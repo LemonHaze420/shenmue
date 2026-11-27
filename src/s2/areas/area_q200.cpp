@@ -12,12 +12,14 @@ void AreaMain(unsigned int startParameters)
     else
         AreaCleanup(0);
     FTBL.HLib_EnqueueTaskWithoutParameter(Q200FountainCallback, 3, 2, Q200_FOUNTAIN_TASK);
+#if !defined(SHENMUE_AREA_Q200_PACKAGED)
     if (FTBL.EV_GetShenmueFlag(322) || FTBL.EV_GetShenmueFlag(270)) {
         FTBL.EV_EnableCharacterDisplay(Q200_WORKER_1);
         FTBL.EV_EnableCharacterDisplay(Q200_WORKER_2);
         FTBL.EV_EnableCharacterDisplay(Q200_WORKER_3);
         FTBL.EV_EnableCharacterDisplay(Q200_WORKER_4);
     }
+#endif
     areaMainActive = 0;
 }
 

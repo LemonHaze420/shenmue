@@ -16,10 +16,16 @@ EventDartsEnemy areaWRS2SecondEnemy = {SHEN_NAME4('J', 'O', 'N', '_'), 3, 0, 0};
 
 void AreaMain(unsigned int startParameters)
 {
+#if !defined(SHENMUE_AREA_WRS2_PACKAGED)
     EventDateTime dateTime;
+#endif
     FTBL.HLib_EnqueueTaskWithoutParameter(WRS2MainLoopNullsub, 4, 11, WRS2_EVENT_TASK);
+#if defined(SHENMUE_AREA_WRS2_PACKAGED)
+    if (FTBL.EV_GetShenmueFlag(255))
+#else
     FTBL.GetCurrentDateTime((DateTime *)&dateTime);
     if ((unsigned char)(dateTime.hour - 19) <= 5)
+#endif
         AreaCleanup(1);
     else
         AreaCleanup(0);
@@ -47,6 +53,11 @@ void AreaCleanup(int afternoon)
 
 void AreaWRS2CleanupNullsub(int afternoon)
 {
+#if defined(SHENMUE_AREA_WRS2_PACKAGED)
+    FTBL.EV_LoadCutsceneFromCurrentScene("WRS2");
+    if (!FTBL.EV_GetPlayerFlag(11, 1015))
+        FTBL.EV_LoadAudio("WRS2_000", 1);
+#endif
 }
 
 void WRS2MainLoopNullsub(void *taskData)

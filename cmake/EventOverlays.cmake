@@ -1585,6 +1585,143 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
 
 endif()
 
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_WRS2 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WRS2/MPK00.PKS/WRS2.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wrs2.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/common/et_darts.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_npc_load.c
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=10 SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_ET_DARTS_REVISION=1
+      SHENMUE_ET_DARTS_RESET_REQUESTS
+    OPTIONS -fno-math-errno)
+
+  shenmue_add_event_overlay(PACK_WT00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WT00/MPK00.PKF/WT00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wt00.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/area_entities.cpp
+    RUNTIME strcat strcpy
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_EVENT_LIBRARY_REVISION=10)
+
+  shenmue_add_event_overlay(PACK_WEM1 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WEM1/MPK00.PKS/WEM1.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wem1.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/common/et_darts.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_npc_load.c
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=10 SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_ET_DARTS_REVISION=1
+      SHENMUE_ET_DARTS_RESET_REQUESTS
+    OPTIONS -fno-math-errno)
+
+  shenmue_add_event_overlay(PACK_ARSF C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/ARSF/MPK00.PKF/ARSF.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_arsf.cpp s2/event_debug_dc.c s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_EVENT_DEBUG_GAMEJAM SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=10 SHENMUE_EVENT_LIBRARY_REVISION=5)
+
+  shenmue_add_event_overlay(PACK_ARC0 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/ARC0/MPK00.PKS/ARC0.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_arc0.cpp s2/event_debug_dc.c s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/area_jukebox.cpp
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_EVENT_DEBUG_GAMEJAM SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=10 SHENMUE_EVENT_LIBRARY_REVISION=5
+      SHENMUE_JUKEBOX_REVISION=10)
+
+  shenmue_add_event_overlay(PACK_ARA0 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/ARA0/MPK00.PKS/ARA0.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_ara0.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/common/et_darts.c s2/event_library_tail_dc.c
+      s2/areas/area_jukebox.cpp s2/areas/common/src/et_npc_load.c
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=10 SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_ET_DARTS_REVISION=1
+      SHENMUE_ET_DARTS_RESET_REQUESTS SHENMUE_JUKEBOX_REVISION=10
+    OPTIONS -fno-math-errno)
+
+  shenmue_add_event_overlay(PACK_AKS1 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/AKS1/MPK00.PKF/AKS1.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_aks1.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/common/et_darts.c s2/event_library_tail_dc.c
+      s2/areas/area_jukebox.cpp s2/areas/common/src/et_npc_load.c s2/areas/area_entities.cpp
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_ET_DARTS_REVISION=1
+      SHENMUE_ET_DARTS_RESET_REQUESTS SHENMUE_JUKEBOX_REVISION=10 SHENMUE_AREA_ENTITIES_EARLY_AR03
+    OPTIONS -fno-math-errno)
+
+else()
+  shenmue_add_event_overlay(PACK_WRS2 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/04/WRS2/MPK00.PKF/WRS2.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wrs2.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/common/et_darts.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_npc_load.c
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_ET_DARTS_REVISION=2 SHENMUE_ET_DARTS_SIMPLE_POSITION SHENMUE_CONDITIONAL_NPC_LOAD_REVISION=2 SHENMUE_AREA_WRS2_PACKAGED
+    OPTIONS -fno-math-errno)
+
+  shenmue_add_event_overlay(PACK_WT00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WT00/MPK00.PKF/WT00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wt00.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/area_entities.cpp
+    RUNTIME memcpy strcat strcpy)
+
+  shenmue_add_event_overlay(PACK_WEM1 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/04/WEM1/MPK00.PKF/WEM1.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wem1.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/common/et_darts.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_npc_load.c
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_ET_DARTS_REVISION=2 SHENMUE_ET_DARTS_SIMPLE_POSITION SHENMUE_CONDITIONAL_NPC_LOAD_REVISION=2
+    OPTIONS -fno-math-errno)
+
+  shenmue_add_event_overlay(PACK_ARSF C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/ARSF/MPK00.PKF/ARSF.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_arsf.cpp s2/event_debug_dc.c s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+
+  shenmue_add_event_overlay(PACK_ARC0 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/ARC0/MPK00.PKF/ARC0.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_arc0.cpp s2/event_debug_dc.c s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/area_jukebox.cpp
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+
+  shenmue_add_event_overlay(PACK_ARA0 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/04/ARA0/MPK00.PKF/ARA0.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_ara0.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/common/et_darts.c s2/event_library_tail_dc.c
+      s2/areas/area_jukebox.cpp s2/areas/common/src/et_npc_load.c
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_ET_DARTS_REVISION=2 SHENMUE_ET_DARTS_SIMPLE_POSITION SHENMUE_CONDITIONAL_NPC_LOAD_REVISION=2
+    OPTIONS -fno-math-errno)
+
+  shenmue_add_event_overlay(PACK_AKS1 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/04/AKS1/MPK00.PKF/AKS1.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_aks1.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/common/et_darts.c s2/event_library_tail_dc.c
+      s2/areas/area_jukebox.cpp s2/areas/common/src/et_npc_load.c s2/areas/area_entities.cpp
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_ET_DARTS_REVISION=2 SHENMUE_ET_DARTS_SIMPLE_POSITION SHENMUE_CONDITIONAL_NPC_LOAD_REVISION=2
+    OPTIONS -fno-math-errno)
+
+  shenmue_add_event_overlay(PACK_QAXX C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QAXX/MPK00.PKF/QAXX.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_qaxx.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=30)
+
+  shenmue_add_event_overlay(PACK_Q200 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/Q200/MPK00.PKF/Q200.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_q200.cpp s2/event_debug_dc.c s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_AREA_Q200_PACKAGED)
+
+endif()
+
+
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)
   message(FATAL_ERROR "No GameJam event overlay references were found in SHENMUE_DC_EVENT_REFERENCE_DIR")

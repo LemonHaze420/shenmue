@@ -280,7 +280,7 @@ void EventEnemyDartsCallback(void *taskData)
 #else
         SetDartsAiMotion(work->game.enemy->name, 0x40000000);
 #endif
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !defined(SHENMUE_ET_DARTS_SIMPLE_POSITION)
         if (g_currentMap == SHEN_NAME4('A', 'K', 'S', '0') && work->game.enemy->name == SHEN_NAME4('X', 'H', 'O', '_'))
             SetDartsPosition(work->game.placement->character, work->game.enemy->name, -0.3f, 0.0f, 3.6f, 0, 1);
         else
@@ -353,9 +353,11 @@ void EventEnemyDartsCallback(void *taskData)
 #else
         else if (FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(work->game.enemy->name), 65, 1, 0) && FTBL.ryoNotBusy()) {
             SetDartsAiMotion(work->game.enemy->name, 0x2000000);
+#if !defined(SHENMUE_ET_DARTS_SIMPLE_POSITION)
             if (g_currentMap == SHEN_NAME4('A', 'K', 'S', '0') && work->game.enemy->name == SHEN_NAME4('X', 'H', 'O', '_'))
                 SetDartsPosition(work->game.placement->character, work->game.enemy->name, -0.3f, 0.0f, 3.6f, 0, 1);
             else
+#endif
                 SetDartsPosition(work->game.placement->character, work->game.enemy->name, 0.0f, 0.0f, 3.6f, 0, 1);
 #endif
         }
