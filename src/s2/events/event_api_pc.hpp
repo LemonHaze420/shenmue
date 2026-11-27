@@ -317,6 +317,7 @@ struct EventFunctionBindings {
     static constexpr auto SetDefaultVS = s2::SetDefaultVS;
     static constexpr auto SetDefaultVSByIndex = s2::SetDefaultVSByIndex;
     static constexpr auto SetDisplayFlagForProp = s2::SetDisplayFlagForProp;
+    static constexpr auto SetDoorSubjectCallback = s2::SetDoorSubjectCallback;
     static constexpr auto SetDoorSubjectEnabled = s2::SetDoorSubjectEnabled;
     static constexpr auto SetIsSkySetup = s2::SetIsSkySetup;
     static SHENMUE_EVENT_INLINE void SetLightEntryIndex(std::int32_t index, std::int32_t value) {

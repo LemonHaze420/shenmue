@@ -3,7 +3,7 @@
 
 #define SLEEP_RYO SHEN_NAME4('R', 'Y', 'O', '_')
 #define SLEEP_BUTTON SHEN_NAME4('B', 'T', 'S', 'P')
-#define SLEEP_IS_CHARACTER(name) (((name) & 0xff000000U) == 0x5f000000U)
+#define SLEEP_IS_CHARACTER(name) (((name)&0xff000000U) == 0x5f000000U)
 #if SHENMUE_EVENT_SLEEP_REVISION >= 3
 #define SLEEP_ACTOR_PENDING(i) (SLEEP_IS_CHARACTER(sleepEventData.actors[i]) && (sleepEventData.pendingResources & 2 << (i)))
 #else
@@ -43,6 +43,7 @@ void AdvanceSleepToMorning(void)
     FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
     FTBL.EV_stepSetFlags(100, 0);
     FTBL.EV_stepSetFlags(303, 0);
+#if SHENMUE_EVENT_SLEEP_REVISION > 0
     if (FTBL.EV_GetShenmueFlag(1072)) {
         time.hour = 7;
         time.minute = 45;
@@ -51,6 +52,7 @@ void AdvanceSleepToMorning(void)
 #endif
         FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
     }
+#endif
     FTBL.EV_setHoldStatesFlags(2);
 }
 
@@ -65,6 +67,14 @@ void QueueSleepCallback(SleepContinuation accepted, SleepContinuation cancelled,
     FTBL.SetRenderClockAndCompassTo(1);
 #endif
     FTBL.GetCurrentDateTime((DateTime *)&time);
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    if ((unsigned char)(time.hour - 8) > 14)
+        icon = 2;
+    else if (time.hour > 19)
+        icon = 1;
+    else
+        icon = 3;
+#else
     if (FTBL.shenGetMinutesUntilNextFrameMinute()) {
         if (time.hour < 7 || time.hour > 19)
             icon = 1;
@@ -72,6 +82,7 @@ void QueueSleepCallback(SleepContinuation accepted, SleepContinuation cancelled,
             icon = 3;
     } else
         icon = 2;
+#endif
     if (expectedSchedule && expectedSchedule != FTBL.shenGetSleepScheduleFlag(0))
         icon = 3;
 #if SHENMUE_EVENT_SLEEP_REVISION >= 2
@@ -88,7 +99,9 @@ void SleepIconCallback(void *taskData)
     FTBL.shenSetTimeSimulationTo(0);
     switch (sleepEventData.icon) {
 #else
+#if SHENMUE_EVENT_SLEEP_REVISION > 0
     FTBL.EV_SetPlayerFlag(12, 1022, 1);
+#endif
     switch (icon) {
 #endif
     case 2:
@@ -122,11 +135,15 @@ void SleepSelectionCallback(void *taskData)
 {
     int result = FTBL.GetSleepActionIconResult();
     if (result == 2) {
+#if SHENMUE_EVENT_SLEEP_REVISION > 0
         FTBL.EV_SetPlayerFlag(12, 1022, 0);
+#endif
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)sleepEventData.continuation);
         FinishSleepSelection();
     } else if (result == 1) {
+#if SHENMUE_EVENT_SLEEP_REVISION > 0
         FTBL.EV_SetPlayerFlag(12, 1022, 0);
+#endif
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)sleepEventData.cancelled);
         FTBL.SetRenderClockAndCompassTo(0);
         FTBL.shenSetTimeSimulationTo(1);
@@ -139,18 +156,33 @@ void QueueRandomSleepAuthor(const shen_name *authors, int count, SleepContinuati
     sleepEventData.continuation = continuation;
     sleepEventData.flags = flags;
     author = authors[FTBL.shenGetRandomInt32(count)];
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    if (FTBL.EVT_GetControllerInput(0, 0) & 4) {
+        EventDateTime time;
+        FTBL.GetCurrentDateTime((DateTime *)&time);
+        author = authors[time.day % count];
+    }
+    FTBL.DebugLogToFileRemoved("Author:%c%c%c%c\n", author, author >> 8, (short)(author >> 16), author >> 24);
+#else
     FTBL.DebugLogToFileRemoved("Author:%c%c%c%c\n", author, author >> 8, author >> 16, author >> 24);
+#endif
     if (sleepEventData.flags & 1)
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    if (sleepEventData.flags & 32)
+        FTBL.EV_authSceneCtrl(-11);
+#endif
     if (!(sleepEventData.flags & 64)) {
         sleepEventData.savedFilmBars = FTBL.EV_authSceneCtrl(-9);
         FTBL.EV_authSceneCtrl(-8);
     }
+#if SHENMUE_EVENT_SLEEP_REVISION > 0
     if (sleepEventData.flags & 32)
         FTBL.EV_authSceneCtrl(-11);
     else if (sleepEventData.flags & 128)
         FTBL.EV_authSceneCtrl(-10);
     else
+#endif
         FTBL.EV_authSceneCtrl(-16);
     FTBL.EV_authSceneCtrl(author);
     FTBL.HLib_SetCurrentTaskTo(SleepAuthorWaitCallback);
@@ -165,7 +197,12 @@ void SleepAuthorWaitCallback(void *taskData)
         int i;
         for (i = 0; sleepEventData.actors[i]; i++)
             HideSleepActor(sleepEventData.actors[i]);
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+        if (sleepEventData.flags & 32)
+            FTBL.EV_authSceneCtrl(-10);
+#else
         FTBL.EV_authSceneCtrl(-10);
+#endif
 #if SHENMUE_EVENT_SLEEP_REVISION >= 3
         if (sleepEventData.flags & 256)
             FTBL.SetScreenFilmFade(0, 255, 0, 0, 0, 255, 0, 0, 0);
@@ -205,9 +242,11 @@ void SleepBadEndCallback(void *taskData)
 void SleepBadEndNoticeCallback(void *taskData)
 {
     FTBL.EV_FreeAuthorPak(1, "0549");
+#if SHENMUE_EVENT_SLEEP_REVISION > 0
     SleepCopyString(sleepEventData.package + 16, FTBL.GetCurrentBgm());
     FTBL.EV_LoadCutsceneFromCurrentScene("0549A000");
     FTBL.EV_authSceneCtrl(-10);
+#endif
     FTBL.EV_authSceneCtrl(SHEN_NAME4('N', 'B', 'A', 'D'));
     FTBL.HLib_SetCurrentTaskTo(SleepNoticeWaitCallback);
 }
@@ -215,7 +254,9 @@ void SleepBadEndNoticeCallback(void *taskData)
 void SleepNoticeWaitCallback(void *taskData)
 {
     if (!FTBL.EV_authSceneCtrl(-1)) {
+#if SHENMUE_EVENT_SLEEP_REVISION > 0
         FTBL.EV_LoadCutsceneFromCurrentScene(sleepEventData.package + 16);
+#endif
         FTBL.EV_FreeAuthorPak(0, "0549");
         FTBL.HLib_SetCurrentTaskTo(SleepSubtitleStartCallback);
     }
@@ -223,6 +264,7 @@ void SleepNoticeWaitCallback(void *taskData)
 
 void SleepSubtitleStartCallback(void *taskData)
 {
+#if SHENMUE_EVENT_SLEEP_REVISION > 0
     shen_name title = 0;
     if (g_currentMap == SHEN_NAME4('A', 'R', '0', '1'))
         title = SHEN_NAME4('A', 'R', 'K', '0');
@@ -234,6 +276,7 @@ void SleepSubtitleStartCallback(void *taskData)
         title = SHEN_NAME4('A', 'B', 'B', '0');
     if (title)
         FTBL.Queue_ST_LoadTitleFadeIn(title);
+#endif
     FTBL.Queue_ST_LoadTitleFadeIn(0);
     FTBL.HLib_SetCurrentTaskTo(SleepSubtitleWaitCallback);
 }
@@ -252,7 +295,11 @@ void QueueSleepMemo(SleepContinuation continuation, unsigned int flags)
 {
     sleepEventData.flags = flags;
     sleepEventData.continuation = continuation;
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    if (sleepEventData.flags & 1)
+#else
     if (flags & 1)
+#endif
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     FTBL.RefreshPadTaskData(0);
     FTBL.HLib_SetCurrentTaskTo(SleepMemoWaitCallback);
@@ -393,19 +440,44 @@ unsigned int shenTrySleepTrigger(SleepTriggerBox *box)
     FTBL.GetCharaPosition(SLEEP_RYO, -1, &position, 0);
     FTBL.GetScenarioCharacterEulerAngles(SLEEP_RYO, &rotation, 0);
     if (box->minimum.y < position.y && position.y < box->maximum.y) {
-        if (FTBL.ryoNotBusy() && (date.hour < 7 || date.hour > 19)) {
+        if (FTBL.ryoNotBusy() &&
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+            (unsigned char)(date.hour - 6) > 13
+#else
+            (date.hour < 7 || date.hour > 19)
+#endif
+        ) {
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+            Vector3 minimum = {box->minimum.x - 0.5f, box->minimum.y - 0.5f, box->minimum.z - 0.5f};
+            Vector3 maximum = {box->maximum.x + 0.5f, box->maximum.y + 0.5f, box->maximum.z + 0.5f};
+#else
             float minimum[3] = {box->minimum.x - 0.5f, box->minimum.y - 0.5f, box->minimum.z - 0.5f};
             float maximum[3] = {box->maximum.x + 0.5f, box->maximum.y + 0.5f, box->maximum.z + 0.5f};
+#endif
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+            if (!FTBL.TestCharaPositionWithinRange(SLEEP_RYO, &minimum, &maximum, 0))
+#else
             if (!FTBL.TestCharaPositionWithinRange(SLEEP_RYO, (Vector3 *)minimum, (Vector3 *)maximum, 0))
+#endif
                 box->state &= ~1;
             if (FTBL.TestCharaPositionWithinRange(SLEEP_RYO, &box->minimum, &box->maximum, 0) && (box->state & 1) == 0) {
                 box->state |= 1;
                 result = 1;
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+                if ((unsigned char)(date.hour - 8) > 14)
+#else
                 if (!FTBL.shenGetMinutesUntilNextFrameMinute())
+#endif
                     result = 2;
             }
         }
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+        if (FTBL.ComputeAngle(&position, 3.0f, rotation.y, 0x3000, (Vector3 *)box->reserved30) && FTBL.ryoNotBusy() &&
+            FTBL.TestCharaPositionWithinRange(SLEEP_RYO, &box->minimum, &box->maximum, 0) &&
+            (!(box->state & 2) || FTBL.ComputeAngle((Vector3 *)box->reserved30, 3.0f, box->facingAngle, 0x371c, &position))) {
+#else
         if (FTBL.TestCharaPositionWithinRange(SLEEP_RYO, &box->minimum, &box->maximum, 0) && FTBL.ryoNotBusy()) {
+#endif
             FTBL.GetBattleDataConfig(0, SLEEP_BUTTON);
             if (FTBL.GetBattleDataConfig(2, SLEEP_BUTTON))
                 result = 3;
@@ -420,12 +492,21 @@ void QueueSleepPromptTask(SleepPromptCallback callback)
     sleepEventData.prompt = callback;
     FTBL.SetRenderClockAndCompassTo(1);
     FTBL.GetCurrentDateTime((DateTime *)&time);
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    if ((unsigned char)(time.hour - 8) > 14)
+        FTBL.SetSleepActionIcon(15);
+    else if (time.hour > 19)
+        FTBL.SetSleepActionIcon(271);
+    else
+        FTBL.SetSleepActionIcon(266);
+#else
     if (!FTBL.shenGetMinutesUntilNextFrameMinute())
         FTBL.SetSleepActionIcon(15);
     else if (time.hour < 7 || time.hour > 19)
         FTBL.SetSleepActionIcon(271);
     else
         FTBL.SetSleepActionIcon(266);
+#endif
     FTBL.shenSetTimeSimulationTo(0);
     FTBL.HLib_EnqueueTaskWithoutParameter(SleepPromptTaskCallback, 4, 11, SLEEP_EVENT_TASK);
 }
@@ -454,7 +535,16 @@ void QueueRandomSleepAuthorTask(const shen_name *authors, int count, SleepContin
     sleepEventData.continuation = continuation;
     sleepEventData.flags = flags;
     author = authors[FTBL.shenGetRandomInt32(count)];
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    if (FTBL.EVT_GetControllerInput(0, 0) & 4) {
+        EventDateTime time;
+        FTBL.GetCurrentDateTime((DateTime *)&time);
+        author = authors[time.day % count];
+    }
+    FTBL.DebugLogToFileRemoved("Author:%c%c%c%c\n", author, author >> 8, (short)(author >> 16), author >> 24);
+#else
     FTBL.DebugLogToFileRemoved("Author:%c%c%c%c\n", author, author >> 8, author >> 16, author >> 24);
+#endif
     if (sleepEventData.flags & 1)
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     if (sleepEventData.flags & 32)
@@ -515,7 +605,11 @@ void QueueSleepMemoTask(SleepContinuation continuation, unsigned int flags)
 {
     sleepEventData.flags = flags;
     sleepEventData.continuation = continuation;
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    if (sleepEventData.flags & 1)
+#else
     if (flags & 1)
+#endif
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     FTBL.RefreshPadTaskData(0);
     FTBL.HLib_EnqueueTaskWithoutParameter(SleepMemoTaskCallback, 4, 11, SLEEP_EVENT_TASK);

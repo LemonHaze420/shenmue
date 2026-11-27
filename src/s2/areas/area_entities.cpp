@@ -9,7 +9,7 @@ void areaClearAreaEntities(void)
     if (g_actNumber == 1)
         return;
     if (FTBL.EV_GetShenmueFlag(49)
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_AREA_ENTITIES_EARLY_FLAGS)
         || FTBL.EV_GetShenmueFlag(322)
 #else
         || (FTBL.EV_GetShenmueFlag(483) && (FTBL.EV_GetPlayerFlag(11, 821) & FTBL.EV_GetPlayerFlag(11, 822) & FTBL.EV_GetPlayerFlag(11, 823)) == 0)

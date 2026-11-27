@@ -25,7 +25,13 @@ void WbbrMain(int *argument) {
         FTBL.HLib_EnqueueTaskWithoutParameter(WbbrInitializeAuthorCallback, 4, 11, SAP_TASK);
     else {
         FTBL.DebugLogToFileRemoved("ERROR  :  0035A\n");
-        FTBL.EventAssertNullsub("./src/et_auth_find_burin.c", 81);
+        FTBL.EventAssertNullsub("./src/et_auth_find_burin.c",
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                                80
+#else
+                                81
+#endif
+        );
     }
 }
 #else
@@ -58,6 +64,9 @@ void WbbrMain(std::uintptr_t argument) {
 #endif
 // @verified - p
 void WbbrInitializeAuthorCallback(void *taskData) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_LoadAudio("0141A000", 0);
+#endif
     InitializeSapAuthorEvent("0035", 0, wbbrCharacters, WbbrSelectAuthorCallback);
 }
 // @verified - p
@@ -102,12 +111,18 @@ void WbbrCompleteAuthorCallback(void *taskData) {
     FTBL.SetPlayerControlEnabled(1);
     FTBL.HLib_DestroyCurrentTask();
 #if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.DebugLogToFileRemoved("__ ぶりんしょ発見オーサ終了 __\n");
+#else
     FTBL.DebugLogToFileRemoved("__ ぶりんしょ発見オーサ終了2 __\n");
+#endif
 #endif
     FTBL.EV_ControlPackageResources(0, 6, "WBBR", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("WB00");
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_LoadAudio("WB00_000", FTBL.EV_GetShenmueFlag(255));
     FTBL.EV_spmBeginSampleExecute(0);
+#endif
     FTBL.EV_NPC_NewLoadSw_0(1);
 }
 #if !defined(SHENMUE_EVENT_OVERLAY)

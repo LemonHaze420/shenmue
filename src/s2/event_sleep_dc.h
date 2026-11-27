@@ -15,9 +15,16 @@ typedef struct SleepTriggerBox {
     Vector3 maximum;
     float reserved30[3];
     unsigned int state;
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    unsigned short facingAngle, reserved42;
+#endif
 } SleepTriggerBox;
 typedef struct SleepEventData {
+#if SHENMUE_EVENT_SLEEP_REVISION == 0
+    char package[12];
+#else
     char package[32];
+#endif
     shen_name actors[10];
     SleepContinuation continuation, cancelled;
     SleepPromptCallback prompt;

@@ -3,7 +3,9 @@
 
 void AreaMain(unsigned int startParameters)
 {
+#if !defined(SHENMUE_AREA_TBAK_FLAG_NIGHT)
     EventDateTime dateTime;
+#endif
     if (IsOutsideQTB()) {
         FTBL.SetMapControlStatusFlag(0, 0);
         FTBL.EV_SetWeatherInstruction(15, 0);
@@ -16,8 +18,12 @@ void AreaMain(unsigned int startParameters)
     FTBL.BeginPrimarySampleExecution(0);
     FTBL.BeginSecondarySampleExecution(0);
     FTBL.HLib_EnqueueTaskWithoutParameter(TBAKMainLoopNullsub, 4, 11, TASK_EVNT);
+#if defined(SHENMUE_AREA_TBAK_FLAG_NIGHT)
+    if (FTBL.EV_GetShenmueFlag(255))
+#else
     FTBL.GetCurrentDateTime((DateTime *)&dateTime);
     if ((unsigned char)(dateTime.hour - 19) <= 5)
+#endif
         AreaCleanup(1);
     else
         AreaCleanup(0);

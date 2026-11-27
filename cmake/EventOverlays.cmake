@@ -922,6 +922,59 @@ endif()
 
 # EVs stored inside scene packages.
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" OR SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_1003" OR SHENMUE_DC_EVENT_TARGET STREQUAL "S2_US")
+  set(_ar01_sleep_revision 2)
+  set(_ar01_runtime vsprintf memchr memcpy strcpy strlen)
+  if(SHENMUE_DC_EVENT_TARGET MATCHES "^S2_(US|EU)$")
+    set(_ar01_sleep_revision 3)
+    set(_ar01_runtime vsprintf_190 vsnprintf_190 memchr_190 memcpy_190 strcpy_190 strlen_190)
+  endif()
+  shenmue_add_event_overlay(PACK_AR01 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/AR01/MPK00.PKF/AR01.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_ar01.cpp s2/areas/area_ar01.cpp@SHENMUE_AREA_AR01_SLEEP=1 s2/areas/common/src/et_areabase.c
+      s2/event_library_tail_dc.c s2/event_sleep_dc.c
+    RUNTIME ${_ar01_runtime} sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_EVENT_SLEEP_REVISION=${_ar01_sleep_revision})
+
+  shenmue_add_event_overlay(PACK_WN00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WN00/MPK00.PKF/WN00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wn00.cpp s2/areas/common/src/et_areabase.c s2/areas/area_entities.cpp s2/areas/common/et_setgamble.c
+    RUNTIME movstr_i4 sdivsi3_i4
+    DEFINES SHENMUE_AREA_ENTITIES_EARLY_FLAGS)
+
+  shenmue_add_event_overlay(PACK_QF40 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QF40/MPK00.PKF/QF40.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_qf40.cpp s2/areas/common/src/et_areabase.c s2/event_library_tail_dc.c
+    RUNTIME vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4)
+
+  shenmue_add_event_overlay(PACK_QTB2 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QTB2/MPK00.PKF/QTB2.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_qtb2.cpp s2/areas/common/src/et_areabase.c s2/areas/common/et_setgamble.c
+    RUNTIME movstr_i4 sdivsi3_i4)
+
+  shenmue_add_event_overlay(PACK_TBAK C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/AKT1/MPK00.PKF/TBAK.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_tbak.cpp s2/areas/common/src/et_areabase.c s2/areas/common/et_setgamble.c
+    RUNTIME movstr_i4 sdivsi3_i4
+    DEFINES SHENMUE_AREA_TBAK_FLAG_NIGHT)
+
+  shenmue_add_event_overlay(PACK_WR00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WR00/MPK00.PKF/WR00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wr00.cpp s2/areas/common/src/et_areabase.c s2/areas/area_entities.cpp s2/areas/common/et_setgamble.c
+    RUNTIME movstr_i4 sdivsi3_i4
+    DEFINES SHENMUE_AREA_ENTITIES_EARLY_FLAGS)
+
+  shenmue_add_event_overlay(PACK_WKA0 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WKA0/MPK00.PKF/WKA0.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wka0.cpp s2/areas/common/src/et_areabase.c s2/event_library_tail_dc.c
+    RUNTIME vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4)
+
   shenmue_add_event_overlay(PACK_WBBR C OPTIONAL TYPE EV3
     REFERENCE SCENE/01/WB00/WBBR.PKF/WBBR.EV3
     ENTRY s2/areas/area_wbbr.cpp
@@ -1380,6 +1433,48 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" OR SHENMUE_DC_EVENT_TARGET STREQUAL 
 endif()
 
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_AR01 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/AR01/MPK00.PKF/AR01.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_ar01.cpp s2/areas/area_ar01.cpp@SHENMUE_AREA_AR01_SLEEP=1 s2/areas/common/src/et_areabase.c
+      s2/event_library_tail_dc.c s2/event_sleep_dc.c
+    RUNTIME vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_EVENT_SLEEP_REVISION=0)
+
+  shenmue_add_event_overlay(PACK_WN00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WN00/MPK00.PKF/WN00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wn00.cpp s2/areas/common/src/et_areabase.c s2/areas/area_entities.cpp s2/areas/common/et_setgamble.c
+    RUNTIME movstr_i4 sdivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_GAMBLING_REVISION=10)
+
+  shenmue_add_event_overlay(PACK_WBBR C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/WB00/WBBR.PKS/WBBR.EV3
+    ENTRY s2/areas/area_wbbr.cpp
+    SOURCES s2/areas/area_wbbr.cpp s2/sap_event.cpp
+    RUNTIME sdivsi3_i4)
+
+  shenmue_add_event_overlay(PACK_WKA0 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WKA0/MPK00.PKF/WKA0.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wka0.cpp s2/areas/common/src/et_areabase.c s2/event_library_tail_dc.c
+    RUNTIME vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=10)
+
+  shenmue_add_event_overlay(PACK_TBAK C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/AKT1/MPK00.PKF/TBAK.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_tbak.cpp s2/areas/common/src/et_areabase.c s2/areas/common/et_setgamble.c
+    RUNTIME movstr_i4 sdivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_GAMBLING_REVISION=10)
+
+  shenmue_add_event_overlay(PACK_WR00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/01/WR00/MPK00.PKF/WR00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_wr00.cpp s2/areas/common/src/et_areabase.c s2/areas/area_entities.cpp s2/areas/common/et_setgamble.c
+    RUNTIME movstr_i4 sdivsi3_i4
+    DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_GAMBLING_REVISION=10)
+
   shenmue_add_event_overlay(PACK_0013 C OPTIONAL TYPE EV3
     REFERENCE SCENE/01/AR02/0013A.PKF/0013.EV3
     ENTRY s2/areas/area_0013.cpp

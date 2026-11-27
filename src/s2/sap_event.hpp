@@ -4,8 +4,13 @@
 #define SAP_PLAYER SHEN_NAME4('R', 'Y', 'O', '_')
 #define SAP_TASK SHEN_NAME4('s', 'a', 'p', '_')
 typedef struct SapEventData {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const char *packageName, *authorBank;
+    const shen_name *characters;
+#else
     char packageName[9], authorBank[11];
     shen_name characters[10];
+#endif
     HLibTaskCallback nextCallback;
     unsigned int reserved40[2], pendingMask, reserved4c, authorFlags;
     shen_name nextArea;
