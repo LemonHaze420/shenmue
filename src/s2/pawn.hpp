@@ -17,7 +17,7 @@ struct PawnDataHeader {
 struct PawnShopRecord {
     shen_name name;
     std::uint32_t flags;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_US && !SHENMUE_TARGET_S2_DC_EU
     char label[12];
 #else
     char label[24];
@@ -51,9 +51,15 @@ struct PawnStockCount {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 typedef char PawnDataSizeCheck[sizeof(PawnDataHeader) == 0x0c ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+typedef char PawnShopSizeCheck[sizeof(PawnShopRecord) == 0x30 ? 1 : -1];
+typedef char PawnShopSetsCheck[offsetof(PawnShopRecord, setsOffset) == 0x24 ? 1 : -1];
+typedef char PawnShopItemsCheck[offsetof(PawnShopRecord, itemsOffset) == 0x2c ? 1 : -1];
+#else
 typedef char PawnShopSizeCheck[sizeof(PawnShopRecord) == 0x24 ? 1 : -1];
 typedef char PawnShopSetsCheck[offsetof(PawnShopRecord, setsOffset) == 0x18 ? 1 : -1];
 typedef char PawnShopItemsCheck[offsetof(PawnShopRecord, itemsOffset) == 0x20 ? 1 : -1];
+#endif
 typedef char PawnReferenceSizeCheck[sizeof(PawnSetReference) == 8 ? 1 : -1];
 typedef char PawnSetSizeCheck[sizeof(PawnSetRecord) == 0x1c ? 1 : -1];
 typedef char PawnItemSizeCheck[sizeof(PawnItemPrice) == 4 ? 1 : -1];
