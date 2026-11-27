@@ -1,4 +1,4 @@
-param([switch]$IncludeSources, [switch]$IncludeEventBadges)
+param([switch]$IncludeSources, [switch]$IncludeEventBadges, [switch]$IncludeDcBadges)
 
 $ErrorActionPreference = 'Stop'
 $work = 'build/windows-capture/scenarios/roundtrip'
@@ -11,6 +11,12 @@ if ($IncludeEventBadges) {
   foreach ($build in 'jp', 'gamejam', 'us', 'eu') {
     $source = "build/s2-event-roundtrip/s2-$build-ev-roundtrip.svg"
     if (Test-Path $source) { $badges["docs/s2-$build-ev-roundtrip.svg"] = $source }
+  }
+}
+if ($IncludeDcBadges) {
+  foreach ($build in 'jp', 'gamejam', 'us', 'eu') {
+    $source = "build/s2-dc/s2-$build-dc-match.svg"
+    if (Test-Path $source) { $badges["docs/s2-$build-dc-match.svg"] = $source }
   }
 }
 if (!$badges.Count) { exit 0 }
@@ -28,7 +34,7 @@ if ($IncludeSources -and (Test-Path $manifest)) {
   $paths += @(Get-Content -LiteralPath $manifest | Where-Object { $_ })
 }
 foreach ($path in $paths) {
-  if ($path -notmatch '^docs/(s1|ws|s2-(jp|gamejam|us|eu)-ev)-roundtrip[.]svg$' -and
+  if ($path -notmatch '^docs/((s1|ws|s2-(jp|gamejam|us|eu)-ev)-roundtrip|s2-(jp|gamejam|us|eu)-dc-match)[.]svg$' -and
       ($path -notmatch '^src/(s1|ws)/scenario/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(c|h)$' -or $path -match '(?:^|/)\.\.(?:/|$)')) {
     throw 'Unexpected generated path in scenario sync'
   }

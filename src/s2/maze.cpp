@@ -1656,7 +1656,11 @@ std::int32_t g_mazeWireframeEnabled = 0, g_mazeUnitWallsEnabled = 0, g_mazeModel
 void SetNaviTaskEnabled(std::int32_t enabled);
 void AddNaviTrailLocations(const Vector3 *points, std::int32_t count);
 MazeRoad *g_mazeVisibleCandidates[120];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+MazeRoad *g_currentMazeRoads[120], *g_currentMazeUnits[8];
+#else
 MazeRoad *g_currentMazeRoads[120], *g_currentMazeUnits[9];
+#endif
 MT7Model *g_mazeAuxiliaryModels[12], *g_mazeTreeModels[9];
 char mazeModelFilename[32];
 

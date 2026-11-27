@@ -568,7 +568,7 @@ void camCtrlHandleQueuedSpline();
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t cameraMotionMode;
+static std::int32_t cameraMotionMode = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -593,68 +593,68 @@ static std::int32_t fightCameraTargetOwnBone, fightCameraFirstPersonEyeMode = 2,
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static float cameraMotionDistance, cameraMotionDoubleDistance, cameraMotionDistanceSquared;
+static float cameraMotionDistance = 0, cameraMotionDoubleDistance = 0, cameraMotionDistanceSquared = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static float cameraMotionDoubleDistanceSquared, cameraMotionSecondaryDistance, cameraMotionSecondaryDoubleDistance;
+static float cameraMotionDoubleDistanceSquared = 0, cameraMotionSecondaryDistance = 0, cameraMotionSecondaryDoubleDistance = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t cameraMotionPatternSet;
-static std::int32_t fightCameraLinkedKind;
+static std::int32_t cameraMotionPatternSet = 0;
+static std::int32_t fightCameraLinkedKind = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Vector3 fightCameraEye, fightCameraTarget, fightCameraDesiredEye, fightCameraDesiredTarget;
+static Vector3 fightCameraEye = {}, fightCameraTarget = {}, fightCameraDesiredEye = {}, fightCameraDesiredTarget = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Vector3 fightCameraEyeDirection, fightCameraTargetDirection, fightCameraOffset, fightCameraGoalOffset;
+static Vector3 fightCameraEyeDirection = {}, fightCameraTargetDirection = {}, fightCameraOffset = {}, fightCameraGoalOffset = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t fightCameraFocusFrames, fightCameraSpeedDown, fightCameraSpeedUp, fightCameraGoalLift;
+static std::int32_t fightCameraFocusFrames = 0, fightCameraSpeedDown = 0, fightCameraSpeedUp = 0, fightCameraGoalLift = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t fightCameraRayHit, fightCameraSide, fightCameraLinkedSide, fightCameraLinkedFrames, fightCameraHasIntersectionTest;
+static std::int32_t fightCameraRayHit = 0, fightCameraSide = 0, fightCameraLinkedSide = 0, fightCameraLinkedFrames = 0, fightCameraHasIntersectionTest = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Character *fightMotionCameraTarget;
+static Character *fightMotionCameraTarget = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Vector3 fightMotionCameraSavedEye, fightMotionCameraSavedTarget, fightMotionCameraSegmentTarget;
+static Vector3 fightMotionCameraSavedEye = {}, fightMotionCameraSavedTarget = {}, fightMotionCameraSegmentTarget = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Vector3 fightMotionCameraWaypoints[6];
+static Vector3 fightMotionCameraWaypoints[6] = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t fightMotionCameraWaypointCount, fightMotionCameraWaypointIndex, fightMotionCameraState, fightMotionCameraUpdateState;
+static std::int32_t fightMotionCameraWaypointCount = 0, fightMotionCameraWaypointIndex = 0, fightMotionCameraState = 0, fightMotionCameraUpdateState = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t fightMotionCameraTime, fightMotionCameraPreviousPerspective, fightMotionCameraInitializeEye;
+static std::int32_t fightMotionCameraTime = 0, fightMotionCameraPreviousPerspective = 0, fightMotionCameraInitializeEye = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Character *fightCameraLinkedCharacter;
+static Character *fightCameraLinkedCharacter = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static FightActorRuntimePrefix *fightCameraLinkedActor;
+static FightActorRuntimePrefix *fightCameraLinkedActor = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static float fightCameraDistanceSetting, fightCameraHeightSetting, fightCameraCurrentSpeed, fightCameraHeightOffset;
+static float fightCameraDistanceSetting = 0, fightCameraHeightSetting = 0, fightCameraCurrentSpeed = 0, fightCameraHeightOffset = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static FightCameraVelocity fightCameraVelocity;
+static FightCameraVelocity fightCameraVelocity = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -667,7 +667,7 @@ struct FightCameraPatternState {
     float speed;
     std::int32_t previousVariant, variant, roll, goalRoll;
 };
-static FightCameraPatternState fightCameraPattern;
+static FightCameraPatternState fightCameraPattern = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

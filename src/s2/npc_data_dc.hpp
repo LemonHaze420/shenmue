@@ -368,7 +368,11 @@ bool FindNpcIntersectionInScene(Vector3 &position, std::uint32_t moveFlags);
 std::int32_t npcSetAreaName(shen_name name, const Vector3 *center, float radius, std::int32_t enabled);
 extern std::int32_t npcActiveStreamCost;
 extern std::int32_t npcPoolTarget;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern std::uint8_t npcSlotFlags[0x1b6];
+#else
 extern std::uint8_t npcSlotFlags[0x1c0];
+#endif
 extern NpcRouteResetGroupHeader *npcRouteResetGroup;
 extern shen_name npcLoadedArea;
 shen_name GetNpcAreaPointOwnerName(std::int32_t point);

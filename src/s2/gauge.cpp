@@ -346,7 +346,7 @@ bool LoadGaugeTextures() {
  // namespace
 
 void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
-static MemoModelDrawContext itemLookDraw;
+static MemoModelDrawContext itemLookDraw = {};
 std::uint8_t helpGetCurrentIconIdx(std::int32_t slot);
 void *SafeTryLoadFile(const char *directory, const char *filename, shen_name allocationName, std::uint32_t requiredHeapBytes);
 void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);

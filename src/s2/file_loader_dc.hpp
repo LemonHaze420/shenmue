@@ -9,6 +9,8 @@
 #include "platform/dc/disc.hpp"
 #include "platform/dc/simm.hpp"
 
+extern "C" void am2Inflate(const void *source, void *destination, void *work, void *workEnd, std::uint32_t outputBytes);
+
 namespace shenmue {
 namespace s2 {
 
@@ -45,7 +47,6 @@ extern char g_lastFileName[16];
 
 void ResetDiscAndExit();
 void CheckDiscTray();
-void DecompressMemoryFile(const void *source, void *destination, std::uint32_t outputBytes);
 void WaitForBackupMemoryIdle();
 void InitializeDiscFileSystem();
 void CloseAllFiles();

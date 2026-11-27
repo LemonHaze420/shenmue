@@ -942,15 +942,15 @@ void DisableHelpIcon() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-static std::uint8_t helpState, helpStringIndex;
+static std::uint8_t helpState = 0, helpStringIndex = 0;
 
-static std::int8_t helpShowCount, helpClosingFrames;
+static std::int8_t helpShowCount = 0, helpClosingFrames = 0;
 
-static char helpLine[52], *helpLineCursor;
+static char helpLine[52] = {}, *helpLineCursor = 0;
 
-static std::int16_t helpLegacyRow, helpLocationWidth;
+static std::int16_t helpLegacyRow = 0, helpLocationWidth = 0;
 
-static LegacyIconSprite helpLegacyTextSprite, helpLegacyButtonSprite;
+static LegacyIconSprite helpLegacyTextSprite = {}, helpLegacyButtonSprite = {};
 
 static const float helpRowOffsets[11] = {-176.0f, -139.0f, -102.0f, -65.0f, -28.0f, 9.0f, 46.0f, 83.0f, 120.0f, 157.0f, 204.0f};
 

@@ -277,6 +277,8 @@ std::int32_t LoadAndFindTEXN(const TextureChunk *chunk) {
     return request.index;
 }
 
+extern "C" void FlushPaletteData();
+
 void InitializeTextureCellStorage() {
     g_namedTextureBank = 0;
     InitializeNamedTextureStorage(textureCacheStorage, kTextureCacheCapacity);
@@ -286,6 +288,7 @@ void InitializeTextureCellStorage() {
     const PaletteData *const palette = &kDefaultEffectPalette;
     if (LoadPaletteReference(palette->index, *palette) == 0)
         SetSelectedPalette(palette->index);
+    FlushPaletteData();
 }
 
 // @verified - d

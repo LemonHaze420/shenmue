@@ -1,0 +1,4 @@
+_ADXF_LoadPartitionNw = 0x8c03ccb0;
+_ADXF_GetPtStat = 0x8c03cde0;
+_am2Inflate = 0x8c051bb8;
+_FlushPaletteData = 0x8c1e13a0;

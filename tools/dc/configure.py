@@ -198,6 +198,7 @@ def main():
         # .bss now also receives all-zero .data.<name> sections; it still occupies no file space
         script = build / "s2-sections.ld"
         text = script.read_text()
+        text = text.replace("*(.data .gnu.linkonce.d.* DSG DSG32);", "*(.data .gnu.linkonce.d.* DSG DSG32);\n        *(.data.*);")
         import re as _re
         script.write_text(_re.sub(r"(?m)^(\s*\.bss\s+\S+)\s*:\s*AT\(", r"\1 (NOLOAD) : AT(", text, count=1))
         (build / "s2-sections.ld").touch()

@@ -52,7 +52,9 @@ struct MagicRoomPlacement {
 struct MagicRoomCursorState {
     Vector3 firstThree;
     float x3, d2, x3Boundary, d3Boundary;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t reserved;
+#endif
 };
 struct MagicRoomGenerationState {
     std::uint8_t modes[9];
@@ -74,7 +76,11 @@ typedef char MagicRoomHeaderCheck[sizeof(MagicRoomHeader) == 0x20 ? 1 : -1];
 typedef char MagicRoomModelCheck[sizeof(MagicRoomModel) == 0x20 ? 1 : -1];
 typedef char MagicRoomPlacementCheck[sizeof(MagicRoomPlacement) == 0x28 ? 1 : -1];
 typedef char MagicRoomPlacementModelCheck[offsetof(MagicRoomPlacement, modelHandle) == 0x24 ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+typedef char MagicRoomGenerationStateCheck[sizeof(MagicRoomGenerationState) == 0x94 ? 1 : -1];
+#else
 typedef char MagicRoomGenerationStateCheck[sizeof(MagicRoomGenerationState) == 0x98 ? 1 : -1];
+#endif
 typedef char MagicRoomGenerationUsageCheck[offsetof(MagicRoomGenerationState, usage) == 0x45 ? 1 : -1];
 typedef char MagicRoomGenerationCursorCheck[offsetof(MagicRoomGenerationState, cursor) == 0x78 ? 1 : -1];
 typedef char MagicRoomEntityLightCheck[sizeof(MagicRoomEntityLight) == 0x40 ? 1 : -1];

@@ -240,6 +240,7 @@ jobs:
         id: events
         run: ./.github/scripts/roundtrip-events.ps1
       - name: Build and compare S2 Dreamcast executables
+        id: dc
         run: ./.github/scripts/match-s2-dc.ps1
       - name: Build screen captures
         run: cmake --build build/windows-capture --config Release --target shenmue1 shenmue2 --parallel 4
@@ -266,5 +267,6 @@ jobs:
         if: always() && !cancelled() && (steps.roundtrip.outcome == 'success' || steps.roundtrip.outcome == 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/master'
         env:
           SCN3_SYNC_SOURCES: ${{ job.status == 'success' }}
+          S2_SYNC_DC_BADGES: ${{ steps.dc.outcome == 'success' || steps.dc.outcome == 'failure' }}
           S2_SYNC_BADGES: ${{ steps.events.outcome == 'success' || steps.events.outcome == 'failure' }}
-        run: ./.github/scripts/sync-scn3.ps1 -IncludeSources:($env:SCN3_SYNC_SOURCES -eq 'true') -IncludeEventBadges:($env:S2_SYNC_BADGES -eq 'true')
+        run: ./.github/scripts/sync-scn3.ps1 -IncludeSources:($env:SCN3_SYNC_SOURCES -eq 'true') -IncludeEventBadges:($env:S2_SYNC_BADGES -eq 'true') -IncludeDcBadges:($env:S2_SYNC_DC_BADGES -eq 'true')

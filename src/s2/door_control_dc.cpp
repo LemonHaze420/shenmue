@@ -273,7 +273,7 @@ std::int32_t g_doorEntryAction, g_doorEntryState;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static MT7Node *g_doorNumberModels[10];
+static MT7Node *g_doorNumberModels[10] = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -285,15 +285,15 @@ static DoorTaskEntry *g_doorEntryTail = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static char g_doorAuthorName[5];
+static char g_doorAuthorName[5] = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static shen_name g_doorCrossingSubject;
+static shen_name g_doorCrossingSubject = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static float g_doorPreviousCrossingZ;
+static float g_doorPreviousCrossingZ = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -325,19 +325,19 @@ static std::int32_t g_doorAnswerSide, g_doorAnswerMotion = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t g_doorAnswerDoorMotion;
+static std::int32_t g_doorAnswerDoorMotion = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static float g_doorAnswerFrame;
+static float g_doorAnswerFrame = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Vector3 g_doorAnswerPosition;
+static Vector3 g_doorAnswerPosition = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Vector3i g_doorAnswerRotation;
+static Vector3i g_doorAnswerRotation = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -359,7 +359,7 @@ static std::uint32_t titleWarningPhase, titleWarningTailFrames = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::uint32_t titleWarningBaseColour, titleWarningCurrentColour, titleWarningDesiredColour;
+static std::uint32_t titleWarningBaseColour = 0, titleWarningCurrentColour = 0, titleWarningDesiredColour = 0;
 #endif
 
 DoorTaskEntry *g_doorTaskEntries = 0;

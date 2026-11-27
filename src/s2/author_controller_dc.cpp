@@ -463,7 +463,7 @@ void SetHighModelAndFaceFlagsForChara(Character *character, std::int32_t express
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t g_authorCaptureCharacterStates;
+static std::int32_t g_authorCaptureCharacterStates = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

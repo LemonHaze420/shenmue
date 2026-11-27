@@ -141,6 +141,16 @@ set_property(TARGET shenmue2_dc APPEND PROPERTY LINK_DEPENDS
     "${PROJECT_SOURCE_DIR}/tools/dc/splat_ext/object.py"
 )
 add_dependencies(shenmue2_dc shenmue2_dc_core shenmue_dc_sdk shenmue_dc_zlib shenmue_dc_gcc2952)
+file(STRINGS "${_s2_config_dir}/placed/externals.txt" _s2_external_symbols)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_s2_config_dir}/placed/externals.txt")
+foreach(_s2_external IN LISTS _s2_external_symbols)
+  if(_s2_external MATCHES "^([^ ]+) = (0x[0-9a-f]+);$")
+    target_link_options(shenmue2_dc PRIVATE "-Wl,--defsym,${CMAKE_MATCH_1}=${CMAKE_MATCH_2}")
+  else()
+    message(FATAL_ERROR "Invalid external symbol: ${_s2_external}")
+  endif()
+endforeach()
+target_link_options(shenmue2_dc PRIVATE -Wl,-q)
 add_custom_target(shenmue2_dc_link)
 add_dependencies(shenmue2_dc_link shenmue2_dc)
 
@@ -163,6 +173,15 @@ if(SHENMUE_DC_MATCH_REFERENCE)
     DEPENDS shenmue2_dc
     BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/matching/objdiff.json"
       "${CMAKE_CURRENT_BINARY_DIR}/matching/report.json" "${CMAKE_CURRENT_BINARY_DIR}/matching/image.json"
+    VERBATIM)
+  add_custom_target(shenmue2_dc_placed
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/place_image.py"
+      --config "${_s2_config_dir}/config.yml" --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
+      --reference "${SHENMUE_DC_MATCH_REFERENCE}"
+      --binutils-prefix "${SHENMUE_DC_TOOLCHAIN_ROOT}/bin/sh4-elf-"
+    DEPENDS shenmue2_dc
+    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/placed/1ST_READ.BIN"
+      "${CMAKE_CURRENT_BINARY_DIR}/placed/shenmue2_dc.elf" "${CMAKE_CURRENT_BINARY_DIR}/placed/image.json"
     VERBATIM)
 endif()
 endif()

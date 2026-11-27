@@ -135,15 +135,19 @@ try {
     }
     $games[$game] = @{ successful = $gameSuccessful; total = $gameTotal; failed = $gameTotal - $gameSuccessful;
       percentage = $percentage; complete = $gameComplete }
-    $label = $game.ToUpperInvariant()
-    $title = "$label - Roundtrip: $value ($gameSuccessful/$gameTotal)"
+    $label = if ($game -eq 's1') {
+      'S1 PC'
+    } else {
+      'WS JP'
+    }
+    $title = "$label (Events): $value ($gameSuccessful/$gameTotal)"
     @"
 <svg xmlns="http://www.w3.org/2000/svg" width="190" height="20" role="img" aria-label="$title">
   <title>$title</title>
   <rect width="190" height="20" rx="3" fill="#555"/>
   <path fill="$colour" d="M110 0h77q3 0 3 3v14q0 3-3 3h-77z"/>
   <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
-    <text x="55" y="14">$label - Roundtrip</text><text x="150" y="14">$value</text>
+    <text x="55" y="14">$label (Events)</text><text x="150" y="14">$value</text>
   </g>
 </svg>
 "@ | Set-Content -LiteralPath (Join-Path $work "$game-roundtrip.svg") -Encoding UTF8

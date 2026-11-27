@@ -8,10 +8,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $work = (New-Item -ItemType Directory -Force $BuildDirectory).FullName
 $sets = @(
-  @{ name = 'jp'; label = 'S2 JP V1.003'; target = 'S2_JP_1003'; expected = 333; directory = $work },
-  @{ name = 'gamejam'; label = 'S2 GameJam'; target = 'S2_JP_GAMEJAM'; expected = 137; directory = "$work/gamejam" },
-  @{ name = 'us'; label = 'S2 US'; target = 'S2_US'; expected = 333; directory = "$work/us" },
-  @{ name = 'eu'; label = 'S2 EU'; target = 'S2_EU'; expected = 334; directory = "$work/eu" }
+  @{ name = 'jp'; label = 'S2 JP v1.003'; target = 'S2_JP_1003'; expected = 333; directory = $work },
+  @{ name = 'gamejam'; label = 'S2 JP GameJam'; target = 'S2_JP_GAMEJAM'; expected = 137; directory = "$work/gamejam" },
+  @{ name = 'us'; label = 'S2 US v0.991'; target = 'S2_US'; expected = 333; directory = "$work/us" },
+  @{ name = 'eu'; label = 'S2 EU v1.001'; target = 'S2_EU'; expected = 334; directory = "$work/eu" }
 )
 foreach ($set in $sets) {
   $set.successful = 0; $set.total = 0; $set.implemented = 0; $set.complete = $false; $set.error = $null
@@ -155,14 +155,14 @@ try {
       $colour = if ($set.error -or !$set.complete) { '#e05d44' }
         elseif ($set.successful -eq $set.total) { '#4c1' } else { '#dfb317' }
     }
-    $title = "$($set.label) - EV Roundtrip: $value ($($set.successful)/$($set.total))"
+    $title = "$($set.label) (Events): $value ($($set.successful)/$($set.total))"
     $svg = @"
 <svg xmlns="http://www.w3.org/2000/svg" width="280" height="20" role="img" aria-label="$title">
   <title>$title</title>
   <rect width="280" height="20" rx="3" fill="#555"/>
   <path fill="$colour" d="M200 0h77q3 0 3 3v14q0 3-3 3h-77z"/>
   <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
-    <text x="100" y="14">$($set.label) - EV Roundtrip</text><text x="240" y="14">$value</text>
+    <text x="100" y="14">$($set.label) (Events)</text><text x="240" y="14">$value</text>
   </g>
 </svg>
 "@

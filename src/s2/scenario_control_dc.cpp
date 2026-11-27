@@ -416,7 +416,7 @@ shen_name g_mapRegionNames[6];
 
 std::int32_t g_scntExpressionResult;
 
-static const std::byte *scntBranchTargets[100];
+static const std::byte *scntBranchTargets[100] = {};
 
 static std::int32_t scntBranchCount = 0;
 
@@ -429,7 +429,7 @@ static float scenarioLineLetterFrames = 4.0f, scenarioLineBaseFrames = 15.0f;
 std::int32_t g_currentShenmue1SaveAreaId = 0;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static ScenarioEventContextStorage g_scenarioEventStorage;
+static ScenarioEventContextStorage g_scenarioEventStorage = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -506,11 +506,11 @@ void EndConversationCameraStream();
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static Vector3 scenarioSearchPlayerPosition, scenarioSearchFocusPosition, scenarioSearchLockonPosition;
+static Vector3 scenarioSearchPlayerPosition = {}, scenarioSearchFocusPosition = {}, scenarioSearchLockonPosition = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t scenarioSearchPlayerYaw, scenarioSearchHasLockonPosition;
+static std::int32_t scenarioSearchPlayerYaw = 0, scenarioSearchHasLockonPosition = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -530,31 +530,31 @@ ConversationDialogueRecord g_scenarioCameraRecords[24];
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::uint16_t scenarioChoiceIds[5];
+static std::uint16_t scenarioChoiceIds[5] = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int8_t scenarioChoiceRanks[5], scenarioChoiceGroups[5];
+static std::int8_t scenarioChoiceRanks[5] = {}, scenarioChoiceGroups[5] = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static const std::byte *scenarioChoiceTargets[6];
+static const std::byte *scenarioChoiceTargets[6] = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static ScenarioChoiceCandidate scenarioLinkedChoices[100];
+static ScenarioChoiceCandidate scenarioLinkedChoices[100] = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t scenarioPromptFrames, scenarioLineHoldFrames;
+static std::int32_t scenarioPromptFrames = 0, scenarioLineHoldFrames = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static float scenarioLineTimeOffset;
+static float scenarioLineTimeOffset = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::uint32_t scenarioLinePauseTicks;
+static std::uint32_t scenarioLinePauseTicks = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -589,11 +589,11 @@ std::int32_t camCtrlSetConversationLookTarget(const Vector3 *position);
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::uint32_t scenarioHardBusy;
+static std::uint32_t scenarioHardBusy = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static FreeTalkRegistration g_freeTalkRegistrationPool[kFreeTalkRegistrationCount];
+static FreeTalkRegistration g_freeTalkRegistrationPool[kFreeTalkRegistrationCount] = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -601,7 +601,7 @@ static std::uint32_t scenarioSuspendedLineTicks = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t scenarioMeshCount, scenarioTaggedMesh;
+static std::int32_t scenarioMeshCount = 0, scenarioTaggedMesh = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -636,7 +636,7 @@ Vector3 g_scenarioDefaultLookLocation = {0, 0, 0};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t scenarioPlayerTurnAround;
+static std::int32_t scenarioPlayerTurnAround = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -667,7 +667,7 @@ std::int32_t supportMetricsPage = 0;
 std::int32_t g_scenarioTransientState[5];
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint8_t g_scenarioTalkOccurrences[512] = {};
 #endif
 
@@ -2848,8 +2848,13 @@ static inline void ResolveScenarioChoiceSlot(ScenarioFreeTalkCharacter *record) 
 // @verified - d
 void RecordScenarioTalkOccurrence(std::uint16_t index) {
     if (index < 512) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (g_combatStatistics.scenarioTalkOccurrences[index] < 255)
+            ++g_combatStatistics.scenarioTalkOccurrences[index];
+#else
         if (g_scenarioTalkOccurrences[index] < 255)
             ++g_scenarioTalkOccurrences[index];
+#endif
         RecordScenarioTalkGroup(index);
         RecordRecentScenarioTalk(index);
     }

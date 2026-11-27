@@ -17,7 +17,6 @@
 #include "s2/character_table_dc.hpp"
 #include "s2/map_control_dc.hpp"
 #include "s2/scene_state_dc.hpp"
-#include <zlib.h>
 #include "platform/dc/sdk.hpp"
 #include "platform/dc/mt7.hpp"
 #include "platform/dc/am2_vector.hpp"
@@ -180,17 +179,6 @@ void LoadPackageCharacters(void *data, shen_name allocationName) {
 
 namespace {
 
-void DecompressPackage(const void *source, void *destination, void *, void *, std::uint32_t destinationBytes) {
-    z_stream stream = {};
-    stream.next_in = static_cast<Bytef *>(const_cast<void *>(source));
-    stream.avail_in = UINT32_MAX;
-    stream.next_out = static_cast<Bytef *>(destination);
-    stream.avail_out = destinationBytes;
-    if (inflateInit2(&stream, MAX_WBITS + 16) == Z_OK) {
-        inflate(&stream, Z_FINISH);
-        inflateEnd(&stream);
-    }
-}
 
 } // namespace
 
@@ -1225,7 +1213,7 @@ void PakLoadCallback(void *parameter) {
                     FreePakSlot(slot);
                     return;
                 }
-                DecompressPackage(compressed, output, workspace, static_cast<std::byte *>(scratch) + 0x1000, bytes);
+                am2Inflate(compressed, output, workspace, static_cast<std::byte *>(scratch) + 0x1000, bytes);
                 HLib::FreeTaskData(scratch);
                 HLib::FreeTaskData(workspace);
                 HLib::FreeTaskData(compressed);

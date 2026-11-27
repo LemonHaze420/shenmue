@@ -1,11 +1,15 @@
 # Shenmue I & II 
 
-[![S1 - Roundtrip](docs/s1-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
-[![WS - Roundtrip](docs/ws-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
-[![S2 JP V1.003 - EV Roundtrip](docs/s2-jp-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
-[![S2 GameJam - EV Roundtrip](docs/s2-gamejam-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
-[![S2 US - EV Roundtrip](docs/s2-us-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
-[![S2 EU - EV Roundtrip](docs/s2-eu-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S1 PC (Events)](docs/s1-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![WS JP (Events)](docs/ws-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S2 JP GameJam (Main)](docs/s2-gamejam-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S2 JP GameJam (Events)](docs/s2-gamejam-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S2 JP v1.001 (Main)](docs/s2-jp-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S2 JP v1.003 (Events)](docs/s2-jp-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S2 US v0.991 (Main)](docs/s2-us-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S2 US v0.991 (Events)](docs/s2-us-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S2 EU v1.001 (Main)](docs/s2-eu-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S2 EU v1.001 (Events)](docs/s2-eu-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
 
 This repository contains a C/C++ reimplementation of Shenmue I & II for PC and Dreamcast, including the What's Shenmue promotional demo. 
 

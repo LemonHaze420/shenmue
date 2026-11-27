@@ -58,7 +58,11 @@ static const std::uint16_t titleFileSelectRectangles[160] = {112, 176, 16, 32, 1
     262, 233, 50, 25, 262, 258, 50, 25, 0, 272, 82, 22, 0, 294, 82, 22, 0, 0, 320, 56, 0, 56, 320, 56, 0, 112, 146, 64, 146, 112, 146, 64, 0, 176, 112, 32, 0,
     208, 112, 32, 0, 240, 112, 32, 108, 310, 384, 92, 368, 32, 144, 278, 0, 316, 108, 28, 0, 344, 108, 28, 0, 372, 108, 28, 112, 283, 210, 27};
 static const std::uint16_t titleLogoDimensions[5][2] = {{512, 128}, {256, 256}, {256, 128}, {128, 128}, {256, 256}};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern std::int32_t titleSpriteTextures[14];
+#else
 extern std::int32_t titleSpriteTextures[15];
+#endif
 std::int32_t ReadTempTextureEntries(const void *source, TempTextureEntry *entries);
 std::int32_t ReadTitleSpriteTextures(const void *source, std::uint32_t size, std::int32_t *textures);
 void FreeTempSprites(std::int32_t index);

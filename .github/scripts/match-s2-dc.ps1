@@ -1,6 +1,7 @@
 param(
   [string]$BuildDirectory = 'build/s2-dc',
-  [string]$EventBuildDirectory = 'build/s2-event-roundtrip',
+  [Alias('EventBuildDirectory')][string]$CompilerBuildDirectory = 'build/s2-dc-compiler',
+  [string]$HostCompiler = $env:SHENMUE_EVENT_HOST_CC,
   [string]$ToolchainRoot = $env:SHENMUE_DC_TOOLCHAIN_ROOT,
   [string]$SdkDirectory = $env:SHENMUE_DC_SDK_LIBRARY_DIR
 )
@@ -24,8 +25,12 @@ if (!$SdkDirectory) { throw 'SHENMUE_DC_SDK_LIBRARY_DIR is not configured (exter
 
 $source = ConvertTo-WslPath $PWD.ProviderPath
 $work = (New-Item -ItemType Directory -Force $BuildDirectory).FullName
+foreach ($name in 'jp', 'gamejam', 'us', 'eu') {
+  Remove-Item -LiteralPath (Join-Path $work "s2-$name-dc-match.svg") -Force -ErrorAction SilentlyContinue
+}
+Remove-Item -LiteralPath (Join-Path $work 'results.json') -Force -ErrorAction SilentlyContinue
 $cache = ConvertTo-WslPath $work
-$compiler = ConvertTo-WslPath (Resolve-Path -LiteralPath $EventBuildDirectory).Path
+$compiler = ConvertTo-WslPath (New-Item -ItemType Directory -Force $CompilerBuildDirectory).FullName
 $toolchain = ConvertTo-WslPath $ToolchainRoot
 $sdk = ConvertTo-WslPath $SdkDirectory
 $discRoot = Join-Path $hostRoot '../../output/orig_iso/DC'
@@ -35,18 +40,39 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare the DC build Python environment
 & wsl.exe --exec $python -m pip install --disable-pip-version-check -r "$source/tools/dc/requirements.txt"
 if ($LASTEXITCODE -ne 0) { throw 'Cannot install the pinned DC build dependencies' }
 
+if (!$HostCompiler) { $HostCompiler = [Environment]::GetEnvironmentVariable('SHENMUE_EVENT_HOST_CC', 'User') }
+$compilerArguments = @('-S', $source, '-B', $compiler, '-G', 'Unix Makefiles',
+  '-DSHENMUE_BUILD_S2_DC_COMPILER=ON', "-DSHENMUE_DC_TOOLCHAIN_ROOT=$toolchain")
+if ($HostCompiler) { $compilerArguments += "-DSHENMUE_EVENT_HOST_CC=$HostCompiler" }
+& wsl.exe --exec cmake @compilerArguments
+if ($LASTEXITCODE -ne 0) { throw 'Resident compiler configuration failed' }
+& wsl.exe --exec cmake --build $compiler --target shenmue_event_gcc shenmue_event_newlib --parallel 4
+if ($LASTEXITCODE -ne 0) { throw 'Resident compiler build failed' }
+
 $sets = @(
-  @{ target = 'S2_JP_GAMEJAM'; input = 'Shenmue II Game Jam (JP) (Apr 11, 2001 prototype) Disc 1/Shenmue2.GDI' },
-  @{ target = 'S2_JP_1001'; input = 'binaries/S2_DC_D1_JP_1ST_READ.BIN' },
-  @{ target = 'S2_US'; input = 'Shenmue II US v0.991/DISC 1/1ST_READ.BIN' },
-  @{ target = 'S2_EU'; input = 'Shenmue II v1.001/DISC 1/1ST_READ.BIN' }
+  @{ name = 'gamejam'; label = 'S2 JP GameJam'; target = 'S2_JP_GAMEJAM'; input = 'Shenmue II Game Jam (JP) (Apr 11, 2001 prototype) Disc 1/Shenmue2.GDI' },
+  @{ name = 'jp'; label = 'S2 JP v1.001'; target = 'S2_JP_1001'; input = 'binaries/S2_DC_D1_JP_1ST_READ.BIN' },
+  @{ name = 'us'; label = 'S2 US v0.991'; target = 'S2_US'; input = 'Shenmue II US v0.991/DISC 1/1ST_READ.BIN' },
+  @{ name = 'eu'; label = 'S2 EU v1.001'; target = 'S2_EU'; input = 'Shenmue II v1.001/DISC 1/1ST_READ.BIN' }
 )
+function Write-MatchBadge($set, [string]$value, [string]$color) {
+  $label = "$($set.label) (Main)"
+  $width = 260
+  $svg = @"
+<svg xmlns="http://www.w3.org/2000/svg" width="$width" height="20" role="img" aria-label="${label}: $value">
+<rect width="185" height="20" fill="#555"/><rect x="185" width="75" height="20" fill="$color"/>
+<g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
+<text x="92.5" y="14">$label</text><text x="222.5" y="14">$value</text></g></svg>
+"@
+  [IO.File]::WriteAllText((Join-Path $work "s2-$($set.name)-dc-match.svg"), $svg + "`n", (New-Object Text.UTF8Encoding $false))
+}
 $results = @()
 foreach ($set in $sets) {
   $target = $set.target
   $directory = (New-Item -ItemType Directory -Force (Join-Path $work $target)).FullName
   $build = ConvertTo-WslPath $directory
-  $report = Join-Path $directory 'matching/image.json'
+  $report = Join-Path $directory 'placed/image.json'
+  Remove-Item -LiteralPath (Join-Path $work "s2-$($set.name)-dc-match.svg") -Force -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
   Write-Host "[s2-dc] $target started"
   try {
@@ -61,23 +87,20 @@ foreach ($set in $sets) {
       "-DSHENMUE_DC_MATCH_REFERENCE=$reference", '-DSHENMUE_DC_DEBUG_FONT_SOURCE=')
     & wsl.exe --exec cmake @arguments
     if ($LASTEXITCODE -ne 0) { throw 'Configuration failed' }
-    & wsl.exe --exec cmake --build $build --target shenmue2_dc --parallel 4
+    & wsl.exe --exec cmake --build $build --target shenmue2_dc_placed --parallel 4
     if ($LASTEXITCODE -ne 0) { throw 'Executable build failed' }
-    & wsl.exe --exec $python "$source/tools/dc/match_image.py" --config "$source/config/$target/config.yml" `
-      --reference $reference --elf "$build/shenmue2_dc.elf" --candidate "$build/1ST_READ.BIN" `
-      --output-dir "$build/matching" --summary-only
-    $comparison = $LASTEXITCODE
-    if ($comparison -notin @(0, 1)) { throw 'Executable comparison failed' }
     $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
-    if ($data.match -ne ($comparison -eq 0) -or $data.masked_bytes -ne 0 -or !$data.game_functions.total) {
+    if (!$data.reference_backed -or $data.actual_size -ne $data.expected_size -or $data.masked_bytes -ne 0 -or !$data.game_functions.total) {
       throw 'Invalid executable comparison report'
     }
     $game = $data.game_functions
     $results += [PSCustomObject]@{ target = $target; exact = $game.exact; total = $game.total;
-      equivalent = $game.exact + $game.instruction_equivalent; bytes = $data.equal_bytes;
+      file_percent = $data.file_percent; bytes = $data.equal_bytes;
       size = [Math]::Max($data.expected_size, $data.actual_size); match = $data.match; error = $null }
-    Write-Host "[s2-dc] $target compiled and linked; $($game.exact)/$($game.total) game functions byte-exact"
+    Write-MatchBadge $set ("{0:F2}%" -f [double]$data.file_percent) "#007ec6"
+    Write-Host "[s2-dc] $target file $($data.file_percent)%; compiled and linked; $($game.exact)/$($game.total) game functions byte-exact"
   } catch {
+    Write-MatchBadge $set "failed" "#e05d44"
     $results += [PSCustomObject]@{ target = $target; error = $_.Exception.Message }
     Write-Host "[s2-dc] $target failed: $($_.Exception.Message)"
   }

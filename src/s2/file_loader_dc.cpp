@@ -25,7 +25,6 @@
 #define SHENMUE_LOADER_STRNCPY ::strncpy
 #define SHENMUE_LOADER_FILE_COUNT (sizeof(g_files) / sizeof(g_files[0]))
 #define SHENMUE_LOADER_CONST_BYTES(value) static_cast<const std::byte *>(static_cast<const void *>(value))
-#include <zlib.h>
 #include "s2/startup_assets_dc.hpp"
 #include "s2/event_overlay.hpp"
 #include "s2/map_render_profile.hpp"
@@ -84,17 +83,6 @@ void SystemShutdownNullsub() {
 
 } // namespace
 
-void DecompressMemoryFile(const void *source, void *destination, std::uint32_t outputBytes) {
-    z_stream stream SHENMUE_LOADER_INIT{};
-    stream.next_in = static_cast<Bytef *>(const_cast<void *>(source));
-    stream.avail_in = UINT32_MAX;
-    stream.next_out = static_cast<Bytef *>(destination);
-    stream.avail_out = outputBytes;
-    if (inflateInit2(&stream, MAX_WBITS + 16) == Z_OK) {
-        inflate(&stream, Z_FINISH);
-        inflateEnd(&stream);
-    }
-}
 
 // @verified - d
 void ResetDiscAndExit() {
@@ -377,7 +365,7 @@ std::int32_t OpenFileFromLocation(FileState *file, const DiscFileLocation *locat
             file->flags |= DiscFileInUse | DiscFileMemory | DiscFileCompressed;
             file->size = bytes;
             file->remaining = bytes;
-            DecompressMemoryFile(location->memory.data, reinterpret_cast<std::byte *>(0x0dc04000), location->memory.size + 4);
+            am2Inflate(location->memory.data, reinterpret_cast<void *>(0x0dc04000), reinterpret_cast<void *>(0x0dc00000), reinterpret_cast<void *>(0x0dc04000), location->memory.size + 4);
             file->handle = simmDecompressedData + static_cast<std::uint32_t>(sectorOffset) * 0x800;
         } else {
             file->flags |= DiscFileInUse | DiscFileMemory;
@@ -427,7 +415,7 @@ std::int32_t OpenFileFromLocation(FileState *file, const DiscFileLocation *locat
             file->size = bytes;
             file->remaining = bytes;
             std::byte *const output = reinterpret_cast<std::byte *>(0x0dc04000);
-            DecompressMemoryFile(location->memory.data, output, location->memory.size + 4);
+            am2Inflate(location->memory.data, output, reinterpret_cast<void *>(0x0dc00000), output, location->memory.size + 4);
             source = output;
         }
         file->handle = const_cast<std::byte *>(source + offset);
@@ -703,7 +691,7 @@ void *shenLoadCompressedFile(const char *directory, const char *filename, shen_n
             if (outputBytes != 0) {
                 void *const output = HLib::AllocateTaskData(outputBytes, allocationName);
                 if (output) {
-                    DecompressMemoryFile(compressed, output, outputBytes);
+                    am2Inflate(compressed, output, scratch, static_cast<std::byte *>(scratch) + 0x4000, outputBytes);
                     HLib::FreeTaskData(compressed);
                     HLib::FreeTaskData(scratch);
                     return output;

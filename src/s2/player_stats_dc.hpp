@@ -49,7 +49,9 @@ extern ArcadeStatistics g_arcadeStatistics[4];
 extern std::int16_t g_playerSaveSelections[3];
 extern std::uint16_t g_playerSelectionCounter;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern std::uint8_t g_scenarioTalkOccurrences[512];
+#endif
 void RecordScenarioTalkGroup(std::int32_t index);
 void RecordRecentScenarioTalk(std::int32_t index);
 void RecordScenarioTalkOccurrence(std::uint16_t index);
@@ -77,13 +79,26 @@ struct CombatStatistics {
     std::int16_t sentinel;
     SHENMUE_PLAYER_ARRAY(std::byte, retainedCounters, 0x262);
     std::int32_t stepElapsedSeconds;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SHENMUE_PLAYER_ARRAY(std::byte, retainedTail, 0x3fc);
+    SHENMUE_PLAYER_ARRAY(std::uint8_t, scenarioTalkOccurrences, 512);
+    SHENMUE_PLAYER_ARRAY(std::byte, retainedBattleHead, 0x3d8);
+    SHENMUE_PLAYER_ARRAY(std::uint32_t, vfBattleBestTimes, 32);
+    SHENMUE_PLAYER_ARRAY(std::uint8_t, vfBattleResults, 32);
+    SHENMUE_PLAYER_ARRAY(std::byte, retainedBattleTail, 0x92);
+#else
     SHENMUE_PLAYER_ARRAY(std::byte, retainedTail, 0xb06);
+#endif
     std::uint16_t memoOpenCount;
     SHENMUE_PLAYER_ARRAY(std::byte, retainedTailEnd, 0x128);
 };
 typedef char CombatStatisticsSizeCheck[sizeof(CombatStatistics) == 0x1000 ? 1 : -1];
 typedef char CombatStatisticsSentinelOffsetCheck[offsetof(CombatStatistics, sentinel) == 0x168 ? 1 : -1];
 typedef char CombatStatisticsMemoOpenCountOffsetCheck[offsetof(CombatStatistics, memoOpenCount) == 0xed6 ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+typedef char CombatStatisticsTalkOffsetCheck[offsetof(CombatStatistics, scenarioTalkOccurrences) == 0x7cc ? 1 : -1];
+typedef char CombatStatisticsBattleOffsetCheck[offsetof(CombatStatistics, vfBattleBestTimes) == 0xda4 && offsetof(CombatStatistics, vfBattleResults) == 0xe24 ? 1 : -1];
+#endif
 typedef char CombatStatisticsStepElapsedOffsetCheck[offsetof(CombatStatistics, stepElapsedSeconds) == 0x3cc ? 1 : -1];
 extern CombatStatistics g_combatStatistics;
 void InitializeCombatStatistics(CombatStatistics *statistics);

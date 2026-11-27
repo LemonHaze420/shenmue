@@ -51,19 +51,19 @@ extern "C" void njPolygonCullingMode(int mode);
 
 namespace shenmue {
 namespace s2 {
-static std::int8_t easyOptionDraft[4];
+static std::int8_t easyOptionDraft[4] = {};
 struct EasyOptionPadControls {
     PadControlEntry *previous;
     PadControlEntry *current;
 };
-static EasyOptionPadControls easyOptionPadControls;
-static std::int16_t easyOptionLabelTextures[18], easyOptionDescriptionTextures[2], easyOptionPulse, easyOptionPulseStep;
-static std::uint16_t easyOptionSavedHelpVisible;
-static std::uint8_t easyOptionSavedHelpPresent;
-static std::uint32_t easyOptionPreviousNpcState;
-static ItemEffectPosition easyOptionPosition;
-static LegacyIconSprite easyOptionTextSprite, easyOptionButtonSprite;
-static EasyOptionCaption easyOptionValueCaption, easyOptionDescriptionCaption;
+static EasyOptionPadControls easyOptionPadControls = {};
+static std::int16_t easyOptionLabelTextures[18] = {}, easyOptionDescriptionTextures[2] = {}, easyOptionPulse = 0, easyOptionPulseStep = 0;
+static std::uint16_t easyOptionSavedHelpVisible = 0;
+static std::uint8_t easyOptionSavedHelpPresent = 0;
+static std::uint32_t easyOptionPreviousNpcState = 0;
+static ItemEffectPosition easyOptionPosition = {};
+static LegacyIconSprite easyOptionTextSprite = {}, easyOptionButtonSprite = {};
+static EasyOptionCaption easyOptionValueCaption = {}, easyOptionDescriptionCaption = {};
 void ReleaseNamedTexture_Wrapper(std::int32_t index);
 
 // @verified - d

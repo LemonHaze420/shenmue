@@ -19,6 +19,9 @@
 #include <cstring>
 extern "C" void ADXT_DestroyAll();
 extern "C" void ADXF_CloseAll();
+extern "C" long ADXF_LoadPartitionNw(long ptid, const char *fname, void *dir, void *ptinfo);
+extern "C" long ADXF_GetPtStat(long ptid);
+#include "s2/directory_cache.hpp"
 #include "s2/face_controller_dc.hpp"
 #include "s2/map_control_dc.hpp"
 #include "s2/scenario_dc.hpp"
@@ -262,21 +265,34 @@ AudioPartition *MountAudioPartitionDefault(const char *directory, const char *fi
     return MountAudioPartition(directory, filename, entries, 0);
 }
 
+std::int32_t LoadAudioPartition(const char *directory, const char *filename, void *info, std::int32_t slot);
+
 AudioPartition *MountAudioPartition(const char *directory, const char *filename, std::int32_t entries, void *providedInfo) {
-    std::int32_t index = 0;
-    while (index < 16 && g_audioPartitions[index].id != -1)
-        ++index;
-    if (index == 16)
+    std::int32_t index;
+    for (index = 0; index < 16; ++index)
+        if (g_audioPartitions[index].id == -1)
+            break;
+    if (index > 15)
         return 0;
-    AudioPartition &partition = g_audioPartitions[index];
-    partition.id = index;
-    partition.handle = providedInfo ? providedInfo : AllocateAudioPartitionInfo(entries);
-    SelectDiscDirectory(directory);
-    const std::int32_t result = ADXF_LoadPartition(index, const_cast<char *>(filename), partition.handle, entries);
-    if (result)
+    AudioPartition *const partition = &g_audioPartitions[index];
+    partition->id = index;
+    if (providedInfo)
+        partition->handle = providedInfo;
+    else
+        partition->handle = HLib::AllocateTaskData(((static_cast<std::uint32_t>(entries) + 0x20U) >> 1) << 2, AUDIO_PARTITION_STORAGE);
+    if (LoadAudioPartition(directory, filename, partition->handle, index))
         return 0;
-    ProcessDiscFileReads();
-    return &partition;
+    return partition;
+}
+
+std::int32_t LoadAudioPartition(const char *directory, const char *filename, void *info, std::int32_t slot) {
+    const std::int32_t result = ADXF_LoadPartitionNw(slot, filename, GetCachedDiscDirectory(directory), info);
+    if (result == 0) {
+        do
+            CheckDiscTray();
+        while (ADXF_GetPtStat(slot) != 3);
+    }
+    return result;
 }
 
 } // namespace s2

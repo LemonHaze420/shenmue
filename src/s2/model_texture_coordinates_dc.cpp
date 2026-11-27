@@ -8,6 +8,9 @@ namespace s2 {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // GameJam keeps the texture-animation offset and the motion rig's pose mode in the same word.
 Vector2 modelTextureOffset asm("_shenmue_s2_texanim_pose_word") = {0.0f, 0.0f};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+asm(".global __Q27shenmue2s2.g_motionKeyData\n.set __Q27shenmue2s2.g_motionKeyData, _shenmue_s2_texanim_pose_word + 4");
+#endif
 #else
 static Vector2 modelTextureOffset = {0.0f, 0.0f};
 #endif

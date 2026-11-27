@@ -139,7 +139,11 @@ std::int32_t npcPoolTarget = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint8_t npcSlotFlags[0x1b6];
+#else
 std::uint8_t npcSlotFlags[0x1c0];
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

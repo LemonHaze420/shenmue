@@ -194,7 +194,7 @@ float naviBackgroundWidthScale = 1.56f, naviBackgroundHeightScale = 1.3f;
 
 std::uint8_t naviTrailStamp;
 
-static shen_name naviRetainedMap;
+static shen_name naviRetainedMap = 0;
 
 std::int32_t naviBackgroundTexture = -1;
 

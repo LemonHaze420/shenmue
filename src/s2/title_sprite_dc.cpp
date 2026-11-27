@@ -29,7 +29,11 @@ void InitializeTitleCommonTempSprites();
 
 void ReleaseNamedTexture_Wrapper(std::int32_t index);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t titleSpriteTextures[14];
+#else
 std::int32_t titleSpriteTextures[15];
+#endif
 
 // @verified - d
 void FreeTempSprites(std::int32_t index) {
