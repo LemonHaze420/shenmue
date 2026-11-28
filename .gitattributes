@@ -1,3 +1,9 @@
+src/shenmue.h text eol=lf
+src/common/**/*.cpp text eol=lf
+src/common/**/*.hpp text eol=lf
+src/platform/dc/**/*.cpp text eol=lf
+src/platform/dc/**/*.hpp text eol=lf
+src/platform/dc/**/*.S text eol=lf
 src/s2/**/*.c text eol=lf
 src/s2/**/*.cpp text eol=lf
 src/s2/**/*.h text eol=lf

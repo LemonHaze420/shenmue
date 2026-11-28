@@ -208,6 +208,14 @@ jobs:
           submodules: recursive
           persist-credentials: true
           clean: false
+      - name: Apply Dreamcast source line endings
+        run: |
+          $files = @(git ls-files -- src/shenmue.h 'src/common/*.cpp' 'src/common/*.hpp' `
+            'src/platform/dc/*.cpp' 'src/platform/dc/*.hpp' 'src/platform/dc/*.S')
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot list Dreamcast source files' }
+          Remove-Item -LiteralPath $files -Force
+          git checkout-index --force -- $files
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot apply Dreamcast source line endings' }
       - name: Check game data
         run: |
           if (!$env:SHEN_STEAM_ROOT) { throw 'SHEN_STEAM_ROOT is not configured' }
