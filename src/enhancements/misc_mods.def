@@ -25,8 +25,8 @@ SHEN_MOD(Cassettes, Toggle, Gameplay, "PortableCassettes", "Portable cassette pl
 SHEN_MOD(Crouch, Toggle, Gameplay, "Crouch", "Crouching", "Click the right stick (R3) or press V to crouch/stand. V must be unassigned in Controls.", 0, 0, 1)
 #endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_DRAW_DISTANCE
-SHEN_MOD(DrawDistance, Toggle, Graphics, "DrawDistance", "Extended draw distance",
-    "Increase character and model draw distances and reduce premature disappearance.", 0, 0, 1)
+SHEN_MOD(DrawDistance, Toggle, QualityOfLife, "DrawDistance", "Extended draw distance",
+    "Increase character, model and shadow draw distances and reduce premature disappearance.", SHENMUE_IS_S2 ? 1 : 0, 0, 1)
 #endif
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_WIDESCREEN
 SHEN_MOD(Widescreen, Toggle, Graphics, "Widescreen", "Widescreen cutscenes", "Use the full screen during cutscenes and remove their letterbox bars.", 0, 0, 1)

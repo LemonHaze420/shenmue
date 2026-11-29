@@ -1,4 +1,5 @@
 #include "shenmue.h"
+#include "enhancements/misc_mods.hpp"
 #include "s2/map_info.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -67,6 +68,10 @@ float GetShadowRange() {
 
 // @verified - p
 float GetShadowRange() {
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_DRAW_DISTANCE
+    if (mods::Enabled(mods::Id::DrawDistance))
+        return 100000.0f * 100000.0f;
+#endif
     return g_shadowRange.x;
 }
 

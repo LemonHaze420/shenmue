@@ -1,4 +1,5 @@
 #include "shenmue.h"
+#include "enhancements/misc_mods.hpp"
 
 #if SHENMUE_IS_S2
 
@@ -53,16 +54,28 @@ void camCtrlSetNpcRadius(float radius) {
 
 // @verified - pd
 float camCtrlGetFarDistance() SHENMUE_CAMERA_PARAMETER_NOEXCEPT {
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_DRAW_DISTANCE
+    if (mods::Enabled(mods::Id::DrawDistance))
+        return 100000.0f;
+#endif
     return g_cameraControl->farDistance;
 }
 
 // @verified - pd
 float camCtrlGetNearDistance() SHENMUE_CAMERA_PARAMETER_NOEXCEPT {
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_DRAW_DISTANCE
+    if (mods::Enabled(mods::Id::DrawDistance))
+        return 100000.0f;
+#endif
     return g_cameraControl->nearDistance;
 }
 
 // @verified - pd
 float camCtrlGetNpcRadius() SHENMUE_CAMERA_PARAMETER_NOEXCEPT {
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_DRAW_DISTANCE
+    if (mods::Enabled(mods::Id::DrawDistance))
+        return 6000000.0f;
+#endif
     return g_cameraControl->npcRadius;
 }
 

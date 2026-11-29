@@ -3609,7 +3609,7 @@ void CharDrawHuman_Callback(void *) {
     }
 #if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_DRAW_DISTANCE
     if (mods::Enabled(mods::Id::DrawDistance))
-        batchCount = 49;
+        batchCount = static_cast<std::int32_t>(parameters->humanCount);
 #endif
     DrawHumanList(*parameters, batchCount);
     const std::uint32_t elapsed = startTime - GetAccumulatedFrameTimes(FrameTimerSlot::MainLoop, FrameTimeOp::Delta);

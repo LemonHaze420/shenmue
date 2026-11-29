@@ -5393,7 +5393,11 @@ void camCtrlSetupDepthScaling() {
     // camCtrlSetupDepthScaling -> shenSetDepthScale.
     fieldCellScale = GetMapCellScale();
     fieldInverseYaw = -camCtrlGetNextRotY();
-    const float farDistance = camCtrlGetFarDistance();
+    float farDistance = camCtrlGetFarDistance();
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_DRAW_DISTANCE
+    if (mods::Enabled(mods::Id::DrawDistance))
+        farDistance = 500000.0f;
+#endif
     const float nearDistance = camCtrlGetNearDistance();
     const float halfVerticalFovTangent = camCtrlGetHalfVerticalFovTangent();
     const float pitchAngleTangent = camCtrlGetPitchAngleTangent();

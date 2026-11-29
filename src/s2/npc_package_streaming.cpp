@@ -1206,7 +1206,7 @@ std::int32_t AdjustedNpcStreamTarget() {
     std::int32_t target = npcPoolTarget;
 #if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_DRAW_DISTANCE
     if (mods::Enabled(mods::Id::DrawDistance))
-        target += 66;
+        target = std::max(target, 100);
 #endif
     if (npcPoolMinimum != -1 && npcPoolMinimum <= target)
         return std::max(npcPoolMinimum, target - static_cast<std::int32_t>(static_cast<float>(target) * npcCrowdDensityScale * 0.5f));
