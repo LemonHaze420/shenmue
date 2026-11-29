@@ -114,7 +114,7 @@ bool RejectEnemy(const VFMAData &game, const VFEnemySlot &group) {
 void PrepareFormation(std::uintptr_t character, std::int8_t hpMode, std::uint8_t team, std::uint8_t style) {
     if (!Active() || mode != Mode::CoOp)
         return;
-    if (hpMode == 0 && team == 0 && style == 0)
+    if (g_pFightStage && !g_pFightStage->formationCount[0] && !g_pFightStage->formationCount[1])
         injected = false;
     if (injected || hpMode != 1 || team != 1 || style != 50 || !g_mapControlTask)
         return;

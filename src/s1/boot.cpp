@@ -15,6 +15,7 @@
 #include "s1/subtitles.hpp"
 #if defined(_MSC_VER) && SHENMUE_IS_S1
 #include "d3t/crash_reporter.hpp"
+#include "d3t/threads.hpp"
 #include "s1/steam.hpp"
 #include "s1/ui_internal.hpp"
 
@@ -194,6 +195,7 @@ int Shenmue_Main(int argc, char **argv) {
         }
 #if defined(_MSC_VER) && SHENMUE_IS_S1
     } __except (d3t::CrashReporter(GetExceptionInformation())) {
+        d3t::ShutdownThreads();
         InitNotebookTexture2D();
         for (std::vector<std::byte> &data : g_subtitleData) {
             data.clear();
