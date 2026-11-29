@@ -177,6 +177,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $ErrorActionPreference = 'Stop'
+          if (!(./.github/scripts/pc-release-needed.ps1)) {
+            Write-Host 'PC build inputs are unchanged; signed binaries remain available as CI artifacts.'
+            exit 0
+          }
           gh run download $env:GITHUB_RUN_ID --name Shenmue-PC-1 --name Shenmue-PC-2 --name WhatsShenmue --dir dist/pc
           if ($LASTEXITCODE -ne 0) { throw 'PC artifact download failed' }
           ./.github/scripts/package-pc.ps1 -InputDirectory dist/pc -OutputDirectory dist -Commit $env:GITHUB_SHA
