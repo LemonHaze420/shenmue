@@ -1,4 +1,5 @@
 #if defined(SHENMUE_STEAM)
+#include "s1/enhancements/local_battle.hpp"
 #include "d3t/steam.hpp"
 #endif
 
@@ -298,6 +299,10 @@ void LoadGame(UIRetry70ManBattlePromptResult response) {
     const std::int32_t slot = g_currentSlotIndex;
     if (slot < 0 || slot > 9)
         return;
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+    if (g_loadType == 3 && local_battle::Offer([] { LoadGame(UIRetry70ManBattlePromptResult::Yes); }))
+        return;
+#endif
 #if defined(SHENMUE_STEAM)
     ::shenmue::d3t::ReadSteamStatisticsFile(slot);
 #endif

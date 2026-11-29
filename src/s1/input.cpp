@@ -314,6 +314,28 @@ std::uint16_t TranslateLegacyHeld(std::uint32_t buttons, bool alternateLayout) {
 
 WindowInputState &g_windowInput = g_windowInputStorage.window;
 
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+PadCaptureEntry *local_battle::SecondPad() {
+    static PadCaptureEntry pad{};
+    const std::int32_t previousUser = g_controllerUserIndex;
+    UpdateControllerState(1);
+    const ProcessedControllerState *processed = UpdatePreviousInputStatesForUser(1);
+    g_controllerUserIndex = previousUser;
+    const std::uint16_t previous = pad.held;
+    pad = {};
+    pad.flags = 3;
+    if (!g_controllers[1].active)
+        return &pad;
+    pad.enabled = 1;
+    pad.held = TranslateLegacyHeld(processed->buttons, false);
+    const bool normal = g_applicationSettings.savedInput.swapTriggers == 0 || g_keyboardActive == 1;
+    if (processed->rightTrigger) pad.held |= normal ? 0x0040U : 0x0080U;
+    if (processed->leftTrigger) pad.held |= normal ? 0x0080U : 0x0040U;
+    pad.previousHeld = previous;
+    pad.pressedPriority = PrioritizePressedInput(static_cast<std::uint16_t>(pad.held & ~previous));
+    return &pad;
+}
+#endif
 void ClearWindowInput() {
     g_windowInput.customInputHandler = 0;
     for (KeyState &key : g_windowInput.keyStates) {
@@ -375,6 +397,12 @@ bool UpdateMouseHistoryAndGetMouseIsMoving() {
 }
 
 void RefreshTriggerInputs() {
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+    if (local_battle::Active()) {
+        g_controllerUserIndex = 0;
+        return;
+    }
+#endif
 #if defined(_WIN32)
     for (DWORD user = 0; user < 4; ++user) {
         XINPUT_STATE state{};

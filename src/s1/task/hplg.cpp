@@ -1,3 +1,4 @@
+#include "s1/enhancements/local_battle.hpp"
 #include "auto_test.hpp"
 #include "enhancements/misc_mods.hpp"
 #if SHENMUE_ENHANCEMENT_S1_NPC_60FPS_FIX
@@ -572,6 +573,9 @@ void HLib_mainModule(HLib::TaskData *) {
 
     d3t::ProcessMessages();
     UpdateInputsFromInputDevices();
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+    local_battle::Update();
+#endif
     HandleUICallbacks();
     UpdateRootFrameCounters();
     HLib_UpdateFrameTiming();

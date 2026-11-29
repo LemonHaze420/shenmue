@@ -1,3 +1,5 @@
+#include "s1/enhancements/local_battle.hpp"
+#include "shenmue.h"
 #include "s1/task/scen/scen.hpp"
 #include "s1/task/conv.hpp"
 #include "logging.hpp"
@@ -470,6 +472,10 @@ void Script_SetMapControlTaskFlag(ScenarioContext *context, void *rawParams) {
     const auto *const params = static_cast<const std::uint32_t *>(rawParams);
     if (!context || !context->task || !params || !params[0])
         return;
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+    if (local_battle::PreserveAlly(params[0]))
+        return;
+#endif
     Character *const character = CHID_Find(context->task->task, params[0]);
     if (!character)
         return;

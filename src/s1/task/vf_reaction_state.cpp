@@ -413,6 +413,14 @@ VFStateMachineResult vfUpdateReactionQueueState(VFActor &actor) {
 
 void vfmaUpdateNextReaction(VFActor &actor) {
     VFMAData &game = *actor.game;
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+    if (local_battle::Drives(actor)) {
+        void *const previousPad = game.padCaptureEntry;
+        game.padCaptureEntry = local_battle::SecondPad();
+        actor.inputFlags = vfAssignPadInfoFor(actor);
+        game.padCaptureEntry = previousPad;
+    }
+#endif
     bool inputConsumed = false;
     actor.previousReactionAnimationId = 0xffff;
     actor.previousAnimationEndFrame = 0xffff;

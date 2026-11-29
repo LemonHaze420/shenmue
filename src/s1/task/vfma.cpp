@@ -1,3 +1,4 @@
+#include "s1/enhancements/local_battle.hpp"
 #include "shenmue.h"
 
 #include "s1/task/vf_internal.hpp"
@@ -384,6 +385,9 @@ void vfLoadFighterStyle(std::uint8_t style) {
 
 std::uint32_t vfStageSetupUtil(std::uintptr_t command, Character *blockedBy, std::int8_t hpPoolMode, std::uint8_t groupId, std::uint16_t hpTotal,
     std::uint8_t fightStyle, std::int16_t animationId, std::int16_t spawnYaw, float centerX, float centerY, float centerZ) {
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+    local_battle::PrepareFormation(command, hpPoolMode, groupId, fightStyle);
+#endif
     constexpr std::uintptr_t kSetBattleCenter = 0xfffffffcU;
     constexpr std::uintptr_t kAddAnchor = 0xfffffffeU;
     constexpr std::uintptr_t kFormationSpawn = 0xffffffffU;
@@ -2135,8 +2139,12 @@ void SCN_Enqueue_VFGI(ScenarioContext *context, void *rawParams) {
         SetResult(context, 0U);
         return;
     }
+    std::int32_t startSlot = static_cast<std::int32_t>(params[0] & 0xffU);
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+    startSlot = local_battle::StartSlot(startSlot, static_cast<std::int32_t>(params[1] & 0xffU));
+#endif
     SetResult(context,
-        EnqueueVFGI(static_cast<std::int32_t>(params[0] & 0xffU), static_cast<std::int32_t>(params[1] & 0xffU), std::bit_cast<float>(params[2]),
+        EnqueueVFGI(startSlot, static_cast<std::int32_t>(params[1] & 0xffU), std::bit_cast<float>(params[2]),
             static_cast<std::uint8_t>(params[3]), static_cast<std::int8_t>(params[4])));
 }
 

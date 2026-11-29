@@ -495,6 +495,10 @@ void vfUpdateGroundHeightAndEnemyContacts(VFActor &actor) {
 void vfclResolveContactPoseConstraints(MotionInformationWork *motion, void *user);
 
 std::uint8_t vfRegisterContactSlot(VFMAData *game, VFEnemySlot *group) {
+#if SHENMUE_LOCAL_BATTLE_ENABLED
+    if (local_battle::RejectEnemy(*game, *group))
+        return 99;
+#endif
     Character *const character = group->character;
     std::uint8_t index = 0;
     while (game->characters[index]) {
