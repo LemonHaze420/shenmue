@@ -1411,11 +1411,11 @@ bool DrawPresentationOwners(std::uint32_t) {
 
 bool DrawDebugTextQueue(std::uint32_t renderTarget) {
     bool drew = false;
-#if SHENMUE_IS_DEMO && defined(SHENMUE_DEBUG)
+#if SHENMUE_IS_DEMO && defined(SHENMUE_DEBUG) && !SHENMUE_TARGET_ORIGINAL
     drew = DrawLegacyDebugText(SHENMUE_BUILD_LABEL, 14.0f, 14.0f, 16.0f, 20.0f, 16.0f, 24.0f, 0xff000000U);
     drew |= DrawLegacyDebugText(SHENMUE_BUILD_LABEL, 12.0f, 12.0f, 16.0f, 20.0f, 16.0f, 24.0f, 0xffffffffU);
 #endif
-#ifdef _DEBUG
+#if defined(_DEBUG) && !SHENMUE_TARGET_ORIGINAL
     float line = 1.0f;
     const bool commitQueued = QueueDebugText(1.0f, line, SHENMUE_COMMIT_HASH);
 #endif
@@ -1453,7 +1453,7 @@ bool DrawDebugTextQueue(std::uint32_t renderTarget) {
         const float startX = x;
         float y = header.y * header.lineHeight;
         const char *const text = reinterpret_cast<const char *>(data + textOffset);
-#ifdef _DEBUG
+#if defined(_DEBUG) && !SHENMUE_TARGET_ORIGINAL
         if (commitQueued && record + 1 == recordCount)
             drew |= DrawLegacyDebugText({text, header.textLength}, x, y, header.characterWidth, header.characterHeight, header.advanceX, header.lineHeight, header.colour);
         else

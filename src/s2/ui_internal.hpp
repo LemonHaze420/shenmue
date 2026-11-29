@@ -980,7 +980,9 @@ struct OptionSpec {
     OptionChoices choices{};
     std::int16_t minimum{}, maximum{};
     bool byte{};
+#if SHENMUE_MODS_ENABLED
     mods::Id mod{mods::Id::Count};
+#endif
 };
 constexpr std::uint16_t AudioOptionOffset(std::size_t offset) {
     return static_cast<std::uint16_t>(offsetof(S2UserConfiguration280, audio) + offset);

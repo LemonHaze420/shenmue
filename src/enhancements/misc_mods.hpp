@@ -1,6 +1,6 @@
 #pragma once
 #include "shenmue.h"
-#define SHENMUE_MODS_ENABLED (SHENMUE_IS_PC && (SHENMUE_IS_S1 || SHENMUE_IS_S2))
+#define SHENMUE_MODS_ENABLED (!SHENMUE_TARGET_ORIGINAL && SHENMUE_IS_PC && (SHENMUE_IS_S1 || SHENMUE_IS_S2))
 #if SHENMUE_MODS_ENABLED
 #include <array>
 #include <cstdint>

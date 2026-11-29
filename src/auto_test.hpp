@@ -1,4 +1,5 @@
 #pragma once
+#include "shenmue.h"
 
 #ifndef SHEN_AUTO_TEST_ENABLED
 #define SHEN_AUTO_TEST_ENABLED 0

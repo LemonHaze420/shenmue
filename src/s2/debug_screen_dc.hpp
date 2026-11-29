@@ -54,7 +54,7 @@ void SetDebugScreenTextPosition(std::int32_t column, std::int32_t line);
 void PrintDebugScreenText(const char *format, std::int32_t width, float value);
 void PrintDebugScreenText(const char *format, const char *text, float value);
 extern "C" std::int32_t shenmue_s2_event_DebugLogToScreen(const char *format, ...);
-#if defined(_DEBUG) || (defined(SHENMUE_DC_BUILD_HASH) && SHENMUE_DC_BUILD_HASH)
+#if !SHENMUE_TARGET_ORIGINAL && (defined(_DEBUG) || (defined(SHENMUE_DC_BUILD_HASH) && SHENMUE_DC_BUILD_HASH))
 void DrawDebugCommitHash();
 #endif
 } } // namespace shenmue::s2

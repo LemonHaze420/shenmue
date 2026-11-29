@@ -27,7 +27,7 @@ set(_s2_config_dir "${PROJECT_SOURCE_DIR}/config/${SHENMUE_DC_TARGET}")
 file(STRINGS "${_s2_config_dir}/config.yml" _s2_image_end REGEX "^  end: 0x[0-9a-f]+$")
 string(REGEX REPLACE "^  end: " "" _s2_image_end "${_s2_image_end}")
 
-option(SHEN_AUTO_TEST_ENABLED "Capture a fixed Press Start presentation" OFF)
+shenmue_enhancement(SHEN_AUTO_TEST_ENABLED "Capture a fixed Press Start presentation" OFF)
 if(SHEN_AUTO_TEST_ENABLED)
   set_property(SOURCE src/s2/title_control_dc.cpp src/s2/title_sprite_dc.cpp src/platform/dc/sdk.cpp
     APPEND PROPERTY COMPILE_DEFINITIONS SHEN_AUTO_TEST_ENABLED=1)
@@ -71,7 +71,7 @@ if(SHENMUE_DC_MATCH_REFERENCE AND NOT SHENMUE_DC_DEBUG_FONT_SOURCE)
 endif()
 include("${CMAKE_CURRENT_LIST_DIR}/DreamcastS2.cmake")
 
-option(SHENMUE_DC_BUILD_HASH "Draw the source commit with the Dreamcast debug font" OFF)
+shenmue_enhancement(SHENMUE_DC_BUILD_HASH "Draw the source commit with the Dreamcast debug font" OFF)
 foreach(_dc_target ${_shenmue_dc_core} ${_shenmue_dc_executable})
   add_dependencies(${_dc_target} shenmue_build_info)
   target_include_directories(${_dc_target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")

@@ -7,7 +7,7 @@
 #include "platform/dc/sdk.hpp"
 #include <cstdarg>
 #include <cstdio>
-#if defined(_DEBUG) || (defined(SHENMUE_DC_BUILD_HASH) && SHENMUE_DC_BUILD_HASH)
+#if !SHENMUE_TARGET_ORIGINAL && (defined(_DEBUG) || (defined(SHENMUE_DC_BUILD_HASH) && SHENMUE_DC_BUILD_HASH))
 #include "build_info.hpp"
 #endif
 
@@ -227,7 +227,7 @@ extern "C" std::int32_t shenmue_s2_event_DebugLogToScreen(const char *format, ..
     return 0;
 }
 
-#if defined(_DEBUG) || (defined(SHENMUE_DC_BUILD_HASH) && SHENMUE_DC_BUILD_HASH)
+#if !SHENMUE_TARGET_ORIGINAL && (defined(_DEBUG) || (defined(SHENMUE_DC_BUILD_HASH) && SHENMUE_DC_BUILD_HASH))
 void DrawDebugCommitHash() {
     if (!g_debugScreenFontSurface.pSurface)
         return;

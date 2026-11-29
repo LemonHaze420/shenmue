@@ -1,5 +1,13 @@
 #pragma once
 
+
+#ifndef SHENMUE_TARGET_ORIGINAL
+#define SHENMUE_TARGET_ORIGINAL 0
+#endif
+#if SHENMUE_TARGET_ORIGINAL
+#include "enhancements/original.h"
+#endif
+
 // resolve '/' to ghidra and non-'/' starting paths to ida
 // ordered by first public/retail appearance
 
