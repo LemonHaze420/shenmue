@@ -56,6 +56,9 @@ float Get(Id id) {
     return Configured(id);
 }
 bool Enabled(Id id) { return Get(id) != 0; }
+#if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
+bool QtePromptsHidden() { return Enabled(Id::QteSuccess) && Enabled(Id::HideQtePrompts); }
+#endif
 void Set(Id id, float value) {
     const Option &spec = Spec(id);
     if (spec.id == Id::Count || !std::isfinite(value))

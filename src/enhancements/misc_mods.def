@@ -60,6 +60,10 @@ SHEN_MOD(SkipCutscenes, Toggle, Gameplay, "SkipCutscenes", "Skip cutscenes", "Au
 #endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_QTE
 SHEN_MOD(QteSuccess, Toggle, Gameplay, "QteSuccess", "Automatic QTE success", "Automatically succeed at supported quick-time events.", 0, 0, 1)
+#if SHENMUE_IS_S2
+SHEN_MOD(HideQtePrompts, Toggle, Gameplay, "HideQtePrompts", "Hide automatic QTE prompts",
+    "Hide button prompts while Automatic QTE success is enabled.", 1, 0, 1)
+#endif
 #endif
 #if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_MISC_MODS_FIGHT_STAMINA
 SHEN_MOD(InfiniteStamina, Toggle, Gameplay, "InfiniteStamina", "Unlimited fight stamina", "Remove the stamina limit during fights.", 0, 0, 1)

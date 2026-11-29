@@ -7196,6 +7196,10 @@ void RetireQuickIcon(bool resetPosition) {
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 void DrawQuickIcon(void *) {
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
+    if (mods::QtePromptsHidden())
+        return;
+#endif
     quickIconSprite.x = quickIconPosition[0];
     if (quickIconFlags & 0x20U) {
         for (std::int8_t bit = 0; bit < 8; ++bit) {

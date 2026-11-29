@@ -1,4 +1,5 @@
 #include "s2/battle_qte_ui.hpp"
+#include "enhancements/misc_mods.hpp"
 
 #include "s2/input.hpp"
 #include "s2/legacy_sprite.hpp"
@@ -227,6 +228,10 @@ void RenderBattleQteWidgets() {
         qteMousePanel->layout.offsetX = GetUITransitionValue(qteTransition);
         qtePlatformPanel->layout.offsetX = GetUITransitionValue(qteTransition);
     }
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
+    if (mods::QtePromptsHidden())
+        return;
+#endif
     uiUpdateWithColour(*GetNativeUiContext(), g_uiElements[static_cast<std::size_t>(UIElement::GameQte)].config.uiHandleIndex);
 }
 

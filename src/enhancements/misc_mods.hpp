@@ -41,7 +41,7 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements,
+    DisableEnhancements, HideQtePrompts,
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };
@@ -63,6 +63,9 @@ const Option &Spec(Id id);
 float Get(Id id);
 float Configured(Id id);
 bool EnhancementsEnabled();
+#if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
+bool QtePromptsHidden();
+#endif
 bool Enabled(Id id);
 void Set(Id id, float value);
 const char *ChoiceLabel(Id id, std::int32_t index);
