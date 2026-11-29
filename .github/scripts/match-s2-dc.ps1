@@ -84,3 +84,4 @@ foreach ($set in $sets) {
 }
 $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $work 'results.json') -Encoding UTF8
 if (@($results | Where-Object { $_.error }).Count) { throw 'S2 Dreamcast build or comparison failed' }
+$global:LASTEXITCODE = 0
