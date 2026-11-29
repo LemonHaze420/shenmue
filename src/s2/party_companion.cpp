@@ -380,6 +380,9 @@ void InitializePartyCompanion(PartyCompanion &party) {
     party.movement = &party.embeddedMovement;
     InitializePlayerMovementController(party.movement);
     ClearPartyPlayerTrail(party);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    party.selectedTrailIndex = -1;
+#endif
     party.followDistance = 3.5f;
     party.routeMarker = 0;
     party.routeIndex = -1;

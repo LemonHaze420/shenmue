@@ -29,6 +29,9 @@ struct PartyCompanion {
     std::int16_t requestedYaw;
     std::uint16_t retained36;
     float runBlend;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    float speedScale;
+#endif
     PlayerMovementState embeddedMovement;
     PlayerMovementState *movement;
     PartyPlacementNode placement, trailPlacement, avoidancePlacement;
@@ -37,8 +40,13 @@ struct PartyCompanion {
     std::uint16_t retained2fa;
     Vector3 trail[32], previousPlayerPosition;
     float trailDistance;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int16_t idleFrames;
     std::int8_t selectedTrailIndex, retained48f;
+#else
+    std::int8_t selectedTrailIndex, retained48f;
+    std::int16_t idleFrames;
+#endif
     shen_name doorId;
     std::int8_t doorPhase, stairDirection;
     std::uint16_t retained496;
@@ -49,23 +57,78 @@ struct PartyCompanion {
     std::uint16_t retained4aa;
     std::int32_t routeIndex;
     float routeLateralOffset, routeWidth;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 routeGoal;
+#endif
     Vector3 separationTarget, requestedPosition;
     std::int16_t requestedPositionYaw;
     std::uint16_t retained4d2;
     std::uint32_t frameCount;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int16_t playerOverlapFrames;
+    std::uint16_t retained4ea;
+#endif
 };
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_0[(sizeof(PartyCompanion) == 0x4d8) ? 1 : -1];
+#else
+typedef char Layout_party_companion_0[(sizeof(PartyCompanion) == 0x4ec) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_1[(offsetof(PartyCompanion, embeddedMovement) == 0x3c) ? 1 : -1];
+#else
+typedef char Layout_party_companion_1[(offsetof(PartyCompanion, embeddedMovement) == 0x40) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_2[(offsetof(PartyCompanion, movement) == 0x1c4) ? 1 : -1];
+#else
+typedef char Layout_party_companion_2[(offsetof(PartyCompanion, movement) == 0x1c8) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_3[(offsetof(PartyCompanion, placement) == 0x1c8) ? 1 : -1];
+#else
+typedef char Layout_party_companion_3[(offsetof(PartyCompanion, placement) == 0x1cc) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_4[(offsetof(PartyCompanion, trailPlacement) == 0x22c) ? 1 : -1];
+#else
+typedef char Layout_party_companion_4[(offsetof(PartyCompanion, trailPlacement) == 0x230) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_5[(offsetof(PartyCompanion, selectedPlacement) == 0x2f4) ? 1 : -1];
+#else
+typedef char Layout_party_companion_5[(offsetof(PartyCompanion, selectedPlacement) == 0x2f8) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_6[(offsetof(PartyCompanion, trail) == 0x2fc) ? 1 : -1];
+#else
+typedef char Layout_party_companion_6[(offsetof(PartyCompanion, trail) == 0x300) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_7[(offsetof(PartyCompanion, previousPlayerPosition) == 0x47c) ? 1 : -1];
+#else
+typedef char Layout_party_companion_7[(offsetof(PartyCompanion, previousPlayerPosition) == 0x480) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_8[(offsetof(PartyCompanion, followDistance) == 0x498) ? 1 : -1];
+#else
+typedef char Layout_party_companion_8[(offsetof(PartyCompanion, followDistance) == 0x49c) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_9[(offsetof(PartyCompanion, routeMarker) == 0x4a4) ? 1 : -1];
+#else
+typedef char Layout_party_companion_9[(offsetof(PartyCompanion, routeMarker) == 0x4a8) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_10[(offsetof(PartyCompanion, routeIndex) == 0x4ac) ? 1 : -1];
+#else
+typedef char Layout_party_companion_10[(offsetof(PartyCompanion, routeIndex) == 0x4b0) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_party_companion_11[(offsetof(PartyCompanion, frameCount) == 0x4d4) ? 1 : -1];
+#else
+typedef char Layout_party_companion_11[(offsetof(PartyCompanion, frameCount) == 0x4e4) ? 1 : -1];
+#endif
 
 struct PartyCompanionTransition {
     std::uint32_t present;
