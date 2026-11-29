@@ -1,0 +1,1 @@
+SHEN_NAME4('A','A','1','_'),SHEN_NAME4('H','A','K','_'),SHEN_NAME4('K','N','T','_'),SHEN_NAME4('L','Y','O','_'),SHEN_NAME4('S','Y','O','_'),SHEN_NAME4('S','G','T','_'),SHEN_NAME4('U','G','N','_'),SHEN_NAME4('C','H','1','_'),SHEN_NAME4('C','H','5','_'),SHEN_NAME4('C','H','6','_'),0xffffffff

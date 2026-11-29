@@ -125,7 +125,9 @@ void FinishSleepSelection(void)
     FTBL.SetRenderClockAndCompassTo(0);
     FTBL.shenSetTimeSimulationTo(1);
     if (sleepEventData.flags & 2) {
+#if SHENMUE_EVENT_SLEEP_REVISION > 0 || !defined(SHENMUE_EVENT_SLEEP_GAMEJAM_EARLY)
         FTBL.spmFadeOut(0);
+#endif
         FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
         FTBL.HLib_SetupTaskDelay(32);
     }
@@ -183,7 +185,9 @@ void QueueRandomSleepAuthor(const shen_name *authors, int count, SleepContinuati
         FTBL.EV_authSceneCtrl(-10);
     else
 #endif
+#if SHENMUE_EVENT_SLEEP_REVISION > 0 || !defined(SHENMUE_EVENT_SLEEP_GAMEJAM_EARLY)
         FTBL.EV_authSceneCtrl(-16);
+#endif
     FTBL.EV_authSceneCtrl(author);
     FTBL.HLib_SetCurrentTaskTo(SleepAuthorWaitCallback);
 }
@@ -285,8 +289,10 @@ void SleepSubtitleWaitCallback(void *taskData)
 {
     if (--sleepEventData.subtitleFrames == 31)
         FTBL.ST_LoadTitleFade();
+#if SHENMUE_EVENT_SLEEP_REVISION > 0 || !defined(SHENMUE_EVENT_SLEEP_GAMEJAM_EARLY)
     if (sleepEventData.subtitleFrames == 120)
         FTBL.EV_spmBeginSampleExecute(0);
+#endif
     if (!sleepEventData.subtitleFrames)
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)sleepEventData.continuation);
 }

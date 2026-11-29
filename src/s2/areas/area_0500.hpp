@@ -7,8 +7,9 @@ inline constexpr shen_name AREA_0500_MAP{SHEN_NAME(KRF1)}, AREA_0500_RETURN{SHEN
 inline constexpr shen_name AREA_0500_EVENT{SHEN_NAME(EVNT)}, AREA_0500_WAVE{SHEN_NAME(wave)};
 inline constexpr shen_name AREA_0500_RYO{SHEN_NAME(RYO_)}, AREA_0500_BOAT{SHEN_NAME(a143)}, AREA_0500_PROP{SHEN_NAME(a209)};
 inline constexpr shen_name AREA_0500_SGT{SHEN_NAME(SGT_)}, AREA_0500_LIGHT{SHEN_NAME(l002)};
-inline constexpr shen_name AREA_0500_CHARACTERS[]{SHEN_NAME(AA1_), SHEN_NAME(HAK_), SHEN_NAME(KNT_), SHEN_NAME(LYO_), SHEN_NAME(SYO_), AREA_0500_SGT,
-    SHEN_NAME(UGN_), SHEN_NAME(CH1_), SHEN_NAME(CH5_), SHEN_NAME(CH6_), shen_name{0xffffffffU}};
+inline constexpr shen_name AREA_0500_CHARACTERS[]{
+#include "0500_characters.inc"
+};
 struct Area0500Parameter {
     HLib::Task *self;
     std::uint32_t motion;

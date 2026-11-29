@@ -1,3 +1,15 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_sleep_dc.h"
+#define WSYE_PLAYER SHEN_NAME4('R', 'Y', 'O', '_')
+#define WSYE_DOOR SHEN_NAME4('R', '1', '2', '1')
+#define WSYE_PROP_FIRST SHEN_NAME4('M', '8', '0', '1')
+#define WSYE_PROP_SECOND SHEN_NAME4('M', '9', '0', '2')
+int wsyeSelection = 2;
+void WsyeInitializeAuthorCallback(void *data);
+void WsyeStartFirstAuthorCallback(void);
+void WsyeStartSecondAuthorCallback(void);
+void WsyeCompleteAuthorCallback(void);
+#else
 #include "s2/areas/area_wsye.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -15,39 +27,98 @@
 #include "s2/sl_event.hpp"
 #include "s2/snapshot.hpp"
 #include "s2/ui.hpp"
+#endif
+#include "s2/events/event_api.h"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 namespace shenmue::s2 {
 std::int32_t wsyeSelection{2};
 // @verified - p
 void WsyeInit() {
     wsyeSelection = 2;
 }
+#endif
 // @verified - p
-void WsyeMain(std::uintptr_t argument) {
-    SetPlayerControlEnabled(0);
+#if defined(SHENMUE_EVENT_OVERLAY)
+void __attribute__((section(".text.entry"))) WsyeMain(unsigned int argument)
+#else
+void WsyeMain(std::uintptr_t argument)
+#endif
+{
+    FTBL.SetPlayerControlEnabled(0);
+#if defined(SHENMUE_EVENT_OVERLAY)
+    if (!*(int *)argument)
+        FTBL.HLib_EnqueueTaskWithoutParameter(WsyeInitializeAuthorCallback, 4, 13, SHEN_NAME4('i', 'n', 'n', '2'));
+    else {
+        FTBL.DebugLogToFileRemoved("ERROR  :  015E\n");
+        FTBL.EventAssertNullsub("./src/et_auth_hourai.c", 87);
+    }
+#else
     if (!*reinterpret_cast<const std::uint32_t *>(argument))
         (void)HLib::EnqueueTaskWithoutParameter(WsyeInitializeAuthorCallback, 4, 0x0d, static_cast<std::int32_t>(WSYE_TASK.name));
+#endif
 }
+#if defined(SHENMUE_EVENT_OVERLAY)
+void PlaceWsyeCharacter(shen_name character, const Vector3 *position, int yaw) {
+    Vector3i rotation;
+    rotation.x = 0;
+    rotation.y = yaw;
+    rotation.z = 0;
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(character), 71, 0, 0);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(character), 0);
+    FTBL.SetMotionFrameTime(FTBL.scenFindMotionwork(character), 0, 0);
+    FTBL.EV_AT_SetPos(character, 0x38000000, position);
+    FTBL.EV_AT_SetAngY_0(character, 0x38000000, &rotation, 0);
+}
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void PlaceWsyeCharacterPoint(shen_name character, float x, float y, float z, int yaw) {
+    Vector3 position = {x, y, z};
+    PlaceWsyeCharacter(character, &position, yaw);
+}
+#endif
 // @verified - p
-void WsyeInitializeAuthorCallback(void *) {
-    (void)EV_FreeAuthorPak(1, "0015");
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WsyeInitializeAuthorCallback(void *data)
+#else
+void WsyeInitializeAuthorCallback(void *)
+#endif
+{
+    FTBL.EV_FreeAuthorPak(1, "0015");
+#if defined(SHENMUE_EVENT_OVERLAY)
+    QueueSleepPackageActors(0, 0, WsyeStartFirstAuthorCallback);
+#else
     slEventData.nextCallback = WsyeStartFirstAuthorCallback;
     slEventData.pendingMask = 0;
     slEventData.packageName[0] = 0;
     slEventData.characters[0] = shen_name{};
     HLib::SetCurrentTaskTo(SlPackageWaitCallback);
-    (void)SetDoorSubjectEnabled(WSYE_DOOR, 0);
-    SetDisplayFlagForProp(WSYE_PROP_FIRST, 0);
-    SetDisplayFlagForProp(WSYE_PROP_SECOND, 0);
+#endif
+    FTBL.SetDoorSubjectEnabled(WSYE_DOOR, 0);
+    FTBL.SetDisplayFlagForProp(WSYE_PROP_FIRST, 0);
+    FTBL.SetDisplayFlagForProp(WSYE_PROP_SECOND, 0);
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.ExecuteCurrAreaMainFunc_Wrapper(1, &wsyeSelection);
+#else
     (void)ExecuteCurrAreaMainFunc_Wrapper(1, reinterpret_cast<std::uintptr_t>(&wsyeSelection));
+#endif
 }
 // @verified - p
-void WsyeStartFirstAuthorCallback(void *) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WsyeStartFirstAuthorCallback(void)
+#else
+void WsyeStartFirstAuthorCallback(void *)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    shen_name authors[] = {SHEN_NAME4('A', 'U', 'T', '0')};
+    QueueRandomSleepAuthor(authors, 1, WsyeStartSecondAuthorCallback, 129);
+#else
     constexpr shen_name authors[]{WSYE_AUTHOR_FIRST};
     slEventData.nextCallback = WsyeStartSecondAuthorCallback;
     slEventData.authorFlags = 129;
     slCurrentAuthor = authors[shenGetRandomInt32(1)];
     if (slEventData.authorFlags & 1U)
-        SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     if (!(slEventData.authorFlags & 0x40U)) {
         slEventData.savedFilmBars = static_cast<std::int32_t>(EV_authSceneCtrl(AuthSceneCtrl::GetFilmBarsActive));
         (void)EV_authSceneCtrl(AuthSceneCtrl::HideFilmBars);
@@ -60,16 +131,27 @@ void WsyeStartFirstAuthorCallback(void *) {
     HLib::SetCurrentTaskTo(SlAuthorWaitCallback);
     if (slCurrentAuthor.name == SL_SNAPSHOT_AUTHOR.name)
         snapAssignFrmCntFlags(136, 120);
+#endif
 }
 // @verified - p
-void WsyeStartSecondAuthorCallback(void *) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WsyeStartSecondAuthorCallback(void)
+#else
+void WsyeStartSecondAuthorCallback(void *)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    shen_name authors[] = {SHEN_NAME4('A', 'U', 'T', '1')};
+    FTBL.EV_stepSetFlags(614, 0);
+    QueueRandomSleepAuthor(authors, 1, WsyeCompleteAuthorCallback, 130);
+#else
     constexpr shen_name authors[]{WSYE_AUTHOR_SECOND};
     EV_stepSetFlags(0, 0x266);
     slEventData.authorFlags = 130;
     slEventData.nextCallback = WsyeCompleteAuthorCallback;
     slCurrentAuthor = authors[shenGetRandomInt32(1)];
     if (slEventData.authorFlags & 1U)
-        SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     if (!(slEventData.authorFlags & 0x40U)) {
         slEventData.savedFilmBars = static_cast<std::int32_t>(EV_authSceneCtrl(AuthSceneCtrl::GetFilmBarsActive));
         (void)EV_authSceneCtrl(AuthSceneCtrl::HideFilmBars);
@@ -82,7 +164,9 @@ void WsyeStartSecondAuthorCallback(void *) {
     HLib::SetCurrentTaskTo(SlAuthorWaitCallback);
     if (slCurrentAuthor.name == SL_SNAPSHOT_AUTHOR.name)
         snapAssignFrmCntFlags(136, 120);
+#endif
 }
+#if !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void PlaceWsyePlayer(const Vector3 &position) {
     constexpr Vector3i rotation{0, 1226, 0};
@@ -92,24 +176,46 @@ void PlaceWsyePlayer(const Vector3 &position) {
     EV_AT_SetPos(WSYE_PLAYER, EventTransformFlags::AllAxes, position);
     (void)EV_AT_SetAngY(WSYE_PLAYER, EventTransformFlags::AllAxes, rotation, nullptr);
 }
+#endif
 // @verified - p
-void WsyeCompleteAuthorCallback(void *) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WsyeCompleteAuthorCallback(void)
+#else
+void WsyeCompleteAuthorCallback(void *)
+#endif
+{
+#if !defined(SHENMUE_EVENT_OVERLAY)
     using enum CameraState;
     constexpr Vector3 position{61.16F, 101.35F, 121.58F};
-    (void)SetDoorSubjectEnabled(WSYE_DOOR, 1);
-    SetDisplayFlagForProp(WSYE_PROP_SECOND, 1);
-    SetDisplayFlagForProp(WSYE_PROP_FIRST, 1);
-    (void)camCtrlSetFovTransitionTo(true);
-    (void)camCtrlSetState(Init);
+#endif
+    FTBL.SetDoorSubjectEnabled(WSYE_DOOR, 1);
+    FTBL.SetDisplayFlagForProp(WSYE_PROP_SECOND, 1);
+    FTBL.SetDisplayFlagForProp(WSYE_PROP_FIRST, 1);
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.camCtrlSetState(0);
+#if defined(SHENMUE_EVENT_OVERLAY)
+    PlaceWsyeCharacterPoint(WSYE_PLAYER, 61.16f, 101.35f, 121.58f, 1226);
+#else
     PlaceWsyePlayer(position);
-    EV_SetCharaControllerFlags(WSYE_PLAYER, ApplyGravity, NpcCharacterControllerState::Enabled);
-    EV_SetCharaControllerFlags(WSYE_PLAYER, UpdateHeight | ApplyGravity, NpcCharacterControllerState::Enabled);
-    SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
-    SetPlayerControlEnabled(1);
-    (void)HLib::DestroyCurrentTask();
-    (void)EV_FreeAuthorPak(0, "0015");
-    (void)EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("WSYE"), 0);
-    (void)EV_NPC_NewLoadSw(1);
+#endif
+    FTBL.EV_SetCharaControllerFlags(WSYE_PLAYER, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(WSYE_PLAYER, 3, 1);
+#if defined(SHENMUE_EVENT_OVERLAY)
+    SHENMUE_EVENT_BOUNDARY();
+#endif
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    FTBL.SetPlayerControlEnabled(1);
+    FTBL.HLib_DestroyCurrentTask();
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.DebugLogToFileRemoved("__ 方来旅社最初のオーサ終了 __\n");
+#endif
+    FTBL.EV_FreeAuthorPak(0, "0015");
+    FTBL.EV_ControlPackageResources(0, 6, "WSYE", 0, 0);
+    FTBL.EV_NPC_NewLoadSw_0(1);
 }
+#if !defined(SHENMUE_EVENT_OVERLAY)
+
 const ScriptAreaDefinition wsyeScriptDefinition{.areaId = AREA_WSYE, .field04 = 0, .init = WsyeInit, .main = WsyeMain};
 } // namespace shenmue::s2
+
+#endif

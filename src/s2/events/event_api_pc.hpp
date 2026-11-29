@@ -102,6 +102,9 @@ struct EventFunctionBindings {
     static SHENMUE_EVENT_INLINE std::uintptr_t figpSetFlagsBlendForBlur(const shen_name &character, std::int8_t scale, std::int8_t direction) {
         return s2::figpSetFlagsBlendForBlur(character, scale, direction);
     }
+    static SHENMUE_EVENT_INLINE bool cvsHasValidConverseData(const ConversationBuffer *buffer) noexcept {
+        return s2::cvsHasValidConverseData(buffer);
+    }
     static SHENMUE_EVENT_INLINE ConversationBuffer *EV_PlayDialogue(const char *voiceCode) {
         return s2::EV_PlayDialogue(voiceCode);
     }

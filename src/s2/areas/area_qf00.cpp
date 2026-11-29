@@ -1,3 +1,59 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/events/event_magic_room.h"
+#include "s2/areas/area_elevator.hpp"
+int ConfigureAreaElevatorLamp(int enabled);
+#define SHEN_NAME(n) SHEN_NAME4(#n[0], #n[1], #n[2], #n[3])
+typedef struct QronFloorProp {
+    shen_name name;
+    unsigned int floorMasks[4];
+    int aboveEnabled, currentEnabled, belowEnabled;
+    void *node;
+} QronFloorProp;
+typedef struct QronFloorDescriptor {
+    void (*callback)(Vector3 *, unsigned int);
+    QronFloorProp *props;
+} QronFloorDescriptor;
+static int qfixActive;
+int areaQF00Reserved;
+void AreaCleanup(int afternoon);
+void QF00LoadAudio(int afternoon);
+void QF00Mainloop(void *data);
+void UpdateQF00Media(int force);
+void QF00FloorChanged(Vector3 *position, unsigned int floor);
+void SetQF00FloorModels(unsigned int floor);
+static Vector3 floorSevenPosition0 = {223.30999755859375f, 128.8000030517578f, 178.77000427246094f};
+static Vector3 floorSevenPosition1 = {223.30999755859375f, 129.6999969482422f, 178.77000427246094f};
+static Vector3 floorSevenPosition2 = {223.30999755859375f, 128.8000030517578f, 177.8699951171875f};
+static Vector3 floorSevenPosition3 = {223.30999755859375f, 129.6999969482422f, 177.8699951171875f};
+static Vector3 floorSevenPosition6 = {188.57000732421875f, 128.8000030517578f, 146.64999389648438f};
+static Vector3 floorSevenPosition7 = {188.57000732421875f, 129.6999969482422f, 146.75f};
+static Vector3 floorSevenPosition8 = {188.6699981689453f, 128.8000030517578f, 147.5500030517578f};
+static Vector3 floorSevenPosition9 = {188.57000732421875f, 129.6999969482422f, 147.75f};
+static Vector3 floorSevenPosition4 = {222.39999389648438f, 128.8000030517578f, 179.27000427246094f};
+static Vector3 floorSevenPosition5 = {222.39999389648438f, 128.8000030517578f, 177.3699951171875f};
+static Vector3 floorSevenPosition10 = {190.07000732421875f, 128.8000030517578f, 146.5500030517578f};
+static Vector3 floorSevenPosition11 = {188.47000122070312f, 128.8000030517578f, 148.75f};
+QronFloorProp floorProps[] = {
+#include "qf00_floor_props.inc"
+};
+static QronFloorDescriptor floorDescriptor = {QF00FloorChanged, floorProps};
+static MagicRoomDescriptor rooms24[] = {
+#include "qf00_rooms24.inc"
+};
+static MagicRoomDescriptor rooms20[] = {
+#include "qf00_rooms20.inc"
+};
+static MagicRoomFloorGroup floors[] = {
+#include "qf00_floors.inc"
+};
+static signed char firstMasks[] = {
+#include "qf00_first_masks.inc"
+};
+static signed char secondMasks[] = {
+#include "qf00_second_masks.inc"
+};
+#else
 #include "s2/areas/area_qf00.hpp"
 #include "s2/areas/area_elevator.hpp"
 #include "s2/areas/area_elevator_lamp.hpp"
@@ -17,1365 +73,29 @@
 #include "s2/player.hpp"
 #include "s2/sound_program.hpp"
 
+#include "s2/events/event_api.h"
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 namespace shenmue::s2::areas {
 namespace {
 std::int32_t qfixActive{};
 constexpr MagicRoomDescriptor rooms24[]{
-    {{{198.6999969482422f, 149.39999389648438f}, {198.6999969482422f, 154.8000030517578f}, {207.89999389648438f, 154.8000030517578f},
-         {207.89999389648438f, 149.39999389648438f}},
-        {204.3000030517578f, 152.10000610351562f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{198.6999969482422f, 154.8000030517578f}, {198.6999969482422f, 160.1999969482422f}, {207.89999389648438f, 160.1999969482422f},
-         {207.89999389648438f, 154.8000030517578f}},
-        {204.3000030517578f, 157.5f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{198.6999969482422f, 160.1999969482422f}, {198.6999969482422f, 165.60000610351562f}, {207.89999389648438f, 165.60000610351562f},
-         {207.89999389648438f, 160.1999969482422f}},
-        {204.3000030517578f, 162.89999389648438f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{198.6999969482422f, 165.60000610351562f}, {198.6999969482422f, 171.0f}, {207.89999389648438f, 171.0f}, {207.89999389648438f, 165.60000610351562f}},
-        {204.3000030517578f, 168.3000030517578f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{198.6999969482422f, 171.0f}, {198.6999969482422f, 176.39999389648438f}, {207.89999389648438f, 176.39999389648438f}, {207.89999389648438f, 171.0f}},
-        {204.3000030517578f, 173.6999969482422f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{220.6999969482422f, 169.1999969482422f}, {220.6999969482422f, 163.8000030517578f}, {211.5f, 163.8000030517578f}, {211.5f, 169.1999969482422f}},
-        {215.10000610351562f, 166.5f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{220.6999969482422f, 163.8000030517578f}, {220.6999969482422f, 158.39999389648438f}, {211.5f, 158.39999389648438f}, {211.5f, 163.8000030517578f}},
-        {215.10000610351562f, 161.10000610351562f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{220.6999969482422f, 158.39999389648438f}, {220.6999969482422f, 153.0f}, {211.5f, 153.0f}, {211.5f, 158.39999389648438f}},
-        {215.10000610351562f, 155.6999969482422f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{249.10000610351562f, 149.39999389648438f}, {249.10000610351562f, 154.8000030517578f}, {258.29998779296875f, 154.8000030517578f},
-         {258.29998779296875f, 149.39999389648438f}},
-        {254.6999969482422f, 152.10000610351562f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{249.10000610351562f, 154.8000030517578f}, {249.10000610351562f, 160.1999969482422f}, {258.29998779296875f, 160.1999969482422f},
-         {258.29998779296875f, 154.8000030517578f}},
-        {254.6999969482422f, 157.5f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{249.10000610351562f, 160.1999969482422f}, {249.10000610351562f, 165.60000610351562f}, {258.29998779296875f, 165.60000610351562f},
-         {258.29998779296875f, 160.1999969482422f}},
-        {254.6999969482422f, 162.89999389648438f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{217.10000610351562f, 145.8000030517578f}, {217.10000610351562f, 140.39999389648438f}, {207.89999389648438f, 140.39999389648438f},
-         {207.89999389648438f, 145.8000030517578f}},
-        {211.5f, 143.10000610351562f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{217.10000610351562f, 140.39999389648438f}, {217.10000610351562f, 135.0f}, {207.89999389648438f, 135.0f}, {207.89999389648438f, 140.39999389648438f}},
-        {211.5f, 137.6999969482422f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{217.10000610351562f, 135.0f}, {217.10000610351562f, 129.60000610351562f}, {207.89999389648438f, 129.60000610351562f}, {207.89999389648438f, 135.0f}},
-        {211.5f, 132.3000030517578f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{217.10000610351562f, 129.60000610351562f}, {217.10000610351562f, 124.19999694824219f}, {207.89999389648438f, 124.19999694824219f},
-         {207.89999389648438f, 129.60000610351562f}},
-        {211.5f, 126.9000015258789f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{215.10000610351562f, 126.19999694824219f}, {220.5f, 126.19999694824219f}, {220.5f, 117.0f}, {215.10000610351562f, 117.0f}},
-        {217.8000030517578f, 120.5999984741211f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
-    {{{220.5f, 126.19999694824219f}, {225.89999389648438f, 126.19999694824219f}, {225.89999389648438f, 117.0f}, {220.5f, 117.0f}},
-        {223.1999969482422f, 120.5999984741211f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
-    {{{225.89999389648438f, 126.19999694824219f}, {231.3000030517578f, 126.19999694824219f}, {231.3000030517578f, 117.0f}, {225.89999389648438f, 117.0f}},
-        {228.60000610351562f, 120.5999984741211f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
-    {{{231.3000030517578f, 126.19999694824219f}, {236.6999969482422f, 126.19999694824219f}, {236.6999969482422f, 117.0f}, {231.3000030517578f, 117.0f}},
-        {234.0f, 120.5999984741211f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
-    {{{247.5f, 167.1999969482422f}, {242.10000610351562f, 167.1999969482422f}, {242.10000610351562f, 176.39999389648438f}, {247.5f, 176.39999389648438f}},
-        {244.8000030517578f, 172.8000030517578f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
-    {{{258.29998779296875f, 167.1999969482422f}, {252.89999389648438f, 167.1999969482422f}, {252.89999389648438f, 176.39999389648438f},
-         {258.29998779296875f, 176.39999389648438f}},
-        {255.60000610351562f, 172.8000030517578f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
-    {{{247.3000030517578f, 127.80000305175781f}, {247.3000030517578f, 138.60000610351562f}, {256.5f, 138.60000610351562f}, {256.5f, 127.80000305175781f}},
-        {252.89999389648438f, 133.1999969482422f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 3},
-    {{{236.6999969482422f, 147.39999389648438f}, {225.89999389648438f, 147.39999389648438f}, {225.89999389648438f, 156.60000610351562f},
-         {236.6999969482422f, 156.60000610351562f}},
-        {231.3000030517578f, 153.0f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 3},
-    {{{247.5f, 147.39999389648438f}, {236.6999969482422f, 147.39999389648438f}, {236.6999969482422f, 156.60000610351562f}, {247.5f, 156.60000610351562f}},
-        {242.10000610351562f, 153.0f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 3},
+#include "qf00_rooms24.inc"
 };
 constexpr MagicRoomDescriptor rooms20[]{
-    {{{198.6999969482422f, 149.39999389648438f}, {198.6999969482422f, 154.8000030517578f}, {207.89999389648438f, 154.8000030517578f},
-         {207.89999389648438f, 149.39999389648438f}},
-        {204.3000030517578f, 152.10000610351562f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{198.6999969482422f, 154.8000030517578f}, {198.6999969482422f, 160.1999969482422f}, {207.89999389648438f, 160.1999969482422f},
-         {207.89999389648438f, 154.8000030517578f}},
-        {204.3000030517578f, 157.5f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{198.6999969482422f, 160.1999969482422f}, {198.6999969482422f, 165.60000610351562f}, {207.89999389648438f, 165.60000610351562f},
-         {207.89999389648438f, 160.1999969482422f}},
-        {204.3000030517578f, 162.89999389648438f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{198.6999969482422f, 171.0f}, {198.6999969482422f, 176.39999389648438f}, {207.89999389648438f, 176.39999389648438f}, {207.89999389648438f, 171.0f}},
-        {204.3000030517578f, 173.6999969482422f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{220.6999969482422f, 169.1999969482422f}, {220.6999969482422f, 163.8000030517578f}, {211.5f, 163.8000030517578f}, {211.5f, 169.1999969482422f}},
-        {215.10000610351562f, 166.5f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{220.6999969482422f, 163.8000030517578f}, {220.6999969482422f, 158.39999389648438f}, {211.5f, 158.39999389648438f}, {211.5f, 163.8000030517578f}},
-        {215.10000610351562f, 161.10000610351562f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{220.6999969482422f, 158.39999389648438f}, {220.6999969482422f, 153.0f}, {211.5f, 153.0f}, {211.5f, 158.39999389648438f}},
-        {215.10000610351562f, 155.6999969482422f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{249.10000610351562f, 149.39999389648438f}, {249.10000610351562f, 154.8000030517578f}, {258.29998779296875f, 154.8000030517578f},
-         {258.29998779296875f, 149.39999389648438f}},
-        {254.6999969482422f, 152.10000610351562f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{249.10000610351562f, 160.1999969482422f}, {249.10000610351562f, 165.60000610351562f}, {258.29998779296875f, 165.60000610351562f},
-         {258.29998779296875f, 160.1999969482422f}},
-        {254.6999969482422f, 162.89999389648438f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{217.10000610351562f, 145.8000030517578f}, {217.10000610351562f, 140.39999389648438f}, {207.89999389648438f, 140.39999389648438f},
-         {207.89999389648438f, 145.8000030517578f}},
-        {211.5f, 143.10000610351562f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{217.10000610351562f, 140.39999389648438f}, {217.10000610351562f, 135.0f}, {207.89999389648438f, 135.0f}, {207.89999389648438f, 140.39999389648438f}},
-        {211.5f, 137.6999969482422f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{217.10000610351562f, 135.0f}, {217.10000610351562f, 129.60000610351562f}, {207.89999389648438f, 129.60000610351562f}, {207.89999389648438f, 135.0f}},
-        {211.5f, 132.3000030517578f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{217.10000610351562f, 129.60000610351562f}, {217.10000610351562f, 124.19999694824219f}, {207.89999389648438f, 124.19999694824219f},
-         {207.89999389648438f, 129.60000610351562f}},
-        {211.5f, 126.9000015258789f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{220.5f, 126.19999694824219f}, {225.89999389648438f, 126.19999694824219f}, {225.89999389648438f, 117.0f}, {220.5f, 117.0f}},
-        {223.1999969482422f, 120.5999984741211f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
-    {{{225.89999389648438f, 126.19999694824219f}, {231.3000030517578f, 126.19999694824219f}, {231.3000030517578f, 117.0f}, {225.89999389648438f, 117.0f}},
-        {228.60000610351562f, 120.5999984741211f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
-    {{{231.3000030517578f, 126.19999694824219f}, {236.6999969482422f, 126.19999694824219f}, {236.6999969482422f, 117.0f}, {231.3000030517578f, 117.0f}},
-        {234.0f, 120.5999984741211f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
-    {{{247.5f, 167.1999969482422f}, {242.10000610351562f, 167.1999969482422f}, {242.10000610351562f, 176.39999389648438f}, {247.5f, 176.39999389648438f}},
-        {244.8000030517578f, 172.8000030517578f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
-    {{{258.29998779296875f, 167.1999969482422f}, {252.89999389648438f, 167.1999969482422f}, {252.89999389648438f, 176.39999389648438f},
-         {258.29998779296875f, 176.39999389648438f}},
-        {255.60000610351562f, 172.8000030517578f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
-    {{{236.6999969482422f, 147.39999389648438f}, {225.89999389648438f, 147.39999389648438f}, {225.89999389648438f, 156.60000610351562f},
-         {236.6999969482422f, 156.60000610351562f}},
-        {231.3000030517578f, 153.0f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 3},
-    {{{247.5f, 147.39999389648438f}, {236.6999969482422f, 147.39999389648438f}, {236.6999969482422f, 156.60000610351562f}, {247.5f, 156.60000610351562f}},
-        {242.10000610351562f, 153.0f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 3},
+#include "qf00_rooms20.inc"
 };
 constexpr MagicRoomFloorGroup floors[]{
-    {23, 0, {118.0f, 121.5f}, rooms24},
-    {24, 48, {125.19999694824219f, 128.6999969482422f}, rooms24},
-    {24, 72, {128.8000030517578f, 132.3000030517578f}, rooms24},
-    {24, 96, {132.39999389648438f, 135.89999389648438f}, rooms24},
-    {22, 120, {136.0f, 139.5f}, rooms24},
-    {22, 144, {139.60000610351562f, 143.09999084472656f}, rooms24},
-    {22, 168, {143.1999969482422f, 146.6999969482422f}, rooms24},
-    {22, 192, {146.8000030517578f, 150.3000030517578f}, rooms24},
-    {24, 216, {150.39999389648438f, 153.89999389648438f}, rooms24},
-    {24, 240, {154.0f, 157.5f}, rooms24},
-    {24, 264, {157.60000610351562f, 161.09999084472656f}, rooms24},
-    {24, 288, {161.1999969482422f, 164.6999969482422f}, rooms24},
-    {20, 312, {164.8000030517578f, 168.3000030517578f}, rooms20},
-    {24, 336, {168.39999389648438f, 171.89999389648438f}, rooms24},
-    {24, 360, {172.0f, 175.5f}, rooms24},
-    {24, 384, {175.60000610351562f, 179.09999084472656f}, rooms24},
-    {24, 408, {179.1999969482422f, 182.6999969482422f}, rooms24},
-    {},
+#include "qf00_floors.inc"
 };
 QronFloorProp floorProps[]{
-    {SHEN_NAME(F004), {0x0, 0x4254, 0x1, 0x0}, 0, 0, 0, nullptr},
-        {SHEN_NAME(F005), {0x0, 0xa10a, 0x4, 0x0}, 0, 0, 0, nullptr},
-            {SHEN_NAME(F006), {0x0, 0x1c81, 0x2, 0x0}, 0, 0, 0, nullptr},
-                {SHEN_NAME(F007), {0x0, 0x80, 0x0, 0x0}, 0, 0, 0, nullptr},
-                    {SHEN_NAME(F008), {0x0, 0x40, 0x0, 0x0}, 0, 0, 0, nullptr},
-                        {SHEN_NAME(F009), {0x0, 0xff1f, 0x3, 0x0}, 0, 0, 0, nullptr},
-                            {SHEN_NAME(F010), {0x0, 0x5082, 0x2, 0x0}, 0, 0, 0, nullptr},
-                                {SHEN_NAME(F011), {0x0, 0x2841, 0x1, 0x0}, 0, 0, 0, nullptr},
-                                    {SHEN_NAME(F012), {0x0, 0x871c, 0x0, 0x0}, 0, 0, 0, nullptr},
-                                        {SHEN_NAME(F013), {0x0, 0xa90a, 0x0, 0x0}, 0, 0, 0, nullptr},
-                                            {SHEN_NAME(F014), {0x0, 0x5255, 0x0, 0x0}, 0, 0, 0, nullptr},
-                                                {SHEN_NAME(F015), {0x0, 0x0, 0x3, 0x0}, 0, 0, 0, nullptr},
-                                                    {SHEN_NAME(R595), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, nullptr},
-                                                        {SHEN_NAME(R115), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, nullptr},
-                                                            {SHEN_NAME(R114), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, nullptr},
-                                                                {SHEN_NAME(F079), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, nullptr},
-                                                                    {SHEN_NAME(R106), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, nullptr},
-                                                                        {SHEN_NAME(R107), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, nullptr},
-                                                                            {SHEN_NAME(R108), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, nullptr},
-                                                                                {SHEN_NAME(F038), {0xffff, 0x7fff, 0xffff, 0xffff}, 0, 0, 0, nullptr}, {},
-                                                                            };
+#include "qf00_floor_props.inc"
+};
 constexpr std::uint8_t firstMasks[]{
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    0,
-    0,
-    0,
+#include "qf00_first_masks.inc"
 };
 constexpr std::uint8_t secondMasks[]{
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
+#include "qf00_second_masks.inc"
 };
 constexpr Vector3 floorSevenPositions[]{
     {223.30999755859375f, 128.8000030517578f, 178.77000427246094f},
@@ -1391,70 +111,261 @@ constexpr Vector3 floorSevenPositions[]{
     {188.47000122070312f, 128.8000030517578f, 148.75f},
 };
 constexpr const Vector3 *floorSevenPositionPointers[]{
-    floorSevenPositions,
-    &qf00FloorFbx2Placement.position,
-    floorSevenPositions + 1,
-    floorSevenPositions + 2,
-    floorSevenPositions + 3,
-    floorSevenPositions + 4,
-    floorSevenPositions + 5,
-    floorSevenPositions + 6,
-    floorSevenPositions + 7,
-    floorSevenPositions + 8,
-    floorSevenPositions + 9,
-    floorSevenPositions + 10,
+    floorSevenPositions,     &qf00FloorFbx2Placement.position, floorSevenPositions + 1, floorSevenPositions + 2,
+    floorSevenPositions + 3, floorSevenPositions + 4,          floorSevenPositions + 5, floorSevenPositions + 6,
+    floorSevenPositions + 7, floorSevenPositions + 8,          floorSevenPositions + 9, floorSevenPositions + 10,
 };
 
 constexpr shen_name floorSevenCharacters[]{
-    SHEN_NAME(FBX1),
-        SHEN_NAME(FBX2),
-            SHEN_NAME(FBX3),
-                SHEN_NAME(FBX4),
-                    SHEN_NAME(DRM1),
-                        SHEN_NAME(DRM2),
-                            SHEN_NAME(FBX5),
-                                SHEN_NAME(FBX6),
-                                    SHEN_NAME(FBX7),
-                                        SHEN_NAME(FBX8),
-                                            SHEN_NAME(DRM3),
-                                                SHEN_NAME(DRM4),
-                                            };
-void SetQF00FloorModel(shen_name name, std::int32_t enabled) {
+    SHEN_NAME(FBX1), SHEN_NAME(FBX2), SHEN_NAME(FBX3), SHEN_NAME(FBX4), SHEN_NAME(DRM1), SHEN_NAME(DRM2),
+    SHEN_NAME(FBX5), SHEN_NAME(FBX6), SHEN_NAME(FBX7), SHEN_NAME(FBX8), SHEN_NAME(DRM3), SHEN_NAME(DRM4),
+};
+
+extern const QronFloorDescriptor floorDescriptor;
+
+void ApplyQF00Lighting();
+void QF00Mainloop(void *);
+void SetQF00FloorModel(shen_name name, std::int32_t enabled);
+void QF00FloorChanged(Vector3 *position, std::uint32_t floor);
+void SetQF00FloorModels(std::uint32_t floor);
+void UpdateQF00Media(std::int32_t force);
+
+} // namespace
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AreaMain(unsigned int parameters)
+#else
+void AreaQF00Main(std::uint32_t)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.SetMapControlStatusFlag(0, 0);
+#else
+    SetMapControlStatusFlag(0, false);
+#endif
+    ElevatorStuff();
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.SetObjectFlagByIndex(0, 0);
+    FTBL.SetObjectFlagByIndex(1, 0);
+    FTBL.SetObjectFlagByIndex(2, 0);
+    FTBL.SetObjectFlagByIndex(3, 0);
+    FTBL.SetObjectFlagByIndex(4, 0);
+    FTBL.SetObjectFlagByIndex(5, 0);
+    FTBL.SetObjectFlagByIndex(6, 0);
+    FTBL.SetObjectFlagByIndex(7, 0);
+    FTBL.AttachMapLightingPlacement(0, 0);
+    FTBL.AttachMapLightingPlacement(1, 1);
+    FTBL.AttachMapLightingPlacement(5, 2);
+    FTBL.AttachMapLightingPlacement(7, 3);
+    FTBL.AttachMapLightingPlacement(6, 5);
+    FTBL.AttachMapLightingPlacement(6, 10);
+    FTBL.AttachMapLightingPlacement(2, 15);
+    FTBL.AttachMapLightingPlacement(5, 11);
+    FTBL.qronSetFloorDescriptor(&floorDescriptor);
+    if (FTBL.EV_GetShenmueFlag(255))
+        AreaCleanup(1);
+    else
+        AreaCleanup(0);
+#else
+    for (std::int32_t index = 0; index != 8; ++index)
+        EV_SetObjectFlagByIndex(index, 0);
+    AttachMapLightingPlacement(0, 0);
+    AttachMapLightingPlacement(1, 1);
+    AttachMapLightingPlacement(5, 2);
+    AttachMapLightingPlacement(7, 3);
+    AttachMapLightingPlacement(6, 5);
+    AttachMapLightingPlacement(6, 10);
+    AttachMapLightingPlacement(2, 15);
+    AttachMapLightingPlacement(5, 11);
+    SetQronFloorDescriptor(&floorDescriptor);
+    (void)EV_GetShenmueFlag(0xff);
+    ApplyQF00Lighting();
+#endif
+    UpdateQF00Media(1);
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.HLib_EnqueueTaskWithoutParameter(QF00Mainloop, 4, 11, TASK_EVNT);
+    FTBL.MagicRoom_Enqueue_1("scene/03/stream", "ROOM.afs", floors, 61440);
+    {
+        Vector3 firstScale = {1, 1, 1}, secondScale = {.8f, 1, .8f}, position = {236.1f, 136, 148.2f};
+        Vector3i rotation = {0, 7281, 0};
+        FTBL.SetScenarioCharacterRadius(SHEN_NAME4('B', 'R', 'G', '1'), 20);
+        FTBL.SetRefBoardParamsForCharaById(SHEN_NAME4('B', 'R', 'G', '1'), 1);
+        FTBL.mtwkSetMotionworkScale3(SHEN_NAME4('B', 'R', 'G', '1'), &firstScale);
+        if (FTBL.EV_GetPlayerFlag(11, 641)) {
+            FTBL.EV_AT_SetPos(SHEN_NAME4('B', 'R', 'G', '1'), 0x78000000, &position);
+            FTBL.EV_AT_SetAngY_0(SHEN_NAME4('B', 'R', 'G', '1'), 0x78000000, &rotation, 0);
+        }
+        FTBL.SetScenarioCharacterRadius(SHEN_NAME4('B', 'R', 'G', '2'), 20);
+        FTBL.SetRefBoardParamsForCharaById(SHEN_NAME4('B', 'R', 'G', '2'), 1);
+        FTBL.mtwkSetMotionworkScale3(SHEN_NAME4('B', 'R', 'G', '2'), &secondScale);
+#else
+    HLib::EnqueueTaskWithoutParameter(QF00Mainloop, 4, 0x0b, 1414420037);
+    QueueMagicRoom("scene/03/stream", "ROOM.afs", floors, 61440);
+    constexpr shen_name brg1{SHEN_NAME(BRG1)}, brg2{SHEN_NAME(BRG2)};
+    constexpr Vector3 firstScale{1.0f, 1.0f, 1.0f}, secondScale{0.800000011920929f, 1.0f, 0.800000011920929f};
+    SetScenarioCharacterRadius(brg1, 20.0f);
+    EV_SetRefBoardParamsFor(brg1, 1);
+    mtwkSetMotionworkScale3(brg1, &firstScale);
+    if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 641)) {
+        EV_AT_SetPos(brg1, EventTransformFlags::World | EventTransformFlags::AllAxes, Vector3{236.10000610351562f, 136.0f, 148.1999969482422f});
+        EV_AT_SetAngY(brg1, EventTransformFlags::World | EventTransformFlags::AllAxes, Vector3i{0, 7281, 0}, nullptr);
+#endif
+    }
+#if !defined(SHENMUE_EVENT_OVERLAY)
+    SetScenarioCharacterRadius(brg2, 20.0f);
+    EV_SetRefBoardParamsFor(brg2, 1);
+    mtwkSetMotionworkScale3(brg2, &secondScale);
+#endif
+}
+#if !defined(SHENMUE_EVENT_OVERLAY)
+namespace {
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AreaCleanup(int afternoon)
+#else
+void ApplyQF00Lighting()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Vector3 position = {0, 100, 0};
+    FTBL.EV_SetWeatherInstruction(15, 0);
+#else
+    FTBL.EV_SetWeatherInstruction(0x0f, 0);
+#endif
+    FTBL.EV_SetWeatherInstruction(0x780, 0);
+    FTBL.EV_SetWeatherInstruction(0x1800, 0);
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.SetMapModelDataDefaultVertexShader();
+    {
+        Vector3 lower = {0, -3.6f, 0};
+        FTBL.SetMapModelSlotTransform(3, &lower, 0);
+        FTBL.SetOccupancyForThisFieldSegment(SHEN_NAME4('Q', 'F', '0', 'Z'), &lower, 0);
+        FTBL.EV_lightLoad(SHEN_NAME4('0', '0', '0', '2'));
+        FTBL.SetLightRootPosition(&lower);
+        FTBL.AssignLightProgram(3);
+    }
+    FTBL.EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
+    position.y = FTBL.GetQronTemporaryFloorHeight() - position.y;
+    FTBL.SetLightRootPosition(&position);
+    ConfigureAreaElevatorLamp(1);
+    FTBL.AssignLightProgram(0);
+    FTBL.AssignLightProgram(1);
+    FTBL.SetPropSlotTransform(15, &position, 0);
+    FTBL.AssignLightProgram(2);
+    {
+        Vector3 second = position;
+        second.y -= 3.6f;
+        FTBL.SetPropSlotTransform(15, &second, 0);
+    }
+    FTBL.AssignLightProgram(5);
+    FTBL.AssignLightProgram(6);
+    FTBL.AssignLightProgram(7);
+    FTBL.SetupLightConfig();
+    FTBL.CheckIsArgEquZero(1, 1);
+#else
+    SetMapModelDataDefaultVertexShader();
+    Vector3 position{0.0f, -3.5999999046325684f, 0.0f};
+    SetMapModelSlotTransform(3, &position, 0);
+    SetOccupancyForThisFieldSegment(SHEN_NAME(QF0Z), &position, 0);
+    EV_lightLoad(SHEN_NAME(0002));
+    SetLightRootPosition(position);
+    AssignLightProgram(3);
+    EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
+    position.y = GetQronTemporaryFloorHeight() - 100.0f;
+    SetLightRootPosition(position);
+    ConfigureAreaElevatorLamp();
+    AssignLightProgram(0);
+    AssignLightProgram(1);
+    SetMapLightingPlacementPosition(&position, 15);
+    SetMapLightingPlacementRotation(0, 15);
+    AssignLightProgram(2);
+    position.y -= 3.5999999046325684f;
+    SetMapLightingPlacementPosition(&position, 15);
+    SetMapLightingPlacementRotation(0, 15);
+    AssignLightProgram(5);
+    AssignLightProgram(6);
+    AssignLightProgram(7);
+    SetupLightConfig();
+    (void)CheckIsArgEquZero(1);
+#endif
+    FTBL.SetAreaFogParams();
+#if defined(SHENMUE_EVENT_OVERLAY)
+    QF00LoadAudio(afternoon);
+#endif
+}
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QF00LoadAudio(int afternoon) {}
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QF00Mainloop(void *data)
+#else
+void QF00Mainloop(void *)
+#endif
+{
+    UpdateQF00Media(0);
+}
+#if defined(SHENMUE_EVENT_OVERLAY)
+void SetQF00FloorModel(shen_name name, int enabled)
+#else
+void SetQF00FloorModel(shen_name name, std::int32_t enabled)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.ToggleFlagOnFieldEntity(name, enabled);
+    if ((char)name == 'R') {
+        FTBL.SetDoorSubjectEnabled(name, enabled);
+        if ((char)(name >> 8) == '5')
+            FTBL.SetElevatorDisplayMode(name, 0, enabled);
+    } else
+        FTBL.SetDisplayFlagForProp(name, enabled);
+#else
     ToggleFlagOnFieldEntity(name, enabled);
     SetDisplayFlagForProp(name, enabled);
+#endif
 }
-void SetQF00FloorModels(std::uint32_t floor) {
-    if (floor - 1 > 39)
-        return;
-    const std::uint8_t *first = firstMasks + (40 - floor) * 6;
-    for (std::int32_t index = 16; index != 22; ++index)
-        SetQF00FloorModel(shen_name{make_shen_name('F', '0', static_cast<char>('0' + index / 10), static_cast<char>('0' + index % 10))}, first[index - 16]);
-    const std::uint8_t *second = secondMasks + (40 - floor) * 24;
-    for (std::int32_t index = 23; index != 47; ++index)
-        SetQF00FloorModel(shen_name{make_shen_name('F', '0', static_cast<char>('0' + index / 10), static_cast<char>('0' + index % 10))}, second[index - 23]);
-    SetQF00FloorModel(SHEN_NAME(F075), floor == 5);
-    SetQF00FloorModel(SHEN_NAME(F076), floor == 5);
-    SetQF00FloorModel(SHEN_NAME(F077), floor == 5);
-    SetQF00FloorModel(SHEN_NAME(F006), floor == 7);
-    SetQF00FloorModel(SHEN_NAME(F016), floor == 7);
-    SetQF00FloorModel(SHEN_NAME(F078), floor != 17);
-    SetQF00FloorModel(SHEN_NAME(F080), floor == 18);
-    if (floor - 7 > 1) {
-        for (shen_name name : floorSevenCharacters)
-            DisableScenarioCharacterDisplay(name);
-        return;
-    }
-    for (std::size_t index = 0; index != 12; ++index)
-        EV_AT_SetPos(floorSevenCharacters[index], EventTransformFlags::World | EventTransformFlags::AllAxes, *floorSevenPositionPointers[index]);
-    constexpr std::size_t pluralOrder[]{0, 1, 2, 3, 6, 7, 8, 9, 4, 5, 10, 11};
-    for (std::size_t index : pluralOrder)
-        SetPluralControlFor(ctrlGetCharaByName(floorSevenCharacters[index]), 0);
-    for (shen_name name : floorSevenCharacters)
-        EnableScenarioCharacterDisplay(name);
-}
-void QF00FloorChanged(Vector3 *position, std::uint32_t floor) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QF00FloorChanged(Vector3 *position, unsigned int floor)
+#else
+void QF00FloorChanged(Vector3 *position, std::uint32_t floor)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Vector3 lower;
+#endif
     UpdateAreaElevatorBindings(position, floor);
     SetQF00FloorModels(floor);
+#if defined(SHENMUE_EVENT_OVERLAY)
+    lower = *position;
+    lower.y -= 3.6f;
+    FTBL.SetPropSlotTransform(15, &lower, 0);
+    if (floor - 1 < 9 || floor - 14 < 26) {
+        FTBL.EV_SetMapLightingPlacementEnabled(1, 1);
+        FTBL.EV_SetMapLightingPlacementEnabled(15, 1);
+        FTBL.SetObjectFlagByIndex(3, 0);
+        FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('0', '0', '0', '0'), 1);
+        FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('Q', 'F', '0', 'X'), 1);
+        FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('Q', 'F', '0', 'Z'), 0);
+        FTBL.SetMapFieldDepthSlotEnabled(1, 1);
+        SetQF00FloorModel(SHEN_NAME4('R', '1', '1', '0'), 1);
+        SetQF00FloorModel(SHEN_NAME4('R', '1', '0', '9'), 1);
+        SetQF00FloorModel(SHEN_NAME4('R', '1', '2', '4'), 1);
+        SetQF00FloorModel(SHEN_NAME4('R', '1', '4', '0'), 0);
+    } else if (floor - 10 < 4) {
+        FTBL.EV_SetMapLightingPlacementEnabled(1, 0);
+        if (floor == 10)
+            FTBL.EV_SetMapLightingPlacementEnabled(15, 1);
+        else
+            FTBL.EV_SetMapLightingPlacementEnabled(15, 0);
+        FTBL.SetObjectFlagByIndex(3, 1);
+        FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('0', '0', '0', '0'), 1);
+        FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('Q', 'F', '0', 'X'), 0);
+        FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('Q', 'F', '0', 'Z'), 1);
+        FTBL.SetMapFieldDepthSlotEnabled(0, 1);
+        SetQF00FloorModel(SHEN_NAME4('R', '1', '1', '0'), 0);
+        SetQF00FloorModel(SHEN_NAME4('R', '1', '0', '9'), 0);
+        SetQF00FloorModel(SHEN_NAME4('R', '1', '2', '4'), 1);
+        SetQF00FloorModel(SHEN_NAME4('R', '1', '4', '0'), 0);
+#else
     Vector3 lower = *position;
     lower.y += -3.5999999046325684f;
     SetMapLightingPlacementPosition(&lower, 15);
@@ -1486,101 +397,208 @@ void QF00FloorChanged(Vector3 *position, std::uint32_t floor) {
         SetDoorSubjectEnabled(SHEN_NAME(R110), 0);
         ToggleFlagOnFieldEntity(SHEN_NAME(R109), 0);
         enabled = 0;
+#endif
     }
+#if !defined(SHENMUE_EVENT_OVERLAY)
     SetDoorSubjectEnabled(SHEN_NAME(R109), enabled);
     ToggleFlagOnFieldEntity(SHEN_NAME(R124), 1);
     SetDoorSubjectEnabled(SHEN_NAME(R124), 1);
     ToggleFlagOnFieldEntity(SHEN_NAME(R140), 0);
     SetDoorSubjectEnabled(SHEN_NAME(R140), 0);
+#endif
 }
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const QronFloorDescriptor floorDescriptor{QF00FloorChanged, floorProps};
-void ApplyQF00Lighting() {
-    EV_SetWeatherInstruction(0x0f, 0);
-    EV_SetWeatherInstruction(0x780, 0);
-    EV_SetWeatherInstruction(0x1800, 0);
-    SetMapModelDataDefaultVertexShader();
-    Vector3 position{0.0f, -3.5999999046325684f, 0.0f};
-    SetMapModelSlotTransform(3, &position, 0);
-    SetOccupancyForThisFieldSegment(SHEN_NAME(QF0Z), &position, 0);
-    EV_lightLoad(SHEN_NAME(0002));
-    SetLightRootPosition(position);
-    AssignLightProgram(3);
-    EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
-    position.y = GetQronTemporaryFloorHeight() - 100.0f;
-    SetLightRootPosition(position);
-    ConfigureAreaElevatorLamp();
-    AssignLightProgram(0);
-    AssignLightProgram(1);
-    SetMapLightingPlacementPosition(&position, 15);
-    SetMapLightingPlacementRotation(0, 15);
-    AssignLightProgram(2);
-    position.y -= 3.5999999046325684f;
-    SetMapLightingPlacementPosition(&position, 15);
-    SetMapLightingPlacementRotation(0, 15);
-    AssignLightProgram(5);
-    AssignLightProgram(6);
-    AssignLightProgram(7);
-    SetupLightConfig();
-    (void)CheckIsArgEquZero(1);
-    SetAreaFogParams();
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void SetQF00FloorModels(unsigned int floor)
+#else
+void SetQF00FloorModels(std::uint32_t floor)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int index;
+    if (floor - 1 < 40) {
+        for (index = 0; index < 6; index++) {
+            int n = index + 16;
+            int ones = n % 10 + 48;
+            int tens = n / 10 + 48;
+            SetQF00FloorModel((((unsigned int)ones << 24) | ((unsigned char)tens << 16) | 0x3046), firstMasks[index + (40 - floor) * 6]);
+        }
+        for (index = 0; index < 24; index++) {
+            int n = index + 23;
+            int ones = n % 10 + 48;
+            int tens = n / 10 + 48;
+            SetQF00FloorModel((((unsigned int)ones << 24) | ((unsigned char)tens << 16) | 0x3046), secondMasks[index + (40 - floor) * 24]);
+        }
+        if (floor == 5) {
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '7', '5'), 1);
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '7', '6'), 1);
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '7', '7'), 1);
+        } else {
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '7', '5'), 0);
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '7', '6'), 0);
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '7', '7'), 0);
+        }
+        if (floor == 7) {
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '6', '0'), 1);
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '6', '1'), 1);
+        } else {
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '6', '0'), 0);
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '6', '1'), 0);
+        }
+        if (floor != 17)
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '7', '8'), 1);
+        else
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '7', '8'), 0);
+        if (floor == 18)
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '8', '0'), 1);
+        else
+            SetQF00FloorModel(SHEN_NAME4('F', '0', '8', '0'), 0);
+        if (floor - 7 < 2) {
+            FTBL.EV_AT_SetPos(SHEN_NAME4('F', 'B', 'X', '1'), 0x78000000, &floorSevenPosition0);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('F', 'B', 'X', '2'), 0x78000000, &floorSevenPosition1);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('F', 'B', 'X', '3'), 0x78000000, &floorSevenPosition2);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('F', 'B', 'X', '4'), 0x78000000, &floorSevenPosition3);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('D', 'R', 'M', '1'), 0x78000000, &floorSevenPosition4);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('D', 'R', 'M', '2'), 0x78000000, &floorSevenPosition5);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('F', 'B', 'X', '5'), 0x78000000, &floorSevenPosition6);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('F', 'B', 'X', '6'), 0x78000000, &floorSevenPosition7);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('F', 'B', 'X', '7'), 0x78000000, &floorSevenPosition8);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('F', 'B', 'X', '8'), 0x78000000, &floorSevenPosition9);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('D', 'R', 'M', '3'), 0x78000000, &floorSevenPosition10);
+            FTBL.EV_AT_SetPos(SHEN_NAME4('D', 'R', 'M', '4'), 0x78000000, &floorSevenPosition11);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('F', 'B', 'X', '1')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('F', 'B', 'X', '2')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('F', 'B', 'X', '3')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('F', 'B', 'X', '4')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('F', 'B', 'X', '5')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('F', 'B', 'X', '6')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('F', 'B', 'X', '7')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('F', 'B', 'X', '8')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('D', 'R', 'M', '1')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('D', 'R', 'M', '2')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('D', 'R', 'M', '3')), 0);
+            FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('D', 'R', 'M', '4')), 0);
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '1'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '2'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '3'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '4'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('D', 'R', 'M', '1'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('D', 'R', 'M', '2'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '5'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '6'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '7'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '8'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('D', 'R', 'M', '3'));
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('D', 'R', 'M', '4'));
+        } else {
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '1'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '2'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '3'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '4'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('D', 'R', 'M', '1'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('D', 'R', 'M', '2'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '5'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '6'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '7'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('F', 'B', 'X', '8'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('D', 'R', 'M', '3'));
+            FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('D', 'R', 'M', '4'));
+        }
+#else
+    if (floor - 1 > 39)
+        return;
+    const std::uint8_t *first = firstMasks + (40 - floor) * 6;
+    for (std::int32_t index = 16; index != 22; ++index)
+        SetQF00FloorModel(shen_name{make_shen_name('F', '0', static_cast<char>('0' + index / 10), static_cast<char>('0' + index % 10))}, first[index - 16]);
+    const std::uint8_t *second = secondMasks + (40 - floor) * 24;
+    for (std::int32_t index = 23; index != 47; ++index)
+        SetQF00FloorModel(shen_name{make_shen_name('F', '0', static_cast<char>('0' + index / 10), static_cast<char>('0' + index % 10))}, second[index - 23]);
+    SetQF00FloorModel(SHEN_NAME(F075), floor == 5);
+    SetQF00FloorModel(SHEN_NAME(F076), floor == 5);
+    SetQF00FloorModel(SHEN_NAME(F077), floor == 5);
+    SetQF00FloorModel(SHEN_NAME(F006), floor == 7);
+    SetQF00FloorModel(SHEN_NAME(F016), floor == 7);
+    SetQF00FloorModel(SHEN_NAME(F078), floor != 17);
+    SetQF00FloorModel(SHEN_NAME(F080), floor == 18);
+    if (floor - 7 > 1) {
+        for (shen_name name : floorSevenCharacters)
+            DisableScenarioCharacterDisplay(name);
+        return;
+#endif
+    }
+#if !defined(SHENMUE_EVENT_OVERLAY)
+    for (std::size_t index = 0; index != 12; ++index)
+        EV_AT_SetPos(floorSevenCharacters[index], EventTransformFlags::World | EventTransformFlags::AllAxes, *floorSevenPositionPointers[index]);
+    constexpr std::size_t pluralOrder[]{0, 1, 2, 3, 6, 7, 8, 9, 4, 5, 10, 11};
+    for (std::size_t index : pluralOrder)
+        SetPluralControlFor(ctrlGetCharaByName(floorSevenCharacters[index]), 0);
+    for (shen_name name : floorSevenCharacters)
+        EnableScenarioCharacterDisplay(name);
+#endif
 }
-void UpdateQF00Media(std::int32_t force) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void UpdateQF00Media(int force)
+#else
+void UpdateQF00Media(std::int32_t force)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    struct {
+        int first, second;
+    } first, second;
+    int active;
+    while ((active = FTBL.drGetCurrentAuthorId() == SHEN_NAME4('Q', 'F', 'I', 'X')), force || (!FTBL.plymIsSearchBlocked() && (active ^ qfixActive))) {
+        if (active) {
+            do {
+                first.first = 1;
+                first.second = 0;
+                FTBL.camCtrlUtil(17, (int)&first);
+            } while (0);
+            FTBL.EV_LoadCutsceneFromCurrentScene("QFIX");
+            FTBL.EV_LoadAudio("QFIX_000", 0);
+        } else {
+            do {
+                second.first = 0;
+                second.second = 0;
+                FTBL.camCtrlUtil(17, (int)&second);
+            } while (0);
+            FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('R', 'Y', 'O', '_'));
+            FTBL.EV_LoadCutsceneFromCurrentScene("QF00");
+            FTBL.EV_LoadAudio("QF00_000", 0);
+        }
+        qfixActive = active;
+        break;
+#else
     const std::int32_t active = GetCurrentAuthorId().name == SHEN_NAME(QFIX);
     if (!force && (plymIsSearchBlocked() || !(active ^ qfixActive)))
         return;
     CameraUtilityParameters parameters{.first = static_cast<std::uint32_t>(active), .second = 0};
     camCtrlUtil(CameraUtilityMode::ForceSearchCam, reinterpret_cast<std::intptr_t>(&parameters));
     if (active) {
-        EV_LoadCutsceneFromCurrentScene("QFIX");
-        EV_LoadAudio("QFIX_000", 0);
+        FTBL.EV_LoadCutsceneFromCurrentScene("QFIX");
+        FTBL.EV_LoadAudio("QFIX_000", 0);
     } else {
         EnableScenarioCharacterDisplay(SHEN_NAME(RYO_));
-        EV_LoadCutsceneFromCurrentScene("QF00");
-        EV_LoadAudio("QF00_000", 0);
+        FTBL.EV_LoadCutsceneFromCurrentScene("QF00");
+        FTBL.EV_LoadAudio("QF00_000", 0);
+#endif
     }
+#if !defined(SHENMUE_EVENT_OVERLAY)
     qfixActive = active;
+#endif
 }
-void QF00Mainloop(void *) {
-    UpdateQF00Media(0);
-}
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace
 void AreaQF00Init() {
     qfixActive = 0;
 }
-void AreaQF00Main(std::uint32_t) {
-    SetMapControlStatusFlag(0, false);
-    ElevatorStuff();
-    for (std::int32_t index = 0; index != 8; ++index)
-        EV_SetObjectFlagByIndex(index, 0);
-    AttachMapLightingPlacement(0, 0);
-    AttachMapLightingPlacement(1, 1);
-    AttachMapLightingPlacement(5, 2);
-    AttachMapLightingPlacement(7, 3);
-    AttachMapLightingPlacement(6, 5);
-    AttachMapLightingPlacement(6, 10);
-    AttachMapLightingPlacement(2, 15);
-    AttachMapLightingPlacement(5, 11);
-    SetQronFloorDescriptor(&floorDescriptor);
-    (void)EV_GetShenmueFlag(0xff);
-    ApplyQF00Lighting();
-    UpdateQF00Media(1);
-    HLib::EnqueueTaskWithoutParameter(QF00Mainloop, 4, 0x0b, 1414420037);
-    QueueMagicRoom("scene/03/stream", "ROOM.afs", floors, 61440);
-    constexpr shen_name brg1{SHEN_NAME(BRG1)}, brg2{SHEN_NAME(BRG2)};
-    constexpr Vector3 firstScale{1.0f, 1.0f, 1.0f}, secondScale{0.800000011920929f, 1.0f, 0.800000011920929f};
-    SetScenarioCharacterRadius(brg1, 20.0f);
-    EV_SetRefBoardParamsFor(brg1, 1);
-    mtwkSetMotionworkScale3(brg1, &firstScale);
-    if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 641)) {
-        EV_AT_SetPos(brg1, EventTransformFlags::World | EventTransformFlags::AllAxes, Vector3{236.10000610351562f, 136.0f, 148.1999969482422f});
-        EV_AT_SetAngY(brg1, EventTransformFlags::World | EventTransformFlags::AllAxes, Vector3i{0, 7281, 0}, nullptr);
-    }
-    SetScenarioCharacterRadius(brg2, 20.0f);
-    EV_SetRefBoardParamsFor(brg2, 1);
-    mtwkSetMotionworkScale3(brg2, &secondScale);
-}
+
 void AreaQF00Cleanup(std::int32_t, std::uint32_t) {
     ApplyQF00Lighting();
 }
 const GameplayAreaDefinition areaQF00GameplayDefinition{SHEN_NAME(QF00), 0, AreaQF00Init, AreaQF00Main, AreaQF00Cleanup};
 } // namespace shenmue::s2::areas
+
+#endif
