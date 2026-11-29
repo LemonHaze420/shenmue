@@ -1,4 +1,5 @@
 #include "enhancements/misc_mods.hpp"
+#include "enhancements/clock.hpp"
 #include "shenmue.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -1408,6 +1409,23 @@ void UpdateGameTime(DateTime &dateTime) {
             }
         }
     }
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_TIME
+    while (accumulated < 0.0f) {
+        mods::ClockDate date{dateTime.year, dateTime.month, dateTime.day, dateTime.hour, dateTime.minute};
+        const unsigned changes = mods::PreviousClockMinute(date);
+        dateTime.year = static_cast<std::int8_t>(date.year);
+        dateTime.month = static_cast<std::int8_t>(date.month);
+        dateTime.day = static_cast<std::int8_t>(date.day);
+        dateTime.hour = static_cast<std::int8_t>(date.hour);
+        dateTime.minute = static_cast<std::int8_t>(date.minute);
+        incrementedSeconds = true;
+        if (changes & mods::ClockHour) incrementedMinutes = true;
+        if (changes & mods::ClockDay) { incrementedDay = true; ComputeDayOfWeek(dateTime); }
+        if (changes & mods::ClockMonth) incrementedMonth = true;
+        if (changes & mods::ClockYear) incrementedYear = true;
+        accumulated += 60.0f;
+    }
+#endif
     secondAccumulator = accumulated;
     dateTime.second = static_cast<std::int8_t>(accumulated);
     g_gameTimeMilliseconds = static_cast<float>(std::fmod(static_cast<double>(accumulated), 1.0) * 1000.0);

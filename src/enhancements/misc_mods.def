@@ -42,7 +42,7 @@ SHEN_MOD(HideHud, Toggle, Gameplay, "HideHud", "Hide gameplay HUD", "Hide the no
 #endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_TIME
 SHEN_MOD(FreezeTime, Toggle, Gameplay, "FreezeTime", "Freeze time", "Stop the in-game clock without pausing gameplay.", 0, 0, 1)
-SHEN_MOD(TimeSpeed, Slider, Gameplay, "TimeSpeed", "Clock speed", "Adjust the in-game clock speed. 100% is normal.", 100, 0, 1000)
+SHEN_MOD(TimeSpeed, Slider, Gameplay, "TimeSpeed", "Clock speed", "Adjust the in-game clock speed from -10x to +10x. 100% is normal.", 100, -1000, 1000)
 #endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_BEDTIME
 SHEN_MOD(NoBedtime, Toggle, Gameplay, "NoBedtime", "No bedtime restriction", "Continue exploring after the normal bedtime restriction.", 0, 0, 1)

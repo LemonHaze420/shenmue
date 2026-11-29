@@ -1,4 +1,5 @@
 #include "enhancements/misc_mods.hpp"
+#include "enhancements/clock.hpp"
 #include "s1/task/time.hpp"
 #include "s1/task/ctrl.hpp"
 #include "s1/date_time.hpp"
@@ -634,6 +635,24 @@ void UpdateTime() {
         g_newCycleTime = newTime;
     }
 
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_TIME
+    while (newTime < 0.0f) {
+        mods::ClockDate date{g_currentDateTime.year, g_currentDateTime.month, g_currentDateTime.day, g_currentDateTime.hours, g_currentDateTime.minutes};
+        const unsigned changes = mods::PreviousClockMinute(date);
+        g_currentDateTime.year = static_cast<std::uint8_t>(date.year);
+        g_currentDateTime.month = static_cast<std::uint8_t>(date.month);
+        g_currentDateTime.day = static_cast<std::uint8_t>(date.day);
+        g_currentDateTime.hours = static_cast<std::uint8_t>(date.hour);
+        g_currentDateTime.minutes = static_cast<std::uint8_t>(date.minute);
+        g_hasIncrementedSeconds = 1;
+        if (changes & mods::ClockHour) g_hasIncrementedMinutes = 1;
+        if (changes & mods::ClockDay) { g_hasIncrementedDay = 1; RecalculateDayInTheWeek(&g_currentDateTime); }
+        if (changes & mods::ClockMonth) g_hasIncrementedMonth = 1;
+        if (changes & mods::ClockYear) g_hasIncrementedYear = 1;
+        newTime += 60.0f;
+        g_newCycleTime = newTime;
+    }
+#endif
     g_currentDateTime.seconds = static_cast<std::uint8_t>(newTime);
     g_currentDeltaTimeSim = static_cast<float>(std::fmod(static_cast<double>(newTime), 1.0) * 1000.0);
 }
