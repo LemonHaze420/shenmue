@@ -412,7 +412,7 @@ std::span<const OptionSpec> OptionSpecs(std::int32_t child) {
 }
 std::int32_t ReadOptionInteger(const OptionSpec &spec) {
 #if SHENMUE_MODS_ENABLED
-    if (spec.mod != mods::Id::Count) return static_cast<std::int32_t>(mods::Get(spec.mod));
+    if (spec.mod != mods::Id::Count) return static_cast<std::int32_t>(mods::Configured(spec.mod));
 #endif
     const auto *data = reinterpret_cast<const std::byte *>(&GetDraftUserConfiguration()) + spec.offset;
     if (spec.byte)
@@ -423,7 +423,7 @@ std::int32_t ReadOptionInteger(const OptionSpec &spec) {
 }
 float ReadOptionFraction(const OptionSpec &spec) {
 #if SHENMUE_MODS_ENABLED
-    if (spec.mod != mods::Id::Count) { const auto &s = mods::Spec(spec.mod); return (mods::Get(spec.mod) - s.minimum) / (s.maximum - s.minimum); }
+    if (spec.mod != mods::Id::Count) { const auto &s = mods::Spec(spec.mod); return (mods::Configured(spec.mod) - s.minimum) / (s.maximum - s.minimum); }
 #endif
     float value;
     std::memcpy(&value, reinterpret_cast<const std::byte *>(&GetDraftUserConfiguration()) + spec.offset, sizeof(value));

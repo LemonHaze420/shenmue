@@ -35,7 +35,26 @@ const Option &Spec(Id id) {
             return option;
     return options[std::size(options) - 1];
 }
-float Get(Id id) { return id < Id::Count ? state[static_cast<std::size_t>(id)] : 0; }
+float Configured(Id id) {
+    return id < Id::Count ? state[static_cast<std::size_t>(id)] : 0;
+}
+bool EnhancementsEnabled() {
+#if SHENMUE_ENHANCEMENT_MISC_MODS_GLOBAL
+    return Configured(Id::DisableEnhancements) == 0;
+#else
+    return true;
+#endif
+}
+float Get(Id id) {
+#if SHENMUE_ENHANCEMENT_MISC_MODS_GLOBAL
+    if (id != Id::DisableEnhancements && !EnhancementsEnabled()) {
+        if (id == Id::FrameRate) return 30;
+        if (id == Id::TimeSpeed || id == Id::RainDensity || id == Id::RainOpacity) return 100;
+        return 0;
+    }
+#endif
+    return Configured(id);
+}
 bool Enabled(Id id) { return Get(id) != 0; }
 void Set(Id id, float value) {
     const Option &spec = Spec(id);
@@ -52,6 +71,10 @@ void Set(Id id, float value) {
             return;
     }
     state[static_cast<std::size_t>(id)] = value;
+#if SHENMUE_ENHANCEMENT_MISC_MODS_GLOBAL && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+    if (id == Id::DisableEnhancements && value != 0)
+        ResetCamera();
+#endif
 }
 const char *ChoiceLabel(Id id, std::int32_t index) {
     if (index < 0)
@@ -98,9 +121,9 @@ void Write(Json::Value &settings) {
         settings = Json::Value(Json::objectValue);
     for (const Option &option : Options()) {
         if (option.kind == Kind::Toggle)
-            settings[option.key] = Enabled(option.id);
+            settings[option.key] = Configured(option.id) != 0;
         else
-            settings[option.key] = Get(option.id);
+            settings[option.key] = Configured(option.id);
     }
 }
 void ReadCJson(const cJSON *settings) {
@@ -119,9 +142,9 @@ cJSON *WriteCJson() {
     cJSON *settings = cJSON_CreateObject();
     for (const auto &option : Options()) {
         if (option.kind == Kind::Toggle)
-            cJSON_AddBoolToObject(settings, option.key, Enabled(option.id));
+            cJSON_AddBoolToObject(settings, option.key, Configured(option.id) != 0);
         else
-            cJSON_AddNumberToObject(settings, option.key, Get(option.id));
+            cJSON_AddNumberToObject(settings, option.key, Configured(option.id));
     }
     return settings;
 }

@@ -1,4 +1,5 @@
 #include "s1/task/char.hpp"
+#include "enhancements/misc_mods.hpp"
 #include "s1/task/conv.hpp"
 #include "logging.hpp"
 #include "s1/face.hpp"
@@ -1058,6 +1059,9 @@ bool UpdateClothMesh(ClothChain &chain) {
     TransformClothVertices(chain.current, chain.vertexCount, inverse);
 #if defined(SHENMUE_ENHANCEMENT_S1_CLOTH_DRIFT_FIX) && SHENMUE_ENHANCEMENT_S1_CLOTH_DRIFT_FIX
     // Keep pinned vertices exact across repeated world/local transforms.
+#if SHENMUE_ENHANCEMENT_MISC_MODS_GLOBAL
+    if (mods::EnhancementsEnabled())
+#endif
     for (std::uint8_t column = 0; column < chain.columns; ++column) {
         const std::int16_t vertex = chain.nodes[column].vertexIndex;
         chain.current[vertex] = chain.originalVertices[vertex];

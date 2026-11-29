@@ -10,10 +10,10 @@ UIOption ModOption() {
     option.choiceValue = [](std::int32_t index) { return mods::ChoiceValue(id, index); };
     option.localizeChoices = spec.kind == mods::Kind::List ? 0 : 1;
     if (spec.kind == mods::Kind::Slider) {
-        option.getFloat = [] { const auto &s = mods::Spec(id); return (mods::Get(id) - s.minimum) / (s.maximum - s.minimum); };
+        option.getFloat = [] { const auto &s = mods::Spec(id); return (mods::Configured(id) - s.minimum) / (s.maximum - s.minimum); };
         option.setFloat = [](float value) { const auto &s = mods::Spec(id); mods::Set(id, value * (s.maximum - s.minimum) + s.minimum); };
     } else {
-        option.getInt = [] { return static_cast<std::int32_t>(mods::Get(id)); };
+        option.getInt = [] { return static_cast<std::int32_t>(mods::Configured(id)); };
         option.setInt = [](std::int32_t value) { mods::Set(id, static_cast<float>(value)); };
     }
     return option;

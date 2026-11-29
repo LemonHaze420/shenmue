@@ -11,9 +11,38 @@ struct cJSON;
 namespace Json { class Value; }
 namespace shenmue::mods {
 enum class Id : std::uint8_t {
-    FrameRate, SkyMovement, EnemyGauge, Cassettes, Crouch, DrawDistance, Widescreen, FirstPerson, PhotoMode,
-    HideHud, FreezeTime, TimeSpeed, NoBedtime, DisableWeather, RainDensity, RainOpacity, CloudLevel, RainLevel, SnowLevel,
-    SkipSplash, SkipCutscenes, QteSuccess, InfiniteStamina, FullShadows, SunLatitude, CrateArrows, CameraDistance, MapSeams, WeatherOverride, TaiChi, Count
+    FrameRate,
+    SkyMovement,
+    EnemyGauge,
+    Cassettes,
+    Crouch,
+    DrawDistance,
+    Widescreen,
+    FirstPerson,
+    PhotoMode,
+    HideHud,
+    FreezeTime,
+    TimeSpeed,
+    NoBedtime,
+    DisableWeather,
+    RainDensity,
+    RainOpacity,
+    CloudLevel,
+    RainLevel,
+    SnowLevel,
+    SkipSplash,
+    SkipCutscenes,
+    QteSuccess,
+    InfiniteStamina,
+    FullShadows,
+    SunLatitude,
+    CrateArrows,
+    CameraDistance,
+    MapSeams,
+    WeatherOverride,
+    TaiChi,
+    DisableEnhancements,
+    Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };
 enum class Category : std::uint8_t { General, Gameplay, Camera, Graphics, Weather };
@@ -32,6 +61,8 @@ struct Option {
 std::span<const Option> Options();
 const Option &Spec(Id id);
 float Get(Id id);
+float Configured(Id id);
+bool EnhancementsEnabled();
 bool Enabled(Id id);
 void Set(Id id, float value);
 const char *ChoiceLabel(Id id, std::int32_t index);
