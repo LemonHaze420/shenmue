@@ -1837,7 +1837,7 @@ bool CanNpcEnterScenario(shen_name name) {
         return false;
     if (entry->flags & 0x10U)
         return true;
-    if (static_cast<std::int8_t>(entry->liveState) == 8)
+    if (static_cast<std::int8_t>(entry->liveState) == NpcLiveMotionClip)
         return false;
     if (entry->flags & 0x40U)
         return false;
@@ -1898,7 +1898,7 @@ bool CheckNpcSpecialMotionTarget(shen_name name, Character *character) {
 // @verified - d
 std::int32_t QueryNpcRouteLiveState(shen_name name) {
     const NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
-    if (!entry || !entry->node || !(entry->flags & 2U) || static_cast<std::int8_t>(entry->liveState) == 8 || (entry->flags & 0x80100U))
+    if (!entry || !entry->node || !(entry->flags & 2U) || static_cast<std::int8_t>(entry->liveState) == NpcLiveMotionClip || (entry->flags & 0x80100U))
         return -1;
     if (entry->pendingRouteQueryState)
         return entry->pendingRouteQueryState;
@@ -4005,7 +4005,9 @@ void ResetNpcEntryToAreaPoint(NpcRouteLiveEntry *entry) {
     entry->worldPosition = entry->localPosition;
     entry->worldPosition.x += npcRouteOrigin.x;
     entry->worldPosition.z += npcRouteOrigin.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     entry->previousPosition = entry->localPosition;
+#endif
 }
 
 #endif
@@ -4017,7 +4019,7 @@ void BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime) {
     ReplaceNpcStateCallback(entry, NpcAreaCompletionCallback);
     InitializeNpcAreaRoute(entry);
     entry->scheduleProgress = 3;
-    entry->liveState = 9;
+    entry->liveState = NpcLiveAreaRoute;
     if (GetNpcAreaPointRouteState(entry->currentAreaPoint)->flags & 8U)
         npcSlotFlags[entry->poolIndex] |= 4U;
     else
@@ -4042,7 +4044,11 @@ std::int32_t MeasureNpcStreamCost(NpcRouteLiveEntry *entry) {
             entry->localPosition.y = 0.0f;
         else if (entry->flags & 0x2000U)
             entry->localPosition.y = entry->forcedY;
+        #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         else if (!entry->attachedCharacter)
+#else
+        else if (!(entry->flags & 0x1000000U))
+#endif
             return 0;
     }
     return entry->streamCost;
@@ -4064,7 +4070,11 @@ std::int32_t MeasureNpcReloadStreamCost(NpcRouteLiveEntry *entry) {
             entry->localPosition.y = 0.0f;
         else if (entry->flags & 0x2000U)
             entry->localPosition.y = entry->forcedY;
+        #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         else if (!entry->attachedCharacter)
+#else
+        else if (!(entry->flags & 0x1000000U))
+#endif
             return 0;
     }
     if (((&entry->stateContext)->flags & 1U) && IsInsideNpcNoSpawnRadius(&entry->localPosition, 0.40000001f))
@@ -4163,7 +4173,9 @@ void BindNpcRouteCharacter(NpcRouteLiveEntry *entry) {
     entry->motionWork = charFindMotionwork(entry->node);
     npcSlotFlags[entry->poolIndex] |= 1U;
     BindNpcRouteMotionWork(&entry->stateContext, shen_name(), entry->motionWork);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     BindNpcRouteAppliedMovement(&entry->stateContext, shen_name());
+#endif
     entry->localPosition = entry->worldPosition;
     entry->localPosition.x -= npcRouteOrigin.x;
     entry->localPosition.z -= npcRouteOrigin.z;

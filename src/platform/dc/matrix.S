@@ -30,6 +30,7 @@ _shenmue_dc_matrix_identity:
 .Lunit_matrix: .long _njUnitMatrix
     .size _shenmue_dc_matrix_identity,.-_shenmue_dc_matrix_identity
 
+#if !SHENMUE_IS_S2
     .section .bss.dc_matrix,"aw",@nobits
     .balign 32
     .space 16
@@ -49,5 +50,7 @@ _shenmue_dc_matrix_stack:
 _shenmue_dc_temporary_matrix_stacks:
     .space 0x180
     .size _shenmue_dc_temporary_matrix_stacks,0x180
+
+#endif
 
 #endif

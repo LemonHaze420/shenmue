@@ -313,7 +313,11 @@ static const Matrix4x4 *g_doorAutomaticTransform = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t g_doorCurrentStream = 1;
+#else
+std::int32_t g_doorCurrentStream = 0;
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -321,7 +325,7 @@ std::int32_t g_doorEntryMotion, g_doorEntryWait;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t g_doorAnswerSide, g_doorAnswerMotion = 0;
+static std::int32_t g_doorAnswerSide = 0, g_doorAnswerMotion = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -434,6 +438,9 @@ std::int32_t drInitEnter_Enqueue(const MapInfoChunk *chunk) {
         *cachedSceneId = 0;
     for (std::int32_t index = 0; index < g_doorDefinitionTable->count; ++index, ++entry, pair += 2) {
         entry->motionScale = 1.0f;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        entry->collisionMargin = 0.0f;
+#endif
         entry->previous = entry - 1;
         entry->next = entry + 1;
         entry->flags = 0x10U;

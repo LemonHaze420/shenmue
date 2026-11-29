@@ -142,7 +142,8 @@ std::int32_t npcPoolTarget = 0;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint8_t npcSlotFlags[0x1b6];
 #else
-std::uint8_t npcSlotFlags[0x1c0];
+std::uint8_t *npcSlotFlags = 0;
+std::int32_t npcEntryCapacity = 0;
 #endif
 #endif
 
@@ -311,6 +312,13 @@ void InitializeNpcRouteContext(NpcRouteLiveEntry *entry) {
 void InitializeNpcInterpreterState(NpcRouteLiveEntry *entry, std::int32_t slot) {
     static std::byte npcFallbackScriptRecord[0x38] = {'M', 'O', 'V', 'E', 0, 20, 1, 1};
     std::byte *const record = entry->scriptRecord;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    NpcRouteLiveEntry *previous = 0, *next = 0;
+    if (slot < 0) {
+        previous = entry->previous;
+        next = entry->next;
+    }
+#endif
     std::memset(entry, 0, sizeof(*entry));
     entry->scheduleProgress = 0;
     entry->liveState = 0;
@@ -337,8 +345,17 @@ void InitializeNpcInterpreterState(NpcRouteLiveEntry *entry, std::int32_t slot) 
         entry->liveState = 1;
     } else {
         entry->scriptRecord = slot < 0 ? record : npcScheduleRecords[slot];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (slot < 0) {
+            entry->previous = previous;
+            entry->next = next;
+        }
+#endif
         entry->name = *reinterpret_cast<const shen_name *>(entry->scriptRecord);
         if (entry->name == SHEN_NAME4('R', 'E', 'N', '_') || entry->name == SHEN_NAME4('S', 'I', 'N', '_') || entry->name == SHEN_NAME4('W', 'O', 'N', '_') ||
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            entry->name == SHEN_NAME4('S', 'A', 'M', '_') || entry->name == SHEN_NAME4('L', 'L', 'Y', '_') ||
+#endif
             entry->name == SHEN_NAME4('S', 'Y', 'E', '_') || entry->name == SHEN_NAME4('Y', 'U', 'A', '_'))
             entry->flags |= 0x4000000U;
         entry->humanPackageIndex = static_cast<std::int16_t>(npcLoadFromPak(entry->name));
@@ -349,7 +366,11 @@ void InitializeNpcInterpreterState(NpcRouteLiveEntry *entry, std::int32_t slot) 
     for (std::int32_t index = 0; index < 4; ++index)
         entry->localBranches[index].packedCondition = 0xffffffffU;
     entry->loadHumanName = entry->name;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     *reinterpret_cast<std::int8_t *>(&entry->retained31c) = -1;
+#else
+    entry->retained31c = -1;
+#endif
     entry->routeMotionState = 23;
     entry->primarySlotIndex = -1;
     entry->ownerRowIndex = -1;
@@ -601,8 +622,17 @@ void AllocateNPCH() {
 
 // @verified - d
 void InitializeNpcEntryStorage() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     npcEntryStorage = static_cast<std::byte *>(HLib::AllocateStaticOrDynamicBlock(kNpcEntryMemoryBytes, NPC_ENTRY_MEMORY));
     HLib::SetTaskDataMotionFlag(npcEntryStorage);
+#else
+    const std::int16_t capacities[5] = {473, 473, 473, 320, 51};
+    npcEntryCapacity = capacities[g_loadedActNumber] + 6;
+    npcEntryStorage = static_cast<std::byte *>(HLib::AllocateStaticOrDynamicBlock(npcEntryCapacity * sizeof(NpcRouteLiveEntry) + 4, NPC_ENTRY_MEMORY));
+    HLib::SetTaskDataMotionFlag(npcEntryStorage);
+    npcSlotFlags = static_cast<std::uint8_t *>(HLib::AllocateStaticOrDynamicBlock(npcEntryCapacity, SHEN_NAME4('N', 'P', 'C', 'S')));
+    HLib::SetTaskDataMotionFlag(npcSlotFlags);
+#endif
 }
 
 // @verified - d

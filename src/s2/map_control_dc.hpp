@@ -37,11 +37,15 @@ struct MapControlData {
     Character *ryo;
     void *padControl;
     HLib::Task *mapEventTask, *scenarioTask, *cameraTask, *retainedTaskA, *retainedTaskB, *modelManagerTask, *filmTask;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::uint32_t retainedStateA, retainedStateB;
+#endif
     void *clip;
     HLib::Task *retainedTaskC, *retainedTaskD;
     std::uint32_t retainedStateC, retainedStateD;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     HLib::Task *unusedTask;
+#endif
     void *mapInfo;
     std::uint32_t retainedMapState;
     std::byte retainedAreaData[0x80];
@@ -58,23 +62,83 @@ struct MapControlData {
 };
 SHENMUE_MAP_CONTROL_LAYOUT(sizeof(CharacterMapEntry) == 12);
 SHENMUE_MAP_CONTROL_LAYOUT(sizeof(MapCharacterIterator) == 16);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(sizeof(MapControlData) == 0x5c0);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(sizeof(MapControlData) == 0x5b4);
+#endif
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, mapEventTask) == 8);
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, modelManagerTask) == 0x1c);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, clip) == 0x2c);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, clip) == 0x24);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, mapInfo) == 0x44);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, mapInfo) == 0x38);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, retainedAreaData) == 0x4c);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, retainedAreaData) == 0x40);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, flags) == 0xcc);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, flags) == 0xc0);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, areaId) == 0xd0);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, areaId) == 0xc4);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, actNumber) == 0xd4);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, actNumber) == 0xc8);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, entryId) == 0xd8);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, entryId) == 0xcc);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, module) == 0xdc);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, module) == 0xd0);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, statusFlags) == 0xe0);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, statusFlags) == 0xd4);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, characterControls) == 0xe4);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, characterControls) == 0xd8);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, characterBuckets) == 0x564);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, characterBuckets) == 0x558);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, pendingCharacterCleanupCount) == 0x598);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, pendingCharacterCleanupCount) == 0x58c);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, retainedCharacterState) == 0x59c);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, retainedCharacterState) == 0x590);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, sunLocation) == 0x5bc);
+#else
+SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapControlData, sunLocation) == 0x5b0);
+#endif
 extern HLib::Task *g_mapControlTask;
 extern std::int32_t g_worldDrawingEnabled;
 #define MAP_CONTROL_TASK shen_name(SHEN_NAME4('C', 'T', 'R', 'L'))

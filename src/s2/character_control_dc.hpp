@@ -38,6 +38,9 @@ struct CharacterControlModel {
     Vector3 pairAdjustment;
     Vector3 appliedMovement;
     Vector3 collisionAdjustment;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::byte retained34[12];
+#endif
     Character *owner;
     float groundHeight, previousGroundHeight, adjustedGroundHeight, previousAdjustedGroundHeight;
     std::int16_t groundPitch, groundYaw;
@@ -82,13 +85,18 @@ Vector3 *ccmGetAppliedMovement(Character *character, Vector3 *movement);
 std::uint32_t ccmReplaceFlags(Character *character, std::uint32_t flags);
 std::uint32_t ccmClearFlags(Character *character, std::uint32_t flags);
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char sizeofCharacterControlModelCheck[sizeof(CharacterControlModel) == 0x8c ? 1 : -1];
+#else
+typedef char sizeofCharacterControlModelCheck[sizeof(CharacterControlModel) == 0x98 ? 1 : -1];
+#endif
 typedef char offsetofCharacterControlModelfield04Check[offsetof(CharacterControlModel, field04) == 4 ? 1 : -1];
 typedef char offsetofCharacterControlModelverticalVelocityCheck[offsetof(CharacterControlModel, verticalVelocity) == 8 ? 1 : -1];
 typedef char offsetofCharacterControlModelfield0cCheck[offsetof(CharacterControlModel, field0c) == 0x0c ? 1 : -1];
 typedef char offsetofCharacterControlModelpairAdjustmentCheck[offsetof(CharacterControlModel, pairAdjustment) == 0x10 ? 1 : -1];
 typedef char offsetofCharacterControlModelappliedMovementCheck[offsetof(CharacterControlModel, appliedMovement) == 0x1c ? 1 : -1];
 typedef char offsetofCharacterControlModelcollisionAdjustmentCheck[offsetof(CharacterControlModel, collisionAdjustment) == 0x28 ? 1 : -1];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char offsetofCharacterControlModelownerCheck[offsetof(CharacterControlModel, owner) == 0x34 ? 1 : -1];
 typedef char offsetofCharacterControlModelgroundHeightCheck[offsetof(CharacterControlModel, groundHeight) == 0x38 ? 1 : -1];
 typedef char offsetofCharacterControlModelpreviousGroundHeightCheck[offsetof(CharacterControlModel, previousGroundHeight) == 0x3c ? 1 : -1];
@@ -104,6 +112,23 @@ typedef char offsetofCharacterControlModelframeDisplacementCheck[offsetof(Charac
 typedef char offsetofCharacterControlModeldisplacementSquaredCheck[offsetof(CharacterControlModel, displacementSquared) == 0x70 ? 1 : -1];
 typedef char offsetofCharacterControlModelcollisionCenterCheck[offsetof(CharacterControlModel, collisionCenter) == 0x7c ? 1 : -1];
 typedef char offsetofCharacterControlModelcollisionCenterRadiusCheck[offsetof(CharacterControlModel, collisionCenterRadius) == 0x88 ? 1 : -1];
+#else
+typedef char offsetofCharacterControlModelownerCheck[offsetof(CharacterControlModel, owner) == 0x40 ? 1 : -1];
+typedef char offsetofCharacterControlModelgroundHeightCheck[offsetof(CharacterControlModel, groundHeight) == 0x44 ? 1 : -1];
+typedef char offsetofCharacterControlModelpreviousGroundHeightCheck[offsetof(CharacterControlModel, previousGroundHeight) == 0x48 ? 1 : -1];
+typedef char offsetofCharacterControlModeladjustedGroundHeightCheck[offsetof(CharacterControlModel, adjustedGroundHeight) == 0x4c ? 1 : -1];
+typedef char offsetofCharacterControlModelpreviousAdjustedGroundHeightCheck[offsetof(CharacterControlModel, previousAdjustedGroundHeight) == 0x50 ? 1 : -1];
+typedef char offsetofCharacterControlModelgroundPitchCheck[offsetof(CharacterControlModel, groundPitch) == 0x54 ? 1 : -1];
+typedef char offsetofCharacterControlModelgroundYawCheck[offsetof(CharacterControlModel, groundYaw) == 0x56 ? 1 : -1];
+typedef char offsetofCharacterControlModelmaximumStepHeightCheck[offsetof(CharacterControlModel, maximumStepHeight) == 0x58 ? 1 : -1];
+typedef char offsetofCharacterControlModelcollisionRadiusCheck[offsetof(CharacterControlModel, collisionRadius) == 0x5c ? 1 : -1];
+typedef char offsetofCharacterControlModelcollisionHeightCheck[offsetof(CharacterControlModel, collisionHeight) == 0x60 ? 1 : -1];
+typedef char offsetofCharacterControlModelpreviousWorldPositionCheck[offsetof(CharacterControlModel, previousWorldPosition) == 0x64 ? 1 : -1];
+typedef char offsetofCharacterControlModelframeDisplacementCheck[offsetof(CharacterControlModel, frameDisplacement) == 0x70 ? 1 : -1];
+typedef char offsetofCharacterControlModeldisplacementSquaredCheck[offsetof(CharacterControlModel, displacementSquared) == 0x7c ? 1 : -1];
+typedef char offsetofCharacterControlModelcollisionCenterCheck[offsetof(CharacterControlModel, collisionCenter) == 0x88 ? 1 : -1];
+typedef char offsetofCharacterControlModelcollisionCenterRadiusCheck[offsetof(CharacterControlModel, collisionCenterRadius) == 0x94 ? 1 : -1];
+#endif
 
 } // namespace s2
 } // namespace shenmue

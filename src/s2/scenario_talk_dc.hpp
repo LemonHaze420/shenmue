@@ -17,6 +17,96 @@ namespace s2 {
 struct ScenarioFreeTalkCharacter;
 struct MotionWork;
 struct PadControlEntry;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const bool kScenarioTalkGameJam = true;
+static const unsigned kSavedFreeTalkStateCount = 512;
+#else
+static const bool kScenarioTalkGameJam = false;
+static const unsigned kSavedFreeTalkStateCount = 850;
+#endif
+enum ScenarioTalkFlag {
+    ScenarioTalkInterruptedBit = 1,
+    ScenarioTalkInterrupted = 1U << ScenarioTalkInterruptedBit,
+    ScenarioTalkBinaryPromptBit = 2,
+    ScenarioTalkBinaryPrompt = 1U << ScenarioTalkBinaryPromptBit,
+    ScenarioTalkChoicePromptBit = 3,
+    ScenarioTalkChoicePrompt = 1U << ScenarioTalkChoicePromptBit,
+    ScenarioTalkLinkedPromptBit = 4,
+    ScenarioTalkLinkedPrompt = 1U << ScenarioTalkLinkedPromptBit,
+    ScenarioTalkContinuePromptBit = 5,
+    ScenarioTalkContinuePrompt = 1U << ScenarioTalkContinuePromptBit,
+    ScenarioTalkChoicePendingBit = kScenarioTalkGameJam ? 6 : 5,
+    ScenarioTalkChoicePending = kScenarioTalkGameJam ? 0x40U : 0U,
+    ScenarioTalkLineBlockBit = kScenarioTalkGameJam ? 7 : 6,
+    ScenarioTalkLineBlock = 1U << ScenarioTalkLineBlockBit,
+    ScenarioTalkAllowVoiceOverlapBit = kScenarioTalkGameJam ? 8 : 7,
+    ScenarioTalkAllowVoiceOverlap = 1U << ScenarioTalkAllowVoiceOverlapBit,
+    ScenarioTalkSavedScriptBit = kScenarioTalkGameJam ? 9 : 8,
+    ScenarioTalkSavedScript = 1U << ScenarioTalkSavedScriptBit,
+    ScenarioTalkNextCueBit = kScenarioTalkGameJam ? 10 : 9,
+    ScenarioTalkNextCue = 1U << ScenarioTalkNextCueBit,
+    ScenarioTalkCharacterActiveBit = kScenarioTalkGameJam ? 11 : 10,
+    ScenarioTalkCharacterActive = 1U << ScenarioTalkCharacterActiveBit,
+    ScenarioTalkPresentationActiveBit = kScenarioTalkGameJam ? 12 : 11,
+    ScenarioTalkPresentationActive = 1U << ScenarioTalkPresentationActiveBit,
+    ScenarioTalkWaitActionBit = kScenarioTalkGameJam ? 13 : 12,
+    ScenarioTalkWaitAction = 1U << ScenarioTalkWaitActionBit,
+    ScenarioTalkWaitStartBit = kScenarioTalkGameJam ? 14 : 13,
+    ScenarioTalkWaitStart = 1U << ScenarioTalkWaitStartBit,
+    ScenarioTalkWaitFollowBit = kScenarioTalkGameJam ? 15 : 14,
+    ScenarioTalkWaitFollow = 1U << ScenarioTalkWaitFollowBit,
+    ScenarioTalkWaitEndBit = kScenarioTalkGameJam ? 16 : 15,
+    ScenarioTalkWaitEnd = 1U << ScenarioTalkWaitEndBit,
+    ScenarioTalkSelectedBit = kScenarioTalkGameJam ? 17 : 16,
+    ScenarioTalkSelected = 1U << ScenarioTalkSelectedBit,
+    ScenarioTalkPreviouslySelectedBit = kScenarioTalkGameJam ? 18 : 17,
+    ScenarioTalkPreviouslySelected = 1U << ScenarioTalkPreviouslySelectedBit,
+    ScenarioTalkSuppressCameraBit = kScenarioTalkGameJam ? 19 : 18,
+    ScenarioTalkSuppressCamera = 1U << ScenarioTalkSuppressCameraBit,
+    ScenarioTalkResumeReachedBit = kScenarioTalkGameJam ? 20 : 19,
+    ScenarioTalkResumeReached = 1U << ScenarioTalkResumeReachedBit,
+    ScenarioTalkPromptClockStartedBit = kScenarioTalkGameJam ? 21 : 20,
+    ScenarioTalkPromptClockStarted = 1U << ScenarioTalkPromptClockStartedBit,
+    ScenarioTalkAllowUnforcedActivationBit = kScenarioTalkGameJam ? 22 : 21,
+    ScenarioTalkAllowUnforcedActivation = 1U << ScenarioTalkAllowUnforcedActivationBit,
+    ScenarioTalkPlayerUnavailableBit = kScenarioTalkGameJam ? 23 : 22,
+    ScenarioTalkPlayerUnavailable = 1U << ScenarioTalkPlayerUnavailableBit,
+    ScenarioTalkAlreadyActivatedBit = kScenarioTalkGameJam ? 24 : 23,
+    ScenarioTalkAlreadyActivated = 1U << ScenarioTalkAlreadyActivatedBit,
+    ScenarioTalkParticipantsAbsentBit = kScenarioTalkGameJam ? 25 : 24,
+    ScenarioTalkParticipantsAbsent = 1U << ScenarioTalkParticipantsAbsentBit,
+    ScenarioTalkActivationBlockedBit = kScenarioTalkGameJam ? 26 : 25,
+    ScenarioTalkActivationBlocked = 1U << ScenarioTalkActivationBlockedBit,
+    ScenarioTalkCompletedResumeBit = kScenarioTalkGameJam ? 27 : 26,
+    ScenarioTalkCompletedResume = 1U << ScenarioTalkCompletedResumeBit,
+    ScenarioTalkResumeAfterSectionBit = kScenarioTalkGameJam ? 28 : 27,
+    ScenarioTalkResumeAfterSection = 1U << ScenarioTalkResumeAfterSectionBit,
+    ScenarioTalkRestartSectionBit = kScenarioTalkGameJam ? 29 : 28,
+    ScenarioTalkRestartSection = 1U << ScenarioTalkRestartSectionBit,
+    ScenarioTalkMoneyIconOpenBit = kScenarioTalkGameJam ? 30 : 29,
+    ScenarioTalkMoneyIconOpen = 1U << ScenarioTalkMoneyIconOpenBit,
+};
+enum ScenarioContextFlag {
+    ScenarioRecordExecutingBit = kScenarioTalkGameJam ? 8 : 5,
+    ScenarioRecordExecuting = 1U << ScenarioRecordExecutingBit,
+    ScenarioForceInteractionBit = kScenarioTalkGameJam ? 9 : 6,
+    ScenarioForceInteraction = 1U << ScenarioForceInteractionBit,
+    ScenarioLinePreparedBit = kScenarioTalkGameJam ? 11 : 7,
+    ScenarioLinePrepared = 1U << ScenarioLinePreparedBit,
+    ScenarioForceActivationBit = kScenarioTalkGameJam ? 12 : 8,
+    ScenarioForceActivation = 1U << ScenarioForceActivationBit,
+    ScenarioPlayerPresentationBit = kScenarioTalkGameJam ? 13 : 9,
+    ScenarioPlayerPresentation = 1U << ScenarioPlayerPresentationBit,
+    ScenarioRestoreCameraBit = kScenarioTalkGameJam ? 14 : 10,
+    ScenarioRestoreCamera = 1U << ScenarioRestoreCameraBit,
+    ScenarioConversationActiveBit = kScenarioTalkGameJam ? 15 : 11,
+    ScenarioConversationActive = 1U << ScenarioConversationActiveBit,
+    ScenarioSubtitlesPreparedBit = kScenarioTalkGameJam ? 16 : 12,
+    ScenarioSubtitlesPrepared = 1U << ScenarioSubtitlesPreparedBit,
+    ScenarioRootRequestedBit = kScenarioTalkGameJam ? 17 : 13,
+    ScenarioRootRequested = 1U << ScenarioRootRequestedBit,
+};
+
 struct FreeTalkRegistration {
     shen_name name;
     std::int16_t savedStateIndex;
@@ -33,15 +123,30 @@ struct FreeTalkCharacterState {
         std::byte retainedState[8];
         std::uint16_t resumeOffsets[4];
     };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint16_t flags;
-    std::uint8_t completedCount, activationCount;
+    struct { std::uint8_t completedCount, activationCount; } counts;
+#else
+    union {
+        std::uint16_t flags;
+        struct {
+            std::uint8_t retained08, completedCount, activationCount, retained0b;
+        } counts;
+    };
+#endif
 };
 struct FreeTalkLocalState {
     FreeTalkCharacterState saved;
     FreeTalkRegistration *registration;
     const std::byte *defaultRoot, *alternateRoot;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t requestedRoot;
     std::uint32_t retainedRootState;
+#else
+    union {
+        std::uint32_t requestedRoot, retainedRootState;
+    };
+#endif
 };
 struct ScenarioFreeTalkCharacter {
     shen_name name;
@@ -50,7 +155,11 @@ struct ScenarioFreeTalkCharacter {
     std::uint8_t retained06, commandState;
     std::uint32_t retained08;
     std::int32_t selection;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint8_t participantCount, approachCount, locationCount, keyValueCount;
+#else
+    std::uint8_t locationCount, approachCount, participantCount, keyValueCount;
+#endif
     std::int16_t savedStateIndex;
     union {
         std::byte retained16[2];
@@ -75,11 +184,18 @@ struct ScenarioFreeTalkCharacter {
     };
     const std::byte *source;
     union {
-        std::byte retained50[32];
+        std::byte retained50[kScenarioTalkGameJam ? 32 : 24];
         struct {
             const std::byte *cursor, *savedCursor, *returnCursor, *pendingCursor;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             std::uint8_t directionMode, retained61;
             std::int16_t minimumYaw, maximumYaw, startFrames, followFrames, endFrames, actionFrames, retained6e;
+#else
+            union { std::uint8_t directionMode; std::int16_t startFrames; };
+            union { std::int16_t minimumYaw, followFrames; };
+            union { std::int16_t maximumYaw, endFrames; };
+            union { std::int16_t retained66, actionFrames; };
+#endif
         } runtime;
     };
     FreeTalkCharacterState *state;
@@ -91,30 +207,30 @@ SHENMUE_SCNT_CHECK(offsetof(FreeTalkRegistration, component) == 0x18);
 SHENMUE_SCNT_CHECK(offsetof(FreeTalkRegistration, next) == 0x1c);
 SHENMUE_SCNT_CHECK(sizeof(FreeTalkCharacterState) == 0x0c);
 SHENMUE_SCNT_CHECK(offsetof(FreeTalkCharacterState, flags) == 8);
-SHENMUE_SCNT_CHECK(offsetof(FreeTalkCharacterState, completedCount) == 10);
-SHENMUE_SCNT_CHECK(offsetof(FreeTalkCharacterState, activationCount) == 11);
-SHENMUE_SCNT_CHECK(sizeof(FreeTalkLocalState) == 0x20);
+SHENMUE_SCNT_CHECK(offsetof(FreeTalkCharacterState, counts.completedCount) == (kScenarioTalkGameJam ? 10 : 9));
+SHENMUE_SCNT_CHECK(offsetof(FreeTalkCharacterState, counts.activationCount) == (kScenarioTalkGameJam ? 11 : 10));
+SHENMUE_SCNT_CHECK(sizeof(FreeTalkLocalState) == (kScenarioTalkGameJam ? 0x20 : 0x1c));
 SHENMUE_SCNT_CHECK(offsetof(FreeTalkLocalState, registration) == 0x0c);
-SHENMUE_SCNT_CHECK(sizeof(ScenarioFreeTalkCharacter) == 0x94);
+SHENMUE_SCNT_CHECK(sizeof(ScenarioFreeTalkCharacter) == (kScenarioTalkGameJam ? 0x94 : 0x88));
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, executionState) == 5);
-SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, participantCount) == 0x10);
+SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, participantCount) == (kScenarioTalkGameJam ? 0x10 : 0x12));
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, savedStateIndex) == 0x14);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, flags) == 0x18);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, participants) == 0x20);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, voicePath) == 0x30);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, script) == 0x38);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, source) == 0x4c);
-SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, state) == 0x70);
-SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, localState) == 0x74);
-SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, localState) + offsetof(FreeTalkLocalState, defaultRoot) == 0x84);
-SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, localState) + offsetof(FreeTalkLocalState, alternateRoot) == 0x88);
-SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, localState) + offsetof(FreeTalkLocalState, requestedRoot) == 0x8c);
+SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, state) == (kScenarioTalkGameJam ? 0x70 : 0x68));
+SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, localState) == (kScenarioTalkGameJam ? 0x74 : 0x6c));
+SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, localState) + offsetof(FreeTalkLocalState, defaultRoot) == (kScenarioTalkGameJam ? 0x84 : 0x7c));
+SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, localState) + offsetof(FreeTalkLocalState, alternateRoot) == (kScenarioTalkGameJam ? 0x88 : 0x80));
+SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, localState) + offsetof(FreeTalkLocalState, requestedRoot) == (kScenarioTalkGameJam ? 0x8c : 0x84));
 
 extern FreeTalkRegistration *g_freeTalkRegistrations, *g_freeTalkFreeRegistrations;
 extern shen_name g_freeTalkVisibleCharacters[8];
 extern std::int32_t g_freeTalkVisibleCharacterCount;
 extern ScenarioFreeTalkCharacter g_residentFreeTalkCharacters[16];
-extern FreeTalkCharacterState g_savedFreeTalkStates[512];
+extern FreeTalkCharacterState g_savedFreeTalkStates[kSavedFreeTalkStateCount];
 void ExpandFreeTalkRecord(const std::byte *source, ScenarioFreeTalkCharacter *record);
 bool AttachScenarioFreeTalkCharacter(Character *character, const std::byte *source);
 struct ScenarioEventContextPrefix {
@@ -130,8 +246,11 @@ struct ScenarioEventContextPrefix {
     const std::byte *freeTalkData;
     PadControlEntry *padControlData, *inputState;
     std::int32_t residentCharacterCount;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t retained38;
+#endif
 };
-SHENMUE_SCNT_CHECK(sizeof(ScenarioEventContextPrefix) == 0x38);
+SHENMUE_SCNT_CHECK(sizeof(ScenarioEventContextPrefix) == (kScenarioTalkGameJam ? 0x38 : 0x3c));
 SHENMUE_SCNT_CHECK(offsetof(ScenarioEventContextPrefix, scenarioTask) == 0);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioEventContextPrefix, flags) == 4);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioEventContextPrefix, freeTalkCharacter) == 0x24);

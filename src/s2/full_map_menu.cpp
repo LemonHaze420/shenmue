@@ -185,19 +185,19 @@ static float fullMapScale = 1.0f;
 
 static const Vector2 fullMapCorners[4] = {{-1.0f, -1.0f}, {1.0f, -1.0f}, {-1.0f, 1.0f}, {1.0f, 1.0f}};
 
-static std::int32_t fullMapTextureCount;
+static std::int32_t fullMapTextureCount = 0;
 
 static struct {
     std::int32_t pitch, yawDelta, retained;
-} fullMapView;
+} fullMapView = {};
 
-static Vector2 fullMapOrigin;
+static Vector2 fullMapOrigin = {};
 
-static float fullMapZoom, fullMapTileScale, fullMapScrollX, fullMapScrollY;
+static float fullMapZoom = 0, fullMapTileScale = 0, fullMapScrollX = 0, fullMapScrollY = 0;
 
-static LegacyIconSprite fullMapMarker;
+static LegacyIconSprite fullMapMarker = {};
 
-static std::int32_t fullMapTextures[10];
+static std::int32_t fullMapTextures[10] = {};
 
 #endif
 

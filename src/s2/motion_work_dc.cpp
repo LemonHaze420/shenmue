@@ -1305,10 +1305,12 @@ void mtwkApplySnapshot(MotionWork *work, const MotionSnapshot *snapshot) {
     work->retainedCollisionValues[1] = snapshot->retainedCollisionValues[1];
     work->retainedCollisionValues[2] = snapshot->retainedCollisionValues[2];
     work->executionFlags = snapshot->executionFlags;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<MotionFootstepAttribute *>(work->footstepAttributes)[0] =
         reinterpret_cast<const MotionFootstepAttribute *>(snapshot->retainedExecutionWords)[0];
     reinterpret_cast<MotionFootstepAttribute *>(work->footstepAttributes)[1] =
         reinterpret_cast<const MotionFootstepAttribute *>(snapshot->retainedExecutionWords)[1];
+#endif
     if (snapshot->motionFlags & 1U)
         work->motionFlags |= 1U;
     else
@@ -1652,6 +1654,7 @@ std::int32_t ControllerBoneId(std::uint32_t controller) {
 }
 #endif
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void UpdateMotionFootstepAttributes(Character *character) {
@@ -1698,6 +1701,8 @@ std::int32_t charFindFootstepAttributes(Character *character, std::uint32_t prim
 }
 #endif
 
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void MotionWorkUpdate(Character *character, void *payload) {
@@ -1737,7 +1742,9 @@ void MotionWorkUpdate(Character *character, void *payload) {
         EV_SetCharDisplay(character, CVM_MotionworkDisplayCheck, 0);
     }
     figpToggleMotionworkFlag(character, work);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     UpdateMotionFootstepAttributes(character);
+#endif
     if (charIsMotionworkEnabled(character)) {
         mtwkUpdateRootDeltaVector(work, &position);
         AddCharacterChildSpacePosition(character, &position);
@@ -1937,10 +1944,12 @@ void WriteMotionSnapshotData(MotionSnapshot *snapshot, Character *character, Mot
     snapshot->retainedCollisionValues[1] = work->retainedCollisionValues[1];
     snapshot->retainedCollisionValues[2] = work->retainedCollisionValues[2];
     snapshot->executionFlags = work->executionFlags;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<MotionFootstepAttribute *>(snapshot->retainedExecutionWords)[0] =
         reinterpret_cast<const MotionFootstepAttribute *>(work->footstepAttributes)[0];
     reinterpret_cast<MotionFootstepAttribute *>(snapshot->retainedExecutionWords)[1] =
         reinterpret_cast<const MotionFootstepAttribute *>(work->footstepAttributes)[1];
+#endif
     mtwkGetRegionClocks(work, clocks, clocks + 1, clocks + 2, clocks + 3, clocks + 4);
     for (index = 0; index < 5; ++index) {
         snapshot->motionIds[index] = work->currentMotionId[index];

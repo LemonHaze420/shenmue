@@ -212,7 +212,11 @@ LegacyIconSprite naviWindowHeadingSprite, naviWindowSelectionSprite;
 
 std::int32_t naviWindowLabelTextures[6], naviWindowSecondaryTextures[6], naviWindowLabels[6], naviWindowSecondaryLabels[6];
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t naviWindowPreviewTexture = -1;
+#else
+std::int32_t naviWindowPreviewTexture = 0;
+#endif
 
 std::int32_t naviWindowPreviewTextures[2];
 

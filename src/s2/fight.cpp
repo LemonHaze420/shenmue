@@ -528,8 +528,8 @@ void ResetFightHudGlobals() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-std::uint32_t g_vfBattleBestTimes[32];
-std::uint8_t g_vfBattleResults[32];
+extern std::uint32_t g_vfBattleBestTimes[32];
+extern std::uint8_t g_vfBattleResults[32];
 #endif
 
 void vfRecordBattleResult(std::uint8_t battle) {

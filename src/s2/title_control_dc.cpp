@@ -953,7 +953,7 @@ void DrawTitleMenuBackground() {
     InitializeTitlePacket(titleSpritePacket);
     titleSpritePacket.quad.flags |= 0x400U;
     AdjustScreenAspectRatio(titleSpritePacket.quad, HorizontalStretch, 320, 240, 640, 640);
-    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[10], 1.1f);
+    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleMenuBackgroundTexture], 1.1f);
 }
 #endif
 
@@ -970,7 +970,7 @@ void DrawTitleControllerIcons() {
         titleSpritePacket.uv[1] = v;
         titleSpritePacket.uv[2] = u + 0.5f;
         titleSpritePacket.uv[3] = v + 0.5f;
-        DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[13], 1.3000000715255737f);
+        DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleControllerIconsTexture], 1.3000000715255737f);
     }
 }
 #endif
@@ -978,6 +978,10 @@ void DrawTitleControllerIcons() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void DrawTitleInfoLine(std::int32_t line, float y) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t texture = 14 + line / 17;
+    line %= 17;
+#endif
     const float bottom = static_cast<float>(17 - line) * 30.0f * 0.001953125f;
     const float top = static_cast<float>(16 - line) * 30.0f * 0.001953125f;
     InitializeTitlePacket(titleSpritePacket);
@@ -987,7 +991,11 @@ void DrawTitleInfoLine(std::int32_t line, float y) {
     titleSpritePacket.uv[1] = top;
     titleSpritePacket.uv[2] = 1.0f;
     titleSpritePacket.uv[3] = bottom;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[11], 1.4000000953674316f);
+#else
+    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[texture], 1.4000000953674316f);
+#endif
 }
 #endif
 
@@ -1004,7 +1012,7 @@ void DrawTitleInfoBar(std::int32_t line, std::int32_t secondaryLine) {
     InitializeTitlePacket(titleSpritePacket);
     titleSpritePacket.quad.flags |= 0x400U;
     AdjustScreenAspectRatio(titleSpritePacket.quad, HorizontalStretch, 320, 415, 512, 128);
-    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[12], 1.2f);
+    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleInfoBarTexture], 1.2f);
 }
 #endif
 

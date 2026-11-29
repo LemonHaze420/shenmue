@@ -1310,7 +1310,9 @@ void PrimeNpcInterpreter(NpcRouteLiveEntry *entry) {
     entry->worldPosition = entry->localPosition;
     entry->localPosition.x -= npcRouteOrigin.x;
     entry->localPosition.z -= npcRouteOrigin.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     entry->previousPosition = entry->localPosition;
+#endif
     entry->scheduleProgress = 1;
     entry->rotation.y = ComputeNpcAreaPointYaw(GetNpcScriptRouteTable(), entry->currentAreaPoint);
     PlaceNpcOutsideDoor(entry);
@@ -3227,7 +3229,21 @@ std::int32_t NpcAreaCompletionCallback(NpcRouteLiveEntry *entry) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void SetNpcHumanVisibilityChannels(NpcRouteLiveEntry *entry, std::int32_t enabled) {
+    if (entry->node && (entry->flags & 0x400000U)) {
+        SetFlagForToken(entry->node, SHEN_NAME4('I', 'M', 'G', 'M'), enabled);
+        SetFlagForToken(entry->node, SHEN_NAME4('M', 'H', 'N', 'D'), enabled);
+        SetFlagForToken(entry->node, SHEN_NAME4('R', 'E', 'F', 'B'), enabled);
+        SetFlagForToken(entry->node, SHEN_NAME4('F', 'R', 'T', 'K'), enabled);
+        SetFlagForToken(entry->node, SHEN_NAME4('C', 'C', 'M', '_'), enabled);
+    }
+}
+#endif
+
 std::int32_t NpcClipCompletionCallback(NpcRouteLiveEntry *entry) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
     entry->streamCost = 2;
     if (entry->node) {
         mtwkRequestMotion(entry->motionWork, npcMotionClipFallbackAnimations[static_cast<std::int8_t>(entry->retained324)], LowerBody);
@@ -3240,6 +3256,18 @@ std::int32_t NpcClipCompletionCallback(NpcRouteLiveEntry *entry) {
     entry->flags &= ~0x40000U;
     entry->liveState = 0;
     return 0;
+#else
+    if (*reinterpret_cast<const std::uint32_t *>(entry->currentCommand) == 0xffffffffU)
+        return -1;
+    if (entry->flags & 7U) {
+        ++npcActiveStreamCost;
+        SetNpcHumanVisibilityChannels(entry, 1);
+    }
+    entry->streamCost = 2;
+    entry->flags &= ~0x40000U;
+    entry->liveState = 0;
+    return 0;
+#endif
 }
 
 #endif
@@ -3499,6 +3527,7 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         UpdateNpcRouteQueryState(entry, 0);
         break;
     case 16:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         entry->currentMotionId = static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
         entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[2]);
         ResetNpcEntryToAreaPoint(entry);
@@ -3520,6 +3549,9 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         entry->flags |= 0x20000U;
         PlaceNpcOutsideDoor(entry);
         UpdateNpcRouteQueryState(entry, 0);
+#else
+        entry->currentCommand += 28;
+#endif
         break;
     case 40:
         if (!BindNpcStateCallback(entry, NpcTimedCompletionCallback))
@@ -3679,7 +3711,11 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         result = 1;
         break;
     case 25:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         result = SetNpcAttachedCharacter(entry);
+#else
+        entry->currentCommand += 24;
+#endif
         break;
     case 26:
         result = WaitNpcMotionFinished(entry);
@@ -3688,7 +3724,11 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         result = SetNpcForcedHeight(entry);
         break;
     case 28:
+        #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         *reinterpret_cast<float *>(entry->retained36c) = reinterpret_cast<Reals>(entry->currentCommand)[1];
+#else
+        entry->streamDistanceBias = reinterpret_cast<Reals>(entry->currentCommand)[1];
+#endif
         entry->currentCommand += 8;
         result = 1;
         break;
@@ -3829,7 +3869,7 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         break;
     default:
         entry->scheduleProgress = 4;
-        entry->liveState = 14;
+        entry->liveState = NpcLiveClockMotion;
         entry->routeQueryState = -1;
     }
     if (*original != -1)
@@ -4042,6 +4082,7 @@ std::int32_t BranchNpcWeather(NpcRouteLiveEntry *entry) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t SetNpcAttachedCharacter(NpcRouteLiveEntry *entry) {
     entry->attachedCharacter = reinterpret_cast<const std::uint32_t *>(entry->currentCommand)[1];
     entry->attachmentOffset.x = reinterpret_cast<const float *>(entry->currentCommand)[2];
@@ -4053,6 +4094,7 @@ std::int32_t SetNpcAttachedCharacter(NpcRouteLiveEntry *entry) {
     PlaceNpcOutsideDoor(entry);
     return 1;
 }
+#endif
 
 #endif
 
@@ -4127,6 +4169,14 @@ std::int32_t BeginNpcClipMotion(NpcRouteLiveEntry *entry) {
     entry->motionSpeed = 1.0f;
     entry->retained324 = entry->currentCommand[4];
     entry->currentCommand += 8;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (entry->flags & 7U) {
+        if (entry->streamCost != 1)
+            BeginNpcRouteStreamOut(entry, 2);
+        npcActiveStreamCost += 1 - entry->streamCost;
+        SetNpcHumanVisibilityChannels(entry, 0);
+    }
+#endif
     entry->streamCost = 1;
     entry->routeQueryState = 3;
     entry->flags |= 0x20000U;
@@ -4139,6 +4189,7 @@ std::int32_t BeginNpcClipMotion(NpcRouteLiveEntry *entry) {
         entry->animationFrame =
             static_cast<std::int16_t>(static_cast<std::int32_t>(dc::sdk::RandomFloat() * static_cast<float>(static_cast<std::int32_t>(npcFrameCount))) %
                 static_cast<std::int32_t>(npcMotionClipFrameCounts[static_cast<std::int8_t>(entry->retained324)]));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (npcMotionClipFallbackAnimations[static_cast<std::int8_t>(entry->retained324)]) {
         entry->liveState = 11;
         if (entry->node) {
@@ -4150,6 +4201,9 @@ std::int32_t BeginNpcClipMotion(NpcRouteLiveEntry *entry) {
         }
     } else
         entry->liveState = 8;
+#else
+    entry->liveState = NpcLiveMotionClip;
+#endif
     return 1;
 }
 
@@ -4537,11 +4591,17 @@ void InitializeNpcRouteEntries(std::byte **records, NpcRouteSpline *routes, std:
         if (reload)
             ClearNpcAreaRouteForEntry(entry);
         InitializeNpcInterpreterState(entry, index);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         npcSlotFlags[index] = 0;
+#else
+        npcSlotFlags[index] = entry->flags & 0x4000000U ? 8 : 0;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if ((entry->scriptRecord[0x0b] & 8U) && npcEndOfDayWeatherForecast >= 0.15f) {
             entry->flags |= 0x100000U;
             *reinterpret_cast<float *>(reinterpret_cast<std::byte *>(entry) + 0x36c) = -10000.0f;
         }
+#endif
         YieldNpcLoadingPresentation();
     }
     reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage)->previous = 0;
@@ -4628,7 +4688,11 @@ void RebuildNpcRuntimeAfterReload() {
     for (std::int32_t index = 0; index < npcRouteEntryCount; ++index, ++entry) {
         const std::int32_t changed = NpcRouteConditionsChanged(entry);
         const std::int8_t oldFlags = static_cast<std::int8_t>(npcSlotFlags[index]);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         npcSlotFlags[index] = 0;
+#else
+        npcSlotFlags[index] = entry->flags & 0x4000000U ? 8 : 0;
+#endif
         const NpcRouteStateContextPrefix *context = &entry->stateContext;
         if (index < npcAuthoredEntryCount && changed == 1 && !(context->flags & 0x100U)) {
             if (entry->stateContext.otherName)
@@ -4655,6 +4719,7 @@ void RebuildNpcRuntimeAfterReload() {
             entry->worldPosition = entry->localPosition;
             entry->worldPosition.x += npcRouteOrigin.x;
             entry->worldPosition.z += npcRouteOrigin.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (entry->alternatePosition.x != 0.0f || entry->alternatePosition.z != 0.0f) {
                 entry->alternatePosition = entry->alternateWorldPosition;
                 entry->alternatePosition.x -= npcRouteOrigin.x;
@@ -4668,15 +4733,17 @@ void RebuildNpcRuntimeAfterReload() {
                     entry->alternateWorldPosition.z += npcRouteOrigin.z;
                 }
             }
+#endif
             RebuildNpcRouteContextAfterReload(&entry->stateContext, oldFlags, offset);
-            if (static_cast<std::int8_t>(entry->liveState) == 9) {
+            if (static_cast<std::int8_t>(entry->liveState) == NpcLiveAreaRoute) {
                 if (GetNpcAreaPointRouteState(entry->currentAreaPoint)->flags & 8U)
                     npcSlotFlags[entry->poolIndex] |= 4U;
             } else if (!(entry->flags & 0x800U))
                 PlaceNpcOutsideDoor(entry);
-            if (static_cast<std::int8_t>(entry->liveState) != 9)
+            if (static_cast<std::int8_t>(entry->liveState) != NpcLiveAreaRoute)
                 npcSlotFlags[entry->poolIndex] &= ~4U;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if ((entry->scriptRecord[0x0b] & 8U) && npcEndOfDayWeatherForecast >= 0.15f) {
             entry->flags |= 0x100000U;
             *reinterpret_cast<float *>(reinterpret_cast<std::byte *>(entry) + 0x36c) = -10000.0f;
@@ -4684,6 +4751,7 @@ void RebuildNpcRuntimeAfterReload() {
             entry->flags &= ~0x100000U;
             *reinterpret_cast<float *>(reinterpret_cast<std::byte *>(entry) + 0x36c) = 0.0f;
         }
+#endif
         YieldNpcLoadingPresentation();
     }
     reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage)->previous = 0;

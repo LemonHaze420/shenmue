@@ -126,10 +126,16 @@ struct MotionSnapshot {
     float playbackSpeed[5];
     float constraintStepLimit[9];
     float retainedCollisionValues[3];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::uint32_t retainedExecutionWords[4];
+#endif
     std::uint32_t executionFlags;
 };
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_REGISTRY_LAYOUT(sizeof(MotionSnapshot) == 0xfc);
+#else
+SHENMUE_MOTION_REGISTRY_LAYOUT(sizeof(MotionSnapshot) == 0xec);
+#endif
 struct MotionSnapshotAlignment {
     char preceding;
     MotionSnapshot snapshot;
@@ -152,8 +158,14 @@ SHENMUE_MOTION_REGISTRY_LAYOUT(offsetof(MotionSnapshot, maxTime) == 0x90);
 SHENMUE_MOTION_REGISTRY_LAYOUT(offsetof(MotionSnapshot, playbackSpeed) == 0xa4);
 SHENMUE_MOTION_REGISTRY_LAYOUT(offsetof(MotionSnapshot, constraintStepLimit) == 0xb8);
 SHENMUE_MOTION_REGISTRY_LAYOUT(offsetof(MotionSnapshot, retainedCollisionValues) == 0xdc);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_REGISTRY_LAYOUT(offsetof(MotionSnapshot, retainedExecutionWords) == 0xe8);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_REGISTRY_LAYOUT(offsetof(MotionSnapshot, executionFlags) == 0xf8);
+#else
+SHENMUE_MOTION_REGISTRY_LAYOUT(offsetof(MotionSnapshot, executionFlags) == 0xe8);
+#endif
 
 #define MOTION_FILE_STORAGE (::shenmue::shen_name(SHEN_NAME4('M', 'O', 'T', 'I')))
 #define FALLBACK_MOTION_STORAGE (::shenmue::shen_name(SHEN_NAME4('F', 'B', 'M', 'T')))

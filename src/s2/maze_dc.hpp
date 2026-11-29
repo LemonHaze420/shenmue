@@ -61,11 +61,7 @@ extern MazeMarker *g_mazeMarkers;
 extern MT7Model *g_mazeRoadModels[24], *g_mazeUnitModels[64], *g_mazeMediumModels[35], *g_mazeTerrainModel;
 extern MazePropRecord *g_mazePropTables[6];
 extern Matrix4x4 g_mazeViewTransform;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern MazeRoad *g_currentMazeRoads[120], *g_currentMazeUnits[8];
-#else
-extern MazeRoad *g_currentMazeRoads[120], *g_currentMazeUnits[9];
-#endif
 extern std::int32_t g_mazeRoadDrawEnabled, g_mazeUnitDrawEnabled, g_mazeRoadPropsEnabled, g_mazeCullingSteps;
 extern std::int32_t g_mazeWireframeEnabled, g_mazeUnitWallsEnabled, g_mazeModelOverride, g_mazeRouteDrawEnabled;
 void InitializeMazeRuntime(std::int32_t act, shen_name area);

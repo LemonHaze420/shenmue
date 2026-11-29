@@ -441,7 +441,7 @@ SPRITE_ARRAY(TempTextureEntry *, g_tempTextures, 38) SPRITE_ZERO;
 
 TempTextureWork titleCommonTempWork SPRITE_ZERO;
 
-float legacySpriteSlotScaleX = 1.0f, legacySpriteSlotScaleY = 1.0f, legacySpriteSlotPulse = 0.0f;
+float legacySpriteSlotScaleX = 0.0f, legacySpriteSlotScaleY = 0.0f, legacySpriteSlotPulse = 0.0f;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float legacySpriteSlotPulseStep = 0.0f;
@@ -449,7 +449,7 @@ float legacySpriteSlotPulseStep = 0.0f;
 
 std::int32_t legacySpriteSlotWidthOffset = 0, legacySpriteSlotHeightOffset = 0, legacySpriteSlotRotation = 0;
 
-std::uint32_t legacySpriteSlotColour = UINT32_MAX, legacySpriteSlotSecondaryColour = 0;
+std::uint32_t legacySpriteSlotColour = 0, legacySpriteSlotSecondaryColour = 0;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 LegacyIconSprite itemWindowEdges[4] SPRITE_ZERO;

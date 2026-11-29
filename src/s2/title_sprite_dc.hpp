@@ -61,7 +61,7 @@ static const std::uint16_t titleLogoDimensions[5][2] = {{512, 128}, {256, 256}, 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern std::int32_t titleSpriteTextures[14];
 #else
-extern std::int32_t titleSpriteTextures[15];
+extern std::int32_t titleSpriteTextures[17];
 #endif
 std::int32_t ReadTempTextureEntries(const void *source, TempTextureEntry *entries);
 std::int32_t ReadTitleSpriteTextures(const void *source, std::uint32_t size, std::int32_t *textures);
@@ -104,8 +104,19 @@ static const std::int8_t titleOptionItemInfo[4][2] = {{7, -1}, {5, -1}, {6, -1},
 extern const TitleOptionChoiceStyle *titleOptionChoiceCursor;
 void DrawTitleOptionSprite(std::int32_t texture, std::int32_t rectangle, const Vector3 &position);
 void DrawTitleOptionValue(const std::int16_t *labels, std::int32_t value, float y);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::int16_t titleTextureDimensions[15][2] = {{1024, 512}, {512, 32}, {512, 128}, {256, 256}, {256, 128}, {128, 128}, {256, 256}, {512, 256},
     {512, 256}, {256, 256}, {512, 512}, {512, 512}, {512, 128}, {64, 64}, {512, 128}};
+static const std::int32_t titleMenuBackgroundTexture = 10;
+static const std::int32_t titleControllerIconsTexture = 13;
+static const std::int32_t titleInfoBarTexture = 12;
+#else
+static const std::int16_t titleTextureDimensions[17][2] = {{1024, 512}, {512, 32}, {256, 128}, {256, 256}, {256, 128}, {128, 128}, {256, 256}, {512, 256},
+    {512, 256}, {256, 256}, {512, 256}, {256, 256}, {512, 512}, {512, 512}, {512, 512}, {512, 128}, {64, 64}};
+static const std::int32_t titleMenuBackgroundTexture = 13;
+static const std::int32_t titleControllerIconsTexture = 16;
+static const std::int32_t titleInfoBarTexture = 15;
+#endif
 static const TitleTextureRectangle titleMenuHeadingRectangles[2] = {{0, 796, 625, 1000}, {0, 593, 625, 796}};
 static const TitleTextureRectangle titleMenuOrbRectangles[2] = {{0, 0, 296, 593}, {296, 0, 593, 593}};
 static const TitleTextureRectangle titleMenuLabelRectangles[3] = {{625, 843, 957, 1000}, {625, 687, 957, 843}, {625, 531, 957, 687}};

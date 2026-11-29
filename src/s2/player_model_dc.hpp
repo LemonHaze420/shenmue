@@ -136,10 +136,22 @@ struct PlayerModelState {
     std::uint16_t interactionTargetCounter;
     shen_name specialModeTargetCharacter;
     Vector3 specialModeTargetPosition;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::uint16_t specialModeFlags;
+#else
+    std::uint32_t specialModeFlags;
+#endif
     std::uint8_t specialModeState;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::byte retained36d;
+#endif
     std::uint8_t specialModeAuxState;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::uint16_t specialModeCounter;
+#else
+    std::uint8_t specialModeCounter;
+    std::byte retained370[5];
+#endif
     std::uint8_t specialModeTurnSide, retained36f;
     std::uint32_t specialModeTargetId;
     std::int32_t specialModeOrbitPhase;
@@ -195,6 +207,9 @@ struct PlayerModelState {
     std::uint16_t retained522;
     Matrix4x4 worldTransform, inverseWorldTransform;
     Character *limitingCollisionCharacter, *nearestCollisionCharacter;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Character *forwardCollisionCharacter;
+#endif
     std::int8_t placementHistoryWriteIndex, placementHistoryCount;
     std::byte retained5ae[2];
     Vector3 placementHistory[32], previousPlacementSample;
@@ -203,7 +218,17 @@ struct PlayerModelState {
     std::int32_t placementQueryHandle;
     std::uint32_t retained748;
 };
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_0[(sizeof(PlayerModelState) == 0x74c) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_0[(sizeof(PlayerModelState) == 0x758) ? 1 : -1];
+typedef char PlayerRetailModeStateOffset[(offsetof(PlayerModelState, specialModeState) == 0x36c) ? 1 : -1];
+typedef char PlayerRetailModeAuxOffset[(offsetof(PlayerModelState, specialModeAuxState) == 0x36e) ? 1 : -1];
+typedef char PlayerRetailModeCounterOffset[(offsetof(PlayerModelState, specialModeCounter) == 0x36f) ? 1 : -1];
+typedef char PlayerRetailTurnSideOffset[(offsetof(PlayerModelState, specialModeTurnSide) == 0x375) ? 1 : -1];
+typedef char PlayerRetailForwardCollisionOffset[(offsetof(PlayerModelState, forwardCollisionCharacter) == 0x5b4) ? 1 : -1];
+typedef char PlayerRetailPlacementHistoryOffset[(offsetof(PlayerModelState, placementHistory) == 0x5bc) ? 1 : -1];
+#endif
 typedef char Layout_player_model_dc_1[(offsetof(PlayerModelState, searchLocation) == 0x58) ? 1 : -1];
 typedef char Layout_player_model_dc_2[(offsetof(PlayerModelState, interpolationValue) == 0x8c) ? 1 : -1];
 typedef char Layout_player_model_dc_3[(offsetof(PlayerModelState, lookZoomScale) == 0xa4) ? 1 : -1];
@@ -219,18 +244,66 @@ typedef char Layout_player_model_dc_12[(offsetof(PlayerModelState, groundBlend) 
 typedef char Layout_player_model_dc_13[(offsetof(PlayerModelState, verticalAxis) == 0x298) ? 1 : -1];
 typedef char Layout_player_model_dc_14[(offsetof(PlayerModelState, firstControllerDelta) == 0x2b8) ? 1 : -1];
 typedef char Layout_player_model_dc_15[(offsetof(PlayerModelState, specialModeFlags) == 0x368) ? 1 : -1];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_16[(offsetof(PlayerModelState, specialModeFrame) == 0x380) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_16[(offsetof(PlayerModelState, specialModeFrame) == 0x388) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_17[(offsetof(PlayerModelState, heldStateFlags) == 0x386) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_17[(offsetof(PlayerModelState, heldStateFlags) == 0x38e) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_18[(offsetof(PlayerModelState, heldStateMode) == 0x388) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_18[(offsetof(PlayerModelState, heldStateMode) == 0x390) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_19[(offsetof(PlayerModelState, heldStateStep) == 0x389) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_19[(offsetof(PlayerModelState, heldStateStep) == 0x391) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_20[(offsetof(PlayerModelState, savedHeldStateFlags) == 0x38e) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_20[(offsetof(PlayerModelState, savedHeldStateFlags) == 0x396) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_21[(offsetof(PlayerModelState, speedZ) == 0x4e4) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_21[(offsetof(PlayerModelState, speedZ) == 0x4ec) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_22[(offsetof(PlayerModelState, heldStateCallback) == 0x390) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_22[(offsetof(PlayerModelState, heldStateCallback) == 0x398) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_23[(offsetof(PlayerModelState, holdWindowStartMinute) == 0x394) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_23[(offsetof(PlayerModelState, holdWindowStartMinute) == 0x39c) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_24[(offsetof(PlayerModelState, timeAdvanceTargetHour) == 0x3ce) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_24[(offsetof(PlayerModelState, timeAdvanceTargetHour) == 0x3d6) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_25[(offsetof(PlayerModelState, retainedPlacementSelector) == 0x3ea) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_25[(offsetof(PlayerModelState, retainedPlacementSelector) == 0x3f2) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_26[(offsetof(PlayerModelState, placementQueryHandle) == 0x744) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_26[(offsetof(PlayerModelState, placementQueryHandle) == 0x750) ? 1 : -1];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_27[(offsetof(PlayerModelState, savedDisplayAlpha) == 0x740) ? 1 : -1];
+#else
+typedef char Layout_player_model_dc_27[(offsetof(PlayerModelState, savedDisplayAlpha) == 0x74c) ? 1 : -1];
+#endif
 typedef char Layout_player_model_dc_28[(offsetof(PlayerModelState, primaryInteractionDistanceLimit) == 0x348) ? 1 : -1];
 typedef char Layout_player_model_dc_29[(offsetof(PlayerModelState, secondaryInteractionDistanceLimit) == 0x350) ? 1 : -1];
 typedef char Layout_player_model_dc_30[(offsetof(PlayerModelState, automaticLookFlags) == 0xc2) ? 1 : -1];

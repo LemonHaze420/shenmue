@@ -2927,7 +2927,11 @@ void TickNpcRouteTraversal(NpcRouteStateContext &context) {
         context.phase = 9;
         const std::int32_t yaw = NpcRouteYaw(npcPlayerPosition.x - context.scenePosition.x, npcPlayerPosition.z - context.scenePosition.z);
         const std::int32_t difference = static_cast<std::int16_t>(yaw - ReadNpcEulerYaw(context.savedEuler));
+#if SHENMUE_IS_DC
+        const std::int32_t correction = difference < 0 ? (difference + 20024 < 0 ? difference + 20024 : 0) : (difference - 20024 > 0 ? difference - 20024 : 0);
+#else
         const std::int32_t correction = difference < 0 ? std::min(difference + 20024, 0) : std::max(difference - 20024, 0);
+#endif
         const std::uint16_t transitionYaw = static_cast<std::uint16_t>(ReadNpcEulerYaw(context.savedEuler) + correction);
         StoreNpcEulerYaw(context.savedEuler, yaw);
         context.owner->counter416 = 0;
@@ -4243,6 +4247,7 @@ void BindNpcRouteMotionWork(NpcRouteStateContextPrefix *context, shen_name name,
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BindNpcRouteAppliedMovement(NpcRouteStateContextPrefix *context, shen_name name) {
     NpcRouteLiveEntry *entry;
     if (!context) {
@@ -4258,6 +4263,7 @@ void BindNpcRouteAppliedMovement(NpcRouteStateContextPrefix *context, shen_name 
         context->appliedMovement = ccmGetAppliedMovement(entry->node, &movement);
     }
 }
+#endif
 
 #endif
 
@@ -4419,8 +4425,12 @@ void SetNpcRouteFollowing(NpcRouteStateContextPrefix *context, shen_name name, s
 
 // @verified - d
 void ResetNpcRouteAvoidance(NpcRouteStateContextPrefix *context) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     context->field13a = 0;
     context->field13b = 0;
+#else
+    context->stuckCounter = 0;
+#endif
     context->avoidanceResult = 0;
     context->other = 0;
     context->avoidanceAuxiliary = -1;
@@ -4552,10 +4562,12 @@ std::int32_t TickNpcRouteStateContext(NpcRouteStateContextPrefix *state) {
     npcRouteOwner = state->owner;
     if ((state->flags & 1U) == 0)
         return 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {
         NpcRouteStateContextPrefix *context = npcActiveRouteContext;
         context->previousPosition = context->localPosition;
     }
+#endif
     if (npcRouteCharacter) {
         npcRouteMotionWork = state->motionWork;
         GetCharacterWorldPosition(npcRouteCharacter, &npcActiveRouteContext->localPosition);
@@ -5222,7 +5234,9 @@ std::int32_t StartNpcScriptAreaRoute(shen_name name, shen_name oldPoint, shen_na
         context.localPosition.x += npcRouteOrigin.x;
         context.localPosition.z += npcRouteOrigin.z;
         BindNpcRouteMotionWork(&context, shen_name(), charFindMotionwork(character));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         BindNpcRouteAppliedMovement(&context, shen_name());
+#endif
     }
     InitializeNpcRouteMotion(character, &context, 1.0f);
     context.routePending = 1;
@@ -5389,7 +5403,9 @@ std::int32_t InitializeNpcMovement(shen_name name, NpcRouteSpline *routes, const
         context.localPosition.z += npcRouteOrigin.z;
         entry->motionWork = charFindMotionwork(character);
         BindNpcRouteMotionWork(&context, shen_name(), entry->motionWork);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         BindNpcRouteAppliedMovement(&context, shen_name());
+#endif
     }
     entry->node = character;
     InitializeNpcRouteMotion(character, &context, 1.0f);
@@ -6909,8 +6925,10 @@ std::int32_t LoadNpcRouteLanes(NpcRouteStateContextPrefix *context) {
             context->nextLaneLow = -lanes[1];
         }
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     context->minimumLaneHigh = context->segmentLaneHigh > context->nextLaneHigh ? context->nextLaneHigh : context->segmentLaneHigh;
     context->maximumLaneLow = context->segmentLaneLow < context->nextLaneLow ? context->nextLaneLow : context->segmentLaneLow;
+#endif
     InterpolateNpcRouteLanes(context);
     return 1;
 }
@@ -7261,6 +7279,8 @@ void TickNpcRouteApproach() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void TickNpcRouteTraversal() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
     switch (static_cast<std::int8_t>(npcActiveRouteContext->moveState)) {
     case 2: {
         UpdateNpcRouteWindow(npcActiveRouteContext, 1);
@@ -7317,6 +7337,80 @@ void TickNpcRouteTraversal() {
         TickNpcRouteMovement();
         break;
     }
+
+#else
+    if (npcActiveRouteContext->moveState != 1) {
+        if (npcActiveRouteContext->moveState != 2)
+            return;
+        UpdateNpcRouteWindow(npcActiveRouteContext, 1);
+        if (npcActiveRouteContext->activeSegment != npcActiveRouteContext->previousSegment) {
+            npcActiveRouteContext->stride = ComputeNpcRouteStride(npcActiveRouteContext);
+            LoadNpcRouteLanes(npcActiveRouteContext);
+            npcActiveRouteContext->previousSegment = npcActiveRouteContext->activeSegment;
+            if (npcActiveRouteContext->routeType == 3) {
+                if (npcActiveRouteContext->stateTable[npcActiveRouteContext->nextNode & 0x7fff].flags & 0x400U)
+                    npcRouteOwner->flags |= 0x100000U;
+                else {
+                    npcRouteOwner->flags &= ~0x100000U;
+                    npcRouteOwner->motionAttachments[0].flags &= ~0x40U;
+                }
+            }
+        }
+        npcActiveRouteContext->routeParameter += npcActiveRouteContext->stride + npcActiveRouteContext->extraStride;
+        if (!npcActiveRouteContext->avoidanceResult) {
+            npcActiveRouteContext->laneOffset -= npcActiveRouteContext->laneStep;
+            if (npcActiveRouteContext->laneOffset > npcActiveRouteContext->laneHigh)
+                npcActiveRouteContext->laneOffset = npcActiveRouteContext->laneHigh;
+            else if (npcActiveRouteContext->laneOffset < npcActiveRouteContext->laneLow)
+                npcActiveRouteContext->laneOffset = npcActiveRouteContext->laneLow;
+        }
+        InterpolateNpcRouteLanes(npcActiveRouteContext);
+        if (npcActiveRouteContext->upperParameter >= npcActiveRouteContext->routeParameter &&
+            SampleAndOffsetNpcRouteTarget(&npcActiveRouteContext->moveTarget, npcActiveRouteContext->laneOffset, &npcActiveRouteContext->tangentYaw))
+            npcActiveRouteContext->moveState = 1;
+        else if (npcActiveRouteContext->flags & 0x400U) {
+            npcActiveRouteContext->routeParameter = npcActiveRouteContext->upperParameter;
+            npcActiveRouteContext->moveState = 1;
+        } else {
+            if (!(npcActiveRouteContext->flags & 0x40000U)) {
+                npcActiveRouteContext->flags &= ~0x101000U;
+                npcActiveRouteContext->routeFlags &= ~0x2000800U;
+            }
+            if (npcRouteCharacter && (npcActiveRouteContext->flags & 0x200000U)) {
+                std::uint32_t flags = ccmGetFlags(npcRouteCharacter);
+                if (npcScheduleFloor == -1000 || !(npcRouteOwner->packedMoveFlags & 0xff00U))
+                    flags |= 2U;
+                if (!(npcRouteOwner->flags & 0x8000000U))
+                    flags = (flags & ~0x800U) | 4U;
+                else
+                    flags |= 0x804U;
+                AssignCharacterControlFlags(npcRouteCharacter, flags);
+                npcActiveRouteContext->flags &= ~0x200000U;
+            }
+            npcActiveRouteContext->phase = 8;
+            npcActiveRouteContext->moveState = 0;
+            npcActiveRouteContext->flags &= ~0x20000U;
+            if (npcActiveRouteContext->flags & 0x100U) {
+                npcActiveRouteContext->phase = 9;
+                const std::int32_t yaw = GetNpcRoutePointYaw(&npcActiveRouteContext->scenePosition, &npcPlayerPosition);
+                const std::int32_t difference = static_cast<std::int16_t>(yaw - npcActiveRouteContext->savedEuler.y);
+                const std::int32_t correction = difference < 0 ? (difference + 20024 < 0 ? difference + 20024 : 0) : (difference - 20024 > 0 ? difference - 20024 : 0);
+                const std::int32_t previousYaw = npcActiveRouteContext->savedEuler.y;
+                npcActiveRouteContext->savedEuler.y = yaw;
+                npcRouteOwner->counter3b6 = 0;
+                if (npcRouteCharacter) {
+                    mtwkCopyTransition(npcActiveRouteContext->motionWork, 0, correction + previousYaw, 13, 0);
+                    mtwkCopyTransition(npcActiveRouteContext->motionWork, 0, 0, 2, 0);
+                }
+            } else if (npcRouteCharacter && (npcActiveRouteContext->flags & 0x20U)) {
+                mtwkUpdateWithPosition(npcActiveRouteContext->motionWork, 0, 0);
+                npcActiveRouteContext->flags &= ~0x20U;
+            }
+            return;
+        }
+    }
+    TickNpcRouteMovement();
+#endif
 }
 
 #endif
@@ -8447,10 +8541,12 @@ std::int32_t RequestNpcSceneRoute(shen_name name, shen_name area) {
     if (name == npcPreviewRouteName && area == npcPreviewRouteArea) {
         entry->stateContext = npcPreviewRouteContext;
         entry->stateContext.motionWork = entry->motionWork;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (entry->node) {
             Vector3 movement;
             entry->stateContext.appliedMovement = ccmGetAppliedMovement(entry->node, &movement);
         }
+#endif
         entry->retained309 = entry->scheduleProgress;
         if (static_cast<std::int8_t>(entry->liveState) != 2) {
             entry->retained30b = entry->liveState;

@@ -1,6 +1,9 @@
 #include "auto_test.hpp"
 #include "platform/dc/sdk.hpp"
 #include "common/types.hpp"
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "platform/dc/am2_vector.hpp"
+#endif
 
 #if SHENMUE_IS_DC
 
@@ -505,18 +508,33 @@ void SetLightEnabled(std::uint32_t index, std::int32_t enabled) {
 
 // @verified - d
 void SetLightPosition(std::uint32_t index, float x, float y, float z) {
+#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    float *const light = reinterpret_cast<float *>(g_lightRecords[index]);
+    light[0x34 / 4] = x;
+    light[0x38 / 4] = y;
+    light[0x3c / 4] = z;
+#else
     g_lightRecords[index][0x34 / 4] = floatAsU32(x);
     g_lightRecords[index][0x38 / 4] = floatAsU32(y);
     g_lightRecords[index][0x3c / 4] = floatAsU32(z);
+#endif
 }
 
 // @verified - d
 void SetLightDirection(std::uint32_t index, float x, float y, float z) {
+#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::uint32_t *const light = g_lightRecords[index];
+    *reinterpret_cast<float *>(light + 0x40 / 4) = x;
+    *reinterpret_cast<float *>(light + 0x44 / 4) = y;
+    *reinterpret_cast<float *>(light + 0x48 / 4) = z;
+    am2Vector3NormalizeInPlace(reinterpret_cast<Vector3 *>(light + 0x40 / 4));
+#else
     Vector3 direction = {x, y, z};
     Vector3::NormalizeInPlace(direction);
     g_lightRecords[index][0x40 / 4] = floatAsU32(direction.x);
     g_lightRecords[index][0x44 / 4] = floatAsU32(direction.y);
     g_lightRecords[index][0x48 / 4] = floatAsU32(direction.z);
+#endif
 }
 
 // @verified - d
@@ -525,6 +543,7 @@ void SetLightRange(std::uint32_t index, float range) {
     g_lightRecords[index][0x98 / 4] = floatAsU32(range * range);
     g_lightRecords[index][0x90 / 4] = floatAsU32(1.0f / range);
 }
+
 
 void SetLightFalloff(std::uint32_t index, float falloff) {
     g_lightRecords[index][0x4c / 4] = floatAsU32(std::pow(falloff, 8.0f));

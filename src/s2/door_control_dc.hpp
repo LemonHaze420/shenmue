@@ -41,6 +41,9 @@ struct DoorTaskEntry {
     float distanceSquared;
     Vector3 interactionOrigin;
     float motionScale;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    float collisionMargin;
+#endif
     DoorTaskEntry *previous, *next;
 #else
     std::byte retained78[0x16c];
@@ -48,7 +51,14 @@ struct DoorTaskEntry {
 };
 typedef char Layout_door_control_dc_0[(sizeof(DoorDefinitionTable) == 8) ? 1 : -1];
 typedef char Layout_door_control_dc_1[(offsetof(DoorDefinitionTable, count) == 4) ? 1 : -1];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_door_control_dc_2[(sizeof(DoorTaskEntry) == 0x1e4) ? 1 : -1];
+#else
+typedef char Layout_door_control_dc_2[(sizeof(DoorTaskEntry) == 0x1e8) ? 1 : -1];
+typedef char DoorTaskCollisionMarginOffset[(offsetof(DoorTaskEntry, collisionMargin) == 0x1dc) ? 1 : -1];
+typedef char DoorTaskPreviousOffset[(offsetof(DoorTaskEntry, previous) == 0x1e0) ? 1 : -1];
+typedef char DoorTaskNextOffset[(offsetof(DoorTaskEntry, next) == 0x1e4) ? 1 : -1];
+#endif
 typedef char Layout_door_control_dc_3[(offsetof(DoorTaskEntry, flags) == 4) ? 1 : -1];
 typedef char Layout_door_control_dc_4[(offsetof(DoorTaskEntry, primary) == 8) ? 1 : -1];
 typedef char Layout_door_control_dc_5[(offsetof(DoorTaskEntry, callback) == 0x74) ? 1 : -1];

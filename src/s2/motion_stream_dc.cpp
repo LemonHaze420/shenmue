@@ -19,9 +19,6 @@ std::uint32_t g_motionInterpolationType = 0, g_motionInitFlags = 0;
 std::uint16_t g_motionAnimFlags = 0;
 const std::uint8_t *g_motionKeyCounts = SHENMUE_MOTION_STREAM_NULL;
 const std::uint16_t *g_motionWideKeyCounts = SHENMUE_MOTION_STREAM_NULL;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-const std::uint16_t *g_motionKeyData = SHENMUE_MOTION_STREAM_NULL;
-#endif
 
 // @verified - d
 void UpdateAnimRate(MotionRigChannel &channel, float scale, float bias) {

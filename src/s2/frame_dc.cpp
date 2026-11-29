@@ -741,7 +741,7 @@ void InitializeMagicRoomPlacements() {
     InitializeMagicRoomGeneration();
     g_magicRoomSeed = -1;
     roomGeneratedCount = 0;
-    roomPlacements = static_cast<MagicRoomPlacement *>(HLib::AllocateTaskData(2000, TASK_MAGIC_ROOM));
+    roomPlacements = static_cast<MagicRoomPlacement *>(HLib::AllocateTaskData(50 * sizeof(MagicRoomPlacement), TASK_MAGIC_ROOM));
 }
 #endif
 
@@ -981,6 +981,13 @@ void SuspendMagicRoom(std::int32_t suspend) {
 
 // @verified - d
 void SetSceneFolders() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    enum { StreamFiles = 240, MiscFiles = 35, SpriteFiles = 160, ItemFiles = 20,
+        SoundFiles = 150, CharacterFiles = 170, PackFiles = 30, NpcFiles = 50 };
+#else
+    enum { StreamFiles = 216, MiscFiles = 100, SpriteFiles = 414, ItemFiles = 380,
+        SoundFiles = 325, CharacterFiles = 51, PackFiles = 137, NpcFiles = 65 };
+#endif
     ResetColdRuntimeState();
     ReadDiscNumber();
     InitializeSprites(0, 1);
@@ -989,18 +996,25 @@ void SetSceneFolders() {
     dc::sdk::SubmitFrame();
     char directory[256];
     std::sprintf(directory, "/SCENE/%02ld/STREAM", static_cast<long>(g_loadedActNumber));
-    AllocateDIRE(directory, 1, 240);
-    AllocateDIRE("MISC", 1, 35);
-    AllocateDIRE("SPRITE", 1, 160);
-    AllocateDIRE("MODEL/ITEM", 1, 20);
+    AllocateDIRE(directory, 1, StreamFiles);
+    AllocateDIRE("MISC", 1, MiscFiles);
+    AllocateDIRE("SPRITE", 1, SpriteFiles);
+    AllocateDIRE("MODEL/ITEM", 1, ItemFiles);
     std::sprintf(directory, "/SCENE/%02ld/SOUND", static_cast<long>(g_loadedActNumber));
-    AllocateDIRE(directory, 1, 150);
+    AllocateDIRE(directory, 1, SoundFiles);
     std::sprintf(directory, "/SCENE/%02ld/MODEL/CHARA", static_cast<long>(g_loadedActNumber));
-    AllocateDIRE(directory, 1, 170);
+    AllocateDIRE(directory, 1, CharacterFiles);
     std::sprintf(directory, "/SCENE/%02ld/PACK", static_cast<long>(g_loadedActNumber));
-    AllocateDIRE(directory, 1, 30);
+    AllocateDIRE(directory, 1, PackFiles);
     std::sprintf(directory, "/SCENE/%02ld/NPC", static_cast<long>(g_loadedActNumber));
-    AllocateDIRE(directory, 1, 50);
+    AllocateDIRE(directory, 1, NpcFiles);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::sprintf(directory, "/SCENE/%02ld/MODEL/HAND", static_cast<long>(g_loadedActNumber));
+    AllocateDIRE(directory, 1, 186);
+    AllocateDIRE("MODEL/PATI", 1, 250);
+    std::sprintf(directory, "/SCENE/%02ld/MODEL/SIGNBD", static_cast<long>(g_loadedActNumber));
+    AllocateDIRE(directory, 1, 45);
+#endif
     LoadColdStorageFromMisc();
     LoadAreaTable();
     LoadDoorTable();

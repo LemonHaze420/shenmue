@@ -211,15 +211,19 @@ static const std::uint16_t battleQteIconMasks[5] = {0xf000, 4, 2, 0x400, 0x200};
 
 static const std::uint16_t battleQteCommandMasks[12] = {0x1000, 0x9000, 0x8000, 0xa000, 0x2000, 0x6000, 0x4000, 0x5000, 0x400, 0x200, 4, 2};
 
-static float responseAverage;
+static float responseAverage = 0;
 
-static std::int32_t successCount, failureCount;
+static std::int32_t successCount = 0, failureCount = 0;
 
 std::uint8_t completedCommands;
 
 std::uint32_t bufferedInput = 0;
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t firstInputFrame = 1;
+#else
+std::int32_t firstInputFrame = 0;
+#endif
 
 } // namespace
 

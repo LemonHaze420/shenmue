@@ -251,7 +251,9 @@ struct MotionWork {
 #else
     std::byte retainedExecutionState[0x58];
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::uint32_t footstepAttributes[2][2];
+#endif
     Vector3 constraintBlendSource[9];
     std::uint32_t executionFlags;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -264,7 +266,11 @@ struct MotionWork {
     std::byte retainedState[0x60];
 #endif
 };
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(sizeof(MotionWork) == 0x2820);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(sizeof(MotionWork) == 0x2810);
+#endif
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, useMatrixOverrides) == 4);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, lowerBodyClock) == 0x90);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, chestClock) == 0xe1c);
@@ -273,7 +279,11 @@ SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, rightArmClock) == 0x157c);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, leftArmClock) == 0x1afc);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, sequenceFlags) == 0x23bc);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, motionFlags) == 0x23b8);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, executionFlags) == 0x27bc);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, executionFlags) == 0x27ac);
+#endif
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, clipMode) == 0x23dc);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, regionFlags) == 0x23c0);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, requestedRootMode) == 0x23dd);
@@ -316,7 +326,11 @@ SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, ikTargetPosition) == 0x2608);
 #else
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, retainedCollisionState) == 0x2600);
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, constraintBlendSource) == 0x2750);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, constraintBlendSource) == 0x2740);
+#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, copyOperationState) == 0x260c);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transitionStartFrame) == 0x261a);
@@ -336,7 +350,9 @@ SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, targetFacingPosition) == 0x26f8)
 #else
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, retainedExecutionState) == 0x26e8);
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, footstepAttributes) == 0x2740);
+#endif
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, copyFlags) == 0x2624);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, defaultAnimations) == 0x2698);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transitionState) == 0x26a4);
@@ -369,11 +385,31 @@ SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, insideRectangleScale) == 0x2630)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, drawOverrideData) == 0x2704);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, previousRootPosition) == 0x2484);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, requestedRootYawOffset) == 0x24b8);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transformSource) == 0x27c0);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transformSource) == 0x27b0);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transformSourceIndex) == 0x27c4);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transformSourceIndex) == 0x27b4);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transformOffsetPosition) == 0x27c8);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transformOffsetPosition) == 0x27b8);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transformOffsetRotation) == 0x27d4);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, transformOffsetRotation) == 0x27c4);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, overrideViewSpaceTransform) == 0x27e0);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, overrideViewSpaceTransform) == 0x27d0);
+#endif
 const std::byte *mtwkFindFrameEvent(const MotionWork *work, std::int32_t eventType, std::int32_t occurrence);
 const std::byte *mtwkFindHandPoseEvent(const MotionWork *work, std::int32_t occurrence);
 static const std::uint16_t targetFacingMotions[5][20] = {{0xf095, 0xf091, 0xf096, 0xf092, 0xf08c, 0xf08a, 0xf08e, 0xf123, 0xf127, 0xf125, 0xf094, 0xf090,

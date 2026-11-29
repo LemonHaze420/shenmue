@@ -185,12 +185,24 @@ void CopyMatrix(Matrix4x4 *destination, const Matrix4x4 *source) {
 #endif
 
 #if SHENMUE_IS_DC
+#if SHENMUE_IS_S2
+MatrixStackTable g_matrixStack = {};
+TemporaryMatrixStacks g_temporaryMatrixStacks = {};
+std::uint8_t g_CurrentMatrixStackIdx = 0;
+#endif
+
 // @verified - d
+#if SHENMUE_IS_S2
+void GetMatrix(Matrix4x4 *memory) {
+#else
 Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
+#endif
     if (!memory)
         memory = g_matrixStack.top.stack;
     dc::sdk::njGetMatrix(memory);
+#if !SHENMUE_IS_S2
     return memory;
+#endif
 }
 
 
@@ -907,7 +919,10 @@ void Matrix4x4::NormalizeAndSetTransformMatrix() {
 Matrix4x4 *Matrix4x4::GetTransformMatrix(Matrix4x4 *output) {
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2)))
-    return matrix_stack::GetMatrix(output);
+    if (!output)
+        output = matrix_stack::g_matrixStack.top.stack;
+    matrix_stack::GetMatrix(output);
+    return output;
 #endif
 
 #if !SHENMUE_IS_DC

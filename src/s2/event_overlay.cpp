@@ -285,7 +285,7 @@ std::uintptr_t eventExecutionRegions[4] = {
 #else
 constexpr std::array<std::uintptr_t, 4> eventExecutionRegions{
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     0x0df80000U, 0x0c328000U, 0x0c338000U, 0x0c348000U
 #else
     0x8df80000U, 0x8c328000U, 0x8c338000U, 0x8c348000U

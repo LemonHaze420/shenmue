@@ -8224,7 +8224,8 @@ _TransformPoints__Q27shenmue12matrix_stackPCQ27shenmuet8Vector3T1ZfPQ27shenmuet8
 _TransformVectors__Q27shenmue12matrix_stackPCQ27shenmuet8Vector3T1ZfPQ27shenmuet8Vector3T1Zfl = 0x0c1dce80; // type:func size:0x60
 _SetupStack__Q27shenmue12matrix_stackv = 0x0c1dcee0; // type:func size:0x40
 _CopyMatrix__Q27shenmue12matrix_stackPQ27shenmue9Matrix4x4PCQ27shenmue9Matrix4x4 = 0x0c1dcf20; // type:func size:0xa0
-_GetTransformMatrix__Q27shenmue9Matrix4x4PQ27shenmue9Matrix4x4 = 0x0c1dcfc0; // type:func size:0x80
+_GetMatrix__Q27shenmue12matrix_stackPQ27shenmue9Matrix4x4 = 0x0c1dcfc0; // type:func size:0x40
+FUN_0c1dd000 = 0x0c1dd000; // type:func size:0x40
 _GetCurrentMatrixBasis__Q37shenmue2s251_GLOBAL_.N._Q27shenmue2s2.searchPropIKTransformDataPQ27shenmue9Matrix4x4 = 0x0c1dd040; // type:func size:0x80
 FUN_0c1dd0c0 = 0x0c1dd0c0; // type:func size:0x100
 _shenmue_dc_get_previous_particle_matrix = 0x0c1dd1c0; // type:func size:0x40

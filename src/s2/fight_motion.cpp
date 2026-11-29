@@ -1004,19 +1004,31 @@ const std::byte *motionFrameCursor;
 
 std::uint16_t motionFrameEvent;
 
-const FightFrameCallback fightFrameCallbacks[56] = {FinishFightFrameEvents, MirrorFightFrameReaction, BeginFightFrameRecovery, ApplyFightFrameImpulse,
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t SetFightFrameReactionRank(FightActorRuntimePrefix *actor);
+#endif
+
+const FightFrameCallback fightFrameCallbacks[] = {FinishFightFrameEvents, MirrorFightFrameReaction, BeginFightFrameRecovery, ApplyFightFrameImpulse,
     PlayFightFrameCameraSound, SetFightFrameHitFlags, MaskFightFrameHitFlags, ToggleFightFrameHitFlags, ApplyFightFrameGuardDamage, PlayFightFrameVoice,
     UpdateFightFrameDeadStatus, QueueFightFrameRandomReaction, 0, SetFightFrameAxisAngle, ShakeFightFrameCamera, BeginFightFrameCamera, SetFightFrameExpression,
     0, 0, SetFightFrameHold, ClearFightFrameContinuation, 0, SetFightFrameFacingStep, QueueFightFrameContactReaction, 0, SetFightFrameContactAction,
     QueueFightFrameBufferedReaction, 0, 0, SetFightFrameActiveFlags, MaskFightFrameActiveFlags, 0, PlayFightFrameSound, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     EmitFightFrameSmoke, AttachFightFrameStageObject, ReleaseFightFrameStageObject, LaunchFightFrameStageObject, 0, PlayFightFrameDialogue,
-    SetFightFrameObjectEffect, 0, ToggleFightFrameHair, PlayFightFrameGroundSound, reinterpret_cast<FightFrameCallback>(vfPrepareAuthoredDefeatCamera)};
+    SetFightFrameObjectEffect, 0, ToggleFightFrameHair, PlayFightFrameGroundSound, reinterpret_cast<FightFrameCallback>(vfPrepareAuthoredDefeatCamera)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    , SetFightFrameReactionRank
+#endif
+};
 
 } // namespace
 
 const std::uint8_t motionCommandWidths[32] = {12, 4, 8, 16, 20, 12, 8, 4, 0, 16, 8, 12, 4, 4, 16, 8, 4, 8, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 4, 8, 8, 8};
 const std::uint8_t motionFrameCommandWidths[] = {0, 4, 4, 16, 8, 8, 8, 8, 4, 4, 4, 8, 8, 4, 8, 8, 4, 4, 8, 8, 8, 4, 8, 8, 8, 16, 12, 28, 4, 8, 8, 4, 8, 8, 8, 8,
-    8, 12, 8, 12, 8, 8, 4, 8, 8, 4, 4, 4, 4, 16, 8, 12, 8, 4, 8, 4, 2, 0};
+    8, 12, 8, 12, 8, 8, 4, 8, 8, 4, 4, 4, 4, 16, 8, 12, 8, 4, 8, 4,
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    4,
+#endif
+    2, 0};
 
 void vfRefreshContactReactionState(FightActorRuntimePrefix *actor);
 
@@ -5879,6 +5891,13 @@ std::uint8_t vfProcessMotionFrameEvents(VFActor *self) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 namespace {
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t SetFightFrameReactionRank(FightActorRuntimePrefix *actor) {
+    MOTION_VALUE(std::uint8_t, actor, 0x780) = FRAME_VALUE(std::uint8_t, 3);
+    return 0;
+}
+#endif
 
 // @verified - d
 std::int32_t FinishFightFrameEvents(FightActorRuntimePrefix *actor) {

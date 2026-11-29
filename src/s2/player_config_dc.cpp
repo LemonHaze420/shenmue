@@ -161,6 +161,17 @@ float g_gameProgress = 0.0f;
 std::uint32_t g_currentGameFlags = 0, g_completedGameCount = 0;
 std::uint32_t g_mgOtoshidamaFlag = 0;
 CombatStatistics g_combatStatistics = {};
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+asm(".global __Q27shenmue2s2.g_vfBattleBestTimes\n"
+    ".set __Q27shenmue2s2.g_vfBattleBestTimes, __Q27shenmue2s2.g_combatStatistics + 0xda4\n"
+    ".type __Q27shenmue2s2.g_vfBattleBestTimes, @object\n"
+    ".size __Q27shenmue2s2.g_vfBattleBestTimes, 0x80\n"
+    ".global __Q27shenmue2s2.g_vfBattleResults\n"
+    ".set __Q27shenmue2s2.g_vfBattleResults, __Q27shenmue2s2.g_combatStatistics + 0xe24\n"
+    ".type __Q27shenmue2s2.g_vfBattleResults, @object\n"
+    ".size __Q27shenmue2s2.g_vfBattleResults, 0x20");
+#endif
+
 std::uint32_t g_totalFrameCount;
 std::int32_t g_authorFrameCount = 0;
 std::uint8_t frameCounterEnabled;

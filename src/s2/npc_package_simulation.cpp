@@ -617,7 +617,9 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
     }
     if (npcGetCurrentTimeSimState())
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     entry->previousPosition = entry->localPosition;
+#endif
     if (!(entry->flags & 0x10U)) {
         if (entry->nextTimedCommand && currentTime >= entry->nextTimedCommandTime && (entry->flags & 0x20000U)) {
             entry->currentCommand = entry->nextTimedCommand;
@@ -655,12 +657,14 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
     switch (static_cast<std::int8_t>(entry->liveState)) {
     case 0:
         break;
+    #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 13:
         TickNpcSpecialMotion(entry);
         if (!CheckNpcSpecialMotionTarget(entry->name, ctrlGetRootNode()) || ((&entry->stateContext)->flags & 1U) == 0) {
             StopNpcFollowingMotion(entry->name);
             break;
         }
+    #endif
     case 1:
         if (!npcSlotFlags[entry->poolIndex])
             (&entry->stateContext)->routeFlags |= 0x10000U;
@@ -695,6 +699,7 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
         if (entry->flags & 0x400U)
             TickNpcTimedMotion(entry);
         break;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 7:
         probe = entry->localPosition;
         probe.y += 1.0f;
@@ -737,7 +742,12 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
         SetCharacterWorldPosition(entry->node, &position);
         entry->liveState = 8;
     }
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 8:
+#else
+    case 7:
+#endif
         if (!npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)])
             break;
         entry->animationFrame = ++entry->animationFrame >= static_cast<std::int32_t>(npcMotionClipFrameCounts[static_cast<std::int8_t>(entry->retained324)]) ?
@@ -764,7 +774,11 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
                     npcMotionClipBoneCounts[static_cast<std::int8_t>(entry->retained324)] * entry->animationFrame);
         }
         break;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 9:
+#else
+    case 8:
+#endif
         TickNpcAreaRouteState(entry);
         if (entry->routeMotionState == 23) {
             entry->scheduleProgress = 1;
@@ -772,14 +786,22 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
             npcSlotFlags[entry->poolIndex] &= ~4U;
         }
         break;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 15:
+#else
+    case 11:
+#endif
         if (entry->node && mtwkSetRegionFlag(entry->motionWork, 0x41, 1, LowerBody))
             mtwkRequestMotion(entry->motionWork,
                 entry->currentMotionId = SelectNpcProfileMotion(entry->node, static_cast<std::int8_t>(entry->scriptRecord[5]),
                     static_cast<std::int8_t>(entry->scriptRecord[4]), static_cast<std::int8_t>(entry->scriptRecord[8])),
                 LowerBody);
         break;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 14:
+#else
+    case 10:
+#endif
         if (entry->node) {
             if (currentTime == (currentTime / 60) * 60)
                 mtwkRequestMotion(entry->motionWork, entry->scriptRecord[4] ? 0x807b : 0x8039, RightArm);
@@ -788,6 +810,7 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
         }
         break;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (entry->attachedCharacter && entry->node) {
         MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         Character *const target = scenFindChara(control->scenarioTask, entry->attachedCharacter);
@@ -806,6 +829,7 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
             charaSetWorldRot(entry->node, rotation);
         }
     }
+#endif
     if (((&entry->stateContext)->routeFlags & 0x400U) && !(entry->flags & 7U)) {
         if (NpcRouteConditionsChanged(entry) == 1) {
             if (entry->stateContext.otherName)
@@ -843,7 +867,9 @@ void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name nam
 
 // @verified - d
 void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     *reinterpret_cast<float *>(entry->retained364) = entry->streamSortKey;
+#endif
     Vector3 point;
     if (std::fabs(entry->localPosition.y) < FLT_EPSILON) {
         camCtrlGetNextCamPos(&point);
@@ -851,7 +877,9 @@ void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
         point.y = 0.0f;
     } else
         Matrix4x4::TransformPoint(entry->localPosition, point);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     point.x += point.x;
+#endif
     point.z += 4.5f;
     entry->streamSortKey = Vector3::CalcMagnitude(point);
     point.z += npcStreamThrottleWithBias;
@@ -860,6 +888,7 @@ void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
         npcSlotFlags[entry->poolIndex] |= 2U;
     else
         npcSlotFlags[entry->poolIndex] &= ~2U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (*reinterpret_cast<float *>(entry->retained36c) > FLT_EPSILON) {
         entry->streamSortKey -= *reinterpret_cast<float *>(entry->retained36c);
         if (entry->streamSortKey < 0.0f)
@@ -871,6 +900,13 @@ void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
         if (entry->streamSortKey < 0.0f)
             entry->streamSortKey = 0.0f;
     }
+#else
+    if (entry->streamDistanceBias != 0.0f) {
+        entry->streamSortKey -= entry->streamDistanceBias;
+        if (entry->streamSortKey < 0.0f)
+            entry->streamSortKey = 0.0f;
+    }
+#endif
     if (entry->flags & 0x200U)
         entry->streamSortKey = 0.0f;
     else

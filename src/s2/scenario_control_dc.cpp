@@ -36,6 +36,8 @@
 #include "s2/npc_area_route.hpp"
 #include "s2/player_movement_dc.hpp"
 #include "s2/player_readiness_dc.hpp"
+#include "s2/party_companion.hpp"
+#include "s2/item_selection_queries_dc.hpp"
 #include "s2/screen_film_dc.hpp"
 #include "s2/search_runtime_dc.hpp"
 #include "common/native_sqrt.hpp"
@@ -388,7 +390,9 @@ std::int32_t g_freeTalkVisibleCharacterCount;
 
 ScenarioFreeTalkCharacter g_residentFreeTalkCharacters[16];
 
-FreeTalkCharacterState g_savedFreeTalkStates[512];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+FreeTalkCharacterState g_savedFreeTalkStates[kSavedFreeTalkStateCount];
+#endif
 
 ScenarioEventContextPrefix *g_scenarioEventContext;
 
@@ -405,6 +409,9 @@ ScenarioGameplayFlagState g_scenarioGameplayFlags;
 void *g_scenarioFlagNotificationJingle;
 
 std::int32_t g_scenarioFlagNotificationPending, g_scenarioFlagNotificationFrames = 0;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+FreeTalkCharacterState g_savedFreeTalkStates[kSavedFreeTalkStateCount] = {};
+#endif
 
 std::int32_t g_scenarioFlagNotificationShown;
 
@@ -441,7 +448,7 @@ shen_name g_scenarioCharacterAdmissionNames[kScenarioAdmissionCount];
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-Vector3 g_scenarioAdmissionPositions[kScenarioAdmissionCount];
+Vector3 g_scenarioAdmissionPositions[kScenarioAdmissionPositionCount];
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -640,7 +647,7 @@ static std::int32_t scenarioPlayerTurnAround = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int8_t scenarioLookReleaseFrames, scenarioLookLocationFrames = 0, scenarioLetterFrames = 0;
+static std::int8_t scenarioLookReleaseFrames = 0, scenarioLookLocationFrames = 0, scenarioLetterFrames = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -760,9 +767,9 @@ void scenUpdateFreeTalkRuntime(ScenarioEventContextPrefix *context) {
         scenProcessCharacterActionQueue();
         UpdateGameplayFlags();
         if (reinterpret_cast<ScenarioEventContextStorage *>(g_scenarioEventContext)->pendingCharacter) {
-            if ((g_scenarioEventContext->flags >> 16) & 1U) {
+            if ((g_scenarioEventContext->flags >> ScenarioSubtitlesPreparedBit) & 1U) {
                 scenDestroySubtitles(g_scenarioEventContext->scenarioTask);
-                g_scenarioEventContext->flags &= 0xfffeffffU;
+                g_scenarioEventContext->flags &= ~ScenarioSubtitlesPrepared;
             }
             EndScenarioPlayerPresentation(0);
             ConsumeScenarioCameraRestoreRequest();
@@ -779,7 +786,7 @@ void scenUpdateFreeTalkRuntime(ScenarioEventContextPrefix *context) {
     Vector3 center = {};
     if (g_scenarioTalkAreaActive)
         g_scenarioTalkAreaActive = npcSetAreaName(SCENARIO_TALK_AREA, &center, 0.0f, 0);
-    if ((g_scenarioEventContext->flags >> 15) & 1U) {
+    if ((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1U) {
         plymUpdatePlayerSearchLocation(&center);
         g_scenarioTalkAreaActive = npcSetAreaName(SCENARIO_TALK_AREA, &center, 0.5f, 1);
     }
@@ -799,6 +806,14 @@ ScenarioEventContextPrefix *InitializeScenarioEventContext(HLib::Task *task) {
     std::memset(g_freeTalkRegistrationPool, 0, sizeof(g_freeTalkRegistrationPool));
     for (index = 0; index < static_cast<std::int32_t>(kFreeTalkRegistrationCount) - 1; ++index)
         g_freeTalkRegistrationPool[index].next = &g_freeTalkRegistrationPool[index + 1];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    for (index = 0; index < static_cast<std::int32_t>(kSavedFreeTalkStateCount); ++index) {
+        g_savedFreeTalkStates[index].flags |= 4U;
+        g_savedFreeTalkStates[index].flags &= ~2U;
+        g_savedFreeTalkStates[index].flags &= ~8U;
+        g_savedFreeTalkStates[index].flags &= ~16U;
+    }
+#endif
     g_scenarioFlagNotificationJingle = 0;
     g_scenarioFreeTalkPhase = 0;
     for (index = 0; index < static_cast<std::int32_t>(kScenarioAdmissionCount); ++index)
@@ -837,7 +852,11 @@ ScenarioEventContextPrefix *InitializeScenarioEventContext(HLib::Task *task) {
 static shen_name ResolveScenarioParticipant(shen_name name, const ScenarioFreeTalkCharacter *record) {
     if (name == shen_name(SHEN_NAME4('E', 'X', 'T', 'R')))
         name = record->name;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!record->savedStateIndex && !ScenarioCharacterIsRyo(name))
+#else
+    if (record->savedStateIndex < 1 && !ScenarioCharacterIsRyo(name))
+#endif
         name = record->name;
     return name;
 }
@@ -1302,14 +1321,14 @@ std::int32_t IsSystemScenarioRecordName(shen_name name) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static std::int32_t GetScenarioTalkCompletedCount(const ScenarioFreeTalkCharacter *character) {
-    return character ? static_cast<std::int8_t>(character->state->completedCount) : 0;
+    return character ? static_cast<std::int8_t>(character->state->counts.completedCount) : 0;
 }
 #endif
 
 // @verified - d
 void SetScenarioTalkCompletedCount(ScenarioFreeTalkCharacter *character, std::int32_t count) {
     if (character) {
-        std::uint8_t *const value = &character->state->completedCount;
+        std::uint8_t *const value = &character->state->counts.completedCount;
         if (count >= 0) {
             if (count > 100)
                 count = 100;
@@ -1321,14 +1340,14 @@ void SetScenarioTalkCompletedCount(ScenarioFreeTalkCharacter *character, std::in
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static std::int32_t GetScenarioTalkActivationCount(const ScenarioFreeTalkCharacter *character) {
-    return character ? static_cast<std::int8_t>(character->state->activationCount) : 0;
+    return character ? static_cast<std::int8_t>(character->state->counts.activationCount) : 0;
 }
 #endif
 
 // @verified - d
 void SetScenarioTalkActivationCount(ScenarioFreeTalkCharacter *character, std::int32_t count) {
     if (character) {
-        std::uint8_t *const value = &character->state->activationCount;
+        std::uint8_t *const value = &character->state->counts.activationCount;
         if (count >= 0) {
             if (count > 100)
                 count = 100;
@@ -1465,15 +1484,15 @@ std::int32_t StartScenarioFreeTalkRecord(shen_name name, std::int32_t root) {
         g_scenarioFaceForwardMode = g_scenarioFacingCommandsIssued = g_scenarioPlayerFacingIssued = g_scenarioNpcFacingIssued = 0;
         g_scenarioSuppressPlayerFacing = g_scenarioSuppressNpcFacing = 1;
         g_freeTalkVisibleCharacterCount = g_scenarioSelectionCount = 0;
-        g_scenarioEventContext->flags |= 0x8000U;
-        g_scenarioEventContext->flags |= 0x200U;
+        g_scenarioEventContext->flags |= ScenarioConversationActive;
+        g_scenarioEventContext->flags |= ScenarioForceInteraction;
         record->executionState = 0;
         record->state->flags &= ~4U;
         record->state->flags &= ~2U;
         record->requestedSection = root;
-        record->flags |= 0x20000U;
-        record->flags &= ~0x2000U;
-        record->flags &= ~0x4000U;
+        record->flags |= ScenarioTalkSelected;
+        record->flags &= ~ScenarioTalkWaitAction;
+        record->flags &= ~ScenarioTalkWaitStart;
     }
     return 1;
 }
@@ -1484,8 +1503,8 @@ std::int32_t StartScenarioFreeTalkRecord(shen_name name, std::int32_t root) {
 void StopScenarioFreeTalkRecord() {
     ScenarioEventContextPrefix *const context = g_scenarioEventContext;
     context->flags &= ~1U;
-    context->flags &= ~0x200U;
-    context->flags &= ~0x8000U;
+    context->flags &= ~ScenarioForceInteraction;
+    context->flags &= ~ScenarioConversationActive;
     ScenarioFreeTalkCharacter *const record = FindScenarioFreeTalkCharacter(context->activeCharacter);
     if (record) {
         EndScenarioPlayerPresentation(0);
@@ -1500,7 +1519,7 @@ void StopScenarioFreeTalkRecord() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void InitiateCleanupForSceneChara(shen_name name) {
-    if (!g_scenarioFreeTalkPhase || (((g_scenarioEventContext->flags >> 15) & 1) && name == g_scenarioEventContext->activeCharacter))
+    if (!g_scenarioFreeTalkPhase || (((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1) && name == g_scenarioEventContext->activeCharacter))
         return;
     FreeTalkRegistration *registration = g_freeTalkRegistrations;
     while (registration && registration->name != name)
@@ -1519,9 +1538,9 @@ void InitiateCleanupForSceneChara(shen_name name) {
     record->runtime.cursor = record->script;
     SetScenarioTalkCompletedCount(record, 0);
     SetScenarioTalkActivationCount(record, 0);
-    record->flags &= ~0x2000U;
-    record->flags &= ~0x4000U;
-    record->flags &= ~0x100000U;
+    record->flags &= ~ScenarioTalkWaitAction;
+    record->flags &= ~ScenarioTalkWaitStart;
+    record->flags &= ~ScenarioTalkResumeReached;
 }
 #endif
 
@@ -1622,14 +1641,14 @@ void ReadFreeTalk() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void scenUpdateFreeTalkInteraction() {
-    if (!GetParentMenu() && ((g_scenarioEventContext->flags >> 9) & 1U) == 0)
+    if (!GetParentMenu() && ((g_scenarioEventContext->flags >> ScenarioForceInteractionBit) & 1U) == 0)
         return;
     if (UpdateSelectorMemo() || IsSaveAllowed())
         return;
     if (!IsScreenFilmNotShowing(reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask))
         return;
-    g_scenarioEventContext->flags &= ~0x100U;
-    g_scenarioEventContext->flags &= ~0x20000U;
+    g_scenarioEventContext->flags &= ~ScenarioRecordExecuting;
+    g_scenarioEventContext->flags &= ~ScenarioRootRequested;
     scenUpdateCandidateAvailability();
     FreeTalkRegistration *selected = 0;
     if (g_scenarioEventContext->flags & 1U) {
@@ -1637,16 +1656,16 @@ void scenUpdateFreeTalkInteraction() {
         if (record) {
             scenExecuteRecord(record);
             if (IsScenarioActiveRecordIdle()) {
-                g_scenarioEventContext->flags &= ~0x200U;
+                g_scenarioEventContext->flags &= ~ScenarioForceInteraction;
                 g_scenarioEventContext->flags &= ~1U;
                 g_scenarioEventContext->activeCharacter = shen_name();
-                g_scenarioEventContext->flags &= ~0x8000U;
+                g_scenarioEventContext->flags &= ~ScenarioConversationActive;
             }
         }
     } else {
-        if (((g_scenarioEventContext->flags >> 15) & 1U) == 0) {
+        if (((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1U) == 0) {
             const ScenarioFreeTalkCharacter *const active = FindScenarioFreeTalkCharacter(g_scenarioEventContext->activeCharacter);
-            if (!active || !(active->flags & 0x1c000U)) {
+            if (!active || !(active->flags & (ScenarioTalkWaitStart | ScenarioTalkWaitFollow | ScenarioTalkWaitEnd))) {
                 const bool lockon = srchCheckFlags(3) >= 0;
                 g_scenarioEventContext->flags &= ~0x20U;
                 selected = srchEvaluateSearchTarget();
@@ -1825,14 +1844,14 @@ void scenActivateCandidate(FreeTalkRegistration *candidate) {
     std::int8_t activate = candidate->searchState == 2 ? 0 : candidate->searchState;
     if (activate < 0 || candidate->distance < -100.0f)
         return;
-    if ((record->flags >> 11) & 1U)
+    if ((record->flags >> ScenarioTalkCharacterActiveBit) & 1U)
         activate = 1;
     if ((record->flags >> 1) & 1U)
         activate = 1;
     if (!activate) {
         if (record->runtime.pendingCursor) {
             if (CanActivateScenarioCandidate() && (plymGetMovingFrames() > 0 || plymGetTurningFrames() > 0)) {
-                g_scenarioEventContext->flags |= 0x8000U;
+                g_scenarioEventContext->flags |= ScenarioConversationActive;
                 record->runtime.savedCursor = record->runtime.cursor;
                 record->runtime.cursor = record->runtime.pendingCursor;
                 record->flags |= 2U;
@@ -1842,20 +1861,20 @@ void scenActivateCandidate(FreeTalkRegistration *candidate) {
             }
             record->runtime.pendingCursor = 0;
         } else {
-            if ((record->flags >> 18) & 1U) {
+            if ((record->flags >> ScenarioTalkPreviouslySelectedBit) & 1U) {
                 reinterpret_cast<ScenarioEventContextStorage *>(g_scenarioEventContext)->pendingCharacter = record->name;
                 if (g_scenarioEventContext->activeCharacter == record->name) {
                     g_scenarioEventContext->activeCharacter = shen_name();
-                    g_scenarioEventContext->flags &= ~0x8000U;
+                    g_scenarioEventContext->flags &= ~ScenarioConversationActive;
                 }
-                record->flags &= ~0x40000U;
+                record->flags &= ~ScenarioTalkPreviouslySelected;
                 InterruptScenarioFreeTalkRecord(record);
             }
-            record->flags &= ~0x20000U;
-            if (((record->flags >> 25) & 1U) && (record->state->flags & 4U)) {
+            record->flags &= ~ScenarioTalkSelected;
+            if (((record->flags >> ScenarioTalkParticipantsAbsentBit) & 1U) && (record->state->flags & 4U)) {
                 record->executionState = 3;
-                record->flags &= ~0x2000000U;
-                record->flags &= ~0x100000U;
+                record->flags &= ~ScenarioTalkParticipantsAbsent;
+                record->flags &= ~ScenarioTalkResumeReached;
                 record->state->resumeOffsets[1] = 0;
                 record->state->resumeOffsets[2] = 0;
             }
@@ -1868,9 +1887,9 @@ void scenActivateCandidate(FreeTalkRegistration *candidate) {
     }
     if (!activate)
         return;
-    if (((record->flags >> 18) & 1U) == 0)
-        record->flags |= 0x40000U;
-    record->flags |= 0x20000U;
+    if (((record->flags >> ScenarioTalkPreviouslySelectedBit) & 1U) == 0)
+        record->flags |= ScenarioTalkPreviouslySelected;
+    record->flags |= ScenarioTalkSelected;
     g_scenarioEventContext->flags |= 0x20U;
     g_scenarioEventContext->activeCharacter = record->name;
 }
@@ -1925,9 +1944,9 @@ static std::int32_t EvaluateScenarioSearchGeometry(FreeTalkRegistration *candida
         record->state->flags &= ~2U;
         record->state->flags |= 4U;
     }
-    record->flags &= ~0x800000U;
+    record->flags &= ~ScenarioTalkPlayerUnavailable;
     if (*distance < 4.0f)
-        record->flags |= 0x800000U;
+        record->flags |= ScenarioTalkPlayerUnavailable;
     index = 0;
     if (focus && (focus == record->name || !npcGetCanInteract(record->name))) {
         dx = position->x - scenarioSearchFocusPosition.x;
@@ -1983,23 +2002,23 @@ static std::int32_t EvaluateScenarioSearchGeometry(FreeTalkRegistration *candida
 void InterruptScenarioFreeTalkRecord(ScenarioFreeTalkCharacter *record) {
     if (!record)
         return;
-    if ((record->flags >> 12U) & 1U) {
-        record->flags &= ~0x1000U;
+    if ((record->flags >> ScenarioTalkPresentationActiveBit) & 1U) {
+        record->flags &= ~ScenarioTalkPresentationActive;
         g_scenarioEventContext->activeCharacter = 0;
         g_scenarioEventContext->previousCharacter = 0;
-        record->flags &= ~0x80000U;
+        record->flags &= ~ScenarioTalkSuppressCamera;
         EndScenarioPlayerPresentation(0);
         ConsumeScenarioCameraRestoreRequest();
     }
-    record->flags &= ~0x8000U;
+    record->flags &= ~ScenarioTalkWaitFollow;
     if (record->executionState == 7) {
         record->executionState = 1;
-        record->flags &= ~0x2000U;
-        record->flags &= ~0x200U;
+        record->flags &= ~ScenarioTalkWaitAction;
+        record->flags &= ~ScenarioTalkSavedScript;
         record->runtime.savedCursor = 0;
     }
-    if ((record->flags >> 14U) & 1U)
-        record->flags &= ~0x4000U;
+    if ((record->flags >> ScenarioTalkWaitStartBit) & 1U)
+        record->flags &= ~ScenarioTalkWaitStart;
 }
 #endif
 
@@ -2041,7 +2060,7 @@ bool IsScenarioActiveRecordIdle() {
         return false;
     if (state <= 0)
         return false;
-    if (!(record->flags & 0x1c000U))
+    if (!(record->flags & (ScenarioTalkWaitStart | ScenarioTalkWaitFollow | ScenarioTalkWaitEnd)))
         return true;
     return false;
 }
@@ -2055,7 +2074,7 @@ static void QueueScenarioRecordAction(ScenarioFreeTalkCharacter *record, std::in
         record->state->flags |= 1U;
         break;
     case 206:
-        record->flags |= 0x10000000U;
+        record->flags |= ScenarioTalkResumeAfterSection;
         break;
     }
     std::uint32_t data[2] = {record->name, static_cast<std::uint32_t>(action)};
@@ -2140,15 +2159,28 @@ std::int32_t WriteScenarioActionQueue(std::uint32_t index, const void *input, st
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 bool CanActivateScenarioCandidate() {
-    if (!IsPlayerControlEnabled() && ((g_scenarioEventContext->flags >> 9U) & 1U) == 0)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!IsPlayerControlEnabled() &&
+#else
+    if (plymIsSearchBlocked() &&
+#endif
+        ((g_scenarioEventContext->flags >> ScenarioForceInteractionBit) & 1U) == 0)
         return false;
-    if (GetParentMenu() != 7 && ((g_scenarioEventContext->flags >> 9U) & 1U) == 0)
+    if (GetParentMenu() != 7 && ((g_scenarioEventContext->flags >> ScenarioForceInteractionBit) & 1U) == 0)
         return false;
     if (UpdateSelectorMemo())
         return false;
-    if (IsWristwatchOpenable() && ((g_scenarioEventContext->flags >> 9U) & 1U) == 0)
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (IsAnyItemSelectActive())
         return false;
+#endif
+    if (IsWristwatchOpenable() && ((g_scenarioEventContext->flags >> ScenarioForceInteractionBit) & 1U) == 0)
+        return false;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (srchCheckFlags(3) >= 0)
+#else
+    if (srchHasActiveLockonTarget())
+#endif
         return false;
     return true;
 }
@@ -2176,9 +2208,9 @@ void EndScenarioConversation() {
     g_scenarioEventContext->flags &= ~16U;
     g_scenarioEventContext->activeCharacter = shen_name();
     g_scenarioEventContext->flags &= ~1U;
-    g_scenarioEventContext->flags &= ~0x200U;
-    g_scenarioEventContext->flags &= ~0x800U;
-    g_scenarioEventContext->flags &= ~0x8000U;
+    g_scenarioEventContext->flags &= ~ScenarioForceInteraction;
+    g_scenarioEventContext->flags &= ~ScenarioLinePrepared;
+    g_scenarioEventContext->flags &= ~ScenarioConversationActive;
     g_scenarioLineStartTicks = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
 }
 #endif
@@ -2187,14 +2219,14 @@ void EndScenarioConversation() {
 // @verified - d
 std::int32_t IsScenarioBusy() {
     const bool conversationActive = cvsGet();
-    return ((g_scenarioEventContext->flags >> 15U) & 1U) | static_cast<std::uint32_t>(conversationActive);
+    return ((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1U) | static_cast<std::uint32_t>(conversationActive);
 }
 #endif
 
 // @verified - d
 std::int32_t HasScenarioCharacterControl() {
     const ScenarioEventContextPrefix *const context = g_scenarioEventContext;
-    std::int32_t active = (context->flags >> 15U) & 1U;
+    std::int32_t active = (context->flags >> ScenarioConversationActiveBit) & 1U;
     const ScenarioFreeTalkCharacter *const character = FindScenarioFreeTalkCharacter(context->activeCharacter);
     if (character && ((character->flags >> 1U) & 1U))
         active = 0;
@@ -2203,7 +2235,7 @@ std::int32_t HasScenarioCharacterControl() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t HasScenarioRequestedRoot() {
-    return (g_scenarioEventContext->flags >> 17U) & 1U;
+    return (g_scenarioEventContext->flags >> ScenarioRootRequestedBit) & 1U;
 }
 #endif
 
@@ -2212,7 +2244,7 @@ std::int32_t HasScenarioRequestedRoot() {
 bool IsScenarioBusyForMainIcon() {
     if (cvsGet())
         return true;
-    if ((g_scenarioEventContext->flags >> 15) & 1) {
+    if ((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1) {
         if (!scenarioHardBusy)
             return true;
     }
@@ -2223,7 +2255,7 @@ bool IsScenarioBusyForMainIcon() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t scenCheckActiveRecordBusy() {
-    return g_scenarioEventContext->activeCharacter && ((g_scenarioEventContext->flags >> 8) & 1U) == 0;
+    return g_scenarioEventContext->activeCharacter && ((g_scenarioEventContext->flags >> ScenarioRecordExecutingBit) & 1U) == 0;
 }
 #endif
 
@@ -2231,10 +2263,10 @@ std::int32_t scenCheckActiveRecordBusy() {
 // @verified - d
 void scenUpdateCandidateAvailability() {
     const ScenarioFreeTalkCharacter *record = FindScenarioFreeTalkCharacter(g_scenarioEventContext->activeCharacter);
-    if (!record || ((record->flags >> 17) & 1U) == 0) {
+    if (!record || ((record->flags >> ScenarioTalkSelectedBit) & 1U) == 0) {
         g_scenarioFaceForwardMode = g_scenarioFacingCommandsIssued = g_scenarioPlayerFacingIssued = g_scenarioNpcFacingIssued = g_scenarioSuppressPlayerFacing =
             g_scenarioSuppressNpcFacing = 0;
-        if (g_scenarioEventContext->activeCharacter && ((g_scenarioEventContext->flags >> 9) & 1U) == 0)
+        if (g_scenarioEventContext->activeCharacter && ((g_scenarioEventContext->flags >> ScenarioForceInteractionBit) & 1U) == 0)
             EndScenarioConversation();
     }
     for (FreeTalkRegistration *candidate = g_freeTalkRegistrations; candidate; candidate = candidate->next) {
@@ -2298,7 +2330,7 @@ void ExpandFreeTalkRecord(const std::byte *source, ScenarioFreeTalkCharacter *re
         if (c > '9')
             goto done;
         index += c - '0';
-        if (index < 512)
+        if (index < static_cast<std::int32_t>(kSavedFreeTalkStateCount))
             record->savedStateIndex = static_cast<std::uint16_t>(index);
     }
 done:
@@ -2315,7 +2347,7 @@ done:
 bool IsActiveScenarioCameraSuppressed() {
     const ScenarioFreeTalkCharacter *const record = FindScenarioFreeTalkCharacter(g_scenarioEventContext->activeCharacter);
     if (record) {
-        if ((record->flags >> 19) & 1)
+        if ((record->flags >> ScenarioTalkSuppressCameraBit) & 1)
             return true;
         return false;
     }
@@ -2394,7 +2426,7 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
             cue->payload = 0;
             index = code & 0xfff;
             if (static_cast<std::uint32_t>(index - 20) < 10 || static_cast<std::uint32_t>(index - 217) < 30 || static_cast<std::uint32_t>(index - 120) < 10) {
-                g_scenarioEventContext->flags |= 0x1000U;
+                g_scenarioEventContext->flags |= ScenarioForceActivation;
                 flags |= 2;
                 if (static_cast<std::uint32_t>(index - 20) < 10)
                     index -= 20;
@@ -2448,8 +2480,8 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
             continue;
         case 0x90:
             ++cursor;
-            if (!(record->flags & 0x202U) && !record->localState.requestedRoot) {
-                record->flags |= 0x100000U;
+            if (!(record->flags & (ScenarioTalkInterrupted | ScenarioTalkSavedScript)) && !record->localState.requestedRoot) {
+                record->flags |= ScenarioTalkResumeReached;
                 record->state->resumeOffsets[2] =
                     static_cast<std::uint16_t>(reinterpret_cast<std::int32_t>(cursor) - reinterpret_cast<std::int32_t>(record->script));
                 record->runtime.pendingCursor = 0;
@@ -2558,8 +2590,8 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
                 case 0xfd:
                     continue;
                 case 0xf9:
-                    if ((record->flags >> 9) & 1U) {
-                        record->flags &= ~0x200U;
+                    if ((record->flags >> ScenarioTalkSavedScriptBit) & 1U) {
+                        record->flags &= ~ScenarioTalkSavedScript;
                         cursor = record->runtime.savedCursor;
                         record->runtime.savedCursor = 0;
                         continue;
@@ -2744,7 +2776,9 @@ static std::int32_t CanSkipScenarioLine(ScenarioFreeTalkCharacter *record) {
             return 0;
         if (scenarioLineHoldFrames > 0)
             return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (((g_scenarioEventContext->flags >> 10U) & 1U) == 0)
+#endif
             return 1;
     }
     return 0;
@@ -2846,6 +2880,27 @@ static inline void ResolveScenarioChoiceSlot(ScenarioFreeTalkCharacter *record) 
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t AreScenarioParticipantsPresent(const ScenarioFreeTalkCharacter *record) {
+    if (record->participants) {
+        if (!(record->state->flags & 0x20U))
+            return 1;
+        for (std::int32_t index = 0; index < static_cast<std::int8_t>(record->participantCount); ++index) {
+            const shen_name name = ResolveScenarioParticipant(reinterpret_cast<const shen_name *>(record->participants)[index], record);
+            if (name && !ScenarioCharacterIsRyo(name)) {
+                const shen_name *admitted = g_scenarioCharacterAdmissionNames;
+                while (*admitted && *admitted != name)
+                    ++admitted;
+                if (!*admitted)
+                    return 0;
+            }
+        }
+    }
+    return 1;
+}
+#endif
+
+// @verified - d
 void RecordScenarioTalkOccurrence(std::uint16_t index) {
     if (index < 512) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -2865,7 +2920,7 @@ void RecordScenarioTalkOccurrence(std::uint16_t index) {
 // @verified - d
 void BeginScenarioTalkSession(ScenarioFreeTalkCharacter *record) {
     std::int32_t index;
-    if (((g_scenarioEventContext->flags >> 15) & 1U) == 0)
+    if (((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1U) == 0)
         g_scenarioFaceForwardMode = g_scenarioFacingCommandsIssued = g_scenarioPlayerFacingIssued = g_scenarioNpcFacingIssued = g_scenarioSuppressPlayerFacing =
             g_scenarioSuppressNpcFacing = 0;
     g_freeTalkVisibleCharacters[0] = 0;
@@ -2885,12 +2940,12 @@ void BeginScenarioTalkSession(ScenarioFreeTalkCharacter *record) {
     g_scenarioParticipantFaceLooks[6] = 0;
     g_scenarioParticipantFaceLooks[7] = 0;
     BeginScenarioPlayerPresentation();
-    g_scenarioEventContext->flags = (g_scenarioEventContext->flags | 0x8000U) & ~0x1000U;
-    record->flags &= ~0x1000U;
-    record->flags &= ~0x200000U;
-    record->flags &= ~0x400000U;
+    g_scenarioEventContext->flags = (g_scenarioEventContext->flags | ScenarioConversationActive) & ~ScenarioForceActivation;
+    record->flags &= ~ScenarioTalkPresentationActive;
+    record->flags &= ~ScenarioTalkPromptClockStarted;
+    record->flags &= ~ScenarioTalkAllowUnforcedActivation;
     record->selection = -1;
-    record->flags &= ~0x100U;
+    record->flags &= ~ScenarioTalkAllowVoiceOverlap;
     record->runtime.pendingCursor = 0;
     for (index = 0; index < (record->voicePath - reinterpret_cast<const char *>(record->participants)) / 4; ++index) {
         g_freeTalkVisibleCharacters[index] = ResolveScenarioParticipant(reinterpret_cast<const shen_name *>(record->participants)[index], record);
@@ -2930,13 +2985,22 @@ void BeginScenarioTalkSession(ScenarioFreeTalkCharacter *record) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void EndScenarioTalkSession(ScenarioFreeTalkCharacter *record) {
-    record->flags &= ~0x1000U;
+    record->flags &= ~ScenarioTalkPresentationActive;
     g_scenarioRetainedLookTarget = -1;
-    record->flags |= 0x8000U;
+    record->flags |= ScenarioTalkWaitFollow;
     record->runtime.followFrames = 0;
     QueueScenarioRecordAction(record, -8);
     ConsumeScenarioCameraRestoreRequest();
     ReleaseScenarioTalkInput();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_scenarioSubtitleHoldFrames < 0) {
+        record->state->flags |= 4U;
+        record->state->flags |= 1U;
+        record->state->flags &= ~2U;
+        record->state->flags &= ~8U;
+        record->state->flags &= ~16U;
+    }
+#endif
 }
 #endif
 
@@ -2959,19 +3023,25 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
         return;
     if (record->runtime.pendingCursor && cvsGet())
         record->runtime.pendingCursor = 0;
-    g_scenarioEventContext->flags |= 0x100U;
+    g_scenarioEventContext->flags |= ScenarioRecordExecuting;
     const std::uint32_t rootRequested = record->localState.requestedRoot != 0;
     const std::uint32_t rootRequestedBit = rootRequested & 1U;
-    const std::uint32_t rootRequestedFlag = rootRequestedBit << 17;
-    g_scenarioEventContext->flags = (g_scenarioEventContext->flags & ~0x20000U) | rootRequestedFlag;
-    record->flags &= ~0x1000000U;
+    const std::uint32_t rootRequestedFlag = rootRequestedBit << ScenarioRootRequestedBit;
+    g_scenarioEventContext->flags = (g_scenarioEventContext->flags & ~ScenarioRootRequested) | rootRequestedFlag;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    record->flags &= ~ScenarioTalkAlreadyActivated;
+#else
+    if ((record->flags & (ScenarioTalkBinaryPrompt | ScenarioTalkChoicePrompt | ScenarioTalkLinkedPrompt)) && plymGetPartyAuthorStatus(record->name) > 0)
+        SetQteButtonState(300);
+    record->flags &= ~(ScenarioTalkPlayerUnavailable | ScenarioTalkAlreadyActivated | ScenarioTalkParticipantsAbsent | ScenarioTalkActivationBlocked);
+#endif
     reinterpret_cast<std::uint16_t &>(record->dialogueFlagId) = 0xffffU;
     if ((record->flags >> 3) & 1U) {
         if (!IsCtrlSpeakIconInactive()) {
             if (record->localState.requestedRoot != 4)
                 return;
         } else {
-            record->flags &= ~0x40U;
+            record->flags &= ~ScenarioTalkChoicePending;
             record->dialogueFlagId = shenGetCtrlSpeakIconFlag();
             if (static_cast<std::uint16_t>(record->dialogueFlagId) == 0xffffU)
                 record->dialogueFlagId = 0;
@@ -2982,7 +3052,7 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
             if (record->localState.requestedRoot != 4)
                 return;
         } else {
-            record->flags &= ~0x40U;
+            record->flags &= ~ScenarioTalkChoicePending;
             record->dialogueFlagId = shenGetCtrlSpeakIconFlag();
             if (static_cast<std::uint16_t>(record->dialogueFlagId) == 0xffffU)
                 record->dialogueFlagId = 0;
@@ -2993,7 +3063,7 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
             if (record->localState.requestedRoot != 4)
                 return;
         } else {
-            record->flags &= ~0x40U;
+            record->flags &= ~ScenarioTalkChoicePending;
             const std::uint8_t answer = shenGetCtrlSpeakIconFlag();
             if (!answer)
                 record->dialogueFlagId = 1;
@@ -3022,16 +3092,16 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
     }
     if (((g_scenarioEventContext->flags >> 3) & 1U) && ((g_scenarioEventContext->flags >> 2) & 1U))
         camCtrlHoldConversationShot((g_scenarioEventContext->flags >> 4) & 1U);
-    while (record->flags & 0x1e000U) {
+    while (record->flags & (ScenarioTalkWaitAction | ScenarioTalkWaitStart | ScenarioTalkWaitFollow | ScenarioTalkWaitEnd)) {
         std::uint32_t acknowledgement[2];
         if (ReadScenarioAcknowledgement(acknowledgement) < 1) {
-            if ((record->flags >> 13) & 1U)
+            if ((record->flags >> ScenarioTalkWaitActionBit) & 1U)
                 ++record->runtime.actionFrames;
-            if ((record->flags >> 14) & 1U)
+            if ((record->flags >> ScenarioTalkWaitStartBit) & 1U)
                 ++record->runtime.startFrames;
-            if ((record->flags >> 15) & 1U)
+            if ((record->flags >> ScenarioTalkWaitFollowBit) & 1U)
                 ++record->runtime.followFrames;
-            if ((record->flags >> 16) & 1U)
+            if ((record->flags >> ScenarioTalkWaitEndBit) & 1U)
                 ++record->runtime.endFrames;
             if (record->runtime.actionFrames >= 30) {
                 acknowledgement[0] = record->name;
@@ -3053,11 +3123,11 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
                 return;
             switch (static_cast<std::int32_t>(acknowledgement[1])) {
             case -1:
-                record->flags &= ~0x4000U;
+                record->flags &= ~ScenarioTalkWaitStart;
                 record->runtime.startFrames = 0;
                 break;
             case -2: {
-                record->flags &= ~0x10000U;
+                record->flags &= ~ScenarioTalkWaitEnd;
                 record->runtime.endFrames = 0;
                 const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
                 mtwkUpdateWithPosition(charFindMotionwork(control->ryo), 0, 0);
@@ -3065,8 +3135,8 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
                 break;
             }
             case -8:
-                g_scenarioEventContext->flags &= ~0x8000U;
-                record->flags &= ~0x8000U;
+                g_scenarioEventContext->flags &= ~ScenarioConversationActive;
+                record->flags &= ~ScenarioTalkWaitFollow;
                 record->runtime.followFrames = 0;
                 if (record->localState.requestedRoot) {
                     record->state->flags |= 1U;
@@ -3074,9 +3144,9 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
                 }
                 break;
             case -10:
-                record->flags &= ~0x2000U;
+                record->flags &= ~ScenarioTalkWaitAction;
                 record->runtime.actionFrames = 0;
-                if ((record->flags >> 7) & 1U) {
+                if ((record->flags >> ScenarioTalkLineBlockBit) & 1U) {
                     g_scenarioEventContext->flags |= 0x10U;
                     g_scenarioLineStartTicks = SCENARIO_FRAME_TICKS() - scenarioLinePauseTicks;
                 }
@@ -3086,16 +3156,16 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
     }
     if ((ctrlGetPadInputBuffer0(g_scenarioEventContext->padControlData)->pressedPriority & 0x200U) && CanSkipScenarioLine(record)) {
         const std::int32_t mode = GetS2DialogueMode();
-        if (mode == 1 && ((g_scenarioEventContext->flags >> 11) & 1U) == 0) {
+        if (mode == 1 && ((g_scenarioEventContext->flags >> ScenarioLinePreparedBit) & 1U) == 0) {
             StopConversationBuffers(0);
             RequestForcedScenarioSubtitles(reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask);
             if (record->dialogue.dialoguePreparation) {
                 const char *const text =
                     reinterpret_cast<const char *>(record->source) + *reinterpret_cast<const std::int32_t *>(record->dialogue.dialoguePreparation);
                 shenPrepareDialogue(g_scenarioEventContext->scenarioTask, mode, text, record->dialogue.playerSpeaking);
-                g_scenarioEventContext->flags |= 0x10000U;
+                g_scenarioEventContext->flags |= ScenarioSubtitlesPrepared;
             }
-            g_scenarioEventContext->flags |= 0x800U;
+            g_scenarioEventContext->flags |= ScenarioLinePrepared;
         } else {
             StopConversationBuffers(0);
             scenarioLineTimeOffset += SCENARIO_CUE_CURSOR->triggerTime - (SCENARIO_LINE_CLOCK() + scenarioLineTimeOffset);
@@ -3104,25 +3174,25 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
     } else if (scenarioLineHoldFrames > 0)
         --scenarioLineHoldFrames;
     if (record->localState.requestedRoot == 4 && static_cast<std::uint16_t>(record->dialogueFlagId) != 0xffffU) {
-        record->flags &= ~0x800U;
-        if ((record->flags >> 7) & 1U) {
+        record->flags &= ~ScenarioTalkCharacterActive;
+        if ((record->flags >> ScenarioTalkLineBlockBit) & 1U) {
             StopConversationBuffers(0);
             scenarioLineTimeOffset += SCENARIO_CUE_CURSOR->triggerTime - (SCENARIO_LINE_CLOCK() + scenarioLineTimeOffset);
-            if ((g_scenarioEventContext->flags >> 16) & 1U) {
+            if ((g_scenarioEventContext->flags >> ScenarioSubtitlesPreparedBit) & 1U) {
                 scenDestroySubtitles(g_scenarioEventContext->scenarioTask);
-                g_scenarioEventContext->flags &= ~0x10000U;
+                g_scenarioEventContext->flags &= ~ScenarioSubtitlesPrepared;
             }
             goto blockEnded;
         }
     }
-    if (((record->flags >> 7) & 1U) == 0)
+    if (((record->flags >> ScenarioTalkLineBlockBit) & 1U) == 0)
         goto stepProgram;
-    if ((record->flags >> 10) & 1U) {
-        record->flags &= ~0x400U;
+    if ((record->flags >> ScenarioTalkNextCueBit) & 1U) {
+        record->flags &= ~ScenarioTalkNextCue;
         for (;;) {
             if (SCENARIO_CUE_CURSOR->payload) {
                 bool requested = false;
-                if ((record->flags >> 13) & 1U)
+                if ((record->flags >> ScenarioTalkWaitActionBit) & 1U)
                     return;
                 SetScenarioCurrentSpeaker(record);
                 if (g_freeTalkVisibleCharacterCount > 2 && !g_scenarioSuppressNpcFacing) {
@@ -3171,7 +3241,7 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
                     if (g_scenarioFaceForwardMode)
                         QueueScenarioRecordAction(record, 16);
                     g_scenarioEventContext->flags &= ~0x10U;
-                    record->flags |= 0x2000U;
+                    record->flags |= ScenarioTalkWaitAction;
                     record->runtime.actionFrames = 0;
                     scenarioLinePauseTicks = SCENARIO_FRAME_TICKS() - g_scenarioLineStartTicks;
                     return;
@@ -3181,7 +3251,7 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
                 record->dialogue.dialoguePreparation = payload;
                 const char *const source = reinterpret_cast<const char *>(record->source);
                 const char *const text = source + *reinterpret_cast<const std::int32_t *>(payload);
-                if (((record->flags >> 8) & 1U) == 0) {
+                if (((record->flags >> ScenarioTalkAllowVoiceOverlapBit) & 1U) == 0) {
                     g_scenarioCurrentDialogue = 0;
                     const std::int32_t audioOffset = reinterpret_cast<const std::int32_t *>(payload)[1];
                     if (audioOffset) {
@@ -3192,7 +3262,7 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
                     record->dialogue.playerSpeaking = ScenarioCharacterIsRyo(SCENARIO_CUE_CURSOR->speaker) != 0;
                     if (!g_scenarioCurrentDialogue) {
                         shenPrepareDialogue(g_scenarioEventContext->scenarioTask, 1, text, record->dialogue.playerSpeaking);
-                        g_scenarioEventContext->flags |= 0x10000U;
+                        g_scenarioEventContext->flags |= ScenarioSubtitlesPrepared;
                     }
                     if (((g_scenarioEventContext->flags >> 3) & 1U) == 0) {
                         g_scenarioEventContext->flags |= 8U;
@@ -3229,7 +3299,7 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
                 else if ((SCENARIO_CUE_CURSOR->speaker & 0xf000U) == 0x3000U) {
                     QueueScenarioRecordAction(record, SCENARIO_CUE_CURSOR->speaker & 0xfffU);
                     g_scenarioEventContext->flags &= ~0x10U;
-                    record->flags |= 0x2000U;
+                    record->flags |= ScenarioTalkWaitAction;
                     record->runtime.actionFrames = 0;
                     scenarioLinePauseTicks = SCENARIO_FRAME_TICKS() - g_scenarioLineStartTicks;
                 } else if ((SCENARIO_CUE_CURSOR->speaker & 0xf000U) == 0x6000U)
@@ -3238,7 +3308,7 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
                     ClearOrSetShenmueFlags(SCENARIO_CUE_CURSOR->speaker & 0xfffU, 0);
                 else if (SCENARIO_CUE_CURSOR->speaker == 0xfc00U) {
                     g_scenarioEventContext->flags &= ~0x10U;
-                    record->flags |= 0x2000U;
+                    record->flags |= ScenarioTalkWaitAction;
                     record->runtime.actionFrames = 0;
                     scenarioLinePauseTicks = SCENARIO_FRAME_TICKS() - g_scenarioLineStartTicks;
                     ++SCENARIO_CUE_CURSOR;
@@ -3257,22 +3327,22 @@ void scenExecuteRecord(ScenarioFreeTalkCharacter *record) {
     if (g_scenarioCurrentDialogue && cvsHasValidConverseData(g_scenarioCurrentDialogue))
         StopConversationBuffers(g_scenarioCurrentDialogue);
 lineEnded:
-    if ((g_scenarioEventContext->flags >> 11) & 1U) {
-        g_scenarioEventContext->flags &= ~0x800U;
+    if ((g_scenarioEventContext->flags >> ScenarioLinePreparedBit) & 1U) {
+        g_scenarioEventContext->flags &= ~ScenarioLinePrepared;
         record->dialogue.dialoguePreparation = 0;
     }
-    if ((g_scenarioEventContext->flags >> 16) & 1U) {
+    if ((g_scenarioEventContext->flags >> ScenarioSubtitlesPreparedBit) & 1U) {
         scenDestroySubtitles(g_scenarioEventContext->scenarioTask);
-        g_scenarioEventContext->flags &= ~0x10000U;
+        g_scenarioEventContext->flags &= ~ScenarioSubtitlesPrepared;
     }
     if (SCENARIO_CUE_CURSOR->speaker) {
-        record->flags |= 0x400U;
+        record->flags |= ScenarioTalkNextCue;
         scenarioLineHoldFrames = 15;
         return;
     }
 blockEnded:
-    record->flags &= ~0x80U;
-    record->flags &= ~0x80000U;
+    record->flags &= ~ScenarioTalkLineBlock;
+    record->flags &= ~ScenarioTalkSuppressCamera;
     if ((g_scenarioEventContext->flags >> 3) & 1U) {
         if ((g_scenarioEventContext->flags >> 2) & 1U)
             EndConversationCameraStream();
@@ -3300,7 +3370,7 @@ stepProgram:
                 SetScenarioTalkCompletedCount(record, 0);
                 SetScenarioTalkActivationCount(record, 0);
                 record->executionState = 0;
-                record->flags &= ~0x100000U;
+                record->flags &= ~ScenarioTalkResumeReached;
                 scenStepRecordProgram(record);
                 return;
             }
@@ -3319,9 +3389,9 @@ stepProgram:
         return;
     }
     if (record->executionState == 5 && ((record->flags >> 1) & 1U) == 0) {
-        record->flags &= ~0x100U;
-        if (((record->flags >> 21) & 1U) == 0 || ((g_scenarioEventContext->flags >> 15) & 1U) == 0) {
-            record->flags |= 0x200000U;
+        record->flags &= ~ScenarioTalkAllowVoiceOverlap;
+        if (((record->flags >> ScenarioTalkPromptClockStartedBit) & 1U) == 0 || ((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1U) == 0) {
+            record->flags |= ScenarioTalkPromptClockStarted;
             scenarioPromptFrames = 0;
         }
         if (scenarioPromptFrames++ < 180 && record->localState.requestedRoot != 2 && record->localState.requestedRoot != 4 &&
@@ -3330,27 +3400,27 @@ stepProgram:
                 Vector3 position;
                 charaGetMotWorldPos(ctrlGetScenarioChara(record->name), 5, &position);
                 const std::uint32_t ready = CanActivateScenarioCandidate() ? 4U : 0U;
-                g_scenarioTalkPromptResumed = (record->flags >> 20) & 1U;
+                g_scenarioTalkPromptResumed = (record->flags >> ScenarioTalkResumeReachedBit) & 1U;
                 scenarioHardBusy = 1;
                 RegisterButtonMediation(shen_name(SHEN_NAME4('B', 'T', 'F', 'T')), &position, ready | 0x10001U);
-                if (!record->localState.requestedRoot && (((g_scenarioEventContext->flags >> 15) & 1U) == 0 || (record->state->flags & 2U)) &&
+                if (!record->localState.requestedRoot && (((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1U) == 0 || (record->state->flags & 2U)) &&
                     IsScenarioFollowPromptAvailable()) {
                     RegisterButtonMediation(shen_name(SHEN_NAME4('B', 'T', 'M', 'T')), &position, ready | 0x80001U);
                     if (static_cast<std::int32_t>(record->localState.retainedRootState) > 0)
                         g_scenarioFollowPromptShown = 1;
                 }
             }
-            if (((record->flags >> 12) & 1U) == 0)
+            if (((record->flags >> ScenarioTalkPresentationActiveBit) & 1U) == 0)
                 return;
-            if (((g_scenarioEventContext->flags >> 12) & 1U) || ((record->flags >> 20) & 1U)) {
+            if (((g_scenarioEventContext->flags >> ScenarioForceActivationBit) & 1U) || ((record->flags >> ScenarioTalkResumeReachedBit) & 1U)) {
                 if (GetParentMenu() == 7) {
-                    g_scenarioEventContext->flags &= ~0x1000U;
-                    record->flags |= 0x200000U;
-                    record->flags |= 0x400000U;
+                    g_scenarioEventContext->flags &= ~ScenarioForceActivation;
+                    record->flags |= ScenarioTalkPromptClockStarted;
+                    record->flags |= ScenarioTalkAllowUnforcedActivation;
                     EndScenarioTalkSession(record);
                 }
             }
-            if ((record->flags >> 22) & 1U)
+            if ((record->flags >> ScenarioTalkAllowUnforcedActivationBit) & 1U)
                 return;
             const LegacyInputSlot *const input = ctrlGetPadInputBuffer0(GetMapPadControlEntry());
             if (input && !(input->pressedPriority & 0x200U) && !(input->held & 0xf0c0U) &&
@@ -3358,7 +3428,7 @@ stepProgram:
                 return;
             if (GetParentMenu() == 7) {
                 EndScenarioTalkSession(record);
-                record->flags |= 0x400000U;
+                record->flags |= ScenarioTalkAllowUnforcedActivation;
             }
             return;
         }
@@ -3369,10 +3439,10 @@ stepProgram:
             }
             record->localState.requestedRoot = 1;
         }
-        record->flags &= ~0xc000000U;
+        record->flags &= ~(ScenarioTalkActivationBlocked | ScenarioTalkCompletedResume);
         if (UpdateSelectorMemo())
             return;
-        if (!IsPlayerControlEnabled() && ((g_scenarioEventContext->flags >> 9) & 1U) == 0)
+        if (!IsPlayerControlEnabled() && ((g_scenarioEventContext->flags >> ScenarioForceInteractionBit) & 1U) == 0)
             return;
         BeginScenarioTalkSession(record);
         if ((record->state->flags & 4U) || static_cast<std::int32_t>(record->localState.retainedRootState) < 0) {
@@ -3383,7 +3453,7 @@ stepProgram:
             if (offset & 0x800000U)
                 offset |= 0xff000000U;
             if (offset) {
-                record->flags |= 0x200U;
+                record->flags |= ScenarioTalkSavedScript;
                 record->runtime.savedCursor = entry;
                 record->runtime.cursor = entry + static_cast<std::int32_t>(offset);
             } else {
@@ -3406,7 +3476,7 @@ stepProgram:
             }
             if (!record->localState.retainedRootState)
                 record->localState.retainedRootState = 0xffffffffU;
-            record->flags &= ~0x200U;
+            record->flags &= ~ScenarioTalkSavedScript;
             record->runtime.savedCursor = 0;
             record->runtime.pendingCursor = 0;
             break;
@@ -3469,9 +3539,9 @@ static const std::byte *scenSelectRecordStart(ScenarioFreeTalkCharacter *record)
         }
         if (((record->flags >> 5) & 1) && record->dialogueFlagId)
             cursor += 2;
-        if ((record->flags & 0x18U) && ((record->flags >> 28) & 1)) {
+        if ((record->flags & 0x18U) && ((record->flags >> ScenarioTalkResumeAfterSectionBit) & 1)) {
             CloseMoneyIcon();
-            record->flags &= ~0x10000000U;
+            record->flags &= ~ScenarioTalkResumeAfterSection;
         }
         record->flags &= ~8U;
         record->flags &= ~0x10U;
@@ -3479,7 +3549,7 @@ static const std::byte *scenSelectRecordStart(ScenarioFreeTalkCharacter *record)
         record->flags &= ~0x20U;
         if (record->localState.requestedRoot == 4)
             record->localState.requestedRoot = 5;
-        record->flags &= ~0xc000000U;
+        record->flags &= ~(ScenarioTalkActivationBlocked | ScenarioTalkCompletedResume);
     }
     return cursor;
 }
@@ -3494,7 +3564,7 @@ static const std::byte *scenExecuteLineOpcode(ScenarioFreeTalkCharacter *record,
     value += *cursor++;
     switch (opcode & 0xf0) {
     case 0x10:
-        if (record->flags & 0x202U)
+        if (record->flags & (ScenarioTalkInterrupted | ScenarioTalkSavedScript))
             break;
         if (!record->runtime.returnCursor) {
             if (cursor == record->state->resumeOffsets[0] + record->script) {
@@ -3511,7 +3581,7 @@ static const std::byte *scenExecuteLineOpcode(ScenarioFreeTalkCharacter *record,
             } else {
                 record->state->resumeOffsets[3] = reinterpret_cast<std::uintptr_t>(cursor) - reinterpret_cast<std::uintptr_t>(record->script);
                 record->state->resumeOffsets[2] = 0;
-                record->flags &= ~0x100000U;
+                record->flags &= ~ScenarioTalkResumeReached;
             }
         }
         record->state->resumeOffsets[1] = 0;
@@ -3526,7 +3596,7 @@ static const std::byte *scenExecuteLineOpcode(ScenarioFreeTalkCharacter *record,
                 value = (*cursor++ & 15) << 8;
                 QueueScenarioRecordAction(record, value + *cursor++);
             }
-            record->flags |= 0x2000U;
+            record->flags |= ScenarioTalkWaitAction;
             record->runtime.actionFrames = 0;
             g_scenarioEventContext->flags &= ~0x10U;
             record->executionState = 7;
@@ -3546,11 +3616,11 @@ static const std::byte *scenExecuteLineOpcode(ScenarioFreeTalkCharacter *record,
                     RecordScenarioTalkOccurrence(participant->savedStateIndex);
             }
         }
-        record->flags |= 0x1080U;
-        record->flags |= 0x400U;
+        record->flags |= (ScenarioTalkLineBlock | ScenarioTalkPresentationActive);
+        record->flags |= ScenarioTalkNextCue;
         record->executionState = 4;
         record->dialogue.dialoguePreparation = 0;
-        g_scenarioEventContext->flags &= ~0x800U;
+        g_scenarioEventContext->flags &= ~ScenarioLinePrepared;
         scenarioLineHoldFrames = 15;
         *stop = 1;
         break;
@@ -3601,8 +3671,8 @@ static const std::byte *scenExecuteStreamOpcode(ScenarioFreeTalkCharacter *recor
         break;
     case 0x90:
         ++cursor;
-        if (!(record->flags & 0x202U) && !record->localState.requestedRoot) {
-            record->flags |= 0x100000U;
+        if (!(record->flags & (ScenarioTalkInterrupted | ScenarioTalkSavedScript)) && !record->localState.requestedRoot) {
+            record->flags |= ScenarioTalkResumeReached;
             record->state->resumeOffsets[2] =
                 static_cast<std::uint16_t>(reinterpret_cast<std::int32_t>(cursor) - reinterpret_cast<std::int32_t>(record->script));
             record->runtime.pendingCursor = 0;
@@ -3687,7 +3757,7 @@ static bool SettleScenarioPromptFacing(ScenarioFreeTalkCharacter *record) {
         requested = true;
     }
     if (requested) {
-        record->flags |= 0x2000U;
+        record->flags |= ScenarioTalkWaitAction;
         record->runtime.actionFrames = 0;
         g_scenarioEventContext->flags &= ~0x10U;
         record->executionState = 7;
@@ -3744,12 +3814,12 @@ const std::byte *scenExecuteChoiceOpcode(ScenarioFreeTalkCharacter *record, cons
         choices[3] = scenarioChoiceIds[3];
         SetupControlSpeakAndUI_Internal(choices, static_cast<std::int16_t>(record->promptTimeout) ? static_cast<std::int16_t>(record->promptTimeout) : 0x7fff,
             0xffff, static_cast<std::int16_t>(record->promptTimeout) ? 2 : 0, record->localState.requestedRoot ? 3 : 1);
-        if (record->localState.requestedRoot || ((record->flags >> 28) & 1)) {
+        if (record->localState.requestedRoot || ((record->flags >> ScenarioTalkResumeAfterSectionBit) & 1)) {
             SetPlayerCashOrMoney(0, 1);
             KeepMoneyIconOpen();
-            record->flags |= 0x10000000U;
+            record->flags |= ScenarioTalkResumeAfterSection;
         }
-        record->flags |= 0x48U;
+        record->flags |= (ScenarioTalkChoicePrompt | ScenarioTalkChoicePending);
         record->executionState = 6;
         *stop = 1;
         if (plymIsAuthorTargetActive())
@@ -3778,7 +3848,7 @@ const std::byte *scenExecuteChoiceOpcode(ScenarioFreeTalkCharacter *record, cons
         choices[2] = 1;
         choices[3] = -1;
         SetupControlSpeakAndUI_Internal(choices, 0x7fff, 0xffff, 3, 1);
-        record->flags |= 0x44U;
+        record->flags |= (ScenarioTalkBinaryPrompt | ScenarioTalkChoicePending);
         record->executionState = 6;
         *stop = 1;
         if (plymIsAuthorTargetActive())
@@ -3952,12 +4022,12 @@ const std::byte *scenExecuteChoiceOpcode(ScenarioFreeTalkCharacter *record, cons
         choices[3] = scenarioChoiceIds[3];
         SetupControlSpeakAndUI_Internal(choices, static_cast<std::int16_t>(record->promptTimeout) ? static_cast<std::int16_t>(record->promptTimeout) : 0x7fff,
             0xffff, static_cast<std::int16_t>(record->promptTimeout) ? 2 : 0, record->localState.requestedRoot ? 3 : 1);
-        if (record->localState.requestedRoot || ((record->flags >> 28) & 1)) {
+        if (record->localState.requestedRoot || ((record->flags >> ScenarioTalkResumeAfterSectionBit) & 1)) {
             SetPlayerCashOrMoney(0, 1);
             KeepMoneyIconOpen();
-            record->flags |= 0x10000000U;
+            record->flags |= ScenarioTalkResumeAfterSection;
         }
-        record->flags |= 0x50U;
+        record->flags |= (ScenarioTalkLinkedPrompt | ScenarioTalkChoicePending);
         record->executionState = 6;
         *stop = 1;
         if (plymIsAuthorTargetActive())
@@ -4004,7 +4074,7 @@ const std::byte *scenExecuteControlOpcode(ScenarioFreeTalkCharacter *record, con
             cursor += 3;
             break;
         }
-        if (!(record->flags & 0x202U) && !record->localState.requestedRoot)
+        if (!(record->flags & (ScenarioTalkInterrupted | ScenarioTalkSavedScript)) && !record->localState.requestedRoot)
             record->state->resumeOffsets[1] = reinterpret_cast<std::uint32_t>(cursor) - reinterpret_cast<std::uint32_t>(record->script);
         if (record->localState.requestedRoot == 4)
             record->state->resumeOffsets[1] = reinterpret_cast<std::uint32_t>(cursor) - reinterpret_cast<std::uint32_t>(record->script);
@@ -4014,17 +4084,17 @@ const std::byte *scenExecuteControlOpcode(ScenarioFreeTalkCharacter *record, con
     case 0xf3:
     case 0xfa:
         if (CanActivateScenarioCandidate() && !(record->state->flags & 2U) &&
-            (((g_scenarioEventContext->flags >> 9) & 1U) || opcode != 0xf3 ||
-                (!EV_GetShenmueFlag(401) && !plymIsInterpolationActive() && ((record->flags >> 23) & 1U))))
+            (((g_scenarioEventContext->flags >> ScenarioForceInteractionBit) & 1U) || opcode != 0xf3 ||
+                (!EV_GetShenmueFlag(401) && !plymIsInterpolationActive() && ((record->flags >> ScenarioTalkPlayerUnavailableBit) & 1U))))
             goto activate;
-        record->flags |= 0x1000000U;
+        record->flags |= ScenarioTalkAlreadyActivated;
         record->executionState = 3;
         *stop = 1;
         cursor--;
         break;
     activate:
         BeginScenarioTalkSession(record);
-        record->flags |= 0x80000U;
+        record->flags |= ScenarioTalkSuppressCamera;
         if (record->name != CHARACTER_SHENHUA)
             record->state->flags |= 2U;
         SetScenarioTalkActivationCount(record, GetScenarioTalkActivationCount(record) + 1);
@@ -4042,25 +4112,25 @@ const std::byte *scenExecuteControlOpcode(ScenarioFreeTalkCharacter *record, con
     }
     case 0xf6: {
         std::int32_t complete = 1;
-        if (((record->flags >> 11) & 1U) == 0) {
-            record->flags |= 0x800U;
+        if (((record->flags >> ScenarioTalkCharacterActiveBit) & 1U) == 0) {
+            record->flags |= ScenarioTalkCharacterActive;
             complete = 0;
-            record->flags &= ~0xc000000U;
-            record->flags |= 0x8000000U;
+            record->flags &= ~(ScenarioTalkActivationBlocked | ScenarioTalkCompletedResume);
+            record->flags |= ScenarioTalkCompletedResume;
         }
         if (record->state->resumeOffsets[2] > record->state->resumeOffsets[1]) {
             complete = 0;
-            record->flags &= ~0xc000000U;
-            record->flags |= 0x4000000U;
+            record->flags &= ~(ScenarioTalkActivationBlocked | ScenarioTalkCompletedResume);
+            record->flags |= ScenarioTalkActivationBlocked;
         }
         if (record->state->resumeOffsets[2] <= record->state->resumeOffsets[3]) {
             complete = 0;
-            record->flags |= 0xc000000U;
+            record->flags |= (ScenarioTalkActivationBlocked | ScenarioTalkCompletedResume);
         }
         if (complete) {
             QueueScenarioRecordAction(record, -3);
             record->executionState = 1;
-            record->flags |= 0x100000U;
+            record->flags |= ScenarioTalkResumeReached;
             SetScenarioTalkCompletedCount(record, GetScenarioTalkCompletedCount(record) + 1);
         } else {
             QueueScenarioRecordAction(record, -5);
@@ -4069,58 +4139,58 @@ const std::byte *scenExecuteControlOpcode(ScenarioFreeTalkCharacter *record, con
             record->runtime.cursor = cursor;
             record->state->resumeOffsets[2] = 0;
             record->state->resumeOffsets[1] = 0;
-            record->flags &= ~0x100000U;
+            record->flags &= ~ScenarioTalkResumeReached;
         }
-        record->flags &= ~0x2000000U;
-        record->flags &= ~0x100U;
+        record->flags &= ~ScenarioTalkParticipantsAbsent;
+        record->flags &= ~ScenarioTalkAllowVoiceOverlap;
         *stop = 1;
         break;
     }
     case 0xf7:
         QueueScenarioRecordAction(record, -4);
         record->executionState = 2;
-        record->flags &= ~0x100U;
+        record->flags &= ~ScenarioTalkAllowVoiceOverlap;
         *stop = 1;
         break;
     case 0xf8:
-        if (record->state->resumeOffsets[2] > record->state->resumeOffsets[3] && ((record->flags >> 11) & 1U) &&
+        if (record->state->resumeOffsets[2] > record->state->resumeOffsets[3] && ((record->flags >> ScenarioTalkCharacterActiveBit) & 1U) &&
             record->state->resumeOffsets[2] < record->state->resumeOffsets[1]) {
             QueueScenarioRecordAction(record, -3);
             record->executionState = 1;
-            record->flags |= 0x2000000U;
-            record->flags |= 0x100000U;
+            record->flags |= ScenarioTalkParticipantsAbsent;
+            record->flags |= ScenarioTalkResumeReached;
             SetScenarioTalkCompletedCount(record, GetScenarioTalkCompletedCount(record) + 1);
         } else {
             QueueScenarioRecordAction(record, -5);
             record->executionState = 3;
             cursor = record->script;
             record->runtime.cursor = cursor;
-            if (((record->flags >> 11) & 1U) == 0) {
-                record->flags &= ~0xc000000U;
-                record->flags |= 0x8000000U;
+            if (((record->flags >> ScenarioTalkCharacterActiveBit) & 1U) == 0) {
+                record->flags &= ~(ScenarioTalkActivationBlocked | ScenarioTalkCompletedResume);
+                record->flags |= ScenarioTalkCompletedResume;
             }
             if (record->state->resumeOffsets[2])
-                record->flags |= 0xc000000U;
-            record->flags |= 0x800U;
+                record->flags |= (ScenarioTalkActivationBlocked | ScenarioTalkCompletedResume);
+            record->flags |= ScenarioTalkCharacterActive;
             record->state->resumeOffsets[2] = 0;
             record->state->resumeOffsets[1] = 0;
-            record->flags &= ~0x2000000U;
-            record->flags &= ~0x100000U;
+            record->flags &= ~ScenarioTalkParticipantsAbsent;
+            record->flags &= ~ScenarioTalkResumeReached;
         }
-        record->flags &= ~0x100U;
+        record->flags &= ~ScenarioTalkAllowVoiceOverlap;
         *stop = 1;
         break;
     case 0xf9:
         if ((record->flags >> 1) & 1U) {
-            g_scenarioEventContext->flags &= ~0x8000U;
+            g_scenarioEventContext->flags &= ~ScenarioConversationActive;
             record->flags &= ~2U;
             cursor = record->runtime.savedCursor;
             record->runtime.savedCursor = 0;
             record->executionState = 5;
-            record->flags &= ~0x100U;
+            record->flags &= ~ScenarioTalkAllowVoiceOverlap;
             *stop = 1;
-        } else if ((record->flags >> 9) & 1U) {
-            record->flags &= ~0x200U;
+        } else if ((record->flags >> ScenarioTalkSavedScriptBit) & 1U) {
+            record->flags &= ~ScenarioTalkSavedScript;
             cursor = record->runtime.savedCursor;
             record->runtime.savedCursor = 0;
         } else if (record->runtime.returnCursor) {
@@ -4129,25 +4199,25 @@ const std::byte *scenExecuteControlOpcode(ScenarioFreeTalkCharacter *record, con
         } else {
             QueueScenarioRecordAction(record, -3);
             record->executionState = 1;
-            record->flags &= ~0x100U;
+            record->flags &= ~ScenarioTalkAllowVoiceOverlap;
             *stop = 1;
         }
         break;
     case 0xfc:
         g_scenarioEventContext->flags &= ~0x10U;
-        record->flags |= 0x2000U;
+        record->flags |= ScenarioTalkWaitAction;
         record->runtime.actionFrames = 0;
         record->executionState = 6;
         *stop = 1;
         break;
     case 0xfd:
-        record->flags |= 0x1000U;
+        record->flags |= ScenarioTalkPresentationActive;
         record->dialogue.dialoguePreparation = 0;
-        g_scenarioEventContext->flags &= ~0x800U;
+        g_scenarioEventContext->flags &= ~ScenarioLinePrepared;
         break;
     case 0xff:
         record->executionState = 3;
-        record->flags &= ~0x100U;
+        record->flags &= ~ScenarioTalkAllowVoiceOverlap;
         *stop = 1;
         break;
     }
@@ -4187,10 +4257,10 @@ static void scenStepRecordProgram(ScenarioFreeTalkCharacter *record) {
     case 8:
         return;
     case 4:
-        if (((record->flags >> 11) & 1U) == 0) {
-            record->flags |= 0x800U;
+        if (((record->flags >> ScenarioTalkCharacterActiveBit) & 1U) == 0) {
+            record->flags |= ScenarioTalkCharacterActive;
             if (((record->flags >> 1) & 1U) == 0 && record->localState.requestedRoot != 4) {
-                record->flags |= 0x4000U;
+                record->flags |= ScenarioTalkWaitStart;
                 record->runtime.startFrames = 0;
                 QueueScenarioRecordAction(record, -1);
                 RequestScenarioCameraRestore();
@@ -4201,16 +4271,16 @@ static void scenStepRecordProgram(ScenarioFreeTalkCharacter *record) {
         }
         return;
     case 5:
-        if ((record->flags >> 11) & 1U) {
-            record->flags = (record->flags & ~0x800U) | 0x10000U;
+        if ((record->flags >> ScenarioTalkCharacterActiveBit) & 1U) {
+            record->flags = (record->flags & ~ScenarioTalkCharacterActive) | ScenarioTalkWaitEnd;
             record->runtime.endFrames = 0;
             QueueScenarioRecordAction(record, -2);
             ReleaseScenarioTalkInput();
         }
         return;
     default:
-        if ((record->flags >> 11) & 1U) {
-            record->flags = (record->flags & ~0x800U) | 0x10000U;
+        if ((record->flags >> ScenarioTalkCharacterActiveBit) & 1U) {
+            record->flags = (record->flags & ~ScenarioTalkCharacterActive) | ScenarioTalkWaitEnd;
             record->runtime.endFrames = 0;
             QueueScenarioRecordAction(record, -2);
             EndScenarioTalkSession(record);
@@ -4248,25 +4318,33 @@ std::int32_t IsScenarioTalkInputCaptured() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void RequestScenarioCameraRestore() {
-    g_scenarioEventContext->flags |= 0x4000U;
+    g_scenarioEventContext->flags |= ScenarioRestoreCamera;
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void ConsumeScenarioCameraRestoreRequest() {
-    if ((g_scenarioEventContext->flags >> 14U) & 1U) {
-        if (GetParentMenu() == 7 && !UpdateSelectorMemo() && !IsWristwatchOpenable())
+    if ((g_scenarioEventContext->flags >> ScenarioRestoreCameraBit) & 1U) {
+        if (GetParentMenu() == 7 && !UpdateSelectorMemo() &&
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            !IsAnyItemSelectActive() &&
+#endif
+            !IsWristwatchOpenable())
             RestoreConversationCamera();
-        g_scenarioEventContext->flags &= ~0x4000U;
+        g_scenarioEventContext->flags &= ~ScenarioRestoreCamera;
     }
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void BeginScenarioPlayerPresentation() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (IsPlayerControlEnabled()) {
-        g_scenarioEventContext->flags |= 0x2000U;
+#else
+    if (!plymIsSearchBlocked()) {
+#endif
+        g_scenarioEventContext->flags |= ScenarioPlayerPresentation;
         plymBeginSpecialMode();
     }
 }
@@ -4275,8 +4353,8 @@ void BeginScenarioPlayerPresentation() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void EndScenarioPlayerPresentation(std::int32_t mode) {
-    if ((g_scenarioEventContext->flags >> 13U) & 1U) {
-        g_scenarioEventContext->flags &= ~0x2000U;
+    if ((g_scenarioEventContext->flags >> ScenarioPlayerPresentationBit) & 1U) {
+        g_scenarioEventContext->flags &= ~ScenarioPlayerPresentation;
         g_scenarioPlayerFacingIssued = 0;
         SetPlayerSpecialMode(mode);
     }
@@ -4287,7 +4365,7 @@ void EndScenarioPlayerPresentation(std::int32_t mode) {
 // @verified - d
 void ApplyScenarioFaceLook(std::uint32_t command) {
     static const std::uint32_t expressions[16] = {0, 3, 1, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    if ((g_scenarioEventContext->flags >> 15) & 1U) {
+    if ((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1U) {
         const std::int32_t participant = (static_cast<std::int32_t>(command) >> 12) & 15;
         g_scenarioParticipantFaceLooks[participant] = (command >> 8) & 15U;
         Character *const character = ResolveScenarioTalkCharacter(g_freeTalkVisibleCharacters[participant]);

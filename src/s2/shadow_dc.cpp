@@ -326,7 +326,7 @@ float floatingSurfaceOriginX, floatingSurfaceOriginY, floatingSurfaceOriginZ;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::int32_t waterSurfaceCell = -1, floatingSurfaceNodeCount = 0;
+std::int32_t waterSurfaceCell = 0, floatingSurfaceNodeCount = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

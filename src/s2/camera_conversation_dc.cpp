@@ -420,7 +420,7 @@ ConversationCameraState *g_conversationCameraState = &g_conversationCamera;
 
 std::byte customConversationCameraParameters[sizeof(conversationMovingShotParameters[0])] = {};
 
-ConversationCameraDescriptor conversationCameraDescriptors[65] = {
+ConversationCameraDescriptor conversationCameraDescriptors[] = {
     {SHEN_FIELD(flags) 0x401U, SHEN_FIELD(parameters) conversationStaticShotParameters[0], SHEN_FIELD(id) 1},
     {SHEN_FIELD(flags) 0x401U, SHEN_FIELD(parameters) conversationStaticShotParameters[1], SHEN_FIELD(id) 2},
     {SHEN_FIELD(flags) 0x401U, SHEN_FIELD(parameters) conversationStaticShotParameters[2], SHEN_FIELD(id) 3},
@@ -433,6 +433,12 @@ ConversationCameraDescriptor conversationCameraDescriptors[65] = {
     {SHEN_FIELD(flags) 0x100401U, SHEN_FIELD(parameters) conversationStaticShotParameters[9], SHEN_FIELD(id) 10},
     {SHEN_FIELD(flags) 0x100401U, SHEN_FIELD(parameters) conversationStaticShotParameters[10], SHEN_FIELD(id) 11},
     {SHEN_FIELD(flags) 0x100801U, SHEN_FIELD(parameters) conversationStaticShotParameters[11], SHEN_FIELD(id) 12},
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(flags) 0x10000401U, SHEN_FIELD(parameters) conversationStaticShotParameters[12], SHEN_FIELD(id) 13},
+    {SHEN_FIELD(flags) 0x10000401U, SHEN_FIELD(parameters) conversationStaticShotParameters[13], SHEN_FIELD(id) 14},
+    {SHEN_FIELD(flags) 0x800401U, SHEN_FIELD(parameters) conversationStaticShotParameters[14], SHEN_FIELD(id) 15},
+    {SHEN_FIELD(flags) 0x800401U, SHEN_FIELD(parameters) conversationStaticShotParameters[15], SHEN_FIELD(id) 16},
+#endif
     {SHEN_FIELD(flags) 0xa402U, SHEN_FIELD(parameters) conversationMovingShotParameters[0], SHEN_FIELD(id) 101},
     {SHEN_FIELD(flags) 0xa402U, SHEN_FIELD(parameters) conversationMovingShotParameters[1], SHEN_FIELD(id) 102},
     {SHEN_FIELD(flags) 0xa402U, SHEN_FIELD(parameters) conversationMovingShotParameters[2], SHEN_FIELD(id) 103},
@@ -481,10 +487,24 @@ ConversationCameraDescriptor conversationCameraDescriptors[65] = {
     {SHEN_FIELD(flags) 0x800802U, SHEN_FIELD(parameters) conversationMovingShotParameters[45], SHEN_FIELD(id) 146},
     {SHEN_FIELD(flags) 0x800802U, SHEN_FIELD(parameters) conversationMovingShotParameters[46], SHEN_FIELD(id) 147},
     {SHEN_FIELD(flags) 0x800802U, SHEN_FIELD(parameters) conversationMovingShotParameters[47], SHEN_FIELD(id) 148},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[0], SHEN_FIELD(id) 0},
     {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[1], SHEN_FIELD(id) 0},
     {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[2], SHEN_FIELD(id) 0},
     {SHEN_FIELD(flags) 0x40000000U, SHEN_FIELD(parameters) customConversationCameraParameters, SHEN_FIELD(id) 0},
+#else
+    {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[0], SHEN_FIELD(id) 201},
+    {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[1], SHEN_FIELD(id) 202},
+    {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[2], SHEN_FIELD(id) 203},
+    {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[3], SHEN_FIELD(id) 204},
+    {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[4], SHEN_FIELD(id) 205},
+    {SHEN_FIELD(flags) 0x8U, SHEN_FIELD(parameters) conversationFixedShotParameters[5], SHEN_FIELD(id) 206},
+    {SHEN_FIELD(flags) 0x441U, SHEN_FIELD(parameters) conversationExtraStaticShotParameters[0], SHEN_FIELD(id) 301},
+    {SHEN_FIELD(flags) 0x441U, SHEN_FIELD(parameters) conversationExtraStaticShotParameters[1], SHEN_FIELD(id) 302},
+    {SHEN_FIELD(flags) 0x442U, SHEN_FIELD(parameters) conversationExtraMovingShotParameters[0], SHEN_FIELD(id) 303},
+    {SHEN_FIELD(flags) 0x442U, SHEN_FIELD(parameters) conversationExtraMovingShotParameters[1], SHEN_FIELD(id) 304},
+    {SHEN_FIELD(flags) 0x40000000U, SHEN_FIELD(parameters) customConversationCameraParameters, SHEN_FIELD(id) 999},
+#endif
     {SHEN_FIELD(flags) 0xffffffffU, SHEN_FIELD(parameters) 0, SHEN_FIELD(id) 0},
 };
 
@@ -589,7 +609,7 @@ static float fightCameraEyeScale = 0.8f, fightCameraFocusEyeScale = 0.8f, fightC
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static std::int32_t fightCameraTargetOwnBone, fightCameraFirstPersonEyeMode = 2, fightCameraFirstPersonEyeOrbit;
+static std::int32_t fightCameraTargetOwnBone = 0, fightCameraFirstPersonEyeMode = 2, fightCameraFirstPersonEyeOrbit = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -727,7 +747,12 @@ void ActivateConversationCameraStream(const ConversationDialogueRecord *stream) 
     state->rootScenarioName = ctrlGetScenarioCharaName(state->root);
     if (!state->root)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t nextFlags = 0x6000000U;
+#else
+    std::uint32_t nextFlags = 0;
+    state->collisionMode = 3;
+#endif
     nextFlags |= state->flags & 0xb0100400U;
     state->flags = nextFlags;
     if (IsActiveScenarioCameraSuppressed())
@@ -750,6 +775,9 @@ void ActivateConversationCameraStream(const ConversationDialogueRecord *stream) 
     state->lookTurnFrames = 0;
     state->actorDistance = 0.0f;
     state->actorHeightDelta = 0.0f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state->rootPartnerHeightDelta = 0.0f;
+#endif
     state->source = stream;
     state->preparedStream = stream;
     state->shotCount = 0;
@@ -1025,6 +1053,10 @@ void BeginConversationShot(ConversationCameraState *state) {
     state->specialOverrideFrames = 0;
     state->shotScratch = 0;
     state->groundBias = 0.1f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state->groundOffset = 0.0f;
+    state->groundPenetration = 0.0f;
+#endif
     state->currentShotFlags = state->shotFlags[state->shotIndex];
     state->shotType = state->shotTypes[state->shotIndex];
     BindConversationShotActors(state);
@@ -1324,6 +1356,9 @@ void DetectConversationActorMovement(ConversationCameraState *state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void UpdateConversationActorPose(ConversationCameraState *state) {
     state->flags &= ~0x40000U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state->sceneFlags &= ~1U;
+#endif
     state->previousActorTarget = state->actorTarget;
     state->previousActorEye = state->actorEye;
     state->previousActorYaw = state->actorYaw;
@@ -1342,12 +1377,22 @@ void UpdateConversationActorPose(ConversationCameraState *state) {
     }
     state->actorDistance = CalculatePlanarDistanceBetweenPoints(&state->actorTarget, &state->actorEye);
     state->actorHeightDelta = state->actorEye.y - state->actorTarget.y;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    Vector3 rootPosition, partnerPosition;
+    charaGetMotWorldPos(state->root, 5, &rootPosition);
+    charaGetMotWorldPos(state->specialTarget, 5, &partnerPosition);
+    state->rootPartnerHeightDelta = partnerPosition.y - rootPosition.y;
+#endif
     Vector3 delta;
     am2Vector3Subtract(&delta, &state->actorEye, &state->actorTarget);
     Vector3_ToFixed16EulerAngles(delta, state->actorDirection);
     if ((state->actorHeightDelta < 0.0f ? -state->actorHeightDelta : state->actorHeightDelta) > 0.35f)
         state->flags |= 0x40000U;
-    if ((state->flags & 0x40000U) && state->actorHeightDelta < 0.0f)
+    if ((state->flags & 0x40000U) &&
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        !(state->currentShotFlags & 8U) &&
+#endif
+        state->actorHeightDelta < 0.0f)
         state->actorDirection.x /= 2;
 }
 #endif
@@ -2103,6 +2148,8 @@ static void GenerateConversationTypeTwo(ConversationCameraState *state) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void GenerateConversationTypeEight(ConversationCameraState *state) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
     Vector3 *const eye = &state->eye;
     Vector3 *const target = &state->target;
     Vector3 centre, difference;
@@ -2135,6 +2182,26 @@ static void GenerateConversationTypeEight(ConversationCameraState *state) {
     matrix_stack::GetTranslation(eye);
     PopCurrentMatrix(1);
     state->fieldOfView = static_cast<std::uint16_t>(camCtrlGetFov());
+
+#else
+    const ConversationCameraDescriptor &descriptor = conversationCameraDescriptors[state->candidateIndex];
+    if (!(descriptor.flags & 8U))
+        return;
+    const std::int16_t *const angles = static_cast<const std::int16_t *>(descriptor.parameters);
+    const float *const parameters = static_cast<const float *>(descriptor.parameters);
+    Vector3 sum;
+    am2Vector3Add(&sum, &state->actorTarget, &state->actorEye);
+    am2Vector3Scale(&state->target, &sum, 0.5f);
+    state->target.y -= parameters[3];
+    matrix_stack::PushUnitMatrix();
+    matrix_stack::TranslateVector(&state->target);
+    Matrix4x4::RotateAroundY_Wrapper(state->actorYaw + angles[1]);
+    Matrix4x4::RotateAroundX_Wrapper(angles[0]);
+    Matrix4x4::preTranslate(0.0f, 0.0f, -parameters[2]);
+    matrix_stack::GetTranslation(&state->eye);
+    PopCurrentMatrix(1);
+    state->fieldOfView = angles[2];
+#endif
 }
 #endif
 
@@ -2150,10 +2217,16 @@ static void GenerateConversationFixedCandidate(ConversationCameraState *state) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void GenerateConversationCandidate(ConversationCameraState *state) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state->descriptorFlags = 0;
+#endif
     if (state->flags & 0x8000000U) {
         GenerateConversationFixedCandidate(state);
         return;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state->descriptorFlags = conversationCameraDescriptors[state->candidateIndex].flags;
+#endif
     switch (static_cast<std::int32_t>((state->candidateIndex + conversationCameraDescriptors)->flags & 0xfU)) {
     case 1:
         GenerateConversationTypeOne(state);

@@ -268,23 +268,23 @@ static const std::uint8_t collectionHelpTopics[3] = {0x3d, 0x3d, 0x31};
 
 static std::uint8_t *const collectionStocks[3] = {g_capsuleStock, 0, g_photoStock};
 
-static LegacyCollectionWindow collectionWindow;
+static LegacyCollectionWindow collectionWindow = {};
 
-static LegacyCollectionWork collectionWorkStorage;
+static LegacyCollectionWork collectionWorkStorage = {};
 
 static LegacyCollectionWork *collectionWork = &collectionWorkStorage;
 
-static ItemEffectPosition collectionPosition;
+static ItemEffectPosition collectionPosition = {};
 
-static std::uint32_t collectionSelectionColour;
+static std::uint32_t collectionSelectionColour = 0;
 
-static bool collectionSelectionBrightening;
+static bool collectionSelectionBrightening = false;
 
-static std::int16_t collectionPageCount;
+static std::int16_t collectionPageCount = 0;
 
-static std::int32_t collectionPendingPage;
+static std::int32_t collectionPendingPage = 0;
 
-static LegacyIconSprite collectionItemSprite;
+static LegacyIconSprite collectionItemSprite = {};
 
 #endif
 

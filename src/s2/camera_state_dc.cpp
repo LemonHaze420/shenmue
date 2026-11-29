@@ -178,7 +178,11 @@ void camCtrlCallback(void *);
 std::uint32_t g_combatCameraFlags;
 CameraRuntime g_cameraStorage;
 CameraRuntime *g_cameraControl = &g_cameraStorage;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 CameraPreset g_cameraCachedPresets[3];
+#else
+CameraPreset g_cameraCachedPresets[3] = {};
+#endif
 FieldDepthScale fieldDepthScale = {};
 FieldDepthSavedScale fieldDepthSavedScale = {};
 std::uint32_t EV_camCtrlToggleCombatCamera(std::uint32_t mask, std::int32_t action);

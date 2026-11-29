@@ -12,6 +12,8 @@ SECTIONS
     .boot :
     {
         KEEP(*(.text.dc_start))
+        . = 0xb0;
+        KEEP(*(.data._Q27shenmue2s2.eventExecutionRegions))
         . = 0x100;
         KEEP(*(.rodata.dc_take))
         . = 0x114;

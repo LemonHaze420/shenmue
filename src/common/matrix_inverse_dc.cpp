@@ -9,8 +9,14 @@ namespace shenmue { namespace matrix_stack {
 // @verified - d
 float FactorizeMatrix(Matrix4x4 *matrix, std::int8_t *permutation) {
     const bool current = matrix == 0;
-    if (current)
+    if (current) {
+#if SHENMUE_IS_S2
+        matrix = g_matrixStack.top.stack;
+        GetMatrix(matrix);
+#else
         matrix = GetMatrix(0);
+#endif
+    }
     float scale[4];
     float determinant = 0.0f;
     for (std::int32_t row = 0; row < 4; ++row) {
@@ -65,8 +71,14 @@ float FactorizeMatrix(Matrix4x4 *matrix, std::int8_t *permutation) {
 // @verified - d
 float InvertMatrix(Matrix4x4 *matrix) {
     const bool current = matrix == 0;
-    if (current)
+    if (current) {
+#if SHENMUE_IS_S2
+        matrix = g_matrixStack.top.stack;
+        GetMatrix(matrix);
+#else
         matrix = GetMatrix(0);
+#endif
+    }
     std::int8_t permutation[4];
     const float determinant = FactorizeMatrix(matrix, permutation);
     if (determinant == 0.0f)

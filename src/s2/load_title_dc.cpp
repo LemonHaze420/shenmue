@@ -15,7 +15,11 @@
 
 namespace shenmue {
 namespace s2 {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t g_loadScreenSpriteTexture = -1;
+#else
+std::int32_t g_loadScreenSpriteTexture = 0;
+#endif
 std::uint8_t g_loadingDrawActive = 0;
 std::int8_t g_loadingDrawMode = 0;
 std::uint8_t g_loadingDotFrame = 0;

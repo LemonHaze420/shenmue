@@ -173,14 +173,18 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
     control->retainedTaskB = 0;
     control->modelManagerTask = 0;
     control->filmTask = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     control->retainedStateA = 0;
     control->retainedStateB = 0;
+#endif
     control->clip = 0;
     control->retainedTaskC = 0;
     control->retainedTaskD = 0;
     control->retainedStateC = 0;
     control->retainedStateD = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     control->unusedTask = 0;
+#endif
     control->mapInfo = SceneMapinfoReader(g_actNumber, g_currentMap);
     Queue_PrePadControlTask(2);
     Queue_PadControlTask(2);
@@ -236,7 +240,9 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
     control->modelManagerTask = EnqueueModelManagerTask(3);
     control->cameraTask = Queue_CameraCtrl(7);
     control->filmTask = Queue_SCF_Callback_ScreenFilmTaskEntry(13);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     control->unusedTask = UNUSED_Task_Enqueue(2);
+#endif
     WRN_CtrlWarning_Enqueue();
     Queue_ADV_CtrlAdvice();
     GUI_Tasks_Enqueue();

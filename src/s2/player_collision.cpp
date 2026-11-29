@@ -356,6 +356,9 @@ void plymProbeMovementCollision(PlayerModelState &state) {
     state.limitingCollisionCharacter = 0;
     state.collisionData = 0;
     state.nearestCollisionCharacter = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    state.forwardCollisionCharacter = 0;
+#endif
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::LoadMatrix(&state.worldTransform);
     Matrix4x4::TransformPoint(plymRayForward, forward);
@@ -381,7 +384,11 @@ void plymProbeMovementCollision(PlayerModelState &state) {
             centerCharacter = state.collisionCharacter;
             state.forwardSurfaceYaw = state.currentYaw + 0x8000;
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         state.nearestCollisionCharacter = state.collisionCharacter;
+#else
+        state.forwardCollisionCharacter = state.collisionCharacter;
+#endif
         state.forwardProbeDistance = centerDistance;
     }
     if (flddRaycastScene(state, rightStart, rightEnd)) {

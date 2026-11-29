@@ -41,14 +41,33 @@ struct QronMapDefinition {
 };
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 typedef void (*QronFloorCallback)(Vector3 *, std::uint32_t);
+struct MT7Node;
+struct QronFloorProp {
+    shen_name name;
+    std::uint32_t floorMasks[4];
+    std::int32_t aboveEnabled, currentEnabled, belowEnabled;
+    MT7Node *node;
+};
 struct QronFloorDescriptor {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte retained00[0x14];
+#endif
     QronFloorCallback callback;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     void *floorData;
     shen_name fieldName;
+#else
+    QronFloorProp *props;
+#endif
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SHENMUE_QRON_LAYOUT(offsetof(QronFloorDescriptor, callback) == 0x14);
 SHENMUE_QRON_LAYOUT(sizeof(QronFloorDescriptor) == 0x20);
+#else
+SHENMUE_QRON_LAYOUT(sizeof(QronFloorDescriptor) == 8);
+SHENMUE_QRON_LAYOUT(sizeof(QronFloorProp) == 0x24);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorProp, node) == 0x20);
+#endif
 #define QRON_FIELD_QF0X shen_name(SHEN_NAME4('Q', 'F', '0', 'X'))
 #define QRON_FIELD_QF03 shen_name(SHEN_NAME4('Q', 'F', '0', '3'))
 #define QRON_FIELD_QF04 shen_name(SHEN_NAME4('Q', 'F', '0', '4'))
@@ -58,8 +77,10 @@ struct QronFloorRuntime {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     float baseHeight;
     std::int32_t maximumFloor, minimumFloor;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     shen_name fieldName;
     void *floorData;
+#endif
     float temporaryFloorHeight;
 #else
     std::byte retainedFloorState[0x18];
@@ -69,7 +90,11 @@ struct QronFloorRuntime {
     QronFloorCallback callback;
     std::uint32_t flags;
     const QronStairConnection *connections;
-    std::int32_t lightIndex, previousIntersection;
+    std::int32_t lightIndex;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    QronFloorProp *props;
+#endif
+    std::int32_t previousIntersection;
     std::uint32_t savedMapSlots[5];
 #else
     std::byte retainedCallbackState[0x28];
@@ -85,9 +110,9 @@ SHENMUE_QRON_LAYOUT(offsetof(QronMapDefinition, minimumFloor) == 0x0c);
 SHENMUE_QRON_LAYOUT(offsetof(QronMapDefinition, connections) == 0x10);
 SHENMUE_QRON_LAYOUT(offsetof(QronMapDefinition, lightIndex) == 0x14);
 SHENMUE_QRON_LAYOUT(offsetof(QronMapDefinition, flags) == 0x18);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SHENMUE_QRON_LAYOUT(sizeof(QronFloorRuntime) == 0x48);
 SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, floor) == 0x1c);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, temporaryFloorHeight) == 0x18);
 SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, callback) == 0x20);
 SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, flags) == 0x24);
@@ -95,6 +120,19 @@ SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, connections) == 0x28);
 SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, lightIndex) == 0x2c);
 SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, previousIntersection) == 0x30);
 SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, savedMapSlots) == 0x34);
+#else
+SHENMUE_QRON_LAYOUT(sizeof(QronFloorRuntime) == 0x44);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, temporaryFloorHeight) == 0x10);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, floor) == 0x14);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, callback) == 0x18);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, flags) == 0x1c);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, connections) == 0x20);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, lightIndex) == 0x24);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, props) == 0x28);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, previousIntersection) == 0x2c);
+SHENMUE_QRON_LAYOUT(offsetof(QronFloorRuntime, savedMapSlots) == 0x30);
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 float GetQronTemporaryFloorHeight() SHENMUE_QRON_NOEXCEPT;
 float GetQronFloorHeight(std::int32_t floor);
 std::uint32_t GetQronCurrentFlags();

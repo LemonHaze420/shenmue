@@ -7,6 +7,11 @@
 namespace shenmue {
 namespace s2 {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const bool kConversationCameraGameJam = true;
+#else
+static const bool kConversationCameraGameJam = false;
+#endif
 struct ConversationCandidateState {
     std::uint8_t flags, group, groupIndex, collisionClass;
 };
@@ -33,6 +38,9 @@ struct ConversationDialogueRecord {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct ConversationCameraState {
     std::uint32_t flags, sceneFlags;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t descriptorFlags;
+#endif
     Character *root, *specialTarget, *packetSpeaker, *packetListener, *targetActor, *eyeActor;
     shen_name rootScenarioName, specialTargetName, targetScenarioName, eyeScenarioName;
     std::uint8_t shotGenerationCount, retained31;
@@ -41,7 +49,11 @@ struct ConversationCameraState {
     std::int16_t totalFrames;
     std::uint16_t viewUpdateCount;
     std::uint32_t shotStartTime, pauseStartTime;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint8_t side, mirrorFlags, collisionMode;
+#else
+    std::uint8_t collisionMode, side, mirrorFlags;
+#endif
     std::int8_t angleClass;
     Vector3 eye, target;
     std::uint16_t fieldOfView, framePreviousFieldOfView;
@@ -53,7 +65,14 @@ struct ConversationCameraState {
     Vector3s actorDirection;
     std::byte retainedde[0x1e];
     std::uint32_t shotScratch;
-    float actorDistance, actorHeightDelta, groundBias;
+    float actorDistance, actorHeightDelta;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float rootPartnerHeightDelta;
+#endif
+    float groundBias;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float groundOffset, groundPenetration;
+#endif
     std::int8_t shotTypes[24];
     std::uint8_t groupSelections[4];
     std::int8_t shotType, candidateIndex, forcedCandidate;
@@ -80,7 +99,11 @@ struct ConversationCameraState {
     std::byte retained4f9[0x1b];
     std::int16_t entryBlendFrames, specialOverrideFrames, activationFrames, overrideElapsed;
     Vector3 fixedPosition;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte retainedTail[4];
+#else
+    std::byte retainedTail[0x10];
+#endif
 };
 #else
 struct ConversationCameraState {
@@ -111,19 +134,19 @@ struct ConversationCameraState {
     std::byte retainedTail[4];
 };
 #endif
-typedef char Layout_camera_conversation_dc_0[(sizeof(ConversationCameraState) == 0x52c) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_1[(offsetof(ConversationCameraState, forcedCandidate) == 0x12a) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_2[(offsetof(ConversationCameraState, candidates) == 0x330) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_3[(offsetof(ConversationCameraState, candidateCount) == 0x4b0) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_4[(offsetof(ConversationCameraState, history) == 0x4b4) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_0[(sizeof(ConversationCameraState) == (kConversationCameraGameJam ? 0x52c : 0x548)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_1[(offsetof(ConversationCameraState, forcedCandidate) == (kConversationCameraGameJam ? 0x12a : 0x13a)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_2[(offsetof(ConversationCameraState, candidates) == (kConversationCameraGameJam ? 0x330 : 0x340)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_3[(offsetof(ConversationCameraState, candidateCount) == (kConversationCameraGameJam ? 0x4b0 : 0x4c0)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_4[(offsetof(ConversationCameraState, history) == (kConversationCameraGameJam ? 0x4b4 : 0x4c4)) ? 1 : -1];
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-typedef char Layout_camera_conversation_dc_5[(offsetof(ConversationCameraState, previousHistory) == 0x4f4) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_6[(offsetof(ConversationCameraState, historyIndex) == 0x4f8) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_5[(offsetof(ConversationCameraState, previousHistory) == (kConversationCameraGameJam ? 0x4f4 : 0x504)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_6[(offsetof(ConversationCameraState, historyIndex) == (kConversationCameraGameJam ? 0x4f8 : 0x508)) ? 1 : -1];
 #else
 typedef char Layout_camera_conversation_dc_5[(offsetof(ConversationCameraState, historyIndex) == 0x4f4) ? 1 : -1];
 typedef char Layout_camera_conversation_dc_6[(offsetof(ConversationCameraState, collisionPhase) == 0x4f8) ? 1 : -1];
 #endif
-typedef char Layout_camera_conversation_dc_7[(offsetof(ConversationCameraState, fixedPosition) == 0x51c) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_7[(offsetof(ConversationCameraState, fixedPosition) == (kConversationCameraGameJam ? 0x51c : 0x52c)) ? 1 : -1];
 struct ConversationCameraDescriptor {
     std::uint32_t flags;
     const void *parameters;
@@ -135,14 +158,14 @@ extern ConversationCameraState g_conversationCamera;
 extern ConversationCameraState *g_conversationCameraState;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct Character;
-static const std::size_t kConversationCameraMemberOffset = 0x1ac;
-typedef char Layout_camera_conversation_dc_9[(offsetof(ConversationCameraState, memberCount) == 0x1a9) ? 1 : -1];
+static const std::size_t kConversationCameraMemberOffset = kConversationCameraGameJam ? 0x1ac : 0x1bc;
+typedef char Layout_camera_conversation_dc_9[(offsetof(ConversationCameraState, memberCount) == (kConversationCameraGameJam ? 0x1a9 : 0x1b9)) ? 1 : -1];
 typedef char Layout_camera_conversation_dc_10[(kConversationCameraMemberOffset + 127 * sizeof(std::uintptr_t) <= sizeof(ConversationCameraState)) ? 1 : -1];
 bool IsConversationCameraCharacter(const Character *character);
 float UnprojectViewPointToWorld(float x, float y, float depth, Vector3 *world);
 float ProjectConversationActorToScreen(const Vector3 &world, Vector3 &screen);
-typedef char Layout_camera_conversation_dc_11[(offsetof(ConversationCameraState, shotStartTime) == 0x44) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_12[(offsetof(ConversationCameraState, pauseStartTime) == 0x48) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_11[(offsetof(ConversationCameraState, shotStartTime) == (kConversationCameraGameJam ? 0x44 : 0x48)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_12[(offsetof(ConversationCameraState, pauseStartTime) == (kConversationCameraGameJam ? 0x48 : 0x4c)) ? 1 : -1];
 void PauseConversationCameraClock(std::int32_t paused);
 void RestoreConversationCamera();
 void UpdateConversationCamera();
@@ -157,15 +180,15 @@ void AdvanceConversationShotClock(ConversationCameraState *state);
 void UpdateConversationMemberAlpha(ConversationCameraState *state);
 void BeginConversationShot(ConversationCameraState *state);
 void EvaluateConversationShot(ConversationCameraState *state);
-typedef char Layout_camera_conversation_dc_13[(offsetof(ConversationCameraState, shotDurationFrames) == 0x32) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_14[(offsetof(ConversationCameraState, eye) == 0x50) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_15[(offsetof(ConversationCameraState, previousEye) == 0x84) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_16[(offsetof(ConversationCameraState, actorDistance) == 0x100) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_17[(offsetof(ConversationCameraState, shots) == 0x148) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_18[(offsetof(ConversationCameraState, alphaParticipants) == 0x300) ? 1 : -1];
-typedef char Layout_camera_conversation_dc_19[(offsetof(ConversationCameraState, activationFrames) == 0x518) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_13[(offsetof(ConversationCameraState, shotDurationFrames) == (kConversationCameraGameJam ? 0x32 : 0x36)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_14[(offsetof(ConversationCameraState, eye) == (kConversationCameraGameJam ? 0x50 : 0x54)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_15[(offsetof(ConversationCameraState, previousEye) == (kConversationCameraGameJam ? 0x84 : 0x88)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_16[(offsetof(ConversationCameraState, actorDistance) == (kConversationCameraGameJam ? 0x100 : 0x104)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_17[(offsetof(ConversationCameraState, shots) == (kConversationCameraGameJam ? 0x148 : 0x158)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_18[(offsetof(ConversationCameraState, alphaParticipants) == (kConversationCameraGameJam ? 0x300 : 0x310)) ? 1 : -1];
+typedef char Layout_camera_conversation_dc_19[(offsetof(ConversationCameraState, activationFrames) == (kConversationCameraGameJam ? 0x518 : 0x528)) ? 1 : -1];
 #endif
-extern ConversationCameraDescriptor conversationCameraDescriptors[65];
+extern ConversationCameraDescriptor conversationCameraDescriptors[];
 extern std::byte customConversationCameraParameters[];
 void ResetConversationCandidates(ConversationCameraState *state);
 void ResetConversationCameraState(ConversationCameraState *state);
@@ -174,13 +197,25 @@ std::int32_t SetConversationCameraEnabled(std::int32_t enabled);
 std::int32_t SetConversationCameraFixedPosition(const Vector3 *position);
 std::int32_t IsConversationCameraShotEstablished();
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::uint32_t conversationFixedShotParameters[3][2] = {
     {0x00000000U, 0x40400000U},
     {0x2aaa0000U, 0x40400000U},
     {0xd5560000U, 0x40400000U},
 };
+#else
+static const std::uint32_t conversationFixedShotParameters[6][4] = {
+    {0x071c071cU, 0x00002aaaU, 0x40800000U, 0x3e99999aU},
+    {0x2aaa071cU, 0x00002aaaU, 0x40400000U, 0x3e99999aU},
+    {0xd556071cU, 0x00002aaaU, 0x40400000U, 0x3e99999aU},
+    {0xf334fd28U, 0x00002aaaU, 0x40528f5cU, 0x3eb33333U},
+    {0x3dddf334U, 0x00001c71U, 0x4015c28fU, 0x3d23d70aU},
+    {0xee3905b0U, 0x00001c71U, 0x3fe66666U, 0x3de147aeU},
+};
+#endif
 
-static const std::uint32_t conversationStaticShotParameters[12][13] = {
+
+static const std::uint32_t conversationStaticShotParameters[][13] = {
     {0x1c711c71U, 0xbeb33333U, 0x3df5c28fU, 0xbf028f5cU, 0x3cf5c28fU, 0x3cf5c28fU, 0xbdb851ecU, 0xbe800000U, 0x3db851ecU, 0xbf170a3dU, 0x3ca3d70aU, 0x3cf5c28fU,
         0xbda3d70aU},
     {0x1c711c71U, 0xbe75c28fU, 0x3d75c28fU, 0xbf170a3dU, 0x80000000U, 0x3cf5c28fU, 0xbdf5c28fU, 0xbe23d70aU, 0x3ca3d70aU, 0xbf1eb852U, 0x80000000U, 0x3cf5c28fU,
@@ -205,6 +240,12 @@ static const std::uint32_t conversationStaticShotParameters[12][13] = {
         0xbf051eb8U},
     {0x1c711c71U, 0xbe23d70aU, 0xbe051eb8U, 0xbfb70a3dU, 0xbd4ccccdU, 0xbef5c28fU, 0xbee66666U, 0xbe0f5c29U, 0xbe428f5cU, 0xbfa147aeU, 0xbd4ccccdU, 0xbefae148U,
         0xbee66666U},
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {0x1c711c71U, 0x3e0f5c29U, 0xbcf5c28fU, 0xbf2147aeU, 0xbc23d70aU, 0x3cf5c28fU, 0xbd4ccccdU, 0xbd23d70aU, 0x3cf5c28fU, 0xbf266666U, 0xbc23d70aU, 0x3cf5c28fU, 0xbd4ccccdU},
+    {0x1c711c71U, 0x3de147aeU, 0x3ca3d70aU, 0xbf266666U, 0xbc23d70aU, 0x3cf5c28fU, 0xbd4ccccdU, 0x3e23d70aU, 0x3da3d70aU, 0xbf2147aeU, 0xbc23d70aU, 0x3cf5c28fU, 0xbd4ccccdU},
+    {0x1c711c71U, 0xbe8a3d71U, 0x3e8f5c29U, 0xbf051eb8U, 0xbd75c28fU, 0x3ca3d70aU, 0x3d23d70aU, 0xbe6b851fU, 0x3eae147bU, 0xbed1eb85U, 0xbd4ccccdU, 0x3ca3d70aU, 0x3d23d70aU},
+    {0x1c711c71U, 0xbe3851ecU, 0x3f028f5cU, 0xbf30a3d7U, 0xbdb851ecU, 0xbc23d70aU, 0x3d23d70aU, 0xbe6147aeU, 0x3e8a3d71U, 0xbf2147aeU, 0xbdb851ecU, 0x00000000U, 0x3d4ccccdU},
+#endif
 };
 
 static const std::uint32_t conversationMovingShotParameters[48][26] = {
@@ -371,6 +412,17 @@ void OffsetPointAlongYaw(Vector3 *result, const Vector3 *point, float distance, 
 void *GetCameraMathWork();
 void TouchCameraMathWork(void *);
 void GetTransformedForwardVector(Vector3 *direction);
+#endif
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const std::uint32_t conversationExtraStaticShotParameters[2][13] = {
+    {0x2aaa2aaaU, 0x3e4ccccdU, 0x3da3d70aU, 0xbeae147bU, 0xbcf5c28fU, 0x3cf5c28fU, 0xbdb851ecU, 0x3e19999aU, 0x3d8f5c29U, 0xbec7ae14U, 0xbca3d70aU, 0x3cf5c28fU, 0xbda3d70aU},
+    {0x2aaa2aaaU, 0x3e0f5c29U, 0x3d4ccccdU, 0xbecccccdU, 0x80000000U, 0x3cf5c28fU, 0xbdf5c28fU, 0x3dcccccdU, 0x3ca3d70aU, 0xbedc28f6U, 0x80000000U, 0x3cf5c28fU, 0xbde147aeU},
+};
+static const std::uint32_t conversationExtraMovingShotParameters[2][26] = {
+    {0x2aaa2aaaU, 0x3e851eb8U, 0x0000af83U, 0x3dcccccdU, 0x3e8a3d71U, 0x0000d569U, 0xbdcccccdU, 0x3e9eb852U, 0x0000b419U, 0x3d75c28fU, 0x3e947ae1U, 0x0000d5b5U, 0xbde147aeU, 0x2aaa2aaaU, 0x3e851eb8U, 0x0000a12bU, 0x3dcccccdU, 0x3f30a3d7U, 0x0000d174U, 0xbf170a3dU, 0x3e99999aU, 0x0000a5c4U, 0x3ca3d70aU, 0x3f3d70a4U, 0x0000cf88U, 0xbee147aeU},
+    {0x2aaa2aaaU, 0x3e6b851fU, 0x0000ae19U, 0x3c23d70aU, 0x3e851eb8U, 0x0000c934U, 0xbd8f5c29U, 0x3e9eb852U, 0x0000afdfU, 0xbcf5c28fU, 0x3e99999aU, 0x0000ca37U, 0xbd4ccccdU, 0x2aaa2aaaU, 0x3e947ae1U, 0x0000a312U, 0xbd4ccccdU, 0x3f333333U, 0x0000c85fU, 0xbcf5c28fU, 0x3eb33333U, 0x0000a605U, 0xbd4ccccdU, 0x3f800000U, 0x0000ca0aU, 0xbcf5c28fU},
+};
 #endif
 
 } // namespace s2

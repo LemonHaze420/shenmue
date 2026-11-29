@@ -19,10 +19,13 @@ def norm(n):
 
 
 orig = {}
+native_data = {}
 for line in open(SYMS):
     m = pat.fullmatch(line.strip())
     if m and m[3] == "func":
         orig[norm(m[1])] = (int(m[2], 16), int(m[4], 16))
+    elif m and m[3] == "data":
+        native_data[norm(m[1])] = (int(m[2], 16), int(m[4], 16))
 
 lines = open(BUILD + "/shenmue2_dc.map").read().splitlines()
 start = next(i for i, l in enumerate(lines) if l.startswith("Linker script and memory map"))
@@ -80,6 +83,20 @@ for l in subprocess.run([TOOLS + "readelf", "-r", "-W", ELF], capture_output=Tru
         val = int(m[3] or "0", 16) + (int(m[6], 16) * (-1 if m[5] == "-" else 1) if m[6] else 0)
         rel[int(m[1], 16)].append((m[2], val & 0xFFFFFFFF))
 relk = sorted(rel)
+
+if __import__("os").environ.get("GJ_CHECK_OFFSET", "0") == "1":
+    # Explicit function ownership also anchors its native literal references.
+    explicit_functions = {}
+    for line in open(__import__("os").environ["GJ_DATAPLACE"]):
+        fields = line.split()
+        if len(fields) >= 2 and fields[0].startswith(".text."):
+            explicit_functions[norm("_" + fields[0][6:])] = int(fields[1], 16)
+    for section in secs:
+        if section[0] == ".text" and section[1].startswith(".text."):
+            name = norm("_" + section[1][6:])
+            if name in explicit_functions:
+                orig[name] = (explicit_functions[name], section[3])
+
 
 votes = defaultdict(Counter)
 items = defaultdict(Counter)
@@ -282,6 +299,50 @@ for rnd in range(3):
     cstat["data_pointer_round%d" % rnd] = added
     if not added:
         break
+# A retail caller's literal cannot establish ownership of a different retained
+# library entry. Explicit symbol names and placement overrides are authoritative.
+section_names = defaultdict(set)
+for name, (address, size) in ours.items():
+    k = owner(address)
+    if k is not None:
+        section_names[k].add(name)
+native_names = defaultdict(set)
+for name, (address, size) in orig.items():
+    native_names[address].add(name)
+for k in list(offset):
+    destination = secs[k][2] + offset[k]
+    if (__import__("os").environ.get("GJ_CHECK_OFFSET", "0") == "1"
+            and secs[k][0] == ".text" and not GAME[0] <= destination < GAME[1]
+            and native_names[destination]
+            and not section_names[k].intersection(native_names[destination])
+            and any(ours_name.split("__", 1)[0] == native_name.split("__", 1)[0]
+                    for ours_name in section_names[k]
+                    for native_name in native_names[destination])
+            and agree(secs[k], destination) != 1.0):
+        del offset[k]
+
+# Declared native data owners take precedence over inferred interior objects.
+owned_data = []
+for k, section in enumerate(secs):
+    if section[0] not in (".rodata", ".data", ".bss"):
+        continue
+    name = norm("_" + section[1].split(".", 2)[-1])
+    if name not in native_data:
+        continue
+    address, size = native_data[name]
+    if section[3] != size:
+        raise ValueError("Native data owner changed size: " + name)
+    owned_data.append((k, address, address + size))
+    offset[k] = address - section[2]
+for k in list(offset):
+    section = secs[k]
+    if section[0] not in (".rodata", ".data", ".bss"):
+        continue
+    address = section[2] + offset[k]
+    if any(k != owner and address < end and begin < address + section[3]
+           for owner, begin, end in owned_data):
+        del offset[k]
+
 item = {}
 stat = Counter()
 for v, c in items.items():
