@@ -41,7 +41,7 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements, HideQtePrompts, ModernControls,
+    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength,
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };

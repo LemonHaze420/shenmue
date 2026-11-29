@@ -261,7 +261,11 @@ void Sky_BuildQuadsAndUVs() {
     constexpr float kVerticalProjection = 8523.0f;
     const float perspectiveScale = 10922.0f / static_cast<float>(currentPerspectiveFov);
 #if SHENMUE_ENHANCEMENT_S1_SKY_FIX
-    const float yawToPixels = g_skyFixEnabled && mods::Enabled(mods::Id::SkyMovement) ? kSkyYawToPixels : 0.058597326f;
+    float yawToPixels = 0.058597326f;
+    if (g_skyFixEnabled && mods::Enabled(mods::Id::SkyMovement)) {
+        yawToPixels = mods::Get(mods::Id::SkyMethod) == 0 ? 0.058597326f : kSkyYawToPixels;
+        yawToPixels *= mods::Get(mods::Id::SkyStrength) / 100.0f;
+    }
 #else
     constexpr float yawToPixels = 0.058597326f;
 #endif
