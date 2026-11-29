@@ -195,28 +195,54 @@ void UpdateMovementCameraYaw(std::int32_t nativeYaw, std::int8_t stick, float se
 #if SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
 namespace {
 struct CameraControls {
-    Vector3 position{};
-    float yaw{}, pitch{};
+    PhotoView view;
     std::uint32_t area{};
-    bool firstPerson{}, free{}, fHeld{};
+    bool firstPerson{}, free{}, initialized{}, fHeld{}, photoHeld{};
 } camera;
+PhotoTargetCallback photoTargetCallback;
 }
-void ResetCamera() { camera = {}; }
+PhotoView &PhotoCamera() { return camera.view; }
+void SetPhotoTargetCallback(PhotoTargetCallback callback) { photoTargetCallback = callback; }
+void PhotoTarget(PhotoAction action) {
+    if (photoTargetCallback && !photoTargetCallback(action, camera.view))
+        camera.view.target = 0;
+}
+void ClosePhotoMode() {
+    if (camera.view.target)
+        PhotoTarget(PhotoAction::Restore);
+    camera.free = camera.initialized = false;
+    camera.view = {};
+}
+void ResetCamera() { ClosePhotoMode(); camera = {}; }
 bool FreeCameraActive() { return camera.free && Enabled(Id::PhotoMode); }
 bool FirstPersonActive() { return camera.firstPerson && Enabled(Id::FirstPerson) && !FreeCameraActive(); }
+void FocusPhotoTarget() {
+    if (!camera.view.target)
+        return;
+    const Vector3 delta{camera.view.targetPosition.x - camera.view.position.x, camera.view.targetPosition.y - camera.view.position.y,
+        camera.view.targetPosition.z - camera.view.position.z};
+    camera.view.yaw = std::atan2(delta.x, delta.z);
+    camera.view.pitch = std::atan2(delta.y, std::sqrt(delta.x * delta.x + delta.z * delta.z));
+}
 bool AdjustCamera(bool allowed, float seconds, std::uint32_t area, CameraKey key, Vector3 &eye, Vector3 &target) {
-    if (Enabled(Id::PhotoMode) && key(0x76)) {
-        Set(Id::PhotoMode, 0);
-        camera.free = false;
-    }
-    const bool fHeld = key('F');
+    const bool fHeld = key('F'), photoHeld = key(0x75);
     if (!allowed || area != camera.area) {
-        camera = {};
+        ResetCamera();
         camera.area = area;
         camera.fHeld = fHeld;
+        camera.photoHeld = photoHeld;
         if (!allowed)
             return false;
     }
+    if (!Enabled(Id::PhotoMode))
+        ClosePhotoMode();
+    else if (photoHeld && !camera.photoHeld) {
+        if (camera.free) ClosePhotoMode();
+        else camera.free = true;
+    }
+    camera.photoHeld = photoHeld;
+    if (camera.free && key(0x76))
+        ClosePhotoMode();
     if (!Enabled(Id::FirstPerson))
         camera.firstPerson = false;
     else if (fHeld && !camera.fHeld)
@@ -229,30 +255,39 @@ bool AdjustCamera(bool allowed, float seconds, std::uint32_t area, CameraKey key
     direction.x /= length;
     direction.y /= length;
     direction.z /= length;
-    if (Enabled(Id::PhotoMode)) {
-        if (!camera.free) {
-            camera.position = eye;
-            camera.yaw = std::atan2(direction.x, direction.z);
-            camera.pitch = std::asin(std::clamp(direction.y, -1.0f, 1.0f));
-            camera.free = true;
+    if (camera.free) {
+        PhotoView &view = camera.view;
+        if (!camera.initialized) {
+            view.position = eye;
+            view.yaw = std::atan2(direction.x, direction.z);
+            view.pitch = std::asin(std::clamp(direction.y, -1.0f, 1.0f));
+            camera.initialized = true;
         }
         const float dt = std::clamp(seconds, 0.0f, 0.1f);
-        camera.yaw += (static_cast<float>(key(0x27)) - static_cast<float>(key(0x25))) * dt;
-        camera.pitch = std::clamp(camera.pitch + (static_cast<float>(key(0x26)) - static_cast<float>(key(0x28))) * dt, -1.55f, 1.55f);
-        direction = {std::sin(camera.yaw) * std::cos(camera.pitch), std::sin(camera.pitch), std::cos(camera.yaw) * std::cos(camera.pitch)};
-        const float forward = static_cast<float>(key('W')) - static_cast<float>(key('S'));
-        const float right = static_cast<float>(key('D')) - static_cast<float>(key('A'));
-        const float up = static_cast<float>(key('E')) - static_cast<float>(key('Q'));
-        const float speed = (key(0x10) ? 10.0f : 3.0f) * dt;
-        const float magnitude = std::fmax(1.0f, std::sqrt(forward * forward + right * right + up * up));
-        camera.position.x += (forward * direction.x + right * std::cos(camera.yaw)) * speed / magnitude;
-        camera.position.y += (forward * direction.y + up) * speed / magnitude;
-        camera.position.z += (forward * direction.z - right * std::sin(camera.yaw)) * speed / magnitude;
-        eye = camera.position;
+        if (!view.locked && !view.editing) {
+            const float rotation = Get(Id::CameraRotationSpeed) * 0.01f * dt;
+            view.yaw += (static_cast<float>(key(0x27)) - static_cast<float>(key(0x25))) * rotation;
+            view.pitch = std::clamp(view.pitch + (static_cast<float>(key(0x26)) - static_cast<float>(key(0x28))) * rotation, -1.55f, 1.55f);
+            direction = {std::sin(view.yaw) * std::cos(view.pitch), std::sin(view.pitch), std::cos(view.yaw) * std::cos(view.pitch)};
+            const float forward = static_cast<float>(key('W')) - static_cast<float>(key('S'));
+            const float right = static_cast<float>(key('D')) - static_cast<float>(key('A'));
+            const float up = static_cast<float>(key('E')) - static_cast<float>(key('Q'));
+            const float speed = Get(Id::CameraMoveSpeed) * 0.01f * (key(0x10) ? 3.0f : 1.0f) * dt;
+            const float magnitude = std::fmax(1.0f, std::sqrt(forward * forward + right * right + up * up));
+            view.position.x += (forward * direction.x + right * std::cos(view.yaw)) * speed / magnitude;
+            view.position.y += (forward * direction.y + up) * speed / magnitude;
+            view.position.z += (forward * direction.z - right * std::sin(view.yaw)) * speed / magnitude;
+        }
+        if (view.target) {
+            PhotoTarget(PhotoAction::Refresh);
+            if (view.follow)
+                FocusPhotoTarget();
+        }
+        direction = {std::sin(view.yaw) * std::cos(view.pitch), std::sin(view.pitch), std::cos(view.yaw) * std::cos(view.pitch)};
+        eye = view.position;
         target = {eye.x + direction.x, eye.y + direction.y, eye.z + direction.z};
         return true;
     }
-    camera.free = false;
     if (camera.firstPerson) {
         eye = target;
         target = {eye.x + direction.x, eye.y + direction.y, eye.z + direction.z};

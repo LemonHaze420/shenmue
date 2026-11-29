@@ -8,6 +8,7 @@
 #include "common/math.hpp"
 
 struct cJSON;
+struct nk_context;
 namespace Json { class Value; }
 namespace shenmue::mods {
 enum class Id : std::uint8_t {
@@ -41,7 +42,7 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength,
+    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay,
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };
@@ -84,6 +85,20 @@ void Record();
 void Revert();
 void Defaults();
 #if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+struct PhotoView {
+    Vector3 position{}, targetPosition{};
+    float yaw{}, pitch{}, targetYaw{};
+    std::uintptr_t target{};
+    char targetName[5]{};
+    bool locked{}, follow{}, localStep{}, visible{}, editing{};
+};
+enum class PhotoAction { Refresh, Next, Previous, Visibility, Restore };
+using PhotoTargetCallback = bool (*)(PhotoAction action, PhotoView &view);
+void SetPhotoTargetCallback(PhotoTargetCallback callback);
+PhotoView &PhotoCamera();
+void ClosePhotoMode();
+void PhotoTarget(PhotoAction action);
+void FocusPhotoTarget();
 using CameraKey = bool (*)(std::uint32_t key);
 bool AdjustCamera(bool allowed, float seconds, std::uint32_t area, CameraKey key, Vector3 &eye, Vector3 &target);
 void ResetCamera();

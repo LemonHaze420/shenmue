@@ -4115,8 +4115,68 @@ void TranslateCameraRelative(const Vector3 &relativePosition) {
 #if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
 namespace {
 Vector3 modCameraNativeEye{}, modCameraNativeTarget{};
+std::int32_t modCameraNativeFov{};
 std::uint32_t modCameraArea{};
 bool modCameraApplied{};
+bool UpdatePhotoTarget(mods::PhotoAction action, mods::PhotoView &view) {
+    static Character *hidden;
+    static bool wasVisible;
+    DeveloperCameraState selection{};
+    if (!InitializeDeveloperSelection(selection, 0))
+        return false;
+    const auto restoreHidden = [&] {
+        DeveloperCameraState cursor{};
+        if (!InitializeDeveloperSelection(cursor, 0))
+            return;
+        do {
+            if (cursor.selectedCharacter == hidden) {
+                CEWP_ToggleVisibility_Callback(hidden, wasVisible);
+                break;
+            }
+        } while (AdvanceDeveloperSelection(cursor));
+        hidden = nullptr;
+    };
+    if (action == mods::PhotoAction::Restore) {
+        restoreHidden();
+        return false;
+    }
+    if (view.target) {
+        while (reinterpret_cast<std::uintptr_t>(selection.selectedCharacter) != view.target)
+            if (!AdvanceDeveloperSelection(selection)) {
+                InitializeDeveloperSelection(selection, 0);
+                break;
+            }
+    }
+    if (action == mods::PhotoAction::Next || action == mods::PhotoAction::Previous) {
+        restoreHidden();
+        if (view.target) {
+            if (action == mods::PhotoAction::Previous)
+                ReverseDeveloperSelection(selection);
+            else if (!AdvanceDeveloperSelection(selection))
+                InitializeDeveloperSelection(selection, 0);
+        }
+    }
+    Character *const character = selection.selectedCharacter;
+    if (!character)
+        return false;
+    if (action == mods::PhotoAction::Visibility) {
+        if (hidden == character)
+            restoreHidden();
+        else {
+            restoreHidden();
+            hidden = character;
+            wasVisible = (character->flags.value & CharacterFlagVisible) != 0;
+            CEWP_ToggleVisibility_Callback(character, 0);
+        }
+    }
+    view.target = reinterpret_cast<std::uintptr_t>(character);
+    view.targetPosition = DeveloperCharacterAnchor(character, true);
+    view.targetYaw = static_cast<float>(charaGetWorldYaw(character)) * (6.283185307f / 65536.0f);
+    const auto name = DeveloperCharacterName(character);
+    std::memcpy(view.targetName, name.data(), name.size());
+    view.visible = (character->flags.value & CharacterFlagVisible) != 0;
+    return true;
+}
 bool ModCameraKey(std::uint32_t key) { return key < std::size(g_windowInput.keyStates) && g_windowInput.keyStates[key].pressed != 0; }
 }
 #endif
@@ -4125,6 +4185,7 @@ void CAME_Callback(HLib::TaskData *) {
     if (modCameraApplied && modCameraArea == g_areaId && g_nAuthorState == 0) {
         g_CameraEyePos = modCameraNativeEye;
         g_CameraTargetPos = modCameraNativeTarget;
+        CAME_SetFieldOfView(modCameraNativeFov);
         shenApplyTranslationToAll(g_cameraEyeNode, g_CameraEyePos);
         shenApplyTranslationToAll(g_cameraTargetNode, g_CameraTargetPos);
     }
@@ -4244,10 +4305,14 @@ void CAME_Callback(HLib::TaskData *) {
 #if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
     modCameraNativeEye = g_CameraEyePos;
     modCameraNativeTarget = g_CameraTargetPos;
+    modCameraNativeFov = currentPerspectiveFov;
+    mods::SetPhotoTargetCallback(UpdatePhotoTarget);
     modCameraArea = g_areaId;
     modCameraApplied = mods::AdjustCamera(ShouldRun() && g_nAuthorState == 0 && !g_VF_camera_active,
         fFrameTimeMs, g_areaId, ModCameraKey, g_CameraEyePos, g_CameraTargetPos);
     if (modCameraApplied) {
+        if (mods::FreeCameraActive())
+            CAME_SetFieldOfView(static_cast<std::int32_t>(mods::Get(mods::Id::PhotoFov) * 182.04445f));
         shenApplyTranslationToAll(g_cameraEyeNode, g_CameraEyePos);
         shenApplyTranslationToAll(g_cameraTargetNode, g_CameraTargetPos);
     }

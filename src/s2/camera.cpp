@@ -5801,7 +5801,12 @@ void camCtrlSetup(CameraRuntime &camera) {
 }
 
 void camCtrlCalculateFov(CameraRuntime &camera) {
-    const float halfHorizontalTangent = std::tan(FixedAngleToRadians(static_cast<std::int16_t>(camera.currentFovAngle) / 2));
+    std::int16_t fov = static_cast<std::int16_t>(camera.currentFovAngle);
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+    if (mods::FreeCameraActive())
+        fov = static_cast<std::int16_t>(mods::Get(mods::Id::PhotoFov) * 182.04445f);
+#endif
+    const float halfHorizontalTangent = std::tan(FixedAngleToRadians(fov / 2));
 
 
     const float width = static_cast<float>(d3t::g_originalScreenWidth);

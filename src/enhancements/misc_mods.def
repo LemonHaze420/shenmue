@@ -33,9 +33,15 @@ SHEN_MOD(Widescreen, Toggle, Graphics, "Widescreen", "Widescreen cutscenes", "Us
 #endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
 SHEN_MOD(FirstPerson, Toggle, Camera, "FirstPerson", "First-person toggle", "Press F during normal gameplay to toggle first-person view.", 0, 0, 1)
-SHEN_MOD(PhotoMode, Toggle, Camera, "PhotoMode", "Free camera",
-    "Use WASD to move, Q/E for height and the arrow keys to look. Press F7 or the controller cancel button to return to Ryo.", 0, 0, 1)
+SHEN_MOD(PhotoMode, Toggle, Camera, "PhotoMode", "Photo mode",
+    "Press F6 to enter or leave photo mode. WASD moves, Q/E changes height and arrows turn. F7 or Cancel also closes it.", 1, 0, 1)
+SHEN_MOD(CameraMoveSpeed, Slider, Camera, "CameraMoveSpeed", "Photo movement speed", "Set the photo camera's movement speed.", 300, 25, 2000)
+SHEN_MOD(CameraRotationSpeed, Slider, Camera, "CameraRotationSpeed", "Photo rotation speed", "Set the photo camera's turning speed.", 100, 10, 500)
+SHEN_MOD(PhotoFov, Slider, Camera, "PhotoFov", "Photo field of view", "Set the photo camera's field of view in degrees.", 60, 10, 120)
 SHEN_MOD(CameraDistance, List, Camera, "CameraDistance", "Camera distance", "Override the follow-camera distance, or keep the original setting.", 0, 0, 10)
+#endif
+#if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_MISC_MODS_VMU
+SHEN_MOD(VmuDisplay, Toggle, General, "VmuDisplay", "VMU display", "Show the game's VMU LCD in a movable window.", 0, 0, 1)
 #endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_HUD
 SHEN_MOD(HideHud, Toggle, Gameplay, "HideHud", "Hide gameplay HUD", "Hide the normal gameplay HUD. Menus and prompts remain available.", 0, 0, 1)

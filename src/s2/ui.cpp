@@ -1,3 +1,4 @@
+#include "enhancements/panels.hpp"
 #include "enhancements/misc_mods.hpp"
 #include "s2/enhancements/tai_chi.hpp"
 #include "auto_test.hpp"
@@ -6124,6 +6125,9 @@ void DrawViews() {
     NuklearDrawAspectBars(1.0f, GetAspectRatioModeShouldScale(), g_uiDebugRevealAspectBars);
     ApplyUnscaledS2AspectRatio();
     RefreshAll(80, static_cast<std::uint32_t>(UIElement::Count));
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+    mods::DrawPanels(*GetNativeUiContext());
+#endif
     NuklearUpdateForAspectRatio(GetAspectRatioModeShouldScale());
     CopyNuklearTexToBackBuffer();
     ApplyS2AspectRatio();

@@ -1,3 +1,5 @@
+#include "enhancements/panels.hpp"
+#include "shenmue.h"
 #include "enhancements/misc_mods.hpp"
 #include "auto_test.hpp"
 #include "s1/ui_internal.hpp"
@@ -1745,6 +1747,9 @@ void DrawNuklear() {
     g_currentUIViewportRect = secondRange.rect;
     g_currentUIViewportDepth = secondRange.depthRange;
     RefreshAll(kUiHelpNew, 80);
+#if SHENMUE_MODS_ENABLED && (SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA || SHENMUE_ENHANCEMENT_MISC_MODS_VMU)
+    mods::DrawPanels(GNuklearWindow);
+#endif
 #if SHENMUE_IS_DEMO
     if (canRender)
         drewUI |= TrialTitle_DrawFrontend(uiRenderTarget);
