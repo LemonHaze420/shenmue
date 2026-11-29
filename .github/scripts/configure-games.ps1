@@ -47,6 +47,8 @@ $arguments = @('-S', '.', '-B', $BuildDirectory, '-A', 'x64',
   '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>',
   '-DSHENMUE_ENHANCEMENT_S2_MAP_SEAMS=ON', '-DSHENMUE_RT_ARCADE=ON', '-DSHENMUE_LOAD_HANGON_DLL=ON')
 if ($Capture) {
+  $compilerJobs = [Math]::Max(1, [Math]::Min(8, [Environment]::ProcessorCount))
+  $arguments += "-DSHENMUE_MSVC_COMPILE_JOBS=$compilerJobs"
   $arguments += '-DClang_DIR=C:/dev/llvm-20.1.0/lib/cmake/clang', '-DSHENMUE_STEAM=OFF', '-DSHEN_AUTO_TEST_ENABLED=ON', '-DSHENMUE_BUILD_SCN3CC=ON',
     "-DSHENMUE_BUILD_SCENARIOS=$(if ($Game -eq 'S1') { 'ON' } else { 'OFF' })"
 } else {

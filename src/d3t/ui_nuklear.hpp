@@ -21,7 +21,14 @@
 #define NK_INCLUDE_DEFAULT_FONT
 #define NK_DEFAULT_COMMAND_BUFFER_SIZE (32 * 1024)
 #define NK_BUFFER_DEFAULT_INITIAL_SIZE (16 * 1024)
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 5054)
+#endif
 #include "nuklear.h"
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 
 
 static_assert(sizeof(nk_size) == 8);
