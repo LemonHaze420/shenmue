@@ -42,7 +42,7 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle,
+    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle, CameraTransitionDistance,
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };
@@ -71,6 +71,7 @@ bool QtePromptsHidden();
 std::int32_t MovementCameraYaw(std::int32_t nativeYaw, std::uint32_t area);
 void UpdateMovementCameraYaw(std::int32_t nativeYaw, std::int8_t stick, float seconds, std::uint32_t area);
 #endif
+void FormatSlider(Id id, float value, char *buffer, std::size_t size);
 bool Enabled(Id id);
 void Set(Id id, float value);
 const char *ChoiceLabel(Id id, std::int32_t index);

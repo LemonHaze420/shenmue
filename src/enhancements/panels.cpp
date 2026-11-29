@@ -21,6 +21,7 @@ void DrawPhotoMode(nk_context &context) {
     if (!FreeCameraActive())
         return;
     PhotoView &view = PhotoCamera();
+    const Vector3 lockedPosition = view.position;
     if (nk_begin_titled(&context, &photoPanel, "PhotoMode", "Photo mode", nk_rect(24, 24, 440, 660),
             NK_WINDOW_BORDER | NK_WINDOW_MOVABLE | NK_WINDOW_TITLE)) {
         nk_layout_row_dynamic(&context, 32, 1);
@@ -28,6 +29,9 @@ void DrawPhotoMode(nk_context &context) {
         Property(context, Id::CameraMoveSpeed, "Movement", 25);
         Property(context, Id::CameraRotationSpeed, "Rotation", 10);
         Property(context, Id::PhotoFov, "Field of view", 1);
+#if SHENMUE_IS_S2
+        Property(context, Id::CameraTransitionDistance, "Follow transition", 0.1f);
+#endif
         nk_property_float(&context, "X", -100000, &view.position.x, 100000, 0.1f, 0.01f);
         nk_property_float(&context, "Y", -100000, &view.position.y, 100000, 0.1f, 0.01f);
         nk_property_float(&context, "Z", -100000, &view.position.z, 100000, 0.1f, 0.01f);
@@ -64,6 +68,8 @@ void DrawPhotoMode(nk_context &context) {
         view.position.z += std::cos(yaw) * step.z - std::sin(yaw) * step.x;
         nk_layout_row_dynamic(&context, 32, 1);
         if (nk_button_label(&context, "Return to game")) ClosePhotoMode();
+        if (view.locked)
+            view.position = lockedPosition;
         view.editing = nk_item_is_any_active(&context) != 0;
     }
     nk_end(&context);
@@ -94,12 +100,35 @@ void DrawVmu(nk_context &context) {
 #endif
 }
 void DrawPanels(nk_context &context) {
+    bool visible = false;
+#if SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+    visible = FreeCameraActive();
+#endif
+#if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_MISC_MODS_VMU
+    visible |= Enabled(Id::VmuDisplay);
+#endif
+    if (!visible)
+        return;
     const nk_style previous = context.style;
 #if SHENMUE_IS_S1
     s1::UI_ResetNuklearStyle(context);
 #else
     s2::UI_ResetNuklearStyle(context);
 #endif
+    context.style.window.fixed_background = nk_style_item_color(nk_rgba(50, 43, 28, 235));
+    context.style.window.background = nk_rgb(50, 43, 28);
+    context.style.window.header.normal = nk_style_item_color(nk_rgb(63, 74, 79));
+    context.style.window.header.active = context.style.window.header.normal;
+    context.style.window.header.hover = context.style.window.header.normal;
+    context.style.window.padding = nk_vec2(12, 10);
+    context.style.window.spacing = nk_vec2(8, 6);
+    context.style.text.color = nk_rgb(255, 255, 255);
+    context.style.button.normal = nk_style_item_color(nk_rgb(65, 80, 85));
+    context.style.button.hover = nk_style_item_color(nk_rgb(87, 115, 123));
+    context.style.button.active = nk_style_item_color(nk_rgb(115, 154, 165));
+    context.style.button.text_normal = context.style.text.color;
+    context.style.button.text_hover = context.style.text.color;
+    context.style.button.text_active = context.style.text.color;
 #if SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
     DrawPhotoMode(context);
 #endif

@@ -883,6 +883,18 @@ void UpdateButtonAndTriggerStates(std::uint32_t controllerIndex) {
 
 void ControlCursorVisibilityAndPosition() {
 #if defined(_WIN32)
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+    static bool photoCursorShown;
+    if (mods::FreeCameraActive()) {
+        if (!photoCursorShown) {
+            while (ShowCursor(TRUE) <= 0) {}
+            photoCursorShown = true;
+        }
+        SetCursor(LoadCursorA(nullptr, MAKEINTRESOURCEA(32512)));
+        return;
+    }
+    photoCursorShown = false;
+#endif
     if (keyboardActive == 1 || g_forceDisplayCursor != 0) {
         while (ShowCursor(TRUE) <= 0) {
         }

@@ -2277,7 +2277,12 @@ void UpdateCameraTransitions(CameraRuntime &camera) {
         const Vector3 target{CameraLerp(camera.targetPosition.x, camera.transitionTargetPosition.x, amount),
             CameraLerp(camera.targetPosition.y, camera.transitionTargetPosition.y, amount),
             CameraLerp(camera.targetPosition.z, camera.transitionTargetPosition.z, amount)};
-        const float distance = CameraLerp(camera.orbitDistance, camera.transitionTargetOrbitDistance, amount);
+        float targetDistance = camera.transitionTargetOrbitDistance;
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+        if (mods::Get(mods::Id::CameraTransitionDistance) > 0 && shenGetIsPlayerInMenu())
+            targetDistance = mods::Get(mods::Id::CameraTransitionDistance);
+#endif
+        const float distance = CameraLerp(camera.orbitDistance, targetDistance, amount);
         const std::int16_t pitch = CameraLerpAngle(camera.nextRotation.pitch, camera.transitionTargetRotation.pitch, amount);
         const std::int16_t yaw = CameraLerpAngle(camera.nextRotation.yaw, camera.transitionTargetRotation.yaw, amount);
         const float horizontal = distance * sin_fixed16(static_cast<std::int16_t>(fixed16_cosine_angle(static_cast<std::uint16_t>(-pitch))));

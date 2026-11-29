@@ -2778,6 +2778,14 @@ void OptionsRow_DrawSlider(std::int32_t index, UIGrid *grid, std::int32_t elemen
         const float maximum = static_cast<float>(option.choiceValue ? option.choiceValue(1) : 0);
         const float minimum = static_cast<float>(option.choiceValue ? option.choiceValue(0) : 0);
         std::snprintf(g_optionsSliderText.data(), g_optionsSliderText.size(), "%i%%", static_cast<std::int32_t>((maximum - minimum) * option.value + minimum));
+#if SHENMUE_MODS_ENABLED
+        if (IsModOption(option))
+            for (const auto &spec : mods::Options())
+                if (option.name == spec.label) {
+                    mods::FormatSlider(spec.id, mods::Configured(spec.id), g_optionsSliderText.data(), g_optionsSliderText.size());
+                    break;
+                }
+#endif
         percent->text = g_optionsSliderText.data();
     }
     Options_SetOverlay(g_optionsButtons[11], index);

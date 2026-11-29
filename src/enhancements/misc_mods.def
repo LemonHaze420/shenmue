@@ -45,6 +45,10 @@ SHEN_MOD(PhotoMode, Toggle, Camera, "PhotoMode", "Photo mode",
 SHEN_MOD(CameraMoveSpeed, Slider, Camera, "CameraMoveSpeed", "Photo movement speed", "Set the photo camera's movement speed.", 300, 25, 2000)
 SHEN_MOD(CameraRotationSpeed, Slider, Camera, "CameraRotationSpeed", "Photo rotation speed", "Set the photo camera's turning speed.", 100, 10, 500)
 SHEN_MOD(PhotoFov, Slider, Camera, "PhotoFov", "Photo field of view", "Set the photo camera's field of view in degrees.", 60, 10, 120)
+#if SHENMUE_IS_S2
+SHEN_MOD(CameraTransitionDistance, Slider, Camera, "CameraTransitionDistance", "Follow transition distance",
+    "Override the follow-camera transition distance. Zero keeps the original distance.", 0, 0, 10)
+#endif
 SHEN_MOD(CameraDistance, List, Camera, "CameraDistance", "Camera distance", "Override the follow-camera distance, or keep the original setting.", 0, 0, 10)
 #endif
 #if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_MISC_MODS_VMU

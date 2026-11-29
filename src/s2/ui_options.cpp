@@ -1037,6 +1037,10 @@ void DrawOptionsSliderRow(std::int32_t ordinal, UIGrid *grid, std::uint32_t elem
     if (optionsLabels[6]) {
         std::snprintf(optionsSliderText.data(), optionsSliderText.size(), "%i%%",
             static_cast<std::int32_t>(static_cast<float>(spec.maximum - spec.minimum) * ReadOptionFraction(spec) + spec.minimum));
+#if SHENMUE_MODS_ENABLED
+        if (spec.mod != mods::Id::Count)
+            mods::FormatSlider(spec.mod, mods::Configured(spec.mod), optionsSliderText.data(), optionsSliderText.size());
+#endif
         optionsLabels[6]->text = optionsSliderText.data();
     }
     if (optionsButtons[11])

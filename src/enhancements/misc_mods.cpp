@@ -4,6 +4,7 @@
 #include <cJSON.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <limits>
 namespace shenmue::mods {
 namespace {
@@ -54,6 +55,16 @@ float Get(Id id) {
     }
 #endif
     return Configured(id);
+}
+void FormatSlider(Id id, float value, char *buffer, std::size_t size) {
+    if (id == Id::PhotoFov)
+        std::snprintf(buffer, size, "%.0f deg", value);
+    else if (id == Id::CameraMoveSpeed || id == Id::CameraRotationSpeed)
+        std::snprintf(buffer, size, "%.2f/s", value / 100.0f);
+    else if (id == Id::CameraTransitionDistance)
+        std::snprintf(buffer, size, value > 0 ? "%.2f" : "Original", value);
+    else
+        std::snprintf(buffer, size, "%.0f%%", value);
 }
 bool Enabled(Id id) { return Get(id) != 0; }
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
@@ -280,7 +291,7 @@ bool AdjustCamera(bool allowed, float seconds, std::uint32_t area, CameraKey key
         }
         if (view.target) {
             PhotoTarget(PhotoAction::Refresh);
-            if (view.follow)
+            if (view.follow && !view.locked)
                 FocusPhotoTarget();
         }
         direction = {std::sin(view.yaw) * std::cos(view.pitch), std::sin(view.pitch), std::cos(view.yaw) * std::cos(view.pitch)};
