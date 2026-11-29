@@ -3475,7 +3475,11 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
         camera.lookPitchDelta = CameraLerpAngle(0, camera.lookPitchDelta, shenGetScaledDeltaTickTime(0.079999998f));
         camera.lookYawDelta = CameraLerpAngle(0, camera.lookYawDelta, shenGetScaledDeltaTickTime(0.079999998f));
         camera.pitchBase = camera.basePitchBias;
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+        const auto yaw = static_cast<std::int16_t>(mods::MovementCameraYaw(plymGetAngY(), g_currentMap.name));
+#else
         const auto yaw = static_cast<std::int16_t>(plymGetAngY());
+#endif
         const std::int16_t pitchDelta = camera.lookPitchDelta;
         const std::int16_t yawDelta = camera.lookYawDelta;
         camera.nextRotation.pitch = static_cast<std::int16_t>(camera.pitchBase + pitchDelta);
@@ -3490,6 +3494,9 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
     } else {
         camera.nextRotation.pitch = static_cast<std::int16_t>(look.x + base.x + camera.basePitchBias);
         camera.pitchBase = base.x;
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+        base.y = static_cast<std::int16_t>(mods::MovementCameraYaw(base.y, g_currentMap.name));
+#endif
         camera.yawBase = base.y;
         camera.nextRotation.yaw = static_cast<std::int16_t>(look.y + base.y);
         camera.lookPitchDelta = look.x;

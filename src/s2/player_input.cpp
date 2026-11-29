@@ -1,4 +1,5 @@
 #include "shenmue.h"
+#include "enhancements/misc_mods.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/player_model_dc.hpp"
 #include "s2/pad_control_dc.hpp"
@@ -981,8 +982,14 @@ void plymUpdateLookAround(PlayerModelState &state) {
                 const float rate = GetIsKeyboardActive() == 1 && UpdateAndGetMouseIsMoving() && g_mouseLookInputActive ? 0.2f : 0.059999999f;
                 state.lookPitchDelta = LerpFixedAngle(
                     static_cast<std::int16_t>(static_cast<std::int32_t>(-(stickY * 0.0078125 * 8192.0))), state.lookPitchDelta, ScaledDelta(rate));
-                state.lookYawDelta = LerpFixedAngle(
-                    static_cast<std::int16_t>(static_cast<std::int32_t>(-(stickX * 0.0078125 * 16384.0))), state.lookYawDelta, ScaledDelta(rate));
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+                mods::UpdateMovementCameraYaw(state.yaw, state.smoothedStickX, GetFrameTime(), g_currentMap.name);
+                if (mods::Enabled(mods::Id::ModernControls))
+                    state.lookYawDelta = 0;
+                else
+#endif
+                    state.lookYawDelta = LerpFixedAngle(
+                        static_cast<std::int16_t>(static_cast<std::int32_t>(-(stickX * 0.0078125 * 16384.0))), state.lookYawDelta, ScaledDelta(rate));
             } else if (!IsLookMovingRootState(state.rootYawState)) {
                 state.lookInputGraceFrames = 0;
             }

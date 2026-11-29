@@ -477,7 +477,14 @@ void UpdateLookAroundAnalogInput() {
     std::int32_t yawStep = (yawDelta >= 0 ? yawDelta + 15 : yawDelta - 15) / 16;
     if (static_cast<std::uint32_t>(yawStep + 2560) > 0x1400U)
         yawStep = yawStep < -2560 ? -2560 : 2560;
-    g_playerCameraAngles_0 += yawStep;
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+    mods::UpdateMovementCameraYaw(playerFacingAngle, g_pControlPadController ? g_pControlPadController->rightAngleX : 0,
+        g_bEnableFrameTimeSmoothing ? fFrameTimeMs : 1.0f / 30.0f, g_areaId);
+    if (mods::Enabled(mods::Id::ModernControls))
+        g_playerCameraAngles_0 = 0;
+    else
+#endif
+        g_playerCameraAngles_0 += yawStep;
     std::int32_t pitchStep = (pitchDelta >= 0 ? pitchDelta + 15 : pitchDelta - 15) / 16;
     if (static_cast<std::uint32_t>(pitchStep + 2560) > 0x1400U)
         pitchStep = pitchStep < -2560 ? -2560 : 2560;
@@ -1745,6 +1752,9 @@ std::int32_t ctrlUpdateCameraLookAtVectors() {
     const std::int32_t pitchLift = static_cast<std::int32_t>(static_cast<double>(speedWeight) * 15.0 * 8192.0 / 45.0);
     const std::int32_t pitchBias = -static_cast<std::int32_t>(static_cast<std::uint16_t>(pitchLift));
     std::int32_t yawBase = playerFacingAngle;
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+    yawBase = mods::MovementCameraYaw(yawBase, g_areaId);
+#endif
     if (active) {
         const std::int32_t accumulated = g_turnYawOffsetFromAccum;
         yawBase = g_previousPlayerNodeYaw;
@@ -2597,7 +2607,11 @@ void charaComputeCameraPositionRelativeToPlayer(Character &chara, Vector3 &posit
         lookAt.x = root.x;
         lookAt.z = root.z;
     }
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+    const std::uint16_t facing = static_cast<std::uint16_t>(mods::MovementCameraYaw(playerFacingAngle, g_areaId));
+#else
     const std::uint16_t facing = static_cast<std::uint16_t>(playerFacingAngle);
+#endif
     position = RotateAroundYAndTransformWorldCoords(offset, lookAt, facing);
     if (!flipped) {
         if (g_CameraCollisionEnabled) {

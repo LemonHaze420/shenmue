@@ -2,6 +2,10 @@
 SHEN_MOD(DisableEnhancements, Toggle, General, "DisableEnhancements", "Disable all enhancements",
     "Use original settings without discarding your saved enhancement preferences.", 0, 0, 1)
 #endif
+#if SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+SHEN_MOD(ModernControls, Toggle, QualityOfLife, "ModernControls", "Modern player controls",
+    "Use camera-relative movement. The right stick turns the camera independently of Ryo.", 0, 0, 1)
+#endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_FRAMERATE
 SHEN_MOD(FrameRate, List, General, "FrameRate", "Frame rate",
     "Choose the gameplay frame-rate limit. Authored sequences retain their original timing.", 30, 30, 200)

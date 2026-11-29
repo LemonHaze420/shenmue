@@ -41,12 +41,12 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements, HideQtePrompts,
+    DisableEnhancements, HideQtePrompts, ModernControls,
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };
-enum class Category : std::uint8_t { General, Gameplay, Camera, Graphics, Weather };
-inline constexpr std::array<const char *, 5> categoryLabels{"General", "Gameplay", "Camera", "Graphics", "Weather"};
+enum class Category : std::uint8_t { General, QualityOfLife, Gameplay, Camera, Graphics, Weather };
+inline constexpr std::array<const char *, 6> categoryLabels{"General", "Quality of life", "Gameplay", "Camera", "Graphics", "Weather"};
 struct Option {
     Id id;
     Kind kind;
@@ -65,6 +65,10 @@ float Configured(Id id);
 bool EnhancementsEnabled();
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
 bool QtePromptsHidden();
+#endif
+#if SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+std::int32_t MovementCameraYaw(std::int32_t nativeYaw, std::uint32_t area);
+void UpdateMovementCameraYaw(std::int32_t nativeYaw, std::int8_t stick, float seconds, std::uint32_t area);
 #endif
 bool Enabled(Id id);
 void Set(Id id, float value);

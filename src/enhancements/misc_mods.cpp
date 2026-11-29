@@ -151,9 +151,43 @@ cJSON *WriteCJson() {
     }
     return settings;
 }
-bool Changed() { return state != recorded; }
-void Record() { recorded = state; }
-void Revert() { state = recorded; }
+bool Changed() {
+    return state != recorded;
+}
+void Record() {
+    recorded = state;
+}
+void Revert() {
+    state = recorded;
+}
+#if SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
+namespace {
+float movementYaw;
+std::uint32_t movementArea;
+bool movementYawReady;
+}
+std::int32_t MovementCameraYaw(std::int32_t nativeYaw, std::uint32_t area) {
+    if (!Enabled(Id::ModernControls)) {
+        movementYawReady = false;
+        return nativeYaw;
+    }
+    if (!movementYawReady || movementArea != area) {
+        movementYaw = static_cast<float>(static_cast<std::uint16_t>(nativeYaw));
+        movementArea = area;
+        movementYawReady = true;
+    }
+    return static_cast<std::uint16_t>(static_cast<std::int32_t>(movementYaw));
+}
+void UpdateMovementCameraYaw(std::int32_t nativeYaw, std::int8_t stick, float seconds, std::uint32_t area) {
+    MovementCameraYaw(nativeYaw, area);
+    if (movementYawReady && std::isfinite(seconds)) {
+        movementYaw -= static_cast<float>(stick) * 8.0f * std::clamp(seconds * 30.0f, 0.0f, 3.0f);
+        movementYaw = std::fmod(movementYaw, 65536.0f);
+        if (movementYaw < 0)
+            movementYaw += 65536.0f;
+    }
+}
+#endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
 namespace {
 struct CameraControls {
