@@ -42,7 +42,7 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay,
+    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame,
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };

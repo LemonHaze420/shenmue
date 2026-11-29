@@ -2,6 +2,9 @@
 SHEN_MOD(DisableEnhancements, Toggle, General, "DisableEnhancements", "Disable all enhancements",
     "Use original settings without discarding your saved enhancement preferences.", 0, 0, 1)
 #endif
+#if SHENMUE_ENHANCEMENT_MISC_MODS_ENDING_HANDOFF
+SHEN_MOD(NextGame, Toggle, QualityOfLife, "NextGame", "Ask to launch the next game", "Offer to launch the next Shenmue game after the ending and save screen.", 1, 0, 1)
+#endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_MODERN_CONTROLS
 SHEN_MOD(ModernControls, Toggle, QualityOfLife, "ModernControls", "Modern player controls",
     "Use camera-relative movement. The right stick turns the camera independently of Ryo.", 0, 0, 1)

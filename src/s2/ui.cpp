@@ -1,3 +1,4 @@
+#include "enhancements/ending.hpp"
 #include "enhancements/panels.hpp"
 #include "enhancements/misc_mods.hpp"
 #include "s2/enhancements/tai_chi.hpp"
@@ -4757,6 +4758,10 @@ void NativeCreditsNoOp(void *) {
 }
 
 void EndingStaffRollTerminal(void *) {
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_ENDING_HANDOFF
+    if (mods::AskNextGame())
+        return;
+#endif
     g_actNumber = 1;
     g_entryPoint = 0;
     g_loadedActNumber = 1;
@@ -5233,6 +5238,9 @@ void SetEndingStaffRollFlag(std::int32_t value) noexcept {
 }
 
 void StaffRoll(void *) {
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_ENDING_HANDOFF
+    mods::ResetEndingHandoff();
+#endif
     DispatchPostFxFilterRender(1);
     InitSceneEffects();
     AllocateDIRE("scene/04/stfrol", 0, 100);

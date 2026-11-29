@@ -1,3 +1,4 @@
+#include "enhancements/ending.hpp"
 #include "s1/task/staf.hpp"
 
 #include "s1/boot.hpp"
@@ -79,6 +80,10 @@ void SetTaskToDisplayModule(HLib::TaskData *taskData) {
         return;
     }
 
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_ENDING_HANDOFF
+    if (mods::AskNextGame())
+        return;
+#endif
     auto *const data = reinterpret_cast<StaffTaskData *>(taskData);
     const ColourBlendPair fade{{0, 0, 0, 0}, {255, 0, 0, 0}, 30};
     ConstructColours(data ? data->filmTask : nullptr, &fade, ConstructColourMode::ApplyImmediately);
@@ -124,6 +129,9 @@ bool STAF_HasOwnedResources() noexcept {
 }
 
 void Module_STAF(HLib::TaskData *) {
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_ENDING_HANDOFF
+    mods::ResetEndingHandoff();
+#endif
     if (STAF_GetTask())
         ReleaseStaffResources();
     g_staffTask = nullptr;

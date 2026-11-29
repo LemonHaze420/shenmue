@@ -3,6 +3,7 @@
 #include <cstdint>
 
 namespace shenmue::s2 {
+void RequestGameQuit();
 struct S2UserConfiguration280;
 void ApplyS2UserConfigurationChanges(const S2UserConfiguration280 &previous);
 extern float g_s2CurrentGamma;

@@ -1,3 +1,4 @@
+#include "enhancements/misc_mods.hpp"
 #include "api/render.h"
 #if defined(SHENMUE_STEAM)
 #include "d3t/steam.hpp"
@@ -480,6 +481,10 @@ LRESULT CALLBACK WindowProcedure(HWND window, UINT message, WPARAM wParam, LPARA
 }
 
 } // namespace
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_ENDING_HANDOFF
+void RequestGameQuit() { shouldQuit = true; }
+#endif
+
 #endif
 
 float g_uiClientWidth = 0.0f, g_uiClientHeight = 0.0f, g_uiWindowWidth = 0.0f, g_uiWindowHeight = 0.0f;
