@@ -1,3 +1,6 @@
+#include "s1/enhancements/local_battle.hpp"
+
+#include "shenmue.h"
 #include "s1/task/telm.hpp"
 
 #include "s1/boot.hpp"

@@ -42,7 +42,7 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle, CameraTransitionDistance,
+    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle, CameraTransitionDistance, AlwaysAllowed70MB, HideClockUi, HideActionSelectorUi, MinimalUi,
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };
@@ -64,6 +64,8 @@ const Option &Spec(Id id);
 float Get(Id id);
 float Configured(Id id);
 bool EnhancementsEnabled();
+bool ClockHidden();
+bool ActionSelectorHidden();
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
 bool QtePromptsHidden();
 #endif
@@ -86,6 +88,13 @@ void Record();
 void Revert();
 void Defaults();
 #if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+struct PhotoController {
+    float leftX{}, leftY{}, rightX{}, rightY{}, leftTrigger{}, rightTrigger{};
+    std::uint32_t buttons{}, pressed{};
+};
+void SetPhotoController(const PhotoController &input);
+const PhotoController &GetPhotoController();
+bool PhotoToggleHeld();
 struct PhotoView {
     Vector3 position{}, targetPosition{};
     float yaw{}, pitch{}, targetYaw{};

@@ -41,7 +41,7 @@ SHEN_MOD(Widescreen, Toggle, Graphics, "Widescreen", "Widescreen cutscenes", "Us
 #if SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
 SHEN_MOD(FirstPerson, Toggle, Camera, "FirstPerson", "First-person toggle", "Press F during normal gameplay to toggle first-person view.", 0, 0, 1)
 SHEN_MOD(PhotoMode, Toggle, Camera, "PhotoMode", "Photo mode",
-    "Press F6 to enter or leave photo mode. WASD moves, Q/E changes height and arrows turn. F7 or Cancel also closes it.", 1, 0, 1)
+    "F6 or both stick clicks toggle photo mode. Sticks move/look; triggers change height. Hold LB for panel controls. B or F7 closes it.", 1, 0, 1)
 SHEN_MOD(CameraMoveSpeed, Slider, Camera, "CameraMoveSpeed", "Photo movement speed", "Set the photo camera's movement speed.", 300, 25, 2000)
 SHEN_MOD(CameraRotationSpeed, Slider, Camera, "CameraRotationSpeed", "Photo rotation speed", "Set the photo camera's turning speed.", 100, 10, 500)
 SHEN_MOD(PhotoFov, Slider, Camera, "PhotoFov", "Photo field of view", "Set the photo camera's field of view in degrees.", 60, 10, 120)
@@ -53,6 +53,19 @@ SHEN_MOD(CameraDistance, List, Camera, "CameraDistance", "Camera distance", "Ove
 #endif
 #if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_MISC_MODS_VMU
 SHEN_MOD(VmuDisplay, Toggle, General, "VmuDisplay", "VMU display", "Show the game's VMU LCD in a movable window.", 0, 0, 1)
+#endif
+#if SHENMUE_IS_S1 && !SHENMUE_IS_DEMO && SHENMUE_ENHANCEMENT_ALWAYS_ALLOWED_70MB
+SHEN_MOD(AlwaysAllowed70MB, Toggle, Gameplay, "AlwaysAllowed70MB", "Always allow 70 Man Battle",
+    "Show 70 Man Battle before completing the story. Create save data in a new game first.", 1, 0, 1)
+#endif
+#if SHENMUE_ENHANCEMENT_HIDE_CLOCK_UI
+SHEN_MOD(HideClockUi, Toggle, Graphics, "HideClockUi", "Hide clock UI", "Hide the gameplay clock and compass.", 0, 0, 1)
+#endif
+#if SHENMUE_ENHANCEMENT_HIDE_ACTION_SELECTOR_UI
+SHEN_MOD(HideActionSelectorUi, Toggle, Graphics, "HideActionSelectorUi", "Hide action selector UI", "Hide the gameplay action hints. Choice prompts remain visible.", 0, 0, 1)
+#endif
+#if SHENMUE_ENHANCEMENT_MINIMAL_UI
+SHEN_MOD(MinimalUi, Toggle, Graphics, "MinimalUi", "Minimal UI", "Hide both the clock and action selector. Their individual switches remain available.", 0, 0, 1)
 #endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_HUD
 SHEN_MOD(HideHud, Toggle, Gameplay, "HideHud", "Hide gameplay HUD", "Hide the normal gameplay HUD. Menus and prompts remain available.", 0, 0, 1)

@@ -1,3 +1,5 @@
+#include "s1/enhancements/local_battle.hpp"
+
 #include "s1/task/vf_internal.hpp"
 
 namespace shenmue::s1::vf_detail {

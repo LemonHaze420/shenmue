@@ -327,7 +327,10 @@ void MainMenuWheel_RefreshProgressPreset() {
     UIButtonWheel *const wheel = g_activeMainMenuWheelLayout;
     if (!wheel)
         return;
-    const bool progress = HPLG_HasBookkeepingProgress();
+    bool progress = HPLG_HasBookkeepingProgress();
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_ALWAYS_ALLOWED_70MB
+    progress |= mods::Enabled(mods::Id::AlwaysAllowed70MB);
+#endif
     wheel->items[2].field0[1] = progress ? 0 : 1;
     g_mainMenuWheelRefresh = 1;
     if (progress) {
@@ -489,7 +492,11 @@ void MainMenuWheel_ResetLayout() {
         wheel->items[0].index = 3;
         wheel->items[1].index = 0;
         wheel->items[2].index = 1;
-        wheel->items[3].index = HPLG_HasBookkeepingProgress() ? 2 : 1;
+        bool allowBattle = HPLG_HasBookkeepingProgress();
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_ALWAYS_ALLOWED_70MB
+        allowBattle |= mods::Enabled(mods::Id::AlwaysAllowed70MB);
+#endif
+        wheel->items[3].index = allowBattle ? 2 : 1;
         break;
     }
     wheel->selection = 0;
@@ -516,6 +523,20 @@ void MainMenuWheel_ActivateItem(std::int32_t item) {
         }
         break;
     case 2:
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_ALWAYS_ALLOWED_70MB
+        if (mods::Enabled(mods::Id::AlwaysAllowed70MB)) {
+            bool hasSave = false;
+            for (std::size_t slot = 0; slot < 10; ++slot) {
+                const S1SaveSummary *summary = HPLG_GetSaveSummary(slot);
+                hasSave |= summary && summary->numberOfSaves;
+            }
+            if (!hasSave) {
+                d3t::MessageBox("Start a new game and create save data before playing 70 Man Battle.", true, 1,
+                    [](UIRetry70ManBattlePromptResult) {}, 0.0f);
+                break;
+            }
+        }
+#endif
         g_loadType = 3;
         g_saveOrLoad = 0;
         UpdateStatByIdx(g_mainMenuStatIndex, 3);

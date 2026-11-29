@@ -1,5 +1,5 @@
-#if defined(SHENMUE_STEAM)
 #include "s1/enhancements/local_battle.hpp"
+#if defined(SHENMUE_STEAM)
 #include "d3t/steam.hpp"
 #endif
 

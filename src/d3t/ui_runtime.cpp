@@ -1,4 +1,10 @@
 #include "d3t/ui_internal.hpp"
+#include "enhancements/misc_mods.hpp"
+#if SHENMUE_MODS_ENABLED && (SHENMUE_ENHANCEMENT_HIDE_CLOCK_UI || SHENMUE_ENHANCEMENT_HIDE_ACTION_SELECTOR_UI || SHENMUE_ENHANCEMENT_MINIMAL_UI)
+#if SHENMUE_IS_S1_FAMILY
+#include "s1/ui_internal.hpp"
+#endif
+#endif
 
 #if SHENMUE_IS_S2
 #include "s2/ui_scroll_list.hpp"
@@ -463,6 +469,18 @@ nk_panel g_uiCollectionSelectorPanel{};
 
 
 void UI_InputHandler(nk_context &context, std::int32_t slot, std::int32_t first, std::int32_t end) {
+#if SHENMUE_MODS_ENABLED && (SHENMUE_ENHANCEMENT_HIDE_CLOCK_UI || SHENMUE_ENHANCEMENT_HIDE_ACTION_SELECTOR_UI || SHENMUE_ENHANCEMENT_MINIMAL_UI)
+#if SHENMUE_IS_S1_FAMILY
+    const auto clock = kUiGameHudWatch;
+    const auto hud = kUiGameHud;
+#else
+    const auto clock = static_cast<std::size_t>(UIElement::GameHudWatch);
+    const auto hud = static_cast<std::size_t>(UIElement::GameHud);
+#endif
+    if ((mods::ClockHidden() && slot == g_uiElements[clock].config.uiHandleIndex) ||
+        (mods::ActionSelectorHidden() && slot == g_uiElements[hud].config.uiHandleIndex))
+        return;
+#endif
     UI_ResetNuklearStyle(context);
     if (!g_NuklearInitialized || static_cast<std::uint32_t>(slot) > 0x4bU)
         return;

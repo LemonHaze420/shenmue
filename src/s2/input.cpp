@@ -1,4 +1,5 @@
 #include "enhancements/misc_mods.hpp"
+#include "enhancements/panels.hpp"
 #include "s2/enhancements/tai_chi.hpp"
 #if defined(SHENMUE_STEAM)
 #include "d3t/steam.hpp"
@@ -883,9 +884,9 @@ void UpdateButtonAndTriggerStates(std::uint32_t controllerIndex) {
 
 void ControlCursorVisibilityAndPosition() {
 #if defined(_WIN32)
-#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+#if SHENMUE_MODS_ENABLED && (SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA || SHENMUE_ENHANCEMENT_MISC_MODS_VMU)
     static bool photoCursorShown;
-    if (mods::FreeCameraActive()) {
+    if (mods::PanelsUseMouse()) {
         if (!photoCursorShown) {
             while (ShowCursor(TRUE) <= 0) {}
             photoCursorShown = true;
@@ -1472,7 +1473,17 @@ void HandleInputs() {
     input.held = 0;
 #endif
 #if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
-    if (mods::FreeCameraActive() && GetCurrentUIInputType() == 2) {
+    mods::PhotoController photoInput{};
+    const std::uint32_t photoUser = GetControllerUserIndex();
+    if (photoUser < physicalControllers.size()) {
+        const PhysicalControllerState &pad = physicalControllers[photoUser];
+        if (pad.active) {
+            photoInput = {pad.normalizedSticks.x, pad.normalizedSticks.y, pad.normalizedSticks.z, pad.normalizedSticks.w,
+                pad.leftTrigger / 255.0f, pad.rightTrigger / 255.0f, pad.buttons, pad.pressedButtons};
+        }
+    }
+    mods::SetPhotoController(photoInput);
+    if ((mods::FreeCameraActive() || mods::PhotoToggleHeld() || mods::PanelsCaptureMouse()) && GetCurrentUIInputType() == 2) {
         if (HasPressedCancel())
             mods::ClosePhotoMode();
         input.held &= 0x0800U;

@@ -1,3 +1,5 @@
+#include "s1/enhancements/local_battle.hpp"
+
 #include "enhancements/misc_mods.hpp"
 #include "s1/task/vf_internal.hpp"
 

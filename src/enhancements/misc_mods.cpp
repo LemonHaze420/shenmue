@@ -67,6 +67,8 @@ void FormatSlider(Id id, float value, char *buffer, std::size_t size) {
         std::snprintf(buffer, size, "%.0f%%", value);
 }
 bool Enabled(Id id) { return Get(id) != 0; }
+bool ClockHidden() { return Enabled(Id::HideClockUi) || Enabled(Id::MinimalUi); }
+bool ActionSelectorHidden() { return Enabled(Id::HideActionSelectorUi) || Enabled(Id::MinimalUi); }
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
 bool QtePromptsHidden() { return Enabled(Id::QteSuccess) && Enabled(Id::HideQtePrompts); }
 #endif
@@ -85,6 +87,15 @@ void Set(Id id, float value) {
             return;
     }
     state[static_cast<std::size_t>(id)] = value;
+    if (id == Id::MinimalUi) {
+        for (Id part : {Id::HideClockUi, Id::HideActionSelectorUi})
+            if (Spec(part).id != Id::Count)
+                state[static_cast<std::size_t>(part)] = value;
+    } else if (id == Id::HideClockUi || id == Id::HideActionSelectorUi) {
+        const bool clock = Spec(Id::HideClockUi).id == Id::Count ? Configured(Id::MinimalUi) != 0 : Configured(Id::HideClockUi) != 0;
+        const bool actions = Spec(Id::HideActionSelectorUi).id == Id::Count ? Configured(Id::MinimalUi) != 0 : Configured(Id::HideActionSelectorUi) != 0;
+        state[static_cast<std::size_t>(Id::MinimalUi)] = clock && actions ? 1.0f : 0.0f;
+    }
 #if SHENMUE_ENHANCEMENT_MISC_MODS_GLOBAL && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
     if (id == Id::DisableEnhancements && value != 0)
         ResetCamera();
@@ -208,10 +219,14 @@ namespace {
 struct CameraControls {
     PhotoView view;
     std::uint32_t area{};
-    bool firstPerson{}, free{}, initialized{}, fHeld{}, photoHeld{};
+    bool firstPerson{}, free{}, initialized{}, fHeld{}, photoHeld{}, padToggleHeld{};
 } camera;
 PhotoTargetCallback photoTargetCallback;
+PhotoController photoController;
 }
+void SetPhotoController(const PhotoController &input) { photoController = input; }
+const PhotoController &GetPhotoController() { return photoController; }
+bool PhotoToggleHeld() { return Enabled(Id::PhotoMode) && (photoController.buttons & 0xc0U) == 0xc0U; }
 PhotoView &PhotoCamera() { return camera.view; }
 void SetPhotoTargetCallback(PhotoTargetCallback callback) { photoTargetCallback = callback; }
 void PhotoTarget(PhotoAction action) {
@@ -236,23 +251,25 @@ void FocusPhotoTarget() {
     camera.view.pitch = std::atan2(delta.y, std::sqrt(delta.x * delta.x + delta.z * delta.z));
 }
 bool AdjustCamera(bool allowed, float seconds, std::uint32_t area, CameraKey key, Vector3 &eye, Vector3 &target) {
-    const bool fHeld = key('F'), photoHeld = key(0x75);
+    const bool fHeld = key('F'), photoHeld = key(0x75), padToggle = PhotoToggleHeld();
     if (!allowed || area != camera.area) {
         ResetCamera();
         camera.area = area;
         camera.fHeld = fHeld;
         camera.photoHeld = photoHeld;
+        camera.padToggleHeld = padToggle;
         if (!allowed)
             return false;
     }
     if (!Enabled(Id::PhotoMode))
         ClosePhotoMode();
-    else if (photoHeld && !camera.photoHeld) {
+    else if ((photoHeld && !camera.photoHeld) || (padToggle && !camera.padToggleHeld)) {
         if (camera.free) ClosePhotoMode();
         else camera.free = true;
     }
     camera.photoHeld = photoHeld;
-    if (camera.free && key(0x76))
+    camera.padToggleHeld = padToggle;
+    if (camera.free && (key(0x76) || (photoController.pressed & 0x2000U)))
         ClosePhotoMode();
     if (!Enabled(Id::FirstPerson))
         camera.firstPerson = false;
@@ -275,14 +292,14 @@ bool AdjustCamera(bool allowed, float seconds, std::uint32_t area, CameraKey key
             camera.initialized = true;
         }
         const float dt = std::clamp(seconds, 0.0f, 0.1f);
-        if (!view.locked && !view.editing) {
+        if (!view.locked && !view.editing && !(photoController.buttons & 0x100U)) {
             const float rotation = Get(Id::CameraRotationSpeed) * 0.01f * dt;
-            view.yaw += (static_cast<float>(key(0x27)) - static_cast<float>(key(0x25))) * rotation;
-            view.pitch = std::clamp(view.pitch + (static_cast<float>(key(0x26)) - static_cast<float>(key(0x28))) * rotation, -1.55f, 1.55f);
+            view.yaw += (static_cast<float>(key(0x27)) - static_cast<float>(key(0x25)) + photoController.rightX) * rotation;
+            view.pitch = std::clamp(view.pitch + (static_cast<float>(key(0x26)) - static_cast<float>(key(0x28)) + photoController.rightY) * rotation, -1.55f, 1.55f);
             direction = {std::sin(view.yaw) * std::cos(view.pitch), std::sin(view.pitch), std::cos(view.yaw) * std::cos(view.pitch)};
-            const float forward = static_cast<float>(key('W')) - static_cast<float>(key('S'));
-            const float right = static_cast<float>(key('D')) - static_cast<float>(key('A'));
-            const float up = static_cast<float>(key('E')) - static_cast<float>(key('Q'));
+            const float forward = static_cast<float>(key('W')) - static_cast<float>(key('S')) + photoController.leftY;
+            const float right = static_cast<float>(key('D')) - static_cast<float>(key('A')) + photoController.leftX;
+            const float up = static_cast<float>(key('E')) - static_cast<float>(key('Q')) + photoController.rightTrigger - photoController.leftTrigger;
             const float speed = Get(Id::CameraMoveSpeed) * 0.01f * (key(0x10) ? 3.0f : 1.0f) * dt;
             const float magnitude = std::fmax(1.0f, std::sqrt(forward * forward + right * right + up * up));
             view.position.x += (forward * direction.x + right * std::cos(view.yaw)) * speed / magnitude;

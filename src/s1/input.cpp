@@ -1,3 +1,6 @@
+#include "enhancements/panels.hpp"
+#include "s1/enhancements/local_battle.hpp"
+
 #include "enhancements/misc_mods.hpp"
 #include "shenmue.h"
 
@@ -426,9 +429,9 @@ void RefreshTriggerInputs() {
 
 void ControlCursorVisibilityAndPosition() {
 #if defined(_WIN32)
-#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
+#if SHENMUE_MODS_ENABLED && (SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA || SHENMUE_ENHANCEMENT_MISC_MODS_VMU)
     static bool photoCursorShown;
-    if (mods::FreeCameraActive()) {
+    if (mods::PanelsUseMouse()) {
         if (!photoCursorShown) {
             while (ShowCursor(TRUE) <= 0) {}
             photoCursorShown = true;
@@ -848,7 +851,16 @@ void UpdateInputsFromInputDevices() {
     if (g_xInputReservedOverride != 0)
         g_xinputReserved = 0;
 #if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
-    if (mods::FreeCameraActive() && GetCurrentInputType() == InputMode::Game) {
+    mods::PhotoController photoInput{};
+    if (static_cast<std::uint32_t>(g_controllerUserIndex) < g_controllers.size()) {
+        const ControllerState &pad = g_controllers[g_controllerUserIndex];
+        if (pad.active) {
+            photoInput = {pad.normalizedLX, pad.normalizedLY, pad.normalizedRX, pad.normalizedRY,
+                pad.leftTrigger / 255.0f, pad.rightTrigger / 255.0f, pad.buttons, pad.buttonsPressed};
+        }
+    }
+    mods::SetPhotoController(photoInput);
+    if ((mods::FreeCameraActive() || mods::PhotoToggleHeld() || mods::PanelsCaptureMouse()) && GetCurrentInputType() == InputMode::Game) {
         if ((processed->buttonsPressed & 2U) != 0)
             mods::ClosePhotoMode();
         input.held &= 0x0800U;
