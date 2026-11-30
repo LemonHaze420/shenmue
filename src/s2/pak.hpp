@@ -93,6 +93,10 @@ struct PakContainerView {
     std::span<const std::byte> Find(const char *filename) const;
 };
 
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+std::int32_t LoadMotionFromPackage(const char *directory, const char *package, const char *filename, std::uint16_t animationBase);
+#endif
+
 struct NamedTextureSlot {
     std::int16_t index;
     std::int16_t references;

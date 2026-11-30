@@ -1,6 +1,7 @@
 #include "enhancements/misc_mods.hpp"
 #include "enhancements/panels.hpp"
 #include "s2/enhancements/tai_chi.hpp"
+#include "s2/enhancements/sitting.hpp"
 #if defined(SHENMUE_STEAM)
 #include "d3t/steam.hpp"
 #endif
@@ -356,6 +357,9 @@ void PrioritizeButtonRequests() {
         AssignButtonPriority(1, name);
     for (auto name : third)
         AssignButtonPriority(2, name);
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    AssignButtonPriority(2, BUTTON_SITTING.name);
+#endif
     for (auto name : fourth)
         AssignButtonPriority(3, name);
     // The two intervening fallback lists in ConfigureButtonPriorities are explicitly empty.

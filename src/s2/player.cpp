@@ -15,6 +15,10 @@
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 #include "s2/enhancements/tai_chi.hpp"
+#include "s2/enhancements/sitting.hpp"
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+#include "s2/pause.hpp"
+#endif
 #include "s2/player_internal.hpp"
 #endif
 
@@ -274,6 +278,9 @@ sampleInput:
 #if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_TAI_CHI
     UpdateTaiChi(character);
 #endif
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    UpdateSitting(character);
+#endif
     UpdatePlayerDisplayAlpha(state);
     plymUpdateRyoBag(state);
     plymUpdateHeldState(state);
@@ -299,6 +306,12 @@ sampleInput:
         }
         UpdateReachedPlayerYawWriteback(state);
     }
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    else if (IsSitting() && !shenIsGamePaused()) {
+        plymSampleInput(state);
+        plymUpdateLookAround(state);
+    }
+#endif
 #endif
 }
 
@@ -332,6 +345,9 @@ std::int64_t InitializePlayerRuntime() {
 void plymSetDefaultFlags() {
 #if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_TAI_CHI
     ResetTaiChi();
+#endif
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    ResetSitting();
 #endif
     g_playerRuntime.flags &= ~0x00204003U;
     g_playerRuntime.model = nullptr;

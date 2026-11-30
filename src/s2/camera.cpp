@@ -1,6 +1,7 @@
 #include "enhancements/misc_mods.hpp"
 #include "s2/camera.hpp"
 #include "s2/enhancements/tai_chi.hpp"
+#include "s2/enhancements/sitting.hpp"
 
 #include "d3t/dx11_renderer.hpp"
 #include "s2/character.hpp"
@@ -4195,6 +4196,9 @@ void camCtrlProjectCameraMatrices(void *) {
     bool playerAvailable = g_playerRuntime.model && shenGetIsPlayerInMenu();
 #if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_TAI_CHI
     playerAvailable = playerAvailable || IsPractisingTaiChi();
+#endif
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    playerAvailable = playerAvailable || IsSitting();
 #endif
     const bool allowed = g_playerRuntime.model && playerAvailable &&
         (camera.state == CameraState::Default || camera.state == CameraState::ChaseGoal || camera.state == CameraState::Init);

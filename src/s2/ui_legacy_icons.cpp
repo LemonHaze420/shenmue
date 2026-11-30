@@ -1,4 +1,5 @@
 #include "shenmue.h"
+#include "s2/enhancements/sitting.hpp"
 #include "s2/legacy_sprite_types.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -5505,6 +5506,13 @@ void PrepareNativeHudHelp() {
 #if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_TAI_CHI
     if (GetIsKeyboardActive() == 1 && TaiChiHintActive()) {
         hints[2] = 4; // BTEV action hint, also used by FLAGS interactions.
+        helpIconDrawVisible |= HELP_BUTTON_MASKS[2];
+        helpIconDrawSelected &= ~HELP_BUTTON_MASKS[2];
+    }
+#endif
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    if (SittingHintActive()) {
+        hints[2] = 4;
         helpIconDrawVisible |= HELP_BUTTON_MASKS[2];
         helpIconDrawSelected &= ~HELP_BUTTON_MASKS[2];
     }

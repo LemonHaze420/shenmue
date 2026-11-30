@@ -161,6 +161,22 @@ bool TryEnterNpcAreaRoute(NpcRouteLiveEntry &entry);
 bool RequestNpcAreaRouteCompletion(NpcRouteLiveEntry &entry);
 #endif
 
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+struct NpcSeat {
+    Vector3 position{};
+    std::int32_t yaw{};
+    std::uint32_t generation{};
+    std::uint16_t point{};
+    std::uint8_t owner{};
+    std::uint8_t slot{};
+    bool reserved{};
+};
+bool FindNpcSeat(const Vector3 &position, float radius, NpcSeat &seat);
+bool ReserveNpcSeat(NpcSeat &seat);
+bool IsNpcSeatReserved(const NpcSeat &seat);
+void ReleaseNpcSeat(NpcSeat &seat);
+#endif
+
 } // namespace s2
 } // namespace shenmue
 #if SHENMUE_S2_GCC295

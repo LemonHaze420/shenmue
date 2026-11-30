@@ -2,6 +2,7 @@
 #include "enhancements/panels.hpp"
 #include "enhancements/misc_mods.hpp"
 #include "s2/enhancements/tai_chi.hpp"
+#include "s2/enhancements/sitting.hpp"
 #include "auto_test.hpp"
 #include "s2/ui_internal.hpp"
 #include "s2/ui_credits.hpp"
@@ -6070,6 +6071,12 @@ void UpdateUI() {
 #if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_TAI_CHI
         if (IsPractisingTaiChi() && (element.index == static_cast<std::uint32_t>(UIElement::GameHud) ||
             element.index == static_cast<std::uint32_t>(UIElement::ActionSelector))) {
+            element.config.status = 0;
+            element.config.enabled = 0;
+        }
+#endif
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+        if (IsSitting() && element.index == static_cast<std::uint32_t>(UIElement::ActionSelector)) {
             element.config.status = 0;
             element.config.enabled = 0;
         }

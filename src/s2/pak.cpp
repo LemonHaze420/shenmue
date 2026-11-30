@@ -2864,4 +2864,48 @@ bool SetPtxDimensions(std::byte *ptx, std::int32_t height, std::int32_t width, s
     return true;
 }
 
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+std::int32_t LoadMotionFromPackage(const char *directory, const char *package, const char *filename, std::uint16_t animationBase) {
+    std::uint32_t packedSize{};
+    void *allocation = LoadLegacySceneFile(directory, package, SHEN_NAME(MOTI), &packedSize);
+    if (!allocation)
+        return -1;
+    std::size_t size = packedSize;
+    if (IsGzip({static_cast<const std::byte *>(allocation), size})) {
+        void *inflated{};
+        const bool loaded = InflateGzip({static_cast<const std::byte *>(allocation), size}, inflated, size, SHEN_NAME(MOTI));
+        HLib::FreeTaskData(allocation);
+        if (!loaded)
+            return -1;
+        allocation = inflated;
+    }
+    PakContainerView container;
+    std::int32_t handle = -1;
+    if (ParseContainer({static_cast<const std::byte *>(allocation), size}, container)) {
+        const std::span<const std::byte> clip = container.Find(filename);
+        if (clip.size() >= 0x20) {
+            const std::uint32_t first = ReadU32(clip.data() + 0x14), last = ReadU32(clip.data() + 0x18);
+            const std::uint32_t remappedLast = animationBase + last - first;
+            bool available = last > first && remappedLast <= 0xffffU;
+            for (std::uint32_t animation = animationBase + 1U; available && animation < remappedLast; ++animation)
+                available = FindLoadedMotionData(animation).empty() && !FindLoadedMotionSequence(animation);
+            if (available) {
+                std::byte *const copy = static_cast<std::byte *>(HLib::AllocateTaskData(clip.size(), SHEN_NAME(MOTI)));
+                if (copy) {
+                    std::memcpy(copy, clip.data(), clip.size());
+                    const std::uint32_t base = animationBase;
+                    std::memcpy(copy + 0x14, &base, sizeof(base));
+                    std::memcpy(copy + 0x18, &remappedLast, sizeof(remappedLast));
+                    handle = LoadMoti({copy, clip.size()});
+                    if (handle < 0)
+                        HLib::FreeTaskData(copy);
+                }
+            }
+        }
+    }
+    HLib::FreeTaskData(allocation);
+    return handle;
+}
+#endif
+
 } // namespace shenmue::s2

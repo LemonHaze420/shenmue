@@ -121,3 +121,7 @@ SHEN_MOD(MapSeams, Toggle, Graphics, "MapSeams", "Map seam fix", "Expand map-til
 SHEN_MOD(TaiChi, Toggle, Gameplay, "TaiChi", "Tai Chi practice",
     "Press Q near the Tai Chi group in Wise Men's Quarter to practise. Press Q or move to stop.", 0, 0, 1)
 #endif
+#if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+SHEN_MOD(Sitting, Toggle, Gameplay, "Sitting", "Sit on chairs",
+    "Use the action button beside an available seat to sit down. Press it again or move to stand up.", 0, 0, 1)
+#endif

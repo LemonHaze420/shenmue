@@ -1,4 +1,5 @@
 #include "s2/npc_area_route.hpp"
+#include "s2/enhancements/sitting.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/qron_dc.hpp"
@@ -74,6 +75,10 @@ NpcAreaStoreSlot *areaStore{};
 NpcAreaStoreSlot *nearestAreaSlot{};
 
 std::size_t areaStoreCount{};
+
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+std::uint32_t seatGeneration{};
+#endif
 
 std::span<NpcAreaPoint> areaPoints;
 
@@ -857,6 +862,10 @@ void SetNpcAreaRouteOrigin(const Vector3 &origin) {
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 void ResetNpcAreaRouteResources() {
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    ResetSitting();
+    ++seatGeneration;
+#endif
     areaPoints = {};
     nearestAreaSlot = nullptr;
     areaStoreCount = 0;
@@ -8773,6 +8782,98 @@ std::uint32_t AreaMask(std::uint32_t bits, std::int32_t shift) {
 
 } // namespace
 
+#endif
+
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+namespace {
+NpcAreaOwnerRow *SeatOwner(const NpcSeat &seat, NpcAreaRouteState *&state) {
+    if (seat.generation != seatGeneration)
+        return nullptr;
+    state = GetNpcAreaPointRouteState(seat.point);
+    if (!state || seat.owner >= state->ownerRowCount || seat.slot >= state->ownerRowCount)
+        return nullptr;
+    return &OwnerRows(*state)[seat.owner];
+}
+
+bool SeatAvailable(const NpcAreaOwnerRow &owner) {
+    return (owner.actionKind == 2 || owner.actionKind == 6 || owner.actionKind == 7) &&
+        !(owner.runtimeMask & 3U) && (owner.flags & 3U) != 1U && !(owner.flags & 4U);
+}
+}
+
+bool FindNpcSeat(const Vector3 &position, float radius, NpcSeat &seat) {
+    float nearest = radius * radius;
+    bool found = false;
+    for (std::size_t index = 0; areaStore && index < areaStoreCount; ++index) {
+        NpcAreaRouteState *const state = areaStore[index].state;
+        if (!state || !(state->flags & 8U))
+            continue;
+        NpcAreaOwnerRow *const owners = OwnerRows(*state);
+        for (std::int32_t row = 0; row < state->ownerRowCount; ++row) {
+            if (!SeatAvailable(owners[row]))
+                continue;
+            std::int32_t slot = row;
+            while (slot && (owners[slot - 1].flags & 4U))
+                --slot;
+            if ((owners[slot].runtimeMask & 1U) || (owners[slot].flags & 3U) == 1U)
+                continue;
+            const Vector3 target = NpcRouteAreaToScene(owners[row].position);
+            const float dx = target.x - position.x, dz = target.z - position.z;
+            const float distance = dx * dx + dz * dz;
+            if (std::fabs(target.y - position.y) > 0.8f || distance > nearest)
+                continue;
+            nearest = distance;
+            seat = {.position = target, .yaw = owners[row].yaw, .generation = seatGeneration,
+                .point = static_cast<std::uint16_t>(state->areaPointIndex), .owner = static_cast<std::uint8_t>(row),
+                .slot = static_cast<std::uint8_t>(slot)};
+            found = true;
+        }
+    }
+    return found;
+}
+
+bool ReserveNpcSeat(NpcSeat &seat) {
+    NpcAreaRouteState *state{};
+    NpcAreaOwnerRow *const owner = SeatOwner(seat, state);
+    if (!owner || !(state->flags & 8U) || seat.reserved || !SeatAvailable(*owner))
+        return false;
+    NpcAreaOwnerRow &slot = OwnerRows(*state)[seat.slot];
+    if ((slot.runtimeMask & 1U) || (slot.flags & 3U) == 1U || (slot.linkedControlOffset && !state->freeRowCount))
+        return false;
+    slot.runtimeMask |= 1U;
+    owner->runtimeMask |= 2U;
+    ++state->occupiedRowCount;
+    if (slot.linkedControlOffset) {
+        ++state->activeRowCount;
+        --state->freeRowCount;
+    }
+    seat.reserved = true;
+    return true;
+}
+
+bool IsNpcSeatReserved(const NpcSeat &seat) {
+    NpcAreaRouteState *state{};
+    const NpcAreaOwnerRow *const owner = SeatOwner(seat, state);
+    return seat.reserved && owner && (state->flags & 8U) && (owner->runtimeMask & 2U) && (OwnerRows(*state)[seat.slot].runtimeMask & 1U);
+}
+
+void ReleaseNpcSeat(NpcSeat &seat) {
+    NpcAreaRouteState *state{};
+    NpcAreaOwnerRow *const owner = SeatOwner(seat, state);
+    if (seat.reserved && owner) {
+        NpcAreaOwnerRow &slot = OwnerRows(*state)[seat.slot];
+        slot.runtimeMask &= ~1U;
+        owner->runtimeMask &= ~2U;
+        if (state->occupiedRowCount)
+            --state->occupiedRowCount;
+        if (slot.linkedControlOffset) {
+            if (state->activeRowCount)
+                --state->activeRowCount;
+            ++state->freeRowCount;
+        }
+    }
+    seat = {};
+}
 #endif
 
 } // namespace s2

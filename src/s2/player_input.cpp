@@ -1,5 +1,6 @@
 #include "shenmue.h"
 #include "enhancements/misc_mods.hpp"
+#include "s2/enhancements/sitting.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/player_model_dc.hpp"
 #include "s2/pad_control_dc.hpp"
@@ -296,7 +297,11 @@ void plymSampleInput(PlayerModelState &state) {
     } else {
         state.lookAroundFrames = 0;
     }
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    if ((state.flags & 2U) == 0 && !IsSitting())
+#else
     if ((state.flags & 2U) == 0)
+#endif
         state.lookAroundFrames = 0;
     playerInputSnapshot = *ctrlGetPadInputBuffer0(ctrlGetPadData());
     state.inputSnapshot = &playerInputSnapshot;
@@ -433,7 +438,11 @@ void plymSampleInput(PlayerModelState &state) {
     const bool triggersSwapped = GetRuntimeUserConfiguration().swapTriggers != 0;
     state.analogHistory0 = plymTriggerHistoryValue(triggersSwapped ? playerInputSnapshot.analog0d : playerInputSnapshot.analog0c);
     state.lookZoomInput = plymTriggerHistoryValue(triggersSwapped ? playerInputSnapshot.analog0c : playerInputSnapshot.analog0d);
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    if ((state.flags & 2U) == 0 && !IsSitting()) {
+#else
     if ((state.flags & 2U) == 0) {
+#endif
         state.analogHistory0 = 0;
         state.lookZoomInput = 0;
     }
@@ -874,7 +883,12 @@ void plymUpdateLookAround(PlayerModelState &state) {
     if (camCtrlGetState() == LockedOn)
         return;
     const std::uint32_t controlFlags = state.flags;
+#if SHENMUE_IS_PC && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    const bool lookEnabled = (controlFlags & 2U) != 0 || IsSitting();
+    if (!lookEnabled || (controlFlags & 0x40000U) != 0 || (cameraState != Init && cameraState != LookAround))
+#else
     if ((controlFlags & 2U) == 0 || (controlFlags & 0x40000U) != 0 || (cameraState != Init && cameraState != LookAround))
+#endif
         return;
     std::int8_t stickX = state.smoothedStickX;
     auto directions = static_cast<std::uint16_t>(input->held & 0xf000U);

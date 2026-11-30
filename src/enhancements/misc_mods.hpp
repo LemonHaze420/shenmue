@@ -43,6 +43,9 @@ enum class Id : std::uint8_t {
     WeatherOverride,
     TaiChi,
     DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle, CameraTransitionDistance, AlwaysAllowed70MB, HideClockUi, HideActionSelectorUi, MinimalUi,
+#if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
+    Sitting,
+#endif
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };
