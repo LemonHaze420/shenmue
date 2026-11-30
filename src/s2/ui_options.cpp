@@ -627,8 +627,16 @@ void RefreshOptionChildren() {
         for (std::int32_t row = 0; row < static_cast<std::int32_t>(specs.size()); ++row) {
             if (child == 1 && (row == 1 || row == 2) && GetS2IsEnglishVersion())
                 continue;
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
+            if (specs[row].mod == mods::Id::HideQtePrompts && mods::Configured(mods::Id::QteSuccess) == 0)
+                continue;
+#endif
             runtime.dictionary[runtime.count++] = row;
         }
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
+        if (child == 2 && options.current == 3)
+            runtime.grid.rows = runtime.count;
+#endif
         SetUIGridDictionary(runtime.grid, runtime.count, runtime.dictionary.data());
     }
 }
@@ -1460,6 +1468,10 @@ std::int64_t OptionsMenuInput() {
         optionsTabSelector.hovered = options.hoveredTab;
 #if SHENMUE_MODS_ENABLED
     HandleModsTabMouse();
+#endif
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
+    if (options.current == 3)
+        RefreshOptionChildren();
 #endif
     ProcessUIGridTabInput(optionsTabSelector);
     options.tabFocus = optionsTabSelector.active != 0;

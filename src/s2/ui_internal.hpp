@@ -998,10 +998,17 @@ extern const std::array<OptionSpec, 31> controlsOptions;
 
 extern const std::array<OptionSpec, 11> graphicsOptions;
 
+#if SHENMUE_MODS_ENABLED
+inline constexpr std::size_t UI_MODS_ROW_CAPACITY = static_cast<std::size_t>(mods::Id::Count) + mods::categoryLabels.size() + 1;
+inline constexpr std::size_t UI_OPTIONS_ROW_CAPACITY = UI_MODS_ROW_CAPACITY > 31 ? UI_MODS_ROW_CAPACITY : 31;
+#else
+inline constexpr std::size_t UI_OPTIONS_ROW_CAPACITY = 31;
+#endif
+
 struct OptionChildRuntime {
     UIGrid grid{};
     AuthoredMenuLayout layout;
-    std::array<std::int32_t, 31> dictionary{};
+    std::array<std::int32_t, UI_OPTIONS_ROW_CAPACITY> dictionary{};
     std::int32_t count{}, root{-1};
     bool bound{};
 };
@@ -1017,7 +1024,7 @@ struct OptionsRuntime {
         float previousPointer{};
         bool active{};
     };
-    std::array<std::array<SliderDrag, 31>, 3> sliderDrag{};
+    std::array<std::array<SliderDrag, UI_OPTIONS_ROW_CAPACITY>, 3> sliderDrag{};
     std::int32_t sliderTrack{-1};
     d3t::UILabelDefinition keyIconLabel;
     std::uint32_t previousKey{256};
