@@ -1,16 +1,29 @@
 namespace ui_detail {
 struct OmakeCollectionRuntime {
     CollectionAuthoredLayout layout;
-    std::vector<std::uint8_t> rowPanels;
     std::array<UIGrid, 3> grids;
     std::array<std::array<OmakeCollectionRow, 12>, 3> rows;
-    std::array<std::int32_t, 3> tabPanels{-1, -1, -1}, tabLabels{-1, -1, -1};
-    std::int32_t holder{-1}, rowRoot{-1}, thumbnail{-1}, defaultThumbnail{-1};
+    std::array<std::int32_t, 3> tabPanels{-1, -1, -1};
+    std::int32_t defaultThumbnail{-1};
     UIGridTabSelector tabs{};
     std::int32_t shown{-1}, pointerTab{-1};
     bool bound{}, returnReset{};
-    d3t::UILabelDefinition rowBoldLabel, rowLabel;
+    std::array<d3t::UIWindow *, 8> windows{};
+    std::array<d3t::UILayoutItem *, 3> layoutItems{};
+    std::array<d3t::UILabelWidget *, 3> labels{};
+    std::array<UIColourImageWidget *, 12> images{};
+    std::array<UIButtonWidget *, 4> buttons{};
+    UIGridTemplate rowTemplate{};
 };
+constexpr std::array<const char *, 8> OMAKE_COLLECTION_WINDOWS{"SMCollection::Tab1Button", "SMCollection::Tab2Button", "SMCollection::Tab3Button",
+    "SMCollection::GridHolder", "SMCollection::GridElementParent_#", "SMCollection::GridElement_#", "SMCollection::GridElement_Texture_#",
+    "SMCollection::GridElement_Shadow_#"};
+constexpr std::array<const char *, 3> OMAKE_COLLECTION_LAYOUT_ITEMS{"SMCollection::GridElementParent_Background_Spacepush",
+    "SMCollection::GridElementBackground_Front_Shading", "SMCollection::GridElementBackground_Selected_Spacepush"};
+constexpr std::array<const char *, 12> OMAKE_COLLECTION_IMAGES{"SMCollection::Image_Tab_1", "SMCollection::Image_Tab_2", "SMCollection::Image_Tab_3",
+    "SMCollection::Button_TextureFront_1", "SMCollection::Button_TextureFront_2", "SMCollection::Button_TextureFront_3", "SMCollection::Image_Thumbnail",
+    "SMCollection::TextureFront", "SMCollection::GridElementTexture_Front2", "SMCollection::GridElementTexture_Front",
+    "SMCollection::GridElementBackground_Front", "SMCollection::GridElementBackground_Selected"};
 OmakeCollectionRuntime omakeCollectionUI;
 std::array<std::uint8_t, 3> mainMenuBackgroundAlpha{};
 std::uint32_t mainMenuPage{};
@@ -84,7 +97,6 @@ void SelectOmakeCollectionRow(float *bounds, void *data) {
     if (!data)
         return;
     const OmakeCollectionRow *row = reinterpret_cast<const OmakeCollectionRow *>(data);
-    d3t::UIDefinition &definition = uiDefinitions[static_cast<std::size_t>(UIElement::ShenmueCollection)];
     UIMessageBox message{};
     message.imageIndex = -1;
     message.widgetIndex = -1;
@@ -94,22 +106,17 @@ void SelectOmakeCollectionRow(float *bounds, void *data) {
     message.primaryText = row->description.data();
     message.primaryLocalized = 1;
     CopyUIMessageBox(&message);
-    if (omakeCollectionUI.thumbnail < 0)
+    OmakeCollectionRuntime &runtime = omakeCollectionUI;
+    if (!runtime.images[6])
         return;
-    std::int32_t image = omakeCollectionUI.defaultThumbnail;
+    const std::uint32_t slot = g_uiElements[static_cast<std::size_t>(UIElement::ShenmueCollection)].config.uiHandleIndex;
+    std::int32_t image = runtime.defaultThumbnail;
     if (row->unlocked) {
         char name[64];
         std::snprintf(name, sizeof(name), "PreviewImage%02u", OMAKE_COLLECTION_PREVIEWS[row->category][row->index]);
-        for (std::size_t index = 0; index < definition.images.size(); ++index)
-            if (definition.images[index].name == name) {
-                image = static_cast<std::int32_t>(index);
-                break;
-            }
+        image = UI_FindViewImage(slot, name);
     }
-    d3t::UITextureObjectDefinition &thumbnail = definition.textureObjects[omakeCollectionUI.thumbnail];
-    if (image >= 0)
-        thumbnail.imageName = definition.images[image].name;
-    (void)bounds;
+    runtime.images[6]->image = image;
 }
 void ActivateOmakeCollectionRow(float *, void *data) {
     if (!data)
@@ -126,74 +133,58 @@ void ActivateOmakeCollectionRow(float *, void *data) {
     }
 }
 void DrawOmakeCollectionRow(
-    UIGrid *grid, void *, const Vector4 *outer, const Vector4 *bounds, std::int32_t, std::uint32_t, const std::int32_t *dictionary, std::int32_t ordinal) {
-    if (!drawingUI || omakeCollectionUI.rowRoot < 0)
-        return;
+    UIGrid *grid, void *panel, const Vector4 *outer, const Vector4 *bounds, std::int32_t, std::uint32_t, const std::int32_t *dictionary,
+    std::int32_t ordinal) {
     OmakeCollectionRuntime &runtime = omakeCollectionUI;
-    d3t::UIDefinition &definition = uiDefinitions[static_cast<std::size_t>(UIElement::ShenmueCollection)];
-    const float sx = 1920.0f / GetUIViewportWidth();
-    const d3t::UIRect rectangle{(outer->x + bounds->x) * sx, outer->y + bounds->y, bounds->z * sx, bounds->w};
-    const float left = std::max(outer->x * sx, rectangle.x), top = std::max(outer->y, rectangle.y);
-    const float right = std::min((outer->x + outer->z) * sx, rectangle.x + rectangle.width),
-                bottom = std::min(outer->y + outer->w, rectangle.y + rectangle.height);
-    const d3t::UIRect clip{left, top, right - left, bottom - top};
-    const d3t::UIPanelBoundsOverride override{static_cast<std::size_t>(runtime.rowRoot), rectangle};
-    ResolveCollectionNativeLayout(definition, runtime.layout, &override);
-    for (std::size_t index = 0; index < definition.textureObjects.size(); ++index) {
-        const std::int32_t panel = runtime.layout.objectPanels[index];
-        if (panel < 0 || !runtime.rowPanels[panel])
-            continue;
-        d3t::UITextureObjectDefinition &object = definition.textureObjects[index];
-        float opacity = 1.0f;
-        if (!IsCameraIconHidden()) {
-            if (object.id == "SMCollection::GridElementBackground_Front")
-                opacity = ordinal == GetUIGridSelection(*grid) ? 0.0f : 1.0f;
-            if (object.id == "SMCollection::GridElementBackground_Selected")
-                opacity = ordinal == GetUIGridSelection(*grid) ? 1.0f : 0.0f;
-        }
-        d3t::UIResolvedTextureObject placement = runtime.layout.objects[index];
-        placement.clip = clip;
-        DrawNativeMenuObject(definition, object, placement, opacity);
+    const UILayoutRect holder{outer->x, outer->y, outer->z, outer->w};
+    const UILayoutRect cell{bounds->x, bounds->y, bounds->z, bounds->w};
+    PlaceUIGridCellWidgets(runtime.rowTemplate, ordinal, holder, cell);
+    if (!IsCameraIconHidden()) {
+        const bool selected = ordinal == GetUIGridSelection(*grid);
+        if (runtime.images[10])
+            runtime.images[10]->alpha = selected ? 0.0f : 1.0f;
+        if (runtime.images[11])
+            runtime.images[11]->alpha = selected ? 1.0f : 0.0f;
     }
+    AfterDrawUIGridCell(runtime.rowTemplate, *grid, ordinal, 4, -1, holder, static_cast<nk_panel *>(panel));
     if (!dictionary)
         return;
     const OmakeCollectionRow *row = reinterpret_cast<const OmakeCollectionRow *>(OmakeCollectionSelectionData(grid, ordinal));
-    const d3t::UIResolvedLabel placement{.bounds = {rectangle.x + 50, rectangle.y, rectangle.width - 50, rectangle.height}, .clip = clip};
-    DrawMovesLabel(runtime.rowBoldLabel, placement, row->name.data(), 1.0f);
-    DrawMovesLabel(runtime.rowLabel, placement, row->name.data(), 1.0f);
+    nk_context &context = *GetNativeUiContext();
+    for (std::int32_t face = 1; face >= 0; --face) {
+        g_uiFontFace = face;
+        UI_SelectFont();
+        context.style.text.color = face ? nk_rgba(0, 0, 0, 255) : nk_rgba(255, 255, 255, 255);
+        if (g_waitingForNextTick == 1) {
+            if (context.current && context.current->layout)
+                context.current->layout->row.item = nk_rect(cell.x + 50.0f, cell.y, cell.width - 50.0f, cell.height);
+            nk_label(&context, row->name.data(), NK_TEXT_LEFT);
+        }
+    }
 }
 void UpdateOmakeCollectionTabs() {
     OmakeCollectionRuntime &runtime = omakeCollectionUI;
-    d3t::UIDefinition &definition = uiDefinitions[static_cast<std::size_t>(UIElement::ShenmueCollection)];
     if (runtime.shown != runtime.tabs.selected) {
         runtime.shown = runtime.tabs.selected;
         ResetUIGrid(runtime.grids[runtime.shown]);
         for (std::int32_t tab = 0; tab < 3; ++tab) {
-            char id[64];
-            std::snprintf(id, sizeof(id), "SMCollection::Image_Tab_%d", tab + 1);
-            for (d3t::UITextureObjectDefinition &object : definition.textureObjects)
-                if (object.id == id)
-                    object.colour = (object.colour & 0xffffffU) | ((tab == runtime.tabs.selected ? 255U : 153U) << 24);
-            std::snprintf(id, sizeof(id), "SMCollection::Button_Tab_%d", tab + 1);
-            for (d3t::UITextureObjectDefinition &object : definition.textureObjects)
-                if (object.id == id)
-                    object.colour = tab == runtime.tabs.selected ? 0xc1163f4cU : 0x7f34595eU;
-            std::snprintf(id, sizeof(id), "SMCollection::Button_TextureFront_%d", tab + 1);
-            for (d3t::UITextureObjectDefinition &object : definition.textureObjects)
-                if (object.id == id)
-                    object.colour = tab == runtime.tabs.selected ? 0x1ea5e6ffU : 0x00ffffffU;
+            const bool selected = tab == runtime.tabs.selected;
+            if (runtime.images[tab])
+                runtime.images[tab]->colour = (runtime.images[tab]->colour & 0xffffffU) | ((selected ? 255U : 153U) << 24);
+            if (runtime.buttons[tab + 1])
+                runtime.buttons[tab + 1]->colour = selected ? 0xc1163f4cU : 0x7f34595eU;
+            if (runtime.images[tab + 3])
+                runtime.images[tab + 3]->colour = selected ? 0x1ea5e6ffU : 0x00ffffffU;
         }
     }
     if (!runtime.tabs.coloursInitialized || runtime.tabs.previousActive != runtime.tabs.active ||
         (runtime.tabs.previousHover != runtime.tabs.hovered && runtime.tabs.hovered != -1) || runtime.tabs.previousSelected != runtime.tabs.selected) {
         for (std::int32_t tab = 0; tab < 3; ++tab) {
-            if (runtime.tabLabels[tab] < 0)
-                continue;
-            d3t::UILabelDefinition &label = definition.labels[runtime.tabLabels[tab]];
             const std::uint32_t tint = tab == runtime.tabs.hovered ? (IsCameraIconHidden() == 1 ? 0xffffffffU : 0xff258fe6U) :
                 tab == runtime.tabs.selected                       ? 0xffffffffU :
                                                                      0x40ffffffU;
-            label.colour = tint;
+            if (runtime.labels[tab])
+                runtime.labels[tab]->colour = tint;
         }
         runtime.tabs.coloursInitialized = true;
     }
@@ -213,60 +204,49 @@ void SetOmakeCollectionSuppressed(std::int32_t suppressed) {
 std::int64_t BindOmakeCollectionUI() {
     OmakeCollectionRuntime &runtime = omakeCollectionUI;
     d3t::UIDefinition &definition = uiDefinitions[static_cast<std::size_t>(UIElement::ShenmueCollection)];
+    const std::uint32_t slot = g_uiElements[static_cast<std::size_t>(UIElement::ShenmueCollection)].config.uiHandleIndex;
+    for (std::size_t index = 0; index < runtime.windows.size(); ++index)
+        runtime.windows[index] = UI_GetWindow(UI_FindViewWindow(slot, OMAKE_COLLECTION_WINDOWS[index]));
+    for (std::size_t index = 0; index < runtime.layoutItems.size(); ++index)
+        runtime.layoutItems[index] = UI_FindViewLayoutItem(slot, OMAKE_COLLECTION_LAYOUT_ITEMS[index]);
+    for (std::size_t index = 0; index < runtime.images.size(); ++index)
+        runtime.images[index] = UI_GetColourImageWidget(UI_FindViewColourImage(slot, OMAKE_COLLECTION_IMAGES[index]));
+    runtime.rowTemplate = {.viewSlot = static_cast<std::int32_t>(slot),
+        .first = 4,
+        .end = 8,
+        .clipWindows = {6, -1},
+        .windows = runtime.windows.data(),
+        .ids = OMAKE_COLLECTION_WINDOWS.data(),
+        .layoutFirst = 0,
+        .layoutEnd = 3,
+        .layoutItems = runtime.layoutItems.data()};
+    runtime.buttons[0] = UI_FindViewButton(slot, "SMCollection::MainPanelButton");
+    if (runtime.buttons[0])
+        runtime.buttons[0]->colour = 0xff3f6a70U;
+    if (runtime.images[7])
+        runtime.images[7]->colour = 0xa5ffffffU;
     BindCollectionLayout(definition, runtime.layout);
-    runtime.rowRoot = MenuPanelIndex(definition, "SMCollection::GridElementParent_#");
-    runtime.holder = MenuPanelIndex(definition, "SMCollection::GridHolder");
-    runtime.rowPanels.resize(definition.panels.size());
-    for (std::size_t index = 0; index < definition.panels.size(); ++index) {
-        runtime.rowPanels[index] = 0;
-        for (std::int32_t ancestor = static_cast<std::int32_t>(index); ancestor >= 0; ancestor = runtime.layout.parents[ancestor])
-            if (ancestor == runtime.rowRoot) {
-                runtime.rowPanels[index] = 1;
-                break;
-            }
-    }
     for (std::int32_t tab = 0; tab < 3; ++tab) {
         char id[64];
         std::snprintf(id, sizeof(id), "SMCollection::Tab%dButton", tab + 1);
         runtime.tabPanels[tab] = MenuPanelIndex(definition, id);
         std::snprintf(id, sizeof(id), "SMCollection::Label_Tab_%d", tab + 1);
-        runtime.tabLabels[tab] = -1;
-        for (std::size_t index = 0; index < definition.labels.size(); ++index)
-            if (definition.labels[index].id == id) {
-                runtime.tabLabels[tab] = static_cast<std::int32_t>(index);
-                break;
-            }
+        runtime.labels[tab] = UI_GetLabel(UI_FindViewLabel(slot, id));
         InitializeUIGrid(runtime.grids[tab],
             {.columns = 1,
                 .visibleRows = 8,
                 .rows = 12,
+                .panel = runtime.windows[3],
                 .drawRow = DrawOmakeCollectionRow,
                 .actions = {SelectOmakeCollectionRow, nullptr, nullptr, ActivateOmakeCollectionRow},
                 .selectionData = OmakeCollectionSelectionData,
                 .sound = 3});
+        std::snprintf(id, sizeof(id), "SMCollection::Button_Tab_%d", tab + 1);
+        runtime.buttons[tab + 1] = UI_FindViewButton(slot, id);
     }
     runtime.tabs.first = 0;
     runtime.tabs.last = 2;
-    runtime.thumbnail = -1;
-    runtime.defaultThumbnail = -1;
-    for (std::size_t index = 0; index < definition.textureObjects.size(); ++index) {
-        d3t::UITextureObjectDefinition &object = definition.textureObjects[index];
-        if (object.id == "SMCollection::Image_Thumbnail")
-            runtime.thumbnail = static_cast<std::int32_t>(index);
-        if (object.id == "SMCollection::MainPanelButton")
-            object.colour = 0xff3f6a70U;
-        if (object.id == "SMCollection::TextureFront")
-            object.colour = 0xa5ffffffU;
-    }
-    for (std::size_t index = 0; index < definition.images.size(); ++index)
-        if (definition.images[index].name == "PreviewImageLocked")
-            runtime.defaultThumbnail = static_cast<std::int32_t>(index);
-    runtime.rowBoldLabel.alignment = "Left";
-    runtime.rowBoldLabel.colour = 0xff000000;
-    runtime.rowBoldLabel.fontName = "UIStandardFontBold";
-    runtime.rowLabel.alignment = "Left";
-    runtime.rowLabel.colour = 0xffffffff;
-    runtime.rowLabel.fontName = "UIStandardFont";
+    runtime.defaultThumbnail = UI_FindViewImage(slot, "PreviewImageLocked");
     runtime.bound = true;
     if (g_uiElements[static_cast<std::size_t>(UIElement::ShenmueCollection)].isVisible)
         TickOmakeCollectionUI();
@@ -377,15 +357,9 @@ std::int64_t RenderOmakeCollectionUI() {
         return 0;
     d3t::UIDefinition &definition = uiDefinitions[static_cast<std::size_t>(UIElement::ShenmueCollection)];
     ResolveCollectionNativeLayout(definition, runtime.layout);
-    if (runtime.holder >= 0) {
-        const d3t::UIRect &holder = runtime.layout.panels[runtime.holder];
-        const float sx = GetUIViewportWidth() / 1920.0f;
-        runtime.grids[runtime.tabs.selected].bounds = {holder.x * sx, holder.y, holder.width * sx, holder.height};
-    }
-    DrawCollectionDefinition(UIElement::ShenmueCollection, runtime.layout, runtime.rowPanels);
-    RenderUIGrid(runtime.grids[runtime.tabs.selected], static_cast<std::uint32_t>(UIElement::ShenmueCollection), uiPointer);
-    if (drawingUI)
-        DrawUIGridScrollbar(runtime.grids[runtime.tabs.selected], static_cast<std::uint32_t>(UIElement::ShenmueCollection), uiPointer);
+    const UIElementState &element = g_uiElements[static_cast<std::size_t>(UIElement::ShenmueCollection)];
+    DrawUIEntity(*GetNativeUiContext(), element.config.uiHandleIndex, element.index);
+    RenderNativeUIGrid(runtime.grids[runtime.tabs.selected], element.index, uiPointer);
     return 0;
 }
 std::int64_t DestroyOmakeCollectionUI() {
