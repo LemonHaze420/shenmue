@@ -103,9 +103,7 @@ jobs:
           $game = if ('${{ matrix.game }}' -eq 'WS') { 'WHATS' } else { 'S1' }
           ./.github/scripts/configure-games.ps1 -BuildDirectory build/windows-asi -Game $game
       - name: Build games
-        run: |
-          [string[]]$targets = if ('${{ matrix.game }}' -eq 'WS') { @('shenmue1') } else { @('shenmue${{ matrix.game }}_asi', 'shenmue${{ matrix.game }}') }
-          cmake --build build/windows-asi --config Release --target @targets --parallel 4
+        run: ./.github/scripts/build-pc.ps1 -BuildDirectory build/windows-asi -Game '${{ matrix.game }}' -Commit $env:GITHUB_SHA
       - name: Prepare third-party notices
         run: |
           $licenses = @('third_party/cjson/LICENSE', 'third_party/imgui/LICENSE.txt', 'libs/ShenmueDK/LICENSE')
@@ -118,17 +116,7 @@ jobs:
             ''
           }
           $notices | Set-Content build/windows-asi/Release/THIRD_PARTY_NOTICES.txt -Encoding utf8
-      - name: Sign CI executables
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        env:
-          SIGNING_PFX: ${{ secrets.SIGNING_PFX }}
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: |
-          $files = if ('${{ matrix.game }}' -eq 'WS') { @('build/windows-asi/Release/shenmue1.exe') } else {
-            @('build/windows-asi/Release/shenmue${{ matrix.game }}e.asi', 'build/windows-asi/Release/shenmue${{ matrix.game }}.exe')
-          }
-          ./.github/scripts/sign-executables.ps1 -Files $files
-      - name: Upload PC binaries
+      - name: Upload unsigned PC binaries
         if: matrix.game != 'WS'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -137,6 +125,7 @@ jobs:
             build/windows-asi/Release/shenmue${{ matrix.game }}.exe
             build/windows-asi/Release/shenmue${{ matrix.game }}e.asi
             build/windows-asi/Release/THIRD_PARTY_NOTICES.txt
+            build/windows-asi/Release/binary-hashes.json
           if-no-files-found: error
       - name: Prepare WS executable
         if: matrix.game == 'WS'
@@ -144,7 +133,8 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item build/windows-asi/Release/shenmue1.exe dist/WhatsShenmue.exe
           Copy-Item build/windows-asi/Release/THIRD_PARTY_NOTICES.txt dist/THIRD_PARTY_NOTICES.txt
-      - name: Upload WS executable
+          Copy-Item build/windows-asi/Release/binary-hashes.json dist/binary-hashes.json
+      - name: Upload unsigned WS executable
         if: matrix.game == 'WS'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -152,6 +142,7 @@ jobs:
           path: |
             dist/WhatsShenmue.exe
             dist/THIRD_PARTY_NOTICES.txt
+            dist/binary-hashes.json
           if-no-files-found: error
 
   release-pc:
@@ -160,6 +151,9 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: windows-2022
     timeout-minutes: 15
+    concurrency:
+      group: pc-release
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: write
@@ -175,22 +169,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          SIGNING_PFX: ${{ secrets.SIGNING_PFX }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
           gh run download $env:GITHUB_RUN_ID --name Shenmue-PC-1 --name Shenmue-PC-2 --name WhatsShenmue --dir dist/pc
           if ($LASTEXITCODE -ne 0) { throw 'PC artifact download failed' }
-          ./.github/scripts/package-pc.ps1 -InputDirectory dist/pc -OutputDirectory dist -Commit $env:GITHUB_SHA
-          $tag = "pc-$env:GITHUB_SHA"
-          gh release view $tag --json tagName 2>$null | Out-Null
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host 'This PC build is already released.'
-            exit 0
-          }
-          gh release create $tag dist/shenmue-pc.zip dist/shenmue-steam-pc.zip dist/whats-shenmue-pc.zip `
-            --title "Shenmue PC ($($env:GITHUB_SHA.Substring(0, 7)))" `
-            --notes-file dist/release-notes.txt `
-            --target $env:GITHUB_SHA --prerelease --latest=false
-          if ($LASTEXITCODE -ne 0) { throw 'PC release failed' }
+          ./.github/scripts/release-pc.ps1 -InputDirectory dist/pc -OutputDirectory dist -Commit $env:GITHUB_SHA -Publish
 
   data:
     needs: build

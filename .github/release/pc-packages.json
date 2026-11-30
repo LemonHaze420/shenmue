@@ -1,0 +1,39 @@
+{
+  "loader": {
+    "repository": "ThirteenAG/Ultimate-ASI-Loader",
+    "tag": "v10.0.2",
+    "asset": "Ultimate-ASI-Loader-NoPDB_x64.zip",
+    "sha256": "fe964adf4de7f467ff39c440a4059de02e37d0574a62944eef2f55a35edafa2f",
+    "source": "dinput8.dll",
+    "name": "d3d11.dll",
+    "license": "LICENSE-ASI-Loader.txt"
+  },
+  "packages": [
+    {
+      "name": "shenmue-pc",
+      "files": [
+        { "source": "Shenmue-PC-1/shenmue1.exe", "name": "Shenmue_e.exe" },
+        { "source": "Shenmue-PC-2/shenmue2.exe", "name": "Shenmue2_e.exe" }
+      ],
+      "notices": ["Shenmue-PC-1", "Shenmue-PC-2"],
+      "includeLoader": false
+    },
+    {
+      "name": "shenmue-steam-pc",
+      "files": [
+        { "source": "Shenmue-PC-1/shenmue1e.asi", "name": "shenmue1e.asi" },
+        { "source": "Shenmue-PC-2/shenmue2e.asi", "name": "shenmue2e.asi" }
+      ],
+      "notices": ["Shenmue-PC-1", "Shenmue-PC-2"],
+      "includeLoader": true
+    },
+    {
+      "name": "whats-shenmue-pc",
+      "files": [
+        { "source": "WhatsShenmue/WhatsShenmue.exe", "name": "WhatsShenmue.exe" }
+      ],
+      "notices": ["WhatsShenmue"],
+      "includeLoader": false
+    }
+  ]
+}
