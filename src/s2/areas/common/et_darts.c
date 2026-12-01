@@ -715,6 +715,10 @@ void SetDartsPosition(shen_name parent, shen_name character, float x, float y, f
 {
     Vector3i rotation;
     Vector3 position;
+#if defined(SHENMUE_ET_DARTS_ADJUST_OPPONENT_POSITION)
+    if (g_currentMap == SHEN_NAME4('A', 'K', 'S', '0') && character == SHEN_NAME4('X', 'H', 'O', '_'))
+        x -= 0.3f;
+#endif
     rotation.x = rotation.z = 0;
     position.x = x;
     position.y = y;

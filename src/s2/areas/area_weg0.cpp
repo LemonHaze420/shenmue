@@ -1,4 +1,6 @@
 #include "s2/areas/area_weg0.hpp"
+#include "s2/events/event_api.h"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/field_collision.hpp"
 #include "s2/sound_program.hpp"
 #include "s2/areas/area_jukebox.hpp"
@@ -33,7 +35,136 @@ constexpr shen_name jukeboxVisibility[]{SHEN_NAME(JBOX), SHEN_NAME(ST01), SHEN_N
     SHEN_NAME(ST07), SHEN_NAME(ST08), SHEN_NAME(ST09), SHEN_NAME(ST10), SHEN_NAME(ST11), SHEN_NAME(ST12), SHEN_NAME(ST13), SHEN_NAME(ST14), SHEN_NAME(ST15),
     SHEN_NAME(ST16), SHEN_NAME(ST17), SHEN_NAME(ST18), SHEN_NAME(ST19), SHEN_NAME(ST20), SHEN_NAME(NULL)};
 
-void ApplyLighting() {
+void DispatchKhin();
+void UpdateVisibility();
+std::int32_t GetPlayerRegion();
+#else
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static unsigned short previousRegion;
+static int initialAudioPending;
+#endif
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AreaMain(unsigned int parameter) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.HLib_EnqueueTaskWithoutParameter(WEG0MainLoop, 4, 11, TASK_EVNT);
+    if (FTBL.EV_GetShenmueFlag(255))
+        AreaCleanup(1);
+    else
+        AreaCleanup(0);
+    FTBL.AssignLightParams(1, 1);
+    FTBL.EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
+    FTBL.AssignLightProgram(2);
+    FTBL.AssignLightProgram(3);
+    FTBL.AssignLightProgram(4);
+    FTBL.AssignLightProgram(5);
+    FTBL.AssignLightProgram(6);
+    FTBL.SetupLightConfig();
+    FTBL.CheckIsArgEquZero(1, 1);
+    FTBL.HLib_EnqueueTaskWithoutParameter(EVT_JB_InitWk_Callback, 5, 11, TASK_EVNT);
+#else
+    previousRegion = 0;
+    initialAudioPending = 1;
+    FTBL.HLib_EnqueueTaskWithoutParameter(WEG0MainLoop, 4, 11, TASK_EVNT);
+    if (FTBL.EV_GetShenmueFlag(255))
+        AreaCleanup(1);
+    else
+        AreaCleanup(0);
+    if (!FTBL.EV_GetPlayerFlag(11, 1014) || g_entryPoint == 20)
+        FTBL.HLib_EnqueueTaskWithoutParameter(EVT_JB_InitWk_Callback, 5, 11, TASK_EVNT);
+    if (FTBL.EV_GetPlayerFlag(11, 1014))
+        FTBL.SetPlayerGameFlags(22, 1);
+    FTBL.SetObjectFlagByIndex(7, 0);
+#endif
+    EVT_QteGameEnter();
+    if (FTBL.EV_GetShenmueFlag(0x33b)) {
+        EVT_SetEnemyDarts(dartPlacements, &primaryEnemy, 0);
+        EVT_DartsEasySingle(dartPlacements + 1, 3);
+        QueueConditionalNpcLoads(dartNpcLoads);
+    } else if (FTBL.EV_GetShenmueFlag(0x396)) {
+        EVT_SetEnemyDarts(dartPlacements, &alternateEnemy, 0);
+        EVT_DartsEasySingle(dartPlacements + 1, 3);
+        QueueConditionalNpcLoads(dartNpcLoads);
+    } else {
+        EVT_DartsEasySingle(dartPlacements + 1, 3);
+        FTBL.ToggleFlagOnFieldEntity(SHEN_NAME4('D', 'A', 'R', 'T'), 0);
+    }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (FTBL.EV_GetShenmueFlag(0x39d)) {
+        FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('r', 'o', 'u', 'p'));
+        FTBL.ToggleFlagOnFieldEntity(SHEN_NAME4('r', 'o', 'p', 'e'), 0);
+    } else {
+        FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('r', 'o', 'u', 'p'));
+        FTBL.ToggleFlagOnFieldEntity(SHEN_NAME4('r', 'o', 'p', 'e'), 1);
+    }
+#endif
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AreaCleanup(int night)
+#else
+void ApplyLighting()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    WEG0LoadAudio(night);
+#else
+    float reflection[4];
+    FTBL.EV_SetWeatherInstruction(0x780, 0);
+    FTBL.EV_SetWeatherInstruction(0xc, 0);
+    FTBL.SetMapModelDataDefaultVertexShader();
+    FTBL.SetDefaultVS();
+    FTBL.AssignLightParams(1, 1);
+    if (FTBL.EV_GetPlayerFlag(11, 1015)) {
+        FTBL.DebugLogToFileRemoved("===  DISC_4 ====\n");
+        FTBL.SetMapFieldDepthSlotEnabled(0, 3);
+        FTBL.SetMapFieldDepthSlotEnabled(0, 5);
+    }
+    FTBL.EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
+    FTBL.AssignLightProgram(2);
+    FTBL.AssignLightProgram(3);
+    FTBL.AssignLightProgram(4);
+    FTBL.AssignLightProgram(5);
+    FTBL.AssignLightProgram(6);
+    FTBL.SetupLightConfig();
+    FTBL.ApplyCharacterGeometryLighting(FTBL.ctrlGetCharaByName(SHEN_NAME4('D', 'R', 'T', '0')), 0);
+    FTBL.ApplyCharacterGeometryLighting(FTBL.ctrlGetCharaByName(SHEN_NAME4('D', 'R', 'T', '1')), 0);
+    FTBL.ApplyCharacterGeometryLighting(FTBL.ctrlGetCharaByName(SHEN_NAME4('D', 'R', 'T', '2')), 0);
+    FTBL.ApplyCharacterGeometryLighting(FTBL.ctrlGetCharaByName(SHEN_NAME4('T', 'I', 'T', 'L')), 0);
+    reflection[0] = 1.0f;
+    reflection[1] = 0.8f;
+    reflection[2] = 0.8f;
+    reflection[3] = 0.8f;
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '1'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '3'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '5'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '7'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '9'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '1'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '3'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '5'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '7'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '9'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '2'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '4'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '6'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '0', '8'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '0'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '2'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '4'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '6'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '1', '8'), reflection);
+    FTBL.SetScenarioReflectorBoardValues(SHEN_NAME4('S', 'T', '2', '0'), reflection);
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(SHEN_NAME4('R', 'Y', 'O', '_')), 1);
+    WEG0LoadAudio(night);
+#endif
+
+#else
+
     EV_SetWeatherInstruction(0x780, 0);
     EV_SetWeatherInstruction(0x0c, 0);
     SetMapModelDataDefaultVertexShader();
@@ -61,8 +192,74 @@ void ApplyLighting() {
         SetScenarioReflectorBoardValues(name, &reflection);
     }
     SetPluralControlFor(ctrlGetScenarioChara(SHEN_NAME(RYO_)), 1);
+
+#endif
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WEG0LoadAudio(int night) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_LoadCutsceneFromCurrentScene("WEG0");
+    if (!FTBL.EV_GetPlayerFlag(11, 1015))
+        FTBL.EV_LoadAudio("WEG0_000", 0);
+#endif
+}
+#endif
+
+void WEG0MainLoop(void *data) {
+
+    if (FTBL.ryoNotBusy())
+        DispatchKhin();
+#if !defined(SHENMUE_EVENT_OVERLAY) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    UpdateVisibility();
+    if (FTBL.EV_GetShenmueFlag(0x39d)) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+        FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('r', 'o', 'u', 'p'));
+#else
+        DisableScenarioCharacterDisplay(SHEN_NAME(roup));
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+        FTBL.ToggleFlagOnFieldEntity(SHEN_NAME4('r', 'o', 'p', 'e'), 0);
+#else
+        ToggleFlagOnFieldEntity(SHEN_NAME(rope), 0);
+#endif
+    } else {
+#if defined(SHENMUE_EVENT_OVERLAY)
+        FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('r', 'o', 'u', 'p'));
+#else
+        EnableScenarioCharacterDisplay(SHEN_NAME(roup));
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+        FTBL.ToggleFlagOnFieldEntity(SHEN_NAME4('r', 'o', 'p', 'e'), 1);
+#else
+        ToggleFlagOnFieldEntity(SHEN_NAME(rope), 1);
+#endif
+    }
+#endif
+}
+
 void DispatchKhin() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    int work[2];
+    work[0] = 0;
+    work[1] = 32;
+    if (!FTBL.shenGetMinutesUntilNextFrameMinute()
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        && FTBL.EV_GetPlayerFlag(11, 1809)
+#endif
+        && !FTBL.EV_ControlPackageResources(0, 5, "KHIN", 0, 0)) {
+        FTBL.SetPlayerControlEnabled(0);
+        FTBL.EV_NPC_NewLoadSw_0(0);
+        FTBL.EV_ResetFreeTalkFlags();
+        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"KHIN", 0);
+        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_ControlPackageResources(2, 2, "KHIN", 0, 0);
+        FTBL.ExecuteCurrAreaMainFunc("KHIN.EV3", work);
+    }
+
+#else
+
     std::uint64_t work = 0x2000000000ULL;
     if (!shenGetMinutesUntilNextFrameMinute() && EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 1809) &&
         !EV_pakUtils(PakCategory::Package, PakPackageOp::IsLoaded, reinterpret_cast<std::uintptr_t>("KHIN"), 0)) {
@@ -75,20 +272,66 @@ void DispatchKhin() {
         EV_pakUtils(PakCategory::Task, PakTaskOp::LoadNamed, reinterpret_cast<std::uintptr_t>("KHIN"), 0);
         ExecuteAreaMainFunction("KHIN.EV3", reinterpret_cast<std::uintptr_t>(&work));
     }
+
+#endif
 }
-std::int32_t GetPlayerRegion() {
-    Vector3 position;
-    EV_GetCharaPosition(SHEN_NAME(RYO_), CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
-    if (position.x <= 205.0f) {
-        if (position.y > 102.0f)
-            return static_cast<double>(position.y) > 106.8 ? 6 : 4;
-        return 2;
-    }
-    if (position.y <= 102.0f)
-        return 1;
-    return static_cast<double>(position.y) > 106.8 ? 5 : 3;
-}
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void UpdateVisibility() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    Vector3 position;
+    int region = GetPlayerRegion(&position);
+    short flags, index;
+    if (previousRegion == region)
+        return;
+    previousRegion = region;
+    flags = 0;
+    if (region == 1)
+        flags |= 285;
+    else if (region == 3) {
+        flags |= 618;
+        if (FTBL.EV_GetPlayerFlag(11, 1015) && initialAudioPending) {
+            FTBL.EV_LoadAudio("WEG0_000", 0);
+            initialAudioPending = 0;
+        }
+    } else if (region == 5)
+        flags |= 136;
+    else if (region == 2)
+        flags |= 125;
+    else if (region == 4)
+        flags |= 622;
+    else if (region == 6)
+        flags |= 168;
+    FTBL.SetObjectFlagByIndex(1, flags & 4);
+    FTBL.SetObjectFlagByIndex(2, flags & 8);
+    FTBL.SetObjectFlagByIndex(3, flags & 16);
+    FTBL.SetObjectFlagByIndex(4, flags & 32);
+    FTBL.SetObjectFlagByIndex(5, flags & 64);
+    FTBL.SetObjectFlagByIndex(6, flags & 128);
+    FTBL.SetMapFieldDepthSlotEnabled(flags & 256, 3);
+    FTBL.SetMapFieldDepthSlotEnabled(flags & 512, 5);
+    if (flags & 1) {
+        FTBL.DebugLogToFileRemoved(" draw 1F-chara \n");
+        for (index = 0; dartVisibility[index] != SHEN_NAME4('N', 'U', 'L', 'L'); index++)
+            FTBL.EV_EnableCharacterDisplay(dartVisibility[index]);
+    } else {
+        FTBL.DebugLogToFileRemoved(" Hide 1F-chara \n");
+        for (index = 0; dartVisibility[index] != SHEN_NAME4('N', 'U', 'L', 'L'); index++)
+            FTBL.EV_DisableCharacterDisplay(dartVisibility[index]);
+    }
+    if (flags & 2) {
+        FTBL.DebugLogToFileRemoved(" draw 2F-chara \n");
+        for (index = 0; jukeboxVisibility[index] != SHEN_NAME4('N', 'U', 'L', 'L'); index++)
+            FTBL.EV_EnableCharacterDisplay(jukeboxVisibility[index]);
+    } else {
+        FTBL.DebugLogToFileRemoved(" Hide 2F-chara \n");
+        for (index = 0; jukeboxVisibility[index] != SHEN_NAME4('N', 'U', 'L', 'L'); index++)
+            FTBL.EV_DisableCharacterDisplay(jukeboxVisibility[index]);
+    }
+
+#else
+
     const std::int32_t region = GetPlayerRegion();
     if (previousRegion == region)
         return;
@@ -134,19 +377,56 @@ void UpdateVisibility() {
         else
             DisableScenarioCharacterDisplay(jukeboxVisibility[index]);
     }
+
+#endif
 }
-void WEG0MainLoop(void *) {
-    if (ryoNotBusy())
-        DispatchKhin();
-    UpdateVisibility();
-    if (EV_GetShenmueFlag(0x39d)) {
-        DisableScenarioCharacterDisplay(SHEN_NAME(roup));
-        ToggleFlagOnFieldEntity(SHEN_NAME(rope), 0);
+
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
+int GetPlayerRegion(Vector3 *position)
+#else
+std::int32_t GetPlayerRegion()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    FTBL.GetCharaPosition(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, position, 0x40000000);
+    if (position->x > 205.5f) {
+        if (position->y <= 102.0f)
+            return 1;
+        if (position->y > 102.0f && position->y <= 106.8f)
+            return 3;
+        if (position->y > 106.8f)
+            return 5;
     } else {
-        EnableScenarioCharacterDisplay(SHEN_NAME(roup));
-        ToggleFlagOnFieldEntity(SHEN_NAME(rope), 1);
+        if (position->y <= 102.0f)
+            return 2;
+        if (position->y > 102.0f && position->y <= 106.8f)
+            return 4;
+        if (position->y > 106.8f)
+            return 6;
     }
+    return 1;
+
+#else
+
+    Vector3 position;
+    EV_GetCharaPosition(SHEN_NAME(RYO_), CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
+    if (position.x <= 205.0f) {
+        if (position.y > 102.0f)
+            return static_cast<double>(position.y) > 106.8 ? 6 : 4;
+        return 2;
+    }
+    if (position.y <= 102.0f)
+        return 1;
+    return static_cast<double>(position.y) > 106.8 ? 5 : 3;
+
+#endif
 }
+
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace
 void AreaWEG0Init() {
     previousRegion = 0;
@@ -188,3 +468,4 @@ void AreaWEG0Cleanup(std::int32_t, std::uint32_t) {
 }
 const GameplayAreaDefinition areaWEG0GameplayDefinition{SHEN_NAME(WEG0), 0, AreaWEG0Init, AreaWEG0Main, AreaWEG0Cleanup};
 } // namespace shenmue::s2::areas
+#endif

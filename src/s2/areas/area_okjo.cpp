@@ -1,4 +1,6 @@
 #include "s2/areas/area_okjo.hpp"
+#include "s2/events/event_api.h"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/author.hpp"
 #include "s2/character.hpp"
 #include "s2/conversation.hpp"
@@ -42,10 +44,65 @@ void SetOkjoScreenFilm() {
     SetScreenFilmFade(0, 255, 0, 0, 0, 255, 0, 0, 0);
 }
 } // namespace
+#else
+#include "s2/event_queued_dc.h"
+#include "s2/event_utility_dc.h"
+#define RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define REN SHEN_NAME4('R', 'E', 'N', '_')
+#define AUT0 SHEN_NAME4('A', 'U', 'T', '0')
+#define AUT1 SHEN_NAME4('A', 'U', 'T', '1')
+#define AUT2 SHEN_NAME4('A', 'U', 'T', '2')
+#define AUT3 SHEN_NAME4('A', 'U', 'T', '3')
+typedef struct OkjoAuthorScene {
+    shen_name author, lighting;
+    const char *audio, *authorPackage, *loadPackage, *releasePackage;
+} OkjoAuthorScene;
+static OkjoAuthorScene authorScenes[] = {{AUT0, SHEN_NAME4('L', 'G', 'T', '0'), "0214A000", "0214", 0, 0},
+    {AUT1, SHEN_NAME4('L', 'G', 'T', '1'), "0215A000", "0215", "OKJO1", "OKJO0"}, {AUT2, SHEN_NAME4('L', 'G', 'T', '2'), "0216A000", "0216", "OKJO2", "OKJO1"},
+    {AUT3, SHEN_NAME4('L', 'G', 'T', '3'), 0, 0, 0, 0}, {0xffffffffU, 0xffffffffU, 0, "0216", 0, "OKJO2"}};
+static shen_name characters[] = {REN, 0xffffffffU};
+const OkjoAuthorScene *currentScene;
+void OKJOStartAuthor(void);
+void OKJOPlayAuthorCallback(void *data);
+void OKJOWaitAuthorCallback(void *data);
+void OKJOWaitDisplayCallback(void *data);
+void OKJOReleaseScene(void);
+void OKJOSetupCharacters(void);
+void OKJOReleaseCharacters(void);
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void AreaOKJOInit() {
     currentScene = nullptr;
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void __attribute__((section(".text.entry"))) AreaOKJOMain(void) {
+    EventDateTime date;
+    HLibTask *task;
+    FTBL.SetScreenFilmFade(0, 255, 0, 0, 0, 255, 0, 0, 0);
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(RYO), 0xf003, 0);
+    FTBL.SetIsSkySetup(1);
+    FTBL.GetCurrentDateTime((DateTime *)&date);
+    date.hour = 21;
+    date.minute = 0;
+    FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&date);
+    FTBL.FreeWAIR();
+    FTBL.UpdateWeatherForMinute(0, 0, 0, 0);
+    FTBL.UpdateWeatherForMinute(1, 0, 0, 0);
+    FTBL.UpdateWeather();
+    FTBL.EV_SetWeatherInstruction(12, 0);
+    FTBL.EV_FreeAuthorPak(1, "0214");
+    FTBL.EV_FreeAuthorPak(1, "0215");
+    FTBL.EV_FreeAuthorPak(1, "0216");
+    currentScene = authorScenes;
+    task = FTBL.HLib_EnqueueTaskWithoutParameter(OKJOPlayAuthorCallback, 6, 11, SHEN_NAME4('o', 'k', 'j', 'o'));
+    Queue_EVT_UTL_LoadNPCChara_3(characters, task);
+}
+#else
 // @verified - p
 void AreaOKJOMain(std::uintptr_t) {
     SetOkjoScreenFilm();
@@ -75,6 +132,52 @@ void AreaOKJOMain(std::uintptr_t) {
         HLib::SetupTimedTask(task, 0);
     HLib::EnqueueTaskWithoutParameter(EVT_UTL_LoadNPCChara_Callback_2, 6, 0x0b, static_cast<std::int32_t>(OKJO_LOAD_TASK.name));
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void OKJOStartAuthor(void) {
+    if (currentScene->releasePackage)
+        FTBL.EV_ControlPackageResources(0, 6, currentScene->releasePackage, 0, 0);
+    if (currentScene->loadPackage) {
+        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)currentScene->loadPackage, 0);
+        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    }
+    if (currentScene->audio)
+        FTBL.EV_LoadCutsceneFromCurrentScene(currentScene->audio);
+    if (currentScene->lighting) {
+        FTBL.SetMapModelDataDefaultVertexShader();
+        FTBL.EV_lightLoad(currentScene->lighting);
+        FTBL.PushGlobalLightingProgram();
+    }
+    if (currentScene->author == AUT3) {
+        FTBL.SetObjectFlagByIndex(0, 1);
+        FTBL.SetObjectFlagByIndex(1, 0);
+        FTBL.SetObjectFlagByIndex(2, 1);
+        FTBL.SetObjectFlagByIndex(3, 0);
+        FTBL.SetObjectFlagByIndex(4, 1);
+        FTBL.SetObjectFlagByIndex(5, 0);
+        FTBL.SetMapFieldDepthSlotEnabled(1, 0);
+    } else
+        FTBL.SetMapFieldDepthSlotEnabled(0, 0);
+    if (currentScene->author == AUT1) {
+        Vector3 scale = {50, 50, 50};
+        FTBL.mtwkSetMotionworkScale3(SHEN_NAME4('a', '4', '1', '3'), &scale);
+    }
+    if (currentScene->author == AUT2) {
+        EventDateTime date;
+        FTBL.SetScreenFilmFade(0, 255, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.GetCurrentDateTime((DateTime *)&date);
+        date.day++;
+        date.hour = 7;
+        date.minute = 0;
+        FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&date);
+        FTBL.HLib_SetCurrentTaskTo(OKJOWaitDisplayCallback);
+        FTBL.Queue_ST_LoadTitleFadeIn(SHEN_NAME4('N', 'D', 'A', 'Y'));
+        FTBL.HLib_SetupTaskDelay(90);
+    } else
+        FTBL.EV_authSceneCtrl(currentScene->author);
+}
+#else
 // @verified - p
 void OKJOSetupCharacters() {
     const Vector4 reflector{1, .30000001f, .30000001f, .30000001f};
@@ -132,12 +235,27 @@ void OKJOStartAuthor() {
     } else
         EV_authSceneCtrl(static_cast<AuthSceneCtrl>(currentScene->author.name));
 }
+#endif
+
 // @verified - p
-void OKJOPlayAuthorCallback(void *) {
+void OKJOPlayAuthorCallback(void *data) {
     OKJOSetupCharacters();
     OKJOStartAuthor();
-    HLib::SetCurrentTaskTo(OKJOWaitAuthorCallback);
+    FTBL.HLib_SetCurrentTaskTo(OKJOWaitAuthorCallback);
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void OKJOWaitAuthorCallback(void *data) {
+    if (!FTBL.EV_authSceneCtrl(-1)) {
+        FTBL.SetScreenFilmFade(0, 255, 0, 0, 0, 255, 0, 0, 0);
+        currentScene++;
+        if (currentScene->author != 0xffffffffU)
+            OKJOStartAuthor();
+        else
+            OKJOReleaseScene();
+    }
+}
+#else
 // @verified - p
 void OKJOWaitAuthorCallback(void *) {
     if (!EV_authSceneCtrl(AuthSceneCtrl::IsLoaded)) {
@@ -162,12 +280,64 @@ void OKJOWaitAuthorCallback(void *) {
         SetScenarioCharacterType(OKJO_REN, CharacterTypeStencilShadow);
     }
 }
+#endif
+
 // @verified - p
-void OKJOWaitDisplayCallback(void *) {
-    ST_LoadTitleFade();
-    EV_authSceneCtrl(static_cast<AuthSceneCtrl>(currentScene->author.name));
-    HLib::SetCurrentTaskTo(OKJOWaitAuthorCallback);
+void OKJOWaitDisplayCallback(void *data) {
+    FTBL.ST_LoadTitleFade();
+    FTBL.EV_authSceneCtrl(currentScene->author);
+    FTBL.HLib_SetCurrentTaskTo(OKJOWaitAuthorCallback);
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void OKJOReleaseScene(void) {
+    OKJOReleaseCharacters();
+    FTBL.EV_ControlPackageResources(0, 6, currentScene->releasePackage, 0, 0);
+    FTBL.EV_FreeAuthorPak(0, "0214");
+    FTBL.EV_FreeAuthorPak(0, "0215");
+    FTBL.EV_FreeAuthorPak(0, "0216");
+    FTBL.EV_SetWeatherInstruction(0x780, 0);
+    FTBL.EV_SetWeatherInstruction(15, 0);
+    FTBL.EV_SetWeatherInstruction(12, 0);
+    FTBL.SetObjectFlagByIndex(1, 1);
+    FTBL.SetObjectFlagByIndex(2, 0);
+    FTBL.EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
+    FTBL.AssignLightProgram(0);
+    FTBL.AssignLightProgram(2);
+    FTBL.AssignLightProgram(3);
+    FTBL.AssignLightProgram(4);
+    FTBL.AssignLightProgram(5);
+    FTBL.AssignLightParams(1, 1);
+    FTBL.HLib_DestroyCurrentTask();
+    FTBL.EV_stepSetFlags(315, 0);
+}
+void OKJOSetupCharacters(void) {
+    register shen_name player __asm__("r9");
+    float reflector[] = {1.0f, .3f, .3f, .3f};
+    do {
+        FTBL.EV_EnableCharacterDisplay(player = RYO);
+    } while (0);
+    FTBL.EV_SetCharaControllerFlags(player, 2, 0);
+    FTBL.EV_SetCharaControllerFlags(player, 3, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(player, 0);
+    FTBL.SetRefBoardParamsForCharaById(player, 1);
+    FTBL.SetScenarioReflectorBoardValues(player, reflector);
+    FTBL.SetScenarioReflectorBoardValues(REN, reflector);
+    FTBL.charaSetDisplayEnabledFlag(FTBL.ctrlGetCharaByName(player), 1);
+    FTBL.charaSetDisplayEnabledFlag(FTBL.ctrlGetCharaByName(REN), 1);
+    FTBL.EV_cuffsAttach(player, 1, REN, 0, .3f);
+    FTBL.SetObjectFlagByIndex(0, 0);
+    FTBL.SetObjectFlagByIndex(1, 1);
+    FTBL.SetObjectFlagByIndex(2, 0);
+    FTBL.SetObjectFlagByIndex(3, 1);
+    FTBL.SetObjectFlagByIndex(4, 0);
+    FTBL.SetObjectFlagByIndex(5, 1);
+}
+void OKJOReleaseCharacters(void) {
+    FTBL.EV_cuffsSetFlags();
+    EVT_UTL_FreeNPCChara(characters);
+}
+#else
 // @verified - p
 void OKJOReleaseScene() {
     EV_cuffsSetFlags();
@@ -198,3 +368,4 @@ void OKJOReleaseScene() {
 }
 const ScriptAreaDefinition areaOKJOScriptDefinition{.areaId = AREA_OKJO, .field04 = 0, .init = AreaOKJOInit, .main = AreaOKJOMain};
 } // namespace shenmue::s2::areas
+#endif

@@ -32,7 +32,9 @@ void InitializeQteTitleDisplay(QteGameEntryParameter *parameter) {
 #include "qte_title_data.inl"
     int index;
 #endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_EnsureCharacterDraw(QTE_GAME_TITLE);
+#endif
 #if defined(SHENMUE_EVENT_OVERLAY)
     for (index = 0; QTE_TITLE_ACTORS[index]; ++index) {
 #else
@@ -55,7 +57,11 @@ void InitializeQteTitleDisplay(QteGameEntryParameter *parameter) {
     }
     parameter->titleScore0 = (unsigned int)FTBL.GetSavedMinigameScore(5);
     if (!parameter->titleScore0)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        parameter->titleScore0 = 3000;
+#else
         parameter->titleScore0 = 30000;
+#endif
     parameter->titleScore1 = (unsigned int)FTBL.GetSavedMinigameScore(6);
     parameter->titleScore2 = (unsigned int)FTBL.GetSavedMinigameScore(7);
     FTBL.scenCopyCharaToGame(QTE_GAME_TITLE);
@@ -72,7 +78,9 @@ void InitializeQteMachineDisplay(QteGameEntryParameter *parameter) {
     Vector3 scale;
     short index;
 #endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_EnsureCharacterDraw(QTE_GAME_MACHINE);
+#endif
 #if defined(SHENMUE_EVENT_OVERLAY)
     for (index = 0; QTE_MACHINE_PARTS[index]; ++index) {
         scale.x = scale.y = QTE_MACHINE_SCALES[index];
@@ -93,7 +101,11 @@ void InitializeQteMachineDisplay(QteGameEntryParameter *parameter) {
     parameter->state = 0;
     parameter->exciteBest = (unsigned int)FTBL.GetSavedMinigameScore(0);
     if (!parameter->exciteBest)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        parameter->exciteBest = 3000;
+#else
         parameter->exciteBest = 10000;
+#endif
     parameter->exciteContinued = (unsigned int)FTBL.GetSavedMinigameScore(1);
 }
 

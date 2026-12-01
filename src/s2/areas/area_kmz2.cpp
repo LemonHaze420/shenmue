@@ -1,4 +1,5 @@
 #include "s2/areas/area_kmz2.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_maze_events.hpp"
 #include "s2/area_event.hpp"
 #include "s2/camera.hpp"
@@ -192,7 +193,44 @@ void AreaKMZ2Init() {
     forceEvent = 0;
     eventParameters = {};
 }
-void AreaKMZ2Main(std::uint32_t startParameters) {
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || !defined(SHENMUE_AREA_KMZ2_DATA)
+#if defined(SHENMUE_EVENT_OVERLAY)
+static int resumed;
+MazeAreaEvent areaEvents[] = {{1, 2.0f, 576, 0, EnterForest3Callback}};
+void AreaMain(unsigned int startParameters)
+#else
+void AreaKMZ2Main(std::uint32_t startParameters)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    EventDateTime date;
+    unsigned char reserved[12];
+    HLibTask *task;
+    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(0), "W_COND.BIN");
+    FTBL.EV_FreeAuthorPak(1, "0527");
+    FTBL.UpdateWeatherForMinute(0, 0, 0, 0.0f);
+    FTBL.UpdateWeatherForMinute(1, 0, 0, 0.0f);
+    FTBL.EV_SetPlayerFlag(12, 1495, 0);
+    FTBL.GetCurrentDateTime((DateTime *)&date);
+    if ((unsigned char)(date.hour - 8) > 14) {
+        date.hour = 8;
+        date.minute = 22;
+        FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&date);
+        FTBL.dbgPrintEventMessage("不当な強制睡眠を実行しました。");
+    }
+    if (!startParameters) {
+        areaFlags |= 3;
+        resumed = 0;
+    } else
+        resumed = 1;
+    StartMazeEvents(&resumed);
+    task = FTBL.HLib_EnqueueTaskWithoutParameter(NavigationCallback, 4, 11, TASK_NAVI);
+    FTBL.HLib_SetupTimedTask(task, 3);
+    FTBL.SetMazeUnitDrawDistance(65.0f);
+#else
+
     WSCN_LoadWeatherData(Filepath_Gen(FilepathGenMode::SceneDirectory), "W_COND.BIN");
     EV_FreeAuthorPak(1, "0527");
     EV_UpdateWeatherForMinute(0, 0, 0, 0.0f);
@@ -220,8 +258,33 @@ void AreaKMZ2Main(std::uint32_t startParameters) {
     HLib::Task *task = HLib::EnqueueTaskWithoutParameter(StartNavigationCallback, 4, 0x0b, navigationTask.name);
     HLib::SetupTimedTask(task, 3);
     SetMazeUnitDrawDistance(65.0f);
+#endif
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AreaCleanup(int afternoon) {
+}
+
+void NavigationCallback(void *data) {
+    Vector3 position;
+    FTBL.GetCharaPosition(RYO, 0xffffffffU, &position, 0);
+    FTBL.GetNpcAnimationState(&position, 4);
+    if (!resumed)
+        FTBL.EventFunction853();
+    FTBL.HLib_DestroyCurrentTask();
+}
+#else
 void AreaKMZ2Cleanup(std::int32_t, std::uint32_t) {
 }
+#endif
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_AREA_KMZ2_DATA)
+const shen_name characters[] = {SIN, 0xffffffffU};
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const GameplayAreaDefinition areaKMZ2GameplayDefinition{SHEN_NAME(KMZ2), 0, AreaKMZ2Init, AreaKMZ2Main, AreaKMZ2Cleanup};
 } // namespace shenmue::s2::areas
+
+#endif

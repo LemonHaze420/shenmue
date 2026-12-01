@@ -1,4 +1,5 @@
 #include "s2/areas/area_kmz1.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/author.hpp"
 #include "s2/areas/area_maze_events.hpp"
 #include "s2/author_viewer_event.hpp"
@@ -186,7 +187,49 @@ void CompanionPatchCallback(void *) {
     EV_PTYCUtils(shenhua, 3, 0);
     HLib::DestroyCurrentTask();
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || defined(SHENMUE_AREA_KMZ1_MOVE)
+#if defined(SHENMUE_EVENT_OVERLAY)
+static int playerMarker, companionMarker;
+int resetMarkers[] = {4, 5, 6};
+int admitMarkers[] = {13, 22, 24};
+#endif
+
 void UpdatePlayerFlags() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    int i;
+    for (i = 0; i < 3; i++) {
+        if (FTBL.CheckIfCharaIsInRadiusOf(FTBL.ctrlGetCharaByName(RYO), resetMarkers[i], 10.0f) && FTBL.EV_GetPlayerFlag(11, 1441) == 1) {
+            FTBL.EV_SetPlayerFlag(12, 1440, 0);
+            FTBL.EV_SetPlayerFlag(12, 1675, 0);
+            FTBL.EV_SetPlayerFlag(12, 1441, 0);
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        if (FTBL.CheckIfCharaIsInRadiusOf(FTBL.ctrlGetCharaByName(RYO), admitMarkers[i], 20.0f) && !FTBL.EV_GetPlayerFlag(11, 1441)) {
+            FTBL.EV_SetPlayerFlag(12, 1440, 1);
+            FTBL.EV_SetPlayerFlag(12, 1441, 1);
+        }
+        if (FTBL.CheckIfCharaIsInRadiusOf(FTBL.ctrlGetCharaByName(RYO), admitMarkers[i], 7.0f)) {
+            if (!FTBL.EV_GetPlayerFlag(11, 1441)) {
+                FTBL.EV_SetPlayerFlag(12, 1440, 1);
+                FTBL.EV_SetPlayerFlag(12, 1441, 1);
+            }
+            if (FTBL.EV_GetPlayerFlag(11, 1441) == 1 && FTBL.EV_GetPlayerFlag(11, 1440) == 1)
+                FTBL.EV_SetPlayerFlag(12, 1675, 1);
+        }
+    }
+    if (mazeEventControl.debugEnabled) {
+        FTBL.SetDebugScreenTextPosition(32, 9);
+        FTBL.DebugLogToScreen("NOW %s", FTBL.EV_GetPlayerFlag(11, 1440) ? "ON" : "OFF");
+        FTBL.SetDebugScreenTextPosition(32, 10);
+        FTBL.DebugLogToScreen("NOW %s", FTBL.EV_GetPlayerFlag(11, 1441) ? "ON" : "OFF");
+    }
+
+#else
+
     constexpr std::int32_t resetMarkers[]{4, 5, 6}, admitMarkers[]{13, 22, 24};
     for (std::int32_t marker : resetMarkers) {
         if (IsCharacterWithinMazeMarkerRadius(ctrlGetScenarioChara(ryo), marker, 10) && EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 1441) == 1) {
@@ -218,8 +261,48 @@ void UpdatePlayerFlags() {
             state = "ON";
         EV_debug_log_to_screen("NOW %s", state);
     }
+
+#endif
 }
-bool TryChangePosition() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+typedef struct MazeJump {
+    char name[16];
+    int story;
+    int companionMarker;
+    int reserved18[4];
+    int playerMarker;
+    int reserved2c[4];
+} MazeJump;
+const MazeJump jumps[] = {{"MAZE_KANBAN", 845, 45, {0, 0, 0, 0}, 45, {0, 0, 0, 0}}, {"IN_WOOD_MAZE", 441, 46, {0, 0, 0, 0}, 46, {0, 0, 0, 0}}};
+int TryChangePosition(void)
+#else
+bool TryChangePosition()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    int i;
+    if (FTBL.EV_GetPlayerFlag(11, 1495)) {
+        FTBL.EV_SetPlayerFlag(12, 1495, 0);
+        FTBL.DebugLogToFileRemoved("Call JUMP KMZ1   step by ");
+        for (i = 0; i < 2; i++) {
+            if (FTBL.EV_GetShenmueFlag(jumps[i].story)) {
+                FTBL.DebugLogToFileRemoved("%s\n", jumps[i].name);
+                companionMarker = jumps[i].companionMarker;
+                playerMarker = jumps[i].playerMarker;
+                FTBL.shenToggleAreaFlags(2);
+                FTBL.SetPlayerControlEnabled(0);
+                FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+                FTBL.HLib_SetCurrentTaskTo(ChangePositionCallback);
+                FTBL.HLib_SetupTaskDelay(60);
+                return 1;
+            }
+        }
+    }
+    return 0;
+
+#else
+
     if (!EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 1495))
         return false;
     EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 1495, 0);
@@ -237,7 +320,12 @@ bool TryChangePosition() {
         return true;
     }
     return false;
+
+#endif
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 bool TryAuthoredEvent() {
     struct EventRow {
         std::int32_t marker;
@@ -301,7 +389,41 @@ void EventBombCallback(void *) {
             TryTimeOver();
     }
 }
-void ChangePositionCallback(void *) {
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || defined(SHENMUE_AREA_KMZ1_MOVE)
+#if defined(SHENMUE_EVENT_OVERLAY)
+void ChangePositionCallback(void *data)
+#else
+void ChangePositionCallback(void *)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    Vector3 position;
+    FTBL.PTYCUtils(SIN, 3, 1);
+    FTBL.EV_SetPlayerFlag(12, 902, 1);
+    FTBL.EV_SetPlayerFlag(12, 901, 0);
+    FTBL.PTYCUtils(SIN, 1, companionMarker);
+    FTBL.GetMazeObjectTransform(companionMarker, &position);
+    position.y = 100.0f;
+    position.y = FTBL.shenFindIntersectionWithScene(&position);
+    FTBL.EV_AT_SetPos(SIN, 0x38000000, &position);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(SIN), 17, 0);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(SIN), 71, 0, 0);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(SIN), 13, 0);
+    FTBL.GetMazeObjectTransform(playerMarker, &position);
+    position.y = 100.0f;
+    position.y = FTBL.shenFindIntersectionWithScene(&position);
+    FTBL.EV_AT_SetPos(RYO, 0x38000000, &position);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(RYO), 17, 0);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(RYO), 71, 0, 0);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(RYO), 13, 0);
+    mazeEventControl.forceEvent = 1;
+    FTBL.HLib_SetCurrentTaskTo(EventBombCallback);
+
+#else
+
     EV_PTYCUtils(shenhua, 3, 1);
     EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 902, 1);
     EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 901, 0);
@@ -323,7 +445,12 @@ void ChangePositionCallback(void *) {
     mtwkSetExtraFlag(scenFindMotionwork(ryo), 13, 0);
     hasRunIntro = 1;
     HLib::SetCurrentTaskTo(EventBombCallback);
+
+#endif
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void TimeOverLockCallback(void *) {
     HLib::SetCurrentTaskTo(TimeOverSetupCallback);
     if (!DoesScenarioCharacterExist(shenhua)) {
@@ -406,7 +533,48 @@ void AreaKMZ1Init() {
 }
 void AreaKMZ1Cleanup(std::int32_t, std::uint32_t) {
 }
-void AreaKMZ1Main(std::uint32_t) {
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || !defined(SHENMUE_AREA_KMZ1_MOVE)
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AreaMain(unsigned int argument)
+#else
+void AreaKMZ1Main(std::uint32_t)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    EventDateTime date;
+    int variant;
+    unsigned char reserved[12];
+    HLibTask *task;
+    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(0), "W_COND.BIN");
+    FTBL.EV_FreeAuthorPak(1, "0527");
+    FTBL.UpdateWeatherForMinute(0, 0, 0, 0.0f);
+    FTBL.UpdateWeatherForMinute(1, 0, 0, 0.0f);
+    FTBL.EV_SetPlayerFlag(12, 1495, 0);
+    FTBL.GetCurrentDateTime((DateTime *)&date);
+    if ((unsigned char)(date.hour - 8) > 14) {
+        date.hour = 8;
+        date.minute = 0;
+        FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&date);
+        FTBL.dbgPrintEventMessage("不当な強制睡眠を実行しました。");
+    }
+    if (g_entryPoint == 99) {
+        areaFlags |= 3;
+        FTBL.SetSceneInfos(g_actNumber, g_currentMap, 0);
+        variant = 1;
+    } else
+        variant = 0;
+    StartMazeEvents(&variant);
+    task = FTBL.HLib_EnqueueTaskWithoutParameter(NavigationCallback, 4, 11, TASK_NAVI);
+    FTBL.HLib_SetupTimedTask(task, 3);
+    FTBL.ConfigureScenarioNodeMotion(SHEN_NAME4('F', 'I', 'S', 'H'), 0xa003, 0.0f, 32767.0f, 0.0f, 1.0f, 0);
+    FTBL.ConfigureScenarioNodeMotion(SHEN_NAME4('F', 'I', 'S', 'H'), 0, -1.0f, -1.0f, -1.0f, 32767.0f, 4);
+    FTBL.SetMazeUnitDrawDistance(65.0f);
+
+#else
+
     WSCN_LoadWeatherData(Filepath_Gen(FilepathGenMode::SceneDirectory), "W_COND.BIN");
     EV_FreeAuthorPak(1, "0527");
     EV_UpdateWeatherForMinute(0, 0, 0, 0);
@@ -432,6 +600,24 @@ void AreaKMZ1Main(std::uint32_t) {
     ConfigureScenarioNodeMotion(SHEN_NAME(FISH), 40963, 0, 32767, 0, 1, 0);
     ConfigureScenarioNodeMotion(SHEN_NAME(FISH), 0, -1, -1, -1, 32767, 4);
     SetMazeUnitDrawDistance(65);
+
+#endif
 }
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AreaCleanup(int afternoon) {
+}
+
+void NavigationCallback(void *data) {
+    Vector3 position;
+    FTBL.GetCharaPosition(RYO, 0xffffffffU, &position, 0);
+    FTBL.GetNpcAnimationState(&position, 4);
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const GameplayAreaDefinition areaKMZ1GameplayDefinition{SHEN_NAME(KMZ1), 0, AreaKMZ1Init, AreaKMZ1Main, AreaKMZ1Cleanup};
 } // namespace shenmue::s2::areas
+
+#endif

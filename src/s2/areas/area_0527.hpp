@@ -1,4 +1,41 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/event_utility_dc.h"
+#define AREA_0527_EVENT TASK_EVNT
+#define AREA_0527_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define AREA_0527_SIN SHEN_NAME4('S', 'I', 'N', '_')
+extern shen_name AREA_0527_CHARACTERS[], AREA_0527_PROPS[], AREA_0527_AUTHORS[];
+typedef struct Area0527Request {
+    int author;
+    Vector3 position;
+    unsigned int yaw;
+} Area0527Request;
+typedef struct Area0527Parameter {
+    HLibTask *self;
+    int reserved04[2];
+    int author;
+    short state;
+    short reserved12;
+    Area0527Request *request;
+} Area0527Parameter;
+typedef struct Area0527AuthorParameter {
+    Area0527Parameter *parent;
+    short frame, choiceFrame;
+} Area0527AuthorParameter;
+void Start0527(int argument);
+void Update0527(void *data);
+void Queue0527Author(Area0527Parameter *parent);
+void Update0527Author(void *data);
+void Wait0527Choice(void *data);
+void Cleanup0527(Area0527Parameter *parent);
+void Prepare0527Characters(void);
+void Restore0527Characters(void);
+void Prepare0527Character(shen_name character);
+void Restore0527Actor(shen_name character);
+void Prepare0527Prop(shen_name character);
+void Restore0527Prop(shen_name character);
+#else
 #include "s2/area_event.hpp"
 #include "s2/hlib.hpp"
 #include "s2/math.hpp"
@@ -56,3 +93,4 @@ void Restore0527Motions(Area0527AuthorParameter *child);
 void Cleanup0527(Area0527Parameter *parent);
 extern const ScriptAreaDefinition area0527ScriptDefinition;
 } // namespace shenmue::s2::areas
+#endif

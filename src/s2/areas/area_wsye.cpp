@@ -4,7 +4,9 @@
 #define WSYE_DOOR SHEN_NAME4('R', '1', '2', '1')
 #define WSYE_PROP_FIRST SHEN_NAME4('M', '8', '0', '1')
 #define WSYE_PROP_SECOND SHEN_NAME4('M', '9', '0', '2')
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 int wsyeSelection = 2;
+#endif
 void WsyeInitializeAuthorCallback(void *data);
 void WsyeStartFirstAuthorCallback(void);
 void WsyeStartSecondAuthorCallback(void);
@@ -50,7 +52,11 @@ void WsyeMain(std::uintptr_t argument)
         FTBL.HLib_EnqueueTaskWithoutParameter(WsyeInitializeAuthorCallback, 4, 13, SHEN_NAME4('i', 'n', 'n', '2'));
     else {
         FTBL.DebugLogToFileRemoved("ERROR  :  015E\n");
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EventAssertNullsub("./src/et_auth_hourai.c", 86);
+#else
         FTBL.EventAssertNullsub("./src/et_auth_hourai.c", 87);
+#endif
     }
 #else
     if (!*reinterpret_cast<const std::uint32_t *>(argument))
@@ -83,6 +89,9 @@ void WsyeInitializeAuthorCallback(void *data)
 void WsyeInitializeAuthorCallback(void *)
 #endif
 {
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_LoadCutsceneFromCurrentScene("0015A020");
+#endif
     FTBL.EV_FreeAuthorPak(1, "0015");
 #if defined(SHENMUE_EVENT_OVERLAY)
     QueueSleepPackageActors(0, 0, WsyeStartFirstAuthorCallback);
@@ -97,7 +106,9 @@ void WsyeInitializeAuthorCallback(void *)
     FTBL.SetDisplayFlagForProp(WSYE_PROP_FIRST, 0);
     FTBL.SetDisplayFlagForProp(WSYE_PROP_SECOND, 0);
 #if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.ExecuteCurrAreaMainFunc_Wrapper(1, &wsyeSelection);
+#endif
 #else
     (void)ExecuteCurrAreaMainFunc_Wrapper(1, reinterpret_cast<std::uintptr_t>(&wsyeSelection));
 #endif
@@ -111,7 +122,11 @@ void WsyeStartFirstAuthorCallback(void *)
 {
 #if defined(SHENMUE_EVENT_OVERLAY)
     shen_name authors[] = {SHEN_NAME4('A', 'U', 'T', '0')};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    QueueRandomSleepAuthor(authors, 1, WsyeStartSecondAuthorCallback, 1);
+#else
     QueueRandomSleepAuthor(authors, 1, WsyeStartSecondAuthorCallback, 129);
+#endif
 #else
     constexpr shen_name authors[]{WSYE_AUTHOR_FIRST};
     slEventData.nextCallback = WsyeStartSecondAuthorCallback;
@@ -143,7 +158,11 @@ void WsyeStartSecondAuthorCallback(void *)
 #if defined(SHENMUE_EVENT_OVERLAY)
     shen_name authors[] = {SHEN_NAME4('A', 'U', 'T', '1')};
     FTBL.EV_stepSetFlags(614, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    QueueRandomSleepAuthor(authors, 1, WsyeCompleteAuthorCallback, 2);
+#else
     QueueRandomSleepAuthor(authors, 1, WsyeCompleteAuthorCallback, 130);
+#endif
 #else
     constexpr shen_name authors[]{WSYE_AUTHOR_SECOND};
     EV_stepSetFlags(0, 0x266);
@@ -211,6 +230,9 @@ void WsyeCompleteAuthorCallback(void *)
 #endif
     FTBL.EV_FreeAuthorPak(0, "0015");
     FTBL.EV_ControlPackageResources(0, 6, "WSYE", 0, 0);
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_LoadCutsceneFromCurrentScene("WSY0");
+#endif
     FTBL.EV_NPC_NewLoadSw_0(1);
 }
 #if !defined(SHENMUE_EVENT_OVERLAY)

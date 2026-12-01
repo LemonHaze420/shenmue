@@ -1,4 +1,5 @@
 #if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_EVENT_EXQT_INPUT)
 #include "s2/areas/area_exqt.hpp"
 
 void ClearExciteInput(ExciteInput *input)
@@ -100,6 +101,7 @@ int ConsumeGameCenterInput(ExciteInput *input)
     FTBL.Loop3DSoundEffect(0xa00ab);
     return 0;
 }
+#endif
 #else
 #include "s2/areas/area_exqt.hpp"
 #include "s2/areas/area_dgct.hpp"
@@ -232,7 +234,65 @@ bool ConsumeGameCenterInput(ExciteInput &input) {
     Loop3DSoundEffect(success ? 0x900ab : 0xa00ab);
     return success;
 }
-void SetExciteTiming(ExciteState &state, ExciteInput &input) {
+
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_EXQT_INPUT == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+void SetExciteTiming(float patternScale, float timeScale, ExciteTaskWork *work)
+#else
+void SetExciteTiming(ExciteState &state, ExciteInput &input)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int window, threshold;
+    work->state.timeScale = timeScale;
+    work->state.patternScale = patternScale;
+    switch (work->state.tier) {
+    case 0:
+        window = 40 - work->state.input.attempts / 4;
+        threshold = 30;
+        break;
+    case 1:
+        window = 35 - work->state.input.attempts / 4;
+        threshold = 30;
+        break;
+    case 2:
+        window = 30 - work->state.input.attempts / 4;
+        threshold = 30;
+        break;
+    case 3:
+        window = 25 - work->state.input.attempts / 9;
+        threshold = 50;
+        break;
+    case 4:
+        window = 23 - work->state.input.attempts / 10;
+        threshold = 50;
+        break;
+    case 5:
+        window = 21 - work->state.input.attempts / 10;
+        threshold = 50;
+        break;
+    case 6:
+        window = 19 - work->state.input.attempts / 10;
+        threshold = 50;
+        break;
+    case 7:
+        window = 17 - work->state.input.attempts / 10;
+        threshold = 50;
+        break;
+    default:
+        window = 17 - work->state.input.attempts / 10;
+        threshold = 50;
+        break;
+    }
+    work->state.input.window = window < 1 ? 1 : window;
+    work->state.waitTarget = window < 1 ? 1 : window;
+    if (work->state.input.attempts >= threshold) {
+        work->state.input.attempts = -1;
+        ++work->state.tier;
+    }
+#else
     switch (state.tier) {
     case 0:
         state.patternScale = 3;
@@ -314,8 +374,31 @@ void SetExciteTiming(ExciteState &state, ExciteInput &input) {
         input.attempts = -1;
         ++state.tier;
     }
+#endif
 }
-void BuildExciteInput(ExciteState &state) {
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_EXQT_INPUT == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BuildExciteInput(ExciteTaskWork *work)
+#else
+void BuildExciteInput(ExciteState &state)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    unsigned int buttons[8] = {256, 512, 1024, 2048, 4, 64, 16, 1};
+    float selected, random;
+    register int index __asm__("r0");
+    SelectExciteTiming(work);
+    selected = FTBL.IncrementMinigameRandFloat() * work->state.patternScale;
+    if (work->state.tier == 1)
+        selected += 4.0f;
+    index = (int)selected;
+    SetExciteRequiredInput(&work->state.input, buttons[(signed char)index]);
+    random = FTBL.IncrementMinigameRandFloat() * work->state.timeScale;
+    work->state.immediateAdvance = (unsigned int)(work->state.timeScale - 1.0f) == (unsigned int)random;
+    ++work->state.input.attempts;
+#else
     if (state.tier == 6 && state.patternStage == 9) {
         Loop3DSoundEffect(0x186);
         QueueExciteStageDisplay(state);
@@ -342,7 +425,11 @@ void BuildExciteInput(ExciteState &state) {
     const float scale = state.timeScale, random = IncrementSharedPrngFloat();
     ++input.attempts;
     state.immediateAdvance = (scale - 1.0f) == random * scale;
+#endif
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void BuildGameCenterInput(ExciteState &state) {
     ExciteInput &input = state.controls.arcade.input;
     SetExciteTiming(state, input);

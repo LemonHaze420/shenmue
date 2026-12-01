@@ -50,13 +50,21 @@ try {
         $inputs = @($ReferenceDirectories.Split(';') | Where-Object { ![string]::IsNullOrWhiteSpace($_) })
       } elseif ($set.name -eq 'jp') {
         $edition = Join-Path $discRoot 'Shenmue II v1.001/_JP'
-        $inputs = @(1..4 | ForEach-Object {
-          $disc = $_
-          $archives = @(Get-ChildItem -LiteralPath $edition -File -Filter '*.zip' |
-            Where-Object { $_.Name -match "^Shenmue II v1[.]003 [(]2001[)][(]Sega[)][(]JP[)][(]Disc $disc of 4[)]" })
-          if ($archives.Count -ne 1) { throw "Expected one JP V1.003 archive for disc $disc" }
-          $archives[0].FullName
+        $directories = @(1..4 | ForEach-Object { Join-Path $edition "DISC $_" })
+        $extracted = @($directories | Where-Object {
+          Test-Path -LiteralPath (Join-Path $_ 'event-manifest.json') -PathType Leaf
         })
+        if ($extracted.Count -eq 4) {
+          $inputs = $directories
+        } else {
+          $inputs = @(1..4 | ForEach-Object {
+            $disc = $_
+            $archives = @(Get-ChildItem -LiteralPath $edition -File -Filter '*.zip' |
+              Where-Object { $_.Name -match "^Shenmue II v1[.]003 [(]2001[)][(]Sega[)][(]JP[)][(]Disc $disc of 4[)]" })
+            if ($archives.Count -ne 1) { throw "Expected one JP V1.003 archive for disc $disc" }
+            $archives[0].FullName
+          })
+        }
       } elseif ($set.name -eq 'us') {
         $inputs = @(1..4 | ForEach-Object { Join-Path $discRoot "Shenmue II US v0.991/archives/disc$_.7z" })
       } else {

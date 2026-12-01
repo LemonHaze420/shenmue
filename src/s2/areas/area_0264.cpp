@@ -1,4 +1,6 @@
 #include "s2/areas/area_0264.hpp"
+#include "s2/events/event_api.h"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/sound_program.hpp"
 #include "s2/character.hpp"
 #include "s2/pak.hpp"
@@ -27,6 +29,85 @@
 
 namespace shenmue::s2::areas {
 namespace {
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+typedef struct E0264LoopParameter {
+    AreaImmediateAuthorTaskParameter *parent;
+} E0264LoopParameter;
+
+shen_name AREA_0264_CHARACTERS[] = {AREA_0264_CHN_, 0xffffffffU};
+void E0264MainCallback(void *taskData);
+void QueueE0264Loop(AreaImmediateAuthorTaskParameter *parent);
+void E0264LoopCallback(void *taskData);
+void ConfigureE0264Environment(void);
+void CleanupE0264(AreaImmediateAuthorTaskParameter *parent);
+void SetupE0264Characters(void);
+void RestoreE0264Characters(void);
+void Prepare0264Actor(shen_name character);
+void Restore0264Actor(shen_name character);
+void Prepare0264Prop(shen_name character);
+void Restore0264Prop(shen_name character);
+void __attribute__((section(".text.entry"))) E0264Main(void) {
+    HLibTask *task;
+    AreaImmediateAuthorTaskParameter *parent;
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.EV_NPC_NewLoadSw_0(0);
+    FTBL.EV_ResetFreeTalkFlags();
+    task = FTBL.HLib_EnqueueTaskWithParameter(E0264MainCallback, 4, 11, sizeof(AreaImmediateAuthorTaskParameter), TASK_EVNT);
+    parent = (AreaImmediateAuthorTaskParameter *)FTBL.HLib_GetTaskParameter(task);
+    parent->self = task;
+    parent->state = 1;
+    parent->selection = 0;
+    ConfigureE0264Environment();
+    Queue_EVT_UTL_LoadNPCChara_3(AREA_0264_CHARACTERS, parent->self);
+}
+
+void E0264MainCallback(void *data) {
+    AreaImmediateAuthorTaskParameter *parent = (AreaImmediateAuthorTaskParameter *)data;
+    switch (parent->state) {
+    case 4:
+        if (!FTBL.GetShouldRenderIcons(5))
+            parent->state = 3;
+        break;
+    case 1:
+        QueueE0264Loop(parent);
+        break;
+    case 3:
+        CleanupE0264(parent);
+        break;
+    }
+}
+
+void QueueE0264Loop(AreaImmediateAuthorTaskParameter *parent) {
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(E0264LoopCallback, 4, 11, sizeof(E0264LoopParameter), TASK_EVNT);
+    E0264LoopParameter *child = (E0264LoopParameter *)FTBL.HLib_GetTaskParameter(task);
+    child->parent = parent;
+    FTBL.ForceLoadNpc(AREA_0264_SZY_);
+    FTBL.ForceLoadNpc(AREA_0264_TKY_);
+    FTBL.ForceLoadNpc(AREA_0264_SIK_);
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    SetupE0264Characters();
+    FTBL.EV_authSceneCtrl(AREA_0264_AREA);
+    parent->state = 2;
+}
+
+void E0264LoopCallback(void *data) {
+    E0264LoopParameter *child = (E0264LoopParameter *)data;
+    short frame = FTBL.EV_authSceneCtrl(-6);
+    if (frame == 467) {
+        FTBL.EV_NPC_NewLoadSw_0(0);
+        FTBL.EV_ResetFreeTalkFlags();
+    }
+    if (!FTBL.EV_authSceneCtrl(-1)) {
+        RestoreE0264Characters();
+        child->parent->state = 4;
+        FTBL.SetScreenFilmFade(0, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.AddInventoryItem(0x1781, 1, 1);
+        FTBL.HLib_DestroyCurrentTask();
+    }
+}
+#else
 
 void E0264MainCallback(void *taskData);
 void E0264LoopCallback(void *taskData);
@@ -34,17 +115,19 @@ void E0264LoopCallback(void *taskData);
 // @verified - p
 void E0264Init() {
 }
+#endif
 
 // @verified - p
 void ConfigureE0264Environment() {
-    const Vector3 center{116.51f, 92.7f, 170.56f};
-    npcSetAreaName(AREA_0264_ANP1, &center, 5.0f, 1);
-    SetPlayerControlEnabled(0);
-    EV_SetNewSceneIndex();
-    EV_LoadCutsceneFromCurrentScene("0264A000");
-    EV_FreeAuthorPak(1, AREA_0264_CONVERSATION);
+    Vector3 center = {116.51f, 92.7f, 170.56f};
+    FTBL.npcSetAreaName(AREA_0264_ANP1, &center, 5.0f, 1);
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_LoadCutsceneFromCurrentScene("0264A000");
+    FTBL.EV_FreeAuthorPak(1, AREA_0264_CONVERSATION);
 }
 
+#if !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void E0264Main(std::uintptr_t) {
     SetPlayerControlEnabled(0);
@@ -58,7 +141,30 @@ void E0264Main(std::uintptr_t) {
     ConfigureE0264Environment();
     Queue_EVT_UTL_LoadNPCChara_3(AREA_0264_CHARACTERS, parent->self);
 }
+#else
+void CleanupE0264(AreaImmediateAuthorTaskParameter *parent) {
+    EVT_UTL_FreeNPCChara(AREA_0264_CHARACTERS);
+    FTBL.npcLockUnlock(AREA_0264_SIK_);
+    FTBL.npcLockUnlock(AREA_0264_SZY_);
+    FTBL.npcLockUnlock(AREA_0264_TKY_);
+    FTBL.npcSetAreaName(AREA_0264_ANP1, 0, 0, 0);
+    FTBL.EV_FreeAuthorPak(0, "0264");
+    FTBL.EV_ControlPackageResources(0, 6, "0264A", 0, 0);
+    FTBL.HLib_DestroyTask(parent->self);
+    if (g_currentMap == AREA_0264_AREA)
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_0264_AREA, g_entryPoint);
+    else
+        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('0', '3', '0', '8'), 0);
+}
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+void SetupE0264Characters(void) {
+    Prepare0264Actor(AREA_AUTHOR_RYO);
+    Prepare0264Actor(AREA_0264_CHN_);
+    Prepare0264Prop(AREA_0264_A520);
+}
+#else
 // @verified - p
 void SetupE0264Characters() {
     EV_EnableCharacterDisplay(AREA_AUTHOR_RYO);
@@ -76,7 +182,17 @@ void SetupE0264Characters() {
     EV_SetCharaControllerFlags(AREA_0264_A520, UpdateHeight | ApplyGravity, NpcCharacterControllerState::Disabled);
     EV_SetCharacterAlphaEnabled(AREA_0264_A520, false);
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+void RestoreE0264Characters(void) {
+    Restore0264Actor(AREA_AUTHOR_RYO);
+    Restore0264Actor(AREA_0264_CHN_);
+    Restore0264Prop(AREA_0264_A520);
+    EVT_AT_SetPos(AREA_AUTHOR_RYO, -1, 100.1f, 90.8f, 173.1f, 0);
+    EVT_AT_SetAng(AREA_AUTHOR_RYO, -1, 0, 90, 0, 0);
+}
+#else
 // @verified - p
 void RestoreE0264Characters() {
     EnableCharDisplayAndSetMotionworkData(AREA_AUTHOR_RYO);
@@ -91,6 +207,45 @@ void RestoreE0264Characters() {
     EventSetRawAngle rotation{0, AREA_AUTHOR_RYO, AREA_AUTHOR_INVALID, {0, 0x4000, 0}, 0.0f};
     EVT_AT_SetAng_Callback(&rotation);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Prepare0264Actor(shen_name name) {
+    FTBL.EV_EnableCharacterDisplay(name);
+    FTBL.EV_SetCharaControllerFlags(name, 1, 0);
+    FTBL.EV_SetCharaControllerFlags(name, 3, 0);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(name), 6, 2);
+    FTBL.EV_SetCharacterAlphaEnabled(name, 0);
+}
+
+void Restore0264Actor(shen_name name) {
+    do {
+        FTBL.EV_EnableCharacterDisplay(name);
+    } while (0);
+    FTBL.EV_SetCharaControllerFlags(name, 1, 1);
+    FTBL.EV_SetCharaControllerFlags(name, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(name, 3, 1);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(name), 6, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(name, 1);
+}
+
+void Prepare0264Prop(shen_name name) {
+    FTBL.EV_EnableCharacterDisplay(name);
+    FTBL.EV_SetCharaControllerFlags(name, 1, 0);
+    FTBL.EV_SetCharaControllerFlags(name, 3, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(name, 0);
+}
+
+void Restore0264Prop(shen_name name) {
+    do {
+        FTBL.EV_EnableCharacterDisplay(name);
+    } while (0);
+    FTBL.EV_SetCharaControllerFlags(name, 1, 1);
+    FTBL.EV_SetCharaControllerFlags(name, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(name, 3, 1);
+    FTBL.EV_SetCharacterAlphaEnabled(name, 1);
+}
+#else
 
 // @verified - p
 void CleanupE0264(AreaImmediateAuthorTaskParameter *parent) {
@@ -155,3 +310,4 @@ void E0264LoopCallback(void *taskData) {
 const ScriptAreaDefinition area0264ScriptDefinition{.areaId = AREA_0264_AREA, .field04 = 0, .init = E0264Init, .main = E0264Main};
 
 } // namespace shenmue::s2::areas
+#endif

@@ -3,6 +3,7 @@
 #include "s2/area_jump.hpp"
 #include "s2/author.hpp"
 #include "s2/author_viewer_event.hpp"
+#include "s2/battle_qte.hpp"
 #include "s2/blur_figure_pose.hpp"
 #include "s2/camera.hpp"
 #include "s2/character.hpp"
@@ -338,6 +339,8 @@ struct EventFunctionBindings {
     static constexpr auto SetPosRotForGame = s2::SetPosRotForGame;
     static constexpr auto SetRefBoardParamsForCharaById = s2::EV_SetRefBoardParamsFor;
     static constexpr auto SetScenarioCharacterFlag40 = s2::SetScenarioCharacterFlag40;
+    static constexpr auto SetScenarioReflectorBoardValues = s2::SetScenarioReflectorBoardValues;
+    static constexpr auto EV_cuffsAttach = s2::EV_cuffsAttach;
     static constexpr auto SetScenarioCharacterRadius = s2::SetScenarioCharacterRadius;
     static constexpr auto SetWeatherUpdateEnabledTo = s2::SetWeatherUpdateEnabledTo;
     static constexpr auto SetupLightConfig = s2::SetupLightConfig;
@@ -403,6 +406,10 @@ struct EventFunctionBindings {
     static SHENMUE_EVENT_INLINE std::int64_t EV_authSceneCtrl(std::int32_t command) {
         return s2::EV_authSceneCtrl(static_cast<AuthSceneCtrl>(command));
     }
+    static SHENMUE_EVENT_INLINE std::int64_t qteBattleUtil(
+        std::int32_t mode, std::int32_t first, std::int32_t second, std::int32_t third, std::int32_t fourth) {
+        return s2::qteBattleUtil(static_cast<BattleQteMode>(mode), first, second, third, fourth);
+    }
     static SHENMUE_EVENT_INLINE std::int64_t EV_authSceneCtrl(shen_name character) {
         return s2::EV_authSceneCtrl(static_cast<AuthSceneCtrl>(static_cast<std::uint32_t>(character)));
     }
@@ -451,6 +458,9 @@ struct EventFunctionBindings {
     }
     static SHENMUE_EVENT_INLINE void scenApplyPosOrRotToChildId(shen_name name, std::int32_t part, Vector3 *position, Vector3i *rotation, std::int32_t mode) {
         s2::EV_scenApplyPosOrRotToPartOf(name, static_cast<std::uint16_t>(part), position, rotation, static_cast<EventCharacterPartTransformMode>(mode));
+    }
+    static SHENMUE_EVENT_INLINE void scenFreeEvent(const char *name) {
+        s2::scenFreeEvent(name);
     }
     static SHENMUE_EVENT_INLINE std::int64_t EV_ControlPackageResources(
         std::int32_t category, std::int32_t operation, const void *resource, std::uintptr_t value, std::int32_t flags) {

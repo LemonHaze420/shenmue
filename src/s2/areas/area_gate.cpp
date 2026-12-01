@@ -1,4 +1,9 @@
 #include "s2/areas/area_gate.hpp"
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/areas/area_loop_dc.h"
+#include "s2/areas/common/et_abort.h"
+#else
 #include "s2/areas/area_gate_data.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -27,6 +32,32 @@
 
 namespace shenmue::s2 {
 namespace gate_event {
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+static shen_name primary = GATE_INVALID, secondary = GATE_INVALID;
+static shen_name allCharacters[] = {GATE_REN, GATE_KT1, GATE_KU6, GATE_KK6, GATE_KK3, GATE_KT3, GATE_KK1, GATE_INVALID};
+static shen_name guards1[] = {GATE_KT1, GATE_KU6, GATE_INVALID}, guards2[] = {GATE_KK6, GATE_KK3, GATE_INVALID}, guards3[] = {GATE_KT3, GATE_KK1, GATE_INVALID};
+static shen_name entrance1[] = {GATE_REN, GATE_KT1, GATE_KU6, GATE_INVALID}, entrance2[] = {GATE_REN, GATE_KK6, GATE_KK3, GATE_INVALID},
+                 entrance3[] = {GATE_REN, GATE_KT3, GATE_KK1, GATE_INVALID};
+static shen_name renOnly[] = {GATE_REN, GATE_INVALID};
+static shen_name *guardSequences[3][2] = {{guards3, guards1}, {guards1, guards2}, {guards3, guards2}};
+static Vector3i savedRotation = {0, 0, 0};
+static shen_name authorSequences[3][3] = {{GATE_AUT2, GATE_AUT3, GATE_AUT1}, {GATE_AUT3, GATE_AUT4, GATE_AUT1}, {GATE_AUT2, GATE_AUT4, GATE_AUT1}};
+static float placement[16];
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static short savedWeather;
+#endif
+Vector3 savedPosition;
+void Cleanup(GateEventWork *work);
+void SetOffsets(float *out, float x, float y, float z);
+void ReleaseCharacters(const shen_name *names);
+void Setup(GateEventWork *work);
+unsigned char GateIndex(GateEventWork *work);
+void Visibility(shen_name author);
+void Placement(shen_name author, const Vector3 *position, int yaw);
+#else
 constexpr shen_name ryo{SHEN_NAME(RYO_)}, ren{SHEN_NAME(REN_)}, keep{SHEN_NAME(KEEP)}, keep2{SHEN_NAME(KEP2)};
 constexpr shen_name invalid{0xffffffffU};
 constexpr std::array<shen_name, 4> entrance1{ren, SHEN_NAME(KT1_), SHEN_NAME(KU6_), invalid};
@@ -56,33 +87,235 @@ const shen_name *EntryCharacters(std::uint32_t entry) {
     }
 }
 
+void ReleaseCharacters(const shen_name *names);
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void __attribute__((section(".text.entry"))) GATE_main_func(int argument) {
+    HLibTask *task;
+    GateEventWork *work;
+    FTBL.SetPlayerControlEnabled(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.SetRenderClockAndCompassTo(1);
+    FTBL.SetLoadingBusy();
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GATE_RYO), 1, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GATE_RYO), 1, 0, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GATE_RYO), 1, areaLoopHandPoses[11], 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GATE_RYO), 0, areaLoopHandPoses[11], 0);
+#endif
+    task = FTBL.HLib_EnqueueTaskWithParameter(GateEventCallback, 4, 11, sizeof(GateEventWork), GATE_NAME('g', 'a', 't', 'e'));
+    work = (GateEventWork *)FTBL.HLib_GetTaskParameter(task);
+    memset(work, 0, sizeof(GateEventWork));
+    work->task = task;
+    work->state = 1;
+    work->entry = argument;
+    FTBL.CreateEventCharacter(3, 0, GATE_KEEP);
+    FTBL.CreateEventCharacter(3, 0, GATE_KEEP2);
+    FTBL.EV_ControlPackageResources(2, 4, "GATE", 0, 0);
+    FTBL.EV_FreeAuthorPak(1, "0253");
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_LoadCutsceneFromCurrentScene("0253E000");
+    FTBL.EventSystemNullsub();
+    switch (work->entry) {
+    case 483:
+        Queue_EVT_UTL_LoadNPCChara_3(entrance1, work->task);
+        break;
+    case 484:
+        Queue_EVT_UTL_LoadNPCChara_3(entrance2, work->task);
+        break;
+    case 485:
+        Queue_EVT_UTL_LoadNPCChara_3(entrance3, work->task);
+        break;
+    }
+    FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(GATE_RYO), 0xf003, 0);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Cleanup(GateEventWork *work)
+#else
+void Cleanup(GateEventWork &work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    char reserved[12];
+    FTBL.EV_FreeAuthorPak(0, "0253");
+    FTBL.SetScenarioCharacterKillMode(GATE_KEEP, 1);
+    FTBL.SetScenarioCharacterKillMode(GATE_KEEP2, 1);
+    EVT_UTL_FreeNPCChara(allCharacters);
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    FTBL.EV_LoadAudio(FTBL.shenGetCurrentSbt(), FTBL.GetSelectedSoundSceneIndex());
+    FTBL.EV_authSceneCtrl(-10);
+    FTBL.camCtrlUtil(15, 0);
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.camCtrlSetState(0);
+    FTBL.SetPlayerControlEnabled(1);
+    FTBL.EV_ControlPackageResources(0, 6, "GATE", 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.scenFreeEvent("GATE.EV3");
+#else
+    FTBL.SetRenderClockAndCompassTo(0);
+    FTBL.FinishLoading();
+#endif
+    FTBL.HLib_DestroyTask(work->task);
+#else
+    using enum CameraState;
+    EV_FreeAuthorPak(0, "0253");
+    ctrlSetKillAndIncrementCounter(ctrlGetCharaByName(keep), 1);
+    ctrlSetKillAndIncrementCounter(ctrlGetCharaByName(keep2), 1);
+    ReleaseCharacters(allCharacters.data());
+    EV_NPC_NewLoadSw(1);
+    sbtLoadProgram();
+    EV_LoadAudio(shenGetCurrentSbt(), GetSelectedSoundSceneIndex());
+    EV_authSceneCtrl(AuthSceneCtrl::AllowSkipAuthor);
+    camCtrlUtil(CameraUtilityMode::ResetPlayerDistance, 0);
+    camCtrlSetFovTransitionTo(true);
+    camCtrlSetState(Init);
+    SetPlayerControlEnabled(1);
+    EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("GATE"), 0);
+    shenSetClockAndCompassRenderTo(0);
+    FinishLoading();
+    HLib::DestroyTask(work.task);
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void SetOffsets(float *out, float x, float y, float z) {
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+}
+#endif
+
 void ReleaseCharacters(const shen_name *names) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    while (*names != GATE_INVALID) {
+        if (FTBL.DoesScenarioCharacterExist(*names))
+            FTBL.npcLockUnlock(*names);
+        names++;
+    }
+#else
     for (; names->name != invalid.name; ++names)
         if (ctrlGetScenarioChara(*names)) {
             EV_npcLockUnlock(*names);
             EV_npcFree(*names);
         }
+#endif
 }
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Position(shen_name character, shen_name base, const Vector3 &position) {
     EventSetPosition request{0, character, base, position, 0};
     EVT_AT_SetPosRot(&request);
 }
+
 void Angle(shen_name character, shen_name base, float degrees) {
     EventSetAngle request{0, character, base, degrees, 0};
     EVT_AT_SetAngY_Callback(&request);
 }
+
 void Camera(int id) {
     EventSetCamera request{0, id, keep, keep, 0, {}, 0, 0};
     EVT_AT_SetCam_Callback(&request);
 }
+
 void GravityOff(shen_name character) {
     EV_SetCharaControllerFlags(character, 2, NpcCharacterControllerState::Disabled);
     EV_SetCharaControllerFlags(character, 3, NpcCharacterControllerState::Disabled);
 }
+
 void Author(std::uint32_t id) {
     EV_authSceneCtrl(static_cast<AuthSceneCtrl>(id));
 }
-void Setup(GateEventWork &work) {
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Setup(GateEventWork *work)
+#else
+void Setup(GateEventWork &work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    float x, y, z;
+    switch (work->entry) {
+    case 483:
+        FTBL.DebugLogToFileRemoved("GATE KEEPER 1\n");
+        primary = GATE_KT1;
+        secondary = GATE_KU6;
+        x = .1f;
+        y = -.05f;
+        z = 0.0f;
+        SetOffsets(work->offsets, x, y, z);
+        SetOffsets(work->offsets + 3, x, y, z);
+        EVT_AT_SetPos(GATE_KEEP, GATE_INVALID, 191.5f, 100.0f, 163.0f, 0);
+        EVT_AT_SetAngY(GATE_KEEP, GATE_INVALID, 0.0f, 0);
+        work->voices[0] = "0253A001";
+        work->durations[0] = 40;
+        work->cameras[0] = 0;
+        work->voices[1] = "0253B001";
+        work->durations[1] = 100;
+        if (FTBL.EV_GetShenmueFlag(0x120))
+            work->cameras[1] = 1030;
+        else
+            work->cameras[1] = 1010;
+        work->voices[2] = 0;
+        work->durations[2] = 0;
+        work->cameras[2] = 0;
+        break;
+    case 484:
+        FTBL.DebugLogToFileRemoved("GATE KEEPER 2\n");
+        primary = GATE_KK6;
+        secondary = GATE_KK3;
+        x = .1f;
+        y = -.05f;
+        z = 0.0f;
+        SetOffsets(work->offsets, x, y, z);
+        SetOffsets(work->offsets + 3, x, y, z);
+        EVT_AT_SetPos(GATE_KEEP, GATE_INVALID, 244.2f, 100.0f, 187.9f, 0);
+        EVT_AT_SetAngY(GATE_KEEP, GATE_INVALID, 0.0f, 0);
+        work->voices[0] = "0253A002";
+        work->durations[0] = 40;
+        work->cameras[0] = 0;
+        work->voices[1] = "0253C001";
+        work->durations[1] = 100;
+        if (FTBL.EV_GetShenmueFlag(0x120))
+            work->cameras[1] = 1030;
+        else
+            work->cameras[1] = 1010;
+        work->voices[2] = 0;
+        work->durations[2] = 0;
+        work->cameras[2] = 0;
+        break;
+    case 485:
+        FTBL.DebugLogToFileRemoved("GATE KEEPER 3\n");
+        primary = GATE_KT3;
+        secondary = GATE_KK1;
+        x = .1f;
+        y = -.05f;
+        z = 0.0f;
+        SetOffsets(work->offsets, x, y, z);
+        SetOffsets(work->offsets + 3, x, y, z);
+        EVT_AT_SetPos(GATE_KEEP, GATE_INVALID, 241.8f, 100.0f, 115.3f, 0);
+        EVT_AT_SetAngY(GATE_KEEP, GATE_INVALID, 180.0f, 0);
+        work->voices[0] = "0253A003";
+        work->durations[0] = 40;
+        work->cameras[0] = 0;
+        work->voices[1] = "0253D001";
+        work->durations[1] = 100;
+        if (FTBL.EV_GetShenmueFlag(0x120))
+            work->cameras[1] = 1030;
+        else
+            work->cameras[1] = 1010;
+        work->voices[2] = 0;
+        work->durations[2] = 0;
+        work->cameras[2] = 0;
+        break;
+    default:
+        FTBL.DebugLogToFileRemoved("ERROR ERROR %d", work->entry);
+        break;
+    }
+#else
     Vector3 position{};
     float degrees = 0;
     const char *reply = nullptr;
@@ -125,8 +358,292 @@ void Setup(GateEventWork &work) {
     work.cameras[0] = 0;
     work.cameras[1] = EV_GetShenmueFlag(0x120) ? 1030 : 1010;
     work.cameras[2] = 0;
+#endif
 }
-void Visibility(std::uint32_t author) {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void GateEventCallback(void *data) {
+    GateEventWork *work = (GateEventWork *)data;
+    int delay = 0;
+    int i = 0;
+    int reserved[3] = {0, 0, 0};
+    Vector3i rotation;
+    Vector3 position;
+    Vector3i angles;
+    switch (work->state) {
+    case 0:
+    default:
+        FTBL.DebugLogToFileRemoved(".");
+        break;
+    case 1:
+        FTBL.DebugLogToFileRemoved("START KEEPER\n");
+        Setup(work);
+        FTBL.EV_SetCharaControllerFlags(primary, 2, 0);
+        FTBL.EV_SetCharaControllerFlags(primary, 3, 0);
+        FTBL.EV_SetCharaControllerFlags(secondary, 2, 0);
+        FTBL.EV_SetCharaControllerFlags(secondary, 3, 0);
+        SHENMUE_EVENT_BOUNDARY();
+        FTBL.AT_SetLocalBaseChara(GATE_RYO, GATE_KEEP);
+        FTBL.AT_SetLocalBaseChara(primary, GATE_KEEP);
+        FTBL.AT_SetLocalBaseChara(secondary, GATE_KEEP);
+        EVT_AT_SetPos(GATE_KEEP2, GATE_KEEP, 0.0f, 0.0f, 1.8f, 0);
+        EVT_AT_SetAngY(GATE_KEEP2, GATE_KEEP, 0.0f, 0);
+        EVT_AT_SetPos(GATE_RYO, GATE_KEEP, 0.0f, 0.0f, 3.0f, 0);
+        EVT_AT_SetAngY(GATE_RYO, GATE_KEEP, 0.0f, 0);
+        EVT_AT_CharaDisp(GATE_RYO, 0, 0);
+        EVT_AT_SetCam(1000, GATE_KEEP, GATE_KEEP, 0, 0, 0);
+        FTBL.GetCharaPosition(GATE_KEEP2, GATE_INVALID, &position, 0x40000000);
+        FTBL.GetScenarioCharacterEulerAngles(GATE_KEEP2, &angles, 0x40000000);
+        FTBL.CopyMotionTransition(FTBL.scenFindMotionwork(GATE_RYO), &position, angles.y, 0, 0);
+        FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(GATE_RYO), 71, 0, 0);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(GATE_RYO), 13, 0);
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        work->state = 4;
+        break;
+    case 4:
+        FTBL.DebugLogToFileRemoved("KATANA FURIT\n");
+        EVT_AT_SetPos(primary, GATE_KEEP, -.9131550193f, 0.0f, .6000000238f, 0);
+        EVT_AT_SetPos(secondary, GATE_KEEP, .9131550193f, 0.0f, .5788000226f, 0);
+        EVT_AT_SetMot(primary, 9608, 80.0f, 1.0f, 0, 0);
+        EVT_AT_SetMot(secondary, 9605, 80.0f, 1.0f, 0, 0);
+        EVT_AT_SetAng(primary, primary, 0, 90.0f, 0, 0);
+        EVT_AT_SetAng(secondary, secondary, 0, 90.0f, 0, 0);
+        delay += 30;
+        EVT_AT_SetPoint(primary, GATE_RYO, 5, 1, 0, 0, 0, 0x20000000U);
+        EVT_AT_SetPoint(secondary, GATE_RYO, 5, 1, 0, 0, 0, 0x20000000U);
+        work->state = 6;
+        break;
+    case 6: {
+        FTBL.DebugLogToFileRemoved("NPC MESSAGE\n");
+        while (work->durations[i]) {
+            if (work->voices[i])
+                EVT_AT_SetVoice(work->voices[i], delay);
+            if (work->cameras[i]) {
+                switch (work->entry) {
+                case 483:
+                    EVT_AT_SetPos(GATE_KEEP, GATE_INVALID, 191.5f, 100.0f, 162.0f, delay);
+                    break;
+                case 484:
+                    EVT_AT_SetPos(GATE_KEEP, GATE_INVALID, 244.2f, 100.0f, 186.9f, delay);
+                    break;
+                case 485:
+                    EVT_AT_SetPos(GATE_KEEP, GATE_INVALID, 241.8f, 100.0f, 116.5f, delay);
+                    break;
+                }
+                EVT_AT_SetCam(work->cameras[i], GATE_KEEP, GATE_KEEP, 0, 0, delay);
+            }
+            delay += work->durations[i];
+            i++;
+        }
+        if (FTBL.EV_GetShenmueFlag(0x120)) {
+            work->state = 13;
+            FTBL.EV_stepSetFlags(0x120, 0);
+        } else
+            work->state = 7;
+        break;
+    }
+    case 7:
+        FTBL.DebugLogToFileRemoved("AKIRAME RYO\n");
+        EVT_AT_SetCam(1020, GATE_KEEP, GATE_KEEP, 0, 0, 0);
+        EVT_AT_SetMot(GATE_RYO, 9603, 0.0f, 1.0f, 0x40000000U, 0);
+        if (FTBL.EV_GetShenmueFlag(499)) {
+            EVT_AT_SetVoice("0253A005", delay + 30);
+            FTBL.EV_stepSetFlags(499, 0);
+        }
+        if (FTBL.EV_GetShenmueFlag(498)) {
+            EVT_AT_SetVoice("0253A004", delay + 30);
+            FTBL.EV_stepSetFlags(498, 0);
+        }
+        EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 120);
+        delay += 150;
+        work->state = 9;
+        break;
+    case 13:
+        FTBL.DebugLogToFileRemoved("GATE REN AUTH\n");
+        FTBL.AT_SetLocalBaseChara(GATE_RYO, GATE_INVALID);
+        FTBL.AT_SetLocalBaseChara(primary, GATE_INVALID);
+        FTBL.AT_SetLocalBaseChara(secondary, GATE_INVALID);
+        FTBL.GetCharaPosition(GATE_RYO, GATE_INVALID, &savedPosition, 0x40000000);
+        FTBL.GetScenarioCharacterEulerAngles(GATE_RYO, &savedRotation, 0x40000000);
+        Visibility(GATE_AUT0);
+        FTBL.EV_authSceneCtrl(-8);
+        FTBL.EV_authSceneCtrl(-11);
+        FTBL.EV_authSceneCtrl(GATE_AUT0);
+        Placement(GATE_AUT0, &savedPosition, savedRotation.y);
+        delay = 0;
+        work->state = 14;
+        break;
+    case 14:
+        if (FTBL.EV_authSceneCtrl(-1))
+            break;
+        switch (work->entry) {
+        case 483:
+            EVT_UTL_FreeNPCChara(entrance1);
+            break;
+        case 484:
+            EVT_UTL_FreeNPCChara(entrance2);
+            break;
+        case 485:
+            EVT_UTL_FreeNPCChara(entrance3);
+            break;
+        }
+        Queue_EVT_UTL_LoadNPCChara_3(guardSequences[GateIndex(work)][0], work->task);
+        work->state = 15;
+        break;
+    case 15:
+        FTBL.DebugLogToFileRemoved("GATE REN AUTH 1\n");
+        FTBL.HLib_EnqueueTaskWithoutParameter(GateAuthorWhiteCallback, 4, 11, GATE_NAME('w', 'h', 'i', 't'));
+        Visibility(authorSequences[GateIndex(work)][0]);
+        FTBL.EV_authSceneCtrl(-8);
+        FTBL.EV_authSceneCtrl(-11);
+        FTBL.EV_authSceneCtrl(authorSequences[GateIndex(work)][0]);
+        FTBL.SetIsSkySetup(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        savedWeather = (short)FTBL.GetCurrentWeather();
+        if (savedWeather == 2)
+            FTBL.UpdateWeatherForMinute(1, 0, 0, 0.0f);
+#endif
+        FTBL.SetObjectFlagByIndex(0, 0);
+        FTBL.SetObjectFlagByIndex(1, 0);
+        FTBL.SetObjectFlagByIndex(2, 0);
+        FTBL.SetObjectFlagByIndex(3, 0);
+        FTBL.SetObjectFlagByIndex(4, 0);
+        if (g_currentMap != GATE_NAME('Q', '3', '0', '0'))
+            FTBL.SetObjectFlagByIndex(5, 0);
+        Placement(authorSequences[GateIndex(work)][0], 0, 0);
+        delay = 0;
+        work->state = 16;
+        break;
+    case 16:
+        if (FTBL.EV_authSceneCtrl(-1))
+            break;
+        EVT_UTL_FreeNPCChara(guardSequences[GateIndex(work)][0]);
+        Queue_EVT_UTL_LoadNPCChara_3(guardSequences[GateIndex(work)][1], work->task);
+        work->state = 17;
+        break;
+    case 17:
+        FTBL.DebugLogToFileRemoved("GATE REN AUTH 2\n");
+        FTBL.HLib_EnqueueTaskWithoutParameter(GateAuthorWhiteCallback, 4, 11, GATE_NAME('w', 'h', 'i', 't'));
+        Visibility(authorSequences[GateIndex(work)][1]);
+        FTBL.EV_authSceneCtrl(-8);
+        FTBL.EV_authSceneCtrl(-11);
+        FTBL.EV_authSceneCtrl(authorSequences[GateIndex(work)][1]);
+        FTBL.SetIsSkySetup(0);
+        FTBL.SetObjectFlagByIndex(0, 0);
+        FTBL.SetObjectFlagByIndex(1, 0);
+        FTBL.SetObjectFlagByIndex(2, 0);
+        FTBL.SetObjectFlagByIndex(3, 0);
+        FTBL.SetObjectFlagByIndex(4, 0);
+        if (g_currentMap != GATE_NAME('Q', '3', '0', '0'))
+            FTBL.SetObjectFlagByIndex(5, 0);
+        Placement(authorSequences[GateIndex(work)][1], 0, 0);
+        delay = 0;
+        work->state = 18;
+        break;
+    case 18:
+        if (FTBL.EV_authSceneCtrl(-1))
+            break;
+        EVT_UTL_FreeNPCChara(guardSequences[GateIndex(work)][1]);
+        Queue_EVT_UTL_LoadNPCChara_3(renOnly, work->task);
+        work->state = 19;
+        break;
+    case 19:
+        FTBL.DebugLogToFileRemoved("GATE REN AUTH 4\n");
+        Visibility(GATE_AUT1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (savedWeather == 2) {
+            FTBL.GetWeatherRainPressure();
+            FTBL.FreeWAIR();
+            FTBL.UpdateWeather();
+        }
+#endif
+        FTBL.SetIsSkySetup(1);
+        FTBL.EV_authSceneCtrl(-8);
+        FTBL.EV_authSceneCtrl(-11);
+        FTBL.EV_authSceneCtrl(GATE_AUT1);
+        Placement(GATE_AUT1, &savedPosition, savedRotation.y);
+        delay = 0;
+        work->state = 21;
+        break;
+    case 21:
+        if (FTBL.EV_authSceneCtrl(-1))
+            break;
+        FTBL.DebugLogToFileRemoved("GATE REN AUTH END\n");
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        FTBL.GetScenarioCharacterEulerAngles(GATE_RYO, &rotation, 0x42000000);
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(GATE_RYO), 0xf003, 0);
+        FTBL.EV_AT_SetAngY_0(GATE_RYO, 0x78000000, &rotation, 0);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(GATE_RYO), 17, 0);
+        FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(GATE_RYO), 71, 0, 0);
+        work->state = 0;
+        Cleanup(work);
+        break;
+    case 9:
+        FTBL.AT_SetLocalBaseChara(GATE_RYO, GATE_INVALID);
+        FTBL.AT_SetLocalBaseChara(primary, GATE_INVALID);
+        FTBL.AT_SetLocalBaseChara(secondary, GATE_INVALID);
+        FTBL.DebugLogToFileRemoved("END KEEPER\n");
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        FTBL.GetScenarioCharacterEulerAngles(GATE_RYO, &rotation, 0x40000000);
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(GATE_RYO), 0xf003, 0);
+        FTBL.EV_AT_SetAngY_0(GATE_RYO, 0x78000000, &rotation, 0);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(GATE_RYO), 17, 0);
+        FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(GATE_RYO), 71, 0, 0);
+        work->state = 0;
+        Cleanup(work);
+        break;
+    }
+    if (delay)
+        FTBL.HLib_SetupTaskDelay(delay);
+}
+
+unsigned char GateIndex(GateEventWork *work) {
+    unsigned char result;
+    if (primary == GATE_KT1)
+        result = 2;
+    else
+        result = primary != GATE_KK6;
+    return result;
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Visibility(shen_name author)
+#else
+void Visibility(std::uint32_t author)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    FTBL.EV_DisableCharacterDisplay(GATE_RYO);
+    switch (author) {
+    case GATE_AUT0:
+        FTBL.EV_EnableCharacterDisplay(primary);
+        FTBL.EV_EnableCharacterDisplay(secondary);
+        FTBL.EV_EnableCharacterDisplay(GATE_RYO);
+        FTBL.EV_EnableCharacterDisplay(GATE_REN);
+        break;
+    case GATE_AUT1:
+        FTBL.EV_EnableCharacterDisplay(GATE_RYO);
+        FTBL.EV_EnableCharacterDisplay(GATE_REN);
+        break;
+    case GATE_AUT2:
+        FTBL.EV_DisableCharacterDisplay(GATE_RYO);
+        FTBL.EV_EnableCharacterDisplay(GATE_KT3);
+        FTBL.EV_EnableCharacterDisplay(GATE_KK1);
+        break;
+    case GATE_AUT3:
+        FTBL.EV_DisableCharacterDisplay(GATE_RYO);
+        FTBL.EV_EnableCharacterDisplay(GATE_KT1);
+        FTBL.EV_EnableCharacterDisplay(GATE_KU6);
+        break;
+    case GATE_AUT4:
+        FTBL.EV_DisableCharacterDisplay(GATE_RYO);
+        FTBL.EV_EnableCharacterDisplay(GATE_KK6);
+        FTBL.EV_EnableCharacterDisplay(GATE_KK3);
+        break;
+    }
+#else
     DisableScenarioCharacterDisplay(ryo);
     switch (author) {
     case SHEN_NAME(AUT0):
@@ -153,8 +670,63 @@ void Visibility(std::uint32_t author) {
         EnableScenarioCharacterDisplay(SHEN_NAME(KK3_));
         break;
     }
+#endif
 }
-void Placement(std::uint32_t author, const Vector3 *position, std::uint16_t yaw) {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Placement(shen_name author,const Vector3 *position,int yaw)
+#else
+void Placement(std::uint32_t author, const Vector3 *position, std::uint16_t yaw)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    Vector3 local;
+    FTBL.matrix_stack_Matrix4x4_Push(0);
+    FTBL.matrix_stack_UnitCurrentMatrix();
+    switch (author) {
+    case GATE_AUT3:
+        local.x = 191.5f;
+        local.y = 100.0f;
+        local.z = 162.0f;
+        FTBL.matrix_stack_TranslateVector(&local);
+        FTBL.Matrix4x4_RotateAroundY_Wrapper(0xc000);
+        local.x = 0.0f;
+        local.y = 0.0f;
+        local.z = 3.2f;
+        FTBL.matrix_stack_TranslateVector(&local);
+        break;
+    case GATE_AUT4:
+        local.x = 244.2f;
+        local.y = 100.0f;
+        local.z = 186.9f;
+        FTBL.matrix_stack_TranslateVector(&local);
+        FTBL.Matrix4x4_RotateAroundY_Wrapper(0xc000);
+        local.x = 0.0f;
+        local.y = 0.0f;
+        local.z = 3.2f;
+        FTBL.matrix_stack_TranslateVector(&local);
+        break;
+    case GATE_AUT2:
+        local.x = 241.8f;
+        local.y = 100.0f;
+        local.z = 116.5f;
+        FTBL.matrix_stack_TranslateVector(&local);
+        FTBL.Matrix4x4_RotateAroundY_Wrapper(0x4000);
+        local.x = 0.0f;
+        local.y = 0.0f;
+        local.z = 3.2f;
+        FTBL.matrix_stack_TranslateVector(&local);
+        break;
+    default:
+        FTBL.matrix_stack_TranslateVector(position);
+        FTBL.Matrix4x4_RotateAroundY_Wrapper(yaw);
+        break;
+    }
+    FTBL.Matrix4x4_GetTransformMatrix(placement);
+    FTBL.Author_SetPlacementMatrix(placement);
+    FTBL.PopCurrentMatrix(0);
+#else
     Matrix4x4_PushActiveTransform();
     switch (author) {
     case SHEN_NAME(AUT2):
@@ -179,7 +751,10 @@ void Placement(std::uint32_t author, const Vector3 *position, std::uint16_t yaw)
     placement = workTransformMatrix;
     Author_SetPlacementMatrix(&placement);
     Matrix4x4::Pop();
+#endif
 }
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void HideWorld() {
     SetIsSkySetup(0);
     for (int i = 0; i < 5; ++i)
@@ -187,30 +762,13 @@ void HideWorld() {
     if (g_currentMap.name != SHEN_NAME(Q300))
         EV_SetObjectFlagByIndex(5, 0);
 }
+
 void Detach() {
     AT_SetLocalBaseChara(ryo, invalid);
     AT_SetLocalBaseChara(primary, invalid);
     AT_SetLocalBaseChara(secondary, invalid);
 }
-void Cleanup(GateEventWork &work) {
-    using enum CameraState;
-    EV_FreeAuthorPak(0, "0253");
-    ctrlSetKillAndIncrementCounter(ctrlGetCharaByName(keep), 1);
-    ctrlSetKillAndIncrementCounter(ctrlGetCharaByName(keep2), 1);
-    ReleaseCharacters(allCharacters.data());
-    EV_NPC_NewLoadSw(1);
-    sbtLoadProgram();
-    EV_LoadAudio(shenGetCurrentSbt(), GetSelectedSoundSceneIndex());
-    EV_authSceneCtrl(AuthSceneCtrl::AllowSkipAuthor);
-    camCtrlUtil(CameraUtilityMode::ResetPlayerDistance, 0);
-    camCtrlSetFovTransitionTo(true);
-    camCtrlSetState(Init);
-    SetPlayerControlEnabled(1);
-    EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("GATE"), 0);
-    shenSetClockAndCompassRenderTo(0);
-    FinishLoading();
-    HLib::DestroyTask(work.task);
-}
+
 void Restore(GateEventWork &work, std::uint32_t rotationFlags) {
     Vector3i rotation{};
     GetScenarioCharacterEulerAngles(ryo, &rotation, rotationFlags);
@@ -222,14 +780,22 @@ void Restore(GateEventWork &work, std::uint32_t rotationFlags) {
     work.state = 0;
     Cleanup(work);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const shen_name *FirstGuards() {
     return primary.name == SHEN_NAME(KT1_) || primary.name == SHEN_NAME(KK6_) ? guards3.data() : guards1.data();
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const shen_name *SecondGuards() {
     return primary.name == SHEN_NAME(KK6_) ? guards1.data() : guards2.data();
 }
-} // namespace gate_event
+#endif
 
+#if !defined(SHENMUE_EVENT_OVERLAY)
+} // namespace gate_event
 void GATE_init_func() {
     using namespace gate_event;
     primary = secondary = invalid;
@@ -264,18 +830,47 @@ void GATE_main_func(std::uintptr_t entry) {
         Queue_EVT_UTL_LoadNPCChara_3(names, task);
     mtwkRequestMotion(scenFindMotionwork(ryo), 0xf003, MotionRegion::LowerBody);
 }
-void GateAuthorWhiteCallback(void *) {
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void GateAuthorWhiteCallback(void *data)
+#else
+void GateAuthorWhiteCallback(void *)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    if (FTBL.EV_authSceneCtrl(-6) > 27) {
+        FTBL.EV_authSceneCtrl(-2);
+        FTBL.SetScreenFilmFade(15, 0, 255, 255, 255, 255, 255, 255, 255);
+        FTBL.HLib_SetCurrentTaskTo(GateAuthorWhiteCompleteCallback);
+        FTBL.HLib_SetupTaskDelay(15);
+    }
+#else
     if (EV_authSceneCtrl(AuthSceneCtrl::GetCurrentFrame) < 28)
         return;
     EV_authSceneCtrl(AuthSceneCtrl::SetAuthorStopped);
     SetScreenFilmFade(15, 0, 255, 255, 255, 255, 255, 255, 255);
     HLib::SetCurrentTaskTo(GateAuthorWhiteCompleteCallback);
     HLib::SetupTaskDelay(15);
+#endif
 }
-void GateAuthorWhiteCompleteCallback(void *) {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void GateAuthorWhiteCompleteCallback(void *data)
+#else
+void GateAuthorWhiteCompleteCallback(void *)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.EV_authSceneCtrl(-3);
+    FTBL.HLib_DestroyCurrentTask();
+#else
     EV_authSceneCtrl(AuthSceneCtrl::ResetAuthorStopped);
     HLib::DestroyCurrentTask();
+#endif
 }
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void GateEventCallback(void *parameter) {
     using namespace gate_event;
     auto &work = *static_cast<GateEventWork *>(parameter);
@@ -466,5 +1061,9 @@ void GateEventCallback(void *parameter) {
         return;
     }
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const ScriptAreaDefinition areaGATEScriptDefinition{.areaId = SHEN_NAME(GATE), .field04 = 0, .init = GATE_init_func, .main = GATE_main_func};
 } // namespace shenmue::s2
+#endif

@@ -1,4 +1,5 @@
 #include "s2/areas/area_4bil.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/pause.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -68,99 +69,102 @@ void BeginAuthorWait(Stage following) {
     nextStage = following;
 }
 
-void HideRen() {
-    mtwkSetRequestedRootMode(MotionFor(ren), 0);
-    EV_AT_SetPos(ren, EventTransformFlags::World | EventTransformFlags::AllAxes, {320.0f, 100.0f, 445.0f});
-    EV_DisableCharacterDisplay(ren);
-}
-void LockPlayer() {
-    SetPlayerControlEnabled(0);
-    shenToggleAreaFlags(2);
-    EV_EnableCharacterDisplay(ryo);
-    EV_EnsureCharacterDraw(ryo);
-    EV_SetCharaControllerFlags(ryo, 2, NpcCharacterControllerState::Disabled);
-    EV_SetCharaControllerFlags(ryo, 3, NpcCharacterControllerState::Disabled);
-    EV_SetRefBoardParamsFor(ryo, 1);
-    EV_SetCharacterAlphaEnabled(ryo, false);
-    mtwkSetRequestedRootMode(MotionFor(ryo), 0);
-}
-void StartRenRoute() {
-    AT_SetLocalBaseChara(ren, shen_name{0xffffffffU});
-    mtwkSetRequestedRootMode(MotionFor(ren), 0);
-    EV_EnableCharacterDisplay(ren);
-    EV_AT_SetPos(ren, EventTransformFlags::AllAxes, renStart);
-    EV_AT_SetAngY(ren, EventTransformFlags::AllAxes, renRotation);
-    mtwkRequestMotion(MotionFor(ren), 0xf006, MotionRegion::LowerBody);
-    BindNpcScriptRoute(ren, &renRoute.node, &renRouteOrigin, 0x4000);
-    if (NpcRouteStateContext *context = FindNpcRouteStateContext(ren))
-        SetNpcRouteMotionState(*context, 1, false);
-    SetNpcScriptRouteFlags(nullptr, ren, 0, 2);
-    SetNpcScriptRouteFlags(nullptr, ren, 0, 4);
-}
-bool CheckRunTrigger() {
-    Vector3 position;
-    EV_GetCharaPosition(ryo, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
-    if (position.x <= 326.0f || position.x >= 329.0f || position.z >= 458.0f || position.z <= 445.0f)
-        return false;
-    nextStage = StartFenceRun;
-    return true;
-}
-bool CheckWaitTrigger() {
-    if (triggerDelay > 0)
-        --triggerDelay;
-    if (!ryoNotBusy())
-        return false;
-    Vector3 position;
-    EV_GetCharaPosition(ryo, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
-    if (routeSelection) {
-        if (EV_GetShenmueFlag(0x379) && position.x > 309.0f && position.x < 350.0f && position.z > 458.0f && position.z < 478.0f) {
-            nextStage = StartGreeting;
-            return true;
+void Setup4Bil();
+void Update4Bil(void *);
+void LockPlayer();
+void HideRen();
+void StartRenRoute();
+bool CheckRunTrigger();
+bool CheckWaitTrigger();
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Update4Bil(void *data)
+#else
+void Update4Bil(void *)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    switch (bilControl.state) {
+    case SHEN_NAME4('I', 'N', 'I', 'T'):
+        FTBL.EV_SetPlayerFlag(12, 1006, 1);
+        FTBL.SetPlayerControlEnabled(1);
+        FTBL.FinishLoading();
+        FTBL.EV_NPC_NewLoadSw_0(1);
+        StartRenRoute();
+        FTBL.EV_mtwkSetEnabled(FTBL.scenFindMotionwork(BIL_REN), 1);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(BIL_REN), 0, 0);
+        bilControl.state = SHEN_NAME4('R', 'U', 'N', ' ');
+        break;
+    case SHEN_NAME4('R', 'U', 'N', ' '):
+        if (CheckRunTrigger()) {
+            LockPlayer();
+            FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+            bilControl.state = SHEN_NAME4('W', 'F', 'A', 'D');
         }
-        return false;
-    }
-    if (triggerDelay > 0)
-        return CheckRunTrigger();
-    if (triggerDelay == 0) {
-        if (position.x > 326.0f && position.x < 329.0f && position.z < 455.0f && position.z > 445.0f) {
-            nextStage = StartLateGreeting;
-            return true;
+        if (!FTBL.npcGetFlagFor(BIL_REN)) {
+            FTBL.GetCharaUnknownStatus(0, BIL_REN, 0xffffffffU);
+            FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_REN), 0);
+            bilControl.state = SHEN_NAME4('W', 'A', 'I', 'T');
         }
-        EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 1006, 0);
-        return false;
+        break;
+    case SHEN_NAME4('W', 'A', 'I', '0'):
+        FTBL.SetPlayerControlEnabled(1);
+        FTBL.FinishLoading();
+        HideRen();
+        FTBL.EV_NPC_NewLoadSw_0(1);
+        bilControl.state = SHEN_NAME4('W', 'A', 'I', 'T');
+        break;
+    case SHEN_NAME4('W', 'A', 'I', 'T'):
+        if (CheckWaitTrigger()) {
+            LockPlayer();
+            FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+            bilControl.state = SHEN_NAME4('W', 'F', 'A', 'D');
+        }
+        break;
+    case SHEN_NAME4('W', 'F', 'A', 'D'):
+        if (!FTBL.filmCheckFadeTrackColour()) {
+            FTBL.GetCharaUnknownStatus(0, BIL_REN, 0xffffffffU);
+            FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_REN), 0);
+            FTBL.EV_EnableCharacterDisplay(BIL_REN);
+            FTBL.EV_NPC_NewLoadSw_0(0);
+            FTBL.EV_ResetFreeTalkFlags();
+            FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+            bilControl.state = SHEN_NAME4('S', 'T', 'R', 'T');
+        }
+        break;
+    case SHEN_NAME4('S', 'T', 'R', 'T'): {
+        register shen_name character __asm__("r9");
+        FTBL.SetLoadingBusy();
+        FTBL.EV_EnableCharacterDisplay(character = BIL_RYO);
+        {
+            void (*enableDisplay)(shen_name) = FTBL.EV_EnableCharacterDisplay;
+            register shen_name displayed __asm__("r4") = BIL_REN;
+            enableDisplay(displayed);
+        }
+        FTBL.EV_SetCharaControllerFlags(character, 2, 0);
+        FTBL.EV_SetCharaControllerFlags(character, 3, 0);
+        FTBL.EV_SetCharaControllerFlags(character = BIL_REN, 2, 0);
+        FTBL.EV_SetCharaControllerFlags(character, 3, 0);
+        SHENMUE_EVENT_BOUNDARY();
+        FTBL.shenToggleAreaFlags(0);
+        FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_REN), 0);
+        FTBL.EV_ControlPackageResources(2, 4, bilPackage, 0, 0);
+        FTBL.EV_SetPlayerFlag(12, 1006, 0);
+        FTBL.HLib_SetupTaskDelay(bilControl.nextStage());
+        break;
     }
-    if (!ComputeAngle(trigger, 3.0f, 0, 0x8000, position))
-        return false;
-    nextStage = StartAmbush;
-    return true;
-}
-void Setup4Bil() {
-    SetPlayerControlEnabled(0);
-    nullsub();
-    CreateEventCharacter(CharacterCreationHighModel, nullptr, base);
-    EV_AT_SetPos(base, EventTransformFlags::World | EventTransformFlags::AllAxes, basePosition);
-    EV_AT_SetAngY(base, EventTransformFlags::AllAxes, Vector3i{});
-    EV_pakUtils(PakCategory::Task, PakTaskOp::SetCurrentNamed, reinterpret_cast<std::uintptr_t>("4BIL"), 0);
-    EV_FreeAuthorPak(1, "0063");
-    routeSelection = 0;
-    if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 311)) {
-        state = SHEN_NAME(STRT);
-        nextStage = StartGreeting;
-        triggerDelay = -1;
-    } else if (EV_GetShenmueFlag(0x375) || EV_GetShenmueFlag(0x377)) {
-        routeSelection = 1;
-        state = SHEN_NAME(WAI0);
-        triggerDelay = -1;
-    } else if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 1425)) {
-        state = SHEN_NAME(WAI0);
-        triggerDelay = -1;
-    } else {
-        state = SHEN_NAME(INIT);
-        triggerDelay = 120;
+    case SHEN_NAME4('F', 'A', 'D', 'E'):
+        FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.spmFadeOut(0);
+        bilControl.state = SHEN_NAME4('E', 'X', 'I', 'T');
+        break;
+    case SHEN_NAME4('E', 'X', 'I', 'T'):
+        if (!FTBL.filmCheckFadeTrackColour())
+            FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('C', 'B', '0', '0'), 0);
+        break;
     }
-    EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 1425, 1);
-}
-void Update4Bil(void *) {
+#else
     authorWaitRequested = false;
     switch (state) {
     case SHEN_NAME(WAIT):
@@ -252,8 +256,265 @@ void Update4Bil(void *) {
     default:
         break;
     }
+#endif
 }
-std::int32_t StartGreeting() {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Setup4Bil(void)
+#else
+void Setup4Bil()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.SetLoadingBusy();
+    FTBL.CreateEventCharacter(3, 0, BIL_BASE);
+    FTBL.EV_AT_SetPos(BIL_BASE, 0x78000000, &basePosition);
+    FTBL.EV_AT_SetAngY_0(BIL_BASE, 0x38000000, &baseRotation, 0);
+    FTBL.EV_ControlPackageResources(2, 4, bilPackage, 0, 0);
+    FTBL.EV_FreeAuthorPak(1, "0063");
+    routeSelection = 0;
+    if (FTBL.EV_GetPlayerFlag(11, 311)) {
+        bilControl.state = SHEN_NAME4('S', 'T', 'R', 'T');
+        bilControl.triggerDelay = -1;
+        bilControl.nextStage = StartGreeting;
+    } else if (FTBL.EV_GetShenmueFlag(0x375) || FTBL.EV_GetShenmueFlag(0x377)) {
+        routeSelection = 1;
+        bilControl.state = SHEN_NAME4('W', 'A', 'I', '0');
+        bilControl.triggerDelay = -1;
+    } else if (FTBL.EV_GetPlayerFlag(11, 1425)) {
+        bilControl.state = SHEN_NAME4('W', 'A', 'I', '0');
+        bilControl.triggerDelay = -1;
+    } else {
+        bilControl.state = SHEN_NAME4('I', 'N', 'I', 'T');
+        bilControl.triggerDelay = 120;
+    }
+    FTBL.EV_SetPlayerFlag(12, 1425, 1);
+#else
+    SetPlayerControlEnabled(0);
+    nullsub();
+    CreateEventCharacter(CharacterCreationHighModel, nullptr, base);
+    EV_AT_SetPos(base, EventTransformFlags::World | EventTransformFlags::AllAxes, basePosition);
+    EV_AT_SetAngY(base, EventTransformFlags::AllAxes, Vector3i{});
+    EV_pakUtils(PakCategory::Task, PakTaskOp::SetCurrentNamed, reinterpret_cast<std::uintptr_t>("4BIL"), 0);
+    EV_FreeAuthorPak(1, "0063");
+    routeSelection = 0;
+    if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 311)) {
+        state = SHEN_NAME(STRT);
+        nextStage = StartGreeting;
+        triggerDelay = -1;
+    } else if (EV_GetShenmueFlag(0x375) || EV_GetShenmueFlag(0x377)) {
+        routeSelection = 1;
+        state = SHEN_NAME(WAI0);
+        triggerDelay = -1;
+    } else if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 1425)) {
+        state = SHEN_NAME(WAI0);
+        triggerDelay = -1;
+    } else {
+        state = SHEN_NAME(INIT);
+        triggerDelay = 120;
+    }
+    EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 1425, 1);
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Cleanup4Bil(void) {
+    FTBL.EV_FreeAuthorPak(0, "0063");
+    FTBL.SetScenarioCharacterKillMode(BIL_BASE, 1);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void LockPlayer(void)
+#else
+void LockPlayer()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.shenToggleAreaFlags(2);
+    EnableAuthoredCharacterFlagsAndDisplay(BIL_RYO);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_RYO), 0);
+#else
+    SetPlayerControlEnabled(0);
+    shenToggleAreaFlags(2);
+    EV_EnableCharacterDisplay(ryo);
+    EV_EnsureCharacterDraw(ryo);
+    EV_SetCharaControllerFlags(ryo, 2, NpcCharacterControllerState::Disabled);
+    EV_SetCharaControllerFlags(ryo, 3, NpcCharacterControllerState::Disabled);
+    EV_SetRefBoardParamsFor(ryo, 1);
+    EV_SetCharacterAlphaEnabled(ryo, false);
+    mtwkSetRequestedRootMode(MotionFor(ryo), 0);
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void HideRen(void)
+#else
+void HideRen()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Vector3 position = {320.0f, 100.0f, 445.0f};
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_REN), 0);
+    FTBL.EV_AT_SetPos(BIL_REN, 0x78000000, &position);
+    FTBL.EV_DisableCharacterDisplay(BIL_REN);
+#else
+    mtwkSetRequestedRootMode(MotionFor(ren), 0);
+    EV_AT_SetPos(ren, EventTransformFlags::World | EventTransformFlags::AllAxes, {320.0f, 100.0f, 445.0f});
+    EV_DisableCharacterDisplay(ren);
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void StartRenRoute(void)
+#else
+void StartRenRoute()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.AT_SetLocalBaseChara(BIL_REN, 0xffffffffU);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_REN), 0);
+    FTBL.EV_EnableCharacterDisplay(BIL_REN);
+    FTBL.EV_AT_SetPos(BIL_REN, 0x38000000, &renStart);
+    FTBL.EV_AT_SetAngY_0(BIL_REN, 0x38000000, &renRotation, 0);
+    FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(BIL_REN), 0xf006, 0);
+    FTBL.InitializeNpcMovement(BIL_REN, &renRoute, &renRouteOrigin, renRouteYaw);
+    FTBL.SetNpcMotionTransition(0, BIL_REN, 1);
+    FTBL.SetNpcFlag(0, BIL_REN, 0, 2);
+    FTBL.SetNpcFlag(0, BIL_REN, 0, 4);
+#else
+    AT_SetLocalBaseChara(ren, shen_name{0xffffffffU});
+    mtwkSetRequestedRootMode(MotionFor(ren), 0);
+    EV_EnableCharacterDisplay(ren);
+    EV_AT_SetPos(ren, EventTransformFlags::AllAxes, renStart);
+    EV_AT_SetAngY(ren, EventTransformFlags::AllAxes, renRotation);
+    mtwkRequestMotion(MotionFor(ren), 0xf006, MotionRegion::LowerBody);
+    BindNpcScriptRoute(ren, &renRoute.node, &renRouteOrigin, 0x4000);
+    if (NpcRouteStateContext *context = FindNpcRouteStateContext(ren))
+        SetNpcRouteMotionState(*context, 1, false);
+    SetNpcScriptRouteFlags(nullptr, ren, 0, 2);
+    SetNpcScriptRouteFlags(nullptr, ren, 0, 4);
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int CheckRunTrigger(void)
+#else
+bool CheckRunTrigger()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Vector3 position;
+    FTBL.GetCharaPosition(BIL_RYO, 0xffffffffU, &position, 0x40000000);
+    if (position.x > 326.0f && position.x < 329.0f && position.z < 458.0f && position.z > 445.0f) {
+        bilControl.nextStage = StartFenceRun;
+        return 1;
+    }
+    return 0;
+#else
+    Vector3 position;
+    EV_GetCharaPosition(ryo, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
+    if (position.x <= 326.0f || position.x >= 329.0f || position.z >= 458.0f || position.z <= 445.0f)
+        return false;
+    nextStage = StartFenceRun;
+    return true;
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int CheckWaitTrigger(void)
+#else
+bool CheckWaitTrigger()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Vector3 position;
+    if (bilControl.triggerDelay > 0)
+        --bilControl.triggerDelay;
+    if (FTBL.ryoNotBusy()) {
+        SHENMUE_EVENT_BOUNDARY();
+        FTBL.GetCharaPosition(BIL_RYO, 0xffffffffU, &position, 0x40000000);
+        if (routeSelection) {
+            if (!FTBL.EV_GetShenmueFlag(0x379))
+                return 0;
+            if (position.x > 309.0f && position.x < 350.0f && position.z > 458.0f && position.z < 478.0f) {
+                bilControl.nextStage = StartGreeting;
+                return 1;
+            }
+            return 0;
+        }
+        if (bilControl.triggerDelay > 0) {
+            if (CheckRunTrigger())
+                return 1;
+            return 0;
+        }
+        if (bilControl.triggerDelay == 0) {
+            if (position.x > 326.0f && position.x < 329.0f && position.z < 455.0f && position.z > 445.0f) {
+                bilControl.nextStage = StartLateGreeting;
+                return 1;
+            }
+            FTBL.EV_SetPlayerFlag(12, 1006, 0);
+            return 0;
+        }
+        if (FTBL.ComputeAngle(&trigger, 3.0f, 0, 0x8000, &position)) {
+            bilControl.nextStage = StartAmbush;
+            return 1;
+        }
+        return 0;
+    }
+    return 0;
+#else
+    if (triggerDelay > 0)
+        --triggerDelay;
+    if (!ryoNotBusy())
+        return false;
+    Vector3 position;
+    EV_GetCharaPosition(ryo, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
+    if (routeSelection) {
+        if (EV_GetShenmueFlag(0x379) && position.x > 309.0f && position.x < 350.0f && position.z > 458.0f && position.z < 478.0f) {
+            nextStage = StartGreeting;
+            return true;
+        }
+        return false;
+    }
+    if (triggerDelay > 0)
+        return CheckRunTrigger();
+    if (triggerDelay == 0) {
+        if (position.x > 326.0f && position.x < 329.0f && position.z < 455.0f && position.z > 445.0f) {
+            nextStage = StartLateGreeting;
+            return true;
+        }
+        EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 1006, 0);
+        return false;
+    }
+    if (!ComputeAngle(trigger, 3.0f, 0, 0x8000, position))
+        return false;
+    nextStage = StartAmbush;
+    return true;
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int StartGreeting(void)
+#else
+std::int32_t StartGreeting()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.AT_SetLocalBaseChara(BIL_RYO, BIL_BASE);
+    FTBL.AT_SetLocalBaseChara(BIL_REN, BIL_BASE);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_RYO), 1);
+    EVT_AT_SetPos(BIL_RYO, BIL_BASE, 9.0f, 0.0f, 20.6f, 0);
+    EVT_AT_SetAngY(BIL_RYO, BIL_BASE, 0.0f, 0);
+    EVT_AT_SetMot(BIL_RYO, 0xf005, 0.0f, 1.0f, 0, 0);
+    EVT_AT_SetMot(BIL_RYO, 0xf003, 0.0f, 1.0f, 0, 120);
+    EVT_AT_SetCam(1, BIL_BASE, BIL_BASE, 0, 0, 0);
+    EVT_AT_SetVoice("0063A012", 150);
+    bilControl.nextStage = ContinueGreeting;
+    return 150;
+#else
     AT_SetLocalBaseChara(ryo, base);
     AT_SetLocalBaseChara(ren, base);
     mtwkSetRequestedRootMode(MotionFor(ryo), 1);
@@ -265,8 +526,38 @@ std::int32_t StartGreeting() {
     EVT_AT_SetVoice("0063A012", 1, 150); // @text EN: "Up ahead is Lucky Plaza." | JA: "この先が、ラッキープラザか…"
     BeginAuthorWait(ContinueGreeting);
     return 150;
+#endif
 }
-std::int32_t ContinueGreeting() {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int ContinueGreeting(void)
+#else
+std::int32_t ContinueGreeting()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_RYO), 0);
+    EVT_AT_SetPos(BIL_RYO, BIL_BASE, 9.0f, 0.0f, 16.1f, 0);
+    EVT_AT_SetAngY(BIL_RYO, BIL_BASE, 0.0f, 0);
+    EVT_AT_SetPos(BIL_REN, BIL_BASE, 6.5f, 0.0f, 2.0f, 0);
+    EVT_AT_SetAngY(BIL_REN, BIL_BASE, 270.0f, 0);
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(BIL_RYO), &renRouteTarget, 0);
+    EVT_AT_SetMot(BIL_RYO, 0xf003, 0.0f, 1.0f, 0, 0);
+    EVT_AT_SetMot(BIL_REN, 0x11c2, 75.0f, 1.0f, 0, 0);
+    EVT_AT_SetAngY(BIL_RYO, BIL_BASE, 45.0f, 75);
+    EVT_AT_SetPos(BIL_REN, BIL_BASE, 8.4f, 0.0f, 2.0f, 75);
+    EVT_AT_SetAngY(BIL_REN, BIL_BASE, 270.0f, 75);
+    EVT_AT_SetMot(BIL_RYO, 0x11c3, 265.0f, 1.0f, 0x40000000U, 75);
+    EVT_AT_SetMot(BIL_REN, 0x11c2, 125.0f, 1.0f, 0, 75);
+    EVT_AT_SetPoint(BIL_RYO, BIL_REN, 5, 0, 0, 75, 115, 0x80000000U);
+    EVT_AT_SetVoice("0063A013", 75);
+    EVT_AT_SetVoice("0063A014", 90);
+    EVT_AT_SetVoice("0063B013", 110);
+    EVT_AT_SetCam(2, BIL_BASE, BIL_BASE, 0, 0, 0);
+    EVT_AT_SetCam(3, BIL_BASE, BIL_BASE, 0, 0, 75);
+    bilControl.nextStage = FinishConversation;
+    return 115;
+#else
     mtwkSetRequestedRootMode(MotionFor(ryo), 0);
     EVT_AT_SetPos(ryo, base, {9.0f, 0.0f, 16.1000003814697265625f}, 0);
     EVT_AT_SetAngY(ryo, base, 0, 0);
@@ -288,8 +579,62 @@ std::int32_t ContinueGreeting() {
     Camera(3, 75);
     BeginAuthorWait(FinishConversation);
     return 115;
+#endif
 }
-std::int32_t StartAmbush() {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int FinishConversation(void)
+#else
+std::int32_t FinishConversation()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_RYO), 0);
+    EVT_AT_SetPos(BIL_RYO, BIL_BASE, 9.5f, 0.0f, 18.5f, 0);
+    EVT_AT_SetAngY(BIL_RYO, BIL_BASE, 0.0f, 0);
+    EVT_AT_SetPos(BIL_REN, BIL_BASE, 9.3f, 0.0f, 2.0f, 0);
+    EVT_AT_SetAngY(BIL_REN, BIL_BASE, 270.0f, 0);
+    EVT_AT_SetMot(BIL_RYO, 0x11c6, 0.0f, 1.0f, 0x40000000U, 0);
+    EVT_AT_SetMot(BIL_REN, 0x11c2, 165.0f, 1.0f, 0, 0);
+    EVT_AT_SetVoice("0063A015", 35);
+    EVT_AT_SetCam(4, BIL_BASE, BIL_BASE, 0, 0, 0);
+    bilControl.nextStage = StartFenceRun;
+    return 50;
+#else
+    mtwkSetRequestedRootMode(MotionFor(ryo), 0);
+    EVT_AT_SetPos(ryo, base, {9.5f, 0, 18.5f}, 0);
+    EVT_AT_SetAngY(ryo, base, 0, 0);
+    EVT_AT_SetPos(ren, base, {9.30000019073486328125f, 0, 2}, 0);
+    EVT_AT_SetAngY(ren, base, 270, 0);
+    EVT_AT_SetMot(ryo, 0x11c6, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetMot(ren, 0x11c2, 165, 1, 0, 0);
+    EVT_AT_SetVoice("0063A015", 1, 35); // @text EN: "Wait!!" | JA: "待て！！"
+    Camera(4);
+    BeginAuthorWait(StartFenceRun);
+    return 50;
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int StartAmbush(void)
+#else
+std::int32_t StartAmbush()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.AT_SetLocalBaseChara(BIL_RYO, BIL_BASE);
+    FTBL.AT_SetLocalBaseChara(BIL_REN, BIL_BASE);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_RYO), 0);
+    EVT_AT_SetPos(BIL_RYO, BIL_BASE, 9.0f, 0.0f, 17.0f, 0);
+    EVT_AT_SetAngY(BIL_RYO, BIL_BASE, 90.0f, 0);
+    EVT_AT_SetPos(BIL_REN, BIL_BASE, 6.0f, 0.0f, 2.0f, 0);
+    EVT_AT_SetAngY(BIL_REN, BIL_BASE, 270.0f, 0);
+    EVT_AT_SetMot(BIL_RYO, 0x11c5, 51.0f, 1.0f, 0, 0);
+    EVT_AT_SetMot(BIL_REN, 0x11c2, 0.0f, 1.0f, 0, 130);
+    EVT_AT_SetCam(10, BIL_BASE, BIL_BASE, 0, 0, 0);
+    bilControl.nextStage = ContinueGreeting;
+    return 200;
+#else
     AT_SetLocalBaseChara(ryo, base);
     AT_SetLocalBaseChara(ren, base);
     mtwkSetRequestedRootMode(MotionFor(ryo), 0);
@@ -302,8 +647,33 @@ std::int32_t StartAmbush() {
     Camera(10);
     BeginAuthorWait(ContinueGreeting);
     return 200;
+#endif
 }
-std::int32_t StartLateGreeting() {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int StartLateGreeting(void)
+#else
+std::int32_t StartLateGreeting()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.AT_SetLocalBaseChara(BIL_RYO, BIL_BASE);
+    FTBL.AT_SetLocalBaseChara(BIL_REN, BIL_BASE);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_RYO), 0);
+    EVT_AT_SetPos(BIL_RYO, BIL_BASE, 9.5f, 0.0f, 12.0f, 0);
+    EVT_AT_SetAngY(BIL_RYO, BIL_BASE, 45.0f, 0);
+    EVT_AT_SetPos(BIL_REN, BIL_BASE, 6.0f, 0.0f, 2.0f, 0);
+    EVT_AT_SetAngY(BIL_REN, BIL_BASE, 270.0f, 0);
+    EVT_AT_SetMot(BIL_REN, 0x11c2, 40.0f, 1.0f, 0, 0);
+    EVT_AT_SetMot(BIL_RYO, 0x11c3, 257.0f, 1.0f, 0, 0);
+    EVT_AT_SetVoice("0063A013", 0);
+    EVT_AT_SetVoice("0063A014", 20);
+    EVT_AT_SetVoice("0063B013", 40);
+    bilControl.nextStage = FinishConversation;
+    EVT_AT_SetCam(21, BIL_BASE, BIL_BASE, 0, 0, 0);
+    EVT_AT_SetCam(22, BIL_BASE, BIL_BASE, 0, 0, 20);
+    return 70;
+#else
     AT_SetLocalBaseChara(ryo, base);
     AT_SetLocalBaseChara(ren, base);
     mtwkSetRequestedRootMode(MotionFor(ryo), 0);
@@ -320,21 +690,30 @@ std::int32_t StartLateGreeting() {
     Camera(21);
     Camera(22, 20);
     return 70;
+#endif
 }
-std::int32_t FinishConversation() {
-    mtwkSetRequestedRootMode(MotionFor(ryo), 0);
-    EVT_AT_SetPos(ryo, base, {9.5f, 0, 18.5f}, 0);
-    EVT_AT_SetAngY(ryo, base, 0, 0);
-    EVT_AT_SetPos(ren, base, {9.30000019073486328125f, 0, 2}, 0);
-    EVT_AT_SetAngY(ren, base, 270, 0);
-    EVT_AT_SetMot(ryo, 0x11c6, 0, 1, 0x40000000U, 0);
-    EVT_AT_SetMot(ren, 0x11c2, 165, 1, 0, 0);
-    EVT_AT_SetVoice("0063A015", 1, 35); // @text EN: "Wait!!" | JA: "待て！！"
-    Camera(4);
-    BeginAuthorWait(StartFenceRun);
-    return 50;
-}
-std::int32_t StartFenceRun() {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int StartFenceRun(void)
+#else
+std::int32_t StartFenceRun()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_RYO), 0);
+    FTBL.hmdlSetFlagsFor(FTBL.ctrlGetCharaByName(BIL_REN), 0, 3, 16);
+    FTBL.hmdlSetFlagsFor(FTBL.ctrlGetCharaByName(BIL_REN), 1, 3, 16);
+    EVT_AT_SetPos(BIL_RYO, BIL_BASE, 9.5f, 0.0f, 2.5f, 0);
+    EVT_AT_SetAngY(BIL_RYO, BIL_BASE, 80.0f, 0);
+    EVT_AT_SetPos(BIL_REN, BIL_BASE, 2.0f, 0.1f, 0.6f, 0);
+    EVT_AT_SetAngY(BIL_REN, BIL_BASE, 0.0f, 0);
+    EVT_AT_SetMot(BIL_RYO, 0x11c6, 0.0f, 0.8f, 0, 0);
+    EVT_AT_SetMot(BIL_REN, 0x11c1, 145.0f, 1.0f, 0, 0);
+    EVT_AT_SetVoice("0063B014", 0);
+    EVT_AT_SetCam(30, BIL_BASE, BIL_BASE, 0, 0, 0);
+    bilControl.nextStage = FinishFenceJump;
+    return 30;
+#else
     mtwkSetRequestedRootMode(MotionFor(ryo), 0);
     hmdlSetFlagsFor(ctrlGetScenarioChara(ren), 0, 3, 16);
     hmdlSetFlagsFor(ctrlGetScenarioChara(ren), 1, 3, 16);
@@ -348,8 +727,29 @@ std::int32_t StartFenceRun() {
     Camera(30);
     BeginAuthorWait(FinishFenceJump);
     return 30;
+#endif
 }
-std::int32_t FinishFenceJump() {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int FinishFenceJump(void)
+#else
+std::int32_t FinishFenceJump()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    EVT_AT_SetPos(BIL_RYO, BIL_BASE, 2.0f, 0.0f, 0.75f, 0);
+    EVT_AT_SetAngY(BIL_RYO, BIL_BASE, 0.0f, 0);
+    FTBL.EV_DisableCharacterDisplay(BIL_REN);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_RYO), 0);
+    FTBL.hmdlSetFlagsFor(FTBL.ctrlGetCharaByName(BIL_RYO), 0, 3, 16);
+    FTBL.hmdlSetFlagsFor(FTBL.ctrlGetCharaByName(BIL_RYO), 1, 3, 16);
+    EVT_AT_SetMot(BIL_RYO, 0x11c4, 105.0f, 1.5f, 0, 0);
+    EVT_AT_SetVoice("0063A016", 0);
+    EVT_AT_SetCam(40, BIL_BASE, BIL_BASE, 0, 0, 0);
+    bilControl.nextStage = 0;
+    bilControl.state = SHEN_NAME4('F', 'A', 'D', 'E');
+    return 50;
+#else
     EVT_AT_SetPos(ryo, base, {2, 0, 0.75f}, 0);
     EVT_AT_SetAngY(ryo, base, 0, 0);
     EV_DisableCharacterDisplay(ren);
@@ -362,7 +762,10 @@ std::int32_t FinishFenceJump() {
     BeginAuthorWait(nullptr);
     state = SHEN_NAME(FADE);
     return 50;
+#endif
 }
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace
 void Initialize4Bil() {
     routeSelection = 0;
@@ -373,10 +776,30 @@ void Initialize4Bil() {
     authorDelay = 0;
     authorWaitRequested = false;
 }
-void Start4Bil(std::uintptr_t) {
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void __attribute__((section(".text.entry"))) Start4Bil(void)
+#else
+void Start4Bil(std::uintptr_t)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    HLibTask *pHVar1;
+
+    Setup4Bil();
+    pHVar1 = FTBL.HLib_EnqueueTaskWithoutParameter(Update4Bil, '\x06', '\v', 0x6c696234);
+    Queue_EVT_UTL_LoadNPCChara_3(0xc33d6ac, pHVar1);
+    return;
+#else
     Setup4Bil();
     HLib::Task *const task = HLib::EnqueueTaskWithoutParameter(Update4Bil, 6, 11, SHEN_NAME(4bil));
     Queue_EVT_UTL_LoadNPCChara_3(characters, task);
+#endif
 }
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const ScriptAreaDefinition area4BilScriptDefinition{.areaId = SHEN_NAME(4BIL), .field04 = 0, .init = Initialize4Bil, .main = Start4Bil};
 } // namespace shenmue::s2::areas
+
+#endif

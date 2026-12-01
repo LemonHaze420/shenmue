@@ -1,4 +1,25 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/events/event_dc.h"
+#define KAMI_TASK SHEN_NAME4('k', 'a', 'm', 'M')
+#define KAMI_FADE_TASK SHEN_NAME4('k', 'a', 'm', 'F')
+#define KAMI_PLAYER SHEN_NAME4('R', 'Y', 'O', '_')
+#define KAMI_BARBER SHEN_NAME4('C', 'H', 'Y', '_')
+#define KAMI_RAZOR SHEN_NAME4('K', 'M', 'S', 'R')
+#define KAMI_INVALID 0xffffffffU
+#define KAMI_WORLD 0x78000000U
+typedef struct KamiAuthorRequest {
+    int command, state, nextState, qteContinuation, failureState, timer, savedSkip;
+} KamiAuthorRequest;
+void AreaKAMIMain(const int *argument);
+void KAMIInitializeCallback(void *data);
+void KAMIStateCallback(void *data);
+void KAMIBeginRazorIntroduction(void);
+void KAMIBeginRazorRepeat(void);
+void KAMIRestoreSuccessfulGameplay(void);
+void KAMIRestoreFailedGameplay(void);
+void KAMIFinish(void);
+#else
 #include "s2/area_event.hpp"
 #include "s2/area_names.hpp"
 namespace shenmue::s2::areas {
@@ -28,3 +49,4 @@ void KAMIRestoreFailedGameplay();
 void KAMIFinish();
 extern const ScriptAreaDefinition areaKAMIScriptDefinition;
 } // namespace shenmue::s2::areas
+#endif

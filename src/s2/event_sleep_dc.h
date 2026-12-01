@@ -15,17 +15,22 @@ typedef struct SleepTriggerBox {
     Vector3 maximum;
     float reserved30[3];
     unsigned int state;
-#if SHENMUE_EVENT_SLEEP_REVISION == 0
+#if SHENMUE_EVENT_SLEEP_REVISION <= 0
     unsigned short facingAngle, reserved42;
 #endif
 } SleepTriggerBox;
 typedef struct SleepEventData {
-#if SHENMUE_EVENT_SLEEP_REVISION == 0
+#if SHENMUE_EVENT_SLEEP_REVISION < 0
+    const char *package;
+    int retained04;
+#else
+#if SHENMUE_EVENT_SLEEP_REVISION <= 0
     char package[12];
 #else
     char package[32];
 #endif
     shen_name actors[10];
+#endif
     SleepContinuation continuation, cancelled;
     SleepPromptCallback prompt;
     unsigned int pendingResources;
@@ -36,13 +41,20 @@ typedef struct SleepEventData {
     int icon;
 #endif
     int nextEntry, savedFilmBars;
+#if SHENMUE_EVENT_SLEEP_REVISION < 0
+    const shen_name *actors;
+#endif
 } SleepEventData;
 extern SleepEventData sleepEventData;
 
 void SleepCopyString(char *destination, const char *source);
 void SleepCopyNames(shen_name *destination, const shen_name *source);
 void AdvanceSleepToMorning(void);
+#if SHENMUE_EVENT_SLEEP_REVISION < 0
+void QueueSleepCallback(SleepContinuation accepted, SleepContinuation cancelled);
+#else
 void QueueSleepCallback(SleepContinuation accepted, SleepContinuation cancelled, int expectedSchedule, unsigned int flags);
+#endif
 void SleepIconCallback(void *taskData);
 void FinishSleepSelection(void);
 void SleepSelectionCallback(void *taskData);

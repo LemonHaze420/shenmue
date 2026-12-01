@@ -187,7 +187,9 @@ typedef struct StreetFightAudienceWork {
     unsigned char reserved1d9;
     unsigned short loopDelay;
     const shen_name *characterNames;
+#if !defined(SHENMUE_STREET_WATCH_LIBRARY) || SHENMUE_STREET_WATCH_LIBRARY >= 2
     unsigned int lastSound;
+#endif
 } StreetFightAudienceWork;
 
 unsigned int ControlStreetFightActionChoice(int enabled);
@@ -263,6 +265,8 @@ int QueueStreetFightNpcWait(unsigned int flags);
 void QueueStreetFightHighModel(shen_name character, int selector, int state, int delay);
 void StreetFightHighModelCallback(void *data);
 
+#if !defined(SHENMUE_STREET_WATCH_LIBRARY)
 extern int streetFightSkipped;
+#endif
 
 #endif

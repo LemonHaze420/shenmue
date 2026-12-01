@@ -1,4 +1,24 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#define WKTA_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define WKTA_KKI SHEN_NAME4('K', 'K', 'I', '_')
+#define WKTA_DOOR_BASE SHEN_NAME4('D', 'O', 'A', '_')
+#define WKTA_PLAYER_BASE SHEN_NAME4('D', 'A', 'M', 'Y')
+#define WKTA_DOOR SHEN_NAME4('R', '1', '1', '2')
+typedef struct WktaWork {
+    HLibTask *self;
+    int phase;
+    unsigned int savedAnimation;
+    Vector3 originalPosition;
+    unsigned char reserved18[0x24];
+    int response;
+} WktaWork;
+void WktaMain(unsigned int argument);
+void FinishWkta(WktaWork *work);
+void WktaOpeningCallback(void *data);
+void WktaClosingCallback(void *data);
+#else
 #include "s2/area_event.hpp"
 #include "common/math.hpp"
 #include <cstddef>
@@ -27,3 +47,5 @@ void WktaClosingCallback(void *data);
 void FinishWkta(WktaWork *work);
 extern const ScriptAreaDefinition wktaScriptDefinition;
 } // namespace shenmue::s2
+
+#endif

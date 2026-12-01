@@ -1,4 +1,55 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_utility_dc.h"
+#define AREA_0547_MAP SHEN_NAME4('K', 'W', 'W', '1')
+#define AREA_0547_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define AREA_0547_SIN SHEN_NAME4('S', 'I', 'N', '_')
+#define AREA_0547_EVENT TASK_EVNT
+extern shen_name AREA_0547_CHARACTERS[], AREA_0547_AUTHORS[], AREA_0547_BUTTERFLY_MODELS[];
+extern Vector3 AREA_0547_SPAWNS[];
+typedef struct Area0547Parameter {
+    HLibTask *self;
+    unsigned int motions[2];
+    int selection;
+    short state;
+    short reserved;
+} Area0547Parameter;
+typedef struct Area0547AuthorParameter {
+    Area0547Parameter *parent;
+    short frame;
+    short reserved;
+} Area0547AuthorParameter;
+typedef struct Area0547Butterfly {
+    Vector3 position;
+    Vector3i rotation;
+    Vector3 velocity;
+    int reserved24[3];
+    Vector3 acceleration;
+    int reserved3c[3];
+    int delay, initialDelay, state, animation, animationDelay;
+    shen_name model;
+    unsigned int flightPhase, flutterPhase;
+    float height;
+    int flightSpeedIndex, flutterSpeedIndex;
+} Area0547Butterfly;
+void Start0547(int argument);
+void Update0547(void *data);
+void Queue0547Author(Area0547Parameter *parent);
+void Update0547Author(void *data);
+void Setup0547Environment(void);
+void Cleanup0547(Area0547Parameter *parent);
+void Update0547Wake(void *data);
+void Finish0547Loading(void *data);
+void Prepare0547Characters(void);
+void Restore0547Characters(void);
+void Prepare0547Actor(shen_name character);
+void Restore0547Actor(shen_name character);
+void Prepare0547Prop(shen_name character);
+void Restore0547Prop(shen_name character);
+void Initialize0547Butterflies(void *data);
+void Update0547ButterflyControl(void *data);
+void Update0547Butterflies(void *data);
+#else
 #include "s2/area_event.hpp"
 #include "s2/hlib.hpp"
 #include "s2/math.hpp"
@@ -68,3 +119,5 @@ void Restore0547Characters();
 void Cleanup0547(Area0547Parameter *parent);
 extern const ScriptAreaDefinition area0547ScriptDefinition;
 } // namespace shenmue::s2::areas
+
+#endif

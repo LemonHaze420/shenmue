@@ -56,7 +56,11 @@ static unsigned short streetFightOpeningSounds[4] = {0x97b, 0x97c, 0x97d, 0x97e}
 static unsigned short streetFightDefeatSounds[4] = {0x999, 0x99a, 0x99b, 0x99c};
 static unsigned short streetFightVictorySounds[5] = {0x99d, 0x99e, 0x99f, 0x9a0, 0x9a1};
 StreetFightSkipWait streetFightSkipWaitWork;
+#if defined(SHENMUE_STREET_WATCH_LIBRARY)
+static int streetFightSkipped;
+#else
 int streetFightSkipped;
+#endif
 
 unsigned int ControlStreetFightActionChoice(int enabled)
 {
@@ -242,7 +246,9 @@ HLibTask *QueueStreetFightAudience(unsigned char count, unsigned int mode)
         count = 30;
     p->entityCount = count;
     p->loopDelay = 0;
+#if !defined(SHENMUE_STREET_WATCH_LIBRARY) || SHENMUE_STREET_WATCH_LIBRARY >= 2
     p->lastSound = 0;
+#endif
     switch (g_currentMap) {
     case SHEN_NAME4('Q', 'G', 'B', 'T'):
         p->characterNames = streetFightQgbtAudience;
@@ -285,7 +291,9 @@ void AddStreetFightAudienceFighter(HLibTask *task, shen_name fighter)
         p->fighters[p->fighterCount++] = fighter;
         if (p->fighterCount > 4) {
             FTBL.DebugLogToFileRemoved("*** ID buffer over.\n");
-#if defined(SHENMUE_TARGET_S2_DC_EU) && !defined(SHENMUE_EVENT_SFKK_Q109)
+#if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+            FTBL.EventAssertNullsub(__FILE__, 697);
+#elif defined(SHENMUE_TARGET_S2_DC_EU) && !defined(SHENMUE_EVENT_SFKK_Q109) && !defined(SHENMUE_STREET_WATCH_LIBRARY)
             FTBL.EventAssertNullsub(__FILE__, 700);
 #else
             FTBL.EventAssertNullsub(__FILE__, 698);
@@ -454,6 +462,50 @@ unsigned int ChangeStreetFightAudienceMode(HLibTask *task, unsigned int bits, in
     return previous;
 }
 
+#if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+void StreetFightAudienceCallback(void *data) {
+    StreetFightAudienceWork *p = (StreetFightAudienceWork *)data;
+    void (*callback)(StreetFightAudienceWork *);
+    int i;
+    switch (p->state) {
+    case 0:
+    case 1:
+        p->state = 2;
+    case 2:
+        for (i = 0; i < p->entityCount; i++)
+            FindStreetFightAudienceSpace(p, i);
+        p->state = 3;
+        break;
+    case 3:
+        callback = PlayStreetFightAudienceArrivalSounds;
+        goto BeginFight;
+    case 4:
+        callback = PlayStreetFightAudienceOpeningSounds;
+    BeginFight:
+        callback(p);
+        if (FTBL.IsFightActive())
+            p->state = 5;
+        break;
+    case 5:
+        if (!FTBL.IsFightActive())
+            return;
+        PlayStreetFightAudienceBattleSounds(p);
+        if (FTBL.EV_vfBattleUtil(3, 2, -1))
+            return;
+        ControlStreetFightAudienceVisibility(p);
+        callback = ControlStreetFightAudiencePositions;
+        goto UpdateAudience;
+    case 6:
+        callback = PlayStreetFightAudienceDefeatSounds;
+    UpdateAudience:
+        callback(p);
+        return;
+    case 7:
+        PlayStreetFightAudienceVictorySounds(p);
+        break;
+    }
+}
+#else
 void StreetFightAudienceCallback(void *data)
 {
     StreetFightAudienceWork *p = (StreetFightAudienceWork *)data;
@@ -502,6 +554,7 @@ void StreetFightAudienceCallback(void *data)
         break;
     }
 }
+#endif
 
 void PlayStreetFightAudienceBattleSounds(StreetFightAudienceWork *p)
 {
@@ -559,10 +612,14 @@ void PlayStreetFightAudienceBattleSounds(StreetFightAudienceWork *p)
     }
     for (i = 0; i < p->entityCount; i++) {
         if (p->soundFrequency > 0 && FTBL.shenGetRandomInt32(p->soundFrequency) < 10) {
+#if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+            sound = streetFightBattleSounds[FTBL.shenGetRandomInt32(24)];
+#else
             do {
                 sound = streetFightBattleSounds[FTBL.shenGetRandomInt32(24)];
             } while (sound == p->lastSound);
             p->lastSound = sound;
+#endif
             p->materialBank = FTBL.FindMaterialSoundBank(sound);
             FTBL.Shenmue_Execute3DSoundCommand(p->soundVolume << 24 | bank << 19 | sound, &p->soundPositions[i], 2.0f, 30.0f);
         }
@@ -740,10 +797,14 @@ void PlayStreetFightAudienceArrivalSounds(StreetFightAudienceWork *p)
     }
     for (i = 0; i < p->entityCount; i++) {
         if (FTBL.shenGetRandomInt32(4000) < 10) {
+#if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+            sound = streetFightArrivalSounds[FTBL.shenGetRandomInt32(7)];
+#else
             do {
                 sound = streetFightArrivalSounds[FTBL.shenGetRandomInt32(7)];
             } while (sound == p->lastSound);
             p->lastSound = sound;
+#endif
             p->materialBank = FTBL.FindMaterialSoundBank(sound);
             FTBL.Shenmue_Execute3DSoundCommand(bank << 19 | 0x6e000000 | sound, &p->soundPositions[i], 2.0f, 30.0f);
         }
@@ -775,10 +836,14 @@ void PlayStreetFightAudienceOpeningSounds(StreetFightAudienceWork *p)
     }
     for (i = 0; i < p->entityCount; i++) {
         if (FTBL.shenGetRandomInt32(8000) < 10) {
+#if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+            sound = streetFightOpeningSounds[FTBL.shenGetRandomInt32(4)];
+#else
             do {
                 sound = streetFightOpeningSounds[FTBL.shenGetRandomInt32(4)];
             } while (sound == p->lastSound);
             p->lastSound = sound;
+#endif
             p->materialBank = FTBL.FindMaterialSoundBank(sound);
             FTBL.Shenmue_Execute3DSoundCommand(bank << 19 | 0x6e000000 | sound, &p->soundPositions[i], 2.0f, 30.0f);
         }
@@ -810,10 +875,14 @@ void PlayStreetFightAudienceDefeatSounds(StreetFightAudienceWork *p)
     }
     for (i = 0; i < p->entityCount; i++) {
         if (FTBL.shenGetRandomInt32(8000) < 10) {
+#if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+            sound = streetFightDefeatSounds[FTBL.shenGetRandomInt32(4)];
+#else
             do {
                 sound = streetFightDefeatSounds[FTBL.shenGetRandomInt32(4)];
             } while (sound == p->lastSound);
             p->lastSound = sound;
+#endif
             p->materialBank = FTBL.FindMaterialSoundBank(sound);
             FTBL.Shenmue_Execute3DSoundCommand(bank << 19 | 0x6e000000 | sound, &p->soundPositions[i], 2.0f, 30.0f);
         }
@@ -845,10 +914,14 @@ void PlayStreetFightAudienceVictorySounds(StreetFightAudienceWork *p)
     }
     for (i = 0; i < p->entityCount; i++) {
         if (FTBL.shenGetRandomInt32(4000) < 10) {
+#if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+            sound = streetFightVictorySounds[FTBL.shenGetRandomInt32(5)];
+#else
             do {
                 sound = streetFightVictorySounds[FTBL.shenGetRandomInt32(5)];
             } while (sound == p->lastSound);
             p->lastSound = sound;
+#endif
             p->materialBank = FTBL.FindMaterialSoundBank(sound);
             FTBL.Shenmue_Execute3DSoundCommand(bank << 19 | 0x6e000000 | sound, &p->soundPositions[i], 2.0f, 30.0f);
         }
@@ -1622,7 +1695,7 @@ void StreetFightHighModelCallback(void *data)
         FTBL.HLib_DestroyCurrentTask();
 }
 
-#if defined(SHENMUE_TARGET_S2_DC_EU) && !defined(SHENMUE_EVENT_SFKK_Q109)
+#if defined(SHENMUE_TARGET_S2_DC_EU) && !defined(SHENMUE_EVENT_SFKK_Q109) && !defined(SHENMUE_STREET_WATCH_LIBRARY)
 void ShowStreetFightRetryMessage(void)
 {
     switch (FTBL.GetGameLanguage()) {

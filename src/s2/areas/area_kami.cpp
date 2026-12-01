@@ -1,4 +1,9 @@
 #include "s2/areas/area_kami.hpp"
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_sleep_dc.h"
+#include "s2/event_utility_dc.h"
+#include "s2/areas/area_loop_dc.h"
+#else
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
 #include "s2/character.hpp"
@@ -26,6 +31,24 @@
 #include <bit>
 
 namespace shenmue::s2::areas {
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+typedef struct KamiRuntime {
+    HLibTask *parent, *self;
+    KamiAuthorRequest request;
+} KamiRuntime;
+static shen_name characters[] = {KAMI_BARBER, KAMI_INVALID};
+static KamiRuntime kami;
+void KAMIDispatchRazorRepeat(void);
+void KAMIDispatchRazorIntroduction(void);
+void KAMIRestoreAudioCallback(void *data);
+void KAMIDispatchSuccess(void);
+void KAMIDispatchFailure(void);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KAMICompleteSuccessfulGameplay(void);
+#endif
+#else
 namespace {
 struct KamiRuntime {
     HLib::Task *parent;
@@ -84,6 +107,33 @@ void DispatchAuthor() {
 void AreaKAMIInit() {
     kami = {};
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void __attribute__((section(".text.entry"))) AreaKAMIMain(const int *argument) {
+    FTBL.SetPlayerControlEnabled(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.SetRenderClockAndCompassTo(1);
+#endif
+    FTBL.SetScreenFilmFade(0, 0, 0, 0, 0, 255, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    kami.self = FTBL.HLib_EnqueueTaskWithoutParameter(KAMIInitializeCallback, 4, 11, KAMI_TASK);
+#else
+    kami.self = FTBL.HLib_EnqueueTaskWithoutParameter(KAMIInitializeCallback, 5, 11, KAMI_TASK);
+#endif
+    kami.request.state = 0;
+    kami.parent = FTBL.HLib_GetCurrentTask();
+    kami.request.command = -1;
+    if (!*argument)
+        kami.request.nextState = 6;
+    else
+        kami.request.nextState = 4;
+    FTBL.EV_ControlPackageResources(2, 2, "KAMI", 0, 0);
+    FTBL.EV_ControlPackageResources(2, 4, "KAMI", 0, 0);
+    FTBL.HLib_SetupTimedTask(kami.self, 0);
+    Queue_EVT_UTL_LoadNPCChara_3(characters, kami.self);
+}
+#else
 // @verified - p
 void AreaKAMIMain(std::uintptr_t parameter) {
     SetPlayerControlEnabled(0);
@@ -104,8 +154,35 @@ void AreaKAMIMain(std::uintptr_t parameter) {
         HLib::SetupTimedTask(kami.self, 0);
     HLib::EnqueueTaskWithoutParameter(EVT_UTL_LoadNPCChara_Callback_1, 6, 0x0b, static_cast<std::int32_t>(KAMI_LOAD_TASK.name));
 }
+#endif
+
 // @verified - p
-void KAMIInitializeCallback(void *) {
+void KAMIInitializeCallback(void *data) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    if (kami.request.state == 0) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.SetLoadingBusy();
+        FTBL.SetRenderClockAndCompassTo(1);
+#endif
+        FTBL.SetPlayerControlEnabled(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 0);
+        FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0);
+#endif
+        FTBL.EV_FreeAuthorPak(1, "0027");
+        FTBL.EV_SetNewSceneIndex();
+        FTBL.EV_LoadCutsceneFromCurrentScene("0027A000");
+        FTBL.EV_LoadAudio("0027A000", 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EV_spmBeginSampleExecute(0);
+#endif
+        kami.request.state = kami.request.nextState;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.CheckIsArgEquZero(1, 1);
+#endif
+    }
+    FTBL.HLib_SetCurrentTaskTo(KAMIStateCallback);
+#else
     if (kami.request.state == 0) {
         KAMIDebugNullsub();
         shenSetClockAndCompassRenderTo(1);
@@ -119,9 +196,177 @@ void KAMIInitializeCallback(void *) {
         kami.request.state = kami.request.nextState;
     }
     HLib::SetCurrentTaskTo(KAMIStateCallback);
+#endif
 }
+
 // @verified - p
-void KAMIStateCallback(void *) {
+void KAMIStateCallback(void *data) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Vector3 barberPosition = {218.42f, 104.5f, 175.06999f};
+    Vector3i barberRotation = {0, 18021, 0};
+    Vector3 razorPosition = {.113f, .03f, -.033f};
+    Vector3i razorRotation = {18204, 31493, 5825};
+    Vector3 reserved;
+    Vector3 playerPosition = {217.55f, 104.52f, 175.04f};
+    Vector3i playerRotation = {0, 0x4000, 0};
+    float reflector[4] = {1.0f, .3f, .3f, .3f};
+    switch (kami.request.state) {
+    case 4:
+        KAMIDispatchRazorRepeat();
+        break;
+    case 5:
+        KAMIBeginRazorRepeat();
+        break;
+    case 6:
+        KAMIDispatchRazorIntroduction();
+        break;
+    case 7:
+        KAMIBeginRazorIntroduction();
+        break;
+    case 10:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 0);
+        FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0);
+#endif
+        FTBL.SetPlayerControlEnabled(0);
+        FTBL.EV_EnableCharacterDisplay(KAMI_PLAYER);
+        FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 1, 0);
+        FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 2, 0);
+        FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 3, 0);
+        SHENMUE_EVENT_BOUNDARY();
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 6, 2);
+        FTBL.EV_SetCharacterAlphaEnabled(KAMI_PLAYER, 0);
+        FTBL.EV_AT_SetPos(KAMI_PLAYER, KAMI_WORLD, &playerPosition);
+        FTBL.EV_AT_SetAngY_0(KAMI_PLAYER, KAMI_WORLD, &playerRotation, 0);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 17, 0);
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KAMI_PLAYER), 0x7f03, 0);
+        FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 71, 0, 0);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 13, 0);
+        FTBL.SetScenarioReflectorBoardValues(KAMI_PLAYER, reflector);
+        FTBL.SetRefBoardParamsForCharaById(KAMI_PLAYER, 1);
+        FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 1);
+        FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 4, 30, 1.0f);
+        FTBL.EV_EnableCharacterDisplay(KAMI_BARBER);
+        FTBL.EV_SetCharaControllerFlags(KAMI_BARBER, 1, 0);
+        FTBL.EV_SetCharaControllerFlags(KAMI_BARBER, 2, 0);
+        FTBL.EV_SetCharaControllerFlags(KAMI_BARBER, 3, 0);
+        SHENMUE_EVENT_BOUNDARY();
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_BARBER), 6, 2);
+        FTBL.EV_SetCharacterAlphaEnabled(KAMI_BARBER, 0);
+        FTBL.SetScenarioReflectorBoardValues(KAMI_BARBER, reflector);
+        FTBL.SetRefBoardParamsForCharaById(KAMI_BARBER, 1);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(KAMI_BARBER), 1, 0, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0, 1, 0);
+        FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0, areaLoopHandPoses[4], 0);
+        FTBL.EV_AT_SetPos(KAMI_BARBER, KAMI_WORLD, &barberPosition);
+        FTBL.EV_AT_SetAngY_0(KAMI_BARBER, KAMI_WORLD, &barberRotation, 0);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_BARBER), 17, 0);
+        FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(KAMI_BARBER), 1);
+        FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(KAMI_BARBER), 1, 1, 1.0f);
+        FTBL.AttachScenarioCharacter(KAMI_RAZOR, KAMI_BARBER, 14, &razorPosition, &razorRotation);
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KAMI_BARBER), 0x1003, 0);
+        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(KAMI_BARBER), 80.0f, 0);
+        FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(KAMI_BARBER), 2.0f, 0);
+        FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KAMI_BARBER), 71, 0, 0);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_BARBER), 13, 0);
+        kami.request.timer = (FTBL.GetMotionFrameCount(0x1003) - 70) / 2;
+        FTBL.EVS_LoopCamera(200, 0, 0);
+        kami.request.state = 3;
+        kami.request.nextState = 11;
+        kami.request.qteContinuation = 15;
+        kami.request.failureState = 16;
+        FTBL.SetShowQteFlagForButtonType(256, (short)(kami.request.timer + 80), 5);
+        break;
+    case 11:
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KAMI_BARBER), 0x1002, 0);
+        FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KAMI_BARBER), 71, 0, 0);
+        FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_BARBER), 13, 0);
+        FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(KAMI_BARBER), 1.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        kami.request.timer = 90;
+#else
+        kami.request.timer = 200;
+#endif
+        kami.request.state = 3;
+        kami.request.nextState = 15;
+        FTBL.EVS_LoopCamera(210, 0, 0);
+        break;
+    case 16:
+        KAMIDispatchFailure();
+        break;
+    case 15:
+        KAMIDispatchSuccess();
+        break;
+    case 18:
+        KAMIRestoreSuccessfulGameplay();
+        break;
+    case 19:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        KAMICompleteSuccessfulGameplay();
+        break;
+    case 20:
+#endif
+        KAMIRestoreFailedGameplay();
+        break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 20:
+#else
+    case 21:
+#endif
+        KAMIFinish();
+        break;
+    case 17:
+        if (kami.request.command == -1)
+            kami.request.state = kami.request.nextState;
+        break;
+    case 2:
+        if (--kami.request.timer <= 0)
+            kami.request.state = kami.request.nextState;
+        break;
+    case 3:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (--kami.request.timer <= 0) {
+#else
+        if (--kami.request.timer <= 0)
+#endif
+            kami.request.state = kami.request.nextState;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (kami.request.nextState != 11) {
+                HLibTask *task;
+                FTBL.spmFadeOut(60);
+                task = FTBL.HLib_EnqueueTaskWithoutParameter(KAMIRestoreAudioCallback, 4, 11, KAMI_FADE_TASK);
+                FTBL.HLib_SetupTimedTask(task, 121);
+            }
+        }
+#endif
+        if (!FTBL.GetShouldRenderIcons(3)) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (FTBL.GetCurrentQteStatus() != 0xa000) {
+#else
+            if (FTBL.GetCurrentQteStatus() == 0xa000)
+                kami.request.state = kami.request.nextState;
+            else
+#endif
+                kami.request.state = kami.request.failureState;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                break;
+            }
+            {
+                HLibTask *task;
+                kami.request.state = kami.request.qteContinuation;
+                FTBL.spmFadeOut(60);
+                task = FTBL.HLib_EnqueueTaskWithoutParameter(KAMIRestoreAudioCallback, 4, 11, KAMI_FADE_TASK);
+                FTBL.HLib_SetupTimedTask(task, 121);
+            }
+#endif
+        }
+        break;
+    case 1:
+        if (FTBL.ForceLoadNpc(KAMI_BARBER))
+            kami.request.state = kami.request.nextState;
+        break;
+    }
+#else
     switch (kami.request.state) {
     case 1:
         if (EV_ForceLoadNpc(KAMI_BARBER))
@@ -247,9 +492,36 @@ void KAMIStateCallback(void *) {
     default:
         return;
     }
+#endif
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KAMIDispatchRazorRepeat(void) {
+    FTBL.SetPlayerControlEnabled(0);
+    kami.request.command = 0;
+    FTBL.ExecuteCurrAreaMainFunc_Wrapper(3, &kami.request);
+    kami.request.state = 17;
+    kami.request.nextState = 5;
+}
+#endif
+
 // @verified - p
 void KAMIBeginRazorRepeat() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 0);
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0);
+#endif
+    FTBL.EV_LoadAudio("0027A000", 1);
+    FTBL.EV_spmBeginSampleExecute(0);
+    FTBL.SetPlayerControlEnabled(0);
+    kami.request.savedSkip = FTBL.EV_authSceneCtrl(-12);
+    FTBL.EV_authSceneCtrl(-11);
+    kami.request.command = 2;
+    FTBL.ExecuteCurrAreaMainFunc_Wrapper(3, &kami.request);
+    kami.request.state = 17;
+    kami.request.nextState = 10;
+#else
     DisablePluralControl();
     EV_LoadAudio("0027A000", 1);
     EV_spmBeginSampleExecute();
@@ -260,9 +532,36 @@ void KAMIBeginRazorRepeat() {
     DispatchAuthor();
     kami.request.state = 17;
     kami.request.nextState = 10;
+#endif
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KAMIDispatchRazorIntroduction(void) {
+    FTBL.SetPlayerControlEnabled(0);
+    kami.request.command = 1;
+    FTBL.ExecuteCurrAreaMainFunc_Wrapper(3, &kami.request);
+    kami.request.state = 17;
+    kami.request.nextState = 7;
+}
+#endif
+
 // @verified - p
 void KAMIBeginRazorIntroduction() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 0);
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0);
+#endif
+    FTBL.EV_LoadAudio("0027A000", 1);
+    FTBL.EV_spmBeginSampleExecute(0);
+    FTBL.SetPlayerControlEnabled(0);
+    kami.request.savedSkip = FTBL.EV_authSceneCtrl(-12);
+    FTBL.EV_authSceneCtrl(-11);
+    kami.request.command = 3;
+    FTBL.ExecuteCurrAreaMainFunc_Wrapper(3, &kami.request);
+    kami.request.state = 17;
+    kami.request.nextState = 10;
+#else
     DisablePluralControl();
     EV_LoadAudio("0027A000", 1);
     EV_spmBeginSampleExecute();
@@ -273,9 +572,137 @@ void KAMIBeginRazorIntroduction() {
     DispatchAuthor();
     kami.request.state = 17;
     kami.request.nextState = 10;
+#endif
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KAMIRestoreAudioCallback(void *data) {
+    FTBL.DebugLogToFileRemoved("fade fade\n");
+    FTBL.EV_LoadAudio("0027A000", 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_spmBeginSampleExecute(60);
+    if (kami.request.savedSkip)
+        FTBL.EV_authSceneCtrl(-10);
+    else
+        FTBL.EV_authSceneCtrl(-11);
+#else
+    FTBL.EV_spmBeginSampleExecute(0);
+#endif
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KAMIDispatchSuccess(void) {
+    FTBL.camCtrlSetFlags();
+    FTBL.ResetScenarioCharacterAttachment(KAMI_RAZOR);
+    kami.request.command = 5;
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.ExecuteCurrAreaMainFunc_Wrapper(3, &kami.request);
+    kami.request.state = 17;
+    kami.request.nextState = 18;
+    if (FTBL.EV_GetShenmueFlag(31))
+        FTBL.EV_stepSetFlags(31, 0);
+    else
+        FTBL.EV_stepSetFlags(55, 0);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KAMIDispatchFailure(void) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (kami.request.savedSkip)
+        FTBL.EV_authSceneCtrl(-10);
+    else
+        FTBL.EV_authSceneCtrl(-11);
+#endif
+    FTBL.camCtrlSetFlags();
+    FTBL.ResetScenarioCharacterAttachment(KAMI_RAZOR);
+    kami.request.command = 4;
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.ExecuteCurrAreaMainFunc_Wrapper(3, &kami.request);
+    kami.request.state = 17;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    kami.request.nextState = 19;
+#else
+    kami.request.nextState = 20;
+#endif
+    if (FTBL.EV_GetShenmueFlag(31))
+        FTBL.EV_stepSetFlags(31, 1);
+    else
+        FTBL.EV_stepSetFlags(55, 1);
+}
+#endif
+
 // @verified - p
 void KAMIRestoreSuccessfulGameplay() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 position1 = {217.4f, 104.5f, 175.8f};
+#else
+    Vector3 position1 = {217.2f, 104.5f, 175.75f};
+#endif
+    Vector3i rotation1 = {0, 40960, 0};
+    Vector3 position2 = {224.5f, 104.5f, 174.9f};
+    Vector3i rotation2 = {0, 49152, 0};
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (kami.request.savedSkip)
+        FTBL.EV_authSceneCtrl(-10);
+    else
+        FTBL.EV_authSceneCtrl(-11);
+#endif
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0, 1, 0);
+    FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 0);
+    FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0);
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 1, 1);
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 3, 1);
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 6, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(KAMI_PLAYER, 1);
+    if (!FTBL.EV_GetPlayerFlag(11, 141)) {
+        FTBL.EV_AT_SetPos(KAMI_PLAYER, KAMI_WORLD, &position2);
+        FTBL.EV_AT_SetAngY_0(KAMI_PLAYER, KAMI_WORLD, &rotation2, 0);
+    } else {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.DebugLogToFileRemoved("BUTOKU LAST ONE!!\n");
+#endif
+        FTBL.EV_AT_SetPos(KAMI_PLAYER, KAMI_WORLD, &position1);
+        FTBL.EV_AT_SetAngY_0(KAMI_PLAYER, KAMI_WORLD, &rotation1, 0);
+    }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KAMI_PLAYER), 0xf002, 0);
+#endif
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 17, 0);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 71, 0, 0);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 13, 0);
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    FTBL.EV_FreeAuthorPak(0, "0027");
+    EVT_UTL_FreeNPCChara(characters);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.CheckIsArgEquZero(1, 0);
+#endif
+    if (!FTBL.EV_GetPlayerFlag(11, 141))
+        FTBL.EnterDoorSubscene(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    kami.request.state = 19;
+#endif
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.SetPlayerControlEnabled(1);
+#else
+    FTBL.HLib_SetupTaskDelay(30);
+    FTBL.EV_NPC_NewLoadSw_0(1);
+#endif
+    FTBL.camCtrlSetState(0);
+    FTBL.camCtrlSetFovTransitionTo(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_ControlPackageResources(0, 6, "KAMI", 0, 0);
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.HLib_DestroyTaskInternal(kami.self);
+#endif
+#else
     using enum CameraState;
     EV_authSceneCtrl(AuthSceneCtrl::AllowSkipAuthor);
     ResetFaceModels();
@@ -302,9 +729,72 @@ void KAMIRestoreSuccessfulGameplay() {
     EV_NPC_NewLoadSw(1);
     camCtrlSetState(Init);
     camCtrlSetFovTransitionTo(true);
+#endif
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KAMICompleteSuccessfulGameplay(void) {
+    FTBL.SetPlayerControlEnabled(1);
+    FTBL.FinishLoading();
+    FTBL.SetRenderClockAndCompassTo(0);
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 1);
+    FTBL.EV_ControlPackageResources(0, 6, "KAMI", 0, 0);
+    FTBL.HLib_DestroyTaskInternal(kami.self);
+}
+#endif
+#endif
+
 // @verified - p
 void KAMIRestoreFailedGameplay() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Vector3 position = {228.7f, 104.5f, 177.8f};
+    Vector3i rotation = {0, 10693, 0};
+    Vector3 reserved;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (kami.request.savedSkip)
+        FTBL.EV_authSceneCtrl(-10);
+    else
+        FTBL.EV_authSceneCtrl(-11);
+#endif
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0, 1, 0);
+    FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 0);
+    FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(KAMI_BARBER), 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KAMI_PLAYER), 0xf002, 0);
+#endif
+    FTBL.EV_AT_SetPos(KAMI_PLAYER, KAMI_WORLD, &position);
+    FTBL.EV_AT_SetAngY_0(KAMI_PLAYER, KAMI_WORLD, &rotation, 0);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 17, 0);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 71, 0, 0);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 13, 0);
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 1, 1);
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 3, 1);
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 6, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(KAMI_PLAYER, 1);
+    FTBL.EV_FreeAuthorPak(0, "0027");
+    EVT_UTL_FreeNPCChara(characters);
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 1, 1);
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(KAMI_PLAYER, 3, 1);
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_PLAYER), 6, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(KAMI_PLAYER, 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.CheckIsArgEquZero(1, 0);
+#endif
+    FTBL.EV_ControlPackageResources(0, 6, "KAMI", 0, 0);
+    FTBL.EnterDoorSubscene(0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.ExecuteCleanupFuncForAreaWithCachedScene_0(0, 1);
+#endif
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    KAMIFinish();
+#else
     EV_authSceneCtrl(kami.request.savedSkip != 0 ? AuthSceneCtrl::AllowSkipAuthor : AuthSceneCtrl::DisallowSkipAuthor);
     ResetFaceModels();
     mtwkRequestMotion(scenFindMotionwork(KAMI_PLAYER), 0xf002, MotionRegion::LowerBody);
@@ -323,9 +813,24 @@ void KAMIRestoreFailedGameplay() {
     doorLoadAuthorWithAudio({});
     EV_NPC_NewLoadSw(1);
     KAMIFinish();
+#endif
 }
+
 // @verified - p
 void KAMIFinish() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    FTBL.ST_LoadTitleFade();
+    FTBL.SetPlayerControlEnabled(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.FinishLoading();
+    FTBL.SetRenderClockAndCompassTo(0);
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 1);
+#endif
+    FTBL.camCtrlSetState(0);
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.HLib_DestroyTaskInternal(kami.self);
+#else
     using enum CameraState;
     RevealScene();
     ST_LoadTitleFade();
@@ -336,6 +841,10 @@ void KAMIFinish() {
     camCtrlSetState(Init);
     camCtrlSetFovTransitionTo(true);
     HLib::DestroyTask(kami.self);
+#endif
 }
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const ScriptAreaDefinition areaKAMIScriptDefinition{.areaId = AREA_KAMI, .field04 = 0, .init = AreaKAMIInit, .main = AreaKAMIMain};
 } // namespace shenmue::s2::areas
+#endif

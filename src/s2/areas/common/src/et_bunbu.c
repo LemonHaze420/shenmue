@@ -6,6 +6,10 @@
 #define WAREHOUSE_LOCAL_XYZ 0x38000000U
 #define WAREHOUSE_ARG(n) script[script[1] + (n)]
 
+#ifndef SHENMUE_WAREHOUSE_SCRIPT_REVISION
+#define SHENMUE_WAREHOUSE_SCRIPT_REVISION 1
+#endif
+
 char warehouseDigits[16] = "0123456789ABCDEF";
 void *warehouseDialogue = 0;
 short warehouseButtons[6] = {3, 4, 5, 6, 3, 4};
@@ -73,7 +77,9 @@ void ExecuteWarehouseScript(unsigned int *script)
     while (loop) {
         switch (script[script[1]]) {
         case 0x80010001:
+#if SHENMUE_WAREHOUSE_SCRIPT_REVISION > 0
             FTBL.EV_authSceneCtrl(-11);
+#endif
             FTBL.EV_authSceneCtrl(WAREHOUSE_ARG(1));
             AdvanceWarehouseScript(script);
             break;
@@ -253,7 +259,11 @@ void ExecuteWarehouseScript(unsigned int *script)
         case 0x80020014:
             script[2]++;
             {
+#if SHENMUE_WAREHOUSE_SCRIPT_REVISION == 0
+                Vector3 attachPosition = {0.1f, 0.0f, -0.03f};
+#else
                 Vector3 attachPosition = {0.15f, 0.0f, -0.035f};
+#endif
                 Vector3i attachRotation = {0, 0, 0xc000};
                 if (script[2] == 1) {
                     FTBL.EV_SetCharaControllerFlags(WAREHOUSE_ARG(1), 3, 0);
@@ -483,7 +493,9 @@ void ExecuteWarehouseScript(unsigned int *script)
             FTBL.DebugLogToFileRemoved(":::::ERROR::::: (et_bunbu.c)\n");
             FTBL.DebugLogToFileRemoved("Data Address: %8X\n", script);
             FTBL.DebugLogToFileRemoved("PC          : %8X\n", script[1]);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_WAREHOUSE_SCRIPT_REVISION == 0
+            FTBL.EventAssertNullsub(__FILE__, 659);
+#elif SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             FTBL.EventAssertNullsub(__FILE__, 660);
 #else
             FTBL.EventAssertNullsub(__FILE__, 670);
@@ -522,7 +534,9 @@ void SeekWarehouseScriptLabel(unsigned int *script, unsigned short label)
             FTBL.DebugLogToFileRemoved("Not Found Number:%d\n", label);
             FTBL.DebugLogToFileRemoved("Data Address: %8X\n", script);
             FTBL.DebugLogToFileRemoved("Before PC   : %8X\n", script[1]);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_WAREHOUSE_SCRIPT_REVISION == 0
+            FTBL.EventAssertNullsub(__FILE__, 707);
+#elif SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             FTBL.EventAssertNullsub(__FILE__, 708);
 #else
             FTBL.EventAssertNullsub(__FILE__, 718);

@@ -1,4 +1,8 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/event_utility_dc.h"
+#else
 #include "s2/area_event.hpp"
 #include "s2/area_names.hpp"
 namespace shenmue::s2::areas {
@@ -21,3 +25,5 @@ void OKJOWaitAuthorCallback(void *data);
 void OKJOWaitDisplayCallback(void *data);
 extern const ScriptAreaDefinition areaOKJOScriptDefinition;
 } // namespace shenmue::s2::areas
+
+#endif

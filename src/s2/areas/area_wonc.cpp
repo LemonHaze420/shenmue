@@ -1,4 +1,6 @@
 #include "s2/areas/area_wonc.hpp"
+#include "s2/events/event_api.h"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
 #include "s2/character.hpp"
@@ -21,12 +23,47 @@ const WoncAuthorDescriptor woncAuthors[]{{WONC_ALL_CHARACTERS, WONC_AUT1, 1, "00
 const WoncAuthorDescriptor *woncCurrentAuthor{};
 std::int32_t woncPauseFrames{};
 Vector3i woncPlayerRotation{};
+#else
+static shen_name woncAllCharacters[] = {WONC_WONG, WONC_CLIFF, WONC_LILLY, WONC_SAM, 0xffffffffU};
+static shen_name woncSecondCharacters[] = {WONC_WONG, WONC_LILLY, WONC_SAM, 0xffffffffU};
+static shen_name woncLastCharacters[] = {WONC_WONG, WONC_CLIFF, 0xffffffffU};
+static WoncAuthorDescriptor woncAuthors[] = {{woncAllCharacters, WONC_AUT1, 1, "0012", "0012E011", "WONCHSE1", 0, 16384},
+    {woncSecondCharacters, WONC_AUT2, 1, "0012", "0012E011", "WONCHSE1", 0, 0}, {woncSecondCharacters, WONC_AUT3, 1, "0012", "0012E011", "WONCHSE1", 0, 0},
+    {woncLastCharacters, WONC_AUT4, -1, "0013", "0013A000", "WONCHSE2", 1, 0}};
+static Vector3i woncPlayerRotation = {0, 0, 0};
+static WoncAuthorDescriptor *woncCurrentAuthor;
+static int woncPauseFrames;
+void WoncPauseCallback(void *data);
+void WoncPlayAuthorCallback(void *data);
+void WoncWaitAuthorCallback(void *data);
+void WoncCompleteAuthorCallback(void);
+void WoncEndCallback(void *data);
+void WoncEndFadeCallback(void *data);
+void PrepareWoncCharacters(void);
+void RestoreWoncCharacters(void);
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void WoncInit() {
     woncCurrentAuthor = nullptr;
     woncPauseFrames = 0;
     woncPlayerRotation = {};
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void __attribute__((section(".text.entry"))) WoncMain(int argument) {
+    HLibTask *task;
+    woncCurrentAuthor = woncAuthors + argument;
+    woncPauseFrames = 32;
+    FTBL.SetScreenFilmFade(0, 255, 0, 0, 0, 255, 0, 0, 0);
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(WONC_PLAYER), 0xf003, 0);
+    task = FTBL.HLib_EnqueueTaskWithoutParameter(WoncPauseCallback, 6, 11, SHEN_NAME4('w', 'o', 'n', 'c'));
+    Queue_EVT_UTL_LoadNPCChara_3(woncCurrentAuthor->characters, task);
+}
+#else
 // @verified - p
 void WoncMain(std::uintptr_t argument) {
     woncPauseFrames = 32;
@@ -37,6 +74,18 @@ void WoncMain(std::uintptr_t argument) {
     HLib::Task *const task = HLib::EnqueueTaskWithoutParameter(WoncPauseCallback, 6, 0x0b, static_cast<std::int32_t>(WONC_TASK.name));
     (void)Queue_EVT_UTL_LoadNPCChara_3(woncCurrentAuthor->characters, task);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WoncPauseCallback(void *data) {
+    if (--woncPauseFrames <= 0 && EVT_UTL_IsNPCCharaLoaded()) {
+        FTBL.ProcessAicaCommand(0x1200a0, 0);
+        FTBL.FinishLoading();
+        FTBL.SetHelpIconState();
+        FTBL.HLib_SetCurrentTaskTo(WoncPlayAuthorCallback);
+    }
+}
+#else
 // @verified - p
 void WoncPauseCallback(void *) {
     if (--woncPauseFrames <= 0 && g_usingCustomAuthorCharacterList) {
@@ -46,6 +95,26 @@ void WoncPauseCallback(void *) {
         HLib::SetCurrentTaskTo(WoncPlayAuthorCallback);
     }
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WoncPlayAuthorCallback(void *data) {
+    PrepareWoncCharacters();
+    FTBL.EV_FreeAuthorPak(1, woncCurrentAuthor->authorBank);
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_LoadCutsceneFromCurrentScene(woncCurrentAuthor->soundProgram);
+    if (woncCurrentAuthor->audioScene > 0) {
+        FTBL.EV_LoadAudio(woncCurrentAuthor->soundProgram, woncCurrentAuthor->audioScene);
+        FTBL.EV_spmBeginSampleExecute(0);
+    }
+    FTBL.EV_SetPlayerFlag(12, 2228, 1);
+    FTBL.EV_authSceneCtrl(woncCurrentAuthor->author);
+    if (woncCurrentAuthor->npcLoad)
+        FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    FTBL.HLib_SetCurrentTaskTo(WoncWaitAuthorCallback);
+}
+#else
 // @verified - p
 void WoncPlayAuthorCallback(void *) {
     PrepareWoncCharacters();
@@ -63,6 +132,9 @@ void WoncPlayAuthorCallback(void *) {
     SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     HLib::SetCurrentTaskTo(WoncWaitAuthorCallback);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void PrepareWoncCharacters() {
     constexpr Vector4 reflector{1.0F, 0.3F, 0.3F, 0.3F};
@@ -80,6 +152,69 @@ void PrepareWoncCharacters() {
     EV_DisableCharacterDisplay(WONC_HIDDEN);
     (void)CreateEventCharacter(CharacterCreationHighModel, nullptr, WONC_TEMPORARY);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WoncWaitAuthorCallback(void *data) {
+    int frame;
+    if (!FTBL.EV_authSceneCtrl(-1)) {
+        WoncCompleteAuthorCallback();
+        return;
+    }
+    if (woncCurrentAuthor->author != WONC_AUT2 && woncCurrentAuthor->author != WONC_AUT3)
+        return;
+    frame = FTBL.EV_authSceneCtrl(-6);
+    switch (frame) {
+    case 1: {
+        EventDateTime date;
+        FTBL.EV_DisableCharacterDisplay(WONC_WONG);
+        FTBL.GetCurrentDateTime((DateTime *)&date);
+        if (date.hour < 19)
+            return;
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_PLAYER), 0, 0, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_PLAYER), 0, 1, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_WONG), 0, 0, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_WONG), 0, 1, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_SAM), 0, 0, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_SAM), 0, 1, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_LILLY), 0, 0, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_LILLY), 0, 1, 0);
+        break;
+    }
+    case 75:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_LILLY), 0, 0, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_LILLY), 0, 1, 0);
+        break;
+    case 190:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_SAM), 0, 0, 0);
+        break;
+    case 211:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_PLAYER), 0, 1, 0);
+        FTBL.EV_DisableCharacterDisplay(WONC_LILLY);
+        break;
+    case 215:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_SAM), 0, 1, 0);
+        break;
+    case 225:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_PLAYER), 0, 0, 0);
+        break;
+    case 310:
+        FTBL.EV_EnableCharacterDisplay(WONC_WONG);
+        break;
+    case 636:
+        FTBL.EV_EnableCharacterDisplay(WONC_LILLY);
+        break;
+    case 674:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_WONG), 0, 0, 0);
+        break;
+    case 688:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WONC_WONG), 0, 1, 0);
+        break;
+    default:
+        break;
+    }
+}
+#else
 // @verified - p
 void WoncWaitAuthorCallback(void *) {
     if (!EV_authSceneCtrl(AuthSceneCtrl::IsLoaded)) {
@@ -137,9 +272,29 @@ void WoncWaitAuthorCallback(void *) {
         break;
     }
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void WoncDormantNullsub() {
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WoncCompleteAuthorCallback(void) {
+    FTBL.SetLoadingBusy();
+    FTBL.EV_ResetFreeTalkFlags();
+    FTBL.EV_NPC_NewLoadSw_0(0);
+    FTBL.SetScenarioFollowCharacter(WONC_WONG);
+    RestoreWoncCharacters();
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.camCtrlSetState(0);
+    FTBL.EV_ControlPackageResources(0, 6, woncCurrentAuthor->package, 0, 0);
+    FTBL.EV_FreeAuthorPak(0, woncCurrentAuthor->authorBank);
+    FTBL.ForceLoadNpc(WONC_WONG);
+    FTBL.HLib_SetCurrentTaskTo(WoncEndCallback);
+}
+#else
 // @verified - p
 void WoncCompleteAuthorCallback(void *) {
     using enum CameraState;
@@ -155,6 +310,9 @@ void WoncCompleteAuthorCallback(void *) {
     (void)EV_ForceLoadNpc(WONC_WONG);
     HLib::SetCurrentTaskTo(WoncEndCallback);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void RestoreWoncCharacters() {
     for (const shen_name *character = WONC_ALL_CHARACTERS; character->name != WONC_INVALID.name; ++character) {
@@ -174,6 +332,20 @@ void RestoreWoncCharacters() {
     EV_EnableCharacterDisplay(WONC_HIDDEN);
     SetScenarioCharacterKillMode(WONC_TEMPORARY, 1);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void WoncEndCallback(void *data) {
+    if (FTBL.ForceLoadNpc(WONC_WONG)) {
+        FTBL.EV_SetPlayerFlag(12, 2228, 0);
+        FTBL.LoadCutsceneAndSoundProgramForArea();
+        FTBL.EV_spmBeginSampleExecute(0);
+        FTBL.EV_NPC_NewLoadSw_0(1);
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        FTBL.HLib_SetCurrentTaskTo(WoncEndFadeCallback);
+    }
+}
+#else
 // @verified - p
 void WoncEndCallback(void *) {
     if (EV_ForceLoadNpc(WONC_WONG)) {
@@ -185,13 +357,63 @@ void WoncEndCallback(void *) {
         HLib::SetCurrentTaskTo(WoncEndFadeCallback);
     }
 }
+#endif
+
 // @verified - p
-void WoncEndFadeCallback(void *) {
-    if (!filmCheckFadeTrackColour()) {
-        FinishLoading();
-        SetPlayerControlEnabled(1);
-        (void)HLib::DestroyCurrentTask();
+void WoncEndFadeCallback(void *data) {
+    if (!FTBL.filmCheckFadeTrackColour()) {
+        FTBL.FinishLoading();
+        FTBL.SetPlayerControlEnabled(1);
+        FTBL.HLib_DestroyCurrentTask();
     }
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void PrepareWoncCharacters(void) {
+    float reflector[] = {1.0f, .3f, .3f, .3f};
+    shen_name *character;
+    do {
+        register shen_name player __asm__("r9");
+        do {
+            FTBL.EV_EnableCharacterDisplay(player = WONC_PLAYER);
+        } while (0);
+        FTBL.EV_SetCharaControllerFlags(player, 2, 0);
+        FTBL.EV_SetCharaControllerFlags(player, 3, 0);
+    } while (0);
+    FTBL.EV_SetCharacterAlphaEnabled(WONC_PLAYER, 0);
+    FTBL.SetRefBoardParamsForCharaById(WONC_PLAYER, 1);
+    FTBL.SetScenarioReflectorBoardValues(WONC_PLAYER, reflector);
+    do {
+        FTBL.SetScenarioCharacterFlag40(WONC_PLAYER, 0);
+    } while (0);
+    for (character = woncCurrentAuthor->characters; *character != 0xffffffffU; character++) {
+        FTBL.SetScenarioReflectorBoardValues(*character, reflector);
+        FTBL.SetScenarioCharacterFlag40(*character, 0);
+    }
+    FTBL.EV_DisableCharacterDisplay(WONC_HIDDEN);
+    FTBL.CreateEventCharacter(3, 0, WONC_TEMPORARY);
+}
+void RestoreWoncCharacters(void) {
+    EVT_UTL_FreeNPCChara(woncAllCharacters);
+    woncPlayerRotation.y = woncCurrentAuthor->playerYaw;
+    do {
+        {
+            register shen_name player __asm__("r9");
+            do {
+                FTBL.EV_AT_SetAngY_0(player = WONC_PLAYER, 0x38000000, &woncPlayerRotation, 0);
+            } while (0);
+            FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(player), 0xf003, 0);
+            FTBL.EV_SetCharaControllerFlags(player, 2, 1);
+            FTBL.EV_SetCharaControllerFlags(player, 3, 1);
+        }
+    } while (0);
+    FTBL.EV_SetCharacterAlphaEnabled(WONC_PLAYER, 1);
+    FTBL.SetRefBoardParamsForCharaById(WONC_PLAYER, 0);
+    FTBL.SetScenarioCharacterFlag40(WONC_PLAYER, 1);
+    FTBL.EV_EnableCharacterDisplay(WONC_HIDDEN);
+    FTBL.SetScenarioCharacterKillMode(WONC_TEMPORARY, 1);
+}
+#else
 const ScriptAreaDefinition woncScriptDefinition{.areaId = AREA_WONC, .field04 = 0, .init = WoncInit, .main = WoncMain};
 } // namespace shenmue::s2
+#endif

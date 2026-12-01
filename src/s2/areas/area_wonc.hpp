@@ -1,4 +1,26 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/event_utility_dc.h"
+#define WONC_PLAYER SHEN_NAME4('R','Y','O','_')
+#define WONC_WONG SHEN_NAME4('W','O','N','_')
+#define WONC_LILLY SHEN_NAME4('L','L','Y','_')
+#define WONC_SAM SHEN_NAME4('S','A','M','_')
+#define WONC_CLIFF SHEN_NAME4('C','L','J','_')
+#define WONC_HIDDEN SHEN_NAME4('I','S','_','8')
+#define WONC_TEMPORARY SHEN_NAME4('a','0','2','3')
+#define WONC_AUT1 SHEN_NAME4('A','U','T','1')
+#define WONC_AUT2 SHEN_NAME4('A','U','T','2')
+#define WONC_AUT3 SHEN_NAME4('A','U','T','3')
+#define WONC_AUT4 SHEN_NAME4('A','U','T','4')
+typedef struct WoncAuthorDescriptor {
+    shen_name *characters;
+    shen_name author;
+    int audioScene;
+    const char *authorBank, *soundProgram, *package;
+    int npcLoad, playerYaw;
+} WoncAuthorDescriptor;
+#else
 #include "s2/area_event.hpp"
 #include "common/math.hpp"
 #include "s2/area_names.hpp"
@@ -42,3 +64,5 @@ void WoncEndFadeCallback(void *);
 void WoncDormantNullsub();
 extern const ScriptAreaDefinition woncScriptDefinition;
 } // namespace shenmue::s2
+
+#endif
