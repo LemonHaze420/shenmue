@@ -7,6 +7,7 @@
 #include "scn3/decompiler/cfg.hpp"
 #include "scn3/decompiler/data.hpp"
 #include "scn3/decompiler/export.hpp"
+#include "scn3/sh4/native.hpp"
 #include "scn3/decompiler/passes.hpp"
 #include "scn3/frontend/ast.hpp"
 #include "scn3/frontend/source.hpp"
@@ -236,7 +237,9 @@ void decompile::printCModuleData(std::ostream &out, const SourceUnit &unit, cons
         if (!relocations.emplace(site, kind).second)
             throw std::runtime_error("Duplicate relocation record at " + hexUnsigned(site));
     }
-    const std::function<std::string(const SourceDataBinding &)> elementType = [](const SourceDataBinding &binding) -> std::string {
+    const auto elementType = [](const SourceDataBinding &binding, uint32_t start) -> std::string {
+        if (binding.type.starts_with("row:"))
+            return "Row_" + hexName(start, start < 0x10000U ? 4 : 0);
         if (binding.type == "char" || binding.type == "cstr")
             return "char";
         if (binding.type == "u32")
@@ -260,10 +263,13 @@ void decompile::printCModuleData(std::ostream &out, const SourceUnit &unit, cons
                 return {index, (decays(binding) ? "" : "&") + data[index].second};
             const ScenarioDataSchema *schema = findScenarioDataSchema(binding.type);
             const std::optional<ScenarioDataType> dataType = scenarioDataTypeByName(binding.type);
-            const uint32_t stride = schema ? schema->size : dataType ? scenarioDataTypeSize(*dataType) : 1;
+            const uint32_t stride = binding.type.starts_with("row:") ? static_cast<uint32_t>(binding.type.size() - 4) * 4U :
+                schema                                             ? schema->size :
+                dataType                                           ? scenarioDataTypeSize(*dataType) :
+                                                                     1;
             if (decays(binding) && (target - start) % stride == 0)
                 return {index, "&" + data[index].second + "[" + std::to_string((target - start) / stride) + "]"};
-            break;
+            return {index, "(void *)((uint8_t *)&" + data[index].second + " + " + std::to_string(target - start) + ")"};
         }
         throw std::runtime_error("Data relocation target is not the start of a C object or element: " + hexUnsigned(target));
     };
@@ -271,6 +277,24 @@ void decompile::printCModuleData(std::ostream &out, const SourceUnit &unit, cons
     for (const std::pair<const uint32_t, uint32_t> &relocation : relocations)
         if (relocation.second == 0x1402U)
             writableTargets.insert(data[dataTarget(readU32(blob, relocation.first)).first].second);
+    std::set<size_t> forwardTargets;
+    for (const std::pair<const uint32_t, uint32_t> &relocation : relocations) {
+        if (relocation.second != 0x1402U)
+            continue;
+        const size_t target = dataTarget(readU32(blob, relocation.first)).first;
+        if (data[target].first <= relocation.first || !forwardTargets.insert(target).second)
+            continue;
+        const SourceDataBinding &binding = unit.dataBindings.at(data[target].second);
+        if (binding.type.starts_with("row:"))
+            continue;
+        const uint32_t end = target + 1 < data.size() ? data[target + 1].first : dataEnd;
+        out << "static " << elementType(binding, data[target].first) << " " << data[target].second;
+        if (binding.type == "char" || binding.type == "cstr" || binding.type == "bytes" || binding.type == "pad")
+            out << "[" << end - data[target].first << "]";
+        else if (binding.isArray)
+            out << "[" << binding.elementCount << "]";
+        out << ";\n";
+    }
     std::set<uint32_t> printedPointers;
     const std::function<std::string(uint32_t)> pointerText = [&](uint32_t site) -> std::string {
         const uint32_t value = readU32(blob, site);
@@ -330,9 +354,17 @@ void decompile::printCModuleData(std::ostream &out, const SourceUnit &unit, cons
             const std::string target = pointerText(start);
             if (pointer->second == 0x2402U)
                 out << "static " << cFunctionPointerType(functions.at(readU32(blob, start)), declarator) << " = " << target << ";\n";
-            else
-                out << "static " << elementType(unit.dataBindings.at(data[dataTarget(readU32(blob, start)).first].second)) << " *" << declarator << " = "
-                    << target << ";\n";
+            else {
+                const uint32_t pointee = readU32(blob, start);
+                const std::map<uint32_t, uint32_t>::const_iterator pointeeRelocation = relocations.find(pointee);
+                if (pointeeRelocation != relocations.end() && pointeeRelocation->second == 0x2402U)
+                    out << "static " << cFunctionPointerType(functions.at(readU32(blob, pointee)), "*" + declarator);
+                else {
+                    const size_t targetIndex = dataTarget(pointee).first;
+                    out << "static " << elementType(unit.dataBindings.at(data[targetIndex].second), data[targetIndex].first) << " *" << declarator;
+                }
+                out << " = " << target << ";\n";
+            }
             continue;
         }
 
@@ -473,6 +505,11 @@ void decompile::printCModuleData(std::ostream &out, const SourceUnit &unit, cons
 }
 
 void exportExplicitSource(const Program &program, const std::string &path, const std::string &profile, const std::optional<std::string> &names) {
+    exportExplicitSource(program, path, profile, names, {});
+}
+
+void exportExplicitSource(const Program &program, const std::string &path, const std::string &profile, const std::optional<std::string> &names,
+    const std::vector<uint8_t> &native) {
     const std::filesystem::path output = std::filesystem::absolute(path), header = output.parent_path() / (output.stem().string() + ".h");
     if (header.filename() == "scenario.h")
         throw std::runtime_error("A script's header cannot be named scenario.h: " + path);
@@ -480,7 +517,7 @@ void exportExplicitSource(const Program &program, const std::string &path, const
         return;
     if (std::filesystem::exists(output))
         throw std::runtime_error("Script source exists without its header: " + path);
-    ScenarioSource source = renderScenarioSource(program, profile);
+    ScenarioSource source = renderScenarioSource(program, profile, native);
     if (names) {
         const std::map<std::string, std::string> symbols = readSymbolNames(*names);
         source.declarations = renameSourceSymbols(source.declarations, symbols);
@@ -498,8 +535,10 @@ void exportExplicitSource(const Program &program, const std::string &path, const
             throw std::runtime_error("Failed to write script header: " + header.string());
     }
     setScenarioCIncludeDirectory(output.parent_path());
-    if (emitScn3Module(buildScn3ModuleFromSourceUnit(parseScenarioSourceText(text))) != buildScn3Module(program).originalBlob)
-        throw std::runtime_error("Exported source and header do not reproduce the module");
+    const auto vm = emitScn3Module(buildScn3ModuleFromSourceUnit(
+        parseScenarioSourceText(text, native.empty() ? ScenarioCTarget::Vm : ScenarioCTarget::Sh4)));
+    if ((native.empty() ? vm : translateScenarioToSh4(vm)) != (native.empty() ? buildScn3Module(program).originalBlob : native))
+        throw std::runtime_error("Exported source and header do not reproduce the original module");
     if (!std::filesystem::exists(output)) {
         std::ofstream file(path);
         if (!file || !(file << text))

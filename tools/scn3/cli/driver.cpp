@@ -228,6 +228,7 @@ void renderExplicitDirectory(const Options &options) {
 int runCompiler(int argc, char **argv) {
     try {
         const Options options = parseArgs(argc, argv);
+        const ScenarioCTarget cTarget = options.target == "dc" && options.emitFormat == "sh4" ? ScenarioCTarget::Sh4 : ScenarioCTarget::Vm;
         for (const std::filesystem::path &directory : options.includeDirectories)
             addScenarioCIncludeDirectory(directory);
         if (options.writeCHeaderPath) {
@@ -243,7 +244,7 @@ int runCompiler(int argc, char **argv) {
         }
         if (options.compileCPath.has_value()) {
             if (options.dumpDataSymbol.has_value()) {
-                SourceUnit unit = parseScn3SourceUnit(*options.compileCPath);
+                SourceUnit unit = parseScn3SourceUnit(*options.compileCPath, cTarget);
                 dumpSourceDataSymbol(unit, *options.dumpDataSymbol);
                 return 0;
             }
@@ -251,7 +252,7 @@ int runCompiler(int argc, char **argv) {
                 if (!options.onlyFunction.has_value()) {
                     throw std::runtime_error("--dump-function-bytes requires --only-function");
                 }
-                SourceUnit unit = parseScn3SourceUnit(*options.compileCPath);
+                SourceUnit unit = parseScn3SourceUnit(*options.compileCPath, cTarget);
                 const std::vector<uint8_t> bytes = compileSourceFunctionBytes(unit, *options.onlyFunction);
                 std::cout << "function=" << *options.onlyFunction << "\n";
                 std::cout << "bytes=" << bytesToHexLine(bytes) << "\n";
@@ -261,7 +262,7 @@ int runCompiler(int argc, char **argv) {
             if (options.outputPath) {
                 if (!options.path.empty())
                     throw std::runtime_error("A C source does not take an original SCN input");
-                writeFile(*options.outputPath, convertModule(options, emitScn3Module(compileScn3Source(*options.compileCPath))));
+                writeFile(*options.outputPath, convertModule(options, emitScn3Module(compileScn3Source(*options.compileCPath, cTarget))));
                 return 0;
             }
             if (!options.emitPath.has_value()) {
@@ -270,7 +271,7 @@ int runCompiler(int argc, char **argv) {
             if (!options.path.empty()) {
                 throw std::runtime_error("--compile-c does not take an original SCN input");
             }
-            Scn3Module module = compileScn3Source(*options.compileCPath);
+            Scn3Module module = compileScn3Source(*options.compileCPath, cTarget);
             const std::vector<uint8_t> emitted = emitScn3Module(module);
             writeFile(*options.emitPath, emitted);
             return 0;
@@ -282,8 +283,11 @@ int runCompiler(int argc, char **argv) {
             return 0;
         }
         std::vector<uint8_t> blob = readFile(options.path);
-        if (!options.extractScn3Path && isNativeScenario(blob))
-            blob = liftScenarioFromSh4(blob);
+        std::vector<uint8_t> native;
+        if (!options.extractScn3Path && isNativeScenario(blob)) {
+            native = std::move(blob);
+            blob = liftScenarioFromSh4(native);
+        }
         if (options.outputPath) {
             writeFile(*options.outputPath, convertModule(options, blob));
             return 0;
@@ -325,12 +329,12 @@ int runCompiler(int argc, char **argv) {
                 throw std::runtime_error("--patch-imm is not supported with --export-c");
             }
             if (options.onlyFunction) {
-                const std::string text = renderRecoveredCFunction(program, options.abiProfile, *options.onlyFunction, options.strictCSource);
+                const std::string text = renderRecoveredCFunction(program, options.abiProfile, *options.onlyFunction, options.strictCSource, native);
                 std::ofstream file(*options.exportCPath);
                 if (!file || !(file << text))
                     throw std::runtime_error("Cannot write C function");
             } else
-                exportExplicitSource(program, *options.exportCPath, options.abiProfile, options.namesPath);
+                exportExplicitSource(program, *options.exportCPath, options.abiProfile, options.namesPath, native);
         } else if (options.emitPath.has_value()) {
             Scn3Module module = buildScn3Module(program);
             if (options.patchImm.has_value()) {
@@ -348,7 +352,7 @@ int runCompiler(int argc, char **argv) {
         } else if (options.roundtripCheck) {
             runRoundtripCheck(program);
         } else if (options.auditC) {
-            std::cout << renderCRecoveryReport(program, options.abiProfile, options.onlyFunction) << "\n";
+            std::cout << renderCRecoveryReport(program, options.abiProfile, options.onlyFunction, native) << "\n";
         } else if (options.audit) {
             renderAudit(program);
         } else if (options.explicitDecompile) {

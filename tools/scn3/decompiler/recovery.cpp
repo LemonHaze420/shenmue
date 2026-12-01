@@ -1,6 +1,7 @@
 #include "scn3/backend/compiler.hpp"
 #include "scn3/backend/types.hpp"
 #include "scn3/bytecode/format.hpp"
+#include "scn3/bytecode/isa.hpp"
 #include "scn3/common/util.hpp"
 #include "scn3/decompiler/export.hpp"
 #include "scn3/decompiler/passes.hpp"
@@ -8,6 +9,7 @@
 #include "scn3/native/constants.hpp"
 #include "scn3/native/prototypes.hpp"
 #include "scn3/native/lookup.hpp"
+#include "scn3/sh4/native.hpp"
 #include <json.hpp>
 
 namespace shenmue::scenario {
@@ -18,6 +20,8 @@ using Json = nlohmann::json;
 struct CRecovery {
     SourceUnit unit;
     SourceUnit original;
+    bool native = false;
+    Scn3Module module;
     Json moduleIssues = Json::array();
     std::map<std::string, Json> issues;
     std::set<std::string> layouts;
@@ -29,15 +33,44 @@ Json issue(unsigned category, const std::string &code, const std::string &detail
     return {{"category", category}, {"code", code}, {"detail", detail}};
 }
 
-CRecovery recoverC(const Program &program, const std::string &profile, const std::set<std::string> &plain) {
+void recoverNarrowWorkspaceLoads(SourceUnit &unit) {
+    for (const std::string &name : unit.functionOrder) {
+        SourceFunctionAst &function = unit.functions.at(name);
+        visitExpressions(function.body.body, [&](SourceExpr &expression) {
+            if (expression.kind != SourceExprKind::Call ||
+                (expression.text != "vm_task8" && expression.text != "vm_task16" && expression.text != "vm_task32") || expression.args.size() != 1)
+                return;
+            const SourceExpr &encoded = expression.args[0];
+            if (encoded.kind != SourceExprKind::Cast || encoded.text != "i8" || encoded.args.size() != 1 ||
+                encoded.args[0].kind != SourceExprKind::IntLiteral)
+                return;
+            const uint32_t offset = parseSourceIntegerLiteral(encoded.args[0].text);
+            if (offset > 127)
+                return;
+            const std::string object = "task_" + hexName(offset);
+            const std::string suffix = expression.text == "vm_task8" ? ".u8" : expression.text == "vm_task16" ? ".u16" : "";
+            function.narrowWorkspaceObjects.insert(object);
+            unit.workspaceOffsets[object] = offset;
+            if (suffix.empty() && !unit.workspaceBindings.count(object))
+                unit.workspaceBindings[object] = SourceDataBinding{.type = "int32_t"};
+            expression = identifier(object + suffix);
+        });
+    }
+}
+
+CRecovery recoverC(const Program &program, const std::string &profile, const std::set<std::string> &plain, bool nativeContext) {
     if (profile != "s1-pc")
         throw std::runtime_error("C export requires the S1 command profile");
     CRecovery recovery;
     recovery.plain = plain;
+    recovery.native = nativeContext;
     SourceUnit &unit = recovery.unit;
     Scn3Module module = buildScn3Module(program);
     attachUnreferencedReturns(module);
+    if (nativeContext)
+        recovery.module = module;
     renderExplicitSource(program, profile, plain, &unit);
+    recoverNarrowWorkspaceLoads(unit);
     for (const LowLevelFunction &native : module.functions) {
         const std::map<std::string, SourceFunctionAst>::iterator view = unit.functions.find(scriptFunctionName(native.start));
         if (view == unit.functions.end())
@@ -1276,6 +1309,90 @@ void inlineCStringArguments(SourceFunctionAst &function, const std::map<std::str
 
 void functionDefinition(std::ostream &out, SourceFunctionAst function);
 
+struct CWorkspaceDefinition {
+    uint32_t offset;
+    std::string declaration;
+};
+
+std::vector<CWorkspaceDefinition> workspaceDefinitions(const SourceUnit &unit, uint32_t workspaceSize) {
+    std::map<uint32_t, std::pair<std::string, uint32_t>> objects;
+    for (const std::pair<const std::string, SourceDataBinding> &binding : unit.workspaceBindings) {
+        const size_t columns = binding.second.type.find('[');
+        const std::string element = binding.second.type.substr(0, columns);
+        const ScenarioDataSchema *schema = findScenarioDataSchema(element);
+        const std::optional<ScenarioDataType> dataType = scenarioDataTypeByName(element);
+        if (!schema && !dataType)
+            throw std::runtime_error("Workspace object has no C type: " + binding.first);
+        const std::map<std::string, uint32_t>::const_iterator offset = unit.workspaceOffsets.find(binding.first);
+        if (offset == unit.workspaceOffsets.end())
+            throw std::runtime_error("Workspace object has no established offset: " + binding.first);
+        const uint32_t row = columns == std::string::npos ? 1U : static_cast<uint32_t>(std::stoul(binding.second.type.substr(columns + 1)));
+        objects[offset->second] = {
+            binding.first, (schema ? schema->size : scenarioDataTypeSize(*dataType)) * row * (binding.second.isArray ? binding.second.elementCount : 1U)};
+    }
+    std::vector<CWorkspaceDefinition> definitions;
+    for (uint32_t offset = 0; offset < workspaceSize;) {
+        const auto object = objects.find(offset);
+        std::ostringstream declaration;
+        if (object != objects.end()) {
+            const SourceDataBinding &binding = unit.workspaceBindings.at(object->second.first);
+            const size_t columns = binding.type.find('[');
+            if (binding.pointer)
+                declaration << binding.pointerType << (binding.pointerType.ends_with("*") ? "" : " ") << object->second.first;
+            else
+                declaration << binding.type.substr(0, columns) << " " << object->second.first;
+            if (binding.isArray)
+                declaration << "[" << binding.elementCount << "]";
+            if (columns != std::string::npos)
+                declaration << binding.type.substr(columns);
+            declaration << ";\n";
+            definitions.push_back({offset, declaration.str()});
+            offset += object->second.second;
+            continue;
+        }
+        const auto next = objects.upper_bound(offset);
+        const uint32_t gap = (next == objects.end() ? workspaceSize : next->first) - offset;
+        const uint32_t size = offset % 4 == 0 && gap >= 4 ? 4 : offset % 2 == 0 && gap >= 2 ? 2 : 1;
+        declaration << (size == 4 ? "int32_t" : size == 2 ? "uint16_t" : "uint8_t") << " task_" << hexName(offset) << ";\n";
+        definitions.push_back({offset, declaration.str()});
+        offset += size;
+    }
+    for (const auto &object : objects)
+        if (object.first >= workspaceSize)
+            throw std::runtime_error("Workspace object lies beyond the module workspace: " + object.second.first);
+    return definitions;
+}
+
+size_t workspacePrefix(const Scn3Module &module, uint32_t functionOffset, const std::vector<CWorkspaceDefinition> &definitions) {
+    size_t prefix = 0;
+    size_t unresolved = definitions.size();
+    const auto function = std::find_if(module.functions.begin(), module.functions.end(),
+        [&](const LowLevelFunction &item) { return item.start == functionOffset; });
+    if (function == module.functions.end())
+        throw std::runtime_error("Workspace references have no original function");
+    for (const LowLevelInsn &instruction : function->instructions) {
+        if (opcodeClass(instruction.opcode) != kAddressClass || addressBase(addressOperation(instruction.opcode)) != AddrBase::ScenarioWork ||
+            addressAccess(addressOperation(instruction.opcode)) >= 3 || !instruction.imm)
+            continue;
+        const uint32_t access = 1U << addressAccess(addressOperation(instruction.opcode));
+        const uint32_t offset = *instruction.imm;
+        if (offset > access * 15 || offset % access)
+            continue;
+        const auto after = std::upper_bound(definitions.begin(), definitions.end(), offset,
+            [](uint32_t value, const CWorkspaceDefinition &object) { return value < object.offset; });
+        if (after == definitions.begin())
+            throw std::runtime_error("Workspace load has no recovered C object");
+        const size_t count = static_cast<size_t>(after - definitions.begin());
+        if (instruction.immWidth == 1)
+            prefix = std::max(prefix, count);
+        else
+            unresolved = std::min(unresolved, count - 1);
+    }
+    if (prefix > unresolved)
+        throw std::runtime_error("Workspace references contradict C definition order");
+    return prefix;
+}
+
 std::string functionSource(const CRecovery &recovery, const std::string &name) {
     const SourceUnit &unit = recovery.unit;
     SourceFunctionAst function = unit.functions.at(name);
@@ -1347,6 +1464,12 @@ std::string functionSource(const CRecovery &recovery, const std::string &name) {
             out << type.substr(columns);
         out << ";\n";
     }
+    if (recovery.native) {
+        const auto workspace = workspaceDefinitions(unit, static_cast<uint32_t>(recovery.original.header.workspaceSize));
+        const size_t prefix = workspacePrefix(recovery.module, function.offset, workspace);
+        for (size_t index = 0; index < prefix; ++index)
+            out << workspace[index].declaration;
+    }
     out << "\n";
     function.externalDefinition = true;
     functionDefinition(out, function);
@@ -1404,12 +1527,13 @@ void functionDefinition(std::ostream &out, SourceFunctionAst function) {
     out << "}\n";
 }
 
-std::map<std::string, SourceUnit> g_parsedSources;
-std::map<std::string, std::string> g_sourceFailures;
+std::map<std::pair<bool, std::string>, SourceUnit> g_parsedSources;
+std::map<std::pair<bool, std::string>, std::string> g_sourceFailures;
 
 Json functionIssues(CRecovery &recovery, const std::string &name) {
     SourceFunctionAst &function = recovery.unit.functions.at(name);
-    Json result = {{"name", name}, {"offset", function.offset}, {"verified_c", false}, {"layout_metadata", recovery.layouts.count(name) != 0},
+    Json result = {{"name", name}, {"offset", function.offset}, {"verified_c", false},
+        {"layout_metadata", recovery.layouts.count(name) != 0},
         {"issues", recovery.issues.at(name)}, {"intrinsics", Json::object()}};
     std::set<std::string> missingPrototypes;
     visitExpressions(function.body.body, [&](SourceExpr &expression) {
@@ -1445,17 +1569,18 @@ Json analyzeFunction(CRecovery &recovery, const std::string &name, bool includeS
     std::string source;
     try {
         source = functionSource(recovery, name);
-        if (g_sourceFailures.count(source))
-            throw std::runtime_error(g_sourceFailures.at(source));
-        if (!g_parsedSources.count(source)) {
+        const auto cacheKey = std::make_pair(recovery.native, source);
+        if (g_sourceFailures.count(cacheKey))
+            throw std::runtime_error(g_sourceFailures.at(cacheKey));
+        if (!g_parsedSources.count(cacheKey)) {
             try {
-                g_parsedSources.emplace(source, parseScenarioSourceText(source));
+                g_parsedSources.emplace(cacheKey, parseScenarioSourceText(source, recovery.native ? ScenarioCTarget::Sh4 : ScenarioCTarget::Vm));
             } catch (const std::exception &error) {
-                g_sourceFailures.emplace(source, error.what());
+                g_sourceFailures.emplace(cacheKey, error.what());
                 throw;
             }
         }
-        const SourceUnit &parsed = g_parsedSources.at(source);
+        const SourceUnit &parsed = g_parsedSources.at(cacheKey);
         SourceFunctionAst typed = parsed.functions.at(name);
         typed.offset = function.offset;
         std::vector<SourceCDeclaration> declarations = parsed.cDeclarations;
@@ -1578,71 +1703,51 @@ ScenarioSource moduleSource(const CRecovery &recovery, const Scn3Module &origina
         out << ";\n";
         prototypes.emplace(recovery.original.functions.at(name).offset, std::move(prototype));
     }
-    std::map<uint32_t, std::pair<std::string, uint32_t>> workspace;
-    for (const std::pair<const std::string, SourceDataBinding> &binding : unit.workspaceBindings) {
-        const size_t columns = binding.second.type.find('[');
-        const std::string element = binding.second.type.substr(0, columns);
-        const ScenarioDataSchema *schema = findScenarioDataSchema(element);
-        const std::optional<ScenarioDataType> dataType = scenarioDataTypeByName(element);
-        if (!schema && !dataType)
-            throw std::runtime_error("Workspace object has no C type: " + binding.first);
-        const std::map<std::string, uint32_t>::const_iterator offset = unit.workspaceOffsets.find(binding.first);
-        if (offset == unit.workspaceOffsets.end())
-            throw std::runtime_error("Workspace object has no established offset: " + binding.first);
-        const uint32_t row = columns == std::string::npos ? 1U : static_cast<uint32_t>(std::stoul(binding.second.type.substr(columns + 1)));
-        workspace[offset->second] = {
-            binding.first, (schema ? schema->size : scenarioDataTypeSize(*dataType)) * row * (binding.second.isArray ? binding.second.elementCount : 1U)};
-    }
-    const uint32_t workspaceSize = static_cast<uint32_t>(recovery.original.header.workspaceSize);
+    const auto workspace = workspaceDefinitions(unit, static_cast<uint32_t>(recovery.original.header.workspaceSize));
     out << "\n";
-    for (uint32_t offset = 0; offset < workspaceSize;) {
-        const std::map<uint32_t, std::pair<std::string, uint32_t>>::const_iterator object = workspace.find(offset);
-        if (object != workspace.end()) {
-            const SourceDataBinding &binding = unit.workspaceBindings.at(object->second.first);
-            const size_t columns = binding.type.find('[');
-            if (binding.pointer)
-                out << "static " << binding.pointerType << (binding.pointerType.ends_with("*") ? "" : " ") << object->second.first;
-            else
-                out << "static " << binding.type.substr(0, columns) << " " << object->second.first;
-            if (binding.isArray)
-                out << "[" << binding.elementCount << "]";
-            if (columns != std::string::npos)
-                out << binding.type.substr(columns);
-            out << ";\n";
-            offset += object->second.second;
-            continue;
-        }
-        const std::map<uint32_t, std::pair<std::string, uint32_t>>::const_iterator next = workspace.upper_bound(offset);
-        const uint32_t gap = (next == workspace.end() ? workspaceSize : next->first) - offset;
-        const uint32_t size = offset % 4 == 0 && gap >= 4 ? 4 : offset % 2 == 0 && gap >= 2 ? 2 : 1;
-        out << "static " << (size == 4 ? "int32_t" : size == 2 ? "uint16_t" : "uint8_t") << " task_" << hexName(offset) << ";\n";
-        offset += size;
-    }
-    for (const std::pair<const uint32_t, std::pair<std::string, uint32_t>> &object : workspace)
-        if (object.first >= workspaceSize)
-            throw std::runtime_error("Workspace object lies beyond the module workspace: " + object.second.first);
+    for (const CWorkspaceDefinition &object : workspace)
+        out << (recovery.native ? "extern " : "static ") << object.declaration;
     const std::map<std::string, SourceExpr> strings = cStringLiterals(recovery, original);
     printCModuleData(out, unit, original, moduleDataEnd(original), recovery.readOnlyData, prototypes, strings);
     std::string declarations = out.str();
     out.str("");
-    for (const std::string &name : unit.functionOrder) {
+    std::vector<std::string> definitions = unit.functionOrder;
+    std::map<std::string, size_t> prefixes;
+    if (recovery.native) {
+        for (const std::string &name : definitions)
+            prefixes[name] = workspacePrefix(original, unit.functions.at(name).offset, workspace);
+        std::stable_sort(definitions.begin(), definitions.end(),
+            [&](const std::string &left, const std::string &right) { return prefixes.at(left) < prefixes.at(right); });
+    }
+    size_t declared = 0;
+    for (const std::string &name : definitions) {
+        if (recovery.native)
+            while (declared < prefixes.at(name))
+                out << "\n" << workspace[declared++].declaration;
         SourceFunctionAst function = unit.functions.at(name);
         function.externalDefinition = name == entry;
         inlineCStringArguments(function, strings);
         out << "\n";
         functionDefinition(out, function);
     }
+    if (recovery.native)
+        while (declared < workspace.size())
+            out << "\n" << workspace[declared++].declaration;
     return {std::move(declarations), out.str()};
 }
 
-CRecovery recoverPlacedC(const Program &program, const std::string &profile) {
-    CRecovery recovery = recoverC(program, profile, {});
-    return recovery.layouts.empty() ? recovery : recoverC(program, profile, recovery.layouts);
+CRecovery recoverPlacedC(const Program &program, const std::string &profile, bool native = false) {
+    CRecovery recovery = recoverC(program, profile, {}, native);
+    return recovery.layouts.empty() ? recovery : recoverC(program, profile, recovery.layouts, native);
 }
 } // namespace
 
 ScenarioSource renderScenarioSource(const Program &program, const std::string &profile) {
-    CRecovery recovery = recoverPlacedC(program, profile);
+    return renderScenarioSource(program, profile, {});
+}
+
+ScenarioSource renderScenarioSource(const Program &program, const std::string &profile, const std::vector<uint8_t> &nativeBlob) {
+    CRecovery recovery = recoverPlacedC(program, profile, !nativeBlob.empty());
     if (!recovery.moduleIssues.empty())
         throw std::runtime_error("Cannot export C module: " + recovery.moduleIssues.dump());
     Scn3Module original = buildScn3Module(program);
@@ -1657,7 +1762,7 @@ ScenarioSource renderScenarioSource(const Program &program, const std::string &p
         std::cerr << "note: " << recovery.plain.size() << " functions use raw words for overlapping stack objects\n";
     ScenarioSource source = moduleSource(recovery, original);
     const std::string text = source.declarations + source.definitions;
-    const SourceUnit parsed = parseScenarioSourceText(text);
+    const SourceUnit parsed = parseScenarioSourceText(text, recovery.native ? ScenarioCTarget::Sh4 : ScenarioCTarget::Vm);
     SourceUnit placed = parsed;
     for (const std::string &name : placed.functionOrder)
         placed.functions.at(name).offset = recovery.original.functions.at(name).offset;
@@ -1668,21 +1773,28 @@ ScenarioSource renderScenarioSource(const Program &program, const std::string &p
     }
     placed.cstrOffsetsByText = recovery.original.cstrOffsetsByText;
     for (const std::string &name : placed.functionOrder)
-        if (compileExplicitFunction(placed, placed.functions.at(name)) != compileExplicitFunction(recovery.original, recovery.original.functions.at(name)))
+        if (!recovery.native && compileExplicitFunction(placed, placed.functions.at(name)) != compileExplicitFunction(recovery.original, recovery.original.functions.at(name)))
             throw std::runtime_error("C function differs in module context: " + name);
-    const std::vector<uint8_t> rebuilt = emitScn3Module(buildScn3ModuleFromSourceUnit(parsed));
-    if (rebuilt != original.originalBlob) {
+    const std::vector<uint8_t> vm = emitScn3Module(buildScn3ModuleFromSourceUnit(parsed));
+    const std::vector<uint8_t> rebuilt = recovery.native ? translateScenarioToSh4(vm) : vm;
+    const std::vector<uint8_t> &expected = recovery.native ? nativeBlob : original.originalBlob;
+    if (rebuilt != expected) {
         size_t offset = 0;
-        while (offset < rebuilt.size() && offset < original.originalBlob.size() && rebuilt[offset] == original.originalBlob[offset])
+        while (offset < rebuilt.size() && offset < expected.size() && rebuilt[offset] == expected[offset])
             ++offset;
         throw std::runtime_error("C source does not reproduce the module layout: first difference at " + hexUnsigned(offset) + "; original size " +
-            std::to_string(original.originalBlob.size()) + ", rebuilt size " + std::to_string(rebuilt.size()));
+            std::to_string(expected.size()) + ", rebuilt size " + std::to_string(rebuilt.size()));
     }
     return source;
 }
 
 std::string renderCRecoveryReport(const Program &program, const std::string &profile, const std::optional<std::string> &onlyFunction) {
-    CRecovery recovery = recoverPlacedC(program, profile);
+    return renderCRecoveryReport(program, profile, onlyFunction, {});
+}
+
+std::string renderCRecoveryReport(const Program &program, const std::string &profile, const std::optional<std::string> &onlyFunction,
+    const std::vector<uint8_t> &native) {
+    CRecovery recovery = recoverPlacedC(program, profile, !native.empty());
     Json report = {{"module_issues", recovery.moduleIssues}, {"functions", Json::array()}, {"verified_c", 0}, {"layout_only", 0}};
     for (const std::string &name : recovery.unit.functionOrder) {
         if (onlyFunction && name != *onlyFunction)
@@ -1702,7 +1814,12 @@ std::string renderCRecoveryReport(const Program &program, const std::string &pro
 }
 
 std::string renderRecoveredCFunction(const Program &program, const std::string &profile, const std::string &name, bool strict) {
-    CRecovery recovery = recoverPlacedC(program, profile);
+    return renderRecoveredCFunction(program, profile, name, strict, {});
+}
+
+std::string renderRecoveredCFunction(const Program &program, const std::string &profile, const std::string &name, bool strict,
+    const std::vector<uint8_t> &native) {
+    CRecovery recovery = recoverPlacedC(program, profile, !native.empty());
     if (!recovery.unit.functions.count(name))
         throw std::runtime_error("Unknown function: " + name);
     const Json function = analyzeFunction(recovery, name, true);

@@ -330,11 +330,15 @@ RangeKind SourceParser::parseRangeKindName(const std::string &name) {
 }
 
 SourceUnit parseScn3SourceUnit(const std::string &path) {
+    return parseScn3SourceUnit(path, ScenarioCTarget::Vm);
+}
+
+SourceUnit parseScn3SourceUnit(const std::string &path, ScenarioCTarget target) {
     setScenarioCIncludeDirectory(std::filesystem::absolute(path).parent_path());
     const std::vector<uint8_t> bytes = readFile(path);
     const std::string text(bytes.begin(), bytes.end());
     loadMotionSourceHeaders(text, std::filesystem::absolute(path).parent_path());
-    return parseScenarioSourceText(text);
+    return parseScenarioSourceText(text, target);
 }
 
 std::optional<SourceExpr> parseExpressionText(const std::string &text) {
@@ -356,11 +360,19 @@ std::optional<SourceStmt> parseStatementText(const std::string &text) {
 }
 
 Scn3Module compileScn3Source(const std::string &path) {
-    const SourceUnit unit = parseScn3SourceUnit(path);
+    return compileScn3Source(path, ScenarioCTarget::Vm);
+}
+
+Scn3Module compileScn3Source(const std::string &path, ScenarioCTarget target) {
+    const SourceUnit unit = parseScn3SourceUnit(path, target);
     return buildScn3ModuleFromSourceUnit(unit);
 }
 
 SourceUnit parseScenarioSourceText(const std::string &text) {
+    return parseScenarioSourceText(text, ScenarioCTarget::Vm);
+}
+
+SourceUnit parseScenarioSourceText(const std::string &text, ScenarioCTarget target) {
     SourceLexer lexer(text);
     SourceToken token = lexer.next();
     while (token.text == "#") {
@@ -370,7 +382,7 @@ SourceUnit parseScenarioSourceText(const std::string &text) {
         } while (token.kind != SourceTokenKind::End && token.line == line);
     }
     if (token.text != "scn3_source" && token.text != "scn3_assembly")
-        return parseScenarioC(text);
+        return parseScenarioC(text, target);
     SourceParser parser(text);
     return parser.parseSourceUnit();
 }

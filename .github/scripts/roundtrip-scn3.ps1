@@ -2,19 +2,53 @@ $ErrorActionPreference = 'Stop'
 $work = (New-Item -ItemType Directory -Force 'build/windows-capture/scenarios/roundtrip').FullName
 $report = Join-Path $work 'results.json'
 $manifest = Join-Path $work 'sync-files.txt'
-Remove-Item $report, $manifest, "$work/s1-roundtrip.svg", "$work/ws-roundtrip.svg" -Force -ErrorAction SilentlyContinue
+$labels = [ordered]@{
+  s1 = 'S1 PC'
+  's1-jp' = 'S1 JP v1.007'
+  's1-us' = 'S1 USA v1.003'
+  's1-eu' = 'S1 EU v1.001'
+  ws = 'WS JP'
+}
+Remove-Item $report, $manifest -Force -ErrorAction SilentlyContinue
+foreach ($set in $labels.Keys) {
+  Remove-Item "$work/$set-roundtrip.svg" -Force -ErrorAction SilentlyContinue
+}
 $results = [Collections.Generic.List[object]]::new()
 $updates = [Collections.Generic.List[object]]::new()
 $inputs = [Collections.Generic.List[object]]::new()
-$counts = @{ s1 = 0; ws = 0 }
+$counts = @{}
+foreach ($set in $labels.Keys) { $counts[$set] = 0 }
 $total = 0
 $complete = $false
 
 function Invoke-Scn3([string]$compiler, [string[]]$arguments, [string]$log) {
   $quoted = @($arguments | ForEach-Object { '"{0}"' -f $_ })
-  $process = Start-Process -FilePath $compiler -ArgumentList $quoted -Wait -PassThru -NoNewWindow `
-    -RedirectStandardOutput "$log.log" -RedirectStandardError "$log.err.log"
-  if ($process.ExitCode -ne 0) { throw "SCN3 failed: $log (exit $($process.ExitCode))" }
+  $start = [Diagnostics.ProcessStartInfo]::new()
+  $start.FileName = $compiler
+  $start.Arguments = $quoted -join ' '
+  $start.UseShellExecute = $false
+  $start.CreateNoWindow = $true
+  $start.RedirectStandardOutput = $true
+  $start.RedirectStandardError = $true
+  $process = [Diagnostics.Process]::new()
+  try {
+    $process.StartInfo = $start
+    if (!$process.Start()) { throw 'Cannot start scenario compiler' }
+    $stdout = $process.StandardOutput.ReadToEndAsync()
+    $stderr = $process.StandardError.ReadToEndAsync()
+    $process.WaitForExit()
+    [IO.File]::WriteAllText("$log.log", $stdout.Result)
+    [IO.File]::WriteAllText("$log.err.log", $stderr.Result)
+    if ($process.ExitCode -ne 0) { throw "SCN3 failed: $log (exit $($process.ExitCode))" }
+  } finally {
+    $process.Dispose()
+  }
+}
+
+function ConvertTo-WslPath([string]$path) {
+  $converted = & wsl.exe --exec wslpath -a -u $path
+  if ($LASTEXITCODE -ne 0 -or !$converted) { throw 'Cannot resolve scenario input path' }
+  return $converted.Trim()
 }
 
 try {
@@ -36,8 +70,50 @@ try {
   if (!$scripts.Count) { throw 'No S1 SCN3 scripts found' }
   $counts.s1 = $scripts.Count
   foreach ($file in $scripts) {
-    $inputs.Add(@{ game = 's1'; file = $file; name = $file.BaseName; include = $include; compiler = $compiler;
-      relative = $file.FullName.Substring($include.Length + 1); map = $false })
+    $inputs.Add(@{ game = 's1'; set = 's1'; file = $file; name = $file.BaseName; include = $include; compiler = $compiler;
+      relative = $file.FullName.Substring($include.Length + 1); map = $false; target = 'pc'; emit = 'vm' })
+  }
+  $hostRoot = $env:SHEN_ROOT
+  if (!$hostRoot) { $hostRoot = [Environment]::GetEnvironmentVariable('SHEN_ROOT', 'User') }
+  if (!$hostRoot) { throw 'SHEN_ROOT is not configured' }
+  $discRoot = Join-Path $hostRoot '../../output/orig_iso'
+  $extractor = ConvertTo-WslPath (Join-Path $PWD.ProviderPath 'tools/dc/extract_scenarios.py')
+  foreach ($region in 'jp', 'us', 'eu') {
+    $set = "s1-$region"
+    foreach ($disc in 1..3) {
+      if ($region -eq 'jp' -and $disc -eq 1) {
+        $archive = 'shenmue_-_ichishou_yokosuka_v1.007_(jp)(disc_1_of_4).zip'
+      } elseif ($region -eq 'jp') {
+        $archive = "DC/Shenmue I/JP/Shenmue - Ichishou Yokosuka (Japan) (Disc $disc).zip"
+      } elseif ($region -eq 'us') {
+        $archive = "DC/US Shenmue/Shenmue (USA) (Disc $disc).zip"
+      } else {
+        $archive = "DC/Shenmue I/RETAIL/Shenmue (Europe) (En,Fr,De,Es) (Disc $disc).zip"
+      }
+      $archive = (Resolve-Path -LiteralPath (Join-Path $discRoot $archive)).Path
+      $reference = (New-Item -ItemType Directory -Force "$work/reference/$set/disc$disc").FullName
+      $inventory = Join-Path $reference 'scenario-manifest.json'
+      Remove-Item -LiteralPath $inventory -Force -ErrorAction SilentlyContinue
+      Write-Host "[scenario] $($labels[$set]) extracting disc $disc"
+      & wsl.exe --exec python3 $extractor (ConvertTo-WslPath $archive) (ConvertTo-WslPath $reference)
+      if ($LASTEXITCODE -ne 0) { throw 'Dreamcast scenario extraction failed' }
+      $entries = @((Get-Content -LiteralPath $inventory -Raw | ConvertFrom-Json).scenarios)
+      $expected = @(44, 42, 50)[$disc - 1]
+      if ($entries.Count -ne $expected) { throw "Expected $expected scenarios on $set disc $disc" }
+      foreach ($entry in $entries) {
+        if ($entry.name -notmatch '^[A-Za-z0-9_]+$' -or $entry.path -match '(^/|\\|(^|/)\.\.?(/|$))') {
+          throw 'Invalid extracted scenario path'
+        }
+        $file = Get-Item -LiteralPath (Join-Path $reference $entry.path)
+        if ((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $entry.sha256) {
+          throw 'Extracted scenario hash differs from its manifest'
+        }
+        $inputs.Add(@{ game = 's1'; set = $set; file = $file; name = $entry.name; include = $include; compiler = $compiler;
+          relative = "scenario/dc/$region/disc$disc/$($entry.name).scn"; map = $false; target = 'dc';
+          emit = $(if ($entry.native) { 'sh4' } else { 'vm' }) })
+      }
+      $counts[$set] += $entries.Count
+    }
   }
   $wsInclude = (New-Item -ItemType Directory -Force 'src/ws').FullName
   $wsCompiler = (Resolve-Path 'build/ws-capture/tools/scn3/Release/scn3cc.exe').Path
@@ -63,8 +139,8 @@ try {
     if ($relative -notmatch '^([0-9]{2})/([A-Za-z0-9_]+)/MAPINFO\.BIN$') { throw "Unexpected WS map path: $relative" }
     $name = "act$($Matches[1])_$($Matches[2].ToLowerInvariant())"
     if (!$names.Add($name)) { throw "Duplicate WS scenario name: $name" }
-    $inputs.Add(@{ game = 'ws'; file = $file; name = $name; include = $wsInclude; compiler = $wsCompiler;
-      relative = "scenario/$name.scn"; map = $true })
+    $inputs.Add(@{ game = 'ws'; set = 'ws'; file = $file; name = $name; include = $wsInclude; compiler = $wsCompiler;
+      relative = "scenario/$name.scn"; map = $true; target = 'pc'; emit = 'vm' })
   }
   $total = $inputs.Count
   foreach ($scriptInput in $inputs) {
@@ -87,21 +163,23 @@ try {
       Invoke-Scn3 $scriptInput.compiler @($original, '-I', $scriptInput.include, '--export-c', $source) (Join-Path $directory "$($scriptInput.name).export")
       if (!(Test-Path $source) -or !(Test-Path $header)) { throw 'Generated scenario source is missing' }
       $stage = 'compile'
-      Invoke-Scn3 $scriptInput.compiler @($source, '-I', $scriptInput.include, '--target', 'pc', '--emit', 'vm', '-o', $rebuilt) `
+      Invoke-Scn3 $scriptInput.compiler @($source, '-I', $scriptInput.include, '--target', $scriptInput.target, '--emit', $scriptInput.emit, '-o', $rebuilt) `
         (Join-Path $directory "$($scriptInput.name).compile")
       if (!(Test-Path $rebuilt)) { throw 'Rebuilt scenario is missing' }
       $stage = 'compare'
-      $arguments = @('/b', ('"{0}"' -f $original), ('"{0}"' -f $rebuilt))
-      $process = Start-Process -FilePath "$env:SystemRoot/System32/fc.exe" -ArgumentList $arguments -Wait -PassThru -NoNewWindow `
-        -RedirectStandardOutput (Join-Path $directory "$($scriptInput.name).compare.log")
-      if ($process.ExitCode -ne 0) { throw "SCN3 round-trip mismatch: $($scriptInput.name)" }
-      $results.Add(@{ game = $scriptInput.game; script = $relative; success = $true; stage = 'complete' })
+      if (![Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($original), [IO.File]::ReadAllBytes($rebuilt))) {
+        throw "SCN3 round-trip mismatch: $($scriptInput.name)"
+      }
+      $results.Add(@{ game = $scriptInput.game; set = $scriptInput.set; script = $relative;
+        target = $scriptInput.target; emit = $scriptInput.emit; success = $true; stage = 'complete' })
       Write-Host "[scenario] $($scriptInput.game)/$relative successfully round-tripped"
     } catch {
-      $results.Add(@{ game = $scriptInput.game; script = $relative; success = $false; stage = $stage; error = $_.Exception.Message })
+      $results.Add(@{ game = $scriptInput.game; set = $scriptInput.set; script = $relative;
+        target = $scriptInput.target; emit = $scriptInput.emit; success = $false; stage = $stage; error = $_.Exception.Message })
       Write-Host "[scenario] $($scriptInput.game)/$relative failed ($stage): $($_.Exception.Message)"
       continue
     }
+    if ($scriptInput.target -ne 'pc' -or $scriptInput.emit -ne 'vm') { continue }
     $targetDirectory = Join-Path $scriptInput.include (Split-Path $relative)
     $target = Join-Path $targetDirectory "$($scriptInput.name).c"
     $alternate = Join-Path $targetDirectory "$($scriptInput.name).scn.c"
@@ -120,8 +198,8 @@ try {
 } finally {
   $successful = @($results | Where-Object { $_.success }).Count
   $games = @{}
-  foreach ($game in 's1', 'ws') {
-    $gameResults = @($results | Where-Object { $_.game -eq $game })
+  foreach ($game in $labels.Keys) {
+    $gameResults = @($results | Where-Object { $_.set -eq $game })
     $gameTotal = $counts[$game]
     $gameSuccessful = @($gameResults | Where-Object { $_.success }).Count
     $gameComplete = $gameTotal -gt 0 -and $gameResults.Count -eq $gameTotal
@@ -135,22 +213,19 @@ try {
     }
     $games[$game] = @{ successful = $gameSuccessful; total = $gameTotal; failed = $gameTotal - $gameSuccessful;
       percentage = $percentage; complete = $gameComplete }
-    $label = if ($game -eq 's1') {
-      'S1 PC'
-    } else {
-      'WS JP'
-    }
+    $label = $labels[$game]
     $title = "$label (Events): $value ($gameSuccessful/$gameTotal)"
-    @"
-<svg xmlns="http://www.w3.org/2000/svg" width="190" height="20" role="img" aria-label="$title">
+    $svg = @"
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="20" role="img" aria-label="$title">
   <title>$title</title>
-  <rect width="190" height="20" rx="3" fill="#555"/>
-  <path fill="$colour" d="M110 0h77q3 0 3 3v14q0 3-3 3h-77z"/>
+  <rect width="280" height="20" rx="3" fill="#555"/>
+  <path fill="$colour" d="M200 0h77q3 0 3 3v14q0 3-3 3h-77z"/>
   <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
-    <text x="55" y="14">$label (Events)</text><text x="150" y="14">$value</text>
+    <text x="100" y="14">$label (Events)</text><text x="240" y="14">$value</text>
   </g>
 </svg>
-"@ | Set-Content -LiteralPath (Join-Path $work "$game-roundtrip.svg") -Encoding UTF8
+"@
+    [IO.File]::WriteAllText((Join-Path $work "$game-roundtrip.svg"), $svg.Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
     Write-Host "$label SCN3 round-trips: $gameSuccessful/$gameTotal ($value)"
   }
   @{ successful = $successful; total = $total; failed = $total - $successful; complete = $complete;

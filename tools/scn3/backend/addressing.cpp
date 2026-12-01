@@ -104,6 +104,11 @@ bool VmLowering::slot(const SourceExpr &expr, bool address) {
             fail("C aggregate values require a member selection or address");
     }
     const uint8_t kind = address ? 3 : access == 1 ? 0 : access == 2 ? 1 : 2;
+    if (base == AddrBase::ScenarioWork && !address && function_.narrowWorkspaceObjects.count(stripSourceWidthSuffix(expr.text))) {
+        if (offset > 127)
+            fail("8-bit task index is outside its signed immediate range");
+        width = 1;
+    }
     fixedOperand(encode(addressOperation(base, kind)), offset, width);
     std::optional<ScenarioDataType> dataType;
     if (!address && (function_.semantics == SourceSemantics::C11) && function_.localTypes.count(expr.text))

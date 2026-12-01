@@ -109,6 +109,7 @@ struct SourceFunctionAst {
     std::map<std::string, uint32_t> localOffsets;
     std::optional<uint32_t> requestedFrameSize;
     std::map<std::string, int32_t> requestedLocalOffsets;
+    std::set<std::string> narrowWorkspaceObjects;
     std::map<std::string, std::string> frameMembers;
     uint32_t temporaryBase = 0;
     uint32_t temporaryWords = 0;

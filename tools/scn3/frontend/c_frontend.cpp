@@ -12,7 +12,7 @@ namespace shenmue::scenario::c_frontend {
 
 class CFrontend {
   public:
-    explicit CFrontend(const CNode &tree) : tree_(tree) {
+    CFrontend(const CNode &tree, ScenarioCTarget target) : tree_(tree), target_(target) {
         unit_.ordinaryC = true;
         unit_.abiProfile = "s1_pc";
         unit_.header.token = SHEN_NAME(SCN3);
@@ -36,6 +36,8 @@ class CFrontend {
         for (const CNode &node : tree_.children) {
             if (node.source && !node.name.empty())
                 globalNames_.insert(node.name);
+            if (node.source && node.kind == CKind::Variable && node.initialized)
+                initializedGlobals_.insert(node.name);
         }
         for (const CNode &node : tree_.children) {
             if (!node.source)
@@ -56,6 +58,16 @@ class CFrontend {
         }
         if (!unit_.startupFunctionSymbol)
             throw std::runtime_error("A scenario requires one externally visible entry function definition");
+        if (target_ == ScenarioCTarget::Sh4) {
+            std::vector<std::string> ordered;
+            std::set<std::string> seen;
+            for (const CNode &node : tree_.children)
+                if (node.kind == CKind::Function && unit_.functions.count(node.name) && seen.insert(node.name).second)
+                    ordered.push_back(node.name);
+            if (ordered.size() != unit_.functionOrder.size())
+                throw std::runtime_error("C declarations omit a defined function");
+            unit_.functionOrder = std::move(ordered);
+        }
         for (const std::string &text : stringOrder_) {
             const std::string &name = stringObjects_.at(text);
             std::vector<uint8_t> &bytes = unit_.dataSegment;
@@ -593,6 +605,17 @@ class CFrontend {
         SourceFunctionAst result;
         result.name = node.name;
         result.semantics = SourceSemantics::C11;
+        if (target_ == ScenarioCTarget::Sh4) {
+            for (const std::pair<const std::string, SourceDataBinding> &binding : unit_.workspaceBindings) {
+                const std::optional<ScenarioDataType> type = scenarioDataTypeByName(binding.second.type);
+                if (!type)
+                    continue;
+                const uint32_t width = scenarioDataTypeSize(*type);
+                const uint32_t offset = unit_.workspaceOffsets.at(binding.first);
+                if (offset <= width * 15 && offset % width == 0)
+                    result.narrowWorkspaceObjects.insert(binding.first);
+            }
+        }
         if (const std::optional<int32_t> size = layoutAttribute(node, 0x53434e01U)) {
             if (*size < 0 || *size > 32768 || *size % 4)
                 throw std::runtime_error("C stack reservation must be a nonnegative aligned displacement");
@@ -781,6 +804,8 @@ class CFrontend {
     void global(const CNode &node) {
         if (node.storage == CStorage::Extern && !node.initialized)
             return;
+        if (!node.initialized && initializedGlobals_.count(node.name))
+            return;
         const std::string &name = node.name;
         if (unit_.dataBindings.count(name) || unit_.workspaceBindings.count(name))
             throw std::runtime_error("Duplicate C object definition: " + name);
@@ -823,10 +848,12 @@ class CFrontend {
     CVariadicAnalysis variadic_;
     std::set<uint32_t> vaTypes_;
     const CNode &tree_;
+    ScenarioCTarget target_;
     SourceUnit unit_{};
     std::map<uint32_t, uint32_t> identities_;
     std::set<std::string> localNames_;
     std::set<std::string> globalNames_;
+    std::set<std::string> initializedGlobals_;
     std::map<uint32_t, std::string> labels_;
     uint32_t currentScope_ = 0;
     uint32_t nextScope_ = 0;
@@ -876,8 +903,12 @@ void registerScriptRecords(const c_frontend::CUnit &unit) {
 } // namespace
 
 SourceUnit parseScenarioC(const std::string &text) {
+    return parseScenarioC(text, ScenarioCTarget::Vm);
+}
+
+SourceUnit parseScenarioC(const std::string &text, ScenarioCTarget target) {
     const c_frontend::CUnit unit = c_frontend::parseCUnit(text);
     registerScriptRecords(unit);
-    return c_frontend::CFrontend(unit.root).parse();
+    return c_frontend::CFrontend(unit.root, target).parse();
 }
 } // namespace shenmue::scenario

@@ -178,6 +178,8 @@ static SourceDataAddress sourcePointerView(SourceDataAddress address, const Sour
         pointee = "int32_t";
     if (pointee == "unsigned int")
         pointee = "uint32_t";
+    if (pointee == "void")
+        pointee = "uint8_t";
     const ScenarioDataSchema *schema = findScenarioDataSchema(pointee);
     const std::optional<ScenarioDataType> dataType = scenarioDataTypeByName(pointee);
     const uint32_t stride = schema ? schema->size : dataType ? scenarioDataTypeSize(*dataType) : 0;

@@ -3,12 +3,53 @@
 #include "scn3/bytecode/format.hpp"
 #include "scn3/bytecode/isa.hpp"
 #include "scn3/common/util.hpp"
+#include "scn3/decompiler/analysis.hpp"
+#include "scn3/decompiler/discovery.hpp"
+#include "scn3/native/abi.hpp"
+#include "scn3/native/prototypes.hpp"
 
 namespace shenmue::scenario {
 
 using namespace sh4;
 
 namespace {
+
+std::set<uint32_t> scalarDataWords(const std::vector<uint8_t> &vm) {
+    const Program program = buildProgram(vm, {});
+    const uint32_t dataStart = static_cast<uint32_t>(program.header.dataSegmentOffset);
+    const uint32_t dataEnd = static_cast<uint32_t>(program.header.dataEndOffset);
+    std::set<uint32_t> words;
+    for (const std::pair<const uint32_t, FunctionInfo> &entry : program.functions) {
+        for (const VmCallSite &call : analyzeVmCalls(program, entry.second)) {
+            const abi::CommandSpec *command = abi::findCommandByDispatch(static_cast<uint8_t>(call.control), static_cast<uint16_t>(call.target));
+            if (!command || !command->handlerName)
+                continue;
+            std::vector<std::optional<uint32_t>> constants;
+            for (const VmValue &argument : call.arguments)
+                constants.push_back(argument.kind == VmValueKind::Integer ? std::optional<uint32_t>(argument.bits) : std::nullopt);
+            const NativeArgumentLayout *layout = nativeArgumentLayout(command->handlerName, constants);
+            if (!layout)
+                continue;
+            for (const NativePointerParameter &pointer : layout->pointers) {
+                if (pointer.byteOffset / 4 >= call.arguments.size())
+                    continue;
+                const VmValue &argument = call.arguments[pointer.byteOffset / 4];
+                if (argument.kind != VmValueKind::DataAddress || argument.bits < dataStart || argument.bits >= dataEnd)
+                    continue;
+                const ScenarioDataSchema *schema = findScenarioDataSchema(pointer.type);
+                if (!schema || schema->size > dataEnd - argument.bits)
+                    continue;
+                for (const ScenarioDataField &field : schema->fields) {
+                    if (field.type == ScenarioDataType::ScriptOffset32 || scenarioDataTypeSize(field.type) != 4)
+                        continue;
+                    for (uint32_t element = 0; element < field.elementCount; ++element)
+                        words.insert(argument.bits + field.offset + element * 4);
+                }
+            }
+        }
+    }
+    return words;
+}
 
 struct Token {
     enum class Kind : uint8_t {
@@ -403,9 +444,28 @@ std::vector<uint8_t> liftScenarioFromSh4(const std::vector<uint8_t> &native) {
             throw std::runtime_error("Native entry table does not list the referenced functions");
     std::vector<std::pair<uint32_t, uint32_t>> relocs;
     out.insert(out.end(), native.begin() + dataStart, native.begin() + tableStart);
+    const uint32_t vmDataEnd = static_cast<uint32_t>(out.size());
+    const auto header = [&](uint32_t offset, uint32_t value) {
+        for (int b = 0; b < 4; ++b)
+            out[offset + b] = static_cast<uint8_t>(value >> (8 * b));
+    };
+    header(offsetof(ScenarioHeader, token), SHEN_NAME(SCN3));
+    header(offsetof(ScenarioHeader, wholeSize), vmDataEnd + 8);
+    header(offsetof(ScenarioHeader, flags), kVmFlags);
+    header(offsetof(ScenarioHeader, functionOffset), vmOf(startup));
+    header(offsetof(ScenarioHeader, dataSegmentOffset), vmDataStart);
+    header(offsetof(ScenarioHeader, dataEndOffset), vmDataEnd);
+    header(offsetof(ScenarioHeader, workspaceSize), workspace);
+    header(offsetof(ScenarioHeader, entrypoint), kStubOffset);
+    header(offsetof(ScenarioHeader, relocationTableOffset), vmDataEnd);
+    out.resize(vmDataEnd + 8);
+    const std::set<uint32_t> scalars = scalarDataWords(out);
+    out.resize(vmDataEnd);
     for (uint32_t site = (dataStart + 3) & ~3U; site + 4 <= tableStart; site += 4) {
         const uint32_t value = readU32(native, site);
         const uint32_t vmSite = vmDataStart + (site - dataStart);
+        if (scalars.count(vmSite))
+            continue;
         if (nativeFunctions.count(value)) {
             relocs.emplace_back(kCodeRelocation, vmSite);
             for (int b = 0; b < 4; ++b)
@@ -417,26 +477,13 @@ std::vector<uint8_t> liftScenarioFromSh4(const std::vector<uint8_t> &native) {
                 out[vmSite + b] = static_cast<uint8_t>(moved >> (8 * b));
         }
     }
-    const uint32_t vmDataEnd = static_cast<uint32_t>(out.size());
     for (const auto &[kind, site] : relocs) {
         append(out, kind, 4);
         append(out, site, 4);
     }
     append(out, 0, 4);
     append(out, 0, 4);
-    const auto header = [&](uint32_t offset, uint32_t value) {
-        for (int b = 0; b < 4; ++b)
-            out[offset + b] = static_cast<uint8_t>(value >> (8 * b));
-    };
-    header(offsetof(ScenarioHeader, token), SHEN_NAME(SCN3));
     header(offsetof(ScenarioHeader, wholeSize), static_cast<uint32_t>(out.size()));
-    header(offsetof(ScenarioHeader, flags), kVmFlags);
-    header(offsetof(ScenarioHeader, functionOffset), vmOf(startup));
-    header(offsetof(ScenarioHeader, dataSegmentOffset), vmDataStart);
-    header(offsetof(ScenarioHeader, dataEndOffset), vmDataEnd);
-    header(offsetof(ScenarioHeader, workspaceSize), workspace);
-    header(offsetof(ScenarioHeader, entrypoint), kStubOffset);
-    header(offsetof(ScenarioHeader, relocationTableOffset), vmDataEnd);
     return out;
 }
 

@@ -40,6 +40,9 @@ class Events:
         self.paths = {}
         self.packages = 0
 
+    def accepts(self, path, head):
+        return path.suffix.upper() in ('.EV1', '.EV2', '.EV3') or head[:4] in CONTAINERS or head[:2] == b'\x1f\x8b'
+
     def event(self, path, contents):
         sha = hashlib.sha256(contents).hexdigest()
         if path in self.paths and self.paths[path] != sha:
@@ -178,7 +181,7 @@ def extract_gdi(source, events):
         session = next(track.lba for track in tracks if track.kind == 4 and track.lba >= 45000)
         for path, extent, size in iso_files(read, session):
             head = read(extent, min(16, size)) if size else b''
-            if path.suffix.upper() in ('.EV1', '.EV2', '.EV3') or head[:4] in CONTAINERS or head[:2] == b'\x1f\x8b':
+            if events.accepts(path, head):
                 data = read(extent, size)
                 events.file(lambda offset, n: data[offset:offset + n], size, path)
     finally:
@@ -285,8 +288,7 @@ def extract_track(stream, track, events, catalogue):
             continue
         head = raw(stride)
         first = payload(head, stride)
-        is_event = any(p.suffix.upper() in ('.EV1', '.EV2', '.EV3') for p in paths)
-        if is_event or first[:4] in CONTAINERS or first[:2] == b'\x1f\x8b':
+        if any(events.accepts(path, first) for path in paths):
             rest = raw(((length + 2047) // 2048 - 1) * stride)
             data = payload(head + rest, stride)[:length]
             for path in paths:
