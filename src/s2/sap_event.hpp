@@ -24,6 +24,8 @@ void SapPackageWaitCallback(void *taskData);
 void SapAuthorWaitCallback(void *taskData);
 void SapSceneLoadCallback(void *taskData);
 void ResetSapAuthorCharacter(shen_name character);
+void ReleaseSapAuthorEvent(void);
+void RestoreSapAuthorCharacter(shen_name character);
 #else
 #include "s2/hlib.hpp"
 #include <cstddef>

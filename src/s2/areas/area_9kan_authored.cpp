@@ -1,4 +1,5 @@
 #include "s2/areas/area_9kan.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/camera.hpp"
 #include "s2/event_gameplay_queued.hpp"
 #include "s2/event_queued.hpp"
@@ -15,6 +16,8 @@
 #include <cstring>
 
 namespace shenmue::s2::areas {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 namespace {
 void NineKanVoice(const char *voice, std::int32_t delay) {
     if (!delay) {
@@ -54,7 +57,30 @@ void NineKanQueueTinyMotion(std::uint32_t motion, std::int32_t delay) {
     work->motion = motion;
 }
 } // namespace
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_9KAN_AUTHORED_PART == 1
 void NineKanInitialPlacement() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_CHO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_YUA);
+    FTBL.EV_DisableCharacterDisplay(NINE_KAN_TGY);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_BIRD);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_INVALID, 250.35f, 114.4f, 62.2f, 0);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_INVALID, 90, 0);
+    EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, 13.8f, 0, 5.2f, 0);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_DUMMY, 310, 0);
+    EVT_AT_SetPos(NINE_KAN_CHO, NINE_KAN_DUMMY, 4.34f, 0, 10.1f, 0);
+    EVT_AT_SetAngY(NINE_KAN_CHO, NINE_KAN_DUMMY, 145, 0);
+    EVT_AT_SetMot(NINE_KAN_CHO, 0x7f06, 0, 0, 0x40000000U, 0);
+    EVT_AT_SetPos(NINE_KAN_YUA, NINE_KAN_DUMMY, 12, 0, 6.72f, 0);
+    EVT_AT_SetAngY(NINE_KAN_YUA, NINE_KAN_DUMMY, 90, 0);
+    EVT_AT_SetMot(NINE_KAN_YUA, 0x1faa, 0, 1, 0x40000000U, 0);
+    FTBL.ConfigureScenarioNodeMotion(NINE_KAN_BIRD, 0x1fb7, 0, 32767, 0, 1, 0);
+    FTBL.ConfigureScenarioNodeMotion(NINE_KAN_BIRD, 0, -1, -1, -1, 32767, 4);
+
+#else
     EV_EnableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_EnableCharacterDisplay(NINE_KAN_CHO);
@@ -73,8 +99,32 @@ void NineKanInitialPlacement() {
     EVT_AT_SetMot(NINE_KAN_YUA, 0x1faa, 0, 1, 0x40000000U, 0);
     ConfigureScenarioNodeMotion(NINE_KAN_BIRD, 0x1fb7, 0, 32767, 0, 1, 0);
     ConfigureScenarioNodeMotion(NINE_KAN_BIRD, 0, -1, -1, -1, 32767, 4);
+
+#endif
 }
-std::int32_t NineKanBeginSearch() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void NineKanBeginSearch()
+#else
+std::int32_t NineKanBeginSearch()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_DisableCharacterDisplay(NINE_KAN_TGY);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 11.15f, 0, 5.42f, 0);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 125, 0);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0xf003, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, 13.8f, 0, 10.38f, 0);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_DUMMY, 170, 0);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f88, 39, 1, 0x40000000U, 0);
+    EVT_AT_SetCam(340, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 0);
+    EVT_AT_SetCam(350, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 40);
+    EVT_AT_SetCam(360, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 80);
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    FTBL.HLib_SetupTaskDelay(110);
+
+#else
     EV_EnableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_DisableCharacterDisplay(NINE_KAN_TGY);
@@ -89,8 +139,51 @@ std::int32_t NineKanBeginSearch() {
     EVT_AT_SetCam(360, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 80);
     SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     return 110;
+
+#endif
 }
-void NineKanEnterHidingPlace(std::int32_t state) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+int NineKanEnterHidingPlace(int state)
+#else
+void NineKanEnterHidingPlace(std::int32_t state)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_DisableCharacterDisplay(NINE_KAN_TGY);
+    switch (state) {
+    case 12:
+        EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 4.14f, 0, 5.45f, 0);
+        EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 240, 0);
+        EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa0, 50, 0, 0x40000000U, 0);
+        EVT_AT_SetCam(2000, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 0);
+        EVT_AT_SetCam(2010, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 60);
+        EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 150);
+        FTBL.HLib_SetupTaskDelay(180);
+        return;
+    case 13:
+        EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 4.57f, 0, 8.2f, 0);
+        EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 170, 0);
+        EVT_AT_SetMot(NINE_KAN_RYO, 0x1f9e, 0, 1, 0x40000000U, 0);
+        EVT_AT_SetCam(5500, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 0);
+        EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 75);
+        FTBL.HLib_SetupTaskDelay(105);
+        return;
+    case 14:
+        EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 11.42f, 0, 10.3f, 0);
+        EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 270, 0);
+        EVT_AT_SetMot(NINE_KAN_RYO, 0x1f9e, 0, 1, 0, 0);
+        EVT_AT_SetCam(5000, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 0);
+        EVT_AT_SetCam(5010, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 45);
+        EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 107);
+        FTBL.HLib_SetupTaskDelay(137);
+        return;
+    default:
+        return;
+    }
+
+#else
     EV_EnableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_DisableCharacterDisplay(NINE_KAN_TGY);
@@ -124,8 +217,64 @@ void NineKanEnterHidingPlace(std::int32_t state) {
     default:
         return;
     }
+
+#endif
 }
-std::int32_t NineKanTogyuSearch() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void NineKanTogyuSearch()
+#else
+std::int32_t NineKanTogyuSearch()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int time;
+    FTBL.EV_DisableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_DisableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_TGY);
+    time = 0;
+    EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, time);
+    EVT_AT_SetCam(1000, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    time += 30;
+    EVT_AT_SetPos(NINE_KAN_TGY, NINE_KAN_DUMMY, 16.11f, 0, 6.97f, time);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_DUMMY, 90, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1faf, 0, 1, 0x40000000U, time);
+    NineKanQueueEntryDoor(10);
+    time += 70;
+    EVT_AT_SetCam(1015, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetVoice("0237E014", time + 40);
+    time += 216;
+    EVT_AT_SetCam(80, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    NineKanQueueTinyMotion(NINE_KAN_BIRD, 0x1fb8, time);
+    EVT_AT_SetVoice("0237B005", 317);
+    time += 106;
+    EVT_AT_SetCam(3005, NINE_KAN_INVALID, NINE_KAN_INVALID, 0, 0, time);
+    NineKanQueueTinyMotion(NINE_KAN_BIRD, 0x1fb7, time);
+    EVT_AT_SetPos(NINE_KAN_TGY, NINE_KAN_DUMMY, 11.88f, 0, 6.16f, time);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_DUMMY, 0, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fb5, 0, 1, 0, time);
+    EVT_AT_SetVoice("0237E015", time);
+    time += 167;
+    EVT_AT_SetCam(3010, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fb0, 30, 1, 0, time);
+    time += 72;
+    EVT_AT_SetCam(3020, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetVoice("0237E016", time);
+    NineKanQueueOpenDoor(time);
+    time += 35;
+    EVT_AT_SetCam(3030, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetVoice("0237E017", time + 20);
+    time += 27;
+    EVT_AT_SetCam(70, NINE_KAN_LEFT_DOOR, NINE_KAN_LEFT_DOOR, 0, 0, time);
+    time += 60;
+    EVT_AT_SetCam(3040, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_CharaDisp(NINE_KAN_REN, time, 0);
+    EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, 10.71f, 0, 6.83f, time);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_DUMMY, 0, time);
+    EVT_AT_SetMot(NINE_KAN_REN, 0xf003, 0, 1, 0x40000000U, time);
+    EVT_AT_SetVoice("0237C053", time);
+    FTBL.HLib_SetupTaskDelay(time + 18);
+
+#else
     EV_DisableCharacterDisplay(NINE_KAN_RYO);
     EV_DisableCharacterDisplay(NINE_KAN_REN);
     EV_EnableCharacterDisplay(NINE_KAN_TGY);
@@ -162,8 +311,61 @@ std::int32_t NineKanTogyuSearch() {
     EVT_AT_SetMot(NINE_KAN_REN, 0xf003, 0, 1, 0x40000000U, 783);
     NineKanVoice("0237C053", 783);
     return 801;
+
+#endif
 }
-std::int32_t NineKanSearchFailure() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void NineKanSearchFailure()
+#else
+std::int32_t NineKanSearchFailure()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int time;
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_TGY);
+    time = 0;
+    EVT_AT_SetCam(1000, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 10.1f, 0, 5.56f, 0);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 270, 0);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa5, 0, 1, 0x40000000U, 0);
+    time += 30;
+    EVT_AT_SetPos(NINE_KAN_TGY, NINE_KAN_DUMMY, 16.11f, 0, 6.97f, time);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_DUMMY, 90, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1faf, 0, 1, 0x40000000U, time);
+    NineKanQueueEntryDoor(10);
+    time += 70;
+    EVT_AT_SetCam(1010, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetVoice("0237E014", time + 40);
+    time += 216;
+    EVT_AT_SetVoice("0237E018", time);
+    time += 97;
+    EVT_AT_SetCam(1020, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_TGY, NINE_KAN_DUMMY, 11.82f, 0, 5.66f, time);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_DUMMY, 90, time);
+    EVT_AT_SetVoice("0237E019", time);
+    time += 106;
+    EVT_AT_SetCam(1030, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 90, time);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa3, 0, .3f, 0x40000000U, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fae, 0, .3f, 0x40000000U, time);
+    time += 75;
+    EVT_AT_SetCam(1040, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetCamRot(0, .3f, .7f, time + 30);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa3, 50, 1, 0x40000000U, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fae, 50, 1, 0x40000000U, time);
+    EVT_AT_SetVoice("0237A036", time);
+    time += 18;
+    EVT_AT_SetVoice("0237E023", time);
+    time += 30;
+    NineKanVoice("0237A037", time);
+    time += 60;
+    EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, time);
+    EVT_AT_SetSample(0, 1, time);
+    FTBL.HLib_SetupTaskDelay(time + 30);
+
+#else
     EV_EnableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_EnableCharacterDisplay(NINE_KAN_TGY);
@@ -197,8 +399,45 @@ std::int32_t NineKanSearchFailure() {
     NineKanFilm(0, 255, 702);
     EVT_AT_FadeBGM(0, 1, 702);
     return 732;
+
+#endif
 }
 void NineKanComboSuccess() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int time;
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_TGY);
+    time = 0;
+    EVT_AT_SetCam(4500, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 11.23f, 0, 5.73f, 0);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 0, 0);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa6, 5, 1, 0x40000000U, 0);
+    EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, 12.21f, 0, 5.98f, 0);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_DUMMY, 0, 0);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f8f, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetPos(NINE_KAN_TGY, NINE_KAN_DUMMY, 11.84f, 0, 4.2f, 0);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_DUMMY, 0, 0);
+    time += 30;
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fb2, 0, 1, 0, time);
+    EVT_AT_SetVoice("0237E024", time);
+    time += 45;
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 10.45f, 0, 5.3f, time);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 0, time);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa5, 0, 1, 0x40000000U, time);
+    EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, 11.6f, 0, 5.14f, time);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_DUMMY, 0, time);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f95, 45, 1, 0x40000000U, time);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f96, 0, 1, 0, time + 54);
+    NineKanQueueCloseDoor(time);
+    EVT_AT_SetCam(7000, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetVoice("0237E026", time);
+    EVT_AT_SetSound(0x77c, time);
+    time += 97;
+    EVT_AT_SetVoice("0237C056", time);
+    FTBL.HLib_SetupTaskDelay(time + 80);
+
+#else
     EV_EnableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_EnableCharacterDisplay(NINE_KAN_TGY);
@@ -226,8 +465,69 @@ void NineKanComboSuccess() {
     EVT_AT_SetSound(0x77c, 75);
     NineKanVoice("0237C056", 172);
     HLib::SetupTaskDelay(252);
+
+#endif
 }
-std::int32_t NineKanComboFailure() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void NineKanComboFailure()
+#else
+std::int32_t NineKanComboFailure()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int time;
+    FTBL.EV_DisableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_TGY);
+    time = 0;
+    EVT_AT_SetCam(4000, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, 11.71f, 0, 8.23f, 0);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_DUMMY, 90, 0);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f99, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetPos(NINE_KAN_TGY, NINE_KAN_DUMMY, 11.68f, 0, 5.15f, 0);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_DUMMY, 90, 0);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fb4, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetVoice("0237C054", 0);
+    EVT_AT_SetVoice("0237E020", 35);
+    EVT_AT_SetVoice("0237C055", 125);
+    time += 130;
+    EVT_AT_SetCam(4010, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 12.18f, 0, 8.17f, time);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 0, time);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa8, 0, 1, 0x40000000U, time);
+    EVT_AT_SetVoice("0237E021", time);
+    EVT_AT_CharaDisp(NINE_KAN_RYO, time, 0);
+    EVT_AT_CharaDisp(NINE_KAN_TGY, time, 1);
+    time += 53;
+    EVT_AT_SetCam(4020, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 12.18f, 0, 5.57f, time);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 180, time);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa3, 0, .3f, 0x40000000U, time);
+    EVT_AT_SetPos(NINE_KAN_TGY, NINE_KAN_DUMMY, 12.144f, 0, 3.815f, time);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_DUMMY, 180, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fae, 0, .3f, 0x40000000U, time);
+    EVT_AT_SetVoice("0237E022", time);
+    EVT_AT_CharaDisp(NINE_KAN_TGY, time, 0);
+    time += 75;
+    EVT_AT_SetCam(4030, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa3, 50, 1, 0x40000000U, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fae, 50, 1, 0x40000000U, time);
+    time += 29;
+    EVT_AT_SetCamRot(0, .3f, .7f, time);
+    EVT_AT_SetVoice("0237A036", time);
+    time += 18;
+    EVT_AT_SetVoice("0237E023", time);
+    time += 30;
+    NineKanVoice("0237A037", time);
+    time += 60;
+    EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, time);
+    EVT_AT_SetSample(0, 1, time);
+    time += 30;
+    EVT_AT_SetAngY(NINE_KAN_LEFT_DOOR, NINE_KAN_DUMMY, 0, time);
+    EVT_AT_SetAngY(NINE_KAN_RIGHT_DOOR, NINE_KAN_DUMMY, 180, time);
+    FTBL.HLib_SetupTaskDelay(time);
+
+#else
     EV_DisableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_EnableCharacterDisplay(NINE_KAN_TGY);
@@ -269,8 +569,37 @@ std::int32_t NineKanComboFailure() {
     EVT_AT_SetAngY(NINE_KAN_LEFT_DOOR, NINE_KAN_DUMMY, 0, 425);
     EVT_AT_SetAngY(NINE_KAN_RIGHT_DOOR, NINE_KAN_DUMMY, 180, 425);
     return 425;
+
+#endif
 }
 void NineKanShelfSuccess() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int time;
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_TGY);
+    time = 0;
+    EVT_AT_SetCam(7200, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 7.7f, 0, 4.2f, 0);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 270, 0);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa9, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f95, 102, 1, 0x40000000U, 0);
+    time += 60;
+    EVT_AT_SetCam(7210, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetCamRot(0, .3f, .7f, time + 32);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f97, 40, 2, 0x40000000U, time);
+    EVT_AT_SetVoice("0237A037", 40);
+    FTBL.EV_ControlPackageResources(2, 1, (void *)1, 0, 0);
+    Queue_EVT_AT_PlayDynamix(NINE_KAN_SHELF, "TANA", 1, 109, 1, nineKanShelfParts, 2, 60);
+    EVT_AT_SetSound(0x564, time);
+    EVT_AT_SetSound(0x690, 90);
+    time += 45;
+    EVT_AT_SetCam(7300, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    time += 15;
+    EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, time);
+    FTBL.HLib_SetupTaskDelay(time + 30);
+
+#else
     EV_EnableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_EnableCharacterDisplay(NINE_KAN_TGY);
@@ -300,8 +629,60 @@ void NineKanShelfSuccess() {
     EVT_AT_SetCam(7300, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, 105);
     NineKanFilm(0, 255, 120);
     HLib::SetupTaskDelay(150);
+
+#endif
 }
-std::int32_t NineKanShelfFailure() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void NineKanShelfFailure()
+#else
+std::int32_t NineKanShelfFailure()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int time;
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_TGY);
+    time = 0;
+    EVT_AT_SetCam(7100, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_REN, 180, 0);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f98, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_TGY, 180, 0);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fb1, 10, 1, 0x40000000U, 0);
+    EVT_AT_SetVoice("0237C055", 0);
+    NineKanQueueBurstDoor(0);
+    EVT_AT_SetVoice("0237E021", 18);
+    time += 30;
+    EVT_AT_CharaDisp(NINE_KAN_REN, time, 1);
+    EVT_AT_SetCam(4020, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 12.18f, 0, 5.57f, time);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 180, time);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa3, 0, .3f, 0x40000000U, time);
+    EVT_AT_SetPos(NINE_KAN_TGY, NINE_KAN_DUMMY, 12.144f, 0, 3.815f, time);
+    EVT_AT_SetAngY(NINE_KAN_TGY, NINE_KAN_DUMMY, 180, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fae, 0, .3f, 0x40000000U, time);
+    EVT_AT_SetVoice("0237E022", 71);
+    EVT_AT_CharaDisp(NINE_KAN_TGY, time, 0);
+    time += 75;
+    EVT_AT_SetCam(4030, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa3, 50, 1, 0x40000000U, time);
+    EVT_AT_SetMot(NINE_KAN_TGY, 0x1fae, 50, 1, 0x40000000U, time);
+    time += 29;
+    EVT_AT_SetCamRot(0, .3f, .7f, time);
+    EVT_AT_SetVoice("0237A036", time);
+    time += 18;
+    EVT_AT_SetVoice("0237E023", time);
+    time += 30;
+    NineKanVoice("0237A037", time);
+    time += 60;
+    EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, time);
+    EVT_AT_SetSample(0, 1, time);
+    time += 30;
+    EVT_AT_SetAngY(NINE_KAN_LEFT_DOOR, NINE_KAN_DUMMY, 0, time);
+    EVT_AT_SetAngY(NINE_KAN_RIGHT_DOOR, NINE_KAN_DUMMY, 180, time);
+    FTBL.HLib_SetupTaskDelay(time);
+
+#else
     EV_EnableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_EnableCharacterDisplay(NINE_KAN_TGY);
@@ -336,8 +717,57 @@ std::int32_t NineKanShelfFailure() {
     EVT_AT_SetAngY(NINE_KAN_LEFT_DOOR, NINE_KAN_DUMMY, 0, 272);
     EVT_AT_SetAngY(NINE_KAN_RIGHT_DOOR, NINE_KAN_DUMMY, 180, 272);
     return 272;
+
+#endif
 }
 void NineKanEscape() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    shen_name parent;
+    void (*voice)(const char *, int);
+    register int zero __asm__("r0");
+    register int time __asm__("r8");
+    register int one __asm__("r11");
+    register int filmFrames __asm__("r12");
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    one = 1;
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_TGY);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_CHO);
+    time = 0;
+    EVT_AT_MenCtrl(30, 255, 0, 0, time, time, time, time, time, time);
+    parent = NINE_KAN_DUMMY;
+    EVT_AT_SetCam(6000, parent, parent, 0, time, time);
+    EVT_AT_SetPos(NINE_KAN_RYO, parent, 6.16f, 0, 5.28f, 0);
+    EVT_AT_SetAngY(NINE_KAN_RYO, parent, 35, 0);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa4, 0, 0, 0x40000000U, 0);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1fa4, 30, 1, 0x40000000U, 0);
+    EVT_AT_SetAngY(NINE_KAN_REN, parent, 15, 0);
+    EVT_AT_SetPos(NINE_KAN_CHO, NINE_KAN_RYO, .25f, 0, -.28f, one);
+    EVT_AT_SetAngY(NINE_KAN_CHO, NINE_KAN_RYO, 0, one);
+    EVT_AT_SetMot(NINE_KAN_CHO, 0x1fab, 0, 0, 0x40000000U, 0);
+    EVT_AT_SetMot(NINE_KAN_CHO, 0x1fab, 30, 1, 0x40000000U, 0);
+    filmFrames = 30;
+    voice = EVT_AT_SetVoice;
+    voice("0237C057", filmFrames);
+    time = 185;
+    zero = 0;
+    ((int (*)(int, shen_name, shen_name, int, int, int))EVT_AT_SetCam)(6010, parent, parent, 0, zero, time);
+    EVT_AT_CharaDisp(NINE_KAN_RYO, time, one);
+    EVT_AT_CharaDisp(NINE_KAN_CHO, time, one);
+    voice("0237C058", time);
+    time += 62;
+    voice("0237B006", time);
+    time += 70;
+    voice("0237E027", time);
+    zero = 0;
+    EVT_AT_MenCtrl(filmFrames, 0, 0, 0, zero, 255, zero, zero, zero, time);
+    time += 88;
+    voice("0237C059", time);
+    time += 44;
+    EVT_AT_SetSample(0, one, time);
+    FTBL.HLib_SetupTaskDelay(time + 30);
+
+#else
     EV_EnableCharacterDisplay(NINE_KAN_RYO);
     EV_EnableCharacterDisplay(NINE_KAN_REN);
     EV_EnableCharacterDisplay(NINE_KAN_TGY);
@@ -364,8 +794,74 @@ void NineKanEscape() {
     NineKanVoice("0237C059", 405);
     EVT_AT_FadeBGM(0, 1, 449);
     HLib::SetupTaskDelay(479);
+
+#endif
 }
-std::int32_t NineKanRepeatBox() {
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_9KAN_AUTHORED_PART == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+void NineKanRepeatBox(void)
+#else
+std::int32_t NineKanRepeatBox()
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int time = 0;
+    Vector3 firstPosition = {.126f, .035f, -.054f};
+    Vector3i firstRotation = {20206, 2184, 34224};
+    Vector3 secondPosition = {.116f, -.026f, .053f};
+    Vector3i secondRotation = {16014, 0, 42585};
+    FTBL.srchSetLookMode();
+    FTBL.SetDisplayFlagForProp(NINE_KAN_PROP, 0);
+    FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(NINE_KAN_RYO));
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(NINE_KAN_RYO), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(NINE_KAN_RYO), 1, 1, 0);
+    FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(NINE_KAN_REN));
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(NINE_KAN_REN), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(NINE_KAN_REN), 1, 1, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(NINE_KAN_REN), 0, nineKanRightHandPose, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(NINE_KAN_REN), 1, nineKanLeftHandPose, 0);
+    FTBL.imgmSetHandPos(FTBL.ctrlGetCharaByName(NINE_KAN_REN), 1, 21, &nineKanHandRotation);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_RYO);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_REN);
+    FTBL.EV_EnsureCharacterDraw(NINE_KAN_BOX);
+    FTBL.EV_EnableCharacterDisplay(NINE_KAN_BOX);
+    EVT_AT_SetCam(8000, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    EVT_AT_SetPos(NINE_KAN_RYO, NINE_KAN_DUMMY, 6.162f, 0, 6.52f, 0);
+    EVT_AT_SetAngY(NINE_KAN_RYO, NINE_KAN_DUMMY, 200, 0);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0x1f9c, 0, 1, 0x40000000, 0);
+    EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, 8.53f, 0, 4.84f, 0);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_DUMMY, 180, 0);
+    EVT_AT_SetMot(NINE_KAN_REN, 0x1f86, 0, 1, 0x40000000, 0);
+    EVT_AT_SetPos(NINE_KAN_BOX, NINE_KAN_INVALID, 244, 115.147f, 63.7f, 0);
+    EVT_AT_SetAngY(NINE_KAN_BOX, NINE_KAN_INVALID, 315, 0);
+    time += 30;
+    EVT_AT_SetVoice("0237C060", time);
+    time += 45;
+    EVT_AT_SetVoice("0237A038", time);
+    time += 61;
+    EVT_AT_SetCam(8001, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    Queue_EVT_AT_Cling(NINE_KAN_BOX, NINE_KAN_REN, 14, &firstPosition, &firstRotation, 136, 0);
+    time += 14;
+    EVT_AT_SetCam(8002, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    Queue_EVT_AT_Cling(NINE_KAN_BOX, NINE_KAN_REN, 21, &secondPosition, &secondRotation, 150, 0);
+    NineKanQueueOpenBox(time + 1);
+    time += 43;
+    EVT_AT_SetVoice("0237C061", time);
+    NineKanQueueCloseBox(207);
+    time += 57;
+    EVT_AT_SetCam(8003, NINE_KAN_DUMMY, NINE_KAN_DUMMY, 0, 0, time);
+    time = 380;
+    EVT_AT_SetVoice("0237A039", time);
+    time += 70;
+    EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, time);
+    time += 30;
+    Queue_EVT_AT_Cling(NINE_KAN_BOX, 0, 0, 0, 0, time, 1);
+    EVT_AT_CharaDisp(NINE_KAN_BOX, time, 1);
+    FTBL.HLib_SetupTaskDelay(time);
+
+#else
     srchSetLookMode();
     SetDisplayFlagForProp(NINE_KAN_PROP, 0);
     SetLowQualityHands(ctrlGetCharaByName(NINE_KAN_RYO));
@@ -436,8 +932,21 @@ std::int32_t NineKanRepeatBox() {
     cling->delay = 480;
     EVT_AT_ObjectDisp_1(NINE_KAN_BOX, 480, 1);
     return 480;
+
+#endif
 }
 void NineKanRepeatFinish() {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.srchSetTargetEnabled(NINE_KAN_PROP, 0);
+    EVT_AT_SetMot(NINE_KAN_RYO, 0xf003, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, 13.8f, 0, 5.2f, 0);
+    EVT_AT_SetAngY(NINE_KAN_REN, NINE_KAN_DUMMY, 310, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(NINE_KAN_RYO), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(NINE_KAN_RYO), 0, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(NINE_KAN_REN), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(NINE_KAN_REN), 0, 1, 0);
+
+#else
     srchSetTargetEnabled(NINE_KAN_PROP, 0);
     EVT_AT_SetMot(NINE_KAN_RYO, 0xf003, 0, 1, 0x40000000U, 0);
     EVT_AT_SetPos(NINE_KAN_REN, NINE_KAN_DUMMY, {.x = 13.8f, .y = 0, .z = 5.2f}, 0);
@@ -446,5 +955,10 @@ void NineKanRepeatFinish() {
     SetHighModelXYZ(ctrlGetCharaByName(NINE_KAN_RYO), 0, 1, 0);
     SetHighModelXYZ(ctrlGetCharaByName(NINE_KAN_REN), 0, 0, 0);
     SetHighModelXYZ(ctrlGetCharaByName(NINE_KAN_REN), 0, 1, 0);
+
+#endif
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2::areas
+#endif

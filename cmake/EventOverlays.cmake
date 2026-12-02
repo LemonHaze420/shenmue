@@ -205,13 +205,13 @@ list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/scripts/cwon/area_cwon.
 file(GLOB_RECURSE _event_common_headers CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/s2/areas/*.h" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.hpp"
   "${PROJECT_SOURCE_DIR}/src/s2/areas/*.inl" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.inc" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.def")
 list(APPEND _event_headers ${_event_common_headers})
-foreach(header anbd_event dai2_event event_movement event_smoke geto_event hide_event krht_event qkqb_event qt_nj_event qt_nj_obstacles sap_event step_event wnpc_event)
+foreach(header anbd_event dai2_event event_cloth event_movement event_smoke event_voice geto_event hide_event krht_event qkqb_event qt_nj_event qt_nj_obstacles sap_event step_event wnpc_event)
   list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/${header}.hpp")
 endforeach()
 list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/qte_game_entry.hpp"
   "${PROJECT_SOURCE_DIR}/src/s2/qte_title_data.inl" "${PROJECT_SOURCE_DIR}/src/s2/qte_machine_data.inl"
   "${PROJECT_SOURCE_DIR}/src/s2/butterfly.hpp")
-foreach(_event_c_header event_queued_dc event_utility_dc event_debug_dc event_library_tail_dc event_sleep_dc sk_event_dc areas/numeric_event_dc)
+foreach(_event_c_header bridge_bending_dc event_queued_dc event_utility_dc event_debug_dc event_library_tail_dc event_sleep_dc sk_event_dc areas/numeric_event_dc areas/qdh_dc)
   list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/${_event_c_header}.h")
 endforeach()
 
@@ -271,6 +271,21 @@ function(_shenmue_event_object out kind source)
   if(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_exqt.cpp")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/exqt_input.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/exqt_presentation.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/exqt_choreography.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_chaw_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_chaw.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/chaw_callbacks.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/chaw_authors.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/chaw_gameplay.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/chaw_lecture.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/chaw_cleanup.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_etrk_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_etrk.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/etrk_tables.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/etrk_keys.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/etrk_switches.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_qpam_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_qpam.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/area_hpam.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_hpam_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_hpam.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan_authored.cpp")
   endif()
   add_custom_command(OUTPUT "${object}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${object_dir}"
@@ -425,7 +440,7 @@ function(shenmue_add_event_overlay name)
     endif()
   endif()
   if((SHENMUE_DC_EVENT_TARGET STREQUAL "S2_US" AND name MATCHES "^(QJBT_SFJF|Q100_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU)$")
-      OR (SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" AND name MATCHES "^(PACK_EXQT|PACK_KICK|QJBT_SFJF|Q100_SFKK|Q109_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU|WKKT|WT00_DUCK|OMAK_OMAK|AKS0_DART|S01_AR01_URNI|S01_AR02_ARMW)$"))
+      OR (SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" AND name MATCHES "^(PACK_SFIZ|PACK_GAME|PACK_EXQT|PACK_KICK|QJBT_SFJF|Q100_SFKK|Q109_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU|WKKT|WT00_DUCK|OMAK_OMAK|AKS0_DART|S01_AR01_URNI|S01_AR02_ARMW)$"))
     set(runtime)
     foreach(member IN LISTS EVENT_RUNTIME)
       if(member STREQUAL "vsprintf")
@@ -2268,6 +2283,274 @@ shenmue_add_event_overlay(S02_AR03_4BIL C OPTIONAL TYPE EV2
   REFERENCE SCENE/02/AR03/4BIL.PKF/4BIL.EV2
   SOURCES s2/areas/area_4bil.cpp ${_event_debug} ${_event_library} s2/areas/common/src/et_movesp.c ${_event_utility}
   RUNTIME ${_event_library_runtime})
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_event_bok2_package BOK2.PKS)
+  set(_event_bok2_defines SHENMUE_EVENT_LIBRARY_REVISION=5 SHENMUE_EVENT_SAP_RESTORE_CHARACTER)
+  set(_event_bok2_runtime strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
+else()
+  set(_event_bok2_package BOK2.PKF)
+  set(_event_bok2_defines SHENMUE_EVENT_LIBRARY_REVISION=40)
+  set(_event_bok2_runtime memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+endif()
+shenmue_add_event_overlay(PACK_BOK2 C OPTIONAL TYPE EV3
+  REFERENCE SCENE/01/WB00/${_event_bok2_package}/BOK2.EV3
+  SOURCES s2/areas/area_bok2.cpp@SHENMUE_EVENT_BOK2_DATA=1 s2/areas/area_bok2.cpp ${_event_library}
+  ${_event_area_loop_poses} ${_event_library_tail} s2/sap_event.cpp
+  DEFINES ${_event_bok2_defines}
+  RUNTIME ${_event_bok2_runtime})
+unset(_event_bok2_package)
+unset(_event_bok2_defines)
+unset(_event_bok2_runtime)
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_event_chaw_sources s2/event_debug_dc.c s2/event_library_tail_dc.c s2/event_utility_v1_dc.c)
+  set(_event_chaw_defines SHENMUE_EVENT_DEBUG_GAMEJAM)
+  set(_event_chaw_runtime vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4)
+else()
+  set(_event_chaw_sources s2/event_utility_dc.c)
+  set(_event_chaw_defines)
+  set(_event_chaw_runtime sdivsi3_i4)
+endif()
+shenmue_add_event_overlay(PACK_CHAW C OPTIONAL TYPE EV3
+  REFERENCE SCENE/01/PACK/CHAWAN.PKF/CHAW.EV3
+  SOURCES s2/areas/area_chaw.cpp@SHENMUE_AREA_CHAW_PART=0 s2/areas/area_chaw_dc.c ${_event_chaw_sources}
+  DEFINES ${_event_chaw_defines}
+  RUNTIME ${_event_chaw_runtime})
+unset(_event_chaw_sources)
+unset(_event_chaw_defines)
+unset(_event_chaw_runtime)
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_HASI C OPTIONAL TYPE EV3
+    REFERENCE SCENE/03/QD01/HASI.PKF/HASI.EV3
+    SOURCES s2/areas/area_hasi.cpp s2/areas/area_hasi.cpp@SHENMUE_AREA_HASI_RESTORE=1
+      s2/bridge_bending.cpp s2/event_queued_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME memcpy memset strcat strcpy sdivsi3_i4)
+endif()
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_QDH1 C OPTIONAL TYPE EV3
+    REFERENCE SCENE/03/QF00/QDH1.PKF/QDH1.EV3
+    SOURCES s2/areas/area_qdh1.cpp s2/bridge_bending.cpp s2/event_debug_dc.c
+      s2/event_queued_dc.c s2/event_utility_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME memcpy memset strcat strcpy sdivsi3_i4)
+endif()
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_QDH2 C OPTIONAL TYPE EV3
+    REFERENCE SCENE/03/QF00/QDH2.PKF/QDH2.EV3
+    SOURCES s2/areas/area_qdh1.cpp s2/bridge_bending.cpp s2/event_debug_dc.c
+      s2/event_queued_dc.c s2/event_utility_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40 SHENMUE_AREA_QDH_SECOND=1
+    RUNTIME memcpy memset strcat strcpy sdivsi3_i4)
+endif()
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_event_qpam_reference SCENE/01/PACK/QPAM.PKF/QPAM.EV3)
+  set(_event_qpam_defines SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM)
+  set(_event_qpam_runtime strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+else()
+  set(_event_qpam_reference SCENE/02/PACK/QPAM.PKF/QPAM.EV3)
+  set(_event_qpam_defines SHENMUE_EVENT_LIBRARY_REVISION=40)
+  set(_event_qpam_runtime memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+endif()
+shenmue_add_event_overlay(PACK_QPAM C OPTIONAL TYPE EV3
+  REFERENCE ${_event_qpam_reference}
+  SOURCES s2/areas/area_qpam.cpp@SHENMUE_AREA_QPAM_PART=0
+    s2/areas/area_hpam.cpp@SHENMUE_AREA_MAP_STAND_PART=0 s2/areas/area_qpam_dc.c
+    s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+  DEFINES ${_event_qpam_defines}
+  RUNTIME ${_event_qpam_runtime})
+unset(_event_qpam_reference)
+unset(_event_qpam_defines)
+unset(_event_qpam_runtime)
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_event_hpam_defines SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM)
+  set(_event_hpam_runtime strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+else()
+  set(_event_hpam_defines SHENMUE_EVENT_LIBRARY_REVISION=40)
+  set(_event_hpam_runtime memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+endif()
+shenmue_add_event_overlay(PACK_HPAM C OPTIONAL TYPE EV3
+  REFERENCE SCENE/01/PACK/HPAM.PKF/HPAM.EV3
+  SOURCES s2/areas/area_hpam.cpp@SHENMUE_AREA_MAP_STAND_PART=0 s2/areas/area_hpam_dc.c
+    s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+  DEFINES ${_event_hpam_defines}
+  RUNTIME ${_event_hpam_runtime})
+unset(_event_hpam_defines)
+unset(_event_hpam_runtime)
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_APA0 C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/PACK/APA0.PKS/APA0.EV3
+    SOURCES s2/areas/area_apa0.cpp s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c s2/sk_event_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=1 SHENMUE_EVENT_DEBUG_GAMEJAM
+      SHENMUE_EVENT_LIBRARY_TAIL_LOG SHENMUE_EVENT_SK_REVISION=1
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
+endif()
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_SFIZ C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/WEG0/SFIZ.PKF/SFIZ.EV3
+    SOURCES s2/areas/area_sfiz.cpp s2/areas/common/et_abort.c s2/event_queued_dc.c s2/sk_event_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_SK_REVISION=2
+    RUNTIME strcat strcpy sdivsi3_i4)
+else()
+  shenmue_add_event_overlay(PACK_SFIZ C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/WEG0/SFIZ.PKF/SFIZ.EV3
+    SOURCES s2/areas/area_sfiz.cpp s2/event_voice.cpp s2/areas/common/et_abort.c@SHENMUE_EVENT_ABORT_DISABLED=1
+      s2/event_queued_dc.c s2/sk_event_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40 SHENMUE_EVENT_SK_REVISION=2
+    RUNTIME memcpy strcat strcpy)
+endif()
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_GAME C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/PACK/GAME.PKS/GAME.EV3
+    SOURCES s2/areas/area_game.cpp s2/areas/common/et_abort.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
+else()
+  shenmue_add_event_overlay(PACK_GAME C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/PACK/GAME.PKF/GAME.EV3
+    SOURCES s2/areas/area_game.cpp s2/areas/common/et_abort.c@SHENMUE_EVENT_ABORT_DISABLED=1
+      s2/event_queued_dc.c s2/event_cloth.cpp s2/event_library_tail_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+endif()
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_ETRK C OPTIONAL TYPE EV3
+    REFERENCE SCENE/03/QUG0/ETRK.PKF/ETRK.EV3
+    SOURCES s2/areas/area_etrk_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c s2/areas/area_elevator_lamp.cpp
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+endif()
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_event_jukb_reference SCENE/01/PACK/JBEV.PKF/JUKB.EV3)
+  set(_event_jukb_defines SHENMUE_EVENT_LIBRARY_REVISION=10)
+  set(_event_jukb_abort s2/areas/common/et_abort.c)
+  set(_event_jukb_jukebox s2/areas/area_jukebox.cpp@SHENMUE_JUKEBOX_REVISION=10)
+  set(_event_jukb_runtime memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+else()
+  set(_event_jukb_reference SCENE/02/PACK/JBEV.PKF/JUKB.EV3)
+  set(_event_jukb_defines SHENMUE_EVENT_LIBRARY_REVISION=40)
+  set(_event_jukb_abort s2/areas/common/et_abort.c@SHENMUE_EVENT_ABORT_DISABLED=1)
+  set(_event_jukb_jukebox s2/areas/area_jukebox.cpp)
+  if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU")
+    set(_event_jukb_runtime memcpy_190 strcat_190 strcpy_190 vsprintf_190 vsnprintf_190 memchr_190 strlen_190 sdivsi3_i4 udivsi3_i4)
+  else()
+    set(_event_jukb_runtime memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+  endif()
+endif()
+shenmue_add_event_overlay(PACK_JUKB C OPTIONAL TYPE EV3
+  REFERENCE ${_event_jukb_reference}
+  SOURCES s2/areas/area_jukb.cpp ${_event_jukb_abort} s2/event_queued_dc.c s2/event_library_tail_dc.c ${_event_jukb_jukebox}
+  DEFINES ${_event_jukb_defines}
+  RUNTIME ${_event_jukb_runtime})
+unset(_event_jukb_reference)
+unset(_event_jukb_defines)
+unset(_event_jukb_abort)
+unset(_event_jukb_jukebox)
+unset(_event_jukb_runtime)
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_9KAN C OPTIONAL TYPE EV3
+    REFERENCE SCENE/03/QEDJ/9KAN.PKF/9KAN.EV3
+    SOURCES s2/areas/area_9kan_dc.c s2/event_debug_dc.c s2/event_queued_dc.c s2/event_utility_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME memcpy strcat strcpy movstr_i4)
+endif()
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_QTB3 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QT09/MPK00.PKF/QTB3.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_qtb3.cpp s2/areas/common/src/et_areabase.c s2/event_library_tail_dc.c
+      s2/areas/area_jukebox.cpp s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1
+    RUNTIME atof memcpy memset sprintf strcmp strlen strtod vsprintf infinity ctype_ ctype memchr strcpy sdivsi3_i4 udivsi3_i4)
+endif()
+
+set(_event_ar03_defines)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_event_ar03_defines SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15)
+endif()
+shenmue_add_event_overlay(PACK_AR03 C OPTIONAL TYPE EV1
+  REFERENCE SCENE/01/AR03/MPK00.PKF/AR03.EV1
+  ENTRY s2/areas/common/src/et_areabase.c
+  SOURCES s2/areas/area_ar03.cpp s2/areas/common/src/et_areabase.c
+    s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1 s2/areas/area_entities.cpp
+  RUNTIME atof memcpy memset sprintf strcmp strlen strtod vsprintf infinity ctype_ ctype memchr strcpy sdivsi3_i4 udivsi3_i4
+  DEFINES ${_event_ar03_defines})
+unset(_event_ar03_defines)
+
+set(_wk00_defines)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_wk00_defines SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_EVENT_LIBRARY_REVISION=10)
+endif()
+shenmue_add_event_overlay(PACK_WK00 C OPTIONAL TYPE EV1
+  REFERENCE SCENE/01/WK00/MPK00.PKF/WK00.EV1
+  ENTRY s2/areas/common/src/et_areabase.c
+  SOURCES s2/areas/area_wk00.cpp s2/areas/common/src/et_areabase.c
+    s2/event_queued_dc.c s2/event_library_tail_dc.c
+    s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1
+  RUNTIME atof memcpy memset sprintf strcat strcmp strcpy strlen strtod vsprintf infinity ctype_ ctype memchr sdivsi3_i4 udivsi3_i4
+  DEFINES ${_wk00_defines})
+unset(_wk00_defines)
+
+set(_ws00_defines SHENMUE_AREA_ENTITIES_EARLY_FLAGS)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  list(APPEND _ws00_defines SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_GAMBLING_REVISION=10)
+endif()
+shenmue_add_event_overlay(PACK_WS00 C OPTIONAL TYPE EV1
+  REFERENCE SCENE/01/WS09/MPK00.PKF/WS00.EV1
+  ENTRY s2/areas/common/src/et_areabase.c
+  SOURCES s2/areas/area_ws00.cpp s2/areas/common/src/et_areabase.c
+    s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1
+    s2/areas/area_entities.cpp s2/areas/common/et_setgamble.c
+  RUNTIME atof memcpy memset sprintf strcmp strlen strtod vsprintf infinity ctype_ ctype memchr strcpy movstr_i4 sdivsi3_i4 udivsi3_i4
+  DEFINES ${_ws00_defines})
+unset(_ws00_defines)
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_QR00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QR09/MPK00.PKF/QR00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_qr00.cpp s2/areas/common/src/et_areabase.c
+      s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1
+      s2/areas/common/et_setgamble.c
+    RUNTIME atof memcpy memset sprintf strcat strcmp strcpy strlen strtod vsprintf infinity ctype_ ctype memchr movstr_i4 sdivsi3_i4 udivsi3_i4)
+endif()
+
+set(_ak00_defines)
+set(_ak00_reference SCENE/02/AK00/MPK00.PKF/AK00.EV1)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_ak00_defines SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=15 SHENMUE_GAMBLING_REVISION=10)
+  set(_ak00_reference SCENE/01/AK00/MPK00.PKF/AK00.EV1)
+endif()
+shenmue_add_event_overlay(PACK_AK00 C OPTIONAL TYPE EV1
+  REFERENCE ${_ak00_reference}
+  ENTRY s2/areas/common/src/et_areabase.c
+  SOURCES s2/areas/area_ak00.cpp s2/areas/common/src/et_areabase.c
+    s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1
+    s2/areas/common/et_setgamble.c
+  RUNTIME atof memcpy memset sprintf strcmp strlen strtod vsprintf infinity ctype_ ctype memchr strcpy movstr_i4 sdivsi3_i4 udivsi3_i4
+  DEFINES ${_ak00_defines})
+unset(_ak00_defines)
+unset(_ak00_reference)
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_4NIN C OPTIONAL TYPE EV2
+    REFERENCE SCENE/02/AR02/CHASE4.PKF/4NIN.EV2
+    SOURCES s2/areas/area_4nin.cpp s2/event_library_tail_dc.c s2/event_utility_dc.c
+    RUNTIME vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4)
+endif()
 
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)

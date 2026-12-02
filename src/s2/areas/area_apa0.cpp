@@ -1,4 +1,5 @@
 #include "s2/areas/area_apa0.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/camera.hpp"
 #include "s2/character.hpp"
 #include "s2/conversation.hpp"
@@ -42,6 +43,33 @@ void Loop_Callback(void *);
 void Shutter_Callback(void *);
 void SayNext_Callback(void *);
 void FinishSay_Callback(void *);
+#endif
+
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AreaAPA0Main(int *source) {
+    HLibTask *task;
+    ApartmentWork *work;
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.DebugLogToFileRemoved(" APA0 Start\n");
+    task = FTBL.HLib_EnqueueTaskWithParameter(Loop_Callback, 4, 11, sizeof(ApartmentWork), TASK_EVNT);
+    work = FTBL.HLib_GetTaskParameter(task);
+    work->mode = 0;
+    work->phase = 0;
+    work->source = 0;
+    work->flight = 0;
+    work->farDistance.bits = 0;
+    work->self = task;
+    work->mode = *source;
+    work->source = source;
+    work->farDistance.value = 0;
+    FTBL.CreateEventCharacter(3, 0, APA0_TARGET);
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_ControlPackageResources(2, 4, "APA0", 0, 0);
+}
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void MessageWait_Callback(void *data) {
     auto *work = static_cast<MessageWork *>(data);
     if (work->remaining-- == 1) {
@@ -49,10 +77,16 @@ void MessageWait_Callback(void *data) {
         HLib::DestroyCurrentTask();
     }
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Message_Callback(void *data) {
     dbgPrintEventMessage(static_cast<MessageWork *>(data)->message);
     HLib::SetCurrentTaskTo(MessageWait_Callback);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Message(const char *text, std::int32_t delay) {
     auto *task = HLib::EnqueueTaskWithParameter(Message_Callback, 6, 0x0b, sizeof(MessageWork), event);
     HLib::SetupTimedTask(task, delay);
@@ -60,8 +94,24 @@ void Message(const char *text, std::int32_t delay) {
     work->message = text;
     work->remaining = 60;
 }
+#endif
 
 void Reload(ApartmentWork *work) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    FTBL.SetScenarioCharacterKillMode(APA0_TARGET, 1);
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(APA0_RYO), 0, 0);
+    FTBL.camCtrlSetState(0);
+    FTBL.SetPlayerControlEnabled(1);
+    FTBL.EV_ControlPackageResources(0, 6, "APA0", 0, 0);
+    FTBL.scenFreeEvent("APA0.EV3");
+    if (work->farDistance.value != 0)
+        FTBL.camCtrlSetFarDistance(work->farDistance.value);
+    if (work->flight)
+        FTBL.HLib_DestroyTask(work->flight);
+    FTBL.HLib_DestroyTask(work->self);
+#else
     using enum CameraState;
     EV_NPC_NewLoadSw(1);
     sbtLoadProgram();
@@ -76,8 +126,166 @@ void Reload(ApartmentWork *work) {
     if (work->flight)
         HLib::DestroyTask(work->flight);
     HLib::DestroyTask(work->self);
+#endif
 }
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Loop_Callback(void *data) {
+    ApartmentWork *work = data;
+    int delay = 0;
+    switch (work->mode) {
+    case 0:
+        QueueEventMessage("ＡＰＡ０ダミーＰＡ", 30, 60);
+        goto done;
+    case 1:
+        EVT_AT_SetCam(100, APA0_RYO, APA0_RYO, 0, 0, 0);
+        EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 0, 0, 0);
+        QueueEventMessage("「赤いシャッター・・・、ここが倉庫か。」", 30, 60);
+        delay += 60;
+        FTBL.HLib_SetCurrentTaskTo(Shutter_Callback);
+        break;
+    case 2:
+        FTBL.EV_LoadCutsceneFromCurrentScene("0174E000.smp");
+        work->flight = FTBL.HLib_EnqueueTaskWithoutParameter(Plane_Callback, 5, 11, TASK_EVNT);
+        delay = BeginPlane_Callback(work);
+        break;
+    case 3:
+        EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 0, 0, 0);
+        delay = ConstructionDialogue();
+        EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, delay);
+        delay += 30;
+        EVT_AT_SetPos(APA0_RYO, 0xffffffffU, 267.03f, 114.57f, 276.88f, delay);
+        EVT_AT_SetAngY(APA0_RYO, 0xffffffffU, 0, delay);
+        delay += 10;
+        EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, delay);
+        delay += 30;
+        work->mode = 7;
+        break;
+    case 4:
+        delay = 80;
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(APA0_RYO), 0xf003, 0);
+        FTBL.EV_FreeAuthorPak(1, "0074");
+        EVT_AT_SetVoice("0074A001", 0);
+        work->mode = 5;
+        break;
+    case 5:
+        FTBL.EV_FreeAuthorPak(0, "0074");
+        work->mode = 7;
+        break;
+    case 6:
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(APA0_RYO), 0xf003, 0);
+        EVT_AT_SetCam(120, APA0_RYO, 0xffffffffU, 0, 0, 0);
+        delay = 100;
+        FTBL.HLib_SetCurrentTaskTo(SayNext_Callback);
+        work->mode = 7;
+        break;
+    case 7:
+        Reload(work);
+        break;
+    default:
+        FTBL.DebugLogToFileRemoved("APA0 Mode %d\n", work->mode);
+    done:
+        delay += 60;
+        work->mode = 7;
+        break;
+    }
+    if (delay)
+        FTBL.HLib_SetupTaskDelay(delay);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Shutter_Callback(void *data) {
+    ApartmentWork *work = data;
+    int delay = 0;
+    ApartmentDateTime time;
+    short choices[4];
+    switch (work->phase) {
+    case 0:
+        FTBL.GetCurrentDateTime(&time);
+        if (time.hour >= 19)
+            goto reload;
+        work->phase = 1;
+        choices[0] = -1;
+        choices[3] = -1;
+        choices[1] = 149;
+        choices[2] = 155;
+        FTBL.SetupControlSpeakAndUI(choices, 200, 155, 1);
+        break;
+    case 1:
+        if (!FTBL.GetShouldRenderIcons(2))
+            work->phase = 2;
+        break;
+    case 2:
+        if (FTBL.shenGetCtrlSpeakIconFlag() == 155)
+            Reload(work);
+        work->phase = 3;
+        break;
+    case 3:
+        FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.spmFadeOut(1);
+        delay += 40;
+        work->phase = 4;
+        break;
+    case 4:
+        FTBL.GetCurrentDateTime(&time);
+        if (time.hour < 19) {
+            time.hour = 19;
+            time.minute = 0;
+        }
+        FTBL.Shenmue_SetCurrentDateTimeTo(&time);
+        delay += 10;
+        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('A', 'K', 'A', '3'), 1);
+        work->phase = 5;
+        break;
+    case 5:
+    reload:
+        Reload(work);
+        break;
+    default:
+        Reload(work);
+        break;
+    }
+    if (delay)
+        FTBL.HLib_SetupTaskDelay(delay);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int BeginPlane_Callback(ApartmentWork *work) {
+    Vector3 position;
+    Vector3i rotation;
+    rotation.x = 0;
+    rotation.y = 0;
+    rotation.z = 0;
+    FTBL.EV_AT_SetAngY_0(APA0_TARGET, 0x38000000, &rotation, 0);
+    position.x = 220.5f;
+    position.y = 120.2f;
+    position.z = 266.1f;
+    FTBL.EV_AT_SetPos(APA0_TARGET, 0x38000000, &position);
+    FTBL.SetScenarioCharacterRadius(APA0_PLANE, 200);
+    work->farDistance.value = FTBL.camCtrlGetFarDistance();
+    FTBL.camCtrlSetFarDistance(200);
+    position.x = 370;
+    position.y = 160;
+    position.z = 320;
+    rotation.x = 0;
+    rotation.y = 10922;
+    rotation.z = 0;
+    FTBL.EV_AT_SetPos(APA0_PLANE, 0x38000000, &position);
+    FTBL.EV_AT_SetAngY_0(APA0_PLANE, 0x38000000, &rotation, 0);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(APA0_RYO), 0);
+    EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 1, 0, 0);
+    EVT_AT_SetMot(APA0_RYO, 0xf022, 0, .3f, 0, 100);
+    EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 1, 0, 220);
+    EVT_AT_SetCam(110, APA0_RYO, APA0_TARGET, 0, 0, 0);
+    FTBL.Loop3DSoundEffect(1801);
+    work->mode = 7;
+    return 220;
+}
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void MoveFlight(shen_name name) {
     Vector3 position;
     EV_GetCharaPosition(name, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
@@ -86,12 +294,29 @@ void MoveFlight(shen_name name) {
     position.z -= .5f;
     EV_AT_SetPos(name, EventTransformFlags::World | EventTransformFlags::AllAxes, position);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Plane_Callback(void *data) {
+    Vector3 position;
+    FTBL.GetCharaPosition(APA0_PLANE, 0xffffffffU, &position, 0);
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(APA0_RYO), &position, 0);
+    FTBL.GetCharaPosition(APA0_PLANE, 0xffffffffU, &position, 0x40000000);
+    position.x -= 1;
+    position.y += 0;
+    position.z -= .5f;
+    FTBL.EV_AT_SetPos(APA0_PLANE, 0x78000000, &position);
+}
+#else
 void Plane_Callback(void *) {
     Vector3 position;
     EV_GetCharaPosition(plane, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::Local);
     mtwkUpdateWithPosition(scenFindMotionwork(ryo), &position, 0);
     MoveFlight(plane);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Fighters_Callback(void *) {
     Vector3 position;
     EV_GetCharaPosition(fighters[0], CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::Local);
@@ -99,7 +324,9 @@ void Fighters_Callback(void *) {
     for (auto name : fighters)
         MoveFlight(name);
 }
+#endif
 
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void BeginFlight(ApartmentWork *work, bool fighter) {
     EVT_AT_MenCtrl(EventFilmControl{1, 16, 255, 0, 0, 0, 0, 0, 0, 0, 1});
     EV_AT_SetAngY(target, EventTransformFlags::AllAxes, Vector3i{});
@@ -134,13 +361,49 @@ void BeginFlight(ApartmentWork *work, bool fighter) {
     EVT_AT_MenCtrl(EventFilmControl{1, 16, 0, 0, 0, 0, 255, 0, 0, 0, 188});
     EVT_AT_MenCtrl(EventFilmControl{1, 16, 255, 0, 0, 0, 0, 0, 0, 0, 204});
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void BeginPlane_Callback(void *data) {
     BeginFlight(static_cast<ApartmentWork *>(data), false);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void BeginFighters_Callback(void *data) {
     BeginFlight(static_cast<ApartmentWork *>(data), true);
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+int ConstructionDialogue(void) {
+    int frames = 30;
+    const char *message;
+    if (!FTBL.shenGetRandomInt32(2)) {
+        QueueEventMessage("「すみませーん！」", frames, 60);
+        frames += 60;
+    } else {
+        QueueEventMessage("「すみませんが、」", frames, 60);
+        frames += 60;
+    }
+
+    switch (FTBL.shenGetRandomInt32(3)) {
+    case 0:
+        QueueEventMessage("「この先、仏具通りは工事中なんです。」", frames, 60);
+        frames += 60;
+        break;
+    case 1:
+        QueueEventMessage("「この先は工事中です。よそからまわってもらえますか。」", frames, 60);
+        frames += 60;
+        break;
+    default:
+        QueueEventMessage("「副仙街の方へまわってくださーい。」", frames, 60);
+        frames += 60;
+        break;
+    }
+    return frames;
+}
+#else
 std::int32_t ConstructionDialogue() {
     Message(shenGetRandomInt32(2) ? "「すみませんが、」" : "「すみませーん！」", 30);
     const auto random = shenGetRandomInt32(3);
@@ -150,7 +413,9 @@ std::int32_t ConstructionDialogue() {
         90);
     return 150;
 }
+#endif
 
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Shutter_Callback(void *data) {
     auto *work = static_cast<ApartmentWork *>(data);
     DateTime time;
@@ -199,7 +464,36 @@ void Shutter_Callback(void *data) {
         break;
     }
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+void SayNext_Callback(void *data) {
+    Vector3 position;
+    Vector3i rotation;
+    FTBL.EV_FreeAuthorPak(1, "0022");
+    FTBL.CreateEventCharacter(3, 0, APA0_DUMMY);
+    FTBL.GetCharaPosition(APA0_RYO, 0xffffffffU, &position, 0);
+    FTBL.GetScenarioCharacterEulerAngles(APA0_RYO, &rotation, 0);
+    FTBL.EV_AT_SetPos(APA0_DUMMY, 0x38000000, &position);
+    FTBL.EV_AT_SetAngY_0(APA0_DUMMY, 0x38000000, &rotation, 0);
+    EVT_AT_SetVoice("0022A001", 30);
+    FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(APA0_RYO), 0xf019, 0);
+    FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(APA0_RYO), 59, 0);
+    position.x = .152f;
+    position.y = .05f;
+    position.z = -.089f;
+    rotation.x = 26858;
+    rotation.y = 39326;
+    rotation.z = 47764;
+    FTBL.AttachScenarioCharacter(APA0_OBJECT, APA0_RYO, 14, &position, &rotation);
+    FTBL.EV_EnableCharacterDisplay(APA0_OBJECT);
+    EVT_AT_SetCam(10, APA0_DUMMY, APA0_DUMMY, 0, 0, 5);
+    FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(APA0_RYO));
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(APA0_RYO), 1, 0, 0);
+    FTBL.HLib_SetCurrentTaskTo(FinishSay_Callback);
+    FTBL.HLib_SetupTaskDelay(150);
+}
+#else
 void SayNext_Callback(void *) {
     EV_FreeAuthorPak(1, "0022");
     CreateEventCharacter(CharacterCreationHighModel, nullptr, dummy);
@@ -221,7 +515,21 @@ void SayNext_Callback(void *) {
     HLib::SetCurrentTaskTo(FinishSay_Callback);
     HLib::SetupTaskDelay(150);
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+void FinishSay_Callback(void *data) {
+    FTBL.EV_FreeAuthorPak(0, "0022");
+    FTBL.SetScenarioCharacterKillMode(APA0_DUMMY, 1);
+    FTBL.ResetScenarioCharacterAttachment(APA0_OBJECT);
+    FTBL.EV_DisableCharacterDisplay(APA0_OBJECT);
+    FTBL.EVS_LoopCamera(0, 0, 0);
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.camCtrlSetState(0);
+    FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(APA0_RYO));
+    FTBL.HLib_SetCurrentTaskTo(Loop_Callback);
+}
+#else
 void FinishSay_Callback(void *) {
     using enum CameraState;
     EVT_AT_SetMot(ryo, 0xf003, 0, 1, 0x40000000U, 0);
@@ -235,7 +543,9 @@ void FinishSay_Callback(void *) {
     hndlSetFlags(ctrlGetScenarioChara(ryo));
     HLib::SetCurrentTaskTo(Loop_Callback);
 }
+#endif
 
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Loop_Callback(void *data) {
     auto *work = static_cast<ApartmentWork *>(data);
     int delay = 0;
@@ -305,6 +615,9 @@ void Loop_Callback(void *data) {
     if (delay)
         HLib::SetupTaskDelay(delay);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace
 void AreaAPA0Init() {
 }
@@ -326,3 +639,4 @@ void AreaAPA0Main(std::uintptr_t parameter) {
 }
 const ScriptAreaDefinition areaAPA0ScriptDefinition{.areaId = SHEN_NAME(APA0), .field04 = 0, .init = AreaAPA0Init, .main = AreaAPA0Main};
 } // namespace shenmue::s2::areas
+#endif

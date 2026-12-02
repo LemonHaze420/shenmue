@@ -60,6 +60,7 @@ namespace shenmue::s2 {
 #endif
 
 struct EventFunctionBindings {
+    static SHENMUE_EVENT_INLINE void spmFadeOut(std::int32_t) { s2::spmFadeOut(); }
     static SHENMUE_EVENT_INLINE void InitiateCleanupForSceneChara(const shen_name &character) {
         s2::InitiateCleanupForSceneChara(character);
     }

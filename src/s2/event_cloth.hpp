@@ -1,4 +1,7 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/events/event_dc.h"
+#else
 #include "shenmue.h"
 #include "s2/event_transform_flags.hpp"
 
@@ -16,19 +19,26 @@
 #include "s2/scenario.hpp"
 
 namespace shenmue::s2 {
+using HLibTask = HLib::Task;
+#endif
 
-struct ClothControlParamEntry {
-    std::int32_t frame;
+typedef struct ClothControlParamEntry {
+    int frame;
     shen_name character;
-    std::uint32_t flag;
-    std::int32_t enabled;
-};
-struct ClothControlTaskData {
-    HLib::Task *task;
+    unsigned int flag;
+    int enabled;
+} ClothControlParamEntry;
+typedef struct ClothControlTaskData {
+    HLibTask *task;
     const ClothControlParamEntry *entries;
-    std::int32_t frame;
-    std::uint32_t reserved14;
-};
+    int frame;
+} ClothControlTaskData;
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+#define EVENT_CLOTH_END 0xffffffffU
+void CreateClothControlTask(const ClothControlParamEntry *entries);
+void ET_ClothControl_Callback(void *);
+#else
 static_assert(sizeof(ClothControlParamEntry) == 0x10);
 static_assert(sizeof(ClothControlTaskData) == 0x18);
 inline constexpr shen_name EVENT_CLOTH_RYO{SHEN_NAME(RYO_)};
@@ -40,3 +50,4 @@ void CreateClothControlTask();
 void ET_ClothControl_Callback(void *);
 
 } // namespace shenmue::s2
+#endif

@@ -1,4 +1,5 @@
 #include "s2/areas/area_chaw.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
 #include "s2/character.hpp"
@@ -19,6 +20,37 @@
 #include "s2/ui.hpp"
 namespace shenmue::s2 {
 
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_CHAW_PART == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+void ChawPreLectureCallback(void *data) {
+    ChawEventWork *work = (ChawEventWork *)data;
+    FTBL.SetRenderClockAndCompassTo(1);
+    FTBL.EV_LoadAudio("0038E000", 0);
+    FTBL.EV_spmBeginSampleExecute(0);
+    FTBL.SetDoorSubjectEnabled(0x33303152, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    EventDebugCheck(3, 4);
+#endif
+    FTBL.AT_SetLocalBaseChara(CHAW_RYO, 0xffffffff);
+    FTBL.AT_SetLocalBaseChara(0x5f6c6274, 0x45534142);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_AT_SetPos(0x5f6c6274, 0x38000000, (Vector3 *)&chawLectureTablePosition);
+    FTBL.EV_AT_SetAngY_0(0x5f6c6274, 0x38000000, (Vector3i *)&chawLectureTableRotation, 0);
+#else
+    FTBL.EV_AT_SetPos(0x5f6c6274, 0x38000000, (Vector3 *)(&chawLectureTablePosition));
+    FTBL.EV_AT_SetAngY_0(0x5f6c6274, 0x38000000, (Vector3i *)(&chawLectureTableRotation), 0);
+#endif
+    FTBL.AT_SetLocalBaseChara(0x5f6c6274, 0xffffffff);
+    FTBL.EV_EnableCharacterDisplay(0x5f6c6274);
+    FTBL.EV_authSceneCtrl(0x3143454c);
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    FTBL.HLib_SetCurrentTaskTo(ChawPreLectureAuthorCallback);
+    work->helpFlags = 32;
+    work->lectureLoaded = 1;
+}
+#else
 void ChawPreLectureCallback(void *data) {
     ChawEventWork *work = static_cast<ChawEventWork *>(data);
     shenSetClockAndCompassRenderTo(1);
@@ -38,6 +70,17 @@ void ChawPreLectureCallback(void *data) {
     work->helpFlags = 32;
     work->lectureLoaded = 1;
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void ChawPreLectureAuthorCallback(void *data) {
+    if (FTBL.EV_authSceneCtrl(-1) == 0) {
+        FTBL.SetDoorSubjectEnabled(0x33303152, 1);
+        FTBL.EV_authSceneCtrl(0x3243454c);
+        FTBL.HLib_SetCurrentTaskTo(ChawStartLectureCallback);
+    }
+}
+#else
 void ChawPreLectureAuthorCallback(void *) {
     if (!EV_authSceneCtrl(AuthSceneCtrl::IsLoaded)) {
         SetDoorSubjectEnabled(SHEN_NAME(R103), 1);
@@ -52,6 +95,22 @@ void ChawPreLectureAuthorCallback(void *) {
             snapSetDesc(0);
     }
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void ChawStartLectureCallback(void *data) {
+    ChawEventWork *work = (ChawEventWork *)data;
+    if (FTBL.EV_authSceneCtrl(-1) == 0) {
+        FTBL.EV_DisableCharacterDisplay(0x38353061);
+        FTBL.EV_DisableCharacterDisplay(0x39353061);
+        FTBL.EV_DisableCharacterDisplay(0x30363061);
+        FTBL.EV_DisableCharacterDisplay(0x31363061);
+        work->lecturePhase = 1;
+        work->lectureWord = 0;
+        FTBL.HLib_SetCurrentTaskTo(ChawInitCallback);
+    }
+}
+#else
 void ChawStartLectureCallback(void *data) {
     if (!EV_authSceneCtrl(AuthSceneCtrl::IsLoaded)) {
         for (shen_name cup : CHAW_AUTHOR_CUPS)
@@ -62,7 +121,48 @@ void ChawStartLectureCallback(void *data) {
         HLib::SetCurrentTaskTo(ChawInitCallback);
     }
 }
+#endif
 
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_CHAW_PART == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+int ChawLectureAllowsInput(ChawEventWork *work) {
+    if (FTBL.cvsHasValidConverseData(0) || chawSerifDelay)
+        return 0;
+    switch (work->lecturePhase) {
+    case 1:
+        ChawAdvanceLecture(work, 2);
+        return 0;
+    case 2:
+        return ChawCheckLectureSelection(work, 4);
+    case 4:
+        return ChawCheckLectureMovement(work, 6);
+    case 6:
+        return ChawCheckLectureSelection(work, 8);
+    case 8:
+        return ChawCheckLectureMovement(work, 10);
+    case 10:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.HLib_SetCurrentTaskTo(ChawEndLectureCallback);
+        work->lecturePhase = 11;
+        return 0;
+#else
+        if (!FTBL.IsModeBitActive(1)) {
+            FTBL.HLib_SetCurrentTaskTo(ChawEndLectureCallback);
+            work->lecturePhase = 11;
+            return 0;
+        }
+        return 1;
+#endif
+    case 0:
+        SHENMUE_EVENT_USE(0);
+        return 1;
+    default:
+        return 1;
+    }
+}
+#else
 bool ChawLectureAllowsInput(ChawEventWork *work) {
     if (cvsHasValidConverseData(nullptr) || chawSerifDelay)
         return false;
@@ -89,7 +189,115 @@ bool ChawLectureAllowsInput(ChawEventWork *work) {
         return true;
     }
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+void ChawEndLectureCallback(void *data) {
+    ChawEventWork *work = (ChawEventWork *)data;
+    Vector3 exitPosition;
+    Vector3i exitRotation;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    DateTime currentDate;
+#endif
+    DateTime date;
+    Vector3 position;
+    Vector3 offset;
+    Vector3i rotation;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.GetCurrentDateTime(&currentDate);
+    if (22 < currentDate.hour) {
+        currentDate.hour = 22;
+        currentDate.minute = 59;
+        FTBL.Shenmue_SetCurrentDateTimeTo(&currentDate);
+    }
+#endif
+    switch (work->lecturePhase) {
+    case 11:
+        if (FTBL.cvsHasValidConverseData(0) == 0) {
+            ChawSetupChoice(1);
+            work->lecturePhase = 12;
+        }
+        break;
+    case 12:
+        if (FTBL.GetShouldRenderIcons(2) == 0) {
+            if (FTBL.shenGetCtrlSpeakIconFlag() != 149) {
+                FTBL.EV_PlayDialogue("0038B045");
+            }
+            work->lecturePhase = 13;
+        }
+        break;
+    case 13:
+        if (FTBL.cvsHasValidConverseData(0) == 0) {
+            FTBL.EV_EventSetUpHelpIcon_0(0, 0);
+            FTBL.CheckHelpIcon(0, 0, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.SetLoadingBusy();
+#endif
+            FTBL.EV_DisableCharacterDisplay(0x31616863);
+            FTBL.EV_DisableCharacterDisplay(0x32616863);
+            FTBL.EV_DisableCharacterDisplay(0x33616863);
+            FTBL.EV_DisableCharacterDisplay(0x34616863);
+            FTBL.EV_EnableCharacterDisplay(0x38353061);
+            FTBL.EV_EnableCharacterDisplay(0x39353061);
+            FTBL.EV_EnableCharacterDisplay(0x30363061);
+            FTBL.EV_EnableCharacterDisplay(0x31363061);
+            FTBL.EV_DisableCharacterDisplay(0x31646e68);
+            ChawRestoreLighting(work);
+            FTBL.EV_authSceneCtrl(0x3343454c);
+            chawSmoke = ChawCreateLectureSmoke();
+            work->lecturePhase = 14;
+        }
+        break;
+    case 14:
+        if (FTBL.EV_authSceneCtrl(-1) == 0) {
+            if (FTBL.EV_GetPlayerFlag(11, 97) == 0) {
+                FTBL.GetCurrentDateTime(&date);
+                date.hour = 23;
+                date.minute = 0;
+                FTBL.Shenmue_SetCurrentDateTimeTo(&date);
+            }
+            FTBL.SuspendParticleEffect(0, chawSmoke);
+            FTBL.FreeParticleEffect(0, chawSmoke);
+            FTBL.EV_ControlPackageResources(0, 6, "LECTURE", 0, 0);
+            exitPosition.x = 59.6f;
+            exitPosition.y = 103.4f;
+            exitPosition.z = 308.7f;
+            exitRotation.x = 0;
+            exitRotation.y = 0xe000;
+            exitRotation.z = 0;
+            FTBL.EV_AT_SetPos(CHAW_RYO, 0x78000000, &exitPosition);
+            FTBL.EV_AT_SetAngY_0(CHAW_RYO, 0x78000000, &exitRotation, 0);
+            FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(CHAW_RYO), 0xf003, 0);
+            FTBL.camCtrlSetState(0);
+            FTBL.camCtrlSetFovTransitionTo(1);
+            FTBL.SetRenderClockAndCompassTo(0);
+            work->state = 1;
+            FTBL.EV_stepSetFlags(48, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.RemoveInventoryItem(14, 1);
+            FTBL.AddInventoryItem(41, 1, 0);
+#endif
+            FTBL.HLib_SetCurrentTaskTo(ChawFinishCallback);
+        } else {
+            if (FTBL.EV_authSceneCtrl(-6) < 0x137) {
+                offset.x = 0.22f;
+                offset.y = 0.066f;
+                offset.z = -0.004f;
+                FTBL.GetCharaPosition(0x37323161, 0xffffffff, &position, 0x40000000);
+                FTBL.GetScenarioCharacterEulerAngles(0x37323161, &rotation, 0x40000000);
+            } else {
+                offset.x = 0.0f;
+                offset.y = 0.1f;
+                offset.z = 0.0f;
+                FTBL.GetCharaPosition(0x39353061, 0xffffffff, &position, 0x40000000);
+                FTBL.GetScenarioCharacterEulerAngles(0x39353061, &rotation, 0x40000000);
+            }
+            FTBL.ApplyScenarioTranslationAndRotation(&position, &rotation, &offset);
+            FTBL.SetParticleEffectPosition(0, chawSmoke, &offset, (Vector3 *)(&chawSmokeVelocity));
+        }
+    }
+}
+#else
 void ChawEndLectureCallback(void *data) {
     using enum CameraState;
     ChawEventWork *work = static_cast<ChawEventWork *>(data);
@@ -168,7 +376,27 @@ void ChawEndLectureCallback(void *data) {
         break;
     }
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+unsigned int ChawCreateLectureSmoke(void) {
+    Vector3 position = {0, 0, 0}, volume = {0, 0, 0}, variance = {0, 0, 0}, velocity;
+    unsigned effect;
+    velocity.x = 0.0f;
+    velocity.y = 0.009803922f;
+    velocity.z = 0.0f;
+    effect = FTBL.CreateSmokeEffect(&position, &volume, 50, 0.08f, 0, 0);
+    FTBL.SetSmokeEffectFadeFactor(effect, 8);
+    FTBL.SetSmokeEffectFalloff(effect, 255);
+    FTBL.SetParticleEffectColour(0, effect, 0, 193, 193, 191);
+    FTBL.SetParticleEffectInitialScale(0, effect, 0.35686275f);
+    FTBL.SetParticleEffectSize(0, effect, 0.39215687f, 0.43137255f);
+    FTBL.SetParticleEffectBirthRate(0, effect, 0.052941177f);
+    FTBL.SetParticleEffectVelocity(0, effect, &velocity, &variance);
+    FTBL.ResumeParticleEffect(0, effect);
+    return effect;
+}
+#else
 std::uint32_t ChawCreateLectureSmoke() {
     const Vector3 zero{};
     const std::uint32_t smoke = static_cast<std::uint32_t>(CreateSmokeEffect(zero, zero, 50, 0.08f, shen_name{}, 0));
@@ -182,4 +410,10 @@ std::uint32_t ChawCreateLectureSmoke() {
     ResumeParticleEffect(0, smoke);
     return smoke;
 }
+#endif
+
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2
+#endif

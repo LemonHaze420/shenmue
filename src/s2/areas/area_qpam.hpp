@@ -1,4 +1,7 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/qpam_dc.h"
+#else
 #include "s2/areas/area_hpam.hpp"
 #include <array>
 #include "s2/area_names.hpp"
@@ -20,3 +23,4 @@ std::int32_t QpamBuy(MapStandEventWork &work);
 std::int32_t QpamOwned(MapStandEventWork &work);
 extern const ScriptAreaDefinition qpamScriptDefinition;
 } // namespace shenmue::s2
+#endif

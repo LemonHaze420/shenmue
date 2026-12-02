@@ -1,4 +1,7 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/sfiz_dc.h"
+#else
 #include "s2/area_event.hpp"
 #include "s2/event_characters.hpp"
 #include "common/math.hpp"
@@ -59,3 +62,4 @@ static_assert(offsetof(IzumiEventWork, opponent) == 8 && offsetof(IzumiEventWork
 static_assert(offsetof(IzumiEventWork, frame) == 14 && offsetof(IzumiEventWork, characters) == 16);
 extern const ScriptAreaDefinition areaSfizScriptDefinition;
 } // namespace shenmue::s2
+#endif

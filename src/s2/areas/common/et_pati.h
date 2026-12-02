@@ -56,12 +56,17 @@ typedef struct PatiNailData {
     PatiNailNode nails[PATI_NAIL_CAPACITY];
     shen_name character;
 } PatiNailData;
+typedef struct PatiPlacementMesh {
+    char reserved00[20];
+    float radius;
+} PatiPlacementMesh;
 typedef struct PatiPlacementNode {
     short type, flags;
     Vector3 position;
     Vector3i rotation;
     Vector3 scale;
-    int mesh, child, sibling, parent;
+    PatiPlacementMesh *mesh;
+    struct PatiPlacementNode *child, *sibling, *parent;
     void *transform;
     int reserved3c;
 } PatiPlacementNode;

@@ -292,7 +292,7 @@ void ResetSapAuthorCharacter(shen_name character) {
 }
 
 #if defined(SHENMUE_EVENT_OVERLAY)
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_EVENT_SAP_RESTORE_CHARACTER)
 void RestoreSapAuthorCharacter(shen_name character) {
     FTBL.EV_SetCharaControllerFlags(character, 1, 1);
     FTBL.EV_SetCharacterAlphaEnabled(character, 1);

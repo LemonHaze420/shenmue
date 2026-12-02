@@ -1,4 +1,16 @@
 #include "s2/areas/area_game.hpp"
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/game_dc.h"
+#include "s2/event_queued_dc.h"
+#include "s2/areas/common/et_abort.h"
+#include "s2/event_cloth.hpp"
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static ClothControlParamEntry clothParameters[] = {{0, GAME_RYO, 4, 1}, {24, GAME_RYO, 4, 0}, {24, GAME_RYO, 16, 1}, {-1, GAME_INVALID, 0, 0}};
+#endif
+static int moneyPhase = 0;
+static int pendingAchievement, pendingPrize;
+#else
 #include "s2/areas/game/arcade.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -98,13 +110,38 @@ void Reject(GameWork *work, bool cameraAfterBurner) {
 }
 } // namespace
 
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void GameLocalDebugNullsub() {
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void InitGame() {
     pendingAchievement = 0;
     pendingPrize = 0;
     moneyPhase = 0;
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueGame(void *data) {
+    GameRequest *request = data;
+    FTBL.SetPlayerControlEnabled(0);
+    if (request->kind != 10)
+        QueueClearNpcs(GameEnqueueCallback, request);
+    else {
+        HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(GameWaitStreetFightCallback, 4, 11, sizeof(GameRequest), TASK_EVNT);
+        GameRequest *copy = FTBL.HLib_GetTaskParameter(task);
+        copy->kind = request->kind;
+        copy->position.x = request->position.x;
+        copy->position.y = request->position.y;
+        copy->position.z = request->position.z;
+        copy->yaw = request->yaw;
+        FTBL.SetFightModeFlags((unsigned short)(FTBL.GetFightModeFlags() | 7));
+        FTBL.EV_SetPlayerFlag(12, 1234, 1);
+    }
+}
+#else
 void QueueGame(std::uintptr_t argument) {
     auto *request = reinterpret_cast<GameRequest *>(argument);
     SetPlayerControlEnabled(0);
@@ -125,6 +162,23 @@ void QueueGame(std::uintptr_t argument) {
         clear->delay = 3;
     }
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void GameWaitStreetFightCallback(void *data) {
+    FTBL.DebugLogToFileRemoved(".");
+    if (!FTBL.EV_GetPlayerFlag(11, 1233)) {
+        FTBL.DebugLogToFileRemoved("\n");
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        QueueClearNpcs(GameEnqueueCallback, data);
+#else
+        FTBL.EV_NPC_NewLoadSw_0(0);
+        FTBL.EV_ResetFreeTalkFlags();
+        GameEnqueueCallback(data);
+#endif
+        FTBL.HLib_DestroyCurrentTask();
+    }
+}
+#else
 void GameWaitStreetFightCallback(void *data) {
     GameLocalDebugNullsub();
     if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 1233))
@@ -135,6 +189,64 @@ void GameWaitStreetFightCallback(void *data) {
     GameEnqueueCallback(data);
     HLib::DestroyCurrentTask();
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void GameEnqueueCallback(void *data) {
+    GameRequest *request = data;
+    HLibTask *task;
+    GameWork *work;
+    float board[4] = {1, 1, 1, 1};
+    Vector3 position;
+    Vector3i rotation;
+    FTBL.SetPlayerControlEnabled(0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.DebugLogToFileRemoved("chk->posx >> %f\n", request->position.x);
+#endif
+    task = FTBL.HLib_EnqueueTaskWithParameter(GameMainCallback, 5, 11, sizeof(GameWork), TASK_EVNT);
+    work = FTBL.HLib_GetTaskParameter(task);
+    work->task = task;
+    work->kind = request->kind;
+    work->cost = 5;
+    work->hasPlayed = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    work->parent = FTBL.HLib_GetCurrentTask();
+#endif
+    pendingAchievement = 0;
+    pendingPrize = 0;
+    FTBL.CreateEventCharacter(3, 0, GAME_MACHINE);
+    position.x = request->position.x;
+    position.y = request->position.y;
+    position.z = request->position.z;
+    rotation.x = 0;
+    rotation.y = ((int)(request->yaw * 8192 / 45)) & 0xffff;
+    rotation.z = 0;
+    FTBL.EV_AT_SetPos(GAME_MACHINE, 0x38000000, &position);
+    FTBL.EV_AT_SetAngY_0(GAME_MACHINE, 0x38000000, &rotation, 0);
+    FTBL.SetScenarioReflectorBoardValues(GAME_RYO, board);
+    FTBL.SetRefBoardParamsForCharaById(GAME_RYO, 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_SetNewSceneIndex();
+    if (work->kind < 10)
+        EVT_AT_MenCtrl(8, 0, 0, 0, 0, 255, 0, 0, 0, 0);
+    FTBL.HLib_SetupTaskDelay(-1);
+#else
+    if (1)
+        FTBL.EV_SetNewSceneIndex();
+#endif
+    FTBL.EV_SetCharaControllerFlags(GAME_RYO, 2, 0);
+    FTBL.EV_SetCharaControllerFlags(GAME_RYO, 3, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SHENMUE_EVENT_BOUNDARY();
+#endif
+    FTBL.EV_ControlPackageResources(2, 4, "GAME", 0, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_LoadCutsceneFromCurrentScene("0118E000.smp");
+    FTBL.EV_FreeAuthorPak(1, "0147");
+#endif
+    QueueEventAbort(3, GameExitCallback, work, 2000000000);
+    SetEventAbortFlags(3, 4);
+}
+#else
 void GameEnqueueCallback(void *data) {
     const auto *request = static_cast<const GameRequest *>(data);
     const Vector4 board{1, 1, 1, 1};
@@ -145,7 +257,7 @@ void GameEnqueueCallback(void *data) {
     work->kind = request->kind;
     work->cost = 5;
     work->hasPlayed = 0;
-    // state/purchase/reserved1c are deliberately not initialized by this producer.
+    // state and purchase are left uninitialized.
     pendingAchievement = 0;
     pendingPrize = 0;
     CreateEventCharacter(CharacterCreationHighModel, nullptr, machine);
@@ -160,6 +272,61 @@ void GameEnqueueCallback(void *data) {
     EV_LoadCutsceneFromCurrentScene("0118E000.smp");
     EV_FreeAuthorPak(1, "0147");
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void GameMainCallback(void *data) {
+    GameWork *work = data;
+    FTBL.DebugLogToFileRemoved("wk->mode >> %d\n", work->kind);
+    switch (work->kind) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        work->state = 0;
+        FTBL.HLib_SetCurrentTaskTo(GameAuthorCallback);
+        break;
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+        work->hasPlayed = 1;
+        work->state = 8;
+        FTBL.HLib_SetCurrentTaskTo(GameAuthorCallback);
+        break;
+    case 99:
+        FTBL.HLib_SetCurrentTaskTo(GameExitCallback);
+        break;
+    default:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EventAssertNullsub("./src/et_GAME.c", 232);
+#else
+        FTBL.EventAssertNullsub("./src/et_GAME.c", 246);
+#endif
+        break;
+    }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    switch (work->kind) {
+    case 0:
+    case 10:
+        FTBL.EV_EventSetUpHelpIcon_0(23, 0);
+        break;
+    case 1:
+    case 11:
+        FTBL.EV_EventSetUpHelpIcon_0(22, 0);
+        break;
+    case 2:
+    case 12:
+        FTBL.EV_EventSetUpHelpIcon_0(52, 0);
+        break;
+    case 3:
+    case 13:
+        FTBL.EV_EventSetUpHelpIcon_0(53, 0);
+        break;
+    }
+    FTBL.FinishLoading();
+#endif
+}
+#else
 void GameMainCallback(void *data) {
     auto *work = static_cast<GameWork *>(data);
     if (work->kind <= 3) {
@@ -174,6 +341,652 @@ void GameMainCallback(void *data) {
     Help(work->kind);
     FinishLoading();
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void GameAuthorCallback(void *data) {
+    GameWork *work = data;
+    int delay = 0, credits;
+    short choices[4];
+    Vector3 target;
+    switch (work->state) {
+    case 0:
+        delay = 8;
+        work->state = 1;
+        break;
+    case 1: {
+        EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 0);
+        FTBL.GetCharaPosition(GAME_MACHINE, GAME_INVALID, &target, 0x40000000);
+        target.y += 1.2f;
+        FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(GAME_RYO), &target, 1);
+        EVT_AT_SetMot(GAME_RYO, 0xf002, 0, 1, 0x40000000, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        EVT_AT_SetVoice("0147A001", 10);
+#endif
+        switch (work->kind) {
+        case 0:
+            EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 1.4660500288009644f, 0.0f, -0.7832599878311157f, 0);
+            EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 135.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            EVT_RepeatCall(GameMessage, "●青アフターバーナー…＆１回５ドルか", 10, 1);
+#endif
+            EVT_AT_SetCam(3000, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            delay = 40;
+            break;
+        case 1:
+            EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 1.2237999439239502f, 0.0f, -0.3384000062942505f, 0);
+            EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 105.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            EVT_RepeatCall(GameMessage, "●青アウトラン…＆１回５ドルか", 10, 1);
+#endif
+            EVT_AT_SetCam(3001, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.EV_LoadCutsceneFromCurrentScene("0118E000.smp");
+#endif
+            delay = 40;
+            break;
+        case 2:
+            EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 0.43540000915527344f, 0.0f, 1.5322999954223633f, 0);
+            EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 35.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            EVT_RepeatCall(GameMessage, "●青スペースハリアー…＆１回５ドルか", 10, 1);
+#endif
+            EVT_AT_SetCam(3002, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            delay = 40;
+            break;
+        case 3:
+            EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 1.1699999570846558f, 0.0f, 0.0f, 0);
+            EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 90.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            EVT_RepeatCall(GameMessage, "●青ハングオン…＆１回５ドルか", 10, 1);
+#endif
+            EVT_AT_SetCam(3003, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            delay = 40;
+            break;
+        }
+        work->state = 2;
+        break;
+    }
+    case 2: {
+        choices[0] = -1;
+        choices[3] = -1;
+        choices[1] = GAME_PLAY_CHOICE;
+        choices[2] = GAME_QUIT_CHOICE;
+        FTBL.SetupControlSpeakAndUI(choices, 600, 65535, 2);
+        work->state = 3;
+        break;
+    }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 3:
+        if (FTBL.GetShouldRenderIcons(2))
+            goto done;
+        if (FTBL.shenGetCtrlSpeakIconFlag() == GAME_PLAY_CHOICE) {
+            if (FTBL.GetPlayerStat(2) < work->cost) {
+                EVT_AT_StartMoneyCount(0, 0);
+                EVT_RepeatCall(GameMessage, "●青金が足りないか", 0, 1);
+                if (!work->hasPlayed) {
+                    switch (work->kind) {
+                    case 0:
+                        EVT_AT_SetCam(3050, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                        break;
+                    case 1:
+                        EVT_AT_SetCam(3051, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                        break;
+                    case 2:
+                        EVT_AT_SetCam(3052, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                        break;
+                    case 3:
+                        break;
+                    }
+                }
+            } else {
+                work->state = 4;
+                delay = 20;
+                break;
+            }
+        } else {
+            EVT_RepeatCall(GameMessage, "●青やめとこう", 0, 1);
+            if (!work->hasPlayed) {
+                switch (work->kind) {
+                case 0:
+                    break;
+                case 1:
+                    EVT_AT_SetCam(3051, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 2:
+                    EVT_AT_SetCam(3052, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 3:
+                    break;
+                }
+            } else if (!work->kind) {
+                EVT_AT_SetCam(3050, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            }
+        }
+        goto rejectedWithWait;
+#else
+    case 3:
+        if (FTBL.GetShouldRenderIcons(2))
+            goto done;
+        if (FTBL.shenGetCtrlSpeakIconFlag() == GAME_PLAY_CHOICE) {
+            if (FTBL.GetPlayerStat(2) < work->cost) {
+                EVT_AT_StartMoneyCount(0, 0);
+                switch ((unsigned char)(int)FTBL.GetRandomNumberInRange(3.0f)) {
+                case 0:
+                    EVT_AT_SetVoice("0147A005", 0);
+                    break;
+                case 1:
+                    EVT_AT_SetVoice("0147A006", 0);
+                    break;
+                default:
+                    EVT_AT_SetVoice("0147A007", 0);
+                    break;
+                }
+                if (!work->hasPlayed) {
+                    switch (work->kind) {
+                    case 0:
+                        EVT_AT_SetCam(3050, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                        break;
+                    case 1:
+                        EVT_AT_SetCam(3051, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                        break;
+                    case 2:
+                        EVT_AT_SetCam(3052, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                        break;
+                    case 3:
+                        break;
+                    }
+                }
+                goto rejectedWithWait;
+            } else {
+                work->state = 4;
+                delay = 20;
+                break;
+            }
+        } else {
+            if (!work->hasPlayed) {
+                if ((unsigned char)(int)FTBL.GetRandomNumberInRange(2.0f) == 0)
+                    EVT_AT_SetVoice("0147A008", 0);
+                else
+                    EVT_AT_SetVoice("0147A009", 0);
+                switch (work->kind) {
+                case 0:
+                case 3:
+                    break;
+                case 1:
+                    EVT_AT_SetCam(3051, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 2:
+                    EVT_AT_SetCam(3052, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                }
+                delay = 60;
+            } else {
+                if (!work->kind)
+                    EVT_AT_SetCam(3050, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                delay = 0;
+            }
+            goto rejected;
+        }
+#endif
+    case 4:
+        if (!work->hasPlayed) {
+            switch (work->kind) {
+            case 0:
+                EVT_AT_SetCam(3010, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                break;
+            case 1:
+                EVT_AT_SetCam(3011, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                break;
+            case 2:
+            case 3:
+                break;
+            }
+        }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        switch (work->kind) {
+        case 0:
+        case 10:
+            FTBL.EV_EventSetUpHelpIcon_0(23, 0);
+            break;
+        case 1:
+        case 11:
+            FTBL.EV_EventSetUpHelpIcon_0(22, 0);
+            break;
+        case 2:
+        case 12:
+            FTBL.EV_EventSetUpHelpIcon_0(52, 0);
+            break;
+        case 3:
+        case 13:
+            FTBL.EV_EventSetUpHelpIcon_0(53, 0);
+            break;
+        }
+        FTBL.FinishLoading();
+#endif
+        EVT_AT_MoneyUI(45, 0, 5, 0);
+        work->state = 5;
+        break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 5:
+        if (!GameMoneyPoll())
+            goto done;
+        work->purchase = FTBL.GetNumBet();
+        FTBL.DebugLogToFileRemoved("ReturnCredit = [%d]\n", work->purchase);
+        if (work->purchase >= 1) {
+            EVT_AT_StartMoneyCount(-work->purchase, 0);
+            work->state = 6;
+        } else {
+            EVT_RepeatCall(GameMessage, "●青やめとこう", 0, 1);
+            goto rejectedWithWait;
+        }
+        break;
+#else
+    case 5:
+        if (!GameMoneyPoll())
+            goto done;
+        work->purchase = FTBL.GetNumBet();
+        FTBL.DebugLogToFileRemoved("ReturnCredit = [%d]\n", work->purchase);
+        if (work->purchase >= 1) {
+            EVT_AT_StartMoneyCount(-work->purchase, 0);
+            work->state = 6;
+            if (!work->hasPlayed) {
+                switch ((unsigned char)(int)FTBL.GetRandomNumberInRange(3.0f)) {
+                case 0:
+                    EVT_AT_SetVoice("0147A002", 20);
+                    break;
+                case 1:
+                    EVT_AT_SetVoice("0147A003", 20);
+                    break;
+                default:
+                    EVT_AT_SetVoice("0147A004", 20);
+                    break;
+                }
+            }
+        } else {
+            if (!work->hasPlayed) {
+                if ((unsigned char)(int)FTBL.GetRandomNumberInRange(2.0f) == 0) {
+                    EVT_AT_SetVoice("0147A008", 0);
+                } else {
+                    EVT_AT_SetVoice("0147A009", 0);
+                }
+                delay = 60;
+            }
+        rejected:
+            work->state = 10;
+        }
+        break;
+#endif
+    case 6:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.SetLoadingBusy();
+#endif
+        EVT_AT_SetSample(50, 1, 0);
+        if (!work->hasPlayed) {
+            FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(GAME_RYO), 0, 0);
+            switch (work->kind) {
+            case 0:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                FTBL.SetMGOTOSIDAMA(3, 1);
+#endif
+                EVT_AT_SetCam(3020, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2801, 0, 1, 0x40000000, 0);
+                EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 1.4660500288009644f, 0.0f, -0.7832599878311157f, 0);
+                EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 180.0f, 0);
+                EVT_AT_MenCtrl(20, 0, 0, 0, 0, 255, 0, 0, 0, 240);
+                delay = 260;
+                break;
+            case 1:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                FTBL.SetMGOTOSIDAMA(2, 1);
+#endif
+                EVT_AT_SetCam(3021, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2881, 0, 1, 0x40000000, 0);
+                EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 1.0985699892044067f, 0.0f, 0.148389995098114f, 0);
+                EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 90.0f, 0);
+                EVT_AT_MenCtrl(20, 0, 0, 0, 0, 255, 0, 0, 0, 240);
+                delay = 260;
+                break;
+            case 2:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                FTBL.SetMGOTOSIDAMA(1, 1);
+#endif
+                EVT_AT_SetCam(3022, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2901, 0, 1, 0x40000000, 0);
+                EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 0.6909999847412109f, 0.0f, 1.0199999809265137f, 0);
+                EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 0.0f, 0);
+                EVT_AT_MenCtrl(20, 0, 0, 0, 0, 255, 0, 0, 0, 240);
+                delay = 260;
+                break;
+            case 3:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                FTBL.SetMGOTOSIDAMA(0, 1);
+#endif
+                EVT_AT_SetCam(3023, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2c81, 0, 1, 0x40000000, 0);
+                EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 0.8500000238418579f, 0.0f, 0.0f, 0);
+                EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 90.0f, 0);
+                EVT_AT_MenCtrl(20, 0, 0, 0, 0, 255, 0, 0, 0, 220);
+                delay = 240;
+                break;
+            }
+            work->hasPlayed = 1;
+        } else {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if ((unsigned char)(int)FTBL.GetRandomNumberInRange(2.0f) == 0) {
+                EVT_AT_SetVoice("0147A014", 0);
+            } else {
+                EVT_AT_SetVoice("0147A015", 0);
+            }
+#endif
+            EVT_AT_MenCtrl(20, 0, 0, 0, 0, 255, 0, 0, 0, 60);
+            delay = 80;
+        }
+        work->state = 7;
+        break;
+    case 7:
+        FTBL.emuSetNextState(10, work->purchase / 5);
+        switch (work->kind) {
+        case 0:
+            FTBL.emuSetNextState(1, 50);
+            break;
+        case 1:
+            FTBL.emuSetNextState(0, 50);
+            break;
+        case 2:
+            FTBL.emuSetNextState(3, 51);
+            break;
+        case 3:
+            FTBL.emuSetNextState(2, 50);
+            break;
+        default:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.EventAssertNullsub("./src/et_GAME.c", 414);
+#else
+            FTBL.EventAssertNullsub("./src/et_GAME.c", 492);
+#endif
+            break;
+        }
+        break;
+    case 8:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.DebugLogToFileRemoved("----- GAME_PA -----\n");
+#endif
+        FTBL.ST_LoadTitleFade();
+        EVT_AT_MenCtrl(20, 255, 0, 0, 0, 0, 0, 0, 0, 3);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        EVT_AT_SetSample(30, 0, 0);
+#endif
+        credits = FTBL.emuSetNextState(11, 0);
+        if (credits) {
+            EVT_AT_StartMoneyCount(credits * 5, 20);
+            delay = 90;
+        }
+        if (work->kind >= 10)
+            work->kind -= 10;
+        switch (work->kind) {
+        case 0:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            EVT_AT_CharaDisp(GAME_RYO, 0, 1);
+#endif
+            FTBL.SetSceneInfos(g_actNumber, g_currentMap, 0);
+            EVT_AT_SetMot(GAME_RYO, 0x2803, 0, 1, 0x40000000, 0);
+            EVT_AT_SetCam(3030, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            if (FTBL.emuSetNextState(20, 0))
+                pendingAchievement = 1739;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (FTBL.emuSetNextState(21, 0) == 1)
+#else
+            if (FTBL.emuSetNextState(21, 0) == 1 && !FTBL.GetItemState(4244))
+#endif
+                pendingPrize = 1743;
+            break;
+        case 1:
+            FTBL.SetSceneInfos(g_actNumber, g_currentMap, 1);
+            EVT_AT_SetMot(GAME_RYO, 0x2883, 0, 1, 0x40000000, 0);
+            EVT_AT_SetPos(GAME_RYO, GAME_RYO, 207.2449951171875f, 100.80000305175781f, 93.00499725341797f, 0);
+            EVT_AT_SetAngY(GAME_RYO, GAME_RYO, 214.21099853515625f, 0);
+            EVT_AT_SetCam(3031, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.EV_LoadCutsceneFromCurrentScene("0118E000.smp");
+#endif
+            if (FTBL.emuSetNextState(20, 0))
+                pendingAchievement = 1738;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (FTBL.emuSetNextState(21, 0) == 1)
+#else
+            if (FTBL.emuSetNextState(21, 0) == 1 && !FTBL.GetItemState(4245))
+#endif
+                pendingPrize = 1742;
+            break;
+        case 2:
+            FTBL.SetSceneInfos(g_actNumber, g_currentMap, 1);
+            EVT_AT_SetMot(GAME_RYO, 0x2901, 194, 0, 0x40000000, 0);
+            EVT_AT_SetPos(GAME_RYO, GAME_RYO, 210.718994140625f, 100.80000305175781f, 94.73100280761719f, 0);
+            EVT_AT_SetAngY(GAME_RYO, GAME_RYO, 180.0f, 0);
+            EVT_AT_SetCam(3032, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            if (FTBL.emuSetNextState(20, 0))
+                pendingAchievement = 1740;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (FTBL.emuSetNextState(21, 0) == 1)
+#else
+            if (FTBL.emuSetNextState(21, 0) == 1 && !FTBL.GetItemState(4246))
+#endif
+                pendingPrize = 1744;
+            break;
+        case 3:
+            FTBL.SetSceneInfos(g_actNumber, g_currentMap, 1);
+            EVT_AT_SetMot(GAME_RYO, 0x2c81, 194, 0, 0x40000000, 0);
+            EVT_AT_SetPos(GAME_RYO, GAME_RYO, 228.93499755859375f, 107.19999694824219f, 120.56999969482422f, 0);
+            EVT_AT_SetAngY(GAME_RYO, GAME_RYO, 325.0f, 0);
+            EVT_AT_SetCam(3033, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            if (FTBL.emuSetNextState(20, 0))
+                pendingAchievement = 1741;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (FTBL.emuSetNextState(21, 0) == 1)
+#else
+            if (FTBL.emuSetNextState(21, 0) == 1 && !FTBL.GetItemState(4247))
+#endif
+                pendingPrize = 1745;
+            break;
+        }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (!FTBL.shenGetMinutesUntilNextFrameMinute()) {
+            EVT_RepeatCall(GameMessage, "●青やめとこう", 0, 1);
+            if (!work->hasPlayed) {
+                switch (work->kind) {
+                case 0:
+                    EVT_AT_SetCam(3050, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 1:
+                    EVT_AT_SetCam(3051, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 2:
+                    EVT_AT_SetCam(3052, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 3:
+                    break;
+                }
+            } else if (!work->kind) {
+                EVT_AT_SetCam(3040, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            }
+        rejectedWithWait:
+            work->state = 10;
+            delay = 60;
+        } else {
+            EVT_RepeatCall(GameMessage, "●青続けてみるか…", 20, 1);
+            work->state = 2;
+            delay += 40;
+        }
+        break;
+#else
+        if (!FTBL.shenGetMinutesUntilNextFrameMinute()) {
+            if (!work->hasPlayed) {
+                if ((unsigned char)(int)FTBL.GetRandomNumberInRange(2.0f) == 0) {
+                    EVT_AT_SetVoice("0147A008", 0);
+                } else {
+                    EVT_AT_SetVoice("0147A009", 0);
+                }
+                switch (work->kind) {
+                case 0:
+                    EVT_AT_SetCam(3050, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 1:
+                    EVT_AT_SetCam(3051, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 2:
+                    EVT_AT_SetCam(3052, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                    break;
+                case 3:
+                    break;
+                }
+            } else if (!work->kind) {
+                EVT_AT_SetCam(3040, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+            }
+        rejectedWithWait:
+            work->state = 10;
+            delay = 60;
+        } else {
+            if (pendingAchievement || pendingPrize) {
+                if ((unsigned char)(int)FTBL.GetRandomNumberInRange(2.0f) == 0) {
+                    EVT_AT_SetVoice("0147A011", 10);
+                } else {
+                    EVT_AT_SetVoice("0147A012", 10);
+                }
+                work->state = 10;
+            } else {
+                if ((unsigned char)(int)FTBL.GetRandomNumberInRange(2.0f) == 0) {
+                    EVT_AT_SetVoice("0147A011", 10);
+                } else {
+                    EVT_AT_SetVoice("0147A013", 10);
+                }
+                work->state = 2;
+            }
+            delay += 40;
+        }
+        break;
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 10:
+        switch (work->kind) {
+        case 0:
+            if (work->hasPlayed) {
+                EVT_AT_SetCam(3045, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2802, 0, 1, 0x40000000, 0);
+                delay = 200;
+            }
+            break;
+        case 1:
+            if (work->hasPlayed) {
+                EVT_AT_SetMot(GAME_RYO, 0x2882, 0, 1, 0x40000000, 0);
+                delay = 230;
+            }
+            break;
+        case 2:
+            if (work->hasPlayed) {
+                EVT_AT_SetCam(3042, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2904, 0, 1, 0x40000000, 0);
+                delay = 129;
+            }
+            break;
+        case 3:
+            if (work->hasPlayed) {
+                EVT_AT_SetCam(3043, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2c82, 0, 1, 0x40000000, 0);
+                delay = 129;
+            }
+            break;
+        }
+        work->state = 11;
+        break;
+#else
+    case 10:
+        FTBL.SetLoadingBusy();
+        if (work->hasPlayed) {
+            if ((unsigned char)(int)FTBL.GetRandomNumberInRange(2.0f) == 0) {
+                EVT_AT_SetVoice("0147A008", 0);
+            } else {
+                EVT_AT_SetVoice("0147A017", 0);
+            }
+            switch (work->kind) {
+            case 0: {
+                EVT_AT_CharaDisp(GAME_RYO, 0, 0);
+                EVT_AT_SetCam(3045, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2802, 0, 1, 0x40000000, 0);
+                delay = 200;
+            } break;
+            case 1: {
+                EVT_AT_SetCam(3041, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2882, 0, 1, 0x40000000, 0);
+                delay = 230;
+            } break;
+            case 2: {
+                EVT_AT_SetCam(3042, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2904, 0, 1, 0x40000000, 0);
+                delay = 129;
+            } break;
+            case 3: {
+                EVT_AT_SetCam(3043, GAME_MACHINE, GAME_MACHINE, 0, 0, 0);
+                EVT_AT_SetMot(GAME_RYO, 0x2c82, 0, 1, 0x40000000, 0);
+                CreateClothControlTask(clothParameters);
+                delay = 129;
+            } break;
+            }
+        }
+        work->state = 11;
+        break;
+#endif
+    case 11:
+        EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 0);
+        if (!(pendingAchievement | pendingPrize) && g_currentMap != GAME_ARENA) {
+            EVT_AT_MenCtrl(16, 255, 0, 0, 0, 0, 0, 0, 0, 30);
+            FTBL.DebugLogToFileRemoved("FADEIN\n");
+        } else {
+            if (!work->hasPlayed) {
+                EVT_AT_MenCtrl(16, 255, 0, 0, 0, 0, 0, 0, 0, 30);
+                FTBL.DebugLogToFileRemoved("FADEIN\n");
+            } else
+                FTBL.DebugLogToFileRemoved("NO_FADEIN\n");
+        }
+        EVT_AT_SetMot(GAME_RYO, 0xf002, 0, 1, 0x40000000, 30);
+        switch (work->kind) {
+        case 0:
+            EVT_AT_SetPos(GAME_RYO, 0, 268.89999f, 101.575f, 233.38f, 30);
+            EVT_AT_SetAngY(GAME_RYO, 0, 150.0f, 30);
+            break;
+        case 1:
+            EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 1.0985699892044067f, 0.0f, 0.148389995098114f, 30);
+            EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 90.0f, 30);
+            break;
+        case 2:
+            EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 0.6909999847412109f, 0.0f, 1.0199999809265137f, 30);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 90.0f, 30);
+#else
+            EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 60.0f, 30);
+#endif
+            break;
+        case 3:
+            EVT_AT_SetPos(GAME_RYO, GAME_MACHINE, 1.1699999570846558f, 0.0f, 0.0f, 30);
+            EVT_AT_SetAngY(GAME_RYO, GAME_MACHINE, 90.0f, 30);
+            break;
+        }
+        delay = 30;
+        FTBL.HLib_SetCurrentTaskTo(GameMainCallback);
+        work->kind = 99;
+        break;
+    default:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EventAssertNullsub("./src/et_GAME.c", 573);
+#else
+        FTBL.EventAssertNullsub("./src/et_GAME.c", 677);
+#endif
+        break;
+    }
+done:
+    if (delay)
+        FTBL.HLib_SetupTaskDelay(delay);
+}
+#else
 void GameAuthorCallback(void *data) {
     auto *work = static_cast<GameWork *>(data);
     int delay = 0;
@@ -402,6 +1215,70 @@ void GameAuthorCallback(void *data) {
     if (delay)
         HLib::SetupTaskDelay(delay);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+int GameMoneyControl(int mode) {
+    int result = 0;
+    if (!mode) {
+        moneyPhase = 0;
+        return 0;
+    }
+    switch (moneyPhase) {
+    case 0:
+        if (FTBL.GetShouldRenderIcons(4)) {
+            moneyPhase++;
+            SHENMUE_EVENT_BOUNDARY();
+        }
+        break;
+    case 1:
+        if (!FTBL.GetShouldRenderIcons(4))
+            moneyPhase++;
+        break;
+    case 2:
+        result = 1;
+        moneyPhase = 0;
+        break;
+    }
+    return result;
+}
+
+int GameMoneyPoll(void) {
+    return GameMoneyControl(1);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void GameExitCallback(void *data) {
+    GameWork *work = data;
+    FTBL.SetScenarioCharacterKillMode(GAME_MACHINE, 1);
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    CancelEventAbort(3);
+    EVT_AT_CharaDisp(GAME_RYO, 0, 0);
+    FTBL.SetRefBoardParamsForCharaById(GAME_RYO, 0);
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(GAME_RYO), 0, 0);
+    FTBL.EV_SetCharaControllerFlags(GAME_RYO, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(GAME_RYO, 3, 1);
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.EVS_LoopCamera(0, 0, 0);
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.camCtrlSetState(0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.HLib_ResolveDeferredCallback(work->parent);
+#endif
+    FTBL.EV_HLKillOtherHierarchyTask(work->task);
+    FTBL.EV_ControlPackageResources(0, 6, "GAME", 0, 0);
+    if (!(pendingAchievement | pendingPrize)) {
+        FTBL.EV_NPC_NewLoadSw_0(1);
+        FTBL.SetPlayerControlEnabled(1);
+    }
+    if (pendingAchievement)
+        FTBL.EV_SetPlayerFlag(12, pendingAchievement, 1);
+    if (pendingPrize)
+        FTBL.EV_SetPlayerFlag(12, pendingPrize, 1);
+    if (!pendingAchievement && !pendingPrize && g_currentMap == GAME_ARENA)
+        FTBL.EV_SetPlayerFlag(12, 1233, 1);
+}
+#else
 void GameExitCallback(void *data) {
     using enum CameraState;
     auto *work = static_cast<GameWork *>(data);
@@ -428,5 +1305,24 @@ void GameExitCallback(void *data) {
     if (!pendingAchievement && !pendingPrize && g_currentMap.name == arena.name)
         EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 1233, 1);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void GameMessage(void *data) {
+    const char *text = data;
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithoutParameter(GameStopMessage, 4, 11, TASK_EVNT);
+    FTBL.dbgPrintEventMessage(text);
+    FTBL.HLib_SetupTimedTask(task, 40);
+}
+
+void GameStopMessage(void *data) {
+    FTBL.ctrlStopSubtitles();
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const ScriptAreaDefinition gameScriptDefinition{.areaId = SHEN_NAME(GAME), .field04 = 0, .init = InitGame, .main = QueueGame};
 } // namespace shenmue::s2
+#endif

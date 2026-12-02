@@ -1,3 +1,6 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/qdh_dc.h"
+#else
 #include "s2/areas/area_qdh.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -49,8 +52,46 @@ BridgeBendingDefinition qdh1BridgeDefinition{.sectionWidth = BRIDGE_SECTION_WIDT
     .partCount = 20,
     .reserved14 = 0,
     .parts = BRIDGE_SECTION_PARTS};
+void Qdh1VoiceFadeCallback(void *);
+void StartQdh1Author(QdhEventWork *work);
+std::int32_t StartQdh1RenCrossing(QdhEventWork *work);
+void InitializeQdh1Event(HLib::Task *task, std::int32_t entry);
+void Qdh1EventCallback(void *data);
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+BridgeQteAction QDH_ACTIONS[4] = {
+    {7401, 7374, 7380, 4, 2000, 1200},
+    {7402, 7376, 7381, 64, 3000, 1100},
+    {7401, 7374, 7380, 16, 2000, 1200},
+    {7402, 7376, 7381, 1, 3000, 1100},
+};
+QdhStageDefinition qdhStages[3][2] = {
+    {
+        {SHEN_NAME4('1', 'B', 'A', 'S'), {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}, 0, 1.0f, 20, 0, 0},
+        {SHEN_NAME4('1', 'B', 'A', 'S'), {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}, 0, 1.0f, 20, 0, 0},
+    },
+    {
+        {SHEN_NAME4('1', 'B', 'A', 'S'), {{1, 2}, {0, 4}, {2, 2}, {1, 4}, {3, 4}, {5, 5}}, 0, 2.0f, 12, 0, 1010},
+        {SHEN_NAME4('1', 'B', 'A', 'S'), {{1, 2}, {0, 4}, {2, 2}, {1, 4}, {3, 4}, {5, 5}}, 1, 2.0f, 12, 0, 1010},
+    },
+    {
+        {SHEN_NAME4('2', 'B', 'A', 'S'), {{1, 4}, {3, 4}, {2, 0}, {1, 4}, {5, 5}, {5, 5}}, 0, 2.0f, 16, 0, 1010},
+        {SHEN_NAME4('2', 'B', 'A', 'S'), {{1, 4}, {3, 4}, {2, 0}, {1, 4}, {5, 5}, {5, 5}}, 1, 2.0f, 16, 0, 1010},
+    },
+};
+QdhStageDefinition *QDH_STAGES[4] = {qdhStages[0], qdhStages[1], qdhStages[2], 0};
+int qdhBridgeParts[20] = {162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161};
+BridgeBendingDefinition qdhBridgeDefinition = {0.3714289963245392f, BRIDGE_DUMMY, BRIDGE_MODEL, 0, 20, qdhBridgeParts};
+shen_name QDH_CHARACTERS[3] = {QDH_REN, QDH_TGY, 0xffffffffU};
+int qdhVoiceFade = 0;
+
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Qdh1AdmissionNullsub() {
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Qdh1BridgeCallback(void *data) {
     BridgeBendingWork *const work = static_cast<BridgeBendingWork *>(data);
     if (!work) {
@@ -62,6 +103,9 @@ void Qdh1BridgeCallback(void *data) {
     BendQdh1Bridge(work);
     UpdateBridgeAttachedCharacter(work);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void QueueQdh1Bridge(std::int32_t delay) {
     if (qdh1BridgeTask)
         return;
@@ -93,6 +137,9 @@ void QueueQdh1Bridge(std::int32_t delay) {
     if (delay)
         HLib::SetupTimedTask(qdh1BridgeTask, delay);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Qdh1AttachBridgeCallback(void *data) {
     const QdhBridgeAttachment *const request = static_cast<const QdhBridgeAttachment *>(data);
     if (qdh1BridgeTask) {
@@ -103,6 +150,9 @@ void Qdh1AttachBridgeCallback(void *data) {
     if (request->delay)
         HLib::DestroyCurrentTask();
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void QueueQdh1BridgeAttachment(shen_name character, std::int32_t delay) {
     if (delay) {
         HLib::Task *const task = HLib::EnqueueTaskWithParameter(Qdh1AttachBridgeCallback, 6, 0x0b, sizeof(QdhBridgeAttachment), BRIDGE_BENDING_TASK);
@@ -120,6 +170,9 @@ void QueueQdh1BridgeAttachment(shen_name character, std::int32_t delay) {
             work->attachedCharacter = character;
     }
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Qdh1EndBridgeCallback(void *data) {
     const std::int32_t *const cleanup = static_cast<const std::int32_t *>(data);
     if (qdh1BridgeTask) {
@@ -135,6 +188,9 @@ void Qdh1EndBridgeCallback(void *data) {
     if (*cleanup)
         HLib::DestroyCurrentTask();
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void QueueQdh1BridgeEnd(std::int32_t delay) {
     if (delay) {
         HLib::Task *const task = HLib::EnqueueTaskWithParameter(Qdh1EndBridgeCallback, 6, 0x0b, sizeof(std::int32_t), BRIDGE_BENDING_TASK);
@@ -156,95 +212,120 @@ void QueueQdh1BridgeEnd(std::int32_t delay) {
         }
     }
 }
-void Qdh1VoiceFadeCallback(void *) {
-    hsFadeVoice(nullptr, qdh1VoiceFade);
-    HLib::DestroyCurrentTask();
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
+} // namespace
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QdhMain(int entry)
+#else
+void Qdh1Main(std::uintptr_t argument)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    HLibTask *task;
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.SetLoadingBusy();
+    FTBL.EV_ControlPackageResources(2, 4, QDH_PACKAGE_NAME, 0, 0);
+    FTBL.EV_ControlPackageResources(2, 2, QDH_PACKAGE_NAME, 0, 0);
+    task = FTBL.HLib_EnqueueTaskWithParameter(QdhEventCallback, 4, 11, sizeof(QdhEventWork), TASK_EVNT);
+    InitializeQdhEvent(task, entry);
+
+#else
+
+    SetPlayerControlEnabled(0);
+    Qdh1AdmissionNullsub();
+    EV_pakUtils(PakCategory::Task, PakTaskOp::SetCurrentNamed, reinterpret_cast<std::uintptr_t>("QDH1"), 0);
+    EV_pakUtils(PakCategory::Task, PakTaskOp::LoadNamed, reinterpret_cast<std::uintptr_t>("QDH1"), 0);
+    HLib::Task *const task = HLib::EnqueueTaskWithParameter(Qdh1EventCallback, 4, 0x0b, sizeof(QdhEventWork), BRIDGE_BENDING_TASK);
+    InitializeQdh1Event(task, std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(argument)));
+
+#endif
 }
-void StartQdh1Author(QdhEventWork *work) {
-    EVT_AT_ObjectDisp_1(QDH_RYO, 0, 0);
-    EVT_AT_ObjectDisp_1(QDH_REN, 0, 0);
-    EVT_AT_ObjectDisp_1(QDH_TGY, 0, 0);
-    EVT_AT_ObjectDisp_1(work->definition->character, 0, 1);
-    EVT_AT_ObjectDisp_1(QDH_BACKGROUND, 0, 0);
-    mtwkSetExtraFlag(scenFindMotionwork(QDH_RYO), 6, 2);
-    EV_SetCharacterAlphaEnabled(QDH_RYO, false);
-    mtwkSetExtraFlag(scenFindMotionwork(QDH_REN), 6, 2);
-    EV_SetCharacterAlphaEnabled(QDH_REN, false);
-    mtwkSetExtraFlag(scenFindMotionwork(QDH_TGY), 6, 2);
-    EV_SetCharacterAlphaEnabled(QDH_TGY, false);
-    EV_SetCharacterAlphaEnabled(QDH_BACKGROUND, false);
-    if (work->entry == 1) {
-        EV_authSceneCtrl(AuthSceneCtrl::ShowFilmBars);
-        EVT_AT_MenCtrl({.cleanup = 1, .frames = 30, .startAlpha = 255, .targetAlpha = 0, .delay = 0});
-        EV_authSceneCtrl(AuthSceneCtrl::AllowSkipAuthor);
-        if (work->authorMode == 2)
-            EV_authSceneCtrl(static_cast<AuthSceneCtrl>(QDH_AUTHOR_KYA2.name));
-        else if (work->authorMode == 0 || work->authorMode == 1) {
-            if (work->failureLevel > 0)
-                EV_SetAuthorActiveTo(1);
-            EV_authSceneCtrl(static_cast<AuthSceneCtrl>(work->authorMode ? QDH_AUTHOR_KYA1.name : QDH_AUTHOR_KYA0.name));
+#if !defined(SHENMUE_EVENT_OVERLAY)
+namespace {
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void InitializeQdhEvent(HLibTask *task, int entry)
+#else
+void InitializeQdh1Event(HLib::Task *task, std::int32_t entry)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    Vector3 position;
+    QdhEventWork *work = ((QdhEventWork *)(FTBL.HLib_GetTaskParameter(task)));
+    memset(work, 0, sizeof(*work));
+    work->task = task;
+    work->entry = entry;
+    work->authorMode = 0;
+    work->state = 12;
+    work->actions = QDH_ACTIONS;
+    FTBL.AT_SetLocalBaseChara(QDH_RYO, QDH_STAGES[entry]->character);
+    FTBL.GetCharaPosition(QDH_RYO, 0xffffffffU, &position, 0);
+    FTBL.AT_SetLocalBaseChara(QDH_RYO, 0xffffffffU);
+    if (position.x > 0)
+        work->definition = QDH_STAGES[entry];
+    else
+        work->definition = QDH_STAGES[entry] + 1;
+    work->qteTime = work->definition->qteTime + 4 * QdhFailureLevel(work);
+    if (entry == 1) {
+        {
+            Vector3 scale = {1.3f, 1, 1.5f};
+            FTBL.mtwkSetMotionworkScale3(work->definition->character, &scale);
         }
-    } else if (work->entry == 2) {
-        EV_authSceneCtrl(AuthSceneCtrl::HideFilmBars);
-        EV_FreeAuthorPak(1, "0303");
-        if (work->authorMode == 2)
-            EV_authSceneCtrl(static_cast<AuthSceneCtrl>(QDH_AUTHOR_NOA1.name));
-        else if (!work->authorMode) {
-            if (work->failureLevel > 0)
-                EV_SetAuthorActiveTo(1);
-            EV_authSceneCtrl(static_cast<AuthSceneCtrl>(QDH_AUTHOR_NOA0.name));
-        }
-    }
-}
-std::int32_t StartQdh1RenCrossing(QdhEventWork *work) {
-    EVT_AT_ObjectDisp_1(QDH_RYO, 0, 0);
-    EVT_AT_ObjectDisp_1(QDH_REN, 0, 0);
-    EVT_AT_ObjectDisp_1(QDH_TGY, 0, 1);
-    EVT_AT_ObjectDisp_1(work->definition->character, 0, 0);
-    EVT_AT_ObjectDisp_1(QDH_BACKGROUND, 0, 1);
-    AT_SetLocalBaseChara(QDH_CAMERA, QDH_REN);
-    EVT_AT_SetPos(QDH_CAMERA, QDH_REN, {}, 0);
-    EVT_AT_SetAngY(QDH_CAMERA, QDH_REN, 0, 0);
-    if (work->entry == 1) {
-        EVT_AT_SetPos(QDH_RYO, BRIDGE_DUMMY, {6.8f, 0, 1}, 0);
-        EVT_AT_SetAngY(QDH_RYO, BRIDGE_DUMMY, 90, 0);
+        work->speed = 1.25f;
+        if (FTBL.DoesScenarioCharacterExist(QDH_BRIDGE_1))
+            FTBL.EV_DisableCharacterDisplay(QDH_BRIDGE_1);
     } else {
-        EVT_AT_SetPos(QDH_RYO, BRIDGE_DUMMY, {-6.3f, 0, -1}, 0);
-        EVT_AT_SetAngY(QDH_RYO, BRIDGE_DUMMY, 270, 0);
+        {
+            Vector3 scale = {1, 1, 1.5f};
+            FTBL.mtwkSetMotionworkScale3(work->definition->character, &scale);
+        }
+        work->speed = 1;
+        if (FTBL.DoesScenarioCharacterExist(QDH_BRIDGE_2))
+            FTBL.EV_DisableCharacterDisplay(QDH_BRIDGE_2);
     }
+    FTBL.SetRefBoardParamsForCharaById(work->definition->character, 1);
+    FTBL.SetRefBoardParamsForCharaById(QDH_BACKGROUND, 1);
+    FTBL.SetScenarioCharacterRadius(work->definition->character, 20);
+    FTBL.SetScenarioCharacterRadius(QDH_BACKGROUND, 20);
+    EVT_AT_SetPos(BRIDGE_MODEL, work->definition->character, 0, 0, 0, 0);
+    EVT_AT_SetAngY(BRIDGE_MODEL, work->definition->character, 0, 0);
+    EVT_AT_SetPos(BRIDGE_DUMMY, work->definition->character, 0, 0, 0, 0);
+    EVT_AT_SetAngY(BRIDGE_DUMMY, work->definition->character, 0, 0);
+    if (work->definition->reversed)
+        EVT_AT_SetAngY(BRIDGE_DUMMY, BRIDGE_DUMMY, 180, 0);
+    FTBL.AT_SetLocalBaseChara(QDH_CAMERA, QDH_RYO);
+    EVT_AT_SetPos(QDH_CAMERA, QDH_RYO, 0, 0, 0, 0);
+    EVT_AT_SetAngY(QDH_CAMERA, QDH_RYO, 0, 0);
+    if (FTBL.GetItemState(6004))
+        FTBL.naviSetFlag(1);
+    qdhBridgeDefinition.character = work->definition->character;
+    FTBL.EV_SetCharaControllerFlags(QDH_RYO, 2, 0);
+    FTBL.EV_SetCharaControllerFlags(QDH_RYO, 3, 0);
+    do {
+        enum { offset = offsetof(EventFunctionTable, EV_SetCharaControllerFlags) - 2 * sizeof(void *) };
+        register char *api __asm__("r1") = (char *)&FTBL + offset;
+        SHENMUE_EVENT_OPAQUE(api);
+        ((EventFunctionTable *)(api - offset))->SetPlayerGameFlags(2, 0);
+    } while (0);
+    FTBL.SetRefBoardParamsForCharaById(QDH_RYO, 1);
     EVT_AT_SetMot(QDH_RYO, QDH_MOTION_IDLE, 0, 1, 0x40000000U, 0);
-    EVT_AT_SetPos(QDH_REN, BRIDGE_DUMMY, {1.5f, 0, 0}, 0);
-    EVT_AT_SetAngY(QDH_REN, BRIDGE_DUMMY, 90, 0);
-    EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0x40000000U, 0);
-    mtwkSetRequestedRootMode(scenFindMotionwork(QDH_REN), 3);
-    QueueQdh1Bridge(1);
-    QueueQdh1BridgeAttachment(QDH_REN, 1);
-    if (work->entry == 1) {
-        EVT_AT_SetCam(1600, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 0);
-        EVT_AT_SetCam(1610, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 90);
-        EVT_AT_SetCam(1620, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 150);
-    } else {
-        EVT_AT_SetCam(1500, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 0);
-        EVT_AT_SetCam(1510, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 105);
-    }
-    EVT_AT_MenCtrl({.cleanup = 1, .frames = 30, .startAlpha = 255, .targetAlpha = 0, .delay = 0});
-    std::int32_t time = 45;
-    for (std::int32_t index = 0; index < 2; ++index) {
-        EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0, time);
-        time += 45;
-        if (work->entry == 1 && !index) {
-            EVT_AT_SetMot(QDH_REN, QDH_MOTION_LEAN_RIGHT, 0, 1, 0, time);
-            time += 32;
-            EVT_AT_SetMot(QDH_REN, QDH_MOTION_RECOVER_RIGHT, 0, 1, 0, time);
-            time += 70;
-        }
-    }
-    EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0, time);
-    EVT_AT_MenCtrl({.cleanup = 1, .frames = 30, .startAlpha = 0, .targetAlpha = 255, .delay = static_cast<float>(time)});
-    QueueQdh1BridgeEnd(time + 30);
-    return time + 30;
-}
-void InitializeQdh1Event(HLib::Task *task, std::int32_t entry) {
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_LoadCutsceneFromCurrentScene(QDH_CUTSCENE_NAME);
+#if !defined(SHENMUE_AREA_QDH_SECOND)
+    FTBL.EV_LoadAudio(QDH_AUDIO_NAME, 0);
+    FTBL.EV_spmBeginSampleExecute(0);
+#endif
+    FTBL.EV_FreeAuthorPak(1, "0289");
+    Queue_EVT_UTL_LoadNPCChara_3(QDH_CHARACTERS, work->task);
+
+#else
+
     QdhEventWork *const work = static_cast<QdhEventWork *>(HLib::GetTaskParameter(task));
     std::memset(work, 0, sizeof(*work));
     work->task = task;
@@ -295,8 +376,285 @@ void InitializeQdh1Event(HLib::Task *task, std::int32_t entry) {
     EV_spmBeginSampleExecute();
     EV_FreeAuthorPak(1, "0289");
     Queue_EVT_UTL_LoadNPCChara_3(QDH_CHARACTERS, work->task);
+
+#endif
 }
-void Qdh1EventCallback(void *data) {
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QdhEventCallback(void *data)
+#else
+void Qdh1EventCallback(void *data)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    QdhEventWork *work = ((QdhEventWork *)(data));
+    register int delay __asm__("r12") = 0;
+
+    switch (work->state) {
+    case 0:
+        FTBL.SetLoadingBusy();
+        delay = StartQdhRenCrossing(work);
+        if (work->entry == 1) {
+            work->authorMode = 1;
+            work->state = 12;
+        } else {
+            work->authorMode = 2;
+            work->state = 12;
+        }
+        break;
+    case 1: {
+        FTBL.SetLoadingBusy();
+        work->qteTime = work->definition->qteTime + 4 * QdhFailureLevel(work);
+#if defined(SHENMUE_AREA_QDH_SECOND)
+        FTBL.EV_LoadAudio(QDH_AUDIO_NAME, 0);
+        FTBL.EV_spmBeginSampleExecute(0);
+#endif
+        EVT_AT_CharaDisp(QDH_RYO, delay, 0);
+        EVT_AT_CharaDisp(QDH_REN, delay, 0);
+        EVT_AT_CharaDisp(QDH_TGY, delay, 1);
+        EVT_AT_CharaDisp(work->definition->character, delay, 0);
+        EVT_AT_CharaDisp(QDH_BACKGROUND, delay, 1);
+        FTBL.AT_SetLocalBaseChara(QDH_CAMERA, QDH_RYO);
+        EVT_AT_SetPos(QDH_CAMERA, QDH_RYO, 0, 0, 0, delay);
+        EVT_AT_SetAngY(QDH_CAMERA, QDH_RYO, 0, delay);
+        if (work->entry == 1) {
+            EVT_AT_SetPos(QDH_RYO, BRIDGE_DUMMY, 5.5f, 0, 0, delay);
+            EVT_AT_SetAngY(QDH_RYO, BRIDGE_DUMMY, 90, delay);
+            EVT_AT_SetPos(QDH_REN, BRIDGE_DUMMY, -6, 0, -1.2f, delay);
+            EVT_AT_SetAngY(QDH_REN, BRIDGE_DUMMY, 270, delay);
+            EVT_AT_SetMot(QDH_REN, QDH_MOTION_CALL, 0, 1, 0x01000000U, delay);
+            FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(QDH_REN), 1);
+        } else {
+            EVT_AT_SetPos(QDH_RYO, BRIDGE_DUMMY, 4.4f, 0, 0, delay);
+            EVT_AT_SetAngY(QDH_RYO, BRIDGE_DUMMY, 90, delay);
+            EVT_AT_SetPos(QDH_REN, BRIDGE_DUMMY, 5.5f, 0, 1, delay);
+            EVT_AT_SetAngY(QDH_REN, BRIDGE_DUMMY, 90, delay);
+            EVT_AT_SetMot(QDH_REN, QDH_MOTION_IDLE, 0, 1, 0x40000000U, delay);
+        }
+        EVT_AT_SetMot(QDH_RYO, QDH_MOTION_START, 0, work->speed, 0x40000000U, delay);
+        FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(QDH_RYO), 3);
+        QueueBridgeBending(&qdhBridgeDefinition, delay);
+        QueueBridgeAttachment(QDH_RYO, delay);
+        EVT_AT_SetCam(work->definition->camera, QDH_CAMERA, QDH_CAMERA, 0, 0, delay);
+        EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, delay);
+        delay = (int)(40.0f / work->speed);
+        work->action = work->definition->steps[work->sequence][work->step];
+        if (work->action <= 3) {
+            EVT_AT_QTE((unsigned short)work->actions[work->action].qte, (short)work->qteTime, 0, delay, 0);
+            work->state = 2;
+        } else {
+            delay = (int)(110.0f / work->speed);
+            work->state = 4;
+        }
+        break;
+    }
+    case 2: {
+        if (!FTBL.GetShouldRenderIcons(3)) {
+            unsigned int status = FTBL.GetCurrentQteStatus() & 0xfff;
+            if (work->actions[work->action].qte == status)
+                work->state = 3;
+            else
+                work->state = 8;
+        }
+        break;
+    }
+    case 3:
+        if (FTBL.GetMotionFrame(FTBL.scenFindMotionwork(QDH_RYO), 0) >= (float)(int)(110.0f / work->speed))
+            work->state = 4;
+        break;
+    case 4:
+        if (++work->step >= 2) {
+            work->step = 0;
+            ++work->sequence;
+        }
+        work->action = ((unsigned int)(work->definition->steps[work->sequence][work->step]));
+        if (work->action == 5)
+            work->state = 9;
+        else {
+            if (!work->step) {
+                EVT_AT_SetMot(QDH_RYO, QDH_MOTION_WALK, 0, work->speed, 0, delay);
+                delay = ((int)(45.0f / work->speed));
+            }
+            work->state = 5;
+        }
+        break;
+    case 5:
+        if (work->action > 3)
+            work->state = 4;
+        else {
+            FTBL.AT_SetLocalBaseChara(QDH_CAMERA, 0xffffffffU);
+            EVT_AT_SetCam(work->actions[work->action].camera + FTBL.shenGetRandomInt32(2), QDH_CAMERA, QDH_CAMERA, 0, 0, delay);
+            EVT_AT_QTE((unsigned short)work->actions[work->action].qte, (short)work->qteTime, 0, delay, 0);
+            FTBL.GetCharaPosition(QDH_RYO, 0xffffffffU, &work->previousPosition, 0x40000000);
+            EVT_AT_SetMot(QDH_RYO, work->actions[work->action].motion, 0, work->speed, 0, delay);
+            switch (FTBL.shenGetRandomInt32(4)) {
+            case 0:
+                EVT_AT_SetVoice("0289A007", delay);
+                break;
+            case 1:
+                EVT_AT_SetVoice("0289A008", delay);
+                break;
+            case 2:
+                EVT_AT_SetVoice("0289A009", delay);
+                break;
+            default:
+                EVT_AT_SetVoice("0289A010", delay);
+                break;
+            }
+            work->state = 6;
+        }
+        FTBL.DebugLogToFileRemoved("-- qte [%d][%d] %d --\n", work->sequence, work->step, work->action);
+        break;
+    case 6: {
+        if (!FTBL.GetShouldRenderIcons(3)) {
+            unsigned int status = FTBL.GetCurrentQteStatus() & 0xfff;
+            if (work->actions[work->action].qte == status)
+                work->state = 7;
+            else
+                work->state = 8;
+        }
+        break;
+    }
+    case 7: {
+        FTBL.AT_SetLocalBaseChara(QDH_CAMERA, QDH_RYO);
+        EVT_AT_SetPos(QDH_CAMERA, QDH_RYO, 0, 0, 0, 0);
+        EVT_AT_SetAngY(QDH_CAMERA, QDH_RYO, 0, 0);
+        EVT_AT_SetCam(work->definition->camera, QDH_CAMERA, QDH_CAMERA, 0, 0, delay);
+        switch (FTBL.shenGetRandomInt32(4)) {
+        case 0:
+            EVT_AT_SetVoice("0289A011", delay);
+            break;
+        case 1:
+            EVT_AT_SetVoice("0289A012", delay);
+            break;
+        case 2:
+            EVT_AT_SetVoice("0289A013", delay);
+            break;
+        default:
+            EVT_AT_SetVoice("0289A014", delay);
+            break;
+        }
+        FTBL.EV_AT_SetPos(QDH_RYO, 0x78000000, &work->previousPosition);
+        EVT_AT_SetMot(QDH_RYO, work->actions[work->action].recoverMotion, 0, work->speed, 0x40000000U, delay);
+        delay += (int)(70.0f / work->speed);
+        work->state = 4;
+        break;
+    }
+    case 8:
+        if (!work->sequence && !work->step)
+            work->action = 1;
+        FTBL.SetScenarioCharacterDrawControl(QDH_RYO, 0, 0, 0);
+        SetBridgeAttachedHeightOffset(.1f);
+        EVT_AT_SetCam(work->actions[work->action].fallCamera, QDH_CAMERA, QDH_CAMERA, 0, 0, delay);
+        EVT_AT_SetMot(QDH_RYO, work->actions[work->action].fallMotion, 0, 1, 0x40000000U, delay);
+        EVT_AT_SetVoice("0289A016", delay);
+        delay += 40;
+        EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, delay);
+        delay += 30;
+        QueueQdhVoiceFade(60, delay);
+        delay += 60;
+        QueueBridgeEnd(delay);
+        work->state = 11;
+        break;
+    case 9:
+        EVT_AT_SetMot(QDH_RYO, QDH_MOTION_EXIT, 0, work->speed, 0x20000000U, delay);
+        if (work->entry == 1) {
+            EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, delay);
+            delay += 30;
+            QueueBridgeEnd(delay);
+        } else {
+            delay += 40;
+            EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, delay);
+            delay += 30;
+            QueueBridgeEnd(delay);
+            EVT_AT_SetMot(QDH_RYO, QDH_MOTION_IDLE, 0, 1, 0, delay);
+        }
+        if (work->entry == 1) {
+            work->authorMode = 2;
+            work->state = 12;
+        } else
+            work->state = 0;
+        break;
+    case 10:
+        if (FTBL.DoesScenarioCharacterExist(QDH_BRIDGE_1))
+            FTBL.EV_EnableCharacterDisplay(QDH_BRIDGE_1);
+        if (FTBL.DoesScenarioCharacterExist(QDH_BRIDGE_2))
+            FTBL.EV_EnableCharacterDisplay(QDH_BRIDGE_2);
+        FTBL.camCtrlSetFovTransitionTo(1);
+        FTBL.camCtrlSetState(0);
+        FTBL.LoadCutsceneAndSoundProgramForArea();
+        FTBL.EV_spmBeginSampleExecute(0);
+        FTBL.ExecuteCleanupFuncForAreaWithCachedScene();
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        if (work->entry == 1) {
+            EVT_AT_SetPos(QDH_RYO, 0xffffffffU, 250.7700043f, 146.8000031f, 167.1600037f, 0);
+            EVT_AT_SetAngY(QDH_RYO, 0xffffffffU, 270, 0);
+        } else {
+            EVT_AT_SetPos(QDH_RYO, 0xffffffffU, 229.0200043f, 143.1999969f, 156.0299988f, 0);
+            EVT_AT_SetAngY(QDH_RYO, 0xffffffffU, 45, 0);
+        }
+        FTBL.EV_SetCharaControllerFlags(QDH_RYO, 2, 1);
+        FTBL.EV_SetCharaControllerFlags(QDH_RYO, 3, 1);
+        SHENMUE_EVENT_BOUNDARY();
+        FTBL.SetPlayerGameFlags(2, 1);
+        FTBL.SetPlayerControlEnabled(1);
+        FTBL.FinishLoading();
+        FTBL.naviSetFlag(0);
+        EVT_UTL_FreeNPCChara(QDH_CHARACTERS);
+        FTBL.EV_NPC_NewLoadSw_0(1);
+#if !defined(SHENMUE_AREA_QDH_SECOND)
+        if (work->entry == 1) {
+            Vector3 p = {236.1f, 136, 148.2f};
+            Vector3i r = {0, 7281, 0};
+            FTBL.EV_AT_SetPos(QDH_BRIDGE_1, 0x78000000, &p);
+            FTBL.EV_AT_SetAngY_0(QDH_BRIDGE_1, 0x78000000, &r, 0);
+        }
+#endif
+        FTBL.EV_FreeAuthorPak(0, "0289");
+        FTBL.EV_ControlPackageResources(0, 6, QDH_PACKAGE_NAME, 0, 0);
+        FTBL.scenFreeEvent(QDH_SCRIPT_NAME);
+
+        FTBL.HLib_MarkCurrentTaskForCleanup();
+        break;
+    case 11:
+        FTBL.SetScenarioCharacterDrawControl(QDH_RYO, 1, 0, 0);
+        RecordQdhFailure(work, QdhFailureLevel(work));
+        work->authorMode = 0;
+        work->state = 12;
+        work->step = 0;
+        work->sequence = 0;
+        SHENMUE_EVENT_BOUNDARY();
+        break;
+    case 12:
+        StartQdhAuthor(work);
+        work->state = 13;
+        break;
+    case 13:
+        if (WaitQdhAuthor(work))
+            switch ((unsigned)work->authorMode) {
+            case 0:
+                if (work->entry == 1)
+                    work->state = 0;
+                else
+                    work->state = 1;
+                break;
+            case 1:
+                work->state = 1;
+                break;
+            case 2:
+                work->state = 10;
+                break;
+            }
+        break;
+    default:
+        break;
+    }
+    if (delay)
+        FTBL.HLib_SetupTaskDelay(delay);
+
+#else
+
     using enum CameraState;
     QdhEventWork *const work = static_cast<QdhEventWork *>(data);
     switch (work->state) {
@@ -523,19 +881,309 @@ void Qdh1EventCallback(void *data) {
     default:
         break;
     }
+
+#endif
 }
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int QdhFailureLevel(QdhEventWork *work) {
+    return work->failureLevel;
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void RecordQdhFailure(QdhEventWork *work, int level) {
+    if (work->failureLevel < 2)
+        work->failureLevel = level + 1;
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int StartQdhRenCrossing(QdhEventWork *work)
+#else
+std::int32_t StartQdh1RenCrossing(QdhEventWork *work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    int index, time = 0;
+    SHENMUE_EVENT_OPAQUE(time);
+    EVT_AT_CharaDisp(QDH_RYO, 0, 0);
+    EVT_AT_CharaDisp(QDH_REN, 0, 0);
+    EVT_AT_CharaDisp(QDH_TGY, 0, 1);
+    EVT_AT_CharaDisp(work->definition->character, 0, 0);
+    EVT_AT_CharaDisp(QDH_BACKGROUND, 0, 1);
+    FTBL.AT_SetLocalBaseChara(QDH_CAMERA, QDH_REN);
+    EVT_AT_SetPos(QDH_CAMERA, QDH_REN, 0, 0, 0, 0);
+    EVT_AT_SetAngY(QDH_CAMERA, QDH_REN, 0, 0);
+    if (work->entry == 1) {
+        EVT_AT_SetPos(QDH_RYO, BRIDGE_DUMMY, 6.8f, 0, 1, 0);
+        EVT_AT_SetAngY(QDH_RYO, BRIDGE_DUMMY, 90, 0);
+    } else {
+        EVT_AT_SetPos(QDH_RYO, BRIDGE_DUMMY, -6.3f, 0, -1, time);
+        EVT_AT_SetAngY(QDH_RYO, BRIDGE_DUMMY, 270, time);
+    }
+    EVT_AT_SetMot(QDH_RYO, QDH_MOTION_IDLE, 0, 1, 0x40000000U, time);
+    EVT_AT_SetPos(QDH_REN, BRIDGE_DUMMY, 1.5f, 0, 0, time);
+    EVT_AT_SetAngY(QDH_REN, BRIDGE_DUMMY, 90, time);
+    EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0x40000000U, time);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(QDH_REN), 3);
+    QueueBridgeBending(&qdhBridgeDefinition, time + 1);
+    QueueBridgeAttachment(QDH_REN, time + 1);
+    if (work->entry == 1) {
+        EVT_AT_SetCam(1600, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, time);
+        EVT_AT_SetCam(1610, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, time + 90);
+        EVT_AT_SetCam(1620, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, time + 150);
+    } else {
+        EVT_AT_SetCam(1500, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, time);
+        EVT_AT_SetCam(1510, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, time + 105);
+    }
+    EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, time);
+
+    time = 45;
+    for (index = 0; index < 2; ++index) {
+        EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0, time);
+        time += 45;
+        if (work->entry == 1 && !index) {
+            EVT_AT_SetMot(QDH_REN, QDH_MOTION_LEAN_RIGHT, 0, 1, 0, time);
+            time += 32;
+            EVT_AT_SetMot(QDH_REN, QDH_MOTION_RECOVER_RIGHT, 0, 1, 0, time);
+            time += 70;
+        }
+    }
+    EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0, time);
+    EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, time);
+    time += 30;
+    QueueBridgeEnd(time);
+    return time;
+
+#else
+
+    EVT_AT_ObjectDisp_1(QDH_RYO, 0, 0);
+    EVT_AT_ObjectDisp_1(QDH_REN, 0, 0);
+    EVT_AT_ObjectDisp_1(QDH_TGY, 0, 1);
+    EVT_AT_ObjectDisp_1(work->definition->character, 0, 0);
+    EVT_AT_ObjectDisp_1(QDH_BACKGROUND, 0, 1);
+    AT_SetLocalBaseChara(QDH_CAMERA, QDH_REN);
+    EVT_AT_SetPos(QDH_CAMERA, QDH_REN, {}, 0);
+    EVT_AT_SetAngY(QDH_CAMERA, QDH_REN, 0, 0);
+    if (work->entry == 1) {
+        EVT_AT_SetPos(QDH_RYO, BRIDGE_DUMMY, {6.8f, 0, 1}, 0);
+        EVT_AT_SetAngY(QDH_RYO, BRIDGE_DUMMY, 90, 0);
+    } else {
+        EVT_AT_SetPos(QDH_RYO, BRIDGE_DUMMY, {-6.3f, 0, -1}, 0);
+        EVT_AT_SetAngY(QDH_RYO, BRIDGE_DUMMY, 270, 0);
+    }
+    EVT_AT_SetMot(QDH_RYO, QDH_MOTION_IDLE, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetPos(QDH_REN, BRIDGE_DUMMY, {1.5f, 0, 0}, 0);
+    EVT_AT_SetAngY(QDH_REN, BRIDGE_DUMMY, 90, 0);
+    EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0x40000000U, 0);
+    mtwkSetRequestedRootMode(scenFindMotionwork(QDH_REN), 3);
+    QueueQdh1Bridge(1);
+    QueueQdh1BridgeAttachment(QDH_REN, 1);
+    if (work->entry == 1) {
+        EVT_AT_SetCam(1600, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 0);
+        EVT_AT_SetCam(1610, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 90);
+        EVT_AT_SetCam(1620, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 150);
+    } else {
+        EVT_AT_SetCam(1500, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 0);
+        EVT_AT_SetCam(1510, BRIDGE_DUMMY, BRIDGE_DUMMY, 0, 0, 105);
+    }
+    EVT_AT_MenCtrl({.cleanup = 1, .frames = 30, .startAlpha = 255, .targetAlpha = 0, .delay = 0});
+    std::int32_t time = 45;
+    for (std::int32_t index = 0; index < 2; ++index) {
+        EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0, time);
+        time += 45;
+        if (work->entry == 1 && !index) {
+            EVT_AT_SetMot(QDH_REN, QDH_MOTION_LEAN_RIGHT, 0, 1, 0, time);
+            time += 32;
+            EVT_AT_SetMot(QDH_REN, QDH_MOTION_RECOVER_RIGHT, 0, 1, 0, time);
+            time += 70;
+        }
+    }
+    EVT_AT_SetMot(QDH_REN, QDH_MOTION_WALK, 0, 1, 0, time);
+    EVT_AT_MenCtrl({.cleanup = 1, .frames = 30, .startAlpha = 0, .targetAlpha = 255, .delay = static_cast<float>(time)});
+    QueueQdh1BridgeEnd(time + 30);
+    return time + 30;
+
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int StartQdhAuthor(QdhEventWork *work)
+#else
+void StartQdh1Author(QdhEventWork *work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+
+    EVT_AT_CharaDisp(QDH_RYO, 0, 0);
+    EVT_AT_CharaDisp(QDH_REN, 0, 0);
+    EVT_AT_CharaDisp(QDH_TGY, 0, 0);
+    EVT_AT_CharaDisp(work->definition->character, 0, 1);
+    EVT_AT_CharaDisp(QDH_BACKGROUND, 0, 0);
+    HideQdhCharacter(QDH_RYO);
+    HideQdhCharacter(QDH_REN);
+    HideQdhCharacter(QDH_TGY);
+    HideQdhProp(QDH_BACKGROUND);
+    switch (work->entry) {
+    case 1:
+#if !defined(SHENMUE_AREA_QDH_SECOND)
+        FTBL.EV_authSceneCtrl(-7);
+#endif
+        EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 0);
+        switch ((unsigned)work->authorMode) {
+        case 0:
+            FTBL.EV_authSceneCtrl(QDH_AUTHOR_KYA0);
+            break;
+        case 1:
+            FTBL.EV_authSceneCtrl(QDH_AUTHOR_KYA1);
+            break;
+        case 2:
+            FTBL.EV_authSceneCtrl(QDH_AUTHOR_KYA2);
+            break;
+        }
+        break;
+    case 2:
+        FTBL.EV_authSceneCtrl(-8);
+        FTBL.EV_FreeAuthorPak(1, "0303");
+        switch (work->authorMode) {
+        case 0:
+            FTBL.EV_authSceneCtrl(QDH_AUTHOR_NOA0);
+            break;
+        case 2:
+            FTBL.EV_authSceneCtrl(QDH_AUTHOR_NOA1);
+            break;
+        }
+        break;
+    }
+    return 1;
+
+#else
+
+    EVT_AT_ObjectDisp_1(QDH_RYO, 0, 0);
+    EVT_AT_ObjectDisp_1(QDH_REN, 0, 0);
+    EVT_AT_ObjectDisp_1(QDH_TGY, 0, 0);
+    EVT_AT_ObjectDisp_1(work->definition->character, 0, 1);
+    EVT_AT_ObjectDisp_1(QDH_BACKGROUND, 0, 0);
+    mtwkSetExtraFlag(scenFindMotionwork(QDH_RYO), 6, 2);
+    EV_SetCharacterAlphaEnabled(QDH_RYO, false);
+    mtwkSetExtraFlag(scenFindMotionwork(QDH_REN), 6, 2);
+    EV_SetCharacterAlphaEnabled(QDH_REN, false);
+    mtwkSetExtraFlag(scenFindMotionwork(QDH_TGY), 6, 2);
+    EV_SetCharacterAlphaEnabled(QDH_TGY, false);
+    EV_SetCharacterAlphaEnabled(QDH_BACKGROUND, false);
+    if (work->entry == 1) {
+        EV_authSceneCtrl(AuthSceneCtrl::ShowFilmBars);
+        EVT_AT_MenCtrl({.cleanup = 1, .frames = 30, .startAlpha = 255, .targetAlpha = 0, .delay = 0});
+        EV_authSceneCtrl(AuthSceneCtrl::AllowSkipAuthor);
+        if (work->authorMode == 2)
+            EV_authSceneCtrl(static_cast<AuthSceneCtrl>(QDH_AUTHOR_KYA2.name));
+        else if (work->authorMode == 0 || work->authorMode == 1) {
+            if (work->failureLevel > 0)
+                EV_SetAuthorActiveTo(1);
+            EV_authSceneCtrl(static_cast<AuthSceneCtrl>(work->authorMode ? QDH_AUTHOR_KYA1.name : QDH_AUTHOR_KYA0.name));
+        }
+    } else if (work->entry == 2) {
+        EV_authSceneCtrl(AuthSceneCtrl::HideFilmBars);
+        EV_FreeAuthorPak(1, "0303");
+        if (work->authorMode == 2)
+            EV_authSceneCtrl(static_cast<AuthSceneCtrl>(QDH_AUTHOR_NOA1.name));
+        else if (!work->authorMode) {
+            if (work->failureLevel > 0)
+                EV_SetAuthorActiveTo(1);
+            EV_authSceneCtrl(static_cast<AuthSceneCtrl>(QDH_AUTHOR_NOA0.name));
+        }
+    }
+
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+int WaitQdhAuthor(QdhEventWork *work) {
+    switch (work->entry) {
+    case 1:
+        if (FTBL.EV_authSceneCtrl(-1))
+            goto done;
+        break;
+    case 2:
+        if (FTBL.EV_authSceneCtrl(-1))
+            goto done;
+        FTBL.EV_FreeAuthorPak(0, "0303");
+        break;
+    default:
+        return 0;
+    }
+    ShowQdhCharacter(QDH_RYO);
+    ShowQdhCharacter(QDH_REN);
+    ShowQdhCharacter(QDH_TGY);
+    ShowQdhProp(QDH_BACKGROUND);
+    return 1;
+done:
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QdhVoiceFadeCallback(void *data)
+#else
+void Qdh1VoiceFadeCallback(void *)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    FTBL.hsFadeVoice(0, qdhVoiceFade);
+    FTBL.HLib_DestroyCurrentTask();
+#else
+
+    hsFadeVoice(nullptr, qdh1VoiceFade);
+    HLib::DestroyCurrentTask();
+
+#endif
+}
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueQdhVoiceFade(int frames, int delay) {
+    if (delay) {
+        HLibTask *task = FTBL.HLib_EnqueueTaskWithoutParameter(QdhVoiceFadeCallback, 4, 11, TASK_EVNT);
+        qdhVoiceFade = frames;
+        FTBL.HLib_SetupTimedTask(task, delay);
+    } else
+        FTBL.hsFadeVoice(0, frames);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void HideQdhCharacter(shen_name character) {
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(character), 6, 2);
+    FTBL.EV_SetCharacterAlphaEnabled(character, 0);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void ShowQdhCharacter(shen_name character) {
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(character), 6, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(character, 1);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void HideQdhProp(shen_name character) {
+    FTBL.EV_SetCharacterAlphaEnabled(character, 0);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void ShowQdhProp(shen_name character) {
+    FTBL.EV_SetCharacterAlphaEnabled(character, 1);
+}
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace
 void Qdh1Init() {
     qdh1VoiceFade = 0;
     qdh1BridgeTask = nullptr;
 }
-void Qdh1Main(std::uintptr_t argument) {
-    SetPlayerControlEnabled(0);
-    Qdh1AdmissionNullsub();
-    EV_pakUtils(PakCategory::Task, PakTaskOp::SetCurrentNamed, reinterpret_cast<std::uintptr_t>("QDH1"), 0);
-    EV_pakUtils(PakCategory::Task, PakTaskOp::LoadNamed, reinterpret_cast<std::uintptr_t>("QDH1"), 0);
-    HLib::Task *const task = HLib::EnqueueTaskWithParameter(Qdh1EventCallback, 4, 0x0b, sizeof(QdhEventWork), BRIDGE_BENDING_TASK);
-    InitializeQdh1Event(task, std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(argument)));
-}
 const ScriptAreaDefinition qdh1ScriptDefinition{.areaId = AREA_QDH1, .field04 = 0, .init = Qdh1Init, .main = Qdh1Main};
 } // namespace shenmue::s2
+#endif

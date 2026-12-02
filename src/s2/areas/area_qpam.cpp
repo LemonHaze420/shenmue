@@ -1,3 +1,6 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/area_qpam.hpp"
+#else
 #include "s2/areas/area_qpam.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -25,9 +28,13 @@
 #include "s2/ui.hpp"
 
 namespace shenmue::s2 {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void QpamInitNullsub() {
 }
+#endif
 
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void QpamIdentify(MapStandEventWork &work) {
     switch (work.stand.name) {
     case SHEN_NAME(PD50):
@@ -86,7 +93,176 @@ void QpamIdentify(MapStandEventWork &work) {
         break;
     }
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_AREA_QPAM_PART == 3
+void QpamDescribe(MapStandEventWork *work, int mode) {
+    unsigned int reply = 0;
+    switch (mode) {
+    case 0:
+        if ((unsigned char)FTBL.GetRandomNumberInRange(2) == 0)
+            work->conversation = FTBL.EV_PlayDialogue("0099A003");
+        else
+            work->conversation = FTBL.EV_PlayDialogue("0099A004");
+        break;
+    case 1:
+        if ((unsigned char)FTBL.GetRandomNumberInRange(2) == 0)
+            FTBL.EV_PlayDialogue("0099A001");
+        else
+            FTBL.EV_PlayDialogue("0099A002");
+        break;
+    case 2:
+        FTBL.EV_PlayDialogue("0099A033");
+        break;
+    case 3:
+        switch (work->stand) {
+        case SHEN_NAME4('P', 'D', '5', '0'):
+            EVT_AT_SetVoice("0099A013", 0);
+            reply = 1;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '1'):
+            EVT_AT_SetVoice("0099A014", 0);
+            reply = 2;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '2'):
+            if (work->mode != 2)
+                EVT_AT_SetVoice("0099A019", 0);
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '3'):
+            if (work->mode != 2)
+                EVT_AT_SetVoice("0099A046", 0);
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '4'):
+            if (work->mode != 2)
+                EVT_AT_SetVoice("0099A020", 0);
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '5'):
+            EVT_AT_SetVoice("0099A014", 0);
+            reply = 1;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '6'):
+            if (work->mode != 2)
+                EVT_AT_SetVoice("0099A041", 0);
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '7'):
+            if (work->mode != 2)
+    #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            QpamShowDebugMessage("●青百子楼の地図か…");
+#else
+            EVT_AT_SetVoice("0099A048", 0);
+#endif
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '8'):
+            if (work->mode != 2)
+                EVT_AT_SetVoice("0099A045", 0);
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '5', '9'):
+            EVT_AT_SetVoice("0099A015", 0);
+            reply = 1;
+            break;
+        case SHEN_NAME4('P', 'D', '6', '0'):
+            EVT_AT_SetVoice("0099A015", 0);
+            reply = 1;
+            break;
+        case SHEN_NAME4('P', 'D', '6', '1'):
+            if (work->mode != 2)
+                EVT_AT_SetVoice("0099A044", 0);
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '6', '2'):
+            if (work->mode != 2)
+                EVT_AT_SetVoice("0099A042", 0);
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '6', '3'):
+            if (work->mode != 2)
+                EVT_AT_SetVoice("0099A043", 0);
+            else
+                EVT_AT_SetVoice("0099A018", 0);
+            reply = 3;
+            break;
+        case SHEN_NAME4('P', 'D', '6', '4'):
+        case SHEN_NAME4('P', 'D', '6', '5'):
+            EVT_AT_SetVoice("0099A016", 0);
+            reply = 1;
+            break;
+        default:
+            FTBL.EventAssertNullsub("./src/et_QPAM.c", QPAM_STAND_ASSERT_LINE);
+            break;
+        }
+        break;
+    default:
+        FTBL.EventAssertNullsub("./src/et_QPAM.c", QPAM_MODE_ASSERT_LINE);
+        break;
+    }
+    if (work->mode != 2) {
+        switch (reply) {
+        case 0:
+            break;
+        case 1:
+            if ((unsigned char)FTBL.GetRandomNumberInRange(2) == 0)
+                EVT_AT_SetVoice("0099A025", 55);
+            else
+                EVT_AT_SetVoice("0099A026", 55);
+            break;
+        case 2:
+            if ((unsigned char)FTBL.GetRandomNumberInRange(2) == 0)
+                EVT_AT_SetVoice("0099A028", 55);
+            else
+                EVT_AT_SetVoice("0099A029", 55);
+            break;
+        case 3:
+            if ((unsigned char)FTBL.GetRandomNumberInRange(2) == 0)
+                EVT_AT_SetVoice("0099A031", 55);
+            else
+                EVT_AT_SetVoice("0099A032", 55);
+            break;
+        default:
+            FTBL.EventAssertNullsub("./src/et_QPAM.c", QPAM_REPLY_ASSERT_LINE);
+            break;
+        }
+    } else {
+        switch ((unsigned char)FTBL.GetRandomNumberInRange(4)) {
+        case 0:
+            EVT_AT_SetVoice("0099A037", 55);
+            break;
+        case 1:
+            EVT_AT_SetVoice("0099A038", 55);
+            break;
+        case 2:
+            EVT_AT_SetVoice("0099A039", 55);
+            break;
+        default:
+            EVT_AT_SetVoice("0099A040", 55);
+            return;
+        }
+    }
+}
+#endif
+#else
 void QpamDescribe(MapStandEventWork &work, std::int32_t mode) {
     std::int32_t reply = 0;
     const char *voice = nullptr;
@@ -185,7 +361,136 @@ void QpamDescribe(MapStandEventWork &work, std::int32_t mode) {
         return;
     EVT_AT_SetVoice(voice, 55);
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_AREA_QPAM_PART == 2
+int QpamBuy(MapStandEventWork *work) {
+    short choices[4];
+    Vector3 firstPosition = {.102f, -.041f, -.145f};
+    Vector3i firstRotation = {348, 22935, 13482};
+    Vector3 secondPosition = {.071f, .007f, -.162f};
+    Vector3i secondRotation = {62608, 23298, 9113};
+    Vector3 standPosition;
+    MapStandHandPose restingHand;
+    Vector3i handRotation;
+    MapStandHandPose buyingHand;
+    switch (work->phase) {
+    case 10:
+        FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(QPAM_RYO), 0);
+        EVT_AT_SetMot(QPAM_RYO, 0xf002, 0, 1, 0x40000000U, 0);
+        FTBL.SetRefBoardParamsForCharaById(QPAM_RYO, 1);
+        EVT_AT_SetPos(QPAM_RYO, work->stand, -.6649f, 0, -.0647f, 0);
+        EVT_AT_SetAng(QPAM_RYO, work->stand, 0, 270, 0, 0);
+        EVT_AT_SetCam(1220, work->stand, work->stand, 0, 0, 0);
+        if (FTBL.SetPlayerGameFlags(4, -1)) {
+            restingHand = mapStandRestingHand;
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(QPAM_RYO), 1, 1, 0);
+            FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(QPAM_RYO), 1, &restingHand, 0);
+        }
+        FTBL.HLib_SetupTaskDelay(16);
+        work->phase = 0;
+        return 0;
+    case 0:
+        if (FTBL.GetPlayerStat(2) < work->cost) {
+            EVT_AT_StartMoneyCount(0, 0);
+            QpamDescribe(work, 0);
+            goto failure;
+        }
+        QpamDescribe(work, 1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        work->phase++;
+        return 40;
+    case 1:
+#endif
+        if (!work->initialChoice) {
+            choices[0] = -1;
+            choices[3] = -1;
+            choices[1] = 40;
+            choices[2] = 41;
+            FTBL.SetupControlSpeakAndUI(choices, 600, 0xffff, 2);
+            goto advance;
+        } else {
+            EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 0);
+            work->phase = 2;
+            goto zero;
+        }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 1: {
+#else
+    case 2: {
+#endif
+        register int pending __asm__("r8") = FTBL.GetShouldRenderIcons(2);
+        SHENMUE_EVENT_OPAQUE(pending);
+        if (pending)
+            goto zero;
+        if (FTBL.shenGetCtrlSpeakIconFlag() == 40) {
+            if (FTBL.GetPlayerStat(2) >= work->cost)
+                goto advance;
+            EVT_AT_StartMoneyCount(0, 0);
+            QpamDescribe(work, 0);
+            EVT_AT_MenCtrl(16, 0, 0, 0, pending, 255, pending, pending, pending, 104);
+        failure:
+            work->mode = 99;
+            return 120;
+        advance:
+            work->phase++;
+            return 0;
+        } else {
+            work->mode = 99;
+            QpamDescribe(work, 2);
+            EVT_AT_MenCtrl(16, 0, 0, 0, 0, 255, 0, 0, 0, 14);
+            return 30;
+        }
+    }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 2:
+#endif
+    case 3: {
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(QPAM_RYO), 1, 0, 0);
+        handRotation.x = 61529;
+        handRotation.y = 2501;
+        handRotation.z = 364;
+        FTBL.imgmSetHandPos(FTBL.ctrlGetCharaByName(QPAM_RYO), 0, 21, &handRotation);
+        buyingHand = mapStandBuyingHand;
+        FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(QPAM_RYO), 0, &buyingHand, 120);
+        FTBL.GetCharaPosition(work->stand, 0xffffffffU, &standPosition, 0x40000000);
+        FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(QPAM_RYO), &standPosition, 0);
+        FTBL.SetRefBoardParamsForCharaById(work->map, 1);
+        EVT_AT_StartMoneyCount(-work->cost, 0);
+        EVT_RepeatCall(MapStandGiveMap, &work->item, 120, 1);
+        QpamDescribe(work, 3);
+        EVT_AT_CharaDisp(QPAM_RYO, 0, 0);
+        EVT_AT_CharaDisp(work->map, 86, 0);
+        EVT_AT_CharaDisp(work->map, 257, 1);
+        Queue_EVT_AT_Cling(work->map, QPAM_RYO, 14, &firstPosition, &firstRotation, 86, 0);
+        Queue_EVT_AT_Cling(work->map, QPAM_RYO, 14, &secondPosition, &secondRotation, 110, 0);
+        Queue_EVT_AT_Cling(work->map, 0, 0, 0, 0, 257, 1);
+        EVT_AT_SetPos(QPAM_RYO, work->stand, -.6649f, 0, -.0647f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        EVT_AT_SetAngY(QPAM_RYO, work->stand, 270, 0);
+#else
+        EVT_AT_SetAng(QPAM_RYO, work->stand, 0, 270, 0, 0);
+#endif
+        EVT_AT_SetMot(QPAM_RYO, 0x1541, 0, 1, 0x40000000U, 1);
+        EVT_AT_SetMot(QPAM_RYO, 0x1541, 112, 0, 0x40000000U, 110);
+        EVT_AT_SetMot(QPAM_RYO, 0x1541, 150, 1, 0x40000000U, 220);
+        EVT_AT_SetCam(2010, work->stand, work->stand, 0, 0, 0);
+        EVT_AT_SetCam(2020, work->stand, work->stand, 0, 0, 110);
+        EVT_AT_SetCam(2030, work->stand, work->stand, 0, 0, 220);
+        work->mode = 99;
+        EVT_AT_MenCtrl(16, 0, 0, 0, 0, 255, 0, 0, 0, 270);
+        return 286;
+    }
+    default:
+        FTBL.EventAssertNullsub("./src/et_QPAM.c", QPAM_BUY_ASSERT_LINE);
+        return 0;
+    }
+zero:
+    return 0;
+}
+#endif
+#else
 std::int32_t QpamBuy(MapStandEventWork &work) {
     switch (work.phase) {
     case 10: {
@@ -298,7 +603,23 @@ std::int32_t QpamBuy(MapStandEventWork &work) {
         return 0;
     }
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_AREA_QPAM_PART == 2
+int QpamOwned(MapStandEventWork *work) {
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(QPAM_RYO), 0);
+    EVT_AT_SetMot(QPAM_RYO, 0xf002, 0, 1, 0x40000000U, 0);
+    EVT_AT_SetCam(2010, work->stand, work->stand, 0, 0, 0);
+    EVT_AT_SetPos(QPAM_RYO, work->stand, -.6649f, 0, -.0647f, 0);
+    EVT_AT_SetAng(QPAM_RYO, work->stand, 0, 270, 0, 0);
+    QpamDescribe(work, 3);
+    work->mode = 99;
+    EVT_AT_MenCtrl(16, 0, 0, 0, 0, 255, 0, 0, 0, 83);
+    return 100;
+}
+#endif
+#else
 std::int32_t QpamOwned(MapStandEventWork &work) {
     mtwkSetRequestedRootMode(scenFindMotionwork(QPAM_RYO), 0);
     EventSetMotion motion{.cleanup = 0, .character = QPAM_RYO, .animation = 0xf002, .frame = 0, .speed = 1, .flags = 0x40000000U, .delay = 0};
@@ -315,7 +636,118 @@ std::int32_t QpamOwned(MapStandEventWork &work) {
     EVT_AT_MenCtrl({1, 16, 0, 0, 0, 0, 255, 0, 0, 0, 83});
     return 100;
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_AREA_QPAM_PART == 1
+void QpamMain(unsigned int request) {
+    unsigned int *input = (unsigned int *)request;
+    int index = request % 100;
+    int divisor;
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(QpamCallback, 5, 11, sizeof(MapStandEventWork), TASK_EVNT);
+    MapStandEventWork *work = FTBL.HLib_GetTaskParameter(task);
+    float reflector[4];
+    work->task = task;
+    work->mode = input[1];
+    divisor = 10;
+    work->phase = divisor;
+    work->map = 0;
+    work->initialChoice = 0;
+    if (request < 99) {
+        {
+            int high = (index / 10) * 0x10000;
+            register int low __asm__("r1") = (index % 10) * 0x1000000;
+            low += SHEN_NAME4('P', 'D', '5', '0');
+            SHENMUE_EVENT_OPAQUE(low);
+            work->stand = high + low;
+        }
+    } else
+        work->stand = input[0];
+
+    switch (work->stand) {
+    case SHEN_NAME4('P', 'D', '5', '0'):
+        FTBL.EV_stepSetFlags(433, 0);
+        work->item = 6019;
+        work->map = SHEN_NAME4('P', 'Q', 'R', '0');
+        break;
+    case SHEN_NAME4('P', 'D', '5', '1'):
+    case SHEN_NAME4('P', 'D', '5', '5'):
+        FTBL.EV_stepSetFlags(433, 0);
+        work->item = 6020;
+        work->map = SHEN_NAME4('P', 'Q', '1', '0');
+        break;
+    case SHEN_NAME4('P', 'D', '6', '0'):
+    case SHEN_NAME4('P', 'D', '5', '9'):
+        FTBL.EV_stepSetFlags(433, 0);
+        work->item = 6022;
+        work->map = SHEN_NAME4('P', 'Q', '2', '0');
+        break;
+    case SHEN_NAME4('P', 'D', '6', '4'):
+    case SHEN_NAME4('P', 'D', '6', '5'):
+        FTBL.EV_stepSetFlags(433, 0);
+        work->item = 6021;
+        work->map = SHEN_NAME4('P', 'Q', '3', '0');
+        break;
+    case SHEN_NAME4('P', 'D', '6', '1'):
+    case SHEN_NAME4('P', 'D', '6', '2'):
+    case SHEN_NAME4('P', 'D', '6', '3'):
+    case SHEN_NAME4('P', 'D', '5', '6'):
+        FTBL.EV_stepSetFlags(434, 0);
+        work->item = 6001;
+        work->map = SHEN_NAME4('P', 'Q', 'A', '0');
+        break;
+    case SHEN_NAME4('P', 'D', '5', '2'):
+        FTBL.EV_stepSetFlags(435, 0);
+        work->item = 6002;
+        work->map = SHEN_NAME4('P', 'Q', 'B', '0');
+        break;
+    case SHEN_NAME4('P', 'D', '5', '4'):
+        FTBL.EV_stepSetFlags(436, 0);
+        work->item = 6003;
+        work->map = SHEN_NAME4('P', 'Q', 'C', '0');
+        break;
+    case SHEN_NAME4('P', 'D', '5', '3'):
+        FTBL.EV_stepSetFlags(437, 0);
+        work->item = 6004;
+        work->map = SHEN_NAME4('P', 'Q', 'D', '0');
+        break;
+    case SHEN_NAME4('P', 'D', '5', '7'):
+    case SHEN_NAME4('P', 'D', '5', '8'):
+        FTBL.EV_stepSetFlags(438, 0);
+        work->item = 6005;
+        work->map = SHEN_NAME4('P', 'Q', 'E', '0');
+        break;
+    default:
+        FTBL.EventAssertNullsub("./src/et_QPAM.c", 197);
+        break;
+    }
+    if (FTBL.GetItemState(work->item))
+        work->mode = 2;
+    work->cost = 10;
+    reflector[0] = 1;
+    reflector[1] = 1;
+    reflector[2] = 1;
+    reflector[3] = 1;
+    FTBL.SetScenarioReflectorBoardValues(QPAM_RYO, reflector);
+    FTBL.SetRefBoardParamsForCharaById(QPAM_RYO, 1);
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_EventSetUpHelpIcon_0(117, 0);
+    FTBL.SetPlayerControlEnabled(0);
+    EVT_AT_MenCtrl(16, 255, 0, 0, 0, 0, 0, 0, 0, 0);
+    if (1) {
+        FTBL.HLib_SetupTaskDelay(-1);
+    }
+    FTBL.EV_SetCharaControllerFlags(QPAM_RYO, 2, 0);
+    FTBL.EV_SetCharaControllerFlags(QPAM_RYO, 3, 0);
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.EV_ControlPackageResources(2, 4, "QPAM", 0, 0);
+    FTBL.EV_FreeAuthorPak(1, "0099");
+    FTBL.EV_LoadCutsceneFromCurrentScene("0099E000.smp");
+    EventDebugRegister(3, QpamExitCallback, work, 2000000000);
+    EventDebugCheck(3, 4);
+}
+#endif
+#else
 void QpamMain(std::uintptr_t request) {
     const std::uint32_t *const input = reinterpret_cast<const std::uint32_t *>(request);
     HLib::Task *const task = HLib::EnqueueTaskWithParameter(QpamCallback, 5, 0x0b, sizeof(MapStandEventWork), AREA_EVENT_TASK);
@@ -360,7 +792,38 @@ void QpamMain(std::uintptr_t request) {
     EV_FreeAuthorPak(1, "0099");
     EV_LoadCutsceneFromCurrentScene("0099E000.smp");
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_AREA_QPAM_PART == 1
+void QpamCallback(void *data) {
+    MapStandEventWork *work = data;
+    int delay;
+    int (*function)(MapStandEventWork *);
+    switch ((unsigned)work->mode) {
+    case 0:
+        function = MapStandIntro;
+        break;
+    case 1:
+        function = QpamBuy;
+        break;
+    case 2:
+        function = QpamOwned;
+        break;
+    case 99:
+        goto end;
+    default:
+        return;
+    }
+    delay = function(work);
+    if (delay)
+        FTBL.HLib_SetupTaskDelay(delay);
+    return;
+end:
+    FTBL.HLib_SetCurrentTaskTo(QpamExitCallback);
+}
+#endif
+#else
 void QpamCallback(void *data) {
     MapStandEventWork &work = *static_cast<MapStandEventWork *>(data);
     std::int32_t delay = 0;
@@ -383,7 +846,49 @@ void QpamCallback(void *data) {
     if (delay)
         HLib::SetupTaskDelay(delay);
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_AREA_QPAM_PART == 3
+void QpamExitCallback(void *data) {
+    MapStandEventWork *work = data;
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    EVT_AT_MenCtrl(8, 255, 0, 0, 0, 0, 0, 0, 0, 0);
+    EventDebugUnregister(3);
+    EVT_AT_CharaDisp(QPAM_RYO, 0, 0);
+    FTBL.SetRefBoardParamsForCharaById(QPAM_RYO, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(QPAM_RYO));
+#endif
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(QPAM_RYO), 0, 0);
+    if (work->map)
+        FTBL.SetRefBoardParamsForCharaById(work->map, 0);
+    FTBL.EV_SetCharaControllerFlags(QPAM_RYO, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(QPAM_RYO, 3, 1);
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.EV_FreeAuthorPak(0, "0099");
+    FTBL.EVS_LoopCamera(0, 0, 0);
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.camCtrlSetState(0);
+    FTBL.SetPlayerControlEnabled(1);
+    FTBL.HLib_ResolveDeferredCallback(FTBL.HLib_GetCurrentParentTask());
+    FTBL.EV_HLKillOtherHierarchyTask(work->task);
+    FTBL.EV_ControlPackageResources(0, 6, "QPAM", 0, 0);
+}
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void QpamShowDebugMessage(const char *text) {
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithoutParameter(QpamEndDebugMessage, 4, 11, TASK_EVNT);
+    FTBL.dbgPrintEventMessage(text);
+    FTBL.HLib_SetupTimedTask(task, 40);
+}
+void QpamEndDebugMessage(void *data) {
+    FTBL.ctrlStopSubtitles();
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#endif
+#else
 void QpamExitCallback(void *data) {
     using enum CameraState;
     MapStandEventWork &work = *static_cast<MapStandEventWork *>(data);
@@ -419,6 +924,9 @@ void QpamExitCallback(void *data) {
     HLib::EV_HLKillOtherHierarchyTask(work.task);
     EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("QPAM"), 0);
 }
+#endif
 
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const ScriptAreaDefinition qpamScriptDefinition{.areaId = AREA_QPAM, .field04 = 0, .init = QpamInitNullsub, .main = QpamMain};
 } // namespace shenmue::s2
+#endif

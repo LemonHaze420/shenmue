@@ -1,4 +1,7 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/hpam_dc.h"
+#else
 #include "s2/area_event.hpp"
 #include "s2/hlib.hpp"
 #include "common/types.hpp"
@@ -30,3 +33,4 @@ void MapStandEventCallback(void *);
 void MapStandExitCallback(void *);
 extern const ScriptAreaDefinition areaHPAMScriptDefinition;
 } // namespace shenmue::s2
+#endif

@@ -1,4 +1,5 @@
 #include "s2/areas/etrk_event.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/camera.hpp"
 #include "s2/character.hpp"
 #include "s2/event_characters.hpp"
@@ -22,8 +23,38 @@
 #include <bit>
 #include <cstdlib>
 namespace shenmue::s2::areas {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 namespace {
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_ETRK_PART == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+void PlaceEtrkKey(shen_name character, float fraction, int delay) {
+    Vector3 offset = {0, 0, -.15f}, baseScale = {1, 1, 1};
+    Vector3i rotation = {0, 32768, 5461};
+    Vector3 position, scale;
+    register int angle __asm__("r9") = (short)(int)(fraction * 65535.0f);
+    float amount;
+    FTBL.matrix_stack_Matrix4x4_Push(0);
+    FTBL.matrix_stack_UnitCurrentMatrix();
+    FTBL.Matrix4x4_RotateAroundY_Wrapper(angle);
+    FTBL.matrix_stack_TranslateVector(&offset);
+    FTBL.Matrix4x4_GetTranslationRow(&position);
+    FTBL.PopCurrentMatrix(1);
+    if (angle < 0)
+        angle = -angle;
+    amount = 1.0f - (float)angle / 65535.0f;
+    scale.x = baseScale.x * amount;
+    scale.y = baseScale.y * amount;
+    scale.z = baseScale.z * amount;
+    FTBL.AT_SetLocalBaseChara(character, ETRK_KEY_BASE);
+    FTBL.EV_AT_SetPos(character, 0x38000000, &position);
+    FTBL.EV_AT_SetAngY_0(character, 0x38000000, &rotation, 0);
+    FTBL.mtwkSetMotionworkScale3(character, &scale);
+    EVT_AT_CharaDisp(character, delay, 0);
+}
+#else
 void PlaceEtrkKey(shen_name character, float fraction) {
     const Vector3i rotation{0, 32768, 5461};
     Matrix4x4_Push(nullptr);
@@ -44,6 +75,9 @@ void PlaceEtrkKey(shen_name character, float fraction) {
     mtwkSetMotionworkScale3(character, &scale);
     EVT_AT_ObjectDisp_1(character, 0, 0);
 }
+#endif
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t CancelEtrkKeys(EtrkWork &work) {
     work.key = 6;
     SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
@@ -53,7 +87,20 @@ std::int32_t CancelEtrkKeys(EtrkWork &work) {
             EVT_AT_ObjectDisp_1(work.keys[index].character, 30, 1);
     return -1;
 }
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_ETRK_PART == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+void OpenEtrkBoardFrame(void *data) {
+    EtrkOpenWork *work = data;
+    Vector3 position = {.2f, 0, .08f};
+    if (work->remaining > 0)
+        FTBL.scenApplyPosOrRotToChildId(work->character, 153, &position, &etrkOpenRotations[30 - work->remaining], 0);
+    else
+        FTBL.HLib_DestroyCurrentTask();
+    --work->remaining;
+}
+#else
 void OpenEtrkBoardFrame(void *data) {
     EtrkOpenWork &work = *static_cast<EtrkOpenWork *>(data);
     Vector3 position{.2f, 0, .079999998f};
@@ -64,8 +111,58 @@ void OpenEtrkBoardFrame(void *data) {
             work.character, 153, &position, const_cast<Vector3i *>(&etrkOpenRotations[30 - work.remaining]), EventCharacterPartTransformMode::Absolute);
     --work.remaining;
 }
+#endif
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_ETRK_PART == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+int EtrkPrepareKeys(EtrkWork *work) {
+    int i, status, result;
+    work->keyCount = i = 0;
+    for (; i < 6; ++i) {
+        if ((status = FTBL.GetItemState(work->keys[i].item)) == 0)
+            work->available[i].available = status;
+        else {
+            work->available[i].available = 1;
+            work->available[i].ordinal = work->keyCount;
+            ++work->keyCount;
+        }
+    }
+    if (!work->keyCount) {
+        result = -1;
+        FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.HLib_SetupTaskDelay(30);
+        return result;
+    }
+    result = 1;
+    FTBL.EV_EventSetUpHelpIcon_0(0x70, 0);
+    EVT_AT_CharaDisp(ETRK_RYO, 0, 1);
+    EVT_AT_SetMot(ETRK_RYO, 0xf003, 0, 1, ETRK_MOTION_FLAGS, 0);
+    EVT_AT_CharaDisp(ETRK_HAND, 0, 1);
+    EVT_AT_SetCam(1120, work->board, work->board, 0, 0, 0);
+    FTBL.AT_SetLocalBaseChara(ETRK_KEY_BASE, work->board);
+    EVT_AT_SetPos(ETRK_KEY_BASE, work->board, -.16f, .17f, .47f, 0);
+    EVT_AT_SetAng(ETRK_KEY_BASE, work->board, 0, 150, 0, 0);
+    if (!work->available[work->key].available) {
+        for (i = 0; i < 6; ++i)
+            if (work->available[i].available) {
+                work->key = i;
+                break;
+            }
+    }
+    for (i = 0; i < 6; ++i)
+        if (work->available[i].available) {
+            float fraction = (float)(work->keyCount - (work->available[i].ordinal - work->available[work->key].ordinal)) / (float)work->keyCount;
+            PlaceEtrkKey(work->keys[i].character, fraction, 0);
+        }
+    work->moving = 0;
+    work->remaining = 1800;
+    return result;
+}
+#else
 std::int32_t EtrkPrepareKeys(EtrkWork &work) {
     work.keyCount = 0;
     for (std::int32_t index = 0; index < 6; ++index) {
@@ -105,7 +202,82 @@ std::int32_t EtrkPrepareKeys(EtrkWork &work) {
     work.remaining = 1800;
     return 1;
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_ETRK_PART == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+int EtrkPollKeys(EtrkWork *work) {
+    int remaining = work->remaining--, i;
+    if (remaining < 1) {
+        work->key = 6;
+        FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.HLib_SetupTaskDelay(30);
+        for (i = 0; i < 6; ++i)
+            if (work->available[i].available)
+                EVT_AT_CharaDisp(work->keys[i].character, 30, 1);
+        return -1;
+    }
+    FTBL.CheckHelpIcon(49185, 0, 3);
+    if (work->moving < 1) {
+        FTBL.GetBattleDataConfig(0, ETRK_ACCEPT);
+        if (FTBL.GetBattleDataConfig(2, ETRK_ACCEPT)) {
+            for (i = 0; i < 6; ++i) {
+                Vector3 scale = {1, 1, 1};
+                if (work->available[i].available) {
+                    EVT_AT_CharaDisp(work->keys[i].character, 0, 1);
+                    FTBL.mtwkSetMotionworkScale3(work->keys[i].character, &scale);
+                }
+            }
+            return 1;
+        }
+        FTBL.GetBattleDataConfig(0, ETRK_CANCEL);
+        if (FTBL.GetBattleDataConfig(2, ETRK_CANCEL)) {
+            work->key = 6;
+            FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+            FTBL.HLib_SetupTaskDelay(30);
+            for (i = 0; i < 6; ++i)
+                if (work->available[i].available)
+                    EVT_AT_CharaDisp(work->keys[i].character, 30, 1);
+            return -1;
+        }
+        if (FTBL.GetCurrentControlInput(2) & 0x8000U) {
+            int key = (work->key + 1) % 6;
+            while (!work->available[key].available)
+                key = (key + 1) % 6;
+            work->key = key;
+            work->moving = 10;
+            work->direction = 0;
+            return 0;
+        } else if (FTBL.GetCurrentControlInput(2) & 0x4000U) {
+            int key = (work->key + 5) % 6;
+            while (!work->available[key].available)
+                key = (key + 5) % 6;
+            work->key = key;
+            work->moving = 10;
+            work->direction = 1;
+            return 0;
+        }
+        return 0;
+    } else {
+        --work->moving;
+        for (i = 0; i < 6; ++i)
+            if (work->available[i].available) {
+                float fraction = (float)(work->keyCount - (work->available[i].ordinal - work->available[work->key].ordinal)) / (float)work->keyCount;
+                if (work->keyCount != 1) {
+                    if (!work->direction)
+                        fraction -= (float)work->moving / (float)(10 * work->keyCount);
+                    else
+                        fraction += (float)work->moving / (float)(10 * work->keyCount);
+                }
+                PlaceEtrkKey(work->keys[i].character, fraction, 0);
+            }
+        FTBL.GetBattleDataConfig(0, ETRK_ACCEPT);
+        FTBL.GetBattleDataConfig(0, ETRK_CANCEL);
+        return 0;
+    }
+}
+#else
 std::int32_t EtrkPollKeys(EtrkWork &work) {
     const std::int32_t remaining = work.remaining--;
     if (remaining < 1)
@@ -156,7 +328,97 @@ std::int32_t EtrkPollKeys(EtrkWork &work) {
     }
     return 0;
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_ETRK_PART == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+int EtrkTryKey(EtrkWork *work) {
+    int duration = 0, result;
+    Vector3 position = {.153f, .044f, -.015f};
+    Vector3i rotation = {0, 52064, 16384};
+    shen_name key = work->keys[work->key].character;
+    EVT_AT_CharaDisp(ETRK_RYO, 0, 0);
+    EVT_AT_CharaDisp(ETRK_HAND, 0, 1);
+    EVT_AT_CharaDisp(key, 0, 0);
+    FTBL.imgmSetHandPos(FTBL.ctrlGetCharaByName(ETRK_RYO), 0, 21, &etrkPlayerHandRotation);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ETRK_RYO), 0, etrkPressHand, 0);
+    if (work->keys[work->key].area == g_currentMap) {
+        EVT_AT_SetCam(1300, work->board, work->board, 0, 0, duration);
+        EVT_AT_SetPos(ETRK_RYO, work->board, -.074f, -1.3940001f, .79799998f, duration);
+        EVT_AT_SetAngY(ETRK_RYO, work->board, 0, duration);
+        EVT_AT_SetMot(ETRK_RYO, 0x2c43, 0, 1, ETRK_MOTION_FLAGS, duration);
+        Queue_EVT_AT_Cling(key, ETRK_RYO, 14, &position, &rotation, duration, 0);
+        duration = 30;
+        EVT_AT_SetSound(0xbf3, duration);
+        duration = 65;
+        EVT_AT_SetSound(0xbf5, duration);
+        duration = 90;
+        EVT_AT_SetCam(1301, work->board, work->board, 0, 0, duration);
+        switch (g_currentMap) {
+        case ETRK_QF00:
+            EVT_AT_SetVoice("0304A011", duration);
+            break;
+        case ETRK_QUG0:
+            EVT_AT_SetVoice("0304A034", duration);
+            break;
+        }
+        duration += 60;
+        Queue_EVT_AT_Cling(key, 0, 0, 0, 0, duration, 1);
+        EVT_AT_CharaDisp(key, duration, 1);
+        result = 1;
+    } else {
+        EVT_AT_SetCam(1300, work->board, work->board, 0, 0, duration);
+        EVT_AT_SetPos(ETRK_RYO, work->board, -.074f, -1.3940001f, .79799998f, duration);
+        EVT_AT_SetAngY(ETRK_RYO, work->board, 0, duration);
+        EVT_AT_SetMot(ETRK_RYO, 0x2c43, 0, 1, ETRK_MOTION_FLAGS, duration);
+        Queue_EVT_AT_Cling(key, ETRK_RYO, 14, &position, &rotation, duration, 0);
+        duration = 30;
+        EVT_AT_SetSound(0xbf3, duration);
+        duration = 60;
+        EVT_AT_SetMot(ETRK_RYO, 0x2c44, 0, 1, ETRK_MOTION_FLAGS, duration);
+        {
+            int sound = 0xbf4;
+            int cueFrame = 65;
+            EVT_AT_SetSound(sound, cueFrame);
+            cueFrame = 81;
+            EVT_AT_SetSound(sound, cueFrame);
+        }
+        duration += 70;
+        EVT_AT_SetCam(1302, work->board, work->board, 0, 0, duration);
+        if (1)
+            EVT_AT_SetMot(ETRK_RYO, 0xf003, 0, 1, ETRK_MOTION_FLAGS, duration);
+        if (!FTBL.shenGetRandomInt32(2))
+            EVT_AT_SetVoice("0304A012", duration);
+        else
+            EVT_AT_SetVoice("0304A013", duration);
+        duration += 100;
+        if (work->keyCount >= 6) {
+            if (!FTBL.shenGetRandomInt32(2))
+                EVT_AT_SetVoice("0304A014", duration);
+            else
+                EVT_AT_SetVoice("0304A015", duration);
+            duration += 60;
+        } else if (!FTBL.shenGetRandomInt32(2)) {
+            EVT_AT_SetVoice("0304A016", duration);
+            duration += 90;
+            EVT_AT_SetVoice("0304A017", duration);
+            duration += 60;
+        } else {
+            EVT_AT_SetVoice("0304A015", duration);
+            duration += 60;
+            EVT_AT_SetVoice("0304A018", duration);
+            duration += 90;
+        }
+        Queue_EVT_AT_Cling(key, 0, 0, 0, 0, duration, 1);
+        EVT_AT_CharaDisp(key, duration, 1);
+        result = 0;
+    }
+    if (duration)
+        FTBL.HLib_SetupTaskDelay(duration);
+    return result;
+}
+#else
 std::int32_t EtrkTryKey(EtrkWork &work) {
     const shen_name key = work.keys[work.key].character;
     EV_EnableCharacterDisplay(ETRK_RYO);
@@ -221,7 +483,59 @@ std::int32_t EtrkTryKey(EtrkWork &work) {
     HLib::SetupTaskDelay(duration);
     return correct ? 1 : 0;
 }
+#endif
+#endif
 // @verified - p
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_AREA_ETRK_PART == 2
+void QueueOpenEtrkBoard(shen_name character, int delay) {
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(OpenEtrkBoardFrame, 4, 11, sizeof(EtrkOpenWork), ETRK_TASK);
+    EtrkOpenWork *work = FTBL.HLib_GetTaskParameter(task);
+    work->remaining = 30;
+    work->character = character;
+    FTBL.HLib_SetupTimedTask(task, delay);
+}
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_AREA_ETRK_PART == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+void EtrkOpenBoard(EtrkWork *work) {
+    int duration = 0;
+    EVT_AT_CharaDisp(ETRK_RYO, 0, 0);
+    EVT_AT_CharaDisp(ETRK_HAND, 0, 1);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ETRK_RYO), 0, etrkOpenHand, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ETRK_RYO), 0, etrkKeyHand, 40);
+    FTBL.imgmSetHandPos(FTBL.ctrlGetCharaByName(ETRK_RYO), 0, 21, &etrkPlayerHandRotation);
+    EVT_AT_SetCam(1310, work->board, work->board, 0, 0, duration);
+    EVT_AT_SetPos(ETRK_RYO, work->board, -.11f, -1.355f, .73000002f, duration);
+    EVT_AT_SetAngY(ETRK_RYO, work->board, 0, duration);
+    EVT_AT_SetMot(ETRK_RYO, 0x2c42, 0, 1, ETRK_MOTION_FLAGS, duration);
+    duration += 54;
+    QueueOpenEtrkBoard(work->board, duration);
+    EVT_AT_SetSound(3062, duration);
+    duration += 60;
+    if (!FTBL.EV_GetPlayerFlag(11, work->keys[work->key].flag)) {
+        FTBL.EV_SetPlayerFlag(12, work->keys[work->key].flag, 1);
+        EVT_AT_SetCam(1311, work->board, work->board, 0, 0, duration);
+        EVT_AT_SetPos(ETRK_RYO, work->board, -.11f, -1.355f, .805f, duration);
+        EVT_AT_SetAngY(ETRK_RYO, work->board, 0, duration);
+        if (1)
+            EVT_AT_SetMot(ETRK_RYO, 0xf003, 0, 1, ETRK_MOTION_FLAGS, duration);
+        switch (g_currentMap) {
+        case ETRK_QF00:
+            EVT_AT_SetVoice("0304A050", duration);
+            duration += 80;
+            EVT_AT_SetVoice("0304A051", duration);
+            duration += 80;
+            break;
+        case ETRK_QUG0:
+            EVT_AT_SetVoice("0304A035", duration);
+            duration += 160;
+            break;
+        }
+    }
+    if (duration)
+        FTBL.HLib_SetupTaskDelay(duration);
+}
+#else
 void EtrkOpenBoard(EtrkWork &work) {
     EV_EnableCharacterDisplay(ETRK_RYO);
     EV_DisableCharacterDisplay(ETRK_HAND);
@@ -256,4 +570,8 @@ void EtrkOpenBoard(EtrkWork &work) {
     }
     HLib::SetupTaskDelay(duration);
 }
+#endif
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2::areas
+#endif

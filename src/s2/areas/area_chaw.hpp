@@ -1,4 +1,170 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+enum { CHAW_EXIT_CHOICE = 34 };
+#else
+enum { CHAW_EXIT_CHOICE = 154 };
+#endif
+#include "s2/event_utility_dc.h"
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/event_debug_dc.h"
+#include "s2/event_library_tail_dc.h"
+enum {
+    CHAW_AKS0_LIGHTING = SHEN_NAME4('A', 'K', 'S', '0'),
+    CHAW_PROGRESS_BOOK = 3,
+    CHAW_PROGRESS_AMBUSH = 5,
+    CHAW_PROGRESS_SNAKE = 6,
+    CHAW_PROGRESS_STAB = 7,
+    CHAW_PROGRESS_WHITE_CUP = 8,
+    CHAW_SCENE_FADE_FRAMES = 30
+};
+void ChawAbortCallback(void *data);
+extern Vector3 chawToshokenCupZero;
+#else
+enum {
+    CHAW_AKS0_LIGHTING = 0,
+    CHAW_PROGRESS_BOOK = 4,
+    CHAW_PROGRESS_AMBUSH = 6,
+    CHAW_PROGRESS_SNAKE = 7,
+    CHAW_PROGRESS_STAB = 8,
+    CHAW_PROGRESS_WHITE_CUP = 10,
+    CHAW_SCENE_FADE_FRAMES = 60
+};
+#endif
+#include "s2/areas/area_entities.hpp"
+#define CHAW_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+struct DateTime {
+    signed char year, month, day;
+    unsigned char week;
+    signed char hour, minute, second;
+    signed char reserved07[5];
+};
+typedef struct ChawEventWork {
+    unsigned short pendingButtons, lectureWord;
+    HLibTask *task;
+    unsigned int helpFlags;
+    int entry, reserved10;
+    Vector3 handTarget;
+    int handYaw, handMovement, selectedCup, row, carriedCup;
+    shen_name cups[4];
+    int cupRows[4];
+    int alternate, started, state;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    int advanceTime;
+#endif
+    int lectureLoaded, cupMoved, error, wrongSign, enabled, reminders, reserved7c;
+    int lecturePhase, lastReminderSecond, progression, cameraOffset;
+    unsigned int ticks;
+    int savedAudioScene;
+    char savedBgm[16], savedSbt[16];
+} ChawEventWork;
+typedef struct ChawSerifWork {
+    const char *choices[9];
+    int phase;
+} ChawSerifWork;
+typedef struct ChawModelProfile {
+    char cupModel[16], faceModel[16];
+    shen_name lighting;
+    float alpha;
+} ChawModelProfile;
+void AreaCHAWMain(int argument) __attribute__((section(".text.entry")));
+void ChawStartCallback(void *data);
+void ChawInitCallback(void *data);
+void ChawPlayCallback(void *data);
+void ChawQueueExit(ChawEventWork *work);
+void ChawCheckChoiceCallback(void *data);
+void ChawSuccessAuthorCallback(void *data);
+void ChawPlaySuccessAuthorCallback(void *data);
+void ChawFinishSuccessAuthorCallback(void *data);
+void ChawSuccessBurinCallback(void *data);
+void ChawGotoYamiutiCallback(void *data);
+void ChawPlayYamiutiCallback(void *data);
+void ChawFinishYamiutiCallback(void *data);
+void ChawGotoDokuhebiCallback(void *data);
+void ChawGotoSeiyaCallback(void *data);
+void ChawGotoKunCallback(void *data);
+void ChawPlayKunCallback(void *data);
+void ChawFinishKunCallback(void *data);
+void ChawGotoHyakusiCallback(void *data);
+void ChawPlayHyakusiCallback(void *data);
+void ChawFinishHyakusiCallback(void *data);
+void ChawLoadAuthorCups(ChawEventWork *work);
+void ChawFailCallback(void *data);
+void ChawFailMemoCallback(void *data);
+void ChawStandUpCallback(void *data);
+void ChawFinishCallback(void *data);
+void ChawRestoreNightLighting(void);
+void ChawRestoreLighting(ChawEventWork *work);
+int ChawGetProgression(ChawEventWork *work);
+void ChawPreLectureCallback(void *data);
+void ChawPreLectureAuthorCallback(void *data);
+void ChawStartLectureCallback(void *data);
+void ChawAdvanceLecture(ChawEventWork *work, int phase);
+void ChawPlaySerif(const char *const *choices);
+void ChawQueueSerif(const char *first, const char *second, const char *third, const char *nextFirst, const char *nextSecond, const char *nextThird);
+void ChawSerifCallback(void *data);
+int ChawCheckLectureSelection(ChawEventWork *work, int phase);
+int ChawCheckLectureMovement(ChawEventWork *work, int phase);
+int ChawLectureAllowsInput(ChawEventWork *work);
+void ChawEndLectureCallback(void *data);
+unsigned int ChawCreateLectureSmoke(void);
+void ChawSaveReminderTime(ChawEventWork *work);
+int ChawReminderDue(ChawEventWork *work);
+void ChawUpdateHand(ChawEventWork *work);
+void ChawSetHandTarget(ChawEventWork *work);
+void ChawSelectCup(ChawEventWork *work, int step);
+void ChawMoveCup(ChawEventWork *work, int step);
+void ChawAttachCup(ChawEventWork *work, int cup);
+void ChawPlaceCup(ChawEventWork *work, int cup);
+void ChawAdjustCupRow(ChawEventWork *work, int cup, int step);
+int MatchesSign(ChawEventWork *work, int *sign);
+void ChawSetupChoice(int seconds);
+void ChawStoreSign(ChawEventWork *work);
+void ChawReadCupRow(ChawEventWork *work, int cup);
+void ChawInitialize(ChawEventWork *work);
+void ChawCleanup(ChawEventWork *work, int restoreMedia);
+void ChawQueueFadeOut(int delay);
+void ChawFadeOutCallback(void *data);
+void ChawQueueFadeAudioOut(int delay);
+void ChawFadeAudioOutCallback(void *data);
+void ChawQueueForwardTime(int minutes, int delay);
+void ChawForwardTimeCallback(void *data);
+void ChawCreateAuthorCups(const char *model);
+void ChawFreeAuthorCups(void);
+void ChawSetupAuthorCharacter(shen_name character);
+void ChawRestoreCharacter(shen_name character);
+extern const float CHAW_HAND_X[3][4];
+extern const float CHAW_HAND_Z[3][4];
+extern const int CHAW_HAND_YAW[3][4];
+extern const Vector3 chawCupPositions[3];
+extern const float CHAW_HAND_BLEND[13];
+extern const ChawModelProfile CHAW_MODELS[22];
+extern AreaEntityPlacement chawPlacements[22];
+extern char CHAW_AUDIO_BANKS[4][16];
+extern int CHAW_PLACEMENT_FLAGS[22];
+extern shen_name chawToshokenCharacters[2];
+extern shen_name chawLectureCharacters[2];
+extern shen_name chawAmbushCharacters[2];
+extern shen_name chawHyakusiCharacters[2];
+extern shen_name chawKunCharacters[3];
+extern Vector3 chawBaseOffset;
+extern Vector3 chawCupZero;
+extern Vector3 chawYamiutiExit;
+extern Vector3i chawYamiutiRotation;
+extern Vector3 chawHyakusiExit;
+extern Vector3i chawHyakusiRotation;
+extern Vector3 chawLectureTablePosition;
+extern Vector3i chawLectureTableRotation;
+extern int CHAW_LECTURE_SIGNS[3][4];
+extern int chawLectureErrors;
+extern Vector3 chawSmokeVelocity;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+typedef char ChawEventWorkSize[(sizeof(ChawEventWork) == 180) ? 1 : -1];
+#else
+typedef char ChawEventWorkSize[(sizeof(ChawEventWork) == 184) ? 1 : -1];
+#endif
+typedef char ChawSerifWorkSize[(sizeof(ChawSerifWork) == 40) ? 1 : -1];
+#else
 #include "s2/area_event.hpp"
 #include "s2/date_time.hpp"
 #include "s2/areas/area_entities.hpp"
@@ -127,3 +293,4 @@ bool ChawLectureAllowsInput(ChawEventWork *);
 void ChawEndLectureCallback(void *);
 std::uint32_t ChawCreateLectureSmoke();
 } // namespace shenmue::s2
+#endif

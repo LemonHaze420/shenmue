@@ -280,4 +280,524 @@ void PATI_TBL_Parser(PatiTableData *destination, const char *name)
     destination->tables[tableCount].area[0] = 0;
     destination->boards[boardCount].model[0] = 0;
 }
+#if defined(SHENMUE_ET_PATI_PROPS)
+extern int strcmp(const char *a, const char *b);
+extern int sprintf(char *destination, const char *format, ...);
+extern void *memset(void *destination, int value, unsigned int size);
+typedef struct PatiModelCacheEntry {
+    char name[12];
+    PatiPlacementNode *root;
+    int expandedRadius;
+} PatiModelCacheEntry;
+typedef struct PatiModelCache {
+    int count;
+    PatiModelCacheEntry entries[150];
+} PatiModelCache;
+typedef struct PatiCharacterRoot {
+    char reserved00[0x40];
+    PatiPlacementNode *root;
+} PatiCharacterRoot;
+typedef struct PatiSourceModel {
+    int reserved00;
+    PatiPlacementNode *root;
+} PatiSourceModel;
+static PatiModelCache *patiModelCache;
+static char patiHeaderModels[4][9] = {"PCKHMITG", "PCKHMISG", "PCKHMIMG", "PCKHMILG"};
+static char patiDigitModels[10][9] = {"PCKHMS0G", "PCKHMS1G", "PCKHMS2G", "PCKHMS3G", "PCKHMS4G", "PCKHMS5G", "PCKHMS6G", "PCKHMS7G", "PCKHMS8G", "PCKHMS9G"};
+static char patiBoardModels[4][9] = {"PCKDMCAG", "PCKDMAAG", "PCKDMBAG", "PCKDMDAG"};
+void ResetPatiModelCache(PatiModelCache *cache);
+PatiPlacementNode *LoadPatiModel(const char *name, int expandedRadius);
+#define PATI_NAME(p) (((p)[3] << 24) | ((unsigned char)(p)[2] << 16) | ((unsigned char)(p)[1] << 8) | (unsigned char)(p)[0])
+static __inline__ PatiPlacementNode *AllocatePatiNodes(unsigned int count, shen_name character) {
+    unsigned int bytes = count * sizeof(PatiPlacementNode);
+    return (PatiPlacementNode *)FTBL.HLib_AllocateTaskData(bytes, character);
+}
+static __inline__ unsigned int PatiPrizeNodes(unsigned int prizes) {
+    return prizes * 2 + 13;
+}
+void InitPati(void) {
+    PatiTableData data;
+    PatiModelCache cache;
+    Vector3 tablePosition, tableOffset, boardPosition, labelPosition, tableScale, boardScale;
+    Vector3i zeroRotation, boardRotation, tableRotation, alternateRotation;
+    PatiTableEntry *table;
+    PatiBoardEntry *board;
+    int tableIndex, boardIndex, leadingZero;
+    shen_name areaCharacter, tableCharacter, boardCharacter, surfaceCharacter;
+    int option, ratioValue, expandedRadius = 0;
+    int gameType;
+    PatiPlacementNode *root, *nodes, *model, *markerA, *markerB, *markerC, *separator;
+    unsigned int nodeCount, prizeCount, index, marker;
+    int headerModel, divisor, digitIndex, digit, prize, stakeValue, payoutValue;
+    const char *boardModel;
+    float stake, payout, ratio;
+    FTBL.DebugLogToFileRemoved("PATI INIT START\n");
+    ResetPatiModelCache(&cache);
+    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"PATI", 0);
+    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    PATI_TBL_Parser(&data, "PATI_TBL");
+    FTBL.EV_ControlPackageResources(0, 6, "PATI", 0, 0);
+    tablePosition.x = 0.0f;
+    tablePosition.y = 0.0f;
+    tablePosition.z = 0.0f;
+    tableOffset.x = 0.0f;
+    tableOffset.y = 0.005f;
+    tableOffset.z = 0.0f;
+    boardPosition.x = 0.0f;
+    boardPosition.y = 0.0f;
+    boardPosition.z = 0.0f;
+    labelPosition.x = 0.0f;
+    labelPosition.y = 0.0f;
+    labelPosition.z = 0.0f;
+    zeroRotation.x = 0;
+    zeroRotation.y = 0;
+    zeroRotation.z = 0;
+    boardRotation.x = 0xeaaa;
+    boardRotation.y = 0x8000;
+    boardRotation.z = 0;
+    tableRotation.x = 0;
+    tableRotation.y = 0;
+    tableRotation.z = 0;
+    alternateRotation.x = 0xc38e;
+    alternateRotation.y = 0x8000;
+    alternateRotation.z = 0;
+    if (!FTBL.GetItemState(3021))
+        FTBL.EV_SetPlayerFlag(12, 1721, 1);
+    else
+        FTBL.EV_SetPlayerFlag(12, 1721, 0);
+    if (!FTBL.GetItemState(3022))
+        FTBL.EV_SetPlayerFlag(12, 1722, 1);
+    else
+        FTBL.EV_SetPlayerFlag(12, 1722, 0);
+    for (tableIndex = 0; data.tables[tableIndex].area[0]; tableIndex++) {
+        table = &data.tables[tableIndex];
+        areaCharacter = PATI_NAME(table->area);
+        if (g_currentMap == areaCharacter) {
+            tableCharacter = PATI_NAME(table->character);
+            surfaceCharacter = table->surface[3] << 24;
+            surfaceCharacter |= (unsigned char)table->surface[2] << 16;
+            surfaceCharacter |= (unsigned char)table->surface[1] << 8;
+            surfaceCharacter |= (unsigned char)table->surface[0];
+            tableScale.x = table->scaleX;
+            tableScale.y = table->scaleY;
+            tableScale.z = 1.0f;
+            if (FTBL.CreateEventCharacter(3, 0, tableCharacter) != tableCharacter)
+                FTBL.EventAssertNullsub(__FILE__, 903);
+            FTBL.EV_AT_SetPos(tableCharacter, 0x38000000, &table->position);
+            FTBL.EV_AT_SetAngY_0(tableCharacter, 0x38000000, &table->rotation, 0);
+            if (surfaceCharacter == 0x20202020)
+                goto surface_zero;
+            if ((surfaceCharacter & 0xff) == 'T') {
+                if ((surfaceCharacter & 0xffff0000) != 0x4d440000) {
+                    if (FTBL.CreateEventCharacter(2, "TABLMOTG", surfaceCharacter) != surfaceCharacter)
+                        FTBL.EventAssertNullsub(__FILE__, 913);
+                    FTBL.mtwkSetMotionworkScale3(surfaceCharacter, &tableScale);
+                    FTBL.AT_SetLocalBaseChara(surfaceCharacter, tableCharacter);
+                    FTBL.EV_AT_SetPos(surfaceCharacter, 0x38000000, &tablePosition);
+                    FTBL.EV_AT_SetAngY_0(surfaceCharacter, 0x38000000, &zeroRotation, 0);
+                    FTBL.EV_EnableCharacterDisplay(surfaceCharacter);
+                }
+                boardPosition.y = tableScale.y * 0.75f;
+            } else if ((surfaceCharacter & 0xff) == 'G') {
+                if ((surfaceCharacter & 0xffff0000) != 0x4d440000) {
+                    if (FTBL.CreateEventCharacter(2, "PCKOMGZG", surfaceCharacter) != surfaceCharacter)
+                        FTBL.EventAssertNullsub(__FILE__, 927);
+                    FTBL.mtwkSetMotionworkScale3(surfaceCharacter, &tableScale);
+                    FTBL.AT_SetLocalBaseChara(surfaceCharacter, tableCharacter);
+                    FTBL.EV_AT_SetPos(surfaceCharacter, 0x38000000, &tableOffset);
+                    FTBL.EV_AT_SetAngY_0(surfaceCharacter, 0x38000000, &zeroRotation, 0);
+                    FTBL.EV_EnableCharacterDisplay(surfaceCharacter);
+                }
+                boardPosition.y = tableOffset.y * tableScale.y;
+            } else
+                FTBL.EventAssertNullsub(__FILE__, 938);
+            goto surface_done;
+        surface_zero:
+            boardPosition.y = 0.0f;
+        surface_done:;
+            for (boardIndex = 0; boardIndex < table->boardCount; boardIndex++) {
+                board = &data.boards[table->firstBoard + boardIndex];
+                boardCharacter = PATI_NAME(board->character);
+                for (digitIndex = 0; patiGameOptions[digitIndex].name[0] && strcmp(patiGameOptions[digitIndex].name, table->gameOptions); digitIndex++)
+                    ;
+                if (!patiGameOptions[digitIndex].name[0])
+                    break;
+                option = patiGameOptions[digitIndex].mode;
+                boardScale.x = boardScale.y = boardScale.z = patiGameOptions[digitIndex].scale;
+                for (digitIndex = 0; patiGameTypes[digitIndex].name[0] && strcmp(patiGameTypes[digitIndex].name, table->gameType); digitIndex++)
+                    ;
+                if (!patiGameTypes[digitIndex].name[0])
+                    break;
+                gameType = (signed char)patiGameTypes[digitIndex].mode;
+                switch (board->size[0]) {
+                case 'S':
+                    boardModel = patiBoardModels[0];
+                    boardPosition.z = -0.074f;
+                    labelPosition.y = 0.2f;
+                    break;
+                case 'M':
+                    boardModel = patiBoardModels[1];
+                    boardPosition.z = -0.169f;
+                    labelPosition.y = 0.3f;
+                    break;
+                case 'L':
+                default:
+                    boardModel = patiBoardModels[2];
+                    boardPosition.z = -0.384f;
+                    labelPosition.y = 0.65f;
+                    break;
+                case 'X':
+                    boardModel = patiBoardModels[3];
+                    boardPosition.z = -0.384f;
+                    labelPosition.y = 0.65f;
+                    break;
+                }
+                boardPosition.x = board->positionX;
+                if (FTBL.CreateEventCharacter(2, boardModel, boardCharacter) != boardCharacter) {
+                    FTBL.EventAssertNullsub(__FILE__, 1008);
+                    expandedRadius = 0;
+                }
+                FTBL.AT_SetLocalBaseChara(boardCharacter, tableCharacter);
+                FTBL.EV_AT_SetPos(boardCharacter, 0x38000000, &boardPosition);
+                if (option != 6)
+                    FTBL.EV_AT_SetAngY_0(boardCharacter, 0x38000000, &boardRotation, 0);
+                else {
+                    FTBL.EV_AT_SetAngY_0(boardCharacter, 0x38000000, &alternateRotation, 0);
+                    FTBL.SetScenarioCharacterRadius(boardCharacter, 200.0f);
+                    FTBL.camCtrlSetFarDistance(200.0f);
+                    expandedRadius = 1;
+                }
+                FTBL.mtwkSetMotionworkScale3(boardCharacter, &boardScale);
+                FTBL.EV_EnableCharacterDisplay(boardCharacter);
+                prizeCount = strlen(board->prizes);
+                nodeCount = PatiPrizeNodes(prizeCount);
+                if (option == 8)
+                    nodeCount += 12;
+                root = AllocatePatiNodes(nodeCount, boardCharacter);
+                nodes = root;
+                for (index = 0; index < nodeCount; index++)
+                    InitializePatiPlacementNode(&nodes[index]);
+                nodes[0].parent = ((PatiCharacterRoot *)FTBL.ctrlGetCharaByName(boardCharacter))->root;
+                if (nodes[0].parent->child)
+                    FTBL.EventAssertNullsub(__FILE__, 1049);
+                nodes[0].parent->child = nodes;
+                for (index = 1; index < nodeCount; index++) {
+                    nodes[index].parent = (&nodes[index] - 1);
+                    nodes[index].parent->sibling = &nodes[index];
+                }
+                nodes++;
+                nodes[12].parent = &nodes[0];
+                nodes[0].sibling = &nodes[12];
+                nodes[1].parent = &nodes[0];
+                nodes[0].child = &nodes[1];
+                nodes[11].child = 0;
+                nodes[11].sibling = 0;
+                nodes[0].position.x = 0.46f;
+                stake = PatiAtof(table->stake);
+                payout = PatiAtof(table->payout);
+                if (payout > 0.0f && stake > 0.0f)
+                    ratio = payout / stake;
+                else
+                    ratio = 0.0f;
+                headerModel = 0;
+                switch (gameType) {
+                case 1:
+                    model = LoadPatiModel("PCKHMA1G", expandedRadius);
+                    break;
+                case 2:
+                    model = LoadPatiModel("PCKHMA2G", expandedRadius);
+                    break;
+                case 3:
+                    model = LoadPatiModel("PCKHMA4G", expandedRadius);
+                    break;
+                case 4:
+                    model = LoadPatiModel("PCKHMA5G", expandedRadius);
+                    break;
+                case 5:
+                    model = LoadPatiModel("PCKHMA3G", expandedRadius);
+                    break;
+                case 6:
+                    model = LoadPatiModel("PCKHMA6G", expandedRadius);
+                    payout = 0.0f;
+                    ratio = -1.0f;
+                    break;
+                case 7:
+                case 8:
+                    model = LoadPatiModel("PCKHMA7G", expandedRadius);
+                    break;
+                default:
+                    model = 0;
+                    FTBL.EventAssertNullsub(__FILE__, 1132);
+                    break;
+                }
+                if (model)
+                    nodes[1].mesh = model->mesh;
+                switch (option) {
+                case 1:
+                case 2:
+                    if (!strcmp(board->character, table->selectedBoard)) {
+                        headerModel = 1;
+                        stake = 0.0f;
+                        payout = 0.0f;
+                        ratio = 0.0f;
+                        nodes[1].mesh = 0;
+                        model = LoadPatiModel("PCKHMF8G", expandedRadius);
+                    } else
+                        model = LoadPatiModel("PCKHMF1G", expandedRadius);
+                    break;
+                case 3:
+                    model = LoadPatiModel("PCKHMF5G", expandedRadius);
+                    break;
+                case 7:
+                    model = LoadPatiModel("PCKHMF7G", expandedRadius);
+                    headerModel = 2;
+                    payout = 0.0f;
+                    ratio = 0.0f;
+                    break;
+                case 4:
+                    switch ((int)payout) {
+                    case 2:
+                        model = LoadPatiModel("PCKHMF2G", expandedRadius);
+                        break;
+                    case 5:
+                        model = LoadPatiModel("PCKHMF3G", expandedRadius);
+                        nodes[1].mesh = 0;
+                        break;
+                    case 10:
+                    default:
+                        model = LoadPatiModel("PCKHMF4G", expandedRadius);
+                        nodes[1].mesh = 0;
+                        break;
+                    }
+                    if (strcmp(board->character, table->selectedBoard)) {
+                        headerModel = 1;
+                        stake = 0.0f;
+                    } else
+                        headerModel = 2;
+                    payout = 0.0f;
+                    ratio = 0.0f;
+                    break;
+
+                case 8:
+                    model = LoadPatiModel("PCKHMF6G", expandedRadius);
+                    break;
+                case 0:
+                case 6:
+                    model = 0;
+                    break;
+                default:
+                    FTBL.EventAssertNullsub(__FILE__, 1218);
+                    model = 0;
+                    break;
+                }
+                if (model)
+                    nodes[2].mesh = model->mesh;
+                if (nodes[1].mesh && !nodes[2].mesh)
+                    headerModel = 3;
+                switch (headerModel) {
+                case 0:
+                    for (prize = 1; prize < 7; prize++)
+                        nodes[prize].position.y = 0.115f;
+                    break;
+                case 3:
+                    nodes[1].position.y = 0.035f;
+                    nodes[2].position.y = 0.0f;
+                    for (prize = 3; prize < 7; prize++)
+                        nodes[prize].position.y = 0.115f;
+                    break;
+                }
+                model = LoadPatiModel(patiHeaderModels[headerModel], expandedRadius);
+                nodes[0].mesh = model->mesh;
+                stakeValue = (int)stake;
+                payoutValue = (int)payout;
+                ratioValue = (int)ratio;
+                if (stakeValue != stake || payoutValue != payout || ratioValue != ratio)
+                    FTBL.EventAssertNullsub(__FILE__, 1261);
+                if (stakeValue >= 100) {
+                    nodes[3].position.x = 0.0f;
+                    nodes[4].position.x = 0.035f;
+                    nodes[5].position.x = 0.07f;
+                    nodes[6].position.x = 0.105f;
+                } else if (stakeValue >= 10) {
+                    nodes[3].position.x = 0.0175f;
+                    nodes[4].position.x = 0.0525f;
+                    nodes[5].position.x = 0.0525f;
+                    nodes[6].position.x = 0.0875f;
+                } else {
+                    nodes[3].position.x = 0.035f;
+                    nodes[4].position.x = 0.07f;
+                    nodes[5].position.x = 0.07f;
+                    nodes[6].position.x = 0.07f;
+                }
+                if (stakeValue) {
+                    model = LoadPatiModel("PCKHMSBG", expandedRadius);
+                    nodes[3].mesh = model->mesh;
+                }
+                for (digitIndex = 1, divisor = 100, leadingZero = digitIndex; digitIndex < 4; digitIndex++, divisor /= 10) {
+                    digit = stakeValue / divisor % 10;
+                    if (digit)
+                        leadingZero = 0;
+                    if (!leadingZero) {
+                        model = LoadPatiModel(patiDigitModels[digit], expandedRadius);
+                        nodes[digitIndex + 3].mesh = model->mesh;
+                    } else
+                        nodes[digitIndex + 3].mesh = 0;
+                }
+                if (ratioValue >= 100) {
+                    nodes[7].position.x = 0.0f;
+                    nodes[8].position.x = 0.035f;
+                    nodes[9].position.x = 0.07f;
+                    nodes[10].position.x = 0.105f;
+                } else if (ratioValue >= 10) {
+                    nodes[7].position.x = 0.0175f;
+                    nodes[8].position.x = 0.0525f;
+                    nodes[9].position.x = 0.0525f;
+                    nodes[10].position.x = 0.0875f;
+                } else {
+                    nodes[7].position.x = 0.035f;
+                    nodes[8].position.x = 0.07f;
+                    nodes[9].position.x = 0.07f;
+                    nodes[10].position.x = 0.07f;
+                }
+                if (ratioValue) {
+                    model = LoadPatiModel("PCKHMSCG", expandedRadius);
+                    nodes[7].mesh = model->mesh;
+                }
+                if (ratioValue != -1) {
+                    for (digitIndex = 1, divisor = 100, leadingZero = digitIndex; digitIndex < 4; digitIndex++, divisor /= 10) {
+                        digit = ratioValue / divisor % 10;
+                        if (digit)
+                            leadingZero = 0;
+                        if (!leadingZero) {
+                            model = LoadPatiModel(patiDigitModels[digit], expandedRadius);
+                            nodes[digitIndex + 7].mesh = model->mesh;
+                        } else
+                            nodes[digitIndex + 7].mesh = 0;
+                    }
+                } else {
+                    model = LoadPatiModel("PCKHMSAG", expandedRadius);
+                    nodes[7].position.x = 0.0f;
+                    nodes[10].position.x = 0.0f;
+                    nodes[10].mesh = model->mesh;
+                }
+                nodes += 12;
+                if (board->labelModel[0]) {
+                    model = LoadPatiModel(board->labelModel, expandedRadius);
+                    nodes->mesh = model->mesh;
+                    nodes->position.y = labelPosition.y;
+                }
+                nodes++;
+                separator = LoadPatiModel("PCKAMITG", expandedRadius);
+                for (index = 0; index < prizeCount; index++) {
+                    if ((unsigned char)(board->prizes[index] - '6') <= 2) {
+                        if (FTBL.EV_GetPlayerFlag(11, 1721) == 1)
+                            board->prizes[index] = '6';
+                        else if (FTBL.EV_GetPlayerFlag(11, 1722) == 1)
+                            board->prizes[index] = '7';
+                        else
+                            board->prizes[index] = '8';
+                    }
+                    for (prize = 0; patiPrizes[prize].code && patiPrizes[prize].code != board->prizes[index]; prize++)
+                        ;
+                    model = LoadPatiModel(patiPrizes[prize].model, expandedRadius);
+                    nodes->mesh = model->mesh;
+                    nodes->position.x = patiPrizeX[prizeCount - 4][index];
+                    nodes++;
+                    if (index + 1 < prizeCount) {
+                        nodes->mesh = separator->mesh;
+                        nodes->position.x = patiPrizeSeparatorX[prizeCount - 4][index] + 0.0025f;
+                        nodes++;
+                    }
+                }
+                if (option == 8) {
+                    markerA = LoadPatiModel("PCKAMP1G", expandedRadius);
+                    markerB = LoadPatiModel("PCKAMP2G", expandedRadius);
+                    markerC = LoadPatiModel("PCKAMP3G", expandedRadius);
+                    for (index = 0; index < 6; index++)
+                        if (board->prizeModes[index] != ' ') {
+                            for (prize = 0; patiPrizes[prize].code && patiPrizes[prize].code != board->prizeItems[index]; prize++)
+                                ;
+                            model = LoadPatiModel(patiPrizes[prize].model, expandedRadius);
+                            nodes->mesh = model->mesh;
+                            nodes->position.x = patiPocketPositions[index][0];
+                            nodes->position.y = patiPocketPositions[index][1];
+                            nodes->position.z = 0.005f;
+                            nodes++;
+                            switch (board->prizeModes[index]) {
+                            case 'A':
+                                nodes->mesh = markerA->mesh;
+                                break;
+                            case 'B':
+                                nodes->mesh = markerB->mesh;
+                                break;
+                            case 'C':
+                            default:
+                                nodes->mesh = markerC->mesh;
+                                break;
+                            }
+                            nodes->position.x = patiPocketPositions[index][0];
+                            nodes->position.y = patiPocketPositions[index][1];
+                            nodes->position.z = 0.005f;
+                            nodes++;
+                        }
+                }
+                nodeCount = 2;
+                nodes = AllocatePatiNodes(nodeCount, boardCharacter);
+                for (index = 0; index < nodeCount; index++)
+                    InitializePatiPlacementNode(&nodes[index]);
+                nodes[0].parent = root;
+                root->child = nodes;
+                for (index = 1; index < nodeCount; index++) {
+                    nodes[index].parent = &nodes[index] - 1;
+                    nodes[index].parent->sibling = &nodes[index];
+                }
+                model = LoadPatiModel(board->model, expandedRadius);
+                nodes[0].mesh = model->child->mesh;
+                nodes[1].mesh = model->child->sibling->mesh;
+            }
+        }
+    }
+    FTBL.DebugLogToFileRemoved("PATI INIT END\n");
+}
+void ResetPatiModelCache(PatiModelCache *cache) {
+    patiModelCache = cache;
+    cache->count = 0;
+}
+PatiPlacementNode *LoadPocketModel(const char *name) {
+    return LoadPatiModel(name, 0);
+}
+PatiPlacementNode *LoadPatiModel(const char *name, int expandedRadius) {
+    char directory[32] = "model/pati";
+    char filename[32];
+    PatiSourceModel *model;
+    void *data;
+    int i;
+    sprintf(filename, "%s.MT7", name);
+    for (i = 0; i < patiModelCache->count; i++)
+        if (!strcmp(patiModelCache->entries[i].name, name) && patiModelCache->entries[i].expandedRadius == expandedRadius)
+            return patiModelCache->entries[i].root;
+    if (patiModelCache->count + 1 >= 150) {
+        FTBL.DebugLogToFileRemoved("Error : Too many Pati Models\n");
+        FTBL.EventAssertNullsub(__FILE__, 1550);
+    }
+    data = FTBL.LoadLegacySceneFileWithoutSize(directory, filename, SHEN_NAME4('P', 'A', 'T', 'I'));
+    model = (PatiSourceModel *)FTBL.InitializeMT7Model(data);
+    for (i = 0; i < 8; i++)
+        patiModelCache->entries[patiModelCache->count].name[i] = name[i];
+    patiModelCache->entries[patiModelCache->count].name[8] = 0;
+    patiModelCache->entries[patiModelCache->count].root = model->root;
+    if (expandedRadius) {
+        if (patiModelCache->entries[patiModelCache->count].root->mesh) {
+            FTBL.DebugLogToFileRemoved("Scale   Pati Model: %f -> ", patiModelCache->entries[patiModelCache->count].root->mesh->radius);
+            patiModelCache->entries[patiModelCache->count].root->mesh->radius = patiModelCache->entries[patiModelCache->count].root->mesh->radius * 8.0f;
+            FTBL.DebugLogToFileRemoved("%f\n", patiModelCache->entries[patiModelCache->count].root->mesh->radius);
+        } else
+            FTBL.DebugLogToFileRemoved("Scale   Pati Model: No set Scale\n");
+    }
+    patiModelCache->entries[patiModelCache->count].expandedRadius = expandedRadius;
+    patiModelCache->count++;
+    return model->root;
+}
+#endif
+
 #endif
