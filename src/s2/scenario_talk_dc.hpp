@@ -14,6 +14,9 @@ namespace s2 {
 
 #define CHARACTER_FREE_TALK (::shenmue::shen_name(SHEN_NAME4('F', 'R', 'T', 'K')))
 #define SCENARIO_TALK_AREA (::shenmue::shen_name(SHEN_NAME4('T', 'A', 'L', 'K')))
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+SHENMUE_SCNT_CONSTANT shen_name SCENARIO_INTERNAL_CHARACTER = SHEN_NAME4('S', 'I', 'N', '_');
+#endif
 struct ScenarioFreeTalkCharacter;
 struct MotionWork;
 struct PadControlEntry;
@@ -105,6 +108,10 @@ enum ScenarioContextFlag {
     ScenarioSubtitlesPrepared = 1U << ScenarioSubtitlesPreparedBit,
     ScenarioRootRequestedBit = kScenarioTalkGameJam ? 17 : 13,
     ScenarioRootRequested = 1U << ScenarioRootRequestedBit,
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ScenarioAuthorControlBit = 14,
+    ScenarioAuthorControl = 1U << ScenarioAuthorControlBit,
+#endif
 };
 
 struct FreeTalkRegistration {
@@ -129,6 +136,9 @@ struct FreeTalkCharacterState {
 #else
     union {
         std::uint16_t flags;
+        struct {
+            std::uint16_t retained0 : 4, completed : 1, retained5 : 11;
+        } stateBits;
         struct {
             std::uint8_t retained08, completedCount, activationCount, retained0b;
         } counts;
@@ -165,7 +175,18 @@ struct ScenarioFreeTalkCharacter {
         std::byte retained16[2];
         std::int16_t dialogueFlagId;
     };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t flags;
+#else
+    union {
+        std::uint32_t flags;
+        struct {
+            std::uint32_t : 22;
+            std::uint32_t activationFailures : 4;
+            std::uint32_t : 6;
+        } nativeFlags;
+    };
+#endif
     std::int16_t promptTimeout;
     std::int16_t requestedSection;
     const std::byte *participants, *locations, *vectors;
@@ -213,6 +234,11 @@ SHENMUE_SCNT_CHECK(sizeof(FreeTalkLocalState) == (kScenarioTalkGameJam ? 0x20 : 
 SHENMUE_SCNT_CHECK(offsetof(FreeTalkLocalState, registration) == 0x0c);
 SHENMUE_SCNT_CHECK(sizeof(ScenarioFreeTalkCharacter) == (kScenarioTalkGameJam ? 0x94 : 0x88));
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, executionState) == 5);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, flags) == 0x18);
+SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, nativeFlags) == 0x18);
+SHENMUE_SCNT_CHECK(sizeof(((ScenarioFreeTalkCharacter *)0)->nativeFlags) == 4);
+#endif
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, participantCount) == (kScenarioTalkGameJam ? 0x10 : 0x12));
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, savedStateIndex) == 0x14);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioFreeTalkCharacter, flags) == 0x18);
@@ -235,7 +261,16 @@ void ExpandFreeTalkRecord(const std::byte *source, ScenarioFreeTalkCharacter *re
 bool AttachScenarioFreeTalkCharacter(Character *character, const std::byte *source);
 struct ScenarioEventContextPrefix {
     HLib::Task *scenarioTask;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t flags;
+#else
+    union {
+        std::uint32_t flags;
+        struct {
+            std::uint32_t retained0 : 14, authorControl : 1, retained15 : 17;
+        } flagBits;
+    };
+#endif
     std::byte retained08[0x10];
     shen_name activeCharacter;
     union {
@@ -247,7 +282,7 @@ struct ScenarioEventContextPrefix {
     PadControlEntry *padControlData, *inputState;
     std::int32_t residentCharacterCount;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::uint32_t retained38;
+    shen_name pendingFaceCharacter;
 #endif
 };
 SHENMUE_SCNT_CHECK(sizeof(ScenarioEventContextPrefix) == (kScenarioTalkGameJam ? 0x38 : 0x3c));
@@ -259,6 +294,9 @@ SHENMUE_SCNT_CHECK(offsetof(ScenarioEventContextPrefix, activeCharacter) == 0x18
 SHENMUE_SCNT_CHECK(offsetof(ScenarioEventContextPrefix, padControlData) == 0x2c);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioEventContextPrefix, inputState) == 0x30);
 SHENMUE_SCNT_CHECK(offsetof(ScenarioEventContextPrefix, residentCharacterCount) == 0x34);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+SHENMUE_SCNT_CHECK(offsetof(ScenarioEventContextPrefix, pendingFaceCharacter) == 0x38);
+#endif
 extern ScenarioEventContextPrefix *g_scenarioEventContext;
 extern std::int32_t g_scenarioSubtitleHoldFrames;
 ScenarioFreeTalkCharacter *FindScenarioFreeTalkCharacter(shen_name character);

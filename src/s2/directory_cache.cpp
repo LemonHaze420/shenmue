@@ -31,7 +31,11 @@ namespace s2 {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 DirectoryCacheEntry directoryCache[9] = {};
+#else
+DirectoryCacheEntry directoryCache[13] = {};
+#endif
 #else
 std::array<DirectoryCacheEntry, 13> directoryCache{};
 #endif
@@ -191,6 +195,9 @@ void AllocateDIRE(const char *path, std::int32_t retained, std::int32_t entryCou
                     return;
                 }
             }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            return;
+#endif
         }
         HLib::FreeTaskData(allocation);
     }
@@ -279,21 +286,42 @@ void AllocateDIRE(const char *path, std::int32_t, std::int32_t entryCount) {
     nullsub();
 }
 
+
+
+#endif
+
+#if !SHENMUE_IS_DC || (SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void FreeDIRE(const char *path) {
     char normalized[64];
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    DirectoryCacheEntry *cursor = directoryCache;
+#endif
     NormalizeDirectoryPath(path, normalized);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    for (std::int32_t count = sizeof(directoryCache) / sizeof(directoryCache[0]); count; --count, ++cursor) {
+        DirectoryCacheEntry &entry = *cursor;
+#else
     for (DirectoryCacheEntry &entry : directoryCache) {
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        if (SHENMUE_DIRECTORY_STRCMP(entry.path, normalized))
+#else
         if (std::strcmp(entry.path, normalized))
+#endif
             continue;
         if (!entry.retained) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            HLib::FreeTaskData(entry.allocation);
+            entry.allocation = SHENMUE_DIRECTORY_NULL;
+#else
             HLib::FreeTaskData(entry.directory);
             entry.directory = nullptr;
+#endif
             entry.path[0] = '\0';
         }
         return;
     }
 }
-
 #endif
 
 } // namespace s2

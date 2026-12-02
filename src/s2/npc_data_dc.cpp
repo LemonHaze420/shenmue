@@ -29,6 +29,10 @@ void ResetNpcScheduleSeeds();
 
 void ClearNpcScheduleSeeds();
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void ResetNpcColdState();
+#endif
+
 NpcFileState g_npcFileState;
 
 static const char *npcDefaultBinaryFilenames[5] = {"NPC.BIN", "NPC.BIN", "NPC.BIN", "NPC_YUAN.BIN", "NPC.BIN"};
@@ -43,6 +47,13 @@ std::byte *npcEntryStorage = SHENMUE_NPC_NULL;
 std::byte *npcAreaRouteStore = SHENMUE_NPC_NULL;
 
 std::uint32_t npcNewLoadState = 0;
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t npcWaitBypassActive = 0, npcWaitSawLoadFailure = 0;
+std::uint32_t npcWaitFrames = 0;
+extern std::uint32_t npcColdResetMode;
+extern std::int32_t npcCurrentTimeSimState;
+#endif
 
 shen_name npcScheduleSeedNames[2];
 
@@ -692,6 +703,9 @@ std::byte *GetNpcScheduleEntryData() {
 
 // @verified - d
 void npcInitData() {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ResetNpcColdState();
+#endif
     AllocateNPCH();
     npcInitDataInternal();
     ResetNpcLoadState();
@@ -700,6 +714,31 @@ void npcInitData() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ResetNpcScheduleState() {
+    ResetNpcLoadState();
+    ClearNpcScheduleSeeds();
+}
+#endif
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void ResetNpcColdState() {
+    npcScheduleRecordCount = 0;
+    npcScheduleAreaPointCount = 0;
+    npcScheduleRouteCount = 0;
+    npcLoadedArea = 0;
+    npcWaitBypassActive = 0;
+    npcWaitSawLoadFailure = 0;
+    npcWaitFrames = 0;
+    npcColdResetMode = 1;
+    npcRegistryTask = 0;
+    npcPendingRegistryTask = 0;
+    npcHumansReady = 0;
+    npcNewLoadState = 0;
+    npcCurrentTimeSimState = 0;
+    npcHumansInUse = 0;
+}
+
+void InitializeNpcFlags() {
+    ResetNpcColdState();
     ResetNpcLoadState();
     ClearNpcScheduleSeeds();
 }

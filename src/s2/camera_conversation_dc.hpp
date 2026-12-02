@@ -12,6 +12,9 @@ static const bool kConversationCameraGameJam = true;
 #else
 static const bool kConversationCameraGameJam = false;
 #endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const shen_name kFightMotionCameraButton = SHEN_NAME4('B', 'T', 'C', 'C');
+#endif
 struct ConversationCandidateState {
     std::uint8_t flags, group, groupIndex, collisionClass;
 };
@@ -22,7 +25,14 @@ struct ConversationShotHistory {
 };
 struct Character;
 struct ConversationParticipantAlpha {
-    std::uint32_t flags;
+    union {
+        std::uint32_t flags;
+        struct {
+            std::uint32_t reservedLow : 7;
+            std::uint32_t hasAlphaManager : 1;
+            std::uint32_t reservedHigh : 24;
+        } alphaFlags;
+    };
     shen_name name;
 };
 struct ConversationOffset {

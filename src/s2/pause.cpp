@@ -181,6 +181,12 @@ void SetLoadingBusy() {
     g_loadingFlag |= 0x20U;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t GetLoadingBusyFlag() {
+    return g_loadingFlag & 0x20U;
+}
+#endif
+
 // @verified - d
 void FinishLoading() {
     g_loadingFlag &= ~0x20U;

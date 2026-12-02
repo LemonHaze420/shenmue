@@ -1,8 +1,6 @@
 .data._Q27shenmue2s2.g_paletteSlots	8c2bdb98
 .data._Q37shenmue2dc3sdk.g_mt7AlphaBlendMask	8c3086cc
-
 .text.qronSetFloorDescriptor__Q27shenmue2s2PCQ37shenmue2s219QronFloorDescriptor	8c147760
-
 .text.FieldQueryNullsub__Q27shenmue2s2v	8c07ce80
 .text.shenmue_s2_event_GetButtonHelpIconResult	8c101aa0
 .text.camCtrlStateNullsub__Q27shenmue2s2v	8c06d840
@@ -16,38 +14,27 @@
 .text.ShadowVolumeCapNullsub__Q27shenmue2s2PCQ37shenmue2s218ShadowVolumeVertexPCsT1T2	8c0ffc20
 .text.MapModelSlotNullsub__Q27shenmue2s2v	8c11c480
 .text.OsageUpdateNullsub__Q27shenmue2s2PQ37shenmue2s29CharacterPv	8c11eb00
-.text.EventAssertNullsub__Q27shenmue2s2PCcle	8c155b00
+.text.EventAssertNullsub__Q27shenmue2s2PCcle	8c155ae0
 .text.SoundProgramNullsub__Q27shenmue2s2v	8c16b660
 .text.CalendarQueryNullsub__Q27shenmue2s2v	8c179760
 .text.vfFightStageZeroNullsub__Q27shenmue2s2v	8c190a20
 .text.vfUpdatePredicateZero__Q27shenmue2s2v	8c190a60
 .text.WeatherRainNullsub__Q27shenmue2s2v	8c1b9b80
 .text.WeatherDirectGroupNullsub__Q27shenmue2s2v	8c1bd700
-
 .data._Q27shenmue2s2.npcEntryStorage	8c2acc4c
 .data._Q27shenmue2s2.npcEntryCapacity	8c2e9e64
 .data._Q27shenmue2s2.npcSlotFlags	8c2acd78
-
 .text.SetNpcHumanVisibilityChannels__Q27shenmue2s2PQ37shenmue2s217NpcRouteLiveEntryl	8c103a80
 .text.NpcClipCompletionCallback__Q27shenmue2s2PQ37shenmue2s217NpcRouteLiveEntry	8c103b00
-
 .data._Q27shenmue2s2.g_conversationCamera	8c27dc10
-
 .data._Q27shenmue2s2.conversationCameraDescriptors	8c248c0c
-
 .rodata._Q27shenmue2s2.conversationStaticShotParameters	8c24754c
-
 .rodata._Q27shenmue2s2.conversationMovingShotParameters	8c24788c
-
 .rodata._Q27shenmue2s2.conversationFixedShotParameters	8c2473b4
-
 .rodata._Q27shenmue2s2.conversationExtraStaticShotParameters	8c247414
-
 .rodata._Q27shenmue2s2.conversationExtraMovingShotParameters	8c24747c
-
 .data._Q27shenmue2s2.customConversationCameraParameters	8c2e4050
 .text.SetCharacterFaceParametersNullsub__Q27shenmue2s2PCcUcss	8c099ac0
-
 .data._Q27shenmue2s2.g_scenarioEventStorage	8c28e6f8
 .data._Q27shenmue2s2.g_savedFreeTalkStates	8c28f388
 .data._Q27shenmue2s2.g_residentFreeTalkCharacters	8c291b60
@@ -59,10 +46,9 @@
 .data._Q27shenmue2s2.g_retiredMotionRanges	8c294760
 .data._Q27shenmue2s2.g_loadScreenSpriteTexture	8c2b9cfc
 .rodata._Q27shenmue2s2.motionFrameCommandWidths	8c253360
-.data._Q37shenmue2s273_GLOBAL_.N._tmp_s2_resident_matching_20261128_src_s2_battle_qte.cppXXXXXX.firstInputFrame	8c2ba1ec
-.text.SetFightFrameReactionRank__Q37shenmue2s275_GLOBAL_.N._tmp_s2_resident_matching_20261128_src_s2_fight_motion.cppayRjKePQ37shenmue2s223FightActorRuntimePrefix	8c1aa940
-.rodata._Q37shenmue2s275_GLOBAL_.N._tmp_s2_resident_matching_20261128_src_s2_fight_motion.cppayRjKe.fightFrameCallbacks	8c261244
-.text.EventAssertNullsub__Q27shenmue2s2PCcle	8c155ae0
+.data._Q37shenmue2s238_GLOBAL_.N.src_s2_battle_qte.cppstable.firstInputFrame	8c2ba1ec
+.text.SetFightFrameReactionRank__Q37shenmue2s240_GLOBAL_.N.src_s2_fight_motion.cppstablePQ37shenmue2s223FightActorRuntimePrefix	8c1aa940
+.rodata._Q37shenmue2s240_GLOBAL_.N.src_s2_fight_motion.cppstable.fightFrameCallbacks	8c261244
 .text.EventAssertMessageNullsub__Q27shenmue2s2PCclT1	8c155b00
 .text.CameraControlNullsub__Q27shenmue2s2v	8c06d4a0
 .text.SetMapModelCommandRoutingEnabled__Q27shenmue2s2Ull	8c11d520
@@ -104,3 +90,7 @@
 .text.ColdArchiveInitializationNullsub__Q37shenmue2s236_GLOBAL_.N.src_s2_frame_dc.cppstablev	8c099a40
 .text.SetLightPosition__Q37shenmue2dc3sdkUlfff	8c1e4620
 .text.SetLightAttenuation__Q37shenmue2dc3sdkUlfff	8c1e4660
+.rodata.expressions	8c24ba18
+.rodata._Q27shenmue2s2.npcStairAscendingMotions	8c25463c
+.rodata.npcStairDescendingMotions	8c25465a
+.rodata.npcStairAlternateMotions	8c254678

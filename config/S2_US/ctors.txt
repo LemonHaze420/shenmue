@@ -51,6 +51,5 @@ src/s2/npc_package_transition.cpp
 src/s2/player_companions.cpp
 src/s2/player_placement.cpp
 src/s2/navigation.cpp
-src/s2/pawn_shop.cpp
 src/s2/pak_dc.cpp
 src/s2/player_config_dc.cpp

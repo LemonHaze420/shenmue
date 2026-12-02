@@ -112,7 +112,11 @@ SHENMUE_SDK_CONSTANT std::uint32_t kDefaultLightRecord[kLightRecordWords] = {
 extern "C" std::int32_t syCblCheckCable();
 extern "C" void njInitSystem(std::int32_t mode, std::int32_t frame, std::int32_t count);
 extern "C" void njSetBackColor(std::uint32_t first, std::uint32_t second, std::uint32_t third);
+#if SHENMUE_IS_S2
+extern "C" Matrix4x4 *njGetMatrix(Matrix4x4 *memory);
+#else
 extern "C" void njGetMatrix(Matrix4x4 *memory);
+#endif
 extern "C" void njGetTranslation(const Matrix4x4 *matrix, Vector3 *position);
 extern "C" void njSetMatrix(Matrix4x4 *destination, const Matrix4x4 *source);
 extern "C" void njMultiMatrix(Matrix4x4 *destination, const Matrix4x4 *source);

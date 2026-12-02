@@ -44,7 +44,6 @@ std::int32_t GetNpcRouteMotionMode(shen_name name);
 shen_name GetCameraSpecialTargetName();
 std::int32_t IsNaviActive();
 
-void drBeginEntry(shen_name region);
 void OffsetPointAlongYaw(Vector3 *result, const Vector3 *point, float distance, std::int16_t yaw);
 
 std::int16_t CopyHeading(const Vector3 &from, const Vector3 &to);

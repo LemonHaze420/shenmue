@@ -23,12 +23,22 @@ struct SystemModuleDefinition {
 typedef char SystemModuleDefinitionSizeCheck[sizeof(SystemModuleDefinition) == 0x0c ? 1 : -1];
 
 #if SHENMUE_S2_GCC295
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static const std::uintptr_t kModuleExecutionRegion = 0x0cf00000;
 static const std::uintptr_t kExternalModuleExecutionRegion = 0x0cfc0000;
+#else
+static const std::uintptr_t kModuleExecutionRegion = 0x8cf00000;
+static const std::uintptr_t kExternalModuleExecutionRegion = 0x8cfc0000;
+#endif
 extern const SystemModuleDefinition systemModuleDefinitions[SystemModule_Count];
 #else
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 inline constexpr std::uintptr_t kModuleExecutionRegion = 0x0cf00000;
 inline constexpr std::uintptr_t kExternalModuleExecutionRegion = 0x0cfc0000;
+#else
+inline constexpr std::uintptr_t kModuleExecutionRegion = 0x8cf00000;
+inline constexpr std::uintptr_t kExternalModuleExecutionRegion = 0x8cfc0000;
+#endif
 extern const std::array<SystemModuleDefinition, static_cast<std::size_t>(SystemModule::Count)> systemModuleDefinitions;
 #endif
 extern HLib::Task *systemModuleTask;

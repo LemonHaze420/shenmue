@@ -31,6 +31,7 @@ namespace s2 {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void SetupWZ2_CtrlWazamaki();
+std::int32_t plymScheduleOneShotFlagCallback(std::int16_t minute);
 void RequestMemoClose();
 void ResetHelpIconsToItemPrompt();
 std::int32_t CloseHeldStateIcons();
@@ -306,9 +307,17 @@ void plymUpdateHeldStateCallback(PlayerModelState &state) {
     default:
         state.flags &= ~0x80U;
         state.heldStateFlags &= ~0x80;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         state.heldStateFlags &= ~0x4000;
+#else
+        state.heldStateFlags &= 0x3fff;
+#endif
         state.heldStateMode = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         plymScheduleCycleFlagCallback(0);
+#else
+        plymScheduleOneShotFlagCallback(0);
+#endif
         break;
     }
 #endif

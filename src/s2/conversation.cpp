@@ -11960,6 +11960,12 @@ void ReleaseConversationBank(const char *name);
 void BuildSceneAudioPath(const char *name, const char *extension, char *directory, char *filename, std::int32_t scene);
 
 ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint32_t flags);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint32_t flags, const char *subtitleText);
+void RetireConversationSubtitles(std::int32_t immediate);
+void UpdateConversationSubtitleRetirement();
+extern std::int32_t g_soundMusicCommandEnabled;
+#endif
 
 void ConversationFadeOutCallback(ConversationBuffer &buffer);
 
@@ -11986,6 +11992,9 @@ ConversationSpeakerAlias g_conversationSpeakerAliases[8] = {};
 void *g_conversationVoiceMemory;
 
 void *g_sharedConversationStream = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t g_conversationSubtitleDestroyFrames = 0;
+#endif
 
 std::int32_t GetConversationPlaybackEnabled();
 
@@ -12553,8 +12562,8 @@ void SOND_StopCdAudio() {
 // @verified - d
 void CVS_CtrlConversTask_Enqueue(std::int32_t loadSceneBanks) {
     HLib::EnqueueTaskWithoutParameter(CVS_CtrlConversTask_Callback, 2, 3, CONVERSATION_TASK);
-    g_conversationTaskData = static_cast<ConversationTaskData *>(HLib::AllocateTaskData(0xa8, CONVERSATION_WORK_STORAGE));
-    std::memset(g_conversationTaskData, 0, 0xa8);
+    g_conversationTaskData = static_cast<ConversationTaskData *>(HLib::AllocateTaskData(sizeof(ConversationTaskData), CONVERSATION_WORK_STORAGE));
+    std::memset(g_conversationTaskData, 0, sizeof(ConversationTaskData));
     ConversationBuffer *buffer = g_conversationTaskData->buffers;
     for (std::int32_t count = sizeof(g_conversationTaskData->buffers) / sizeof(g_conversationTaskData->buffers[0]); count != 0; --count, ++buffer) {
         buffer->callback = 0;
@@ -12565,6 +12574,9 @@ void CVS_CtrlConversTask_Enqueue(std::int32_t loadSceneBanks) {
     std::memset(g_conversationResources, 0, 0x200);
     AllocateConversationStreamBuffers();
     ResetAudioPartitions();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_conversationSubtitleDestroyFrames = 0;
+#endif
     g_currentDialogue = 0;
     ResetConversationSpeakerAliases();
     RegisterConversationSpeakerAlias(CONVERSATION_SYP, CONVERSATION_SYE, 1);
@@ -12650,6 +12662,20 @@ void EnsureLoadedPakForActiveScene() {
     }
 }
 
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void UpdateConversationStreams() {
+    ConversationBuffer *buffer = reinterpret_cast<ConversationBuffer *>(g_conversationTaskData);
+    if (buffer) {
+        std::int32_t remaining = 2;
+        do {
+            if (buffer->callback)
+                UpdateConversationStream(buffer->stream);
+            ++buffer;
+        } while (--remaining);
+    }
+}
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -12938,7 +12964,13 @@ void ReleaseConversationBank(const char *name) {
 
 // @verified - d
 ConversationBuffer *shenPlayAudioWithFlags(const char *code, std::uint32_t flags) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return shenPlayAudio(code, shen_name(), flags);
+#else
+    if (g_soundMusicCommandEnabled || (flags & 1U) == 0)
+        return shenPlayAudio(code, shen_name(), flags, 0);
+    return 0;
+#endif
 }
 
 #else
@@ -12959,8 +12991,18 @@ ConversationBuffer *EV_PlayDialogue(const char *code) {
     return shenPlayAudio(code, shen_name(), 4);
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+ConversationBuffer *PlaySpeakerDialogue(const char *code, shen_name speaker, const char *subtitleText) {
+    return shenPlayAudio(code, speaker, 4, subtitleText);
+}
+#endif
+
 ConversationBuffer *PlaySpeakerDialogue(const char *code, shen_name speaker) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return shenPlayAudio(code, speaker, 4);
+#else
+    return PlaySpeakerDialogue(code, speaker, 0);
+#endif
 }
 
 #else
@@ -12987,13 +13029,32 @@ std::uint64_t IsScenarioDialoguePlaying(ConversationBuffer *buffer) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint32_t flags) {
+#else
+ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint32_t flags) {
+    return shenPlayAudio(code, speaker, flags, 0);
+}
+
+ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint32_t flags, const char *subtitleText) {
+#endif
     const ConversationIndexEntry *entry = 0;
     std::int32_t output = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t pauseEnabled = 0;
     const std::int32_t priority = flags & 0x0f;
+#else
+    std::uint32_t streamFlags = 0;
+    std::int32_t priority;
+    std::int32_t pauseEnabled = 0;
+    priority = flags & 0x0f;
+#endif
     if (flags & 0x10)
         output = 2;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (flags & 0x40U)
+        streamFlags = 0x10U;
+#endif
     if (flags & 0x20)
         pauseEnabled = 1;
     char normalizedCode[12];
@@ -13009,7 +13070,19 @@ ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint
     remaining = 16;
     while (remaining) {
         if (resource->name[0]) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             entry = FindConversationIndexEntry(resource->index, normalizedCode);
+#else
+            const std::uint32_t *const index = resource->index;
+            if (index[0] == SHEN_NAME4('I', 'D', 'X', 'A'))
+                entry = FindConversationIndexEntry(index, normalizedCode);
+            else if (index[0] == SHEN_NAME4('I', 'D', 'X', 'B'))
+                entry = FindConversationIndexBEntry(index, normalizedCode);
+            else if (index[0] == SHEN_NAME4('I', 'D', 'X', 'C'))
+                entry = FindConversationIndexCEntry(index, normalizedCode);
+            else
+                entry = FindConversationIndexDEntry(index, normalizedCode);
+#endif
             if (entry)
                 break;
         }
@@ -13028,15 +13101,29 @@ ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint
             break;
     }
     if (g_currentDialogue && entry->packetEntry != 0xffff) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         cvsDestroySubtitles(control->scenarioTask);
+#else
+        RetireConversationSubtitles(1);
+#endif
     }
     const bool started =
-        remaining ? StartConversationStream(buffer->stream, static_cast<AudioPartition *>(resource->stream)->id, entry->audioEntry, output) : false;
+        remaining ? StartConversationStream(buffer->stream, static_cast<AudioPartition *>(resource->stream)->id, entry->audioEntry,
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                output
+#else
+                output | streamFlags
+#endif
+            ) : false;
     if (!started) {
         buffer = g_conversationTaskData->buffers;
         remaining = 2;
-        while (priority > buffer->priority || buffer->output != output) {
+        while (
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            !buffer->callback ||
+#endif
+            priority > buffer->priority || buffer->output != output) {
             const std::int32_t left = --remaining;
             ++buffer;
             if (!left)
@@ -13045,7 +13132,13 @@ ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint
         if (!remaining)
             return 0;
         ReleaseConversationBuffer(*buffer);
-        StartConversationStream(buffer->stream, static_cast<AudioPartition *>(resource->stream)->id, entry->audioEntry, output);
+        StartConversationStream(buffer->stream, static_cast<AudioPartition *>(resource->stream)->id, entry->audioEntry,
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                output
+#else
+                output | streamFlags
+#endif
+            );
     }
     if (entry->packetEntry != 0xffff) {
         if (FindCachedConversationPacket(*buffer->packet, resource->name, entry->packetEntry, entry->packetOffset / 0x800)) {
@@ -13063,6 +13156,11 @@ ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint
         buffer->packetOffset = entry->packetOffset & 0x7ff;
         buffer->callback = ConversationPacketLoadCallback;
         g_currentDialogue = buffer;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        const std::int32_t cameraCode = GetConversationCameraCode();
+        if (cameraCode)
+            SetConversationStreamCameraCode(buffer->stream, cameraCode);
+#endif
     } else {
         buffer->packetOffset = -1;
         buffer->packetRequest = 0;
@@ -13071,6 +13169,15 @@ ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint
     if (speaker == CONVERSATION_NULL_SPEAKER)
         speaker = __typeof__(speaker)();
     buffer->speaker = speaker;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (subtitleText) {
+        if (speaker) {
+            const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+            PrepareConversationPacketSubtitles(control->scenarioTask, subtitleText, speaker);
+        } else
+            subtitleText = 0;
+    }
+#endif
     buffer->resource = resource;
     buffer->priority = priority;
     buffer->output = output;
@@ -13078,6 +13185,9 @@ ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint
     buffer->pauseOwned = 0;
     buffer->volume = 0;
     buffer->duckVolume = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    buffer->retained58 = reinterpret_cast<std::int32_t>(subtitleText);
+#endif
     if (!GetConversationPlaybackEnabled() && priority > 3)
         SetConversationVolume(buffer, -999);
     return buffer;
@@ -13576,6 +13686,9 @@ void CVS_CtrlConversTask() {
             UpdateConversationDucking(*buffer);
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    UpdateConversationSubtitleRetirement();
+#endif
 }
 
 #else
@@ -13670,7 +13783,7 @@ void ReleaseConversationResources() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ApplyConversationPacket(void *packet, ConversationBuffer &buffer) {
@@ -13733,10 +13846,14 @@ void ApplyConversationPacket(void *packet, ConversationBuffer &buffer) {
 void ConversationFadeOutCallback(ConversationBuffer &buffer) {
     buffer.fadeVolume = static_cast<std::int32_t>(static_cast<std::uint32_t>(buffer.fadeVolume) - static_cast<std::uint32_t>(buffer.fadeStep));
     if (buffer.fadeVolume > -CONVERSATION_FADE_RANGE) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (GetConversationPlaybackEnabled()) {
             SetConversationVolume(&buffer, buffer.fadeVolume);
             UpdateConversationStream(buffer.stream);
         }
+#else
+        SetConversationVolume(&buffer, buffer.fadeVolume);
+#endif
     } else {
         StopConversationBuffers(&buffer);
     }
@@ -13759,8 +13876,38 @@ void scenAssignFacialClip(HLib::Task *scenarioTask, const std::int16_t *clip, sh
 
 // @verified - d
 void PrepareConversationPacketSubtitles(HLib::Task *scenarioTask, const char *text, std::int32_t speakerMode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     shenPrepareDialogue(scenarioTask, 1, text, speakerMode);
+#else
+    const std::int32_t isRyo = ScenarioCharacterIsRyo(shen_name(speakerMode)) ? 1 : 0;
+    g_conversationSubtitleDestroyFrames = 0;
+    shenPrepareDialogue(scenarioTask, 1, text, isRyo);
+#endif
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void RetireConversationSubtitles(std::int32_t immediate) {
+    switch (immediate) {
+    default: {
+        const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        scenDestroySubtitles(control->scenarioTask);
+        g_conversationSubtitleDestroyFrames = 0;
+        g_currentDialogue = 0;
+        break;
+    }
+    case 0:
+        g_conversationSubtitleDestroyFrames = 15;
+    }
+}
+
+void UpdateConversationSubtitleRetirement() {
+    if (g_conversationSubtitleDestroyFrames && --g_conversationSubtitleDestroyFrames == 0) {
+        const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        scenDestroySubtitles(control->scenarioTask);
+        g_currentDialogue = 0;
+    }
+}
+#endif
 
 void cvsDestroySubtitles(HLib::Task *scenarioTask) {
     scenDestroySubtitles(scenarioTask);

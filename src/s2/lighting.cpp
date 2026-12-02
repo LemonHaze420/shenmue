@@ -342,31 +342,74 @@ void ImmediateLightWork(void *) {
 
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+float GetEuclideanDistance(const Vector3 *first, const Vector3 *second);
+#endif
 
-// @verified - p
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
+// @verified - pd
 void AssignMagicRoomLighting(const Vector3 &origin, float radius) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    SetCurrentActiveLight(g_previousActiveLight);
+    UpdateGlobalLighting(g_previousGlobalLighting);
+#else
     currentActiveLight = previousActiveLight;
     LightModeNullsub(currentActiveLight == 1 ? 0 : 1);
     UpdateGlobalLighting(previousGlobalLighting);
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    for (std::int32_t slot = 0; slot < 16; ++slot) {
+        std::uint32_t kind = static_cast<std::int32_t>(g_selectedLightIndices[slot]);
+        LightRuntimeEntry *light;
+        if (static_cast<std::int32_t>(kind) < 0)
+            light = &disabledLight;
+        else {
+            light = &g_lightRuntimeEntries[kind];
+            kind = static_cast<std::int8_t>(light->indexes[1]) & ~8U;
+#else
     for (std::uint32_t slot = 0; slot < selectedLightIndices.size(); ++slot) {
         const std::int16_t index = selectedLightIndices[slot];
         LightRuntimeEntry *light = index >= 0 ? &lightRuntimeEntries[static_cast<std::size_t>(index)] : &defaultLight;
         const std::uint32_t kind = light->indexes[1] & 0xf7U;
+#endif
         if (kind - 3U <= 1U) {
             Vector3 position = light->vector20;
             if (kind == 3U) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+                position.x += g_lightRootPosition.x;
+                position.y += g_lightRootPosition.y;
+                position.z += g_lightRootPosition.z;
+#else
                 position.x += lightRootPosition.x;
                 position.y += lightRootPosition.y;
                 position.z += lightRootPosition.z;
+#endif
             }
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            if (GetEuclideanDistance(&position, &origin) > radius)
+#else
             const float x = position.x - origin.x, y = position.y - origin.y, z = position.z - origin.z;
             if (!(std::sqrt(x * x + y * y + z * z) <= radius))
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+                light = &disabledLight;
+#else
                 light = &defaultLight;
+#endif
         }
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        }
+        SelectLightForFrame(slot, light);
+#else
         SetLegacyLight(slot, *light);
+#endif
     }
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    PublishGlobalLighting();
+#else
     UpdateLegacyLightTransforms();
+#endif
 }
 
 #endif
@@ -1821,6 +1864,10 @@ void PrioritizeLight(std::int16_t index) {
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
 // @verified - p
 std::uint64_t SetRankedLightLimit(std::uint32_t count) {
     if (count <= 12U)
@@ -2375,7 +2422,9 @@ void SetSunDirectionVector(const Vector3 *direction) {
 void InitializeLightRuntimeTables() {
     SHENMUE_LIGHT_MEMSET(SHENMUE_LIGHT_DATA(g_lightRuntimeEntries), 0, sizeof(g_lightRuntimeEntries));
     SHENMUE_LIGHT_MEMSET(SHENMUE_LIGHT_DATA(g_selectedLights), 0, sizeof(g_selectedLights));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SHENMUE_LIGHT_MEMSET(SHENMUE_LIGHT_DATA(g_savedLightColours), 0, sizeof(g_savedLightColours));
+#endif
     dc::sdk::InitializeLightState();
 }
 

@@ -3,6 +3,11 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/moves_scroll.hpp"
 #include "s2/event_matrix_dc.hpp"
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/conversation_playback_dc.hpp"
+#include "s2/sound_table_dc.hpp"
+#include "s2/frame_dc.hpp"
+#endif
 
 #include "s2/hlib.hpp"
 #include "s2/help_icon_dc.hpp"
@@ -111,6 +116,42 @@
 namespace shenmue {
 namespace s2 {
 
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+namespace {
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+typedef std::uint8_t MoveStatistics[3];
+#else
+using MoveStatistics = std::array<std::uint8_t, 3>;
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+static const MoveStatistics moveStatistics1[28] = {
+#else
+constexpr MoveStatistics moveStatistics1[28] = {
+#endif
+#include "s2/moves_scroll_stats_hand.inc"
+};
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+static const MoveStatistics moveStatistics2[23] = {
+#else
+constexpr MoveStatistics moveStatistics2[23] = {
+#endif
+#include "s2/moves_scroll_stats_leg.inc"
+};
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+static const MoveStatistics moveStatistics3[22] = {
+#else
+constexpr MoveStatistics moveStatistics3[22] = {
+#endif
+#include "s2/moves_scroll_stats_throw.inc"
+};
+
+} // namespace
+#endif
+
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 HLib::Task *g_moveLearnedTask{};
@@ -138,157 +179,157 @@ struct MoveDefinition {
 };
 
 constexpr std::array<MoveDefinition, 28> moveDefinitions1{{
-    {0x80000001U, 0x00000013U, 0, {9, 4, 6},
+    {0x80000001U, 0x00000013U, 0, moveStatistics1[0],
         "UIWAZAHH00"}, // @text EN: "A punch aimed at a point between the\nnose and mouth." | JA: "鼻と口の間にあるツボ、「人中」を狙う技である。"
-    {0x40000040U, 0x0000006aU, 1, {14, 6, 12},
+    {0x40000040U, 0x0000006aU, 1, moveStatistics1[1],
         "UIWAZAHH01"}, // @text EN: "A downward rotating blow aimed at\nthe opponent's collarbone." | JA: "腕を縦方向の回転運動で打ち下ろし、\n 相手の鎖骨を狙う技である。"
-    {0x40000080U, 0x00000014U, 1, {12, 5, 12},
+    {0x40000080U, 0x00000014U, 1, moveStatistics1[2],
         "UIWAZAHH02"}, // @text EN: "A straight punch aimed at a pressure\npoint on the opponent's side neck." | JA: "ストレートパンチを相手の頸部に打ち出す技。"
-    {0x44000000U, 0x00000017U, 2, {15, 4, 15},
+    {0x44000000U, 0x00000017U, 2, moveStatistics1[3],
         "UIWAZAHH03"}, // @text EN: "Unlike the Elbow Slam, it is thrown\nhorizontally in a sweeping hook." | JA: "小車打ちとは異なり、水平方向に振る、\n大振りのいわゆるフックである。"
-    {0x48000000U, 0x00000015U, 2, {18, 10, 15},
+    {0x48000000U, 0x00000015U, 2, moveStatistics1[4],
         "UIWAZAHH04"}, // @text EN: "A strike on the jaw swung by\nmomentarily lowering and rising." | JA: "いったん体を下に沈め、伸び上がりながら\n下から相手の顎を振り打つ技。"
-    {0x80000002U, 0x0000011bU, 3, {40, 5, 18},
+    {0x80000002U, 0x0000011bU, 3, moveStatistics1[5],
         "UIWAZAHH05"}, // @text EN: "A move targeted at the center of\nthe opponent's body with a rush." | JA: "体当たりに近い感覚で行う肘打ち。\n相手の身体の正中線を狙う。"
-    {0x40000200U, 0x0000004dU, 5, {23, 13, 17},
+    {0x40000200U, 0x0000004dU, 5, moveStatistics1[6],
         "UIWAZAHH06"}, // @text EN: "A slashing blow with the side of the\npalm with an advancing step." | JA: "前足を一歩進め、手刀の部分で\n相手に斬りつける技である。"
-    {0x40000100U, 0x0000001bU, 6, {27, 10, 18},
+    {0x40000100U, 0x0000001bU, 6, moveStatistics1[7],
         "UIWAZAHH07"}, // @text EN: "A punch at a mid-level target while\ntaking a step forward." | JA: "後ろ足を前に一歩進めて、\n中段を正拳で突く技である。"
-    {0x40000400U, 0x0000001aU, 7, {26, 10, 16},
+    {0x40000400U, 0x0000001aU, 7, moveStatistics1[8],
         "UIWAZAHH08"}, // @text EN: "A diagonal blow on the opponent's\ncollarbone while closing in." | JA: "一気に間合いを詰め、鎖骨近辺を狙って、\n斜めに振り打たれる。"
-    {0x40000800U, 0x00000148U, 8, {25, 7, 35},
+    {0x40000800U, 0x00000148U, 8, moveStatistics1[9],
         "UIWAZAHH09"}, // @text EN: "A strike on the jaw and chest by\nusing the palm and forearm." | JA: "手のひらや腕全体を使って\n相手の胸や顎を攻撃する技である。"
-    {0x40002000U, 0x00000185U, 9, {12, 8, 15},
+    {0x40002000U, 0x00000185U, 9, moveStatistics1[10],
         "UIWAZAHH10"}, // @text EN: "A powerful surprise attack with\na spinning backfist." | JA: "回転して裏拳を放つ強力な奇襲技。"
-    {0x40001000U, 0x0000006dU, 10, {17, 12, 13},
+    {0x40001000U, 0x0000006dU, 10, moveStatistics1[11],
         "UIWAZAHH11"}, // @text EN: "A strike on the pit of the stomach\nby the elbow bent at an acute angle." | JA: "相手の攻撃をかわし、回転の勢いを利用して\n鋭角に曲げた肘で相手の水月を突く技である。"
-    {0x42000000U, 0x00000037U, 14, {15, 8, 17},
+    {0x42000000U, 0x00000037U, 14, moveStatistics1[12],
         "UIWAZAHH12"}, // @text EN: "A diagonal blow to the area between\nthe shoulder and a nape of the neck." | JA: "走るスピードを利用し、敵の肩口から\n首筋にかけて、肘打ちを斜めに放つ技である。"
-    {0x00000040U, 0x000000cdU, 4, {30, 10, 15},
+    {0x00000040U, 0x000000cdU, 4, moveStatistics1[13],
         "UIWAZAHH13"}, // @text EN: "A blow to the opponent's chin thrust\nby lowering the body and springing." | JA: "いったん体勢を低くしたあと\n腰のバネを活かし、相手のアゴを突き上げる技。"
-    {0x00000002U, 0x004c004bU, 5, {42, 6, 16},
+    {0x00000002U, 0x004c004bU, 5, moveStatistics1[14],
         "UIWAZAHH14"}, // @text EN: "A slashing blow thrusted by\nswinging down the arm and up again." | JA: "腕を大きく振りおろしたのちに\n勢いを利用し振り上げる二連撃の技。"
-    {0x00800000U, 0x00bc00bfU, 6, {45, 6, 12},
+    {0x00800000U, 0x00bc00bfU, 6, moveStatistics1[15],
         "UIWAZAHH15"}, // @text EN: "A mid-level strike by a second\npunch on the same target." | JA: "中段突きで同じ場所を再度攻撃する技。"
-    {0x00000020U, 0x00000019U, 10, {32, 11, 20},
+    {0x00000020U, 0x00000019U, 10, moveStatistics1[16],
         "UIWAZAHH16"}, // @text EN: "A penetrating blow with the palms\nusing power from the back twist." | JA: "裏回転で生じた力を手刀で相手に叩きこむ。"
-    {0x04000000U, 0x01950193U, 11, {30, 9, 31},
+    {0x04000000U, 0x01950193U, 11, moveStatistics1[17],
         "UIWAZAHH17"}, // @text EN: "A blow by one hand on the opponent\nand slamming it with the other." | JA: "相手に密着させた掌をもう一方の掌で\n激しく叩く事で威力を浸透させる荒業。"
-    {0x40400000U, 0x00d200d4U, 16, {25, 19, 30},
+    {0x40400000U, 0x00d200d4U, 16, moveStatistics1[18],
         "UIWAZAHH18"}, // @text EN: "Deflecting the opponent's attack and\nkicking his leg at the same time." | JA: "燕青拳の技で、攻撃を受け流すと同時に\n相手の足を蹴って倒す、高度な技である。"
-    {0x00100000U, 0x00000275U, 1, {15, 6, 11},
+    {0x00100000U, 0x00000275U, 1, moveStatistics1[19],
         "UIWAZAHH19"}, // @text EN: "A thrust move delivered by stepping\nout the same side of foot and arm." | JA: "踏み込む足と同じ方の手を突き出す技。\n中国拳法では基本的な突き技。"
-    {0x00000001U, 0x00000038U, 4, {50, 28, 15},
+    {0x00000001U, 0x00000038U, 4, moveStatistics1[20],
         "UIWAZAHH20"}, // @text EN: "A big step backward and then a\nforward create a powerful uppercut." | JA: "後ろに大きく下がって身を縮め、前進するとともに\n全力でアッパーを放つ豪快な技。"
-    {0x00040000U, 0x00000001U, 7, {25, 9, 23},
+    {0x00040000U, 0x00000001U, 7, moveStatistics1[21],
         "UIWAZAHH21"}, // @text EN: "A Tai Chi hand move with force\ndelivered from the legs and waist." | JA: "太極拳の技の一つで、足腰の捻で発せられた力を\n掌に伝えて打ちこむ。"
-    {0x00000400U, 0x00000149U, 8, {35, 14, 20},
+    {0x00000400U, 0x00000149U, 8, moveStatistics1[22],
         "UIWAZAHH22"}, // @text EN: "A basic Baji Style move. The\ntwisting of the waist exerts force." | JA: "八極拳の基本技で最重要の技。\n腰の回転を利用して突きを放つ。"
-    {0x00200000U, 0x00000289U, 8, {25, 8, 16},
+    {0x00200000U, 0x00000289U, 8, moveStatistics1[23],
         "UIWAZAHH23"}, // @text EN: "While closing in, both palms are\nused to strike the opponent's chest." | JA: "一気に間合いを詰め、両手の掌を\n相手の胸に叩きつける技。"
-    {0x00020000U, 0x00000119U, 9, {15, 14, 22},
+    {0x00020000U, 0x00000119U, 9, moveStatistics1[24],
         "UIWAZAHH24"}, // @text EN: "The Elbow Attack thrusted on the\nside while avoiding the attack." | JA: "八極拳六大開の一つ。相手の攻撃をさばき、\n体制を崩し、側面から頂肘を打つ大技。"
-    {0x02000000U, 0x0000027bU, 11, {15, 13, 15},
+    {0x02000000U, 0x0000027bU, 11, moveStatistics1[25],
         "UIWAZAHH25"}, // @text EN: "An upper blow on the chin and a\nconsecutive downward strike." | JA: "鈎手（こうしゅ）という手型で相手のアゴを跳ね上げ、\n隙をついて掌を落とす。"
-    {0x00000800U, 0x00000276U, 17, {15, 10, 17},
+    {0x00000800U, 0x00000276U, 17, moveStatistics1[26],
         "UIWAZAHH26"}, // @text EN: "Striking the collarbone or the head\nwhile moving to the opponent's side." | JA: "相手の側面に回り込むと同時に、\n上から握った拳を鎖骨や頭に叩きつける技。"
-    {0x00400000U, 0x0000028aU, 18, {5, 10, 20},
+    {0x00400000U, 0x0000028aU, 18, moveStatistics1[27],
         "UIWAZAHH27"}, // @text EN: "A mid-level strike on the stomack\nwhile leaning toward the opponent." | JA: "その場から身を乗り出すようにして、\n相手の腹部へ中段突きを放つ技。"
 }};
 
 constexpr std::array<MoveDefinition, 23> moveDefinitions2{{
-    {0x40010000U, 0x000000c8U, 0, {18, 6, 10},
+    {0x40010000U, 0x000000c8U, 0, moveStatistics2[0],
         "UIWAZALH00"}, // @text EN: "An upward sword-stroke kick, aimed\nat the opponent's head." | JA: "下から太刀（たち）を摺り上げるように\n繰り出される蹴り技。相手の頭部を狙う。"
-    {0x40020000U, 0x000000c4U, 0, {20, 8, 10},
+    {0x40020000U, 0x000000c4U, 0, moveStatistics2[1],
         "UIWAZALH01"}, // @text EN: "A front kick aiming the front torso\nof the opponent with the toes." | JA: "いわゆる前蹴り。主に爪先で\n人体の正面にある急所を狙う。"
-    {0x40040000U, 0x00000010U, 1, {18, 6, 14},
+    {0x40040000U, 0x00000010U, 1, moveStatistics2[2],
         "UIWAZALH02"}, // @text EN: "A low to mid-level kick using the\npower of the forward leg." | JA: "体を前方に大きく移動させながら\n足刀で相手の下段から中段を蹴る技。"
-    {0x40080000U, 0x0000000fU, 2, {18, 5, 20},
+    {0x40080000U, 0x0000000fU, 2, moveStatistics2[3],
         "UIWAZALH03"}, // @text EN: "A low, decisive kick aimed at the\noutside of the opponent's knee." | JA: "相手の膝の外側を狙い、小さく、かつ鋭く\n放たれるローキックの一種。"
-    {0x80000800U, 0x0297029aU, 3, {40, 7, 25},
+    {0x80000800U, 0x0297029aU, 3, moveStatistics2[4],
         "UIWAZALH04"}, // @text EN: "A heel kick followed by another\nusing the other leg." | JA: "カカトで相手を蹴り上げた後、すかさず\nもう一方の足で蹴りを放つ二段蹴り。"
-    {0x40800000U, 0x00b200b3U, 5, {32, 6, 12},
+    {0x40800000U, 0x00b200b3U, 5, moveStatistics2[5],
         "UIWAZALH05"}, // @text EN: "A middle rotating kick followed by\na heel drop." | JA: "中段の回し蹴りから変化して、\nカカト落しを放つ技。軌道はきわめて小さい。"
-    {0x41000000U, 0x000000abU, 5, {16, 11, 14},
+    {0x41000000U, 0x000000abU, 5, moveStatistics2[6],
         "UIWAZALH06"}, // @text EN: "A back roundhouse kick striking\nin a downward diagonal motion." | JA: "後ろ回し蹴りの一種で、相手の上段から\n斜め下方向に振り下ろされる技。"
-    {0x40100000U, 0x000000afU, 6, {27, 9, 15},
+    {0x40100000U, 0x000000afU, 6, moveStatistics2[7],
         "UIWAZALH07"}, // @text EN: "A flying knee move made by\nleaping upward to kick." | JA: "一瞬体を縮めた後、伸び上がるように蹴る、\n一種の飛び膝蹴り。"
-    {0x40008000U, 0x000000a1U, 12, {32, 7, 19},
+    {0x40008000U, 0x000000a1U, 12, moveStatistics2[8],
         "UIWAZALH08"}, // @text EN: "A powerful high-speed reverse\nroundhouse kick." | JA: "高速の反転後ろ回し蹴り。体を大きく倒す事で\n遠心力と威力を増加させている。"
-    {0x40004000U, 0x0000009eU, 13, {25, 14, 16},
+    {0x40004000U, 0x0000009eU, 13, moveStatistics2[9],
         "UIWAZALH09"}, // @text EN: "A kick delivered while flipping\nforward in mid-air." | JA: "前方に空中回転をしながら蹴りを放つ技。\n芭月流の中でも特異なわざと言われている。"
-    {0x60000000U, 0x000000a0U, 14, {36, 14, 13},
+    {0x60000000U, 0x000000a0U, 14, moveStatistics2[10],
         "UIWAZALH10"}, // @text EN: "A flying back roundhouse kick with\nforce by jump and rotation." | JA: "跳び後ろ回し蹴り。\n回転と跳躍の力が加わるため、威力が高い。"
-    {0x50000000U, 0x000000aeU, 15, {22, 13, 20},
+    {0x50000000U, 0x000000aeU, 15, moveStatistics2[11],
         "UIWAZALH11"}, // @text EN: "A flying back kick, aiming\ndiagonally at the opponent's neck." | JA: "飛び後ろ蹴り。相手の首筋を\n袈裟（けさ）切りに蹴る大技である。"
-    {0x40200000U, 0x000000aaU, 2, {28, 8, 11},
+    {0x40200000U, 0x000000aaU, 2, moveStatistics2[12],
         "UIWAZALH12"}, // @text EN: "After luring the opponent in,\na reaping kick is delivered." | JA: "攻撃を受け流すと同時に\n相手の足を刈って倒す技。"
-    {0x01000000U, 0x00360035U, 3, {40, 4, 17},
+    {0x01000000U, 0x00360035U, 3, moveStatistics2[13],
         "UIWAZALH13"}, // @text EN: "Using the spinning momentum of the\n1st kick, a 2nd kick is delivered." | JA: "空中で回し蹴りを出したあと、遠心力を活かし、\nもう１回転して蹴りを放つ荒技。"
-    {0x00000008U, 0x000000b9U, 4, {23, 11, 26},
+    {0x00000008U, 0x000000b9U, 4, moveStatistics2[14],
         "UIWAZALH14"}, // @text EN: "A kick on the chin by sliding toward\nthe opponent and making a handstand." | JA: "相手に向かって少しすべり込み、\n逆立ちしながら相手のアゴ先を蹴る奇襲的な技。"
-    {0x00000010U, 0x000000bbU, 4, {22, 7, 19},
+    {0x00000010U, 0x000000bbU, 4, moveStatistics2[15],
         "UIWAZALH15"}, // @text EN: "Sweeping out the opponent's leg\nwhile spinning on the pivot leg." | JA: "軸足を中心に急旋回して、もう一方の足で\n相手の足元を払う技である。"
-    {0x00000004U, 0x00000133U, 6, {18, 11, 17},
+    {0x00000004U, 0x00000133U, 6, moveStatistics2[16],
         "UIWAZALH16"}, // @text EN: "A Hook Kick by the heel, aiming\nat the opponent's neck." | JA: "相手の首を根こそぎ刈り取るようにカカトで蹴る豪快な技。\n頭の急所を狙い放つ。"
-    {0x00001000U, 0x00a700a6U, 13, {15, 13, 11},
+    {0x00001000U, 0x00a700a6U, 13, moveStatistics2[17],
         "UIWAZALH17"}, // @text EN: "A heel drop kick made\nafter a spinning kick." | JA: "回し蹴りを放った後に、もう一方の足で\nすかさず回転カカト落としを放つ迅速な技。  "
-    {0x00000200U, 0x00000124U, 16, {20, 15, 17},
+    {0x00000200U, 0x00000124U, 16, moveStatistics2[18],
         "UIWAZALH18"}, // @text EN: "Sliding the ground forward to sweep\nthe feet out." | JA: "走っている最中にいきなり、身体を回転させて\n滑り込み、相手の足元を払う技。"
-    {0x10000000U, 0x00000279U, 12, {16, 7, 13},
+    {0x10000000U, 0x00000279U, 12, moveStatistics2[19],
         "UIWAZALH19"}, // @text EN: "A kick delivered on the chin while\nturning the back on the opponent." | JA: "急に相手に背中を向けた後、真下から\nアゴに向かってカカトを蹴り上げる技。"
-    {0x08000000U, 0x00000285U, 4, {20, 7, 15},
+    {0x08000000U, 0x00000285U, 4, moveStatistics2[20],
         "UIWAZALH20"}, // @text EN: "A heel kick by lowering the body\nsuddenly in front of the opponent." | JA: "相手の目の前で急激に身を低くして、\n相手の足元をカカトで蹴る奇襲技。"
-    {0x40000001U, 0x00000286U, 14, {36, 8, 24},
+    {0x40000001U, 0x00000286U, 14, moveStatistics2[21],
         "UIWAZALH21"}, // @text EN: "A diagonal upward kick after\nrunning and jumping to the opponent." | JA: "相手に走り込み、目の前で跳躍し\n斜め下から急激に蹴りを突き上げる技。  "
-    {0x40000020U, 0x0260027dU, 15, {20, 10, 10},
+    {0x40000020U, 0x0260027dU, 15, moveStatistics2[22],
         "UIWAZALH22"}, // @text EN: "After a low, elbow strike, an upward\nkick is delivered with a handstand." | JA: "相手の前で身を低くし回転肘打ち、\nすかざず逆立ち蹴りを放つ高度な蹴り技。"
 }};
 
 constexpr std::array<MoveDefinition, 22> moveDefinitions3{{
-    {0x80000004U, 0x000000f0U, 0, {30, 1, 16},
+    {0x80000004U, 0x000000f0U, 0, moveStatistics3[0],
         "UIWAZATH00"}, // @text EN: "The opponent is lifted over the back\nand is thrown over." | JA: "柔術でも古典的な技の一つ。\n相手の腕を取り、懐に入り込んで投げる。"
-    {0x80000008U, 0x00000103U, 1, {45, 1, 27},
+    {0x80000008U, 0x00000103U, 1, moveStatistics3[1],
         "UIWAZATH01"}, // @text EN: "The opponent's inner thigh is\nswept up to throw." | JA: "柔術でも古典的な技の一つ。足を使って\n相手の内股の部分を払い上げて投げる。"
-    {0x80000010U, 0x000000dfU, 2, {39, 1, 40},
+    {0x80000010U, 0x000000dfU, 2, moveStatistics3[2],
         "UIWAZATH02"}, // @text EN: "The practitioner falls backward to\nthrow the opponent overhead to rear." | JA: "柔術でも古典的な技の一つ。\n自分が後方に倒れながら、相手を後ろに投げる。"
-    {0x80000020U, 0x000000deU, 3, {52, 1, 38},
+    {0x80000020U, 0x000000deU, 3, moveStatistics3[3],
         "UIWAZATH03"}, // @text EN: "Grabbing the opponent's neck and\nsweeping the opponent's pivot leg." | JA: "相手の首に腕を巻きつけ、\n体重のかかっている足を刈る投げ技。"
-    {0x80000040U, 0x000000e5U, 4, {58, 1, 30},
+    {0x80000040U, 0x000000e5U, 4, moveStatistics3[4],
         "UIWAZATH04"}, // @text EN: "While throwing the opponent, the\npractitioner flips and lands on him." | JA: "相手を投げると同時に、自らも回転し\n相手の上に身体を落とす大技。"
-    {0x80000080U, 0x00000105U, 5, {52, 1, 1},
+    {0x80000080U, 0x00000105U, 5, moveStatistics3[5],
         "UIWAZATH05"}, // @text EN: "Grasping the arm and executing\nan armlock to pin." | JA: "相手の腕を取り逆関節を決めて押さえつける技。\n古流柔術では基本的な技である。"
-    {0x80000100U, 0x000000d0U, 6, {45, 1, 13},
+    {0x80000100U, 0x000000d0U, 6, moveStatistics3[6],
         "UIWAZATH06"}, // @text EN: "Lifting the opponent on the shoulder\nand dropping him headfirst." | JA: "身を低くしながら相手の足を取り、肩に担ぎあげ、\n地面に叩き落とす豪快な技。"
-    {0x80000200U, 0x000000cbU, 7, {52, 1, 21},
+    {0x80000200U, 0x000000cbU, 7, moveStatistics3[7],
         "UIWAZATH07"}, // @text EN: "Closing in on the opponent's side\nto throw down while spinning." | JA: "相手の側面から接近し、相手を半回転させながら\n投げ落とす技。"
-    {0x80000400U, 0x000000c9U, 8, {71, 1, 16},
+    {0x80000400U, 0x000000c9U, 8, moveStatistics3[8],
         "UIWAZATH08"}, // @text EN: "The throw is executed with\na twist toward the rear." | JA: "柔術でも古典的な技の一つ。後方にひねり落すように\n相手を投げる。"
-    {0x00000100U, 0x000000ebU, 12, {0, 1, 26},
+    {0x00000100U, 0x000000ebU, 12, moveStatistics3[9],
         "UIWAZATH09"}, // @text EN: "Evading the opponent and moving\nback into his blind spot to attack." | JA: "相手の攻撃をかわしつつ、背後に回り込み\n敵の死角をつく技。"
-    {0x00002000U, 0x000000f1U, 9, {19, 1, 14},
+    {0x00002000U, 0x000000f1U, 9, moveStatistics3[10],
         "UIWAZATH10"}, // @text EN: "A complex move damaging the\nopponent's arms in multiple areas." | JA: "相手の腕関節に数ヶ所同時にダメージを与える、\n複雑な高等技である。"
-    {0x00000080U, 0x00da00dcU, 10, {70, 1, 34},
+    {0x00000080U, 0x00da00dcU, 10, moveStatistics3[11],
         "UIWAZATH11"}, // @text EN: "Crouching momentarily and lunging\nheadfirst into the opponent." | JA: "一瞬、身体を低くして力をため、瞬発力をもって、\n相手に強烈な頭突きをする技。"
-    {0x00004000U, 0x00ee00edU, 13, {41, 1, 12},
+    {0x00004000U, 0x00ee00edU, 13, moveStatistics3[12],
         "UIWAZATH12"}, // @text EN: "Striking the back of the neck after\nmoving into opponent's blind spot." | JA: "影身の派生技。後方に回ったあと、\n無防備となった相手の首筋に手刀を打ち込む。"
-    {0x00008000U, 0x000000d6U, 14, {61, 1, 39},
+    {0x00008000U, 0x000000d6U, 14, moveStatistics3[13],
         "UIWAZATH13"}, // @text EN: "Evading the opponent's attack\ndiagonally to make body attack." | JA: "相手の攻撃をななめにかわすと同時に\n死角から急接近し、体当たりする技。"
-    {0x00010000U, 0x00000120U, 11, {52, 1, 2},
+    {0x00010000U, 0x00000120U, 11, moveStatistics3[14],
         "UIWAZATH14"}, // @text EN: "A strike on the chin delivered while\nmoving to the rear of the opponent." | JA: "相手の後方に足を進めると同時に\n鈎手（こうしゅ）でアゴを打ち倒す太極拳の技。"
-    {0x00080000U, 0x0000001eU, 0, {30, 1, 13},
+    {0x00080000U, 0x0000001eU, 0, moveStatistics3[15],
         "UIWAZATH15"}, // @text EN: "An advanced throw move. The\ndirection of the throw is unlimited." | JA: "本来の意味は投げ技。色々な方向に\n好きなように投げ分ける高度な投げ技。"
-    {0x40000002U, 0x0000027aU, 1, {58, 1, 24},
+    {0x40000002U, 0x0000027aU, 1, moveStatistics3[16],
         "UIWAZATH16"}, // @text EN: "While reaping both legs of the\nopponent, the torso is thrusted." | JA: "蟷螂拳の技で相手の両足を刈ると同時に\n上半身を手で払う投げ技。"
-    {0x40000004U, 0x00000273U, 3, {51, 1, 10},
+    {0x40000004U, 0x00000273U, 3, moveStatistics3[17],
         "UIWAZATH17"}, // @text EN: "A top and middle-level thrust\nand blow delivered consecutively." | JA: "連続で素早く直突きや裏拳を上段、中段に放つ\n高度な連続技。"
-    {0x40000008U, 0x00000287U, 5, {40, 1, 12},
+    {0x40000008U, 0x00000287U, 5, moveStatistics3[18],
         "UIWAZATH18"}, // @text EN: "A strike on the side followed by a\nthrow after a quick move." | JA: "相手の側面から掌を打ち、すぐに転身して\n反対の側面に入り投げ倒す技。"
-    {0x20000000U, 0x0000028eU, 9, {15, 1, 10},
+    {0x20000000U, 0x0000028eU, 9, moveStatistics3[19],
         "UIWAZATH19"}, // @text EN: "A strike on the head by making the\nopponent fall as jumping on to him." | JA: "素早く相手の肩口にのぼり、\n相手を転ばせると同時に頭部を強打する投げ技。"
-    {0x80001000U, 0x0000029dU, 15, {90, 1, 5},
+    {0x80001000U, 0x0000029dU, 15, moveStatistics3[20],
         "UIWAZATH20"}, // @text EN: "Three rapid strikes on the eyes\nand the throat of the opponent." | JA: "八極拳八大招式の一つ。目や喉を\n素早く３回突く技で、恐ろしい殺傷力を持つ。"
-    {0x40000010U, 0x00000132U, 16, {0, 0, 0},
+    {0x40000010U, 0x00000132U, 16, moveStatistics3[21],
         "UIWAZATH21"}, // @text EN: "A technique to feel the opponent's\nmove using all senses." | JA: "目だけでなく、全身を使って\n相手の気配を感じる高度な技術。"
 }};
 
@@ -587,12 +628,25 @@ struct NativeWazamakiState {
     std::int8_t pulseStep;
     std::uint32_t reverseVariant;
     float alpha;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    float descriptionAlpha;
+#endif
     std::int8_t ticks;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::uint8_t flags;
+#endif
 };
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+typedef char NativeWazamakiStateSizeCheck[(sizeof(NativeWazamakiState) == 0x4c && offsetof(NativeWazamakiState, descriptionAlpha) == 0x44 &&
+                                              offsetof(NativeWazamakiState, ticks) == 0x48 && offsetof(NativeWazamakiState, flags) == 0x49) ?
+        1 :
+        -1];
+#else
 typedef char NativeWazamakiStateSizeCheck[(sizeof(NativeWazamakiState) == 0x48 && offsetof(NativeWazamakiState, savedHelpTopic) == 0x28 &&
                                               offsetof(NativeWazamakiState, reverseVariant) == 0x3c && offsetof(NativeWazamakiState, ticks) == 0x44) ?
         1 :
         -1];
+#endif
 
 struct NativeWazamakiPreview {
     MT7Model *ryoModel, *groundModel;
@@ -615,6 +669,9 @@ typedef char NativeWazamakiPreviewSizeCheck[(sizeof(NativeWazamakiPreview) == 0x
 void UpdateLegacyWazamakiInput();
 
 void UpdateWazamakiNameSurfaces();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void UpdateWazamakiNameSurfaces(std::int32_t mode);
+#endif
 
 void RefreshWazamakiDescriptionAndMotion(NativeWazamakiDescription *description);
 
@@ -650,9 +707,15 @@ static std::int16_t *moveProficiencyTables[4] = {0, g_moveSkillBank1.proficiency
 
 static std::int16_t *moveTrainingGainTables[4] = {0, g_fightMoveTrainingGains[0], g_fightMoveTrainingGains[1], g_fightMoveTrainingGains[2]};
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static std::int8_t initialMoveProficiency1[13] = {28, 22, 23, 36, 20, 20, 20, 21, 20, 18, 19, 20, 19};
 static std::int8_t initialMoveProficiency2[12] = {19, 21, 23, 18, 0, 17, 20, 20, 20, 20, 18, 15};
 static std::int8_t initialMoveProficiency3[9] = {26, 27, 27, 22, 17, 20, 20, 24, 17};
+#else
+static std::int8_t initialMoveProficiency1[19] = {96, 64, 82, 64, 62, 86, 58, 84, 78, 66, 52, 58, 46, 0, 0, 96, 0, 0, 32};
+static std::int8_t initialMoveProficiency2[19] = {92, 86, 78, 72, 0, 46, 58, 48, 54, 34, 52, 64, 0, 44, 0, 0, 38, 0, 0};
+static std::int8_t initialMoveProficiency3[14] = {84, 64, 60, 64, 38, 60, 38, 54, 44, 0, 0, 0, 0, 0};
+#endif
 static std::int8_t *initialMoveProficiencies[4] = {0, initialMoveProficiency1, initialMoveProficiency2, initialMoveProficiency3};
 
 static const NativeMoveName moveNames1[28] = {
@@ -995,6 +1058,10 @@ static const char *const *moveDescriptions[4] = {0, moveDescriptions1, moveDescr
 
 static const NativeMoveRecord *moveRecords[4] = {0, moveRecords1, moveRecords2, moveRecords3};
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static const MoveStatistics *moveStatistics[4] = {0, moveStatistics1, moveStatistics2, moveStatistics3};
+#endif
+
 static const std::uint16_t wazamakiInputIcons[8] = {778, 776, 2048, 2048, 780, 777, 779, 770};
 
 static const std::uint32_t wazamakiInputColours[8] = {0xff808000U, 0xff802020U, 0xff9f9f9fU, 0xff9f9f9fU, 0xff802080U, 0xff202080U, 0xff006000U, 0xff333333U};
@@ -1010,6 +1077,10 @@ std::int16_t pendingLearnedCategory, pendingLearnedMove;
 std::int8_t moveLearnedSoundDelay;
 
 NativeWazamakiState wazamaki;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+ConversationBuffer *wazamakiAudio;
+const char wazamakiAudioName[] = "WAZAMAKIMONO";
+#endif
 
 HLib::Task *wazamakiTask;
 
@@ -1033,6 +1104,16 @@ std::int16_t wazamakiSpecialSurface;
 
 std::int16_t wazamakiStatisticSurfaces[3];
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+const char wazamakiPowerText[] = "\245\321\245\357\241\274";
+const char wazamakiSpeedText[] = "\245\271\245\324\241\274\245\311";
+const char wazamakiRigidText[] = "\245\271\245\255";
+#elif !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+const char wazamakiPowerText[] = "Power";
+const char wazamakiSpeedText[] = "Speed";
+const char wazamakiRigidText[] = "Rigid";
+#endif
+
 std::uint16_t wazamakiCriticalFrames[3];
 
 LegacyIconSprite wazamakiNameSprite, wazamakiRubySprite, wazamakiSpecialSprite, wazamakiInputSprite = {};
@@ -1052,8 +1133,17 @@ std::int32_t wazamakiPreviewMotionYaw = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void PrepareDrawTextureWithColour(const LegacyIconSprite &sprite, std::uint32_t colour);
+#endif
 void vfResetMoveTrainingGains();
 void ResetWazamakiState();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern HLib::Task *g_extraTelopTask;
+extern const char *g_extraTelopDisplayedText;
+void ResetMoveLearningPresentationState();
+std::int16_t SetMoveLearningEntry(std::uint8_t mode, std::uint8_t category, std::int16_t move, std::int16_t value);
+#endif
 
 void InitializeEventWindowState() {
     std::int32_t counts[4] = {0, 13, 12, 9};
@@ -1062,6 +1152,9 @@ void InitializeEventWindowState() {
     pendingLearnedCategory = 0;
     moveLearnedReserved = 0;
     g_moveUiClockAndNavigationHold = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ResetMoveLearningPresentationState();
+#endif
     g_moveSkillBank1.count = 28;
     g_moveSkillBank2.count = 23;
     g_moveSkillBank3.count = 22;
@@ -1077,6 +1170,12 @@ void InitializeEventWindowState() {
                 proficiency[move] = 0;
         }
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SetMoveLearningEntry(0, 1, 15, 96);
+    SetMoveLearningEntry(0, 1, 18, 32);
+    SetMoveLearningEntry(0, 2, 13, 44);
+    SetMoveLearningEntry(0, 2, 16, 38);
+#endif
     vfResetMoveTrainingGains();
     ResetWazamakiState();
 }
@@ -1104,12 +1203,18 @@ bool LoadLegacyWazamakiTextures();
 void ReleaseWazamakiDescription(NativeWazamakiDescription *description);
 void ReleaseLegacyWazamakiTextures();
 void UpdateWazamakiNameSurfaces();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void UpdateWazamakiNameSurfaces(std::int32_t mode);
+#endif
 void ReleaseWazamakiNameSurfaces();
 void InitializeWazamakiNameSprites();
 void InitializeWazamakiSprites();
 void InitializeWazamakiDescription(NativeWazamakiDescription *description, float left, float top, float right, float bottom);
 void UpdateWazamakiDescriptionText(NativeWazamakiDescription *description, const char *text);
 void RefreshWazamakiDescriptionAndMotion(NativeWazamakiDescription *description);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void RequestWazamakiDescriptionRefresh(NativeWazamakiDescription *);
+#endif
 void RequestWazamakiPreviewMotion(std::int32_t category, std::int32_t move);
 void UpdateWazamakiPreviewTransform();
 void ReleaseWazamakiPreviewModels();
@@ -1242,9 +1347,18 @@ namespace {
 
 // @verified - d
 void SetMoveSkillFlag(std::uint8_t mode, std::uint8_t category, std::uint8_t move) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    bool selectAnother = false;
+#endif
     if (static_cast<std::uint8_t>(category - 1) >= 3 || move >= 40)
         return;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     const std::uint32_t encoded = moveRecords[category][move].skillFlag;
+#else
+    const NativeMoveRecord *const definitions = moveRecords[category];
+    const std::uint32_t encoded = definitions[move].skillFlag;
+    const std::int16_t group = moveNames[category][move].group;
+#endif
     const std::uint8_t bank = static_cast<std::uint8_t>(encoded >> 30);
     const std::uint32_t mask = encoded & 0x3fffffffU;
     switch (mode) {
@@ -1253,8 +1367,26 @@ void SetMoveSkillFlag(std::uint8_t mode, std::uint8_t category, std::uint8_t mov
         break;
     case 1:
         g_nativePlayerStats.statFlags[bank] &= ~mask;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        selectAnother = true;
+#endif
         break;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const NativeMoveName *const names = moveNames[category];
+    for (std::uint8_t other = 0; other < moveDefinitionCounts[category]; ++other) {
+        if (names[other].group == group && other != move) {
+            const std::uint32_t otherEncoded = definitions[other].skillFlag;
+            const std::uint32_t otherBank = otherEncoded >> 30;
+            const std::uint32_t otherMask = otherEncoded & 0x3fffffffU;
+            if (selectAnother) {
+                g_nativePlayerStats.statFlags[otherBank] |= otherMask;
+                selectAnother = false;
+            } else
+                g_nativePlayerStats.statFlags[otherBank] &= ~otherMask;
+        }
+    }
+#endif
 }
 
 } // namespace
@@ -1363,8 +1495,13 @@ void ApplyMoveProficiencyUsage() {
             std::int16_t value;
             const std::int16_t *entry = proficiency + move;
             const std::int16_t previous = *entry;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (category == 3)
                 value = static_cast<std::int16_t>(previous + gains[move] * category);
+#else
+            if (category == 3 || (category == 1 && move == 18))
+                value = static_cast<std::int16_t>(previous + gains[move] * 3);
+#endif
             else
                 value = static_cast<std::int16_t>(previous + gains[move] / 2);
             if (value > 199)
@@ -1763,34 +1900,87 @@ bool UpdateWazamakiMenu() {
     switch (wazamaki.phase) {
     case 0:
         if (InitializeLegacyWazamaki()) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            SetupWazamakiCamera();
+#endif
             wazamaki.phase = 1;
             ExecuteAicaCommand(0xab, 0, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            SetSoundPaused(1);
+            wazamakiAudio = shenPlayAudioWithFlags(wazamakiAudioName, 1);
+            const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+            if (control->ryo) {
+                MotionWork *const motion = charFindMotionwork(static_cast<const Character *>(control->ryo));
+                if (motion)
+                    mtwkRequestMotion(motion, 0xf002, static_cast<MotionRegion>(0));
+            }
+            if (static_cast<std::uint32_t>(GetLoadingBusyFlag())) {
+                wazamaki.flags |= 2;
+                FinishLoading();
+            }
+#endif
         } else {
             wazamaki.phase = 2;
         }
         break;
     case 1:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (wazamaki.flags & 1) {
+            RefreshWazamakiDescriptionAndMotion(&wazamakiDescription);
+            wazamaki.flags &= 0xfe;
+        }
+#endif
         UpdateLegacyWazamakiInput();
         UpdateWazamakiPreviewFrame();
         DrawLegacyWazamaki();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (!cvsHasValidConverseData(wazamakiAudio) && !shenIsGamePaused())
+            wazamakiAudio = shenPlayAudioWithFlags(wazamakiAudioName, 1);
+#endif
         break;
-    case 3:
-        DrawLegacyWazamaki();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case 2:
         ReleaseLegacyWazamaki();
         wazamaki.phase = 0;
         return true;
+#endif
+    case 3:
+        DrawLegacyWazamaki();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        RestoreWazamakiCamera();
+        ReleaseLegacyWazamaki();
+        StopConversationBuffers(0);
+        SetSoundPaused(0);
+        wazamaki.phase = 0;
+        if (wazamaki.flags & 2)
+            SetLoadingBusy();
+        return true;
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 2:
+        ReleaseLegacyWazamaki();
+        wazamaki.phase = 0;
+        return true;
+#endif
     }
     ++wazamaki.frameCount;
     const std::int8_t ticks = wazamaki.ticks;
     if (ticks)
         wazamaki.ticks = ticks - 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
     if (wazamaki.inputPhase == 3 || wazamaki.inputPhase == 5)
         wazamaki.alpha = 0.0f;
     else
+#endif
         wazamaki.alpha += 0.25f;
     if (wazamaki.alpha > 1.0f)
         wazamaki.alpha = 1.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    wazamaki.descriptionAlpha += 0.25f;
+    if (wazamaki.descriptionAlpha > 1.0f)
+        wazamaki.descriptionAlpha = 1.0f;
+#endif
+
     return false;
 }
 
@@ -1802,9 +1992,20 @@ bool UpdateWazamakiMenu() {
 
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 
 void CancelWazamakiMenu(std::int32_t) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    if (wazamaki.phase != 1)
+        return;
+    DrawLegacyWazamaki();
+    ReleaseLegacyWazamaki();
+    StopConversationBuffers(0);
+    SetSoundPaused(0);
+    wazamaki.phase = 0;
+    if (wazamaki.flags & 2)
+        SetLoadingBusy();
+#else
     if (wazamakiPhase != 1)
         return;
     DrawLegacyWazamaki();
@@ -1814,6 +2015,7 @@ void CancelWazamakiMenu(std::int32_t) {
     wazamakiPhase = 0;
     if (wazamakiTicks & 0x200U)
         WazamakiLoadingCompleteNullsub();
+#endif
 }
 
 #endif
@@ -1824,6 +2026,9 @@ void CancelWazamakiMenu(std::int32_t) {
 void CloseWazamakiMenu() {
     if (wazamaki.phase) {
         DrawLegacyWazamaki();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        RestoreWazamakiCamera();
+#endif
         ReleaseLegacyWazamaki();
     }
     if (wazamakiTask) {
@@ -1865,21 +2070,45 @@ bool InitializeLegacyWazamaki() {
     wazamaki.pulseStep = 1;
     wazamaki.frameCount = 0;
     wazamaki.alpha = 1.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    wazamaki.descriptionAlpha = 1.0f;
+#endif
     wazamaki.ticks = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    wazamaki.flags = 0;
+#endif
     wazamakiSavedNpcLoadState = GetNpcNewLoadState();
     EV_NPC_NewLoadSw(0);
     EV_ResetFreeTalkFlags();
     RefreshWazamakiLearnedGroups();
     if (!LoadLegacyWazamakiTextures())
         return false;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    KMUINT32 totalFree, largestFree;
+    QueryFreeTextureMemory(&totalFree, &largestFree);
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    if (totalFree < 0x51000U)
+#else
+    if (totalFree < 0x74000U)
+#endif
+        return false;
+#endif
     InitializeWazamakiNameSprites();
     shenSetClockAndCompassRenderTo(1);
     wazamaki.savedHelpTopic = helpGetCurrentIconIdx(1);
     EV_EventSetUpHelpIcon_0(0x33, 0);
     wazamaki.savedHelpFlags = static_cast<std::uint16_t>(GetUiFlag(0));
     SetHelpIconMenuFlags(0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     SetupWazamakiCamera();
+#endif
     InitializeWazamakiSprites();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    KMUINT32 remainingFree, largestRemaining;
+    QueryFreeTextureMemory(&remainingFree, &largestRemaining);
+    if (remainingFree < 0x1800U)
+        return false;
+#endif
     LoadRyoSceneForMovesScreen();
     InitializeWazamakiDescription(&wazamakiDescription, 16.0f, 378.0f, 624.0f, 446.0f);
     RefreshWazamakiDescriptionAndMotion(&wazamakiDescription);
@@ -2160,7 +2389,9 @@ namespace {
 // @verified - d
 void ReleaseLegacyWazamaki() {
     ReleaseWazamakiPreviewModels();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     RestoreWazamakiCamera();
+#endif
     SetHelpIconMenuFlags(wazamaki.savedHelpFlags, 0);
     EV_EventSetUpHelpIcon_0(static_cast<std::uint8_t>(wazamaki.savedHelpTopic), 0);
     shenSetClockAndCompassRenderTo(0);
@@ -2323,16 +2554,22 @@ void PlayWazamakiGroupMove(std::uint32_t row) {
 
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 
-void ResetMoveLearningPresentationState() noexcept {
+void ResetMoveLearningPresentationState()
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+    noexcept
+#endif
+{
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     g_moveLearnedTask = nullptr;
     g_moveLearnedPendingMove = 0;
     g_moveLearnedPendingCategory = 0;
     moveLearningResetWord = 0;
     g_moveUiClockAndNavigationHold = 0;
-    g_extraTelopTask = nullptr;
-    g_extraTelopDisplayedText = nullptr;
+#endif
+    g_extraTelopTask = 0;
+    g_extraTelopDisplayedText = 0;
 }
 
 #endif
@@ -2505,19 +2742,31 @@ void InitializeWazamakiNameSprites() {
     for (category = 1; category <= 3; ++category) {
         for (index = 0; index < 40; ++index) {
             wazamakiNameSurfaces[category][index] = -1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
             wazamakiRubySurfaces[category][index] = -1;
+#endif
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         UpdateWazamakiNameSurfaces();
+#endif
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    UpdateWazamakiNameSurfaces();
+#endif
     wazamakiNameSprite.flags = 0;
     wazamakiNameSprite.x = 220.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
     wazamakiNameSprite.width = 256;
+#else
+    wazamakiNameSprite.width = 512;
+#endif
     wazamakiNameSprite.height = 32;
     wazamakiNameSprite.scaleX = 1.0f;
     wazamakiNameSprite.scaleY = 1.0f;
     wazamakiNameSprite.rotation = 0;
     wazamakiNameSprite.alignment = 0;
     wazamakiNameSprite.depth = 11.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
     wazamakiRubySprite.flags = 0;
     wazamakiRubySprite.width = 256;
     wazamakiRubySprite.height = 32;
@@ -2526,9 +2775,13 @@ void InitializeWazamakiNameSprites() {
     wazamakiRubySprite.rotation = 0;
     wazamakiRubySprite.alignment = 0;
     wazamakiRubySprite.depth = 11.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    wazamakiSpecialSurface = -1;
+#else
     const char *special = "\245\250\245\363\245\252\245\246";
     wazamakiSpecialSurface = static_cast<std::int16_t>(
         SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, special, 128, 0xffff, 0xf000, 0));
+#endif
     wazamakiSpecialSprite.icon = static_cast<std::uint16_t>(wazamakiSpecialSurface);
     wazamakiSpecialSprite.flags = 0;
     wazamakiSpecialSprite.width = 128;
@@ -2538,16 +2791,38 @@ void InitializeWazamakiNameSprites() {
     wazamakiSpecialSprite.rotation = 0;
     wazamakiSpecialSprite.alignment = 0;
     wazamakiSpecialSprite.depth = 11.0f;
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const char *const labels[3] = {wazamakiPowerText, wazamakiSpeedText, wazamakiRigidText};
+#else
     const char *const labels[3] = {"\260\322\316\317", "\302\256\305\331", "\267\344"};
+#endif
     for (index = 0; index < 3; ++index)
         wazamakiStatisticSurfaces[index] = static_cast<std::int16_t>(
-            SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, labels[index], 64, 0xffff, 0xf000, 1));
+            SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, labels[index],
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                64, 0xffff, 0xf000, 1));
+#elif defined(SHENMUE_TARGET_S2_DC_JP_1001)
+                64, 0xffff, 0xf000, 0));
+#else
+                128, 0xffff, 0xf000, 0));
+#endif
     wazamakiStatisticLabel.flags = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
     wazamakiStatisticLabel.x = 15.0f;
     wazamakiStatisticLabel.width = 64;
     wazamakiStatisticLabel.height = 32;
+#else
+    wazamakiStatisticLabel.x = 11.0f;
+    wazamakiStatisticLabel.width = 128;
+    wazamakiStatisticLabel.height = 16;
+#endif
     wazamakiStatisticLabel.scaleX = 1.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
     wazamakiStatisticLabel.scaleY = 0.5f;
+#else
+    wazamakiStatisticLabel.scaleY = 1.0f;
+#endif
     wazamakiStatisticLabel.rotation = 0;
     wazamakiStatisticLabel.alignment = 0;
     wazamakiStatisticLabel.depth = -44.0f;
@@ -2579,13 +2854,17 @@ void ReleaseWazamakiNameSurfaces() {
             if (wazamakiNameSurfaces[category][move] != -1)
                 ReleaseNamedTexture_Wrapper(wazamakiNameSurfaces[category][move]);
             wazamakiNameSurfaces[category][move] = -1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
             if (wazamakiRubySurfaces[category][move] != -1)
                 ReleaseNamedTexture_Wrapper(wazamakiRubySurfaces[category][move]);
             wazamakiRubySurfaces[category][move] = -1;
+#endif
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
     if (wazamakiSpecialSurface != -1)
         ReleaseNamedTexture_Wrapper(wazamakiSpecialSurface);
     wazamakiSpecialSurface = -1;
+#endif
     for (std::int32_t index = 0; index < 3; ++index) {
         if (wazamakiStatisticSurfaces[index] != -1)
             ReleaseNamedTexture_Wrapper(wazamakiStatisticSurfaces[index]);
@@ -2601,7 +2880,11 @@ void ReleaseWazamakiNameSurfaces() {
 
 namespace {
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void UpdateWazamakiNameSurfaces() {
+#else
+void UpdateWazamakiNameSurfaces(std::int32_t mode) {
+#endif
     NativeWazamakiGroupPosition position;
     std::int32_t row;
     const NativeWazamakiGroup *group;
@@ -2619,27 +2902,88 @@ void UpdateWazamakiNameSurfaces() {
             std::int16_t *const name = &wazamakiNameSurfaces[category][group->moves[variant]];
             wazamakiNameLengths[category][group->moves[variant]] =
                 static_cast<std::int16_t>(static_cast<float>(strlen(definitions[group->moves[variant]].name)) * 0.5f);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
             std::int16_t *const ruby = &wazamakiRubySurfaces[category][group->moves[variant]];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (!visible) {
+#else
+            if (mode == 1 && !visible) {
+#endif
                 if (*name != -1) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     ReleaseNamedTexture(*name);
+#else
+                    ReleaseNamedTexture_Wrapper(*name);
+#endif
                     *name = -1;
                 }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
                 if (*ruby != -1) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     ReleaseNamedTexture(*ruby);
+#else
+                    ReleaseNamedTexture_Wrapper(*ruby);
+#endif
                     *ruby = -1;
                 }
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+                if (category == 3 && group->moves[variant] == 20 && wazamakiSpecialSurface != -1) {
+                    ReleaseNamedTexture_Wrapper(wazamakiSpecialSurface);
+                    wazamakiSpecialSurface = -1;
+                }
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             } else {
+#else
+            }
+            if (mode == 0 && visible) {
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                std::uint16_t colour = 0xffff;
+                if (GetMoveProficiency(static_cast<std::uint8_t>(category), group->moves[variant]) == 199)
+                    colour = 0xfff4;
+#endif
                 if (*name == -1)
                     *name = static_cast<std::int16_t>(SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
-                        definitions[group->moves[variant]].name, 256, 0xffff, 0xf000, 1));
+                        definitions[group->moves[variant]].name,
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                        256, 0xffff, 0xf000, 1));
+#elif defined(SHENMUE_TARGET_S2_DC_JP_1001)
+                        256, colour, 0xf000, 1));
+#else
+                        512, colour, 0xf000, 0));
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
                 if (*ruby == -1)
                     *ruby = static_cast<std::int16_t>(SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
-                        definitions[group->moves[variant]].ruby, 512, 0xffff, 0xf000, 0));
+                        definitions[group->moves[variant]].ruby,
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                        512, 0xffff, 0xf000, 0));
+#else
+                        512, colour, 0xf000, 0));
+#endif
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+                if (category == 3 && group->moves[variant] == 20 && wazamakiSpecialSurface == -1) {
+                    wazamakiSpecialSurface = static_cast<std::int16_t>(SetupUIElement(
+                        static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
+                        "\245\250\245\363\245\252\245\246", 128, colour, 0xf000, 0));
+                    wazamakiSpecialSprite.icon = static_cast<std::uint16_t>(wazamakiSpecialSurface);
+                }
+#endif
             }
         }
     }
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void UpdateWazamakiNameSurfaces() {
+    UpdateWazamakiNameSurfaces(0);
+    UpdateWazamakiNameSurfaces(1);
+}
+#endif
 
 } // namespace
 
@@ -2700,7 +3044,11 @@ void InitializeWazamakiSprites() {
     wazamakiDividerBar.rotation = 0;
     wazamakiDividerBar.depth = -49.0f;
     wazamakiDividerBar.alignment = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
     wazamakiStatisticBar.x = 75.0f;
+#else
+    wazamakiStatisticBar.x = 82.0f;
+#endif
     wazamakiStatisticBar.scaleX = 1.0f;
     wazamakiStatisticBar.scaleY = 1.0f;
     wazamakiStatisticBar.depth = -45.0f;
@@ -2805,10 +3153,22 @@ namespace {
 
 // @verified - d
 void DrawWazamakiStatistics() {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    wazamakiStatisticLabel.y = 304.0f;
+    wazamakiStatisticLabel.icon = static_cast<std::uint16_t>(wazamakiStatisticSurfaces[0]);
+    PrepareDrawTextureWithMode(wazamakiStatisticLabel);
+    wazamakiStatisticLabel.y += 20.0f;
+    wazamakiStatisticLabel.icon = static_cast<std::uint16_t>(wazamakiStatisticSurfaces[1]);
+    PrepareDrawTextureWithMode(wazamakiStatisticLabel);
+    wazamakiStatisticLabel.y += 20.0f;
+    wazamakiStatisticLabel.icon = static_cast<std::uint16_t>(wazamakiStatisticSurfaces[2]);
+    PrepareDrawTextureWithMode(wazamakiStatisticLabel);
+#endif
     NativeWazamakiGroupPosition position;
     const NativeWazamakiGroup *const group = FindWazamakiGroup(wazamakiSelectedRow, &position);
     if (!group || !group->count)
         return;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     const std::uint16_t motion = static_cast<std::uint16_t>(GetMoveMotion(static_cast<std::uint8_t>(position.category), group->moves[group->selected]));
     float power, speed, rigid;
     power = speed = rigid = 0.0f;
@@ -2849,15 +3209,54 @@ void DrawWazamakiStatistics() {
         speed = 20.0f;
     if (rigid > 30.0f)
         rigid = 30.0f;
+#else
+    const std::int32_t category = position.category;
+    const std::uint8_t move = group->moves[group->selected];
+    if (category == 3 && move == 21)
+        return;
+    const std::uint8_t *const statistics = moveStatistics[category][move];
+    float power = static_cast<float>(statistics[0]) / 90.0f;
+    float speed = 1.0f - static_cast<float>(statistics[1]) / 28.0f;
+    float rigid = static_cast<float>(statistics[2]) / 40.0f;
+    if (power > 1.0f)
+        power = 1.0f;
+    if (power < 0.05f)
+        power = 0.05f;
+    if (speed > 1.0f)
+        speed = 1.0f;
+    if (speed < 0.05f)
+        speed = 0.05f;
+    if (rigid > 1.0f)
+        rigid = 1.0f;
+    if (rigid < 0.05f)
+        rigid = 0.05f;
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
     wazamakiStatisticBar.y = 304.0f;
+#else
+    wazamakiStatisticBar.y = 306.0f;
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     wazamakiStatisticBar.width = static_cast<std::int16_t>(power / 100.0f * 80.0f);
+#else
+    wazamakiStatisticBar.width = static_cast<std::int16_t>(power * 80.0f);
+#endif
     DrawLegacyColourRect(wazamakiStatisticBar);
     wazamakiStatisticBar.y += 20.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     wazamakiStatisticBar.width = static_cast<std::int16_t>((1.0f - speed / 20.0f) * 80.0f);
+#else
+    wazamakiStatisticBar.width = static_cast<std::int16_t>(speed * 80.0f);
+#endif
     DrawLegacyColourRect(wazamakiStatisticBar);
     wazamakiStatisticBar.y += 20.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     wazamakiStatisticBar.width = static_cast<std::int16_t>(rigid / 30.0f * 80.0f);
+#else
+    wazamakiStatisticBar.width = static_cast<std::int16_t>(rigid * 80.0f);
+#endif
     DrawLegacyColourRect(wazamakiStatisticBar);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     wazamakiStatisticLabel.y = 304.0f;
     wazamakiStatisticLabel.icon = static_cast<std::uint16_t>(wazamakiStatisticSurfaces[0]);
     PrepareDrawTextureWithMode(wazamakiStatisticLabel);
@@ -2867,6 +3266,7 @@ void DrawWazamakiStatistics() {
     wazamakiStatisticLabel.y += 20.0f;
     wazamakiStatisticLabel.icon = static_cast<std::uint16_t>(wazamakiStatisticSurfaces[2]);
     PrepareDrawTextureWithMode(wazamakiStatisticLabel);
+#endif
 }
 
 } // namespace
@@ -3160,14 +3560,30 @@ void DrawWazamakiDescription(const NativeWazamakiDescription *description) {
         sprite.rotation = 0;
         sprite.depth = 11.0f;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    const float alpha = wazamaki.descriptionAlpha;
+#else
+    const float alpha = wazamaki.alpha;
+#endif
+    if (alpha > 0.0f) {
+        const std::uint32_t colour = (static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha * 255.0f)) << 24U) | 0xffffffU;
+#endif
     for (row = 0; row < description->rows; ++row)
         for (half = 0; half < 2; ++half) {
             if (description->textures[row][half] != -1) {
                 sprites[half].icon = static_cast<std::uint16_t>(description->textures[row][half]);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 PrepareDrawTextureWithMode(sprites[half]);
+#else
+                PrepareDrawTextureWithColour(sprites[half], colour);
+#endif
             }
             sprites[half].y += 16.0f;
         }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    }
+#endif
 }
 
 } // namespace
@@ -3302,6 +3718,17 @@ void RefreshWazamakiDescriptionAndMotion() {
 
 namespace {
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void RequestWazamakiDescriptionRefresh(NativeWazamakiDescription *) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    wazamaki.descriptionAlpha = 0.0f;
+#else
+    wazamaki.alpha = 0.0f;
+#endif
+    wazamaki.flags |= 1;
+}
+#endif
+
 // @verified - d
 void UpdateLegacyWazamakiInput() {
     NativeWazamakiGroupPosition position;
@@ -3327,7 +3754,11 @@ void UpdateLegacyWazamakiInput() {
                 group = FindWazamakiGroup(row - 1, &position);
                 if (group && group->count) {
                     wazamakiSelectedRow = row - 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     RefreshWazamakiDescriptionAndMotion(&wazamakiDescription);
+#else
+                    RequestWazamakiDescriptionRefresh(&wazamakiDescription);
+#endif
                     break;
                 }
             }
@@ -3344,7 +3775,11 @@ void UpdateLegacyWazamakiInput() {
                 group = FindWazamakiGroup(row, &position);
                 if (group && group->count) {
                     wazamakiSelectedRow = row;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     RefreshWazamakiDescriptionAndMotion(&wazamakiDescription);
+#else
+                    RequestWazamakiDescriptionRefresh(&wazamakiDescription);
+#endif
                     break;
                 }
             }
@@ -3401,14 +3836,22 @@ void UpdateLegacyWazamakiInput() {
     case 3:
         if (!--wazamaki.transitionFrames) {
             SelectCurrentLegacyVariant(FindWazamakiGroup(wazamakiSelectedRow, &position), position.category);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             RefreshWazamakiDescriptionAndMotion(&wazamakiDescription);
+#else
+            RequestWazamakiDescriptionRefresh(&wazamakiDescription);
+#endif
             wazamaki.inputPhase = 2;
         }
         break;
     case 5:
         if (!--wazamaki.transitionFrames) {
             SelectCurrentLegacyVariant(FindWazamakiGroup(wazamakiSelectedRow, &position), position.category);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             RefreshWazamakiDescriptionAndMotion(&wazamakiDescription);
+#else
+            RequestWazamakiDescriptionRefresh(&wazamakiDescription);
+#endif
             wazamaki.inputPhase = 0;
         }
         break;
@@ -4385,12 +4828,16 @@ void SelectCurrentLegacyVariant(NativeWazamakiGroup *group, std::int32_t categor
         group->selected = static_cast<std::uint8_t>((group->selected + 1 + group->count) % group->count);
     else
         group->selected = static_cast<std::uint8_t>((group->selected - 1 + group->count) % group->count);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     for (std::int32_t index = 0; index < group->count; ++index) {
         if (index == group->selected)
             SetMoveSkillFlag(0, static_cast<std::uint8_t>(category), group->moves[index]);
         else
             SetMoveSkillFlag(1, static_cast<std::uint8_t>(category), group->moves[index]);
     }
+#else
+    SetMoveSkillFlag(0, static_cast<std::uint8_t>(category), group->moves[group->selected]);
+#endif
 }
 
 } // namespace

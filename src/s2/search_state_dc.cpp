@@ -881,6 +881,24 @@ const SearchSignModel *SignModelsForCurrentArea() {
     return 0;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool IsSpecialSignModeForCurrentArea() {
+    SearchTaskData *const control = searchControl;
+    if (!control || !control->currentTarget)
+        return false;
+    const std::uint32_t name = control->currentTarget->name;
+    if (static_cast<std::int8_t>(name) != 'K')
+        return false;
+    const SearchSignModel *const signs = SignModelsForCurrentArea();
+    if (!signs)
+        return false;
+    for (std::int32_t index = 0; name != signs[index].name; ++index)
+        if (signs[index].name == SHEN_NAME4('_', '_', '_', '_'))
+            return false;
+    return true;
+}
+#endif
+
 // @verified - d
 void shenFreeTempModel() {
     if (g_searchTemporaryModel)

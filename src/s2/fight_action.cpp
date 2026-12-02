@@ -35,11 +35,19 @@
 namespace shenmue {
 namespace s2 {
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern const float guardImpactMultipliers[16];
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 
 namespace {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::uint8_t savedPairCameraMode = 0;
+#else
 CameraMotionMode savedPairCameraMode{};
+#endif
 
 } // namespace
 
@@ -304,6 +312,10 @@ namespace {
 // @verified - d
 void QueueStepAnimationIfDue(FightActorRuntimePrefix *actor) {
     if (actor->animationTime > 9 || SHENMUE_ACTION_VALUE(std::int8_t, actor, 0x323) != SHENMUE_ACTION_VALUE(std::int8_t, actor, 0x32b)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (actor->hitStateFlags & 0x10000000U)
+            return;
+#endif
         SHENMUE_INSTALL_ACTION_ANIMATION(actor, SHENMUE_ACTION_ANIMATION(actor, 286));
         actor->queuedAction = SHENMUE_ACTION_VALUE(std::uint32_t, actor, 0x320);
     }
@@ -320,6 +332,10 @@ namespace {
 // @verified - d
 void QueueKnockbackAnimationIfDue(FightActorRuntimePrefix *actor) {
     if (actor->animationTime > 9 || SHENMUE_ACTION_VALUE(std::int8_t, actor, 0x323) != SHENMUE_ACTION_VALUE(std::int8_t, actor, 0x32b)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (actor->hitStateFlags & 0x10000000U)
+            return;
+#endif
         SHENMUE_INSTALL_ACTION_ANIMATION(actor, SHENMUE_ACTION_ANIMATION(actor, 290));
         actor->queuedAction = SHENMUE_ACTION_VALUE(std::uint32_t, actor, 0x320);
     }
@@ -574,11 +590,19 @@ namespace {
 // @verified - d
 void UpdateTerrainDrop(FightActorRuntimePrefix *actor) {
     if (vfIsWithinFightFloor(actor->contactPosition)) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         actor->position.x = SHENMUE_ACTION_VALUE(float, actor, 0x158);
         actor->position.z = SHENMUE_ACTION_VALUE(float, actor, 0x160);
+#else
+        actor->position.x = actor->contactPosition.x = SHENMUE_ACTION_VALUE(float, actor, 0x140) = SHENMUE_ACTION_VALUE(float, actor, 0x158);
+        actor->position.z = actor->contactPosition.z = SHENMUE_ACTION_VALUE(float, actor, 0x148) = SHENMUE_ACTION_VALUE(float, actor, 0x160);
+#endif
     }
     switch (SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c)) {
     case 0:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        actor->moveFlags |= 0x10U;
+#endif
         if (!(actor->animationTime < static_cast<float>(actor->motionFrames))) {
             figpAssignModeForCharacter(actor->character, 0);
             actor->hitStateFlags &= ~0x80000U;
@@ -591,16 +615,29 @@ void UpdateTerrainDrop(FightActorRuntimePrefix *actor) {
         }
         SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c) = 1;
         if (actor->hitStateFlags & 0x800000U) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             SHENMUE_ACTION_VALUE(float, actor, 0x458) = 0;
+#else
+            actor->knockbackVelocity.x = actor->knockbackVelocity.y = actor->knockbackVelocity.z = 0.0f;
+            SHENMUE_ACTION_VALUE(float, actor, 0x46c) = SHENMUE_ACTION_VALUE(float, actor, 0x470) = SHENMUE_ACTION_VALUE(float, actor, 0x474) = 0.0f;
+            actor->slideVelocity.x = actor->slideVelocity.y = actor->slideVelocity.z = 0.0f;
+#endif
             if (g_currentMap != shen_name(SHEN_NAME4('Q', 'L', 'B', 'T')))
                 SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c) = 3;
         }
         return;
     case 1: {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         const float scale = SHENMUE_ACTION_VALUE(float, actor, 0x26c);
         SHENMUE_ACTION_VALUE(float, actor, 0x458) -= scale * scale * actor->game->gravityScale;
         if (static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x296)) > actor->animationTime)
             return;
+#else
+        actor->knockbackVelocity.y -= actor->motionSpeedScale * actor->motionSpeedScale * actor->game->gravityScale;
+        if (actor->animationTime < static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x296)))
+            return;
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         SHENMUE_ACTION_VALUE(float, actor, 0x454) = SHENMUE_ACTION_VALUE(float, actor, 0x45c) = 0;
         const std::uint16_t end = SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0);
         if (!end) {
@@ -608,10 +645,33 @@ void UpdateTerrainDrop(FightActorRuntimePrefix *actor) {
             SHENMUE_ACTION_VALUE(float, actor, 0x2a4) = actor->contactPosition.y - actor->position.y;
         } else if (!(static_cast<float>(end) > actor->animationTime))
             actor->animationTime = SHENMUE_ACTION_VALUE(float, actor, 0x450) = static_cast<float>(static_cast<std::int32_t>(end) - 1);
+#else
+        if (actor->knockbackVelocity.y > actor->contactPosition.y - SHENMUE_ACTION_VALUE(float, actor, 0x144))
+            actor->knockbackVelocity.y = actor->contactPosition.y - SHENMUE_ACTION_VALUE(float, actor, 0x144);
+        if (!MOTN_FindAnimationExtraRecord(actor->currentAnimation & 0xfffU, 3)) {
+            SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0) = static_cast<std::uint16_t>(actor->animationTime + 1.0f);
+            SHENMUE_ACTION_VALUE(float, actor, 0x2a4) = actor->contactPosition.y - actor->position.y;
+        } else {
+            if (!(actor->animationTime < static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0)))) {
+                actor->animationTime =
+                    static_cast<float>(static_cast<std::int32_t>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0)) - 1);
+                SHENMUE_ACTION_VALUE(float, actor, 0x450) = actor->animationTime;
+            }
+        }
+#endif
         if (actor->contactPosition.y > SHENMUE_ACTION_VALUE(float, actor, 0x2a4) + actor->game->floorSnapY) {
             vfSnapActorToContact(actor);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            SHENMUE_ACTION_VALUE(float, actor, 0x454) = actor->contactPosition.x - SHENMUE_ACTION_VALUE(float, actor, 0x140);
+            SHENMUE_ACTION_VALUE(float, actor, 0x45c) = actor->contactPosition.z - SHENMUE_ACTION_VALUE(float, actor, 0x148);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x3be) = static_cast<std::uint16_t>(
                 (static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0)) - actor->animationTime) * SHENMUE_ACTION_VALUE(float, actor, 0x270));
+#else
+            SHENMUE_ACTION_VALUE(std::int16_t, actor, 0x3be) = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                actor->inverseMotionSpeedScale * (static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0)) - actor->animationTime)));
+#endif
             vfPredictLandingGround(actor);
         }
         SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c) = 2;
@@ -619,11 +679,41 @@ void UpdateTerrainDrop(FightActorRuntimePrefix *actor) {
     }
     case 2:
         if (!(actor->moveFlags & 4U)) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             actor->animationTime = SHENMUE_ACTION_VALUE(float, actor, 0x450) = static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0));
+#else
+            actor->animationTime = static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0));
+            SHENMUE_ACTION_VALUE(float, actor, 0x450) = actor->animationTime;
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if ((actor->motionFlags & 0x84000U) == 0x84000U)
+                actor->hitStateFlags |= 0x4000U;
+#endif
             SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c) = 3;
         }
         return;
     case 3:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (actor->animationTime > static_cast<float>(actor->motionFrames)) {
+            figpAssignModeForCharacter(actor->character, 0);
+            std::uint16_t animation;
+            if (actor->hitStateFlags & 0x4000U) {
+                if (actor->motionFlags & 0x4000000U)
+                    animation = (actor->motionFlags & 0x800U) ? 452 : 453;
+                else if (!(actor->motionFlags & 0x800U))
+                    animation = SHENMUE_ACTION_ANIMATION(actor, 66);
+                else
+                    animation = SHENMUE_ACTION_ANIMATION(actor, 68);
+            } else {
+                animation = SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x9b6);
+            }
+            SHENMUE_INSTALL_ACTION_ANIMATION(actor, animation);
+            SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c) = 4;
+        }
+        return;
+    case 4:
+        return;
+#endif
     default:
         return;
     }
@@ -723,11 +813,17 @@ void UpdatePairedMotion(FightActorRuntimePrefix *actor) {
     switch (SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c)) {
     case 0: {
         if (!IsAuthFightCamera()) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (SHENMUE_ACTION_VALUE(std::int8_t, actor, 0x32b) == 8) {
+#endif
             SHENMUE_ACTION_VALUE(float, game, 0x45c) = actor->targetPosition.x;
             SHENMUE_ACTION_VALUE(float, game, 0x460) = actor->targetPosition.y;
             SHENMUE_ACTION_VALUE(float, game, 0x464) = actor->targetPosition.z;
             SHENMUE_ACTION_VALUE(std::uint16_t, game, 0x468) = SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x64);
             SHENMUE_ACTION_VALUE(std::uint16_t, game, 0x46a) = static_cast<std::uint16_t>(actor->queuedAction);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            }
+#endif
         } else {
             actor->targetPosition.x = SHENMUE_ACTION_VALUE(float, game, 0x45c);
             actor->targetPosition.y = SHENMUE_ACTION_VALUE(float, game, 0x460);
@@ -751,9 +847,16 @@ void UpdatePairedMotion(FightActorRuntimePrefix *actor) {
         actor->contactPosition.y = actor->targetPosition.y;
         actor->contactPosition.z = actor->targetPosition.z;
         actor->facingAngle = SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x64);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        savedPairCameraMode = camCtrlGetInterpMode();
+#endif
         const std::uint16_t animation = SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x42c) & 0xfffU;
         const shen_name map = g_currentMap;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (map == SHEN_NAME(TGLB) && actor->game->spawnPointCount && static_cast<std::uint16_t>(animation - 2071) <= 1)
+#else
+        if (map == SHEN_NAME(QFRR) && actor->game->spawnPointCount && static_cast<std::uint16_t>(animation - 2071) <= 1)
+#endif
             ++SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c);
         else
             SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c) = 2;
@@ -766,6 +869,7 @@ void UpdatePairedMotion(FightActorRuntimePrefix *actor) {
         vfSetupLinkedFightCamera(actor->actor, 2);
         ++SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c);
     case 2:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (actor->activeMotionFlags & 0xc00U) {
             ++SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c);
             return;
@@ -776,9 +880,24 @@ void UpdatePairedMotion(FightActorRuntimePrefix *actor) {
         actor->moveFlags &= ~0x200U;
         actor->queuedAction = 0;
         return;
+#else
+        if (actor->activeMotionFlags & 0xc00U)
+            ++SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c);
+        else if (!(actor->animationTime < static_cast<float>(actor->motionFrames))) {
+            mtwkSetExtraFlag(actor->motion, 1, 2);
+            actor->moveFlags &= ~0x200U;
+            actor->queuedAction = 0;
+            return;
+        }
+#endif
     case 3: {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (actor->animationTime < static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x28c)))
             return;
+#else
+        if (static_cast<float>(actor->motionFrames) > actor->animationTime)
+            return;
+#endif
         const std::uint16_t requested = SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x28e);
         if (!requested || !(actor->secondaryMotionFlags & 0xc00U))
             return;
@@ -901,11 +1020,19 @@ void UpdatePairedDamage(FightActorRuntimePrefix *actor) {
         actor->contactPosition.x = source->targetPosition.x;
         actor->contactPosition.y = source->targetPosition.y;
         actor->contactPosition.z = source->targetPosition.z;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (game->stateFlags & 0x81000U)
+            SHENMUE_ACTION_VALUE(std::uint32_t, actor, 0x360) |= 1U;
+#endif
         return;
     }
     case 1: {
         if (actor->animationTime < static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x2a0)))
             return;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (actor->motionFlags & 0x4000U)
+            actor->hitStateFlags |= 0x4000U;
+#endif
         int damage =
             source->secondaryMotionFlags & 0x400U ? SHENMUE_ACTION_VALUE(std::uint8_t, source, 0x2c1) : SHENMUE_ACTION_VALUE(std::uint8_t, source, 0x2aa);
         damage = static_cast<std::uint16_t>(damage + SHENMUE_ACTION_VALUE(std::int16_t, source, 0x308));
@@ -929,19 +1056,32 @@ void UpdatePairedDamage(FightActorRuntimePrefix *actor) {
                 SHENMUE_ACTION_VALUE(float, actor, 0x9dc) = 20;
             break;
         case 3:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (actor->secondaryMotionFlags & 0x10U)
                 SHENMUE_ACTION_VALUE(float, actor, 0x9dc) = 3;
+#else
+            {
+                const std::uint16_t animation = actor->currentAnimation & 0xfffU;
+                if ((actor->secondaryMotionFlags & 0x10U) || animation == 68 || animation == 67)
+                    SHENMUE_ACTION_VALUE(float, actor, 0x9dc) = guardImpactMultipliers[vfMotnNibbleGet(67)];
+            }
+#endif
             break;
         }
         if (actor->savedMotionFlags & 0x80000U)
             SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x3a8) += damage;
         else
             SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x3a8) = damage;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         vfHandleImpactSfxAndDefeat(actor, static_cast<std::int16_t>(damage), 0);
+#endif
         if (actor->secondaryMotionFlags & 0xc00U)
             ++SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c);
         else
             SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c) = 3;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        vfHandleImpactSfxAndDefeat(actor, static_cast<std::int16_t>(damage), 0);
+#endif
         return;
     }
     case 2: {
@@ -958,8 +1098,17 @@ void UpdatePairedDamage(FightActorRuntimePrefix *actor) {
     }
     if (actor->animationTime < static_cast<float>(actor->motionFrames))
         return;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (camCtrlGetInterpMode() == 8) {
+        vfUnknownCamRelated(actor->game);
+        camCtrlSetInterpModeTo(savedPairCameraMode);
+    }
+#endif
     if (IsAuthFightCamera() && !(actor->moveFlags & 0x20U) && !(actor->stateFlags & 0x80U))
         vfHandleImpactSfxAndDefeat(actor, 10000, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    figpAssignModeForCharacter(actor->character, 0);
+#endif
     if ((actor->moveFlags & 0x20U) || !(actor->hp > 0)) {
         actor->hitStateFlags = (actor->hitStateFlags | 0x14000U) & ~0x80000U;
         return;
@@ -1220,6 +1369,7 @@ namespace {
 
 // @verified - d
 void QueueBallisticAction(FightActorRuntimePrefix *actor) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FightActorRuntimePrefix *const other = actor->actor;
     std::uint32_t action = SHENMUE_ACTION_VALUE(std::uint32_t, actor, 0x320);
     std::uint8_t &phase = SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c);
@@ -1289,6 +1439,7 @@ void QueueBallisticAction(FightActorRuntimePrefix *actor) {
         SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x3c2) = *reinterpret_cast<const std::uint16_t *>(extra + 6);
     }
     actor->queuedAction = action;
+#endif
 }
 
 } // namespace
@@ -1305,6 +1456,7 @@ inline float FightSquareRoot(float value) {
 
 // @verified - d
 void UpdateBallisticAction(FightActorRuntimePrefix *actor) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FightRuntimePrefix *const game = actor->game;
     switch (SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c)) {
     case 0:
@@ -1413,6 +1565,7 @@ void UpdateBallisticAction(FightActorRuntimePrefix *actor) {
         }
         break;
     }
+#endif
 }
 
 } // namespace
@@ -2846,6 +2999,12 @@ namespace {
 void UpdateDefaultReaction(FightActorRuntimePrefix *actor) {
     const std::uint32_t hitState = actor->hitStateFlags;
     const std::uint32_t moveFlags = actor->moveFlags;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if ((hitState & 0x80000U) && actor->secondActor && (actor->secondActor->moveFlags & 0x80U)) {
+        vfSelectDefaultMotion(actor, 0);
+        return;
+    }
+#endif
     if ((hitState & 0x200U) && (SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x42c) & 0xfffU) == SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x9b6)) {
         vfResetScriptedFormationMotion(actor);
         if ((actor->savedSecondaryMotionFlags & 0x100U) && SHENMUE_ACTION_VALUE(std::int16_t, actor, 0x66)) {
@@ -3159,6 +3318,7 @@ namespace {
 
 // @verified - d
 void UpdateLateralContactMotion(FightActorRuntimePrefix *actor) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FightActorRuntimePrefix *const other = actor->actor;
     const std::uint16_t directions = SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x490);
     const std::uint32_t moveFlags = actor->moveFlags;
@@ -3189,6 +3349,7 @@ void UpdateLateralContactMotion(FightActorRuntimePrefix *actor) {
             (static_cast<std::int8_t>(SHENMUE_ACTION_VALUE(const std::byte *, actor, 0x38)[offset]) << 8);
         vfStartFormationAnimation(actor);
     }
+#endif
 }
 
 } // namespace
@@ -3201,6 +3362,7 @@ namespace {
 
 // @verified - d
 void UpdateRecoveryDelay(FightActorRuntimePrefix *actor) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     switch (SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c)) {
     default:
         SHENMUE_ACTION_VALUE(std::int32_t, actor, 0x434) = SHENMUE_ACTION_VALUE(std::int16_t, actor, 0x328);
@@ -3216,6 +3378,7 @@ void UpdateRecoveryDelay(FightActorRuntimePrefix *actor) {
     }
     SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x3a0) = static_cast<std::uint16_t>(10 * SHENMUE_ACTION_VALUE(float, actor, 0x270));
     SHENMUE_ACTION_VALUE(std::uint32_t, actor, 0x318) = 0x6000000U;
+#endif
 }
 
 } // namespace

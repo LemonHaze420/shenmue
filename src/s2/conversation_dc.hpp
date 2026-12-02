@@ -31,6 +31,11 @@ struct ConversationPacketBuffer {
     std::int32_t sector;
     std::uint32_t pending;
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const bool kConversationStreamGameJam = true;
+#else
+static const bool kConversationStreamGameJam = false;
+#endif
 struct ConversationStream {
     void *handle;
     void *compressedBuffer;
@@ -40,6 +45,9 @@ struct ConversationStream {
     std::int32_t cameraCode;
     std::int32_t paused;
     std::int32_t remainingFrames;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t previousPlaybackTime;
+#endif
 };
 struct ConversationBuffer {
     ConversationPacketBuffer *packet;
@@ -58,6 +66,9 @@ struct ConversationBuffer {
     std::int32_t fadeStep;
     std::int32_t duckVolume;
     std::int32_t duckState;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t retained58;
+#endif
 };
 struct ConversationTaskData {
     ConversationBuffer buffers[2];
@@ -69,17 +80,17 @@ struct ConversationSpeakerAlias {
 };
 typedef char sizeofConversationPacketBufferCheck[sizeof(ConversationPacketBuffer) == 0x824 ? 1 : -1];
 typedef char offsetofConversationPacketBuffersectorCheck[offsetof(ConversationPacketBuffer, sector) == 0x81c ? 1 : -1];
-typedef char sizeofConversationStreamCheck[sizeof(ConversationStream) == 0x20 ? 1 : -1];
+typedef char sizeofConversationStreamCheck[sizeof(ConversationStream) == (kConversationStreamGameJam ? 0x20 : 0x24) ? 1 : -1];
 typedef char offsetofConversationStreamvolumeCheck[offsetof(ConversationStream, volume) == 8 ? 1 : -1];
-typedef char sizeofConversationBufferCheck[sizeof(ConversationBuffer) == 0x54 ? 1 : -1];
+typedef char sizeofConversationBufferCheck[sizeof(ConversationBuffer) == (kConversationStreamGameJam ? 0x54 : 0x5c) ? 1 : -1];
 typedef char offsetofConversationBuffercallbackCheck[offsetof(ConversationBuffer, callback) == 4 ? 1 : -1];
 typedef char offsetofConversationBufferstreamCheck[offsetof(ConversationBuffer, stream) == 0x10 ? 1 : -1];
-typedef char offsetofConversationBufferpacketRequestCheck[offsetof(ConversationBuffer, packetRequest) == 0x30 ? 1 : -1];
-typedef char offsetofConversationBufferpriorityCheck[offsetof(ConversationBuffer, priority) == 0x34 ? 1 : -1];
-typedef char offsetofConversationBuffervolumeCheck[offsetof(ConversationBuffer, volume) == 0x38 ? 1 : -1];
-typedef char offsetofConversationBufferspeakerCheck[offsetof(ConversationBuffer, speaker) == 0x40 ? 1 : -1];
-typedef char offsetofConversationBufferduckVolumeCheck[offsetof(ConversationBuffer, duckVolume) == 0x4c ? 1 : -1];
-typedef char sizeofConversationTaskDataCheck[sizeof(ConversationTaskData) == 0xa8 ? 1 : -1];
+typedef char offsetofConversationBufferpacketRequestCheck[offsetof(ConversationBuffer, packetRequest) == (kConversationStreamGameJam ? 0x30 : 0x34) ? 1 : -1];
+typedef char offsetofConversationBufferpriorityCheck[offsetof(ConversationBuffer, priority) == (kConversationStreamGameJam ? 0x34 : 0x38) ? 1 : -1];
+typedef char offsetofConversationBuffervolumeCheck[offsetof(ConversationBuffer, volume) == (kConversationStreamGameJam ? 0x38 : 0x3c) ? 1 : -1];
+typedef char offsetofConversationBufferspeakerCheck[offsetof(ConversationBuffer, speaker) == (kConversationStreamGameJam ? 0x40 : 0x44) ? 1 : -1];
+typedef char offsetofConversationBufferduckVolumeCheck[offsetof(ConversationBuffer, duckVolume) == (kConversationStreamGameJam ? 0x4c : 0x50) ? 1 : -1];
+typedef char sizeofConversationTaskDataCheck[sizeof(ConversationTaskData) == (kConversationStreamGameJam ? 0xa8 : 0xb8) ? 1 : -1];
 typedef char sizeofConversationSpeakerAliasCheck[sizeof(ConversationSpeakerAlias) == 0x0c ? 1 : -1];
 using ::shenmue::shen_name;
 #define CONVERSATION_TASK shen_name(SHEN_NAME4('V', 'O', 'I', 'C'))

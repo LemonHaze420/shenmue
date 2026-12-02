@@ -8,7 +8,7 @@ namespace shenmue {
 namespace matrix_stack {
 
 #if SHENMUE_IS_S2
-void GetMatrix(Matrix4x4 *memory = 0);
+Matrix4x4 *GetMatrix(Matrix4x4 *memory = 0);
 #elif SHENMUE_S2_GCC295
 Matrix4x4 *GetMatrix(Matrix4x4 *memory = 0);
 #else

@@ -14,6 +14,8 @@
 namespace shenmue {
 namespace s2 {
 
+bool IsSpecialSignModeForCurrentArea();
+
 namespace SearchMode {
 enum Type { Idle = 0, Signboard = 1, Lockon = 2 };
 }

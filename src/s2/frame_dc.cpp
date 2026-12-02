@@ -22,6 +22,8 @@
 #include "s2/area_jump_dc.hpp"
 #include "s2/character_model_dc.hpp"
 #include "s2/model_render_dc.hpp"
+#include "s2/hand_draw_dc.hpp"
+#include "platform/dc/am2_vector.hpp"
 #include "s2/date_time.hpp"
 #include "s2/field_collision_dc.hpp"
 #include "s2/lighting_dc.hpp"
@@ -47,7 +49,9 @@
 #include "s2/texture_dc.hpp"
 #include "platform/dc/weather_texture.hpp"
 #include "s2/scene_data.hpp"
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #include "s2/shadow_dc.hpp"
+#endif
 #include "s2/startup_assets_dc.hpp"
 #include <cstdio>
 #include "s2/arcade_modules_dc.hpp"
@@ -83,7 +87,12 @@ namespace s2 {
 
 namespace {
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void ExecuteRoom(void *);
+#else
+void ExecuteRoom();
+void DrawRoomCallback(void *);
+#endif
 void InitializeMagicRoomPlacements();
 void GenerateRoom(std::int32_t seed);
 void InstallRoomCollision(MagicRoomPlacement *placements, std::int32_t count, const Vector3 *origin, std::uint32_t yaw, const Vector3 *dimensions);
@@ -130,12 +139,41 @@ std::uint32_t g_additionalVertexBufferUsage;
 std::uint32_t g_additionalVertexBufferHighWater;
 FrameInterrupt g_frameInterrupt = SHENMUE_FRAME_NULL;
 
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int8_t g_videoMode = 'P';
+std::int32_t g_palPresentationOverride = 0;
+
+void SetVideoMode(std::int32_t mode) {
+    g_videoMode = mode;
+}
+
+std::int32_t GetVideoMode() {
+    return g_videoMode;
+}
+
+void EnablePalPresentationOverride() {
+    g_palPresentationOverride = 1;
+}
+
+void ResetPalPresentationOverride() {
+    g_palPresentationOverride = 0;
+}
+
+void ReleasePalPresentationOverride() {
+    if (g_palPresentationOverride == 0)
+        g_palPresentationOverride = -1;
+}
+#endif
+
 namespace {
 
 extern "C" std::int32_t syChainAddHandler(std::int16_t event, FrameInterrupt callback, std::uint32_t priority, void *parameter);
 extern "C" void syRtcFinish();
 extern "C" void gdFsFinish();
 std::uint32_t pvrMetricFrame = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t roomActiveFlag = 0;
+#endif
 
 } // namespace
 
@@ -163,6 +201,11 @@ namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 HLib::Task *roomExecutionTask;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+HLib::Task *roomDrawTask;
+std::uint8_t roomDisplayPending;
+float roomDrawRadius;
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -223,6 +266,10 @@ void ResetTaskWaitFlags();
 void DestroyEffectTextureReferences();
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AllocateAndLoadMOTFiles();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void *LoadSYD();
+void InitSYD();
+#endif
 #else
 std::byte *AllocateAndLoadMOTFiles();
 #endif
@@ -294,8 +341,16 @@ void QueueMagicRoom(const char *directory, const char *archive, const MagicRoomF
     roomState = 0;
     roomLoadingFrames = 0;
     g_magicRoomSeedBase = seed;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     roomExecutionTask = HLib::EnqueueTaskWithoutParameter(ExecuteRoom, 12, 2, name);
     g_magicRoomFloors = groups;
+#else
+    roomDisplayPending = 0;
+    roomExecutionTask = HLib::EnqueueTaskWithoutParameter(reinterpret_cast<void (*)(void *)>(ExecuteRoom), 12, 2, name);
+    roomDrawTask = HLib::EnqueueTaskWithoutParameter(DrawRoomCallback, 13, 2, name);
+    g_magicRoomFloors = groups;
+    ExecuteRoom();
+#endif
 }
 #endif
 
@@ -362,10 +417,12 @@ void MagicRoomModelVariant_Callback(void *) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void BlockMagicRoomAreaJump() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!g_magicRoomAreaJumpBlocked && EV_CanDoAreaJump()) {
         g_magicRoomAreaJumpBlocked = 1;
         EV_SetCanDoAreaJumpTo(0);
     }
+#endif
 }
 #endif
 
@@ -377,8 +434,12 @@ void SelectMagicRoomForPlayer() {
     const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     GetCharacterWorldPosition(control->ryo, &g_magicRoomOrigin);
     g_magicRoomSeed = SelectRoomDescriptor(&g_magicRoomOrigin, &g_magicRoomYaw, &g_magicRoomCollisionDimensions);
-    if (g_magicRoomSeed != -1)
+    if (g_magicRoomSeed != -1) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        roomActiveFlag = 1;
+#endif
         BlockMagicRoomAreaJump();
+    }
 }
 #endif
 
@@ -389,8 +450,12 @@ void SelectMagicRoomAtPosition(const Vector3 *position) {
         return;
     g_magicRoomOrigin = *position;
     g_magicRoomSeed = SelectRoomDescriptor(&g_magicRoomOrigin, &g_magicRoomYaw, &g_magicRoomCollisionDimensions);
-    if (g_magicRoomSeed != -1)
+    if (g_magicRoomSeed != -1) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        roomActiveFlag = 1;
+#endif
         BlockMagicRoomAreaJump();
+    }
 }
 #endif
 
@@ -400,17 +465,34 @@ void LeaveMagicRoom() {
     if (!g_magicRoomArchive)
         return;
     g_magicRoomSeed = -1;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    roomActiveFlag = 0;
+#endif
     if (g_magicRoomAreaJumpBlocked) {
         g_magicRoomAreaJumpBlocked = 0;
         EV_SetCanDoAreaJumpTo(1);
     }
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetMagicRoomActiveFlag(std::int32_t enabled) {
+    roomActiveFlag = enabled;
+}
+
+std::uint32_t GetMagicRoomActiveFlag() {
+    return static_cast<std::uint32_t>(roomActiveFlag);
+}
+
+void LoadTitleFadeIn();
+std::int32_t EV_ResetFreeTalkFlags();
+#endif
 #endif
 
 void InitMagicRoomPtrs() {
     g_magicRoomArchive = 0;
     g_magicRoomFile = 0;
     g_magicRoomAreaJumpBlocked = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (g_actNumber == 1 && g_currentMap == MAGIC_ROOM_DEBUG_AREA) {
         HLib::EnqueueTaskWithoutParameter(MagicRoomModelVariant_Callback, 12, 2, MAGIC_ROOM_TASK);
     } else if (g_actNumber == 1 && g_currentMap == MAGIC_ROOM_PLAYER_AREA) {
@@ -423,6 +505,7 @@ void InitMagicRoomPtrs() {
         EV_SetPlayerFlag(PlayerFlagWriteMode_Internal, MAGIC_ROOM_MODEL_VARIANT_FLAG, g_ryoModelVariant == 77 ? 1 : 0);
 #endif
     }
+#endif
 }
 
 // @verified - d
@@ -502,6 +585,9 @@ bool LoadRoomModels(MagicRoomPlacement *placements, std::int32_t count, std::int
         const std::uint32_t loadedTicks = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
         const float loadedTime = static_cast<float>(loadedTicks);
         roomLoadingPlacement->modelHandle = InitializeMT7Model(roomLoadingAllocation);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        roomLoadingPlacement->fadeAlpha = 0.0f;
+#endif
         for (index = roomLoadingIndex + 1; index < count; ++index) {
             const MagicRoomPlacement *const loaded = roomLoadingPlacement;
             if (static_cast<std::int16_t>(loaded->modelIndex) == static_cast<std::int16_t>(placements[index].modelIndex)) {
@@ -545,6 +631,9 @@ bool LoadRoomModels(MagicRoomPlacement *placements, std::int32_t count, std::int
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawRoom(void *) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    AssignMagicRoomLighting(roomDrawOrigin, roomDrawRadius);
+#endif
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::TranslateVector(&roomDrawOrigin);
     Matrix4x4::RotateAroundY_Wrapper(roomDrawYaw);
@@ -558,7 +647,15 @@ void DrawRoom(void *) {
         matrix_stack::Matrix4x4_Push(0);
         matrix_stack::TranslateVector(&roomPlacements[index].position);
         Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int16_t>(roomPlacements[index].yaw));
-        DrawCharacterModelBranch(root);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (roomPlacements[index].fadeAlpha < 1.0f) {
+            roomPlacements[index].fadeAlpha += 0.050000001f;
+            if (roomPlacements[index].fadeAlpha > 1.0f)
+                roomPlacements[index].fadeAlpha = 1.0f;
+            DrawAlphaCharacterModelBranch(root, roomPlacements[index].fadeAlpha);
+        } else
+#endif
+            DrawCharacterModelBranch(root);
         PopCurrentMatrix(1);
     }
     PopCurrentMatrix(1);
@@ -618,6 +715,9 @@ void UpdateRoomAnimations(const Vector3 *origin, std::uint32_t yaw) {
         PopCurrentMatrix(1);
         AssignLightParametersForMagicRoomEntity(254, light);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    roomDrawRadius = 0.0f;
+#endif
     for (index = 0; index < roomGeneratedCount; ++index) {
         if (!roomPlacements[index].kind || !(model = roomPlacements[index].modelHandle) || !model->root)
             continue;
@@ -635,10 +735,18 @@ void UpdateRoomAnimations(const Vector3 *origin, std::uint32_t yaw) {
             std::int32_t seconds = time.minute * 60;
             seconds += time.second;
             std::int32_t total = static_cast<std::int8_t>(time.hour % 12);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             total = total * 720 + seconds;
+#else
+            total = total * 60 + time.minute;
+#endif
             node = FindMT7Node(model->root, 0x96);
             if (node && node != model->root)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 node->rotation.z = -(total << 16) / 43200;
+#else
+                node->rotation.z = -(total << 16) / 720;
+#endif
             node = FindMT7Node(model->root, 0x97);
             if (node && node != model->root)
                 node->rotation.z = -(seconds << 16) / 3600;
@@ -650,21 +758,56 @@ void UpdateRoomAnimations(const Vector3 *origin, std::uint32_t yaw) {
             break;
         }
         }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        const float distance = am2Vector3LengthSquared(&roomPlacements[index].position);
+        if (roomDrawRadius < distance)
+            roomDrawRadius = distance;
+#endif
     }
     roomDrawOrigin = *origin;
     roomDrawYaw = yaw;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     HLib::ExecuteCallbackNow(DrawRoom, 0);
+#else
+    roomDrawRadius = std::sqrt(roomDrawRadius) + 1.0f;
+    if (roomDrawRadius < 5.0f)
+        roomDrawRadius = 5.0f;
+    roomDisplayPending = 1;
+#endif
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void DrawRoomCallback(void *) {
+    if (roomDisplayPending)
+        HLib::ExecuteCallbackNow(DrawRoom, 0);
+    roomDisplayPending = 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void ExecuteRoom(void *) {
+#else
+void ExecuteRoom() {
+    bool synchronous = false;
+    roomDisplayPending = 0;
+#endif
     if (!g_worldDrawingEnabled || !roomInitialized)
         return;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    do {
+#endif
     switch (roomState) {
     case 0:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        synchronous = true;
+#endif
         switch (ADXF_GetStat(g_magicRoomFile)) {
         case 1:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            synchronous = false;
+#endif
             break;
         case 2:
             ++roomLoadingFrames;
@@ -676,18 +819,37 @@ void ExecuteRoom(void *) {
             g_magicRoomFile = 0;
             if (ReadMagicRoomDatabase(roomDatabase)) {
                 roomState = 4;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                synchronous = false;
+#endif
                 break;
             }
             SetMagicRoomEntityBuffer(roomEntityLights, 2);
             InitializeMagicRoomPlacements();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (roomActiveFlag)
+                SelectMagicRoomForPlayer();
+            if (g_magicRoomSeed == -1) {
+                synchronous = false;
+                roomActiveFlag = 0;
+            }
+#endif
             break;
         case 4:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        default:
+            synchronous = false;
+#endif
             break;
         }
         break;
     case 1:
         if (g_magicRoomSeed == -1)
             break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        roomActiveFlag = 1;
+        EV_ResetFreeTalkFlags();
+#endif
         AssignRoomLightVectors(g_magicRoomOrigin, g_magicRoomYaw);
         GenerateRoom(g_magicRoomSeed);
         InstallRoomCollision(roomPlacements, roomGeneratedCount, &g_magicRoomOrigin, g_magicRoomYaw, &g_magicRoomCollisionDimensions);
@@ -696,27 +858,46 @@ void ExecuteRoom(void *) {
         break;
     case 2:
         if (g_magicRoomSeed == roomPreviousSeed) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            roomActiveFlag = 1;
+#endif
             if (!LoadRoomModels(roomPlacements, roomGeneratedCount, 0, &g_magicRoomOrigin, g_magicRoomYaw))
                 roomState = 3;
-            UpdateRoomAnimations(&g_magicRoomOrigin, g_magicRoomYaw);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (!synchronous)
+#endif
+                UpdateRoomAnimations(&g_magicRoomOrigin, g_magicRoomYaw);
             mapSetupLighting(0);
         } else {
             EnableRoomLights();
             flddClearAllGeneratedVolumes();
             LoadRoomModels(roomPlacements, roomGeneratedCount, 1, &g_magicRoomOrigin, g_magicRoomYaw);
             if ((roomPreviousSeed = g_magicRoomSeed) != -1) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                roomActiveFlag = 1;
+#endif
                 AssignRoomLightVectors(g_magicRoomOrigin, g_magicRoomYaw);
                 GenerateRoom(g_magicRoomSeed);
                 InstallRoomCollision(roomPlacements, roomGeneratedCount, &g_magicRoomOrigin, g_magicRoomYaw, &g_magicRoomCollisionDimensions);
             } else {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                roomActiveFlag = 0;
+#endif
                 mapSetupLighting(1);
                 roomState = 1;
             }
         }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (roomState != 2)
+            synchronous = false;
+#endif
         break;
     case 3:
         if (g_magicRoomSeed != roomPreviousSeed) {
             if (g_magicRoomSeed == -1) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                roomActiveFlag = 0;
+#endif
                 roomPreviousSeed = g_magicRoomSeed;
                 EnableRoomLights();
                 flddClearAllGeneratedVolumes();
@@ -724,15 +905,28 @@ void ExecuteRoom(void *) {
                 mapSetupLighting(1);
                 roomState = 1;
             } else {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                roomActiveFlag = 1;
+#endif
                 roomState = 2;
             }
         } else {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            roomActiveFlag = 1;
+#endif
             UpdateRoomAnimations(&g_magicRoomOrigin, g_magicRoomYaw);
         }
         break;
     case 4:
         break;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (synchronous) {
+            LoadTitleFadeIn();
+            dc::sdk::SubmitFrame();
+        }
+    } while (synchronous);
+#endif
 }
 #endif
 
@@ -777,6 +971,10 @@ void InstallRoomCollision(MagicRoomPlacement *placements, std::int32_t count, co
             size.x = placements[index].halfWidth * 2.0f;
             size.y = placements[index].height;
             size.z = placements[index].halfDepth * 2.0f;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (size.y < 1.0f)
+                size.y = 1.0f;
+#endif
             flddAssignGeneratedBox(0, position, size, static_cast<std::uint16_t>(yaw + static_cast<std::int16_t>(placements[index].yaw)));
             PopCurrentMatrix(1);
         }
@@ -908,6 +1106,10 @@ std::int32_t SelectRoomDescriptor(Vector3 *position, std::uint32_t *yaw, Vector3
                 dimensions->y = group->heightRange.y - position->y;
                 dimensions->z = descriptor->size.y;
                 SetMagicRoomDimensions(dimensions->x, dimensions->y, dimensions->z);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                dimensions->x -= 0.2f;
+                dimensions->z -= 0.2f;
+#endif
                 return static_cast<std::int32_t>(base + static_cast<std::uint32_t>(index) + static_cast<std::uint32_t>(g_magicRoomSeedBase));
             }
         }
@@ -1185,6 +1387,21 @@ void FramePostUpdateCallback() {
 }
 
 void RootTaskCallback(void *) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_videoMode == 'P' && g_palPresentationOverride <= 0) {
+        if (g_palPresentationOverride < 0) {
+            g_renderCallbackState = 0;
+            g_palPresentationOverride = 0;
+        } else if (g_renderCallbackState < 0) {
+            g_renderCallbackState = 0;
+        } else {
+            g_renderCallbackState = (g_renderCallbackState + 1) % 6;
+        }
+    } else {
+        g_renderCallbackState = -1;
+    }
+    if (g_renderCallbackState) {
+#endif
     const std::uint32_t timer = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
     const std::uint32_t historyIndex = g_frameCounter & 31U;
     g_frameMicrosecondsHistory[historyIndex] = static_cast<float>(g_previousFrameTimer - timer) / 12.5f;
@@ -1217,7 +1434,13 @@ void RootTaskCallback(void *) {
     g_vblankCounter = vblankCounter;
     g_previousVblankCounter = vblankCounter;
     g_previousFrameTimer = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    }
+#endif
     UpdateInputsFromInputDevices();
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState) {
+#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     dc::sdk::ResetGraphicsWorkspace();
 #else
@@ -1228,6 +1451,9 @@ void RootTaskCallback(void *) {
         ProcessSoftReset();
     if (g_backupProcessingEnabled)
         ProcessDiscTrayState();
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    }
+#endif
     ++g_frameCounter;
 }
 
@@ -1256,6 +1482,7 @@ void InitializeFrameTiming() {
     g_developerDisplayEnabled = 0;
     g_gameSystemsInitialized = 0;
 #if defined(SHENMUE_TARGET_S2_DC_EU)
+    g_palPresentationOverride = 0;
     g_renderCallbackState = -1;
 #endif
     SetSoftResetProcessing(1);
@@ -1281,13 +1508,22 @@ void InitializeMemoryAndHLib() {
     g_discTrayFrames = 0;
     switch (static_cast<std::uint32_t>(syCblCheck())) {
     case 1:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        g_videoMode = 'V';
+#endif
         dc::sdk::InitializeSystem(0, 0x80, 1);
         break;
     case 2:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        g_videoMode = 'P';
+#endif
         dc::sdk::InitializeSystem(19, 0x80, 1);
         break;
     case 0:
     default:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        g_videoMode = 'N';
+#endif
         dc::sdk::InitializeSystem(9, 0x80, 1);
         break;
     }

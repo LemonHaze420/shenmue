@@ -112,7 +112,7 @@ extern std::uint8_t kmiDeviceExtension[];
 void PrepareArcadeModule(SystemModuleTaskData *module) {
     const shen_name area = g_currentMap;
     ReloadModelResourcesNullsub();
-    if (static_cast<std::int32_t>(module->previousModule) == 7)
+    if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game))
         ReleaseWeatherTextureSurfaces();
     g_currentMap = shen_name(SHEN_NAME(TITL));
     InitializeSprites(1, 0);
@@ -220,7 +220,7 @@ void GameOutRunModuleCallback(void *taskData) {
     session->flags[1] = 0;
     std::int32_t previousCredits;
     std::int32_t statisticsMode;
-    if (static_cast<std::int32_t>(module->previousModule) == 7) {
+    if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game)) {
         if (session->entryId == -1) {
             njTexMemCopy1(rankings, kOutRunModuleDefaultRankings, 70);
             statisticsMode = 2;
@@ -285,7 +285,7 @@ void GameOutRunModuleCallback(void *taskData) {
             SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(0x0cb30000), 1);
             SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(0x0c900000), 2);
             bool saveRankings;
-            if (static_cast<std::int32_t>(module->previousModule) == 7 && session->entryId == -1) {
+            if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game) && session->entryId == -1) {
                 saveRankings = false;
             } else {
                 for (std::int32_t index = 0; index < 20; ++index) {
@@ -374,7 +374,7 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
     session->flags[0] = 0;
     session->flags[1] = 0;
     std::int32_t statisticsMode;
-    if (static_cast<std::int32_t>(module->previousModule) == 7) {
+    if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game)) {
         if (session->entryId == -1) {
             njTexMemCopy1(rankings, kSpaceHarrierModuleDefaultRankings, 70);
             statisticsMode = 2;
@@ -393,7 +393,7 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
         if (HLib::AllocateHeapSpace(arena, 0x760000, shen_name(SHEN_NAME(HARR)))) {
             std::memset(arena, 0, 0x800000);
             bool saveRankings;
-            if (static_cast<std::int32_t>(module->previousModule) == 7 && session->entryId == -1) {
+            if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game) && session->entryId == -1) {
                 saveRankings = false;
             } else {
                 for (std::int32_t index = 0; index < 20; ++index) {
@@ -545,7 +545,7 @@ void GameHangOnModuleCallback(void *taskData) {
     session->flags[1] = 0;
     std::int32_t previousEntry;
     std::int32_t statisticsMode;
-    if (static_cast<std::int32_t>(module->previousModule) == 7) {
+    if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game)) {
         if (session->entryId == -1) {
             shared[0] = launchEmulator;
             statisticsMode = 2;
@@ -714,7 +714,7 @@ void GameAfterBurnerModuleCallback(void *taskData) {
     session->flags[1] = 0;
     std::int32_t previousCredits;
     std::int32_t statisticsMode;
-    if (static_cast<std::int32_t>(module->previousModule) == 7) {
+    if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game)) {
         if (session->entryId == -1) {
             njTexMemCopy1(rankings, kAfterBurnerModuleDefaultRankings, 70);
             statisticsMode = 2;
@@ -768,7 +768,7 @@ void GameAfterBurnerModuleCallback(void *taskData) {
             shenLoadFile("outrun", "MAIN.BIN", reinterpret_cast<void *>(kArcadeProgramRegion), 0xffffffffU);
             BindArcadeHostImports(false);
             bool saveRankings;
-            if (static_cast<std::int32_t>(module->previousModule) == 7 && session->entryId == -1) {
+            if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game) && session->entryId == -1) {
                 saveRankings = false;
             } else {
                 for (std::int32_t index = 0; index < 20; ++index) {
@@ -885,6 +885,9 @@ void ChangeModuleTask_Callback(void *taskData) {
     HLib::FreeUnusedHeapMem();
     ClearSTCH();
     const SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (systemModuleDefinitions[static_cast<std::size_t>(module->currentModule)].callback)
+#endif
     HLib::SetCurrentTaskTo(systemModuleDefinitions[static_cast<std::size_t>(module->currentModule)].callback);
 }
 } // namespace
@@ -894,13 +897,21 @@ const SystemModuleDefinition systemModuleDefinitions[SystemModule_Count] = {
 #else
 const std::array<SystemModuleDefinition, static_cast<std::size_t>(SystemModule::Count)> systemModuleDefinitions {{
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {COLB_Module, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#else
+    {SHENMUE_SYSTEM_MODULE_NULL, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#endif
     {ChangeModuleTask_Init, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
     {ChangeToTitleControlTask, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
     {ChangeModuleTask_Hot, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
     {TitleModule, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {DiagnosticBackgroundModule, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
     {ModuleNoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#else
+    {SHENMUE_SYSTEM_MODULE_NULL, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#endif
     {GameSys, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
     {SampleModuleNoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
     {GameOutRunModuleCallback, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
@@ -928,6 +939,9 @@ const std::array<SystemModuleDefinition, static_cast<std::size_t>(SystemModule::
         reinterpret_cast<void *>(kExternalModuleExecutionRegion)},
     {reinterpret_cast<HLib::TaskCallback>(kExternalModuleExecutionRegion), SHENMUE_SYSTEM_MODULE_NULL,
         reinterpret_cast<void *>(kExternalModuleExecutionRegion)},
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {ModuleNoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#endif
     {Module24NoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
 #if SHENMUE_S2_GCC295
 };
@@ -947,9 +961,13 @@ void EventSystemAlternateNullsub() {
 // @verified - d
 bool ExecuteSystemModule(SystemModule module, std::int32_t entry) {
     bool result;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (static_cast<std::uint32_t>(module) >= (sizeof(systemModuleDefinitions) / sizeof(systemModuleDefinitions[0]))) {
         result = false;
     } else {
+#else
+    if (static_cast<std::uint32_t>(module) < (sizeof(systemModuleDefinitions) / sizeof(systemModuleDefinitions[0])) && systemModuleDefinitions[module].callback) {
+#endif
         systemModuleTask = HLib::EnqueueTaskWithoutParameter(systemModuleDefinitions[module].callback, 0, 2, static_cast<std::int32_t>(TASK_MODU));
         systemModuleTaskData.work = systemModuleWorkStorage;
         HLib::AssignTaskDataToTask(systemModuleTask, &systemModuleTaskData);
@@ -957,6 +975,11 @@ bool ExecuteSystemModule(SystemModule module, std::int32_t entry) {
         systemModuleTaskData.currentEntry = entry;
         result = true;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    else {
+        result = false;
+    }
+#endif
     return result;
 }
 

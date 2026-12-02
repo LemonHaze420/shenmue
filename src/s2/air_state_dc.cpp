@@ -62,7 +62,11 @@ std::byte *g_armMotionMemory = 0;
 
 // @verified - d
 void AllocateARMM() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_armMotionMemory = static_cast<std::byte *>(HLib::AllocateTaskData(kArmMotionMemoryBytes, ARM_MOTION_STORAGE));
+#else
+    g_armMotionMemory = static_cast<std::byte *>(HLib::AllocateStaticOrDynamicBlock(kArmMotionMemoryBytes, ARM_MOTION_STORAGE));
+#endif
     HLib::SetTaskDataMotionFlag(g_armMotionMemory);
 }
 
@@ -561,8 +565,15 @@ void UpdateAirDomeColours() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const char *airTextureChunkNames[2] = {"PVRT", "GBIX"};
+#else
+const char airTexturePvrtTag[8] = "PVRT";
+const char airTextureGbixTag[8] = "GBIX";
+const char *airTextureChunkNames[2] = {airTexturePvrtTag, airTextureGbixTag};
+#endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {
     char tag[8], directory[16], filename[16];
     if (g_airCloudLayers[layer].textureIndex == texture)
@@ -571,7 +582,7 @@ void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {
     g_airCloudLayers[layer].blendScale = scale;
     std::sprintf(directory, "sprite");
     std::sprintf(filename, "AIR_TX%02d.SPR", texture);
-    shenLoadFile(directory, filename, g_armMotionMemory, 0x8400);
+    shenLoadFile(directory, filename, g_armMotionMemory, kArmMotionMemoryBytes);
     std::byte *textureData = g_armMotionMemory;
     const std::uint32_t *header = reinterpret_cast<const std::uint32_t *>(textureData + 0x10);
     while (*header != SHEN_NAME4('P', 'V', 'R', 'T') && *header != SHEN_NAME4('G', 'B', 'I', 'X'))
@@ -591,6 +602,39 @@ void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {
 }
 #else
 // @verified - d
+void ApplyAirTexture(std::int32_t texture, std::int32_t layer, float scale, const std::byte *textureData) {
+    char tag[8];
+    g_airCloudLayers[layer].textureIndex = texture;
+    g_airCloudLayers[layer].blendScale = scale;
+    const std::uint32_t *header = reinterpret_cast<const std::uint32_t *>(textureData + 0x10);
+    while (*header != SHEN_NAME4('P', 'V', 'R', 'T') && *header != SHEN_NAME4('G', 'B', 'I', 'X'))
+        ++header;
+    const char *characters = reinterpret_cast<const char *>(header);
+    tag[0] = *characters++;
+    tag[1] = *characters++;
+    tag[2] = *characters++;
+    tag[3] = *characters;
+    tag[4] = 0;
+    const std::uint32_t *image = std::strcmp(tag, airTextureChunkNames[1]) ? header : header + 3;
+    if ((image[2] & 0xffU) == 1)
+        SetAirLayerTexturePacketMode(&g_airCloudLayers[layer], 0, 0x08000000U);
+    else
+        SetAirLayerTexturePacketMode(&g_airCloudLayers[layer], 0, 0x10000000U);
+    ReplacePtxTexture(g_airCloudLayers[layer].textureHandle, reinterpret_cast<const TextureChunk *>(textureData));
+}
+
+void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {
+    char directory[16], filename[16];
+    if (g_airCloudLayers[layer].textureIndex == texture)
+        return;
+    std::sprintf(directory, "sprite");
+    std::sprintf(filename, "AIR_TX%02d.SPR", texture);
+    shenLoadFile(directory, filename, g_armMotionMemory, kArmMotionMemoryBytes);
+    ApplyAirTexture(texture, layer, scale, g_armMotionMemory);
+}
+#endif
+#else
+// @verified - d
 void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {
     AirCloudLayer &cloud = g_airCloudLayers[layer];
     if (cloud.textureIndex == texture)
@@ -601,7 +645,7 @@ void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {
     char filename[20];
     std::sprintf(directory, "sprite");
     std::sprintf(filename, "AIR_TX%02d.SPR", texture);
-    shenLoadFile(directory, filename, g_armMotionMemory, 0x8400);
+    shenLoadFile(directory, filename, g_armMotionMemory, kArmMotionMemoryBytes);
     const std::uint32_t *header = reinterpret_cast<const std::uint32_t *>(g_armMotionMemory + 0x10);
     while (*header != SHEN_NAME(PVRT) && *header != SHEN_NAME(GBIX))
         ++header;

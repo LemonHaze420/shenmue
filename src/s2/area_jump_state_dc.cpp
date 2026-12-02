@@ -167,9 +167,11 @@ void SetAreaJumpPlacementFloat(std::int32_t offset, float value) {
 }
 
 // @verified - d
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void SetTemporaryAreaJumpAuthor(shen_name author) {
     g_doorRuntimeState.temporaryAuthor = author;
 }
+#endif
 
 // @verified - d
 std::int32_t EV_CanDoAreaJump() {

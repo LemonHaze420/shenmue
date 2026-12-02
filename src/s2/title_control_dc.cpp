@@ -207,9 +207,15 @@ HLib::Task *titleWarningTask = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static std::int16_t titleWarningLogos[44][2] = {{-1, -1}, {0, 5}, {1, 6}, {1, 7}, {3, 8}, {0, 9}, {0, 9}, {0, 10}, {1, 11}, {3, 12}, {1, 13}, {1, 14}, {1, 14},
     {1, 15}, {3, 16}, {3, -1}, {1, -1}, {0, -1}, {1, -1}, {0, -1}, {1, -1}, {1, -1}, {0, -1}, {3, -1}, {3, -1}, {1, -1}, {3, -1}, {3, -1}, {1, 17}, {1, 18},
     {3, 19}, {0, 20}, {0, 21}, {0, 22}, {0, 23}, {0, 24}, {0, 25}, {0, 26}, {3, 27}, {0, 28}, {0, 3}, {0, 4}, {0, 29}, {0, 30}};
+#else
+static std::int16_t titleWarningLogos[47][2] = {{-1, -1}, {0, 3}, {1, 4}, {1, 5}, {3, 6}, {0, 7}, {0, 7}, {0, 8}, {1, 9}, {3, 10}, {1, 11}, {1, 12}, {1, 12}, {1, 13},
+    {3, 14}, {3, -1}, {1, -1}, {0, -1}, {1, -1}, {0, -1}, {1, -1}, {1, -1}, {0, -1}, {3, -1}, {3, -1}, {1, -1}, {3, -1}, {3, -1}, {1, 15}, {1, 16}, {3, 17}, {0, 18},
+    {0, 19}, {3, 20}, {0, 21}, {0, 22}, {0, 23}, {0, 24}, {3, 25}, {0, 26}, {0, 1}, {0, 2}, {3, 27}, {0, 28}, {3, 29}, {3, 30}, {0, 31}};
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -218,7 +224,13 @@ static const std::uint16_t titleWarningDecorationRectangles[56] = {0, 0, 32, 32,
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static const std::int32_t titleWarningSelections[2][4] = {{36, 0, 35, 1}, {35, 0, 36, 1}};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+enum { kTitleWarningDecorationSlot = 33, kTitleCommonSpriteSlot = 35 };
+#else
+enum { kTitleWarningDecorationSlot = 34, kTitleCommonSpriteSlot = 36 };
+#endif
+static const std::int32_t titleWarningSelections[2][4] = {
+    {kTitleCommonSpriteSlot + 1, 0, kTitleCommonSpriteSlot, 1}, {kTitleCommonSpriteSlot, 0, kTitleCommonSpriteSlot + 1, 1}};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -953,7 +965,12 @@ void DrawTitleMenuBackground() {
     InitializeTitlePacket(titleSpritePacket);
     titleSpritePacket.quad.flags |= 0x400U;
     AdjustScreenAspectRatio(titleSpritePacket.quad, HorizontalStretch, 320, 240, 640, 640);
-    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleMenuBackgroundTexture], 1.1f);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const float depth = 1.1f;
+#else
+    const float depth = -1.9f;
+#endif
+    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleMenuBackgroundTexture], depth);
 }
 #endif
 
@@ -970,7 +987,12 @@ void DrawTitleControllerIcons() {
         titleSpritePacket.uv[1] = v;
         titleSpritePacket.uv[2] = u + 0.5f;
         titleSpritePacket.uv[3] = v + 0.5f;
-        DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleControllerIconsTexture], 1.3000000715255737f);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        const float depth = 1.3000000715255737f;
+#else
+        const float depth = -1.6999999284744263f;
+#endif
+        DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleControllerIconsTexture], depth);
     }
 }
 #endif
@@ -1142,7 +1164,7 @@ void SetTitleWarningSelection(std::int32_t selection) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void BindTitleWarningDecorationSprites(std::int32_t texture) {
-    BindTempSprite(texture, 1, 33, titleWarningDecorationRectangles);
+    BindTempSprite(texture, 1, kTitleWarningDecorationSlot, titleWarningDecorationRectangles);
 }
 #endif
 
@@ -1169,12 +1191,17 @@ static void LoadTitleWarningLogo(TitleWarningTaskData *data, std::int32_t textur
 static void DrawTitleWarningDecorations(std::int32_t logo, const std::uint8_t *parameters) {
     switch (logo) {
     case 28:
-        DrawTempSpriteSlot(0x210000U | (parameters[2] + 10U), 0x12e00dcU, 14.0f, 0);
-        DrawTempSpriteSlot(0x210000U | (parameters[3] + 1U), 0x1d900dcU, 14.0f, 0);
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | (parameters[2] + 10U), 0x12e00dcU, 14.0f, 0);
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | (parameters[3] + 1U), 0x1d900dcU, 14.0f, 0);
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 33:
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[5], 0x00e10134U, 14.0f, 0);
+        break;
+#endif
     case 36:
-        DrawTempSpriteSlot(0x210000U | parameters[5], 0x13100bfU, 14.0f, 0);
-        DrawTempSpriteSlot(0x210000U | parameters[6], 0x0ee0110U, 14.0f, 0);
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[5], 0x13100bfU, 14.0f, 0);
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[6], 0x0ee0110U, 14.0f, 0);
         break;
     }
 }
@@ -1220,11 +1247,11 @@ void InitTitleWarningTaskData(TitleWarningTaskData *data) {
 
 // @verified - d
 void SetTitleWarningLogo(std::int32_t logo, const void *parameters) {
-    if (logo > 43)
+    if (logo >= static_cast<std::int32_t>(sizeof(titleWarningLogos) / sizeof(titleWarningLogos[0])))
         logo = 0;
     titleWarningLogo = logo;
     if (parameters) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         std::int32_t enabled;
         enabled = 1;
         titleWarningUsesLogoParameters = enabled;
@@ -1239,15 +1266,15 @@ void SetTitleWarningLogo(std::int32_t logo, const void *parameters) {
 // @verified - d
 void InitializeTitleCommonTempSprites() {
     if (AllocateTempSprites(0) == 1) {
-        BindTempSprite(0, 0, 35, titleCommonTempRectangles);
-        BindTempSprite(0, 1, 36, titleCommonTempRectangles);
+        BindTempSprite(0, 0, kTitleCommonSpriteSlot, titleCommonTempRectangles);
+        BindTempSprite(0, 1, kTitleCommonSpriteSlot + 1, titleCommonTempRectangles);
     }
 }
 
 // @verified - d
 void FreeTitleWarningResources() {
-    ReleaseBorrowedLegacySpriteSlot(36);
-    ReleaseBorrowedLegacySpriteSlot(35);
+    ReleaseBorrowedLegacySpriteSlot(kTitleCommonSpriteSlot + 1);
+    ReleaseBorrowedLegacySpriteSlot(kTitleCommonSpriteSlot);
     FreeTempSprites(0);
 }
 

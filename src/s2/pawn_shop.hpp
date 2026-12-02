@@ -21,7 +21,11 @@ struct PawnLegacyDrawState {
     std::uint32_t labelOwners[20];
     std::int32_t actionLabels[6];
     std::int32_t frame, titleOffset;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    char title[24];
+#else
     char title[16];
+#endif
 };
 struct PawnShopRuntime {
     HLib::Task *mainTask, *drawTask, *releaseTask;
@@ -44,8 +48,13 @@ struct PawnShopRuntime {
     PawnLegacyDrawState draw;
 };
 typedef char PawnSelectionSizeCheck[sizeof(PawnSaleSelection) == 8 ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+typedef char PawnDrawSizeCheck[sizeof(PawnLegacyDrawState) == 0x160 ? 1 : -1];
+typedef char PawnRuntimeSizeCheck[sizeof(PawnShopRuntime) == 0x1b8 ? 1 : -1];
+#else
 typedef char PawnDrawSizeCheck[sizeof(PawnLegacyDrawState) == 0x158 ? 1 : -1];
 typedef char PawnRuntimeSizeCheck[sizeof(PawnShopRuntime) == 0x1b0 ? 1 : -1];
+#endif
 typedef char PawnRuntimeSelectionCheck[offsetof(PawnShopRuntime, selection) == 0x14 ? 1 : -1];
 typedef char PawnRuntimeOrderCheck[offsetof(PawnShopRuntime, setOrder) == 0x44 ? 1 : -1];
 typedef char PawnRuntimeDrawCheck[offsetof(PawnShopRuntime, draw) == 0x58 ? 1 : -1];
@@ -83,6 +92,9 @@ void PawnShopDraw(void *data);
 void PawnShopRelease(void *data);
 HLib::Task *Queue_pw_CtrlPawnWindow();
 std::int32_t OpenPawnWindow(float transition);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t ClosePawnWindow(std::int32_t force);
+#endif
 bool IsPawnWindowOpen();
 void PWIN_Callback(void *data);
 void PWIN_Update(void *data);

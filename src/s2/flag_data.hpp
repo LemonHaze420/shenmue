@@ -59,7 +59,7 @@ enum class FlagOp : std::uint8_t {
     ShowEventMessage = 0x22,
     IfPlayerIdle = 0x24,
     IfPlayerNotRunning = 0x25,
-#if SHENMUE_IS_DC
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     TurnPlayerAndWait = 0x26,
 #else
     Repeat = 0x26,

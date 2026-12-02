@@ -49,6 +49,11 @@ struct PakGlobalData {
     std::uint32_t flags;
     std::int32_t state;
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const bool kPakTaskGameJam = true;
+#else
+static const bool kPakTaskGameJam = false;
+#endif
 struct PakLoadTaskData {
     shen_name name;
     std::int32_t unknown04;
@@ -60,6 +65,9 @@ struct PakLoadTaskData {
     PakGlobalData *pakBuffer;
     PakGlobalData *pakt;
     PakGlobalData *next;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t retained44;
+#endif
     PakGlobalData *selectedPackage;
     std::uint32_t loadFlags;
     std::int32_t timeBudget;
@@ -90,13 +98,15 @@ SHENMUE_PAK_LAYOUT(offsetof(PakGlobalData, destination) == 0x4c);
 SHENMUE_PAK_LAYOUT(offsetof(PakGlobalData, fileLoad) == 0x50);
 SHENMUE_PAK_LAYOUT(offsetof(PakGlobalData, firstFile) == 0x54);
 SHENMUE_PAK_LAYOUT(offsetof(PakGlobalData, flags) == 0x64);
-SHENMUE_PAK_LAYOUT(sizeof(PakLoadTaskData) == 0x54);
+SHENMUE_PAK_LAYOUT(sizeof(PakLoadTaskData) == (kPakTaskGameJam ? 0x54 : 0x58));
 SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, data) == 0x2c);
 SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, linkedPakEntry) == 0x34);
 SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, pakBuffer) == 0x38);
 SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, next) == 0x40);
-SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, loadFlags) == 0x48);
-SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, timeBudget) == 0x4c);
+SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, selectedPackage) == (kPakTaskGameJam ? 0x44 : 0x48));
+SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, loadFlags) == (kPakTaskGameJam ? 0x48 : 0x4c));
+SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, timeBudget) == (kPakTaskGameJam ? 0x4c : 0x50));
+SHENMUE_PAK_LAYOUT(offsetof(PakLoadTaskData, retryCount) == (kPakTaskGameJam ? 0x50 : 0x54));
 using ::shenmue::shen_name;
 #define PACKAGE_TASK shen_name(SHEN_NAME4('P', 'A', 'C', 'K'))
 #define PACKAGE_BINARY_EXTENSION shen_name(SHEN_NAME4('B', 'I', 'N', ' '))

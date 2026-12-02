@@ -37,6 +37,11 @@ typedef char Layout_conversation_playback_dc_5[(sizeof(ConversationIndexBucket) 
 #define CONVERSATION_CLIP_CHUNK SHEN_NAME4('C', 'L', 'I', 'P')
 
 const ConversationIndexEntry *FindConversationIndexEntry(const std::uint32_t *index, const char *code);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+const ConversationIndexEntry *FindConversationIndexBEntry(const std::uint32_t *index, const char *code);
+const ConversationIndexEntry *FindConversationIndexCEntry(const std::uint32_t *index, const char *code);
+const ConversationIndexEntry *FindConversationIndexDEntry(const std::uint32_t *index, const char *code);
+#endif
 bool AllocateConversationVoice(ConversationStream &stream, std::int32_t output);
 bool StartConversationStream(ConversationStream &stream, std::int32_t partition, std::uint32_t entry, std::int32_t output);
 std::int32_t IsConversationStreamActive(ConversationStream &stream);

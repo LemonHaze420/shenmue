@@ -23,7 +23,9 @@ bool UpdateConversationSubtitlePlayback(HLib::Task *scenarioTask) {
 
 // @verified - d
 void ConversationPacketLoadCallback(ConversationBuffer &buffer) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     UpdateConversationStream(buffer.stream);
+#endif
     if (IsConversationPacketReadPending(buffer.packetRequest))
         return;
     ReleaseConversationPacket(buffer.packetRequest);

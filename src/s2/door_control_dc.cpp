@@ -13,6 +13,9 @@
 #include "s2/camera_dc.hpp"
 #include "s2/camera_state_query_dc.hpp"
 #include "s2/character_control_dc.hpp"
+#include "s2/character_components_dc.hpp"
+#include "s2/area_jump_dc.hpp"
+#include "s2/conversation_dc.hpp"
 #include "s2/character_state_flags_dc.hpp"
 #include "s2/character_placement_dc.hpp"
 #include "s2/motion_ground_dc.hpp"
@@ -162,7 +165,11 @@ void UpdateDoorDestinationController();
 
 static std::int32_t IsDoorAuthorActive();
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t LoadDoorAuthor(shen_name author);
+#else
+std::int32_t LoadDoorAuthor(shen_name author, std::int32_t withAudio);
+#endif
 
 std::int32_t RestoreDoorAuthor(std::int32_t restoreAudio);
 
@@ -221,6 +228,9 @@ void *shenLoadFile(const char *directory, const char *filename, shen_name alloca
 DoorDefinitionTable *g_doorDefinitionTable = 0;
 
 std::int32_t shenUpdateFlagEvaluation(std::int32_t mode);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t GetLoadingPhaseFlags();
+#endif
 
 namespace {
 
@@ -273,6 +283,22 @@ std::int32_t g_doorEntryAction, g_doorEntryState;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static Character *g_doorCollisionPrimary = 0, *g_doorCollisionSecondary = 0;
+static std::int32_t g_doorAnswerDialogue = 0;
+static std::int32_t g_doorEntryFrames = 0;
+static ConversationBuffer *g_doorAnswerConversation = 0;
+static std::int32_t g_doorCrossingControlCaptured = 0, g_doorSavedAreaJumpAllowed = 0;
+static std::int32_t g_doorSavedCameraContext = 0;
+static std::uint32_t g_doorSavedNpcLoadState = 0;
+static std::int32_t g_doorAnswerDoorSounded = 0;
+static void drPlayDoorSound(DoorTaskEntry *entry);
+std::uint32_t npcReleaseStreamsNearDoor(const Vector3 *point, float radius);
+void ResetScenarioFreeTalkResumeFlags();
+std::int32_t camCtrlGetContextVal();
+float GetCharacterAlpha(const Character *character);
+#endif
+
 static MT7Node *g_doorNumberModels[10] = {};
 #endif
 
@@ -389,6 +415,16 @@ std::uint32_t SetQeDoorSceneState(std::int32_t mode) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t drInitEnter_Enqueue(const MapInfoChunk *chunk) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (g_loadedActNumber == 1)
+        EV_FreeAuthorPak(1, "1001");
+    if (g_loadedActNumber == 2)
+        EV_FreeAuthorPak(1, "1002");
+    if (g_loadedActNumber == 3)
+        EV_FreeAuthorPak(1, "1003");
+    if (g_loadedActNumber == 4)
+        EV_FreeAuthorPak(1, "1004");
+#endif
     g_doorDefinitionTable = 0;
     g_doorTaskEntries = 0;
     g_doorEntryHead = 0;
@@ -397,11 +433,17 @@ std::int32_t drInitEnter_Enqueue(const MapInfoChunk *chunk) {
     g_doorPreviousCrossingZ = 0.0f;
     g_doorEntrySubject = 0;
     g_doorEntryAction = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_doorEntryFrames = 0;
+#endif
     g_doorEntryMotion = 0;
     g_doorEntryState = 0;
     g_doorEntryWait = 0;
     g_doorAnswerSide = 0;
     g_doorAnswerMotion = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_doorAnswerDialogue = 0;
+#endif
     g_doorAreaCleanupCallback = 0;
     savedDoorCleanupCallback = 0;
     g_doorCurrentStream = 1;
@@ -432,15 +474,22 @@ std::int32_t drInitEnter_Enqueue(const MapInfoChunk *chunk) {
     DateTime date;
     shenGetCurrentDateTime(date);
     std::int32_t *const cachedSceneId = &g_doorCachedSceneId;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (date.hour > 18)
         *cachedSceneId = 1;
     else
         *cachedSceneId = 0;
+#else
+    if (EV_GetShenmueFlag(255))
+        *cachedSceneId = 1;
+    else
+        *cachedSceneId = 0;
+#endif
     for (std::int32_t index = 0; index < g_doorDefinitionTable->count; ++index, ++entry, pair += 2) {
-        entry->motionScale = 1.0f;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         entry->collisionMargin = 0.0f;
 #endif
+        entry->motionScale = 1.0f;
         entry->previous = entry - 1;
         entry->next = entry + 1;
         entry->flags = 0x10U;
@@ -488,6 +537,19 @@ std::int32_t drInitEnter_Enqueue(const MapInfoChunk *chunk) {
     g_doorEntryTail = &g_doorTaskEntries[g_doorDefinitionTable->count - 1];
     UnlinkExcludedDoors();
     TransformPropObject();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 position = {0.0f, 0.0f, 0.0f};
+    g_doorCollisionPrimary = AddCharacterHandler(3);
+    CreateScenarioCharacterId(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, SHEN_NAME(iida), g_doorCollisionPrimary);
+    g_doorCollisionSecondary = AddCharacterHandler(3);
+    CreateScenarioCharacterId(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, SHEN_NAME(iidb), g_doorCollisionSecondary);
+    AllocateCCM(g_doorCollisionPrimary);
+    AllocateCCM(g_doorCollisionSecondary);
+    AssignCharacterControlFlags(g_doorCollisionPrimary, 0);
+    AssignCharacterControlFlags(g_doorCollisionSecondary, 0);
+    SetCharacterWorldPosition(g_doorCollisionPrimary, &position);
+    SetCharacterWorldPosition(g_doorCollisionSecondary, &position);
+#endif
     return 0;
 }
 #endif
@@ -644,6 +706,9 @@ bool ComputeDoorIngress(std::int32_t doorId, const Vector3 *currentPosition, Vec
     *targetPosition = *currentPosition;
     InverseTransformPointByMatrix(&entry->worldTransform, targetPosition);
     g_doorIngress.selectedDoor = shen_name(static_cast<std::uint32_t>(doorId));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_doorIngress.origin = entry->interactionOrigin;
+#endif
     if (targetPosition->x * targetPosition->x + targetPosition->z * targetPosition->z > 400.0f) {
         PopCurrentMatrix(1);
         return false;
@@ -700,7 +765,12 @@ bool ComputeDoorIngress(std::int32_t doorId, const Vector3 *currentPosition, Vec
         break;
     }
     matrix_stack::GetTranslation(targetPosition);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     g_doorIngress.position = *targetPosition;
+#else
+    DoorIngressState &ingress = g_doorIngress;
+    ingress.position = *targetPosition;
+#endif
     PopCurrentMatrix(1);
     return true;
 }
@@ -766,7 +836,12 @@ bool ComputeDoorEgress(std::int32_t doorId, const Vector3 *currentPosition, Vect
         break;
     }
     matrix_stack::GetTranslation(targetPosition);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     g_doorIngress.position = *targetPosition;
+#else
+    DoorIngressState &ingress = g_doorIngress;
+    ingress.position = *targetPosition;
+#endif
     PopCurrentMatrix(1);
     return true;
 }
@@ -778,23 +853,52 @@ std::int32_t ClaimDoor(shen_name subject, shen_name claimant) {
     DoorTaskEntry *const entry = FindDoorEntry(subject);
     if (!entry)
         return 0;
-    const std::uint32_t state = entry->flags & 3U;
-    if (state == 2U)
-        return 1;
-    if (state == 0) {
-        if (claimant != SHEN_NAME(DOOR)) {
-            const MapControlData *const first = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-            const MapControlData *const second = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-            Character *const character = scenFindChara(second->scenarioTask, claimant);
-            if (first->ryo != character && subject == (*g_doorEntryHead->sourcePair) && kDoorPlayerClaimDistanceSquared > g_doorEntryHead->distanceSquared)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (static_cast<char>(subject >> 8U) != '7') {
+#endif
+        const std::uint32_t state = entry->flags & 3U;
+        if (state == 2U)
+            return 1;
+        if (state == 0) {
+            if (claimant != SHEN_NAME(DOOR)) {
+                const MapControlData *const first = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                const MapControlData *const second = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                Character *const character = scenFindChara(second->scenarioTask, claimant);
+                if (first->ryo != character && subject == (*g_doorEntryHead->sourcePair) && kDoorPlayerClaimDistanceSquared > g_doorEntryHead->distanceSquared)
+                    return 0;
+                if (!entry->claimant || claimant == entry->claimant) {
+                    entry->claimant = claimant;
+                    return 1;
+                }
                 return 0;
-            if (entry->claimant && claimant != entry->claimant)
-                return 0;
+            }
+            entry->claimant = claimant;
+            return 1;
         }
-        entry->claimant = claimant;
-        return 1;
+        return 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    } else {
+        if (claimant == SHEN_NAME(DOOR)) {
+            entry->claimant = claimant;
+            return 1;
+        }
+        const MapControlData *const first = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        const MapControlData *const second = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        Character *const character = scenFindChara(second->scenarioTask, claimant);
+        if (first->ryo != character && subject == *g_doorEntryHead->sourcePair && kDoorPlayerClaimDistanceSquared > g_doorEntryHead->distanceSquared)
+            return 0;
+        const std::uint32_t state = entry->flags & 3U;
+        if (state == 2U)
+            return 1;
+        if (state == 0) {
+            if (!entry->claimant || claimant == entry->claimant) {
+                entry->claimant = claimant;
+                return 1;
+            }
+        }
+        return 0;
     }
-    return 0;
+#endif
 }
 #endif
 
@@ -829,16 +933,32 @@ std::int32_t ReleaseActiveDoorClaims(shen_name claimant) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void drBeginEntry(shen_name subject) {
+#else
+std::int32_t drBeginEntry(shen_name subject) {
+#endif
     g_doorEntryState = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!scenEvaluateCurrentSequence(subject, 0)) {
         g_doorEntrySubject = subject;
         g_doorEntryAction = GetDoorInteractionAction(subject);
     } else {
+#else
+    if (!ryoNotBusy() || scenEvaluateCurrentSequence(subject, 0)) {
+#endif
         const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         ReleaseDoor(subject, ctrlGetScenarioCharaName(control->ryo));
         plymFinishRegionInteraction();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return 0;
+#endif
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_doorEntrySubject = subject;
+    g_doorEntryAction = GetDoorInteractionAction(subject);
+    return 1;
+#endif
 }
 #endif
 
@@ -865,6 +985,9 @@ std::int32_t BeginDoorAnimation(std::int32_t doorId, shen_name claimant, std::in
     InitializeTimedNodeMotion(state, node, reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(entry->animationId)));
     entry->motion.speed *= speed;
     entry->motion.frame = frame;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    entry->collisionMargin = 0.4f;
+#endif
     AdvanceDoorMotion(entry);
     return 1;
 }
@@ -1341,6 +1464,9 @@ std::int32_t GetDoorInteractionAction(shen_name subject) {
             rule = reinterpret_cast<const std::int16_t *>(reinterpret_cast<std::uintptr_t>(rule) + reinterpret_cast<std::uintptr_t>(g_doorData));
             while (rule[0]) {
                 if (EV_GetShenmueFlag(rule[0])) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                    g_doorAnswerDialogue = reinterpret_cast<const std::int8_t *>(rule)[3];
+#endif
                     if (reinterpret_cast<const std::int8_t *>(rule)[2] == 0)
                         return 0x10;
                     const std::int8_t answer = reinterpret_cast<const std::int8_t *>(rule)[2];
@@ -1359,6 +1485,19 @@ std::int32_t GetDoorInteractionAction(shen_name subject) {
         if (static_cast<std::int8_t>(metadata->knock) == 1)
             return 1;
     } else {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        std::int32_t count = 0;
+        for (std::int32_t index = 0; index < 4; ++index) {
+            if (metadata->dialogues[index])
+                ++count;
+        }
+        std::int32_t choice;
+        if (count)
+            choice = static_cast<std::int32_t>(dc::sdk::RandomFloat() * 1000.0f) % count;
+        else
+            choice = 0;
+        g_doorAnswerDialogue = metadata->dialogues[choice];
+#endif
         if (static_cast<std::int8_t>(metadata->answer) == 0)
             return 0x10;
         if (static_cast<std::int8_t>(metadata->answer) == 1)
@@ -1546,6 +1685,11 @@ void DoorAdmission_Callback(void *) {
     const DoorAreaScript *script = reinterpret_cast<const DoorAreaScript *>(header(g_currentMap));
     if (script) {
         script = reinterpret_cast<const DoorAreaScript *>(reinterpret_cast<std::uintptr_t>(g_doorTableData) + reinterpret_cast<std::uintptr_t>(script));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        char directory[16], filename[16];
+        std::sprintf(directory, "scene/%02d", g_loadedActNumber);
+        AllocateDIRE(directory, 0, 100);
+#endif
         for (; script->eventId != -1; ++script) {
             if (script->eventCallback) {
                 std::memcpy(&g_doorMapCallbacks[count], script, sizeof(MapEventCallbackEntry));
@@ -1559,16 +1703,24 @@ void DoorAdmission_Callback(void *) {
                         SetDoorRouteCondition(subject, script->condition, script->mode, -script->conditionKind);
                 }
             } else if (script->conditionKind) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 char filename[16], directory[16];
+#endif
                 std::sprintf(filename, "%s.PKF", GetDoorAuthorName(script->condition));
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 std::sprintf(directory, "scene/%02d/%s", g_actNumber, GetDoorAuthorName(script->condition));
+#endif
                 if (shenFileExists(Filepath_Gen(FilepathGenMode::SceneDirectory), filename)) {
                     for (std::int32_t leaf = 0; leaf < 2; ++leaf) {
                         const shen_name subject = FindDoorNameByNumber(script->doorNumbers[leaf]);
                         if (subject)
                             SetDoorRequiredEntry(subject, script->condition, script->mode);
                     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 } else if (SelectDiscDirectoryDefault(directory)) {
+#else
+                } else if (shenFileExists(directory, GetDoorAuthorName(script->condition))) {
+#endif
                     for (std::int32_t leaf = 0; leaf < 2; ++leaf) {
                         const shen_name subject = FindDoorNameByNumber(script->doorNumbers[leaf]);
                         if (subject)
@@ -1578,6 +1730,9 @@ void DoorAdmission_Callback(void *) {
             }
         }
         std::memcpy(&g_doorMapCallbacks[count], script, sizeof(MapEventCallbackEntry));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FreeDIRE(directory);
+#endif
         if (count)
             SetMapEventCallbacks(g_doorMapCallbacks);
     }
@@ -1708,7 +1863,11 @@ void DoorTask_Callback(void *) {
     DateTime date;
     shenGetCurrentDateTime(date);
     std::int32_t *const cachedSceneId = &g_doorCachedSceneId;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (date.hour > 18 && !*cachedSceneId) {
+#else
+    if (EV_GetShenmueFlag(255) && !*cachedSceneId) {
+#endif
         *cachedSceneId = 1;
         ApplyDoorSceneState(1);
     }
@@ -1761,7 +1920,18 @@ void DoorTask_Callback(void *) {
             0.8f > g_doorEntryHead->distanceSquared && !IsDoorAuthorActive() && !IsDoorTransitionActive()) {
             BeginDoorAnimation(static_cast<std::int32_t>((*g_doorEntryHead->sourcePair)), SHEN_NAME(DOOR), 0, 0.0f, 1.0f);
             doorTriggerTransition(*g_doorEntryHead->sourcePair, SHEN_NAME(DOOR));
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             SetPlayerControlEnabled(0);
+#else
+            g_doorCrossingControlCaptured = 0;
+            g_doorSavedAreaJumpAllowed = EV_CanDoAreaJump();
+            if (ryoNotBusy()) {
+                SetPlayerControlEnabled(0);
+                g_doorCrossingControlCaptured = 1;
+            } else {
+                EV_SetCanDoAreaJumpTo(0);
+            }
+#endif
             g_doorCrossingZ = local.z;
         }
         g_doorCrossingSubject = *g_doorEntryHead->sourcePair;
@@ -1777,10 +1947,29 @@ void DoorTask_Callback(void *) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void CancelDoorEntry() {
+    const MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    charaToggleFlag(control->ryo, 1);
+    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    toggleCCMflagsByAmt(control->ryo, 4U);
+    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    toggleCCMflagsByAmt(control->ryo, 0x80U);
+    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    ccmClearFlags(control->ryo, 0x800U);
+    const shen_name subject = g_doorEntrySubject;
+    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    ReleaseDoor(subject, ctrlGetScenarioCharaName(control->ryo));
+    g_doorEntryState = 0;
+    g_doorEntrySubject = 0;
+}
+#endif
+
 std::int32_t drRunEntryScripts(std::int32_t bits) {
     if (bits) {
         for (std::int32_t index = 0; index < 5; ++index) {
             if (((bits >> index) & 1) && scenEvaluateCurrentSequence(g_doorEntrySubject, static_cast<std::int8_t>(index + 1))) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 const MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
                 charaToggleFlag(control->ryo, 1);
                 control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
@@ -1794,6 +1983,9 @@ std::int32_t drRunEntryScripts(std::int32_t bits) {
                 ReleaseDoor(subject, ctrlGetScenarioCharaName(control->ryo));
                 g_doorEntryState = 0;
                 g_doorEntrySubject = 0;
+#else
+                CancelDoorEntry();
+#endif
                 return 1;
             }
         }
@@ -1809,8 +2001,16 @@ void camCtrlSwitchToEventCam(std::int32_t frames, const Vector3 *target, std::in
     g_doorCameraDuration = frames;
     camCtrlGetNextCamPos(&g_doorCameraStartPosition);
     camCtrlGetTargetPosition(&g_doorCameraStartTarget);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     camCtrlComputeOrbitCameraFromTarget(target, yaw, &g_doorCameraEndPosition, &g_doorCameraEndTarget);
+#else
+    camCtrlComputeOrbitCameraFromTarget(target, static_cast<std::int16_t>(yaw), &g_doorCameraEndPosition, &g_doorCameraEndTarget);
+#endif
     g_doorPreviousCameraState = camCtrlGetState();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (g_doorPreviousCameraState == 0x18)
+        g_doorPreviousCameraState = 0;
+#endif
     camCtrlSetState(9);
 }
 #endif
@@ -1846,11 +2046,25 @@ void camCtrlApplyNextAndTargetPos() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static void ResetDoorCameraState() {
+    camCtrlSetState(0);
+}
+#endif
+
 static std::int32_t ManageDoorEntryAlpha(std::int32_t nextState, std::int32_t scriptBits) {
     switch (g_doorEntryState) {
     case 0: {
         SetPlayerControlEnabled(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        std::int32_t &cameraContext = g_doorSavedCameraContext;
+        cameraContext = camCtrlGetContextVal();
+        camCtrlSetContext(0, 0);
+#endif
         shenToggleAreaFlags(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        ResetDoorCameraState();
+#endif
         ++g_doorEntryState;
         const std::uint32_t side = GetDoorExitSide(g_doorEntrySubject);
         DoorTaskEntry *const entry = FindDoorEntry(g_doorEntrySubject);
@@ -1869,6 +2083,13 @@ static std::int32_t ManageDoorEntryAlpha(std::int32_t nextState, std::int32_t sc
     }
     case 1:
         if (GetPlayerAreaControlState() == 1U) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (0.00000011920928955078125f <
+                (0.0f > (1.0f - GetCharacterAlpha(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo)) ?
+                    -(1.0f - GetCharacterAlpha(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo)) :
+                    1.0f - GetCharacterAlpha(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo)))
+                break;
+#endif
             shenToggleAreaFlags(0);
             const MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
             toggleCCMflagsByAmt(control->ryo, 0x800U);
@@ -1911,6 +2132,9 @@ static std::int32_t drTryDoor(std::int32_t nextState, std::int32_t scriptBits) {
         g_doorEntryMotion = 0xf00a;
         mtwkRequestPositionTransition(charFindMotionwork(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo), &position,
             g_doorIngress.rotation.y, g_doorEntryMotion, 11.0f);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_doorEntryFrames = 0;
+#endif
         matrix_stack::PushUnitMatrix();
         Matrix4x4::preTranslate(position.x, position.y, position.z);
         Matrix4x4::SetViewMatrixFromEuler(0, g_doorIngress.rotation.y, 0);
@@ -1924,8 +2148,18 @@ static std::int32_t drTryDoor(std::int32_t nextState, std::int32_t scriptBits) {
         break;
     }
     case 0x21:
-        if (mtwkSetExtraFlag(charFindMotionwork(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo), 0x3a, 1))
+        if (mtwkSetExtraFlag(charFindMotionwork(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo), 0x3a, 1)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (g_doorEntryFrames++ > 120) {
+                camCtrlSetState(0);
+                CancelDoorEntry();
+                EV_NPC_NewLoadSw(1);
+                SetPlayerControlEnabled(1);
+                return 0;
+            }
+#endif
             break;
+        }
         if (nextState != -1 && nextState != 0x50) {
             doorPlayRigidMotionRange(g_doorEntrySubject, 0xf0fc, 12.0f, 1.0f, -1.0f);
             g_doorEntryState += 2;
@@ -1976,32 +2210,81 @@ static float GetDoorWalkMotionStart(std::int32_t motion) {
 // @verified - d
 static std::int32_t drWalkThroughDoor(std::int32_t nextState, std::int32_t scriptBits) {
     Vector3 position, target;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 origin;
+#endif
     switch (g_doorEntryState) {
     case 0x10:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_doorSavedNpcLoadState = GetNpcNewLoadState();
+        EV_NPC_NewLoadSw(0);
+        npcReleaseStreamsNearDoor(&FindDoorEntry(g_doorEntrySubject)->interactionOrigin, 1.5f);
+#endif
         plymUpdatePlayerSearchLocation(&position);
         ComputeDoorIngress(static_cast<std::int32_t>(g_doorEntrySubject), &position, &target);
         g_doorEntryMotion = GetNpcDoorAnimation(
             static_cast<std::int32_t>(g_doorEntrySubject), static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo, &position);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        matrix_stack::PushUnitMatrix();
+        matrix_stack::LoadMatrix(doorFindEntryTransform(g_doorEntrySubject));
+        matrix_stack::GetTranslation(&origin);
+#endif
         if (static_cast<std::int8_t>(g_doorEntrySubject >> 8U) == '1') {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             matrix_stack::PushUnitMatrix();
             matrix_stack::LoadMatrix(doorFindEntryTransform(g_doorEntrySubject));
+#endif
             if (g_doorEntryMotion == 0xf010)
                 Matrix4x4::preTranslate(0.475f, 0.0f, -0.5f);
             else
                 Matrix4x4::preTranslate(0.55f, 0.0f, 0.5f);
             matrix_stack::GetTranslation(&target);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             PopCurrentMatrix(1);
+#endif
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         SelectMagicRoomForPlayer();
+#else
+        PopCurrentMatrix(1);
+        SelectMagicRoomAtPosition(&origin);
+#endif
         camCtrlSwitchToEventCam(30, &target, g_doorIngress.rotation.y);
         mtwkRequestPositionTransition(charFindMotionwork(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo), &target,
             g_doorIngress.rotation.y, g_doorEntryMotion, GetDoorWalkMotionStart(g_doorEntryMotion));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_doorEntryFrames = 0;
+        ResetScenarioFreeTalkResumeFlags();
+#endif
         ++g_doorEntryState;
     case 0x11:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        npcReleaseStreamsNearDoor(&FindDoorEntry(g_doorEntrySubject)->interactionOrigin, 1.5f);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (!mtwkSetExtraFlag(charFindMotionwork(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo), 0x3a, 1)) {
+#else
+        if (mtwkSetExtraFlag(charFindMotionwork(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo), 0x3a, 1)) {
+            if (g_doorEntryFrames++ > 120) {
+                if (g_doorEntryAction != 2)
+                    LeaveMagicRoom();
+                camCtrlSetState(0);
+                CancelDoorEntry();
+                EV_NPC_NewLoadSw(1);
+                SetPlayerControlEnabled(1);
+                return 0;
+            }
+        } else {
+#endif
             BeginDoorAnimation(static_cast<std::int32_t>(g_doorEntrySubject),
                 ctrlGetScenarioCharaName(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo), g_doorEntryMotion,
                 GetDoorWalkMotionStart(g_doorEntryMotion) + 1.0f, 1.0f);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            EV_NPC_NewLoadSw(g_doorSavedNpcLoadState);
+            if (drRunEntryScripts(scriptBits))
+                return 1;
+            EV_NPC_NewLoadSw(0);
+#endif
             if (doorTriggerTransition(
                     g_doorEntrySubject, ctrlGetScenarioCharaName(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo))) {
                 RestoreDoorCameraState();
@@ -2044,6 +2327,9 @@ static std::int32_t drWalkThroughDoor(std::int32_t nextState, std::int32_t scrip
             RestoreDoorCameraState();
             if (scriptBits == 0x20)
                 LeaveMagicRoom();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            EV_NPC_NewLoadSw(g_doorSavedNpcLoadState);
+#endif
             return drRunEntryScripts(scriptBits);
         }
         break;
@@ -2070,6 +2356,11 @@ static std::int32_t drKnockOnDoor(std::int32_t nextState, std::int32_t variant, 
     case 0x30: {
         static const std::int32_t motions[6] = {0xf013, 0xf00d, 0xf011, 0xf012, 0xf01d, 0xf01e};
         Vector3 position;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_doorSavedNpcLoadState = GetNpcNewLoadState();
+        EV_NPC_NewLoadSw(0);
+        npcReleaseStreamsNearDoor(&FindDoorEntry(g_doorEntrySubject)->interactionOrigin, 1.5f);
+#endif
         plymUpdatePlayerSearchLocation(&position);
         DoorTaskEntry *const entry = FindDoorEntry(g_doorEntrySubject);
         if (!entry)
@@ -2094,6 +2385,9 @@ static std::int32_t drKnockOnDoor(std::int32_t nextState, std::int32_t variant, 
         PopCurrentMatrix(1);
         control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         mtwkRequestPositionTransition(charFindMotionwork(control->ryo), &position, g_doorIngress.rotation.y, g_doorEntryMotion, variant ? 17.0f : 75.0f);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_doorEntryFrames = 0;
+#endif
         matrix_stack::PushUnitMatrix();
         Matrix4x4::preTranslate(position.x, position.y, position.z);
         Matrix4x4::SetViewMatrixFromEuler(0, g_doorIngress.rotation.y, 0);
@@ -2106,8 +2400,23 @@ static std::int32_t drKnockOnDoor(std::int32_t nextState, std::int32_t variant, 
         ++g_doorEntryState;
     }
     case 0x31:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        npcReleaseStreamsNearDoor(&FindDoorEntry(g_doorEntrySubject)->interactionOrigin, 1.5f);
+#endif
         control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (!mtwkSetExtraFlag(charFindMotionwork(control->ryo), 0x3a, 1)) {
+#else
+        if (mtwkSetExtraFlag(charFindMotionwork(control->ryo), 0x3a, 1)) {
+            if (g_doorEntryFrames++ > 120) {
+                camCtrlSetState(0);
+                CancelDoorEntry();
+                EV_NPC_NewLoadSw(1);
+                SetPlayerControlEnabled(1);
+                return 0;
+            }
+        } else {
+#endif
             switch (g_doorEntryMotion) {
             case 0xf013:
                 motion = 0xf0fe;
@@ -2131,6 +2440,9 @@ static std::int32_t drKnockOnDoor(std::int32_t nextState, std::int32_t variant, 
             doorPlayRigidMotion(g_doorEntrySubject, motion, variant ? 18.0f : 76.0f, 1.0f);
             control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
             if (mtwkSetRegionFlag(charFindMotionwork(control->ryo), 0x41, 1, LowerBody)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                EV_NPC_NewLoadSw(g_doorSavedNpcLoadState);
+#endif
                 g_doorEntryState = nextState;
                 RestoreDoorCameraState();
                 return drRunEntryScripts(scriptBits);
@@ -2324,6 +2636,9 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
     MotionWork *work;
     DoorTaskEntry *entry;
     Vector3 position;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 origin;
+#endif
     float frame;
     switch (g_doorEntryState) {
     case 0x50:
@@ -2344,9 +2659,15 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
             g_doorEntryState = nextState;
             return 1;
         }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_doorAnswerDialogue = 0;
+#endif
         plymUpdatePlayerSearchLocation(&position);
         matrix_stack::Matrix4x4_Push();
         matrix_stack::LoadMatrix(&entry->worldTransform);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        matrix_stack::GetTranslation(&origin);
+#endif
         InverseTransformPointByMatrix(&entry->worldTransform, &position);
         g_doorIngress.selectedDoor = g_doorEntrySubject;
         ExtractMatrixEulerAnglesFixed(&entry->worldTransform, &g_doorIngress.rotation);
@@ -2366,6 +2687,9 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
             mtwkRequestMotion(charFindMotionwork(control->ryo), 0xf002, LowerBody);
         }
         PopCurrentMatrix(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        SelectMagicRoomAtPosition(&origin);
+#endif
         EV_CheckWarmStartNpcRoute(g_doorEntryWait);
         SetNpcSpecialRouteQueryPaused(g_doorEntryWait, 1);
         if (!EV_ForceLoadNpc(g_doorEntryWait)) {
@@ -2409,7 +2733,9 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
         ++g_doorEntryState;
         break;
     case 0x52:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         StartScenarioFreeTalkRecord(g_doorEntryWait, -1);
+#endif
         ++g_doorEntryState;
     case 0x53:
         control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
@@ -2417,6 +2743,9 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
         work = charFindMotionwork(character);
         if (!mtwkSetRegionFlag(work, 0x41, 1, LowerBody))
             break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        StartScenarioFreeTalkRecord(g_doorEntryWait, -1);
+#endif
         mtwkGetBonePosition(work, 5, &position);
         control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         mtwkUpdateWithPosition(charFindMotionwork(control->ryo), &position, 0);
@@ -2445,6 +2774,9 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
         if (mtwkSetExtraFlag(work, 0x3a, 1))
             break;
         mtwkSetSpeed(work, 0.0f, LowerBody);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_doorAnswerDoorSounded = 0;
+#endif
         doorLoopRigidMotion(g_doorEntrySubject, GetDoorLeafAnimation(g_doorAnswerMotion), g_doorAnswerFrame - 1.0f, -1.0f);
         ++g_doorEntryState;
     case 0x56:
@@ -2452,6 +2784,18 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
         character = scenFindChara(control->scenarioTask, g_doorEntryWait);
         work = charFindMotionwork(character);
         frame = mtwkGetFrame(work, LowerBody) - 1.0f;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (!g_doorAnswerDoorSounded) {
+            entry = FindDoorEntry(g_doorEntrySubject);
+            std::int32_t yaw = static_cast<std::int16_t>(entry->motionNode.rotation.y);
+            if (yaw < 0)
+                yaw = -yaw;
+            if (yaw < 64) {
+                drPlayDoorSound(entry);
+                g_doorAnswerDoorSounded = 1;
+            }
+        }
+#endif
         if (1.0f > frame) {
             ++g_doorEntryState;
             break;
@@ -2472,6 +2816,9 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
         entry = FindDoorEntry(g_doorEntrySubject);
         if (entry->flags & 3)
             break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        LeaveMagicRoom();
+#endif
         control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         character = scenFindChara(control->scenarioTask, g_doorEntryWait);
         ccmClearFlags(character, 0x800U);
@@ -2479,6 +2826,9 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
         toggleCCMflagsByAmt(character, 4U);
         SetNpcSpecialRouteQueryPaused(g_doorEntryWait, 0);
         EV_NPC_NewLoadSw(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        EV_npcFree(g_doorEntryWait);
+#endif
         EV_npcLockUnlock(g_doorEntryWait);
         g_doorAnswerDoorMotion = 0;
         g_doorAnswerSide = 0;
@@ -2495,6 +2845,7 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static std::int32_t drFinishEntry(std::int32_t nextState) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     const std::int32_t state = g_doorEntryState;
     if (state == -2) {
         g_doorEntrySubject = 0;
@@ -2502,6 +2853,11 @@ static std::int32_t drFinishEntry(std::int32_t nextState) {
         return 1;
     }
     if (state == -1) {
+#else
+    std::int32_t &state = g_doorEntryState;
+    switch (state) {
+    case -1: {
+#endif
         const MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         toggleCCMflagsByAmt(control->ryo, 0x80U);
         control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
@@ -2510,8 +2866,24 @@ static std::int32_t drFinishEntry(std::int32_t nextState) {
         const shen_name subject = g_doorEntrySubject;
         control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         ReleaseDoor(subject, ctrlGetScenarioCharaName(control->ryo));
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         --g_doorEntryState;
+#else
+        --state;
+        break;
+#endif
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case -2:
+        if (g_doorSavedCameraContext)
+            camCtrlSetContext(1, 0);
+        else
+            camCtrlSetContext(0, 0);
+        g_doorEntrySubject = 0;
+        g_doorEntryState = nextState;
+        return 1;
+    }
+#endif
     return 0;
 }
 #endif
@@ -2519,6 +2891,24 @@ static std::int32_t drFinishEntry(std::int32_t nextState) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static std::int32_t drPlayAnswerDialogue(std::int32_t nextState) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    char code[12];
+    switch (g_doorEntryState) {
+    case 0x40:
+        std::sprintf(code, "100%1dA%03d", g_loadedActNumber, g_doorAnswerDialogue);
+        g_doorAnswerConversation = EV_PlayDialogue(code);
+        ++g_doorEntryState;
+        break;
+    case 0x41:
+        if (cvsHasValidConverseData(g_doorAnswerConversation))
+            return 0;
+        ++g_doorEntryState;
+        break;
+    case 0x42:
+        g_doorEntryState = nextState;
+        return 1;
+    }
+#else
     static const char message[] = "\244\242\244\253\244\312\244\244\244\312\241\252";
     switch (g_doorEntryState) {
     case 0x40:
@@ -2536,6 +2926,7 @@ static std::int32_t drPlayAnswerDialogue(std::int32_t nextState) {
         ctrlStopSubtitles();
         return 1;
     }
+#endif
     return 0;
 }
 #endif
@@ -2557,18 +2948,54 @@ void drUpdateEntry() {
         if (!ManageDoorEntryAlpha(0x10, 0x10))
             drWalkThroughDoor(0, 0x20);
         break;
-    case 0x10:
-        if (!ManageDoorEntryAlpha(0x30, 1) && !drKnockOnDoor(-1, 1, 6))
+    case 0x10: {
+        if (ManageDoorEntryAlpha(0x30, 1))
+            break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        const std::int32_t nextState = -1;
+#else
+        const std::int32_t nextState = g_doorAnswerDialogue ? 0x40 : -1;
+#endif
+        if (!drKnockOnDoor(nextState, 1, 6)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            drPlayAnswerDialogue(-1);
+#endif
             drFinishEntry(0);
+        }
         break;
-    case 0x11:
-        if (!ManageDoorEntryAlpha(0x20, 1) && !drTryDoor(0x50, 6) && !drOccupantAnswers(-1))
+    }
+    case 0x11: {
+        if (ManageDoorEntryAlpha(0x20, 1) || drTryDoor(0x50, 6))
+            break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        const std::int32_t nextState = -1;
+#else
+        const std::int32_t nextState = g_doorAnswerDialogue ? 0x40 : -1;
+#endif
+        if (!drOccupantAnswers(nextState)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            drPlayAnswerDialogue(-1);
+#endif
             drFinishEntry(0);
+        }
         break;
-    case 0x12:
-        if (!ManageDoorEntryAlpha(0x30, 1) && !drKnockOnDoor(-1, 0, 6))
+    }
+    case 0x12: {
+        if (ManageDoorEntryAlpha(0x30, 1))
+            break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        const std::int32_t nextState = -1;
+#else
+        const std::int32_t nextState = g_doorAnswerDialogue ? 0x40 : -1;
+#endif
+        if (!drKnockOnDoor(nextState, 0, 6)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            drPlayAnswerDialogue(-1);
+#endif
             drFinishEntry(0);
+        }
         break;
+    }
     case 0x13:
         if (!ManageDoorEntryAlpha(0x40, 0)) {
             drPlayAnswerDialogue(-1);
@@ -2694,6 +3121,63 @@ void EmitDoorMotionSound(DoorTaskEntry *entry) {
         Loop3DSoundEffect(sound);
     }
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static void drPlayDoorSound(DoorTaskEntry *entry) {
+    std::int32_t flags = 0;
+    if (entry->flags & 0x20U)
+        return;
+    float first = 0.0f;
+    float last = entry->motion.end;
+    std::uint32_t sound;
+    const std::byte *frameEvent = MOTN_FindFrameEvent(4, entry->animationId, first, last, 1);
+    if (frameEvent) {
+        flags = static_cast<std::int8_t>(frameEvent[3]);
+        sound = reinterpret_cast<const std::uint32_t *>(frameEvent)[1];
+    } else {
+        frameEvent = MOTN_FindFrameEvent(49, entry->animationId, first, last, 1);
+        if (frameEvent) {
+            flags = static_cast<std::int8_t>(frameEvent[3]);
+            sound = reinterpret_cast<const std::uint32_t *>(frameEvent)[static_cast<std::int32_t>(3.0f * dc::sdk::RandomFloat()) + 1];
+        } else {
+            sound = 0;
+        }
+    }
+    if (!sound)
+        return;
+    std::uint32_t material = GetModelSoundMaterial(entry->primary);
+    if (!(material & 0xf0U)) {
+        std::int32_t family = 0;
+        switch (static_cast<std::int8_t>(*entry->sourcePair >> 8U)) {
+        case '1':
+            family = 1;
+            break;
+        case '2':
+            family = 2;
+            break;
+        case '3':
+            family = 3;
+            break;
+        case '4':
+            family = 4;
+            break;
+        case '5':
+            family = 5;
+            break;
+        case '6':
+            family = 6;
+            break;
+        case '7':
+            family = 7;
+            break;
+        }
+        material |= static_cast<std::uint32_t>(family) << 4U;
+    }
+    const std::uint32_t environment = GetModelSoundEnvironment(entry->primary);
+    sound = (sound & 0x87ffffU) | (static_cast<std::uint32_t>(flags & 0x7f) << 24U) | ((environment & 15U) << 19U) | material;
+    Loop3DSoundEffect(sound | 0x100U);
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -2860,8 +3344,21 @@ void UpdateDoorAuthorController() {
     case 0x26:
         return;
     case 1: {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (static_cast<char>(g_doorRuntimeState.destinationDoor >> 8U) == '7' && !g_doorCrossingControlCaptured) {
+            if (!ryoNotBusy())
+                return;
+            SetPlayerControlEnabled(0);
+            g_doorCrossingControlCaptured = 1;
+            EV_SetCanDoAreaJumpTo(g_doorSavedAreaJumpAllowed);
+        }
+#endif
         std::int32_t &cameraState = doorAuthorCameraState;
         cameraState = camCtrlGetState();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (cameraState == 0x18)
+            cameraState = 0;
+#endif
         camCtrlGetNextCamPos(&doorAuthorCameraPosition);
         camCtrlSetState(9);
         camCtrlSetNextPosition(doorAuthorCameraPosition);
@@ -2898,6 +3395,9 @@ void UpdateDoorAuthorController() {
         else
             CompleteDoorPlayerPlacement(doorFindEntryTransform(g_doorRuntimeState.destinationDoor));
         ++g_doorRuntimeState.transitionState;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return;
+#endif
     }
     case 0x23: {
         if (PakLoadWait())
@@ -2912,24 +3412,47 @@ void UpdateDoorAuthorController() {
 #endif
         pakLoadFlush();
         SetupDoorAreaCallbacks();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DoorSceneCleanup(0);
+#endif
         EV_NPC_NewLoadSw(1);
         SetDoorAuthorSecondaryNodes(g_doorRuntimeState.temporaryAuthor, 0);
         SetWeatherLightManager(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        SetNewWindPhaseAndSpeed(0, 0.0f);
+#endif
         camCtrlSetState(doorAuthorCameraState);
         camCtrlSetFovTransitionTo(1);
         toggleCCMflagsByAmt(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo, 0x80U);
         ccmClearFlags(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo, 0x800U);
         toggleCCMflagsByAmt(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo, 4U);
         SetPlayerControlEnabled(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EV_spmBeginSampleExecute(0);
+#else
+        ST_LoadTitleFade();
+#endif
         if (Queue_FLAG_CheckTask(g_doorRuntimeState.temporaryAuthor)) {
             shenUpdatePlayerDataFlags(1);
             shenUpdateFlagEvaluation(1);
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         ++g_doorRuntimeState.transitionState;
         ST_LoadTitleFade();
         return;
+#else
+        if (GetLoadingPhaseFlags() & 4U) {
+            DoorSceneCleanup(1);
+        } else {
+            EV_spmBeginSampleExecute(0);
+            DoorSceneCleanup(0);
+        }
+        if (GetLoadingPhaseFlags() & 1U) {
+            g_doorRuntimeState.transitionState = 0x26;
+            return;
+        }
+        break;
+#endif
     }
     case 0x24:
     case 0x4a:
@@ -2940,8 +3463,21 @@ void UpdateDoorAuthorController() {
             return;
         break;
     case 0x27: {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (static_cast<char>(g_doorRuntimeState.destinationDoor >> 8U) == '7' && !g_doorCrossingControlCaptured) {
+            if (!ryoNotBusy())
+                return;
+            SetPlayerControlEnabled(0);
+            g_doorCrossingControlCaptured = 1;
+            EV_SetCanDoAreaJumpTo(g_doorSavedAreaJumpAllowed);
+        }
+#endif
         std::int32_t &cameraState = doorAuthorCameraState;
         cameraState = camCtrlGetState();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (cameraState == 0x18)
+            cameraState = 0;
+#endif
     }
         camCtrlGetNextCamPos(&doorAuthorCameraPosition);
         camCtrlSetState(9);
@@ -2955,19 +3491,34 @@ void UpdateDoorAuthorController() {
         if (entry && entry->callback)
             entry->callback(g_doorRuntimeState.destinationDoor);
         charaToggleFlag(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo, 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         ++g_doorRuntimeState.transitionState;
-    }
-    case 0x49:
+#else
         FinishDoorAuthorLeaf(g_doorRuntimeState.destinationDoor);
         if (static_cast<std::int8_t>(g_doorRuntimeState.destinationDoor >> 8U) == '7')
             CompleteAutomaticDoorPlayerPlacement(doorFindEntryTransform(g_doorRuntimeState.destinationDoor));
         else
             CompleteDoorPlayerPlacement(doorFindEntryTransform(g_doorRuntimeState.destinationDoor));
+        ++g_doorRuntimeState.transitionState;
+        return;
+#endif
+    }
+    case 0x49:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FinishDoorAuthorLeaf(g_doorRuntimeState.destinationDoor);
+        if (static_cast<std::int8_t>(g_doorRuntimeState.destinationDoor >> 8U) == '7')
+            CompleteAutomaticDoorPlayerPlacement(doorFindEntryTransform(g_doorRuntimeState.destinationDoor));
+        else
+            CompleteDoorPlayerPlacement(doorFindEntryTransform(g_doorRuntimeState.destinationDoor));
+#endif
         FreePakSlot(FindPakByEntryName(GetDoorAuthorName(g_doorRuntimeState.temporaryAuthor)));
         authLoadCurrentQueued();
         EV_NPC_NewLoadSw(1);
         SetDoorAuthorSecondaryNodes(g_doorRuntimeState.temporaryAuthor, 1);
         SetWeatherLightManager(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        SyncWindWithWDATWeatherState();
+#endif
         camCtrlSetState(doorAuthorCameraState);
         camCtrlSetFovTransitionTo(1);
         for (std::int32_t index = 0; index < 32; ++index) {
@@ -3007,6 +3558,15 @@ void UpdateDoorDestinationController() {
     case 0:
         break;
     case 1:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (static_cast<std::int8_t>(g_doorDestination.region >> 8U) == '7' && !g_doorCrossingControlCaptured) {
+            if (!ryoNotBusy())
+                return;
+            SetPlayerControlEnabled(0);
+            g_doorCrossingControlCaptured = 1;
+            EV_SetCanDoAreaJumpTo(g_doorSavedAreaJumpAllowed);
+        }
+#endif
         camCtrlGetNextCamPos(&doorAuthorCameraPosition);
         camCtrlSetState(9);
         camCtrlSetNextPosition(doorAuthorCameraPosition);
@@ -3041,18 +3601,29 @@ std::int32_t EnterDoorSubscene(shen_name author) {
 
 // @verified - d
 std::int32_t LeaveDoorSubscene(shen_name author) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     return author ? LoadDoorAuthor(author) : RestoreDoorAuthor(0);
+#else
+    return author ? LoadDoorAuthor(author, 0) : RestoreDoorAuthor(0);
+#endif
 }
 
 // @verified - d
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t LoadDoorAuthor(shen_name author) {
+#else
+std::int32_t LoadDoorAuthor(shen_name author, std::int32_t withAudio) {
+#endif
     if (!author)
         return 0;
     g_doorRuntimeState.temporaryAuthor = author;
     g_doorRuntimeState.transitionState = 0x26;
     doorLightingReaderMask = GetMapModelReaderMask();
     EV_NPC_NewLoadSw(0);
-    spmFadeOut(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (withAudio)
+#endif
+        spmFadeOut(0);
     EV_ResetFreeTalkFlags();
     const char *const name = GetDoorAuthorName(g_doorRuntimeState.temporaryAuthor);
     if (FindPakByEntryName(name))
@@ -3064,15 +3635,27 @@ std::int32_t LoadDoorAuthor(shen_name author) {
 #endif
     pakLoadFlush();
     SetupDoorAreaCallbacks();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     DoorSceneCleanup(0);
+#else
+    DoorSceneCleanup(withAudio == 0);
+#endif
     EV_NPC_NewLoadSw(1);
     SetDoorAuthorSecondaryNodes(g_doorRuntimeState.temporaryAuthor, 0);
     SetWeatherLightManager(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SetNewWindPhaseAndSpeed(0, 0.0f);
+#endif
     if (Queue_FLAG_CheckTask(g_doorRuntimeState.temporaryAuthor)) {
         shenUpdatePlayerDataFlags(1);
         shenUpdateFlagEvaluation(1);
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EV_spmBeginSampleExecute();
+#else
+    if (withAudio)
+        EV_spmBeginSampleExecute(0);
+#endif
     return 1;
 }
 
@@ -3091,6 +3674,9 @@ std::int32_t RestoreDoorAuthor(std::int32_t restoreAudio) {
     EV_NPC_NewLoadSw(1);
     SetDoorAuthorSecondaryNodes(g_doorRuntimeState.temporaryAuthor, 1);
     SetWeatherLightManager(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SyncWindWithWDATWeatherState();
+#endif
     for (std::int32_t index = 0; index < 32; ++index) {
         if ((doorLightingReaderMask >> index) & 1U) {
             SetMapModelGridCullingEnabled(1, index);
@@ -3208,21 +3794,32 @@ void SetupDoorAreaCallbacks() {
 }
 
 // @verified - d
-void DoorSceneCleanup(std::int32_t) {
+void DoorSceneCleanup(std::int32_t suppressAudio) {
     std::uint32_t sequence[3];
     std::uint32_t name[2] = {0, 0};
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    DoorTaskEntry *entry = g_doorTaskEntries;
+#endif
+    std::int32_t index;
     name[0] = g_doorRuntimeState.temporaryAuthor;
     if (sndLoadSceneMap(reinterpret_cast<const char *>(name))) {
         sequence[0] = name[0];
         sequence[1] = 0x3030305fU;
         sequence[2] = 0;
-        shenmue_s2_event_EV_LoadAudio(reinterpret_cast<const char *>(sequence), 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (!suppressAudio)
+#endif
+            shenmue_s2_event_EV_LoadAudio(reinterpret_cast<const char *>(sequence), 0);
     }
     RemoveWeatherInstructionFlags(0x780U);
     RemoveWeatherInstructionFlags(0x0cU);
     LGHT_Parser_Internal(name[0]);
     const std::uint32_t changedReaders = GetMapModelReaderMask() ^ doorLightingReaderMask;
-    for (std::int32_t index = 0; index < 32; ++index) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    for (index = 0; index < g_doorDefinitionTable->count; ++index, ++entry)
+        entry->motionNode.rotation.y = 0;
+#endif
+    for (index = 0; index < 32; ++index) {
         if ((changedReaders >> index) & 1U) {
             SetMapModelGridCullingEnabled(0, index);
             SetMapFieldDepthSlotEnabled(1, index);
@@ -3234,7 +3831,9 @@ void DoorSceneCleanup(std::int32_t) {
         }
     }
     SetupLightConfig();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     camCtrlSetFarDistance(20.0f);
+#endif
     camCtrlSetNearDistance(20.0f);
     camCtrlSetNpcRadius(20.0f);
 }
@@ -3325,6 +3924,28 @@ std::int32_t AdvanceDoorMotion(DoorTaskEntry *entry) {
         break;
     }
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (static_cast<std::int8_t>((*entry->sourcePair) >> 8U) != '7' && static_cast<std::int8_t>((*entry->sourcePair) >> 8U) != '5') {
+        if (0.0f < entry->collisionMargin && entry->claimant) {
+            const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+            if (scenFindChara(control->scenarioTask, entry->claimant)) {
+                entry->collisionMargin = dc::sdk::SinFixed(entry->motionNode.rotation.y) * 0.9f < 0.0f
+                    ? -(dc::sdk::SinFixed(entry->motionNode.rotation.y) * 0.9f)
+                    : dc::sdk::SinFixed(entry->motionNode.rotation.y) * 0.9f;
+                entry->collisionMargin = entry->collisionMargin > 0.1f ? entry->collisionMargin : 0.1f;
+                if (entry == g_doorEntryHead) {
+                    SetCharacterWorldPosition(g_doorCollisionPrimary, &entry->interactionOrigin);
+                    AssignCharacterControlFlags(g_doorCollisionPrimary, 0x84819U);
+                    SetCharacterCollisionCapsuleMargin(g_doorCollisionPrimary, entry->collisionMargin);
+                } else if (entry == g_doorEntryHead->next) {
+                    SetCharacterWorldPosition(g_doorCollisionSecondary, &entry->interactionOrigin);
+                    AssignCharacterControlFlags(g_doorCollisionSecondary, 0x84819U);
+                    SetCharacterCollisionCapsuleMargin(g_doorCollisionSecondary, entry->collisionMargin);
+                }
+            }
+        }
+    }
+#endif
     if (completed) {
         if (static_cast<std::int8_t>((*entry->sourcePair) >> 8U) == '7') {
             if ((entry->flags & 3U) == 1U)
@@ -3335,6 +3956,9 @@ std::int32_t AdvanceDoorMotion(DoorTaskEntry *entry) {
             entry->flags &= ~3U;
         }
         entry->claimant = __typeof__(entry->claimant)();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        entry->collisionMargin = 0.0f;
+#endif
         return 1;
     }
     if (!IsDoorTransitionActive() || static_cast<std::int8_t>(g_doorDestination.region >> 8U) != '7')
@@ -3404,8 +4028,21 @@ void CompleteDoorPlayerPlacement(const Matrix4x4 *transform) {
         position.z = 1.4f;
     Matrix4x4::TransformPoint(position, position);
     PopCurrentMatrix(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     SetCharacterWorldPosition(player, &position);
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const float height = position.y;
+    position.y += 0.5f;
+    position.y = FindFieldIntersectionHeight(&position);
+    if (0.5f < (position.y - height < 0.0f ? -(position.y - height) : position.y - height))
+        position.y = height;
+#endif
     mtwkSetRegionFlag(motion, 71, 0, LowerBody);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SetCharacterWorldPosition(player, &position);
+    mtwkRequestMotion(motion, 0xf002, LowerBody);
+#endif
 }
 #else
 void CompleteDoorPlayerPlacement(const Matrix4x4 *transform) {
@@ -3463,6 +4100,13 @@ void CompleteAutomaticDoorPlayerPlacement(const Matrix4x4 *transform) {
         position.x = 0.69999999f;
     Matrix4x4::TransformPoint(position, position);
     PopCurrentMatrix(1);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const float height = position.y;
+    position.y += 0.5f;
+    position.y = FindFieldIntersectionHeight(&position);
+    if (0.5f < (position.y - height < 0.0f ? -(position.y - height) : position.y - height))
+        position.y = height;
+#endif
     mtwkSetRegionFlag(motion, 71, 0, LowerBody);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     SetCharacterWorldPosition(player, &position);

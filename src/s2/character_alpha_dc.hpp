@@ -11,8 +11,17 @@ static const std::int32_t characterAlphaHoldFrames = 45;
 static const float characterAlphaFadeStep = 0.05f;
 struct CharacterAlphaState {
     std::int32_t holdFrames;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::uint32_t frameCount;
+#endif
 };
-typedef char Layout_character_alpha_dc_0[(sizeof(CharacterAlphaState) == 4) ? 1 : -1];
+typedef char Layout_character_alpha_dc_0[(offsetof(CharacterAlphaState, holdFrames) == 0) ? 1 : -1];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+typedef char Layout_character_alpha_dc_1[(sizeof(CharacterAlphaState) == 4) ? 1 : -1];
+#else
+typedef char Layout_character_alpha_dc_1[(sizeof(CharacterAlphaState) == 8) ? 1 : -1];
+typedef char Layout_character_alpha_dc_2[(offsetof(CharacterAlphaState, frameCount) == 4) ? 1 : -1];
+#endif
 void UpdateCharacterAlpha(Character *character, void *payload);
 void AttachCharacterAlphaComponent(Character *character);
 std::int32_t cpamSetFlag(Character *character, std::int32_t enabled);

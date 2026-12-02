@@ -1110,7 +1110,11 @@ void PakLoadTaskEntry_Enqueue(std::int8_t index, std::int32_t useSceneTextHeap) 
     work->next = 0;
     work->selectedPackage = 0;
     work->loadFlags = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     work->timeBudget = 3000;
+#else
+    work->timeBudget = 700;
+#endif
     work->retryCount = 0;
     std::int32_t slotIndex;
     for (slotIndex = 0; slotIndex < static_cast<std::int32_t>(sizeof(pakSlots) / sizeof(pakSlots[0])); ++slotIndex)

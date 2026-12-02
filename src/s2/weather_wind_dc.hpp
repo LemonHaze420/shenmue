@@ -42,12 +42,23 @@ struct WeatherWind {
     std::int32_t windSpeedFramesRemaining;
     Vector3 windDirection;
     float windScaleDenominator;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t holdPreviousOutput;
+#endif
     std::int32_t cooldownFramesRemaining;
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Layout_weather_wind_dc_0[(sizeof(WeatherWind) == 0x3c) ? 1 : -1];
+#else
+typedef char Layout_weather_wind_dc_0[(sizeof(WeatherWind) == 0x40) ? 1 : -1];
+#endif
 typedef char Layout_weather_wind_dc_1[(offsetof(WeatherWind, sampledWindSpeed) == 0x14) ? 1 : -1];
 typedef char Layout_weather_wind_dc_2[(offsetof(WeatherWind, windDirection) == 0x28) ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Layout_weather_wind_dc_3[(offsetof(WeatherWind, cooldownFramesRemaining) == 0x38) ? 1 : -1];
+#else
+typedef char Layout_weather_wind_dc_3[(offsetof(WeatherWind, cooldownFramesRemaining) == 0x3c) ? 1 : -1];
+#endif
 extern WeatherWind *&weatherWind;
 extern float *windProfileSamples, *windMappingTable, *windImpulseLut;
 extern float totalWindProfileWeight;

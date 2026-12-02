@@ -1733,6 +1733,7 @@ void UpdateWeather();
 void LoadWeatherClipChunk(const MapInfoChunk *chunk);
 void shenLoadSetLensflare();
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_1001) && !defined(SHENMUE_TARGET_S2_DC_US)
 const std::int16_t memoLineFlags[146][10] = {
     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -1955,6 +1956,7 @@ const ConditionalMemoLine conditionalMemoLines[14] = {
             "\241\241\241\241\241\241\241\241\245\341\245\244\245\255\245\347\245\246\245\344\245\257\245\333\241\241\241\241\241\241\241\241\241\241\241"
             "\241"}},
 };
+#endif
 
 std::uint16_t g_memoPage;
 std::int16_t g_memoFlag;

@@ -38,6 +38,9 @@ void SetUnusedCtrlFlag(std::uint8_t value);
 void ActivateSavedAreaJumpLocation();
 void ResetAreaJumpWarp();
 void ResetNpcScheduleState();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ResetItemInventoryState();
+#endif
 
 void RestoreMagicRoomModelVariant();
 
@@ -108,7 +111,11 @@ void ImportSelectedTitleSaveData(std::int32_t inherited, const void *bank, std::
         InitializeDefaultSaveData();
     if (slot < 0) {
         ResetNativePlayerStats();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         InitItems();
+#else
+        ResetItemInventoryState();
+#endif
         return;
     }
     const std::byte *const payload = static_cast<const std::byte *>(bank) + 0x2000 + slot * 0x1800;

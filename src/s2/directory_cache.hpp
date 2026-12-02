@@ -55,7 +55,7 @@ static_assert(offsetof(DirectoryCacheEntry, retained) == 0x30);
 void NormalizeDirectoryPath(const char *path, char *normalized);
 void ResetDirectoryCache(std::int32_t all);
 void AllocateDIRE(const char *path, std::int32_t unused, std::int32_t entryCount);
-#if !SHENMUE_IS_DC
+#if !SHENMUE_IS_DC || (SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void FreeDIRE(const char *path);
 #endif
 

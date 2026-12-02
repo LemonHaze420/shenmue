@@ -2024,6 +2024,27 @@ void SetupModelForImageModule(MT7Node *root) {
         SetupModelForImageModule(root->sibling);
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void InitializeObject(MT7Node *root) {
+    if (root->mesh) {
+        std::byte *cursor = static_cast<std::byte *>(root->mesh);
+        if (*reinterpret_cast<const std::int32_t *>(cursor) != -1) {
+            cursor += 0x18;
+            do {
+                MT7MeshPrimitive *primitive = reinterpret_cast<MT7MeshPrimitive *>(cursor);
+                cursor += sizeof(MT7MeshPrimitive);
+                primitive->flags &= ~0xc0U;
+                cursor += primitive->dataBytes;
+            } while (reinterpret_cast<MT7MeshPrimitive *>(cursor)->flags);
+        }
+    }
+    if (root->child)
+        InitializeObject(root->child);
+    if (root->sibling)
+        InitializeObject(root->sibling);
+}
+#endif
+
 namespace {
 
 // @verified - d

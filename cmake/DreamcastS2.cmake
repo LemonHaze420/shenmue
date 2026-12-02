@@ -172,6 +172,12 @@ add_library(shenmue2_dc_core STATIC
   src/s2/motion_registry_dc.cpp src/s1/motion_file_dc.cpp src/s2/map_chunk.cpp src/s2/npc_data_dc.cpp src/s2/lighting.cpp src/s2/aica_dma_dc.cpp src/s2/legacy_sprite.cpp src/s2/load_title_dc.cpp src/s2/load_title_draw_dc.cpp src/s2/legacy_sprite_slot.cpp src/s2/conversation.cpp src/platform/dc/audio.cpp src/platform/dc/aica.cpp src/platform/dc/aica_stream.cpp src/platform/dc/runtime_arithmetic.cpp
   src/s2/load_title.cpp
   src/platform/dc/sdk.cpp src/platform/dc/cache.cpp src/platform/dc/matrix.S src/platform/dc/package.cpp src/platform/dc/screen.cpp src/common/matrix_stack.cpp src/common/math.cpp)
+if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+  target_sources(shenmue2_dc_core PRIVATE src/s2/load_title_data_dc.c)
+endif()
+if(SHENMUE_DC_TARGET STREQUAL "S2_JP_1001" OR SHENMUE_DC_TARGET STREQUAL "S2_US")
+  target_sources(shenmue2_dc_core PRIVATE src/s2/memo_data_dc.c)
+endif()
 if(SHENMUE_DC_TARGET MATCHES "^S2_")
   target_sources(shenmue2_dc_core PRIVATE
     src/s2/fight_reaction.cpp

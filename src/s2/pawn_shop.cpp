@@ -240,15 +240,37 @@ std::uint32_t GetPawnWindowShopMask() {
 namespace {
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S2)
-const PawnWindowShop pawnWindowShops[13] = {{9000, SHEN_NAME(ARP0)},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+const PawnWindowShop pawnWindowShops[13] = {
+    {9000, SHEN_NAME(ARP0)},
     {9001, SHEN_NAME(WSP0)},
-        {9002, SHEN_NAME(WKP0)},
-            {9003, SHEN_NAME(WKP1)},
-                {9004, SHEN_NAME(WTP0)},
-                    {9005, SHEN_NAME(WTP1)},
-                        {9006, SHEN_NAME(WTP2)},
-                            {9007, SHEN_NAME(WTP3)},
-                                {9008, SHEN_NAME(WTP4)}, {9009, SHEN_NAME(WRP0)}, {9010, SHEN_NAME(QBL0)}, {9011, SHEN_NAME(QBR0)}, {-1, 0}};
+    {9002, SHEN_NAME(WKP0)},
+    {9003, SHEN_NAME(WKP1)},
+    {9004, SHEN_NAME(WTP0)},
+    {9005, SHEN_NAME(WTP1)},
+    {9006, SHEN_NAME(WTP2)},
+    {9007, SHEN_NAME(WTP3)},
+    {9008, SHEN_NAME(WTP4)},
+    {9009, SHEN_NAME(WRP0)},
+    {9010, SHEN_NAME(QBL0)},
+    {9011, SHEN_NAME(QBR0)},
+    {-1, 0}};
+#else
+const PawnWindowShop pawnWindowShops[13] = {
+    {9000, SHEN_NAME4('A', 'R', 'P', '0')},
+    {9001, SHEN_NAME4('W', 'S', 'P', '0')},
+    {9002, SHEN_NAME4('W', 'K', 'P', '0')},
+    {9003, SHEN_NAME4('W', 'K', 'P', '1')},
+    {9004, SHEN_NAME4('W', 'T', 'P', '0')},
+    {9005, SHEN_NAME4('W', 'T', 'P', '1')},
+    {9006, SHEN_NAME4('W', 'T', 'P', '2')},
+    {9007, SHEN_NAME4('W', 'T', 'P', '3')},
+    {9008, SHEN_NAME4('W', 'T', 'P', '4')},
+    {9009, SHEN_NAME4('W', 'R', 'P', '0')},
+    {9010, SHEN_NAME4('Q', 'B', 'L', '0')},
+    {9011, SHEN_NAME4('Q', 'B', 'R', '0')},
+    {-1, 0}};
+#endif
 
 std::int32_t pawnWindowTextures[6];
 HLib::Task *pawnWindowTask = 0;
@@ -896,6 +918,13 @@ void CreatePAWNShops() {
 
 void ReleaseNamedTexture_Wrapper(std::int32_t index);
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+namespace {
+const char pawnBackgroundSpriteFilename[] = "PAWNBG03.SPR";
+}
+std::int32_t shenIsClockAndCompassRenderEnabled();
+#endif
+
 // @verified - d
 std::int32_t OpenPAWNShop(shen_name name, std::uint32_t mode) {
     PawnShopRuntime *runtime = &pawnShop;
@@ -944,6 +973,9 @@ std::int32_t OpenPAWNShop(shen_name name, std::uint32_t mode) {
         }
         if (!flags)
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        topic = 0;
+#endif
         runtime->draw.view = 4;
         runtime->draw.left = 0;
         runtime->draw.right = 639;
@@ -964,7 +996,11 @@ std::int32_t OpenPAWNShop(shen_name name, std::uint32_t mode) {
             runtime->setCursor = 0;
             BuildPawnSetAvailability(shop, runtime->setOrder, runtime->setScores, runtime->stockScratch);
             runtime->draw.view = (flags & 4) ? 3 : 2;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             height = 122;
+#else
+            height = 186;
+#endif
             for (index = 0; index < shop->setCount; ++index) {
                 const PawnSetRecord *const set = GetPawnShopSet(shop, index);
                 if (set) {
@@ -1005,14 +1041,32 @@ std::int32_t OpenPAWNShop(shen_name name, std::uint32_t mode) {
                 height = runtime->draw.bottom - runtime->draw.top - 101;
         }
         runtime->draw.contentHeight = height;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        std::uint32_t *const title = reinterpret_cast<std::uint32_t *>(runtime->draw.title);
+        title[0] = 0;
+        title[1] = 0;
+        title[2] = 0;
+        title[3] = 0;
+        title[4] = 0;
+        title[5] = 0;
+#endif
         for (index = 0; shop->label[index]; ++index)
             runtime->draw.title[index] = shop->label[index];
         runtime->draw.title[index] = 0;
         if (runtime->draw.background == -1) {
             TextureChunk *image;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            const char *filename;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             while (shenOpenFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "PAWNBG03.SPR") &&
                 (image = static_cast<TextureChunk *>(
                      shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "PAWNBG03.SPR", SHEN_NAME4('P', 'A', 'W', 'N'))))) {
+#else
+            while (shenOpenFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), filename = pawnBackgroundSpriteFilename) &&
+                (image = static_cast<TextureChunk *>(shenLoadFile(
+                     Filepath_Gen(FilepathGenMode::SpriteDirectory), filename, SHEN_NAME4('P', 'A', 'W', 'N'))))) {
+#endif
                 runtime->draw.background = LoadAndFindTEXN_Wrapper(image);
                 HLib::FreeTaskData(image);
                 break;
@@ -1023,22 +1077,43 @@ std::int32_t OpenPAWNShop(shen_name name, std::uint32_t mode) {
         runtime->pendingResult = 0;
         runtime->savedNpcLoadState = GetNpcNewLoadState();
         EV_NPC_NewLoadSw(0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         PrepareNpcAllFromArray();
+#else
+        EV_ResetFreeTalkFlags();
+#endif
         const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         runtime->savedCharacterDisplay = IsOfThisVisibilityType(control->ryo, CVM_DisplayEnabled);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         runtime->savedHelpVisible = GetPersistentHelpIconFlags(0);
         runtime->savedHelpSelected = GetPersistentHelpIconFlags(1);
         if (flags & 1)
             CheckHelpIcon(0x23, 0, CheckHelpIconOp_Set);
         else
             CheckHelpIcon(0x21, 0, CheckHelpIconOp_Set);
+#else
+        runtime->selection.flags &= ~0x20000U;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (CheckTimeHudVisibility()) {
+#else
+        if (shenIsClockAndCompassRenderEnabled()) {
+#endif
             shenSetClockAndCompassRenderTo(1);
             flags |= 0x10000;
         }
         LoadLegacyCollectionSprites(SHEN_NAME4('P', 'A', 'W', 'N'));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const std::int8_t previousHelp = static_cast<std::int8_t>(helpGetCurrentIconIdx(1));
         EV_EventSetUpHelpIcon_0(static_cast<std::uint8_t>(topic), 0);
+#else
+        std::int8_t previousHelp;
+        if (topic) {
+            previousHelp = static_cast<std::int8_t>(helpGetCurrentIconIdx(1));
+            EV_EventSetUpHelpIcon_0(static_cast<std::uint8_t>(topic), 0);
+        } else
+            previousHelp = 0;
+#endif
         runtime->shopName = name;
         runtime->selection.flags = flags;
         runtime->selection.helpTopic = previousHelp;
@@ -1257,23 +1332,54 @@ std::int32_t GetPawnSalePrice() {
 std::int32_t CommitPawnSale() {
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PawnShopRuntime *const runtime = &pawnShop;
+#else
+    PawnShopRuntime *runtime = &pawnShop;
 #endif
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t price, index;
+    const PawnShopRecord *shop;
+    const PawnSetRecord *set;
+    const std::int16_t *items;
+    price = GetPawnSalePrice();
+#else
     const std::int32_t price = GetPawnSalePrice();
+#endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S2)
     while (price > 0) {
         if (runtime->selection.flags & 2) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const PawnShopRecord *const shop = FindPawnShop(runtime->data, runtime->shopName);
+#else
+            shop = FindPawnShop(runtime->data, runtime->shopName);
+#endif
             if (!shop)
                 break;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const PawnSetRecord *const set = GetPawnShopSet(shop, runtime->selection.result);
+#else
+            set = GetPawnShopSet(shop, runtime->selection.result);
+#endif
             if (!set)
                 break;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             for (std::int32_t index = 0; index < set->itemCount; ++index)
                 RemoveInventoryItem(reinterpret_cast<const std::int16_t *>(set + 1)[index], 1);
+#else
+            for (index = 0; index < set->itemCount; ++index) {
+                items = reinterpret_cast<const std::int16_t *>(set + 1);
+                RemoveInventoryItem(items[index], 1);
+            }
+#endif
         } else if (runtime->items && runtime->quantities) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             for (std::int32_t index = 0; index < runtime->itemCount; ++index)
+#else
+            for (index = 0; index < runtime->itemCount; ++index)
+#endif
                 if (runtime->quantities[index] > 0) {
                     RemoveInventoryItem(static_cast<std::int16_t>(runtime->items[index]), static_cast<std::uint8_t>(runtime->quantities[index]));
                     runtime->quantities[index] = 0;
@@ -1756,18 +1862,50 @@ std::int32_t UpdatePawnItemSelection(PawnDataHeader *data, shen_name name, PawnL
  // namespace
 
 // @verified - d
-void PawnShopControl(void *) {
-    const std::uint16_t masks[12] = {0x8000, 0x4000, 0x2000, 0x1000, 0x800, 0x400, 0x200, 4, 2, 0x80, 0x40, 0};
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const std::uint16_t pawnInputMasks[12] = {0x8000, 0x4000, 0x2000, 0x1000, 0x800, 0x400, 0x200, 4, 2, 0x80, 0x40, 0};
+
+std::int32_t GetPawnShopSelectionMode() {
     PawnShopRuntime *runtime = &pawnShop;
+    std::int32_t mode = 0;
+    if (runtime->mainTask && runtime->drawTask && (runtime->selection.flags & 0xc0000000U) == 0x80000000U) {
+        if (runtime->selection.flags & 1U)
+            mode = 1;
+        else if (runtime->selection.flags & 2U)
+            mode = 2;
+        else
+            mode = 3;
+    }
+    return mode;
+}
+#endif
+
+void PawnShopControl(void *) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::uint16_t masks[12] = {0x8000, 0x4000, 0x2000, 0x1000, 0x800, 0x400, 0x200, 4, 2, 0x80, 0x40, 0};
+#else
+    std::uint16_t masks[12];
+    memcpy(masks, pawnInputMasks, sizeof(masks));
+#endif
+    PawnShopRuntime *runtime = &pawnShop;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!runtime)
         return;
     const std::uint32_t flags = runtime->selection.flags;
     if (static_cast<std::int32_t>(flags) >= 0 || (flags & 0x40000000U))
         return;
+#else
+    while (!shenIsGamePaused() && runtime && static_cast<std::int32_t>(runtime->selection.flags) < 0 && !(runtime->selection.flags & 0x40000000U)) {
+        if (!(runtime->selection.flags & 0x20000U)) {
+            AddHelpIconMenuFlags(0x21, 1);
+            runtime->selection.flags |= 0x20000U;
+        }
+#endif
     LegacyInputSlot *pad = &g_inputBuffer[0];
     std::uint16_t input = pad->repeatedPresses;
     const std::uint8_t leftTrigger = pad->triggers[0];
     const std::uint8_t rightTrigger = pad->triggers[1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     input &= ~0x0406;
     if ((flags & 1) == 0) {
         RegisterButtonMediation(SHEN_NAME(BTBA), 0, 0x10004);
@@ -1777,6 +1915,9 @@ void PawnShopControl(void *) {
     RegisterButtonMediation(SHEN_NAME(BTCC), 0, 0x20004);
     if (GetMediatedButtonBindings(SHEN_NAME(BTCC)) && btnCheck(SHEN_NAME(BTCC)))
         input |= 0x200;
+#else
+    input &= ~0x0006;
+#endif
     std::int32_t keepOpen;
     if (runtime->selection.flags & 2)
         keepOpen = UpdatePawnSetSelection(runtime->data, runtime->shopName, &runtime->draw, runtime->setOrder, runtime->stockScratch, &runtime->setCursor,
@@ -1791,6 +1932,10 @@ void PawnShopControl(void *) {
     for (std::int32_t index = 0; masks[index]; ++index)
         if ((runtime->pendingResult & masks[index]) && !(held & masks[index]))
             runtime->pendingResult &= ~masks[index];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        break;
+    }
+#endif
 }
 #endif
 
@@ -1817,6 +1962,11 @@ void CreatePawnWindowTextures(PawnWindowWork *window) {
 
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+const char pawnUnknownShopText[] = "? ? ? ";
+#elif SHENMUE_TARGET_S2_DC_JP_1001
+const char pawnUnknownShopText[] = "\xa1\xa9\xa1\xa9\xa1\xa9";
+#endif
 void RefreshPawnWindowRows(PawnWindowWork *window) {
     std::int32_t row = window->first;
     for (std::int32_t index = 0; index < 6; ++index, ++row) {
@@ -1824,10 +1974,26 @@ void RefreshPawnWindowRows(PawnWindowWork *window) {
         if ((1U << row) & window->available)
             text = GetPawnShopLabel(pawnWindowShops[row].shop);
         else
-            text = "\xa1\xa9\xa1\xa9\xa1\xa9";
+            text =
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                "\xa1\xa9\xa1\xa9\xa1\xa9";
+#else
+                pawnUnknownShopText;
+#endif
         if (!text)
-            text = "\xa1\xa9\xa1\xa9\xa1\xa9";
-        RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(window->ptx + 1), 256, text, 1, 1);
+            text =
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                "\xa1\xa9\xa1\xa9\xa1\xa9";
+#else
+                pawnUnknownShopText;
+#endif
+        RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(window->ptx + 1), 256, text,
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+            0,
+#else
+            1,
+#endif
+            1);
         ReplacePtxTexture(pawnWindowTextures[index], window->ptx);
     }
 }
@@ -1949,7 +2115,9 @@ void PWIN_Update(void *) {
             label.x = activePawnWindow->x + 52;
             if (static_cast<std::int16_t>(label.icon) != -1)
                 PrepareDrawTextureWithMode(label);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if ((1U << (activePawnWindow->first + index)) & activePawnWindow->available)
+#endif
                 PrepareDrawWithMode(prompt);
         }
         Vector2 position;
@@ -1976,11 +2144,17 @@ void PWIN_Callback(void *) {
             activePawnWindow->state = 3;
         break;
     case 3: {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         std::uint32_t buttons = 0x200;
         if ((1U << (activePawnWindow->row + activePawnWindow->first)) & activePawnWindow->available)
             buttons |= 0x400;
+#endif
         if (pressed & 0x400) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (buttons & 0x400) {
+#else
+            if ((1U << (activePawnWindow->row + activePawnWindow->first)) & activePawnWindow->available) {
+#endif
                 activePawnWindow->flags &= ~1U;
                 activePawnWindow->state = 5;
             } else
@@ -1995,7 +2169,11 @@ void PWIN_Callback(void *) {
                 activePawnWindow->state = 6;
             }
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         RequestHelpIconSelection(buttons);
+#else
+        RequestHelpIconSelection(0x600);
+#endif
         break;
     }
     case 5:
@@ -2052,20 +2230,48 @@ std::int64_t OpenPawnWindow(float) {
     return 1;
 }
 
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // Native PWIN cancel (ICIS pawn action cancel): only a forced cancel while the selector reports state bit 0x10.
 // @verified - p
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t ClosePawnWindow(std::int32_t force) {
+#else
 std::int64_t ClosePawnWindow(std::int32_t force) {
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    if (force) {
+        if (GetCurrentItemSelectState() & 0x10U) {
+#else
     if (!force || (GetCurrentItemSelectState() & 0x10U) == 0)
         return 0;
+#endif
     ReleasePawnWindowTextures();
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    activePawnWindow->state = 0;
+#else
     pawnWindow.state = 0;
+#endif
     icsToggleIconState(4, 0);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    activePawnWindow->flags = 0;
+#else
     pawnWindow.flags = 0;
+#endif
     if (IsPAWNShopOpen())
         ClosePAWNShop();
     return 1;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        }
+    }
+    return 0;
+#endif
 }
 
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 // Native PWIN poll (ICIS pawn action poll).
 // @verified - p
 bool IsPawnWindowOpen() noexcept {
@@ -2220,7 +2426,11 @@ std::int32_t CalculatePawnSelectedItemsPrice(
     std::int32_t priceCount, const PawnItemPrice *prices, const std::uint16_t *items, const std::int16_t *quantities, std::int32_t itemCount) {
     std::int32_t result = -1;
     std::int32_t item, price, total;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (priceCount > 0 && prices && items && quantities && itemCount > 0) {
+#else
+    while (priceCount > 0 && prices && items && quantities && itemCount > 0) {
+#endif
         total = 0;
         for (item = 0; item < itemCount; ++item) {
             if (quantities[item] > 0) {
@@ -2236,6 +2446,9 @@ std::int32_t CalculatePawnSelectedItemsPrice(
             if (total > 0)
                 result = total;
         } while (0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        break;
+#endif
     }
     return result;
 }

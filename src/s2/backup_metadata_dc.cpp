@@ -18,19 +18,19 @@ BackupSlotMetadata g_cachedBackupSlots[4];
 
 // @verified - d
 std::int32_t ValidateGameSaveHeader(const BackupFileHeader *header) {
-    return header->name == SAVE_GAME_HEADER && header->version == 0x5a;
+    return header->name == SAVE_GAME_HEADER && header->version == kGameSaveVersion;
 }
 
 // @verified - d
 std::int32_t ValidateSystemSaveHeader(const BackupFileHeader *header) {
-    if (header->name == SAVE_SYSTEM_HEADER && header->version == 0x5a)
+    if (header->name == SAVE_SYSTEM_HEADER && header->version == kGameSaveVersion)
         return 1;
     return 0;
 }
 
 // @verified - d
 std::int32_t ValidateImportedSaveHeader(const BackupFileHeader *header) {
-    return header->name == SAVE_IMPORTED_HEADER && header->version == 0xe6;
+    return header->name == SAVE_IMPORTED_HEADER && header->version == kImportedSaveVersion;
 }
 
 // @verified - d

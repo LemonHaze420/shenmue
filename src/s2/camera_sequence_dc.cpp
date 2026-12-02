@@ -993,6 +993,11 @@ void camCtrlGetSplineFallback(Vector3 *position, Vector3i *rotation) {
     rotation->y = g_currentCameraSplines->fallbackRotation.y;
     rotation->z = g_currentCameraSplines->fallbackRotation.z;
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void camCtrlSplineUnusedNullsub() {
+}
+#endif
 #endif
 
 // @verified - d
@@ -1051,8 +1056,13 @@ std::int32_t camCtrlComputeOrbitCameraFromTarget(const Vector3 *target, std::int
     work->targetOrbitDistance = work->orbitDistance;
     camCtrlGetIdealCameraPosition(*work);
     if (work->orbitDistance < 3.1f && work->contextMode != 10) {
-        const float weight = (3.1f - work->orbitDistance) / 3.1f * 0.7f;
-        const float lift = 0.7f > weight ? weight : 0.7f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        const float maximumLift = 0.7f;
+#else
+        const float maximumLift = 0.8f;
+#endif
+        const float weight = (3.1f - work->orbitDistance) / 3.1f * maximumLift;
+        const float lift = maximumLift > weight ? weight : maximumLift;
         work->targetPosition.y += lift;
     }
     const float vertical = CalculateFixedSine(-work->nextRotation.x) * work->orbitDistance;

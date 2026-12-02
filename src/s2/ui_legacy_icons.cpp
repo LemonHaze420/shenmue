@@ -10672,6 +10672,10 @@ std::uint32_t icsToggleIconState(std::uint32_t index, std::int32_t enabled) {
 void speakSetFlagTo(std::uint16_t timeout) {
     ctrlSpeakTimeoutFrames = std::bit_cast<std::int16_t>(timeout);
 }
+#elif !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void speakSetFlagTo(std::uint16_t timeout) {
+    ctrlSpeakTimeoutFrames = static_cast<std::int16_t>(timeout);
+}
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)

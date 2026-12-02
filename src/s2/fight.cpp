@@ -1640,7 +1640,7 @@ namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void BeginFightCameraDialogue(FightRuntimePrefix *game, VCDW_t *owner, std::uint32_t id, std::int16_t dialogue, std::int16_t priority) {
-    owner->currentPriority = static_cast<std::uint8_t>(priority);
+    owner->currentPriority = priority;
     owner->state = static_cast<std::uint8_t>(id);
     owner->retained14 = 60;
     *reinterpret_cast<std::int16_t *>(reinterpret_cast<std::byte *>(game) + 0x22e) = -1;

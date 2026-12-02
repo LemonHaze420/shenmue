@@ -113,7 +113,7 @@ WeatherWind *AllocateWIND() {
     WeatherWind *const wind = static_cast<WeatherWind *>(HLib::AllocateTaskData(sizeof(WeatherWind), WEATHER_WIND_STORAGE));
     if (!wind)
         return 0;
-    ZeroWordRange(reinterpret_cast<std::uint32_t *>(wind), reinterpret_cast<std::uint32_t *>(wind) + 14);
+    ZeroWordRange(reinterpret_cast<std::uint32_t *>(wind), reinterpret_cast<std::uint32_t *>(&wind->cooldownFramesRemaining));
     SetWindScaleDenominator(wind, 55.65140152f);
     return wind;
 }
@@ -159,20 +159,31 @@ void UpdateWindWithSpeed(WeatherWind *wind) {
         }
     }
     if (wind->cooldownFramesRemaining <= 0) {
-        const float sampled = SampleWindFromProfile(wind->currentWindSpeed, windProfileSamples);
-        std::int32_t impulse = MapWindToImpulseIndex(sampled, windMappingTable);
-        const float hold = SampleWindImpulse() * 1600.0f;
-        std::int32_t frames;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-        frames = static_cast<std::int32_t>(hold);
-#else
-        asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(frames) : "f"(hold) : "fpul");
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (!wind->holdPreviousOutput)
 #endif
-        frames -= (impulse > 0x7fff ? impulse ^ 0xffff : impulse) / 1024;
-        impulse = (impulse + wind->targetPhase) & 0xffff;
-        wind->outputPhase = impulse;
-        wind->sampledWindSpeed = sampled;
-        wind->cooldownFramesRemaining = frames;
+        {
+            const float sampled = SampleWindFromProfile(wind->currentWindSpeed, windProfileSamples);
+            std::int32_t impulse = MapWindToImpulseIndex(sampled, windMappingTable);
+            const float hold = SampleWindImpulse() * 1600.0f;
+            std::int32_t frames;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            frames = static_cast<std::int32_t>(hold);
+#else
+            asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(frames) : "f"(hold) : "fpul");
+#endif
+            frames -= (impulse > 0x7fff ? impulse ^ 0xffff : impulse) / 1024;
+            impulse = (impulse + wind->targetPhase) & 0xffff;
+            wind->outputPhase = impulse;
+            wind->sampledWindSpeed = sampled;
+            wind->cooldownFramesRemaining = frames;
+        }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        else {
+            wind->outputPhase = wind->targetPhase;
+            wind->sampledWindSpeed = wind->currentWindSpeed;
+        }
+#endif
     } else {
         --wind->cooldownFramesRemaining;
     }
@@ -1207,10 +1218,16 @@ void ClearWindowShadowPixels(WindowSlot *window) {
     std::memset(window->shadowPixels, 0, kWindowShadowBufferBytes);
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const char *const fontDirectory = "/misc";
+#else
+char fontDirectory[8] = "/misc";
+#endif
+
 // @verified - d
 void KanjiFontLoad(const char *name) {
     if (!std::strlen(fontRuntimeData->kanjiName) || CompareCharacterTableTokens(name, fontRuntimeData->kanjiName)) {
-        shenLoadFile("/misc", name, fontRuntimeData->kanjiData, 0x55c46);
+        shenLoadFile(fontDirectory, name, fontRuntimeData->kanjiData, 0x55c46);
         std::strcpy(fontRuntimeData->kanjiName, name);
     }
 }
@@ -1218,7 +1235,7 @@ void KanjiFontLoad(const char *name) {
 // @verified - d
 void RyouFontLoad(const char *name) {
     if (!std::strlen(fontRuntimeData->ryouName) || CompareCharacterTableTokens(name, fontRuntimeData->ryouName)) {
-        shenLoadFile("/misc", name, fontRuntimeData->ryouData, 0x55c46);
+        shenLoadFile(fontDirectory, name, fontRuntimeData->ryouData, 0x55c46);
         std::strcpy(fontRuntimeData->ryouName, name);
     }
 }
@@ -1226,7 +1243,7 @@ void RyouFontLoad(const char *name) {
 // @verified - d
 void KanaFontLoad(const char *name) {
     if (!std::strlen(fontRuntimeData->kanaName) || CompareCharacterTableTokens(name, fontRuntimeData->kanaName)) {
-        shenLoadFile("/misc", name, fontRuntimeData->kanaData, 0x1e20);
+        shenLoadFile(fontDirectory, name, fontRuntimeData->kanaData, 0x1e20);
         std::strcpy(fontRuntimeData->kanaName, name);
     }
 }

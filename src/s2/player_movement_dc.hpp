@@ -39,12 +39,20 @@ struct PlayerMovementState {
     union {
         std::uint32_t retained48, playerMotionId;
     };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t rootYawMode;
+#endif
     union {
         std::uint32_t retained50, pendingMotionRequest;
     };
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int8_t rootYawMode;
+    std::byte retained51[2];
+#endif
     std::int8_t idleVariationCounter;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte retained55[3];
+#endif
     std::int32_t parentBoneSelector;
     std::byte retained5c[8];
     std::uint32_t playerMotionFlags;
@@ -58,6 +66,9 @@ struct PlayerMovementState {
     Vector3 targetWorldPosition;
     std::int16_t targetWorldYaw;
     std::byte retainedaa[2];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float targetStairEdgeLength;
+#endif
     Vector3 rootConsumerPosition, stairBoundaryAnchor;
     std::int16_t stairBoundaryYaw;
     std::uint16_t retainedc6;
@@ -89,9 +100,10 @@ struct PlayerMovementState {
     std::int16_t movingFrames, stationaryFrames, turningFrames;
     std::uint16_t retained186;
 };
-typedef char Layout_player_movement_dc_0[(sizeof(PlayerMovementState) == 0x188) ? 1 : -1];
 typedef char Layout_player_movement_dc_1[(offsetof(PlayerMovementState, motion) == 8) ? 1 : -1];
 typedef char Layout_player_movement_dc_2[(offsetof(PlayerMovementState, motionScale) == 0x3c) ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+typedef char Layout_player_movement_dc_0[(sizeof(PlayerMovementState) == 0x188) ? 1 : -1];
 typedef char Layout_player_movement_dc_3[(offsetof(PlayerMovementState, idleVariationCounter) == 0x54) ? 1 : -1];
 typedef char Layout_player_movement_dc_4[(offsetof(PlayerMovementState, retained124) == 0x124) ? 1 : -1];
 typedef char Layout_player_movement_dc_5[(offsetof(PlayerMovementState, firstScale) == 0x148) ? 1 : -1];
@@ -99,6 +111,16 @@ typedef char Layout_player_movement_dc_7[(offsetof(PlayerMovementState, rootCons
 typedef char Layout_player_movement_dc_8[(offsetof(PlayerMovementState, stairBoundaryAnchor) == 0xb8) ? 1 : -1];
 typedef char Layout_player_movement_dc_9[(offsetof(PlayerMovementState, stairBoundaryYaw) == 0xc4) ? 1 : -1];
 typedef char Layout_player_movement_dc_10[(offsetof(PlayerMovementState, obstacleDistance) == 0x11c) ? 1 : -1];
+#else
+typedef char Layout_player_movement_dc_0[(sizeof(PlayerMovementState) == 0x188) ? 1 : -1];
+typedef char Layout_player_movement_dc_3[(offsetof(PlayerMovementState, idleVariationCounter) == 0x53) ? 1 : -1];
+typedef char Layout_player_movement_dc_4[(offsetof(PlayerMovementState, retained124) == 0x124) ? 1 : -1];
+typedef char Layout_player_movement_dc_5[(offsetof(PlayerMovementState, firstScale) == 0x148) ? 1 : -1];
+typedef char Layout_player_movement_dc_7[(offsetof(PlayerMovementState, rootConsumerPosition) == 0xac) ? 1 : -1];
+typedef char Layout_player_movement_dc_8[(offsetof(PlayerMovementState, stairBoundaryAnchor) == 0xb8) ? 1 : -1];
+typedef char Layout_player_movement_dc_9[(offsetof(PlayerMovementState, stairBoundaryYaw) == 0xc4) ? 1 : -1];
+typedef char Layout_player_movement_dc_10[(offsetof(PlayerMovementState, obstacleDistance) == 0x11c) ? 1 : -1];
+#endif
 
 struct PlayerMotionSelection {
     std::byte retained[0x20];

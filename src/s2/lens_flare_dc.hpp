@@ -14,8 +14,18 @@ struct LensFlareState {
     Vector3 direction;
     float diskScale, jitterScale;
     std::int32_t enabled, explicitDirection;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t ignoreOcclusion;
+    float drawDistance;
+#endif
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Layout_lens_flare_dc_0[(sizeof(LensFlareState) == 0x1c) ? 1 : -1];
+#else
+typedef char Layout_lens_flare_dc_0[(sizeof(LensFlareState) == 0x24) ? 1 : -1];
+typedef char Layout_lens_flare_dc_3[(offsetof(LensFlareState, ignoreOcclusion) == 0x1c) ? 1 : -1];
+typedef char Layout_lens_flare_dc_4[(offsetof(LensFlareState, drawDistance) == 0x20) ? 1 : -1];
+#endif
 typedef char Layout_lens_flare_dc_1[(offsetof(LensFlareState, diskScale) == 0x0c) ? 1 : -1];
 typedef char Layout_lens_flare_dc_2[(offsetof(LensFlareState, enabled) == 0x14) ? 1 : -1];
 #define LENS_FLARE_STORAGE SHEN_NAME4('L', 'E', 'N', 'S')

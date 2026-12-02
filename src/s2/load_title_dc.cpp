@@ -20,6 +20,11 @@ std::int32_t g_loadScreenSpriteTexture = -1;
 #else
 std::int32_t g_loadScreenSpriteTexture = 0;
 #endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const std::int32_t kLoadingSpriteSlot = 34;
+#else
+static const std::int32_t kLoadingSpriteSlot = 35;
+#endif
 std::uint8_t g_loadingDrawActive = 0;
 std::int8_t g_loadingDrawMode = 0;
 std::uint8_t g_loadingDotFrame = 0;
@@ -388,7 +393,7 @@ void ST_LoadTitleFadeIn_Main();
 
 // @verified - d
 void SetLoadingDrawFlags(std::int32_t mode) {
-    RegisterBorrowedLegacySpriteSlot(g_loadScreenSpriteTexture, 128, 128, 34, kLoadingSpriteRectangles);
+    RegisterBorrowedLegacySpriteSlot(g_loadScreenSpriteTexture, 128, 128, kLoadingSpriteSlot, kLoadingSpriteRectangles);
     g_loadingDrawActive = 1;
     g_loadingDrawMode = mode;
     g_loadingDotFrame = 0;
@@ -398,7 +403,7 @@ void SetLoadingDrawFlags(std::int32_t mode) {
 // @verified - d
 void RetireLoadingDraw() {
     g_loadingDrawActive = 0;
-    ReleaseBorrowedLegacySpriteSlot(34);
+    ReleaseBorrowedLegacySpriteSlot(kLoadingSpriteSlot);
 }
 
 // @verified - d
@@ -416,12 +421,16 @@ void DrawLoadingSpinner(std::int32_t x, std::int32_t y) {
         ST_LoadTitleFadeIn_Main();
         break;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_loadingSpin =
         (g_loadingSpin + (static_cast<std::uint32_t>(static_cast<std::int32_t>(((g_loadingSpinRate * -3.0f) * 8192.0f) / 45.0f)) & 0xffffU)) & 0xffffU;
+#else
+    g_loadingSpin = (g_loadingSpin + 0xf778U) & 0xffffU;
+#endif
     SetLegacySpriteSlotScale(0.81999999f, 0.81999999f);
     SetLegacySpriteSlotRotation(g_loadingSpin);
     SetLegacySpriteSlotColour(0xffc8c8c8U);
-    DrawTempSpriteSlot(0x220000U, (static_cast<std::uint32_t>(x) << 16) | static_cast<std::uint32_t>(y), 9.0f, 0);
+    DrawTempSpriteSlot(static_cast<std::uint32_t>(kLoadingSpriteSlot) << 16, (static_cast<std::uint32_t>(x) << 16) | static_cast<std::uint32_t>(y), 9.0f, 0);
     SetLegacySpriteSlotColour(UINT32_MAX);
     SetLegacySpriteSlotRotation(0);
     SetLegacySpriteSlotScale(1.0f, 1.0f);
@@ -440,11 +449,24 @@ void DrawLoadingDots(std::int32_t x, std::int32_t y) {
         break;
     }
     ++g_loadingDotFrame;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (static_cast<std::int8_t>(g_loadingDotFrame) >= g_loadingDotInterval * 6)
+#else
+    if (static_cast<std::int8_t>(g_loadingDotFrame) > 83)
+#endif
         g_loadingDotFrame = 0;
     SetLegacySpriteSlotScale(1.25f, 1.3125f);
-    for (std::int32_t index = 0; index < static_cast<std::int8_t>(g_loadingDotFrame) / g_loadingDotInterval; ++index)
-        DrawTempSpriteSlot(0x220001U, (static_cast<std::uint32_t>(x + index * 6) << 16) | static_cast<std::uint32_t>(y), 9.0f, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    for (std::int32_t index = 0; index < static_cast<std::int8_t>(g_loadingDotFrame) / g_loadingDotInterval; ++index) {
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kLoadingSpriteSlot) << 16) | 1U, (static_cast<std::uint32_t>(x + index * 6) << 16) | static_cast<std::uint32_t>(y), 9.0f, 0);
+    }
+#else
+    if (g_loadTitleFlags & 0x20U) {
+        for (std::int32_t index = 0; index < static_cast<std::int8_t>(g_loadingDotFrame) / 14; ++index) {
+            DrawTempSpriteSlot((static_cast<std::uint32_t>(kLoadingSpriteSlot) << 16) | 1U, (static_cast<std::uint32_t>(x + index * 6) << 16) | static_cast<std::uint32_t>(y), 9.0f, 0);
+        }
+    }
+#endif
     SetLegacySpriteSlotScale(1.0f, 1.0f);
 }
 
@@ -461,8 +483,13 @@ void DrawLoadingModes() {
         marker.scaleX = marker.scaleY = 1.0f;
         marker.rotation = 0;
         marker.icon = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         marker.x = 64.0f;
         marker.y = 460.0f;
+#else
+        marker.x = 84.0f;
+        marker.y = 448.0f;
+#endif
         marker.flags = 0;
         marker.alignment = 9;
         marker.depth = 3.0f;
@@ -481,7 +508,7 @@ void DrawLoadingDots(std::int32_t x, std::int32_t y) {
         g_loadingDotFrame = 0;
     SetLegacySpriteSlotScale(1.25f, 1.3125f);
     for (std::int32_t index = 0; index < g_loadingDotFrame / 14; ++index)
-        DrawTempSpriteSlot(0x220001U, (static_cast<std::uint32_t>(x + index * 6) << 16) | static_cast<std::uint32_t>(y), 9.0f, 0);
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kLoadingSpriteSlot) << 16) | 1U, (static_cast<std::uint32_t>(x + index * 6) << 16) | static_cast<std::uint32_t>(y), 9.0f, 0);
     SetLegacySpriteSlotScale(1.0f, 1.0f);
 }
 void DrawLoadingModes() {

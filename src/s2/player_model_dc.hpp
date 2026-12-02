@@ -31,10 +31,17 @@ struct PlayerModelState {
     std::int8_t stickHistoryX, previousStickX, previousPreviousStickX;
     std::int8_t stickHistoryY, previousStickY, previousPreviousStickY, smoothedStickX, smoothedStickY;
     std::uint32_t buttonHoldFrames[4];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int16_t isLookAround, inputBaseYaw, turnInput, inputTargetYaw, currentYaw;
     std::uint16_t retained4e;
     std::int16_t desiredYaw, committedYaw, yawDelta;
     std::uint16_t retained56;
+#else
+    std::int16_t isLookAround, lookAroundHoldFrames;
+    std::int16_t inputBaseYaw, turnInput, inputTargetYaw, currentYaw;
+    std::uint16_t retained50;
+    std::int16_t desiredYaw, committedYaw, yawDelta;
+#endif
     Vector3 searchLocation;
     std::uint16_t directionLatchState, directionLatchValue, packedDirection, retained6a;
     std::uint8_t analogHistory0, analogHistory1, analogHistory2, retained6f;
@@ -99,9 +106,15 @@ struct PlayerModelState {
     std::byte retained180[4];
     std::int16_t inactiveDirection184;
     std::int16_t turnYawDelta, retained188, collisionSideCounter, collisionAvoidanceYaw;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::byte retained18e[6];
+#else
+    std::byte retained18e[8];
+#endif
     std::int16_t groundBoundaryTurnYawDelta;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::byte retained196[2];
+#endif
     std::uint32_t collisionData;
     std::uint8_t helperFlags, activeHelperMode;
     std::int8_t pendingHelperMode;
@@ -216,18 +229,31 @@ struct PlayerModelState {
     float placementHistoryDistanceAccumulator;
     float savedDisplayAlpha;
     std::int32_t placementQueryHandle;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t retained748;
+#else
+    std::int8_t authorTargetState;
+    std::byte retained755[3];
+#endif
 };
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_player_model_dc_0[(sizeof(PlayerModelState) == 0x74c) ? 1 : -1];
 #else
 typedef char Layout_player_model_dc_0[(sizeof(PlayerModelState) == 0x758) ? 1 : -1];
+typedef char PlayerRetailAuthorTargetStateOffset[(offsetof(PlayerModelState, authorTargetState) == 0x754) ? 1 : -1];
 typedef char PlayerRetailModeStateOffset[(offsetof(PlayerModelState, specialModeState) == 0x36c) ? 1 : -1];
 typedef char PlayerRetailModeAuxOffset[(offsetof(PlayerModelState, specialModeAuxState) == 0x36e) ? 1 : -1];
 typedef char PlayerRetailModeCounterOffset[(offsetof(PlayerModelState, specialModeCounter) == 0x36f) ? 1 : -1];
 typedef char PlayerRetailTurnSideOffset[(offsetof(PlayerModelState, specialModeTurnSide) == 0x375) ? 1 : -1];
 typedef char PlayerRetailForwardCollisionOffset[(offsetof(PlayerModelState, forwardCollisionCharacter) == 0x5b4) ? 1 : -1];
 typedef char PlayerRetailPlacementHistoryOffset[(offsetof(PlayerModelState, placementHistory) == 0x5bc) ? 1 : -1];
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+typedef char PlayerLookAroundFramesOffset[(offsetof(PlayerModelState, lookAroundHoldFrames) == 0x46) ? 1 : -1];
+typedef char PlayerInputBaseYawOffset[(offsetof(PlayerModelState, inputBaseYaw) == 0x48) ? 1 : -1];
+typedef char PlayerCurrentYawOffset[(offsetof(PlayerModelState, currentYaw) == 0x4e) ? 1 : -1];
+typedef char PlayerYawDeltaOffset[(offsetof(PlayerModelState, yawDelta) == 0x56) ? 1 : -1];
+typedef char PlayerGroundTurnYawOffset[(offsetof(PlayerModelState, groundBoundaryTurnYawDelta) == 0x196) ? 1 : -1];
 #endif
 typedef char Layout_player_model_dc_1[(offsetof(PlayerModelState, searchLocation) == 0x58) ? 1 : -1];
 typedef char Layout_player_model_dc_2[(offsetof(PlayerModelState, interpolationValue) == 0x8c) ? 1 : -1];

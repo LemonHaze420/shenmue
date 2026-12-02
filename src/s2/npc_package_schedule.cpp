@@ -110,6 +110,12 @@ bool RequestNpcAreaTransfer(shen_name character, std::uint32_t area);
 
 void PlaceNpcOutsideDoor(NpcRouteLiveEntry *entry);
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern float npcCurrentRain;
+extern std::int32_t npcCloudyState;
+std::uint32_t GetNpcAreaRouteStoreCount();
+#endif
+
 void ResetNpcEntryToAreaPoint(NpcRouteLiveEntry *entry);
 
 void BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
@@ -4484,19 +4490,36 @@ inline void YieldNpcLoadingPresentation() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ResetNpcRuntime() {
     npcRouteTableReady = 0;
     npcReloadPassStarted = 0;
     npcScheduleSimulationActive = 0;
     npcAuthoredEntryCount = npcScheduleRecordCount;
     npcRouteEntryCount = npcScheduleRecordCount + 6;
+#else
+void ResetNpcRuntime(std::int32_t reload) {
+    extern std::uint32_t npcWaitFrames, npcColdResetMode;
+    if (!reload) {
+        npcRouteTableReady = 0;
+        npcReloadPassStarted = 0;
+        npcScheduleSimulationActive = 0;
+        npcColdResetMode = 1;
+        npcAuthoredEntryCount = npcScheduleRecordCount;
+        npcRouteEntryCount = npcScheduleRecordCount + 6;
+    }
+    npcPositionQueryMode = 0;
+    npcWaitFrames = 0;
+#endif
     npcActiveStreamCost = 0;
     npcFrameCount = 0;
     npcStreamThrottle = 0.0f;
     npcCrowdPhase = 0;
     npcCrowdHead = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
     npcCrowdBookmark = npcCrowdHead;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     npcPositionQueryMode = 0;
+#endif
     npcTimedMotionCount = 0;
     for (std::int32_t index = 0; index < 2; ++index)
         npcTimedMotionSlots[index].occupied = 0;
@@ -4570,22 +4593,49 @@ void SimulateNpcScheduleTime(std::int32_t startTime, std::int32_t endTime, std::
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void UpdateNpcStreamThrottle(std::int32_t forceForecast) {
+    shenGetCurrentDateTime(npcCurrentDateTime);
+    const std::int32_t seconds = ComputeSecondsSince1980(npcCurrentDateTime);
+    npcCurrentSeconds = seconds;
+    if (forceForecast || static_cast<std::int32_t>(npcFrameCount) % 7200 == 0)
+        npcEndOfDayWeatherForecast = GetMaximumWeatherRainForecast((23 - npcCurrentDateTime.hour) * 60 + (59 - npcCurrentDateTime.minute));
+    npcCurrentRain = GetWeatherPressure();
+    if (!(npcCurrentRain < 0.15f))
+        npcCloudyState = 1;
+    else
+        npcCloudyState = 0;
+    if (static_cast<std::int32_t>(npcFrameCount) % 120 == 0 && GetNpcAreaRouteStoreCount())
+        npcHalfHourWeatherForecast = GetMaximumWeatherRainForecast(60);
+}
+#endif
+
 // @verified - d
 void InitializeNpcRouteEntries(std::byte **records, NpcRouteSpline *routes, std::int32_t reload) {
     std::int32_t index;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ResetNpcRuntime();
+#else
+    ResetNpcRuntime(reload);
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     shenGetCurrentDateTime(npcCurrentDateTime);
     const std::int32_t seconds = ComputeSecondsSince1980(npcCurrentDateTime);
     npcCurrentSeconds = seconds;
     npcEndOfDayWeatherForecast = GetMaximumWeatherRainForecast((23 - npcCurrentDateTime.hour) * 60 + (59 - npcCurrentDateTime.minute));
     npcHalfHourWeatherForecast = GetMaximumWeatherRainForecast(30);
     ResetNpcDeferredBranches();
+#endif
     if (!reload) {
         npcScheduleRecords = records;
         for (index = 0; index < npcAuthoredEntryCount; ++index)
             npcScheduleRecords[index] += reinterpret_cast<std::uintptr_t>(npcScheduleRecords);
         LoadNPCFiles(routes);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    UpdateNpcStreamThrottle(1);
+    ResetNpcDeferredBranches();
+#endif
     NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
     for (index = 0; index < npcRouteEntryCount; ++index, ++entry) {
         if (reload)
@@ -4646,7 +4696,11 @@ void ReinitializeNpcRouteEntries() {
 void RebuildNpcRuntimeAfterReload() {
     if (!npcFrameCount)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ResetNpcRuntime();
+#else
+    ResetNpcRuntime(0);
+#endif
     ActivateNpcAreaRoutes(1);
     float offset = 0.0f;
     const std::int32_t *table;

@@ -49,7 +49,7 @@ struct MagicRoomPlacement {
     float halfWidth, height, halfDepth;
     MT7Model *modelHandle;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::uint32_t retained28;
+    float fadeAlpha;
 #endif
 };
 struct MagicRoomCursorState {
@@ -130,6 +130,10 @@ void SetMagicRoomDimensions(float width, float height, float depth);
 void GetMagicRoomDimensions(Vector3 *dimensions);
 void SelectMagicRoomForPlayer();
 void LeaveMagicRoom();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetMagicRoomActiveFlag(std::int32_t enabled);
+std::uint32_t GetMagicRoomActiveFlag();
+#endif
 void QueueMagicRoom(const char *directory, const char *archive, const MagicRoomFloorGroup *groups, std::int32_t seed);
 #endif
 void MagicRoomModelVariant_Callback(void *data);

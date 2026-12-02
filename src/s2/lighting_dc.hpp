@@ -19,6 +19,12 @@ extern Vector4 g_globalLighting;
 extern float g_weatherLighting, g_weatherSceneLighting;
 extern LightRuntimeEntry disabledLight;
 extern std::int32_t g_currentActiveLight, g_previousActiveLight, g_lightRankingEnabled, g_rankedLightLimit;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern Vector4 g_previousGlobalLighting;
+extern std::int16_t g_selectedLightIndices[16];
+extern std::int16_t g_lightPriority[5];
+extern std::int32_t g_lightPriorityCount;
+#endif
 extern float g_lightSelectionRadius;
 extern Vector3 g_lightRootPosition, g_lightPositionScratch;
 extern SHENMUE_DC_LIGHT_ARRAY(std::int16_t, g_characterLightCandidates, 256);

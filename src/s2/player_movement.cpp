@@ -45,6 +45,7 @@ namespace s2 {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float GetCharacterCollisionRadius(const Character *character);
+std::int32_t plymGetPartyAuthorStatus(shen_name name);
 static std::int32_t plymRequestSpecialModeTarget(shen_name character);
 float mtwkGetRegionTimeOverride(const MotionWork *work, std::uint32_t region);
 
@@ -1846,7 +1847,23 @@ void plymSetRequestedSceneContext(std::int16_t minute, std::int16_t act, shen_na
 
 // @verified - d
 std::int32_t plymIsAuthorTargetActive() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return plymEvaluateAuthorTargetRequest();
+#else
+    const PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+    const PlayerModelState *const model = runtime->model;
+    if (!model)
+        return 0;
+    if (!(runtime->flags & 0x40000U) || !(model->specialModeFlags & 2U))
+        return 0;
+    if (!model->authorTargetState)
+        return 0;
+    if (model->authorTargetState != 1)
+        return 0;
+    if (plymGetPartyAuthorStatus(model->specialModeTargetCharacter) == 2)
+        return 0;
+    return 1;
+#endif
 }
 
 

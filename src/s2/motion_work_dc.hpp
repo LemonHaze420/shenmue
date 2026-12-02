@@ -91,7 +91,13 @@ SHENMUE_MOTION_WORK_LAYOUT(sizeof(MotionWorkBindings) == 0x23b4);
 struct MotionWork {
     std::uint32_t rigBoneId;
     std::uint32_t useMatrixOverrides;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte retainedLowerRig[0x88];
+#else
+    std::byte retainedLowerRig[0x81];
+    std::uint8_t clipMode;
+    std::byte retained8a[6];
+#endif
     MotionRegionClock lowerBodyClock;
     std::byte retainedLowerControllers[0xd7c];
     MotionRegionClock chestClock;
@@ -111,7 +117,11 @@ struct MotionWork {
     std::uint32_t sequenceFlags;
     std::uint16_t regionFlags[5];
     std::byte retainedSequenceState[0x12];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint8_t clipMode;
+#else
+    std::byte retained23dc;
+#endif
     std::uint8_t requestedRootMode;
     std::uint8_t previousRootMode;
     std::uint8_t currentRootMode;
@@ -284,7 +294,11 @@ SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, executionFlags) == 0x27bc);
 #else
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, executionFlags) == 0x27ac);
 #endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, clipMode) == 0x23dc);
+#else
+SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, clipMode) == 0x89);
+#endif
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, regionFlags) == 0x23c0);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, requestedRootMode) == 0x23dd);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, currentRootMode) == 0x23df);

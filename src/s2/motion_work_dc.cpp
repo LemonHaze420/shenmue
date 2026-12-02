@@ -2189,6 +2189,30 @@ bool mtwkHasRegionTracks(const MotionWork *work) {
             found = true;
     return found;
 }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool mtwkHasTrackCommand(const MotionWork *work, MotionRegion region) {
+    bool found = false;
+    if (!work)
+        return false;
+    if (region >= 5U)
+        return found;
+    const std::uint16_t *stream;
+    if (region && (work->regionFlags[region] & 0x100U))
+        stream = work->regionTrack[region];
+    else
+        stream = work->regionTrack[0];
+    if (!stream)
+        return found;
+    const std::uint16_t count = stream[0];
+    for (std::int32_t index = 0; index < count; ++index) {
+        const std::uint16_t *const packet = reinterpret_cast<const std::uint16_t *>(
+            reinterpret_cast<const std::byte *>(stream) + stream[index + 1]);
+        if ((packet[1] & 0xffU) != 44U && static_cast<std::uint16_t>(region) == (packet[1] >> 8U))
+            found = true;
+    }
+    return found;
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

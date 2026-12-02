@@ -5,9 +5,17 @@
 namespace shenmue { namespace s2 {
 struct TitleWarningTaskData {
     std::int32_t textureIndex;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::uint32_t retained04[2];
+#else
+    std::uint32_t retained04[1];
+#endif
 };
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char TitleWarningTaskSizeCheck[sizeof(TitleWarningTaskData) == 12 ? 1 : -1];
+#else
+typedef char TitleWarningTaskSizeCheck[sizeof(TitleWarningTaskData) == 8 ? 1 : -1];
+#endif
 extern HLib::Task *titleWarningTask;
 void QueueTitleWarningTask();
 void TitleWarningCallback(void *data);

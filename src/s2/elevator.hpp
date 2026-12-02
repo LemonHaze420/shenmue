@@ -19,7 +19,11 @@ struct ElevatorResourceRecord {
 };
 
 typedef char Layout_elevator_0[(sizeof(ElevatorResourceRecord) * 25 == 0x320) ? 1 : -1];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 extern ElevatorResourceRecord g_elevatorResources[25];
+#else
+extern ElevatorResourceRecord g_elevatorResources[23];
+#endif
 struct ElevatorTaskPayload {
     ElevatorResourceRecord *resource;
     std::int16_t flags;

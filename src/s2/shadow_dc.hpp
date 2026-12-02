@@ -90,7 +90,11 @@ void ApplyCharacterShadowBoneTransform(MT7Node *model, std::int16_t boneId);
 void DrawCharacterShadowShapeNodes(MT7Node *model, ShadowShapeNode *shape);
 void DrawCharacterShadowShape(MT7Node *model, ShadowShapeNode *shape);
 #endif
-static const char *shadowModelTokens[] = {"Image", "Mode", "Position", "Scale", "Yang", "Height", 0};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const char *shadowModelTokens[] = {
+#include "s2/shadow_model_tokens.inc"
+};
+#endif
 extern ShadowShapeNode *g_shadowChestShape, *g_shadowArmShape;
 extern ShadowDrawParameters g_shadowDrawParameters;
 extern std::int32_t g_shadowVertexCapacity, g_shadowClipCapacity, g_shadowPolygonCapacity;

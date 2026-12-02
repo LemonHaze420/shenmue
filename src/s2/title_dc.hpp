@@ -96,7 +96,17 @@ extern std::int32_t titleDebugSelection, titleDebugAreaCharacter, titleCurrentCo
 extern std::int32_t titleWarningLogo, titleWarningUsesLogoParameters;
 extern std::uint8_t titleWarningLogoParameters[7];
 extern std::int32_t g_titleMenuSelection, g_previousTitleMenuSelection, g_titleMenuUIState, titleWheelRotation;
-enum TitleOption { TitleOptionDialogue, TitleOptionAudio, TitleOptionTrigger, TitleOptionControl };
+enum TitleOption {
+    TitleOptionDialogue,
+    TitleOptionAudio,
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    TitleOptionTrigger,
+    TitleOptionControl
+#else
+    TitleOptionControl,
+    TitleOptionTrigger
+#endif
+};
 extern BackupHotplugData *titleBackupData;
 extern std::int32_t titleDebugSaveSlot;
 static const std::uint16_t kTitleStartButton = 0x0800, kTitleSkipButtons = 0x0600;

@@ -151,7 +151,7 @@ struct NpcRouteStateContextPrefix {
     std::uint16_t routeParameter, stride, extraStride, lowerParameter, upperParameter;
     std::int16_t activeNode, nextNode, activeSegment, previousSegment, pointCount;
     std::int16_t activeWindow, activePointBase;
-    std::uint8_t routeType, routePending;
+    std::uint8_t routePending, routeType;
     float segmentLength;
 #endif
     Vector3 spline[4];
@@ -410,6 +410,8 @@ struct NpcRouteLiveEntry {
 SHENMUE_NPC_LAYOUT(sizeof(NpcRouteStateContextPrefix) == 0x270);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, motionWork) == 4);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, stateTable) == 8);
+SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, routePending) == 0x2a);
+SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, routeType) == 0x2b);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, flags) == 0x78);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, routeFlags) == 0x7c);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, phase) == 0x84);
@@ -536,7 +538,11 @@ extern std::byte **npcScheduleRecords;
 extern NpcRouteSpline *npcScriptRouteTable;
 void InitializeNpcRouteContext(NpcRouteLiveEntry *entry);
 void ResetNpcRouteAvoidance(NpcRouteStateContextPrefix *context);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void InitializeNpcLocomotionProfile(Character *character, NpcRouteStateContextPrefix *context);
+#else
+std::int32_t InitializeNpcLocomotionProfile(Character *character, NpcRouteStateContextPrefix *context);
+#endif
 void InitializeNpcRouteMotion(Character *character, NpcRouteStateContextPrefix *context, float scale);
 std::int32_t TickNpcRouteStair(Character *character, NpcRouteStateContextPrefix *context);
 bool RequestNpcRouteMotion(Character *character, NpcRouteStateContextPrefix *context, std::int32_t explicitRequest);

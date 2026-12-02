@@ -5198,6 +5198,7 @@ before src/common/math.cpp
 .text.ST_LoadTitleFadeIn_Callback__Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.SUBTITLE_STACK_YPv
 .text.ST_LoadTitleFade__Q27shenmue2s2v
 .text.ST_LoadTitleFadeOut_Callback__Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.SUBTITLE_STACK_YPv
+.text.LoadTitleFadeIn__Q27shenmue2s2v
 .text.SetLoadingDrawFlags__Q27shenmue2s2l
 .text.RetireLoadingDraw__Q27shenmue2s2v
 .text.IsLoadingDrawActive__Q27shenmue2s2v

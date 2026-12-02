@@ -3628,12 +3628,19 @@ void InitializeSystemLanguage() {
 }
 
 std::int32_t GetGameLanguage() {
+    std::int32_t language = 0;
     switch (g_systemLanguage) {
-    case 2: return 1;
-    case 3: return 2;
-    case 4: return 3;
-    default: return 0;
+    case 2:
+        language = 1;
+        break;
+    case 3:
+        language = 2;
+        break;
+    case 4:
+        language = 3;
+        break;
     }
+    return language;
 }
 #endif
 

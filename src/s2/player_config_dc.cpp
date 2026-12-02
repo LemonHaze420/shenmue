@@ -280,7 +280,11 @@ void InitializeCombatStatistics(CombatStatistics *statistics) {
 }
 
 // @verified - d
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void InitItems() {
+#else
+void ResetItemInventoryState() {
+#endif
     std::int32_t index;
     for (index = 0; index < static_cast<std::int32_t>(sizeof(g_keyItemStock)); ++index)
         g_keyItemStock[index] = 0;
@@ -298,8 +302,17 @@ void InitItems() {
         g_moveStock[index] = 0;
     for (index = 0; index < static_cast<std::int32_t>(sizeof(g_pawnStock)); ++index)
         g_pawnStock[index] = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    InitializeInventoryStock();
+#endif
+}
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void InitItems() {
+    ResetItemInventoryState();
     InitializeInventoryStock();
 }
+#endif
 
 // @verified - d
 void SetSubtitleSettingEnabled(std::uint8_t enabled) {
@@ -837,15 +850,13 @@ void IncrementFrameCount() {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-std::uint32_t g_omakeVideoCount;
-
 void SetOmakeVideoCount(std::uint32_t count) {
     if (count < 256)
-        g_omakeVideoCount = count;
+        g_completedGameCount = count;
 }
 
 std::uint32_t GetOmakeVideoCount() {
-    return g_omakeVideoCount;
+    return g_completedGameCount;
 }
 
 #endif

@@ -42,7 +42,13 @@ void scenSetTaskFlags(std::int32_t mode);
 void scenSetTaskFlags(std::uint8_t mode);
 #endif
 SHENMUE_LOAD_TITLE_DATA std::uint16_t kLoadingSpriteRectangles[8] SHENMUE_LOAD_TITLE_INIT{98, 99, 28, 28, 1, 1, 2, 2};
-SHENMUE_LOAD_TITLE_DATA std::int16_t kLoadingSpritePositions[3][2] SHENMUE_LOAD_TITLE_INIT{{395, 431}, {395, 431}, {24, 450}};
+SHENMUE_LOAD_TITLE_DATA std::int16_t kLoadingSpritePositions[3][2] SHENMUE_LOAD_TITLE_INIT{{395, 431}, {395, 431},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {24, 450}
+#else
+    {44, 438}
+#endif
+};
 extern std::int32_t g_loadScreenSpriteTexture;
 extern std::uint8_t g_loadingDrawActive;
 extern std::int8_t g_loadingDrawMode;

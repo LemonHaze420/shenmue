@@ -247,6 +247,9 @@ Matrix4x4 *camCtrlSetXform(const Matrix4x4 *transform);
 #endif
 std::int32_t camCtrlSetContextMode(std::int32_t mode);
 std::int32_t camCtrlGetContextMode();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t camCtrlGetContextVal();
+#endif
 std::int32_t camCtrlSetContext(std::int32_t enabled, std::int32_t retainSettings);
 void camCtrlSetDistanceFromPlayerDefaults();
 std::int32_t camCtrlUtil(std::int32_t operation, void *parameter);

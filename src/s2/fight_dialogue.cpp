@@ -291,10 +291,19 @@ struct VFHD_t {
     Vector3 startPosition;
     std::byte retained4c0[0x0c];
     Vector3i startRotation;
-    std::byte retained4d8[0x10];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::byte retained4d8[0x0c];
+#else
+    std::byte retained4d8[0x24];
+#endif
+    std::int16_t voiceDelayFrames, voiceIndex;
 };
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char NativeInstructionOwnerSizeCheck[sizeof(VFHD_t) == 0x4e8 ? 1 : -1];
+#else
+typedef char NativeInstructionOwnerSizeCheck[sizeof(VFHD_t) == 0x500 ? 1 : -1];
+#endif
 
 typedef char NativeInstructionCharacterCheck[offsetof(VFHD_t, character) == 0x474 ? 1 : -1];
 
@@ -1037,8 +1046,8 @@ void QueueInstructionDialogue(VFHD_t *owner, std::int32_t index) {
             break;
         }
     }
-    reinterpret_cast<std::uint16_t *>(owner->retained4d8 + 12)[0] = instructionVoices[index].delay;
-    reinterpret_cast<std::uint16_t *>(owner->retained4d8 + 12)[1] = index;
+    owner->voiceDelayFrames = instructionVoices[index].delay;
+    owner->voiceIndex = index;
 }
 
 } // namespace
@@ -1063,9 +1072,8 @@ void QueueInstructionDialogue(VFHD_t *owner, std::int32_t index) {
 namespace {
 
 void TickInstructionDialogue(VFHD_t *owner) {
-    std::byte *const storage = reinterpret_cast<std::byte *>(owner);
-    if (*reinterpret_cast<std::int16_t *>(storage + 0x4e4) && !--*reinterpret_cast<std::int16_t *>(storage + 0x4e4))
-        EV_PlayDialogue(instructionVoices[*reinterpret_cast<const std::int16_t *>(storage + 0x4e6)].voice);
+    if (owner->voiceDelayFrames && !--owner->voiceDelayFrames)
+        EV_PlayDialogue(instructionVoices[owner->voiceIndex].voice);
 }
 
 } // namespace
@@ -3473,8 +3481,8 @@ void InitializeInstructionHistory(VFHD_t *owner) {
     }
     owner->historyIndex = 0;
     owner->turnOnReaction = owner->partnerMode ? 1 : owner->partnerMode;
-    reinterpret_cast<std::uint16_t *>(owner->retained4d8 + 12)[0] = 0;
-    reinterpret_cast<std::uint16_t *>(owner->retained4d8 + 12)[1] = 0;
+    owner->voiceDelayFrames = 0;
+    owner->voiceIndex = 0;
     owner->instructionPhase = 0;
     owner->firstPhase = 0;
     owner->secondPhase = 0;

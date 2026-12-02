@@ -148,6 +148,9 @@ bool AttachPartyCompanion(Character *character);
 PartyCompanion *FindPartyCompanion(const Character *character);
 #define PARTY_COMPANION_COMPONENT SHEN_NAME4('P', 'T', 'Y', 'C')
 PartyCompanion *FindPartyCompanionByName(shen_name name);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t CanPartyCompanionEnterScenario(shen_name name);
+#endif
 std::int32_t PausePartyConversation(shen_name name);
 std::int32_t ResumePartyConversation(shen_name name);
 static const shen_name kNavigationPartyNames[3] = {SHEN_NAME(REN_), SHEN_NAME(SIN_), SHEN_NAME(JOP_)};

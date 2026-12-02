@@ -5772,14 +5772,18 @@ std::int64_t RestoreSaveSystemSettings(std::int32_t slot) {
 
 static void InitSystemSaveHeader(std::uint32_t *header) {
     header[0] = SAVE_SYSTEM_HEADER;
-    header[1] = 0x5a;
+    header[1] = kGameSaveVersion;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     header[2] = g_nativePlayerStats.gameConfigurationFlags;
+#endif
 }
 
 static void InitGameSaveHeader(std::uint32_t *header) {
     header[0] = SAVE_GAME_HEADER;
-    header[1] = 0x5a;
+    header[1] = kGameSaveVersion;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     header[2] = g_nativePlayerStats.gameConfigurationFlags;
+#endif
 }
 
 // @verified - d

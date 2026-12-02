@@ -1652,7 +1652,7 @@ void windGetDirectionVector(const WeatherWind *wind, Vector3 *out) {
 }
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - p
 void SetWindFreezeFlag(WeatherWind *wind, std::int32_t enabled) {
     wind->holdPreviousOutput = enabled;

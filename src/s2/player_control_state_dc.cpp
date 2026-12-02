@@ -202,26 +202,54 @@ std::int32_t plymRequestClockSet(std::int32_t hour, std::int32_t minute) {
 // @verified - d
 std::int32_t plymEndSpecialMode(std::int32_t mode) {
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PlayerModelState *const model = runtime->model;
     if (!(runtime->flags & 0x40000U) || !model)
         return -1;
+#else
+    const std::uint32_t flags = runtime->flags;
+    PlayerModelState *const model = runtime->model;
+    if (!(flags & 0x40000U) || !model)
+        return -1;
+#endif
     runtime->flags &= ~0x80000U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     model->specialModeFlags &= 0xfefdU;
+#else
+    model->specialModeFlags &= ~0x100U;
+#endif
     model->specialModeFrame = 0;
     model->specialModeState = 0;
     model->padFlags |= 0x200000U;
     switch (mode) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    default:
+        runtime->flags &= ~0x40000U;
+        model->flags &= ~0x40000U;
+    case 0:
+        model->specialModeFlags |= 0x100U;
+        model->specialModeFlags &= ~1U;
+        model->specialModeFlags |= 0x2000U;
+        if (model->movementState->flags & 2U)
+            model->movementState->flags &= ~2U;
+        return 0;
+#endif
     case 1:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         model->specialModeState = 6;
         return 0;
+#endif
     case 2:
         model->specialModeState = 6;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         model->specialModeFlags |= 0x20U;
+#endif
         return 0;
     case 3:
         runtime->flags |= 0x80000U;
         model->specialModeFlags |= 0x100U;
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     default:
         runtime->flags &= ~0x40000U;
         model->flags &= ~0x40000U;
@@ -229,6 +257,7 @@ std::int32_t plymEndSpecialMode(std::int32_t mode) {
         model->specialModeFlags = (model->specialModeFlags & 0xfffaU) | 0x2100U;
         model->movementState->flags &= ~2U;
         return 0;
+#endif
     }
 }
 #endif
@@ -390,7 +419,11 @@ std::int32_t plymIsInterpolationActive() {
     PlayerModelState *model = g_playerRuntimePointer->model;
     if (!model)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return model->movementInterpolation > 0.5f;
+#else
+    return model->interpolationValue > 0.5f;
+#endif
 }
 
 // @verified - d

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/types.hpp"
+#include "s2/load_title_data.h"
 #include "s2/hlib.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/legacy_sprite_types.hpp"
@@ -95,10 +96,6 @@ SHENMUE_LOAD_TITLE_DATA std::array<std::int16_t, 4> SUBTITLE_STACK_HEIGHT SHENMU
 // 0x10000 / 3600: the per-frame rotation of the first stacked strip.
 SHENMUE_TITLE_CONSTANT float SUBTITLE_ROTATION_STEP = 18.204445f;
 
-struct LoadTitleEntry {
-    const char *key;
-    const char *alias;
-};
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 struct MapRegionEntry {
@@ -122,6 +119,7 @@ struct FloorTitleEntry {
 void ReleaseLoadTitleFade();
 void DoLoadStuff(std::uint32_t author, bool nextStream);
 void ST_LoadTitleFadeIn();
+void LoadTitleFadeIn();
 void ST_LoadTitleFade();
 void Queue_ST_LoadTitleFadeIn(shen_name author);
 #else

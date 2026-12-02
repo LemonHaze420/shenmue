@@ -40,9 +40,27 @@ typedef char Layout_backup_metadata_dc_2[(sizeof(ImportedSaveMetadataBuffer) == 
 typedef char Layout_backup_metadata_dc_3[(offsetof(ImportedSaveMetadataBuffer, completed) == 0x88) ? 1 : -1];
 typedef char Layout_backup_metadata_dc_4[(sizeof(SystemSaveMetadataBuffer) == 0x200 && offsetof(SystemSaveMetadataBuffer, header) == 0x80) ? 1 : -1];
 
+#if defined(SHENMUE_TARGET_S2_DC_US)
+#define SAVE_GAME_HEADER SHEN_NAME4('U', '2', 'G', 'A')
+#define SAVE_SYSTEM_HEADER SHEN_NAME4('U', '2', 'S', 'Y')
+#define SAVE_IMPORTED_HEADER SHEN_NAME4('S', 'H', 'E', 'U')
+static const std::uint32_t kGameSaveVersion = 110, kImportedSaveVersion = 250;
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+#define SAVE_GAME_HEADER SHEN_NAME4('E', '2', 'G', 'A')
+#define SAVE_SYSTEM_HEADER SHEN_NAME4('E', '2', 'S', 'Y')
+#define SAVE_IMPORTED_HEADER SHEN_NAME4('S', 'H', 'E', 'E')
+static const std::uint32_t kGameSaveVersion = 120, kImportedSaveVersion = 270;
+#else
 #define SAVE_GAME_HEADER SHEN_NAME4('S', '2', 'G', 'A')
 #define SAVE_SYSTEM_HEADER SHEN_NAME4('S', '2', 'S', 'Y')
 #define SAVE_IMPORTED_HEADER SHEN_NAME4('S', 'H', 'E', 'N')
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const std::uint32_t kGameSaveVersion = 90;
+#else
+static const std::uint32_t kGameSaveVersion = 100;
+#endif
+static const std::uint32_t kImportedSaveVersion = 230;
+#endif
 static const char *kGameSaveFilenames[4] = {"SHENMUE2_001", "SHENMUE2_002", "SHENMUE2_003", "SHENMUE2_SYS"};
 static const std::uint32_t kGameSaveSlotFlags[4] = {0x200, 0x400, 0x800, 0x100};
 extern GameSaveMetadataBuffer g_gameSaveMetadataBuffer;

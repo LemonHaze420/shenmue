@@ -192,15 +192,13 @@ std::uint8_t g_CurrentMatrixStackIdx = 0;
 #endif
 
 // @verified - d
-#if SHENMUE_IS_S2
-void GetMatrix(Matrix4x4 *memory) {
-#else
 Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
-#endif
     if (!memory)
         memory = g_matrixStack.top.stack;
+#if SHENMUE_IS_S2
+    return dc::sdk::njGetMatrix(memory);
+#else
     dc::sdk::njGetMatrix(memory);
-#if !SHENMUE_IS_S2
     return memory;
 #endif
 }

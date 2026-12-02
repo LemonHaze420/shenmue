@@ -82,6 +82,7 @@ float objectDrawLightRange, objectDrawLightSceneIntensity, objectDrawLightFallof
 
 // @verified - d
 void UpdateCharacterAlpha(Character *character, void *payload) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     CharacterAlphaState *const state = static_cast<CharacterAlphaState *>(payload);
     Vector3 world, position;
     if (HasCharacterMotionWork(character)) {
@@ -138,6 +139,70 @@ void UpdateCharacterAlpha(Character *character, void *payload) {
         alpha = 1.0f;
     character->alpha = alpha;
     state->holdFrames = -1;
+#else
+    CharacterAlphaState *const state = static_cast<CharacterAlphaState *>(payload);
+    if (state->frameCount)
+        ++state->frameCount;
+    const float alpha = character->alpha;
+    float nextAlpha;
+    Vector3 world, position;
+    MotionWork *const motion = static_cast<MotionWork *>(charFindComp(character, SHEN_NAME4('M', 'T', 'W', 'K')));
+    if (motion) {
+        const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        const shen_name name = scenGetCharaName(control->scenarioTask, character);
+        nextAlpha = -1.0f;
+        if (name == g_searchCharacterFallback)
+            nextAlpha = 1.0f;
+        if (IsScenarioCharacterForcedVisible(name))
+            nextAlpha = 1.0f;
+        if (nextAlpha > 0.0f) {
+            character->alpha = nextAlpha;
+            state->holdFrames = 0;
+            state->frameCount = 0;
+            return;
+        }
+        if (!mtwkGetBonePosition(motion, static_cast<MotionBoneId>(1), &world))
+            GetCharacterWorldPosition(character, &world);
+    } else {
+        GetCharacterWorldPosition(character, &world);
+    }
+    Matrix4x4::TransformPoint(world, position);
+    if (state->holdFrames >= -5) {
+        nextAlpha = camCtrlGetNpcRadius() + 0.5f;
+        if (state->holdFrames < 0)
+            nextAlpha -= 1.0f;
+        if (state->holdFrames <= 0) {
+            float forwardDistance = position.z;
+            if (forwardDistance < 0.0f)
+                forwardDistance = -forwardDistance;
+            state->holdFrames = static_cast<std::int32_t>(!(forwardDistance > nextAlpha)) - 1;
+        }
+        if (state->holdFrames < 0 || static_cast<std::int32_t>(state->frameCount) < 0 || static_cast<std::int32_t>(state->frameCount) > 9)
+            goto fadeOut;
+        if (!(0.75f > position.z) || !(position.z > -0.75f) || !(position.x > -0.75f) || !(0.75f > position.x))
+            goto fadeIn;
+        if (state->holdFrames <= 8)
+            goto nearPlayer;
+    }
+fadeOut:
+    nextAlpha = alpha - characterAlphaFadeStep;
+    goto clampAlpha;
+nearPlayer:
+    nextAlpha = (-position.z - 0.25f) * 2.0f;
+    state->holdFrames = 0.9f > nextAlpha ? state->holdFrames + 1 : 0;
+    if (nextAlpha > alpha + characterAlphaFadeStep)
+        nextAlpha = alpha + characterAlphaFadeStep;
+    goto clampAlpha;
+fadeIn:
+    nextAlpha = alpha + characterAlphaFadeStep;
+    state->holdFrames = 0;
+clampAlpha:
+    if (nextAlpha > 1.0f)
+        nextAlpha = 1.0f;
+    if (nextAlpha < 0.0f)
+        nextAlpha = 0.0f;
+    character->alpha = nextAlpha;
+#endif
 }
 
 // @verified - d
@@ -296,10 +361,28 @@ void AttachCharacterAlphaComponent(Character *character) {
     CharacterAlphaState *const state =
         static_cast<CharacterAlphaState *>(AllocateModelComponent(character, CHARACTER_ALPHA_MANAGER, sizeof(CharacterAlphaState), UpdateCharacterAlpha));
     state->holdFrames = -1;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    state->frameCount = 0;
+#endif
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void npcSetAlphaOnOff(Character *character, std::int32_t enabled) {
+    CharacterAlphaState *const state = static_cast<CharacterAlphaState *>(charFindComp(character, CHARACTER_ALPHA_MANAGER));
+    if (state) {
+        state->holdFrames = enabled ? 0 : -10;
+        if (IsModelComponentEnabled(character, CHARACTER_ALPHA_MANAGER))
+            return;
+        character->alpha = enabled ? 1.0f : 0.0f;
+    } else {
+        character->alpha = enabled ? 1.0f : 0.0f;
+    }
+}
+#endif
 
 // @verified - d
 std::int32_t cpamSetFlag(Character *character, std::int32_t enabled) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (character) {
         const std::int32_t previous = IsModelComponentEnabled(character, CHARACTER_ALPHA_MANAGER);
         SetFlagForToken(character, CHARACTER_ALPHA_MANAGER, enabled);
@@ -308,6 +391,22 @@ std::int32_t cpamSetFlag(Character *character, std::int32_t enabled) {
         return previous;
     }
     return 0;
+#else
+    std::int32_t previous = 0;
+    if (character) {
+        CharacterAlphaState *const state = static_cast<CharacterAlphaState *>(charFindComp(character, CHARACTER_ALPHA_MANAGER));
+        if (state) {
+            previous = IsModelComponentEnabled(character, CHARACTER_ALPHA_MANAGER);
+            SetFlagForToken(character, CHARACTER_ALPHA_MANAGER, enabled);
+            if (!enabled) {
+                character->alpha = 1.0f;
+                state->holdFrames = 0;
+                state->frameCount = 0;
+            }
+        }
+    }
+    return previous;
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

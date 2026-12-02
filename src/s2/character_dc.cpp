@@ -7,6 +7,15 @@
 #include "s2/character_yaw_dc.hpp"
 #include "s2/character_placement_dc.hpp"
 #include "s2/shadow_dc.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+namespace shenmue {
+namespace s2 {
+static const char *shadowModelTokens[7] = {
+#include "s2/shadow_model_tokens.inc"
+};
+} // namespace s2
+} // namespace shenmue
+#endif
 #include "s2/face_eye_control_dc.hpp"
 #include "s2/character_pose_dc.hpp"
 #include "s2/player_ground_state_dc.hpp"

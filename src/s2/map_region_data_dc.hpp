@@ -107,12 +107,21 @@ static const MapRegionEntry mapRegions[] = {
     {SHEN_FIELD(name) REGION_ARXA, SHEN_FIELD(map) REGION_AR03,
         SHEN_FIELD(bounds) {299.79998779296875f, 472.6000061035156f,
             308.5f, 483.5f}},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(name) SHEN_NAME4('A', 'R', '3', '0'), SHEN_FIELD(map) SHEN_NAME4('A', 'R', '0', '3'),
+        SHEN_FIELD(bounds) {261.3999938964844f, 471.6000061035156f,
+            273.70001220703125f, 475.5f}},
+    {SHEN_FIELD(name) SHEN_NAME4('A', 'R', '3', '0'), SHEN_FIELD(map) SHEN_NAME4('A', 'B', '0', '0'),
+        SHEN_FIELD(bounds) {261.3999938964844f, 471.6000061035156f,
+            273.70001220703125f, 475.5f}},
+#else
     {SHEN_FIELD(name) REGION_AR30, SHEN_FIELD(map) REGION_AR03,
         SHEN_FIELD(bounds) {261.3999938964844f, 471.6000061035156f,
             271.79998779296875f, 475.5f}},
     {SHEN_FIELD(name) REGION_AR30, SHEN_FIELD(map) REGION_AB00,
         SHEN_FIELD(bounds) {261.3999938964844f, 471.6000061035156f,
             271.79998779296875f, 475.5f}},
+#endif
     {SHEN_FIELD(name) REGION_AR30, SHEN_FIELD(map) REGION_AR03,
         SHEN_FIELD(bounds) {257.0f, 460.3999938964844f,
             265.5f, 471.6000061035156f}},
@@ -128,6 +137,17 @@ static const MapRegionEntry mapRegions[] = {
     {SHEN_FIELD(name) REGION_WB10, SHEN_FIELD(map) REGION_WB01,
         SHEN_FIELD(bounds) {326.70001220703125f, 227.0f,
             344.20001220703125f, 277.70001220703125f}},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'B', '2', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'B', '0', '0'),
+        SHEN_FIELD(bounds) {280.29998779296875f, 277.70001220703125f,
+            346.0f, 289.79998779296875f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'B', '2', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'N', '0', '0'),
+        SHEN_FIELD(bounds) {280.29998779296875f, 277.70001220703125f,
+            346.0f, 289.79998779296875f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'B', '2', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'T', '0', '0'),
+        SHEN_FIELD(bounds) {280.29998779296875f, 277.70001220703125f,
+            346.0f, 289.79998779296875f}},
+#endif
     {SHEN_FIELD(name) REGION_WNN6, SHEN_FIELD(map) REGION_WN00,
         SHEN_FIELD(bounds) {202.6999969482422f, 203.89999389648438f,
             4.5f, 999.9000244140625f}},
@@ -143,6 +163,17 @@ static const MapRegionEntry mapRegions[] = {
     {SHEN_FIELD(name) REGION_WNNA, SHEN_FIELD(map) REGION_WN00,
         SHEN_FIELD(bounds) {233.60000610351562f, 200.0f,
             242.1999969482422f, 209.0f}},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'N', '2', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'N', '0', '0'),
+        SHEN_FIELD(bounds) {223.1999969482422f, 154.60000610351562f,
+            232.1999969482422f, 191.0f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'N', '2', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'N', '0', '0'),
+        SHEN_FIELD(bounds) {232.1999969482422f, 154.60000610351562f,
+            244.10000610351562f, 162.1999969482422f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'N', '2', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'N', '0', '0'),
+        SHEN_FIELD(bounds) {237.0f, 138.5f,
+            244.10000610351562f, 154.60000610351562f}},
+#endif
     {SHEN_FIELD(name) REGION_WR10, SHEN_FIELD(map) REGION_WR00,
         SHEN_FIELD(bounds) {180.60000610351562f, 183.60000610351562f,
             185.60000610351562f, 194.39999389648438f}},
@@ -152,9 +183,31 @@ static const MapRegionEntry mapRegions[] = {
     {SHEN_FIELD(name) REGION_WSC1, SHEN_FIELD(map) REGION_WS00,
         SHEN_FIELD(bounds) {27.299999237060547f, 186.89999389648438f,
             16.0f, 999.9000244140625f}},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'S', 'K', 'B'), SHEN_FIELD(map) SHEN_NAME4('W', 'S', '0', '0'),
+        SHEN_FIELD(bounds) {99.0f, 186.0f,
+            126.0f, 222.0f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'S', 'K', 'B'), SHEN_FIELD(map) SHEN_NAME4('W', 'S', '0', '0'),
+        SHEN_FIELD(bounds) {98.0f, 202.39999389648438f,
+            101.0f, 206.5f}},
+#endif
     {SHEN_FIELD(name) REGION_WTX0, SHEN_FIELD(map) AREA_WT00,
         SHEN_FIELD(bounds) {231.5f, 337.5f,
             261.79998779296875f, 356.79998779296875f}},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'N', '1', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'B', '0', '0'),
+        SHEN_FIELD(bounds) {262.0f, 250.0f,
+            272.0f, 276.5f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'N', '1', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'T', '0', '0'),
+        SHEN_FIELD(bounds) {262.0f, 250.0f,
+            272.0f, 276.5f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'T', '1', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'B', '0', '0'),
+        SHEN_FIELD(bounds) {260.0f, 276.3999938964844f,
+            285.0f, 290.0f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'T', '1', '0'), SHEN_FIELD(map) SHEN_NAME4('W', 'N', '0', '0'),
+        SHEN_FIELD(bounds) {260.0f, 276.3999938964844f,
+            285.0f, 290.0f}},
+#else
     {SHEN_FIELD(name) REGION_WT10, SHEN_FIELD(map) REGION_WB00,
         SHEN_FIELD(bounds) {261.0f, 277.3999938964844f,
             280.29998779296875f, 285.6000061035156f}},
@@ -164,12 +217,24 @@ static const MapRegionEntry mapRegions[] = {
     {SHEN_FIELD(name) REGION_WN10, SHEN_FIELD(map) AREA_WT00,
         SHEN_FIELD(bounds) {263.0f, 269.5f,
             271.5f, 277.3999938964844f}},
+#endif
     {SHEN_FIELD(name) REGION_WEWE, SHEN_FIELD(map) AREA_WE00,
         SHEN_FIELD(bounds) {53.0f, 93.0f,
             130.5f, 133.0f}},
     {SHEN_FIELD(name) REGION_WEEA, SHEN_FIELD(map) AREA_WE00,
         SHEN_FIELD(bounds) {130.5f, 73.0f,
             244.5f, 133.0f}},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'E', 'G', '3'), SHEN_FIELD(map) SHEN_NAME4('W', 'E', 'G', '0'),
+        SHEN_FIELD(bounds) {107.0f, 200.0f,
+            999.9000244140625f, 999.9000244140625f}},
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'E', 'G', '2'), SHEN_FIELD(map) SHEN_NAME4('W', 'E', 'G', '0'),
+        SHEN_FIELD(bounds) {103.9000015258789f, 200.0f,
+            999.9000244140625f, 999.9000244140625f}},
+    {SHEN_FIELD(name) SHEN_NAME4('Q', 'T', 'B', 'B'), SHEN_FIELD(map) SHEN_NAME4('Q', '1', '0', '0'),
+        SHEN_FIELD(bounds) {219.5f, 204.0f,
+            253.0f, 221.0f}},
+#endif
     {SHEN_FIELD(name) REGION_Q130, SHEN_FIELD(map) REGION_Q100,
         SHEN_FIELD(bounds) {172.6999969482422f, 187.8000030517578f,
             177.6999969482422f, 194.3000030517578f}},
@@ -188,6 +253,11 @@ static const MapRegionEntry mapRegions[] = {
     {SHEN_FIELD(name) REGION_Q220, SHEN_FIELD(map) AREA_Q200,
         SHEN_FIELD(bounds) {251.10000610351562f, 116.9000015258789f,
             293.0f, 156.0f}},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(name) SHEN_NAME4('Q', 'T', 'B', 'B'), SHEN_FIELD(map) SHEN_NAME4('Q', '3', '0', '0'),
+        SHEN_FIELD(bounds) {219.5f, 204.0f,
+            253.0f, 221.0f}},
+#endif
     {SHEN_FIELD(name) REGION_QAAQ, SHEN_FIELD(map) REGION_Q300,
         SHEN_FIELD(bounds) {245.8000030517578f, 194.3000030517578f,
             256.3999938964844f, 201.60000610351562f}},
@@ -362,7 +432,11 @@ static const MapRegionEntry mapRegions[] = {
 };
 static const MapRegionFallback mapRegionFallbacks[] = {
     {SHEN_FIELD(name) REGION_AR15, SHEN_FIELD(map) REGION_AR02},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_FIELD(name) SHEN_NAME4('W', 'E', 'G', '1'), SHEN_FIELD(map) SHEN_NAME4('W', 'E', 'G', '0')},
+#else
     {SHEN_FIELD(name) REGION_WB20, SHEN_FIELD(map) REGION_WB00},
+#endif
     {SHEN_FIELD(name) shen_name(), SHEN_FIELD(map) shen_name()},
 };
 
@@ -418,13 +492,20 @@ static const MapRegionFallback mapRegionRelations[] = {
     {SHEN_NAME4('A', 'R', '1', '5'), SHEN_NAME4('A', 'R', 'C', '0')},
     {SHEN_NAME4('A', 'R', '1', '5'), SHEN_NAME4('A', 'R', 'A', '0')},
     {SHEN_NAME4('A', 'R', '1', '5'), SHEN_NAME4('A', 'R', 'M', '0')},
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_NAME4('A', 'R', '1', '5'), SHEN_NAME4('A', 'R', 'X', '0')},
+    {SHEN_NAME4('A', 'R', '1', '5'), SHEN_NAME4('A', 'R', 'X', '6')},
+    {SHEN_NAME4('A', 'R', '1', '5'), SHEN_NAME4('A', 'R', 'X', '7')},
+#endif
     {SHEN_NAME4('W', 'S', 'S', 'S'), SHEN_NAME4('W', 'S', '0', '0')},
     {SHEN_NAME4('W', 'S', 'S', 'S'), SHEN_NAME4('W', 'S', 'Y', '0')},
     {SHEN_NAME4('W', 'K', 'K', '0'), SHEN_NAME4('W', 'K', '0', '0')},
     {SHEN_NAME4('W', 'K', 'K', '0'), SHEN_NAME4('W', 'K', 'A', '0')},
     {SHEN_NAME4('W', 'A', '1', '1'), SHEN_NAME4('W', 'E', 'G', '0')},
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {SHEN_NAME4('W', 'A', '1', '1'), SHEN_NAME4('W', 'E', 'G', '1')},
     {SHEN_NAME4('W', 'A', '1', '1'), SHEN_NAME4('W', 'E', 'G', '2')},
+#endif
     {SHEN_NAME4('W', 'E', 'E', '0'), SHEN_NAME4('W', 'E', '0', '0')},
     {SHEN_NAME4('W', 'E', 'E', '0'), SHEN_NAME4('W', 'E', 'S', 'M')},
     {SHEN_NAME4('W', 'E', 'E', '0'), SHEN_NAME4('W', 'E', 'T', '0')},
@@ -470,10 +551,9 @@ static const MapRegionFallback mapRegionRelations[] = {
     {SHEN_NAME4('Q', 'F', '1', '1'), SHEN_NAME4('Q', 'F', '4', '0')},
     {SHEN_NAME4('Q', 'F', '1', '1'), SHEN_NAME4('Q', 'K', 'B', 'T')},
     {shen_name(), shen_name()},
-
 };
 
-static const shen_name scenarioMapOperandNames[132] = {
+static const shen_name scenarioMapOperandNames[] = {
     SHEN_NAME4('A', 'K', 'K', '0'),
     SHEN_NAME4('A', 'R', '0', '1'),
     SHEN_NAME4('A', 'R', 'R', '0'),
@@ -515,7 +595,11 @@ static const shen_name scenarioMapOperandNames[132] = {
     SHEN_NAME4('A', 'A', '1', '0'),
     SHEN_NAME4('W', 'A', '1', '0'),
     SHEN_NAME4('W', 'A', '1', '1'),
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SHEN_NAME4('W', 'E', 'S', '1'),
+#else
+    SHEN_NAME4('W', 'E', 'M', '1'),
+#endif
     SHEN_NAME4('W', 'R', 'S', '2'),
     SHEN_NAME4('A', 'R', '1', '2'),
     SHEN_NAME4('A', 'R', '1', '3'),
@@ -605,7 +689,16 @@ static const shen_name scenarioMapOperandNames[132] = {
     SHEN_NAME4('W', 'N', '1', '0'),
     SHEN_NAME4('A', 'R', 'K', 'L'),
     SHEN_NAME4('W', 'E', 'W', 'E'),
-    SHEN_NAME4('W', 'E', 'E', 'A')
+    SHEN_NAME4('W', 'E', 'E', 'A'),
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SHEN_NAME4('W', 'N', '2', '0'),
+    SHEN_NAME4('W', 'E', 'G', '1'),
+    SHEN_NAME4('W', 'E', 'G', '2'),
+    SHEN_NAME4('W', 'E', 'G', '3'),
+    SHEN_NAME4('A', 'K', 'B', '0'),
+    SHEN_NAME4('Q', 'T', 'B', 'B'),
+    SHEN_NAME4('W', 'S', 'K', 'B'),
+#endif
 };
 
 } } // namespace shenmue::s2

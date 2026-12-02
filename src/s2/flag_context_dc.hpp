@@ -15,6 +15,7 @@ struct SearchTarget;
 
 struct ShenPlayerData {
     std::uint16_t fadeHoldFrames;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint16_t eventTransitionPhase;
     std::uint16_t retained04;
     std::int16_t sleepScheduleFlag;
@@ -24,9 +25,24 @@ struct ShenPlayerData {
         std::uint32_t loadingPhase;
         std::uint8_t freeQuestActive;
     };
+#else
+    std::int16_t sleepScheduleFlag;
+    std::int16_t queryArgument;
+    std::int16_t requestedHelpTopic;
+    std::int16_t helpTopic;
+    std::uint8_t freeQuestActive;
+    std::uint8_t retained0b;
+    std::uint32_t loadingPhase;
+#endif
     std::uint32_t flags;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t state;
+#endif
     FlagRecord *firstRecord;
     FlagRecord *triggerRecord;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    FlagRecord *requiredRecord;
+#endif
     std::int32_t idleEvaluations;
     PakGlobalData *pendingPack;
     std::int32_t pendingEventType;
@@ -43,6 +59,7 @@ struct ShenPlayerData {
     std::int32_t callDepth;
     FlagRecord *returnRecords[10];
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Ownerflag_context_dchppLayoutCheck0[(sizeof(ShenPlayerData) == 0x7c) ? 1 : -1];
 typedef char Ownerflag_context_dchppLayoutCheck1[(offsetof(ShenPlayerData, sleepScheduleFlag) == 6) ? 1 : -1];
 typedef char Ownerflag_context_dchppLayoutCheck2[(offsetof(ShenPlayerData, contextIndex) == 8) ? 1 : -1];
@@ -53,6 +70,19 @@ typedef char Ownerflag_context_dchppLayoutCheck6[(offsetof(ShenPlayerData, recor
 typedef char Ownerflag_context_dchppLayoutCheck7[(offsetof(ShenPlayerData, callbackContext) == 0x40) ? 1 : -1];
 typedef char Ownerflag_context_dchppLayoutCheck8[(offsetof(ShenPlayerData, callDepth) == 0x50) ? 1 : -1];
 typedef char Ownerflag_context_dchppLayoutCheck9[(offsetof(ShenPlayerData, returnRecords) == 0x54) ? 1 : -1];
+
+#else
+typedef char Ownerflag_context_dchppRetailLayoutCheck0[(sizeof(ShenPlayerData) == 0x84) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck1[(offsetof(ShenPlayerData, sleepScheduleFlag) == 2) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck2[(offsetof(ShenPlayerData, freeQuestActive) == 0xa) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck3[(offsetof(ShenPlayerData, loadingPhase) == 0xc) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck4[(offsetof(ShenPlayerData, firstRecord) == 0x18) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck5[(offsetof(ShenPlayerData, targets) == 0x30) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck6[(offsetof(ShenPlayerData, record) == 0x38) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck7[(offsetof(ShenPlayerData, callbackContext) == 0x48) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck8[(offsetof(ShenPlayerData, callDepth) == 0x58) ? 1 : -1];
+typedef char Ownerflag_context_dchppRetailLayoutCheck9[(offsetof(ShenPlayerData, returnRecords) == 0x5c) ? 1 : -1];
+#endif
 
 extern ShenPlayerData shenPlayerData;
 extern FlagRecord *g_selectedFlagCandidate;

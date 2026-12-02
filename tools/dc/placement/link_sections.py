@@ -165,6 +165,8 @@ for n, (oa, osz) in orig.items():
         libfn.append(oa)
         if obj or not n.startswith("FUN_"):
             libnamed.append(oa)
+libfn.extend(useorig.values())
+libnamed.extend(useorig.values())
 libfn.sort()
 libnamed.sort()
 allfn = sorted(a for a, _ in orig.values()) + [TEXT[1]]

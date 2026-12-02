@@ -79,6 +79,10 @@ void UpdateWeatherWind();
 
 WeatherWind *GetWind();
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void SetWindFreezeFlag(WeatherWind *wind, std::int32_t enabled);
+#endif
+
 void UpdateSecondaryWeatherWind();
 
 void RegisterWeatherFixc(WeatherFixcOwner *owner);
@@ -664,6 +668,9 @@ void SetNewWindPhaseAndSpeed(std::int32_t phase, float speed) {
         return;
     BeginWindPhaseTransition(wind, phase);
     BeginWindSpeedTransition(wind, speed);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetWindFreezeFlag(wind, 1);
+#endif
 }
 
 // @verified - d
@@ -677,6 +684,9 @@ void SyncWindWithWDATWeatherState() {
     UpdateWeatherTimelines(data, time.year, time.month, time.day, time.hour, time.minute);
     BeginWindPhaseTransition(wind, GetWeatherPhaseForCurrentDay(data));
     BeginWindSpeedTransition(wind, GetWeatherIntensityForCurrentDay(data) / 30.0f);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetWindFreezeFlag(wind, 0);
+#endif
 }
 
 // @verified - d
@@ -695,12 +705,18 @@ void QueueWeatherExecution(const MapInfoChunk *weatherChunk) {
     ResetWeatherChannelOverrides();
     ResetWeatherOverrides();
     ResetReservedWeatherOverrides();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ReadWeatherConditionData();
+#endif
     SetWeatherTableMode(1);
     g_sceneWeatherData = 0;
     g_weatherExecution.updateEnabled = 1;
     g_weatherExecution.updateTime = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_weatherExecution.task = HLib::EnqueueTaskWithoutParameter(ExecuteWeather_Callback, 13, 8, WEATHER_EXECUTION_TASK);
+#else
+    g_weatherExecution.task = HLib::EnqueueTaskWithoutParameter(ExecuteWeather_Callback, 12, 8, WEATHER_EXECUTION_TASK);
+#endif
     g_weatherExecution.data = SetupWeatherData(86);
     g_weatherExecution.minute = 0;
     g_weatherExecution.hour = 0;

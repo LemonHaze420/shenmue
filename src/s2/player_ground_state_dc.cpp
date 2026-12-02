@@ -48,13 +48,13 @@ float plymGetLimitingCollisionDistance() {
 
 // @verified - d
 float plymGetSpeedZ() {
-    const std::byte *const model = reinterpret_cast<const std::byte *>(g_playerRuntimePointer->model);
+    const PlayerModelState *const model = g_playerRuntimePointer->model;
     if (!model)
         return 0.0f;
-    const std::int32_t state = *reinterpret_cast<const std::int32_t *>(model + kPlayerMotionStateOffset);
+    const std::int32_t state = model->motionState;
     if (!state || state == 9)
         return 0.0f;
-    return *reinterpret_cast<const float *>(model + kPlayerSpeedZOffset);
+    return model->speedZ;
 }
 
 // @verified - d

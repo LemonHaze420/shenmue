@@ -395,19 +395,41 @@ void InitializePlayerSceneContexts(PlayerModelState &state) {
 
 // @verified - d
 std::int32_t plymScheduleOneShotFlagCallback(std::int16_t minute) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
     PlayerModelState *const state = runtime->model;
+#else
+    PlayerModelState *const state = g_playerRuntimePointer->model;
+#endif
     if (!state || state->heldStateMode)
         return -1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     state->heldStateFlags &= 0xbfffU;
+#else
+    state->heldStateFlags &= 0x3fffU;
+#endif
     if (minute)
         state->heldStateFlags |= 0x4000U;
     state->heldStateTriggerMinute = minute;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (state->heldStateFlags & 0x4000U)
         runtime->field08 |= 0x10;
     else
         runtime->field08 &= ~0x10;
+#else
+    if (state->heldStateFlags & 0x4000U) {
+        PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+        runtime->field08 = (runtime->field08 & ~0x30) | 0x10;
+        runtime->scheduledCallbackMinute = minute;
+    } else {
+        PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+        runtime->field08 &= ~0x30;
+        runtime->scheduledCallbackMinute = minute;
+    }
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     runtime->scheduledCallbackMinute = minute;
+#endif
     return 0;
 }
 

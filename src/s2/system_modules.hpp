@@ -36,14 +36,22 @@ enum {
     SystemModule_Hot = 3,
     SystemModule_Title = 4,
     SystemModule_Option = 5,
+#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SystemModule_Null = 23,
+    SystemModule_Game = 6,
+#else
     SystemModule_Null = 6,
     SystemModule_Game = 7,
-    SystemModule_Sample = 8,
-    SystemModule_OutRun = 9,
-    SystemModule_AfterBurner = 10,
-    SystemModule_HangOn = 11,
-    SystemModule_SpaceHarrier = 12,
-    SystemModule_Credits = 13,
+#endif
+    SystemModule_Sample = SystemModule_Game + 1,
+    SystemModule_OutRun = SystemModule_Game + 2,
+    SystemModule_AfterBurner = SystemModule_Game + 3,
+    SystemModule_HangOn = SystemModule_Game + 4,
+    SystemModule_SpaceHarrier = SystemModule_Game + 5,
+    SystemModule_Credits = SystemModule_Game + 6,
+#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SystemModule_External13 = 13,
+#endif
     SystemModule_External14 = 14,
     SystemModule_External15 = 15,
     SystemModule_External16 = 16,

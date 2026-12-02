@@ -24,7 +24,11 @@ bool NotifyMemoFlag(std::int32_t flag, bool selected);
 #define FONT_STORAGE ::shenmue::shen_name(SHEN_NAME(FONT))
 #define FLAG_DESCRIPTOR_STORAGE ::shenmue::shen_name(SHEN_NAME(FLGB))
 #define FLAG_WORK_STORAGE ::shenmue::shen_name(SHEN_NAME(FLGW))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::size_t kArmMotionMemoryBytes = 0x8400;
+#else
+static const std::size_t kArmMotionMemoryBytes = 0x8800;
+#endif
 static const std::size_t kFlagWorkBytes = 0xbb6;
 extern std::byte *g_armMotionMemory;
 extern std::byte *g_memoShenmue1Table;

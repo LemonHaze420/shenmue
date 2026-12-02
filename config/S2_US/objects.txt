@@ -186,6 +186,7 @@ src/s2/footstep.cpp
 src/s2/legacy_sprite.cpp
 src/s2/load_title_dc.cpp
 src/s2/load_title.cpp
+src/s2/load_title_data_dc.c
 src/s2/load_title_draw_dc.cpp
 src/s2/colour_bar_dc.cpp
 src/s2/title_sprite_dc.cpp

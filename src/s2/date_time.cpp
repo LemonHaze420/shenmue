@@ -2040,6 +2040,12 @@ void shenSetClockAndCompassRenderTo(std::uint8_t suppressed) {
     g_clockAndCompassSuppressed = suppressed;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t shenIsClockAndCompassRenderEnabled() {
+    return g_clockAndCompassSuppressed == 0;
+}
+#endif
+
 #else
 
 void shenSetClockAndCompassRenderTo(std::int32_t suppressed) noexcept {

@@ -4,24 +4,39 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#include <cstddef>
-#include <cstdint>
+#include <stddef.h>
 
-namespace shenmue { namespace s2 {
+#ifdef __cplusplus
+namespace shenmue {
+namespace s2 {
+#endif
 
-struct ConditionalMemoLine {
-    std::int32_t flags[2];
+typedef struct ConditionalMemoLine {
+    long flags[2];
     const char *text[2];
     const char *ruby[2];
-};
+} ConditionalMemoLine;
 typedef char Layout_memo_flags_dc_0[(sizeof(ConditionalMemoLine) == 24) ? 1 : -1];
 typedef char Layout_memo_flags_dc_1[(offsetof(ConditionalMemoLine, text) == 8) ? 1 : -1];
 typedef char Layout_memo_flags_dc_2[(offsetof(ConditionalMemoLine, ruby) == 16) ? 1 : -1];
 
-extern const std::int16_t memoLineFlags[146][10];
-
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US)
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern const short memoLineFlags[135][10];
+extern const ConditionalMemoLine conditionalMemoLines[45];
+#ifdef __cplusplus
+}
+#endif
+#else
+extern const short memoLineFlags[146][10];
 extern const ConditionalMemoLine conditionalMemoLines[14];
+#endif
 
-} } // namespace shenmue::s2
+#ifdef __cplusplus
+} // namespace s2
+} // namespace shenmue
+#endif
 
 #endif

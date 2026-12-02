@@ -416,6 +416,105 @@ std::uint8_t *g_naviTrailTexturePixels = 0;
 std::uint32_t g_savedNaviMarkers[128];
 std::int32_t g_savedNaviMarkerCursor = 0;
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+struct NativeNaviTrailPoint {
+    std::uint8_t x, y;
+};
+struct NativeNaviTrailStorage {
+    NativeNaviTrailPoint points[1022];
+    std::int16_t next, count;
+};
+typedef char NativeNaviTrailStorageSize[sizeof(NativeNaviTrailStorage) == 0x800 ? 1 : -1];
+NativeNaviTrailStorage g_savedNaviTrail;
+
+void ClearSavedNaviTrail() {
+    std::memset(&g_savedNaviTrail, 0, sizeof(g_savedNaviTrail));
+}
+
+void AppendSavedNaviTrail(std::uint8_t x, std::uint8_t y) {
+    g_savedNaviTrail.points[g_savedNaviTrail.next].x = x;
+    g_savedNaviTrail.points[g_savedNaviTrail.next].y = y;
+    if (++g_savedNaviTrail.next > 1021)
+        g_savedNaviTrail.next = 0;
+    if (++g_savedNaviTrail.count > 1021)
+        g_savedNaviTrail.count = 1022;
+    SetNaviTrailPixel(x, y, 0);
+}
+
+void ReplaySavedNaviTrail() {
+    std::int32_t remaining = 0;
+    std::int32_t scanned = 0;
+    std::int32_t index = g_savedNaviTrail.next;
+    for (;;) {
+        --index;
+        if (scanned > 1023)
+            return;
+        if (index < 0)
+            index = 1023;
+        if (index < 1022) {
+            if (g_savedNaviTrail.count <= remaining++)
+                return;
+            SetNaviTrailPixel(g_savedNaviTrail.points[index].x, g_savedNaviTrail.points[index].y, 0);
+        }
+        ++scanned;
+    }
+}
+
+std::uint32_t CompactSavedNaviMarkers() {
+    struct MarkerState {
+        NativeNaviMarker markers[128];
+    } compacted;
+    std::memset(&compacted, 0, sizeof(compacted));
+    NativeNaviMarker *output = compacted.markers;
+    std::int32_t count = 0;
+    for (std::int32_t i = 0; i < 128; ++i) {
+        const std::uint32_t index = (g_savedNaviMarkerCursor + i) & 127;
+        if (index < 128) {
+            const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(g_savedNaviMarkers + index);
+            if (marker.type) {
+                output->active = marker.active;
+                output->type = marker.type;
+                output->area = marker.area;
+                output->floor = marker.floor;
+                output->x = marker.x;
+                output->z = marker.z;
+                ++output;
+                ++count;
+            }
+        }
+    }
+    *reinterpret_cast<MarkerState *>(g_savedNaviMarkers) = compacted;
+    g_savedNaviMarkerCursor = count;
+    return count;
+}
+
+std::uint32_t SaveNaviMarkers(std::uint32_t *destination) {
+    CompactSavedNaviMarkers();
+    void *(*const copy)(void *, const void *, std::size_t) = std::memcpy;
+    copy(destination, g_savedNaviMarkers, sizeof(g_savedNaviMarkers));
+    return g_savedNaviMarkerCursor;
+}
+
+std::uint32_t LoadNaviMarkers(const std::uint32_t *source) {
+    g_savedNaviMarkerCursor = 0;
+    void *(*const copy)(void *, const void *, std::size_t) = std::memcpy;
+    copy(g_savedNaviMarkers, source, sizeof(g_savedNaviMarkers));
+    CompactSavedNaviMarkers();
+    return g_savedNaviMarkerCursor;
+}
+
+std::int32_t SaveNaviTrail(std::byte *destination) {
+    std::memcpy(destination, &g_savedNaviTrail, sizeof(g_savedNaviTrail));
+    return g_savedNaviTrail.count;
+}
+
+std::int32_t LoadNaviTrail(const std::byte *source) {
+    std::memcpy(&g_savedNaviTrail, source, sizeof(g_savedNaviTrail));
+    return g_savedNaviTrail.count;
+}
+#endif
+
+
 static void ClearSavedNaviReloadState() {
     naviRetainedMap = 0;
 }
@@ -428,6 +527,9 @@ static void ClearSavedNaviMarkers() {
 // @verified - d
 void ResetNaviSavedData() {
     ClearSavedNaviMarkers();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ClearSavedNaviTrail();
+#endif
     ClearSavedNaviReloadState();
 }
 
@@ -495,7 +597,11 @@ void PlotNaviTrailLocation(const Vector3 *location, const NativeNaviMapConfig *c
     x = __builtin_fmaf(x, scale, 128.0f);
     y = __builtin_fmaf(y, scale, 128.0f);
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     SetNaviTrailPixel(static_cast<std::uint8_t>(static_cast<std::int32_t>(x)), static_cast<std::uint8_t>(static_cast<std::int32_t>(y)), 0);
+#else
+    AppendSavedNaviTrail(static_cast<std::uint8_t>(static_cast<std::int32_t>(x)), static_cast<std::uint8_t>(static_cast<std::int32_t>(y)));
+#endif
 }
 
 void SetNaviTrailStamp(std::int32_t stamp) {
@@ -723,7 +829,11 @@ void PrepareNaviFrame(void *data) {
             threshold = 2.5f;
         if (distance > threshold) {
             task->position = position;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             SetNaviTrailPixel(x, y, 0);
+#else
+            AppendSavedNaviTrail(x, y);
+#endif
         }
     }
     mapScale *= zoom;
@@ -972,6 +1082,10 @@ void NAVI_DummyWait_Enqueue(std::int8_t queue) {
                 if (IsQronNaviArea(g_currentMap))
                     naviFlags |= 4U;
             }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if ((naviFlags & 2U) && config != 16)
+                ReplaySavedNaviTrail();
+#endif
         }
     }
     SelectNaviMapMarkers();

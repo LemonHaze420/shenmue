@@ -186,7 +186,9 @@ std::uint16_t motionFrameEvent{};
 constexpr std::uint8_t frameMarkerWidths[57]{0, 4, 4, 16, 8, 8, 8, 8, 4, 4, 4, 8, 8, 4, 8, 8, 4, 4, 8, 8, 8, 4, 8, 8, 8, 16, 12, 28, 4, 8, 8, 4, 8, 8, 8, 8, 8,
     12, 8, 12, 8, 8, 4, 8, 8, 4, 4, 4, 4, 16, 8, 12, 8, 4, 8, 4, 4};
 
-constexpr float guardImpactMultipliers[16]{6, 6.4f, 6.8f, 7.2f, 7.6f, 8, 8.4f, 8.8f, 9.2f, 9.6f, 10, 10.4f, 10.8f, 11.2f, 11.6f, 12};
+constexpr float guardImpactMultipliers[16]{
+#include "s2/fight_guard_impact_multipliers.inc"
+};
 
 // Native fight-timer colour scheme byte: read by the timer digits and separators, never written on PC.
 std::int8_t timerColourMode{};
@@ -1988,11 +1990,17 @@ void vfActorMotionNullsub(CharacterNode *node);
 
 // @verified - d
 void vfUpdatePoseWithSfx(FightActorRuntimePrefix *actor) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     vfActorMotionNullsub(GetCharacterNode(actor->character));
+#endif
     vfActorUpdateState(actor, actor->actor);
     if (actor->game->stateFlags & 0x80000U)
         return;
     if (actor->formationFlags & 0x40000U) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (actor->hitStateFlags & 0xc0000U)
+            return;
+#endif
         const std::uint8_t period = MOTION_VALUE(std::uint8_t, actor, 0x942);
         if (period <= 1 || actor->game->elapsedTicks % period == 0)
             vfHandleImpactSfxAndDefeat(actor, 1, 2);
@@ -2156,6 +2164,9 @@ void vfInitializeActorMotionState(FightActorRuntimePrefix *actor) {
         style = reinterpret_cast<const std::byte *>(g_pFightStage->styles[0].file);
     mtwkSetExtraFlag(motion, 6, 0);
     mtwkRegisterGroundTargetCallbacks(motion, actor);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    mtwkSetConstraintAngle(motion, 0x800);
+#endif
     MOTION_VALUE(const std::byte *, actor, 0x28) = STYLE_SECTION(style + 4);
     MOTION_VALUE(const std::byte *, actor, 0x2c) = STYLE_SECTION(style + 8);
     MOTION_VALUE(const std::byte *, actor, 0x30) = STYLE_SECTION(style + 12);
@@ -7418,5 +7429,11 @@ void vfPlayFightSfx(std::uint32_t sound, VFActor *self, std::uint8_t mode) {
 
 #endif
 
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern const float guardImpactMultipliers[16] = {
+#include "s2/fight_guard_impact_multipliers.inc"
+};
+#endif
 } // namespace s2
 } // namespace shenmue

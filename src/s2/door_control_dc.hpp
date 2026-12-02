@@ -68,8 +68,15 @@ struct DoorAreaMetadata {
     std::int16_t opens, closes;
     std::uint8_t knock, answer;
     std::uint32_t flagRulesOffset;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int8_t dialogues[4];
+#endif
 };
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_door_control_dc_6[(sizeof(DoorAreaMetadata) == 0x0c) ? 1 : -1];
+#else
+typedef char Layout_door_control_dc_6[(sizeof(DoorAreaMetadata) == 0x10) ? 1 : -1];
+#endif
 typedef char Layout_door_control_dc_7[(offsetof(DoorTaskEntry, secondary) == 0x0c) ? 1 : -1];
 typedef char Layout_door_control_dc_8[(offsetof(DoorTaskEntry, claimant) == 0x10) ? 1 : -1];
 typedef char Layout_door_control_dc_9[(offsetof(DoorTaskEntry, motionNode) == 0x14) ? 1 : -1];
@@ -87,11 +94,20 @@ struct DoorIngressState {
     shen_name selectedDoor;
     std::int32_t side, leafSide;
     Vector3 position;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 origin;
+#endif
     Vector3i rotation;
 };
 typedef char Layout_door_control_dc_13[(offsetof(DoorIngressState, position) == 0x0c) ? 1 : -1];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_door_control_dc_14[(offsetof(DoorIngressState, rotation) == 0x18) ? 1 : -1];
 typedef char Layout_door_control_dc_15[(sizeof(DoorIngressState) == 0x24) ? 1 : -1];
+#else
+typedef char DoorIngressOriginOffset[(offsetof(DoorIngressState, origin) == 0x18) ? 1 : -1];
+typedef char Layout_door_control_dc_14[(offsetof(DoorIngressState, rotation) == 0x24) ? 1 : -1];
+typedef char Layout_door_control_dc_15[(sizeof(DoorIngressState) == 0x30) ? 1 : -1];
+#endif
 extern DoorIngressState g_doorIngress;
 bool ComputeDoorIngress(std::int32_t doorId, const Vector3 *currentPosition, Vector3 *targetPosition);
 bool ComputeDoorEgress(std::int32_t doorId, const Vector3 *currentPosition, Vector3 *targetPosition);
@@ -102,7 +118,11 @@ extern std::int32_t g_doorCurrentStream, g_doorEntryMotion, g_doorEntryWait;
 extern float g_doorCrossingZ;
 std::int32_t SetDoorAuthorSecondaryNodes(shen_name author, std::int32_t visible);
 const char *GetDoorAuthorName(shen_name name);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t LoadDoorAuthor(shen_name author);
+#else
+std::int32_t LoadDoorAuthor(shen_name author, std::int32_t withAudio = 1);
+#endif
 std::int32_t RestoreDoorAuthor(std::int32_t restoreAudio);
 std::int32_t EnterDoorSubscene(shen_name author);
 std::int32_t LeaveDoorSubscene(shen_name author);
@@ -113,7 +133,11 @@ std::int32_t doorTriggerTransition(shen_name subject, shen_name claimant);
 void UpdateDoorAuthorController();
 void UpdateDoorDestinationController();
 void drUpdateEntry();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void drBeginEntry(shen_name subject);
+#else
+std::int32_t drBeginEntry(shen_name subject);
+#endif
 std::int32_t GetDoorInteractionAction(shen_name subject);
 bool drIsDoorButtonAvailable(shen_name subject);
 shen_name GetNearbyDoorForNpc(const Vector3 *position);

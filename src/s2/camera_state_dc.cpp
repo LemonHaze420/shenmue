@@ -705,6 +705,7 @@ void camCtrlCheckCollision(CameraRuntime &camera) {
         am2Vector3Add(&target, &camera.nextTargetPosition, &delta);
     }
     std::int32_t found = FindFieldSegmentOffsetInWorld(&hit, &camera.nextPosition, &target);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!found) {
         Vector3 intersection;
         Vector3 rightStart, leftStart, rightEnd, leftEnd;
@@ -735,6 +736,7 @@ void camCtrlCheckCollision(CameraRuntime &camera) {
             am2Vector3Add(&hit, &target, &delta);
         }
     }
+#endif
     if (found) {
         am2Vector3Scale(&delta, &direction, 0.01f);
         am2Vector3Add(&camera.nextPosition, &hit, &delta);
@@ -763,6 +765,17 @@ void camCtrlSetTargetHeightDistance(float distance) {
 
 void camCtrlSetBasePitchBias(std::int16_t bias) {
     g_cameraControl->basePitchBias = bias;
+}
+#endif
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t camCtrlGetContextVal() {
+    CameraRuntime *camera = g_cameraControl;
+    if (!(camera->flags & 0x200000U))
+        return 0;
+    if (camera->contextMode == 10)
+        return 2;
+    return 1;
 }
 #endif
 

@@ -53,18 +53,32 @@ typedef char Layout_fight_4[(offsetof(VCDS_t, probability) == 0x30) ? 1 : -1];
 typedef char Layout_fight_5[(offsetof(VCDS_t, previousAnimation) == 0x3e) ? 1 : -1];
 typedef char Layout_fight_6[(offsetof(VCDS_t, reactionMask) == 0x4c) ? 1 : -1];
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const bool kFightDialogueGameJam = true;
+#else
+static const bool kFightDialogueGameJam = false;
+#endif
 struct VCDW_t {
-    std::uint8_t state, currentPriority;
+    std::uint8_t state;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint8_t currentPriority;
+#else
+    std::uint8_t retained01;
+    std::int16_t currentPriority;
+#endif
     std::uint16_t flags;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint16_t retained06;
+#endif
     VCDS_t *records;
     std::uint32_t retained08, nextId, counter, retained14;
     std::int16_t selected, parameters;
-    std::byte retained1c[0x34];
+    std::byte retained1c[kFightDialogueGameJam ? 0x34 : 0x30];
 };
 typedef char Layout_fight_7[(sizeof(VCDW_t) == 0x50) ? 1 : -1];
-typedef char Layout_fight_8[(offsetof(VCDW_t, records) == 4) ? 1 : -1];
-typedef char Layout_fight_9[(offsetof(VCDW_t, nextId) == 0xc) ? 1 : -1];
-typedef char Layout_fight_10[(offsetof(VCDW_t, selected) == 0x18) ? 1 : -1];
+typedef char Layout_fight_8[(offsetof(VCDW_t, records) == (kFightDialogueGameJam ? 4 : 8)) ? 1 : -1];
+typedef char Layout_fight_9[(offsetof(VCDW_t, nextId) == (kFightDialogueGameJam ? 0xc : 0x10)) ? 1 : -1];
+typedef char Layout_fight_10[(offsetof(VCDW_t, selected) == (kFightDialogueGameJam ? 0x18 : 0x1c)) ? 1 : -1];
 #endif
 struct Character;
 struct FightActorRuntimePrefix;

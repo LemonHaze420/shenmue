@@ -274,9 +274,14 @@ std::int32_t UpdateElevatorDoor(ElevatorTaskPayload *payload);
 
 ElevatorTaskPayload *g_elevatorRegistry[8];
 
-ElevatorResourceRecord g_elevatorResources[25] = {
-    {SHEN_NAME4('R', '5', '9', '9'), 1, -32768, {287.100006f, 100.0f, 163.149994f}, {0x0U, 0x201U, 0x0U, 0x0U}, 49, 0x0U},
-    {SHEN_NAME4('R', '5', '9', '8'), 1, -16384, {271.149994f, 100.0f, 203.399994f}, {0x0U, 0x175U, 0x0U, 0x0U}, 49, 0x0U},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+enum { QaElevatorFlags = 0, QfInitialFloor = 18 };
+#else
+enum { QaElevatorFlags = 0x100, QfInitialFloor = 0 };
+#endif
+ElevatorResourceRecord g_elevatorResources[] = {
+    {SHEN_NAME4('R', '5', '9', '9'), 1, -32768, {287.100006f, 100.0f, 163.149994f}, {0x0U, 0x201U, 0x0U, 0x0U}, 49, QaElevatorFlags},
+    {SHEN_NAME4('R', '5', '9', '8'), 1, -16384, {271.149994f, 100.0f, 203.399994f}, {0x0U, 0x175U, 0x0U, 0x0U}, 49, QaElevatorFlags},
     {SHEN_NAME4('R', '5', '9', '7'), 3, 16384, {214.850006f, 100.0f, 217.800003f}, {0x0U, 0x47cU, 0x0U, 0x0U}, 11, 0x0U},
     {SHEN_NAME4('R', '5', '9', '6'), 1, 16384, {214.850006f, 100.0f, 221.399994f}, {0x0U, 0x3c7U, 0x0U, 0x0U}, 49, 0x0U},
     {0, 0, 0, {0.0f, 0.0f, 0.0f}, {0x0U, 0x0U, 0x0U, 0x0U}, 0, 0x0U},
@@ -284,7 +289,7 @@ ElevatorResourceRecord g_elevatorResources[25] = {
     {0, 0, 0, {0.0f, 0.0f, 0.0f}, {0x0U, 0x0U, 0x0U, 0x0U}, 0, 0x0U},
     {SHEN_NAME4('R', '5', '9', '9'), 1, 0, {179.100006f, 100.0f, 125.75f}, {0x8000U, 0x924U, 0x0U, 0x0U}, 49, 0x0U},
     {0, 0, 0, {0.0f, 0.0f, 0.0f}, {0x0U, 0x0U, 0x0U, 0x0U}, 0, 0x0U},
-    {SHEN_NAME4('R', '5', '9', '8'), 1, 0, {171.899994f, 100.0f, 71.75f}, {0x0U, 0x5U, 0x0U, 0x0U}, 49, 0x0U},
+    {SHEN_NAME4('R', '5', '9', '8'), 1, 0, {171.899994f, 100.0f, 71.75f}, {0x0U, 0x5U, 0x0U, 0x0U}, 49, QaElevatorFlags},
     {0, 0, 0, {0.0f, 0.0f, 0.0f}, {0x0U, 0x0U, 0x0U, 0x0U}, 0, 0x0U},
     {SHEN_NAME4('R', '5', '9', '2'), 1, -16384, {256.75f, 100.0f, 81.0f}, {0x0U, 0x1555U, 0x0U, 0x0U}, 49, 0x0U},
     {SHEN_NAME4('R', '5', '9', '3'), 1, -32768, {292.5f, 100.0f, 102.849998f}, {0x0U, 0x3ffU, 0x0U, 0x0U}, 49, 0x0U},
@@ -292,15 +297,45 @@ ElevatorResourceRecord g_elevatorResources[25] = {
     {SHEN_NAME4('R', '5', '9', '5'), 1, -32768, {299.700012f, 100.0f, 102.849998f}, {0x0U, 0x155U, 0x0U, 0x0U}, 49, 0x0U},
     {SHEN_NAME4('R', '5', '9', '6'), 1, -32768, {303.299988f, 100.0f, 102.849998f}, {0x0U, 0x211U, 0x0U, 0x0U}, 49, 0x0U},
     {0, 0, 0, {0.0f, 0.0f, 0.0f}, {0x0U, 0x0U, 0x0U, 0x0U}, 0, 0x0U},
-    {SHEN_NAME4('R', '5', '9', '9'), 18, -16384, {249.550003f, 100.0f, 118.800003f}, {0x8000U, 0x0U, 0x2U, 0x0U}, 49, 0x1008U},
+    {SHEN_NAME4('R', '5', '9', '9'), QfInitialFloor, -16384, {249.550003f, 100.0f, 118.800003f}, {0x8000U, 0x0U, 0x2U, 0x0U}, 49, 0x1008U},
     {SHEN_NAME4('R', '5', '9', '8'), -4, -16384, {249.550003f, 100.0f, 122.400002f}, {0x800U, 0x0U, 0x0U, 0x80U}, 49, 0x1008U},
     {SHEN_NAME4('R', '5', '9', '7'), 0, -16384, {249.550003f, 100.0f, 126.0f}, {0xa000U, 0x0U, 0x0U, 0x0U}, 49, 0x1000U},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {SHEN_NAME4('R', '5', '9', '6'), 1, -32768, {220.5f, 100.0f, 180.25f}, {0x0U, 0x0U, 0x0U, 0x0U}, 49, 0x400U},
+#else
+    {SHEN_NAME4('R', '5', '9', '6'), 17, -32768, {220.5f, 100.0f, 180.259995f}, {0x0U, 0x80U, 0x1U, 0x0U}, 49, 0x0U},
+#endif
     {SHEN_NAME4('R', '5', '9', '5'), 1, 16384, {236.449997f, 100.0f, 167.399994f}, {0x0U, 0x0U, 0x0U, 0x0U}, 49, 0x400U},
     {0, 0, 0, {0.0f, 0.0f, 0.0f}, {0x0U, 0x0U, 0x0U, 0x0U}, 0, 0x0U},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {SHEN_NAME4('R', '5', '9', '8'), -4, -16384, {249.550003f, 82.0f, 122.400002f}, {0x800U, 0x0U, 0x0U, 0x80U}, 49, 0x8U},
     {0, 0, 0, {0.0f, 0.0f, 0.0f}, {0x0U, 0x0U, 0x0U, 0x0U}, 0, 0x0U},
+#endif
 };
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+ElevatorResourceRecord *g_elevatorPersistentTables[] = {
+    g_elevatorResources, g_elevatorResources + 5, g_elevatorResources + 7,
+    g_elevatorResources + 9, g_elevatorResources + 11, g_elevatorResources + 17, 0};
+
+void RestoreElevatorPersistentState(const std::int8_t *input) {
+    if (!*input)
+        return;
+    ++input;
+    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
+        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
+            record->currentFloor = *input++;
+    }
+}
+
+void CaptureElevatorPersistentState(std::int8_t *output) {
+    *output++ = 1;
+    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
+        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
+            *output++ = static_cast<std::int8_t>(record->currentFloor);
+    }
+}
+#endif
 
 ElevatorModelSource g_elevatorModelSources[3] = {{0, "ELVTTOUG.MT7", {1.0f, 1.1799999475479126f, 0.10999999940395355f}, -32768, 0, 0x4445, 0.5f, 31857.0f},
     {0, "ELVTTUEG.MT7", {0.0f, 2.4700000286102295f, 0.10000000149011612f}, -32768, 0, 0, 0.0f, 0.0f},
@@ -435,9 +470,11 @@ void elevator_task_Enqueue() {
     case SHEN_NAME4('Q', 'U', 'G', '0'):
         resource = g_elevatorResources + 17;
         break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case SHEN_NAME4('0', '2', '6', '0'):
         resource = g_elevatorResources + 23;
         break;
+#endif
     default:
         resource = 0;
         break;

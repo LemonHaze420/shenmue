@@ -3496,6 +3496,26 @@ std::int32_t IsPartyCompanion(shen_name name) {
         return 0;
     return 1;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t CanPartyCompanionEnterScenario(shen_name name) {
+    const PartyCompanion *const party = FindPartyCompanionByName(name);
+    if (!party || !(party->flags & 2U) || static_cast<std::int8_t>(party->behaviorState) != 8)
+        return 1;
+    return 0;
+}
+#endif
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool IsPartyCompanionOnStairs(shen_name name) {
+    const PartyCompanion *const party = FindPartyCompanionByName(name);
+    if (!party)
+        return false;
+    if (!(party->movement->flags & 8U))
+        return false;
+    return true;
+}
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)

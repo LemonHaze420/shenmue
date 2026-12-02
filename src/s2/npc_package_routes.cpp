@@ -601,10 +601,19 @@ void InitializeQuickIconSprite() {
 // @verified - d
 std::int32_t npcGetCanInteract(shen_name name) {
     const NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const NpcRouteStateContextPrefix *const context = &entry->stateContext;
     if (!entry)
         return 0;
     return context->flags & 1U;
+#else
+    if (!entry)
+        return 0;
+    const NpcRouteStateContextPrefix *const context = &entry->stateContext;
+    if (context->flags & 1U)
+        return 1;
+    return 0;
+#endif
 }
 
 #endif
@@ -1188,10 +1197,18 @@ Vector3 NpcAreaPosition(Vector3 position) {
 
 std::uint16_t SelectNpcLocomotion(const NpcRouteStateContext &context, std::uint32_t selector) {
     constexpr std::array<std::array<std::uint16_t, 15>, 4> motions{
-        {{0xf03e, 0xf0ff, 0xf07e, 0xf084, 0xf09e, 0xf0d1, 0xf060, 0xf086, 0xf005, 0xf078, 0xf058, 0xf084, 0xf084, 0xf0a4, 0xf0a6},
-            {0xf006, 0xf006, 0xf006, 0xf0e6, 0xf0e6, 0xf0e6, 0xf006, 0xf006, 0xf006, 0xf006, 0xf006, 0xf006, 0xf006, 0xf006, 0xf006},
-            {0xf056, 0xf056, 0xf083, 0xf056, 0xf0a3, 0xf0e9, 0xf077, 0xf09d, 0x8024, 0xf07d, 0xf05d, 0x8024, 0x8024, 0xf056, 0xf0f4},
-            {0xf040, 0xf040, 0xf080, 0xf040, 0xf0a0, 0xf0d3, 0xf062, 0xf088, 0x8020, 0xf07a, 0xf05a, 0x8020, 0x8020, 0xf040, 0xf0f3}}};
+        {{
+#include "s2/npc_walking_motions.inc"
+            },
+            {
+#include "s2/npc_running_motions.inc"
+            },
+            {
+#include "s2/npc_stair_ascending_motions.inc"
+            },
+            {
+#include "s2/npc_stair_descending_motions.inc"
+            }}};
     constexpr std::array<std::uint16_t, 4> defaults{0xf084, 0xf006, 0x8024, 0x8020};
     const std::int32_t rig = mtwkGetRigBoneId(context.motionWork);
     return rig >= 0 && rig < 15 ? motions[selector][rig] : defaults[selector];
@@ -1368,12 +1385,41 @@ bool AdvanceUnstreamedNpc(NpcRouteStateContext &context) {
     return arrived;
 }
 
+} // namespace npc_package_detail
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void RequestNpcRouteTurn(NpcRouteStateContextPrefix *state, const Vector3 *target, std::int32_t yaw, std::int32_t copyType) {
+    NpcRouteStateContextPrefix &context = *state;
+    mtwkSetSpeed(context.motionWork, context.motionScale, LowerBody);
+#else
+namespace npc_package_detail {
+
 bool RequestNpcRouteTurn(NpcRouteStateContext &context, const Vector3 *target, std::uint16_t yaw, std::int32_t copyType) {
     mtwkSetSpeed(context.motionWork, context.motionScale, MotionRegion::LowerBody);
+#endif
     mtwkCopyTransition(context.motionWork, target, yaw, 5, copyType);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    mtwkCopyTransition(context.motionWork, 0, 0, 2, 0);
+    if (context.flags & 0x10U)
+        mtwkCopyTransition(context.motionWork, 0, 0, 8, 0);
+#else
     const bool result = mtwkCopyTransition(context.motionWork, nullptr, 0, 2, 0);
     return (context.flags & 0x10U) ? mtwkCopyTransition(context.motionWork, nullptr, 0, 8, 0) : result;
+#endif
 }
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+} // namespace npc_package_detail
+#endif
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+namespace npc_package_detail {
 
 void ApplyNpcRouteEuler(NpcRouteStateContext &context) {
     Vector3i rotation;
@@ -4270,10 +4316,20 @@ void BindNpcRouteAppliedMovement(NpcRouteStateContextPrefix *context, shen_name 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void InitializeNpcLocomotionProfile(Character *character, NpcRouteStateContextPrefix *context) {
+#else
+std::int32_t ComputeNpcRouteStride(NpcRouteStateContextPrefix *context);
+
+std::int32_t InitializeNpcLocomotionProfile(Character *character, NpcRouteStateContextPrefix *context) {
+#endif
     std::uint16_t motion = 0;
     if (context->flags & 0x40U)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         return;
+#else
+        return 0;
+#endif
     if (!(context->flags & 0x10U)) {
         context->maximumYawStep = 546;
         context->motionStep = 0.039999999f;
@@ -4293,6 +4349,11 @@ void InitializeNpcLocomotionProfile(Character *character, NpcRouteStateContextPr
         context->flags |= 0x40U;
     }
     context->motionStep *= context->motionScale;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (context->flags & 2U)
+        context->stride = static_cast<std::uint16_t>(ComputeNpcRouteStride(context));
+    return 1;
+#endif
 }
 
 #endif
@@ -4428,14 +4489,15 @@ void ResetNpcRouteAvoidance(NpcRouteStateContextPrefix *context) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     context->field13a = 0;
     context->field13b = 0;
-#else
-    context->stuckCounter = 0;
 #endif
     context->avoidanceResult = 0;
     context->other = 0;
     context->avoidanceAuxiliary = -1;
     context->avoidanceFlags = 0;
     context->avoidancePhase = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    context->stuckCounter = 0;
+#endif
 }
 
 #endif
@@ -5012,12 +5074,21 @@ void RefreshNpcScriptRouteMotion(Character *character, NpcRouteStateContextPrefi
 void RestartNpcAreaRouteContext(Character *character, NpcRouteStateContextPrefix *context) {
     ResetNpcRouteAvoidance(context);
     context->routeFlags |= 0x40U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (context->flags & 2U)
         context->stride = static_cast<std::uint16_t>(ComputeNpcRouteStride(context));
     InitializeNpcLocomotionProfile(character, context);
+#else
+    if (!InitializeNpcLocomotionProfile(character, context) && (context->flags & 2U))
+        context->stride = static_cast<std::uint16_t>(ComputeNpcRouteStride(context));
+#endif
     if (context->routeFlags & 0x1000U)
         RefreshNpcScriptRouteMotion(character, context);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     context->flags &= 0xfffefbffU;
+#else
+    context->flags &= 0xff9efbffU;
+#endif
 }
 
 #endif
@@ -5027,7 +5098,11 @@ void RestartNpcAreaRouteContext(Character *character, NpcRouteStateContextPrefix
 // @verified - d
 void ResetNpcRouteContext(NpcRouteStateContextPrefix *context) {
     context->motionWork = SHENMUE_NPC_NULL;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     context->flags &= 0xfffefbffU;
+#else
+    context->flags &= 0xff9efbffU;
+#endif
 }
 
 #endif
@@ -6539,11 +6614,16 @@ void TransformNpcPointToYawFrame(const Vector3 *origin, std::int32_t yaw, Vector
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 static const std::uint16_t npcStairAscendingMotions[15] = {
-    0xf056, 0xf056, 0xf083, 0xf056, 0xf0a3, 0xf0e9, 0xf077, 0xf09d, 0x8029, 0xf07d, 0xf05d, 0x8029, 0x8029, 0xf056, 0xf0f4};
+#include "s2/npc_stair_ascending_motions.inc"
+};
 
 std::uint16_t SelectNpcStairAscendingMotion(Character *character) {
     const std::int32_t rig = charGetMotionRigType(character);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return rig < 15 ? npcStairAscendingMotions[rig] : 0x8029;
+#else
+    return rig < 15 ? npcStairAscendingMotions[rig] : 0x8024;
+#endif
 }
 
 std::uint16_t SelectNpcStairDescendingMotion(Character *character);
@@ -7658,6 +7738,46 @@ void UpdateNpcAmbientLook() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void DescribeNpcRouteAvoidanceCandidate(NpcRouteStateContextPrefix *context, std::int32_t kind, const void *source, Vector3 *position,
+    float *radius, float *forecast) {
+    if (!source)
+        return;
+    switch (kind) {
+    case 0:
+        break;
+    case 1:
+        if (forecast)
+            *forecast = (context->motionStep > npcPlayerDisplacement ? context->motionStep : npcPlayerDisplacement) * 30.0f + 3.0f;
+        if (position)
+            *position = npcPlayerCenter;
+        if (radius)
+            *radius = npcPlayerRadius;
+        break;
+    case 2: {
+        const NpcAreaRestriction *const area = static_cast<const NpcAreaRestriction *>(source);
+        if (forecast)
+            *forecast = context->motionStep * 30.0f + 3.0f;
+        if (position)
+            *position = area->center;
+        if (radius)
+            *radius = area->radius;
+        break;
+    }
+    case 3: {
+        const NpcRouteLiveEntry *const entry = static_cast<const NpcRouteLiveEntry *>(source);
+        if (forecast)
+            *forecast = context->motionStep * 30.0f + 3.0f;
+        if (position)
+            *position = entry->streamCenter;
+        if (radius)
+            *radius = entry->streamRadius;
+        break;
+    }
+    }
+}
+#endif
+
 void ResetNpcRouteAvoidanceCandidates() {
     NpcRouteAvoidanceCandidate *candidate = npcRouteAvoidanceCandidates;
     for (std::int32_t index = 0; index < 5; ++index, ++candidate) {

@@ -19,7 +19,11 @@ void SetNewWindPhaseAndSpeed(std::int32_t phase, float speed);
 void SyncWindWithWDATWeatherState();
 void WSCN_LoadWeatherData(const char *directory, const char *filename);
 void WSCN_DeleteWeatherData();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void SetWeatherLightManager(std::int32_t enabled);
+#else
+std::int32_t SetWeatherLightManager(std::int32_t enabled);
+#endif
 void RefreshWeatherForCurrentTime(std::int32_t frames);
 void UpdateWeatherForMinute(std::int32_t mode, std::int32_t enabled, std::int32_t frames, float value);
 

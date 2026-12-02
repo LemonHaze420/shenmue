@@ -5,6 +5,9 @@ namespace shenmue {
 namespace s2 {
 const std::int16_t SUBTITLE_STACK_Y[4] = SHENMUE_SUBTITLE_STACK_Y_VALUES;
 const std::int16_t SUBTITLE_STACK_HEIGHT[4] = SHENMUE_SUBTITLE_STACK_HEIGHT_VALUES;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t g_loadTitleFadeInActive;
+#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ReleaseNamedTexture_Wrapper(std::int32_t index);
 #endif
@@ -13,6 +16,7 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "platform/dc/sdk.hpp"
+#include "s2/area_jump_dc.hpp"
 #include "s2/calendar_dc.hpp"
 #include "s2/character_table_dc.hpp"
 #include "s2/file_loader_dc.hpp"
@@ -25,6 +29,7 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 #include "s2/qron_dc.hpp"
 #include "s2/scene_data.hpp"
 #include "s2/scene_state_dc.hpp"
+#include "s2/scenario_flags_dc.hpp"
 #include "s2/string_utility.hpp"
 #include "s2/texture_dc.hpp"
 #include "s2/title_sprite_dc.hpp"
@@ -60,7 +65,13 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 
 namespace shenmue {
 namespace s2 {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ResetTemporaryAreaJumpAuthor();
+#endif
 namespace {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+shen_name temporaryAreaJumpAuthor = 0;
+#endif
 
 // Native multi-character literal: 'ABCD' as MSVC encodes it.
 #if SHENMUE_IS_DC
@@ -76,588 +87,13 @@ constexpr
 
 // g_stLoadTitleTable (area plus optional entry digits to title label) and
 // g_SCENMapRegions (sub-area rectangles, circles and height bands).
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const LoadTitleEntry loadTitleEntries[280] = {
-    {"1000", "MV"},
-    {"2000", "RC"},
-    {"A000", 0},
-    {"AB00", 0},
-    {"ABB0", 0},
-    {"ABR0", 0},
-    {"AK00", 0},
-    {"AKS0", 0},
-    {"AKTO", 0},
-    {"AKA4", 0},
-    {"AKYO", 0},
-    {"AR00", 0},
-    {"ARA0", "ARA0B"},
-    {"ARC0", 0},
-    {"ARCB", 0},
-    {"ARK0", 0},
-    {"ARPO", 0},
-    {"W000", 0},
-    {"WB00", 0},
-    {"WB01", 0},
-    {"WE00", 0},
-    {"WK00", 0},
-    {"WR00", 0},
-    {"WS00", 0},
-    {"WSG1", 0},
-    {"WT00", 0},
-    {"ARXB", 0},
-    {"WKA0", 0},
-    {"WB003", "WB00B"},
-    {"WTA0", 0},
-    {"030A", "ARXB"},
-    {"SM00", 0},
-    {"SMMK", 0},
-    {"AR004", "AR00"},
-    {"WS001", "WS00"},
-    {"WN00", 0},
-    {"AR01", "AR00"},
-    {"AR010", "AR004"},
-    {"CB00", "ARCB"},
-    {"KRF1", 0},
-    {"KRH1", 0},
-    {"KRZ1", 0},
-    {"KWM1", 0},
-    {"KRS2", 0},
-    {"KRM1", 0},
-    {"KRM2", 0},
-    {"KRM3", 0},
-    {"KWW1", 0},
-    {"KWW5", 0},
-    {"KRC1", 0},
-    {"KRC2", 0},
-    {"KWW2", 0},
-    {"KRK2", 0},
-    {"KWW6", 0},
-    {"KSH1", 0},
-    {"KSH3", 0},
-    {"KSH4", 0},
-    {"KWW4", 0},
-    {"KES1", 0},
-    {"TBCN", 0},
-    {"AR03", 0},
-    {"Q100", 0},
-    {"Q200", 0},
-    {"QA00", 0},
-    {"QB00", 0},
-    {"QBAA", 0},
-    {"QC00", 0},
-    {"QD00", 0},
-    {"QE00", 0},
-    {"QF00", 0},
-    {"QR00", 0},
-    {"AR02", "AR00"},
-    {"QA001", 0},
-    {"QA002", 0},
-    {"QA003", 0},
-    {"QA004", 0},
-    {"QA005", 0},
-    {"QA006", 0},
-    {"QJBT", 0},
-    {"QKBT", 0},
-    {"QD001", 0},
-    {"QD002", 0},
-    {"QD003", 0},
-    {"QE001", 0},
-    {"QE002", 0},
-    {"QLBT", 0},
-    {"QF001", 0},
-    {"QF002", 0},
-    {"QGBT1", 0},
-    {"Q300", 0},
-    {"AKB0", 0},
-    {"ARM0", 0},
-    {"ART0", 0},
-    {"ARZ0", 0},
-    {"WSC1", 0},
-    {"WSP0", 0},
-    {"WSS0", 0},
-    {"WSY0", 0},
-    {"WSUR", 0},
-    {"WSS1", 0},
-    {"WSS2", 0},
-    {"WSS3", 0},
-    {"WSS4", 0},
-    {"WSS5", 0},
-    {"WKP0", 0},
-    {"WEA0", 0},
-    {"WEA1", 0},
-    {"WECF", 0},
-    {"WEG0", 0},
-    {"WEG1", "WEG0"},
-    {"WEG2", "WEG0"},
-    {"WEG3", "WEG0"},
-    {"WEG4", "WEG0"},
-    {"WEG5", "WEG0"},
-    {"WEH0", 0},
-    {"WES1", 0},
-    {"WEC0", 0},
-    {"WNC0", 0},
-    {"WND0", 0},
-    {"WNDA", 0},
-    {"WNXE", 0},
-    {"WNXF", 0},
-    {"WNXG", 0},
-    {"WNXH", 0},
-    {"WEIC", 0},
-    {"WEM1", 0},
-    {"WNN1", 0},
-    {"WNS4", 0},
-    {"WNS5", 0},
-    {"WNT0", 0},
-    {"WNUR", 0},
-    {"WNX7", 0},
-    {"WNX8", 0},
-    {"WNX9", 0},
-    {"WNXJ", 0},
-    {"WNXL", 0},
-    {"WNXM", 0},
-    {"WRP0", 0},
-    {"WRS1", 0},
-    {"WRS2", 0},
-    {"WTK0", 0},
-    {"WTKB", 0},
-    {"WTP0", 0},
-    {"WTP1", 0},
-    {"WTP2", 0},
-    {"WTP3", 0},
-    {"WTP4", 0},
-    {"WTR0", 0},
-    {"WTS3", 0},
-    {"WTTB", 0},
-    {"WTY0", 0},
-    {"ZZZZ", 0},
-    {"WTA07", "WTA0A"},
-    {"WTK1", 0},
-    {"WTK2", 0},
-    {"WTX2", 0},
-    {"WTX3", 0},
-    {"WTX4", 0},
-    {"WTXA", 0},
-    {"WTXB", 0},
-    {"0004", "AR004"},
-    {"WTE0", 0},
-    {"AKS1", 0},
-    {"AR0186", "ARK0"},
-    {"QAE104", 0},
-    {"QAE105", 0},
-    {"QAE106", 0},
-    {"QAE110", 0},
-    {"QAE154", 0},
-    {"QAW101", 0},
-    {"QAW102", 0},
-    {"QAW110", 0},
-    {"QC01", 0},
-    {"QD01", 0},
-    {"QE0101", 0},
-    {"QE0102", 0},
-    {"QRR0", 0},
-    {"QUG0", 0},
-    {"KRK3", 0},
-    {"KRK4", 0},
-    {"KRK5", 0},
-    {"KRK5", 0},
-    {"KRK6", 0},
-    {"KRK7", 0},
-    {"QSFA", 0},
-    {"QSFB", 0},
-    {"QSFC", 0},
-    {"QSFD", 0},
-    {"QTB1", 0},
-    {"QTB2", 0},
-    {"QTB3", 0},
-    {"WTSH", "WTA080"},
-    {"QA10", 0},
-    {"QA14", 0},
-    {"QA12", 0},
-    {"QA13", 0},
-    {"QE10", 0},
-    {"QE11", 0},
-    {"QE12", 0},
-    {"QA15", 0},
-    {"QC00", 0},
-    {"QC01", 0},
-    {"QC06", 0},
-    {"QC10", "QC00"},
-    {"QD00", 0},
-    {"QD01", 0},
-    {"QA22", 0},
-    {"QAAG", 0},
-    {"QAAJ", 0},
-    {"QAEN", 0},
-    {"QAFJ", 0},
-    {"QAFK", 0},
-    {"QCAE", 0},
-    {"QCCE", 0},
-    {"QCEF", 0},
-    {"QDKJ", 0},
-    {"QEDJ", 0},
-    {"QEEC", 0},
-    {"QEHH", 0},
-    {"QEHI", 0},
-    {"QRC0", 0},
-    {"NDAY", 0},
-    {"SDAY", 0},
-    {"1DAY", 0},
-    {"2DAY", 0},
-    {"3DAY", 0},
-    {"4DAY", 0},
-    {"2KAM", 0},
-    {"3KAM", 0},
-    {"4KAM", 0},
-    {"QD20", 0},
-    {"QF10", 0},
-    {"QF11", 0},
-    {"QF12", "QF11"},
-    {"QAAA", 0},
-    {"KWWW", 0},
-    {"KWA1", 0},
-    {"KWQ2", 0},
-    {"KWA2", 0},
-    {"KWQ3", 0},
-    {"KMZ1", 0},
-    {"KMZ2", 0},
-    {"KMZ3", 0},
-    {"KMZ4", 0},
-    {"WTA099", "WTA080"},
-    {"TMOV", "TIME02"},
-    {"QAW002", 0},
-    {"QE53", 0},
-    {"QTB4", 0},
-    {"0221", "QRR0"},
-    {"0225", "QRR0"},
-    {"0240", "QRR0"},
-    {"0252", "QRR0"},
-    {"0276", "QRR0"},
-    {"0278", "WB00"},
-    {"0308", "QRR0"},
-    {"GOV1", "GAME01"},
-    {"GOV2", "GAME02"},
-    {"RTR1", "RETR01"},
-    {"RTR2", "RETR02"},
-    {"TOV1", "TIME01"},
-    {"0504", "KRM1"},
-    {"0505", "KRM2"},
-    {"0250", "QCCE"},
-    {"0523", "KRM3"},
-    {"WB0033", "NDAY"},
-    {"AKT0", 0},
-    {"AKT1", 0},
-    {"AKT2", 0},
-    {"AKT3", 0},
-    {"ARP0", 0},
-    {"WKP1", 0},
-    {"WER0", 0},
-    {"WESM", 0},
-    {"WET0", 0},
-    {"WNXK", 0},
-    {"WNN0", 0},
-    {"WBS2", 0},
-    {"WB10", "WB00B"},
-    {"0362", "WTA080"},
+#include "s2/load_title_entries.inl"
 };
-#else
+#elif !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 constexpr std::array<LoadTitleEntry, 297> loadTitleEntries{{
-    {"1000", "MV"},
-    {"2000", "RC"},
-    {"A000", 0},
-    {"AB00", 0},
-    {"ABB0", 0},
-    {"ABR0", 0},
-    {"ABLB", "AR00"},
-    {"0055", "AB00"},
-    {"AK00", 0},
-    {"AKY0", 0},
-    {"AKS0", 0},
-    {"AKA3", "AKA4"},
-    {"AKA4", 0},
-    {"AR00", 0},
-    {"ARA0", "ARA0"},
-    {"ARC0", 0},
-    {"ARCB", 0},
-    {"ARSF", 0},
-    {"ARK0", 0},
-    {"W000", 0},
-    {"WB00", 0},
-    {"WB01", 0},
-    {"WE00", 0},
-    {"WK00", 0},
-    {"WR00", 0},
-    {"WS00", 0},
-    {"WSG1", 0},
-    {"WT00", 0},
-    {"ARXB", 0},
-    {"WKA0", 0},
-    {"WTA0", 0},
-    {"030A", "ARXB"},
-    {"SM00", 0},
-    {"SMMK", 0},
-    {"AR004", "AR00"},
-    {"WS001", "WS00"},
-    {"WN00", 0},
-    {"AR01", "AR00"},
-    {"AR010", "AR004"},
-    {"CB00", "ARCB"},
-    {"0034", "WB01"},
-    {"KRF1", 0},
-    {"KRH1", 0},
-    {"KRZ1", 0},
-    {"KWM1", 0},
-    {"KRS2", 0},
-    {"KRM1", 0},
-    {"KRM2", 0},
-    {"KRM3", 0},
-    {"KWW1", 0},
-    {"KWW5", 0},
-    {"KRC1", 0},
-    {"KRC2", 0},
-    {"KWW2", 0},
-    {"KRK2", 0},
-    {"KWW6", 0},
-    {"KSH1", "KSHJ"},
-    {"KSH3", 0},
-    {"KSH4", 0},
-    {"KWW4", 0},
-    {"KES1", 0},
-    {"TBCN", "TSGO"},
-    {"AR03", 0},
-    {"Q100", 0},
-    {"Q200", 0},
-    {"QA00", "QA10"},
-    {"QB00", 0},
-    {"QBAA", 0},
-    {"QC00", 0},
-    {"QD10", "QD00"},
-    {"QE00", 0},
-    {"QF00", "QF10"},
-    {"QFTS", "QF10"},
-    {"QFHG", "QF10"},
-    {"QF01", "QF10"},
-    {"QF02", "QF10"},
-    {"QF06", "QF10"},
-    {"QR00", 0},
-    {"0297", "QR00"},
-    {"AR02", "AR00"},
-    {"QJBT", 0},
-    {"QKBT", "QF11"},
-    {"QE001", 0},
-    {"QE002", 0},
-    {"QLBT", 0},
-    {"QF001", 0},
-    {"QF002", 0},
-    {"QGBT1", 0},
-    {"Q300", 0},
-    {"AKB0", 0},
-    {"ARM0", 0},
-    {"ART0", 0},
-    {"ARZ0", 0},
-    {"WSC1", 0},
-    {"WSP0", 0},
-    {"WSS0", 0},
-    {"WSY0", 0},
-    {"WSUR", 0},
-    {"WSS1", 0},
-    {"WSS2", 0},
-    {"WSS3", 0},
-    {"WSS4", 0},
-    {"WSS5", 0},
-    {"WKP0", 0},
-    {"WEA0", 0},
-    {"WEA1", 0},
-    {"WECF", 0},
-    {"WEG0", 0},
-    {"WEG1", "WEG0"},
-    {"WEG2", "WEG0"},
-    {"WEG3", "WEG0"},
-    {"WEG4", "WEG0"},
-    {"WEG5", "WEG0"},
-    {"WEH0", 0},
-    {"WES1", 0},
-    {"WEC0", 0},
-    {"WNC0", 0},
-    {"WND0", 0},
-    {"WNDA", 0},
-    {"WNXE", 0},
-    {"WNXF", 0},
-    {"WNXG", 0},
-    {"WNXH", 0},
-    {"WEIC", 0},
-    {"WEM1", 0},
-    {"WNN1", 0},
-    {"WNS4", 0},
-    {"TOFB", "WNS4"},
-    {"WNS5", 0},
-    {"WNT0", 0},
-    {"WNUR", 0},
-    {"WNX7", 0},
-    {"WNX8", 0},
-    {"WNX9", 0},
-    {"WNXJ", 0},
-    {"WNXL", 0},
-    {"WNXM", 0},
-    {"WRP0", 0},
-    {"WRS1", 0},
-    {"WRS2", 0},
-    {"WTK0", 0},
-    {"WTKB", 0},
-    {"WTP0", 0},
-    {"WTP1", 0},
-    {"WTP2", 0},
-    {"WTP3", 0},
-    {"WTP4", 0},
-    {"WTR0", 0},
-    {"WTS3", 0},
-    {"WTTB", 0},
-    {"WTY0", 0},
-    {"ZZZZ", 0},
-    {"WTK1", 0},
-    {"WTK2", 0},
-    {"WTX2", 0},
-    {"WTX3", 0},
-    {"WTX4", 0},
-    {"WTXA", 0},
-    {"WTXB", 0},
-    {"0004", "AR01"},
-    {"WTE0", 0},
-    {"AKS1", 0},
-    {"AR0186", "ARK0"},
-    {"QAE104", 0},
-    {"QAE105", 0},
-    {"QAE106", 0},
-    {"QAE110", 0},
-    {"QAE154", 0},
-    {"QAW101", 0},
-    {"QAW102", 0},
-    {"QAW110", 0},
-    {"QE0101", 0},
-    {"QE0102", 0},
-    {"QRR0", 0},
-    {"QUG0", "QUZO"},
-    {"QF12", "QF11"},
-    {"QF39", "QF11"},
-    {"QF40", "QF11"},
-    {"QFRR", "QF11"},
-    {"KRK3", 0},
-    {"KRK4", 0},
-    {"KRK5", 0},
-    {"KRK5", 0},
-    {"KRK6", 0},
-    {"KRK7", 0},
-    {"QSFA", 0},
-    {"QSFB", 0},
-    {"QSFC", 0},
-    {"QSFD", 0},
-    {"QTB1", 0},
-    {"QTB2", 0},
-    {"QTB3", 0},
-    {"WTSH", "WTA080"},
-    {"QA10", 0},
-    {"QA14", 0},
-    {"QA12", 0},
-    {"QA13", 0},
-    {"QE10", 0},
-    {"QE11", 0},
-    {"QE12", 0},
-    {"QA15", 0},
-    {"QC00", 0},
-    {"QC01", 0},
-    {"QC06", 0},
-    {"QC10", "QC00"},
-    {"QD00", 0},
-    {"QD01", 0},
-    {"QA22", 0},
-    {"QAAG", 0},
-    {"QAAJ", 0},
-    {"QAEN", 0},
-    {"QAFJ", 0},
-    {"QAFK", 0},
-    {"QCAE", 0},
-    {"QCCE", 0},
-    {"QCEF", 0},
-    {"QDKJ", 0},
-    {"QEDJ", 0},
-    {"QEEC", 0},
-    {"QEHH", 0},
-    {"QEHI", 0},
-    {"QRC0", 0},
-    {"FHL1", 0},
-    {"NDAY", 0},
-    {"SDAY", 0},
-    {"1DAY", 0},
-    {"2DAY", 0},
-    {"3DAY", 0},
-    {"4DAY", 0},
-    {"2KAM", 0},
-    {"3KAM", 0},
-    {"4KAM", 0},
-    {"QD20", 0},
-    {"QF10", 0},
-    {"QF11", 0},
-    {"QF12", "QF11"},
-    {"QAAA", 0},
-    {"KWWW", 0},
-    {"KWA1", 0},
-    {"KWQ2", 0},
-    {"KWA2", 0},
-    {"KWQ3", 0},
-    {"KMZ1", 0},
-    {"KMZ2", 0},
-    {"KMZ3", 0},
-    {"KMZ4", 0},
-    {"WTA099", "WTA080"},
-    {"TMOV", "TIME02"},
-    {"QAW002", 0},
-    {"QE53", 0},
-    {"QTB4", 0},
-    {"0221", "QRR0"},
-    {"0225", "QRR0"},
-    {"0240", "QRR0"},
-    {"0252", "QRR0"},
-    {"0276", "QRR0"},
-    {"0278", "WB00"},
-    {"0308", "QRR0"},
-    {"GOV1", "GAME01"},
-    {"GOV2", "GAME02"},
-    {"RTR1", "RETR01"},
-    {"RTR2", "RETR02"},
-    {"TOV1", "TIME01"},
-    {"0504", "KRM1"},
-    {"0505", "KRM2"},
-    {"0250", "3DAY"},
-    {"0523", "KRM3"},
-    {"WB0033", "NDAY"},
-    {"AKT0", 0},
-    {"AKT1", 0},
-    {"AKT2", 0},
-    {"AKT3", 0},
-    {"ARP0", 0},
-    {"WKP1", 0},
-    {"WER0", 0},
-    {"WESM", 0},
-    {"WET0", 0},
-    {"WNXK", 0},
-    {"WNN0", 0},
-    {"WBS2", 0},
-    {"WB205", "WB00B"},
-    {"WB1040", "WB00A"},
-    {"WB10", "WB00B"},
-    {"WB20", "WB00A"},
-    {"ARKQ", "ABR0"},
-    {"GABT", "QE001"},
-    {"0362", "WTA080"},
-    {"KWQA", "KWA1"},
-    {"WSY1", 0},
-    {"KSHJ", 0},
-    {"QCHF", 0},
-    {"QCJE", 0},
-    {"QCLG", 0},
-    {"WBBK", "WB00B"},
-    {"0200", "QA00"},
-    {"00391", "WSY0"},
-    {"00395", "WTA080"},
+#include "s2/load_title_entries.inl"
 }};
 #endif
 
@@ -800,6 +236,7 @@ std::int32_t loadTitleDigitCount;
 const MapInfoChunk *loadTitleScene = 0;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const LoadTitleEntry *FindLoadTitle(std::uint32_t sourceName, std::int32_t entry) {
     char key[5];
     std::uint32_t name = sourceName;
@@ -809,7 +246,7 @@ const LoadTitleEntry *FindLoadTitle(std::uint32_t sourceName, std::int32_t entry
     key[4] = 0;
     std::int32_t fallback = -1;
     const LoadTitleEntry *title = loadTitleEntries;
-    for (index = 0; index < 280 && title->key; ++index, ++title) {
+    for (index = 0; index < static_cast<std::int32_t>(sizeof(loadTitleEntries) / sizeof(loadTitleEntries[0])) && title->key; ++index, ++title) {
         if (std::strncmp(key, title->key, 4) != 0)
             continue;
         if (std::strlen(title->key) > 4) {
@@ -823,6 +260,86 @@ const LoadTitleEntry *FindLoadTitle(std::uint32_t sourceName, std::int32_t entry
         return &loadTitleEntries[fallback];
     return 0;
 }
+#else
+const LoadTitleEntry *FindLoadTitle(std::uint32_t area, std::uint32_t author, std::int32_t entry) {
+    char areaKey[5];
+    char authorKey[5];
+    std::uint32_t areaName = area;
+    std::uint32_t authorName = author;
+    std::int32_t digit;
+    const LoadTitleEntry *title;
+    std::int32_t index;
+    for (index = 0; index < 4; ++index) {
+        areaKey[index] = reinterpret_cast<const char *>(&areaName)[index];
+        authorKey[index] = reinterpret_cast<const char *>(&authorName)[index];
+    }
+    areaKey[4] = 0;
+    authorKey[4] = 0;
+    std::int32_t fallback = -1;
+    if (GetInternalFlag(1015)) {
+        g_loadTitleFlags = (g_loadTitleFlags | 4U) & ~8U;
+        if (g_currentMap == SHEN_NAME4('Q', 'J', 'B', 'T')) {
+            g_loadTitleFlags &= ~0x20U;
+            return &questTitles[0];
+        }
+        if (g_currentMap == SHEN_NAME4('Q', 'G', 'B', 'T')) {
+            g_loadTitleFlags &= ~0x20U;
+            return &questTitles[1];
+        }
+        if (g_currentMap == SHEN_NAME4('Q', 'L', 'B', 'T')) {
+            g_loadTitleFlags &= ~0x20U;
+            return &questTitles[2];
+        }
+        if (g_currentMap == SHEN_NAME4('Q', 'K', 'B', 'T')) {
+            g_loadTitleFlags &= ~0x20U;
+            return &questTitles[3];
+        }
+    }
+    if (author != SHEN_NAME(9999) && area != SHEN_NAME(WB01) && area != SHEN_NAME(QA22)) {
+        title = loadTitleEntries;
+        for (index = 0; index < 300 && title->key; ++index, ++title) {
+            if (std::strncmp(authorKey, title->key, 4) != 0)
+                continue;
+            if (std::strlen(title->key) > 4) {
+                std::int32_t value = 0;
+                digit = 4;
+                while (static_cast<std::uint8_t>(title->key[digit] - '0') < 10) {
+                    value = 10 * value + (title->key[digit] - '0');
+                    ++digit;
+                }
+                if (value == entry)
+                    return title;
+            } else {
+                fallback = index;
+            }
+        }
+        if (fallback >= 0)
+            return &loadTitleEntries[fallback];
+    }
+    {
+        title = loadTitleEntries;
+        for (index = 0; index < 300 && title->key; ++index, ++title) {
+            if (std::strncmp(areaKey, title->key, 4) != 0)
+                continue;
+            if (std::strlen(title->key) > 4) {
+                std::int32_t value = 0;
+                digit = 4;
+                while (static_cast<std::uint8_t>(title->key[digit] - '0') < 10) {
+                    value = 10 * value + (title->key[digit] - '0');
+                    ++digit;
+                }
+                if (value == entry)
+                    return title;
+            } else {
+                fallback = index;
+            }
+        }
+    }
+    if (fallback >= 0)
+        return &loadTitleEntries[fallback];
+    return 0;
+}
+#endif
 #else
 // @verified - d
 const LoadTitleEntry *FindLoadTitle(std::uint32_t name, std::int32_t entry) {
@@ -858,11 +375,18 @@ void LoadFloorTitle(std::uint32_t name, std::int32_t entry) {
 }
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ReleaseLoadTitleTexture(std::int32_t &texture) {
     if (texture != -1)
         ReleaseNamedTexture(texture);
     texture = -1;
 }
+#else
+static inline void ReleaseLoadTitleTexture(std::int32_t texture) {
+    if (texture != -1)
+        ReleaseNamedTexture_Wrapper(texture);
+}
+#endif
 
 // @verified - d
 void ST_LoadTitleFadeIn_Callback(void *) {
@@ -874,7 +398,7 @@ void ST_LoadTitleFadeIn_Callback(void *) {
     HLib::ExecuteCallbackNow(reinterpret_cast<void (*)(void *)>(ST_LoadTitleFadeIn_Main), 0);
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ST_LoadTitleFadeOut_Callback(void *) {
     if (g_loadingDrawActive)
         RetireLoadingDraw();
@@ -909,16 +433,19 @@ void ST_LoadTitleFadeOut_Callback(void *) {
         RetireLoadingDraw();
     if (!(g_loadingFlag & 0x102U))
         g_loadTitleAlpha = static_cast<std::int16_t>(g_loadTitleAlpha - 8);
-    if (g_loadTitleAlpha < 0)
-        ReleaseLoadTitleFade();
-    else
-        HLib::ExecuteCallbackNow(ST_LoadTitleFadeIn_Main, 0);
+    if (g_loadTitleAlpha >= 0) {
+        HLib::ExecuteCallbackNow(reinterpret_cast<void (*)(void *)>(ST_LoadTitleFadeIn_Main), 0);
+        return;
+    }
+    ReleaseLoadTitleFade();
 }
 #endif
 
 #else
 // g_stQuestTitleTable: battle-quest title pairs used under internal flag 1015.
-constexpr std::array<LoadTitleEntry, 4> questTitles{{{"QJBT", "MG01"}, {"QGBT", "MG02"}, {"QLBT", "MG03"}, {"QKBT", "MG04"}}};
+constexpr std::array<LoadTitleEntry, 4> questTitles{{
+#include "s2/load_title_quest_entries.inl"
+}};
 
 shen_name temporaryAreaJumpAuthor = {};
 LoadTitleState loadTitle = {0, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, 0, -1, {}, 0, {}, 0};
@@ -1360,16 +887,32 @@ std::int64_t ST_FadeOutSubTitle(HLib::Task *task) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void ReleaseLoadTitleFade() {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_loadTitleAlpha = -1;
+#endif
     ReleaseLoadTitleTexture(g_loadFloorTexture);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_loadFloorTexture = -1;
+#endif
     ReleaseLoadTitleTexture(g_loadTitleTexture);
-    for (std::int32_t index = 0; index < loadTitleDigitCount; ++index)
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_loadTitleTexture = -1;
+#endif
+    for (std::int32_t index = 0; index < loadTitleDigitCount; ++index) {
         ReleaseLoadTitleTexture(g_loadTitleDigitTextures[index]);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        g_loadTitleDigitTextures[index] = -1;
+#endif
+    }
     loadTitleDigitCount = 0;
     g_loadTitleFadeMode = 0;
     g_loadTitleFlags = 0;
     if (g_loadTitleTask)
         HLib::DestroyTaskInternal(g_loadTitleTask);
     g_loadTitleTask = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_loadTitleFadeInActive = 0;
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -1429,9 +972,17 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
         name = author;
     if (g_loadTitleFlags & 1U) {
         g_loadTitleFlags |= 4U;
+        #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         title = FindLoadTitle(SHEN_NAME(ZZZZ), 0);
+#else
+        title = FindLoadTitle(SHEN_NAME(ZZZZ), SHEN_NAME(9999), 0);
+#endif
     } else if (g_actNumber && g_loadTitleFadeMode != 7) {
+        #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         title = FindLoadTitle(name, g_entryPoint);
+#else
+        title = FindLoadTitle(author ? author : g_currentMap, !author && subarea ? subarea : SHEN_NAME(9999), g_entryPoint);
+#endif
     }
     const std::int32_t motion = texGetMotionFlag();
     texSetMotionFlag(0);
@@ -1572,7 +1123,20 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
 
 // @verified - d
 void ST_LoadTitleFadeIn() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     DoLoadStuff(0, false);
+#else
+    g_loadTitleFadeInActive = 1;
+    if (!HasSavedAreaJumpLocation())
+        DoLoadStuff(0, false);
+    else {
+        if (!temporaryAreaJumpAuthor)
+            DoLoadStuff(0, false);
+        else
+            DoLoadStuff(temporaryAreaJumpAuthor, true);
+        ResetTemporaryAreaJumpAuthor();
+    }
+#endif
     g_loadTitleAlpha = 0;
     do {
         ST_LoadTitleFadeIn_Main();
@@ -1582,11 +1146,21 @@ void ST_LoadTitleFadeIn() {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void LoadTitleFadeIn() {
+    g_loadTitleAlpha = 255;
+    ST_LoadTitleFadeIn_Main();
+}
+#endif
+
 void ST_LoadTitleFade() {
     std::int32_t show = 0;
     if (loadTitleDigitCount || g_loadTitleFadeMode == 6 || g_loadTitleFadeMode == 1)
         show = 1;
     if (show) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        g_loadTitleFadeInActive = 1;
+#endif
         if (!g_loadTitleTask) {
             const shen_name taskName = SHEN_NAME4('C', 'D', 'T', 'T');
             if (loadTitleScene)
@@ -1758,6 +1332,9 @@ shen_name GetMapRegionName(const Vector3 &position) {
     return shen_name(FindMapRegionName(position));
 }
 
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - p
 void SetTemporaryAreaJumpAuthor(shen_name author) {
     temporaryAreaJumpAuthor = author;
@@ -1765,8 +1342,15 @@ void SetTemporaryAreaJumpAuthor(shen_name author) {
 
 // @verified - p
 void ResetTemporaryAreaJumpAuthor() {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    temporaryAreaJumpAuthor = 0;
+#else
     temporaryAreaJumpAuthor = {};
+#endif
 }
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // Native ST_LoadTitleFadeIn: loads the title and submits the whole fade-in in
 // one call (alpha 0..255 in steps of 8).

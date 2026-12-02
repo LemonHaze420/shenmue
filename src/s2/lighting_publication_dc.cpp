@@ -495,7 +495,22 @@ void UpdateSdkLightTransforms() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void ImmediateLightWork(void *) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PublishGlobalLighting();
+#else
+    SetCurrentActiveLight(g_previousActiveLight);
+    UpdateGlobalLighting(g_previousGlobalLighting);
+    for (std::int32_t slot = 0; slot < 16; ++slot) {
+        const std::int32_t index = g_selectedLightIndices[slot];
+        LightRuntimeEntry *light;
+        if (index >= 0)
+            light = &g_lightRuntimeEntries[index];
+        else
+            light = &disabledLight;
+        SelectLightForFrame(slot, light);
+    }
+    PublishGlobalLighting();
+#endif
 }
 #endif
 

@@ -1457,7 +1457,12 @@ namespace {
 
 // @verified - d
 void *AllocateVFHD(FightRuntimePrefix *game) {
-    void *const owner = HLib::AllocateTaskData(0x4e8, SHEN_NAME(VFHD));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::uint32_t bytes = 0x4e8;
+#else
+    const std::uint32_t bytes = 0x500;
+#endif
+    void *const owner = HLib::AllocateTaskData(bytes, SHEN_NAME(VFHD));
     HLib::AssignDynamicAlignmentForTaskData(owner);
     FightValue<FightRuntimePrefix *>(owner, 0) = game;
     FightValue<std::uint8_t>(owner, 0x438) = 0;

@@ -217,12 +217,24 @@ struct NpcNamedMotionChoice {
 
 struct NpcAreaProbe {
     std::int8_t rowIndex, linkedRowIndex, ownerIndex, nextOwnerIndex;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t retained04;
     float parameter, lateralDistance;
+#else
+    std::int8_t ownerRowIndex;
+    std::byte reserved05[3];
+    float rowParameter, ownerParameter, lateralDistance;
+#endif
     NpcAreaRouteState *state;
 };
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Layout_npc_area_probe[(sizeof(NpcAreaProbe) == 0x14) ? 1 : -1];
+#else
+typedef char Layout_npc_area_probe[(sizeof(NpcAreaProbe) == 0x18) ? 1 : -1];
+typedef char Layout_npc_area_probe_fields[(offsetof(NpcAreaProbe, ownerRowIndex) == 4 && offsetof(NpcAreaProbe, rowParameter) == 8 &&
+    offsetof(NpcAreaProbe, ownerParameter) == 0xc && offsetof(NpcAreaProbe, lateralDistance) == 0x10 && offsetof(NpcAreaProbe, state) == 0x14) ? 1 : -1];
+#endif
 
 NpcAreaControlRow *ControlRows(const NpcAreaRouteState &state);
 
@@ -381,6 +393,9 @@ static const std::uint16_t npcRecliningMotions[54] = {
 };
 
 static NpcAreaProbe areaProbe;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static NpcAreaProbe areaProbeSecondary;
+#endif
 
 } // namespace
 
@@ -473,7 +488,15 @@ void RestoreAreaMotionAttachment(NpcRouteLiveEntry &entry);
 std::uint32_t AreaMask(std::uint32_t bits, std::int32_t shift);
 std::int32_t ProbeAreaState(NpcAreaRouteState &state);
 void UpdateNearestAreaProbe();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ReserveAreaProbe(NpcAreaRouteState &state);
+#else
+void ReserveAreaProbe(const NpcAreaProbe &probe);
+bool ProbeAreaControlRow(const NpcAreaControlRow &row, NpcAreaProbe &probe);
+bool ProbeAreaOwnerRow(const NpcAreaOwnerRow &owner, NpcAreaProbe &probe);
+std::int32_t IsAreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry, const NpcAreaProbe &probe);
+std::int32_t IsAreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry, const NpcAreaProbe &probe);
+#endif
 
 template <class T> inline T *HeapPointer(std::int32_t offset) {
     return reinterpret_cast<T *>(static_cast<std::uintptr_t>(offset));
@@ -508,8 +531,13 @@ void PublishAreaWorldPosition(NpcRouteLiveEntry &entry);
 void PositionAreaQueueMember(NpcRouteLiveEntry &entry, const Vector3 &facing, const Vector3 &origin, float spacing);
 void PositionAreaQueueHead(const NpcAreaRouteState &state, NpcRouteLiveEntry &entry);
 void PositionAreaQueueFollower(NpcRouteLiveEntry &entry);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool AreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry);
 bool AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry);
+#else
+std::int32_t AreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry);
+std::int32_t AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry);
+#endif
 Vector3 AreaLerp(const Vector3 &first, const Vector3 &second, float parameter);
 std::uint16_t SelectAreaApproachMotion(std::int32_t rig, std::uint8_t action, std::uint8_t direction);
 std::uint16_t SelectAreaExitApproachMotion(std::int32_t rig, std::uint8_t action, std::uint8_t direction);
@@ -798,15 +826,35 @@ std::uint32_t ScriptDword(const std::byte *command) {
 
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
+namespace {
+
+float AreaRandomFloat() {
+    float random = dc::sdk::RandomFloat();
+    if (random == 1.0f)
+        random = 0.0f;
+    return random;
+}
+
+} // namespace
+
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
 bool InitializeNpcAreaRouteStore() {
-    npcAreaRouteStore = static_cast<std::byte *>(HLib::AllocateStaticOrDynamicBlock(kNpcAreaRouteMemoryBytes, NPC_AREA_ROUTE_MEMORY));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::size_t bytes = kNpcAreaRouteMemoryBytes;
+#else
+    const std::size_t bytes = 0x1000;
+#endif
+    npcAreaRouteStore = static_cast<std::byte *>(HLib::AllocateStaticOrDynamicBlock(bytes, NPC_AREA_ROUTE_MEMORY));
     if (!npcAreaRouteStore)
         return false;
     HLib::SetTaskDataMotionFlag(npcAreaRouteStore);
-    std::memset(npcAreaRouteStore, 0, kNpcAreaRouteMemoryBytes);
+    std::memset(npcAreaRouteStore, 0, bytes);
     return true;
 }
 
@@ -903,11 +951,23 @@ NpcAreaRouteState *GetNpcAreaPointRouteState(std::uint16_t point) {
 std::int32_t PrepareNpcAreaRouteStore(std::int32_t count) {
     npcAreaRouteCount = count;
     npcNearestAreaSlot = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    areaProbe.state = 0;
+    areaProbeSecondary.state = 0;
+#endif
     if (!count)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (count > kNpcAreaRouteSlots)
+#else
+    if (count > 256)
+#endif
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::memset(npcAreaRouteStore, 0, kNpcAreaRouteMemoryBytes);
+#else
+    std::memset(npcAreaRouteStore, 0, 0x1000);
+#endif
     return 1;
 }
 
@@ -1487,33 +1547,93 @@ bool QueueAreaOwnerExit(const NpcAreaRouteState &state, NpcRouteLiveEntry &entry
 
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 namespace {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#define SHENMUE_AREA_PROBE_ATAN dc::sdk::ArcTan2Fixed
+#else
+#define SHENMUE_AREA_PROBE_ATAN FixedAtan2
+#endif
 bool ProbeAreaControlRow(const NpcAreaControlRow &row, NpcAreaProbe &probe) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    float playerRadius = npcPlayerRadius;
+    if (playerRadius < 0.40000001f)
+        playerRadius = 0.40000001f;
+    Vector3 position = row.position;
+    Vector3 delta = npcPlayerPosition;
+    delta.x += npcRouteOrigin.x;
+    delta.z += npcRouteOrigin.z;
+    delta.x -= position.x;
+    delta.z -= position.z;
+#else
     const float x = npcPlayerPosition.x + routeOrigin.x - row.position.x;
     const float z = npcPlayerPosition.z + routeOrigin.z - row.position.z;
+#endif
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     const float playerRadius = std::fmax(0.40000001f, npcPlayerRadius);
-    const std::int16_t yaw = static_cast<std::int16_t>(FixedAtan2(-x, -z));
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    const std::int16_t yaw = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-delta.x, -delta.z));
+    const float distance = std::sqrt(delta.x * delta.x + delta.z * delta.z);
+#else
+    const std::int16_t yaw = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-x, -z));
     const float distance = std::sqrt(x * x + z * z);
+#endif
     const float radius = AreaLaneWidth(row);
     if (const NpcAreaControlRow *const next = HeapPointer<NpcAreaControlRow>(row.forwardOffset)) {
-        const std::int16_t axis = static_cast<std::int16_t>(FixedAtan2(-(next->position.x - row.position.x), -(next->position.z - row.position.z)));
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        Vector3 segment = next->position;
+        segment.x -= position.x;
+        segment.y = 0.0f;
+        segment.z -= position.z;
+        const std::int16_t axis = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-segment.x, -segment.z));
+        const float rowLength = row.length;
+        const float nextRadius = AreaLaneWidth(*HeapPointer<NpcAreaControlRow>(row.forwardOffset));
+        const float laneRadius = (nextRadius < radius ? nextRadius : radius) + playerRadius;
+        const std::int16_t difference = static_cast<std::int16_t>(yaw - axis);
+#else
+        const std::int16_t axis = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-(next->position.x - row.position.x), -(next->position.z - row.position.z)));
         const std::uint16_t difference = static_cast<std::uint16_t>(yaw - axis);
+#endif
         if (static_cast<std::uint16_t>(difference + 0x3fffU) <= 0x7ffeU) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            const float along = distance * AreaCosine(difference);
+#else
             const float along = AreaCosine(difference) * distance;
+#endif
             const float lateral = AreaSine(difference) * distance;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            if ((along < rowLength && std::abs(lateral) < laneRadius) || distance < radius) {
+#else
             if ((along < row.length && std::abs(lateral) < std::fmin(AreaLaneWidth(*next), radius) + playerRadius) || distance < radius) {
+#endif
                 probe.lateralDistance = lateral;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+                probe.rowParameter = along / rowLength;
+                if (probe.rowParameter > 1.0f)
+                    probe.rowParameter = 1.0f;
+                else if (probe.rowParameter < 0.0f)
+                    probe.rowParameter = 0.0f;
+#else
                 probe.rowParameter = std::clamp(along / row.length, 0.0f, 1.0f);
+#endif
                 probe.rowIndex = static_cast<std::int8_t>(row.index);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+                probe.linkedRowIndex = static_cast<std::int8_t>(HeapPointer<NpcAreaControlRow>(row.forwardOffset)->index);
+#else
                 probe.linkedRowIndex = static_cast<std::int8_t>(next->index);
+#endif
                 return true;
             }
         }
     }
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    if (!(radius + playerRadius > distance))
+#else
     if (radius + playerRadius <= distance)
+#endif
         return false;
     probe.lateralDistance = distance;
     probe.rowParameter = 0.0f;
@@ -1521,62 +1641,144 @@ bool ProbeAreaControlRow(const NpcAreaControlRow &row, NpcAreaProbe &probe) {
     return true;
 }
 
-} // namespace
+}
+#undef SHENMUE_AREA_PROBE_ATAN // namespace
 
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 namespace {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#define SHENMUE_AREA_PROBE_ATAN dc::sdk::ArcTan2Fixed
+#else
+#define SHENMUE_AREA_PROBE_ATAN FixedAtan2
+#endif
 bool ProbeAreaOwnerRow(const NpcAreaOwnerRow &owner, NpcAreaProbe &probe) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    float playerRadius = npcPlayerRadius;
+    if (playerRadius < 0.40000001f)
+        playerRadius = 0.40000001f;
+    Vector3 position = owner.position;
+    Vector3 delta = npcPlayerPosition;
+    delta.x += npcRouteOrigin.x;
+    delta.z += npcRouteOrigin.z;
+    delta.x -= position.x;
+    delta.z -= position.z;
+#else
     const float x = npcPlayerPosition.x + routeOrigin.x - owner.position.x;
     const float z = npcPlayerPosition.z + routeOrigin.z - owner.position.z;
+#endif
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     const float radius = std::fmax(0.40000001f, npcPlayerRadius) * 1.5f + 0.34999999f;
-    const std::int16_t yaw = static_cast<std::int16_t>(FixedAtan2(-x, -z));
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    const std::int16_t yaw = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-delta.x, -delta.z));
+    const float distance = std::sqrt(delta.x * delta.x + delta.z * delta.z);
+    const float radius = playerRadius * 1.5f + 0.34999999f;
+#else
+    const std::int16_t yaw = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-x, -z));
     const float distance = std::sqrt(x * x + z * z);
+#endif
     if (const NpcAreaControlRow *const row = HeapPointer<NpcAreaControlRow>(owner.linkedControlOffset)) {
         Vector3 target;
         AreaLinkedPosition(owner, target);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        target.x -= position.x;
+        target.z -= position.z;
+        const std::int16_t axis = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-target.x, -target.z));
+        const float length = std::sqrt(target.x * target.x + target.z * target.z);
+#else
         const float dx = target.x - owner.position.x;
         const float dz = target.z - owner.position.z;
-        const std::int16_t axis = static_cast<std::int16_t>(FixedAtan2(-dx, -dz));
+        const std::int16_t axis = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-dx, -dz));
         const float length = std::sqrt(dx * dx + dz * dz);
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        const std::int16_t difference = static_cast<std::int16_t>(yaw - axis);
+#else
         const std::uint16_t difference = static_cast<std::uint16_t>(yaw - axis);
+#endif
         if (static_cast<std::uint16_t>(difference + 0x3fffU) <= 0x7ffeU) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            const float along = distance * AreaCosine(difference);
+#else
             const float along = AreaCosine(difference) * distance;
+#endif
             const float lateral = AreaSine(difference) * distance;
             if (along < length && std::abs(lateral) < radius) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+                probe.ownerParameter = along / length;
+                if (probe.ownerParameter > 1.0f)
+                    probe.ownerParameter = 1.0f;
+                else if (probe.ownerParameter < 0.0f)
+                    probe.ownerParameter = 0.0f;
+#else
                 probe.ownerParameter = std::clamp(along / length, 0.0f, 1.0f);
+#endif
                 probe.ownerIndex = static_cast<std::int8_t>(owner.index);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+                probe.ownerRowIndex = static_cast<std::int8_t>(HeapPointer<NpcAreaControlRow>(owner.linkedControlOffset)->index);
+#else
                 probe.ownerRowIndex = static_cast<std::int8_t>(row->index);
+#endif
                 return true;
             }
         }
     }
     if (owner.flags & 4U) {
         const NpcAreaOwnerRow &next = *(&owner + 1);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        Vector3 target = next.position;
+        target.x -= position.x;
+        target.z -= position.z;
+#else
         const float dx = next.position.x - owner.position.x;
         const float dz = next.position.z - owner.position.z;
-        const std::uint16_t difference = static_cast<std::uint16_t>(yaw - static_cast<std::int16_t>(FixedAtan2(-dx, -dz)));
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        const std::int16_t axis = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-target.x, -target.z));
+        const float length = std::sqrt(target.x * target.x + target.z * target.z);
+        const std::int16_t difference = static_cast<std::int16_t>(yaw - axis);
+#else
+        const std::uint16_t difference = static_cast<std::uint16_t>(yaw - static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-dx, -dz)));
         const float length = std::sqrt(dx * dx + dz * dz);
+#endif
         if (static_cast<std::uint16_t>(difference + 0x3fffU) <= 0x7ffeU) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            const float along = distance * AreaCosine(difference);
+#else
             const float along = AreaCosine(difference) * distance;
+#endif
             const float lateral = AreaSine(difference) * distance;
             if (along < length && std::abs(lateral) < radius) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+                probe.ownerParameter = along / length;
+                if (probe.ownerParameter > 1.0f)
+                    probe.ownerParameter = 1.0f;
+                else if (probe.ownerParameter < 0.0f)
+                    probe.ownerParameter = 0.0f;
+#else
                 probe.ownerParameter = std::clamp(along / length, 0.0f, 1.0f);
+#endif
                 probe.ownerIndex = static_cast<std::int8_t>(owner.index);
                 probe.nextOwnerIndex = static_cast<std::int8_t>(next.index);
                 return true;
             }
         }
     }
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    if (!(radius > distance))
+#else
     if (radius <= distance)
+#endif
         return false;
     probe.ownerParameter = 0.0f;
     probe.ownerIndex = static_cast<std::int8_t>(owner.index);
     return true;
 }
+#undef SHENMUE_AREA_PROBE_ATAN
 
 } // namespace
 
@@ -1647,7 +1849,16 @@ namespace {
 // @verified - d
 bool SelectFreeAreaOwner(NpcAreaRouteState &state, NpcRouteLiveEntry &entry) {
     NpcAreaOwnerRow *const owners = OwnerRows(state);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int32_t choice = static_cast<std::int32_t>(static_cast<float>(static_cast<std::int8_t>(state.freeRowCount)) * dc::sdk::RandomFloat());
+#else
+    std::int32_t reserved = 0;
+    if (areaProbe.state == &state && areaProbe.ownerIndex != -1)
+        reserved = static_cast<std::int8_t>(state.freeRowCount) > 1;
+    if (areaProbeSecondary.state == &state && areaProbeSecondary.ownerIndex != -1 && static_cast<std::int8_t>(state.freeRowCount) > 2)
+        reserved = 2;
+    const std::int32_t choice = static_cast<std::int32_t>(static_cast<float>(static_cast<std::int8_t>(state.freeRowCount) - reserved) * AreaRandomFloat());
+#endif
     std::int32_t available = 0;
     for (std::int32_t index = 0; index < state.ownerRowCount; ++index) {
         if (owners[index].runtimeMask & 1U)
@@ -1658,6 +1869,12 @@ bool SelectFreeAreaOwner(NpcAreaRouteState &state, NpcRouteLiveEntry &entry) {
             if (!(owners[index].flags & 2U))
                 continue;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (reserved && areaProbe.ownerIndex == static_cast<std::int8_t>(owners[index].index))
+            continue;
+        if (reserved > 1 && areaProbeSecondary.ownerIndex == static_cast<std::int8_t>(owners[index].index))
+            continue;
+#endif
         if (available == choice) {
             owners[index].runtimeMask |= 1U;
             ++state.activeRowCount;
@@ -1866,7 +2083,13 @@ std::int32_t SelectEndpointOwner(NpcAreaRouteState &state, NpcRouteLiveEntry &en
     std::int32_t choice, available;
     if (alternate && ordinary) {
         if (static_cast<std::uint8_t>(entry.scriptRecord[0xb]) & 2U) {
-            choice = static_cast<std::int32_t>(static_cast<float>(alternate) * dc::sdk::RandomFloat());
+            choice = static_cast<std::int32_t>(static_cast<float>(alternate) * 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                dc::sdk::RandomFloat()
+#else
+                AreaRandomFloat()
+#endif
+                );
             for (index = 0, available = 0; index < state.ownerRowCount;) {
                 if ((*reinterpret_cast<const std::uint32_t *>(&owners[index]) & 3U) != 3 && (owners[index].flags & 0x10U) && owners[index].actionKind != 4 &&
                     (owners[index].runtimeMask & 1U) == 0) {
@@ -1878,7 +2101,13 @@ std::int32_t SelectEndpointOwner(NpcAreaRouteState &state, NpcRouteLiveEntry &en
                     ;
             }
         } else {
-            choice = static_cast<std::int32_t>(static_cast<float>(ordinary) * dc::sdk::RandomFloat());
+            choice = static_cast<std::int32_t>(static_cast<float>(ordinary) * 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                dc::sdk::RandomFloat()
+#else
+                AreaRandomFloat()
+#endif
+                );
             for (index = 0, available = 0; index < state.ownerRowCount;) {
                 if ((*reinterpret_cast<const std::uint32_t *>(&owners[index]) & 3U) != 3 && !(owners[index].flags & 0x10U) && owners[index].actionKind != 4 &&
                     (owners[index].runtimeMask & 1U) == 0) {
@@ -1891,7 +2120,13 @@ std::int32_t SelectEndpointOwner(NpcAreaRouteState &state, NpcRouteLiveEntry &en
             }
         }
     } else {
-        choice = static_cast<std::int32_t>(static_cast<float>(total) * dc::sdk::RandomFloat());
+        choice = static_cast<std::int32_t>(static_cast<float>(total) * 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                dc::sdk::RandomFloat()
+#else
+                AreaRandomFloat()
+#endif
+                );
         for (index = 0, available = 0; index < state.ownerRowCount;) {
             if ((*reinterpret_cast<const std::uint32_t *>(&owners[index]) & 3U) != 3 && owners[index].actionKind != 4 &&
                 (owners[index].runtimeMask & 1U) == 0) {
@@ -1964,7 +2199,13 @@ bool SelectClipAreaOwner(NpcAreaRouteState &state, NpcRouteLiveEntry &entry) {
         if (static_cast<std::uint8_t>(owners[index].actionKind - 13) <= 2U && (owners[index].runtimeMask & 1U) == 0)
             ++count;
     if (count) {
-        const std::int32_t choice = static_cast<std::int32_t>(static_cast<float>(count) * dc::sdk::RandomFloat());
+        const std::int32_t choice = static_cast<std::int32_t>(static_cast<float>(count) * 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                dc::sdk::RandomFloat()
+#else
+                AreaRandomFloat()
+#endif
+                );
         std::int32_t available = 0;
         for (index = 0; index < state.ownerRowCount; ++index) {
             if (static_cast<std::uint8_t>(owners[index].actionKind - 13) <= 2U && (owners[index].runtimeMask & 1U) == 0) {
@@ -3166,7 +3407,13 @@ namespace {
 const std::byte *ChooseMotionInstruction(NpcRouteLiveEntry *entry, const std::byte *command) {
     if (static_cast<char>(*command) == 'R') {
         std::int32_t cumulative = 0;
-        const std::int32_t choice = static_cast<std::int32_t>(static_cast<float>(static_cast<std::int8_t>(command[1])) * dc::sdk::RandomFloat());
+        const std::int32_t choice = static_cast<std::int32_t>(static_cast<float>(static_cast<std::int8_t>(command[1])) * 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                dc::sdk::RandomFloat()
+#else
+                AreaRandomFloat()
+#endif
+                );
         const std::byte *start;
         command = NextInstruction(command);
         if (static_cast<char>(*command) == 'M') {
@@ -5102,11 +5349,15 @@ void ActivateNpcAreaRoutes(bool active) {
 
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 // @verified - p
 std::uint32_t GetNpcAreaRouteStoreCount() {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    return static_cast<std::uint32_t>(npcAreaRouteCount);
+#else
     return static_cast<std::uint32_t>(areaStoreCount);
+#endif
 }
 
 #endif
@@ -5787,7 +6038,7 @@ bool PrepareAreaDoor(NpcAreaRouteState &state, NpcRouteLiveEntry &entry) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 namespace {
 
@@ -5938,16 +6189,38 @@ std::int32_t ProbeAreaState(NpcAreaRouteState &state) {
 
 namespace {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t ProbeAreaState(NpcAreaRouteState &state) {
+#else
 void ProbeAreaState(NpcAreaRouteState &state) {
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    for (std::int32_t slot = 0; slot < 2; ++slot) {
+        NpcAreaProbe &probe = slot ? areaProbeSecondary : areaProbe;
+#else
     for (NpcAreaProbe &probe : areaProbes) {
+#endif
         probe.rowIndex = probe.linkedRowIndex = probe.ownerIndex = probe.nextOwnerIndex = probe.ownerRowIndex = -1;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        probe.state = 0;
+#else
         probe.state = nullptr;
+#endif
     }
     if (!(state.flags & 8U))
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        return 1;
+#else
         return;
+#endif
     const NpcAreaControlRow *const controls = ControlRows(state);
     std::int32_t index = 0;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    for (std::int32_t slot = 0; slot < 2; ++slot) {
+        NpcAreaProbe &probe = slot ? areaProbeSecondary : areaProbe;
+#else
     for (NpcAreaProbe &probe : areaProbes) {
+#endif
         for (; index < state.controlRowCount; ++index) {
             if (ProbeAreaControlRow(controls[index], probe)) {
                 probe.state = &state;
@@ -5958,7 +6231,12 @@ void ProbeAreaState(NpcAreaRouteState &state) {
     }
     const NpcAreaOwnerRow *const owners = OwnerRows(state);
     index = 0;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    for (std::int32_t slot = 0; slot < 2; ++slot) {
+        NpcAreaProbe &probe = slot ? areaProbeSecondary : areaProbe;
+#else
     for (NpcAreaProbe &probe : areaProbes) {
+#endif
         for (; index < state.ownerRowCount; ++index) {
             if (ProbeAreaOwnerRow(owners[index], probe)) {
                 probe.state = &state;
@@ -5967,6 +6245,9 @@ void ProbeAreaState(NpcAreaRouteState &state) {
         }
         ++index;
     }
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    return areaProbe.state != 0;
+#endif
 }
 
 } // namespace
@@ -5992,7 +6273,13 @@ void UpdateNearestAreaProbe() {
 namespace {
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ReserveAreaProbe(NpcAreaRouteState &state) {
+#else
+void ReserveAreaProbe(const NpcAreaProbe &probe) {
+    const NpcAreaProbe &areaProbe = probe;
+    const NpcAreaRouteState &state = *probe.state;
+#endif
     NpcAreaControlRow *row = reinterpret_cast<NpcAreaControlRow *>(static_cast<std::uintptr_t>(state.controlRowsOffset));
     if (areaProbe.rowIndex == -1)
         return;
@@ -6012,7 +6299,11 @@ void ReserveAreaProbe(NpcAreaRouteState &state) {
         }
         return;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::uint32_t span = static_cast<std::uint32_t>(areaProbe.parameter * static_cast<float>(static_cast<std::int8_t>(row->spanCount)));
+#else
+    const std::uint32_t span = static_cast<std::uint32_t>(areaProbe.rowParameter * static_cast<float>(static_cast<std::int8_t>(row->spanCount)));
+#endif
     NpcAreaControlRow *other;
     if (areaProbe.lateralDistance < 0.40000001f) {
         const std::int32_t mask = static_cast<std::int32_t>(7U << span);
@@ -6134,8 +6425,15 @@ bool IsAreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &e
     for (;;) {
         const NpcAreaControlRow &row = controls[probeRow];
         lane = static_cast<std::int8_t>(row.laneMode);
-        if (const NpcAreaControlRow *const next = HeapPointer<NpcAreaControlRow>(row.forwardOffset))
+        if (const NpcAreaControlRow *const next = HeapPointer<NpcAreaControlRow>(row.forwardOffset)) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            const std::int32_t nextLane = static_cast<std::int8_t>(next->laneMode);
+            if (nextLane < lane)
+                lane = nextLane;
+#else
             lane = std::min(lane, static_cast<std::int32_t>(static_cast<std::int8_t>(next->laneMode)));
+#endif
+        }
         if (currentRow == probeRow)
             break;
         if (lane > 0 || (row.flags & 1U))
@@ -6151,7 +6449,11 @@ bool IsAreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &e
         if (!lane)
             return true;
         if (forward) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            const float limit = spans ? static_cast<float>(spans - 5 < 0 ? 0 : spans - 5) / static_cast<float>(spans) : 1.0f;
+#else
             const float limit = spans ? static_cast<float>(std::max(0, spans - 5)) / static_cast<float>(spans) : 1.0f;
+#endif
             return parameter > limit;
         }
         return parameter < (spans ? 5.0f / static_cast<float>(spans) : 1.0f);
@@ -6180,7 +6482,12 @@ bool IsAreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &e
 
 namespace {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool AreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry) {
+#else
+std::int32_t IsAreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry, const NpcAreaProbe &probe) {
+    const NpcAreaProbe &areaProbe = probe;
+#endif
     NpcAreaControlRow *controls;
     NpcAreaOwnerRow *owners;
     std::int32_t probeRow, probeOwner, currentRow, lane, next, spans, crossed;
@@ -6192,20 +6499,49 @@ bool AreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &ent
     if (areaProbe.rowIndex != -1) {
         probeRow = areaProbe.rowIndex;
         probeOwner = -1;
-        probeParameter = areaProbe.parameter;
+        probeParameter = 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            areaProbe.parameter
+#else
+            areaProbe.rowParameter
+#endif
+            ;
     } else if (areaProbe.ownerIndex != -1) {
         probeOwner = areaProbe.ownerIndex;
-        if (areaProbe.linkedRowIndex != -1) {
-            probeRow = areaProbe.linkedRowIndex;
+        if (
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            areaProbe.linkedRowIndex
+#else
+            areaProbe.ownerRowIndex
+#endif
+             != -1) {
+            probeRow = 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            areaProbe.linkedRowIndex
+#else
+            areaProbe.ownerRowIndex
+#endif
+            ;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         } else if (areaProbe.ownerIndex != -1) {
             while (!owners[probeOwner].linkedControlOffset && (owners[probeOwner].flags & 8U))
                 --probeOwner;
+#else
+        } else {
+            for (;;) {
+                if (owners[probeOwner].linkedControlOffset || !(owners[probeOwner].flags & 8U))
+                    break;
+                --probeOwner;
+            }
+#endif
             if (owners[probeOwner].linkedControlOffset)
                 probeRow = static_cast<std::int8_t>(reinterpret_cast<NpcAreaControlRow *>(owners[probeOwner].linkedControlOffset)->index);
             else
                 return false;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         } else {
             return false;
+#endif
         }
         probeParameter = owners[probeOwner].positionAlongSegment;
     } else {
@@ -6320,13 +6656,23 @@ bool AreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &ent
 
 } // namespace
 
-#else
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 namespace {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t AreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry) {
+    if (IsAreaProbeAhead(state, entry, areaProbe))
+        return 1;
+    return IsAreaProbeAhead(state, entry, areaProbeSecondary);
+}
+#else
 bool AreaProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry) {
     return IsAreaProbeAhead(state, entry, areaProbes[0]) || IsAreaProbeAhead(state, entry, areaProbes[1]);
 }
+#endif
 
 } // namespace
 
@@ -6389,7 +6735,12 @@ bool IsAreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEnt
 
 namespace {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry) {
+#else
+std::int32_t IsAreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry, const NpcAreaProbe &probe) {
+    const NpcAreaProbe &areaProbe = probe;
+#endif
     NpcAreaOwnerRow *owners;
     std::int32_t owner, probeOwner, cursor, entering, crossed;
     float parameter;
@@ -6400,14 +6751,24 @@ bool AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry
     if (entry.ownerRowIndex != -1)
         owner = entry.ownerRowIndex;
     else {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (!entry.nextOwnerRowIndex)
+#else
+        if (entry.nextOwnerRowIndex == -1)
+#endif
             return false;
         owner = entry.nextOwnerRowIndex;
     }
     if (areaProbe.ownerIndex == -1)
         return false;
     probeOwner = areaProbe.ownerIndex;
-    parameter = areaProbe.parameter;
+    parameter = 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            areaProbe.parameter
+#else
+            areaProbe.ownerParameter
+#endif
+            ;
     if (entry.ownerRowIndex == -1)
         entering = 1;
     else if (entry.nextOwnerRowIndex == -1)
@@ -6422,14 +6783,26 @@ bool AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry
                 if (crossed)
                     return true;
                 if (entry.ownerRowIndex == -1) {
-                    if (owners[cursor].linkedControlOffset && areaProbe.linkedRowIndex == -1)
+                    if (owners[cursor].linkedControlOffset && 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            areaProbe.linkedRowIndex
+#else
+            areaProbe.ownerRowIndex
+#endif
+             == -1)
                         return true;
                     AreaLinkedPosition(owners[entry.nextOwnerRowIndex], target);
                     if (AreaSegmentParameter(owners[entry.nextOwnerRowIndex].position, target, entry.worldPosition) > parameter)
                         return true;
                     return false;
                 }
-                if (owners[cursor].linkedControlOffset && areaProbe.linkedRowIndex != -1)
+                if (owners[cursor].linkedControlOffset && 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            areaProbe.linkedRowIndex
+#else
+            areaProbe.ownerRowIndex
+#endif
+             != -1)
                     return false;
                 if (parameter > AreaSegmentParameter(owners[entry.ownerRowIndex].position, owners[entry.nextOwnerRowIndex].position, entry.worldPosition))
                     return true;
@@ -6449,14 +6822,26 @@ bool AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry
                 if (entry.nextOwnerRowIndex == -1) {
                     if (entry.nextControlRowIndex == -1)
                         return true;
-                    if (owners[cursor].linkedControlOffset && areaProbe.linkedRowIndex == -1)
+                    if (owners[cursor].linkedControlOffset && 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            areaProbe.linkedRowIndex
+#else
+            areaProbe.ownerRowIndex
+#endif
+             == -1)
                         return false;
                     AreaLinkedPosition(owners[entry.ownerRowIndex], target);
                     if (parameter > AreaSegmentParameter(owners[entry.ownerRowIndex].position, target, entry.worldPosition))
                         return true;
                     return false;
                 }
-                if (owners[cursor].linkedControlOffset && areaProbe.linkedRowIndex != -1)
+                if (owners[cursor].linkedControlOffset && 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            areaProbe.linkedRowIndex
+#else
+            areaProbe.ownerRowIndex
+#endif
+             != -1)
                     return true;
                 if (AreaSegmentParameter(owners[entry.ownerRowIndex - 1].position, owners[entry.ownerRowIndex].position, entry.worldPosition) > parameter)
                     return true;
@@ -6472,14 +6857,28 @@ bool AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry
 
 } // namespace
 
-#else
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 namespace {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry) {
+    if (IsAreaOwnerProbeAhead(state, entry, areaProbe))
+        return 1;
+    return IsAreaOwnerProbeAhead(state, entry, areaProbe);
+}
+#else
 bool AreaOwnerProbeAhead(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry) {
     // AreaOwnerProbeAhead invokes the first probe twice, unlike the control-row helper.
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    return IsAreaOwnerProbeAhead(state, entry, areaProbes[0]) || IsAreaOwnerProbeAhead(state, entry, areaProbes[0]);
+#else
     return IsAreaOwnerProbeAhead(state, entry, areaProbes[0]);
+#endif
 }
+#endif
 
 } // namespace
 
@@ -6510,7 +6909,7 @@ Vector3 AreaLerp(const Vector3 &first, const Vector3 &second, float parameter) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 // @verified - d
 void PrepareNpcAreaRoutes() {
@@ -6546,32 +6945,70 @@ void PrepareNpcAreaRoutes() {
 #else
 
 void PrepareNpcAreaRoutes() {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    NpcAreaStoreSlot *const areaStore = reinterpret_cast<NpcAreaStoreSlot *>(npcAreaRouteStore);
+    const std::int32_t &areaStoreCount = npcAreaRouteCount;
+#endif
     if (!areaStore)
         return;
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    for (std::int32_t index = 0; index < areaStoreCount; ++index) {
+#else
     for (std::size_t index = 0; index < areaStoreCount; ++index) {
+#endif
         NpcAreaStoreSlot &slot = areaStore[index];
         if (!slot.state)
             break;
 
         NpcAreaRouteState &state = *slot.state;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        NpcAreaControlRow *control = ControlRows(state);
+        for (std::int32_t row = 0; row < state.controlRowCount; ++row, ++control) {
+            control->previousForwardMask = control->forwardMask;
+            control->previousBackwardMask = control->backwardMask;
+            control->forwardMask = 0;
+            control->backwardMask = 0;
+        }
+#else
         AdvanceAreaMasks(state);
+#endif
         if (!(state.flags & 8U))
             continue;
 
         UpdateAreaDistance(slot);
         if (state.flags & 1U) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            const shen_name owner = GetNpcAreaPointOwnerName(state.areaPointIndex);
+            if (owner) {
+            Vector3 position = ControlRows(state)[0].position;
+            position.x -= npcRouteOrigin.x;
+            position.z -= npcRouteOrigin.z;
+            if (!IsDoorAvailableForNpcRoute(owner, &position))
+#else
             const shen_name owner = areaPoints[state.areaPointIndex].owner;
             if (owner.name && !IsDoorAvailableForNpcRoute(owner, NpcRouteAreaToScene(ControlRows(state)[0].position)))
+#endif
                 ReserveAreaEntrance(state);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            }
+#endif
         }
     }
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    UpdateNearestAreaProbe();
+    if (areaProbe.state)
+        ReserveAreaProbe(areaProbe);
+    if (areaProbeSecondary.state)
+        ReserveAreaProbe(areaProbeSecondary);
+#else
     if (nearestAreaSlot)
         ProbeAreaState(*nearestAreaSlot->state);
 
     for (const NpcAreaProbe &probe : areaProbes)
         ReserveAreaProbe(probe);
+#endif
 }
 
 #endif

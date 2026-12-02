@@ -561,9 +561,9 @@ void ApplyScenarioFaceLook(std::uint32_t command) {
         std::int16_t upper, lower;
         float upperScale, lowerScale;
     };
-    static constexpr std::array<FaceLook, 16> looks{{{0, 0, 1.0f, 1.0f}, {3, 3, 0.5f, 0.7f}, {1, 1, 1.0f, 1.0f}, {5, 5, 1.0f, 1.0f}, {4, 4, 1.0f, 1.0f},
-        {21, 21, 1.0f, 1.0f}, {22, 22, 0.9f, 1.0f}, {2, 2, 0.4f, 1.0f}, {4, 2, 0.6f, 1.0f}, {0, 0, 1.0f, 1.0f}, {0, 0, 1.0f, 1.0f}, {0, 0, 1.0f, 1.0f},
-        {0, 0, 1.0f, 1.0f}, {0, 0, 1.0f, 1.0f}, {0, 0, 1.0f, 1.0f}, {0, 0, 1.0f, 1.0f}}};
+    static constexpr std::array<FaceLook, 16> looks{{
+#include "s2/scenario_face_looks.inc"
+    }};
     const FaceLook &look = looks[index];
     const float frames = static_cast<float>(static_cast<std::uint8_t>(command));
     SetUpperFacialExpression(character, look.upper, frames, look.upperScale);

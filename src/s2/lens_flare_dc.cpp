@@ -3,6 +3,8 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#include <cstring>
+
 #include "s2/file_loader_dc.hpp"
 #include "s2/field_depth_dc.hpp"
 #include "s2/map_info.hpp"
@@ -48,26 +50,73 @@ void shenLoadSetLensflare() {
     g_lensFlareState.diskScale = 0.5f;
     g_lensFlareState.enabled = 1;
     g_lensFlareState.explicitDirection = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_lensFlareState.ignoreOcclusion = 0;
+#endif
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+const char lensFlareDirectory[] = "misc";
+const char lensFlareFilename[] = "LENSFLAR.BIN";
+
+void *CopyLensFlareModel(const MapInfoChunk *chunk) {
+    const std::uint32_t size = chunk->nextByteOffset - sizeof(MapInfoChunk);
+    void *const model = HLib::AllocateTaskData(size, LENS_FLARE_STORAGE);
+    std::memcpy(model, chunk + 1, size);
+    return model;
+}
+#endif
 
 // @verified - d
 void LoadLensflare() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     MapInfoChunk *chunk = static_cast<MapInfoChunk *>(shenLoadFile("misc", "LENSFLAR.BIN", LENS_FLARE_STORAGE));
+#else
+    MapInfoChunk *const source = static_cast<MapInfoChunk *>(ReadFile(lensFlareDirectory, lensFlareFilename, SHEN_NAME4('L', 'N', 'S', 'W')));
+    MapInfoChunk *chunk = source;
+#endif
     for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(g_lensFlareModels) / sizeof(g_lensFlareModels[0]));
-        ++index, chunk = reinterpret_cast<MapInfoChunk *>(reinterpret_cast<std::byte *>(chunk) + chunk->nextByteOffset))
+        ++index, chunk = reinterpret_cast<MapInfoChunk *>(reinterpret_cast<std::byte *>(chunk) + chunk->nextByteOffset)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         g_lensFlareModels[index] = InitializeMT7Model(chunk + 1);
+#else
+        g_lensFlareModels[index] = InitializeMT7Model(CopyLensFlareModel(chunk));
+#endif
+    }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    HLib::FreeTaskData(source);
+#endif
 }
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void SetWeatherLightManager(std::int32_t enabled) {
+#else
+std::int32_t SetWeatherLightManager(std::int32_t enabled) {
+    const std::int32_t previous = g_lensFlareState.enabled;
+#endif
     g_lensFlareState.enabled = enabled;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    return previous;
+#endif
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t SetLensFlareOcclusionIgnored(std::int32_t ignored) {
+    const std::int32_t previous = g_lensFlareState.ignoreOcclusion;
+    g_lensFlareState.ignoreOcclusion = ignored;
+    return previous;
+}
+#endif
 
 // @verified - d
 void SetSunDirectionVector(const Vector3 *direction) {
     if (direction) {
         g_lensFlareState.direction = *direction;
         g_lensFlareState.explicitDirection = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        g_lensFlareState.drawDistance = 1.0f;
+#endif
     } else
         g_lensFlareState.explicitDirection = 0;
 }
@@ -85,9 +134,16 @@ void UpdateSunLensFlare() {
             return;
         DateTime date;
         shenGetCurrentDateTime(date);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         UpdateSunForDateTime(date, 35.0f, g_lensFlareState.direction, 3200.0f);
         if (g_lensFlareState.direction.y < 0.0f)
             return;
+#else
+        UpdateSunForDateTime(date, 35.0f, g_lensFlareState.direction, 10000.0f);
+        if (g_lensFlareState.direction.y < 300.0f)
+            return;
+        g_lensFlareState.drawDistance = 2500.0f;
+#endif
     }
     if (camCtrlCheckWorldDepthPosition(g_lensFlareState.direction, 1.0f)) {
         g_lensFlareState.jitterScale = dc::sdk::RandomFloat() * 0.1f + 0.1f;
@@ -230,8 +286,14 @@ void DrawSunLensFlare(void *parameter) {
     toSun->x = state->direction.x - camera->x;
     toSun->y = state->direction.y - camera->y;
     toSun->z = state->direction.z - camera->z;
-    if (IsSunOccluded(camera, toSun))
-        return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!state->ignoreOcclusion) {
+#endif
+        if (IsSunOccluded(camera, toSun))
+            return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    }
+#endif
     do {
         base.x = 0.0f;
     } while (0);
@@ -272,7 +334,11 @@ void DrawSunLensFlare(void *parameter) {
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::UnitCurrentMatrix();
     if (diskScale > 0.0f) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         float distance = 3072.0f, glow = facing * 4.0f;
+#else
+        float distance = state->drawDistance, glow = facing * 4.0f;
+#endif
         matrix_stack::Matrix4x4_Push(0);
         am2Vector3Scale(flare, flare, distance);
         matrix_stack::TranslateVector(flare);

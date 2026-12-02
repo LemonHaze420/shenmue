@@ -45,7 +45,11 @@ std::uint64_t shenIsGamePaused();
 #endif
 bool GetNotPausedOrLoading();
 void RequestExecPause();
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t GetLoadingBusyFlag();
+#else
 std::uint64_t GetLoadingBusyFlag();
+#endif
 void RequestFightTelopPause();
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void RequestFightTelopResume();
