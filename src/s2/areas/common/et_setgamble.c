@@ -34,7 +34,7 @@ const GamblingTablePlacement aberdeenBS[] = {
 #else
     {SHEN_NAME4('A', 'K', 'T', '1'), {267.5f, 96.85f, 265.2f}, 90.0f, 100, 500, {5, 0}},
 #endif
-#if SHENMUE_GAMBLING_REVISION <= 10
+#if SHENMUE_GAMBLING_REVISION <= 11
     {SHEN_NAME4('A', 'K', 'T', '2'), {301.2f, 106.1f, 238.1f}, 180.0f, 50, 200, {0, 0}},
 #else
     {SHEN_NAME4('A', 'K', 'T', '2'), {301.7f, 106.1f, 238.1f}, 180.0f, 50, 200, {0, 0}},

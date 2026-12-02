@@ -1,4 +1,5 @@
 #include "s2/areas/area_qdss.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/character.hpp"
 #include "s2/event_gameplay_queued.hpp"
 #include "s2/event_queued.hpp"
@@ -11,9 +12,18 @@
 #include <cstdint>
 namespace shenmue::s2::areas {
 namespace {
-std::int32_t keyGrip[19][3]{{0, 726, 63534}, {0, 59894, 65172}, {0, 62624, 3822}, {0, 0, 49702}, {0, 63716, 54434}, {0, 64627, 63716}, {0, 546, 1820},
-    {0, 1274, 59894}, {0, 0, 43878}, {0, 64809, 57892}, {0, 546, 1456}, {0, 0, 56436}, {0, 909, 47336}, {0, 64627, 58984}, {0, 546, 909}, {0, 0, 52978},
-    {0, 0, 47882}, {0, 0, 59348}, {0, 546, 1092}};
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 6
+#if defined(SHENMUE_EVENT_OVERLAY)
+int
+#else
+std::int32_t
+#endif
+    keyGrip[19][3] = {{0, 726, 63534}, {0, 59894, 65172}, {0, 62624, 3822}, {0, 0, 49702}, {0, 63716, 54434}, {0, 64627, 63716}, {0, 546, 1820},
+        {0, 1274, 59894}, {0, 0, 43878}, {0, 64809, 57892}, {0, 546, 1456}, {0, 0, 56436}, {0, 909, 47336}, {0, 64627, 58984}, {0, 546, 909}, {0, 0, 52978},
+        {0, 0, 47882}, {0, 0, 59348}, {0, 546, 1092}};
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 struct EyeWork {
     shen_name character, target;
     std::uint32_t part;
@@ -34,30 +44,105 @@ void ApplyEye(const EyeWork &work) {
     } else
         SetEyeToChara(ctrlGetCharaByName(work.character), nullptr, 16, 0);
 }
-void EyeCallback(void *parameter) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 4
+#if defined(SHENMUE_EVENT_OVERLAY)
+void EyeCallback(void *data)
+#else
+void EyeCallback(void *parameter)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    EyeWork *work = data;
+    Vector3 position;
+    if (!work->target)
+        FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(work->character), 0, 16, 0);
+    else {
+        FTBL.GetCharaPosition(work->target, 0xffffffff, &position, 0x40000000);
+        FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(work->character), &position, 1, 2);
+    }
+    FTBL.HLib_DestroyCurrentTask();
+#else
     const EyeWork &source = *static_cast<EyeWork *>(parameter);
     const EyeWork request{.character = source.character, .target = source.target, .part = CHARACTER_TRANSLATION_ROOT};
     ApplyEye(request);
     HLib::DestroyCurrentTask();
+#endif
 }
-void EyePartCallback(void *parameter) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 5
+#if defined(SHENMUE_EVENT_OVERLAY)
+void EyePartCallback(void *data)
+#else
+void EyePartCallback(void *parameter)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    EyeWork *work = data;
+    Vector3 position;
+    FTBL.GetCharaPosition(work->target, work->part, &position, 0x40000000);
+    FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(work->character), &position, 1, 2);
+    FTBL.HLib_DestroyCurrentTask();
+#else
     ApplyEye(*static_cast<EyeWork *>(parameter));
     HLib::DestroyCurrentTask();
+#endif
 }
-void AwardCallback(void *parameter) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+void AwardCallback(void *data)
+#else
+void AwardCallback(void *parameter)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int *item = data;
+    FTBL.AddInventoryItem(*item, 1, 1);
+    FTBL.HLib_DestroyCurrentTask();
+#else
     AddInventoryItem(*static_cast<std::uint32_t *>(parameter), 1, 1);
     HLib::DestroyCurrentTask();
+#endif
 }
-void PropCallback(void *parameter) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 3
+#if defined(SHENMUE_EVENT_OVERLAY)
+void PropCallback(void *data)
+#else
+void PropCallback(void *parameter)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    PropWork *work = data;
+    FTBL.SetDisplayFlagForProp(work->prop, work->enabled);
+    FTBL.HLib_DestroyCurrentTask();
+#else
     const PropWork &work = *static_cast<PropWork *>(parameter);
     SetDisplayFlagForProp(work.prop, work.enabled);
     HLib::DestroyCurrentTask();
+#endif
 }
-void ScaleCallback(void *parameter) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+void ScaleCallback(void *data)
+#else
+void ScaleCallback(void *parameter)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    ScaleWork *work = data;
+    FTBL.mtwkSetMotionworkScale3(work->character, &work->scale);
+    FTBL.HLib_DestroyCurrentTask();
+#else
     const ScaleWork &work = *static_cast<ScaleWork *>(parameter);
     mtwkSetMotionworkScale3(work.character, &work.scale);
     HLib::DestroyCurrentTask();
+#endif
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void QueueEye(const EyeWork &request, std::int32_t delay) {
     if (!delay) {
         ApplyEye(request);
@@ -116,7 +201,32 @@ void QueueQdssCling(
         work->rotation = *rotation;
     }
 }
-void QueueQdssEye(shen_name target, std::int32_t delay) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 4
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueQdssEye(shen_name character, shen_name target, int delay)
+#else
+void QueueQdssEye(shen_name target, std::int32_t delay)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    if (delay) {
+        HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(EyeCallback, 4, 11, sizeof(EyeWork), TASK_EVNT);
+        EyeWork *work;
+        FTBL.HLib_SetupTimedTask(task, delay);
+        work = FTBL.HLib_GetTaskParameter(task);
+        work->character = character;
+        work->target = target;
+    } else {
+        Vector3 position;
+        if (!target)
+            FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(character), 0, 16, 0);
+        else {
+            FTBL.GetCharaPosition(target, 0xffffffff, &position, 0x40000000);
+            FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(character), &position, 1, 2);
+        }
+    }
+#else
     if (!delay) {
         const EyeWork request{.character = QDSS_RYO, .target = target, .part = CHARACTER_TRANSLATION_ROOT};
         ApplyEye(request);
@@ -128,16 +238,76 @@ void QueueQdssEye(shen_name target, std::int32_t delay) {
     EyeWork *work = static_cast<EyeWork *>(HLib::GetTaskParameter(task));
     work->character = QDSS_RYO;
     work->target = target;
+#endif
 }
-void QueueQdssEyePart(std::int32_t delay) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 5
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueQdssEyePart(shen_name character, shen_name target, unsigned int bone, int delay)
+#else
+void QueueQdssEyePart(std::int32_t delay)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    if (delay) {
+        HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(EyePartCallback, 4, 11, sizeof(EyeWork), TASK_EVNT);
+        EyeWork *work;
+        FTBL.HLib_SetupTimedTask(task, delay);
+        work = FTBL.HLib_GetTaskParameter(task);
+        work->character = character;
+        work->target = target;
+        work->part = bone;
+    } else {
+        Vector3 position;
+        FTBL.GetCharaPosition(target, bone, &position, 0x40000000);
+        FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(character), &position, 1, 2);
+    }
+#else
     QueueEye(EyeWork{.character = QDSS_RYO, .target = QDSS_REN, .part = 5}, delay);
+#endif
 }
-void QueueQdssAward(std::uint32_t item, std::int32_t delay) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueQdssAward(int item, int delay)
+#else
+void QueueQdssAward(std::uint32_t item, std::int32_t delay)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    if (delay) {
+        HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(AwardCallback, 4, 11, sizeof(int), TASK_EVNT);
+        int *work;
+        FTBL.HLib_SetupTimedTask(task, delay);
+        work = FTBL.HLib_GetTaskParameter(task);
+        *work = item;
+    } else
+        FTBL.AddInventoryItem(item, 1, 1);
+#else
     HLib::Task *task = HLib::EnqueueTaskWithParameter(AwardCallback, 4, 0x0b, 4, QDSS_EVENT);
     HLib::SetupTimedTask(task, delay);
     *static_cast<std::uint32_t *>(HLib::GetTaskParameter(task)) = item;
+#endif
 }
-void QueueQdssProp(shen_name prop, std::uint32_t enabled, std::int32_t delay) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 3
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueQdssProp(shen_name prop, int enabled, int delay)
+#else
+void QueueQdssProp(shen_name prop, std::uint32_t enabled, std::int32_t delay)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    if (delay) {
+        HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(PropCallback, 4, 11, sizeof(PropWork), TASK_EVNT);
+        PropWork *work;
+        FTBL.HLib_SetupTimedTask(task, delay);
+        work = FTBL.HLib_GetTaskParameter(task);
+        work->prop = prop;
+        work->enabled = enabled;
+    } else
+        FTBL.SetDisplayFlagForProp(prop, enabled);
+#else
     if (!delay) {
         SetDisplayFlagForProp(prop, enabled);
         return;
@@ -147,8 +317,27 @@ void QueueQdssProp(shen_name prop, std::uint32_t enabled, std::int32_t delay) {
     PropWork *work = static_cast<PropWork *>(HLib::GetTaskParameter(task));
     work->prop = prop;
     work->enabled = enabled;
+#endif
 }
-void QueueQdssScale(shen_name character, const Vector3 &scale, std::int32_t delay) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_CALLBACKS == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueQdssScale(shen_name character, Vector3 *scale, int delay)
+#else
+void QueueQdssScale(shen_name character, const Vector3 &scale, std::int32_t delay)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    if (delay) {
+        HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(ScaleCallback, 4, 11, sizeof(ScaleWork), TASK_EVNT);
+        ScaleWork *work;
+        FTBL.HLib_SetupTimedTask(task, delay);
+        work = FTBL.HLib_GetTaskParameter(task);
+        work->character = character;
+        work->scale = *scale;
+    } else
+        FTBL.mtwkSetMotionworkScale3(character, scale);
+#else
     if (!delay) {
         mtwkSetMotionworkScale3(character, &scale);
         return;
@@ -158,9 +347,13 @@ void QueueQdssScale(shen_name character, const Vector3 &scale, std::int32_t dela
     ScaleWork *work = static_cast<ScaleWork *>(HLib::GetTaskParameter(task));
     work->character = character;
     work->scale = scale;
+#endif
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void QdssFade(std::int32_t frames, bool opaque, std::int32_t delay) {
     const EventFilmControl work{.frames = frames, .startAlpha = opaque ? 0 : 255, .targetAlpha = opaque ? 255 : 0, .delay = static_cast<float>(delay)};
     EVT_AT_MenCtrl(work);
 }
 } // namespace shenmue::s2::areas
+#endif

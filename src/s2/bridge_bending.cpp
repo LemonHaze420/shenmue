@@ -65,8 +65,24 @@ void BridgeAttachmentCallback(void *data) {
     BridgeAttachment *request = (BridgeAttachment *)data;
     BridgeBendingWork *work;
     if (request) {
-        if (bridgeBendingTask && (work = FTBL.HLib_GetTaskParameter(bridgeBendingTask)))
+        if (bridgeBendingTask && (work = FTBL.HLib_GetTaskParameter(bridgeBendingTask))) {
+#if defined(SHENMUE_EVENT_BRIDGE_CB00)
+            if (work->attachedCharacter)
+                FTBL.AT_SetLocalBaseChara(work->attachedCharacter, 0xffffffffU);
+#endif
             work->attachedCharacter = request->character;
+#if defined(SHENMUE_EVENT_BRIDGE_CB00)
+            if (work->attachedCharacter) {
+                Vector3 position;
+                Vector3i rotation;
+                FTBL.GetCharaPosition(work->attachedCharacter, 0xffffffffU, &position, 0x40000000);
+                FTBL.GetScenarioCharacterEulerAngles(work->attachedCharacter, &rotation, 0x40000000);
+                FTBL.EV_AT_SetPos(work->definition->model, 0x78000000, &position);
+                FTBL.EV_AT_SetAngY_0(work->definition->model, 0x78000000, &rotation, 0);
+                FTBL.AT_SetLocalBaseChara(work->attachedCharacter, work->definition->model);
+            }
+#endif
+        }
         if (request->delay)
             FTBL.HLib_DestroyCurrentTask();
     } else
@@ -301,8 +317,11 @@ void UpdateBridgeAttachedCharacter(BridgeBendingWork *work) {
                 index++;
             }
             SetBridgeAttachedCharacterHeight(work, height);
-        } else
+        }
+#if !defined(SHENMUE_EVENT_BRIDGE_CB00)
+        else
             SetBridgeAttachedCharacterHeight(work, work->position.y);
+#endif
     }
 
 #else
@@ -338,14 +357,29 @@ void UpdateBridgeAttachedCharacter(BridgeBendingWork *work) {
 void SetBridgeAttachedCharacterHeight(BridgeBendingWork *work, float height) {
     Vector3 position;
 #if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_EVENT_BRIDGE_CB00)
+    Vector3i rotation;
+    FTBL.GetCharaPosition(work->attachedCharacter, 0, &position, 0x40000000);
+    position.y = height;
+    FTBL.EV_AT_SetPos(work->definition->model, 0x78000000, &position);
+    FTBL.GetScenarioCharacterEulerAngles(work->attachedCharacter, &rotation, 0x40000000);
+    FTBL.EV_AT_SetAngY_0(work->definition->model, 0x78000000, &rotation, 0);
+    position.x = 0;
+    position.y = 0;
+    position.z = 0;
+    FTBL.EV_AT_SetPos(work->attachedCharacter, 0x38000000, &position);
+    rotation.x = 0;
+    rotation.y = 0;
+    rotation.z = 0;
+    FTBL.EV_AT_SetAngY_0(work->attachedCharacter, 0x38000000, &rotation, 0);
+#else
     FTBL.GetCharaPosition(work->attachedCharacter, 0xffffffffU, &position, 0x40000000);
+    position.y = height + work->attachedHeight;
+    FTBL.EV_AT_SetPos(work->attachedCharacter, 0x78000000, &position);
+#endif
 #else
     EV_GetCharaPosition(work->attachedCharacter, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
-#endif
     position.y = height + work->attachedHeight;
-#if defined(SHENMUE_EVENT_OVERLAY)
-    FTBL.EV_AT_SetPos(work->attachedCharacter, 0x78000000, &position);
-#else
     EV_AT_SetPos(work->attachedCharacter, EventTransformFlags::World | EventTransformFlags::AllAxes, position);
 #endif
 }
@@ -376,6 +410,10 @@ void BridgeEndCallback(void *data) {
             ResetBridgeSections(work);
             FTBL.EV_AT_SetPos(work->definition->character, 0x78000000, &work->position);
             FTBL.EV_AT_SetAngY_0(work->definition->character, 0x78000000, &work->rotation, 0);
+#if defined(SHENMUE_EVENT_BRIDGE_CB00)
+            if (work->attachedCharacter)
+                FTBL.AT_SetLocalBaseChara(work->attachedCharacter, 0xffffffffU);
+#endif
             FTBL.HLib_DestroyTaskInternal(bridgeBendingTask);
             bridgeBendingTask = 0;
         }
@@ -386,7 +424,7 @@ void BridgeEndCallback(void *data) {
 }
 #endif
 
-#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_EVENT_OVERLAY) && !defined(SHENMUE_EVENT_BRIDGE_CB00)
 void SetBridgeAttachedHeightOffset(float height) {
     BridgeBendingWork *work = FTBL.HLib_GetTaskParameter(bridgeBendingTask);
     if (work)

@@ -9,46 +9,68 @@ static Vector3 streetFightChenPosition = STREET_FIGHT_CHEN_POSITION;
 static int streetFightChenAngle = STREET_FIGHT_CHEN_ANGLE;
 static int actionChoicePhase = 0;
 static int moneyMessagePhase = 0;
-static shen_name streetFightAb00Audience[88] = {SHEN_NAME4('S', 'D', '5', '_'), SHEN_NAME4('S', 'D', '6', '_'), SHEN_NAME4('S', 'D', '7', '_'),
-    SHEN_NAME4('S', 'H', 'S', '_'), SHEN_NAME4('W', 'D', '2', '_'), SHEN_NAME4('O', 'D', '2', '_'), SHEN_NAME4('R', 'E', '1', '_'),
-    SHEN_NAME4('V', 'C', 'N', '_'), SHEN_NAME4('C', 'H', 'N', '_'), SHEN_NAME4('B', 'K', 'Y', '_'), SHEN_NAME4('B', 'R', 'T', '_'),
-    SHEN_NAME4('B', 'Z', 'H', '_'), SHEN_NAME4('C', 'H', 'K', '_'), SHEN_NAME4('C', 'J', 'U', '_'), SHEN_NAME4('C', 'O', 'H', '_'),
-    SHEN_NAME4('C', 'R', 'Y', '_'), SHEN_NAME4('E', 'N', 'C', '_'), SHEN_NAME4('E', 'N', 'T', '_'), SHEN_NAME4('G', 'Y', 'E', '_'),
-    SHEN_NAME4('H', '0', '2', 'Q'), SHEN_NAME4('H', '0', '3', 'Q'), SHEN_NAME4('H', '0', '4', 'Q'), SHEN_NAME4('H', '0', '5', 'Q'),
+static shen_name streetFightAb00Audience[] = {
+    SHEN_NAME4('S', 'D', '5', '_'), SHEN_NAME4('S', 'D', '6', '_'), SHEN_NAME4('S', 'D', '7', '_'), SHEN_NAME4('S', 'H', 'S', '_'),
+    SHEN_NAME4('W', 'D', '2', '_'), SHEN_NAME4('O', 'D', '2', '_'), SHEN_NAME4('R', 'E', '1', '_'),
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    SHEN_NAME4('V', 'C', 'N', '_'), SHEN_NAME4('C', 'H', 'N', '_'),
+#endif
+    SHEN_NAME4('B', 'K', 'Y', '_'), SHEN_NAME4('B', 'R', 'T', '_'), SHEN_NAME4('B', 'Z', 'H', '_'), SHEN_NAME4('C', 'H', 'K', '_'),
+    SHEN_NAME4('C', 'J', 'U', '_'), SHEN_NAME4('C', 'O', 'H', '_'), SHEN_NAME4('C', 'R', 'Y', '_'), SHEN_NAME4('E', 'N', 'C', '_'),
+    SHEN_NAME4('E', 'N', 'T', '_'), SHEN_NAME4('G', 'Y', 'E', '_'), SHEN_NAME4('H', '0', '2', 'Q'), SHEN_NAME4('H', '0', '3', 'Q'),
+    SHEN_NAME4('H', '0', '4', 'Q'), SHEN_NAME4('H', '0', '5', 'Q'), SHEN_NAME4('H', '0', '7', 'Q'), SHEN_NAME4('H', '0', '8', 'Q'),
+    SHEN_NAME4('H', '0', '9', 'Q'), SHEN_NAME4('H', '1', '0', 'Q'), SHEN_NAME4('H', '1', '1', 'Q'), SHEN_NAME4('H', '1', '2', 'Q'),
+    SHEN_NAME4('H', '1', '3', 'Q'), SHEN_NAME4('H', '1', '4', 'Q'), SHEN_NAME4('H', '1', '5', 'Q'), SHEN_NAME4('H', '1', '6', 'Q'),
+    SHEN_NAME4('H', '1', '7', 'Q'), SHEN_NAME4('H', '1', '8', 'Q'), SHEN_NAME4('H', '1', '9', 'Q'), SHEN_NAME4('H', '2', '0', 'Q'),
+    SHEN_NAME4('H', 'N', 'N', '_'), SHEN_NAME4('H', 'U', 'R', '_'), SHEN_NAME4('I', 'N', 'C', '_'), SHEN_NAME4('K', 'E', 'I', '_'),
+    SHEN_NAME4('K', 'I', 'K', '_'), SHEN_NAME4('K', 'I', 'N', '_'), SHEN_NAME4('K', 'K', 'Y', '_'), SHEN_NAME4('K', 'M', 'Y', '_'),
+    SHEN_NAME4('K', 'S', 'N', '_'), SHEN_NAME4('K', 'U', 'K', '_'), SHEN_NAME4('L', 'C', 'N', '_'), SHEN_NAME4('J', 'U', 'K', '_'),
+    SHEN_NAME4('0', '7', 'C', '_'), SHEN_NAME4('0', '8', 'G', '_'), SHEN_NAME4('M', '0', '1', 'Q'), SHEN_NAME4('M', '0', '2', 'Q'),
+    SHEN_NAME4('M', '0', '3', 'Q'), SHEN_NAME4('M', '0', '4', 'Q'), SHEN_NAME4('M', '0', '5', 'Q'), SHEN_NAME4('M', '0', '6', 'Q'),
+    SHEN_NAME4('M', '0', '7', 'Q'), SHEN_NAME4('M', '0', '8', 'Q'), SHEN_NAME4('M', '0', '9', 'Q'), SHEN_NAME4('P', '0', '1', 'Q'),
+    SHEN_NAME4('P', '0', '2', 'Q'), SHEN_NAME4('P', '0', '3', 'Q'), SHEN_NAME4('P', '0', '4', 'Q'), SHEN_NAME4('P', '0', '5', 'Q'),
+    SHEN_NAME4('P', '0', '6', 'Q'), SHEN_NAME4('P', '0', '7', 'Q'), SHEN_NAME4('P', '0', '8', 'Q'), SHEN_NAME4('P', '0', '9', 'Q'),
+    SHEN_NAME4('P', '1', '0', 'Q'), SHEN_NAME4('Y', '0', '1', 'Q'), SHEN_NAME4('Y', '0', '3', 'Q'), SHEN_NAME4('Y', '0', '4', 'Q'),
+    SHEN_NAME4('Y', '0', '5', 'Q'), SHEN_NAME4('Y', '0', '7', 'Q'), SHEN_NAME4('Y', '0', '8', 'Q'), SHEN_NAME4('Y', '0', '9', 'Q'),
+    SHEN_NAME4('Y', '1', '0', 'Q'), SHEN_NAME4('A', '0', '4', 'Q'), SHEN_NAME4('A', '0', '5', 'Q'), SHEN_NAME4('A', '0', '6', 'Q'),
+    SHEN_NAME4('M', 'A', 'K', '_'),
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    SHEN_NAME4('K', 'E', 'N', '_'), SHEN_NAME4('O', 'N', 'I', '_'), SHEN_NAME4('S', 'A', 'M', '_'), SHEN_NAME4('L', 'L', 'Y', '_'),
+    SHEN_NAME4('C', 'L', 'J', '_'),
+#endif
+    STREET_FIGHT_INVALID,
+};
+static shen_name streetFightQgbtAudience[] = {
+    SHEN_NAME4('E', 'E', 'N', '_'), SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('C', 'Y', 'C', '_'),
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    SHEN_NAME4('C', 'H', 'N', '_'),
+#endif
+    SHEN_NAME4('A', '0', '1', 'Q'), SHEN_NAME4('H', '1', '4', 'Q'), SHEN_NAME4('H', 'U', 'R', '_'), SHEN_NAME4('M', '0', '1', 'Q'),
+    SHEN_NAME4('M', '0', '2', 'Q'), SHEN_NAME4('M', '0', '3', 'Q'), SHEN_NAME4('M', '0', '5', 'Q'), SHEN_NAME4('M', '0', '7', 'Q'),
+    SHEN_NAME4('M', '0', '9', 'Q'), SHEN_NAME4('P', '0', '2', 'Q'), SHEN_NAME4('P', '0', '3', 'Q'), SHEN_NAME4('P', '0', '4', 'Q'),
+    SHEN_NAME4('P', '0', '5', 'Q'), SHEN_NAME4('P', '0', '8', 'Q'), SHEN_NAME4('S', 'Y', 'C', '_'), SHEN_NAME4('Y', '0', '6', 'Q'),
+    STREET_FIGHT_INVALID,
+};
+static shen_name streetFightQsfbAudience[] = {
+    SHEN_NAME4('C', 'Y', 'C', '_'),
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    SHEN_NAME4('C', 'H', 'N', '_'),
+#endif
+    SHEN_NAME4('A', '0', '4', 'Q'), SHEN_NAME4('A', '0', '5', 'Q'), SHEN_NAME4('H', '0', '1', 'Q'), SHEN_NAME4('H', '0', '2', 'Q'),
+    SHEN_NAME4('H', '0', '3', 'Q'), SHEN_NAME4('H', '0', '4', 'Q'), SHEN_NAME4('H', '0', '5', 'Q'), SHEN_NAME4('H', '0', '6', 'Q'),
     SHEN_NAME4('H', '0', '7', 'Q'), SHEN_NAME4('H', '0', '8', 'Q'), SHEN_NAME4('H', '0', '9', 'Q'), SHEN_NAME4('H', '1', '0', 'Q'),
-    SHEN_NAME4('H', '1', '1', 'Q'), SHEN_NAME4('H', '1', '2', 'Q'), SHEN_NAME4('H', '1', '3', 'Q'), SHEN_NAME4('H', '1', '4', 'Q'),
-    SHEN_NAME4('H', '1', '5', 'Q'), SHEN_NAME4('H', '1', '6', 'Q'), SHEN_NAME4('H', '1', '7', 'Q'), SHEN_NAME4('H', '1', '8', 'Q'),
-    SHEN_NAME4('H', '1', '9', 'Q'), SHEN_NAME4('H', '2', '0', 'Q'), SHEN_NAME4('H', 'N', 'N', '_'), SHEN_NAME4('H', 'U', 'R', '_'),
-    SHEN_NAME4('I', 'N', 'C', '_'), SHEN_NAME4('K', 'E', 'I', '_'), SHEN_NAME4('K', 'I', 'K', '_'), SHEN_NAME4('K', 'I', 'N', '_'),
-    SHEN_NAME4('K', 'K', 'Y', '_'), SHEN_NAME4('K', 'M', 'Y', '_'), SHEN_NAME4('K', 'S', 'N', '_'), SHEN_NAME4('K', 'U', 'K', '_'),
-    SHEN_NAME4('L', 'C', 'N', '_'), SHEN_NAME4('J', 'U', 'K', '_'), SHEN_NAME4('0', '7', 'C', '_'), SHEN_NAME4('0', '8', 'G', '_'),
-    SHEN_NAME4('M', '0', '1', 'Q'), SHEN_NAME4('M', '0', '2', 'Q'), SHEN_NAME4('M', '0', '3', 'Q'), SHEN_NAME4('M', '0', '4', 'Q'),
-    SHEN_NAME4('M', '0', '5', 'Q'), SHEN_NAME4('M', '0', '6', 'Q'), SHEN_NAME4('M', '0', '7', 'Q'), SHEN_NAME4('M', '0', '8', 'Q'),
-    SHEN_NAME4('M', '0', '9', 'Q'), SHEN_NAME4('P', '0', '1', 'Q'), SHEN_NAME4('P', '0', '2', 'Q'), SHEN_NAME4('P', '0', '3', 'Q'),
-    SHEN_NAME4('P', '0', '4', 'Q'), SHEN_NAME4('P', '0', '5', 'Q'), SHEN_NAME4('P', '0', '6', 'Q'), SHEN_NAME4('P', '0', '7', 'Q'),
-    SHEN_NAME4('P', '0', '8', 'Q'), SHEN_NAME4('P', '0', '9', 'Q'), SHEN_NAME4('P', '1', '0', 'Q'), SHEN_NAME4('Y', '0', '1', 'Q'),
-    SHEN_NAME4('Y', '0', '3', 'Q'), SHEN_NAME4('Y', '0', '4', 'Q'), SHEN_NAME4('Y', '0', '5', 'Q'), SHEN_NAME4('Y', '0', '7', 'Q'),
-    SHEN_NAME4('Y', '0', '8', 'Q'), SHEN_NAME4('Y', '0', '9', 'Q'), SHEN_NAME4('Y', '1', '0', 'Q'), SHEN_NAME4('A', '0', '4', 'Q'),
-    SHEN_NAME4('A', '0', '5', 'Q'), SHEN_NAME4('A', '0', '6', 'Q'), SHEN_NAME4('M', 'A', 'K', '_'), SHEN_NAME4('K', 'E', 'N', '_'),
-    SHEN_NAME4('O', 'N', 'I', '_'), SHEN_NAME4('S', 'A', 'M', '_'), SHEN_NAME4('L', 'L', 'Y', '_'), SHEN_NAME4('C', 'L', 'J', '_'), STREET_FIGHT_INVALID};
-static shen_name streetFightQgbtAudience[21] = {SHEN_NAME4('E', 'E', 'N', '_'), SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('C', 'Y', 'C', '_'),
-    SHEN_NAME4('C', 'H', 'N', '_'), SHEN_NAME4('A', '0', '1', 'Q'), SHEN_NAME4('H', '1', '4', 'Q'), SHEN_NAME4('H', 'U', 'R', '_'),
-    SHEN_NAME4('M', '0', '1', 'Q'), SHEN_NAME4('M', '0', '2', 'Q'), SHEN_NAME4('M', '0', '3', 'Q'), SHEN_NAME4('M', '0', '5', 'Q'),
-    SHEN_NAME4('M', '0', '7', 'Q'), SHEN_NAME4('M', '0', '9', 'Q'), SHEN_NAME4('P', '0', '2', 'Q'), SHEN_NAME4('P', '0', '3', 'Q'),
-    SHEN_NAME4('P', '0', '4', 'Q'), SHEN_NAME4('P', '0', '5', 'Q'), SHEN_NAME4('P', '0', '8', 'Q'), SHEN_NAME4('S', 'Y', 'C', '_'),
-    SHEN_NAME4('Y', '0', '6', 'Q'), STREET_FIGHT_INVALID};
-static shen_name streetFightQsfbAudience[45] = {SHEN_NAME4('C', 'Y', 'C', '_'), SHEN_NAME4('C', 'H', 'N', '_'), SHEN_NAME4('A', '0', '4', 'Q'),
-    SHEN_NAME4('A', '0', '5', 'Q'), SHEN_NAME4('H', '0', '1', 'Q'), SHEN_NAME4('H', '0', '2', 'Q'), SHEN_NAME4('H', '0', '3', 'Q'),
-    SHEN_NAME4('H', '0', '4', 'Q'), SHEN_NAME4('H', '0', '5', 'Q'), SHEN_NAME4('H', '0', '6', 'Q'), SHEN_NAME4('H', '0', '7', 'Q'),
-    SHEN_NAME4('H', '0', '8', 'Q'), SHEN_NAME4('H', '0', '9', 'Q'), SHEN_NAME4('H', '1', '0', 'Q'), SHEN_NAME4('H', '1', '1', 'Q'),
-    SHEN_NAME4('H', '1', '2', 'Q'), SHEN_NAME4('H', '1', '3', 'Q'), SHEN_NAME4('H', '1', '5', 'Q'), SHEN_NAME4('H', '1', '7', 'Q'),
-    SHEN_NAME4('H', '1', '9', 'Q'), SHEN_NAME4('H', '2', '0', 'Q'), SHEN_NAME4('M', '0', '1', 'Q'), SHEN_NAME4('M', '0', '3', 'Q'),
-    SHEN_NAME4('M', '0', '4', 'Q'), SHEN_NAME4('M', '0', '5', 'Q'), SHEN_NAME4('M', '0', '6', 'Q'), SHEN_NAME4('M', '0', '7', 'Q'),
-    SHEN_NAME4('M', '0', '8', 'Q'), SHEN_NAME4('M', '0', '9', 'Q'), SHEN_NAME4('P', '0', '1', 'Q'), SHEN_NAME4('P', '0', '2', 'Q'),
-    SHEN_NAME4('P', '0', '3', 'Q'), SHEN_NAME4('P', '0', '4', 'Q'), SHEN_NAME4('P', '0', '5', 'Q'), SHEN_NAME4('Y', '0', '1', 'Q'),
-    SHEN_NAME4('Y', '0', '3', 'Q'), SHEN_NAME4('Y', '0', '4', 'Q'), SHEN_NAME4('Y', '0', '7', 'Q'), SHEN_NAME4('Y', '0', '8', 'Q'),
-    SHEN_NAME4('Y', '0', '9', 'Q'), SHEN_NAME4('Y', '1', '0', 'Q'), SHEN_NAME4('S', 'A', 'M', '_'), SHEN_NAME4('L', 'L', 'Y', '_'),
-    SHEN_NAME4('C', 'L', 'J', '_'), STREET_FIGHT_INVALID};
+    SHEN_NAME4('H', '1', '1', 'Q'), SHEN_NAME4('H', '1', '2', 'Q'), SHEN_NAME4('H', '1', '3', 'Q'), SHEN_NAME4('H', '1', '5', 'Q'),
+    SHEN_NAME4('H', '1', '7', 'Q'), SHEN_NAME4('H', '1', '9', 'Q'), SHEN_NAME4('H', '2', '0', 'Q'), SHEN_NAME4('M', '0', '1', 'Q'),
+    SHEN_NAME4('M', '0', '3', 'Q'), SHEN_NAME4('M', '0', '4', 'Q'), SHEN_NAME4('M', '0', '5', 'Q'), SHEN_NAME4('M', '0', '6', 'Q'),
+    SHEN_NAME4('M', '0', '7', 'Q'), SHEN_NAME4('M', '0', '8', 'Q'), SHEN_NAME4('M', '0', '9', 'Q'), SHEN_NAME4('P', '0', '1', 'Q'),
+    SHEN_NAME4('P', '0', '2', 'Q'), SHEN_NAME4('P', '0', '3', 'Q'), SHEN_NAME4('P', '0', '4', 'Q'), SHEN_NAME4('P', '0', '5', 'Q'),
+    SHEN_NAME4('Y', '0', '1', 'Q'), SHEN_NAME4('Y', '0', '3', 'Q'), SHEN_NAME4('Y', '0', '4', 'Q'), SHEN_NAME4('Y', '0', '7', 'Q'),
+    SHEN_NAME4('Y', '0', '8', 'Q'), SHEN_NAME4('Y', '0', '9', 'Q'), SHEN_NAME4('Y', '1', '0', 'Q'),
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    SHEN_NAME4('S', 'A', 'M', '_'), SHEN_NAME4('L', 'L', 'Y', '_'), SHEN_NAME4('C', 'L', 'J', '_'),
+#endif
+    STREET_FIGHT_INVALID,
+};
 static unsigned short streetFightBattleSounds[24] = {0x981, 0x982, 0x983, 0x984, 0x985, 0x986, 0x987, 0x988, 0x989, 0x98a, 0x98b, 0x98c, 0x98d, 0x98e,
     0x98f, 0x990, 0x991, 0x992, 0x993, 0x994, 0x995, 0x996, 0x997, 0x998};
 static unsigned short streetFightArrivalSounds[7] = {0x974, 0x975, 0x976, 0x977, 0x978, 0x979, 0x97a};
@@ -256,9 +278,11 @@ HLibTask *QueueStreetFightAudience(unsigned char count, unsigned int mode)
     case SHEN_NAME4('Q', 'S', 'F', 'B'):
         p->characterNames = streetFightQsfbAudience;
         break;
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     case SHEN_NAME4('A', 'B', '0', '0'):
         p->characterNames = streetFightAb00Audience + 1;
         break;
+#endif
     case SHEN_NAME4('Q', '1', '0', '0'):
     case SHEN_NAME4('Q', 'S', 'F', 'A'):
     case SHEN_NAME4('Q', 'S', 'F', 'C'):
@@ -292,7 +316,11 @@ void AddStreetFightAudienceFighter(HLibTask *task, shen_name fighter)
         if (p->fighterCount > 4) {
             FTBL.DebugLogToFileRemoved("*** ID buffer over.\n");
 #if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+            FTBL.EventAssertNullsub(__FILE__, 680);
+#else
             FTBL.EventAssertNullsub(__FILE__, 697);
+#endif
 #elif defined(SHENMUE_TARGET_S2_DC_EU) && !defined(SHENMUE_EVENT_SFKK_Q109) && !defined(SHENMUE_STREET_WATCH_LIBRARY)
             FTBL.EventAssertNullsub(__FILE__, 700);
 #else
@@ -443,6 +471,7 @@ void ResumeStreetFightAudienceVictory(HLibTask *task)
     }
 }
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 unsigned int ChangeStreetFightAudienceMode(HLibTask *task, unsigned int bits, int set)
 {
     StreetFightAudienceWork *p;
@@ -461,6 +490,7 @@ unsigned int ChangeStreetFightAudienceMode(HLibTask *task, unsigned int bits, in
         p->mode &= ~bits;
     return previous;
 }
+#endif
 
 #if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
 void StreetFightAudienceCallback(void *data) {
@@ -487,6 +517,15 @@ void StreetFightAudienceCallback(void *data) {
             p->state = 5;
         break;
     case 5:
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+        if (FTBL.IsFightActive()) {
+            PlayStreetFightAudienceBattleSounds(p);
+            if (FTBL.EV_vfBattleUtil(3, 2, -1))
+                return;
+            callback = ControlStreetFightAudienceVisibility;
+        } else
+            callback = ControlStreetFightAudiencePositions;
+#else
         if (!FTBL.IsFightActive())
             return;
         PlayStreetFightAudienceBattleSounds(p);
@@ -494,6 +533,7 @@ void StreetFightAudienceCallback(void *data) {
             return;
         ControlStreetFightAudienceVisibility(p);
         callback = ControlStreetFightAudiencePositions;
+#endif
         goto UpdateAudience;
     case 6:
         callback = PlayStreetFightAudienceDefeatSounds;
@@ -561,8 +601,10 @@ void PlayStreetFightAudienceBattleSounds(StreetFightAudienceWork *p)
     unsigned int bank, moveFlags, actorFlags, frequency, sound;
     unsigned short i;
     short volume, change;
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     if (p->mode & 2)
         return;
+#endif
     moveFlags = 0;
     actorFlags = 0;
     for (i = 0; i < p->fighterCount; i++) {
@@ -630,7 +672,11 @@ void ControlStreetFightAudienceVisibility(StreetFightAudienceWork *p)
 {
     Vector3 target, next, position;
     short rotation[4];
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    float cameraDistance, distance, projection, alpha;
+#else
     float cameraDistance, distance, projection, alpha, step, current, change;
+#endif
     int cameraAngle, characterAngle;
     const shen_name *names;
     shen_name name;
@@ -646,6 +692,12 @@ void ControlStreetFightAudienceVisibility(StreetFightAudienceWork *p)
         cameraAngle = FTBL.InverseFixedAtan2(target.x - next.x, target.z - next.z);
         characterAngle = FTBL.InverseFixedAtan2(position.x - next.x, position.z - next.z);
         distance = FTBL.CalculatePlanarDistanceBetweenPoints(&next, &position);
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+        projection = distance * FTBL.CalculateFixedCosine(cameraAngle - characterAngle);
+        if (cameraDistance > projection) {
+            alpha = 1.0f + rotation[0] * -0.0001953125f;
+            if (alpha > 1.0f)
+#else
         projection = FTBL.CalculateFixedCosine(cameraAngle - characterAngle) * distance;
         if (p->mode & 1) {
             if (cameraDistance > projection)
@@ -661,7 +713,15 @@ void ControlStreetFightAudienceVisibility(StreetFightAudienceWork *p)
                     alpha = 0.2f;
                 step = 0.1f;
             } else {
+#endif
                 alpha = 1.0f;
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+            else if (alpha < 0.2f)
+                alpha = 0.2f;
+        } else
+            alpha = 1.0f;
+        FTBL.SetScenarioCharacterTransparency(name, alpha);
+#else
                 step = 0.05f;
             }
             current = FTBL.GetCharacterAlpha(FTBL.ctrlGetCharaByName(name));
@@ -679,15 +739,23 @@ void ControlStreetFightAudienceVisibility(StreetFightAudienceWork *p)
                 current = 0.0f;
             FTBL.SetScenarioCharacterTransparency(name, current);
         }
+#endif
     }
 }
 
 void ControlStreetFightAudiencePositions(StreetFightAudienceWork *p)
 {
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     Vector3 first, second, position, direction;
     float firstDistance, distance, push;
+#endif
     const shen_name *names;
     shen_name name;
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    for (names = p->characterNames; (name = *names) != STREET_FIGHT_INVALID; names++)
+        if (FTBL.DoesScenarioCharacterExist(name))
+            FTBL.SetScenarioCharacterTransparency(name, 1.0f);
+#else
     if (FTBL.vfmDispatchControl(22, 0, 0, 0) != 8)
         return;
     FTBL.GetCharaPosition(p->fighters[0], -1, &first, 0x40000000);
@@ -717,6 +785,7 @@ void ControlStreetFightAudiencePositions(StreetFightAudienceWork *p)
             FTBL.EV_AT_SetPos(name, 0x78000000, &position);
         }
     }
+#endif
 }
 
 void FindStreetFightAudienceSpace(StreetFightAudienceWork *p, int entity)
@@ -783,8 +852,10 @@ void PlayStreetFightAudienceArrivalSounds(StreetFightAudienceWork *p)
 {
     unsigned int bank, sound;
     unsigned char i;
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     if (p->mode & 2)
         return;
+#endif
     switch (g_currentMap) {
     case SHEN_NAME4('Q', 'J', 'B', 'T'):
     case SHEN_NAME4('Q', 'K', 'B', 'T'):
@@ -815,8 +886,10 @@ void PlayStreetFightAudienceOpeningSounds(StreetFightAudienceWork *p)
 {
     unsigned int bank, sound;
     unsigned char i;
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     if (p->mode & 2)
         return;
+#endif
     switch (g_currentMap) {
     case SHEN_NAME4('Q', 'J', 'B', 'T'):
     case SHEN_NAME4('Q', 'K', 'B', 'T'):
@@ -854,8 +927,10 @@ void PlayStreetFightAudienceDefeatSounds(StreetFightAudienceWork *p)
 {
     unsigned int bank, sound;
     unsigned char i;
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     if (p->mode & 2)
         return;
+#endif
     switch (g_currentMap) {
     case SHEN_NAME4('Q', 'J', 'B', 'T'):
     case SHEN_NAME4('Q', 'K', 'B', 'T'):
@@ -893,8 +968,10 @@ void PlayStreetFightAudienceVictorySounds(StreetFightAudienceWork *p)
 {
     unsigned int bank, sound;
     unsigned char i;
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     if (p->mode & 2)
         return;
+#endif
     switch (g_currentMap) {
     case SHEN_NAME4('Q', 'J', 'B', 'T'):
     case SHEN_NAME4('Q', 'K', 'B', 'T'):
@@ -1125,6 +1202,7 @@ int CanPerformForAreaFlags(shen_name area)
     return type;
 }
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 void ResetStreetFightStoryFlag(int stage)
 {
     int flag;
@@ -1156,9 +1234,91 @@ void ResetStreetFightStoryFlag(int stage)
     if (flag)
         FTBL.EV_stepSetFlags(flag, 2);
 }
+#endif
 
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+int CommitStreetFightStoryRank(shen_name area)
+#else
 int CommitStreetFightStoryRank(int stage)
+#endif
 {
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    int flag, rank, result = 0, count;
+    if (IsStreetFightBestOfThree())
+        return 0;
+    switch (area) {
+    case SHEN_NAME4('Q', 'T', 'B', '1'):
+        flag = 601;
+        rank = 2;
+        break;
+    case SHEN_NAME4('Q', '1', '0', '0'):
+        flag = 602;
+        rank = 1;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'A'):
+        flag = 603;
+        rank = 3;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'B'):
+        flag = 604;
+        rank = 4;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'C'):
+        flag = 605;
+        rank = 5;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'D'):
+        flag = 606;
+        rank = 6;
+        break;
+    case SHEN_NAME4('Q', 'J', 'B', 'T'):
+        flag = 295;
+        rank = 0;
+        break;
+    case SHEN_NAME4('Q', 'G', 'B', 'T'):
+        flag = 294;
+        rank = 0;
+        break;
+    case SHEN_NAME4('Q', 'L', 'B', 'T'):
+        flag = 296;
+        rank = 0;
+        break;
+    default:
+        flag = 0;
+        rank = 0;
+        break;
+    }
+    switch (CanPerformForAreaFlags(area)) {
+    case 1:
+        FTBL.AddStreetFightProgress(rank);
+        if (FTBL.GetStreetFightProgress() < 10) {
+            FTBL.EV_stepSetFlags(flag, 1);
+            result = 1;
+            goto Done;
+        }
+        break;
+    case 2:
+        count = 0;
+        if (FTBL.EV_GetPlayerFlag(11, 530))
+            ++count;
+        if (FTBL.EV_GetPlayerFlag(11, 529))
+            ++count;
+        if (FTBL.EV_GetPlayerFlag(11, 531))
+            ++count;
+        if (count < 2) {
+            FTBL.EV_stepSetFlags(flag, 1);
+            result = 0;
+            goto Done;
+        }
+        break;
+    default:
+        goto Done;
+    }
+    FTBL.EV_stepSetFlags(flag, 0);
+    result = 2;
+Done:
+    return result;
+#else
     int result = 0, flag, progress, count;
     if (IsStreetFightBestOfThree())
         return 0;
@@ -1233,12 +1393,15 @@ int CommitStreetFightStoryRank(int stage)
         break;
     }
     return result;
+#endif
 }
 
 int PlayStreetFightVictoryAppearance(void)
 {
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     SetStreetFightCharacterVisible(SHEN_NAME4('C', 'H', 'N', '_'), 1);
     FTBL.EV_SetCharacterAlphaEnabled(SHEN_NAME4('C', 'H', 'N', '_'), 0);
+#endif
     EVT_AT_SetPos(SHEN_NAME4('C', 'H', 'N', '_'), 0xffffffffU, streetFightChenPosition.x, streetFightChenPosition.y, streetFightChenPosition.z, 0);
     EVT_AT_SetAngY(SHEN_NAME4('C', 'H', 'N', '_'), 0xffffffffU, streetFightChenAngle, 0);
     EVT_AT_SetMot(SHEN_NAME4('C', 'H', 'N', '_'), 9666, 0.0f, 1.0f, 0x40000000, 0);
@@ -1307,13 +1470,60 @@ void PlaceStreetFightCharacterForArea(shen_name area, shen_name character)
 
 int IsStreetFightBestOfThree(void)
 {
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    if (g_actNumber == 4)
+#else
     if (FTBL.EV_GetPlayerFlag(11, 1014))
+#endif
         return 1;
     return 0;
 }
 
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+int GetStreetFightStageOrder(shen_name area)
+#else
 int GetStreetFightStageOrder(int stage)
+#endif
 {
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    int order = 0;
+    switch (area) {
+    case SHEN_NAME4('A', 'B', '0', '0'):
+        order = 11;
+        break;
+    case SHEN_NAME4('Q', '1', '0', '0'):
+        order = 2;
+        break;
+    case SHEN_NAME4('Q', 'T', 'B', '1'):
+        order = 1;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'A'):
+        order = 4;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'B'):
+        order = 5;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'C'):
+        order = 8;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'D'):
+        order = 3;
+        break;
+    case SHEN_NAME4('Q', 'G', 'B', 'T'):
+        order = 7;
+        break;
+    case SHEN_NAME4('Q', 'J', 'B', 'T'):
+        order = 6;
+        break;
+    case SHEN_NAME4('Q', 'K', 'B', 'T'):
+        order = 10;
+        break;
+    case SHEN_NAME4('Q', 'L', 'B', 'T'):
+        order = 9;
+        break;
+    }
+    return order;
+#else
     int order = 0;
     switch (stage) {
     case 0:
@@ -1351,8 +1561,10 @@ int GetStreetFightStageOrder(int stage)
         break;
     }
     return order;
+#endif
 }
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 int GetStreetFightStageFlag(int stage)
 {
     int flag = 0;
@@ -1393,16 +1605,21 @@ int GetStreetFightStageFlag(int stage)
     }
     return flag;
 }
+#endif
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 void SetStreetFightStageFlag(int stage)
 {
     FTBL.SetMGOTOSIDAMA(GetStreetFightStageFlag(stage), 1);
 }
+#endif
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 int StreetFightFalseNullsub(void)
 {
     return 0;
 }
+#endif
 
 void ResetStreetFightRounds(StreetFightEventWork *work)
 {
@@ -1438,6 +1655,7 @@ int RecordStreetFightRound(StreetFightEventWork *work)
     return result;
 }
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 int GetStreetFightStageForArea(shen_name area)
 {
     int stage = 0;
@@ -1478,7 +1696,9 @@ int GetStreetFightStageForArea(shen_name area)
     }
     return stage;
 }
+#endif
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 int GetStreetFightWinLimit(int stage)
 {
     int limit = 0;
@@ -1499,7 +1719,9 @@ int GetStreetFightWinLimit(int stage)
     }
     return limit;
 }
+#endif
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 int GetStreetFightLossLimit(int stage)
 {
     int limit = 0;
@@ -1520,17 +1742,106 @@ int GetStreetFightLossLimit(int stage)
     }
     return limit;
 }
+#endif
 
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+void RecordStreetFightVictory(shen_name area)
+#else
 int RecordStreetFightVictory(int stage)
+#endif
 {
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    int wins;
+    switch (area) {
+    case SHEN_NAME4('A', 'B', '0', '0'):
+        wins = FTBL.vfmDispatchControl(14, 64, 0, -1);
+        if (wins < 15)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 64, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 128, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'T', 'B', '1'):
+        wins = FTBL.vfmDispatchControl(14, 75, 0, -1);
+        if (wins < 15)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 75, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 139, 0, 1);
+        break;
+    case SHEN_NAME4('Q', '1', '0', '0'):
+        wins = FTBL.vfmDispatchControl(14, 66, 0, -1);
+        if (wins < 15)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 66, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 130, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'A'):
+        wins = FTBL.vfmDispatchControl(14, 69, 0, -1);
+        if (wins < 15)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 69, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 133, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'B'):
+        wins = FTBL.vfmDispatchControl(14, 71, 0, -1);
+        if (wins < 15)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 71, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 135, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'C'):
+        wins = FTBL.vfmDispatchControl(14, 67, 0, -1);
+        if (wins < 15)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 67, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 131, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'D'):
+        wins = FTBL.vfmDispatchControl(14, 74, 0, -1);
+        if (wins < 15)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 74, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 138, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'J', 'B', 'T'):
+        wins = FTBL.vfmDispatchControl(14, 65, 0, -1);
+        if (wins < 2)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 65, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 129, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'K', 'B', 'T'):
+        wins = FTBL.vfmDispatchControl(14, 68, 0, -1);
+        if (wins < 2)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 68, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 132, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'G', 'B', 'T'):
+        wins = FTBL.vfmDispatchControl(14, 76, 0, -1);
+        if (wins < 4)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 76, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 140, 0, 1);
+        break;
+    case SHEN_NAME4('Q', 'L', 'B', 'T'):
+        wins = FTBL.vfmDispatchControl(14, 72, 0, -1);
+        if (wins < 2)
+            ++wins;
+        FTBL.vfmDispatchControl(14, 72, (const void *)wins, 1);
+        FTBL.vfmDispatchControl(14, 136, 0, 1);
+        break;
+    }
+#else
     int wins = FTBL.vfmDispatchControl(14, stage | 64, 0, -1);
     if (wins < GetStreetFightWinLimit(stage))
         wins++;
     FTBL.vfmDispatchControl(14, stage | 64, (const void *)wins, 1);
     FTBL.vfmDispatchControl(14, stage | 128, 0, 1);
     return FTBL.vfmDispatchControl(14, stage | 64, 0, -1);
+#endif
 }
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 int RecordStreetFightDefeat(int stage)
 {
     int wins, losses;
@@ -1544,9 +1855,49 @@ int RecordStreetFightDefeat(int stage)
     FTBL.vfmDispatchControl(14, stage | 128, (const void *)losses, 1);
     return FTBL.vfmDispatchControl(14, stage | 64, 0, -1);
 }
+#endif
 
 int GetHelpIconForArea(shen_name area)
 {
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    int icon = 20;
+    switch (area) {
+    case SHEN_NAME4('A', 'B', '0', '0'):
+        icon = 109;
+        break;
+    case SHEN_NAME4('Q', '1', '0', '0'):
+        icon = 91;
+        break;
+    case SHEN_NAME4('Q', 'T', 'B', '1'):
+        icon = 89;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'A'):
+        icon = 95;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'B'):
+        icon = 97;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'C'):
+        icon = 100;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'D'):
+        icon = 93;
+        break;
+    case SHEN_NAME4('Q', 'G', 'B', 'T'):
+        icon = 102;
+        break;
+    case SHEN_NAME4('Q', 'J', 'B', 'T'):
+        icon = 99;
+        break;
+    case SHEN_NAME4('Q', 'K', 'B', 'T'):
+        icon = 106;
+        break;
+    case SHEN_NAME4('Q', 'L', 'B', 'T'):
+        icon = 103;
+        break;
+    }
+    return icon;
+#else
     int icon = 20;
     if (!IsStreetFightBestOfThree()) {
         switch (area) {
@@ -1622,6 +1973,7 @@ int GetHelpIconForArea(shen_name area)
         }
     }
     return icon;
+#endif
 }
 
 void StreetFightNpcWaitBeginCallback(void *data)
@@ -1638,7 +1990,11 @@ void StreetFightNpcWaitEndCallback(void *data)
 {
     StreetFightNpcWaitWork *p = (StreetFightNpcWaitWork *)data;
     p->frames++;
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+    if (!FTBL.NpcWait() || FTBL.CountNpcLiveStreams() > 4 || p->frames > 1800) {
+#else
     if (!FTBL.NpcWait() || FTBL.CountNpcLiveStreams() > 4 || p->frames > 150) {
+#endif
         FTBL.HLib_ResolveDeferredCallback(p->parent);
         FTBL.HLib_DestroyCurrentTask();
     }
@@ -1648,7 +2004,11 @@ int QueueStreetFightNpcWait(unsigned int flags)
 {
     int result = 0;
     if (flags & 16) {
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+        HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(StreetFightNpcWaitBeginCallback, 5, 11, 12, TASK_EVNT);
+#else
         HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(StreetFightNpcWaitBeginCallback, 5, 11, sizeof(StreetFightNpcWaitWork), TASK_EVNT);
+#endif
         StreetFightNpcWaitWork *p = (StreetFightNpcWaitWork *)FTBL.HLib_GetTaskParameter(task);
         p->self = task;
         p->frames = 0;
@@ -1659,6 +2019,7 @@ int QueueStreetFightNpcWait(unsigned int flags)
     return result;
 }
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 void QueueStreetFightHighModel(shen_name character, int selector, int state, int delay)
 {
     if (delay) {
@@ -1678,7 +2039,9 @@ void QueueStreetFightHighModel(shen_name character, int selector, int state, int
         StreetFightHighModelCallback(&request);
     }
 }
+#endif
 
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
 void StreetFightHighModelCallback(void *data)
 {
     StreetFightHighModelWork *p = (StreetFightHighModelWork *)data;
@@ -1694,6 +2057,7 @@ void StreetFightHighModelCallback(void *data)
     if (p->task)
         FTBL.HLib_DestroyCurrentTask();
 }
+#endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU) && !defined(SHENMUE_EVENT_SFKK_Q109) && !defined(SHENMUE_STREET_WATCH_LIBRARY)
 void ShowStreetFightRetryMessage(void)

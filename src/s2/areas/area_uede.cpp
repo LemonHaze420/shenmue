@@ -1,4 +1,5 @@
 #include "s2/areas/area_uede.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
 #include "s2/character.hpp"
@@ -28,6 +29,8 @@ namespace shenmue::s2::areas {
 std::int32_t uedeOpponentIndex, uedeOpponentPose, uedeStartingCash, uedeInfoPlayed, uedeWinStreak, uedeDiceSpeaker, uedeVoiceCount;
 char uedeVoicePrefixes[4][16], uedeVoices[16][12];
 shen_name uedeCharacterList[]{UEDE_RYO, UEDE_INVALID, UEDE_INVALID, UEDE_INVALID};
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void InitializeUede() {
     uedeCharacterList[0] = UEDE_RYO;
     uedeCharacterList[1] = UEDE_INVALID;
@@ -43,7 +46,30 @@ void InitializeUede() {
     std::memset(uedeVoicePrefixes, 0, sizeof(uedeVoicePrefixes));
     std::memset(uedeVoices, 0, sizeof(uedeVoices));
 }
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_UEDE_PART == UEDE_PART_ENTRY
+#if defined(SHENMUE_EVENT_OVERLAY)
+void __attribute__((section(".text.entry"))) RunUede(unsigned int argument) {
+    HLibTask *task;
+    UedeWork *work;
+    uedeOpponentIndex = argument;
+    FTBL.SetPlayerControlEnabled(0);
+    EVT_AT_MenCtrl(1, 0, 0, 0, 0, 255, 0, 0, 0, 1);
+    task = FTBL.HLib_EnqueueTaskWithParameter(UedeInitializeCharacters, 4, 11, 168, UEDE_TASK);
+    work = FTBL.HLib_GetTaskParameter(task);
+    work->self = task;
+    work->state = 0;
+    uedeInfoPlayed = 0;
+    uedeWinStreak = 0;
+    UedeSelectOpponent(work);
+    uedeCharacterList[1] = work->opponent;
+    uedeCharacterList[2] = work->previousBase;
+    uedeCharacterList[3] = 0xffffffff;
+    work->characters = Queue_EVT_AT_ReadChr(task, uedeCharacterList);
+    EventDebugRegister(3, UedeAbort, work, 3000000);
+}
+#else
 void RunUede(std::uintptr_t argument) {
     uedeOpponentIndex = static_cast<std::int32_t>(argument);
     SetPlayerControlEnabled(0);
@@ -79,6 +105,75 @@ void RunUede(std::uintptr_t argument) {
     uedeCharacterList[3] = UEDE_INVALID;
     work->characters = Queue_EVT_AT_ReadChr(task, uedeCharacterList);
 }
+#endif
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_UEDE_PART == UEDE_PART_RESOURCES
+#if defined(SHENMUE_EVENT_OVERLAY)
+void UedePrepareResources(UedeWork *work) {
+    FTBL.FinishLoading();
+    FTBL.EV_EventSetUpHelpIcon_0(0x47, 0);
+    FTBL.EV_ControlPackageResources(2, 2, "UEDE", 0, 0);
+    FTBL.EV_ControlPackageResources(2, 4, "UEDE", 0, 0);
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_LoadCutsceneFromCurrentScene(work->audio);
+    FTBL.EV_LoadAudio(work->audio, 0);
+    FTBL.EV_spmBeginSampleExecute(0);
+    FTBL.EV_FreeAuthorPak(1, "0102");
+    switch (g_currentMap) {
+    case SHEN_NAME4('A', 'K', 'T', '0'):
+    case SHEN_NAME4('A', 'K', 'T', '1'):
+    case SHEN_NAME4('A', 'K', 'T', '2'):
+    case SHEN_NAME4('A', 'K', 'T', '3'):
+        FTBL.charaSetDisplayEnabledFlag(FTBL.ctrlGetCharaByName(UEDE_RYO), 0);
+        FTBL.charaSetDisplayEnabledFlag(FTBL.ctrlGetCharaByName(work->opponent), 0);
+        break;
+    }
+    FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(UEDE_RYO));
+    FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(work->opponent));
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(UEDE_RYO), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(UEDE_RYO), 1, 1, 0);
+    Queue_EVT_AT_CtrlHandUp_1(UEDE_RYO, 0, (void *)openHandPoseCommand, 8, 0);
+    Queue_EVT_AT_CtrlHandUp_1(UEDE_RYO, 1, (void *)openHandPoseCommand, 8, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(work->opponent), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(work->opponent), 1, 1, 0);
+    Queue_EVT_AT_CtrlHandUp_1(work->opponent, 0, (void *)uedeCupHandPose, 8, 0);
+    Queue_EVT_AT_CtrlHandUp_1(work->opponent, 1, (void *)uedeCupHandPose, 8, 0);
+    work->played = 0;
+    work->repeat = 0;
+    uedeStartingCash = FTBL.GetPlayerStat(2);
+    if (FTBL.GetMotionRigBoneId(FTBL.scenFindMotionwork(work->opponent)) == 6)
+        uedeOpponentPose = 1;
+    else
+        uedeOpponentPose = 0;
+    UedeSetVoicePrefix(0, "0102A");
+    switch (work->opponent) {
+    case SHEN_NAME4('S', 'N', 'N', '_'):
+        UedeSetVoicePrefix(1, "0102B");
+        break;
+    case SHEN_NAME4('S', 'Y', 'Y', '_'):
+        UedeSetVoicePrefix(1, "0102C");
+        break;
+    case SHEN_NAME4('E', 'M', 'I', '_'):
+        UedeSetVoicePrefix(1, "0102D");
+        break;
+    case SHEN_NAME4('S', 'S', 'A', '_'):
+        UedeSetVoicePrefix(1, "0102E");
+        break;
+    case SHEN_NAME4('A', 'H', 'E', '_'):
+        UedeSetVoicePrefix(1, "0102F");
+        break;
+    case SHEN_NAME4('K', 'C', 'H', '_'):
+        UedeSetVoicePrefix(1, "0102G");
+        break;
+    case SHEN_NAME4('K', 'K', 'K', '_'):
+        UedeSetVoicePrefix(1, "0102H");
+        break;
+    case SHEN_NAME4('D', 'S', '2', '_'):
+        UedeSetVoicePrefix(1, "0102I");
+        break;
+    }
+}
+#else
 void UedePrepareResources(UedeWork &work) {
     FinishLoading();
     EV_EventSetUpHelpIcon_0(0x47, 0);
@@ -136,6 +231,71 @@ void UedePrepareResources(UedeWork &work) {
         break;
     }
 }
+#endif
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_UEDE_PART == UEDE_PART_RESOURCES
+void UedeSelectOpponent(UedeWork *work) {
+    if (g_currentMap == UEDE_AREA) {
+        uedeOpponentIndex = 8;
+        work->opponent = SHEN_NAME4('K', 'K', 'K', '_');
+    } else
+        work->opponent = uedeOpponentDefinitions[uedeOpponentIndex].opponent;
+    work->previousBase = uedeOpponentDefinitions[uedeOpponentIndex].previousBase;
+    work->audio = uedeOpponentDefinitions[uedeOpponentIndex].audio;
+}
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_UEDE_PART == UEDE_PART_RESOURCES
+#if defined(SHENMUE_EVENT_OVERLAY)
+void UedeInitializeCharacters(void *data) {
+    UedeWork *work = data;
+    Vector3 position, scale;
+    float angle;
+    UedePrepareResources(work);
+    FTBL.CreateEventCharacter(3, 0, UEDE_BASE);
+    FTBL.CreateEventCharacter(3, 0, UEDE_CAMERA);
+    position = wanChaiBS[uedeOpponentIndex].position;
+    angle = wanChaiBS[uedeOpponentIndex].angleY;
+    work->maximumBet = wanChaiBS[uedeOpponentIndex].secondDigits;
+    work->minimumBet = wanChaiBS[uedeOpponentIndex].firstDigits;
+    EVT_AT_SetPos(UEDE_BASE, 0xffffffff, position.x, position.y, position.z, 0);
+    EVT_AT_SetAngY(UEDE_BASE, 0xffffffff, angle, 0);
+    FTBL.npcSetAreaName(UEDE_REGION, &position, 2.0f, 1);
+    EVT_AT_SetPos(UEDE_RYO, UEDE_BASE, 0.0f, 0.0f, 1.3f, 0);
+    EVT_AT_SetAngY(UEDE_RYO, UEDE_BASE, 0.0f, 0);
+    EVT_AT_SetPos(work->opponent, UEDE_BASE, 0.0f, 0.0f, -0.9f, 0);
+    EVT_AT_SetAngY(work->opponent, UEDE_BASE, 200.0f, 0);
+    EVT_AT_SetPos(UEDE_POT, UEDE_BASE, -0.12f, 0.755f, 0.07f, 0);
+    EVT_AT_SetAngY(UEDE_POT, UEDE_BASE, 0.0f, 0);
+    EVT_AT_SetPos(UEDE_CAMERA, UEDE_BASE, 0.0f, 0.0f, 1.3f, 0);
+    EVT_AT_SetAngY(UEDE_CAMERA, UEDE_BASE, 0.0f, 0);
+    EVT_AT_SetMot(work->opponent, *(uedeOpponentPose + uedeIdleMotions), 0.0f, 1.0f, 0x40000000, 0);
+    if (FTBL.DoesScenarioCharacterExist(UEDE_TABLE)) {
+        scale.x = 0.5f;
+        scale.y = 1.0f;
+        scale.z = 0.5f;
+        FTBL.mtwkSetMotionworkScale3(UEDE_TABLE, &scale);
+        EVT_AT_SetPos(UEDE_TABLE, UEDE_BASE, -0.1f, 0.0f, 0.0f, 0);
+        EVT_AT_SetAngY(UEDE_TABLE, UEDE_BASE, 0.0f, 0);
+        FTBL.AT_SetLocalBaseChara(UEDE_TABLE, UEDE_BASE);
+    }
+    FTBL.AT_SetLocalBaseChara(UEDE_DICE1, UEDE_BASE);
+    FTBL.AT_SetLocalBaseChara(UEDE_DICE2, UEDE_BASE);
+    if (g_currentMap != UEDE_AREA)
+        FTBL.EV_DisableCharacterDisplay(UEDE_POT);
+    if (FTBL.GetMotionRigBoneId(FTBL.scenFindMotionwork(work->opponent)) == 6)
+        uedeOpponentPose = 1;
+    else
+        uedeOpponentPose = 0;
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    if (g_currentMap == SHEN_NAME4('A', 'K', 'T', '0') || g_currentMap == SHEN_NAME4('A', 'K', 'T', '2')) {
+        FTBL.HLib_SetCurrentTaskTo(UedeIntroductionCamera);
+        QueueSkNpcWait(work->self);
+    } else {
+        FTBL.HLib_SetCurrentTaskTo(UedeTalk);
+        QueueSkNpcWait(work->self);
+    }
+}
+#else
 void UedeInitializeCharacters(void *data) {
     UedeWork &work = *static_cast<UedeWork *>(data);
     SetLoadingDrawFlags(3);
@@ -187,10 +347,26 @@ void UedeInitializeCharacters(void *data) {
     HLib::SetCurrentTaskTo(UedeWaitLoading);
     QueueSkNpcWait(work.self);
 }
+#endif
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void UedeWaitLoading(void *) {
     HLib::SetCurrentTaskTo(((g_currentMap.name - SHEN_NAME(AKT0)) & 0xfdffffffU) != 0 ? UedeTalk : UedeIntroductionCamera);
     ResetLoadingDrawState();
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_UEDE_PART == UEDE_PART_RESOURCES
+#if defined(SHENMUE_EVENT_OVERLAY)
+void UedeIntroductionCamera(void *data) {
+    EVT_AT_CharaDisp(UEDE_RYO, 0, 1);
+    EVT_AT_CharaDisp(UEDE_RYO, 430, 0);
+    EVT_AT_SetCam(2000, UEDE_BASE, UEDE_BASE, 0, 0, 0);
+    EVT_AT_SetCam(2001, UEDE_BASE, UEDE_BASE, 0, 0, 250);
+    EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 0);
+    FTBL.HLib_SetCurrentTaskTo(UedeTalk);
+    FTBL.HLib_SetupTaskDelay(430);
+}
+#else
 void UedeIntroductionCamera(void *) {
     EV_DisableCharacterDisplay(UEDE_RYO);
     HLib::Task *displayTask = HLib::EnqueueTaskWithParameter(EVT_AT_ObjectDisp_Callback, 6, 0x0b, sizeof(StepObjectDisplayWork), UEDE_TASK);
@@ -217,6 +393,31 @@ void UedeIntroductionCamera(void *) {
     HLib::SetCurrentTaskTo(UedeTalk);
     HLib::SetupTaskDelay(430);
 }
+#endif
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_UEDE_PART == UEDE_PART_RESOURCES
+void UedeAbort(void *data) {
+    UedeEnd(data);
+}
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_UEDE_PART == UEDE_PART_STOP
+#if defined(SHENMUE_EVENT_OVERLAY)
+void UedeStop(void *data) {
+    if (g_currentMap == UEDE_AREA)
+        FTBL.HLib_SetCurrentTaskTo(UedeTalk);
+    else if (UedeCheckMob()) {
+        FTBL.spmFadeOut(0);
+        FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.HLib_SetCurrentTaskTo(UedeEnd);
+        FTBL.HLib_SetupTaskDelay(30);
+    } else {
+        FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.spmFadeOut(0);
+        FTBL.HLib_SetCurrentTaskTo(UedeEnd);
+        FTBL.HLib_SetupTaskDelay(30);
+    }
+}
+#else
 void UedeStop(void *) {
     if (g_currentMap.name == UEDE_AREA.name)
         HLib::SetCurrentTaskTo(UedeTalk);
@@ -227,7 +428,47 @@ void UedeStop(void *) {
         HLib::SetupTaskDelay(30);
     }
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_UEDE_PART == UEDE_PART_CLEANUP
+#if defined(SHENMUE_EVENT_OVERLAY)
+void UedeEnd(void *data) {
+    UedeWork *work = data;
+    switch (g_currentMap) {
+    case SHEN_NAME4('A', 'K', 'T', '0'):
+    case SHEN_NAME4('A', 'K', 'T', '1'):
+    case SHEN_NAME4('A', 'K', 'T', '2'):
+    case SHEN_NAME4('A', 'K', 'T', '3'):
+        FTBL.charaSetDisplayEnabledFlag(FTBL.ctrlGetCharaByName(UEDE_RYO), 1);
+        FTBL.charaSetDisplayEnabledFlag(FTBL.ctrlGetCharaByName(work->opponent), 1);
+        break;
+    }
+    FTBL.npcSetAreaName(UEDE_REGION, 0, 0.0f, 0);
+    EVT_AT_SetPoint(UEDE_RYO, 0, 0, 3, 0, 0, 0, 0x10000000);
+    EVT_AT_SetPoint(work->opponent, 0, 0, 3, 0, 0, 0, 0x10000000);
+    FTBL.EV_FreeAuthorPak(0, "0102");
+    FTBL.SetScenarioCharacterKillMode(UEDE_BASE, 1);
+    FTBL.SetScenarioCharacterKillMode(UEDE_CAMERA, 1);
+    FTBL.AT_SetLocalBaseChara(UEDE_DICE1, 0xffffffff);
+    FTBL.AT_SetLocalBaseChara(UEDE_DICE2, 0xffffffff);
+    FTBL.EV_EventSetUpHelpIcon_0(0, 0);
+    FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(UEDE_RYO));
+    FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(work->opponent));
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    FTBL.EV_spmBeginSampleExecute(0);
+    UedeQueueMob(0xffffffff, 0);
+    ET_AT_KillWork(work->characters);
+    FTBL.EV_HLKillOtherHierarchyTask(work->self);
+    EventDebugUnregister(3);
+    UedeDiceNullsub();
+    UedePlacementNullsub();
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    FTBL.EV_ControlPackageResources(0, 6, "UEDE", 0, 0);
+    FTBL.CheckHelpIcon(0, 0, 0);
+    FTBL.EV_NPC_NewLoadSw_0(1);
+}
+#else
 void UedeEnd(void *data) {
     UedeWork &work = *static_cast<UedeWork *>(data);
     if (((g_currentMap.name - SHEN_NAME(AKT0)) & 0xfcffffffU) == 0) {
@@ -257,5 +498,18 @@ void UedeEnd(void *data) {
     CheckHelpIcon(0, 0, CheckHelpIconOp::Set);
     EV_NPC_NewLoadSw(1);
 }
+#endif
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 const ScriptAreaDefinition uedeScriptDefinition{.areaId = UEDE_AREA, .field04 = 0, .init = InitializeUede, .main = RunUede};
 } // namespace shenmue::s2::areas
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_UEDE_PART == UEDE_PART_ENTRY
+UedeOpponentDefinition uedeOpponentDefinitions[9] = {{SHEN_NAME4('A', 'H', 'E', '_'), 0xffffffff, uedeAudio},
+    {SHEN_NAME4('S', 'S', 'A', '_'), 0xffffffff, uedeAudio}, {SHEN_NAME4('S', 'N', 'N', '_'), 0xffffffff, uedeAudio},
+    {SHEN_NAME4('S', 'Y', 'Y', '_'), 0xffffffff, uedeAudio}, {SHEN_NAME4('E', 'M', 'I', '_'), 0xffffffff, uedeAudio},
+    {SHEN_NAME4('K', 'C', 'H', '_'), 0xffffffff, uedeAudio}, {SHEN_NAME4('K', 'K', 'K', '_'), 0xffffffff, uedeAudio},
+    {SHEN_NAME4('D', 'S', '2', '_'), 0xffffffff, uedeAudio}, {SHEN_NAME4('K', 'Y', 'O', '_'), 0xffffffff, uedeAudio}};
+shen_name uedeCharacterList[4] = {UEDE_RYO, 0xffffffff, 0xffffffff, 0xffffffff};
+#endif

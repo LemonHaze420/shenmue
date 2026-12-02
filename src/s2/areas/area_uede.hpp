@@ -1,4 +1,144 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/event_library_tail_dc.h"
+#include "s2/event_debug_dc.h"
+#include "s2/sk_event_dc.h"
+#define UEDE_BASE SHEN_NAME4('B', 'A', 'S', 'E')
+#define UEDE_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define UEDE_AREA SHEN_NAME4('U', 'E', 'D', 'E')
+#define UEDE_TASK SHEN_NAME4('E', 'V', 'N', 'T')
+typedef struct UedeWork {
+    HLibTask *self;
+    EventReadCharactersWork *characters;
+    shen_name opponent, previousBase;
+    const char *audio;
+    unsigned char reserved14[8];
+    int elapsed, reserved20, wager, minimumBet, maximumBet;
+    short opponentDice[2], playerDice[2];
+    unsigned short reserved38, state;
+    unsigned int reserved3c, played, repeat, reserved48;
+} UedeWork;
+typedef struct UedeVoiceWork {
+    HLibTask *parent;
+    int delay, index, reserved0c, conversationFrames;
+    unsigned int flags;
+} UedeVoiceWork;
+typedef struct UedeOpponentDefinition {
+    shen_name opponent, previousBase;
+    const char *audio;
+} UedeOpponentDefinition;
+extern UedeOpponentDefinition uedeOpponentDefinitions[9];
+extern shen_name uedeCharacterList[4];
+extern int uedeVoiceCount;
+#if defined(SHENMUE_UEDE_MAIN_DATA)
+static int uedeOpponentPose, uedeOpponentIndex, uedeDiceSpeaker, uedeStartingCash, uedeInfoPlayed, uedeWinStreak;
+#else
+extern int uedeOpponentPose, uedeOpponentIndex, uedeDiceSpeaker, uedeStartingCash, uedeInfoPlayed, uedeWinStreak;
+
+#endif
+#if defined(SHENMUE_UEDE_VOICE_LIBRARY)
+static char uedeVoicePrefixes[4][16], uedeVoices[16][12];
+#else
+extern char uedeVoicePrefixes[4][16], uedeVoices[16][12];
+#endif
+void RunUede(unsigned int argument);
+void UedePrepareResources(UedeWork *work);
+void UedeSelectOpponent(UedeWork *work);
+void UedeInitializeCharacters(void *data);
+void UedeAbort(void *data);
+void UedeEnd(void *data);
+void UedeIntroductionCamera(void *data);
+void UedeTalk(void *data);
+void UedeNoMoney(void *data);
+void UedeSleep(void *data);
+void UedeSelectInfo(void *data);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void UedeCheckMoney(UedeWork *work);
+#else
+int UedeCheckMoney(UedeWork *work);
+#endif
+int UedeCheckTime(void);
+void UedeSetVoicePrefix(int speaker, const char *prefix);
+void UedeAppendVoice(int speaker, const char *suffix);
+void UedePlayVoice(int speaker, const char *suffix, int delay);
+void UedeQueueVoices(HLibTask *parent, int voiceDelay, unsigned int flags, int startDelay);
+void UedeWaitVoices(void *data);
+char *strcpy(char *destination, const char *source);
+char *strcat(char *destination, const char *source);
+
+extern const unsigned int uedeInfoMotions[2], uedeIdleMotions[2], uedeTalkMotions[2], uedeMiddleMotions[2];
+void UedeStop(void *data);
+void UedePlay(void *data);
+void UedeInfo(void *data);
+void UedeNoGame(void *data);
+void UedeBet(void *data);
+
+#include "s2/areas/area_gambling.hpp"
+#define UEDE_CAMERA SHEN_NAME4('C', 'A', 'M', '_')
+#define UEDE_POT SHEN_NAME4('N', 'A', 'B', 'E')
+#define UEDE_TABLE SHEN_NAME4('T', 'A', 'B', 'L')
+#define UEDE_REGION SHEN_NAME4('a', 'r', 'e', 'a')
+#define UEDE_DICE1 SHEN_NAME4('D', 'I', 'C', '1')
+#define UEDE_DICE2 SHEN_NAME4('D', 'I', 'C', '2')
+extern const GamblingBoardPlacement wanChaiBS[];
+extern const int areaLoopHandPoses[52][57];
+#define openHandPoseCommand areaLoopHandPoses[11]
+#define uedeCupHandPose areaLoopHandPoses[16]
+int UedeCheckMob(void);
+void UedeDiceNullsub(void);
+void UedePlacementNullsub(void);
+void UedeQueueMob(unsigned int id, int delay);
+void UedeSetMob(void *data);
+
+typedef struct UedeDiceWork {
+    int frame, trajectory, faces[2];
+} UedeDiceWork;
+void UedeOpponentThrow(void *data);
+void UedePlayerThrow(void *data);
+void UedeQueueDice(short first, short second);
+void UedeRollDice(void *data);
+void UedeJudge(void *data);
+void UedeWin(void *data);
+void UedeDraw(void *data);
+void UedeLose(void *data);
+void UedeSayTotal(short total);
+void UedeAwardMedal(void *data);
+extern const int uedePlayedFlags[8];
+
+extern const unsigned int uedeThrowMotions[2], uedeSmallMotions[2], uedeBigMotions[2];
+#define uedeClosedHandPose areaLoopHandPoses[19]
+
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#define UEDE_CANCEL_CHOICE 34
+#else
+#define UEDE_CANCEL_CHOICE 154
+#endif
+
+extern const Vector3 uedeDiceOrigins[8], uedeDiceFaceAngles[12];
+void *memcpy(void *destination, const void *source, unsigned int size);
+#define UEDE_PART_ENTRY 1
+#define UEDE_PART_RESOURCES 2
+#define UEDE_PART_CLEANUP 3
+#define UEDE_PART_STOP 4
+#define UEDE_PART_TALK 5
+#define UEDE_PART_MONEY 6
+#define UEDE_PART_NO_MONEY 7
+#define UEDE_PART_SLEEP 8
+#define UEDE_PART_CHOICE 9
+#define UEDE_PART_OPPONENT 10
+#define UEDE_PART_PLAYER 11
+#define UEDE_PART_DICE 12
+#define UEDE_PART_RESULTS 13
+#define UEDE_PART_SAY 14
+#define UEDE_PART_HELPERS 15
+#define UEDE_PART_MEDAL 16
+#define UEDE_PART_VOICE_WAIT 17
+#define UEDE_PART_VOICE_QUEUE 18
+#define UEDE_PART_VOICE_PREFIX 19
+#define UEDE_PART_VOICE_APPEND 20
+#define UEDE_PART_VOICE_PLAY 21
+#else
 #include "s2/area_event.hpp"
 #include "s2/event_characters.hpp"
 #include "common/math.hpp"
@@ -49,9 +189,24 @@ inline constexpr UedeVenue uedeVenues[]{{.area = UEDE_INVALID, .position = {280.
     {.area = UEDE_AREA, .position = {}, .angle = 0, .minimumBet = 10, .maximumBet = 50}};
 inline constexpr shen_name uedeOpponents[]{
     SHEN_NAME(AHE_), SHEN_NAME(SSA_), SHEN_NAME(SNN_), SHEN_NAME(SYY_), SHEN_NAME(EMI_), SHEN_NAME(KCH_), SHEN_NAME(KKK_), SHEN_NAME(DS2_), SHEN_NAME(KYO_)};
-inline constexpr std::uint32_t uedeThrowMotions[]{4431, 4418}, uedeSmallMotions[]{4430, 4417}, uedeInfoMotions[]{4432, 4419};
-inline constexpr std::uint32_t uedeIdleMotions[]{4433, 4420}, uedeTalkMotions[]{4434, 4429}, uedeMiddleMotions[]{4435, 4421}, uedeBigMotions[]{4436, 4422};
-inline constexpr std::int32_t uedePlayedFlags[]{1368, 1373, 1371, 1372, 1369, 1370, 1374, 1375};
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || defined(SHENMUE_UEDE_MAIN_DATA)
+#if defined(SHENMUE_EVENT_OVERLAY)
+#define UEDE_CONSTANT_DATA const
+#else
+#define UEDE_CONSTANT_DATA inline constexpr
+#endif
+UEDE_CONSTANT_DATA unsigned int uedeThrowMotions[] = {4431, 4418}, uedeSmallMotions[] = {4430, 4417}, uedeInfoMotions[] = {4432, 4419};
+UEDE_CONSTANT_DATA unsigned int uedeIdleMotions[] = {4433, 4420}, uedeTalkMotions[] = {4434, 4429}, uedeMiddleMotions[] = {4435, 4421}, uedeBigMotions[] = {4436, 4422};
+#if defined(SHENMUE_EVENT_OVERLAY)
+const char uedeAudio[] = "01020000";
+#endif
+UEDE_CONSTANT_DATA int uedePlayedFlags[] = {1368, 1373, 1371, 1372, 1369, 1370, 1374, 1375};
+#undef UEDE_CONSTANT_DATA
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 inline std::int32_t uedeCupHandPose[19][3]{{0, 364, 56071}, {0, 2730, 910}, {0, 62442, 1818}, {0, 64990, 58801}, {0, 0, 61532}, {0, 0, 58984}, {0, 0, 1273},
     {909, 364, 52249}, {0, 64990, 60258}, {0, 0, 57527}, {0, 0, 1456}, {0, 182, 56798}, {0, 64990, 59529}, {0, 65172, 56798}, {0, 182, 1638}, {0, 64810, 60258},
     {1456, 64628, 58801}, {0, 64628, 56798}, {0, 546, 1638}};
@@ -96,3 +251,4 @@ void UedePlayVoice(std::int32_t speaker, const char *suffix, std::int32_t delay)
 void UedeQueueVoices(HLib::Task *parent, std::uint32_t flags = 0, std::int32_t delay = 0);
 void UedeWaitVoices(void *);
 } // namespace shenmue::s2::areas
+#endif

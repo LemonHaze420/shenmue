@@ -1,4 +1,98 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/common/et_thr.h"
+#include "s2/event_queued_dc.h"
+#include "s2/event_debug_dc.h"
+#define KEW0_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define KEW0_KEK SHEN_NAME4('K', 'E', 'K', '_')
+#define KEW0_IKO SHEN_NAME4('I', 'K', 'O', '_')
+#define KEW0_MOK SHEN_NAME4('M', 'O', 'K', '_')
+#define KEW0_PROP SHEN_NAME4('a', '0', '7', '3')
+#define KEW0_BASE SHEN_NAME4('B', 'A', 'S', 'E')
+#define KEW0_TASK SHEN_NAME4('E', 'V', 'N', 'T')
+#define KEW0_LIGHT SHEN_NAME4('0', '0', '0', '0')
+#define KEW0_INTRO SHEN_NAME4('A', 'U', '_', '0')
+#define KEW0_LEARN SHEN_NAME4('A', 'U', '_', '1')
+#define KEW0_WIN SHEN_NAME4('A', 'U', '_', '2')
+#define KEW0_LOSE SHEN_NAME4('A', 'U', '_', '3')
+typedef struct Kew0DateTime {
+    signed char year, month, day;
+    unsigned char week;
+    signed char hour, minute, second;
+    unsigned char retained;
+    unsigned short flags;
+} Kew0DateTime;
+typedef struct Kew0EventWork {
+    Thr *sequence;
+    HLibTask *task;
+    int sequenceActive, state, retained10, retained14;
+    unsigned int motions[16];
+    EventReadCharactersWork *characters;
+    int entry;
+    unsigned char battlePhase;
+    signed char learnedResult;
+    short learnedFrames;
+    unsigned char fightResult, dialogueIndex, retained66, retained67;
+    unsigned int dialogueFrames, targetFrames, battleFrames, lcdFrames;
+    const unsigned char *lcdBitmap;
+    Thr *lcdSequence;
+    int retained80, adviceShown;
+} Kew0EventWork;
+typedef struct Kew0AuthorWork {
+    HLibTask *task;
+    unsigned int motion;
+    shen_name author;
+    short state, retained0e;
+} Kew0AuthorWork;
+typedef struct Kew0AuthorLoopWork {
+    Kew0AuthorWork *parent;
+    unsigned short unused, retained06;
+} Kew0AuthorLoopWork;
+typedef char Kew0DateSize[(sizeof(Kew0DateTime)==10)?1:-1];
+typedef char Kew0WorkSize[(sizeof(Kew0EventWork)==0x88)?1:-1];
+void QueueKeikaAuthor(shen_name author);
+void KeikaAuthorCallback(void *data);
+void QueueKeikaAuthorLoop(Kew0AuthorWork *parent);
+void KeikaAuthorLoopCallback(void *data);
+void SetKeikaAuthorLighting(void);
+void CleanupKeikaAuthor(Kew0AuthorWork *work);
+void BeginKeikaAuthorCharacters(void);
+void EndKeikaAuthorCharacters(void);
+void BeginKeikaAuthorCharacter(shen_name name);
+void EndKeikaAuthorCharacter(shen_name name);
+void BeginKeikaAuthorProp(shen_name name);
+void EndKeikaAuthorProp(shen_name name);
+void Kew0Main(unsigned int argument);
+void InitializeKeikaEvent(Kew0EventWork *work);
+void PrepareKeikaCharacter(shen_name name);
+void CleanupKeikaCallback(void *data);
+void CleanupKeikaEvent(Kew0EventWork *work);
+void KeikaMainCallback(void *data);
+void KeikaSequenceCallback(void *data);
+void SetKeikaCharacterYaw(shen_name name, int yaw);
+void SetKeikaAngryA(void);
+void SetKeikaAngryB(void);
+void SetKeikaAngryC(void);
+void KeikaBattleCallback(void *data);
+void FreezeKeikaCharacter(shen_name name);
+void PrepareKeikaFightCharacter(shen_name name);
+void FreezeKeikaCharactersForAuthor(void);
+void PrepareKeikaCharactersForFight(void);
+extern const shen_name kew0Characters[];
+extern int kew0MokYaw;
+extern Vector3 kew0PropAttachmentPosition;
+extern unsigned char kew0LcdBitmap[];
+extern Vector3 kew0RyoPosition, kew0MokPosition, kew0KekPosition, kew0IkoPosition;
+extern Vector3i kew0PropRotation;
+
+
+
+extern int kew0RyoYaw, kew0KekYaw, kew0IkoYaw;
+
+void TrainingLcdSequence(void *data);
+void TrainingSetLcd(int *frames, const void *bitmap);
+
+#else
 #include "s2/area_event.hpp"
 #include "s2/event_characters.hpp"
 #include "s2/event_queued.hpp"
@@ -65,3 +159,5 @@ void Kew0Init();
 void Kew0Main(std::uintptr_t argument);
 extern const ScriptAreaDefinition kew0ScriptDefinition;
 } // namespace shenmue::s2
+
+#endif

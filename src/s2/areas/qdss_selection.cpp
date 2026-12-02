@@ -1,4 +1,5 @@
 #include "s2/areas/area_qdss.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/camera.hpp"
 #include "s2/character.hpp"
 #include "s2/date_time.hpp"
@@ -20,7 +21,40 @@ namespace {
 constexpr float F(std::uint32_t bits) {
     return std::bit_cast<float>(bits);
 }
-void PlaceCarouselKey(shen_name character, float fraction) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_SELECTION == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+void PlaceCarouselKey(shen_name character, float fraction, int delay)
+#else
+void PlaceCarouselKey(shen_name character, float fraction)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Vector3 offset = {0, 0, -.15f};
+    Vector3 initialScale = {1, 1, 1};
+    Vector3i rotation = {16384, 0, 4551};
+    Vector3 position, scale;
+    register int angle __asm__("r9") = (int)(fraction * 65535.0f);
+    float weight;
+    angle = (short)angle;
+    FTBL.matrix_stack_Matrix4x4_Push(0);
+    FTBL.matrix_stack_UnitCurrentMatrix();
+    FTBL.Matrix4x4_RotateAroundY_Wrapper(angle);
+    FTBL.matrix_stack_TranslateVector(&offset);
+    FTBL.Matrix4x4_GetTranslationRow(&position);
+    FTBL.PopCurrentMatrix(1);
+    if (angle < 0)
+        angle = -angle;
+    weight = 1.0f - (float)angle / 65535.0f;
+    scale.x = initialScale.x * weight;
+    scale.y = initialScale.y * weight;
+    scale.z = initialScale.z * weight;
+    FTBL.AT_SetLocalBaseChara(character, QDSS_KEYS_BASE);
+    FTBL.EV_AT_SetPos(character, QDSS_LOCAL, &position);
+    FTBL.EV_AT_SetAngY_0(character, QDSS_LOCAL, &rotation, 0);
+    FTBL.mtwkSetMotionworkScale3(character, &scale);
+    EVT_AT_CharaDisp(character, delay, 0);
+#else
     const std::int32_t angle = TruncateToInt32(fraction * 65535.0f);
     const std::int16_t folded = static_cast<std::int16_t>(static_cast<std::uint32_t>(angle) <= 0x8000U ? angle : -angle);
     const float cosine = sin_fixed16(static_cast<std::int16_t>(0x4000 - folded));
@@ -34,12 +68,83 @@ void PlaceCarouselKey(shen_name character, float fraction) {
     EV_AT_SetAngY(character, EventTransformFlags::AllAxes, rotation);
     mtwkSetMotionworkScale3(character, &scale);
     EVT_AT_ObjectDisp_1(character, 0, 0);
+#endif
 }
-void DescribeSelectedKey(QdssWork &work) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_SELECTION == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+void DescribeSelectedKey(QdssWork *work)
+#else
+void DescribeSelectedKey(QdssWork &work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int frames = 0, i;
+    const char *voice;
+    switch (work->selected) {
+    case 0:
+        EVT_AT_SetVoice("0247A067", frames);
+        frames += 40;
+        EVT_AT_SetVoice("0247A171", frames);
+        frames += 60;
+        break;
+    case 1:
+        EVT_AT_SetVoice("0247A168", frames);
+        frames += 90;
+        break;
+    case 2:
+        EVT_AT_SetVoice("0247A043", frames);
+        frames += 30;
+        EVT_AT_SetVoice("0247A169", frames);
+        frames += 80;
+        break;
+    case 3:
+        EVT_AT_SetVoice("0247A043", frames);
+        frames += 30;
+        EVT_AT_SetVoice("0247A170", frames);
+        frames += 70;
+        break;
+    case 4:
+        EVT_AT_SetVoice("0247A067", frames);
+        frames += 40;
+        EVT_AT_SetVoice("0247A224", frames);
+        frames += 70;
+        break;
+    case 5:
+        EVT_AT_SetVoice("0247A043", frames);
+        frames += 30;
+        EVT_AT_SetVoice("0247A190", frames);
+        frames += 90;
+        break;
+    case 6:
+        EVT_AT_SetVoice("0247A067", frames);
+        frames += 40;
+        EVT_AT_SetVoice("0247A170", frames);
+        frames += 70;
+        break;
+    case 7:
+        EVT_AT_SetVoice("0247A043", frames);
+        frames += 30;
+        EVT_AT_SetVoice("0247A174", frames);
+        frames += 65;
+        break;
+    default:
+        break;
+    }
+    for (i = 0; i < 8; i++) {
+        Vector3 scale = {1, 1, 1};
+        if (work->available[i].owned) {
+            EVT_AT_CharaDisp(work->keys[i].character, frames, 1);
+            QueueQdssScale(work->keys[i].character, &scale, frames);
+        }
+    }
+    if (frames)
+        FTBL.HLib_SetupTaskDelay(frames);
+#else
     std::int32_t delay = 0;
     switch (work.selected) {
     case 0:
-        EVT_AT_SetVoice("0247A067", 0); // @text EN: "This is=@" | JA: "この棒は…"
+        EVT_AT_SetVoice("0247A067", 0);  // @text EN: "This is=@" | JA: "この棒は…"
         EVT_AT_SetVoice("0247A171", 40); // @text EN: "The one hidden beneath the uniform." | JA: "胴着の下に隠してあった棒だ。"
         delay = 100;
         break;
@@ -53,27 +158,27 @@ void DescribeSelectedKey(QdssWork &work) {
         delay = 110;
         break;
     case 3:
-        EVT_AT_SetVoice("0247A043", 0); // @text EN: "This is=@" | JA: "これは…"
+        EVT_AT_SetVoice("0247A043", 0);  // @text EN: "This is=@" | JA: "これは…"
         EVT_AT_SetVoice("0247A170", 30); // @text EN: "It was inside the jar." | JA: "ツボの中に入っていたやつだ。"
         delay = 100;
         break;
     case 4:
-        EVT_AT_SetVoice("0247A067", 0); // @text EN: "This is=@" | JA: "この棒は…"
+        EVT_AT_SetVoice("0247A067", 0);  // @text EN: "This is=@" | JA: "この棒は…"
         EVT_AT_SetVoice("0247A224", 40); // @text EN: "The one on the desk." | JA: "机の上にあった棒だな。"
         delay = 110;
         break;
     case 5:
-        EVT_AT_SetVoice("0247A043", 0); // @text EN: "This is=@" | JA: "これは…"
+        EVT_AT_SetVoice("0247A043", 0);  // @text EN: "This is=@" | JA: "これは…"
         EVT_AT_SetVoice("0247A190", 30); // @text EN: "The one inside the drawer." | JA: "引き出しの中にあった棒だ。"
         delay = 120;
         break;
     case 6:
-        EVT_AT_SetVoice("0247A067", 0); // @text EN: "This is=@" | JA: "この棒は…"
+        EVT_AT_SetVoice("0247A067", 0);  // @text EN: "This is=@" | JA: "この棒は…"
         EVT_AT_SetVoice("0247A170", 40); // @text EN: "It was inside the jar." | JA: "ツボの中に入っていたやつだ。"
         delay = 110;
         break;
     case 7:
-        EVT_AT_SetVoice("0247A043", 0); // @text EN: "This is=@" | JA: "これは…"
+        EVT_AT_SetVoice("0247A043", 0);  // @text EN: "This is=@" | JA: "これは…"
         EVT_AT_SetVoice("0247A174", 30); // @text EN: "The one under the turtle shell." | JA: "亀の甲羅の下に置いてあった棒だ。"
         delay = 95;
         break;
@@ -88,7 +193,10 @@ void DescribeSelectedKey(QdssWork &work) {
         }
     if (delay)
         HLib::SetupTaskDelay(delay);
+#endif
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 bool OutsideOpeningHours() {
     DateTime date;
     shenGetCurrentDateTime(date);
@@ -101,7 +209,66 @@ void RegisterSelectionButtons(bool diagram) {
         GetBattleDataConfig(0, SHEN_NAME(BTIL));
 }
 } // namespace
-bool PrepareQdssKeySelection(QdssWork &work) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_SELECTION == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+int PrepareQdssKeySelection(QdssWork *work)
+#else
+bool PrepareQdssKeySelection(QdssWork &work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int delay = 0, i = 0;
+    work->itemCount = 0;
+    for (; i < 8; i++) {
+        int owned = FTBL.GetItemState(work->keys[i].item);
+        if (!owned)
+            work->available[i].owned = owned;
+        else {
+            work->available[i].owned = 1;
+            work->available[i].ordinal = work->itemCount;
+            work->itemCount++;
+        }
+    }
+    if (!work->itemCount) {
+        EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, delay);
+        delay += 30;
+        if (delay)
+            FTBL.HLib_SetupTaskDelay(delay);
+        return 0;
+    }
+    EVT_AT_CharaDisp(QDSS_HAND, delay, 1);
+    EVT_AT_CharaDisp(QDSS_RYO, delay, 1);
+    EVT_AT_SetMot(QDSS_RYO, 0xf003, 0, 1, 0x40000000, delay);
+    EVT_AT_SetCam(1020, QDSS_BASE, QDSS_BASE, 0, 0, delay);
+    for (i = 0; i < 4; i++)
+        if (FTBL.EV_GetPlayerFlag(11, work->keys[i].flag))
+            work->inserted |= 1 << i;
+    if (!work->available[work->selected].owned) {
+        for (i = 0; i < 8; i++)
+            if (work->available[i].owned) {
+                work->selected = i;
+                break;
+            }
+    }
+    {
+        Vector3 position = {-.027f, 1.542f, -.992f};
+        Vector3i rotation = {910, 30219, 0};
+        FTBL.AT_SetLocalBaseChara(QDSS_KEYS_BASE, QDSS_BASE);
+        FTBL.EV_AT_SetPos(QDSS_KEYS_BASE, QDSS_LOCAL, &position);
+        FTBL.EV_AT_SetAngY_0(QDSS_KEYS_BASE, QDSS_LOCAL, &rotation, 0);
+        for (i = 0; i < 8; i++)
+            if (work->available[i].owned) {
+                float fraction = (float)(work->itemCount - (work->available[i].ordinal - work->available[work->selected].ordinal)) / (float)work->itemCount;
+                PlaceCarouselKey(work->keys[i].character, fraction, delay);
+            }
+        work->slide = 0;
+        work->remaining = 1800;
+    }
+    if (delay)
+        FTBL.HLib_SetupTaskDelay(delay);
+    return 1;
+#else
     work.itemCount = 0;
     for (std::int32_t index = 0; index < 8; ++index) {
         if (GetItemState(static_cast<std::uint32_t>(work.keys[index].item))) {
@@ -143,8 +310,107 @@ bool PrepareQdssKeySelection(QdssWork &work) {
     work.slide = 0;
     work.remaining = 1800;
     return true;
+#endif
 }
-std::int32_t UpdateQdssKeySelection(QdssWork &work) {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_EVENT_QDSS_SELECTION == 2
+#if defined(SHENMUE_EVENT_OVERLAY)
+int UpdateQdssKeySelection(QdssWork *work)
+#else
+std::int32_t UpdateQdssKeySelection(QdssWork &work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int i;
+    QdssDateTime date;
+    if (FTBL.IsModeBitActive(1))
+        return 100;
+    for (i = 0; i < 8; i++)
+        if (work->available[i].owned)
+            FTBL.EV_EnableCharacterDisplay(work->keys[i].character);
+    FTBL.GetCurrentDateTime((DateTime *)&date);
+    if ((unsigned char)(date.hour - 2) < 3) {
+        work->selected = 8;
+        DescribeSelectedKey(work);
+        FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.HLib_SetupTaskDelay(30);
+        return -1;
+    }
+    if (work->remaining < 1) {
+        work->selected = 8;
+        DescribeSelectedKey(work);
+        FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+        FTBL.HLib_SetupTaskDelay(30);
+        return 0;
+    }
+    FTBL.CheckHelpIcon(0xc021, 0, 3);
+    if (FTBL.GetItemState(10))
+        FTBL.EV_EventSetUpHelpIcon_0(0x72, 0);
+    else
+        FTBL.EV_EventSetUpHelpIcon_0(0x73, 0);
+    if (work->slide < 1) {
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'E', 'V'));
+        if (FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'E', 'V'))) {
+            DescribeSelectedKey(work);
+            return 1;
+        }
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'C', 'C'));
+        if (FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'C', 'C'))) {
+            work->selected = 8;
+            DescribeSelectedKey(work);
+            FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+            FTBL.HLib_SetupTaskDelay(30);
+            return 0;
+        }
+        if (FTBL.GetCurrentControlInput(2) & 0x8000) {
+            int next = (work->selected + 1) % 8;
+            while (!work->available[next].owned)
+                next = (next + 1) % 8;
+            work->selected = next;
+            work->slide = 10;
+            work->direction = 0;
+            return 100;
+        }
+        if (FTBL.GetCurrentControlInput(2) & 0x4000) {
+            int next = (work->selected + 7) % 8;
+            while (!work->available[next].owned)
+                next = (next + 7) % 8;
+            work->selected = next;
+            work->slide = 10;
+            work->direction = 1;
+            return 100;
+        }
+        if (FTBL.GetItemState(10)) {
+            FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'I', 'L'));
+            if (FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'I', 'L'))) {
+                FTBL.UpdateSelectedItemStateFlag(10);
+                for (i = 0; i < 8; i++)
+                    if (work->available[i].owned)
+                        FTBL.EV_DisableCharacterDisplay(work->keys[i].character);
+                return 100;
+            }
+        }
+    } else {
+        work->slide--;
+        for (i = 0; i < 8; i++)
+            if (work->available[i].owned) {
+                float fraction = (float)(work->itemCount - (work->available[i].ordinal - work->available[work->selected].ordinal)) / (float)work->itemCount;
+                if (work->itemCount != 1) {
+                    if (!work->direction)
+                        fraction -= (float)work->slide / (float)(work->itemCount * 10);
+                    else
+                        fraction += (float)work->slide / (float)(work->itemCount * 10);
+                }
+                PlaceCarouselKey(work->keys[i].character, fraction, 0);
+            }
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'E', 'V'));
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'C', 'C'));
+        if (FTBL.GetItemState(10))
+            FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'B', 'Y'));
+    }
+    work->remaining--;
+    return 100;
+#else
     if (IsModeBitActive(1))
         return 100;
     for (std::int32_t index = 0; index < 8; ++index)
@@ -220,8 +486,57 @@ std::int32_t UpdateQdssKeySelection(QdssWork &work) {
     }
     --work.remaining;
     return 100;
+#endif
 }
-void PrepareQdssHoleSelection(QdssWork &work) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+void PrepareQdssHoleSelection(QdssWork *work)
+#else
+void PrepareQdssHoleSelection(QdssWork &work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    int i;
+    FTBL.EV_DisableCharacterDisplay(QDSS_RYO);
+    EVT_AT_SetMot(QDSS_RYO, 0xf003, 0, 1, 0x40000000, 0);
+    work->hole = 8;
+    for (i = 3; i >= 0; i--)
+        if (!(work->inserted & (1 << i))) {
+            work->hole = i;
+            break;
+        }
+    if (work->hole == 8)
+        FTBL.EventAssertNullsub("./src/et_QDSS.c", 1216);
+    {
+        Vector3 position = work->keys[work->hole].position;
+        Vector3i *rotation = &work->keys[work->hole].rotation;
+        FTBL.AT_SetLocalBaseChara(QDSS_KEYS_BASE, QDSS_BASE);
+        FTBL.EV_AT_SetPos(QDSS_KEYS_BASE, QDSS_LOCAL, &position);
+        FTBL.EV_AT_SetAngY_0(QDSS_KEYS_BASE, QDSS_LOCAL, rotation, 0);
+    }
+    {
+        Vector3 position = {0, 0, 0};
+        Vector3i rotation = {0, 0, 57344};
+        FTBL.AT_SetLocalBaseChara(work->keys[work->selected].character, QDSS_KEYS_BASE);
+        FTBL.EV_AT_SetPos(work->keys[work->selected].character, QDSS_LOCAL, &position);
+        FTBL.EV_AT_SetAngY_0(work->keys[work->selected].character, QDSS_LOCAL, &rotation, 0);
+        FTBL.EV_EnableCharacterDisplay(work->keys[work->selected].character);
+    }
+    FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(QDSS_HAND));
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(QDSS_HAND), 1, 0, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(QDSS_HAND), 0, keyGrip, 0);
+    FTBL.imgmSetHandPos(FTBL.ctrlGetCharaByName(QDSS_HAND), 0, 21, &qdssHandRotation);
+    FTBL.EV_EnableCharacterDisplay(QDSS_HAND);
+    {
+        Vector3 position = {.173f, .18f, -.584f};
+        Vector3i rotation = {0, 32768, 0};
+        FTBL.AT_SetLocalBaseChara(QDSS_HAND, QDSS_KEYS_BASE);
+        FTBL.EV_AT_SetPos(QDSS_HAND, QDSS_LOCAL, &position);
+        FTBL.EV_AT_SetAngY_0(QDSS_HAND, QDSS_LOCAL, &rotation, 0);
+    }
+    work->slide = 0;
+    work->remaining = 1800;
+    FTBL.EVS_LoopCamera(1010, QDSS_HAND, QDSS_HAND);
+#else
     EV_DisableCharacterDisplay(QDSS_RYO);
     EventSetMotion motion{.character = QDSS_RYO, .animation = 0xf003, .speed = 1, .flags = 0x40000000U};
     EVT_AT_SetMot_Callback(&motion);
@@ -258,8 +573,74 @@ void PrepareQdssHoleSelection(QdssWork &work) {
     work.slide = 0;
     work.remaining = 1800;
     EVS_LoopCamera(1010, QDSS_HAND, QDSS_HAND);
+#endif
 }
-std::int32_t UpdateQdssHoleSelection(QdssWork &work) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+int UpdateQdssHoleSelection(QdssWork *work)
+#else
+std::int32_t UpdateQdssHoleSelection(QdssWork &work)
+#endif
+{
+#if defined(SHENMUE_EVENT_OVERLAY)
+    QdssDateTime date;
+    FTBL.GetCurrentDateTime((DateTime *)&date);
+    if ((unsigned char)(date.hour - 2) < 3 || work->remaining < 1) {
+        work->hole = 8;
+        return -1;
+    }
+    FTBL.CheckHelpIcon(33, 0, 3);
+    FTBL.EV_EventSetUpHelpIcon_0(113, 0);
+    if (work->slide < 1) {
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'E', 'V'));
+        if (FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'E', 'V')))
+            return 1;
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'C', 'C'));
+        if (FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'C', 'C'))) {
+            work->hole = 8;
+            return 0;
+        }
+        if ((FTBL.GetCurrentControlInput(1) & 0x1000) && work->hole != 1 && !(work->inserted & 2)) {
+            work->hole = 1;
+            work->slide = 10;
+            return 100;
+        }
+        if ((FTBL.GetCurrentControlInput(1) & 0x8000) && work->hole != 2 && !(work->inserted & 4)) {
+            work->hole = 2;
+            work->slide = 10;
+            return 100;
+        }
+        if ((FTBL.GetCurrentControlInput(1) & 0x4000) && work->hole != 0 && !(work->inserted & 1)) {
+            work->hole = 0;
+            work->slide = 10;
+            return 100;
+        }
+        if ((FTBL.GetCurrentControlInput(1) & 0x2000) && work->hole != 3 && !(work->inserted & 8)) {
+            work->hole = 3;
+            work->slide = 10;
+            return 100;
+        }
+    } else {
+        Vector3 target = work->keys[work->hole].position;
+        Vector3i *targetRotation = &work->keys[work->hole].rotation;
+        Vector3 position;
+        Vector3i rotation;
+        FTBL.GetCharaPosition(QDSS_KEYS_BASE, 0xffffffff, &position, 0);
+        FTBL.GetScenarioCharacterEulerAngles(QDSS_KEYS_BASE, &rotation, 0);
+        position.x += (target.x - position.x) / (float)work->slide;
+        position.y += (target.y - position.y) / (float)work->slide;
+        position.z += (target.z - position.z) / (float)work->slide;
+        rotation.x += (targetRotation->x - rotation.x) / work->slide;
+        rotation.y += (targetRotation->y - rotation.y) / work->slide;
+        rotation.z += (targetRotation->z - rotation.z) / work->slide;
+        FTBL.EV_AT_SetPos(QDSS_KEYS_BASE, QDSS_LOCAL, &position);
+        FTBL.EV_AT_SetAngY_0(QDSS_KEYS_BASE, QDSS_LOCAL, &rotation, 0);
+        work->slide--;
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'E', 'V'));
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'C', 'C'));
+    }
+    work->remaining--;
+    return 100;
+#else
     if (OutsideOpeningHours() || work.remaining < 1) {
         work.hole = 8;
         return -1;
@@ -316,5 +697,9 @@ std::int32_t UpdateQdssHoleSelection(QdssWork &work) {
     }
     --work.remaining;
     return 100;
+#endif
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2::areas
+#endif

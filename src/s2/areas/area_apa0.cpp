@@ -45,7 +45,6 @@ void SayNext_Callback(void *);
 void FinishSay_Callback(void *);
 #endif
 
-
 #if defined(SHENMUE_EVENT_OVERLAY)
 void AreaAPA0Main(int *source) {
     HLibTask *task;
@@ -139,18 +138,44 @@ void Loop_Callback(void *data) {
         goto done;
     case 1:
         EVT_AT_SetCam(100, APA0_RYO, APA0_RYO, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 0, 0, 0);
+#else
+        EVT_AT_SetMot(APA0_RYO, 0xf002, 0, 0, 0, 0);
+#endif
         QueueEventMessage("「赤いシャッター・・・、ここが倉庫か。」", 30, 60);
         delay += 60;
         FTBL.HLib_SetCurrentTaskTo(Shutter_Callback);
         break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case 2:
         FTBL.EV_LoadCutsceneFromCurrentScene("0174E000.smp");
         work->flight = FTBL.HLib_EnqueueTaskWithoutParameter(Plane_Callback, 5, 11, TASK_EVNT);
         delay = BeginPlane_Callback(work);
         break;
+#else
+    case 2:
+        FTBL.EV_LoadCutsceneFromCurrentScene("0174E000.smp");
+        EVT_AT_MenCtrl(16, 0, 0, 0, 0, 255, 0, 0, 0, 0);
+        if (!FTBL.EV_GetShenmueFlag(133)) {
+            work->flight = FTBL.HLib_EnqueueTaskWithoutParameter(Plane_Callback, 5, 11, TASK_EVNT);
+            EVT_RepeatCall((EventRepeatFunction)BeginPlane_Callback, work, 16, 1);
+        } else if (!FTBL.shenGetRandomInt32(2)) {
+            work->flight = FTBL.HLib_EnqueueTaskWithoutParameter(Plane_Callback, 5, 11, TASK_EVNT);
+            EVT_RepeatCall((EventRepeatFunction)BeginPlane_Callback, work, 16, 1);
+        } else {
+            work->flight = FTBL.HLib_EnqueueTaskWithoutParameter(Fighters_Callback, 5, 11, TASK_EVNT);
+            EVT_RepeatCall((EventRepeatFunction)BeginFighters_Callback, work, 16, 1);
+        }
+        delay = 220;
+        break;
+#endif
     case 3:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 0, 0, 0);
+#else
+        EVT_AT_SetMot(APA0_RYO, 0xf002, 0, 0, 0, 0);
+#endif
         delay = ConstructionDialogue();
         EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, delay);
         delay += 30;
@@ -172,6 +197,7 @@ void Loop_Callback(void *data) {
         FTBL.EV_FreeAuthorPak(0, "0074");
         work->mode = 7;
         break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case 6:
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(APA0_RYO), 0xf003, 0);
         EVT_AT_SetCam(120, APA0_RYO, 0xffffffffU, 0, 0, 0);
@@ -179,6 +205,17 @@ void Loop_Callback(void *data) {
         FTBL.HLib_SetCurrentTaskTo(SayNext_Callback);
         work->mode = 7;
         break;
+#else
+    case 6:
+        EVT_AT_SetMot(APA0_RYO, 0xf002, 0, 1, 0x40000000U, 0);
+        EVT_AT_SetPos(APA0_RYO, 0xffffffffU, 67.4f, 102.5f, 301, 0);
+        EVT_AT_SetAngY(APA0_RYO, 0xffffffffU, 150, 0);
+        EVT_AT_SetCam(120, APA0_RYO, 0xffffffffU, 0, 0, 0);
+        delay = 100;
+        FTBL.HLib_SetCurrentTaskTo(SayNext_Callback);
+        work->mode = 7;
+        break;
+#endif
     case 7:
         Reload(work);
         break;
@@ -219,6 +256,9 @@ void Shutter_Callback(void *data) {
     case 2:
         if (FTBL.shenGetCtrlSpeakIconFlag() == 155)
             Reload(work);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EV_stepSetFlags(620, 0);
+#endif
         work->phase = 3;
         break;
     case 3:
@@ -255,6 +295,9 @@ void Shutter_Callback(void *data) {
 int BeginPlane_Callback(ApartmentWork *work) {
     Vector3 position;
     Vector3i rotation;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    EVT_AT_MenCtrl(16, 255, 0, 0, 0, 0, 0, 0, 0, 1);
+#endif
     rotation.x = 0;
     rotation.y = 0;
     rotation.z = 0;
@@ -275,12 +318,28 @@ int BeginPlane_Callback(ApartmentWork *work) {
     FTBL.EV_AT_SetPos(APA0_PLANE, 0x38000000, &position);
     FTBL.EV_AT_SetAngY_0(APA0_PLANE, 0x38000000, &rotation, 0);
     FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(APA0_RYO), 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 1, 0, 0);
+#else
+    EVT_AT_SetMot(APA0_RYO, 0xf002, 0, 1, 0, 0);
+#endif
     EVT_AT_SetMot(APA0_RYO, 0xf022, 0, .3f, 0, 100);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 1, 0, 220);
+#else
+    EVT_AT_SetMot(APA0_RYO, 0xf002, 0, 1, 0, 220);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetCam(110, APA0_RYO, APA0_TARGET, 0, 0, 0);
+#else
+    EVT_AT_SetCam(110, APA0_RYO, APA0_TARGET, 0, 0, 1);
+#endif
     FTBL.Loop3DSoundEffect(1801);
     work->mode = 7;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    EVT_AT_MenCtrl(16, 0, 0, 0, 0, 255, 0, 0, 0, 188);
+    EVT_AT_MenCtrl(16, 255, 0, 0, 0, 0, 0, 0, 0, 204);
+#endif
     return 220;
 }
 #endif
@@ -302,9 +361,21 @@ void Plane_Callback(void *data) {
     FTBL.GetCharaPosition(APA0_PLANE, 0xffffffffU, &position, 0);
     FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(APA0_RYO), &position, 0);
     FTBL.GetCharaPosition(APA0_PLANE, 0xffffffffU, &position, 0x40000000);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (FTBL.GetRenderCallbackState() < 0) {
+        position.x -= 1;
+        position.y += 0;
+        position.z -= .5f;
+    } else if (FTBL.GetRenderCallbackState() > 0) {
+        position.x -= 1.2f;
+        position.y += 0;
+        position.z -= .6f;
+    }
+#else
     position.x -= 1;
     position.y += 0;
     position.z -= .5f;
+#endif
     FTBL.EV_AT_SetPos(APA0_PLANE, 0x78000000, &position);
 }
 #else
@@ -313,6 +384,107 @@ void Plane_Callback(void *) {
     EV_GetCharaPosition(plane, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::Local);
     mtwkUpdateWithPosition(scenFindMotionwork(ryo), &position, 0);
     MoveFlight(plane);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+int BeginFighters_Callback(ApartmentWork *work) {
+    Vector3 position;
+    Vector3i rotation;
+    EVT_AT_MenCtrl(16, 255, 0, 0, 0, 0, 0, 0, 0, 1);
+    rotation.x = 0;
+    rotation.y = 0;
+    rotation.z = 0;
+    FTBL.EV_AT_SetAngY_0(APA0_TARGET, 0x38000000, &rotation, 0);
+    position.x = 220.5f;
+    position.y = 120.2f;
+    position.z = 266.1f;
+    FTBL.EV_AT_SetPos(APA0_TARGET, 0x38000000, &position);
+    FTBL.SetScenarioCharacterRadius(APA0_FIGHTER('1'), 200);
+    FTBL.SetScenarioCharacterRadius(APA0_FIGHTER('2'), 200);
+    FTBL.SetScenarioCharacterRadius(APA0_FIGHTER('3'), 200);
+    FTBL.SetScenarioCharacterRadius(APA0_FIGHTER('4'), 200);
+    FTBL.SetScenarioCharacterRadius(APA0_FIGHTER('5'), 200);
+    position.z = 50;
+    position.y = 50;
+    position.x = 50;
+    FTBL.mtwkSetMotionworkScale3(APA0_FIGHTER('1'), &position);
+    FTBL.mtwkSetMotionworkScale3(APA0_FIGHTER('2'), &position);
+    FTBL.mtwkSetMotionworkScale3(APA0_FIGHTER('3'), &position);
+    FTBL.mtwkSetMotionworkScale3(APA0_FIGHTER('4'), &position);
+    FTBL.mtwkSetMotionworkScale3(APA0_FIGHTER('5'), &position);
+    work->farDistance.value = FTBL.camCtrlGetFarDistance();
+    FTBL.camCtrlSetFarDistance(200);
+    position.x = 370;
+    position.y = 160;
+    position.z = 310;
+    FTBL.EV_AT_SetPos(APA0_FIGHTER('1'), 0x38000000, &position);
+    position.x = 370;
+    position.y = 160;
+    position.z = 318;
+    FTBL.EV_AT_SetPos(APA0_FIGHTER('2'), 0x38000000, &position);
+    position.x = 370;
+    position.y = 160;
+    position.z = 326;
+    FTBL.EV_AT_SetPos(APA0_FIGHTER('3'), 0x38000000, &position);
+    position.x = 378;
+    position.y = 160;
+    position.z = 310;
+    FTBL.EV_AT_SetPos(APA0_FIGHTER('4'), 0x38000000, &position);
+    position.x = 386;
+    position.y = 160;
+    position.z = 310;
+    FTBL.EV_AT_SetPos(APA0_FIGHTER('5'), 0x38000000, &position);
+    rotation.x = 0;
+    rotation.y = 43690;
+    rotation.z = 0;
+    FTBL.EV_AT_SetAngY_0(APA0_FIGHTER('1'), 0x38000000, &rotation, 0);
+    FTBL.EV_AT_SetAngY_0(APA0_FIGHTER('2'), 0x38000000, &rotation, 0);
+    FTBL.EV_AT_SetAngY_0(APA0_FIGHTER('3'), 0x38000000, &rotation, 0);
+    FTBL.EV_AT_SetAngY_0(APA0_FIGHTER('4'), 0x38000000, &rotation, 0);
+    FTBL.EV_AT_SetAngY_0(APA0_FIGHTER('5'), 0x38000000, &rotation, 0);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(APA0_RYO), 0);
+    EVT_AT_SetMot(APA0_RYO, 0xf002, 0, 1, 0, 0);
+    EVT_AT_SetMot(APA0_RYO, 0xf022, 0, .3f, 0, 100);
+    EVT_AT_SetMot(APA0_RYO, 0xf002, 0, 1, 0, 220);
+    EVT_AT_SetCam(110, APA0_RYO, APA0_TARGET, 0, 0, 1);
+    FTBL.Loop3DSoundEffect(1801);
+    work->mode = 7;
+    EVT_AT_MenCtrl(16, 0, 0, 0, 0, 255, 0, 0, 0, 188);
+    EVT_AT_MenCtrl(16, 255, 0, 0, 0, 0, 0, 0, 0, 204);
+    return 220;
+}
+static shen_name apa0Fighters[5] = {APA0_FIGHTER('1'), APA0_FIGHTER('2'), APA0_FIGHTER('3'), APA0_FIGHTER('4'), APA0_FIGHTER('5')};
+void Fighters_Callback(void *data) {
+    Vector3 position;
+    int i;
+    FTBL.GetCharaPosition(APA0_FIGHTER('1'), 0xffffffffU, &position, 0);
+    i = 0;
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(APA0_RYO), &position, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
+    SHENMUE_EVENT_CLOBBER("r11");
+    SHENMUE_EVENT_CLOBBER("r10");
+#endif
+    do {
+        FTBL.GetCharaPosition(apa0Fighters[i], 0xffffffffU, &position, 0x40000000);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        if (FTBL.GetRenderCallbackState() < 0) {
+            position.x -= 1;
+            position.y += 0;
+            position.z -= .5f;
+        } else if (FTBL.GetRenderCallbackState() > 0) {
+            position.x -= 1.2f;
+            position.y += 0;
+            position.z -= .6f;
+        }
+#else
+        position.x -= 1;
+        position.y += 0;
+        position.z -= .5f;
+#endif
+        FTBL.EV_AT_SetPos(apa0Fighters[i], 0x78000000, &position);
+        i = (signed char)(i + 1);
+    } while (i < 5);
 }
 #endif
 
@@ -477,8 +649,13 @@ void SayNext_Callback(void *data) {
     FTBL.EV_AT_SetPos(APA0_DUMMY, 0x38000000, &position);
     FTBL.EV_AT_SetAngY_0(APA0_DUMMY, 0x38000000, &rotation, 0);
     EVT_AT_SetVoice("0022A001", 30);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(APA0_RYO), 0xf019, 0);
     FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(APA0_RYO), 59, 0);
+#else
+    EVT_AT_SetMot(APA0_RYO, 0xf019, 59, 1, 0x40000000U, 0);
+    EVT_AT_SetCam(130, 0xffffffffU, 0xffffffffU, 0, 0, 60);
+#endif
     position.x = .152f;
     position.y = .05f;
     position.z = -.089f;
@@ -487,7 +664,11 @@ void SayNext_Callback(void *data) {
     rotation.z = 47764;
     FTBL.AttachScenarioCharacter(APA0_OBJECT, APA0_RYO, 14, &position, &rotation);
     FTBL.EV_EnableCharacterDisplay(APA0_OBJECT);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetCam(10, APA0_DUMMY, APA0_DUMMY, 0, 0, 5);
+#else
+    EVT_AT_SetCam(10, APA0_DUMMY, APA0_DUMMY, 0, 0, 0);
+#endif
     FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(APA0_RYO));
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(APA0_RYO), 1, 0, 0);
     FTBL.HLib_SetCurrentTaskTo(FinishSay_Callback);
@@ -519,6 +700,9 @@ void SayNext_Callback(void *) {
 
 #if defined(SHENMUE_EVENT_OVERLAY)
 void FinishSay_Callback(void *data) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    EVT_AT_SetMot(APA0_RYO, 0xf003, 0, 1, 0x40000000U, 0);
+#endif
     FTBL.EV_FreeAuthorPak(0, "0022");
     FTBL.SetScenarioCharacterKillMode(APA0_DUMMY, 1);
     FTBL.ResetScenarioCharacterAttachment(APA0_OBJECT);

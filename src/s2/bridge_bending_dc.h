@@ -20,7 +20,9 @@ typedef struct BridgeBendingWork {
     float range, scale, tickFactor;
     int pairCount;
     BridgeBendingDefinition *definition;
+#if !defined(SHENMUE_EVENT_BRIDGE_CB00)
     float attachedHeight;
+#endif
 } BridgeBendingWork;
 typedef struct BridgeAttachment {
     shen_name character;
@@ -42,6 +44,10 @@ void QueueBridgeEnd(int delay);
 void BridgeEndCallback(void *data);
 void SetBridgeAttachedHeightOffset(float height);
 typedef char BridgeDefinitionSize[(sizeof(BridgeBendingDefinition) == 24) ? 1 : -1];
+#if defined(SHENMUE_EVENT_BRIDGE_CB00)
+typedef char BridgeWorkSize[(sizeof(BridgeBendingWork) == 64) ? 1 : -1];
+#else
 typedef char BridgeWorkSize[(sizeof(BridgeBendingWork) == 68) ? 1 : -1];
+#endif
 
 #endif

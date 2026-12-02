@@ -4,6 +4,10 @@
 #include "s2/event_queued_dc.h"
 #include "s2/event_library_tail_dc.h"
 
+#if defined(SHENMUE_STREET_CONVERSATION_LIBRARY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#define SHENMUE_STREET_CONVERSATION_GAMEJAM 1
+#endif
+
 #define STREET_FIGHT_INVALID 0xffffffffU
 #define TASK_SUEV SHEN_NAME4('s', 'u', 'e', 'v')
 
@@ -16,7 +20,11 @@ void ShowStreetFightRetryMessage(void);
 
 #define STREET_FIGHT_STRING(name) #name
 #define STREET_FIGHT_PACKAGE_STRING(name) STREET_FIGHT_STRING(name)
+#if defined(SHENMUE_STREET_CONVERSATION_LIBRARY)
+#define STREET_FIGHT_PACKAGE "QSFD"
+#else
 #define STREET_FIGHT_PACKAGE STREET_FIGHT_PACKAGE_STRING(SHENMUE_STREET_FIGHT_PACKAGE)
+#endif
 
 #define STREET_FIGHT_PASTE(a, b) a##b
 #define STREET_FIGHT_PACKAGE_VALUE(prefix, name) STREET_FIGHT_PASTE(prefix, name)
@@ -101,8 +109,10 @@ typedef struct StreetFightEventWork {
     unsigned char attempts;
     unsigned char completedOpponents;
     unsigned char hudEnabled;
+#if !defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
     unsigned char audienceResultPublished;
     unsigned char reserved125[7];
+#endif
     signed char roundResults[3];
     signed char round;
     signed char wins;
@@ -242,12 +252,20 @@ void StreetFightSkipWaitCallback(void *data);
 int IsStreetFightSkipped(void);
 int CanPerformForAreaFlags(shen_name area);
 void ResetStreetFightStoryFlag(int stage);
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+int CommitStreetFightStoryRank(shen_name area);
+#else
 int CommitStreetFightStoryRank(int stage);
+#endif
 int PlayStreetFightVictoryAppearance(void);
 int PlayStreetFightKakuInvitation(void);
 void PlaceStreetFightCharacterForArea(shen_name area, shen_name character);
 int IsStreetFightBestOfThree(void);
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+int GetStreetFightStageOrder(shen_name area);
+#else
 int GetStreetFightStageOrder(int stage);
+#endif
 int GetStreetFightStageFlag(int stage);
 void SetStreetFightStageFlag(int stage);
 int StreetFightFalseNullsub(void);
@@ -256,7 +274,11 @@ int RecordStreetFightRound(StreetFightEventWork *work);
 int GetStreetFightStageForArea(shen_name area);
 int GetStreetFightWinLimit(int stage);
 int GetStreetFightLossLimit(int stage);
+#if defined(SHENMUE_STREET_CONVERSATION_GAMEJAM)
+void RecordStreetFightVictory(shen_name area);
+#else
 int RecordStreetFightVictory(int stage);
+#endif
 int RecordStreetFightDefeat(int stage);
 int GetHelpIconForArea(shen_name area);
 void StreetFightNpcWaitBeginCallback(void *data);

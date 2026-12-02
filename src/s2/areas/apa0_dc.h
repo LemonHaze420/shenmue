@@ -23,6 +23,7 @@ typedef struct ApartmentWork {
 #define APA0_TARGET SHEN_NAME4('C', 'G', 'T', '1')
 #define APA0_PLANE SHEN_NAME4('A', 'I', 'R', 'P')
 #define APA0_DUMMY SHEN_NAME4('D', 'U', 'M', 'Y')
+#define APA0_FIGHTER(n) SHEN_NAME4('S', 'P', 'H', n)
 #define APA0_OBJECT SHEN_NAME4('T', 'E', 'G', 'M')
 void AreaAPA0Main(int *source) __attribute__((section(".text.entry")));
 void Reload(ApartmentWork *work);
@@ -30,6 +31,10 @@ void Loop_Callback(void *data);
 void Shutter_Callback(void *data);
 int BeginPlane_Callback(ApartmentWork *work);
 void Plane_Callback(void *data);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+int BeginFighters_Callback(ApartmentWork *work);
+void Fighters_Callback(void *data);
+#endif
 int ConstructionDialogue(void);
 void SayNext_Callback(void *data);
 void FinishSay_Callback(void *data);

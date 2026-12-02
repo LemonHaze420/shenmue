@@ -14,6 +14,11 @@
 #define MAZE_EVENT_COUNT 13
 #define MAZE_FOREST_EXIT_INDEX 12
 #define MAZE_TIMEOVER_FLAG 1109
+#elif SHENMUE_MAZE_EVENT_AREA == 4
+#define MAZE_EVENT_NAME "KMZ4"
+#define MAZE_EVENT_COUNT 10
+#define MAZE_FOREST_EXIT_INDEX 9
+#define MAZE_TIMEOVER_FLAG 1111
 #else
 #define MAZE_EVENT_NAME "KMZ2"
 #define MAZE_EVENT_COUNT 1
@@ -44,7 +49,7 @@ typedef struct MazeEventControl {
     int forceEvent;
 #if SHENMUE_MAZE_EVENT_AREA == 1
     int debugEnabled;
-#elif SHENMUE_MAZE_EVENT_AREA == 3
+#elif SHENMUE_MAZE_EVENT_AREA == 3 || SHENMUE_MAZE_EVENT_AREA == 4
     int reserved04;
 #else
     int reserved04[2];
@@ -114,5 +119,41 @@ void Herb2SetupCallback(void *data);
 void Herb2ExitCallback(void *data);
 void EnterForest6Callback(void *data);
 extern unsigned int areaFlags;
+
+#if SHENMUE_MAZE_EVENT_AREA == 4
+void StartSetupCallback(void *data);
+void StartExitCallback(void *data);
+void Branch1SetupCallback(void *data);
+void Branch1ChoiceCallback(void *data);
+void Branch1ExitCallback(void *data);
+void Branch1Exit2Callback(void *data);
+void DandelionInitCallback(void *data);
+void DandelionLoopCallback(void *data);
+void DandelionWakeCallback(void *data);
+void DandelionSetupCallback(void *data);
+void DandelionExitCallback(void *data);
+void DandelionKillCallback(void *data);
+void CottonLeftSetupCallback(void *data);
+void CottonRightSetupCallback(void *data);
+void CottonExitCallback(void *data);
+void Branch2SetupCallback(void *data);
+void Branch2ChoiceCallback(void *data);
+void Branch2ExitCallback(void *data);
+void Branch2Exit2Callback(void *data);
+void WaterfallSetupCallback(void *data);
+void WaterfallExitCallback(void *data);
+void LastAuthorRouteSetupCallback(void *data);
+void LastAuthorSetupCallback(void *data);
+void LastAuthorExitCallback(void *data);
+void FinishLastAuthorCallback(void);
+typedef struct DandelionParticle {
+    Vector3 position;
+    Vector3i rotation;
+    Vector3 velocity;
+    int reserved36, rotationIncrement, reserved44;
+    Vector3 acceleration;
+    int field60, reserved64, angleZ, angleX, angleY, state;
+} DandelionParticle;
+#endif
 
 #endif
