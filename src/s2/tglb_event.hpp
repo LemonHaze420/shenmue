@@ -1,5 +1,92 @@
 #pragma once
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/event_debug_dc.h"
+#include "s2/sk_event_dc.h"
+#include "s2/areas/area_loop_dc.h"
+#define TGLB_NAME SHEN_NAME4('T', 'G', 'L', 'B')
+#define TGLB_TASK SHEN_NAME4('E', 'V', 'N', 'T')
+#define TGLB_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define TGLB_TGY SHEN_NAME4('T', 'G', 'Y', '_')
+#define TGLB_BASE SHEN_NAME4('B', 'A', 'S', 'E')
+typedef struct TglbWork {
+    HLibTask *task;
+    shen_name opponents[11], area;
+    int phase, nextState;
+    unsigned int initialMotionStorage, motionHandles[16];
+    int savedNpcBatchCount;
+    EventReadCharactersWork *characters;
+    unsigned char reserved88[0x20];
+    int selectedOpponent, smokeId;
+    unsigned char reservedb0[0x4c];
+    int laterPhase;
+    unsigned char reserved100[0x3c];
+} TglbWork;
+typedef char TglbWorkSize[sizeof(TglbWork) == 0x13c ? 1 : -1];
+#if !defined(SHENMUE_EVENT_TGLB_STORAGE)
+extern unsigned int tglbSavedEntryPoint;
+extern int tglbQteBattleState, tglbAuthorRetryActive, tglbQteAttempts, tglbQteDirection, tglbQteSuccesses, tglbQteFailures, tglbWaitCounter;
+extern float tglbAuthorTransform[16];
+extern void *tglbCurrentSound;
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+extern HLibTask *tglbSmokeTask;
+#endif
+#endif
+extern shen_name tglbCharacters[9];
+extern Vector3 tglbRyoPosition, tglbOpponentPosition, tglbJopPosition, tglbSgtPosition, tglbWonPosition, tglbRenPosition;
+extern Vector3i tglbRyoRotation, tglbOpponentRotation, tglbJopRotation, tglbSgtRotation, tglbSpectatorRotation, tglbWonRotation, tglbRenRotation;
+extern const char tglbPackage[];
+void RunTglb(unsigned int argument);
+TglbWork *InitializeTglbWork(HLibTask *task);
+void TglbCleanupCallback(void *data);
+void TGLB_SetupCutscene(TglbWork *work);
+void TGLB_ArrangeSpectators(void);
+void TGLB_ArrangeCharacters(TglbWork *work);
+void TGLB_Cleanup(TglbWork *work);
+void SetTglbCharacterHidden(shen_name character, int hidden);
+int GetTglbRetryDelay(TglbWork *work);
+typedef void *(*TglbAllocateMaterialSound)(int key);
+void EVT_Togyu_Main_Callback(void *data);
+void EVT_BattleEntry_Callback(void *data);
+void EVT_BattlePreEvent_Callback(void *data);
+void EVT_BattleStart_Callback(void *data);
+void EVT_BattleStart2_Callback(void *data);
+void EVT_BattleWait_Callback(void *data);
+void EVT_BattleWait2_Callback(void *data);
+void EVT_BattleLose_Callback(void *data);
+void EVT_ButtiAuthor_Callback(void *data);
+void EVT_ButtiAuthor2_Callback(void *data);
+void EVT_ButtiAuthor3_Callback(void *data);
+void EVT_OtherLooks_Callback(void *data);
+void TGLB_ClearSpectatorLooks(void);
+void EVT_QteBattle_Callback(void *data);
+void EVT_QteBattle2_Callback(void *data);
+void EVT_QteBattleSuccessPA_Callback(void *data);
+void EVT_QteBattleSuccessPA2_Callback(void *data);
+void EVT_QteBattleFailPA_Callback(void *data);
+void EVT_QteBattleFailPA1_Callback(void *data);
+void EVT_QteBattleFailPAAuthWait_Callback(void *data);
+void EVT_QteBattleRetry_Callback(void *data);
+void EVT_SyueiAuthor_Callback(void *data);
+void EVT_SyueiAuthor0_Callback(void *data);
+void EVT_SyueiAuthor1_Callback(void *data);
+void EVT_SyueiAuthor2_Callback(void *data);
+void EVT_SyueiAuthor3_Callback(void *data);
+void EVT_GaimonQte_Callback(void *data);
+void EVT_WonAuthor_Callback(void *data);
+void EVT_WonAuthor2_Callback(void *data);
+void EVT_WonAuthor3_Callback(void *data);
+void EVT_LoseAuthor_Callback(void *data);
+void EVT_LoseAuthor2_Callback(void *data);
+void EVT_VictoryAuthor3_Callback(void *data);
+void EVT_VictoryAuthor_Callback(void *data);
+void EVT_VictoryAuthor2_Callback(void *data);
+void EVT_VictoryAuthorEnd_Callback(void *data);
+void TGLB_IncreaseQteDifficulty(unsigned int nibble);
+int GetTglbQteWaitFrames(unsigned int nibble, int stage);
+int GetTogyuGateQteResult(void);
+#else
 #include "s2/area_event.hpp"
 #include "s2/event_characters.hpp"
 #include "s2/hlib.hpp"
@@ -82,3 +169,5 @@ static_assert(offsetof(TogyuEventWork, laterPhase) == 0x140);
 extern const ScriptAreaDefinition tglbScriptDefinition;
 
 } // namespace shenmue::s2
+
+#endif

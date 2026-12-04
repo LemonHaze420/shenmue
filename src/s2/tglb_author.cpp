@@ -1,3 +1,9 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/tglb_author.hpp"
+shen_name tglbAuthorDefault[6]={SHEN_NAME4('J','O','P','_'),SHEN_NAME4('S','G','T','_'),SHEN_NAME4('R','E','N','_'),SHEN_NAME4('W','O','N','_'),SHEN_NAME4('T','G','Y','_'),0xffffffff};
+shen_name tglbAuthorFinal[3]={SHEN_NAME4('T','G','Y','_'),SHEN_NAME4('S','Y','E','_'),0xffffffff};
+shen_name tglbAuthorVictory[7]={SHEN_NAME4('J','O','P','_'),SHEN_NAME4('S','G','T','_'),SHEN_NAME4('R','E','N','_'),SHEN_NAME4('W','O','N','_'),SHEN_NAME4('T','G','Y','_'),SHEN_NAME4('S','R','Y','_'),0xffffffff};
+#else
 #include "s2/tglb_author.hpp"
 
 #include "s2/author.hpp"
@@ -12,6 +18,18 @@
 
 namespace shenmue::s2 {
 
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void QueueTglbAuthorMain(shen_name command) {
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(TglbAuthorMain_Callback, 4, 11, sizeof(TglbAuthorContext), TGLB_TASK);
+    TglbAuthorContext *work = FTBL.HLib_GetTaskParameter(task);
+    work->task = task;
+    work->state = 1;
+    work->command = command;
+    InitializeTglbAuthor();
+    TglbAuthorMain_Callback(work);
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 TglbAuthorContext *QueueTglbAuthorMain(shen_name command) {
     HLib::Task *const task = HLib::EnqueueTaskWithParameter(TglbAuthorMain_Callback, 4, 0x0b, sizeof(TglbAuthorContext), EVENT_CHARACTER_TASK);
     TglbAuthorContext *const context = static_cast<TglbAuthorContext *>(HLib::GetTaskParameter(task));
@@ -21,7 +39,21 @@ TglbAuthorContext *QueueTglbAuthorMain(shen_name command) {
     QueueTglbAuthorLoop(context);
     return context;
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void TglbAuthorMain_Callback(void *data) {
+    TglbAuthorContext *work = data;
+    switch (work->state) {
+    case 1:
+        QueueTglbAuthorLoop(work);
+        break;
+    case 3:
+        EndTglbAuthor(work);
+        break;
+    }
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void TglbAuthorMain_Callback(void *taskData) {
     TglbAuthorContext *const context = static_cast<TglbAuthorContext *>(taskData);
@@ -30,7 +62,35 @@ void TglbAuthorMain_Callback(void *taskData) {
     else if (context->state == 3)
         HLib::DestroyTask(context->task);
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void QueueTglbAuthorLoop(TglbAuthorContext *context) {
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(TglbAuthorLoop_Callback, 4, 11, sizeof(TglbAuthorLoopWork), TGLB_TASK);
+    TglbAuthorLoopWork *work = FTBL.HLib_GetTaskParameter(task);
+    work->context = context;
+    switch (context->command) {
+    case TGLB_AU0:
+        FTBL.SetScreenFilmFade(15, 255, 0, 0, 0, 0, 0, 0, 0);
+        break;
+    case TGLB_AU7:
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        break;
+    case TGLB_AU8:
+        FTBL.ReinitializeLights(1);
+        FTBL.SetLightFlagForIndex(0, 2);
+        FTBL.SetLightEntryIndex(0, 1);
+        break;
+    }
+    FTBL.SetMapModelEnabled(0, 0);
+    FTBL.SetMapModelEnabled(0, 1);
+    FTBL.SetMapModelEnabled(0, 2);
+    FTBL.SetMapModelEnabled(0, 3);
+    SetupTglbAuthorCharacters(context);
+    FTBL.EV_authSceneCtrl(context->command);
+    context->state = 2;
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 std::int64_t QueueTglbAuthorLoop(TglbAuthorContext *context) {
     HLib::Task *const task = HLib::EnqueueTaskWithParameter(TglbAuthorLoop_Callback, 4, 0x0b, sizeof(TglbAuthorLoopWork), EVENT_CHARACTER_TASK);
@@ -60,7 +120,44 @@ std::int64_t QueueTglbAuthorLoop(TglbAuthorContext *context) {
     context->state = 2;
     return result;
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void TglbAuthorLoop_Callback(void *data) {
+    TglbAuthorLoopWork *work = data;
+    int frame = FTBL.EV_authSceneCtrl(-6);
+    if (work->context->command == TGLB_AU1) {
+        if (frame == 350)
+            FTBL.QueueExtraTelop("外門頂肘", 0xc0000000);
+        if (frame == FTBL.EV_authSceneCtrl(-5) - 15) {
+            FTBL.spmFadeOut(0);
+            FTBL.SetScreenFilmFade(15, 0, 0, 0, 0, 255, 0, 0, 0);
+        }
+    }
+    if (work->context->command == TGLB_AU2 && frame == FTBL.EV_authSceneCtrl(-5) - 30)
+        FTBL.spmFadeOut(0);
+    if (work->context->command == TGLB_AU8) {
+        switch (frame) {
+        case 242: {
+            FTBL.EV_ControlPackageResources(2, 2, "TGLB", 0, 0);
+            FTBL.EV_lightLoad(SHEN_NAME4('l', '5', '0', '1'));
+            break;
+        }
+        case 510: {
+            FTBL.ReinitializeLights(1);
+            FTBL.SetLightFlagForIndex(0, 2);
+            FTBL.SetLightEntryIndex(0, 1);
+            break;
+        }
+        }
+    }
+    if (!FTBL.EV_authSceneCtrl(-1)) {
+        work->context->state = 3;
+        RestoreTglbAuthorCharacters(work->context);
+        FTBL.HLib_DestroyCurrentEventTask();
+    }
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void TglbAuthorLoop_Callback(void *taskData) {
     TglbAuthorLoopWork *const work = static_cast<TglbAuthorLoopWork *>(taskData);
@@ -92,7 +189,44 @@ void TglbAuthorLoop_Callback(void *taskData) {
         HLib::DestroyCurrentTask();
     }
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void InitializeTglbAuthor(void) {
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void EndTglbAuthor(TglbAuthorContext *context) {
+    FTBL.HLib_DestroyTask(context->task);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void SetupTglbAuthorCharacters(TglbAuthorContext *context) {
+    int i;
+    PrepareTglbAuthorCharacter(TGLB_RYO);
+    HideTglbAuthorProp(SHEN_NAME4('a', '3', '3', '4'));
+    HideTglbAuthorProp(SHEN_NAME4('a', '3', '7', '2'));
+    HideTglbAuthorProp(SHEN_NAME4('a', '5', '3', '2'));
+    HideTglbAuthorProp(SHEN_NAME4('a', 'a', '7', '2'));
+    i = 0;
+    if (context->command == TGLB_AU7) {
+        for (i = 0; tglbAuthorVictory[i] != 0xffffffffu; ++i) {
+            PrepareTglbAuthorCharacter(tglbAuthorVictory[i]);
+        }
+    } else if (context->command == TGLB_AU8) {
+        for (i = 0; tglbAuthorFinal[i] != 0xffffffffu; ++i) {
+            PrepareTglbAuthorCharacter(tglbAuthorFinal[i]);
+        }
+    } else {
+        i = 0;
+        for (i = 0; tglbAuthorDefault[i] != 0xffffffffu; ++i) {
+            PrepareTglbAuthorCharacter(tglbAuthorDefault[i]);
+        }
+    }
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void SetupTglbAuthorCharacters(TglbAuthorContext *context) {
     EV_EnableCharacterDisplay(TGLB_AUTHOR_RYO);
@@ -117,7 +251,33 @@ void SetupTglbAuthorCharacters(TglbAuthorContext *context) {
         EV_SetCharacterAlphaEnabled(name, false);
     }
 }
+#endif
 
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void RestoreTglbAuthorCharacters(TglbAuthorContext *context) {
+    int i;
+    RestoreTglbAuthorCharacter(TGLB_RYO);
+    RestoreTglbAuthorProp(SHEN_NAME4('a', '3', '3', '4'));
+    RestoreTglbAuthorProp(SHEN_NAME4('a', '3', '7', '2'));
+    RestoreTglbAuthorProp(SHEN_NAME4('a', '5', '3', '2'));
+    RestoreTglbAuthorProp(SHEN_NAME4('a', 'a', '7', '2'));
+    i = 0;
+    if (context->command == TGLB_AU7) {
+        for (i = 0; tglbAuthorVictory[i] != 0xffffffffu; ++i) {
+            RestoreTglbAuthorCharacter(tglbAuthorVictory[i]);
+        }
+    } else if (context->command == TGLB_AU8) {
+        for (i = 0; tglbAuthorFinal[i] != 0xffffffffu; ++i) {
+            RestoreTglbAuthorCharacter(tglbAuthorFinal[i]);
+        }
+    } else {
+        i = 0;
+        for (i = 0; tglbAuthorDefault[i] != 0xffffffffu; ++i) {
+            RestoreTglbAuthorCharacter(tglbAuthorDefault[i]);
+        }
+    }
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 std::int64_t RestoreTglbAuthorCharacters(TglbAuthorContext *context) {
     mtwkSetExtraFlag(FindMotionWork(ctrlGetCharaByName(TGLB_AUTHOR_RYO)), 6, 0);
@@ -135,5 +295,40 @@ std::int64_t RestoreTglbAuthorCharacters(TglbAuthorContext *context) {
     } while (names[index].name != EVENT_CHARACTER_INVALID.name);
     return names[index].name;
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void PrepareTglbAuthorCharacter(shen_name character) {
+    FTBL.EV_EnableCharacterDisplay(character);
+    FTBL.EV_EnsureCharacterDraw(character);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(character), 6, 2);
+    FTBL.EV_SetCharacterAlphaEnabled(character, 0);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void RestoreTglbAuthorCharacter(shen_name character) {
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(character), 6, 0);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void HideTglbAuthorProp(shen_name character) {
+    FTBL.EV_EnableCharacterDisplay(character);
+    FTBL.EV_EnsureCharacterDraw(character);
+    FTBL.EV_SetCharacterAlphaEnabled(character, 0);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_AUTHOR)
+void RestoreTglbAuthorProp(shen_name character) {
+    FTBL.EV_SetCharacterAlphaEnabled(character, 0);
+}
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
+
 
 } // namespace shenmue::s2
+
+#endif

@@ -1,4 +1,4 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/scripts/cwon/area_cwon.hpp"
 
 void CwonQueueEscape(CwonWork *work, int entry) {
@@ -79,7 +79,11 @@ void CwonEscapeWarehouseCallback(CwonEscapeWork *work) {
         switch (work->state) {
         case 0:
             work->state++;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             EVT_AT_SetVoice("0011B006", 35);
+#else
+            EVT_AT_SetVoice("0011B006", 15);
+#endif
             EVT_AT_SetAngY(WON, CENTER, 225, 90);
             EVT_AT_SetMot(WON, 0x1050, -1, .9f, 0, 90);
             EVT_AT_SetPos(WON, CENTER, 269.6f, 100.9f, 415.7f, 100);

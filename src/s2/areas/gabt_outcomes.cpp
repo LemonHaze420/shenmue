@@ -1,3 +1,7 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/area_gabt.hpp"
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_gabt.hpp"
 #include "s2/blur_figure_pose.hpp"
 #include "s2/camera.hpp"
@@ -91,6 +95,29 @@ void GabtReflectorNullsub(std::int32_t value) {
     (void)value;
 }
 } // namespace
+
+
+
+
+
+} // namespace shenmue::s2::areas
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
+namespace shenmue::s2::areas {
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_GABT_PART == GABT_PART_REFLECTORS
+void GabtPrepareReflectors(int flags) {
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(GABT_RYO), 0);
+    FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(GABT_GAI), 0);
+    FTBL.CheckIsArgEquZero(1, 0);
+    FTBL.SetRefBoardParamsForCharaById(GABT_RYO, 1);
+    FTBL.SetRefBoardParamsForCharaById(GABT_GAI, 1);
+    FTBL.SetRefBoardParamsForCharaById(GABT_SCENERY, 1);
+    FTBL.SetScenarioReflectorBoardValues(GABT_RYO, gabtPlayerReflector);
+    FTBL.SetScenarioReflectorBoardValues(GABT_GAI, gabtOpponentReflector);
+    FTBL.SetScenarioReflectorBoardValues(GABT_SCENERY, gabtPlayerReflector);
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p: GabtPrepareReflectors.
 void GabtPrepareReflectors() {
     SetPluralControlFor(ctrlGetScenarioChara(GABT_MOLE_RYO), 0);
@@ -104,16 +131,50 @@ void GabtPrepareReflectors() {
     SetScenarioReflectorBoardValues(GABT_MOLE_GAI, &opponent);
     SetScenarioReflectorBoardValues(GABT_MOLE_SCENERY, &player);
 }
-// @verified - p: QteMiss_Callback107bb0.
-void GabtFailureChoreographyCallback(void *) {
-    if (choreographyFrame == 160)
-        AT_SetEyeCtrl(ctrlGetScenarioChara(GABT_MOLE_RYO), 15, .1f, .1f);
-    else if (choreographyFrame == 200) {
-        SetFacialBlinkDelay(ctrlGetScenarioChara(GABT_MOLE_RYO), 90);
-        HLib::DestroyCurrentTask();
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_GABT_PART == GABT_PART_REFLECTORS
+void GabtFadeToAlpha(unsigned int frames, unsigned int alpha) {
+    FTBL.SetScreenFilmFade(frames, 255, 0, 0, 0, alpha, 0, 0, 0);
+}
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_GABT_PART == GABT_PART_REFLECTORS
+void GabtResultFadeToAlpha(unsigned int frames, unsigned int alpha) {
+    FTBL.SetScreenFilmFade(frames, 255, 0, 0, 0, alpha, 0, 0, 0);
+}
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_GABT_PART == GABT_PART_CHOREOGRAPHY
+void GabtSuccessChoreographyCallback(void *data) {
+    switch (choreographyFrame) {
+    case 0:
+        FTBL.figpSetFlagsBlendForBlur(GABT_RYO, 4, 255);
+        FTBL.figpAssignModeFor(GABT_RYO, 1);
+        break;
+    case 20:
+        FTBL.figpAssignModeFor(GABT_RYO, 0);
+        FTBL.Loop3DSoundEffect(0xb0d);
+        break;
+    case 30:
+        FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(GABT_RYO), 0.0f, 0);
+        FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(GABT_GAI), 0.0f, 0);
+        break;
+    case 45:
+        FTBL.QueueExtraTelop("\304\260\322\246", 0xc0000000);
+        break;
+    case 150:
+        FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(GABT_RYO), 1.0f, 0);
+        FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(GABT_GAI), 1.0f, 0);
+        break;
+    case 220:
+        ((void (*)(void *, float, float, float))FTBL.AT_SetEyeCtrl)(FTBL.ctrlGetCharaByName(GABT_RYO), 15, 0.1f, 0.1f);
+        break;
+    case 320:
+        FTBL.SetFacialBlinkDelay(FTBL.ctrlGetCharaByName(GABT_RYO), 90);
+        FTBL.HLib_DestroyCurrentTask();
+        break;
     }
     ++choreographyFrame;
 }
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p: QteSuccess_Callback107a00.
 void GabtSuccessChoreographyCallback(void *) {
     if (choreographyFrame <= 45) {
@@ -154,6 +215,140 @@ void GabtSuccessChoreographyCallback(void *) {
         }
     ++choreographyFrame;
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_GABT_PART == GABT_PART_CHOREOGRAPHY
+void GabtFailureChoreographyCallback(void *data) {
+    switch (choreographyFrame) {
+    case 0:
+        break;
+    case 160:
+        ((void (*)(void *, float, float, float))FTBL.AT_SetEyeCtrl)(FTBL.ctrlGetCharaByName(GABT_RYO), 15, 0.1f, 0.1f);
+        break;
+    case 200:
+        FTBL.SetFacialBlinkDelay(FTBL.ctrlGetCharaByName(GABT_RYO), 90);
+        FTBL.HLib_DestroyCurrentTask();
+        break;
+    }
+    ++choreographyFrame;
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
+// @verified - p: QteMiss_Callback107bb0.
+void GabtFailureChoreographyCallback(void *) {
+    if (choreographyFrame == 160)
+        AT_SetEyeCtrl(ctrlGetScenarioChara(GABT_MOLE_RYO), 15, .1f, .1f);
+    else if (choreographyFrame == 200) {
+        SetFacialBlinkDelay(ctrlGetScenarioChara(GABT_MOLE_RYO), 90);
+        HLib::DestroyCurrentTask();
+    }
+    ++choreographyFrame;
+}
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_GABT_PART == GABT_PART_CHOREOGRAPHY
+int QueueGabtSuccessChoreography(GabtEventWork *work) {
+    choreographyFrame = 0;
+    FTBL.HLib_EnqueueTaskWithoutParameter(GabtSuccessChoreographyCallback, 4, 11, GABT_TASK);
+    FTBL.SetCharacterFaceParameters(FTBL.ctrlGetCharaByName(GABT_RYO), 1, 0, 0);
+    FTBL.SetCharacterFaceParameters(FTBL.ctrlGetCharaByName(GABT_GAI), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GABT_RYO), 1, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GABT_RYO), 1, 0, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GABT_RYO), 1, gabtChestHandPose, 1);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GABT_RYO), 0, gabtChestHandPose, 1);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GABT_GAI), 1, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GABT_GAI), 1, 0, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GABT_GAI), 1, gabtOpponentLeftHandPose, 1);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GABT_GAI), 0, gabtChestHandPose, 1);
+    ((void (*)(void *, float, float, float))FTBL.AT_SetEyeCtrl)(FTBL.ctrlGetCharaByName(GABT_RYO), 0, 1.0f, 1.0f);
+    ((void (*)(void *, float, float, float))FTBL.AT_SetEyeCtrl)(FTBL.ctrlGetCharaByName(GABT_GAI), 0, 1.0f, 1.0f);
+    FTBL.AT_SetLocalBaseChara(GABT_ATTACHMENT, GABT_PIVOT);
+    FTBL.AT_SetLocalBaseChara(GABT_RYO, GABT_ATTACHMENT);
+    FTBL.AT_SetLocalBaseChara(GABT_GAI, GABT_ATTACHMENT);
+    EVT_AT_SetPos(GABT_ATTACHMENT, GABT_PIVOT, 0.0f, 0.0f, 0.0f, 0);
+    EVT_AT_SetAngY(GABT_ATTACHMENT, GABT_PIVOT, 165.0f, 0);
+    EVT_AT_SetPos(GABT_PIVOT, (shen_name)-1, gabtSuccessPivotPosition.x, gabtSuccessPivotPosition.y, gabtSuccessPivotPosition.z, 0);
+    EVT_AT_SetAngY(GABT_PIVOT, (shen_name)-1, 0.0f, 0);
+    FTBL.EV_AT_SetPos(GABT_SCENERY, 0x78000000, &gabtSceneryPosition);
+    FTBL.EV_AT_SetAngY_0(GABT_SCENERY, 0x78000000, &gabtSceneryAngle, 0);
+    EVT_AT_SetPos(GABT_RYO, GABT_ATTACHMENT, gabtSuccessPlayerPosition.x, gabtSuccessPlayerPosition.y, gabtSuccessPlayerPosition.z, 0);
+    EVT_AT_SetAngY(GABT_RYO, GABT_ATTACHMENT, 0.0f, 0);
+    EVT_AT_SetPos(GABT_GAI, GABT_ATTACHMENT, gabtSuccessOpponentPosition.x, gabtSuccessOpponentPosition.y, gabtSuccessOpponentPosition.z, 0);
+    EVT_AT_SetAngY(GABT_GAI, GABT_ATTACHMENT, 0.0f, 0);
+    EVT_AT_SetMot(GABT_RYO, 9486, 0.0f, 1.0f, 0x40000000, 0);
+    EVT_AT_SetMot(GABT_GAI, 9485, 0.0f, 1.0f, 0x40000000, 0);
+    EVT_AT_SetVoice("0232B023", 160);
+    EVT_AT_SetVoice("0232B024", 290);
+    EVT_AT_SetVoice("0232B025", 410);
+    EVT_AT_SetVoice("0232A006", 490);
+    EVT_AT_SetCam(9010, GABT_BASE, GABT_BASE, 0, 0, 0);
+    EVT_AT_SetCam(9011, GABT_BASE, GABT_BASE, 0, 0, 145);
+    EVT_AT_SetCam(9012, GABT_BASE, GABT_BASE, 0, 0, 460);
+    GabtResultFadeToAlpha(10, 40);
+    return 520;
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
+// @verified - p: success producer107c40.
+std::int32_t QueueGabtSuccessChoreography() {
+    choreographyFrame = 0;
+    HLib::EnqueueTaskWithoutParameter(GabtSuccessChoreographyCallback, 4, 0x0b, static_cast<std::int32_t>(GABT_MOLE_TASK.name));
+    PrepareChoreographyCharacters();
+    SetChoreographyPositions(GABT_SUCCESS_PIVOT_POSITION, GABT_SUCCESS_OPPONENT_POSITION);
+    SetChoreographyMotion(GABT_MOLE_RYO, 9486);
+    SetChoreographyMotion(GABT_MOLE_GAI, 9485);
+    QueueChoreographyVoice("0232B023", 160);
+    QueueChoreographyVoice("0232B024", 290);
+    QueueChoreographyVoice("0232B025", 410);
+    QueueChoreographyVoice("0232A006", 490);
+    EventSetCamera camera{
+        .cleanup = 0, .camera = 9010, .eye = GABT_MOLE_BASE, .target = GABT_MOLE_BASE, .context = 0, .reserved11 = {}, .angle = 0, .delay = 0};
+    EVT_AT_SetCam_Callback(&camera);
+    camCtrlDisableFilmBars();
+    QueueChoreographyCamera(9011, 145);
+    QueueChoreographyCamera(9012, 460);
+    SetScreenFilmFade(10, 255, 0, 0, 0, 40, 0, 0, 0);
+    return 520;
+}
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_GABT_PART == GABT_PART_CHOREOGRAPHY
+int QueueGabtFailureChoreography(GabtEventWork *work) {
+    choreographyFrame = 0;
+    FTBL.HLib_EnqueueTaskWithoutParameter(GabtFailureChoreographyCallback, 4, 11, GABT_TASK);
+    FTBL.SetCharacterFaceParameters(FTBL.ctrlGetCharaByName(GABT_RYO), 1, 0, 0);
+    FTBL.SetCharacterFaceParameters(FTBL.ctrlGetCharaByName(GABT_GAI), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GABT_RYO), 1, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GABT_RYO), 1, 0, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GABT_RYO), 1, gabtChestHandPose, 1);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GABT_RYO), 0, gabtChestHandPose, 1);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GABT_GAI), 1, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GABT_GAI), 1, 0, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GABT_GAI), 1, gabtOpponentLeftHandPose, 1);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GABT_GAI), 0, gabtChestHandPose, 1);
+    ((void (*)(void *, float, float, float))FTBL.AT_SetEyeCtrl)(FTBL.ctrlGetCharaByName(GABT_RYO), 0, 1.0f, 1.0f);
+    ((void (*)(void *, float, float, float))FTBL.AT_SetEyeCtrl)(FTBL.ctrlGetCharaByName(GABT_GAI), 0, 1.0f, 1.0f);
+    FTBL.AT_SetLocalBaseChara(GABT_ATTACHMENT, GABT_PIVOT);
+    FTBL.AT_SetLocalBaseChara(GABT_RYO, GABT_ATTACHMENT);
+    FTBL.AT_SetLocalBaseChara(GABT_GAI, GABT_ATTACHMENT);
+    EVT_AT_SetPos(GABT_ATTACHMENT, GABT_PIVOT, 0.0f, 0.0f, 0.0f, 0);
+    EVT_AT_SetAngY(GABT_ATTACHMENT, GABT_PIVOT, 165.0f, 0);
+    EVT_AT_SetPos(GABT_PIVOT, (shen_name)-1, gabtFailurePivotPosition.x, gabtFailurePivotPosition.y, gabtFailurePivotPosition.z, 0);
+    EVT_AT_SetAngY(GABT_PIVOT, (shen_name)-1, 0.0f, 0);
+    FTBL.EV_AT_SetPos(GABT_SCENERY, 0x78000000, &gabtSceneryPosition);
+    FTBL.EV_AT_SetAngY_0(GABT_SCENERY, 0x78000000, &gabtSceneryAngle, 0);
+    EVT_AT_SetPos(GABT_RYO, GABT_ATTACHMENT, gabtFailurePlayerPosition.x, gabtFailurePlayerPosition.y, gabtFailurePlayerPosition.z, 0);
+    EVT_AT_SetAngY(GABT_RYO, GABT_ATTACHMENT, 0.0f, 0);
+    EVT_AT_SetPos(GABT_GAI, GABT_ATTACHMENT, gabtFailureOpponentPosition.x, gabtFailureOpponentPosition.y, gabtFailureOpponentPosition.z, 0);
+    EVT_AT_SetAngY(GABT_GAI, GABT_ATTACHMENT, 0.0f, 0);
+    EVT_AT_SetMot(GABT_RYO, 9476, 0.0f, 1.0f, 0x40000000, 0);
+    EVT_AT_SetMot(GABT_GAI, 9475, 0.0f, 1.0f, 0x40000000, 0);
+    EVT_AT_SetVoice("0232B026", 30);
+    EVT_AT_SetVoice("0232B027", 140);
+    EVT_AT_SetVoice("0232B028", 210);
+    EVT_AT_SetVoice("0232A006", 300);
+    EVT_AT_SetCam(9020, GABT_BASE, GABT_BASE, 0, 0, 0);
+    EVT_AT_SetCam(9021, GABT_BASE, GABT_BASE, 0, 0, 140);
+    GabtResultFadeToAlpha(30, 40);
+    EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 360);
+    return 420;
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p: failure producer108360; preserves all queue6/11 direct producer registrations.
 std::int32_t QueueGabtFailureChoreography() {
     choreographyFrame = 0;
@@ -188,25 +383,7 @@ std::int32_t QueueGabtFailureChoreography() {
         .delay = 360};
     return 420;
 }
-// @verified - p: success producer107c40.
-std::int32_t QueueGabtSuccessChoreography() {
-    choreographyFrame = 0;
-    HLib::EnqueueTaskWithoutParameter(GabtSuccessChoreographyCallback, 4, 0x0b, static_cast<std::int32_t>(GABT_MOLE_TASK.name));
-    PrepareChoreographyCharacters();
-    SetChoreographyPositions(GABT_SUCCESS_PIVOT_POSITION, GABT_SUCCESS_OPPONENT_POSITION);
-    SetChoreographyMotion(GABT_MOLE_RYO, 9486);
-    SetChoreographyMotion(GABT_MOLE_GAI, 9485);
-    QueueChoreographyVoice("0232B023", 160);
-    QueueChoreographyVoice("0232B024", 290);
-    QueueChoreographyVoice("0232B025", 410);
-    QueueChoreographyVoice("0232A006", 490);
-    EventSetCamera camera{
-        .cleanup = 0, .camera = 9010, .eye = GABT_MOLE_BASE, .target = GABT_MOLE_BASE, .context = 0, .reserved11 = {}, .angle = 0, .delay = 0};
-    EVT_AT_SetCam_Callback(&camera);
-    camCtrlDisableFilmBars();
-    QueueChoreographyCamera(9011, 145);
-    QueueChoreographyCamera(9012, 460);
-    SetScreenFilmFade(10, 255, 0, 0, 0, 40, 0, 0, 0);
-    return 520;
-}
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2::areas
+#endif

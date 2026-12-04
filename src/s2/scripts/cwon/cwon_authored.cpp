@@ -1,4 +1,4 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/scripts/cwon/area_cwon.hpp"
 
 int CwonUpdateBattleIntro(CwonWork *work) {
@@ -61,11 +61,70 @@ int CwonUpdateStreetLostOutro(CwonWork *work) {
 }
 
 int CwonUpdateMarketWin(CwonWork *work) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     return !FTBL.EV_authSceneCtrl(-1);
+#else
+    return CwonUpdateWarehouseWin(work);
+#endif
 }
 
 int CwonUpdateWarehouseWin(CwonWork *work) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     return !FTBL.EV_authSceneCtrl(-1);
+#else
+    DateTime time;
+    int result = 0;
+    if (FTBL.EV_authSceneCtrl(-1)) {
+    switch (FTBL.EV_authSceneCtrl(-6)) {
+    case 1:
+        FTBL.EV_DisableCharacterDisplay(WON);
+        FTBL.GetCurrentDateTime(&time);
+        if (time.hour > 18) {
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(RYO), 0, 0, 0);
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(RYO), 0, 1, 0);
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WON), 0, 0, 0);
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WON), 0, 1, 0);
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(SAM), 0, 0, 0);
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(SAM), 0, 1, 0);
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(LLY), 0, 0, 0);
+            FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(LLY), 0, 1, 0);
+        }
+        break;
+    case 75:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(LLY), 0, 0, 0);
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(LLY), 0, 1, 0);
+        break;
+    case 190:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(SAM), 0, 0, 0);
+        break;
+    case 211:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(RYO), 0, 1, 0);
+        FTBL.EV_DisableCharacterDisplay(LLY);
+        break;
+    case 215:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(SAM), 0, 1, 0);
+        break;
+    case 225:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(RYO), 0, 0, 0);
+        break;
+    case 310:
+        FTBL.EV_EnableCharacterDisplay(WON);
+        break;
+    case 636:
+        FTBL.EV_EnableCharacterDisplay(LLY);
+        break;
+    case 674:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WON), 0, 0, 0);
+        break;
+    case 688:
+        FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WON), 0, 1, 0);
+        break;
+    }
+    } else {
+        result = 1;
+    }
+    return result;
+#endif
 }
 
 void CwonAttachIntroBag(void) {

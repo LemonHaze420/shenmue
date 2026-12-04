@@ -1,5 +1,37 @@
 #pragma once
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/tglb_event.hpp"
+#define TGLB_AU0 SHEN_NAME4('A', 'U', '_', '0')
+#define TGLB_AU1 SHEN_NAME4('A', 'U', '_', '1')
+#define TGLB_AU2 SHEN_NAME4('A', 'U', '_', '2')
+#define TGLB_AU7 SHEN_NAME4('A', 'U', '_', '7')
+#define TGLB_AU8 SHEN_NAME4('A', 'U', '_', '8')
+typedef struct TglbAuthorContext {
+    HLibTask *task;
+    unsigned int reserved04;
+    shen_name command;
+    short state;
+    unsigned short reserved0e;
+} TglbAuthorContext;
+typedef struct TglbAuthorLoopWork {
+    TglbAuthorContext *context;
+} TglbAuthorLoopWork;
+typedef char TglbAuthorSize[sizeof(TglbAuthorContext) == 16 ? 1 : -1];
+extern shen_name tglbAuthorDefault[6], tglbAuthorFinal[3], tglbAuthorVictory[7];
+void QueueTglbAuthorMain(shen_name command);
+void TglbAuthorMain_Callback(void *data);
+void QueueTglbAuthorLoop(TglbAuthorContext *context);
+void TglbAuthorLoop_Callback(void *data);
+void InitializeTglbAuthor(void);
+void EndTglbAuthor(TglbAuthorContext *context);
+void SetupTglbAuthorCharacters(TglbAuthorContext *context);
+void RestoreTglbAuthorCharacters(TglbAuthorContext *context);
+void PrepareTglbAuthorCharacter(shen_name character);
+void RestoreTglbAuthorCharacter(shen_name character);
+void HideTglbAuthorProp(shen_name character);
+void RestoreTglbAuthorProp(shen_name character);
+#else
 #include "s2/hlib.hpp"
 #include "common/types.hpp"
 #include <array>
@@ -47,3 +79,5 @@ void SetupTglbAuthorCharacters(TglbAuthorContext *context);
 std::int64_t RestoreTglbAuthorCharacters(TglbAuthorContext *context);
 
 } // namespace shenmue::s2
+
+#endif

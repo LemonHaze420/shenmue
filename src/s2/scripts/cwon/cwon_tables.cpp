@@ -1,4 +1,4 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/scripts/cwon/area_cwon.hpp"
 
 void CwonDummyControlCallback(void *data) {

@@ -1,4 +1,4 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/scripts/cwon/area_cwon.hpp"
 
 static shen_name CWON_STREET_BATTLE_CHARACTERS[] = {SHEN_NAME4('R', 'Y', 'O', '_'), SHEN_NAME4('W', 'O', 'N', '_'), SHEN_NAME4('C', 'L', 'J', '_'),
@@ -64,7 +64,9 @@ void CwonInitializeBattleCallback(CwonWork *work) {
             EVT_AT_SetCam(7000, -1, -1, 0, 0, 0);
             EVT_AT_SetCam(7001, -1, -1, 0, 0, 35);
             EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 120);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             CwonRestoreGravity(RYO);
+#endif
             work->authorState = 150;
         } else {
             work->authorState = 0;
@@ -73,6 +75,11 @@ void CwonInitializeBattleCallback(CwonWork *work) {
             FTBL.SetScreenFilmFade(20, 255, 0, 0, 0, 0, 0, 0, 0);
             CwonShowBattleCharacters();
         }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        CwonDisableGravity(RYO);
+        CwonDisableGravity(SAM);
+        CwonDisableGravity(LLY);
+#endif
         return;
     case 2:
         CwonStartBattle(work);
@@ -92,10 +99,17 @@ void CwonStartBattle(CwonWork *work) {
     if (work->entry < 7) {
         CwonInitializeFighters();
         CwonInitializeStreetObjects();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.vfCopyPosFromEntity(0, 0, 237, 466, 8);
+#else
+        FTBL.vfCopyPosFromEntity(0, 0, 238, 466, 6);
+#endif
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(RYO), 0, 0, 0, 0, 0);
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(SAM), 0, 1, 1, 120, 11);
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(LLY), 0, 1, 1, 150, 12);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        CwonRestoreBattlePoses(work);
+#endif
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonBattlePrepareCallback);
     } else if (work->entry == 7) {
         CwonInitializeMarketObjects();
@@ -107,9 +121,19 @@ void CwonStartBattle(CwonWork *work) {
         FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('B', 'T', 'C', '1'), 1);
         FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('P', 'R', 'O', 'P'), 0);
         FTBL.flddSetPointFlagOnGrid(LIGHT_DEFAULT_DEFINITION, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetPos(SHEN_NAME4('I', 'S', '_', '6'), -1, 257.7f, 101, 397.1f, 0);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetPos(BASE, BASE, 258.2f, 101, 398.8f, 0);
+#else
+        EVT_AT_SetPos(BASE, BASE, 258.2f, 101, 398.9f, 0);
+#endif
         EVT_AT_SetAngY(BASE, BASE, 90, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        EVT_AT_SetPos(SHEN_NAME4('I', 'S', '_', '6'), -1, 257.7f, 101, 397.1f, 0);
+        EVT_AT_SetPos(SHEN_NAME4('I', 'S', '_', '8'), BASE, 0, 0, 0, 0);
+#endif
         FTBL.AT_SetLocalBaseChara(RYO, BASE);
         FTBL.AT_SetLocalBaseChara(SAM, BASE);
         FTBL.AT_SetLocalBaseChara(LLY, BASE);
@@ -145,6 +169,32 @@ void CwonInitializeClubObject(int slot) {
     FTBL.EV_DisableCharacterDisplay(club);
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void CwonSetAuthorControl(int state) {
+    shen_name name;
+    name = RYO;
+    if (FTBL.DoesScenarioCharacterExist(name)) {
+        FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(name), state);
+        FTBL.SetScenarioCharacterType(name, 0);
+    }
+    name = WON;
+    if (FTBL.DoesScenarioCharacterExist(name)) {
+        FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(name), state);
+        FTBL.SetScenarioCharacterType(name, 0);
+    }
+    name = SAM;
+    if (FTBL.DoesScenarioCharacterExist(name)) {
+        FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(name), state);
+        FTBL.SetScenarioCharacterType(name, 0);
+    }
+    name = LLY;
+    if (FTBL.DoesScenarioCharacterExist(name)) {
+        FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(name), state);
+        FTBL.SetScenarioCharacterType(name, 0);
+    }
+}
+#endif
+
 void CwonBattleAuthorMarket(CwonWork *work) {
     switch (work->authorState) {
     case 0:
@@ -157,20 +207,36 @@ void CwonBattleAuthorMarket(CwonWork *work) {
         EVT_AT_SetCam(1003, BASE, BASE, 0, 0, 136);
         EVT_AT_SetCam(1004, BASE, BASE, 0, 0, 296);
         EVT_AT_CharaDisp(SHEN_NAME4('T', 'B', 'L', 'b'), 140, 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_CharaDisp(SHEN_NAME4('T', 'B', 'L', 'b'), 290, 0);
+#else
+        EVT_AT_CharaDisp(SHEN_NAME4('T', 'B', 'L', 'b'), 296, 0);
+#endif
         EVT_AT_SetPos(RYO, BASE, 2.41033f, 0, 3.13482f, 0);
         EVT_AT_SetAngY(RYO, BASE, 0, 0);
         EVT_AT_SetPos(SAM, BASE, 0, 0, 0, 0);
         EVT_AT_SetAngY(SAM, BASE, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetPos(LLY, BASE, 1.73141f, 0, -.49199f, 0);
+#else
+        EVT_AT_SetPos(LLY, BASE, 1.83141f, 0, -.49199f, 0);
+#endif
         EVT_AT_SetAngY(LLY, BASE, 0, 0);
         EVT_AT_SetMot(RYO, 0x1005, 0, 1, 0x44000000, 0);
         EVT_AT_SetMot(SAM, 0x1007, 0, 0, 0x44000000, 0);
         EVT_AT_SetMot(LLY, 0x1001, 0, 0, 0x44000000, 0);
         EVT_AT_SetMot(SAM, 0x1007, 0, 1, 0x44000000, 62);
         EVT_AT_SetMot(LLY, 0x1001, 0, 1, 0x44000000, 30);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetVoice("0012C022", 110);
+#else
+        EVT_AT_SetVoice("0012C022", 105);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetVoice("0012D008", 140);
+#else
+        EVT_AT_SetVoice("0012C027", 140);
+#endif
         EVT_AT_SetVoice("0012A006", 185);
         EVT_AT_SetVoice("0012C013", 250);
         EVT_AT_SetVoice("0012A012", 285);
@@ -189,13 +255,23 @@ void CwonBattleAuthorMarket(CwonWork *work) {
         FTBL.AT_SetLocalBaseChara(RYO, -1);
         FTBL.AT_SetLocalBaseChara(SAM, -1);
         FTBL.AT_SetLocalBaseChara(LLY, -1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         CwonRestoreGravity(SAM);
         CwonRestoreGravity(LLY);
         CwonRestoreGravity(RYO);
+#endif
         FTBL.vfCopyPosFromEntity(0, 0, 260.4f, 399.1f, 5);
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(RYO), 0, 0, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(SAM), 0, 1, 1, 80, 11);
+#else
+        FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(SAM), 0, 1, 1, 120, 11);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(LLY), 0, 1, 1, 100, 12);
+#else
+        FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(LLY), 0, 1, 1, 150, 12);
+#endif
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
         CwonRestoreBattlePoses(work);
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonBattlePrepareCallback);
@@ -208,7 +284,11 @@ void CwonBattleAuthorWarehouse(CwonWork *work) {
     case 0:
         EVT_AT_SetPos(SAM, BASE, -.7f, 0, 0, 0);
         EVT_AT_SetAngY(SAM, BASE, 270, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetPos(RYO, SAM, -3, 0, -.77656f, 0);
+#else
+        EVT_AT_SetPos(RYO, SAM, -3, .23f, -.77656f, 0);
+#endif
         EVT_AT_SetAngY(RYO, SAM, 0, 0);
         EVT_AT_SetPos(LLY, SAM, 0, 0, -1.356f, 0);
         EVT_AT_SetAngY(LLY, SAM, 0, 0);
@@ -236,10 +316,32 @@ void CwonBattleAuthorWarehouse(CwonWork *work) {
         FTBL.AT_SetLocalBaseChara(RYO, -1);
         FTBL.AT_SetLocalBaseChara(SAM, -1);
         FTBL.AT_SetLocalBaseChara(LLY, -1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.vfCopyPosFromEntity(0, 0, 206.2f, 390, 7);
+#else
+        EVT_AT_SetPos(RYO, -1, 220.84f, 99.325f, 401.58f, 0);
+        EVT_AT_SetPos(SAM, -1, 219.02f, 99.325f, 398.55f, 0);
+        EVT_AT_SetPos(LLY, -1, 218.12f, 99.325f, 400.24f, 0);
+        {
+            Vector3 camera = {224.89f, 102.58f, 401.86f};
+            Vector3 target = {220.44f, 100.27f, 401.21f};
+            FTBL.camCtrlSetState(9);
+            FTBL.camCtrlSetNextPosition(&camera);
+            FTBL.camCtrlSetTargetPosition(&target);
+        }
+        FTBL.vfCopyPosFromEntity(0, 0, 220.21f, 398.61f, 6);
+#endif
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(RYO), 0, 0, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(SAM), 0, 1, 1, 80, 11);
+#else
+        FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(SAM), 0, 1, 1, 120, 11);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(LLY), 0, 1, 1, 100, 12);
+#else
+        FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(LLY), 0, 1, 1, 150, 12);
+#endif
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
         CwonRestoreBattlePoses(work);
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonBattlePrepareCallback);
@@ -253,9 +355,19 @@ void CwonBattlePrepareCallback(CwonWork *work) {
         CwonHideAtOrigin(WON, 1);
         CwonHideAtOrigin(SHEN_NAME4('C', 'L', 'J', '_'), 1);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_vfBattleUtil(8, RYO, 1);
+    FTBL.EV_vfBattleUtil(8, SAM, 1);
+    FTBL.EV_vfBattleUtil(8, LLY, 1);
+    FTBL.EV_vfBattleUtil(3, 0x80000, 1);
+    FTBL.EV_vfBattleUtil(3, 0x800, 1);
+#endif
     FTBL.vfmQueueFightStart(3, 99, 1, 0, -1);
     if (work->entry == 8)
         CwonGetLocalTransform(RYO, &position, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    CwonSetAuthorControl(1);
+#endif
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(RYO), 0, 0, 0);
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(RYO), 0, 1, 0);
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WON), 0, 0, 0);
@@ -275,6 +387,8 @@ void CwonBattlePrepareCallback(CwonWork *work) {
 }
 
 void CwonBattleCallback(CwonWork *work) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+
     int status;
     switch (work->authorState) {
     case 0:
@@ -338,9 +452,80 @@ void CwonBattleCallback(CwonWork *work) {
         }
         break;
     }
+
+#else
+    Vector3 position;
+    int status;
+    switch (work->authorState) {
+    case 0:
+        if (FTBL.IsFightActive()) {
+            CwonRestoreBattleProps(work, 0);
+            if (work->entry < 7) {
+                FTBL.GetCharaPosition(RYO, -1, &position, 0x40000000);
+                position.y += 1.6f;
+                FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(SHEN_NAME4('C', 'L', 'J', '_')), 0, 3);
+                FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(SHEN_NAME4('C', 'L', 'J', '_')), &position, 1);
+                FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(WON), 0, 3);
+                FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(WON), &position, 1);
+            }
+        } else {
+            CwonRestoreBattleProps(work, 1);
+            if (work->entry < 7) {
+                FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(SHEN_NAME4('C', 'L', 'J', '_')), 0, 0);
+                FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(WON), 0, 0);
+            }
+            if (work->entry == 7) {
+                FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('B', 'T', 'C', '1'), 0);
+                FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('P', 'R', 'O', 'P'), 1);
+                FTBL.flddSetPointFlagOnGrid(LIGHT_DEFAULT_DEFINITION, 1);
+            }
+            FTBL.EV_ControlPackageResources(0, 6, "BATLPACK", 0, 0);
+            if (FTBL.DoesScenarioCharacterExist(BAG))
+                FTBL.ResetScenarioCharacterAttachment(BAG);
+            FTBL.SetScenarioCharacterKillMode(BASE, 1);
+            status = FTBL.GetBtlStatus(FTBL.ctrlGetCharaByName(RYO));
+            if (status == 3) {
+                work->routeState = 1;
+                switch (work->entry) {
+                case 7:
+                    work->routePass = 7;
+                    break;
+                case 8:
+                    work->routePass = 8;
+                    break;
+                default:
+                    work->routePass = 5;
+                    FTBL.EV_stepSetFlags(12, 0);
+                    break;
+                }
+                FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+                FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonBattleEndCallback);
+            } else {
+                work->routeState = 0;
+                switch (work->entry) {
+                case 7:
+                    work->routePass = 10;
+                    break;
+                case 8:
+                    work->routePass = 11;
+                    break;
+                default:
+                    work->routePass = 9;
+                    FTBL.EV_stepSetFlags(12, 1);
+                    break;
+                }
+                FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
+                FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonBattleLostCallback);
+            }
+        }
+        break;
+    }
+#endif
 }
 
 void CwonBattleEndCallback(CwonWork *work) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+
     int (*updates[4])(CwonWork *) = {CwonUpdateStreetWin, 0, CwonUpdateMarketWin, CwonUpdateWarehouseWin};
     switch (work->authorState) {
     case 0:
@@ -369,8 +554,63 @@ void CwonBattleEndCallback(CwonWork *work) {
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonEndChaseCallback);
         break;
     }
+
+#else
+    int (*updates[4])(CwonWork *) = {CwonUpdateStreetWin, 0, CwonUpdateMarketWin, CwonUpdateWarehouseWin};
+    switch (work->authorState) {
+    case 0:
+        if (FTBL.filmCheckFadeTrackColour())
+            return;
+        if (!FTBL.EV_ControlPackageResources(0, 5, "CWONHAND", 0, 0)) {
+            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "CWONHAND", 0);
+            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        }
+        work->authorState++;
+        CwonSetAuthorControl(1);
+        switch (work->routePass) {
+        case 5:
+            CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '0'));
+            CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '1'));
+            CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '2'));
+            CwonStartAuthor(3, 0, 0, CWON_STREET_BATTLE_CHARACTERS, 0);
+            break;
+        case 7:
+            CwonRestoreMarketProps(2);
+            EVT_AT_SetPos(SHEN_NAME4('I', 'S', '_', '6'), -1, 258.4f, 101, 397.6f, 0);
+            CwonHideCharacter(SHEN_NAME4('I', 'S', '_', '5'));
+            CwonHideCharacter(SHEN_NAME4('I', 'S', '_', '8'));
+            CwonHideCharacter(SHEN_NAME4('I', 'S', '_', '9'));
+            CwonStartAuthor(6, 0, 0, CWON_MARKET_BATTLE_CHARACTERS, 0);
+            break;
+        case 8:
+            CwonStartAuthor(7, 0, 0, CWON_MARKET_BATTLE_CHARACTERS, 0);
+            break;
+        }
+        FTBL.EV_vfBattleUtil(8, RYO, 0);
+        FTBL.EV_vfBattleUtil(8, SAM, 0);
+        FTBL.EV_vfBattleUtil(8, LLY, 0);
+        FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(RYO), 1, 1, 1);
+        FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(SAM), 1, 1, 1);
+        FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(LLY), 1, 1, 1);
+    case 1:
+        if (updates[work->routePass - 5](work))
+            work->authorState++;
+        break;
+    case 2:
+        work->temporarySlot = 0;
+        work->routeChoice = 1;
+        work->nextArea = SHEN_NAME4('A', 'R', '0', '2');
+        work->routePass = 74;
+        FTBL.SetScenarioFollowCharacter(WON);
+        CwonSetAuthorControl(0);
+        work->authorState = 0;
+        FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonEndChaseCallback);
+        break;
+    }
+#endif
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void CwonBattleAuthorEndCallback(void *data) {
     if (FTBL.EV_authSceneCtrl(-1)) {
         if (FTBL.EV_authSceneCtrl(-6) == 521)
@@ -381,20 +621,51 @@ void CwonBattleAuthorEndCallback(void *data) {
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonEndChaseCallback);
     }
 }
+#endif
 
 void CwonBattleLostCallback(CwonWork *work) {
     switch (work->authorState) {
     case 0:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (!FTBL.filmCheckFadeTrackColour()) {
+#endif
         CwonHideCharacter(SHEN_NAME4('K', 'E', 'I', 'B'));
         if (work->routePass == 9) {
             work->authorState++;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '0'));
+            CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '1'));
+            CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '2'));
+            if (!FTBL.EV_ControlPackageResources(0, 5, "CWONHAND", 0, 0)) {
+                FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "CWONHAND", 0);
+                FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            }
+#endif
             CwonStartAuthor(4, 0, 0, CWON_STREET_BATTLE_CHARACTERS, 0);
             CwonUpdateStreetLost(work);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.EV_vfBattleUtil(8, RYO, 0);
+            FTBL.EV_vfBattleUtil(8, SAM, 0);
+            FTBL.EV_vfBattleUtil(8, LLY, 0);
+            FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(RYO), 1, 1, 1);
+            FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(SAM), 1, 1, 1);
+            FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(LLY), 1, 1, 1);
+#endif
         } else {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             work->authorState = 0;
+#else
+            work->authorState = 1;
+            FTBL.EV_DisableCharacterDisplay(SAM);
+            FTBL.EV_DisableCharacterDisplay(LLY);
+            FTBL.EV_DisableCharacterDisplay(WON);
+#endif
             CwonLoadAudioForPhase(work, 5);
             FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonBattleLostChoiceCallback);
         }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        }
+#endif
         break;
     case 1:
         if (CwonUpdateStreetLost(work))
@@ -407,10 +678,20 @@ void CwonBattleLostCallback(CwonWork *work) {
         break;
     case 3:
         work->authorState++;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EV_DisableCharacterDisplay(WON);
+#endif
         FTBL.SetScreenFilmFade(20, 255, 0, 0, 0, 0, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         CwonStartAuthor(5, 0, 0, CWON_STREET_BATTLE_CHARACTERS, 0);
+#else
+        CwonStartAuthor(5, 0, 0, 0, 0);
+#endif
     case 4:
         if (CwonUpdateStreetLostOutro(work)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            CwonSetAuthorControl(0);
+#endif
             work->authorState = 0;
             work->temporarySlot = 0;
             FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonEndChaseCallback);
@@ -430,8 +711,18 @@ void CwonBattleLostChoiceCallback(CwonWork *work) {
         break;
     case 1:
         work->authorState++;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         CwonHideCharacter(SAM);
         CwonHideCharacter(LLY);
+#else
+        FTBL.EV_vfBattleUtil(8, RYO, 0);
+        FTBL.EV_vfBattleUtil(8, SAM, 0);
+        FTBL.EV_vfBattleUtil(8, LLY, 0);
+        FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(RYO), 1, 1, 1);
+        FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(SAM), 1, 1, 1);
+        FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(LLY), 1, 1, 1);
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('T', 'B', 'L', 'a'));
         FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('T', 'B', 'L', 'b'));
         FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('T', 'B', 'L', 'c'));
@@ -443,21 +734,46 @@ void CwonBattleLostChoiceCallback(CwonWork *work) {
         FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('b', 'T', 'K', '3'));
         FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('b', 'T', 'K', '4'));
         CwonRestoreMarketProps(0);
+#endif
         if (work->routePass == 10) {
             EVT_AT_SetPos(RYO, SHEN_NAME4('C', 'E', 'N', 'T'), 260, 101, 397.5f, 0);
             EVT_AT_SetAngY(RYO, SHEN_NAME4('C', 'E', 'N', 'T'), 0, 0);
         } else {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             EVT_AT_SetPos(RYO, SHEN_NAME4('C', 'E', 'N', 'T'), 207.6f, 98.9f, 390.6f, 0);
+#else
+            EVT_AT_SetPos(RYO, SHEN_NAME4('C', 'E', 'N', 'T'), 220, 99.32f, 400, 0);
+#endif
             EVT_AT_SetAngY(RYO, SHEN_NAME4('C', 'E', 'N', 'T'), 0, 0);
         }
         FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(RYO), 69, 2, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        EVT_AT_SetMot(RYO, 0x7f09, 0, 0, 0, 0);
+#endif
         CwonQueueLoadingTitle(SHEN_NAME4('A', 'R', '0', '2'), 90);
         FTBL.HLib_SetupTaskDelay(90);
         break;
     case 2:
         work->authorState++;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('T', 'B', 'L', 'a'));
+        FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('T', 'B', 'L', 'b'));
+        FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('T', 'B', 'L', 'c'));
+        FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('T', 'B', 'L', 'd'));
+        FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('T', 'B', 'L', 'e'));
+        FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('b', 'T', 'K', '0'));
+        FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('b', 'T', 'K', '1'));
+        FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('b', 'T', 'K', '2'));
+        FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('b', 'T', 'K', '3'));
+        FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('b', 'T', 'K', '4'));
+        CwonRestoreMarketProps(0);
+#endif
         FTBL.SetScreenFilmFade(20, 255, 0, 0, 0, 0, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetMot(RYO, 0x7f09, -1, 1, 0, 0);
+#else
+        EVT_AT_SetMot(RYO, 0x7f09, 0, 1, 0, 0);
+#endif
         EVT_AT_SetVoice("0012A008", 100);
         EVT_AT_SetVoice("0012A010", 300);
         FTBL.HLib_SetupTaskDelay(550);
@@ -468,6 +784,9 @@ void CwonBattleLostChoiceCallback(CwonWork *work) {
         EVT_AT_SetCam(206, SHEN_NAME4('D', 'U', 'M', '0'), SHEN_NAME4('D', 'U', 'M', '0'), 0, 0, 270);
         break;
     case 3:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        CwonSetAuthorControl(0);
+#endif
         work->authorState = 0;
         work->temporarySlot = 0;
         FTBL.spmFadeOut(30);
@@ -551,9 +870,16 @@ void CwonInitializeFighters(void) {
         float yaw;
         Vector3 position;
         shen_name character;
-    } objects[7] = {{0, {240.5f, 99.04999542236328f, 462.95001220703125f}, SHEN_NAME4('D', 'R', 'A', '0')},
+    } objects[7] = {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+{0, {240.5f, 99.04999542236328f, 462.95001220703125f}, SHEN_NAME4('D', 'R', 'A', '0')},
         {0, {243.3000030517578f, 97.44999694824219f, 467.8500061035156f}, SHEN_NAME4('D', 'R', 'A', '1')},
         {90, {233.6999969482422f, 99.04999542236328f, 469.04998779296875f}, SHEN_NAME4('D', 'R', 'A', '2')},
+#else
+        {0, {234, 98.73f, 469.35f}, SHEN_NAME4('D', 'R', 'A', '0')},
+        {0, {236.6f, 98.72f, 469.09f}, SHEN_NAME4('D', 'R', 'A', '1')},
+        {90, {242.4f, 98.72f, 466.65f}, SHEN_NAME4('D', 'R', 'A', '2')},
+#endif
         {0, {229.6999969482422f, 98.42500305175781f, 463.75f}, SHEN_NAME4('B', 'H', 'K', '0')},
         {295, {242.39999389648438f, 98.32499694824219f, 464.95001220703125f}, SHEN_NAME4('B', 'H', 'K', '1')},
         {335, {239.6999969482422f, 98.32499694824219f, 470.3500061035156f}, SHEN_NAME4('B', 'H', 'K', '2')},
@@ -570,8 +896,17 @@ void CwonShowBattleCharacters(void) {
 
 void CwonRestoreBattlePoses(CwonWork *work) {
     Vector3i rotation = {0, 0, 0};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     float angles[3][3] = {{278.3f, 132.6f, 98.3f}, {1.7f, 181.7f, 215.4f}, {71.2f, 251.2f, 285.6f}};
+#else
+    float angles[3][3] = {{278.3f, 132.6f, 98.3f}, {1.7f, 181.7f, 215.4f}, {63.4f, 211, 243.5f}};
+#endif
     int index;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(RYO), 71, 0, 0);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(SAM), 71, 0, 0);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(LLY), 71, 0, 0);
+#endif
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(RYO), 0x132, 0);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(SAM), 0x630, 0);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(LLY), 0x610, 0);
@@ -616,12 +951,19 @@ void CwonRestoreBattleProps(CwonWork *work, int restore) {
     group = 1;
     while (models) {
         for (index = 0; models[index]; index++) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             character = FTBL.ctrlGetCharaByName(models[index]);
             SHENMUE_EVENT_OPAQUE(index);
+#else
+            do {
+                character = FTBL.ctrlGetCharaByName(models[index]);
+            } while (0);
+#endif
             if (character) {
                 alpha = 1;
                 if (restore != 1) {
                     FTBL.GetCharaPosition(models[index], -1, &position, 0x40000000);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     alpha = ({
                         float root = (camera.x - position.x) * (camera.x - position.x) + (camera.y - position.y) * (camera.y - position.y) +
                             (camera.z - position.z) * (camera.z - position.z);
@@ -629,13 +971,33 @@ void CwonRestoreBattleProps(CwonWork *work, int restore) {
                         SHENMUE_EVENT_USE(root);
                         root;
                     });
+#else
+                    {
+                        float sum = (camera.x - position.x) * (camera.x - position.x) +
+                            (camera.y - position.y) * (camera.y - position.y) + (camera.z - position.z) * (camera.z - position.z);
+                        alpha = ({
+                            float r;
+                            __asm__("fsqrt %0" : "=f"(r) : "0"(sum));
+                            __asm__("" : "+f"(r));
+                            __asm__ __volatile__("" : :);
+                            r;
+                        });
+                    }
+#endif
                     alpha = (alpha - 1.f) * .5f;
                     if (alpha < 0)
                         alpha = 0;
                 }
-                if (alpha >= 1)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                if (alpha >= 1) {
+#else
+                if (!(alpha < 1)) {
+#endif
                     FTBL.EV_SetCharacterAlphaEnabled(models[index], 0);
-                else {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                    FTBL.SetScenarioCharacterTransparency(models[index], 1);
+#endif
+                } else {
                     FTBL.EV_SetCharacterAlphaEnabled(models[index], 1);
                     FTBL.SetScenarioCharacterTransparency(models[index], alpha);
                 }
@@ -644,6 +1006,7 @@ void CwonRestoreBattleProps(CwonWork *work, int restore) {
         models = lists[group];
         group++;
     }
+    return;
 }
 
 #else

@@ -1,4 +1,4 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/scripts/cwon/area_cwon.hpp"
 
 HLibTask *CwonQueueFadeWait(HLibTask *parent) {
@@ -422,14 +422,18 @@ void CwonPrepareMotionCharacters(const shen_name *names) {
 }
 
 int CwonStartAuthor(int index, HLibTask *parent, int frame, const shen_name *motion, const shen_name *gravity) {
-    static const shen_name authors[29] = {SHEN_NAME4('A', 'T', '0', '0'), SHEN_NAME4('A', 'T', '0', '1'), SHEN_NAME4('A', 'T', '0', '2'),
+    static const shen_name authors[CWON_AUTHOR_COUNT] = {SHEN_NAME4('A', 'T', '0', '0'), SHEN_NAME4('A', 'T', '0', '1'), SHEN_NAME4('A', 'T', '0', '2'),
         SHEN_NAME4('A', 'T', '0', '3'), SHEN_NAME4('A', 'T', '0', '4'), SHEN_NAME4('A', 'T', '0', '5'), SHEN_NAME4('A', 'T', '0', '6'),
         SHEN_NAME4('A', 'T', '0', '7'), SHEN_NAME4('A', 'T', '0', '8'), SHEN_NAME4('A', 'T', '0', '9'), SHEN_NAME4('A', 'T', '1', '0'),
         SHEN_NAME4('A', 'T', '1', '1'), SHEN_NAME4('A', 'T', '1', '2'), SHEN_NAME4('A', 'T', '1', '3'), SHEN_NAME4('A', 'T', '1', '4'),
         SHEN_NAME4('A', 'T', '1', '5'), SHEN_NAME4('A', 'T', '1', '6'), SHEN_NAME4('A', 'T', '1', '7'), SHEN_NAME4('A', 'T', '1', '8'),
         SHEN_NAME4('A', 'T', '1', '9'), SHEN_NAME4('A', 'T', '2', '0'), SHEN_NAME4('A', 'T', '2', '1'), SHEN_NAME4('A', 'T', '2', '2'),
         SHEN_NAME4('A', 'T', '2', '3'), SHEN_NAME4('A', 'T', '2', '4'), SHEN_NAME4('A', 'T', '2', '5'), SHEN_NAME4('A', 'T', '2', '6'),
-        SHEN_NAME4('A', 'T', '2', '7'), SHEN_NAME4('A', 'T', '2', '8')};
+        SHEN_NAME4('A', 'T', '2', '7'), SHEN_NAME4('A', 'T', '2', '8')
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        , SHEN_NAME4('A', 'T', '2', '9')
+#endif
+    };
     HLibTask *task = 0;
     CwonAuthorWaitWork *work;
     if (index != -1) {
@@ -491,7 +495,9 @@ void CwonPrepareGravityCharacters(const shen_name *names) {
 
 void CwonRestoreMotionCharacters(const shen_name *names) {
     for (; *names; names++) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         CwonRestoreGravity(*names);
+#endif
         FTBL.EV_mtwkSetEnabled(FTBL.scenFindMotionwork(*names), 1);
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(*names), 3);
         FTBL.SetRefBoardParamsForCharaById(*names, 1);

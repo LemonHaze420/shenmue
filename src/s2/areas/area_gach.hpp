@@ -1,4 +1,110 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/event_debug_dc.h"
+#define GACH_PART_MAIN 1
+#define GACH_PART_ANIMATION 2
+#define GACH_PART_VIEW 3
+#define GACH_PART_RETURN 4
+#define GACH_PART_PRIZES 5
+#define GACH_PART_RESPONSES 6
+#define GACH_PART_SUPPORT 7
+#define GACH_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define GACH_SHELL SHEN_NAME4('C', 'U', 'C', 'L')
+typedef struct GachHandRecord {
+    float scale;
+    Vector3 position;
+    Vector3i rotation;
+    int pose[33];
+} GachHandRecord;
+
+extern int coinTurnFrames, secondTurnFrames, capsuleFallFrames, shellFallFrames, colourFallFrames, rightHandFrames, leftHandFrames;
+extern float shellFallStep, colourFallStep, fadeInFrames, fadeOutFrames;
+extern unsigned int gachTurnHandPose[57];
+
+void *memset(void *destination, int value, unsigned int count);
+void GachFirstTurnCallback(void *data);
+void GachSecondTurnCallback(void *data);
+void GachCapsuleFallCallback(void *data);
+void GachShellFallCallback(void *data);
+void GachColourFallCallback(void *data);
+void GachRightHandCallback(void *data);
+void GachBothHandsCallback(void *data);
+void GachFadeInCallback(void *data);
+void GachFadeOutCallback(void *data);
+void InitGach(void);
+extern shen_name gachCapsules[4], gachColours[4];
+
+typedef struct GachTaskWork {
+    HLibTask *task;
+    shen_name character, machine;
+    unsigned char set, capsule;
+    unsigned short state, rarity, selection;
+    unsigned int previousItem, status;
+    void *voice;
+    int sway[3], reserved2c, handTurn;
+    short savedFov, targetFov, currentFov, reserved3a;
+    Vector3 viewOffset;
+    unsigned int viewFrames, returnFrames;
+    unsigned char secret, debugView;
+    unsigned char retainedTail[6];
+} GachTaskWork;
+void BeginExit(GachTaskWork *work);
+void Speak(GachTaskWork *work, unsigned char mode);
+const char *MachineArchive(GachTaskWork *work);
+void GachExitCallback(void *data);
+
+void UpdateGachHandSway(GachTaskWork *work);
+
+typedef struct GachEnqueueParams {
+    shen_name machine;
+    unsigned char set;
+} GachEnqueueParams;
+void QueueGach(const GachEnqueueParams *request);
+void GachMainCallback(void *data);
+void GachAbort(void *data);
+
+typedef struct GachCatalogEntry {
+    shen_name object;
+    unsigned int item;
+    const char *archive;
+} GachCatalogEntry;
+extern const unsigned short **gachSets[13];
+extern GachCatalogEntry gachCatalog[279];
+extern float prizeRandom, prizeRarityCounts[6];
+void SelectGachPrize(GachTaskWork *work);
+
+extern int gachPrizeHandPose[57];
+void LoadGachPrizeHand(GachTaskWork *work);
+void *memcpy(void *destination, const void *source, unsigned int count);
+char *strcat(char *destination, const char *source);
+
+void SpeakPrize(GachTaskWork *work);
+
+static inline unsigned short GachPrizeIndex(const GachTaskWork *work) {
+    return gachSets[work->set][work->rarity][work->selection];
+}
+
+void GachHandReturnCallback(void *data);
+
+void GachItemViewCallback(void *data);
+
+#define GACH_BASE SHEN_NAME4('G', 'D', 'U', 'M')
+#define GACH_HAND SHEN_NAME4('T', 'E', '_', 'R')
+#define GACH_TARGET SHEN_NAME4('G', 'D', 'M', '1')
+#define GACH_HAND_BASE SHEN_NAME4('G', 'D', 'M', '2')
+#define GACH_CAMERA SHEN_NAME4('G', 'D', 'M', '3')
+#define GACH_COIN SHEN_NAME4('G', 'C', 'I', 'N')
+extern int gachInitialHandPose[57], gachCoinHandPose[57], gachOpenShellPose[57];
+
+extern char gachMachineArchives[10][9];
+
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+enum { GACH_BUY_CHOICE = 40, GACH_EXIT_CHOICE = 41 };
+#else
+enum { GACH_BUY_CHOICE = 74, GACH_EXIT_CHOICE = 34 };
+#endif
+#else
 #include "s2/area_event.hpp"
 #include "s2/hlib.hpp"
 #include "s2/conversation.hpp"
@@ -63,3 +169,4 @@ void LoadGachPrizeHand(GachTaskWork *);
 void GachLocalDebugNullsub();
 extern const ScriptAreaDefinition gachScriptDefinition;
 } // namespace shenmue::s2
+#endif

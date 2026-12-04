@@ -1,5 +1,35 @@
 #pragma once
 
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/tglb_event.hpp"
+typedef struct TglbSmokeWork {
+    int mode;
+    TglbWork *event;
+} TglbSmokeWork;
+typedef struct TglbBattleVoiceWork {
+    int phase, group, frames;
+} TglbBattleVoiceWork;
+typedef unsigned int (*TglbAllocateBattleDialogue)(
+    short priority, unsigned short dialogue, shen_name character, shen_name otherCharacter, short repeatEvery, float probability, unsigned short flags);
+#if !defined(SHENMUE_EVENT_TGLB_STORAGE)
+extern HLibTask *togyuBattleVoiceTask;
+extern int togyuMotionVoiceIndex, togyuVictorySmokeId;
+#endif
+extern Vector3 tglbVictoryVelocity, tglbVictoryVariance, tglbVictoryFastVelocity, tglbVictoryFastVariance, tglbVictorySlowVelocity, tglbVictorySlowVariance;
+void TogyuSmokeControlCallback(void *data);
+unsigned int CreateTogyuSmoke(void);
+void EnsureTogyuSmoke(TglbWork *work);
+void SuspendTogyuSmoke(TglbWork *work);
+void UpdateTogyuSmoke(TglbWork *work);
+void FreeTogyuSmoke(TglbWork *work);
+unsigned int CreateTogyuVictorySmoke(void);
+unsigned int ConfigureTogyuVictorySmoke(void);
+void FreeTogyuVictorySmoke(void *data);
+void TogyuBattleVoiceControlCallback(void *data);
+HLibTask *QueueTogyuBattleVoiceControl(void);
+int SelectTogyuHitVoice(unsigned short *index);
+int SelectTogyuMotionVoice(void *data);
+#else
 #include "s2/hlib.hpp"
 #include "common/math.hpp"
 #include <array>
@@ -71,3 +101,5 @@ std::int64_t SelectTogyuHitVoice(void *callbackArgument);
 std::int64_t SelectTogyuMotionVoice(void *callbackArgument);
 
 } // namespace shenmue::s2
+
+#endif

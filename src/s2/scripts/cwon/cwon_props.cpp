@@ -1,4 +1,4 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/scripts/cwon/area_cwon.hpp"
 
 void CwonPlaceScenarioCharacter(shen_name name, float x, float y, float z, float yaw) {
@@ -35,6 +35,8 @@ void CwonGetDodgeCallback(CwonTemporaryWork *work) {
 }
 
 void CwonMarketPropsCallback(CwonTemporaryWork *work) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+
     if (!work)
         FTBL.DebugLogToFileRemoved("WkTask Error\n");
     else {
@@ -54,12 +56,47 @@ void CwonMarketPropsCallback(CwonTemporaryWork *work) {
         CwonShowCharacter(SHEN_NAME4('T', 'B', 'L', 'e'));
         CwonDestroyTemporary(work->root, work->slot);
     }
+
+#else
+    if (!work)
+        FTBL.DebugLogToFileRemoved("WkTask Error\n");
+    else {
+        CwonRestoreMarketProps(0);
+        CwonShowCharacter(SHEN_NAME4('T', 'B', 'L', 'e'));
+        if (FTBL.DoesScenarioCharacterExist(SHEN_NAME4('D', 'Y', 'U', '_'))) {
+            CwonPlaceScenarioCharacter(SHEN_NAME4('D', 'Y', 'U', '_'), 260.8f, 101, 393.6f, 290);
+            EVT_AT_SetMot(SHEN_NAME4('D', 'Y', 'U', '_'), 0x1005, 0, 1, 0, 0);
+            CwonEnablePositionedCharacter(SHEN_NAME4('I', 'S', '2', '3'), 260, 101, 394, 0, 0, 0);
+            CwonShowCharacter(SHEN_NAME4('D', 'Y', 'U', '_'));
+        }
+        if (FTBL.DoesScenarioCharacterExist(SHEN_NAME4('S', 'E', 'E', '_'))) {
+            CwonPlaceScenarioCharacter(SHEN_NAME4('S', 'E', 'E', '_'), 263.45f, 101, 399.1f, 135);
+            EVT_AT_SetMot(SHEN_NAME4('S', 'E', 'E', '_'), 0x1006, -1, 1, 0, 0);
+            CwonShowCharacter(SHEN_NAME4('S', 'E', 'E', '_'));
+        }
+        if (FTBL.DoesScenarioCharacterExist(SHEN_NAME4('E', 'E', 'N', '_'))) {
+            CwonPlaceScenarioCharacter(SHEN_NAME4('E', 'E', 'N', '_'), 261.25f, 101, 399.5f, 256);
+            EVT_AT_SetMot(SHEN_NAME4('E', 'E', 'N', '_'), 0x1006, -1, 1, 0, 0);
+            CwonShowCharacter(SHEN_NAME4('E', 'E', 'N', '_'));
+        }
+        if (FTBL.DoesScenarioCharacterExist(SHEN_NAME4('M', 'E', 'Y', '_'))) {
+            CwonPlaceScenarioCharacter(SHEN_NAME4('M', 'E', 'Y', '_'), 263.6f, 100.9f, 402.5f, 270);
+            EVT_AT_SetMot(SHEN_NAME4('M', 'E', 'Y', '_'), 0x100d, -1, 0, 0, 0);
+            CwonShowCharacter(SHEN_NAME4('M', 'E', 'Y', '_'));
+            CwonDestroyTemporary(work->root, work->slot);
+        }
+    }
+#endif
 }
 
 void CwonRestoreMarketProps(int showTables) {
     static float CWON_CHAIR_YAWS[] = {40.0f, 310.0f, 100.0f, 20.0f, 45.0f, 250.0f, 45.0f, 307.0f, 51.0f, 32.0f, 314.0f, 298.0f, 67.0f, 49.0f, 105.0f, 221.0f,
         41.0f, 180.0f, 41.0f, 26.0f, 185.0f, 302.0f, 90.0f};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     static float CWON_TABLE_YAWS[] = {180.0f, 180.0f, 180.0f, 0.0f, 0.0f};
+#else
+    static float CWON_TABLE_YAWS[] = {35.0f, 108.0f, 270.0f, 305.0f, 0.0f};
+#endif
     static Vector3 CWON_CHAIR_POSITIONS[] = {{257.100006f, 101.0f, 394.0f}, {256.5f, 101.0f, 395.399994f}, {257.299988f, 101.0f, 395.799988f},
         {258.200012f, 101.0f, 395.100006f}, {258.399994f, 101.0f, 397.600006f}, {256.5f, 101.0f, 397.899994f}, {257.350006f, 101.0f, 399.420013f},
         {258.299988f, 101.0f, 399.049988f}, {257.700012f, 101.0f, 401.0f}, {257.0f, 101.0f, 402.0f}, {257.799988f, 101.0f, 402.600006f},
@@ -71,6 +108,7 @@ void CwonRestoreMarketProps(int showTables) {
 
     int i;
     shen_name name;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     for (i = 1; i < 24; i++) {
         if (i < 10)
             name = 0x5f5349 | ((i + 48) << 24);
@@ -88,6 +126,32 @@ void CwonRestoreMarketProps(int showTables) {
     }
     if (g_currentMap == SHEN_NAME4('A', 'R', '0', '2'))
         EVT_AT_SetPos(SHEN_NAME4('T', 'B', 'L', 'd'), -1, 261.5f, 101, 395, 0);
+
+#else
+    for (i = 1; i < 24; i++) {
+        if ((unsigned)(i - 13) > 2) {
+            if (i < 10)
+                name = 0x5f5349 | ((i + 48) << 24);
+            else
+                name = ((i % 10 + 48) << 24) | (((i / 10 + 48) & 255) << 16) | 0x5349;
+            CwonEnablePositionedCharacter(name, CWON_CHAIR_POSITIONS[i - 1].x, CWON_CHAIR_POSITIONS[i - 1].y,
+                CWON_CHAIR_POSITIONS[i - 1].z, 0, CWON_CHAIR_YAWS[i - 1], 0);
+            CwonShowCharacter(name);
+        }
+    }
+    if (showTables != 2) {
+        for (i = 0; i < 5; i++) {
+            name = 0x4c4254 | ((i + 97) << 24);
+            CwonEnablePositionedCharacter(name, CWON_TABLE_POSITIONS[i].x, CWON_TABLE_POSITIONS[i].y,
+                CWON_TABLE_POSITIONS[i].z, 0, CWON_TABLE_YAWS[i], 0);
+            if (showTables)
+                CwonShowCharacter(name);
+        }
+        if (g_currentMap == SHEN_NAME4('A', 'R', '0', '2'))
+            EVT_AT_SetPos(SHEN_NAME4('T', 'B', 'L', 'd'), -1, 261.5f, 101, 395, 0);
+    }
+
+#endif
 }
 
 void CwonPrepareTableProps(void) {
@@ -238,6 +302,18 @@ void CwonOpeningDoorCallback(CwonTemporaryWork *work) {
     }
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void CwonInitializePedestrian(void) {
+    shen_name name;
+    if (FTBL.DoesScenarioCharacterExist(name = SHEN_NAME4('K', 'L', 'N', '_'))) {
+        CwonShowCharacter(name);
+        CwonDisableGravity(name);
+        CwonPlaceScenarioCharacter(name, 253.3f, 100.9f, 422.5f, 350);
+        EVT_AT_SetMot(name, 0x1038, 0, 1, 0, 0);
+    }
+}
+#endif
+
 void CwonTurningPedestrianCallback(CwonTemporaryWork *work) {
     Vector3 position;
     const shen_name name = SHEN_NAME4('K', 'L', 'N', '_');
@@ -249,10 +325,14 @@ void CwonTurningPedestrianCallback(CwonTemporaryWork *work) {
             if (!FTBL.DoesScenarioCharacterExist(name))
                 return;
             work->ticks++;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             CwonShowCharacter(name);
             CwonDisableGravity(name);
             CwonPlaceScenarioCharacter(name, 253.3f, 100.9f, 422.5f, 350);
             EVT_AT_SetMot(name, 0x1038, -1, 1, 0, 0);
+#else
+            CwonInitializePedestrian();
+#endif
             CwonGetLocalTransform(WON, &position, 0);
         case 1:
             if (!FTBL.DoesScenarioCharacterExist(name) || CwonTurnTowardYaw(name, 0xc000, 182, 1))

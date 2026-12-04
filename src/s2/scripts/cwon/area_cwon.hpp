@@ -1,4 +1,4 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #pragma once
 #include "s2/event_queued_dc.h"
 #include "s2/event_utility_dc.h"
@@ -88,7 +88,21 @@ void *memset(void *destination, int value, unsigned int bytes);
 #define LLY SHEN_NAME4('L', 'L', 'Y', '_')
 #define BASE SHEN_NAME4('B', 'A', 'S', 'E')
 
-extern HLibTask *cwonWaveTask, *cwonSpringTask, *cwonDynamixTask;
+extern HLibTask *cwonDynamixTask;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern HLibTask *cwonWaveTask, *cwonSpringTask;
+enum { CWON_AUTHOR_COUNT = 29, CWON_WAREHOUSE_START_YAW = 180, CWON_NIGHT_OBJECT = 15, CWON_DAY_OBJECT = 16, CWON_WAVE_OBJECT = 18, CWON_WAVE_ANIMATION_OBJECT = 19,
+       CWON_SPRING_OBJECT = 20, CWON_SPRING_ANIMATION_OBJECT = 21 };
+#define CWON_DISTANCE_POWER 23.529f
+#define CWON_WAREHOUSE_ENTRY_Z 401.5f
+#define CWON_RETURN_ENTRY_Y 98.9000015f
+#else
+enum { CWON_AUTHOR_COUNT = 30, CWON_WAREHOUSE_START_YAW = 160, CWON_NIGHT_OBJECT = 12, CWON_DAY_OBJECT = 13, CWON_WAVE_OBJECT = 15, CWON_WAVE_ANIMATION_OBJECT = 16,
+       CWON_SPRING_OBJECT = 17, CWON_SPRING_ANIMATION_OBJECT = 18 };
+#define CWON_DISTANCE_POWER 10.0f
+#define CWON_WAREHOUSE_ENTRY_Z 419.0f
+#define CWON_RETURN_ENTRY_Y 99.1f
+#endif
 extern unsigned int cwonPack, cwonPackIndex, cwonPackState;
 extern shen_name CWON_CHARACTERS[], CWON_ADDITIONAL_CHARACTERS[], CWON_AUTHOR_CHARACTERS[], CWON_CHASE_NPC_CHARACTERS[], CWON_BEE_GRAVITY_CHARACTERS[],
     CWON_BEEFAIL_CHARACTERS[], CWON_DODGE_CHARACTERS[], CWON_MARKET_CHARACTERS[], CWON_BEE_PASS_CHARACTERS[];
@@ -203,6 +217,10 @@ void EndFail(CwonWork *work);
 void RunEnd(CwonWork *work);
 void LostEnd(CwonWork *work);
 void CwonEndChaseCallback(CwonWork *work);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void CwonWaitLoadCallback(CwonWork *work);
+void CwonWaitFadeCallback(CwonWork *work);
+#endif
 int CwonDestroyTemporary(CwonWork *work, unsigned int slot);
 HLibTask *CwonGetTemporaryTask(CwonTemporaryWork *data);
 void *CwonGetTemporaryWork(CwonWork *work, unsigned int slot);
@@ -264,6 +282,9 @@ int CwonUpdateWarehouseWin(CwonWork *work);
 void CwonAttachIntroBag(void);
 void CwonInitializeBattleCallback(CwonWork *work);
 void CwonStartBattle(CwonWork *work);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void CwonSetAuthorControl(int state);
+#endif
 void CwonInitializeClubObject(int slot);
 void CwonBattleAuthorMarket(CwonWork *work);
 void CwonBattleAuthorWarehouse(CwonWork *work);
