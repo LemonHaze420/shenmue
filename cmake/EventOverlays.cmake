@@ -203,6 +203,9 @@ list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/event_queued_dc.h" "${P
   "${PROJECT_SOURCE_DIR}/src/s2/training_seqp.hpp")
 list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/scripts/cwon/area_cwon.hpp"
   "${PROJECT_SOURCE_DIR}/src/s2/scripts/cwon/cwon_helpers.hpp" "${PROJECT_SOURCE_DIR}/src/s2/scripts/cwon/cwon_tables.hpp")
+# Native TITL unites these existing implementation owners in the original object order.
+list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/areas/area_titl.cpp"
+  "${PROJECT_SOURCE_DIR}/src/s2/areas/titl_gameplay.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/titl_difficulty.cpp")
 file(GLOB_RECURSE _event_common_headers CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/s2/areas/*.h" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.hpp"
   "${PROJECT_SOURCE_DIR}/src/s2/areas/*.inl" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.inc" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.def")
 list(APPEND _event_headers ${_event_common_headers})
@@ -2785,6 +2788,14 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     RUNTIME memcpy memset strcat strcpy movstr_i4 sdivsi3_i4 OPTIONS -fno-math-errno
     COMPILER_ENVIRONMENT MALLOC_PERTURB_=128
     COMMON_ORDER cwonPackIndex:4 cwonPack:4 cwonDynamixTask:4 cwonPackState:4)
+endif()
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_TITL C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/TITL.PKS/TITL.EV3
+    SOURCES s2/areas/titl_dc.c s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=3 SHENMUE_EVENT_DEBUG_GAMEJAM=1 SHENMUE_AREA_LOOP_TITL_GAMEJAM=1
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen fixunssfsi sdivsi3_i4 udivsi3_i4)
 endif()
 
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)

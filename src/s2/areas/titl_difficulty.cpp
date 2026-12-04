@@ -1,6 +1,233 @@
 #include "s2/areas/area_titl.hpp"
+#if !defined(SHENMUE_EVENT_NATIVE_TITL)
 #include "s2/minigame_random.hpp"
 namespace shenmue::s2::areas {
+#endif
+
+#if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_DIFFICULTY)
+void AdvanceTitleDifficulty(TitleWork *work) {
+    unsigned int difficulty;
+    unsigned short selection;
+    if (work->successes > 850) {
+        difficulty = 145;
+        work->successes = 711;
+        work->stepScore += 500;
+    } else if (work->successes > 840) {
+        difficulty = 145;
+    } else if (work->successes > 830) {
+        difficulty = 140;
+    } else if (work->successes > 820) {
+        difficulty = 135;
+    } else if (work->successes > 810) {
+        difficulty = 130;
+    } else if (work->successes > 800) {
+        difficulty = 125;
+    } else if (work->successes > 790) {
+        difficulty = 115;
+        work->advancedPatternDivisor = 2.0f;
+        work->simultaneousEnabled = 1;
+    } else if (work->successes > 770) {
+        difficulty = 130;
+        work->triplePatterns = 6.0f;
+    } else if (work->successes > 750) {
+        difficulty = 125;
+        work->triplePatterns = 4.0f;
+    } else if (work->successes > 730) {
+        difficulty = 120;
+        work->triplePatterns = 3.0f;
+    } else if (work->successes > 710) {
+        difficulty = 115;
+        work->triplePatterns = 2.0f;
+        work->advancedPatternDivisor = 3.0f;
+        work->simultaneousEnabled = 0;
+        work->fakeEnabled = 0;
+        if (work->stepScore < 2000)
+            work->stepScore = 2000;
+    } else if (work->successes > 700) {
+        difficulty = 130;
+    } else if (work->successes > 690) {
+        difficulty = 125;
+    } else if (work->successes > 680) {
+        difficulty = 120;
+    } else if (work->successes > 670) {
+        difficulty = 115;
+    } else if (work->successes > 660) {
+        difficulty = 110;
+    } else if (work->successes > 650) {
+        difficulty = 100;
+        work->advancedPatternDivisor = 2.0f;
+        work->simultaneousEnabled = 1;
+    } else if (work->successes > 630) {
+        difficulty = 130;
+        work->triplePatterns = 6.0f;
+    } else if (work->successes > 610) {
+        difficulty = 120;
+        work->triplePatterns = 4.0f;
+    } else if (work->successes > 590) {
+        difficulty = 110;
+        work->triplePatterns = 3.0f;
+    } else if (work->successes > 570) {
+        difficulty = 100;
+        work->triplePatterns = 2.0f;
+        work->advancedPatternDivisor = 3.0f;
+        work->simultaneousEnabled = 0;
+        work->stepScore = 2500;
+    } else if (work->successes > 560) {
+        difficulty = 120;
+    } else if (work->successes > 550) {
+        difficulty = 115;
+    } else if (work->successes > 540) {
+        difficulty = 105;
+    } else if (work->successes > 530) {
+        difficulty = 95;
+    } else if (work->successes > 520) {
+        difficulty = 85;
+    } else if (work->successes > 510) {
+        difficulty = 75;
+        work->advancedPatternDivisor = 2.0f;
+        work->simultaneousEnabled = 1;
+    } else if (work->successes > 490) {
+        difficulty = 115;
+        work->triplePatterns = 6.0f;
+    } else if (work->successes > 470) {
+        difficulty = 105;
+        work->triplePatterns = 4.0f;
+    } else if (work->successes > 450) {
+        difficulty = 95;
+        work->triplePatterns = 3.0f;
+        work->fakeEnabled = 1;
+    } else if (work->successes > 430) {
+        difficulty = 75;
+        work->triplePatterns = 2.0f;
+        work->advancedPatternDivisor = 3.0f;
+        work->simultaneousEnabled = 0;
+        work->fakeEnabled = 0;
+        work->stepScore = 2000;
+    } else if (work->successes > 420) {
+        difficulty = 110;
+    } else if (work->successes > 410) {
+        difficulty = 105;
+    } else if (work->successes > 400) {
+        difficulty = 100;
+    } else if (work->successes > 390) {
+        difficulty = 95;
+    } else if (work->successes > 380) {
+        difficulty = 85;
+    } else if (work->successes > 370) {
+        difficulty = 75;
+        work->advancedPatternDivisor = 2.0f;
+        work->simultaneousEnabled = 1;
+    } else if (work->successes > 350) {
+        difficulty = 110;
+        work->triplePatterns = 6.0f;
+    } else if (work->successes > 330) {
+        difficulty = 90;
+        work->triplePatterns = 4.0f;
+    } else if (work->successes > 310) {
+        difficulty = 70;
+        work->triplePatterns = 3.0f;
+        work->fakeEnabled = 1;
+    } else if (work->successes > 290) {
+        difficulty = 50;
+        work->triplePatterns = 2.0f;
+        work->tripleEnabled = 1;
+    } else if (work->successes > 270) {
+        difficulty = 100;
+        work->doublePatterns = 6.0f;
+    } else if (work->successes > 250) {
+        difficulty = 75;
+        work->doublePatterns = 4.0f;
+    } else if (work->successes > 230) {
+        difficulty = 50;
+        work->doublePatterns = 2.0f;
+        work->advancedPatternDivisor = 3.0f;
+        work->tripleEnabled = 0;
+        work->simultaneousEnabled = 0;
+        work->stepScore = 1500;
+    } else if (work->successes > 220) {
+        difficulty = 100;
+    } else if (work->successes > 210) {
+        difficulty = 95;
+    } else if (work->successes > 200) {
+        difficulty = 90;
+    } else if (work->successes > 190) {
+        difficulty = 85;
+    } else if (work->successes > 180) {
+        difficulty = 80;
+    } else if (work->successes > 170) {
+        difficulty = 75;
+        work->advancedPatternDivisor = 2.0f;
+        work->simultaneousEnabled = 1;
+    } else if (work->successes > 150) {
+        difficulty = 100;
+        work->triplePatterns = 6.0f;
+    } else if (work->successes > 130) {
+        difficulty = 75;
+        work->triplePatterns = 4.0f;
+    } else if (work->successes > 110) {
+        difficulty = 50;
+        work->triplePatterns = 3.0f;
+    } else if (work->successes > 90) {
+        difficulty = 25;
+        work->triplePatterns = 2.0f;
+        work->tripleEnabled = 1;
+    } else if (work->successes > 70) {
+        difficulty = 100;
+        work->doublePatterns = 6.0f;
+    } else if (work->successes > 50) {
+        difficulty = 75;
+        work->doublePatterns = 4.0f;
+    } else if (work->successes > 30) {
+        difficulty = 50;
+        work->doublePatterns = 2.0f;
+        work->advancedPatternDivisor = 3.0f;
+    } else if (work->successes > 20) {
+        difficulty = 100;
+    } else if (work->successes > 10) {
+        difficulty = 50;
+    } else
+        difficulty = 0;
+    selection = (int)(FTBL.IncrementMinigameRandFloat() * work->advancedPatternDivisor);
+    if (selection == 0 && work->successes > 30) {
+        selection = (int)(FTBL.IncrementMinigameRandFloat() * 6.0f);
+        if (selection == 0 && work->simultaneousEnabled == 1 && work->extraTiming == 0) {
+            work->patternMode = 1;
+            goto ClampTiming;
+        }
+        if (selection == 1 && work->fakeEnabled == 1 && work->extraTiming == 0) {
+            work->patternMode = 3;
+            if (difficulty >= 115)
+                difficulty = 115;
+            goto ClampTiming;
+        }
+        if (selection == 2 && work->fakeEnabled == 1 && work->extraTiming == 0) {
+            work->patternMode = 3;
+            if (difficulty >= 115)
+                difficulty = 115;
+            goto ClampTiming;
+        }
+        if (selection == 3 && work->fakeEnabled == 1 && work->extraTiming == 0) {
+            work->patternMode = 4;
+            goto ClampTiming;
+        }
+        if (selection == 4 && work->fakeEnabled == 1 && work->extraTiming == 0) {
+            work->patternMode = 4;
+            goto ClampTiming;
+        }
+        work->patternMode = 2;
+    } else
+        work->patternMode = 0;
+ClampTiming:
+    if (difficulty <= 144)
+        work->timingFrames = 31 - difficulty / 5;
+    else
+        work->timingFrames = 1;
+    work->timingFrames += work->extraTiming;
+    if (work->extraTiming)
+        --work->extraTiming;
+    return;
+}
+#elif !defined(SHENMUE_EVENT_NATIVE_TITL)
 void AdvanceTitleDifficulty(TitleWork *work) {
     unsigned int successCount;
     unsigned int difficulty;
@@ -337,4 +564,8 @@ void AdvanceTitleDifficulty(TitleWork *work) {
     difficulty = 75;
     goto EnableSimultaneous;
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_NATIVE_TITL)
 } // namespace shenmue::s2::areas
+#endif

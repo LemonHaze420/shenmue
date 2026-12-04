@@ -1,4 +1,99 @@
 #pragma once
+#if defined(SHENMUE_EVENT_NATIVE_TITL)
+#ifndef SHENMUE_TITL_NATIVE_TYPES_H
+#define SHENMUE_TITL_NATIVE_TYPES_H
+#include "s2/event_queued_dc.h"
+#include "s2/event_library_tail_dc.h"
+#include "s2/event_debug_dc.h"
+#define TITL_RYO SHEN_NAME4('R','Y','O','_')
+#define TITL_GAME SHEN_NAME4('T','I','T','L')
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+enum { TITL_ACCEPT_ICON=36, TITL_DECLINE_ICON=23 };
+#else
+enum { TITL_ACCEPT_ICON=74, TITL_DECLINE_ICON=75 };
+#endif
+#define TITL_TASK SHEN_NAME4('E','V','N','T')
+typedef struct TitleMittWork {
+shen_name character;HLibTask *task;unsigned int initialAngle;
+unsigned short reserved0c,duration,frame,reserved12;
+unsigned int raised,phase;
+} TitleMittWork;
+typedef struct TitleWork {
+unsigned int flags,score,bestScore,previousScore;float timingBonus[3];
+unsigned short state,reserved1e,frame,waitFrames;TitleMittWork *mitts[3];
+unsigned int reserved30,reserved34,buttons,reserved3c,inputWindow,reserved44,inputFrames;
+int firstComboFrame;unsigned int reserved50,reserved54,requireB,requireA,requireX;
+unsigned int indicators[3];unsigned int *scoreSources[3];unsigned short patternMode,lanes[3];
+int timingFrames;float simplePatterns,doublePatterns,triplePatterns;
+unsigned int successes,tripleEnabled,simultaneousEnabled,fakeEnabled,replayAudio,skipEffect;
+float advancedPatternDivisor;unsigned int stepScore;unsigned short extraTiming,reservedb6;
+int step;unsigned int completedSteps;unsigned short lives;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+char previousBgm[13],previousSbt[13];int previousSoundScene;
+#else
+unsigned short reservedc2;unsigned char reservedc4[28];
+#endif
+} TitleWork;
+typedef struct TitleScoreFlashWork {TitleWork *title;unsigned int lanes[3],draw;} TitleScoreFlashWork;
+
+void RunTitle(void *argument) __attribute__((section(".text.entry")));
+void TitleMainCallback(void *data);
+void PrepareTitlePlayer(TitleWork *work);
+void InitializeTitleMitts(TitleWork *work);
+void TitleRewardCallback(TitleWork *work);
+void ExitTitle(TitleWork *work);
+void TitleOmakeExitCallback(TitleWork *work);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SayTitlePrice(void);
+#else
+unsigned short SayTitlePrice(int continued);
+#endif
+void PrepareTitlePaidIntro(void);
+void PrepareTitleHands(TitleWork *work);
+void FinishTitleMotion(TitleWork *work);
+void TitleGameCallback(void *data);
+void InitializeTitleSeed(TitleWork *work);
+void ConfigureTitleMitts(TitleWork *work);
+int AdvanceTitlePatternStep(TitleWork *work);
+void BuildTitlePattern(TitleWork *work);
+void AdvanceTitleDifficulty(TitleWork *work);
+void PlayTitleStepMotion(TitleWork *work,int success);
+void SetTitleLaneCamera(unsigned short lane);
+void CalculateTitleTimingBonus(TitleWork *work);
+void TitleGameLocalNullsub(void);
+void ShowTitleLives(TitleWork *work);
+void UpdateTitleScoreDisplay(unsigned int *values);
+void QueueTitleScoreFlashes(TitleWork *work,unsigned int lanes);
+void QueueTitleScoreFlash(TitleWork *work,unsigned int lanes,unsigned int draw,int delay);
+void TitleScoreFlashCallback(TitleScoreFlashWork *work);
+void ApplyTitleMittBehavior(TitleMittWork *mitt,unsigned short mode,unsigned short duration,int delay);
+void TitleMittNullsub(TitleMittWork *work);
+void TitleMittIdle(TitleMittWork *work);
+void TitleMittUp(TitleMittWork *work);
+void TitleMittDown(TitleMittWork *work);
+void TitleMittFake(TitleMittWork *work);
+void TitleMittKnockout(TitleMittWork *work);
+void TitleMittSleep(void *data);
+void PrepareTitleInput(TitleWork *work);
+void TitleInputNullsub(void);
+int PollTitleButtons(TitleWork *work);
+int ConsumeTitleButtons(TitleWork *work);
+void TitleDebugTimeout(TitleWork *work);
+void TitleRegisterDebug(TitleWork *work);
+unsigned short SayTitleNoMoney(void);
+
+extern int titleCoinHandCommand[19][3];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern const int areaLoopHandPoses[25][57];
+#else
+extern const int areaLoopHandPoses[52][57];
+#endif
+extern Vector3 titleCoinPosition;
+extern Vector3i titleCoinRotation;
+
+#endif
+
+#else
 #include "s2/area_event.hpp"
 #include "s2/hlib.hpp"
 #include "s2/qte_game_entry.hpp"
@@ -126,3 +221,5 @@ void FinishTitleMotion(TitleWork *work);
 void ExitTitle(TitleWork *work);
 extern const ScriptAreaDefinition titlScriptDefinition;
 } // namespace shenmue::s2::areas
+
+#endif

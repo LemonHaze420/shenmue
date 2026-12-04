@@ -116,6 +116,10 @@ void QueueAreaLoopLookAt(shen_name character, shen_name target, int bone, const 
 int QueueAreaLoopPackage(const char *folder, const char *package, AreaLoopCompletion completion);
 void QueueAreaLoopSound(unsigned int sound, int delay);
 int ResolveAreaLoopParent(int phase, int value, HLibTask *parent);
+#if defined(SHENMUE_AREA_LOOP_TITL_GAMEJAM)
+extern const int areaLoopHandPoses[25][57];
+#else
 extern const int areaLoopHandPoses[52][57];
+#endif
 
 #endif
