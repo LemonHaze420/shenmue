@@ -1297,9 +1297,34 @@ int ConsumeTitleButtons(TitleWork *work) {
         if ((work->patternMode == 1 && count == 2) || (work->patternMode != 1 && count == 1))
             success = 1;
     } while (0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (success)
+#else
+    if (success) {
+        switch (FTBL.shenGetRandomInt32(5)) {
+        case 0:
+            FTBL.EV_PlayDialogue("0115A012");
+            break;
+        case 1:
+            FTBL.EV_PlayDialogue("0115A013");
+            break;
+        case 2:
+            FTBL.EV_PlayDialogue("0115A014");
+            break;
+        case 3:
+            FTBL.EV_PlayDialogue("0115A015");
+            break;
+        default:
+            FTBL.EV_PlayDialogue("0115A016");
+            break;
+        }
+#endif
         FTBL.Loop3DSoundEffect(0x900ab);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     else
+#else
+    } else
+#endif
         FTBL.Loop3DSoundEffect(0xa00ab);
     return success;
 }

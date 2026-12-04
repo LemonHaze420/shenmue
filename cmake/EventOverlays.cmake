@@ -206,6 +206,8 @@ list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/scripts/cwon/area_cwon.
 # Native TITL unites these existing implementation owners in the original object order.
 list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/areas/area_titl.cpp"
   "${PROJECT_SOURCE_DIR}/src/s2/areas/titl_gameplay.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/titl_difficulty.cpp")
+# SLOT native units include the existing implementation owner.
+list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/areas/area_slot.cpp")
 file(GLOB_RECURSE _event_common_headers CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/s2/areas/*.h" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.hpp"
   "${PROJECT_SOURCE_DIR}/src/s2/areas/*.inl" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.inc" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.def")
 list(APPEND _event_headers ${_event_common_headers})
@@ -2796,6 +2798,43 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
       s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1
     DEFINES SHENMUE_EVENT_LIBRARY_REVISION=3 SHENMUE_EVENT_DEBUG_GAMEJAM=1 SHENMUE_AREA_LOOP_TITL_GAMEJAM=1
     RUNTIME strcat strcpy vsprintf memchr memcpy strlen fixunssfsi sdivsi3_i4 udivsi3_i4)
+endif()
+
+# SLOT retains the two original owner units across the supported retail and GameJam revisions.
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_slot_reference SCENE/01/PACK/SLOT.PKS/SLOT.EV3)
+  set(_slot_defines SHENMUE_EVENT_LIBRARY_REVISION=2 SHENMUE_EVENT_LIBRARY_VEND=1 SHENMUE_EVENT_LIBRARY_SAVED_DATE=1)
+  set(_slot_runtime vsprintf memchr memcpy strcpy strlen)
+else()
+  set(_slot_reference SCENE/01/PACK/SLOT.PKF/SLOT.EV3)
+  set(_slot_defines SHENMUE_EVENT_LIBRARY_REVISION=40)
+  if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU")
+    set(_slot_runtime memcpy_190 strcat_190 strcpy_190 vsprintf_190 vsnprintf_190 memchr_190 strlen_190)
+  else()
+    set(_slot_runtime memcpy strcat strcpy vsprintf memchr strlen)
+  endif()
+endif()
+shenmue_add_event_overlay(PACK_SLOT C OPTIONAL TYPE EV3 REFERENCE ${_slot_reference}
+  SOURCES s2/areas/slot_main_dc.c s2/areas/slot_author_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+  DEFINES ${_slot_defines}
+  RUNTIME ${_slot_runtime} sdivsi3_i4 udivsi3_i4)
+unset(_slot_reference)
+unset(_slot_defines)
+unset(_slot_runtime)
+
+# Retail TITL shares its implementation with the accepted GameJam owner.
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU")
+    set(_titl_runtime memcpy_190 strcat_190 strcpy_190 vsprintf_190 vsnprintf_190 memchr_190 strlen_190)
+  else()
+    set(_titl_runtime memcpy strcat strcpy vsprintf memchr strlen)
+  endif()
+  shenmue_add_event_overlay(PACK_TITL C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/TITL.PKF/TITL.EV3
+    SOURCES s2/areas/titl_dc.c s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME ${_titl_runtime} fixunssfsi sdivsi3_i4 udivsi3_i4)
+  unset(_titl_runtime)
 endif()
 
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)

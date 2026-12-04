@@ -69,13 +69,33 @@ void RunTitle(void *argument) {
     work = FTBL.HLib_GetTaskParameter(task);
     work->flags = *(unsigned int *)argument;
     work->bestScore = FTBL.GetSavedMinigameScore(5);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!work->bestScore)
         work->bestScore = 3000;
+#else
+    if (work->bestScore < 30001)
+        work->bestScore = 30000;
+#endif
     work->previousScore = FTBL.GetSavedMinigameScore(6);
     work->score = FTBL.GetSavedMinigameScore(7);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     work->previousSoundScene = FTBL.GetSelectedSoundSceneIndex();
     strcpy(work->previousSbt, FTBL.shenGetCurrentSbt());
     strcpy(work->previousBgm, FTBL.GetCurrentBgm());
+#else
+    if (!FTBL.EV_GetPlayerFlag(11, 1014))
+        FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_spmBeginSampleExecute(0);
+    {
+        Vector3 scores[3] = {{-0.1736f, 1.8164f, 0.245f}, {0.1076f, 1.8164f, 0.245f}, {0.3888f, 1.8164f, 0.245f}};
+        Vector3 step = {-0.0302f, 0.0f, 0.0f};
+        FTBL.scenCopyCharaToGame(TITL_GAME);
+        FTBL.SetPosRotForGame(TITL_GAME, 256, &step, 99999999, 0);
+        FTBL.UpdateGameNodeFlags(TITL_GAME, work->score, &scores[0], 1.0f, 0);
+        FTBL.UpdateGameNodeFlags(TITL_GAME, work->bestScore, &scores[1], 1.0f, 0);
+        FTBL.UpdateGameNodeFlags(TITL_GAME, work->previousScore, &scores[2], 1.0f, 0);
+    }
+#endif
     FTBL.EV_ControlPackageResources(2, 4, "TITL", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0115");
     FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(TITL_RYO));
@@ -141,49 +161,177 @@ void RunTitle(std::uintptr_t argument) {
 #if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_LIFECYCLE)
 void TitleMainCallback(void *data) {
     TitleWork *work = data;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     register unsigned short state __asm__("r1");
+#else
+    register unsigned short nextState __asm__("r1");
+#endif
     unsigned short *stateAddress;
     FTBL.EV_EventSetUpHelpIcon_0(27, 0);
     if (work->frame >= work->waitFrames) {
         switch (work->state) {
         case 0:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             stateAddress = &work->state;
             state = 1;
             goto ChangeState;
+#else
+            if (!FTBL.filmCheckFadeTrackColour()) {
+                work->state = 1;
+                work->frame = 0;
+                work->waitFrames = 0;
+            }
+            break;
+#endif
         case 1:
             FTBL.EV_LoadCutsceneFromCurrentScene("0115E000.smp");
             FTBL.ProcessAicaCommand(0x1200a0, 0);
             stateAddress = &work->state;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             state = 2;
+#else
+            nextState = 2;
+#endif
             goto ChangeState;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         case 2:
             SayTitlePrice();
+#else
+        case 2: {
+            unsigned short frames = SayTitlePrice((work->flags & 4) != 0);
+            if (work->flags & 2) {
+                FTBL.SetScreenFilmFade(32, 255, 0, 0, 0, 0, 0, 0, 0);
+                work->flags &= ~2U;
+            }
+#endif
             work->state = 3;
             work->frame = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             work->waitFrames = 150;
+#else
+            work->waitFrames = frames + 150;
+#endif
             break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        }
+#endif
         case 3:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (FTBL.shenGetCtrlSpeakIconFlag() == 74) {
                 if (work->flags) {
+#else
+            if (FTBL.shenGetCtrlSpeakIconFlag() == TITL_ACCEPT_ICON) {
+                FTBL.SetMGOTOSIDAMA(4, 1);
+                if (work->flags & 1) {
+#endif
                     stateAddress = &work->state;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     state = 5;
                 } else if (FTBL.GetPlayerStat(2) - 5 < 0) {
+#else
+                    nextState = 5;
+                    goto ChangeState;
+                }
+                if (FTBL.GetPlayerStat(2) - 5 < 0) {
+#endif
                     stateAddress = &work->state;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     state = 20;
                 } else {
                     stateAddress = &work->state;
                     state = 4;
+#else
+                    nextState = 20;
+                    goto ChangeState;
+#endif
                 }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 goto ChangeState;
+#else
+                work->state = 4;
+                {
+                    int voiceCount = 3;
+                    int continued;
+                    int choice;
+                    continued = 0;
+                    if (work->flags & 4)
+                        continued = voiceCount;
+                    choice = FTBL.shenGetRandomInt32(voiceCount);
+                    choice += continued;
+                    switch (choice) {
+                    case 0:
+                        FTBL.EV_PlayDialogue("0115A003");
+                        FTBL.HLib_SetupTaskDelay(40);
+                        break;
+                    case 1:
+                        FTBL.EV_PlayDialogue("0115A004");
+                        FTBL.HLib_SetupTaskDelay(40);
+                        break;
+                    case 2:
+                        FTBL.EV_PlayDialogue("0115A005");
+                        FTBL.HLib_SetupTaskDelay(40);
+                        break;
+                    case 3:
+                        FTBL.EV_PlayDialogue("0115A036");
+                        FTBL.HLib_SetupTaskDelay(40);
+                        break;
+                    case 4:
+                        FTBL.EV_PlayDialogue("0115A037");
+                        FTBL.HLib_SetupTaskDelay(40);
+                        break;
+                    default:
+                        FTBL.EV_PlayDialogue("0115A038");
+                        FTBL.HLib_SetupTaskDelay(40);
+                        break;
+                    }
+                }
+                goto ResetDelay;
+#endif
             }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (FTBL.shenGetCtrlSpeakIconFlag() == 75) {
+#else
+            if (FTBL.shenGetCtrlSpeakIconFlag() == TITL_DECLINE_ICON || !FTBL.GetShouldRenderIcons(2)) {
+                int choice;
+                if (!(work->flags & 4))
+                    choice = FTBL.shenGetRandomInt32(3) + 1;
+                else
+                    choice = 0;
+                {
+                    int delay;
+                    switch (choice) {
+                    case 0:
+                        FTBL.EV_PlayDialogue("0115A039");
+                        delay = 40;
+                        break;
+                    case 1:
+                        FTBL.EV_PlayDialogue("0115A009");
+                        delay = 40;
+                        break;
+                    case 2:
+                        FTBL.EV_PlayDialogue("0115A010");
+                        delay = 50;
+                        break;
+                    default:
+                        FTBL.EV_PlayDialogue("0115A011");
+                        delay = 50;
+                        break;
+                    }
+                    FTBL.HLib_SetupTaskDelay(delay);
+                }
+                work->flags |= 16;
+#endif
                 stateAddress = &work->state;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 state = 7;
                 goto ChangeState;
             }
             if (!FTBL.GetShouldRenderIcons(2)) {
                 stateAddress = &work->state;
                 state = 7;
+#else
+                nextState = 7;
+#endif
                 goto ChangeState;
             }
             goto ResetDelay;
@@ -205,16 +353,38 @@ void TitleMainCallback(void *data) {
             break;
         case 19:
             stateAddress = &work->state;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             state = 6;
+#else
+            nextState = 6;
+#endif
         ChangeState:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             *stateAddress = state;
+#else
+            *stateAddress = nextState;
+#endif
         ResetDelay:
             work->frame = 0;
             work->waitFrames = 0;
             break;
         case 6:
             FinishTitleMotion(work);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             work->state = 7;
+#else
+            FTBL.SetSavedMinigameScore(5, work->bestScore);
+            FTBL.SetSavedMinigameScore(6, work->previousScore);
+            FTBL.SetSavedMinigameScore(7, work->score);
+            if (FTBL.EV_GetPlayerFlag(11, 1014)) {
+                InitializeTitleSeed(work);
+                work->flags |= 4;
+                work->state = 2;
+                work->frame = 0;
+                work->waitFrames = 0;
+            } else
+                work->state = 7;
+#endif
             work->frame = 0;
             work->waitFrames = 150;
             break;
@@ -226,9 +396,21 @@ void TitleMainCallback(void *data) {
             break;
         }
         case 7:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             work->frame = 0;
             work->waitFrames = 0;
             ExitTitle(work);
+#else
+            if (work->flags & 8) {
+                work->frame = 0;
+                work->waitFrames = 0;
+                ExitTitle(work);
+            } else {
+                work->flags |= 8;
+                FTBL.SetScreenFilmFade(16, 0, 0, 0, 0, 255, 0, 0, 0);
+                FTBL.HLib_SetupTaskDelay(16);
+            }
+#endif
             break;
         }
     } else
@@ -364,6 +546,9 @@ void TitleMainCallback(void *data) {
 #if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_LIFECYCLE)
 void PrepareTitlePlayer(TitleWork *work) {
     register shen_name ryo __asm__("r8");
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_EnsureCharacterDraw(TITL_GAME);
+#endif
     FTBL.SetPlayerControlEnabled(0);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(TITL_RYO), 0xf002, 0);
     ryo = TITL_RYO;
@@ -399,28 +584,74 @@ void InitializeTitleMitts(TitleWork *work) {
 }
 #endif
 
+#if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_LIFECYCLE) && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void TitleRewardCallback(TitleWork *work) {
+    if (!FTBL.filmCheckFadeTrackColour()) {
+        FTBL.EV_SetPlayerFlag(12, 1733, 1);
+        FTBL.EV_ControlPackageResources(0, 6, "TITL", 0, 0);
+        FTBL.HLib_MarkCurrentTaskForCleanup();
+        FTBL.scenFreeEvent("TITL.EV3");
+    }
+}
+#endif
+
 #if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_LIFECYCLE)
 void ExitTitle(TitleWork *work) {
     int i;
     for (i = 0; i < 3; ++i)
         FTBL.HLib_DestroyTaskInternal(work->mitts[i]->task);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.SetSavedMinigameScore(5, work->bestScore);
     FTBL.SetSavedMinigameScore(6, work->previousScore);
     FTBL.SetSavedMinigameScore(7, work->score);
+#else
+    FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(TITL_RYO));
+    if (FTBL.EV_GetPlayerFlag(11, 1014))
+        FTBL.EV_SetNewSceneIndex();
+    FTBL.spmFadeOut(0);
+    if (!FTBL.EV_GetPlayerFlag(11, 1014)) {
+        FTBL.LoadCutsceneAndSoundProgramForArea();
+        FTBL.EV_spmBeginSampleExecute(0);
+    }
+    FTBL.EV_FreeAuthorPak(0, "0115");
+    FTBL.EV_EventSetUpHelpIcon_0(0, 0);
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(TITL_RYO));
+    if (FTBL.EV_GetPlayerFlag(11, 1014)) {
+        FTBL.HLib_SetCurrentTaskTo(TitleOmakeExitCallback);
+        return;
+    }
+#endif
     FTBL.EVS_LoopCamera(0, 0, 0);
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(TITL_RYO));
     FTBL.EV_LoadCutsceneFromCurrentScene(work->previousBgm);
     FTBL.EV_LoadAudio(work->previousSbt, work->previousSoundScene);
     FTBL.EV_FreeAuthorPak(0, "0115");
     FTBL.EV_EventSetUpHelpIcon_0(0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
+#else
+    if (work->score >= 300000 && !(work->flags & 16)) {
+        FTBL.HLib_SetCurrentTaskTo(TitleRewardCallback);
+        return;
+    }
+#endif
     FTBL.HLib_MarkCurrentTaskForCleanup();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(TITL_RYO));
+#endif
     FTBL.SetPlayerControlEnabled(1);
-    FTBL.EV_ControlPackageResources(0, 6, "TITL", 0, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.scenFreeEvent("TITL.EV3");
+#endif
+    FTBL.EV_ControlPackageResources(0, 6, "TITL", 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.scenFreeEvent("TITL.EV3");
+#else
+    FTBL.SetScreenFilmFade(15, 255, 0, 0, 0, 0, 0, 0, 0);
+#endif
 }
 #elif !defined(SHENMUE_EVENT_NATIVE_TITL)
 void ExitTitle(TitleWork *work) {
@@ -457,30 +688,89 @@ void ExitTitle(TitleWork *work) {
 }
 #endif
 
+#if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_LIFECYCLE) && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void TitleOmakeExitCallback(TitleWork *work) {
+    if (!FTBL.filmCheckFadeTrackColour()) {
+        FTBL.HLib_MarkCurrentTaskForCleanup();
+        FTBL.scenFreeEvent("TITL.EV3");
+        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('O', 'M', 'A', 'K'), 1);
+    }
+}
+#endif
+
 #if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_LIFECYCLE)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void SayTitlePrice(void) {
+#else
+unsigned short SayTitlePrice(int continued) {
+    unsigned short frames;
+    int soundFrames;
+#endif
     unsigned short choice;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (!continued) {
+        if (!FTBL.shenGetRandomInt32(2)) {
+            FTBL.EV_PlayDialogue("0115A020");
+            frames = 50;
+        } else {
+            FTBL.EV_PlayDialogue("0115A025");
+            frames = 100;
+        }
+    } else {
+        FTBL.EV_PlayDialogue("0115A035");
+        frames = 50;
+    }
+    soundFrames = frames;
+#endif
     EVT_AT_SetCam(7305, TITL_GAME, TITL_GAME, 0, 0, -1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_KsIcon_Enqueue(65535, 74, 75, 65535, 300, 75, 2, 150);
+#else
+    EVT_AT_KsIcon_Enqueue(65535, TITL_ACCEPT_ICON, TITL_DECLINE_ICON, 65535, 300, TITL_DECLINE_ICON, 2, 150);
+#endif
     choice = FTBL.shenGetRandomInt32(5);
     switch (choice) {
     case 0:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetSound(397, 100);
+#else
+        EVT_AT_SetSound(397, soundFrames + 10);
+#endif
         break;
     case 1:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetSound(398, 100);
         EVT_AT_SetSound(399, 130);
+#else
+        EVT_AT_SetSound(398, soundFrames + 10);
+        EVT_AT_SetSound(399, soundFrames + 40);
+#endif
         break;
     case 2:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetSound(400, 100);
+#else
+        EVT_AT_SetSound(400, soundFrames + 10);
+#endif
         break;
     case 3:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetSound(401, 100);
+#else
+        EVT_AT_SetSound(401, soundFrames + 10);
+#endif
         break;
     case 4:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         EVT_AT_SetSound(402, 100);
+#else
+        EVT_AT_SetSound(402, soundFrames + 10);
+#endif
         break;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    return frames;
+#endif
 }
 #elif !defined(SHENMUE_EVENT_NATIVE_TITL)
 namespace {
@@ -523,11 +813,22 @@ std::uint16_t SayTitlePrice(bool continued) {
 void PrepareTitlePaidIntro(void) {
     EVT_AT_SetCam(7344, TITL_GAME, TITL_GAME, 0, 0, -1);
     EVT_AT_SetCam(7345, TITL_GAME, TITL_GAME, 0, 0, 200);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(TITL_RYO, 5313, 0.0f, 1.0f, 0x80000000, 10);
     EVT_AT_StartMoneyCount(-5, 10);
+#else
+    EVT_AT_SetMot(TITL_RYO, 5313, 0.0f, 0.0f, 0x40000000, 0);
+    EVT_AT_SetMot(TITL_RYO, 5313, 0.0f, 1.0f, 0x40000000, 10);
+    EVT_AT_StartMoneyCount(-5, 120);
+#endif
     EVT_AT_SetSound(381, 70);
     EVT_AT_SetSound(380, 190);
     EVT_AT_CharaDisp(TITL_RYO, 200, 1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Queue_EVT_AT_CtrlHandUp_1(TITL_RYO, 0, titleCoinHandCommand, 0, 1);
+    Queue_EVT_AT_Cling(SHEN_NAME4('G', 'C', 'I', 'N'), TITL_RYO, 14, &titleCoinPosition, &titleCoinRotation, 80, 0);
+    Queue_EVT_AT_Cling(SHEN_NAME4('G', 'C', 'I', 'N'), 0, 0, 0, 0, 180, 1);
+#endif
 }
 #elif !defined(SHENMUE_EVENT_NATIVE_TITL)
 void PrepareTitlePaidIntro() {
@@ -698,7 +999,13 @@ void TitleGameCallback(void *data) {
     case 8:
         FTBL.SetLoadingBusy();
         InitializeTitleSeed(work);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EV_spmBeginSampleExecute(0);
+#endif
         FTBL.EV_LoadAudio("01150000.sbt", 2);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.spmFadeOut(0);
+#endif
         work->state = 9;
         work->waitFrames = 5;
         break;
@@ -709,7 +1016,13 @@ void TitleGameCallback(void *data) {
         work->step = 0;
         work->state = 10;
         if (work->replayAudio) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.EV_spmBeginSampleExecute(0);
+#endif
             FTBL.EV_LoadAudio("01150000.sbt", 2);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.spmFadeOut(0);
+#endif
             work->waitFrames = 31;
             work->replayAudio = 0;
         }
@@ -861,7 +1174,13 @@ void TitleGameCallback(void *data) {
         --work->lives;
         if (!work->lives) {
             if (work->score >= work->bestScore) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                FTBL.EV_spmBeginSampleExecute(0);
+#endif
                 FTBL.EV_LoadAudio("01150000.sbt", 1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                FTBL.spmFadeOut(0);
+#endif
                 QueueTitleScoreFlashes(work, 4);
             } else
                 QueueTitleScoreFlashes(work, 6);
@@ -1086,12 +1405,16 @@ void TitleDebugTimeout(TitleWork *work) {
 
 #if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_FINISH)
 void TitleRegisterDebug(TitleWork *work) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EventDateTime date;
     FTBL.GetCurrentDateTime((DateTime *)&date);
     {
         int frames = (23 - date.hour) * 108000 - date.minute * 1800;
         EventDebugRegister(3, TitleDebugTimeout, work, frames);
     }
+#else
+    EventDebugRegister(3, TitleDebugTimeout, work, 0x7fffffff);
+#endif
     EventDebugGetState(3, 1);
     EventDebugCheck(3, 4);
 }
@@ -1117,4 +1440,12 @@ unsigned short SayTitleNoMoney(void) {
 #if !defined(SHENMUE_EVENT_NATIVE_TITL)
 const ScriptAreaDefinition titlScriptDefinition{.areaId = QTE_GAME_TITLE, .field04 = 0, .init = InitializeTitle, .main = RunTitle};
 } // namespace shenmue::s2::areas
+#endif
+
+#if defined(SHENMUE_EVENT_NATIVE_TITL) && defined(SHENMUE_TITL_FINISH) && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+int titleCoinHandCommand[19][3] = {{0, 4185, 63534}, {0, 0, 62988}, {0, 62624, 3822}, {0, 182, 60258}, {0, 0, 61168}, {0, 0, 57710}, {0, 546, 3822},
+    {0, 0, 56618}, {0, 0, 52614}, {0, 0, 56072}, {0, 546, 1820}, {0, 0, 54798}, {0, 0, 52614}, {0, 0, 58256}, {0, 546, 909}, {0, 0, 51704}, {0, 0, 55708},
+    {0, 0, 55890}, {0, 546, 1092}};
+Vector3 titleCoinPosition = {0.137f, 0.043f, -0.015f};
+Vector3i titleCoinRotation = {5461, 9284, 63351};
 #endif
