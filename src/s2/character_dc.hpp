@@ -128,6 +128,7 @@ SHENMUE_CHARACTER_LAYOUT(sizeof(Character) == 0xfc);
 SHENMUE_CHARACTER_LAYOUT(offsetof(Character, model) == 0x40);
 SHENMUE_CHARACTER_LAYOUT(offsetof(Character, shadowModel) == 0x44);
 SHENMUE_CHARACTER_LAYOUT(offsetof(Character, flags) == 0x5c);
+SHENMUE_CHARACTER_LAYOUT(offsetof(Character, retainedRenderByte) == 0x89);
 SHENMUE_CHARACTER_LAYOUT(offsetof(Character, componentAllocationBytes) == 0x8a);
 SHENMUE_CHARACTER_LAYOUT(offsetof(Character, resourceOwner) == 0x90);
 SHENMUE_CHARACTER_LAYOUT(offsetof(Character, modelComponentStorage) == 0x94);
@@ -251,8 +252,13 @@ bool charaCheckFlags(const Character *character);
 bool charaIsDisplayCheckEnabled(const Character *character);
 bool charaForceVisibleCheck(const Character *character);
 void charaSetVisibilityFlagTo(Character *character, std::uint32_t set);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint32_t GetCharacterMotionCompatibilityResult(const Character *character);
 void SetCharacterMotionClipMode(Character *character, std::int32_t mode);
+#else
+std::uint8_t GetCharaFlag(const Character *character);
+void SetCharaFlag(Character *character, std::uint8_t flag);
+#endif
 bool IsOfThisVisibilityType(const Character *character, CharaVisibilityMode mode);
 void GetCharacterWorldPosition(const Character *character, Vector3 *position);
 void GetCharacterPositionDelta(const Character *character, Vector3 *position);

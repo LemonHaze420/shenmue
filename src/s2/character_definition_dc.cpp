@@ -391,6 +391,7 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
         if (components[CC_TinyMot].source)
             AllocateTMNM(character);
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (components[CC_MotClip].source) {
         if (!CompareCharacterTableTokens(components[CC_MotClip].arguments[0].value.string, "NONE"))
             SetCharacterMotionClipMode(character, MCM_None);
@@ -401,6 +402,7 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
         else
             SetCharacterMotionClipMode(character, MCM_Default);
     }
+#endif
     if (components[CC_Knife].source)
         AllocateKnifeComponent(character);
     if (components[CC_Player].source) {

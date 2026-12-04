@@ -3369,6 +3369,10 @@ void CharDispCheck_Callback(void *) {
 
 // @verified - d
 std::int32_t TestCharacterVisibility(Character *character, void *) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::uint8_t visibilityOverride = GetCharaFlag(character);
+    SetCharaFlag(character, 0);
+#endif
     bool shouldBeVisible = false;
     if (IsOfThisVisibilityType(character, CVM_DisplayEnabled)) {
         std::int32_t cameraVisible = 1;
@@ -3377,7 +3381,12 @@ std::int32_t TestCharacterVisibility(Character *character, void *) {
                 if (characterClipPointCount && charaCheckFlags(character)) {
                     Vector3 root;
                     mtwkGetBonePosition(charFindMotionwork(character), static_cast<MotionBoneId>(0), &root);
-                    cameraVisible = camCtrlCheckPosition(root, kCharacterMotionClipRadius);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                    if (visibilityOverride)
+                        cameraVisible = visibilityOverride & 1U;
+                    else
+#endif
+                        cameraVisible = camCtrlCheckPosition(root, kCharacterMotionClipRadius);
                 }
                 if (cameraVisible)
                     shouldBeVisible = true;
@@ -5279,9 +5288,19 @@ void SetCharacterClockModeNullsub(Character *, std::int16_t) {
 
 // @verified - d
 float GetCharacterDisplayRadius(const Character *character) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (character)
         return character->radius;
     return 0.0f;
+#else
+    float radius = 0.0f;
+    if (character) {
+        radius = character->radius;
+        if (radius < 5.0f && IsCharacterMirroredForDraw(character))
+            radius = 5.0f;
+    }
+    return radius;
+#endif
 }
 
 // @verified - d

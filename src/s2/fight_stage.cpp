@@ -4715,10 +4715,14 @@ void vfUpdateDefaultReactionAnim(FCMG_t *slot, std::uint16_t animation) {
 void vfPrepareEnemySlotMotion(FCMG_t *slot) {
     Character *const character = slot->character;
     MotionWork *const motion = slot->motion;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t flags = mtwkGetClipMode(motion) & 3U;
     mtwkSetClipMode(motion, 1);
     if (mtwkSetRegionFlag(motion, 68, 1, static_cast<MotionRegion>(0)))
         flags |= 0x10U;
+#else
+    std::uint32_t flags = 0;
+#endif
     if (SetCharacterCollisionEnabled(character, 0) == 1)
         flags |= 4U;
     if (charIsMotionworkEnabled(character) == 1)
@@ -4749,7 +4753,9 @@ void vfRestoreEnemySlotMotion(FCMG_t *slot) {
     Character *const character = slot->character;
     MotionWork *const motion = slot->motion;
     const std::uint32_t flags = slot->savedControlFlags;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     mtwkSetClipMode(motion, flags & 3U);
+#endif
     if (flags & 4U)
         SetCharacterCollisionEnabled(character, 1);
     if (!(flags & 8U))

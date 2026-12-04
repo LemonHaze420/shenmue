@@ -442,9 +442,16 @@ bool UpdateScreenFade(ScreenFadeState *state) {
         state->blue = state->targetBlue;
     }
     if (state->alpha != 0) {
-        const std::uint8_t red = state->red >> 16, green = state->green >> 16, blue = state->blue >> 16;
-        state->overlayColour = static_cast<std::uint32_t>(static_cast<std::uint8_t>(static_cast<std::uint32_t>(state->alpha) >> 16U)) << 24U |
-            static_cast<std::uint32_t>(red) << 16U | static_cast<std::uint32_t>(green) << 8U | blue;
+        const std::uint8_t alpha = state->alpha >> 16, red = state->red >> 16, green = state->green >> 16, blue = state->blue >> 16;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (state->maximumTime != state->remainingFrames)
+#endif
+            state->overlayColour = static_cast<std::uint32_t>(alpha) << 24U | static_cast<std::uint32_t>(red) << 16U |
+                static_cast<std::uint32_t>(green) << 8U | blue;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        else
+            state->overlayColour = 0xff000000U;
+#endif
         HLib::ExecuteCallbackNow(DrawScreenFade, state);
     }
     if (state->remainingFrames)
@@ -613,6 +620,16 @@ void WaitForNextTask(HLib::Task *filmTask, const ScreenFilmColourRequest &reques
         state.alphaStep = 0;
     }
     state.remainingFrames = duration;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    state.maximumTime = UINT32_MAX;
+    if (!(state.targetAlpha | state.targetBlue | state.targetGreen | state.targetRed | state.blue | state.green | state.red) &&
+        state.alpha == 0xff0000) {
+        state.maximumTime = duration - 1U;
+    } else if (!(state.targetBlue | state.targetGreen | state.targetRed | state.alpha | state.blue | state.green | state.red) &&
+        state.targetAlpha == 0xff0000) {
+        state.maximumTime = 1;
+    }
+#endif
 #endif
     HLib::ResolveDeferredCallback(filmTask);
 }

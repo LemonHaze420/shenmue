@@ -379,6 +379,7 @@ void AllocateMapEventComponent(Character *character) {
 // @verified - d
 void MEVW_Callback(Character *character, void *data) {
     MapEventComponentState *const state = static_cast<MapEventComponentState *>(data);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (HasCharacterMotionWork(character)) {
         switch (GetCharacterMotionCompatibilityResult(character)) {
         case 2:
@@ -388,6 +389,7 @@ void MEVW_Callback(Character *character, void *data) {
             break;
         }
     }
+#endif
     Vector3 position;
     GetCharacterWorldPosition(character, &position);
     std::uint32_t region = flddTestMapEventIntersection(&position);

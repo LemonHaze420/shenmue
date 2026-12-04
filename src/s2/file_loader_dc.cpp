@@ -55,6 +55,10 @@ DiscFileLocation discFileLocation SHENMUE_LOADER_INIT{};
 extern "C" std::uint32_t shenmue_dc_loader_sentinel;
 extern "C" void gdFsFinish();
 AreaTableEntry initialAreaTable = initialAreaTableEntry;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+const char legacyModelExtension[] = ".MT5";
+const char convertedModelExtension[] = ".MT7";
+#endif
 
 } // namespace
 
@@ -641,8 +645,13 @@ AreaTableEntry *GetAreaTableEntry(shen_name area) {
 std::int32_t shenLoadFile(const char *directory, const char *filename, void *destination, std::uint32_t size) {
     char normalized[16];
     SHENMUE_LOADER_STRCPY(normalized, filename);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, ".MT5"))
         SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
+#else
+    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, legacyModelExtension))
+        SHENMUE_LOADER_MEMCPY(extension, convertedModelExtension, 5);
+#endif
     FileState *const file = Archive_GetNextUnusedFileState();
     if (!file || !OpenFile(file, directory, normalized))
         return 0;
@@ -657,8 +666,13 @@ void *shenLoadFile(const char *directory, const char *filename, shen_name alloca
     char normalized[16];
     void *memory = SHENMUE_LOADER_NULL;
     SHENMUE_LOADER_STRCPY(normalized, filename);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, ".MT5"))
         SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
+#else
+    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, legacyModelExtension))
+        SHENMUE_LOADER_MEMCPY(extension, convertedModelExtension, 5);
+#endif
     const std::uint32_t size = shenOpenFile(directory, normalized);
     if (size && (memory = HLib::AllocateTaskData(size, allocationName)) != SHENMUE_LOADER_NULL) {
         FileState *const file = Archive_GetNextUnusedFileState();
@@ -739,8 +753,13 @@ void *shenLoadCompressedFile(const char *directory, const char *filename, shen_n
 void *ReadFile(const char *directory, const char *filename, shen_name allocationName) {
     char normalized[16];
     SHENMUE_LOADER_STRCPY(normalized, filename);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, ".MT5"))
         SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
+#else
+    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, legacyModelExtension))
+        SHENMUE_LOADER_MEMCPY(extension, convertedModelExtension, 5);
+#endif
     const std::uint32_t size = shenOpenFile(directory, normalized);
     if (!size)
         return SHENMUE_LOADER_NULL;

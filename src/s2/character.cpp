@@ -511,14 +511,22 @@ void SetCharacterScale(Character *character, const Vector3 *scale) {
     std::memcpy(reinterpret_cast<unsigned char *>(&character->scale) + sizeof(scaleXY), &scaleZ, sizeof(scaleZ));
 }
 #endif
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::uint8_t GetCharaFlag(const Character *character) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    return character->retainedRenderByte;
+#else
     return character->field99;
+#endif
 }
 #endif
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void SetCharaFlag(Character *character, std::uint8_t flag) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    character->retainedRenderByte = flag;
+#else
     character->field99 = flag;
+#endif
 }
 #endif
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)

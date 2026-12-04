@@ -1111,7 +1111,8 @@ _camCtrlSetFlag40000000__Q27shenmue2s2l = 0x8c06eb80; // type:func size:0x60
 _EV_SetAlignedShadowRange__Q27shenmue2s2f = 0x8c06ebe0; // type:func size:0x40
 _GetShadowRange__Q27shenmue2s2v = 0x8c06ec20; // type:func size:0x40
 _SHRG_Reader__Q27shenmue2s2PCv = 0x8c06ec60; // type:func size:0x40
-_CharDispCheck_Callback__Q27shenmue2s2Pv = 0x8c06eca0; // type:func size:0x1c0
+_CharDispCheck_Callback__Q27shenmue2s2Pv = 0x8c06eca0; // type:func size:0x40
+_TestCharacterVisibility__Q27shenmue2s2PQ37shenmue2s29CharacterPv = 0x8c06ece0; // type:func size:0x180
 FUN_8c06ee60 = 0x8c06ee60; // type:func size:0x100
 FUN_8c06ef60 = 0x8c06ef60; // type:func size:0x680
 FUN_8c06f5e0 = 0x8c06f5e0; // type:func size:0x5e0
@@ -1185,8 +1186,8 @@ _SetCharacterShadowY__Q27shenmue2s2PQ37shenmue2s29Characterf = 0x8c0714e0; // ty
 _GetCharacterShadowY__Q27shenmue2s2PCQ37shenmue2s29Character = 0x8c071500; // type:func size:0x20
 _EV_SetCharDisplay__Q27shenmue2s2PQ37shenmue2s29CharacterQ37shenmue2s219CharaVisibilityModel = 0x8c071520; // type:func size:0x60
 _IsOfThisVisibilityType__Q27shenmue2s2PCQ37shenmue2s29CharacterQ37shenmue2s219CharaVisibilityMode = 0x8c071580; // type:func size:0x40
-_mtwkSetClipMode__Q27shenmue2s2PQ37shenmue2s210MotionWorkl = 0x8c0715c0; // type:func size:0x20
-_mtwkGetClipMode__Q27shenmue2s2PCQ37shenmue2s210MotionWork = 0x8c0715e0; // type:func size:0x20
+_SetCharaFlag__Q27shenmue2s2PQ37shenmue2s29CharacterUc = 0x8c0715c0; // type:func size:0x20
+_GetCharaFlag__Q27shenmue2s2PCQ37shenmue2s29Character = 0x8c0715e0; // type:func size:0x20
 _charaSetDisplayEnabledFlag__Q27shenmue2s2PQ37shenmue2s29Characterl = 0x8c071600; // type:func size:0x40
 _charaIsDisplayCheckEnabled__Q27shenmue2s2PCQ37shenmue2s29Character = 0x8c071640; // type:func size:0x40
 _charaSetVisibilityFlagTo__Q27shenmue2s2PQ37shenmue2s29CharacterUl = 0x8c071680; // type:func size:0x40
@@ -1207,7 +1208,7 @@ _ExecuteCharacterCoreDraw__Q27shenmue2s2PQ37shenmue2s29Character = 0x8c0719c0; /
 _ExecuteCharacterCollisionDraw__Q27shenmue2s2PQ37shenmue2s29Character = 0x8c071a00; // type:func size:0x540
 _ApplyCharacterNodeTransformAndScale__Q27shenmue2s2PQ37shenmue2s29Character = 0x8c071f40; // type:func size:0x60
 _SetCharacterRadius__Q27shenmue2s2PQ37shenmue2s29Characterf = 0x8c071fa0; // type:func size:0x20
-FUN_8c071fc0 = 0x8c071fc0; // type:func size:0x60
+_GetCharacterDisplayRadius__Q27shenmue2s2PCQ37shenmue2s29Character = 0x8c071fc0; // type:func size:0x60
 _SetCharacterLayer__Q27shenmue2s2PQ37shenmue2s29Characterl = 0x8c072020; // type:func size:0x20
 _GetCharacterLayer__Q27shenmue2s2PCQ37shenmue2s29Character = 0x8c072040; // type:func size:0x20
 _GetCharacterResourceOwner__Q27shenmue2s2PCQ37shenmue2s29Character = 0x8c072060; // type:func size:0x20
@@ -1892,7 +1893,8 @@ FUN_8c09d100 = 0x8c09d100; // type:func size:0x40
 _shenGetMinutesUntilNextFrameMinute__Q27shenmue2s2v = 0x8c09d140; // type:func size:0x80
 _ScenarioConversationResultNullsub__Q27shenmue2s2v = 0x8c09d1c0; // type:func size:0x20
 _IsCurrentTimeRange__Q27shenmue2s2Ul = 0x8c09d1e0; // type:func size:0x80
-_stepUpdateFlagUtil__Q27shenmue2s2ll = 0x8c09d260; // type:func size:0x2c0
+_stepUpdateFlagUtil__Q27shenmue2s2ll = 0x8c09d260; // type:func size:0x220
+_AllocateFlagWork__Q27shenmue2s2v = 0x8c09d480; // type:func size:0xa0
 _PrintFlagDefinition__Q27shenmue2s2lUl = 0x8c09d520; // type:func size:0x660
 _GetInitialFlagValue__Q27shenmue2s2Ul = 0x8c09db80; // type:func size:0x40
 _GetFlagName__Q27shenmue2s2Ul = 0x8c09dbc0; // type:func size:0x20
@@ -2591,7 +2593,8 @@ _ExecMapEventSceneChange__Q27shenmue2s2PQ37shenmue2s222MapEventTaskParametersl =
 _CheckMapEventActionInput__Q27shenmue2s2v = 0x8c0cb840; // type:func size:0x60
 _SetMapEventRegionEnabled__Q27shenmue2s2PQ37shenmue2s222MapEventComponentStateUll = 0x8c0cb8a0; // type:func size:0x40
 _IsMapEventRegionEnabled__Q27shenmue2s2PCQ37shenmue2s222MapEventComponentStateUl = 0x8c0cb8e0; // type:func size:0x40
-_AllocateMapEventComponent__Q27shenmue2s2PQ37shenmue2s29Character = 0x8c0cb920; // type:func size:0xe0
+_AllocateMapEventComponent__Q27shenmue2s2PQ37shenmue2s29Character = 0x8c0cb920; // type:func size:0x60
+_MEVW_Callback__Q27shenmue2s2PQ37shenmue2s29CharacterPv = 0x8c0cb980; // type:func size:0x80
 _ParseMapEv__Q27shenmue2s2PQ37shenmue2s29Characterl = 0x8c0cba00; // type:func size:0x40
 _IsCharacterMapEvSuspended__Q27shenmue2s2PQ37shenmue2s29Character = 0x8c0cba40; // type:func size:0x40
 _SetCharacterMapRegionEnabled__Q27shenmue2s2PQ37shenmue2s29CharacterUll = 0x8c0cba80; // type:func size:0x40
@@ -8548,3 +8551,13 @@ __Q37shenmue2s240_GLOBAL_.N.src_s2_fight_motion.cppstable.fightMarkerHandlers = 
 __Q37shenmue2s240_GLOBAL_.N.src_s2_fight_motion.cppstable.fightFrameCallbacks = 0x8c25ff34; // type:data size:0xe4
 
 __Q27shenmue2s2.searchCommands = 0x8c25a614; // type:data size:0x68
+
+__Q27shenmue2s2.g_flagWork = 0x8c28c804; // type:data size:0x4
+
+__Q27shenmue2s2.flagFilenameTemplate = 0x8c24a088; // type:data size:0xa
+
+__Q27shenmue2s2.flagEmptyName = 0x8c24a078; // type:data size:0x8
+
+__Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.legacyModelExtension = 0x8c226b44; // type:data size:0x5
+
+__Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.convertedModelExtension = 0x8c226b4c; // type:data size:0x5

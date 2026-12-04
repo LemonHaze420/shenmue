@@ -160,8 +160,10 @@ const Matrix4x4 *mtwkGetBoneTransform(const MotionWork *work, std::int32_t boneI
 const Matrix4x4 *mtwkGetBoneTransform(const Character *character, std::int32_t boneIndex);
 bool mtwkGetBoneTargetPosition(const MotionWork *work, std::int32_t selector, Vector3 *position);
 bool mtwkGetControllerTargetPosition(const MotionWork *work, std::uint32_t controller, Vector3 &position);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint32_t mtwkGetClipMode(const MotionWork *work);
 void mtwkSetClipMode(MotionWork *work, std::int32_t mode);
+#endif
 bool mtwkSetRequestedRootMode(MotionWork *work, std::uint32_t mode);
 bool mtwkSetFrameTime(MotionWork *work, std::uint32_t frames, MotionRegion region);
 std::uint32_t mtwkSetProjectionAngle(MotionWork *work, std::int32_t angle, std::int32_t slot);
@@ -2095,6 +2097,7 @@ bool charIsMotionworkCulled(Character *character) {
 }
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::uint32_t GetCharacterMotionCompatibilityResult(const Character *character) {
     std::uint32_t result;
@@ -2109,6 +2112,7 @@ std::uint32_t GetCharacterMotionCompatibilityResult(const Character *character) 
 void SetCharacterMotionClipMode(Character *character, std::int32_t mode) {
     mtwkSetClipMode(static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION)), mode);
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void charSetTransformSource(
@@ -3668,6 +3672,7 @@ std::int32_t mtwkGetBonePairHeading(MotionWork *work, MotionBoneId first, Motion
 }
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::uint32_t mtwkGetClipMode(const MotionWork *work) {
     return work->clipMode;
@@ -3677,6 +3682,7 @@ std::uint32_t mtwkGetClipMode(const MotionWork *work) {
 void mtwkSetClipMode(MotionWork *work, std::int32_t mode) {
     work->clipMode = mode;
 }
+#endif
 
 // @verified - d
 std::int32_t charGetMotionWorkYaw(const Character *character) {

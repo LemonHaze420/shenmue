@@ -264,8 +264,13 @@ std::uint32_t RegisterMotionPropBank(void *data) {
             ++index;
         while (index < static_cast<std::int32_t>(SHENMUE_MOTION_BANK_COUNT(g_motionPropBanks)) && g_motionPropBanks[index].handle != -1);
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (index == 0x20)
         return UINT32_MAX;
+#else
+    if (index == static_cast<std::int32_t>(SHENMUE_MOTION_BANK_COUNT(g_motionPropBanks)))
+        return UINT32_MAX;
+#endif
     tail->next = &g_motionPropBanks[index];
     MotionPropBank *const bank = &g_motionPropBanks[index];
     g_motionPropBanks[index].handle = tail->handle + 1;
@@ -373,7 +378,7 @@ void AllocateMotionBanks(std::int32_t, std::uint32_t) {
         g_motionRegistry[index].next = SHENMUE_MOTION_BANK_NULL;
         g_motionRegistry[index].dataSize = 0;
     }
-    for (index = 1; index < 4; ++index) {
+    for (index = 1; index < static_cast<std::int32_t>(SHENMUE_MOTION_BANK_COUNT(g_motionPropBanks)); ++index) {
         g_motionPropBanks[index].handle = -1;
         g_motionPropBanks[index].data = SHENMUE_MOTION_BANK_NULL;
         g_motionPropBanks[index].previous = SHENMUE_MOTION_BANK_NULL;
@@ -455,7 +460,7 @@ std::byte *AllocateAndLoadMOTFiles() {
         g_motionRegistry[index].next = SHENMUE_MOTION_BANK_NULL;
         g_motionRegistry[index].dataSize = 0;
     }
-    for (index = 0; index < 4; ++index) {
+    for (index = 0; index < static_cast<std::int32_t>(SHENMUE_MOTION_BANK_COUNT(g_motionPropBanks)); ++index) {
         g_motionPropBanks[index].handle = -1;
         g_motionPropBanks[index].data = SHENMUE_MOTION_BANK_NULL;
         g_motionPropBanks[index].previous = SHENMUE_MOTION_BANK_NULL;

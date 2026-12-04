@@ -382,9 +382,21 @@ std::int32_t IsCurrentTimeRange(std::uint32_t range) {
     return 0;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static char flagFilenameTemplate[] = "FLAG0.BIN";
+static char flagEmptyName[] = "-empty-";
+#endif
+
 // @verified - d
 void AllocateFlagWork() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte *const data = static_cast<std::byte *>(shenLoadFile("misc", "FLAG.BIN", FLAG_DESCRIPTOR_STORAGE));
+#else
+    char filename[16];
+    strcpy(filename, flagFilenameTemplate);
+    filename[4] += static_cast<char>(g_loadedActNumber);
+    std::byte *const data = static_cast<std::byte *>(ReadFile("misc", filename, FLAG_DESCRIPTOR_STORAGE));
+#endif
     HLib::SetTaskDataMotionFlag(data);
     g_flagDescriptorData = data;
     g_flagWork = static_cast<std::uint16_t *>(HLib::AllocateTaskData(kFlagWorkBytes, FLAG_WORK_STORAGE));
@@ -604,6 +616,7 @@ std::uint32_t GetInitialFlagValue(std::uint32_t index) {
 }
 
 const char *GetFlagName(std::uint32_t flag) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!reinterpret_cast<const FlagBinHeader *>(g_flagDescriptorData)->field14)
         return "-empty-";
     if (!FindFlagDefinition(static_cast<std::int32_t>(flag)))
@@ -617,6 +630,9 @@ const char *GetFlagName(std::uint32_t flag) {
     if (offset)
         return reinterpret_cast<const char *>(table + offset);
     return "-empty-";
+#else
+    return flagEmptyName;
+#endif
 }
 
 // @verified - d

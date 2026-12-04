@@ -91,13 +91,7 @@ SHENMUE_MOTION_WORK_LAYOUT(sizeof(MotionWorkBindings) == 0x23b4);
 struct MotionWork {
     std::uint32_t rigBoneId;
     std::uint32_t useMatrixOverrides;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte retainedLowerRig[0x88];
-#else
-    std::byte retainedLowerRig[0x81];
-    std::uint8_t clipMode;
-    std::byte retained8a[6];
-#endif
     MotionRegionClock lowerBodyClock;
     std::byte retainedLowerControllers[0xd7c];
     MotionRegionClock chestClock;
@@ -296,8 +290,6 @@ SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, executionFlags) == 0x27ac);
 #endif
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, clipMode) == 0x23dc);
-#else
-SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, clipMode) == 0x89);
 #endif
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, regionFlags) == 0x23c0);
 SHENMUE_MOTION_WORK_LAYOUT(offsetof(MotionWork, requestedRootMode) == 0x23dd);
@@ -549,12 +541,16 @@ extern MotionWork *g_activeMotionWork;
 
 void mtwkGetRegionClocks(MotionWork *work, MotionRegionClock **lower, MotionRegionClock **chest, MotionRegionClock **head, MotionRegionClock **rightArm,
     MotionRegionClock **leftArm);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint32_t mtwkGetClipMode(const MotionWork *work);
 void mtwkSetClipMode(MotionWork *work, std::int32_t mode);
+#endif
 bool mtwkSetSequenceFlags(Character *character);
 void SetCharacterMotionEnabled(Character *character, std::int32_t enabled);
 void mtwkSetEnabled(MotionWork *work, std::int32_t enabled);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void SetCharacterMotionClipMode(Character *character, std::int32_t mode);
+#endif
 const Matrix4x4 *mtwkGetBoneTransform(const MotionWork *work, std::int32_t boneIndex);
 bool mtwkCopyBoneTransform(const MotionWork *work, std::int32_t boneIndex, Matrix4x4 *output);
 const Matrix4x4 *mtwkGetBoneTransform(const Character *character, std::int32_t boneIndex);

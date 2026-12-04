@@ -334,6 +334,43 @@ for k, section in enumerate(secs):
         raise ValueError("Native data owner changed size: " + name)
     owned_data.append((k, address, address + size))
     offset[k] = address - section[2]
+# Reserve whole, uniquely matched literal pools before inferred interior data.
+
+if __import__("os").environ.get("GJ_CHECK_OFFSET", "0") == "1":
+    explicit_data = []
+    explicit_sections = {}
+    for line in open(__import__("os").environ["GJ_DATAPLACE"]):
+        fields = line.split()
+        if len(fields) >= 2 and not fields[0].startswith("#"):
+            explicit_sections[norm(fields[0])] = int(fields[1], 16)
+    for owner_index, section in enumerate(secs):
+        if section[0] in (".rodata", ".data", ".bss") and norm(section[1]) in explicit_sections:
+            address = explicit_sections[norm(section[1])]
+            explicit_data.append((owner_index, address, address + section[3]))
+    exact_pools = []
+    for k, section in enumerate(secs):
+        if section[0] != ".rodata" or section[1] != ".rodata" or k not in offset:
+            continue
+        address, size = section[2] + offset[k], section[3]
+        declared_address = explicit_sections.get(norm(section[1]))
+        if declared_address is not None and declared_address != address:
+            continue
+        begin = bisect.bisect_left(relk, section[2])
+        if begin < len(relk) and relk[begin] < section[2] + size:
+            continue
+        data = img[section[2] - BASE:section[2] - BASE + size]
+        if not data:
+            continue
+        first = R.find(data)
+        if first != address - BASE or R.find(data, first + 1) >= 0:
+            continue
+        exact_pools.append((k, address, address + size))
+    for k, address, end in sorted(exact_pools, key=lambda row: row[1] - row[2]):
+        if any(k != owner and address < stop and start < end for owner, start, stop in owned_data + explicit_data):
+            continue
+        owned_data.append((k, address, end))
+        cstat["unique_exact_readonly_pools_protected"] += 1
+
 for k in list(offset):
     section = secs[k]
     if section[0] not in (".rodata", ".data", ".bss"):

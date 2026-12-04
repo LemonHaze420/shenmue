@@ -86,7 +86,7 @@ struct MotionPropBank {
     MotionPropBank *next;
 };
 SHENMUE_MOTION_REGISTRY_LAYOUT(sizeof(MotionPropBank) == 0x10);
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 SHENMUE_MOTION_REGISTRY_CONSTANT std::size_t kMotionPropBankCount = 6;
 #else
 SHENMUE_MOTION_REGISTRY_CONSTANT std::size_t kMotionPropBankCount = 4;

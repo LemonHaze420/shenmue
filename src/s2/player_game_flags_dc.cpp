@@ -104,6 +104,9 @@ std::uint32_t SetPlayerGameFlags(std::uint32_t mode, void *parameter) {
         break;
     case 22:
         mask = 0x400000;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        break;
+#endif
 
     case 23:
         model->secondaryInteractionDistanceLimit = *static_cast<float *>(parameter);
