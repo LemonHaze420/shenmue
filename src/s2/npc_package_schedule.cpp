@@ -4685,6 +4685,11 @@ void RegisterAuthoredNpcEntries(std::byte **records, NpcRouteSpline *routes) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void ReinitializeNpcRouteEntries() {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!IsNpcRegistryTaskActive())
+        return;
+    EV_ResetFreeTalkFlags();
+#endif
     InitializeNpcRouteEntries(0, 0, 1);
 }
 

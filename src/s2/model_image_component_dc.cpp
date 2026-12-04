@@ -54,6 +54,12 @@ std::int32_t modelImageReadCount, modelImageReadStride;
 
 namespace {
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+const char modelCharacterDirectoryFormat[] = "scene/%02d/model/chara";
+const char modelSceneDirectoryFormat[] = "scene/%02d/%c%c%c%c";
+const char modelHandDirectoryFormat[] = "scene/%02d/model/hand";
+#endif
+
 inline void RemoveImageString(ModelManagerTaskData *manager, char *value) {
     const std::size_t bytes = std::strlen(value) + 1;
     char *const next = value + bytes;
@@ -295,6 +301,16 @@ void AssignModelImageDefinition(HLib::Task *task, const CharacterTableArgument *
     std::int32_t threshold;
     std::int32_t map;
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const char *const characterFormat = "scene/%02d/model/chara";
+    const char *const sceneFormat = "scene/%02d/%c%c%c%c";
+    const char *const handFormat = "scene/%02d/model/hand";
+#else
+    const char *const characterFormat = modelCharacterDirectoryFormat;
+    const char *const sceneFormat = modelSceneDirectoryFormat;
+    const char *const handFormat = modelHandDirectoryFormat;
+#endif
+
     manager = static_cast<ModelManagerTaskData *>(HLib::GetTaskParameter(task));
     package = GetPakLoadParams() ? pakLoadGetNext() : 0;
     image = AllocateModelImageIndex(task, arguments[0].value.string);
@@ -379,20 +395,20 @@ void AssignModelImageDefinition(HLib::Task *task, const CharacterTableArgument *
         image->levels[position].threshold = threshold;
         if (*record.arguments[1].value.string == '@') {
             image->levels[position].filename = StoreImageString(manager, record.arguments[1].value.string + 1);
-            std::sprintf(directory, "scene/%02d/model/chara", static_cast<int>(g_actNumber));
+            std::sprintf(directory, characterFormat, static_cast<int>(g_actNumber));
         } else if (*record.arguments[1].value.string == '$') {
             map = static_cast<std::int32_t>(g_currentMap);
             image->levels[position].filename = StoreImageString(manager, record.arguments[1].value.string + 1);
-            std::sprintf(directory, "scene/%02d/%c%c%c%c", static_cast<int>(g_actNumber), static_cast<std::int8_t>(map),
+            std::sprintf(directory, sceneFormat, static_cast<int>(g_actNumber), static_cast<std::int8_t>(map),
                 static_cast<std::int8_t>(static_cast<std::uint32_t>(map) >> 8), static_cast<std::int8_t>((map << 8) >> 24),
                 static_cast<std::int8_t>(map >> 24));
         } else {
             image->levels[position].filename = StoreImageString(manager, record.arguments[1].value.string);
             if (record.arguments[1].value.string[3] == '_' && record.arguments[1].value.string[4] == 'U' &&
                 (record.arguments[1].value.string[5] == 'L' || record.arguments[1].value.string[5] == 'R') && record.arguments[1].value.string[6] == '.')
-                std::sprintf(directory, "scene/%02d/model/hand", static_cast<int>(g_actNumber));
+                std::sprintf(directory, handFormat, static_cast<int>(g_actNumber));
             else
-                std::sprintf(directory, "scene/%02d/model/chara", static_cast<int>(g_actNumber));
+                std::sprintf(directory, characterFormat, static_cast<int>(g_actNumber));
         }
         switch (load) {
         case 1:

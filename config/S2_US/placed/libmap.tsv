@@ -64,3 +64,5 @@ _njDrawPolygon	8c21a300
 _fmodf	8c221f00
 _isnanf	8c222120
 _strtok	8c220600
+__nj_vertex_buffer_	8c307c28
+_kmiCurrentVertexBuff	8c316a04

@@ -62,3 +62,5 @@ _kmFreeTexture	0c205600
 _memmove	0c215d40
 _njTranslate	0c1d7190
 _syG2Write	0c1f1860
+__nj_vertex_buffer_	0c2f4e98
+_kmiCurrentVertexBuff	0c303b28

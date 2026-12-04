@@ -2536,3 +2536,16 @@ bss	.data.shenmue_dc_particle_render_matrix
 bss	.data.shenmue_dc_particle_xy_matrix
 bss	.data.shenmue_dc_particle_xyz_matrix
 bss	.data.shenmue_s2_texanim_pose_word
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.aiBehaviours
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.guardChoices
+data	.data.guardCommands
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelCharacterDirectoryFormat
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelSceneDirectoryFormat
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelHandDirectoryFormat
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagCameraFrame
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagCameraPosition
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.previousCameraPosition
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.currentCameraPosition
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.orbitCameraPosition
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.orbitCameraTarget
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagPlayerAlpha

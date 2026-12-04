@@ -163,6 +163,25 @@ struct NativeNaviWindowState {
 
 typedef char NativeNaviWindowSizeCheck[sizeof(NativeNaviWindowState) == 0x4c ? 1 : -1];
 
+enum NaviWindowPhase {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    NaviWindowEnter = 1,
+    NaviWindowRefresh = 2,
+    NaviWindowChangePage = 3,
+    NaviWindowInput = 4,
+    NaviWindowExit = 5
+#else
+    NaviWindowDelay1 = 1,
+    NaviWindowDelay2 = 2,
+    NaviWindowLoad = 3,
+    NaviWindowEnter = 4,
+    NaviWindowRefresh = 5,
+    NaviWindowChangePage = 6,
+    NaviWindowInput = 7,
+    NaviWindowExit = 8
+#endif
+};
+
 namespace {
 
 void DrawNaviBackground(std::int32_t x, std::int32_t y, float zoom);
@@ -1748,28 +1767,60 @@ std::uint64_t AllocateNaviWindowLabelTextures() {
 
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static void CreateNaviWindowLabelTextures(NativeNaviWindowState &work);
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 
 namespace {
 
-std::int64_t InitializeNaviWindowResources() {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t
+#else
+std::int64_t
+#endif
+InitializeNaviWindowResources() {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    NativeNaviWindowState &window = *naviWindowWork;
+    window.dummySpriteData = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "NV_DUMMY.SPR", SHEN_NAME(NVDY));
+#else
+    auto &window = naviWindow;
     std::size_t bytes = 0;
-    (void)LoadLegacySprite("sprite", "NV_DUMMY.SPR", NWIN_DUMMY_FILE, naviWindow.dummySpriteData, bytes);
-    if (!naviWindow.dummySpriteData)
+    (void)LoadLegacySprite("sprite", "NV_DUMMY.SPR", NWIN_DUMMY_FILE, window.dummySpriteData, bytes);
+#endif
+    if (!window.dummySpriteData)
         return 0;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    std::byte *const ptx = static_cast<std::byte *>(HLib::AllocateTaskData(0x482c, SHEN_NAME(NTMP)));
+#else
     std::byte *const ptx = static_cast<std::byte *>(HLib::AllocateTaskData(GetTextureStorageSize(0x8081, 256, 256) + 48ULL, NWIN_TEXTURE_SCRATCH));
+#endif
     if (!ptx)
         return 0;
     for (std::uint32_t index = 0; index < 2; ++index) {
         const std::uint16_t size = static_cast<std::uint16_t>(128 + 128 * index);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        ParseGuiPtx(reinterpret_cast<TextureChunk *>(ptx), size, size, SHEN_NAME4('N', 'V', 'T', 'P'),
+            SHEN_NAME4('N', 'V', '0', 0) | ((index + '0') << 24), 0x302);
+        naviWindowPreviewTextures[index] = LoadAndFindTEXN_Wrapper(reinterpret_cast<TextureChunk *>(ptx));
+#else
         ParseGuiPtx(ptx, size, size, NWIN_PREVIEW_TEXTURE.name, ((index + 48U) << 24U) | make_shen_name('N', 'V', '0', '\0'), 0x8081);
         naviWindowPreviewTextures[index] = static_cast<std::int32_t>(ReadTexnTexture(ptx));
+#endif
     }
     HLib::FreeTaskData(ptx);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    CreateNaviWindowLabelTextures(window);
+    BuildNaviWindowRootLabels(window);
+    LoadNaviWindowPageSource(&window);
+    RefreshNaviWindowPreview(&window);
+#else
     AllocateNaviWindowLabelTextures();
-    BuildNaviWindowRootLabels(naviWindow);
+    BuildNaviWindowRootLabels(window);
     LoadNaviWindowPageSource();
     RefreshNaviWindowPreview();
+#endif
     return 1;
 }
 
@@ -1856,7 +1907,9 @@ static void DrawNaviWindow(void *) {
     if (!(work->drawFlags & 7U))
         return;
     navGetFolderEntries(work->selections[0]);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     const float scale = naviWindowScales[work->page];
+#endif
     LegacyIconSprite cursor;
     cursor.depth = 3.0f;
     cursor.rotation = 0;
@@ -1891,12 +1944,14 @@ static void DrawNaviWindow(void *) {
         }
         position.x = naviWindowPosition.x + 200.0f + 20.0f - 16.0f;
         position.y = naviWindowPosition.y + 160.0f + 20.0f - 16.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         const float width = 100.0f / work->mapScaleX * scale;
         if (work->page == 1) {
             DrawNaviWindowScaleIcon(&position, 100);
             position.x -= 64.0f;
             DrawNaviWindowScaleBar(&position, static_cast<std::int16_t>(width), 6.0f);
         }
+#endif
     }
     Vector2 labels;
     labels.x = naviWindowPosition.x - 200.0f;
@@ -2002,11 +2057,24 @@ void NVW_CtrlNaviWindow_Callback(void *) {
     switch (work->phase) {
     case 0:
         break;
-    case 1:
-        if (AdvanceIconPosition(&naviWindowPosition, 320.0f))
-            work->phase = 4;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case NaviWindowDelay1:
+        work->phase = NaviWindowDelay2;
         break;
-    case 4: {
+    case NaviWindowDelay2:
+        work->phase = NaviWindowLoad;
+        break;
+    case NaviWindowLoad:
+        InitializeNaviWindowResources();
+        work->drawFlags |= 7;
+        work->phase = NaviWindowEnter;
+        break;
+#endif
+    case NaviWindowEnter:
+        if (AdvanceIconPosition(&naviWindowPosition, 320.0f))
+            work->phase = NaviWindowInput;
+        break;
+    case NaviWindowInput: {
         work->drawFlags |= 2;
         help |= 0x600;
         if (work->page) {
@@ -2017,7 +2085,7 @@ void NVW_CtrlNaviWindow_Callback(void *) {
             if (work->availablePages & (1 << work->selections[0])) {
                 work->requestedPage = work->page + 1;
                 work->firstVisibleEntry = work->selections[1] = 0;
-                work->phase = 3;
+                work->phase = NaviWindowChangePage;
                 ExecuteAicaCommand(0x500ab, 0, 0);
                 input = 0;
             } else {
@@ -2027,9 +2095,9 @@ void NVW_CtrlNaviWindow_Callback(void *) {
         if (input & 0x200) {
             if (work->page > 0) {
                 work->requestedPage = work->page - 1;
-                work->phase = 3;
+                work->phase = NaviWindowChangePage;
             } else {
-                work->phase = 5;
+                work->phase = NaviWindowExit;
             }
             ExecuteAicaCommand(0x500ab, 0, 0);
             input = 0;
@@ -2073,7 +2141,7 @@ void NVW_CtrlNaviWindow_Callback(void *) {
             work->entryCount = NaviFolderEntryCount(work->selections[0], 2);
             if (previous != work->firstVisibleEntry + selection) {
                 work->drawFlags &= ~2;
-                work->phase = 2;
+                work->phase = NaviWindowRefresh;
                 ExecuteAicaCommand(0x500ab, 0, 0);
             }
         }
@@ -2082,15 +2150,15 @@ void NVW_CtrlNaviWindow_Callback(void *) {
         RequestHelpIconSelection(help);
         break;
     }
-    case 2:
+    case NaviWindowRefresh:
         RefreshNaviWindowPreview(work);
         if (work->page)
             RequestHelpIconSelection(0x200);
         else
             RequestHelpIconSelection(0x600);
-        work->phase = 4;
+        work->phase = NaviWindowInput;
         break;
-    case 3:
+    case NaviWindowChangePage:
         if (RetreatIconPosition(&naviWindowPosition, -300.0f)) {
             work->page = work->requestedPage;
             ReleaseNaviWindowStrips(2);
@@ -2103,10 +2171,10 @@ void NVW_CtrlNaviWindow_Callback(void *) {
             const NativeNaviFolderPage *const folder = navGetFolderPage(work->selections[0]);
             work->mapScaleX = folder->scaleX;
             work->mapScaleY = folder->scaleY;
-            work->phase = 1;
+            work->phase = NaviWindowEnter;
         }
         break;
-    case 5:
+    case NaviWindowExit:
         if (RetreatIconPosition(&naviWindowPosition, -300.0f)) {
             for (std::int32_t index = 0; index < 2; ++index) {
                 if (naviWindowPreviewTextures[index] != -1)
@@ -2277,23 +2345,35 @@ static void CreateNaviWindowLabelTextures(NativeNaviWindowState &work) {
 // @verified - d
 std::int32_t OpenNaviWindow() {
     NativeNaviWindowState *const work = naviWindowWork;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t index;
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     work->savedNpcLoadState = GetNpcNewLoadState();
+#endif
     work->labelScratch = work->mapImageData = work->dummySpriteData = 0;
     do {
         if (!work->task)
             break;
         naviWindowPreviewTexture = -1;
         work->availablePages = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         for (index = 0; index < 3; ++index)
+#else
+        for (std::int32_t index = 0; index < 3; ++index)
+#endif
             if (NaviFolderEntryMask(index, 2))
                 work->availablePages |= 1U << index;
         work->availableEntries = NaviFolderEntryMask(0, 2);
         work->entryCount = NaviFolderEntryCount(0, 2);
         if (!work->availablePages)
             break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        work->savedNpcLoadState = GetNpcNewLoadState();
+#endif
         EV_NPC_NewLoadSw(0);
         EV_ResetFreeTalkFlags();
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         work->dummySpriteData = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "NV_DUMMY.SPR", SHEN_NAME(NVDY));
         TextureChunk *const scratch = static_cast<TextureChunk *>(HLib::AllocateTaskData(0x482c, SHEN_NAME(NTMP)));
         if (scratch) {
@@ -2306,12 +2386,20 @@ std::int32_t OpenNaviWindow() {
         }
         CreateNaviWindowLabelTextures(*work);
         BuildNaviWindowRootLabels(*work);
+#endif
         naviWindowPosition.x = -300.0f;
-        work->phase = 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        work->phase = NaviWindowEnter;
         work->drawFlags = 7;
+#else
+        work->phase = NaviWindowDelay1;
+        work->drawFlags = 0;
+#endif
         work->selections[0] = work->selections[1] = work->page = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         LoadNaviWindowPageSource(work);
         RefreshNaviWindowPreview(work);
+#endif
         EV_EventSetUpHelpIcon_0(0x74, 0);
         icsToggleIconState(3, 1);
         HLib::ResolveDeferredCallback(work->task);
@@ -2371,9 +2459,19 @@ std::int32_t UpdateNaviWindow() {
 std::int32_t CloseNaviWindow(std::int32_t force) {
     NativeNaviWindowState *const work = naviWindowWork;
     if (work->task && force && work->phase) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        for (std::int32_t index = 0; index < 2; ++index) {
+            if (naviWindowPreviewTextures[index] != -1)
+                ReleaseNamedTexture_Wrapper(naviWindowPreviewTextures[index]);
+            naviWindowPreviewTextures[index] = -1;
+        }
+#endif
         ReleaseNaviWindowStrips(3);
         ReleaseNaviWindowAllocations(work);
         work->phase = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        icsToggleIconState(3, 0);
+#endif
         HLib::SetupTimedTask(work->task, 0);
         EV_NPC_NewLoadSw(work->savedNpcLoadState);
         return 1;

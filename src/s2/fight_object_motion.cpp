@@ -2415,8 +2415,13 @@ void ResolveStageObjectCollisionResponse(VOBJ_t *owner, FightRuntimePrefix *game
         vfResetStageObjectRotationImpulse(owner);
         owner->object.contactPosition.x = probe.previousPosition.x;
         owner->object.contactPosition.z = probe.previousPosition.z;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         owner->object.velocity.x *= -.4f;
         owner->object.velocity.z *= -.4f;
+#else
+        owner->object.velocity.x *= -.6f;
+        owner->object.velocity.z *= -.6f;
+#endif
         owner->object.reactionRotation.y = 0;
         owner->object.reactionRotation.z = 0;
         owner->object.yaw = -owner->object.yaw;

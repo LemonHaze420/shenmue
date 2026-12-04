@@ -23,8 +23,8 @@ void ShutdownLcdmTask();
 void LcdmInit(std::uintptr_t image);
 void lcdmRenderButtonGlyphs(const std::uint8_t *glyphs);
 
-char g_lcdmSmallDigitName[9] = "BT_S?   ";
-char g_lcdmLargeDigitName[9] = "BT_L?   ";
+char g_lcdmSmallDigitName[LCDM_DIGIT_NAME_SIZE] = {'B', 'T', '_', 'S', '?', ' ', ' ', ' '};
+char g_lcdmLargeDigitName[LCDM_DIGIT_NAME_SIZE] = {'B', 'T', '_', 'L', '?', ' ', ' ', ' '};
 HLib::Task *g_lcdmTask;
 LcdmTaskData *g_lcdmTaskData;
 std::byte *g_lcdMemory;

@@ -5582,7 +5582,11 @@ void UpdateEnemySlotActivation(FightRuntimePrefix *game) {
 void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     FightRuntimePrefix *game;
     FightActorRuntimePrefix *opponent, *paired;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t withinTen, nearOpponent;
+#else
+    std::int32_t nearOpponent;
+#endif
     std::uint8_t team;
     std::uint32_t selfHit, opponentHit, pairedHit, ground, reaction;
     std::int32_t action, pairedIndex, selfAngle, otherAngle;
@@ -5604,7 +5608,9 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     position.z = actor->contactPosition.z;
     reaction = 0;
     ground = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     withinTen = 0;
+#endif
     nearOpponent = game->state != 3;
     for (index = 0; index < 6; ++index) {
         FightActorRuntimePrefix *other;
@@ -5617,8 +5623,10 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
             length = shenmue::NativeSqrt(dx * dx + dz * dz);
             actor->contactDistances[index] = length;
             if (game->slotTeams[index] != team) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 if (length < 10)
                     withinTen = 1;
+#endif
                 if (length < 7)
                     nearOpponent = 1;
             }
@@ -5627,10 +5635,12 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     if (nearOpponent == 1)
         ground |= 4U;
     distance = actor->contactDistances[pairedIndex];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (FIGHT_FIELD(std::int8_t, game, 0x22c) == 1 && !FIGHT_FIELD(std::uint16_t, actor, 2) && !withinTen) {
         vfTryFightDialogue(game, 7);
         vfTryFightDialogue(game, 8);
     }
+#endif
     for (index = 0; index < 6; ++index) {
         std::uint32_t angle = 0;
         if (game->characters[index]) {
@@ -5649,10 +5659,12 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
         ground |= 1U;
     if (!((actor->actorFacingAngles[action] - static_cast<std::int16_t>(opponent->temporaryFacingAngle) + 0x4000) & 0x8000U))
         ground |= 2U;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if ((actor->moveFlags & 0x40000000U) && !(selfHit & 0x10U) && (opponentHit & 0x8d8110U) == 0x10000U && !(opponent->moveFlags & 0x20U) &&
         static_cast<std::uint16_t>(selfAngle + 0x1ffe) <= 0x3ffc && static_cast<std::int16_t>(otherAngle ^ 0x8000) >= -0x1ffe &&
         static_cast<std::int16_t>(otherAngle ^ 0x8000) <= 0x1ffe && !(distance > 3.0f) && (FIGHT_FIELD(std::uint8_t, paired, 0x39d) & 1U))
         reaction |= 0x40U;
+#endif
     std::int32_t guardEligible = 1;
     if (paired->hitStateFlags & 0x4000U) {
         if (paired->activeMotionFlags & 0x100000U)
@@ -5660,10 +5672,19 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
         else
             guardEligible = 0;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if ((actor->moveFlags & 0x40000000U) && !(selfHit & 0x8dc100U) && !(actor->activeMotionFlags & 0x800020U) && !(pairedHit & 0x8d8110U) &&
         !(paired->activeMotionFlags & 0x800020U) && paired->hp > 0 && guardEligible && FIGHT_FIELD(std::uint16_t, paired, 2) != 1 &&
         !(FIGHT_FIELD(const std::byte *, paired, 0x30)[25] & 2U) && (FIGHT_FIELD(std::uint16_t, paired, 0x42c) & 0xfffU) != 59 &&
         (FIGHT_FIELD(std::uint16_t, paired, 0x42c) & 0xfffU) != 58) {
+#else
+    if ((actor->moveFlags & 0x40000000U) && !(actor->stateFlags & 0x80U) && !(paired->stateFlags & 0x80U) && !(selfHit & 0x8dc100U) &&
+        !(actor->activeMotionFlags & 0x800000U) && !(pairedHit & 0x8d8110U) && !(paired->activeMotionFlags & 0x800020U) &&
+        !(__builtin_fabsf(actor->hp) < 0.00000011920929f) && !(__builtin_fabsf(paired->hp) < 0.00000011920929f) && guardEligible &&
+        FIGHT_FIELD(std::int16_t, paired, 2) != 1 && !(FIGHT_FIELD(const std::byte *, paired, 0x30)[25] & 2U) &&
+        (FIGHT_FIELD(std::uint16_t, paired, 0x42c) & 0xfffU) != 59 && (FIGHT_FIELD(std::uint16_t, paired, 0x42c) & 0xfffU) != 58 &&
+        actor->game->elapsedFrames != 0) {
+#endif
         if (static_cast<std::uint16_t>((selfAngle ^ 0x8000) + 0x1ffe) <= 0x3ffc && static_cast<std::uint16_t>((otherAngle ^ 0x8000) + 0x1ffe) <= 0x3ffc &&
             !(selfHit & 0x10U) && !(distance > FIGHT_FIELD(float, actor, 0x414)))
             reaction |= 2U;
@@ -5711,7 +5732,11 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
         ground |= 0x20U;
     std::uint32_t mask = 0;
     if ((actor->moveFlags & 0x40000000U) && (pairedHit & 0x102U) == 0x102U && static_cast<std::uint16_t>(selfAngle + 0x1554) <= 0x2aa8 &&
-        static_cast<std::int16_t>(otherAngle ^ 0x8000) >= -0x1554 && static_cast<std::int16_t>(otherAngle ^ 0x8000) <= 0x1554) {
+        (static_cast<std::int16_t>(otherAngle ^ 0x8000) >= -0x1554 && static_cast<std::int16_t>(otherAngle ^ 0x8000) <= 0x1554
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            || (FIGHT_FIELD(std::uint16_t, paired, 0x42c) & 0xfffU) == 0xc5cU
+#endif
+        )) {
         mask = 0x7fff00U;
         if (distance > 2.0f)
             mask &= 0xfff33fffU;
@@ -5748,8 +5773,10 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
         reaction |= 0x200U;
     actor->groundContactFlags = ground;
     actor->reactionFlags = reaction;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if ((actor->moveFlags & 0x40000000U) && FIGHT_FIELD(std::uint8_t, actor, 0x32b) == 14)
         vfDidCrossFightFrame(actor, static_cast<float>(FIGHT_FIELD(std::uint16_t, actor, 0x292)) - FIGHT_FIELD(float, actor, 0x26c));
+#endif
 }
 #undef FIGHT_FIELD
 

@@ -3854,7 +3854,11 @@ std::uint8_t ReactAliveTeamCountAtLeast(FightActorRuntimePrefix *actor) {
     const std::uint8_t ownSlot = static_cast<std::uint8_t>(actor->groupIndex);
     const std::uint8_t team = game->slotTeams[ownSlot];
     for (std::uint8_t slot = 0; slot < 6; ++slot)
-        if (game->characters[slot] && game->slotTeams[slot] == team && slot != ownSlot && !(__builtin_fabsf(game->actors[slot]->hp) < 0.00000011920929f))
+        if (game->characters[slot] && game->slotTeams[slot] == team && slot != ownSlot && !(__builtin_fabsf(game->actors[slot]->hp) < 0.00000011920929f)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            && !(game->actors[slot]->hitStateFlags & 0x14001U)
+#endif
+        )
             ++count;
     if (count >= static_cast<std::int8_t>(ExtendedReactionPc(actor)[1])) {
         SHENMUE_ACTION_VALUE(const std::uint8_t *, actor, 0x5b4) += 4;
@@ -3882,7 +3886,12 @@ std::uint8_t ReactTargetSurvivesDamage(FightActorRuntimePrefix *actor) {
 
 // @verified - d
 std::uint8_t ReactTargetStyleDiffers(FightActorRuntimePrefix *actor) {
-    if (SHENMUE_ACTION_VALUE(std::uint16_t, actor->actor, 2) != static_cast<std::int8_t>(ExtendedReactionPc(actor)[1])) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FightActorRuntimePrefix *const target = actor->actor;
+#else
+    FightActorRuntimePrefix *const target = SHENMUE_ACTION_VALUE(FightActorRuntimePrefix *, actor, 0x9c4);
+#endif
+    if (SHENMUE_ACTION_VALUE(std::uint16_t, target, 2) != static_cast<std::int8_t>(ExtendedReactionPc(actor)[1])) {
         SHENMUE_ACTION_VALUE(const std::uint8_t *, actor, 0x5b4) += 4;
         return 0;
     }

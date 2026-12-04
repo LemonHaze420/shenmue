@@ -157,7 +157,11 @@ extern "C" std::int32_t kmFlipFrameBuffer();
 extern "C" std::int32_t kmRender();
 extern "C" std::int32_t kmfGetInternalSystemMetrics(std::uint32_t *metrics);
 extern "C" std::uint32_t g_systemConfiguration[kSystemConfigurationWords] asm("__nj_SystemConfigStruct_");
+#if SHENMUE_IS_S2
+extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("_kmiCurrentVertexBuff");
+#else
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("__nj_vertex_buffer_");
+#endif
 extern "C" std::uint32_t g_sdkTextureMemoryBytes asm("__nj_texture_memory_size");
 extern "C" std::uint32_t *g_sdkUserVertexBuffer asm("__nj_usr_vertex_buffer_ptr_");
 extern "C" std::uint32_t g_sdkUserVertexBufferBytes asm("__nj_usr_vertex_buffer_size_");

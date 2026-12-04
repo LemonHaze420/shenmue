@@ -996,10 +996,25 @@ static const float impulseTableA[16] = {1, 1, 1, 1.2f, 1.4f, 1.6f, 1.8f, 2, 2.1f
 
 static const float impulseTableB[16] = {1, 1, 1, 1, 1, 1, 1, 1.2f, 1.4f, 1.6f, 2, 2.2f, 2.3f, 2.4f, 2.5f, 2.6f};
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
+std::int32_t ResetFightMotionFacing(FightActorRuntimePrefix *actor) {
+    actor->moveFlags &= ~0x440U;
+    actor->hitStateFlags &= ~0x200000U;
+    return 0;
+}
+#endif
+
 static const FightMarkerHandler fightMarkerHandlers[32] = {FinishFightMotionMarkers, SetFightRequestedAnimation, SetFightReactionFrameRange,
     SetFightGroundMotionWindow, SetFightAttackParameters, SetFightContactAttack, SetFightFacingWindow, SetFightFacingDelta, BeginFightReactionProgram,
     SetFightMotionImpulse, AppendFightReactionEvent, SetFightReactionEventFlags, SetFightContactFrames, SetFightPairContactFrames, ScaleFightAttackStrength,
-    SetFightPairReactionParameters, 0, 0, 0, ToggleFightMotionFacing, 0, 0, 0, 0, 0, 0, SetFightPartnerAttack, SetFightKnockbackScale, SetFightExtraAnimation,
+    SetFightPairReactionParameters, 0, 0,
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    0,
+#else
+    ResetFightMotionFacing,
+#endif
+    ToggleFightMotionFacing, 0, 0, 0, 0, 0, 0, SetFightPartnerAttack, SetFightKnockbackScale, SetFightExtraAnimation,
     SetFightFacingAnimation, SetFightMotionMarkerMask, SetFightSavedImpulse};
 
 const std::byte *motionFrameCursor;
@@ -5945,7 +5960,10 @@ namespace {
 // @verified - d
 std::int32_t BeginFightFrameRecovery(FightActorRuntimePrefix *actor) {
     mtwkSetExtraFlag(actor->motion, 0, 0);
-    MOTION_VALUE(std::uint32_t, actor, 0x318) = 0x6000000U;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if ((MOTION_VALUE(std::uint32_t, actor, 0x318) & 0xff000000U) != 0x08000000U)
+#endif
+        MOTION_VALUE(std::uint32_t, actor, 0x318) = 0x6000000U;
     MOTION_VALUE(std::uint16_t, actor, 0x3a0) = 0;
     return 0;
 }

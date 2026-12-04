@@ -11,6 +11,7 @@ namespace shenmue {
 namespace dc {
 namespace sdk {
 #if SHENMUE_IS_S2
+extern "C" KMVERTEXBUFFDESC _nj_vertex_buffer_;
 std::int32_t g_screenTextureError = 0;
 std::int32_t g_screenTextureTransformEnabled = 0;
 #endif
@@ -71,7 +72,7 @@ bool SetScreenTexture(std::int32_t texture, bool transparent) {
 
 // @verified - d
 void SubmitScreenPacket(const std::uint32_t *words, std::uint32_t bytes) {
-    KMVERTEXBUFFDESC *const descriptor = reinterpret_cast<KMVERTEXBUFFDESC *>(&g_sdkVertexBufferPointers);
+    KMVERTEXBUFFDESC *const descriptor = &_nj_vertex_buffer_;
     const std::uint32_t list = descriptor->pCurrentListState->ListType;
     const std::uint32_t cursor = reinterpret_cast<std::uintptr_t>(descriptor->pCurrentPtr[list]);
     const std::uint32_t queue = cursor >> 24U;
@@ -89,7 +90,7 @@ void SubmitScreenPacket(const std::uint32_t *words, std::uint32_t bytes) {
 
 // @verified - d
 void SubmitScreenTextureVertices(const float *vertices) {
-    KMVERTEXBUFFDESC *const descriptor = reinterpret_cast<KMVERTEXBUFFDESC *>(&g_sdkVertexBufferPointers);
+    KMVERTEXBUFFDESC *const descriptor = &_nj_vertex_buffer_;
     SubmitScreenPacket(descriptor->pGlobalParam, descriptor->pCurrentListState->GlobalParamSize);
     for (std::int32_t vertex = 0; vertex < 4; ++vertex, vertices += 7) {
         std::uint32_t packet[8];
@@ -163,13 +164,13 @@ void SetScreenUserClipMode(std::uint32_t mode) {
 
 // @verified - d
 void SetVertexListClipMode(std::uint32_t, std::uint32_t mode) {
-    KMVERTEXBUFFDESC *const descriptor = reinterpret_cast<KMVERTEXBUFFDESC *>(&g_sdkVertexBufferPointers);
+    KMVERTEXBUFFDESC *const descriptor = &_nj_vertex_buffer_;
     descriptor->pGlobalParam[0] = 0x800000U | (mode << 16);
 }
 
 // @verified - d
 void SetVertexListClipping(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom, std::uint32_t lists) {
-    KMVERTEXBUFFDESC *const descriptor = reinterpret_cast<KMVERTEXBUFFDESC *>(&g_sdkVertexBufferPointers);
+    KMVERTEXBUFFDESC *const descriptor = &_nj_vertex_buffer_;
     for (std::uint32_t list = 0; list < 5; ++list, lists >>= 1)
         if (lists & 1U)
             kmSetUserClipping(descriptor, list, left, top, right, bottom);

@@ -13670,7 +13670,11 @@ ConversationBuffer *FindConversationByPriority(std::uint32_t mask) noexcept {
 std::int32_t GetConversationCameraCode() {
     Vector3 position;
     camCtrlGetNextCamPos(&position);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     return static_cast<std::int32_t>(GetFieldSoundProperties(&position)) >> 16 & 15;
+#else
+    return static_cast<std::int32_t>(GetFieldCameraProperties(&position)) >> 16 & 15;
+#endif
 }
 
 #endif

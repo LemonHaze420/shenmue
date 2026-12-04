@@ -20,6 +20,9 @@ bool CheckSegmentCylinder(const Vector3 *start, const Vector3 *end, const Vector
 #endif
 void flddPushIntersectionFlag(std::uint16_t flags);
 std::uint32_t GetFieldSoundProperties(const Vector3 *position);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t GetFieldCameraProperties(const Vector3 *position);
+#endif
 const std::uint32_t *FindFieldCategoryRecord(std::uint32_t category);
 std::uint32_t IsWithinRadiusFromVector3PolyIntersectTest(const Vector3 *position, float radius);
 void TransformAgainstIntersectionResult(Vector3 *position);

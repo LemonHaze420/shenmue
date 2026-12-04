@@ -623,7 +623,11 @@ void ResetHandWatch(HandWatchControl *control) {
     control->armRotation.x = control->armRotation.y = control->armRotation.z = 0;
     control->armPosition.x = control->armPosition.y = control->armPosition.z = 0.0f;
     control->task = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     currentHandWatch->flags &= ~14U;
+#else
+    control->flags = 0;
+#endif
     control->root = 0;
     control->reader = 0;
 }

@@ -944,6 +944,7 @@ before src/common/math.cpp
 .text.flddQueryStairOrigin__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfPQ27shenmuet8Vector3T1ZfPl
 .text.flddQueryStairConnection__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfPQ27shenmuet8Vector3T1ZfPlT3
 .text.GetFieldSoundProperties__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
+.text.GetFieldCameraProperties__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
 .text.flddQueryCategory6InRadius__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
 .text.scenFindIntersection__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
 .text.plymDoIntersectionTest__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
@@ -1554,10 +1555,12 @@ before src/common/math.cpp
 .text.InitializeFlagWeatherMode__Q27shenmue2s2v
 .text.shenScheduleFlagCallback__Q27shenmue2s2Uls
 .text.npcSetCycleTimeLimitExpiry__Q27shenmue2s2Uls
+.text.Queue_FLAG_CheckTask__Q27shenmue2s2v
 .text.Queue_FLAG_CheckTask__Q27shenmue2s2Ul
 .text.flagInitContext__Q27shenmue2s2RQ37shenmue2s214ShenPlayerDataUl
 .text.shenUpdatePlayerDataFlags__Q27shenmue2s2l
 .text.shenUpdateFlagTargets__Q27shenmue2s2PQ37shenmue2s212SearchTarget
+.text.FLAG_CheckTask_Callback__Q27shenmue2s2Pv
 .text.shenUpdateFlagEvaluation__Q27shenmue2s2l
 .text.flagAddCandidate__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s210FlagRecordf
 .text.flagRegisterCandidate__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s210FlagRecord
@@ -2109,6 +2112,7 @@ before src/common/math.cpp
 .text.RefreshNaviWindowPreview__Q27shenmue2s2PQ37shenmue2s221NativeNaviWindowState
 .text.DrawNaviWindowLabel__Q27shenmue2s2UlRCQ27shenmuet8Vector2T1ZfUl
 .text.CreateNaviWindowLabelTextures__Q27shenmue2s2RQ37shenmue2s221NativeNaviWindowState
+.text.InitializeNaviWindowResources__Q37shenmue2s238_GLOBAL_.N.src_s2_navigation.cppstablev
 .text.OpenNaviWindow__Q27shenmue2s2v
 .text.UpdateNaviWindow__Q27shenmue2s2v
 .text.CloseNaviWindow__Q27shenmue2s2l
@@ -5878,6 +5882,7 @@ before src/common/math.cpp
 .text.AiPost__H1i51_Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefixPQ47shenmue2s*_GLOBAL_.N.*cpp??????11FightAiSlot_v
 .text.AiPost__H1i53_Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefixPQ47shenmue2s*_GLOBAL_.N.*cpp??????11FightAiSlot_v
 .text.AiPost__H1i57_Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefixPQ47shenmue2s*_GLOBAL_.N.*cpp??????11FightAiSlot_v
+.text.AiPost__H1i16_Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefixPQ47shenmue2s*_GLOBAL_.N.*cpp??????11FightAiSlot_v
 .text.AiPost__H1i25_Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefixPQ47shenmue2s*_GLOBAL_.N.*cpp??????11FightAiSlot_v
 .text.AiPost__H1i33_Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefixPQ47shenmue2s*_GLOBAL_.N.*cpp??????11FightAiSlot_v
 .text.AiPost__H1i34_Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefixPQ47shenmue2s*_GLOBAL_.N.*cpp??????11FightAiSlot_v
@@ -6281,6 +6286,7 @@ before src/common/math.cpp
 .text.SetFightPairContactFrames__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefix
 .text.ScaleFightAttackStrength__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefix
 .text.SetFightPairReactionParameters__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefix
+.text.ResetFightMotionFacing__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefix
 .text.ToggleFightMotionFacing__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefix
 .text.SetFightPartnerAttack__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefix
 .text.SetFightKnockbackScale__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s223FightActorRuntimePrefix

@@ -42,9 +42,11 @@
 namespace shenmue {
 namespace s2 {
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 
 namespace {
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 constexpr std::int16_t sectorAngles[16]{6656, 8192, 9472, 12288, 12288, 13056, 13056, 13824, 13824, 14592, 14592, 16896, 16896, 17664, 17664, 17664};
 
@@ -65,7 +67,11 @@ constexpr std::uint8_t nearbyChoices[4]{201, 202, 201, 202};
 
 constexpr std::uint8_t retreatChoices[4]{204, 204, 201, 202};
 
-constexpr std::uint8_t guardChoices[3]{219, 220, 221};
+#endif
+
+const std::uint8_t guardChoices[3] = {219, 220, 221};
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 constexpr std::uint8_t hitChoices[8]{204, 204, 201, 202, 202, 201, 217, 217};
 
@@ -75,6 +81,8 @@ struct VFAIBehaviour {
     std::int8_t (*update)(VFActor *, VFSlotRuntimeState *);
     void (*post)(VFActor *, VFSlotRuntimeState *);
 };
+
+#endif
 
 } // namespace
 
@@ -1215,6 +1223,10 @@ template <> void AiPost<13>(FightActorRuntimePrefix *self, FightAiSlot *runtime)
 
 template <> void AiPost<15>(FightActorRuntimePrefix *self, FightAiSlot *runtime);
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+template <> void AiPost<16>(FightActorRuntimePrefix *self, FightAiSlot *runtime);
+#endif
+
 template <> void AiPost<17>(FightActorRuntimePrefix *self, FightAiSlot *runtime);
 
 template <> void AiPost<21>(FightActorRuntimePrefix *self, FightAiSlot *runtime);
@@ -1447,11 +1459,29 @@ static const FightAiInputSequence aiDefaultCommands[19] = {{0, 127, 0, 0, 0, 0, 
 static const FightAiBehaviour aiBehaviours[58] = {{AiPredicate<0>, AiPost<0>}, {AiPredicate<1>, AiPost<1>}, {AiPredicate<2>, AiPost<2>},
     {AiPredicate<3>, AiPost<3>}, {AiPredicate<4>, AiPost<4>}, {AiPredicate<5>, AiPost<5>}, {AiAttackChance, AiPost<6>}, {AiPredicate<7>, 0},
     {AiPredicate<8>, AiPost<8>}, {AiPredicate<9>, 0}, {AiPredicate<10>, AiPost<10>}, {AiPredicate<11>, AiPost<11>}, {AiPredicate<12>, AiPost<12>},
-    {AiPredicate<13>, AiPost<13>}, {AiPredicate<14>, 0}, {AiPredicate<15>, AiPost<15>}, {AiPredicate<16>, 0}, {AiPredicate<17>, AiPost<17>},
+    {AiPredicate<13>, AiPost<13>}, {AiPredicate<14>, 0}, {AiPredicate<15>, AiPost<15>}, 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {AiPredicate<16>, 0},
+#else
+    {AiPredicate<16>, AiPost<16>},
+#endif
+    {AiPredicate<17>, AiPost<17>},
     {AiPredicate<18>, 0}, {AiPredicate<19>, 0}, {0, 0}, {AiPredicate<21>, AiPost<21>}, {AiPredicate<22>, AiPost<22>}, {AiPredicate<23>, AiPost<23>},
     {AiPredicate<24>, AiPost<24>}, {AiPredicate<25>, AiPost<25>}, {AiPairGuard, AiPost<26>}, {AiPredicate<27>, AiPost<27>}, {AiPredicate<28>, AiPost<28>},
-    {AiPredicate<29>, AiPost<29>}, {AiPredicate<30>, AiPost<30>}, {AiPredicate<31>, AiPost<31>}, {AiPredicate<32>, AiPost<32>}, {AiPredicate<33>, AiPost<33>},
-    {AiPredicate<34>, AiPost<34>}, {AiPredicate<35>, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {AiPredicate<40>, AiPost<40>}, {AiPredicate<41>, AiPost<41>},
+    {AiPredicate<29>, AiPost<29>}, 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {AiPredicate<30>, AiPost<30>},
+#else
+    {AiAttackChance, AiPost<6>},
+#endif
+    {AiPredicate<31>, AiPost<31>}, {AiPredicate<32>, AiPost<32>}, {AiPredicate<33>, AiPost<33>},
+    {AiPredicate<34>, AiPost<34>}, 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {AiPredicate<35>, 0},
+#else
+    {AiPredicate<22>, AiPost<22>},
+#endif
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {AiPredicate<40>, AiPost<40>}, {AiPredicate<41>, AiPost<41>},
     {AiPredicate<42>, 0}, {0, 0}, {AiPredicate<44>, AiPost<44>}, {AiPredicate<45>, AiPost<45>}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {AiPredicate<50>, AiPost<50>},
     {AiPredicate<51>, AiPost<51>}, {0, 0}, {AiPredicate<53>, AiPost<53>}, {AiPredicate<54>, 0}, {AiPredicate<55>, 0}, {0, 0}, {AiPredicate<57>, AiPost<57>}};
 
@@ -4135,12 +4165,26 @@ template <> std::int8_t AiPredicate<18>(FightActorRuntimePrefix *self, FightAiSl
 
 template <> std::int8_t AiPredicate<19>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
     FightActorRuntimePrefix *const other = self->actor;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if ((other->groundContactFlags & 1) ||
         static_cast<std::int16_t>(
             std::fabs(static_cast<float>(static_cast<std::int16_t>(other->actorFacingAngles[self->groupIndex] - other->temporaryFacingAngle)))) > 8192)
         return 29;
     if ((other->motionFlags & 0x100U) == 0 && (other->activeMotionFlags & 0x4000U))
         return -1;
+#else
+    const std::int8_t target = AiTarget(self);
+    const float reach = other->attackReach;
+    const float distance = self->contactDistances[target];
+    if (AiTarget(other) != self->groupIndex)
+        return -1;
+    if (self->groundContactFlags & 1U)
+        return 29;
+    if (!(other->motionFlags & 0x100U))
+        return -1;
+    if ((other->hitStateFlags & 0x100U) && distance > reach + 0.5f)
+        return -1;
+#endif
     if (AiGuardProximity(self, *runtime) == -1)
         return -1;
     return 5;
@@ -4479,6 +4523,10 @@ template <> std::int8_t AiPredicate<10>(FightActorRuntimePrefix *self, FightAiSl
 
 template <> std::int8_t AiPredicate<33>(FightActorRuntimePrefix *self, FightAiSlot *) {
     FightActorRuntimePrefix *const other = self->actor;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (AiTarget(other) != self->groupIndex)
+        return -1;
+#endif
     if (!(other->hitStateFlags & 0x100U))
         return -1;
     if (other->motionFlags & 0x10000000U)
@@ -4658,7 +4706,11 @@ template <> void AiPost<12>(FightActorRuntimePrefix *self, FightAiSlot *) {
 template <> void AiPost<13>(FightActorRuntimePrefix *self, FightAiSlot *) {
     FightActorRuntimePrefix *other = fightAiGame->actors[AiTarget(self)];
     const std::uint8_t *const authored = reinterpret_cast<const std::uint8_t *>(self->motionParameters);
-    if ((other->hitStateFlags & 0x200U) || reinterpret_cast<FightAiActorView *>(other)->impactFrame - static_cast<std::int16_t>(other->animationTime) > 4) {
+    if ((other->hitStateFlags & 0x200U) ||
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        (other->activeMotionFlags & 0x80000U) ||
+#endif
+        reinterpret_cast<FightAiActorView *>(other)->impactFrame - static_cast<std::int16_t>(other->animationTime) > 4) {
         const std::uint8_t *choices = authored + 102;
         if (self->contactDistances[AiTarget(self)] > 2.2f)
             choices += 2;
@@ -4739,7 +4791,12 @@ template <> void AiPost<26>(FightActorRuntimePrefix *self, FightAiSlot *) {
 }
 
 template <> void AiPost<27>(FightActorRuntimePrefix *self, FightAiSlot *) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     static std::uint8_t choices[4] = {204, 204, 201, 202};
+#else
+    static std::uint8_t guardCommands[4] = {204, 204, 201, 202};
+    std::uint8_t *const choices = guardCommands;
+#endif
     AiChooseCommand(self, choices, 4, 0);
 }
 
@@ -4863,6 +4920,25 @@ template <> void AiPost<57>(FightActorRuntimePrefix *self, FightAiSlot *runtime)
     } else
         self->inputFlags = 0;
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+template <> void AiPost<16>(FightActorRuntimePrefix *self, FightAiSlot *) {
+    if (!(self->activeMotionFlags & 0x2000000U)) {
+        AiResetPhase(self);
+        SHENMUE_REACTION_VALUE(FightReactionPc, self, 0x5b0) = 0;
+        SHENMUE_REACTION_VALUE(FightReactionPc, self, 0x5b4) = SHENMUE_REACTION_VALUE(FightReactionPc, self, 0x28);
+        SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x5a8) = 0;
+        SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x5a6) = 0;
+    }
+    if (self->game->elapsedTicks & 1U) {
+        const std::uint8_t state = static_cast<std::uint8_t>(self->actor->retained2a9[0]);
+        if (state == 3 || state == 0 || (self->activeMotionFlags & 0x2000000U))
+            AiChooseCommand(self, guardChoices, 3, 0);
+        else
+            AiSelectCommand(self, 217, 0);
+    }
+}
+#endif
 
 template <> void AiPost<25>(FightActorRuntimePrefix *self, FightAiSlot *) {
     AiSelectCommand(self, 209, 0);

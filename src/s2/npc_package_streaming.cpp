@@ -3107,10 +3107,14 @@ std::uint64_t SetNpcColdResetMode(std::uint32_t mode) {
 std::int32_t PrepareNpcAllFromArray() {
     std::int32_t released = 1;
     if (IsNpcRegistryTaskActive()) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (GetNpcNewLoadState())
+#endif
         EV_NPC_NewLoadSw(0);
         ReleaseNpcTransitionHumanPackages();
         NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
         for (std::int32_t index = 0; index < npcAuthoredEntryCount; ++index, ++entry) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const std::uint32_t flags = entry->flags;
             if (flags & 8U)
                 continue;
@@ -3124,6 +3128,10 @@ std::int32_t PrepareNpcAllFromArray() {
                 BeginNpcRouteStreamOut(entry, 0);
             if (entry->flags & 4U)
                 UpdateNpcStreamFade(entry);
+#else
+            if (!SetNpcStreamLifecycleState(entry, 1))
+                released = 0;
+#endif
         }
     }
     return released;

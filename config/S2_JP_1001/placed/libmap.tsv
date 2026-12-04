@@ -60,3 +60,5 @@ __nj_SystemConfigStruct_	8c30866c
 _kmFreeTexture	8c20f760
 _syCacheOCBP	8c1f9c80
 _kmUseAnotherModifier	8c20eea0
+__nj_vertex_buffer_	8c309068
+_kmiCurrentVertexBuff	8c317e44

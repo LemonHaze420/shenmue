@@ -76,6 +76,11 @@
 #include "s2/file_loader_dc.hpp"
 #include "s2/scene_assets_dc.hpp"
 #include "s2/time_program_dc.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/camera_dc.hpp"
+#include "s2/area_jump_dc.hpp"
+#include "s2/pause.hpp"
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -97,7 +102,11 @@ std::int32_t flagIsPlayerNearPoint(const FlagRecord *record);
 bool ryoCheckInRangeForFlag(const FlagRecord *record);
 std::int32_t LockFlagPlayerControl(std::int32_t mode);
 void shenMoveToFreeQuest();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint32_t FlagBranch(FlagRecord **record, std::int32_t condition);
+#else
+void FlagBranch(FlagRecord **record, std::int32_t condition);
+#endif
 void flagResetNpcLoad();
 std::int32_t *FlagContextTable();
 FlagRecord *FlagRecordAt(std::int32_t *table, std::int32_t offset);
@@ -114,6 +123,12 @@ bool flagTransformCharaOffset(shen_name name, const Vector3 &offset, Vector3 &po
 
 std::int32_t IsCurrentTimeRange(std::uint32_t range);
 void InitializeFlagWeatherMode();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void stepScheduleFlagCallback();
+void ReinitializeNpcRouteEntries();
+void ReleaseNpcScriptRouteOwner();
+#endif
+
 std::int32_t flagInitContext(ShenPlayerData &data, shen_name context);
 std::int32_t shenUpdatePlayerDataFlags(std::int32_t active);
 void shenRestartPlayerDataFlagEvaluation();
@@ -122,6 +137,10 @@ SearchTarget *shenFindFlagTarget(shen_name name);
 static std::int32_t FlagRecordLength(const FlagRecord *record);
 std::int32_t EV_authSceneCtrl(std::int32_t operation);
 void ResetFlagWorkFromDescriptor();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void shenEvaluateFlagContexts();
+void SetHelpIconTopic(std::int32_t topic);
+#endif
 void SetSystemManageSource(const char *source);
 
 std::int32_t DiffMinutes(const DateTime &first, const DateTime &second);
@@ -155,6 +174,15 @@ Vector3 flagLocation;
 FlagCandidate flagCandidates[10] = {};
 std::int32_t flagCandidateCount;
 std::uint32_t flagDebugFlags;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t flagCameraFrame;
+Vector3 flagCameraPosition;
+Vector3 previousCameraPosition;
+Vector3 currentCameraPosition;
+Vector3 orbitCameraPosition;
+Vector3 orbitCameraTarget;
+float flagPlayerAlpha;
+#endif
 
 const FlagSector flagSectors[13] = {
     {1.8f, 0x8000, 0x3000, 0x3e38, {0.0f, 0.0f, 0.0f}, 0.3f},
@@ -234,10 +262,19 @@ std::int32_t EV_GetShenmueFlag(std::int32_t flag) {
 
 // @verified - d
 void EV_stepSetFlags(std::int32_t flag, std::int32_t mode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (stepUpdateFlagUtil(flag, mode) & 1U)
+#else
+    if (flag && (stepUpdateFlagUtil(flag, mode) & 1U))
+#endif
         stepUpdateFlagUtil(200, 0);
     stepUpdateFlagUtil(500, 0);
     InitializeFlagWeatherMode();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    stepScheduleFlagCallback();
+    if (flag == 100)
+        ReinitializeNpcRouteEntries();
+#endif
 }
 
 std::int32_t GetShenmueFlag(std::int32_t flag, std::int32_t) {
@@ -619,7 +656,9 @@ std::int16_t shenGetSleepScheduleFlag() {
 
 // @verified - d
 void InitializeFlagWeatherMode() {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    WSCN_SetWeatherShouldUpdateDay(GetInternalFlag(1001) != 0);
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
     WSCN_SetWeatherShouldUpdateDay(EV_GetPlayerFlag(PlayerFlagReadMode_Internal, 1001) != 0);
 #else
     SetWeatherShouldUpdateDay(EV_GetPlayerFlag(PlayerFlagReadMode_Internal, 1001) != 0);
@@ -659,6 +698,21 @@ void stepScheduleFlagCallback() {
     }
     if (!GetShenmueFlag(277, 0))
         shenScheduleFlagCallback(0, 0);
+}
+#endif
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void FLAG_CheckTask_Callback(void *);
+
+void Queue_FLAG_CheckTask() {
+    plymSetCallback(shenRestartPlayerDataFlagEvaluation);
+    InitializeFlagWeatherMode();
+    RemoveInventoryItem(69, 1);
+    Queue_FLAG_CheckTask(g_currentMap);
+    HLib::EnqueueTaskWithoutParameter(FLAG_CheckTask_Callback, 12, 14, SHEN_NAME(FLGS));
+    shenPlayerData.state = 0;
+    if (HasSavedAreaJumpLocation())
+        shenPlayerData.state |= 1U;
 }
 #endif
 
@@ -837,6 +891,56 @@ std::int32_t shenUpdateFlagTargets(SearchTarget *targets) {
     return count;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void FLAG_CheckTask_Callback(void *) {
+    flagCameraPosition = previousCameraPosition;
+    previousCameraPosition = currentCameraPosition;
+    camCtrlGetNextCamPos(&currentCameraPosition);
+    if (flagCameraFrame) {
+        Character *player = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo;
+        if (flagCameraFrame == 1) {
+            Vector3 position;
+            Vector3i rotation;
+            GetCharacterWorldPosition(player, &position);
+            GetCharacterWorldRotation(player, &rotation);
+            camCtrlComputeOrbitCameraFromTarget(&position, static_cast<std::int16_t>(rotation.y), &orbitCameraPosition, &orbitCameraTarget);
+            charaGetMotWorldPos(player, 5, &position);
+            if (0.5f > GetSquaredEuclideanDistance(&currentCameraPosition, &position)) {
+                flagPlayerAlpha = 0.0f;
+                SetCharacterAlpha(player, 0.0f);
+            } else {
+                flagPlayerAlpha = 1.0f;
+            }
+        }
+        ++flagCameraFrame;
+        flagCameraPosition = currentCameraPosition;
+        flagCameraPosition.x += (orbitCameraPosition.x - currentCameraPosition.x) * 0.3f;
+        flagCameraPosition.y += (orbitCameraPosition.y - currentCameraPosition.y) * 0.3f;
+        flagCameraPosition.z += (orbitCameraPosition.z - currentCameraPosition.z) * 0.3f;
+        camCtrlSetNextPosition(flagCameraPosition);
+        if (1.0f > flagPlayerAlpha) {
+            flagPlayerAlpha = flagPlayerAlpha + 0.1f < 1.0f ? flagPlayerAlpha + 0.1f : 1.0f;
+            SetCharacterAlpha(player, flagPlayerAlpha);
+        } else {
+            if (flagCameraFrame > 30)
+                flagCameraFrame = 0;
+            if (0.0004f > GetSquaredEuclideanDistance(&flagCameraPosition, &orbitCameraPosition))
+                flagCameraFrame = 0;
+        }
+    }
+    if ((shenPlayerData.flags & SPF_DetachedVoicePending) && !cvsHasValidConverseData(shenPlayerData.voice)) {
+        std::int32_t bank[2];
+        bank[0] = shenPlayerData.record->argument[0];
+        bank[1] = 0;
+        EV_FreeAuthorPak(0, reinterpret_cast<const char *>(bank));
+        FlagBranch(&shenPlayerData.record, 1);
+        shenPlayerData.flags &= ~SPF_DetachedVoicePending;
+        shenToggleAreaFlags(0);
+        SetPlayerControlEnabled(1);
+    }
+}
+#endif
+
 // @verified - d
 std::int32_t shenUpdateFlagEvaluation(std::int32_t mode) {
     flagCandidateCount = 0;
@@ -856,6 +960,15 @@ std::int32_t shenUpdateFlagEvaluation(std::int32_t mode) {
         }
         return 0;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (shenPlayerData.flags & SPF_SearchReleasePending) {
+        if (srchHasActiveLockonTarget())
+            return 0;
+        shenPlayerData.flags &= ~SPF_SearchReleasePending;
+    }
+    if (shenPlayerData.flags & SPF_DetachedVoicePending)
+        return 0;
+#endif
     if (shenPlayerData.flags & SPF_VoicePending) {
         if (!cvsHasValidConverseData(shenPlayerData.voice)) {
             std::int32_t bank[2];
@@ -883,7 +996,11 @@ std::int32_t shenUpdateFlagEvaluation(std::int32_t mode) {
     }
 #endif
     if (shenPlayerData.flags & SPF_PackLoadPending) {
-        if (!PakLoadWait() && GetPlayerAreaControlState(1))
+        if (!PakLoadWait() && GetPlayerAreaControlState(1)
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            && !flagCameraFrame
+#endif
+        )
             shenPlayerData.flags = (shenPlayerData.flags & ~SPF_PackLoadPending) | SPF_PackExecutePending;
         else
             return 1;
@@ -891,13 +1008,21 @@ std::int32_t shenUpdateFlagEvaluation(std::int32_t mode) {
     if (shenPlayerData.flags & SPF_PackExecutePending) {
         shenPlayerData.flags &= ~SPF_PackExecutePending;
         shenMoveToFreeQuest();
-        if (shenPlayerData.record->opcode == 0x2c || shenPlayerData.record->opcode == 0x41)
+        if (
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            shenPlayerData.record->opcode == 0x2c ||
+#endif
+            shenPlayerData.record->opcode == 0x41)
             ExecuteCurrentAreaMainFunction(
                 static_cast<EventFunctionType>(shenPlayerData.record->argument[3]), reinterpret_cast<std::uintptr_t>(&shenPlayerData.record->argument[4]));
         else
             ExecuteCurrentAreaMainFunction(
                 static_cast<EventFunctionType>(shenPlayerData.record->argument[3]), static_cast<std::uintptr_t>(shenPlayerData.record->argument[4]));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (static_cast<std::uint8_t>(shenPlayerData.record->opcode - 0x2c) <= 1U) {
+#else
+        if (shenPlayerData.record->opcode == 0x2d) {
+#endif
             shenPlayerData.record = shenPlayerData.firstRecord;
             shenPlayerData.callDepth = 0;
         } else
@@ -915,13 +1040,44 @@ std::int32_t shenUpdateFlagEvaluation(std::int32_t mode) {
         shenPlayerData.flags &= ~SPF_SpecialPosePending;
     }
     flagCandidateCount = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    shenPlayerData.requestedHelpTopic = 0;
+    SearchTarget *target = shenPlayerData.targets;
+    if (target && target->name) {
+        do {
+            if ((target->name & 0xffffU) == 0x4345U)
+                target->flags |= 2;
+            ++target;
+        } while (target->name);
+    }
+    if (mode == 0)
+        shenPlayerData.state &= ~1U;
+#endif
     const std::int32_t result = shenEvaluateFlag(shenPlayerData, mode);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!result)
+        shenEvaluateFlagContexts();
+    SetHelpIconTopic(shenPlayerData.requestedHelpTopic);
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t count = flagCandidateCount;
     if (count) {
+#else
+    if (flagCandidateCount) {
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         float nearest = 99.0f;
+#else
+        float nearest = 9999.0f;
+        std::int32_t count = flagCandidateCount;
+#endif
         FlagCandidate *candidate = flagCandidates;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         FlagRecord *selected = 0;
         g_selectedFlagCandidate = candidate->record;
+#else
+        FlagRecord *selected = candidate->record;
+#endif
         do {
             if (nearest > candidate->distanceSquared) {
                 nearest = candidate->distanceSquared;
@@ -1027,7 +1183,11 @@ static void flagRewindPlayerData(ShenPlayerData &) {
 std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
     FlagRecord *record = shenPlayerData.record;
     if (shenPlayerData.flags & SPF_FadeHold)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         return 0;
+#else
+        return 1;
+#endif
     if (shenPlayerData.flags & SPF_WaitTimeAdvance) {
         FlagRecord *const deadline = shenPlayerData.deadlineRecord;
         switch (static_cast<std::int32_t>(plymGetAreaExitState())) {
@@ -1061,10 +1221,14 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
     struct {
         std::int8_t result;
         std::int8_t actionButtonRegistered;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         std::int8_t queueFilmTask;
+#endif
         std::int8_t debugDraw;
         std::int32_t continueEvaluation;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         std::int32_t helpTopic;
+#endif
         Character *player;
         Vector3 playerPosition;
         std::int32_t playerYaw;
@@ -1073,9 +1237,13 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
     state.playerYaw = 0;
     state.continueEvaluation = 1;
     state.result = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     state.helpTopic = 0;
+#endif
     state.actionButtonRegistered = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     state.queueFilmTask = 0;
+#endif
     state.searchTarget = srchGetTargetName(0);
     state.debugDraw = static_cast<std::int8_t>(flagDebugFlags & 2U);
     state.player = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo;
@@ -1131,9 +1299,14 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             if (hour < static_cast<std::uint32_t>(record->argument[0]) ||
                 (hour == static_cast<std::uint32_t>(record->argument[0]) && dateTime.minute < record->argument[1])) {
                 if (shenPlayerData.idleEvaluations <= 2 || data.deferredRecord == record) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     flagRewindPlayerData(data);
                     shenPlayerData.idleEvaluations = 0;
                     state.continueEvaluation = 0;
+#else
+                    shenPlayerData.idleEvaluations = 0;
+                    FlagBranch(&record, 0);
+#endif
                 } else {
                     shenPlayerData.deadlineRecord = record;
                     FlagBranch(&record, 1);
@@ -1159,7 +1332,14 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
         }
         case FlagOp::AdvanceTimeToDeadline: {
             FlagRecord *const deadline = shenPlayerData.deadlineRecord;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            shenToggleAreaFlags(1);
+#endif
             plymAdvanceTime(static_cast<std::uint8_t>(deadline->argument[0]), static_cast<std::uint8_t>(deadline->argument[1]));
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            SetScenarioFollowCharacter(shen_name());
+            ReleaseNpcScriptRouteOwner();
+#endif
             shenPlayerData.flags |= SPF_WaitTimeAdvance;
             data.deferredRecord = deadline;
             shenPlayerData.record = deadline;
@@ -1225,6 +1405,14 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
                 FlagBranch(&record, 0);
             }
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::IfActEquals:
+            FlagBranch(&record, g_loadedActNumber == record->argument[0]);
+            break;
+        case FlagOp::IfMapEquals:
+            FlagBranch(&record, g_currentMap == static_cast<std::uint32_t>(record->argument[0]));
+            break;
+#endif
         case FlagOp::IfPlayerInRect: {
             Vector3 first, second;
             if (flagDebugFlags & 1U)
@@ -1253,16 +1441,48 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             EV_stepSetFlags(record->argument[0], record->argument[1]);
             FlagBranch(&record, 1);
             break;
-        case FlagOp::SetLoadingPhaseBits:
-            state.queueFilmTask = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::ApplyInvertedFlagSteps: {
+            const std::int32_t flag = record->argument[0];
+            stepUpdateFlagUtil(flag, GetShenmueFlag(flag, 0) ^ 1);
             FlagBranch(&record, 1);
             break;
+        }
+#endif
+        case FlagOp::SetLoadingPhaseBits:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            state.queueFilmTask = 1;
+            FlagBranch(&record, 1);
+#else
+            shenPlayerData.loadingPhase |= static_cast<std::uint32_t>(record->argument[0]);
+            FlagBranch(&record, 1);
+            if (shenPlayerData.loadingPhase & 1U)
+                state.result = 1;
+#endif
+            break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::StartFlagCamera:
+            if (0.040000003f > GetSquaredEuclideanDistance(&currentCameraPosition, &flagCameraPosition) && shenPlayerData.updateCount > 2) {
+                flagCameraFrame = 1;
+                Vector3 position;
+                camCtrlGetNextCamPos(&position);
+                camCtrlSetState(9);
+                camCtrlSetNextPosition(position);
+            }
+            FlagBranch(&record, 1);
+            break;
+#endif
         case FlagOp::IfCurfewSceneChange:
             if (shenIsCurfewSceneChange())
                 FlagBranch(&record, 1);
             else
                 FlagBranch(&record, 0);
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::IfSavedAreaJump:
+            FlagBranch(&record, shenPlayerData.state & 1U);
+            break;
+#endif
         case FlagOp::SetTimeOfDay: {
             DateTime dateTime;
             shenGetCurrentDateTime(dateTime);
@@ -1361,16 +1581,28 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             if (!pack)
                 goto packFailed;
             if (static_cast<std::uint8_t>(static_cast<std::uint8_t>(record->opcode) - 0x18U) <= 1U || record->opcode == FlagOp::LoadPackNext ||
-                record->opcode == FlagOp::LoadPackNextAlt) {
+                record->opcode == FlagOp::LoadPackNextAlt
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                || record->opcode == FlagOp::LoadEventPackRestartValue
+#endif
+            ) {
                 pakLoadFlush();
                 if (record->argument[3]) {
                     shenMoveToFreeQuest();
-                    if (record->opcode == FlagOp::LoadPackRestartValue)
+                    if (record->opcode == FlagOp::LoadPackRestartValue
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                        || record->opcode == FlagOp::LoadEventPackRestartValue
+#endif
+                    )
                         ExecuteCurrentAreaMainFunction(static_cast<EventFunctionType>(record->argument[3]), static_cast<std::uintptr_t>(record->argument[4]));
                     else
                         ExecuteCurrentAreaMainFunction(
                             static_cast<EventFunctionType>(record->argument[3]), reinterpret_cast<std::uintptr_t>(&record->argument[4]));
-                    if (static_cast<std::uint8_t>(static_cast<std::uint8_t>(record->opcode) - 0x18U) <= 1U) {
+                    if (static_cast<std::uint8_t>(static_cast<std::uint8_t>(record->opcode) - 0x18U) <= 1U
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                        || record->opcode == FlagOp::LoadEventPackRestartValue
+#endif
+                    ) {
                         flagRewindPlayerData(data);
                         state.continueEvaluation = 0;
                     } else {
@@ -1429,6 +1661,21 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             state.result = 1;
             state.continueEvaluation = 0;
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::WaitSearchRelease:
+            FlagBranch(&record, 1);
+            if (srchHasActiveLockonTarget()) {
+                srchRequestLockonExit();
+                shenPlayerData.flags |= SPF_SearchReleasePending;
+                shenPlayerData.record = record;
+                state.result = 1;
+                state.continueEvaluation = 0;
+            }
+            break;
+        case FlagOp::IfCurfewWithin:
+            FlagBranch(&record, shenGetMinutesUntilNextFrameMinute() <= record->argument[0]);
+            break;
+#endif
         case FlagOp::IfCharaSector: {
             const FlagSector *const sector = &flagSectors[record->argument[1]];
             if (0.0f > sector->radius) {
@@ -1469,6 +1716,9 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             break;
         }
         case FlagOp::IfPointOnScreenOrSearch:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::IfPointOnScreenOrSearchB:
+#endif
             flagLocation = *reinterpret_cast<const Vector3 *>(&record->argument[0]);
             if (state.searchTarget) {
                 if (state.searchTarget == record->argument[4])
@@ -1498,6 +1748,26 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             FlagBranch(&record, IsWithinLocationScreenSpace(target->position.x, target->position.y, target->position.z));
             break;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::IfEntityOnScreenEnable: {
+            SearchTarget *const target = shenFindFlagTarget(shen_name(static_cast<std::uint32_t>(record->argument[0])));
+            if (!target) {
+                FlagBranch(&record, 0);
+                break;
+            }
+            target->flags &= ~2U;
+            flagLocation = target->position;
+            if (state.searchTarget) {
+                if (state.searchTarget == record->argument[0])
+                    FlagBranch(&record, 1);
+                else
+                    FlagBranch(&record, 0);
+                break;
+            }
+            FlagBranch(&record, IsWithinLocationScreenSpace(target->position.x, target->position.y, target->position.z));
+            break;
+        }
+#endif
         case FlagOp::IfScenarioRecord:
             flagSetLocationToChara(shen_name(static_cast<std::uint32_t>(record->argument[0])));
             if (static_cast<std::int32_t>(GetActiveScenarioCharacter()) == record->argument[0])
@@ -1531,7 +1801,11 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             break;
         }
         case FlagOp::IfInternalFlagEquals:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (EV_GetPlayerFlag(PlayerFlagReadMode_Internal, static_cast<std::int16_t>(record->argument[0])) == record->argument[1])
+#else
+            if (static_cast<std::int32_t>(GetInternalFlag(static_cast<std::int16_t>(record->argument[0]))) == record->argument[1])
+#endif
                 FlagBranch(&record, 1);
             else
                 FlagBranch(&record, 0);
@@ -1581,6 +1855,13 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
         case FlagOp::IfActionButtonOrSearch: {
             shen_name button;
             std::int32_t named, bindings, nearest;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            std::int32_t condition = 0;
+            if (!shenGetMinutesUntilNextFrameMinute()) {
+                FlagBranch(&record, condition);
+                break;
+            }
+#endif
             if (record->opcode == FlagOp::IfActionButtonOrSearch && state.searchTarget) {
                 FlagBranch(&record, 1);
                 break;
@@ -1592,10 +1873,17 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             named = record->opcode == FlagOp::IfNamedActionButton;
             bindings = static_cast<std::int32_t>(GetMediatedButtonBindings(button));
             nearest = flagRegisterCandidate(record);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if ((state.searchTarget || nearest) && bindings && btnCheck(button)) {
                 FlagBranch(&record, 1);
                 break;
             }
+#else
+            if (((state.searchTarget && srchHasActiveLockonTarget()) || (nearest && !srchHasActiveLockonTarget())) && bindings && btnCheck(button))
+                condition = 1;
+            else
+#endif
+            {
             if (!state.actionButtonRegistered) {
                 if (record->opcode == FlagOp::IfNamedActionButton)
                     GetBattleDataConfig(0, button);
@@ -1603,9 +1891,16 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
                     RegisterButtonMediation(button, &flagLocation, 0x40004U);
                 state.actionButtonRegistered = 1;
             }
+            }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (FlagRecordLength(record) >= named + 2 && nearest)
                 state.helpTopic = record->argument[named];
             FlagBranch(&record, 0);
+#else
+            if (FlagRecordLength(record) >= named + 2 && (nearest || state.searchTarget))
+                shenPlayerData.requestedHelpTopic = static_cast<std::int16_t>(record->argument[named]);
+            FlagBranch(&record, condition);
+#endif
             break;
         }
         case FlagOp::IfSearchTarget:
@@ -1634,6 +1929,11 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             else
                 FlagBranch(&record, 0);
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::IfRyoNotBusyOrSearch:
+            FlagBranch(&record, ryoNotBusy() || srchHasActiveLockonTarget());
+            break;
+#endif
         case FlagOp::IfAuthorNotLoaded:
             if (!EV_authSceneCtrl(-1))
                 FlagBranch(&record, 1);
@@ -1658,6 +1958,12 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             state.result = 1;
             break;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::SetPlayerFlag1000:
+            plymAddFlags(0x1000U);
+            FlagBranch(&record, 1);
+            break;
+#endif
         case FlagOp::LockPlayerControlMode3:
             LockFlagPlayerControl(2);
             FlagBranch(&record, 1);
@@ -1668,6 +1974,13 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             FlagBranch(&record, 1);
             state.result = 1;
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case FlagOp::LockPlayerControlMode2:
+            LockFlagPlayerControl(3);
+            FlagBranch(&record, 1);
+            state.result = 1;
+            break;
+#endif
         case FlagOp::IfPlayerControlEnabled:
             if (IsPlayerControlEnabled())
                 FlagBranch(&record, 1);
@@ -1689,10 +2002,19 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             shenPlayerData.flags |= SPF_FadeHold;
             shenPlayerData.record = reinterpret_cast<FlagRecord *>(reinterpret_cast<std::int32_t *>(record) + FlagRecordLength(record));
             LockFlagPlayerControl(1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const ScreenFilmColourRequest request = {{0, 0, 0, 0}, {255, 0, 0, 0}, 30};
+#else
+            ScreenFilmColourRequest request = {};
+            request.target[0] = 255;
+            request.durationFrames = 30;
+#endif
             WaitForNextTask(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask, request, 0);
             if (record->opcode == FlagOp::FadeOutSoundAndHold)
                 spmFadeOut(0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            SetLoadingBusy();
+#endif
             state.result = 1;
             state.continueEvaluation = 0;
             break;
@@ -1718,6 +2040,7 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             state.continueEvaluation = 0;
             break;
         case FlagOp::PlayVoice: {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             std::int32_t bank[2];
             std::int32_t voiceCode[3];
             bank[0] = record->argument[0];
@@ -1725,12 +2048,23 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             voiceCode[0] = record->argument[0];
             voiceCode[1] = record->argument[1];
             voiceCode[2] = 0;
+#else
+            std::int32_t bank[2] = {record->argument[0], 0};
+            std::int32_t voiceCode[3] = {record->argument[0], record->argument[1], 0};
+#endif
             if (!EV_FreeAuthorPak(1, reinterpret_cast<const char *>(bank))) {
                 FlagBranch(&record, 1);
                 break;
             }
             shenPlayerData.voice = EV_PlayDialogue(reinterpret_cast<const char *>(voiceCode));
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if ((shenPlayerData.flags & SPF_Active) && shenPlayerData.record)
+                shenPlayerData.flags |= SPF_VoicePending;
+            else
+                shenPlayerData.flags |= SPF_DetachedVoicePending;
+#else
             shenPlayerData.flags |= SPF_VoicePending;
+#endif
             shenPlayerData.record = record;
             state.continueEvaluation = 0;
             break;
@@ -1793,6 +2127,7 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             break;
         }
     } while (state.continueEvaluation);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (ryoNotBusy()) {
         if (state.helpTopic) {
             if (!(shenPlayerData.flags & SPF_HelpIconShown)) {
@@ -1808,6 +2143,7 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
         HLib::Task *task = HLib::EnqueueTaskWithoutParameter(FlagFilmTask, 15, 11, SHEN_NAME(FLAG));
         HLib::SetupTimedTask(task, 2);
     }
+#endif
     return state.result;
 }
 
@@ -2018,6 +2354,11 @@ std::int32_t LockFlagPlayerControl(std::int32_t mode) {
     case 2:
         shenToggleAreaFlags(3);
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 3:
+        shenToggleAreaFlags(2);
+        break;
+#endif
     }
     return 1;
 }
@@ -2032,14 +2373,31 @@ std::uint32_t shenIsCurfewSceneChange() {
 namespace {
 
 void shenMoveToFreeQuest() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     shenToggleAreaFlags(0);
     srchReset();
     shenPlayerData.freeQuestActive = 1;
+#else
+    FinishLoading();
+    srchReset();
+    shenToggleAreaFlags(0);
+    EV_EventSetUpHelpIcon_0(0, 0);
+    shenPlayerData.helpTopic = shenPlayerData.requestedHelpTopic = 0;
+    shenPlayerData.freeQuestActive = 1;
+    flagCameraFrame = 0;
+    shenPlayerData.requiredRecord = shenPlayerData.triggerRecord;
+#endif
 }
 
 // @verified - d
-std::uint32_t FlagBranch(FlagRecord **record, std::int32_t condition) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t
+#else
+void
+#endif
+FlagBranch(FlagRecord **record, std::int32_t condition) {
     std::uint32_t count;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (*reinterpret_cast<std::int32_t *>(*record) < 0)
         condition ^= 1;
     if (condition)
@@ -2049,8 +2407,22 @@ std::uint32_t FlagBranch(FlagRecord **record, std::int32_t condition) {
         packed <<= 1;
         count = packed >> 17;
     }
+#else
+    if (*reinterpret_cast<const std::int32_t *>(*record) < 0) {
+        if (condition)
+            count = (*record)->branch & 0x7fffU;
+        else
+            count = (*record)->length;
+    } else if (condition) {
+        count = (*record)->length;
+    } else {
+        count = (*record)->branch;
+    }
+#endif
     *record = reinterpret_cast<FlagRecord *>(reinterpret_cast<std::uint32_t *>(*record) + count);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return count;
+#endif
 }
 
 std::int32_t *FlagContextTable() {

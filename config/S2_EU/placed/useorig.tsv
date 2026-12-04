@@ -7,7 +7,7 @@ _ADXF_LoadPartitionNw	8c03ccb0
 _ADXF_GetPtStat	8c03cde0
 _am2Inflate	8c051bb8
 _SetVertexListClipping__Q37shenmue2dc3sdkllllUl	8c1e2f00
-_SetVertexListClipMode__Q37shenmue2dc3sdkUlUl	8c1e2f80
+_SetVertexListClipMode__Q37shenmue2dc3sdkUlUl	8c1e2fa0
 _InitializeRenderingMode__Q37shenmue2dc3sdkv	8c1e3220
 _FlushPaletteData	8c1e25a0
 

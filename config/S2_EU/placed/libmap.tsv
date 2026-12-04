@@ -60,3 +60,5 @@ _kmFreeTexture	8c210960
 _syCacheOCBP	8c1fae80
 _kmUseAnotherModifier	8c2100a0
 _njDrawPolygon	8c21b880
+__nj_vertex_buffer_	8c30d258
+_kmiCurrentVertexBuff	8c31c034

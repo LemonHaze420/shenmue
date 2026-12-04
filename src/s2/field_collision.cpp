@@ -4710,15 +4710,8 @@ std::uint32_t flddTestMapEventIntersection(const Vector3 &position) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-std::uint32_t GetFieldSoundProperties(const Vector3 *position) {
-    flddPushIntersectionFlag(4);
-    float distance = FindFieldIntersectionHeight(position) - position->y;
-    if (distance < 0.0f)
-        distance = -distance;
-    if (distance > 2.0f)
-        return 0;
-    const std::uint32_t *const record = FindFieldCategoryRecord(2);
+namespace {
+inline std::uint32_t PackFieldSoundProperties(const std::uint32_t *record) {
     std::uint32_t value;
     if (record) {
         const std::uint32_t low = record[0];
@@ -4727,6 +4720,27 @@ std::uint32_t GetFieldSoundProperties(const Vector3 *position) {
         value = 0;
     return value;
 }
+} // namespace
+
+// @verified - d
+std::uint32_t GetFieldSoundProperties(const Vector3 *position) {
+    flddPushIntersectionFlag(4);
+    float distance = FindFieldIntersectionHeight(position) - position->y;
+    if (distance < 0.0f)
+        distance = -distance;
+    if (distance > 2.0f)
+        return 0;
+    return PackFieldSoundProperties(FindFieldCategoryRecord(2));
+}
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t GetFieldCameraProperties(const Vector3 *position) {
+    flddPushIntersectionFlag(4);
+    if (FindFieldIntersectionHeight(position) == -FLT_MAX)
+        return 0;
+    return PackFieldSoundProperties(FindFieldCategoryRecord(2));
+}
+#endif
 
 #endif
 

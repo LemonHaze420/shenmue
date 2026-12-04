@@ -513,7 +513,7 @@ _shenmue_dc_mt7_single_packets_alpha:
     bra .Lmt7_packets_block_0018
     mov.l @r4+,r0
 .Lmt7_packets_block_0027:
-    .long __nj_vertex_buffer_
+    .long _kmiCurrentVertexBuff
 .Lmt7_packets_block_0028:
     .long __Q37shenmue2dc3sdk.g_mt7PacketScratch
 .Lmt7_packets_block_0029:
@@ -2845,7 +2845,7 @@ _shenmue_dc_mt7_single_packets_alpha:
     rts
     fmov.s @r15+,fr12
 .Lmt7_packets_block_0203:
-    .long __nj_vertex_buffer_
+    .long _kmiCurrentVertexBuff
 .Lmt7_packets_block_0204:
     .long __Q37shenmue2dc3sdk.g_mt7PacketScratch
 .Lmt7_packets_block_0205:
@@ -8247,7 +8247,7 @@ _shenmue_dc_mt7_lit_packets_alpha:
     .word 0x0009
     .word 0x0009
 .Lmt7_packets_block_0546:
-    .long __nj_vertex_buffer_
+    .long _kmiCurrentVertexBuff
 .Lmt7_packets_block_0547:
     .long __Q37shenmue2dc3sdk.g_mt7PacketScratch
 .Lmt7_packets_block_0548:
@@ -10748,7 +10748,7 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
 .Lmt7_packets_block_0750:
-    .long __nj_vertex_buffer_
+    .long _kmiCurrentVertexBuff
 .Lmt7_packets_block_0751:
     .long __Q37shenmue2dc3sdk.g_mt7PacketScratch
 .Lmt7_packets_block_0752:
@@ -13044,7 +13044,7 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
 .Lmt7_packets_block_0941:
-    .long __nj_vertex_buffer_
+    .long _kmiCurrentVertexBuff
 .Lmt7_packets_block_0942:
     .long __Q37shenmue2dc3sdk.g_modelScale
 .Lmt7_packets_block_0943:
