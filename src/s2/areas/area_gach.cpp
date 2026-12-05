@@ -136,10 +136,19 @@ void Speak(GachTaskWork *work, unsigned char mode) {
     case 0: {
         unsigned char choice = FTBL.GetRandomNumberInRange(2.0f);
         if (choice == 0)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            GachQueueMessage("●青１回５ドルか…");
+#else
             work->voice = FTBL.EV_PlayDialogue("0108A031");
+#endif
         else
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            GachQueueMessage("●青ガチャガチャ…＆１回５ドルか…");
+        return;
+#else
             work->voice = FTBL.EV_PlayDialogue("0108A036");
         break;
+#endif
     }
     case 1: {
         unsigned char choice = FTBL.GetRandomNumberInRange(2.0f);
@@ -183,20 +192,37 @@ void Speak(GachTaskWork *work, unsigned char mode) {
         unsigned char choice = FTBL.GetRandomNumberInRange(3.0f);
         switch (choice) {
         case 0:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            work->voice = FTBL.EV_PlayDialogue("0108A009");
+#else
             EVT_AT_SetVoice("0108A009", 4);
+#endif
             break;
         case 1:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            work->voice = FTBL.EV_PlayDialogue("0108A010");
+#else
             EVT_AT_SetVoice("0108A010", 4);
+#endif
             break;
         default:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            work->voice = FTBL.EV_PlayDialogue("0108A011");
+#else
             EVT_AT_SetVoice("0108A011", 4);
+#endif
             break;
         }
         break;
     }
     default:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EventAssertNullsub("./src/et_GACH.c", 0x52a);
+        return;
+#else
         FTBL.EventAssertNullsub("./src/et_GACH.c", 0x646);
         break;
+#endif
     }
 }
 #else
@@ -222,7 +248,11 @@ void Speak(GachTaskWork *work, std::uint8_t mode) {
     }
     case 4: {
         const std::int32_t choice = static_cast<std::int32_t>(GetRandomNumberInRange(3));
-        EVT_AT_SetVoice(choice == 0 ? "0108A009" : choice == 1 ? "0108A010" : "0108A011", 1, 4); // @text 0108A009 EN: "No, I guess not." | JA: "いや、やめとこう。" ; 0108A010 EN: "I guess not." | JA: "やっぱり、やめよう。" ; 0108A011 EN: "I won't this time." | JA: "やめとくか。"
+        EVT_AT_SetVoice(choice == 0 ? "0108A009" :
+                choice == 1         ? "0108A010" :
+                                      "0108A011",
+            1,
+            4); // @text 0108A009 EN: "No, I guess not." | JA: "いや、やめとこう。" ; 0108A010 EN: "I guess not." | JA: "やっぱり、やめよう。" ; 0108A011 EN: "I won't this time." | JA: "やめとくか。"
         return;
     }
     default:
@@ -252,6 +282,18 @@ void SpeakPrize(GachTaskWork *work) {
             break;
         }
     } else if (work->previousItem == gachCatalog[GachPrizeIndex(work)].item) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        switch ((unsigned char)FTBL.GetRandomNumberInRange(3.0f)) {
+        case 0:
+            work->voice = FTBL.EV_PlayDialogue("0108A019");
+            break;
+        case 1:
+            work->voice = FTBL.EV_PlayDialogue("0108A020");
+            break;
+        default:
+            work->voice = FTBL.EV_PlayDialogue("0108A021");
+            break;
+#else
         if (work->set != 11) {
             switch ((unsigned char)FTBL.GetRandomNumberInRange(3.0f)) {
             case 0:
@@ -282,6 +324,7 @@ void SpeakPrize(GachTaskWork *work) {
                 work->voice = FTBL.EV_PlayDialogue("0108A018");
                 break;
             }
+#endif
         }
     } else {
         switch ((unsigned char)FTBL.GetRandomNumberInRange(5.0f)) {
@@ -352,45 +395,101 @@ const char *MachineArchive(GachTaskWork *work) {
     FTBL.DebugLogToFileRemoved("\n");
     switch (work->machine) {
     case SHEN_NAME4('G', 'A', '0', '1'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[3];
+#else
         return gachMachineArchives[5];
+#endif
     case SHEN_NAME4('G', 'A', '0', '2'):
         return gachMachineArchives[0];
     case SHEN_NAME4('G', 'A', '0', '3'):
         return gachMachineArchives[2];
     case SHEN_NAME4('G', 'A', '0', '5'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[9];
+#endif
     case SHEN_NAME4('G', 'A', '0', '6'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[0];
+#endif
     case SHEN_NAME4('G', 'A', '0', '7'):
         return gachMachineArchives[1];
     case SHEN_NAME4('G', 'A', '0', '8'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[3];
+#endif
     case SHEN_NAME4('G', 'A', '0', '9'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[9];
+#endif
     case SHEN_NAME4('G', 'A', '1', '0'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[6];
+#endif
     case SHEN_NAME4('G', 'A', '1', '1'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[8];
+#endif
     case SHEN_NAME4('G', 'A', '1', '2'):
         return gachMachineArchives[4];
     case SHEN_NAME4('G', 'A', '1', '3'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[7];
+#endif
     case SHEN_NAME4('G', 'A', '1', '4'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[0];
+#endif
     case SHEN_NAME4('G', 'A', '1', '5'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[1];
+#endif
     case SHEN_NAME4('G', 'A', '1', '6'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[6];
+#endif
     case SHEN_NAME4('G', 'A', '5', '0'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[3];
+#endif
     case SHEN_NAME4('G', 'A', '5', '1'):
         return gachMachineArchives[1];
     case SHEN_NAME4('G', 'A', '5', '2'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[9];
+#endif
     case SHEN_NAME4('G', 'A', '5', '3'):
         return gachMachineArchives[0];
     case SHEN_NAME4('G', 'A', '5', '4'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[7];
+#endif
     case SHEN_NAME4('G', 'A', '5', '5'):
         return gachMachineArchives[2];
     case SHEN_NAME4('G', 'A', '5', '6'):
@@ -398,21 +497,49 @@ const char *MachineArchive(GachTaskWork *work) {
     case SHEN_NAME4('G', 'A', '5', '7'):
         return gachMachineArchives[4];
     case SHEN_NAME4('G', 'A', '5', '8'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[7];
+#endif
     case SHEN_NAME4('G', 'A', '5', '9'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[9];
+#endif
     case SHEN_NAME4('G', 'A', '6', '0'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[6];
+#endif
     case SHEN_NAME4('G', 'A', '6', '1'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[4];
+#else
         return gachMachineArchives[8];
+#endif
     case SHEN_NAME4('G', 'A', '6', '2'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[0];
+#else
         return gachMachineArchives[5];
+#endif
     case SHEN_NAME4('G', 'A', '6', '3'):
         return gachMachineArchives[4];
     case SHEN_NAME4('G', 'A', '6', '4'):
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        return gachMachineArchives[0];
+#else
         return gachMachineArchives[1];
+#endif
     default:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EventAssertNullsub("./src/et_GACH.c", 0x559);
+#else
         FTBL.EventAssertNullsub("./src/et_GACH.c", 0x675);
+#endif
         return 0;
     }
 }
@@ -473,7 +600,11 @@ const char *MachineArchive(shen_name machine) {
 void GachFirstTurnCallback(void *data) {
     Vector3 position;
     Vector3i rotation;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (coinTurnFrames > 132 - motionStartFrame) {
+#else
     if (coinTurnFrames > 136 - motionStartFrame) {
+#endif
         rotation.x = 0;
         rotation.y = 0;
         rotation.z = -4096;
@@ -483,7 +614,11 @@ void GachFirstTurnCallback(void *data) {
         position.z = 0;
         FTBL.scenApplyPosOrRotToChildId(machineCharacter, 153, &position, 0, 1);
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (coinTurnFrames > 139 - motionStartFrame) {
+#else
     if (coinTurnFrames > 143 - motionStartFrame) {
+#endif
         position.x = 0;
         position.y = -.0064f;
         position.z = 0;
@@ -518,7 +653,11 @@ void GachFirstTurnCallback(void *) {
 void GachSecondTurnCallback(void *data) {
     Vector3 position;
     Vector3i rotation;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (secondTurnFrames > 153 - motionStartFrame) {
+#else
     if (secondTurnFrames > 155 - motionStartFrame) {
+#endif
         rotation.x = 0;
         rotation.y = 0;
         rotation.z = -4096;
@@ -528,7 +667,11 @@ void GachSecondTurnCallback(void *data) {
         position.z = 0;
         FTBL.scenApplyPosOrRotToChildId(machineCharacter, 153, &position, 0, 1);
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (secondTurnFrames > 160 - motionStartFrame) {
+#else
     if (secondTurnFrames > 162 - motionStartFrame) {
+#endif
         position.x = 0;
         position.y = -.0064f;
         position.z = 0;
@@ -789,7 +932,9 @@ void GachFadeInCallback(void *data) {
     float frames = fadeInFrames;
     FTBL.SetScenarioCharacterTransparency(GACH_RYO, frames / 30);
     if (fadeInFrames > 30) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.SetScenarioCharacterTransparency(GACH_RYO, 1);
+#endif
         fadeInFrames = 0;
         FTBL.HLib_DestroyCurrentTask();
     }
@@ -815,7 +960,9 @@ void GachFadeOutCallback(void *data) {
     float remaining = 40 - fadeOutFrames;
     FTBL.SetScenarioCharacterTransparency(GACH_RYO, remaining / 40);
     if (fadeOutFrames > 40) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.SetScenarioCharacterTransparency(GACH_RYO, 0);
+#endif
         FTBL.HLib_DestroyCurrentTask();
         fadeOutFrames = 0;
     }
@@ -997,10 +1144,12 @@ void GachLocalDebugNullsub() {
 
 #if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_GACH_PART == GACH_PART_SUPPORT
 #if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void InitGach(void) {
     memset(&handRecord, 0, 160);
     handRecord.scale = .3f;
 }
+#endif
 #else
 // @verified - p
 void InitGach() {
@@ -1039,7 +1188,11 @@ void __attribute__((section(".text.entry"))) QueueGach(const GachEnqueueParams *
     work = FTBL.HLib_GetTaskParameter(task);
     work->task = task;
     work->machine = request->machine;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    work->state = 0;
+#else
     work->state = 1;
+#endif
     work->set = request->set;
     work->debugView = 0;
     work->previousItem = 0;
@@ -1049,9 +1202,11 @@ void __attribute__((section(".text.entry"))) QueueGach(const GachEnqueueParams *
     FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('G', 'D', 'M', '1'));
     FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('G', 'D', 'M', '2'));
     FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('G', 'D', 'M', '3'));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_EnableCharacterDisplay(SHEN_NAME4('G', 'D', 'M', '2'));
     FTBL.EV_EnsureCharacterDraw(SHEN_NAME4('G', 'D', 'M', '2'));
     FTBL.SetScenarioCharacterTransparency(SHEN_NAME4('G', 'D', 'M', '2'), 1.0f);
+#endif
     FTBL.GetCharaPosition(work->machine, 0xffffffff, &position, 0x40000000);
     FTBL.GetScenarioCharacterEulerAngles(work->machine, &rotation, 0);
     FTBL.EV_AT_SetAngY_0(SHEN_NAME4('G', 'D', 'U', 'M'), 0x38000000, &rotation, 0);
@@ -1102,6 +1257,9 @@ void __attribute__((section(".text.entry"))) QueueGach(const GachEnqueueParams *
         FTBL.EV_SetCharaControllerFlags(SHEN_NAME4('C', 'D', 'Y', 'E'), 2, 0);
         FTBL.EV_SetCharaControllerFlags(SHEN_NAME4('C', 'D', 'Y', 'E'), 3, 0);
     } while (0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    EVT_AT_MenCtrl(8, 0, 0, 0, 0, 255, 0, 0, 0, 0);
+#endif
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_ControlPackageResources(2, 4, "GACH", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0108");
@@ -1187,21 +1345,37 @@ void SelectGachPrize(GachTaskWork *work) {
                     else if (work->rarity == 4)
                         work->rarity = 3;
                     else
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                        FTBL.EventAssertNullsub("./src/et_GACH.c", 0x3ff);
+#else
                         FTBL.EventAssertNullsub("./src/et_GACH.c", 0x42a);
+#endif
                 }
             } while (0);
             break;
         }
         if (count == 255)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            FTBL.EventAssertNullsub("./src/et_GACH.c", 0x403);
+#else
             FTBL.EventAssertNullsub("./src/et_GACH.c", 0x42e);
+#endif
         ++count;
     }
     work->selection = FTBL.shenGetRandomInt32(count);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.DebugLogToFileRemoved(">>> rank = %d\n", work->rarity);
+#else
     work->selection = FTBL.shenGetRandomInt32(count);
+#endif
     FTBL.DebugLogToFileRemoved(">>> num  = %d\n", count);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.DebugLogToFileRemoved(">>> wk->prize_num = %d\n", work->selection);
+#else
     FTBL.DebugLogToFileRemoved(">>> gacha_val = %d\n", work->set);
     FTBL.DebugLogToFileRemoved(">>> prize_rank = %d\n", work->rarity);
     FTBL.DebugLogToFileRemoved(">>> prize_num = %d\n", work->selection);
+#endif
     FTBL.DebugLogToFileRemoved(">>> file = %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
 }
 #else
@@ -1271,12 +1445,18 @@ void LoadGachPrizeHand(GachTaskWork *work) {
         strcat(directory, "/pack/gacha");
         FTBL.DebugLogToFileRemoved("Load Item %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
         FTBL.EV_ControlPackageResources(0, 0, directory, (int)gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         InitGach();
         handRecord = handRecords[gachSets[work->set][work->rarity][work->selection]];
         memcpy(gachPrizeHandPose, handRecord.pose, sizeof(handRecord.pose));
+#endif
         FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
     } else {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.EventAssertNullsub("./src/et_GACH.c", 0x4d2);
+#else
         FTBL.EventAssertNullsub("./src/et_GACH.c", 0x5e4);
+#endif
     }
 }
 #else
@@ -1309,18 +1489,28 @@ void GachMainCallback(void *data) {
     float easeNoCash, easeDeclined;
     unsigned char capsule;
     switch (work->state) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 0:
+        delay = 8;
+        work->state = 1;
+        break;
+#endif
     case 1: {
         void *loaded;
         const char *directory;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.EV_EventSetUpHelpIcon_0(6, 0);
+#endif
         loaded = FTBL.EV_ControlPackageResources(0, 5, MachineArchive(work), 0, 0);
         if (!loaded) {
             directory = FTBL.Filepath_Gen(7);
             FTBL.EV_ControlPackageResources(0, 0, directory, (int)MachineArchive(work), 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             FTBL.DebugLogToFileRemoved("Load [gachahand0.bin] ...");
             handRecords = FTBL.LoadCurrentPakBinary("gachahand0.bin");
             FTBL.DebugLogToFileRemoved("Success\n");
             InitGach();
+#endif
         }
         FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
         FTBL.EV_DisableCharacterDisplay(work->machine);
@@ -1343,6 +1533,9 @@ void GachMainCallback(void *data) {
         FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GACH_RYO), 1, 0, 0);
         FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(GACH_RYO), 1, 1, 0);
         FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(GACH_RYO), 0, gachInitialHandPose, 50);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.SetupHandPoseScript(FTBL.ctrlGetCharaByName(GACH_RYO));
+#endif
         FTBL.GetCharacterFaceCacheIndex(FTBL.ctrlGetCharaByName(GACH_RYO));
         EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 0);
         EventDebugCheck(3, 4);
@@ -1373,6 +1566,10 @@ void GachMainCallback(void *data) {
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(GACH_RYO), 0x1884, 0);
             delay = 70;
         } else {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (work->status)
+                Speak(work, 1);
+#endif
             choices[0] = -1;
             choices[3] = -1;
             choices[1] = GACH_BUY_CHOICE;
@@ -1406,7 +1603,11 @@ void GachMainCallback(void *data) {
                     work->state = 7;
                     FTBL.EV_SetPlayerFlag(12, 551, 1);
                     if (work->secret == 9)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                        work->set = 7;
+#else
                         work->set = 11;
+#endif
                     SelectGachPrize(work);
                 }
             } else {
@@ -1524,17 +1725,37 @@ void GachMainCallback(void *data) {
         position.z = .026f;
         Queue_EVT_AT_Cling(gachColours[work->capsule], GACH_RYO, 21, &position, &rotation, 225 - motionStartFrame, 0);
         Queue_EVT_AT_Cling(GACH_SHELL, 0, 0, 0, 0, 257 - motionStartFrame, 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        position.x = .3f;
+        position.y = .3f;
+        position.z = .3f;
+        if (work->displayCategory == 7 || work->set == 7) {
+            position.x = .5f;
+            position.y = .5f;
+            position.z = .5f;
+        }
+#else
         Queue_EVT_AT_CtrlHandUp_1(GACH_RYO, 0, gachPrizeHandPose, 100, 257 - motionStartFrame);
         position.z = handRecord.scale;
         position.y = handRecord.scale;
         position.x = handRecord.scale;
+#endif
         FTBL.mtwkSetMotionworkScale3(gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, &position);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        rotation.x = 0;
+        rotation.y = 32768;
+        rotation.z = 49152;
+        position.x = .117f;
+        position.y = .017000001f;
+        position.z = -.064999998f;
+#else
         rotation.x = handRecord.rotation.x;
         rotation.y = handRecord.rotation.y + 32768;
         rotation.z = handRecord.rotation.z + 49152;
         position.x = handRecord.position.x + .117f;
         position.y = handRecord.position.y + .017000001f;
         position.z = handRecord.position.z + (-.064999998f);
+#endif
         Queue_EVT_AT_Cling(
             gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, GACH_RYO, 14, &position, &rotation, 277 - motionStartFrame, 0);
         EVT_AT_CharaDisp(gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, 282 - motionStartFrame, 0);
@@ -1562,6 +1783,19 @@ void GachMainCallback(void *data) {
         FTBL.EV_AT_SetPos(GACH_HAND_BASE, 0x38000000, &position);
         FTBL.EV_AT_SetAngY_0(GACH_HAND_BASE, 0x38000000, &rotation, 0);
         FTBL.AT_SetLocalBaseChara(gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, GACH_HAND_BASE);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        rotation.x = 4551;
+        rotation.y = 45511;
+        rotation.z = 50972;
+        position.x = .112f;
+        position.y = .046f;
+        position.z = .015f;
+        if (work->displayCategory == 7 || work->set == 7) {
+            rotation.x = 60074;
+            rotation.y = 12743;
+            rotation.z = 50972;
+        }
+#else
         FTBL.SetScenarioCharacterTransparency(gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, 1);
         rotation.x = handRecord.rotation.x + 4551;
         rotation.y = handRecord.rotation.y + 45511;
@@ -1569,6 +1803,7 @@ void GachMainCallback(void *data) {
         position.x = handRecord.position.x + .112f;
         position.y = handRecord.position.y + .046f;
         position.z = handRecord.position.z + .015f;
+#endif
         FTBL.EV_AT_SetPos(gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, 0x38000000, &position);
         FTBL.EV_AT_SetAngY_0(gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, 0x38000000, &rotation, 0);
         viewWrist.x = 12743;
@@ -1601,7 +1836,9 @@ void GachMainCallback(void *data) {
         work->handTurn = 0;
         work->state = 11;
         work->secret = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.AddInventoryItem(gachCatalog[gachSets[work->set][work->rarity][work->selection]].item, 1, 1);
+#endif
         FTBL.HLib_SetCurrentTaskTo(GachItemViewCallback);
         break;
     case 11:
@@ -1615,13 +1852,27 @@ void GachMainCallback(void *data) {
         FTBL.EVS_LoopCamera(3050, GACH_BASE, GACH_BASE);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(GACH_RYO), 0x1885, 0);
         FTBL.EV_EnableCharacterDisplay(GACH_RYO);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (work->displayCategory == 7) {
+            FTBL.DebugLogToFileRemoved("Free Item1 %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
+            Queue_EVT_AT_Cling(gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, 0, 0, 0, 0, 0, 1);
+            FTBL.EV_ControlPackageResources(0, 6, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
+        } else {
+            FTBL.DebugLogToFileRemoved("Free Item2 %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
+            FTBL.EV_ControlPackageResources(0, 6, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
+            work->state = 5;
+        }
+#else
         FTBL.DebugLogToFileRemoved("Free Item2 %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
         FTBL.EV_ControlPackageResources(0, 6, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
         work->state = 5;
+#endif
         break;
     case 12:
         EVT_AT_SetFaceLooks(GACH_RYO, 0, 0, 1, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.CheckWarmStartNpcRoute(SHEN_NAME4('C', 'K', 'T', '_'));
+#endif
         FTBL.HLib_SetCurrentTaskTo(GachExitCallback);
         break;
     default:
@@ -1826,7 +2077,16 @@ void GachItemViewCallback(void *data) {
     FTBL.EV_AT_SetPos(SHEN_NAME4('G', 'D', 'M', '1'), 0x38000000, &work->viewOffset);
     FTBL.GetCharaPosition(SHEN_NAME4('G', 'D', 'M', '1'), 0xffffffff, &position, 0x40000000);
     FTBL.camCtrlSetTargetPosition(&position);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (work->set == 7) {
+        short *target = &work->targetFov;
+        horizontalFov = (int)((((float)rightX * 40.0f) / 255.0f) * 8192.0f / 45.0f);
+        verticalFov = (int)((((float)rightY * 20.0f) / 255.0f) * 8192.0f / 45.0f);
+        *target = verticalFov - horizontalFov + 9102;
+    } else {
+#else
     {
+#endif
         short *target = &work->targetFov;
         horizontalFov = (int)((((float)rightX * 30.0f) / 255.0f) * 8192.0f / 45.0f);
         verticalFov = (int)((((float)rightY * 20.0f) / 255.0f) * 8192.0f / 45.0f);
@@ -1834,6 +2094,13 @@ void GachItemViewCallback(void *data) {
     }
     work->currentFov = (short)((float)work->currentFov + (float)(work->targetFov - work->currentFov) * 0.0625f);
     FTBL.camCtrlSetPerspective(work->currentFov);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'E', 'V'));
+    if (FTBL.GetBattleDataConfig(1, SHEN_NAME4('B', 'T', 'E', 'V')) && FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'E', 'V'))) {
+        FTBL.camCtrlSetPerspective(work->savedFov);
+        FTBL.HLib_SetCurrentTaskTo(GachHandReturnCallback);
+        work->returnFrames = 0;
+#else
     if (work->debugView != 1 && work->viewFrames > 9) {
         FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'E', 'V'));
         if (FTBL.GetBattleDataConfig(1, SHEN_NAME4('B', 'T', 'E', 'V')) && FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'E', 'V'))) {
@@ -1841,6 +2108,7 @@ void GachItemViewCallback(void *data) {
             FTBL.HLib_SetCurrentTaskTo(GachHandReturnCallback);
             work->returnFrames = 0;
         }
+#endif
     }
     if (!FTBL.shenGetMinutesUntilNextFrameMinute()) {
         FTBL.DebugLogToFileRemoved("*** SLEEP ***\n");
@@ -2012,7 +2280,12 @@ void GachHandReturnCallback(void *data) {
     Vector3 position;
     Vector3i rotation;
     if (!work->returnFrames) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.CheckHelpIcon(0, 0, 0);
+        FTBL.AddInventoryItem(gachCatalog[gachSets[work->set][work->rarity][work->selection]].item, 1, 1);
+#else
         Speak(work, 1);
+#endif
         FTBL.AT_SetLocalBaseChara(SHEN_NAME4('T', 'E', '_', 'R'), SHEN_NAME4('G', 'D', 'U', 'M'));
     }
     FTBL.GetCharaPosition(SHEN_NAME4('T', 'E', '_', 'R'), 0xffffffff, &position, 0);
@@ -2025,7 +2298,11 @@ void GachHandReturnCallback(void *data) {
     FTBL.GetScenarioCharacterEulerAngles(SHEN_NAME4('G', 'D', 'M', '2'), &rotation, 0);
     rotation.x -= 910;
     FTBL.EV_AT_SetAngY_0(SHEN_NAME4('G', 'D', 'M', '2'), 0x38000000, &rotation, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (work->returnFrames > 120) {
+#else
     if (work->returnFrames > 30) {
+#endif
         FTBL.SetScenarioCharacterAnimationFrame(FTBL.ctrlGetCharaByName(SHEN_NAME4('T', 'E', '_', 'R')), 0, 0);
         FTBL.AT_SetLocalBaseChara(SHEN_NAME4('T', 'E', '_', 'R'), 0xffffffff);
         FTBL.AT_SetLocalBaseChara(SHEN_NAME4('G', 'D', 'M', '1'), 0xffffffff);
@@ -2073,20 +2350,24 @@ void GachHandReturnCallback(void *data) {
 
 #if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_GACH_PART == GACH_PART_SUPPORT
 void GachAbort(void *data) {
- GachTaskWork *work=data;
- FTBL.scenApplyPosOrRotToChildId(work->character,152,&originalPartPosition[0],&originalPartRotation[0],0);
- FTBL.scenApplyPosOrRotToChildId(work->character,153,&originalPartPosition[1],&originalPartRotation[1],0);
- if(FTBL.EV_ControlPackageResources(0,5,gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive,0,0))
-  FTBL.EV_ControlPackageResources(0,6,gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive,0,0);
- GachExitCallback(work);
- FTBL.CheckWarmStartNpcRoute(SHEN_NAME4('C','K','T','_'));
+    GachTaskWork *work = data;
+    FTBL.scenApplyPosOrRotToChildId(work->character, 152, &originalPartPosition[0], &originalPartRotation[0], 0);
+    FTBL.scenApplyPosOrRotToChildId(work->character, 153, &originalPartPosition[1], &originalPartRotation[1], 0);
+    if (FTBL.EV_ControlPackageResources(0, 5, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0))
+        FTBL.EV_ControlPackageResources(0, 6, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
+    GachExitCallback(work);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.CheckWarmStartNpcRoute(SHEN_NAME4('C', 'K', 'T', '_'));
+#endif
 }
 #endif
 #if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_GACH_PART == GACH_PART_SUPPORT
 #if defined(SHENMUE_EVENT_OVERLAY)
 void GachExitCallback(void *data) {
     GachTaskWork *work = data;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (FTBL.ForceLoadNpc(SHEN_NAME4('C', 'K', 'T', '_'))) {
+#endif
         FTBL.EV_ControlPackageResources(0, 6, MachineArchive(work), 0, 0);
         FTBL.EV_EnableCharacterDisplay(work->machine);
         FTBL.EV_FreeAuthorPak(0, "0108");
@@ -2109,12 +2390,18 @@ void GachExitCallback(void *data) {
         FTBL.camCtrlSetState(0);
         FTBL.SetPlayerControlEnabled(1);
         FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(GACH_RYO), 0, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.EV_EventSetUpHelpIcon_0(0, 0);
+#endif
         FTBL.EV_HLKillOtherHierarchyTask(work->task);
         FTBL.EV_NPC_NewLoadSw_0(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.npcLockUnlock(SHEN_NAME4('C', 'K', 'T', '_'));
+#endif
         FTBL.EV_ControlPackageResources(0, 6, "GACH", 0, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     }
+#endif
 }
 #else
 void GachExitCallback(void *data) {
@@ -2148,9 +2435,20 @@ void GachExitCallback(void *data) {
 }
 #endif
 #endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && SHENMUE_GACH_PART == GACH_PART_SUPPORT
+void GachQueueMessage(const char *text) {
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithoutParameter(GachMessageWaitCallback, 4, 11, TASK_EVNT);
+    FTBL.dbgPrintEventMessage(text);
+    FTBL.HLib_SetupTimedTask(task, 40);
+}
+void GachMessageWaitCallback(void *data) {
+    FTBL.ctrlStopSubtitles();
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
 #if !defined(SHENMUE_EVENT_OVERLAY)
 
-const ScriptAreaDefinition gachScriptDefinition{.areaId = GACH_MACHINE, .field04 = 0, .init = InitGach, .main = QueueGach};
+    const ScriptAreaDefinition gachScriptDefinition{.areaId = GACH_MACHINE, .field04 = 0, .init = InitGach, .main = QueueGach };
 } // namespace shenmue::s2
 
 #endif

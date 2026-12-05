@@ -47,7 +47,12 @@ typedef struct GachTaskWork {
     Vector3 viewOffset;
     unsigned int viewFrames, returnFrames;
     unsigned char secret, debugView;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    unsigned char displayCategory;
+    unsigned char retainedTail[5];
+#else
     unsigned char retainedTail[6];
+#endif
 } GachTaskWork;
 void BeginExit(GachTaskWork *work);
 void Speak(GachTaskWork *work, unsigned char mode);
@@ -69,8 +74,15 @@ typedef struct GachCatalogEntry {
     unsigned int item;
     const char *archive;
 } GachCatalogEntry;
-extern const unsigned short **gachSets[13];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+typedef unsigned char GachPrizeIndexType;
+extern const GachPrizeIndexType **gachSets[9];
+extern GachCatalogEntry gachCatalog[205];
+#else
+typedef unsigned short GachPrizeIndexType;
+extern const GachPrizeIndexType **gachSets[13];
 extern GachCatalogEntry gachCatalog[279];
+#endif
 extern float prizeRandom, prizeRarityCounts[6];
 void SelectGachPrize(GachTaskWork *work);
 
@@ -81,7 +93,7 @@ char *strcat(char *destination, const char *source);
 
 void SpeakPrize(GachTaskWork *work);
 
-static inline unsigned short GachPrizeIndex(const GachTaskWork *work) {
+static inline GachPrizeIndexType GachPrizeIndex(const GachTaskWork *work) {
     return gachSets[work->set][work->rarity][work->selection];
 }
 
@@ -97,7 +109,13 @@ void GachItemViewCallback(void *data);
 #define GACH_COIN SHEN_NAME4('G', 'C', 'I', 'N')
 extern int gachInitialHandPose[57], gachCoinHandPose[57], gachOpenShellPose[57];
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern char gachMachineArchives[5][9];
+void GachQueueMessage(const char *text);
+void GachMessageWaitCallback(void *data);
+#else
 extern char gachMachineArchives[10][9];
+#endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
 enum { GACH_BUY_CHOICE = 40, GACH_EXIT_CHOICE = 41 };

@@ -208,6 +208,7 @@ list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/areas/area_titl.cpp"
   "${PROJECT_SOURCE_DIR}/src/s2/areas/titl_gameplay.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/titl_difficulty.cpp")
 # SLOT native units include the existing implementation owner.
 list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/areas/area_slot.cpp")
+list(APPEND _event_headers "${PROJECT_SOURCE_DIR}/src/s2/areas/area_slt1.cpp")
 file(GLOB_RECURSE _event_common_headers CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/s2/areas/*.h" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.hpp"
   "${PROJECT_SOURCE_DIR}/src/s2/areas/*.inl" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.inc" "${PROJECT_SOURCE_DIR}/src/s2/areas/*.def")
 list(APPEND _event_headers ${_event_common_headers})
@@ -2742,6 +2743,11 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
     RUNTIME ${_gach_runtime} movstr_i4 sdivsi3_i4 udivsi3_i4)
   unset(_gach_runtime)
+else()
+  shenmue_add_event_overlay(PACK_GACH C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/GACH.PKS/GACH.EV3
+    SOURCES s2/areas/gach_dc.c s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM=1 SHENMUE_EVENT_VEND_SCENE=1
+    RUNTIME memcpy memset strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
 endif()
 
 if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
@@ -2835,6 +2841,26 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
     RUNTIME ${_titl_runtime} fixunssfsi sdivsi3_i4 udivsi3_i4)
   unset(_titl_runtime)
+endif()
+
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU")
+    set(_slt1_runtime memcpy_190 strcat_190 strcpy_190 vsprintf_190 vsnprintf_190 memchr_190 strlen_190)
+  else()
+    set(_slt1_runtime memcpy strcat strcpy vsprintf memchr strlen)
+  endif()
+  shenmue_add_event_overlay(PACK_SLT1 C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/SLT1.PKF/SLT1.EV3
+    SOURCES s2/areas/slt1_main_dc.c s2/areas/slt1_author_dc.c
+      s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME ${_slt1_runtime} movstr_i4 sdivsi3_i4 udivsi3_i4)
+  unset(_slt1_runtime)
+else()
+  shenmue_add_event_overlay(PACK_SLT1 C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/SLT1.PKF/SLT1.EV3
+    SOURCES s2/areas/slt1_main_dc.c s2/areas/slt1_author_dc.c
+      s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM=1
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
 endif()
 
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
