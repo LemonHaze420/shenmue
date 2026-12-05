@@ -628,11 +628,14 @@ void srchComputeLockOn(SearchTaskData &search) {
         currentFollowPosition = locked;
         DetectTargetFromView();
         detected = g_searchCharacterFallback;
+        if (!detected)
+            goto calculateView;
     }
-    if (detected && (detected == focusObject || detected == scenarioFollowCharacter)) {
+    if (detected == focusObject || detected == scenarioFollowCharacter) {
         SwitchDetectedTarget();
         return;
     }
+calculateView:
     plymUpdatePlayerSearchLocation(&look);
     playerYaw = shenGetRotYFromNode(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo);
     forward.x = -dc::sdk::SinFixed(playerYaw);
@@ -753,16 +756,17 @@ void srchComputeLockOn(SearchTaskData &search) {
                 Matrix4x4::RotateAroundZ_Wrapper(-direction);
                 Matrix4x4::TransformPoint(offset, offset);
                 angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(offset.y, offset.x));
-                const std::int32_t angular = static_cast<std::int32_t>(::fabsf(static_cast<float>(static_cast<std::int16_t>(angle))));
-                if (angular > 12743)
+                angle = static_cast<std::int32_t>(::fabsf(static_cast<float>(static_cast<std::int16_t>(angle))));
+                if (angle > 12743)
                     continue;
-                const float ratio = static_cast<float>(angular) / 12743.0f;
+                const float ratio = static_cast<float>(angle) / 12743.0f;
                 float planar;
                 planar = shenmue::NativeSqrt(offset.x * offset.x + offset.y * offset.y);
-                const std::int32_t score = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(planar, -offset.z)) + static_cast<std::int32_t>(ratio * 1820.0f);
-                if (score >= best)
+                angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(planar, -offset.z));
+                angle += static_cast<std::int32_t>(ratio * 1820.0f);
+                if (angle >= best)
                     continue;
-                best = score;
+                best = angle;
                 chosen = target;
                 chosenPose.position = point;
                 chosenPose.yaw = targetYaw;

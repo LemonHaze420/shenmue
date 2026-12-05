@@ -1122,7 +1122,8 @@ void PakLoadTaskEntry_Enqueue(std::int8_t index, std::int32_t useSceneTextHeap) 
     for (slotIndex = 0; slotIndex < static_cast<std::int32_t>(sizeof(pakPartitions) / sizeof(pakPartitions[0])); ++slotIndex)
         ResetPakAfsPartition(&pakPartitions[slotIndex]);
     HLib::SetupTimedTask(pakLoadTask, 0);
-    std::memset(pakReadName, 0, sizeof(pakReadName));
+    std::size_t readNameSize = sizeof(pakReadName);
+    std::memset(pakReadName, 0, readNameSize);
     pakReadSize = UINT32_MAX;
     pakReadHeaderCount = -1;
     pakReadData = 0;

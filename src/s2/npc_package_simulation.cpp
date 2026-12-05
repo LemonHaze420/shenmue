@@ -840,7 +840,11 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
         (&entry->stateContext)->routeFlags &= ~0x400U;
     }
     UpdateNpcMotionAttachments(entry);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     UpdateNpcViewVisibility(entry);
+#else
+    npcViewVisibilityCallback(entry);
+#endif
 }
 
 #endif

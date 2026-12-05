@@ -1014,6 +1014,7 @@ void Matrix4x4::RotateAroundX_Wrapper(std::uint16_t angle)
     matrix_stack::RotateXSinCos(values.x, values.y);
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
 // @verified - d
 void Matrix4x4::RotateAroundZ_Wrapper(std::int32_t angle)
@@ -1028,6 +1029,7 @@ void Matrix4x4::RotateAroundZ_Wrapper(std::uint16_t angle)
     CalculateFixedSinCos(angle, &values);
     matrix_stack::RotateZSinCos(values.x, values.y);
 }
+#endif
 
 
 // @verified - d

@@ -595,3 +595,31 @@ _am2MultiplyPlaneProjection:
 .Lam2PlaneProjectionMatrix:
     .space 64
 .Lam2PlaneProjectionEnd:
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    .section .text.RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l,"ax",@progbits
+    .align 4
+    .global _RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l
+    .type _RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l,@function
+_RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l:
+    lds r4,fpul
+    fsca fpul,dr4
+    fldi0 fr2
+    fldi0 fr3
+    fldi0 fr6
+    fmov fr5,fr0
+    fmov fr4,fr1
+    fneg fr4
+    ftrv xmtrx,fv0
+    fldi0 fr7
+    ftrv xmtrx,fv4
+    fschg
+    fmov fr0,fr1
+    fmov fr2,fr3
+    fmov fr4,fr5
+    fmov fr6,fr7
+    rts
+    fschg
+    .size _RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l,.-_RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l
+    .balignw 16,0x0009
+#endif

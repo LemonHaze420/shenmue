@@ -70,19 +70,40 @@ struct NpcAreaProfile {
         std::uint32_t motionFilesOffset;
         const char **motionFiles;
     };
-    std::int16_t maximumLiveCount, condition;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int16_t maximumLiveCount;
+#else
+    std::int8_t maximumLiveCount, minimumLiveCount;
+#endif
+    std::int16_t condition;
     union {
         std::uint32_t clipFilesOffset;
         const char **clipFiles;
     };
     std::uint32_t reserved;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t motionMode;
+#else
+    std::uint8_t motionMode;
+    std::int8_t actMask;
+    std::uint16_t visibilityFlags;
+#endif
 };
 SHENMUE_NPC_LAYOUT(sizeof(NpcAreaProfile) == 0x1c);
 SHENMUE_NPC_LAYOUT(offsetof(NpcAreaProfile, maximumLiveCount) == 0x0c);
 SHENMUE_NPC_LAYOUT(offsetof(NpcAreaProfile, condition) == 0x0e);
 SHENMUE_NPC_LAYOUT(offsetof(NpcAreaProfile, clipFiles) == 0x10);
 SHENMUE_NPC_LAYOUT(offsetof(NpcAreaProfile, motionMode) == 0x18);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+SHENMUE_NPC_LAYOUT(offsetof(NpcAreaProfile, minimumLiveCount) == 0x0d);
+SHENMUE_NPC_LAYOUT(offsetof(NpcAreaProfile, actMask) == 0x19);
+SHENMUE_NPC_LAYOUT(offsetof(NpcAreaProfile, visibilityFlags) == 0x1a);
+extern std::int32_t npcPoolMinimum;
+extern std::int32_t (*npcViewVisibilityCallback)(NpcRouteLiveEntry *entry);
+std::int32_t AdjustedNpcStreamTarget();
+std::int32_t UpdateNpcViewVisibility(NpcRouteLiveEntry *entry);
+std::int32_t UpdateNpcPositionVisibility(NpcRouteLiveEntry *entry);
+#endif
 struct NpcMotionClipHeader {
     std::uint32_t boneCount, frameCount;
     std::byte reserved[0x38];
@@ -96,7 +117,11 @@ extern const Matrix4x4 *npcMotionClipFrames[8];
 extern std::uint32_t npcMotionClipBoneCounts[8], npcMotionClipFrameCounts[8];
 extern std::uint16_t npcMotionClipFallbackAnimations[8];
 std::int32_t MatchNpcAreaSelector(shen_name selector, shen_name area);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void LoadNpcMotionClipFile(const char *filename, std::int32_t slot, std::uint16_t fallbackMotion);
+#else
+void LoadNpcMotionClipFile(const char *filename, std::int32_t slot);
+#endif
 std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char *filename);
 struct Character;
 struct MotionWork;
@@ -312,7 +337,11 @@ struct NpcRouteLiveEntry {
     std::uint16_t waitParameter, commandFlags, retained2c6;
 #endif
     std::int16_t areaTransitionFrames;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte retained2ca[2];
+#else
+    std::uint16_t visibilityCullCount;
+#endif
     const NpcAreaAnimationScriptPrefix *specialAnimationContext;
     std::uint32_t retained2d0;
     NpcRouteLiveEntry *areaPointPrevious, *areaPointNext;
@@ -420,6 +449,8 @@ SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, motionStep) == 0xcc);
 SHENMUE_NPC_LAYOUT(sizeof(NpcRouteLiveEntry) == 0x3b8);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, stateContext) == 0x20);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, flags) == 0x2d8);
+SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, routeMotionState) == 0x290);
+SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, visibilityCullCount) == 0x2a2);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, localBranches) == 0x300);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, motionSpeed) == 0x330);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, worldPosition) == 0x378);

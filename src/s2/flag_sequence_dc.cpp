@@ -127,6 +127,9 @@ void InitializeFlagWeatherMode();
 void stepScheduleFlagCallback();
 void ReinitializeNpcRouteEntries();
 void ReleaseNpcScriptRouteOwner();
+std::int32_t ResetAllNpcRouteStates();
+float GetWeatherWindVector();
+std::int32_t GetFlagWeatherFailure(std::int32_t condition);
 #endif
 
 std::int32_t flagInitContext(ShenPlayerData &data, shen_name context);
@@ -278,22 +281,40 @@ void EV_stepSetFlags(std::int32_t flag, std::int32_t mode) {
 }
 
 std::int32_t GetShenmueFlag(std::int32_t flag, std::int32_t) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t running = 1, state = 2, result = 0, deferred = 0;
+#else
+    std::int32_t running = 1;
+    std::int8_t state = 2;
+    std::int32_t result = 0;
+#endif
     const std::int32_t *command = FindFlagDefinition(flag) + 2;
     do {
         std::int32_t operand = *command++;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const std::int16_t op = operand >> 24;
+#else
+        const std::int32_t op = operand >> 24;
+#endif
         operand &= 0xffffff;
         switch (op) {
         case ShenFlagOp_End:
             running = 0;
             break;
         case ShenFlagOp_RequireInternalFlagSet:
+            #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (!EV_GetPlayerFlag(PlayerFlagReadMode_Internal, static_cast<std::int16_t>(operand)))
+#else
+            if (!GetInternalFlag(static_cast<std::int16_t>(operand)))
+#endif
                 state |= 1;
             break;
         case ShenFlagOp_RequireInternalFlagClear:
+            #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (EV_GetPlayerFlag(PlayerFlagReadMode_Internal, static_cast<std::int16_t>(operand)))
+#else
+            if (GetInternalFlag(static_cast<std::int16_t>(operand)))
+#endif
                 state |= 1;
             break;
         case ShenFlagOp_StepAtLeastToggleA:
@@ -337,10 +358,28 @@ std::int32_t GetShenmueFlag(std::int32_t flag, std::int32_t) {
             if (!GetShenmueFlag(operand, 0))
                 state |= 1;
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case ShenFlagOp_Unused09:
+            state |= GetFlagWeatherFailure(operand);
+            break;
+#endif
         }
     } while (running);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return result && deferred ? 2 : result;
+#else
+    return result;
+#endif
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t GetFlagWeatherFailure(std::int32_t condition) {
+    std::int32_t failure = 1;
+    if (condition == 1)
+        failure = 0.4f > GetWeatherWindVector() ? 0 : 1;
+    return failure;
+}
+#endif
 
 // @verified - d
 std::int32_t shenGetMinutesUntilNextFrameMinute() {
@@ -1578,7 +1617,11 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             SetSystemManageSource(reinterpret_cast<const char *>(areaId));
             if (static_cast<std::uint8_t>(static_cast<std::uint8_t>(record->opcode) - 0x2cU) <= 1U || record->opcode == FlagOp::DeferEventPackNext ||
                 record->opcode == FlagOp::DeferEventPackNextValue) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 npcReleaseUnusedStreams();
+#else
+                ResetAllNpcRouteStates();
+#endif
                 if (record->argument[0])
                     directory = Filepath_Gen(FilepathGenMode::PackDirectory);
                 else
@@ -2288,7 +2331,11 @@ std::int32_t shenCheckCloseAndFacing(const Vector3 &first, std::int32_t firstYaw
 
 // @verified - d
 std::int32_t ryoIsCurrentScenarioFlagSatisfied() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FlagRecord *const record = shenPlayerData.triggerRecord;
+#else
+    FlagRecord *const record = shenPlayerData.requiredRecord;
+#endif
     switch (record->opcode) {
     case FlagOp::IfPlayerInRect:
         return ryoCheckInRangeForFlag(record);

@@ -35,6 +35,10 @@ void ResetNpcColdState();
 
 NpcFileState g_npcFileState;
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const char npcDirectoryFormat[] = "scene/%02d/npc";
+#endif
+
 static const char *npcDefaultBinaryFilenames[5] = {"NPC.BIN", "NPC.BIN", "NPC.BIN", "NPC_YUAN.BIN", "NPC.BIN"};
 static const char *npcAreaBinaryFilenames[6] = {"NPC.BIN", "NPC.BIN", "NPC.BIN", "NPC_Q100.BIN", "NPC_KRN1.BIN", 0};
 
@@ -147,6 +151,10 @@ std::int32_t npcActiveStreamCost = 0;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t npcPoolTarget = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t npcPoolMinimum = 0;
+std::int32_t (*npcViewVisibilityCallback)(NpcRouteLiveEntry *entry) = 0;
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -480,9 +488,17 @@ std::int32_t MatchNpcAreaSelector(shen_name selector, shen_name area) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void LoadNpcMotionClipFile(const char *filename, std::int32_t slot, std::uint16_t fallbackMotion) {
+#else
+void LoadNpcMotionClipFile(const char *filename, std::int32_t slot) {
+#endif
     char directory[64];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::sprintf(directory, "scene/%02d/npc", static_cast<int>(g_loadedActNumber));
+#else
+    std::sprintf(directory, npcDirectoryFormat, static_cast<int>(g_loadedActNumber));
+#endif
     std::uint32_t *cursor = static_cast<std::uint32_t *>(ReadFile(directory, filename, shen_name(NPC_MOTION_CLIP_MEMORY)));
     if (!cursor)
         return;
@@ -490,7 +506,9 @@ void LoadNpcMotionClipFile(const char *filename, std::int32_t slot, std::uint16_
     npcMotionClipFrameCounts[slot] = *cursor++;
     cursor += sizeof(NpcMotionClipHeader) / sizeof(std::uint32_t) - 2;
     npcMotionClipFrames[slot] = reinterpret_cast<const Matrix4x4 *>(cursor);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     npcMotionClipFallbackAnimations[slot] = fallbackMotion;
+#endif
 }
 #endif
 
@@ -501,12 +519,26 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
     std::int32_t changed;
     NpcAreaProfile *profile = 0;
     std::int32_t selected = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::sprintf(directory, "scene/%02d/npc", static_cast<int>(g_loadedActNumber));
+#endif
     std::byte *const storage = static_cast<std::byte *>(shenLoadFile("misc", "npcarea.bin", shen_name(NPC_AREA_PROFILE_MEMORY)));
     const std::int32_t version = *reinterpret_cast<const std::int32_t *>(storage);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (version == 4 && (profile = reinterpret_cast<NpcAreaProfile *>(storage + 4))->selectorsOffset) {
+#else
+    if (version >= 6 && version <= 7) {
+        profile = reinterpret_cast<NpcAreaProfile *>(storage + 4);
+        if (profile->selectorsOffset) {
+#endif
         do {
             profile->selectorsOffset += reinterpret_cast<std::uintptr_t>(storage);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (profile->actMask && !((profile->actMask >> g_loadedActNumber) & 1)) {
+                ++profile;
+                continue;
+            }
+#endif
             for (; *profile->selectors; ++profile->selectors) {
                 if (MatchNpcAreaSelector(*profile->selectors, area)) {
                     if (filename) {
@@ -547,9 +579,24 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
     if (loadResources) {
         if (selected != 1 || !profile->motionMode)
             ReadMoti("misc", "NPC.MOT");
-        ReadMoti("misc", "NPC_TBL.MOT");
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (selected != 1 || profile->motionMode != 2)
+#endif
+            ReadMoti("misc", "NPC_TBL.MOT");
         RegisterMotionPropBank(ReadFile("misc", "NPC.MPT", shen_name(NPC_BASE_MOTION_PROP_MEMORY)));
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        npcViewVisibilityCallback = selected == 1 && (profile->visibilityFlags & 1U) ? UpdateNpcPositionVisibility : UpdateNpcViewVisibility;
+    } else {
+        if (loadResources) {
+            ReadMoti("misc", "NPC.MOT");
+            ReadMoti("misc", "NPC_TBL.MOT");
+            RegisterMotionPropBank(ReadFile("misc", "NPC.MPT", shen_name(NPC_BASE_MOTION_PROP_MEMORY)));
+        }
+        npcViewVisibilityCallback = UpdateNpcViewVisibility;
+    }
+    std::sprintf(directory, npcDirectoryFormat, static_cast<int>(g_loadedActNumber));
+#endif
     changed = 0;
     if (!selected) {
         if (std::strcmp(g_npcFileState.filename, npcAreaBinaryFilenames[g_loadedActNumber])) {
@@ -558,19 +605,38 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
             changed = 1;
         }
         npcPoolTarget = 32;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        npcPoolMinimum = -1;
+    } else if (version >= 6 && version <= 7) {
+#else
     } else if (version == 4) {
+#endif
         if (std::strcmp(g_npcFileState.filename, profile->filename)) {
             shenLoadFile(directory, profile->filename, g_npcFileState.binaryStorage, g_npcFileState.capacity);
             std::strcpy(g_npcFileState.filename, profile->filename);
             changed = 1;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         npcPoolTarget = profile->maximumLiveCount;
+#else
+        if (version == 7) {
+            npcPoolTarget = profile->maximumLiveCount;
+            npcPoolMinimum = profile->minimumLiveCount;
+        } else {
+            npcPoolTarget = profile->maximumLiveCount;
+            npcPoolMinimum = -1;
+        }
+#endif
         if (loadResources) {
             std::int32_t index;
             if (profile->clipFiles)
                 for (index = 0; profile->clipFiles[index]; ++index)
                     if (std::strcmp(profile->clipFiles[index], "NONE"))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                         LoadNpcMotionClipFile(profile->clipFiles[index], index, 0);
+#else
+                        LoadNpcMotionClipFile(profile->clipFiles[index], index);
+#endif
             if (profile->motionFiles) {
                 for (index = 0; profile->motionFiles[index]; ++index) {
                     if (std::strstr(profile->motionFiles[index], ".MOT"))
@@ -622,7 +688,11 @@ void ClearNpcHumanSlots() {
 // @verified - d
 void AllocateNPCH() {
     char directory[32];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::sprintf(directory, "scene/%02d/npc", g_loadedActNumber);
+#else
+    std::sprintf(directory, npcDirectoryFormat, g_loadedActNumber);
+#endif
     npcHumanIndex = static_cast<std::byte *>(ReadFile(directory, "HUMANS.idx", NPC_HUMAN_INDEX_MEMORY));
     HLib::SetTaskDataMotionFlag(npcHumanIndex);
     npcHumanSlots = static_cast<NpcHumanPakSlot *>(
@@ -649,7 +719,11 @@ void InitializeNpcEntryStorage() {
 // @verified - d
 bool npcInitDataInternal() {
     char directory[64];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::sprintf(directory, "scene/%02d/npc", g_loadedActNumber);
+#else
+    std::sprintf(directory, npcDirectoryFormat, g_loadedActNumber);
+#endif
     g_npcFileState.capacity = shenOpenFile(directory, npcDefaultBinaryFilenames[g_loadedActNumber]);
     g_npcFileState.binaryStorage = static_cast<std::byte *>(HLib::AllocateStaticOrDynamicBlock(g_npcFileState.capacity, NPC_BINARY_MEMORY));
     HLib::SetTaskDataMotionFlag(g_npcFileState.binaryStorage);

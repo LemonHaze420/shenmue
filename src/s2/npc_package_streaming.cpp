@@ -33,6 +33,9 @@
 #include "s2/player_ground_state_dc.hpp"
 #include "s2/door_control_dc.hpp"
 #include "s2/camera_dc.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/field_depth_dc.hpp"
+#endif
 #include "s2/weather_dc.hpp"
 #include "s2/date_time.hpp"
 #include "s2/scenario_flags_dc.hpp"
@@ -848,6 +851,10 @@ std::uint64_t QueryNpcSceneMotionPlaying(shen_name character) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void NpcRegistryTask_Callback(void *) {
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return;
+#endif
     npcHumansInUse = 1;
     npcHasCachedPak = 0;
     PrepareNpcAreaRoutes();
@@ -1647,11 +1654,35 @@ std::int32_t npcLoadFromPak(shen_name name) SHENMUE_NPC_NOEXCEPT {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t npcViewCullingEnabled = 0;
+#endif
 
 bool SelectNpcScheduleBranch(NpcRouteLiveEntry *entry, std::int32_t index);
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t CheckNpcCachedVisibility(NpcRouteLiveEntry *entry, const Vector3 &position, float radius) {
+    std::int32_t visible = 0;
+    std::uint8_t flags = GetCharaFlag(entry->node);
+    if (flags)
+        visible = flags & 1U;
+    else {
+        const float extent = IsCharacterMirroredForDraw(entry->node) ? 5.0f : 0.60000002f;
+        if (camCtrlIsInsideHorizontalDepthRect(position, extent)) {
+            flags |= 2U;
+            if (camCtrlCheckPosition(position, radius)) {
+                flags |= 1U;
+                visible = 1;
+            }
+            SetCharaFlag(entry->node, flags);
+        }
+    }
+    return visible;
+}
+#endif
+
 std::int32_t UpdateNpcViewVisibility(NpcRouteLiveEntry *entry) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (entry->node) {
         SetCharacterUnknownFlag(entry->node, 0);
         if (!npcViewCullingEnabled)
@@ -1665,7 +1696,63 @@ std::int32_t UpdateNpcViewVisibility(NpcRouteLiveEntry *entry) {
         SetCharacterUnknownFlag(entry->node, 1);
     }
     return 0;
+#else
+    if (!entry->node)
+        return 1;
+    SetCharacterUnknownFlag(entry->node, 0);
+    if (entry->flags & 0x10U)
+        return 1;
+    if (entry->routeMotionState != 16 && !(entry->flags & 0x8000U))
+        return 1;
+    Vector3 position;
+    GetCharacterWorldPosition(entry->node, &position);
+    if (CheckNpcCachedVisibility(entry, position, 0.40000001f)) {
+        if (!mtwkGetAnimationId(entry->motionWork, static_cast<MotionRegion>(0)))
+            return 1;
+        Matrix4x4::TransformPoint(position, position);
+        if (!(position.x * position.x + position.y * position.y + position.z * position.z > 729.0f))
+            return 1;
+        SetCharacterUnknownFlag(entry->node, 1);
+        EV_SetCharDisplay(entry->node, static_cast<CharaVisibilityMode>(5), 1);
+    } else {
+        SetCharacterUnknownFlag(entry->node, 1);
+        EV_SetCharDisplay(entry->node, static_cast<CharaVisibilityMode>(5), 0);
+        position.x = position.y = position.z = 0.0f;
+        SetCharacterPositionDelta(entry->node, &position);
+    }
+    ++entry->visibilityCullCount;
+    return 0;
+#endif
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t UpdateNpcPositionVisibility(NpcRouteLiveEntry *entry) {
+    if (!entry->node)
+        return 1;
+    SetCharacterUnknownFlag(entry->node, 0);
+    const NpcRouteStateContextPrefix *const context = &entry->stateContext;
+    if ((entry->flags & 0x1058U) || (context->flags & 1U) || (static_cast<std::uint8_t>(entry->scriptRecord[11]) & 0x20U))
+        return 1;
+    Vector3 position;
+    GetCharacterWorldPosition(entry->node, &position);
+    if (CheckNpcCachedVisibility(entry, position, 0.60000002f))
+        return 1;
+    SetCharacterUnknownFlag(entry->node, 1);
+    EV_SetCharDisplay(entry->node, static_cast<CharaVisibilityMode>(5), 0);
+    position.x = position.y = position.z = 0.0f;
+    SetCharacterPositionDelta(entry->node, &position);
+    return 0;
+}
+
+std::int32_t AdjustedNpcStreamTarget() {
+    if (npcPoolMinimum == -1 || npcPoolMinimum > npcPoolTarget)
+        return npcPoolTarget;
+    std::int32_t target = npcPoolTarget - static_cast<std::int32_t>(static_cast<float>(npcPoolTarget) * npcCurrentRain * 0.5f);
+    if (target < npcPoolMinimum)
+        target = npcPoolMinimum;
+    return target;
+}
+#endif
 
 NpcRouteLiveEntry *GetNpcRouteEntryByIndex(std::int32_t index) {
     return reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage) + index;
@@ -4039,7 +4126,11 @@ void CoreNPCTask() {
     switch (npcCrowdPhase) {
     case 5: {
         std::int32_t skipped = 0, cost = 0, candidate;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         for (; cost < npcPoolTarget && entry; entry = entry->next) {
+#else
+        for (; cost < AdjustedNpcStreamTarget() && entry; entry = entry->next) {
+#endif
             if (entry->flags & 0x100000U)
                 continue;
             candidate = MeasureNpcStreamCost(entry);
@@ -4084,7 +4175,11 @@ void CoreNPCTask() {
         if (GetNpcNewLoadState()) {
             npcReloadPassStarted = 1;
             std::int32_t skipped = 0, cost = 0, candidate;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             for (; cost < npcPoolTarget && entry; entry = entry->next) {
+#else
+        for (; cost < AdjustedNpcStreamTarget() && entry; entry = entry->next) {
+#endif
                 if (entry->flags & 0x100000U)
                     continue;
                 candidate = MeasureNpcReloadStreamCost(entry);
@@ -4287,7 +4382,11 @@ std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry) {
             entry->flags &= ~1U;
             return 1;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (npcPoolTarget <= npcActiveStreamCost && !(entry->flags & 8U))
+#else
+        if (AdjustedNpcStreamTarget() <= npcActiveStreamCost && !(entry->flags & 8U))
+#endif
             return 1;
         entry->flags |= 1U;
         npcActiveStreamCost += entry->streamCost;
@@ -5523,7 +5622,11 @@ std::uint32_t SetNpcColdResetMode(std::uint32_t mode) {
 
 std::int32_t ResetAllNpcRouteStates() {
     if (IsNpcRegistryTaskActive()) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        ReleaseLoadedNpcTransitionPackages();
+#else
         ReleaseNpcTransitionHumanPackages();
+#endif
         NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
         for (std::int32_t index = 0; index < npcAuthoredEntryCount; ++index, ++entry)
             SetNpcStreamLifecycleState(entry, 2);

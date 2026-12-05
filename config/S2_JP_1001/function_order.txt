@@ -1534,6 +1534,7 @@ before src/common/math.cpp
 .text.EV_GetShenmueFlag__Q27shenmue2s2l
 .text.EV_stepSetFlags__Q27shenmue2s2Ucl
 .text.GetShenmueFlag__Q27shenmue2s2ll
+.text.GetFlagWeatherFailure__Q27shenmue2s2l
 .text.shenGetMinutesUntilNextFrameMinute__Q27shenmue2s2v
 .text.ScenarioConversationResultNullsub__Q27shenmue2s2v
 .text.IsCurrentTimeRange__Q27shenmue2s2Ul

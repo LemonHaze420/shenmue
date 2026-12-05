@@ -297,6 +297,25 @@ static void StartFacialEyelidTransition(FacialModelData &face) {
     }
 }
 
+static void ResetUpperFacialEyelids(FacialModelData &face, float duration) {
+    face.eyelid0OuterWeight = 0.0f;
+    face.eyelid1OuterWeight = 0.0f;
+    face.eyelid0InnerWeight = 0.0f;
+    face.eyelid1InnerWeight = 0.0f;
+    if (!face.eyelidDuration) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        face.eyelidFrame = face.upperFaceFrame;
+        face.eyelidDuration = face.upperFaceDuration;
+        PrepareOuterEyelids(face, duration, 0.0f, 0.0f);
+        PrepareInnerEyelids(face, duration, 0.0f, 0.0f);
+#else
+        SetOuterFacialEyelidWeights(face, duration, 0.0f, 0.0f);
+        SetInnerFacialEyelidWeights(face, duration, 0.0f, 0.0f);
+        StartFacialEyelidTransition(face);
+#endif
+    }
+}
+
 void PrepareUpperFace(FacialModelData &face, std::int32_t expression, std::int32_t duration, float scale) {
     face.upperExpression = expression;
     face.upperFaceFrame = 0;
@@ -306,13 +325,7 @@ void PrepareUpperFace(FacialModelData &face, std::int32_t expression, std::int32
         const FacialMorphGroup &group = face.groups[0];
         const std::uint32_t active = BeginNeutralFacialGroup(reinterpret_cast<FacialMorphVertex *>(group.offset), group.count, frames);
         face.flags = (face.flags & ~1U) | (active & 1U);
-        face.eyelid0OuterWeight = face.eyelid1OuterWeight = 0.0f;
-        face.eyelid0InnerWeight = face.eyelid1InnerWeight = 0.0f;
-        if (!face.eyelidDuration) {
-            StartFacialEyelidTransition(face);
-            PrepareOuterEyelids(face, frames, 0.0f, 0.0f);
-            PrepareInnerEyelids(face, frames, 0.0f, 0.0f);
-        }
+        ResetUpperFacialEyelids(face, frames);
         return;
     }
     if (static_cast<std::uint32_t>(expression) > 20U)

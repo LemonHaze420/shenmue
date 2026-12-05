@@ -1228,6 +1228,20 @@ bool camCtrlIsInsideDepthScaledRect(const Vector3 &position, float radius) {
     return true;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool camCtrlIsInsideHorizontalDepthRect(const Vector3 &position, float radius) {
+    Vector4 transformed;
+    matrix_stack::TransformPosition(&position, &transformed);
+    const float back = radius + -transformed.z;
+    if (0.0f > back)
+        return false;
+    const float horizontal = fieldDepthSavedScale.horizontalTangent * back + radius;
+    if (transformed.x > horizontal || !(transformed.x > -horizontal))
+        return false;
+    return true;
+}
+#endif
+
 // @verified - d
 bool camCtrlIsSphereVisible(const Vector3 &position, float radius) {
     Vector4 transformed;
