@@ -3926,10 +3926,36 @@ std::int64_t BindActionSelectorLayout() {
     return 1;
 }
 
+float ActionSelectorViewportX(float &scale) {
+    scale = 1920.0f / static_cast<float>(g_uiScreenWidth);
+    return AdjustScreenForAspectRatio(ShouldScaleS2AspectRatio()).rect.x;
+}
+
+std::vector<d3t::UIPanelBoundsOverride> ActionSelectorPanelOverrides(const d3t::UIDefinition &definition) {
+    const std::uint32_t slot = g_uiElements[static_cast<std::size_t>(UIElement::ActionSelector)].config.uiHandleIndex;
+    float scale = 1.0f;
+    const float viewportX = ActionSelectorViewportX(scale);
+    std::vector<d3t::UIPanelBoundsOverride> overrides;
+    for (std::size_t index = 0; index < definition.panels.size(); ++index) {
+        const d3t::UIPanelDefinition &panel = definition.panels[index];
+        d3t::UIWindow *const window = UI_GetWindow(UI_FindViewWindow(slot, panel.id.c_str()));
+        if (!window)
+            continue;
+        UILayoutRect rect{};
+        UI_GetWindowRect(window, rect);
+        overrides.push_back({index, {(viewportX + rect.x) * scale - panel.paddingX, rect.y - panel.paddingY, rect.width * scale + panel.paddingX * 2.0f,
+                                        rect.height + panel.paddingY * 2.0f}});
+    }
+    return overrides;
+}
+
+bool actionSelectorDrawPending{};
+
 std::int64_t ActionSelectorPressed() {
     if (!uiPointer.leftClicks)
         return ProcessActionSelectorInput();
-    const float x = uiPointer.position.x * 1920.0f / GetUIViewportWidth();
+    float scale = 1.0f;
+    const float x = (ActionSelectorViewportX(scale) + uiPointer.position.x) * scale;
     constexpr std::array<std::uint16_t, 4> masks{0x1000, 0x4000, 0x8000, 0x2000};
     for (std::size_t index = 0; index < actionSelectorPanelChoices.size(); ++index) {
         const std::int32_t slot = actionSelectorPanelChoices[index];
@@ -3953,21 +3979,25 @@ std::int64_t DrawActionSelector() {
         return 0;
     d3t::UIDefinition &definition = uiDefinitions[static_cast<std::size_t>(UIElement::ActionSelector)];
     AuthoredMenuLayout &layout = actionSelectorLayout;
-    d3t::ResolveUIDefinitionLayout(definition, layout.parents, layout.panels, {}, {}, {}, {}, {}, GetUILayoutPaddingScale());
-    const float originalX = actionSelectorMainPanel ? actionSelectorMainPanel->x.offset : 0.0f;
-    const float originalY = actionSelectorMainPanel ? actionSelectorMainPanel->y.offset : 0.0f;
+    std::vector<d3t::UIPanelBoundsOverride> overrides = ActionSelectorPanelOverrides(definition);
     if (actionSelectorMainPanel && actionSelectorOutPanel >= 0 && actionSelectorInPanel >= 0) {
+        d3t::ResolveUIDefinitionLayout(definition, layout.parents, layout.panels, {}, {}, {}, {}, overrides, GetUILayoutPaddingScale());
         const d3t::UIRect &from = layout.panels[actionSelectorOutPanel];
         const d3t::UIRect &to = layout.panels[actionSelectorInPanel];
-        actionSelectorMainPanel->x.offset = (to.x - from.x) * ActionSelectorPosition();
-        actionSelectorMainPanel->y.offset = (to.y - from.y) * ActionSelectorPosition();
+        const float dx = (to.x - from.x) * ActionSelectorPosition(), dy = (to.y - from.y) * ActionSelectorPosition();
+        const std::int32_t mainPanel = static_cast<std::int32_t>(actionSelectorMainPanel - definition.panels.data());
+        for (d3t::UIPanelBoundsOverride &override : overrides) {
+            std::int32_t panel = static_cast<std::int32_t>(override.panel);
+            while (panel >= 0 && panel != mainPanel)
+                panel = layout.parents[static_cast<std::size_t>(panel)];
+            if (panel == mainPanel) {
+                override.bounds.x += dx;
+                override.bounds.y += dy;
+            }
+        }
     }
     d3t::ResolveUIDefinitionLayout(
-        definition, layout.parents, layout.panels, layout.objects, layout.labels, layout.objectPanels, layout.labelPanels, {}, GetUILayoutPaddingScale());
-    if (actionSelectorMainPanel) {
-        actionSelectorMainPanel->x.offset = originalX;
-        actionSelectorMainPanel->y.offset = originalY;
-    }
+        definition, layout.parents, layout.panels, layout.objects, layout.labels, layout.objectPanels, layout.labelPanels, overrides, GetUILayoutPaddingScale());
     const bool numeric = numericActionSelector.mode == 1;
     const std::int32_t buttonFrame = actionSelectorSelectedButton < 0 ? 0 : std::bit_cast<std::int32_t>(GetUITransitionValue(actionSelectorButtonTransition));
     if (!numeric && actionSelectorSelectedButton >= 0 && buttonFrame != actionSelectorButtonFrame) {
@@ -3975,6 +4005,25 @@ std::int64_t DrawActionSelector() {
         g_uiAnimSlots[static_cast<std::size_t>(actionSelectorButtonTransition)].interpolation = 3;
     }
     actionSelectorButtonFrame = buttonFrame;
+    actionSelectorDrawPending = drawingUI;
+    if (numeric) {
+        SetMoneyHudCashAdjustment(-numericActionSelector.amount);
+        EnableElement(UIElement::GameMessage);
+    }
+    return 0;
+}
+
+void DrawPendingActionSelector() {
+    if (!actionSelectorDrawPending)
+        return;
+    actionSelectorDrawPending = false;
+    d3t::D3TDeviceContext *const previousContext = d3t::DX11::g_ppD3DDeviceContext;
+    if (g_nuklearRenderDeviceContext)
+        d3t::DX11::g_ppD3DDeviceContext = g_nuklearRenderDeviceContext;
+    d3t::UIDefinition &definition = uiDefinitions[static_cast<std::size_t>(UIElement::ActionSelector)];
+    const AuthoredMenuLayout &layout = actionSelectorLayout;
+    const bool numeric = numericActionSelector.mode == 1;
+    const std::int32_t buttonFrame = actionSelectorButtonFrame;
     constexpr std::array<std::int32_t, 5> markerFrames{45, 42, 55, 56, 62};
     std::size_t objectIndex = 0, labelIndex = 0;
     for (std::size_t panel = 0; panel < definition.panels.size(); ++panel) {
@@ -3991,8 +4040,7 @@ std::int64_t DrawActionSelector() {
             if (object.kind == d3t::UITextureObjectKind::Sprite && object.imageName == "ActionSelector::Button")
                 object.frameIndex = slot == actionSelectorSelectedButton ? buttonFrame : 0;
             const float opacity = object.id == "ActionSelector::CentreIcon" ? GetUITransitionValue(actionSelectorPulseTransition) : 1.0f;
-            if (drawingUI)
-                DrawNativeMenuObject(definition, object, layout.objects[index], opacity);
+            DrawNativeMenuObject(definition, object, layout.objects[index], opacity);
         }
         while (labelIndex < definition.labels.size() && layout.labelPanels[labelIndex] == static_cast<std::int32_t>(panel)) {
             const std::size_t index = labelIndex++;
@@ -4004,11 +4052,7 @@ std::int64_t DrawActionSelector() {
             DrawMovesLabel(label, layout.labels[index], text, 1.0f, &definition);
         }
     }
-    if (numeric) {
-        SetMoneyHudCashAdjustment(-numericActionSelector.amount);
-        EnableElement(UIElement::GameMessage);
-    }
-    return 0;
+    d3t::DX11::g_ppD3DDeviceContext = previousContext;
 }
 
 void PrepareSharedItemImages() {
@@ -6145,6 +6189,7 @@ void DrawViews() {
 #endif
     NuklearUpdateForAspectRatio(GetAspectRatioModeShouldScale());
     CopyNuklearTexToBackBuffer();
+    DrawPendingActionSelector();
     ApplyS2AspectRatio();
 }
 
