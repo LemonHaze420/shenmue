@@ -27,7 +27,7 @@ nk_user_font panelFont{};
 Panel photoPanel{{}, nk_rect(24, 24, 452, 540)};
 #endif
 #if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_MISC_MODS_VMU
-Panel vmuPanel{{}, nk_rect(24, 800, 256, 210)};
+Panel vmuPanel{{}, nk_rect(24, 800, 256, 174)};
 #endif
 bool Contains(const struct nk_rect &rect, const struct nk_vec2 &point) {
     return point.x >= rect.x && point.y >= rect.y && point.x < rect.x + rect.w && point.y < rect.y + rect.h;
@@ -36,11 +36,11 @@ bool PanelPressed(const Panel &panel) {
     const nk_input &input = ui::GNuklearWindow.input;
     return input.mouse.buttons[NK_BUTTON_LEFT].down && Contains(panel.bounds, input.mouse.pos);
 }
-void MovePanel(nk_context &context, Panel &panel, const char *name) {
+void MovePanel(nk_context &context, Panel &panel, const char *name, float dragHeight = 36.0f) {
     const nk_mouse &mouse = context.input.mouse;
     const nk_mouse_button &left = mouse.buttons[NK_BUTTON_LEFT];
-    const struct nk_rect header = nk_rect(panel.bounds.x, panel.bounds.y, panel.bounds.w, 36);
-    if (left.down && left.clicked && Contains(header, left.clicked_pos)) {
+    const struct nk_rect dragArea = nk_rect(panel.bounds.x, panel.bounds.y, panel.bounds.w, dragHeight);
+    if (left.down && left.clicked && Contains(dragArea, left.clicked_pos)) {
         panel.dragging = true;
         panel.dragOffset = nk_vec2(mouse.pos.x - panel.bounds.x, mouse.pos.y - panel.bounds.y);
     }
@@ -193,9 +193,8 @@ void DrawPhotoMode(nk_context &context) {
 void DrawVmu(nk_context &context) {
     if (!Enabled(Id::VmuDisplay))
         return;
-    MovePanel(context, vmuPanel, "VmuDisplay");
-    if (nk_begin_titled(&context, &vmuPanel.layout, "VmuDisplay", "VMU", vmuPanel.bounds,
-            NK_WINDOW_BORDER | NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR)) {
+    MovePanel(context, vmuPanel, "VmuDisplay", vmuPanel.bounds.h);
+    if (nk_begin(&context, &vmuPanel.layout, "VmuDisplay", vmuPanel.bounds, NK_WINDOW_BORDER | NK_WINDOW_NO_SCROLLBAR)) {
         nk_layout_row_dynamic(&context, 144, 1);
         struct nk_rect bounds;
         nk_widget(&bounds, &context);
