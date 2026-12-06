@@ -1013,6 +1013,8 @@ std::int64_t TickMainMenu() {
     SelectMainMenuPage(0);
     ShowElementByIndex(UIElement::GameHud);
     ClearTitlePressStartSelection();
+    UIAnim_Start(g_mainMenuPulseSlot, 0.69999999f, 1.0f, 0.60000002f, 0.0f);
+    SetUITransitionLoopMode(g_mainMenuPulseSlot, 2);
     return 0;
 }
 

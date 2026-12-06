@@ -35,7 +35,6 @@ d3t::UIImageWidget *mainMenuTitleBackground{};
 d3t::UIWindow *mainMenuSwitchAccountIconWindow{};
 d3t::UIWindow *mainMenuSwitchAccountLabelWindow{};
 std::array<UIColourImageWidget *, 3> mainMenuBackgroundImages{};
-std::int32_t mainMenuContentAnimation{};
 
 // @verified - p
 void HideUIWindow(d3t::UIWindow *window) {
@@ -52,7 +51,7 @@ void ShowUIWindow(d3t::UIWindow *window) {
 }
 std::int64_t BindMainMenuDefinition() {
     const std::uint32_t slot = g_uiElements[static_cast<std::size_t>(UIElement::MainMenu)].config.uiHandleIndex;
-    mainMenuContentAnimation = UIAnimAllocSlot();
+    g_mainMenuPulseSlot = UIAnimAllocSlot();
     mainMenuContentWindow = UI_FindWindowById("MainMenu::ContentPanel");
     for (std::size_t index = 0; index < mainMenuPageWindows.size(); ++index)
         mainMenuPageWindows[index] = UI_FindWindowById(OMAKE_MAIN_MENU_ROOTS[index]);
