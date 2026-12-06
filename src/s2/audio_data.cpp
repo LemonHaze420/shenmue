@@ -365,16 +365,22 @@ bool InitializeDialogueAudio() noexcept {
         currentOutput = 0;
     if (!currentOutput || !outputDeviceCount)
         return false;
-    if (FAILED(XAudio2Create(&xaudio, 0, XAUDIO2_DEFAULT_PROCESSOR)))
-        return false;
-    dialogueCriticalError = 0;
-    xaudio->RegisterForCallbacks(&dialogueEngineCallback);
-    const wchar_t *const device = outputDevices[currentOutput].id;
-    if (FAILED(xaudio->CreateMasteringVoice(&masteringVoice, 6, 48000, 0, device))) {
-        xaudio->Release();
-        xaudio = nullptr;
-        return false;
+    const HRESULT apartment = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    HRESULT result = XAudio2Create(&xaudio, 0, XAUDIO2_DEFAULT_PROCESSOR);
+    if (SUCCEEDED(result)) {
+        dialogueCriticalError = 0;
+        xaudio->RegisterForCallbacks(&dialogueEngineCallback);
+        const wchar_t *const device = outputDevices[currentOutput].id;
+        result = xaudio->CreateMasteringVoice(&masteringVoice, 6, 48000, 0, device);
+        if (FAILED(result)) {
+            xaudio->Release();
+            xaudio = nullptr;
+        }
     }
+    if (SUCCEEDED(apartment))
+        CoUninitialize();
+    if (FAILED(result))
+        return false;
     IUnknown *limiter = nullptr;
     CreateFX(CLSID_FXMasteringLimiter, &limiter);
     XAUDIO2_EFFECT_DESCRIPTOR limiterDescriptor{.pEffect = limiter, .InitialState = TRUE, .OutputChannels = 6};

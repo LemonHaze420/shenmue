@@ -124,6 +124,7 @@ jobs:
           path: |
             build/windows-asi/Release/shenmue${{ matrix.game }}.exe
             build/windows-asi/Release/shenmue${{ matrix.game }}e.asi
+            build/windows-asi/Release/xaudio2_9redist.dll
             build/windows-asi/Release/THIRD_PARTY_NOTICES.txt
             build/windows-asi/Release/binary-hashes.json
           if-no-files-found: error
@@ -132,6 +133,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item build/windows-asi/Release/shenmue1.exe dist/WhatsShenmue.exe
+          Copy-Item build/windows-asi/Release/xaudio2_9redist.dll dist/xaudio2_9redist.dll
           Copy-Item build/windows-asi/Release/THIRD_PARTY_NOTICES.txt dist/THIRD_PARTY_NOTICES.txt
           Copy-Item build/windows-asi/Release/binary-hashes.json dist/binary-hashes.json
       - name: Upload unsigned WS executable
@@ -141,6 +143,7 @@ jobs:
           name: WhatsShenmue
           path: |
             dist/WhatsShenmue.exe
+            dist/xaudio2_9redist.dll
             dist/THIRD_PARTY_NOTICES.txt
             dist/binary-hashes.json
           if-no-files-found: error

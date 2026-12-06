@@ -6,6 +6,7 @@ This release reimplements the original Shenmue I and Shenmue II games as ASI plu
 
 To install, copy shenmue1e.asi into your Shenmue I & II installation directory, inside the sm1 subdirectory, alongside Shenmue.exe.
 Copy shenmue2e.asi into your Shenmue I & II installation directory, inside the sm2 subdirectory, alongside Shenmue2.exe.
+Copy xaudio2_9redist.dll into both the sm1 and sm2 subdirectories.
 
 
 Ultimate ASI Loader:

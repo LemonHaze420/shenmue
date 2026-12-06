@@ -22,6 +22,12 @@ foreach ($package in $packages) {
     }
   }
 
+  foreach ($runtime in $package.runtimes) {
+    if (!(Test-Path -LiteralPath (Join-Path $InputDirectory $runtime) -PathType Leaf)) {
+      throw "Missing PC runtime: $runtime"
+    }
+  }
+
   foreach ($artifact in $package.Notices) {
     if (!(Test-Path -LiteralPath (Join-Path $InputDirectory "$artifact/THIRD_PARTY_NOTICES.txt") -PathType Leaf)) {
       throw "Missing third-party notices: $artifact"
@@ -70,6 +76,10 @@ foreach ($package in $packages) {
     Set-Content (Join-Path $directory 'THIRD_PARTY_NOTICES.txt') -Encoding utf8
 
   $files = @($package.files.name) + @('README.txt', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.txt')
+  foreach ($runtime in $package.runtimes) {
+    Copy-Item -LiteralPath (Join-Path $InputDirectory $runtime) -Destination $directory
+    $files += Split-Path $runtime -Leaf
+  }
   if ($package.includeLoader) {
     Copy-Item -LiteralPath (Join-Path $loaderDirectory $config.loader.source) `
       -Destination (Join-Path $directory $config.loader.name)

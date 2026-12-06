@@ -15,6 +15,7 @@
         { "source": "Shenmue-PC-1/shenmue1.exe", "name": "Shenmue_e.exe" },
         { "source": "Shenmue-PC-2/shenmue2.exe", "name": "Shenmue2_e.exe" }
       ],
+      "runtimes": ["Shenmue-PC-1/xaudio2_9redist.dll"],
       "notices": ["Shenmue-PC-1", "Shenmue-PC-2"],
       "includeLoader": false
     },
@@ -24,6 +25,7 @@
         { "source": "Shenmue-PC-1/shenmue1e.asi", "name": "shenmue1e.asi" },
         { "source": "Shenmue-PC-2/shenmue2e.asi", "name": "shenmue2e.asi" }
       ],
+      "runtimes": ["Shenmue-PC-1/xaudio2_9redist.dll"],
       "notices": ["Shenmue-PC-1", "Shenmue-PC-2"],
       "includeLoader": true
     },
@@ -32,6 +34,7 @@
       "files": [
         { "source": "WhatsShenmue/WhatsShenmue.exe", "name": "WhatsShenmue.exe" }
       ],
+      "runtimes": ["WhatsShenmue/xaudio2_9redist.dll"],
       "notices": ["WhatsShenmue"],
       "includeLoader": false
     }

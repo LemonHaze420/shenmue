@@ -108,6 +108,7 @@ endif()
 
 if(WIN32)
   find_package(directxtex CONFIG REQUIRED)
+  find_package(xaudio2redist CONFIG REQUIRED)
 endif()
 
 if(NOT TARGET JsonCpp::JsonCpp)
@@ -267,7 +268,7 @@ if(SHENMUE_GFX_STANDALONE)
 endif()
 if(WIN32)
   target_sources(shenmue_common PRIVATE src/api/audio_xaudio.cpp)
-  target_link_libraries(shenmue_common PUBLIC xaudio2)
+  target_link_libraries(shenmue_common PUBLIC Microsoft::XAudio2Redist)
   target_link_libraries(shenmue_d3t PUBLIC d3d11 dxgi windowscodecs dbghelp)
   if(TARGET Microsoft::DirectXTex)
     target_link_libraries(shenmue_d3t PUBLIC Microsoft::DirectXTex)
@@ -621,7 +622,7 @@ target_link_libraries(shenmue1_game PUBLIC shenmue_common shenmue_d3t ZLIB::ZLIB
                                            ${SHENMUE_JSONCPP_TARGET})
 if(WIN32)
   target_link_libraries(shenmue1_game PUBLIC d3d11 d3dcompiler dxgi dwmapi user32 gdi32
-                                               xinput9_1_0 xaudio2 shenmue_imgui)
+                                               xinput9_1_0 Microsoft::XAudio2Redist shenmue_imgui)
 endif()
 shenmue_set_project_warnings(shenmue1_game)
 
@@ -1584,7 +1585,7 @@ else()
   target_compile_options(shenmue2_arcade_core PRIVATE -ffunction-sections -fdata-sections)
 endif()
 if(WIN32)
-  target_link_libraries(shenmue2_arcade_core PRIVATE d3d11 d3dcompiler dxgi dwmapi user32 gdi32 xinput9_1_0 xaudio2 ole32 uuid)
+  target_link_libraries(shenmue2_arcade_core PRIVATE d3d11 d3dcompiler dxgi dwmapi user32 gdi32 xinput9_1_0 Microsoft::XAudio2Redist ole32 uuid)
 endif()
 
 target_compile_definitions(shenmue2_game PUBLIC SHENMUE_TARGET_S2_PC=1)
@@ -1641,7 +1642,7 @@ shenmue_set_project_warnings(shenmue2_events)
 target_link_libraries(shenmue2_game PUBLIC shenmue_common shenmue_d3t ZLIB::ZLIB PRIVATE shenmue2_arcade_core shenmue2_events)
 if(WIN32)
   target_link_libraries(shenmue2_game PUBLIC d3d11 dxgi dwmapi user32 gdi32
-                                             xinput9_1_0 xaudio2 ole32 uuid  shenmue_imgui)
+                                             xinput9_1_0 Microsoft::XAudio2Redist ole32 uuid  shenmue_imgui)
 endif()
 shenmue_set_project_warnings(shenmue2_game)
 get_target_property(shenmue2_cxx_options shenmue2_game COMPILE_OPTIONS)
@@ -1656,6 +1657,15 @@ else()
   target_link_options(shenmue2 PRIVATE -Wl,--gc-sections)
 endif()
 shenmue_set_project_warnings(shenmue2)
+
+if(WIN32)
+  add_custom_target(shenmue_xaudio2_runtime
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:shenmue1>"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:Microsoft::XAudio2Redist>" "$<TARGET_FILE_DIR:shenmue1>"
+    VERBATIM)
+  add_dependencies(shenmue1 shenmue_xaudio2_runtime)
+  add_dependencies(shenmue2 shenmue_xaudio2_runtime)
+endif()
 
 
 
@@ -1700,6 +1710,7 @@ END
     if(MSVC)
       target_link_options(shenmue${title}_asi PRIVATE /MAP /OPT:REF /INCREMENTAL:NO)
     endif()
+    add_dependencies(shenmue${title}_asi shenmue_xaudio2_runtime)
     shenmue_set_project_warnings(shenmue${title}_asi)
   endforeach()
 endif()
