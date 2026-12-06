@@ -671,8 +671,8 @@ void BeginOptionEdit() {
         options.savedFraction = ReadOptionFraction(*spec);
     else
         options.savedInteger = ReadOptionInteger(*spec);
-    options.previousKey = 256;
     PreviewDraftUserConfiguration();
+    SetLastReleasedWindowKey(0);
     ClearWindowInput();
     ResetInputHandler();
 }
@@ -741,9 +741,8 @@ void CaptureOptionKey(const OptionSpec &spec) {
     waiting.hideTarget = 1;
     CopyUIMessageBox(&waiting);
     const auto key = GetLastReleasedWindowKey();
-    if (key == 256 || !HasWindowInputStateChanged() || key == options.previousKey)
+    if (key == 256 || !HasWindowInputStateChanged())
         return;
-    options.previousKey = key;
     const auto action = (spec.offset - offsetof(S2UserConfiguration280, keyMappings)) / sizeof(std::int32_t);
     options.pendingKey = static_cast<std::int32_t>(key);
     if (!IsWindowKeyBindable(static_cast<std::int32_t>(action), key)) {

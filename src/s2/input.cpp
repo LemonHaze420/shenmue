@@ -737,10 +737,13 @@ void ResetInputHandler() {
 std::uint32_t GetLastReleasedWindowKey() noexcept {
     return lastReleasedKey;
 }
+void SetLastReleasedWindowKey(std::uint32_t key) noexcept {
+    lastReleasedKey = key;
+}
 bool IsWindowKeyPressed(std::uint32_t key) noexcept { return key < windowKeys.size() && windowKeys[key].pressed != 0; }
 
 bool HasWindowInputStateChanged() noexcept {
-    return customInputHandler != 0 || currentKeyStateChanged != 0;
+    return currentKeyStateChanged != 0 || previousKeyStateChanged != 0;
 }
 
 bool IsWindowKeyBindable(std::int32_t action, std::uint32_t key) noexcept {

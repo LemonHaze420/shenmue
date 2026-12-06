@@ -1027,7 +1027,6 @@ struct OptionsRuntime {
     std::array<std::array<SliderDrag, UI_OPTIONS_ROW_CAPACITY>, 3> sliderDrag{};
     std::int32_t sliderTrack{-1};
     d3t::UILabelDefinition keyIconLabel;
-    std::uint32_t previousKey{256};
     CameraState savedCamera{};
     bool closing{}, cameraRequested{};
     bool tabFocus{};

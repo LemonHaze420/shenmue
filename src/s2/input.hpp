@@ -152,6 +152,7 @@ void InitializeWindowInput(std::uint32_t width, std::uint32_t height);
 void ResetInputHandler();
 bool UpdateAndGetMouseIsMoving();
 std::uint32_t GetLastReleasedWindowKey() noexcept;
+void SetLastReleasedWindowKey(std::uint32_t key) noexcept;
 bool HasWindowInputStateChanged() noexcept;
 bool IsWindowKeyPressed(std::uint32_t key) noexcept;
 bool IsWindowKeyBindable(std::int32_t action, std::uint32_t key) noexcept;
