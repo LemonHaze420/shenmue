@@ -64,8 +64,14 @@ SHEN_MOD(HideClockUi, Toggle, Graphics, "HideClockUi", "Hide clock UI", "Hide th
 #if SHENMUE_ENHANCEMENT_HIDE_ACTION_SELECTOR_UI
 SHEN_MOD(HideActionSelectorUi, Toggle, Graphics, "HideActionSelectorUi", "Hide action selector UI", "Hide the gameplay action hints. Choice prompts remain visible.", 0, 0, 1)
 #endif
-#if SHENMUE_ENHANCEMENT_MINIMAL_UI
+#if SHENMUE_ENHANCEMENT_MINIMAL_UI && SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_HIDE_CAMERA_ICON
+SHEN_MOD(MinimalUi, Toggle, Graphics, "MinimalUi", "Minimal UI",
+    "Hide the clock, action selector and cutscene camera icon. Their individual switches remain available.", 0, 0, 1)
+#elif SHENMUE_ENHANCEMENT_MINIMAL_UI
 SHEN_MOD(MinimalUi, Toggle, Graphics, "MinimalUi", "Minimal UI", "Hide both the clock and action selector. Their individual switches remain available.", 0, 0, 1)
+#endif
+#if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_HIDE_CAMERA_ICON
+SHEN_MOD(HideCameraIcon, Toggle, Graphics, "HideCameraIcon", "Hide cutscene camera icon", "Hide the snapshot camera icon shown during cutscenes.", 0, 0, 1)
 #endif
 #if SHENMUE_ENHANCEMENT_MISC_MODS_HUD
 SHEN_MOD(HideHud, Toggle, Gameplay, "HideHud", "Hide gameplay HUD", "Hide the normal gameplay HUD. Menus and prompts remain available.", 0, 0, 1)

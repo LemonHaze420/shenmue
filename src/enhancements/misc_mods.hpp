@@ -42,7 +42,7 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle, CameraTransitionDistance, AlwaysAllowed70MB, HideClockUi, HideActionSelectorUi, MinimalUi,
+    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle, CameraTransitionDistance, AlwaysAllowed70MB, HideClockUi, HideActionSelectorUi, MinimalUi, HideCameraIcon,
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
     Sitting,
 #endif
@@ -69,6 +69,7 @@ float Configured(Id id);
 bool EnhancementsEnabled();
 bool ClockHidden();
 bool ActionSelectorHidden();
+bool CameraIconHidden();
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
 bool QtePromptsHidden();
 #endif

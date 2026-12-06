@@ -5614,7 +5614,10 @@ void DoQteDraw(void *) {
         stripX = 480;
         stripY = 50;
         ConstructHudCameraState(qteControlMask, hudSnapshotCameraState);
-        EnableElement(UIElement::HudSnapshot);
+#if SHENMUE_MODS_ENABLED && (SHENMUE_ENHANCEMENT_HIDE_CAMERA_ICON || SHENMUE_ENHANCEMENT_MINIMAL_UI)
+        if (!mods::CameraIconHidden())
+#endif
+            EnableElement(UIElement::HudSnapshot);
     } else {
         camera.x = 580.0f;
         camera.y = 350.0f;

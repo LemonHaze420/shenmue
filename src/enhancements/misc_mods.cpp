@@ -69,6 +69,7 @@ void FormatSlider(Id id, float value, char *buffer, std::size_t size) {
 bool Enabled(Id id) { return Get(id) != 0; }
 bool ClockHidden() { return Enabled(Id::HideClockUi) || Enabled(Id::MinimalUi); }
 bool ActionSelectorHidden() { return Enabled(Id::HideActionSelectorUi) || Enabled(Id::MinimalUi); }
+bool CameraIconHidden() { return Enabled(Id::HideCameraIcon) || Enabled(Id::MinimalUi); }
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_MISC_MODS_QTE
 bool QtePromptsHidden() { return Enabled(Id::QteSuccess) && Enabled(Id::HideQtePrompts); }
 #endif
@@ -88,13 +89,14 @@ void Set(Id id, float value) {
     }
     state[static_cast<std::size_t>(id)] = value;
     if (id == Id::MinimalUi) {
-        for (Id part : {Id::HideClockUi, Id::HideActionSelectorUi})
+        for (Id part : {Id::HideClockUi, Id::HideActionSelectorUi, Id::HideCameraIcon})
             if (Spec(part).id != Id::Count)
                 state[static_cast<std::size_t>(part)] = value;
-    } else if (id == Id::HideClockUi || id == Id::HideActionSelectorUi) {
+    } else if (id == Id::HideClockUi || id == Id::HideActionSelectorUi || id == Id::HideCameraIcon) {
         const bool clock = Spec(Id::HideClockUi).id == Id::Count ? Configured(Id::MinimalUi) != 0 : Configured(Id::HideClockUi) != 0;
         const bool actions = Spec(Id::HideActionSelectorUi).id == Id::Count ? Configured(Id::MinimalUi) != 0 : Configured(Id::HideActionSelectorUi) != 0;
-        state[static_cast<std::size_t>(Id::MinimalUi)] = clock && actions ? 1.0f : 0.0f;
+        const bool camera = Spec(Id::HideCameraIcon).id == Id::Count ? Configured(Id::MinimalUi) != 0 : Configured(Id::HideCameraIcon) != 0;
+        state[static_cast<std::size_t>(Id::MinimalUi)] = clock && actions && camera ? 1.0f : 0.0f;
     }
 #if SHENMUE_ENHANCEMENT_MISC_MODS_GLOBAL && SHENMUE_ENHANCEMENT_MISC_MODS_CAMERA
     if (id == Id::DisableEnhancements && value != 0)
