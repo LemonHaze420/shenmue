@@ -381,6 +381,10 @@ std::int32_t UI_ReadButtonIconObject(cJSON *object, std::int32_t window) {
         widget.angle = static_cast<float>(
             static_cast<double>(static_cast<float>(static_cast<double>(static_cast<float>(rotate->valuedouble)) / 180.0)) * 3.14159265358979);
     widget.fieldAC = 0;
+#if SHENMUE_IS_S2
+    const cJSON *const useShared = cJSON_GetObjectItem(object, "UseShared");
+    widget.inventoryIcon = (useShared ? useShared->valueint : -1) > 0;
+#endif
     widget.colour = 0xffffffffU;
     if (cJSON *const colour = cJSON_GetObjectItem(object, "Colour")) {
         std::array<std::int32_t, 4> channels{};
