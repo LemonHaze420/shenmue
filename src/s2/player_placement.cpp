@@ -43,6 +43,9 @@ void SetDebugScreenTextPosition(std::int32_t column, std::int32_t line);
 std::int32_t GetNpcRouteMotionMode(shen_name name);
 shen_name GetCameraSpecialTargetName();
 std::int32_t IsNaviActive();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t plymClearSpecialModeTargetLock();
+#endif
 
 void OffsetPointAlongYaw(Vector3 *result, const Vector3 *point, float distance, std::int16_t yaw);
 
@@ -1835,8 +1838,12 @@ std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
 
 // @verified - d
 void plymUpdateAuthorPlacementTarget(PlayerModelState &state) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    bool targeted = false;
+#endif
     PlayerPlacementNode *const node = plymUpdatePlacementChain(&state.placementRoot);
     state.selectedPlacementNode = state.activePlacementNode = node;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(node->flags & 0x800U) && (node->flags & 0x14000U) && IsHeldTransitionReady(state)) {
         Vector3 position;
         position.x = position.y = position.z = 0.0f;
@@ -1846,6 +1853,23 @@ void plymUpdateAuthorPlacementTarget(PlayerModelState &state) {
             plymSetSpecialModeTargetPosition(&position, 0);
         }
     }
+#else
+    if (!(node->flags & 0x800U)) {
+        if ((node->flags & 0x80000U) && IsHeldTransitionReady(state)) {
+            Vector3 position;
+            position.x = position.y = position.z = 0.0f;
+            Character *const author = ctrlGetScenarioChara(state.specialModeTargetCharacter);
+            if (author) {
+                charaGetMotWorldPos(author, 6, &position);
+                plymSetSpecialModeTargetPosition(&position, 0);
+                state.specialModeFlags |= 0x8000U;
+                targeted = true;
+            }
+        }
+    }
+    if (!targeted && (state.specialModeFlags & 0x8000U))
+        plymClearSpecialModeTargetLock();
+#endif
     state.approachStepDistance = plymGetApproachStepDistance(state.approachStepDistance, node->delta);
     plymResolvePlacementMovement(state);
     if (state.movementResult != 0.0f)

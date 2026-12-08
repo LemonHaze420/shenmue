@@ -9211,3 +9211,4 @@ __Q27shenmue2s2.g_loadScreenSpriteTexture = 0x0c2a168c; // type:data size:0x4
 __Q27shenmue2s2.g_soundDefinitionSceneIndex = 0x0c2a1228; // type:data size:0x4
 __Q27shenmue2s2.motionFrameCommandWidths = 0x0c247c8c; // type:data size:0x38
 __Q27shenmue2s2.searchPropIKAuxiliaryData = 0x0c29cf68; // type:data size:0x400
+__Q37shenmue2s244_GLOBAL_.N.src_s2_particle_effects.cppstable.dropLightIndices = 0x0c279894; // type:data size:0x14

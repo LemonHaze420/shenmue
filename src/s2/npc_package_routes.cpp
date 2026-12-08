@@ -658,6 +658,10 @@ bool IsNpcRouteContextMoving(const NpcRouteStateContextPrefix *context) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t ComputeNpcRouteStride(NpcRouteStateContextPrefix *context);
+#endif
+
 // @verified - d
 void SetNpcLocomotionScale(NpcRouteStateContextPrefix *context, shen_name name, float scale) {
     NpcRouteLiveEntry *entry;
@@ -677,6 +681,10 @@ void SetNpcLocomotionScale(NpcRouteStateContextPrefix *context, shen_name name, 
         scale = 0.5f;
     context->motionScale = scale;
     context->motionStep *= scale;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (context->flags & 2U)
+        context->stride = static_cast<std::uint16_t>(ComputeNpcRouteStride(context));
+#endif
     if (entry->node)
         mtwkSetSpeed(context->motionWork, context->motionScale, LowerBody);
 }
