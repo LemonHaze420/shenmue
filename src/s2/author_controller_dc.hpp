@@ -153,29 +153,14 @@ extern const AuthDynamicCommand *g_authorDynamicCommands[26];
 extern const AuthDynamicCommand *g_authorDynamicCommandHeads[26];
 extern std::byte *g_authorHandCommands;
 extern const std::byte *g_authorHandIndices;
-SHENMUE_AUTH_CONSTANT std::uint32_t kAuthorDynamicTags[26] = {SHEN_NAME(STGC),
-    SHEN_NAME(LGHC),
-        SHEN_NAME(CHDS),
-            SHEN_NAME(RFBD),
-                SHEN_NAME(EYES),
-                    SHEN_NAME(HAND),
-                        SHEN_NAME(CLTH),
-                            SHEN_NAME(OSGC),
-                                SHEN_NAME(BLUR),
-                                    SHEN_NAME(WAVE),
-                                        SHEN_NAME(FACX),
-                                            SHEN_NAME(FADE),
-                                                SHEN_NAME(MBTK),
-                                                    SHEN_NAME(SMKC),
-                                                        SHEN_NAME(HAPA),
-                                                            SHEN_NAME(PRTS),
-                                                                SHEN_NAME(AFOG),
-                                                                    SHEN_NAME(FOBJ),
-                                                                        SHEN_NAME(SHDW),
-                                                                            SHEN_NAME(FCLP),
-                                                                                SHEN_NAME(FILT),
-                                                                                    SHEN_NAME(LENS),
-                                                                                        SHEN_NAME(DOOR), SHEN_NAME(LGHS), SHEN_NAME(WRST), SHEN_NAME(FPLU)};
+SHENMUE_AUTH_CONSTANT std::uint32_t kAuthorDynamicTags[26] = {
+    SHEN_NAME4('S', 'T', 'G', 'C'), SHEN_NAME4('L', 'G', 'H', 'C'), SHEN_NAME4('C', 'H', 'D', 'S'), SHEN_NAME4('R', 'F', 'B', 'D'),
+    SHEN_NAME4('E', 'Y', 'E', 'S'), SHEN_NAME4('H', 'A', 'N', 'D'), SHEN_NAME4('C', 'L', 'T', 'H'), SHEN_NAME4('O', 'S', 'G', 'C'),
+    SHEN_NAME4('B', 'L', 'U', 'R'), SHEN_NAME4('W', 'A', 'V', 'E'), SHEN_NAME4('F', 'A', 'C', 'X'), SHEN_NAME4('F', 'A', 'D', 'E'),
+    SHEN_NAME4('M', 'B', 'T', 'K'), SHEN_NAME4('S', 'M', 'K', 'C'), SHEN_NAME4('H', 'A', 'P', 'A'), SHEN_NAME4('P', 'R', 'T', 'S'),
+    SHEN_NAME4('A', 'F', 'O', 'G'), SHEN_NAME4('F', 'O', 'B', 'J'), SHEN_NAME4('S', 'H', 'D', 'W'), SHEN_NAME4('F', 'C', 'L', 'P'),
+    SHEN_NAME4('F', 'I', 'L', 'T'), SHEN_NAME4('L', 'E', 'N', 'S'), SHEN_NAME4('D', 'O', 'O', 'R'), SHEN_NAME4('L', 'G', 'H', 'S'),
+    SHEN_NAME4('W', 'R', 'S', 'T'), SHEN_NAME4('F', 'P', 'L', 'U')};
 struct AuthorTableEntry;
 void InitializeAuthorDynamicData(const AuthorTableEntry *entry);
 typedef const AuthDynamicCommand *(*AuthDynamicCommandHandler)(const AuthDynamicCommand *command);
@@ -186,7 +171,11 @@ const AuthDynamicCommand *AuthorDynamicReflectorBoard(const AuthDynamicCommand *
 const AuthDynamicCommand *AuthorDynamicEyes(const AuthDynamicCommand *command);
 const AuthDynamicCommand *AuthorDynamicHand(const AuthDynamicCommand *command);
 const AuthDynamicCommand *AuthorDynamicCloth(const AuthDynamicCommand *command);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 const AuthDynamicCommand *AuthorDynamicOsageControlNullsub(const AuthDynamicCommand *command);
+#else
+const AuthDynamicCommand *AuthorDynamicOsageControl(const AuthDynamicCommand *command);
+#endif
 const AuthDynamicCommand *AuthorDynamicBlur(const AuthDynamicCommand *command);
 const AuthDynamicCommand *AuthorDynamicWaveNullsub(const AuthDynamicCommand *command);
 const AuthDynamicCommand *AuthorDynamicFaceExpression(const AuthDynamicCommand *command);
@@ -206,7 +195,12 @@ const AuthDynamicCommand *AuthorDynamicLightState(const AuthDynamicCommand *comm
 const AuthDynamicCommand *AuthorDynamicWrist(const AuthDynamicCommand *command);
 const AuthDynamicCommand *AuthorDynamicPartsLight(const AuthDynamicCommand *command);
 SHENMUE_AUTH_CONSTANT AuthDynamicCommandHandler kAuthorDynamicHandlers[26] = {AuthorDynamicStageControl, AuthorDynamicLightingControl,
-    AuthorDynamicCharacterDisplay, AuthorDynamicReflectorBoard, AuthorDynamicEyes, AuthorDynamicHand, AuthorDynamicCloth, AuthorDynamicOsageControlNullsub,
+    AuthorDynamicCharacterDisplay, AuthorDynamicReflectorBoard, AuthorDynamicEyes, AuthorDynamicHand, AuthorDynamicCloth,
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    AuthorDynamicOsageControlNullsub,
+#else
+    AuthorDynamicOsageControl,
+#endif
     AuthorDynamicBlur, AuthorDynamicWaveNullsub, AuthorDynamicFaceExpression, AuthorDynamicFade, AuthorDynamicMotionBlendTrack, AuthorDynamicSmoke,
     AuthorDynamicFallingParticles, AuthorDynamicParticles, AuthorDynamicFog, AuthorDynamicFieldObject, AuthorDynamicShadow, AuthorDynamicFaceClip,
     AuthorDynamicFilter, AuthorDynamicLens, AuthorDynamicDoor, AuthorDynamicLightState, AuthorDynamicWrist, AuthorDynamicPartsLight};

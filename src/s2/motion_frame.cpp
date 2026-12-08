@@ -3,6 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "s2/motion_work_dc.hpp"
+#include "s2/frame_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "s2/motion_stream_dc.hpp"
 #include "s2/motion_ground_dc.hpp"
@@ -1067,6 +1068,29 @@ void mtwkAssignStaticDataForBodyRegion(MotionWork *work, float split, float tick
 }
 
 std::uint32_t TimestepUpdate(MotionRigClock *clock, std::uint32_t allowOverflow, std::uint32_t allowReset) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    float step = 0.0f;
+    if (g_renderCallbackState < 0)
+        step = clock->playbackSpeed;
+    else if (g_renderCallbackState)
+        step = clock->playbackSpeed * 1.2f;
+    if (clock->current.ticksTime + step > clock->current.maxTime) {
+        if (allowOverflow) {
+            clock->current.ticksTime += step;
+            clock->current.ticksTime = clock->current.splitTimeFrames +
+                (0.0f > clock->current.ticksTime - ::ceilf(clock->current.maxTime) ? 0.0f : clock->current.ticksTime - ::ceilf(clock->current.maxTime));
+            return 3;
+        }
+        if (allowReset) {
+            clock->current.ticksTime = clock->current.splitTimeFrames;
+            return 2;
+        }
+        clock->current.ticksTime = clock->current.maxTime;
+        return 1;
+    }
+    clock->current.ticksTime += step;
+    return 0;
+#else
     if (clock->current.ticksTime + clock->playbackSpeed > clock->current.maxTime) {
         if (allowOverflow) {
             clock->current.ticksTime += clock->playbackSpeed;
@@ -1083,10 +1107,20 @@ std::uint32_t TimestepUpdate(MotionRigClock *clock, std::uint32_t allowOverflow,
     }
     clock->current.ticksTime += clock->playbackSpeed;
     return 0;
+#endif
 }
 
 std::uint32_t AnimClock_ForceJump(MotionRigClock *clock) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    float step = 0.0f;
+    if (g_renderCallbackState < 0)
+        step = 1.0f;
+    else if (g_renderCallbackState)
+        step = 1.0f * 1.2f;
+    clock->current.ticksTime += step;
+#else
     clock->current.ticksTime += 1.0f;
+#endif
     if (!(clock->current.ticksTime < clock->current.maxTime))
         return 4;
     return 0;
@@ -2426,8 +2460,18 @@ std::int32_t mtwkApplyInterpolatedTransforms(MotionWork *work) {
     std::int32_t index;
     for (index = 0; index < 5; ++index) {
         if (!(work->regionFlags[index] & MRF_Transition) || !work->currentRootMode || work->currentRootMode == 2) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            float step = g_motionRegionClocks[index]->playbackSpeed;
+            if (g_renderCallbackState > 0)
+                step *= 1.2f;
+            else if (g_renderCallbackState == 0)
+                step = 0.0f;
+            MotionRigClock *const clock = g_motionRegionClocks[index];
+            if (clock->current.ticksTime + step > clock->current.maxTime)
+#else
             MotionRigClock *const clock = g_motionRegionClocks[index];
             if (clock->current.ticksTime + clock->playbackSpeed > clock->current.maxTime)
+#endif
                 work->regionFlags[index] |= MRF_Unknown02;
             work->regionFlags[index] &= ~MRF_Unknown1000;
         }

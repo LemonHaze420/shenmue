@@ -33,6 +33,8 @@
 #include "platform/dc/matrix.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "s2/motion_ground_dc.hpp"
+#include "s2/modifier_vertices_dc.hpp"
+#include <math.h>
 #else
 #include "s2/fight_stage.hpp"
 #include "s2/fight_dialogue_tables.hpp"
@@ -68,6 +70,9 @@ std::uint8_t *InstructionAssignFigureMode(Character *character, std::uint8_t mod
 void InstructionSetRegionEvalTime(float frame, Character *character);
 void InstructionSetLayerEndFrame(float frame, Character *character);
 void vfPublishInstructionActorMotion(FightActorRuntimePrefix *actor, Character *character, shen_name name, std::int32_t motion);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void AdjustInstructionPairPosition(FightActorRuntimePrefix *actor, const Vector3 *start, const Vector3 *otherStart);
+#endif
 std::uint32_t InstructionSetRegionFlag(Character *character);
 void InstructionSetLocalRotation(Character *character, const Vector3i *rotation);
 void InstructionGetLocalRotation(const Character *character, Vector3i *rotation);
@@ -294,7 +299,8 @@ struct VFHD_t {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte retained4d8[0x0c];
 #else
-    std::byte retained4d8[0x24];
+    std::byte retained4d8[0x0c];
+    Vector3 firstPairStart, secondPairStart;
 #endif
     std::int16_t voiceDelayFrames, voiceIndex;
 };
@@ -1122,14 +1128,15 @@ std::int32_t InstructionHitWindowAdmitted(const VFHD_t *owner, shen_name name) {
             return result;
         if (owner->partnerMode >= 2 && owner->programMode == 3) {
             if (owner->secondPhase != 1)
-                return result;
+                goto done;
             if (owner->secondTimer > owner->secondHitStart)
-                return result;
+                goto done;
         }
     } else if (owner->firstHit)
-        return result;
+        return 0;
     if (InstructionPartnerReady(name))
         result = 1;
+done:
     return result;
 }
 
@@ -1443,8 +1450,10 @@ std::int32_t InstructionDirectionChanged(std::int16_t first, std::int16_t second
     if (!(first & 0xf0) || !(second & 0xf0))
         return 0;
     const std::uint8_t a = DirectionSector(first), b = DirectionSector(second);
-    const std::uint8_t difference = a > b ? a - b : b - a;
-    if (difference > 63U)
+    if (a > b) {
+        if (static_cast<std::uint8_t>(a - b) > 63U)
+            return 1;
+    } else if (static_cast<std::uint8_t>(b - a) > 63U)
         return 1;
     return 0;
 }
@@ -1606,21 +1615,18 @@ namespace {
 
 std::uint8_t InstructionRequiredInputs(const InstructionState &state) {
     std::int32_t count = 0, i = 0;
+    const InstructionCommand *command;
     if (state.program == -1)
         return 0;
-    const InstructionCommand *command;
-    const InstructionCommand *commands = instructionPrograms[state.program].commands;
-    goto read;
-next:
-    ++i;
-read:
-    command = reinterpret_cast<const InstructionCommand *>(static_cast<std::uintptr_t>(i) * sizeof(*commands) + reinterpret_cast<std::uintptr_t>(commands));
-    if (command->operation == 7) {
-        ++count;
-        goto next;
+    for (;; ++i) {
+        command = &instructionPrograms[state.program].commands[i];
+        if (command->operation == 7) {
+            ++count;
+            continue;
+        }
+        if (command->operation == 6)
+            break;
     }
-    if (command->operation != 6)
-        goto next;
     return count;
 }
 
@@ -1877,6 +1883,10 @@ std::int32_t RunInstructionProgram(FightActorRuntimePrefix *actor, VFHD_t *owner
                     switch (InstructionCloseBetweenCharacters(owner, state)) {
                     case 0: {
                         QueueInstructionMotion(owner, 0, state.motion);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                        if (state.motion == 0x800019c)
+                            owner->result[7] |= std::byte(1);
+#endif
                         owner->firstHitReaction = 1;
                         owner->firstHit = 1;
                         std::int32_t pending = PeekProgramInstruction(state, instruction) & state.pendingMask;
@@ -2731,7 +2741,9 @@ std::int8_t UpdateInstructionPrograms(FightActorRuntimePrefix *actor, Instructio
         if (first.program == 4 || first.program == 8) {
             if (*reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(actor) + 0x494) & 4) {
                 ready = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 owner->result[7] |= std::byte(1);
+#endif
             }
         } else if (g_inputBuffer[0].rawPressed & 0xf606)
             ready = 1;
@@ -3074,7 +3086,9 @@ std::int32_t UpdateInstructionPose(FightActorRuntimePrefix *actor, InstructionSt
     if (!owner)
         return 0;
     bool published[2];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Vector3i rotation;
+#endif
     Vector3 position;
     published[0] = false;
     published[1] = false;
@@ -3085,6 +3099,7 @@ std::int32_t UpdateInstructionPose(FightActorRuntimePrefix *actor, InstructionSt
                 ++owner->firstTimer;
                 if (owner->firstTimer >= owner->firstHitStart && owner->firstTimer <= owner->firstHitEnd && owner->currentMotion != 394 &&
                     InstructionHitWindowAdmitted(owner, owner->firstName)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     switch (owner->firstMotion) {
                     case 221:
                         owner->firstHitReaction = 1;
@@ -3098,6 +3113,9 @@ std::int32_t UpdateInstructionPose(FightActorRuntimePrefix *actor, InstructionSt
                         owner->firstHitReaction = 3;
                         break;
                     }
+#else
+                    owner->firstHitReaction = 3;
+#endif
                     owner->firstPhase = 2;
                     owner->secondPhase = 2;
                     owner->firstHit = 1;
@@ -3111,7 +3129,11 @@ std::int32_t UpdateInstructionPose(FightActorRuntimePrefix *actor, InstructionSt
             if (owner->programMode == 3) {
                 if (owner->dialogueCountdown == 10)
                     vfmDispatchControl(1, owner->firstName, 2, 1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (cvsHasValidConverseData(0) && GetConverseDataForChara(SHEN_NAME(SYE_))) {
+#else
+                if ((cvsHasValidConverseData(0) && GetConverseDataForChara(SHEN_NAME(SYE_))) || (actor->game->stateFlags & 0x8000U)) {
+#endif
                     if (owner->dialogueCountdown && owner->dialogueCountdown != 15)
                         --owner->dialogueCountdown;
                 } else if (owner->dialogueCountdown) {
@@ -3150,6 +3172,7 @@ std::int32_t UpdateInstructionPose(FightActorRuntimePrefix *actor, InstructionSt
         }
     }
     if (owner->requestedMotion && (owner->requestedMotion != owner->currentMotion || owner->republish)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         switch (InstructionAnimation(owner->character)) {
         case 221:
             if (owner->requestedMotion == 210 && InstructionPoseFrame(owner->secondCharacter) < 12.0f)
@@ -3160,13 +3183,26 @@ std::int32_t UpdateInstructionPose(FightActorRuntimePrefix *actor, InstructionSt
                 goto publishSecond;
             break;
         }
+#else
+        InstructionAnimation(owner->character);
+#endif
         if ((first.outcome == 1 || second.outcome == 1) && owner->committed == 1) {
             if (owner->holdOnSuccess != 1) {
                 EV_figpAssignFlagsFor(owner->character, 0, 1);
                 InstructionAssignMotScaleAndDir(owner->character, 8, 2);
                 InstructionAssignFigureMode(owner->character, 1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (InstructionAnimation(owner->character) != 306 || owner->requestedMotion != 306)
                     vfPublishInstructionActorMotion(actor, owner->character, owner->firstName, owner->requestedMotion);
+#else
+                if (InstructionAnimation(owner->character) != 306 || owner->requestedMotion != 306) {
+                    if ((static_cast<std::int16_t>(owner->programIndices[0]) != 4 && static_cast<std::int16_t>(owner->programIndices[0]) != 8) ||
+                        actor->animationTime >= *reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(actor) + 0x290))
+                        vfPublishInstructionActorMotion(actor, owner->character, owner->firstName, owner->requestedMotion);
+                    else
+                        return 0;
+                }
+#endif
             }
         } else if (InstructionAnimation(owner->character) != 306 || owner->requestedMotion != 306)
             vfPublishInstructionActorMotion(actor, owner->character, owner->firstName, owner->requestedMotion);
@@ -3180,7 +3216,9 @@ std::int32_t UpdateInstructionPose(FightActorRuntimePrefix *actor, InstructionSt
         owner->firstEndFrame = -1.0f;
         owner->currentMotion = owner->requestedMotion;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 publishSecond:
+#endif
     if (owner->secondRequestedMotion && (owner->secondRequestedMotion != owner->secondCurrentMotion || owner->secondRepublish)) {
         if (owner->partnerMode) {
             vfPublishInstructionActorMotion(actor->actor, owner->secondCharacter, owner->secondName, owner->secondRequestedMotion);
@@ -3199,14 +3237,22 @@ publishSecond:
             StepCharacterYawTowardPoint(owner->secondCharacter, &position, 1820);
         }
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (owner->turnOnReaction && owner->requestedMotion && (owner->requestedMotion == 5 || owner->requestedMotion == 326)) {
         InstructionGetLocalRotation(owner->character, &rotation);
         rotation.y += 0x8000;
         InstructionSetLocalRotation(owner->character, &rotation);
     }
+#endif
     bool pairedReaction = false;
     if (owner->partnerMode > 0 && (owner->firstMotion == 210 || owner->firstMotion == 221))
         pairedReaction = true;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (actor->retained10) {
+        AdjustInstructionPairPosition(actor, &owner->firstPairStart, &owner->secondPairStart);
+        AdjustInstructionPairPosition(actor->actor, &owner->secondPairStart, &owner->firstPairStart);
+    }
+#endif
     if ((first.outcome == 1 || second.outcome == 1) && owner->committed == 1 && owner->holdOnSuccess == 1) {
         owner->currentMotion = 0;
         InstructionAssignFigureMode(owner->character, 0);
@@ -3480,7 +3526,10 @@ void InitializeInstructionHistory(VFHD_t *owner) {
         owner->history[index].reserved = 0;
     }
     owner->historyIndex = 0;
-    owner->turnOnReaction = owner->partnerMode ? 1 : owner->partnerMode;
+    if (owner->partnerMode == 0)
+        owner->turnOnReaction = 0;
+    else
+        owner->turnOnReaction = 1;
     owner->voiceDelayFrames = 0;
     owner->voiceIndex = 0;
     owner->instructionPhase = 0;
@@ -3773,6 +3822,31 @@ void InstructionFailureNullsub() {
 }
 
 } // namespace
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void AdjustInstructionPairPosition(FightActorRuntimePrefix *actor, const Vector3 *start, const Vector3 *otherStart) {
+    Vector3 position, target, middle, separation, offset;
+    const std::uint32_t flags = actor->motionFlags;
+    if ((flags & 0x4200U) == 0x200U || ((flags & 0x100U) && (actor->hitStateFlags & 4U) && !(flags & 0x80000U))) {
+        GetCharacterWorldPosition(actor->character, &position);
+        const float startX = position.x - otherStart->x;
+        const float startZ = position.z - otherStart->z;
+        const float distance = ::sqrtf(startX * startX + startZ * startZ);
+        am2Vector3Subtract(&separation, start, otherStart);
+        dc::sdk::SetVectorLength(&offset, &separation, distance);
+        target.x = otherStart->x + offset.x;
+        target.z = otherStart->z + offset.z;
+        const float dx = position.x - target.x;
+        const float dz = position.z - target.z;
+        if (dx * dx + dz * dz > 0.05f * 0.05f) {
+            middle.x = (position.x + target.x) * 0.5f;
+            middle.z = (position.z + target.z) * 0.5f;
+            actor->position.x = middle.x;
+            actor->position.z = middle.z;
+        }
+    }
+}
+#endif
 
 #endif
 
@@ -4082,7 +4156,14 @@ void vfmaSetupDialogueReactionsEtc(FightRuntimePrefix *game) {
         for (slot = 0; slot < 6; ++slot) {
             if (game->characters[slot]) {
                 EV_SetCharDisplay(game->characters[slot], CVM_DisplayEnabled, 1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 cpamSetFlag(game->characters[slot], 1);
+#else
+                if (game->enemySlots[slot]->savedControlFlags & 0x40000000U) {
+                    cpamSetFlag(game->characters[slot], 1);
+                    game->enemySlots[slot]->savedControlFlags &= ~0x40000000U;
+                }
+#endif
             }
         }
         return;
@@ -4131,6 +4212,10 @@ void vfmaSetupDialogueReactionsEtc(FightRuntimePrefix *game) {
                         EV_SetCharDisplay(game->characters[slot], CVM_DisplayEnabled, 0);
                     } else {
                         EV_SetCharDisplay(game->characters[slot], CVM_DisplayEnabled, 1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                        if (shenCheckCharaHasAlphaManager(game->characters[slot]))
+                            game->enemySlots[slot]->savedControlFlags |= 0x40000000U;
+#endif
                         cpamSetFlag(game->characters[slot], 0);
                     }
                 }

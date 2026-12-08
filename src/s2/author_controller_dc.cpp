@@ -44,6 +44,7 @@
 #include "s2/scenario_dc.hpp"
 #include "s2/screen_film_bars_dc.hpp"
 #include "s2/weather.hpp"
+#include "s2/lens_flare_dc.hpp"
 #endif
 #include "s2/author_control_state_dc.hpp"
 #include "s2/scenario_character_query_dc.hpp"
@@ -290,6 +291,14 @@ void RestoreAuthorDoors();
 void AuthorMask_Callback(void *);
 
 std::int32_t probeSceneById(std::int32_t id);
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t authGetLoadedName();
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+void ReleasePalPresentationOverride();
+#endif
 
 void sctlAuthApplyMotion();
 
@@ -1141,7 +1150,14 @@ std::int32_t EV_authSceneCtrl(std::int32_t operation) {
     case -17:
         g_authorApplyYawOffset = 1;
         return 1;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case -18:
+        return authGetLoadedName();
+#endif
     default:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        ReleasePalPresentationOverride();
+#endif
         SCMS_Enqueue(g_authorController);
         if (static_cast<std::uint32_t>(operation) + 100U < 100U)
             return 0;
@@ -1206,8 +1222,9 @@ void ProcessScenario(AuthorController *control) {
         } else {
             Author_Update(g_authorController);
         }
+        control = g_authorController;
         Author_UpdateDynamic();
-        if (!g_authorController->finished && CheckMediatedDoublePress() && (g_authorCannotSkip || (g_authorSkipAllowed && g_completedGameCount))) {
+        if (!g_authorController->finished && CheckMediatedDoublePress() && (g_authorUnusedFlag || (g_authorSkipAllowed && g_completedGameCount))) {
             g_authorController->finished = 1;
             g_authorController->skipToNext = 2;
             scenCvsCtrlFree(0, 20);
@@ -2061,6 +2078,10 @@ void SCMS_Enqueue(AuthorController *control) {
     RestoreAuthorDoors();
     SetWeatherInstruction(g_authorSavedWeatherInstruction);
     SetSoundListenerUsesCamera(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SetWeatherLightManager(1);
+    SetLensFlareOcclusionIgnored(0);
+#endif
     RestoreAuthorMapSlots();
     plymAddFlags(g_authorSavedPlayerFlags);
     g_authorHighQualityHands = 1;
@@ -2227,14 +2248,13 @@ static void InitializeAuthorRuntime(const MapInfoChunk *data) {
     g_authorSavedWeatherInstruction = GetCurrentWeatherInstruction();
     CaptureAuthorMapMasks();
     g_authorSavedPlayerFlags = plymRemoveFlags(4) & 4U;
-    std::memset(&g_authorSmoke, 0, sizeof(g_authorSmoke));
-    std::memset(&g_authorParticles, 0, sizeof(g_authorParticles));
+    std::size_t size;
+    std::memset(&g_authorSmoke, 0, size = sizeof(g_authorSmoke));
+    std::memset(&g_authorParticles, 0, size);
     g_authorParticles.effect = g_authorSmoke.effect = -1;
-    do {
-        std::memset(g_authorHandAdmissionNames, 0, sizeof(g_authorHandAdmissionNames));
-        g_authorHandAdmissionCount = 0;
-        control->loaded = 1;
-    } while (0);
+    std::memset(g_authorHandAdmissionNames, 0, sizeof(g_authorHandAdmissionNames));
+    g_authorHandAdmissionCount = 0;
+    control->loaded = 1;
     g_authorCannotSkip = 0;
 }
 #endif
@@ -2630,12 +2650,21 @@ const AuthDynamicCommand *AuthorDynamicCloth(const AuthDynamicCommand *command) 
         Character *const character = scenFindChara(g_authorController->task, shen_name(reinterpret_cast<const std::int32_t *>(command)[2]));
         if (character) {
             switch (reinterpret_cast<const std::int32_t *>(command)[3]) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             case -1:
                 SetClothFlag(character, 2, 1);
                 break;
             case -2:
                 SetClothFlag(character, 2, 0);
                 break;
+#else
+            case -1:
+                SetClothFlag(character, 2, 0);
+                break;
+            case -2:
+                SetClothFlag(character, 2, 1);
+                break;
+#endif
             case -3:
                 SetClothFlag(character, 4, 1);
                 break;
@@ -2657,10 +2686,26 @@ const AuthDynamicCommand *AuthorDynamicCloth(const AuthDynamicCommand *command) 
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 const AuthDynamicCommand *AuthorDynamicOsageControlNullsub(const AuthDynamicCommand *command) {
     return reinterpret_cast<const AuthDynamicCommand *>(reinterpret_cast<const std::byte *>(command) + 16);
 }
+#else
+const AuthDynamicCommand *AuthorDynamicOsageControl(const AuthDynamicCommand *command) {
+    if (command->operation == 7) {
+        Character *const character = scenFindChara(g_authorController->task, shen_name(reinterpret_cast<const std::int32_t *>(command)[2]));
+        if (character) {
+            if (reinterpret_cast<const std::int32_t *>(command)[3] == -1)
+                toggleOsagFlags(character);
+            else if (reinterpret_cast<const std::int32_t *>(command)[3] >= 0)
+                SetOsageMode(character, static_cast<std::uint8_t>(reinterpret_cast<const std::int32_t *>(command)[3]));
+        }
+    }
+    command += 2;
+    return command;
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -3248,7 +3293,18 @@ const AuthDynamicCommand *AuthorDynamicFilter(const AuthDynamicCommand *command)
 // @verified - d
 const AuthDynamicCommand *AuthorDynamicLens(const AuthDynamicCommand *command) {
     if (command->operation == 21) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         SetWeatherLightManager(AUTH_VALUE(std::int32_t, command, 8));
+#else
+        std::int32_t enabled = 0;
+        std::int32_t occlusionIgnored = 0;
+        if (AUTH_VALUE(std::int32_t, command, 8)) {
+            enabled = 1;
+            occlusionIgnored = AUTH_VALUE(std::int32_t, command, 8) == 2;
+        }
+        SetWeatherLightManager(enabled);
+        SetLensFlareOcclusionIgnored(occlusionIgnored);
+#endif
     }
     command = reinterpret_cast<const AuthDynamicCommand *>(reinterpret_cast<const std::byte *>(command) + 12);
     return command;
@@ -3258,7 +3314,11 @@ const AuthDynamicCommand *AuthorDynamicLens(const AuthDynamicCommand *command) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 const AuthDynamicCommand *AuthorDynamicDoor(const AuthDynamicCommand *command) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (command->operation == 22) {
+#else
+    if (command->operation == 22 && reinterpret_cast<const std::int32_t *>(command)[2]) {
+#endif
         SetDoorSubjectEnabled(
             *reinterpret_cast<const shen_name *>(reinterpret_cast<const std::int32_t *>(command) + 2), reinterpret_cast<const std::int32_t *>(command)[3]);
         RecordAuthorDoor(*reinterpret_cast<const shen_name *>(reinterpret_cast<const std::int32_t *>(command) + 2));
@@ -3360,6 +3420,9 @@ void RestoreAuthCharacterStates() {
                 if (state.flags & AuthRestoreLowQualityHands)
                     hndlSetFlags(character);
                 charaToggleFlag(character, state.unknown40);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                SetClothFlag(character, 2, 0);
+#endif
                 SetClothFlag(character, 4, 0);
                 clmdUtil(character, 0);
             }
@@ -3448,6 +3511,17 @@ std::int32_t probeSceneById(std::int32_t id) {
     }
     return -1;
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t authGetLoadedName() {
+    if (g_authorController->loaded) {
+        const std::int8_t track = g_authorController->track;
+        if (static_cast<std::uint8_t>(track + 100) > 99U)
+            return static_cast<std::int32_t>(authorTable[track].name);
+    }
+    return 0;
+}
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void sctlAuthApplyMotion() {
@@ -3564,7 +3638,11 @@ static std::int32_t ExecuteAuthorMusicCommand(const char *name) {
     } else {
         const char *const command = std::strstr(name, "bgm00");
         if (command) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             shenmue_s2_event_EV_LoadAudio(GetCurrentBgm(), static_cast<std::int8_t>(command[5]) - '0');
+#else
+            shenmue_s2_event_EV_LoadAudio(FindSoundMapSequenceName(GetCurrentBgm()), static_cast<std::int8_t>(command[5]) - '0');
+#endif
             EV_spmBeginSampleExecute();
             result = 1;
         }

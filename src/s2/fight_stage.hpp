@@ -224,7 +224,7 @@ void vfStageObjectReset(std::int32_t slot, Character *character);
 void vfStageObjectAssignVelocityXYZ(std::int32_t slot, float x, float y, float z);
 void vfClAicaReact(std::uint32_t flags, const Vector3 *position);
 void vfStageObjectRestartMotion(std::int32_t index);
-static const std::int32_t fightMotionSelectors[7] = {25, 30, 0, 2, 7, 10, 17};
+extern const std::int32_t fightMotionSelectors[7];
 void mtwkRemoveCallback(MotionWork *motion);
 void SuspendFight();
 void SetFightFrame(std::int32_t restartActors);
