@@ -1244,7 +1244,7 @@ void UpdateConversationMemberAlpha(ConversationCameraState *state) {
             cpamSetFlag(character, 0);
             character->alpha = 0.0f;
         } else {
-            if (((state->alphaParticipants + index)->flags >> 7) & 1U) {
+            if (state->alphaParticipants[index].alphaFlags.hasAlphaManager) {
                 if (!shenCheckCharaHasAlphaManager(character))
                     cpamSetFlag(character, 1);
             } else
@@ -2491,10 +2491,8 @@ void GenerateConversationCandidate(ConversationCameraState *state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void SampleConversationCandidate(Vector3 &eye, Vector3 &target, std::int32_t candidate, float progress) {
     Vector3 previousEye, previousTarget;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::int16_t previousFov;
-#else
     std::int32_t previousFov;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t previousDescriptor;
 #endif
     float previousProgress;
@@ -2748,11 +2746,8 @@ void FilterConversationCandidates(ConversationCameraState *state) {
 #endif
     if ((state->flags & 0x400000U) && state->shotType == 1) {
         for (std::int32_t index = 0; index < state->candidateCount; ++index) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            if (state->candidates[index].group != 1)
-#else
-            if (static_cast<std::int8_t>(state->candidates[index].group) != 1)
-#endif
+            const std::int8_t group = state->candidates[index].group;
+            if (group != 1)
                 state->candidates[index].flags = 1;
             if (!(conversationCameraDescriptors[index].flags & 8U))
                 state->candidates[index].flags = 1;
@@ -4142,13 +4137,12 @@ void UpdateFieldFightCamera(FightRuntimePrefix *, FightActorRuntimePrefix *self,
             degrees = (separation - 5.0f) * 18.0f;
         desiredYaw = static_cast<std::int16_t>(desiredYaw + static_cast<std::int32_t>(8192.0f * degrees / 45.0f));
     }
-    currentYaw = static_cast<std::int16_t>(desiredYaw - currentYaw);
-    if (static_cast<std::int16_t>(currentYaw + 0x4000) < 0)
-        currentYaw = static_cast<std::int16_t>(currentYaw - 0x8000);
-    currentYaw = currentYaw > 2048 ? static_cast<std::int16_t>(currentYaw - 2048) : currentYaw < -2048 ? static_cast<std::int16_t>(currentYaw + 2048) : 0;
-    currentYaw = static_cast<std::int16_t>(currentYaw / 4);
-    currentYaw = currentYaw < -2048 ? -2048 : currentYaw > 2048 ? 2048 : currentYaw;
-    const std::int16_t turn = currentYaw;
+    std::int16_t turn = static_cast<std::int16_t>(desiredYaw - currentYaw);
+    if (static_cast<std::int16_t>(turn + 0x4000) < 0)
+        turn = static_cast<std::int16_t>(turn - 0x8000);
+    turn = turn > 2048 ? static_cast<std::int16_t>(turn - 2048) : turn < -2048 ? static_cast<std::int16_t>(turn + 2048) : 0;
+    turn = static_cast<std::int16_t>(turn / 4);
+    turn = turn < -2048 ? -2048 : turn > 2048 ? 2048 : turn;
     delta.x = fightCameraDesiredEye.x - fightCameraDesiredTarget.x;
     delta.y = fightCameraDesiredEye.y - fightCameraDesiredTarget.y;
     delta.z = fightCameraDesiredEye.z - fightCameraDesiredTarget.z;

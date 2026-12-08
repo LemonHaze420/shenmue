@@ -4021,6 +4021,15 @@ void vfTryFightDialogue(FightRuntimePrefix *game, std::int16_t index) {
 
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
+void vfCancelFightDialogue(FightRuntimePrefix *game) {
+    DialogueValue<std::int16_t>(game, 0x22e) = -1;
+    StopConversationBuffers(0);
+}
+
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void vfTryReactionDialogue(FightActorRuntimePrefix *actor, std::uint8_t kind) {

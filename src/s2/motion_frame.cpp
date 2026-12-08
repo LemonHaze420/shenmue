@@ -150,7 +150,7 @@ Matrix4x4 mtwkBuildArmRebaseTransform(MotionWork *work) {
     Matrix4x4 inverse;
     Matrix4x4 matrix;
     mtwkGetBonePosition(work, static_cast<MotionBoneId>(12), &anchor);
-    dc::sdk::njSetMatrix(&matrix, mtwkGetBoneTransform(work, 12));
+    matrix_stack::CopyMatrix(&matrix, mtwkGetBoneTransform(work, 12));
     const Vector3 *segment = work->ikTargetPosition;
     axis.x = segment[1].x - segment[0].x;
     axis.y = segment[1].y - segment[0].y;

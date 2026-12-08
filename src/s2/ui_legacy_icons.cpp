@@ -1615,6 +1615,10 @@ std::uint32_t renderIconFlags, activeIconFlags = 0;
 std::uint8_t mainIconPhase;
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t mainIconDelay = 5;
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 IconPadControls g_iconPads;
 static const Vector2 helpButtonPositions[4] = {{601.0f, 441.0f}, {561.0f, 457.0f}, {545.0f, 425.0f}, {505.0f, 441.0f}};
@@ -2907,7 +2911,11 @@ std::int32_t PrepareLegacyInventoryItemLabel(std::int16_t *label, std::uint32_t 
         text = ITEM_EFFECT_MISSING_NAME;
     const std::int32_t length = static_cast<std::int32_t>(UI_STRLEN(text));
     *label = -1;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    PublishLegacyItemLabel(text, 512, commonItemTexture, 0);
+#else
     PublishLegacyItemLabel(text, 512, commonItemTexture, 1);
+#endif
     *label = static_cast<std::int16_t>(commonItemTexture);
     return length;
 }
@@ -4911,6 +4919,13 @@ void CtrlMainIcon_Callback(void *) {
     HLib::ExecuteCallbackNow(reinterpret_cast<HLib::TaskCallback>(TickScenarioFlagNotification), 0);
     if (GetMapPadControlEntry())
         ctrlGetPadInputBuffer0(GetMapPadControlEntry());
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!nativeGuiActive || !plymIsSearchable() || plymIsSearchBlocked() || (g_loadingFlag & 2U) || GetShouldRenderIcons(Any) || IsScenarioBusyForMainIcon() ||
+        g_fightUiActive || srchCheckFlags(6) || srchCheckFlags(3) > 0 || GetCurrentItemSelectState()) {
+        mainIconDelay = mainIconDelay > 0 || !(g_loadingFlag & 2U) ? 5 : 0;
+    } else
+        --mainIconDelay;
+#endif
     switch (mainIconPhase) {
     case 0:
         if (CheckMainIconShortcut()) {
@@ -4933,11 +4948,17 @@ void CtrlMainIcon_Callback(void *) {
     default:
         break;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::uint32_t itemState = GetCurrentItemSelectState() & 0x23U;
+    if (((renderIconFlags & 2U) || (itemState & 0x21U)) && !IsWazamakiInactive() && !(itemState & 2U))
+        DrawMainIconOverlay(0x76000000U, 0.3f);
+#else
     if (renderIconFlags & 2U) {
         const std::uint32_t state = GetCurrentItemSelectState();
         if (!IsWazamakiInactive() && !(state & 0x23U))
             DrawMainIconOverlay(0x76000000U, 0.0f);
     }
+#endif
 }
 #endif
 
@@ -10331,12 +10352,17 @@ static void NQ_CtrlButtonIcon(void *) {
         UpdateHelpIconHints();
     HLib::ExecuteCallbackNow(DoQteDraw, 0);
     helpIconPulseValue = static_cast<std::int16_t>(helpIconPulseValue + helpIconPulseStep);
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_EU
+    const std::int16_t pulseLimit = 127, pulseStep = 7;
+#else
+    const std::int16_t pulseLimit = 63, pulseStep = 3;
+#endif
     if (helpIconPulseValue < 1) {
         helpIconPulseValue = 0;
-        helpIconPulseStep = 3;
-    } else if (helpIconPulseValue > 62) {
-        helpIconPulseValue = 63;
-        helpIconPulseStep = -3;
+        helpIconPulseStep = pulseStep;
+    } else if (helpIconPulseValue > pulseLimit - 1) {
+        helpIconPulseValue = pulseLimit;
+        helpIconPulseStep = -pulseStep;
     }
     helpIconFrameOverlay.selected = helpIconFrameOverlay.visible = 0;
     iconSelectFlags = 0;
@@ -10558,12 +10584,16 @@ static std::int32_t CheckMainIconShortcut() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static std::int32_t IsMainIconInputAdmitted() {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    return static_cast<std::uint32_t>(mainIconDelay) >> 31;
+#else
     if (!nativeGuiActive || !plymIsSearchable() || plymIsSearchBlocked() || (g_loadingFlag & 2U) || GetShouldRenderIcons(Any) || IsScenarioBusyForMainIcon() ||
         g_fightUiActive)
         return 0;
     if (srchCheckFlags(6) || srchCheckFlags(3) > 0)
         return 0;
     return 1;
+#endif
 }
 #endif
 
@@ -10575,12 +10605,18 @@ void ResetMainIconState() {
     mainIconPhase = 0;
     iconToggleStateFor(0, false);
     renderIconFlags = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    mainIconDelay = 5;
+#endif
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void InitMainIcon_Callback(void *) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    mainIconDelay = 5;
+#endif
     g_iconPads.current = AllocatePadControlEntry();
     HLib::SetCurrentTaskTo(CtrlMainIcon_Callback);
 }

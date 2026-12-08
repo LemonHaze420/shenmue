@@ -9210,3 +9210,4 @@ __Q27shenmue2s2.naviWindowPreviewTexture = 0x0c28b65c; // type:data size:0x4
 __Q27shenmue2s2.g_loadScreenSpriteTexture = 0x0c2a168c; // type:data size:0x4
 __Q27shenmue2s2.g_soundDefinitionSceneIndex = 0x0c2a1228; // type:data size:0x4
 __Q27shenmue2s2.motionFrameCommandWidths = 0x0c247c8c; // type:data size:0x38
+__Q27shenmue2s2.searchPropIKAuxiliaryData = 0x0c29cf68; // type:data size:0x400

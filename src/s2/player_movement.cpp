@@ -30,6 +30,8 @@
 #include "s2/event_matrix_dc.hpp"
 #include "platform/dc/am2_vector.hpp"
 #include "s2/camera_conversation_dc.hpp"
+#include "s2/door_control_dc.hpp"
+#include "s2/ui_state_dc.hpp"
 #include <cmath>
 #include <cfloat>
 #include <cstring>
@@ -1271,11 +1273,21 @@ bool plymCanEvaluateSearchTargets() {
         return false;
     if (model->padFlags & 0x800U)
         return false;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_doorEntrySubject)
+        return true;
+#endif
     if (!model->motion)
         return false;
     const std::uint16_t motion = mtwkGetAnimationId(model->motion, static_cast<MotionRegion>(0));
     if (motion == 0xf024U || motion == 0xf029U)
         return false;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (motion == 0xf034U)
+        return false;
+    if (GetShouldRenderIcons(ItemEffectMessage))
+        return false;
+#endif
     if (runtime->flags & 0x40000U)
         return false;
     return true;

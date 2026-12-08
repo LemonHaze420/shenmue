@@ -1528,6 +1528,10 @@ std::uint32_t AllocateBattleDialogueCondition9(
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void vfCancelFightDialogue(FightRuntimePrefix *game);
+#endif
+
 // @verified - d
 std::uint32_t QueueBattleDialogue(std::int16_t priority, std::int16_t dialogue) {
     FightRuntimePrefix *const game = GetFightDialogueRuntime();
@@ -1536,8 +1540,17 @@ std::uint32_t QueueBattleDialogue(std::int16_t priority, std::int16_t dialogue) 
     VCDW_t *const owner = GetFightCameraDialogue(game);
     if (!owner || (owner->state && !CanQueueBattleDialogue(owner, owner->parameters)))
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     owner->selected = dialogue;
     owner->parameters = priority;
+#else
+    if (dialogue != -1) {
+        owner->selected = dialogue;
+        owner->parameters = priority;
+    } else {
+        vfCancelFightDialogue(game);
+    }
+#endif
     return 1;
 }
 #endif
