@@ -2651,7 +2651,11 @@ std::int32_t SelectPlayerTurnRequestIndex(std::int16_t delta) {
     sector = (sector >> 12) / 2 & 7;
     if (!sector) {
         if (delta < 0)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             return 18;
+#else
+            return 19;
+#endif
         return 10;
     }
     return turnRequestIndices[sector];
@@ -2662,7 +2666,11 @@ std::int32_t SelectPlayerTurnRequestIndex(std::int16_t delta) {
 std::int32_t SelectPlayerReverseRequestIndex(std::int16_t delta) {
     const std::int32_t sector = ((static_cast<std::uint16_t>(delta) + 0x1000) >> 12) / 2 & 7;
     if (sector == 4)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         return 19;
+#else
+        return 21;
+#endif
     return 1;
 }
 

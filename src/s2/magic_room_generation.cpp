@@ -915,7 +915,7 @@ MagicRoomInteger ConstructMagicRoomBasicPlacement(MagicRoomPlacement *a1, int a2
     *a4 = p_Z->x;
     *a5 = v14;
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     a1->position.y = 0.0f;
 #else
     a1->position.y = 0.02f;
@@ -2317,7 +2317,7 @@ MagicRoomUnsigned FillMagicRoomCategorySeeds() {
 #endif
 void SetMagicRoomDimensions(float width, float height, float depth) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     roomGeneration.dimensions.x = width * 0.5f - 0.2f;
 #else
     roomGeneration.dimensions.x = width * 0.5f - 0.15000001f;

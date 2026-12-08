@@ -3613,11 +3613,19 @@ void vfDrawFightActorGauge(FightActorRuntimePrefix *actor) {
         opacity = 0;
     if (game->playerSlot == FightValue<std::int8_t>(actor, 0)) {
         vfDrawBattleGaugeIcon(6, 72, 404, scale, 1.0f);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (g_pFightStage->battleFlags & 0x8000U)
+#else
+        if (g_pFightStage->battleFlags & 0x40000U)
+#endif
             DrawBattleQteSprite(9, 144, 404, 1.3f, opacity, 0, 0, 0.0f);
     } else {
         vfDrawBattleGaugeIcon(6, 568, 404, scale, 1.0f);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (g_pFightStage->battleFlags & 0x8000U)
+#else
+        if (g_pFightStage->battleFlags & 0x40000U)
+#endif
             DrawBattleQteSprite(9, 494, 404, 1.3f, opacity, 0, 0x100, 0.0f);
     }
     float unit = actor->initialHp;
@@ -3716,7 +3724,11 @@ void vfDrawFightActorGauge(FightActorRuntimePrefix *actor) {
         }
         vfDrawFightGaugeOrb(actor, full, 255, 7);
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (g_pFightStage->battleFlags & 0x8000U)
+#else
+    if (g_pFightStage->battleFlags & 0x40000U)
+#endif
         vfDrawFightRoundMarkers(game, static_cast<std::int16_t>(FightValue<std::int16_t>(gauge, 0x28)));
 }
 

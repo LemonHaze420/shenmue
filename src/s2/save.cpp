@@ -3031,9 +3031,15 @@ void BuildSaveBackupImage(std::byte *image, std::int32_t bytes) {
 std::int32_t CheckSaveSectionSpace(std::int32_t slot) {
     if (slot == -1)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (slot == 3)
         return CheckSaveFileSpace(kGameSaveFilenames[3], 0x6b4);
     return CheckSaveFileSpace(kGameSaveFilenames[slot], 0x24e0);
+#else
+    if (slot == 3)
+        return CheckSaveFileSpace(kGameSaveFilenames[3], 0x800);
+    return CheckSaveFileSpace(kGameSaveFilenames[slot], 0x2400);
+#endif
 }
 
 static std::int32_t WriteSystemSaveFile() {
@@ -4177,7 +4183,11 @@ std::int32_t LoadImportedSaveFile(void *image) {
     std::int32_t result = CheckBackupFileExists(0, "SHENMUE1_000");
     if (result)
         return result;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (buGetFileSize(0, "SHENMUE1_000") < 1)
+#else
+    if (buGetFileSize(0, "SHENMUE1_000") != 0x50)
+#endif
         return -6;
     g_backupResults[0] = -2;
     return buLoadFile(0, "SHENMUE1_000", image, 0x50) == 0 ? 0 : -6;
@@ -5616,9 +5626,15 @@ void SetImportedPlayerOption(std::uint16_t value) noexcept {
 
 // @verified - d
 std::int32_t GetBackupFreeBlocks(std::int32_t index) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (g_backupResults[index] != 0)
         return g_backupResults[index];
     return buGetDiskFree(index, 0);
+#else
+    if (g_backupResults[index] != -1)
+        return buGetDiskFree(index, 0);
+    return -1;
+#endif
 }
 
 std::int32_t GetBackupFreeBlocksPort0() {

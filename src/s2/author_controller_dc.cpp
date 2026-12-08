@@ -3288,8 +3288,13 @@ const AuthDynamicCommand *AuthorDynamicWrist(const AuthDynamicCommand *command) 
         if (character) {
             CharacterHandComponent *const hand = reinterpret_cast<const std::int32_t *>(command)[3] ? AllocateHNDR(character) : AllocateHNDL(character);
             if (hand)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 mhndSetPrimaryRotation(hand, reinterpret_cast<const std::int32_t *>(command)[4], reinterpret_cast<const std::int32_t *>(command)[5],
                     reinterpret_cast<const std::int32_t *>(command)[6]);
+#else
+                SetHandPrimaryRotation(hand, reinterpret_cast<const std::int32_t *>(command)[4], reinterpret_cast<const std::int32_t *>(command)[5],
+                    reinterpret_cast<const std::int32_t *>(command)[6]);
+#endif
         }
     }
     command = reinterpret_cast<const AuthDynamicCommand *>(reinterpret_cast<const std::byte *>(command) + 28);

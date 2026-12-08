@@ -242,6 +242,7 @@ void TMNT_Callback(Character *character, void *data) {
         TickTimedNodeMotion(motion);
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void DrawTimedNodeModel(const MT7Node *node, float alpha) {
     charaApplyScale(node);
@@ -251,14 +252,20 @@ void DrawTimedNodeModel(const MT7Node *node, float alpha) {
 void PrepareTimedNodeModel(const MT7Node *node, float alpha) {
     charaPrepareNodesForDraw(node, alpha);
 }
+#endif
 
 // @verified - d
 void AllocateTMNM(Character *character) {
     TimedNodeMotion *const motion = static_cast<TimedNodeMotion *>(AllocateModelComponent(character, TASK_TMNM, sizeof(TimedNodeMotion), TMNT_Callback));
     motion->mode = 0;
     motion->flags = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     imgmAssignUpdateCallback(character, DrawTimedNodeModel);
     charaAssignPrepareForDrawCallback(character, PrepareTimedNodeModel);
+#else
+    imgmAssignUpdateCallback(character, reinterpret_cast<CharacterUpdateCallback>(charaApplyScale));
+    charaAssignPrepareForDrawCallback(character, charaPrepareNodesForDraw);
+#endif
 }
 
 // @verified - d

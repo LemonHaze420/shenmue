@@ -95,7 +95,7 @@ float CalculateDistanceSquaredBetweenPoints(const Vector3 *first, const Vector3 
 
 #endif
 
-#if SHENMUE_IS_DC
+#if SHENMUE_IS_DC && !SHENMUE_IS_S2
 // @verified - d
 float CalculateFixedSine(std::uint32_t angle) {
     return dc::sdk::njSin(static_cast<std::int32_t>(angle));

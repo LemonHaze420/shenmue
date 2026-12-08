@@ -24,7 +24,11 @@ void DrawMapCommandCells(std::int32_t visibleCount, const MapCellOffset *visible
     std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ) {
     CacheMapCommandMatrix();
     std::int32_t start = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (cells->x == kMapScreenSpaceCell) {
+#else
+    if (cells->x == kMapScreenSpaceCell && cellCount) {
+#endif
         DrawMapScreenCommandRecords(routing, cells->count);
         ++cells;
         start = 1;
@@ -46,7 +50,11 @@ void DrawMapCommandCellsDepth(std::int32_t visibleCount, const MapCellOffset *vi
     std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ) {
     CacheMapCommandMatrix();
     std::int32_t start = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (cells->x == kMapScreenSpaceCell) {
+#else
+    if (cells->x == kMapScreenSpaceCell && cellCount) {
+#endif
         DrawMapScreenCommandRecords(routing, cells->count);
         ++cells;
         start = 1;
@@ -68,7 +76,11 @@ void DrawMapCommandCellsAlpha(std::int32_t visibleCount, const MapCellOffset *vi
     std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ, float alpha) {
     CacheAlphaMapCommandMatrix();
     std::int32_t start = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (cells->x == kMapScreenSpaceCell) {
+#else
+    if (cells->x == kMapScreenSpaceCell && cellCount) {
+#endif
         DrawMapScreenAlphaCommandRecords(routing, cells->count, alpha);
         ++cells;
         start = 1;

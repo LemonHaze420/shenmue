@@ -123,6 +123,11 @@ void SetMirroredModelDrawMode(std::int32_t enabled);
 #include <cstdarg>
 #endif
 #include "s2/scenario_character_query_dc.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/author_control_state_dc.hpp"
+#include "s2/frame_dc.hpp"
+#include "s2/npc_data_dc.hpp"
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -263,7 +268,19 @@ std::int16_t g_characterHandWristAngles[4];
 
 HLib::Task *characterDrawTask = 0;
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static std::int32_t characterLightMode = 0;
+static Vector4 characterGlobalLighting = {}, characterAmbientLighting = {};
+static Vector3 characterLightRoot = {};
+#endif
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t characterHumanDrawLimit = 30, characterObjectDrawLimit = 99;
+#else
+std::int32_t characterHumanDrawLimit = -1, characterObjectDrawLimit = 99;
+std::int32_t npcFillType = 0, npcUpdatedLastTick = 0, mapAllowsAuthorSpawn = 0;
+float characterHumanDrawBudget = 10.0f;
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t characterPluralControlOffState = 2;
@@ -271,7 +288,9 @@ std::int32_t characterPluralControlOffState = 2;
 
 std::int32_t npcPoolSizingModeOrOverride = -5, characterLightAuthorOverride = 0;
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 float characterMinimumRed = 0.2f, characterMinimumGreen = 0.2f, characterMinimumBlue = 0.2f;
+#endif
 
 MT7Node *FindCachedShadowModel(const char *filename);
 
@@ -3416,6 +3435,7 @@ std::int32_t TestCharacterVisibility(Character *character, void *) {
 }
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void SetupCharacterLightFrame(CharacterDrawTaskParameters *data) {
     data->previousActiveLight = GetCurrentActiveLight();
     std::memcpy(data->savedLights, g_selectedLights, sizeof(data->savedLights));
@@ -3425,12 +3445,29 @@ void SetupCharacterLightFrame(CharacterDrawTaskParameters *data) {
     Vector4 *const minimum = &data->minimumGlobalLighting;
     Vector4 *const normalized = &data->normalizedLighting;
     *minimum = *global;
+#else
+void SetupCharacterLightFrame() {
+    characterLightMode = GetCurrentActiveLight();
+    GetLightRootPosition(&characterLightRoot);
+    Vector4 *const minimum = &characterGlobalLighting;
+    GetGlobalLighting(minimum);
+    Vector4 *const normalized = &characterAmbientLighting;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (minimum->y < characterMinimumRed)
         minimum->y = characterMinimumRed;
     if (minimum->z < characterMinimumGreen)
         minimum->z = characterMinimumGreen;
     if (minimum->w < characterMinimumBlue)
         minimum->w = characterMinimumBlue;
+#else
+    if (minimum->y < legacyModelColour.y)
+        minimum->y = legacyModelColour.y;
+    if (minimum->z < legacyModelColour.z)
+        minimum->z = legacyModelColour.z;
+    if (minimum->w < legacyModelColour.w)
+        minimum->w = legacyModelColour.w;
+#endif
     float maximum = minimum->y;
     if (minimum->z > maximum)
         maximum = minimum->z;
@@ -3445,52 +3482,91 @@ void SetupCharacterLightFrame(CharacterDrawTaskParameters *data) {
         normalized->z = minimum->z / maximum;
         normalized->w = minimum->w / maximum;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     characterLightAuthorOverride = 0;
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float GetReservedWeatherOverride0();
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
+#else
+void UpdateCharacterLighting(Character *character) {
+#endif
     CharacterLightControl *const control = reinterpret_cast<CharacterLightControl *>(GetControllerForNode(character));
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!control)
+        return;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (data->previousActiveLight == 1) {
+#else
+    if (characterLightMode == 1) {
+#endif
         if (control) {
             control->ids[0] = 0;
             control->weights[0] = 1.0f;
             control->intensities[0] = 1.0f;
             control->ids[1] = -1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            reinterpret_cast<std::int8_t *>(control)[1] = 0;
+#endif
         }
         return;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (reinterpret_cast<std::int8_t *>(control)[1] <= 0)
+        control->ids[0] = -1;
+    reinterpret_cast<std::int8_t *>(control)[1] = 1;
+#endif
     std::int16_t rankedIds[kCharacterLightCount];
     float rankedScores[kCharacterLightCount], rankedAttenuation[kCharacterLightCount];
     Vector3 position, source, offset, direction;
     LightRuntimeEntry *light;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t i, j, k, count, mode, fadeLimit;
+#else
+    std::int32_t i, j, k, count, useDefaultLight, fadeLimit;
+#endif
     std::int16_t *ids;
     float *weights, *intensities;
     float attenuation, intensity, rangePower, cutoff, level, score;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t entryStorage[sizeof(LightRuntimeEntry) / sizeof(std::uint32_t)];
     Vector4 colour;
+#endif
     charaGetMotWorldPos(character, 1, &position);
     count = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    useDefaultLight = characterLightAuthorOverride;
+#endif
     for (i = 0; g_characterLightCandidates[i] >= 0; ++i) {
         light = &g_lightRuntimeEntries[g_characterLightCandidates[i]];
         source = light->vector20;
         attenuation = 1.0f;
         switch (static_cast<std::int8_t>(light->indexes[1]) & ~8) {
         case 3:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             source.x += data->lightRoot.x;
             source.y += data->lightRoot.y;
             source.z += data->lightRoot.z;
+#else
+            source.x += characterLightRoot.x;
+            source.y += characterLightRoot.y;
+            source.z += characterLightRoot.z;
+#endif
         case 4:
             offset.x = source.x - position.x;
             offset.y = source.y - position.y;
             offset.z = source.z - position.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if ((offset.x < 0.0f ? -offset.x : offset.x) < kCharacterLightNormalizationThreshold &&
                 (offset.y < 0.0f ? -offset.y : offset.y) < kCharacterLightNormalizationThreshold &&
                 (offset.z < 0.0f ? -offset.z : offset.z) < kCharacterLightNormalizationThreshold)
                 offset.y = kCharacterLightNormalizationThreshold;
+#endif
             attenuation = am2Vector3Length(&offset);
             if (attenuation > light->vectors[1].z + kCharacterLightRangeMargin)
                 continue;
@@ -3504,6 +3580,10 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
         }
         attenuation = 1.0f / attenuation;
         intensity = ((light->vectors[0].y + light->vectors[0].z) + light->vectors[1].x) * light->vectors[1].y;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (intensity < 0.0f)
+            intensity = -intensity;
+#endif
         rangePower = light->value1c * light->vectors[1].z;
         rangePower *= rangePower;
         rangePower *= rangePower;
@@ -3524,6 +3604,10 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
             direction = *reinterpret_cast<const Vector3 *>(light->values2c);
             am2Vector3NormalizeFast(&direction);
             level = (am2Vector3Dot(&offset, &direction) * attenuation - cutoff) / (1.0f - cutoff);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (level < 0.0f)
+                level = 0.0f;
+#endif
             attenuation *= attenuation;
             attenuation *= attenuation;
             attenuation *= attenuation;
@@ -3535,11 +3619,20 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
             break;
         }
         case 2:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             score = attenuation * intensity - 10000.0f;
+#else
+            score = -1.0f;
+#endif
             break;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (0.0f > attenuation)
             attenuation = 0.0f;
+#else
+        if (0.001f > attenuation)
+            score = -2.0f;
+#endif
         for (j = 0; j < count; ++j) {
             if (rankedScores[j] < score - kCharacterLightTieMargin ||
                 (rankedScores[j] < score + kCharacterLightTieMargin && rankedIds[j] < g_characterLightCandidates[i])) {
@@ -3555,16 +3648,27 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
             rankedIds[j] = g_characterLightCandidates[i];
             rankedScores[j] = score;
             rankedAttenuation[j] = attenuation;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (attenuation > kCharacterLightNormalizationThreshold)
+                useDefaultLight = 0;
+#endif
         }
         if (count < kCharacterLightCount)
             ++count;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (control) {
+#else
+    {
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         mode = control->state;
+#endif
         fadeLimit = control->fadeLimit;
         ids = control->ids;
         weights = control->weights;
         intensities = control->intensities;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         for (i = 0; i < kCharacterLightCount && ids[i] >= 0; ++i) {
             for (j = 0; j < count; ++j) {
                 if (ids[i] == rankedIds[j]) {
@@ -3591,6 +3695,54 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
                 --i;
             }
         }
+#else
+        if (useDefaultLight || ids[0] == 0)
+            fadeLimit = 0;
+        for (i = 0; i < kCharacterLightCount && ids[i] >= 0; ++i) {
+            if (ids[i] != 0) {
+                for (j = 0; j < count; ++j) {
+                    if (ids[i] == rankedIds[j]) {
+                        intensities[i] = rankedAttenuation[j];
+                        break;
+                    }
+                }
+                if (j < count && intensities[i] > 0.0009f) {
+                    if (j < fadeLimit) {
+                        weights[i] += kCharacterLightFadeStep;
+                        if (weights[i] > 1.0f)
+                            weights[i] = 1.0f;
+                    } else {
+                        weights[i] -= kCharacterLightFadeStep;
+                    }
+                } else {
+                    weights[i] = 0.0f;
+                }
+            } else if (useDefaultLight) {
+                weights[i] += kCharacterLightFadeStep;
+                if (weights[i] > 1.0f)
+                    weights[i] = 1.0f;
+            } else {
+                weights[i] -= kCharacterLightFadeStep;
+            }
+            if (!(weights[i] > kCharacterLightFallbackThreshold)) {
+                for (j = i; j < kCharacterLightCount - 1; ++j) {
+                    ids[j] = ids[j + 1];
+                    weights[j] = weights[j + 1];
+                    intensities[j] = intensities[j + 1];
+                }
+                ids[j] = -1;
+                --i;
+            }
+        }
+#endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (useDefaultLight && ids[0] < 0) {
+            ids[0] = 0;
+            weights[0] = 0.0f;
+            intensities[0] = 1.0f;
+            ids[1] = -1;
+        }
+#endif
         for (i = 0; i < count; ++i) {
             for (j = 0; j < kCharacterLightCount && rankedIds[i] != ids[j]; ++j) {
                 if (ids[j] < 0) {
@@ -3603,7 +3755,9 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
                 }
             }
         }
-    } else {
+    }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+else {
         fadeLimit = mode = 1;
         ids = rankedIds;
         weights = rankedAttenuation;
@@ -3616,6 +3770,26 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
                 ids[i] = -1;
         }
     }
+#else
+}
+
+void DrawLights(Character *character) {
+    CharacterLightControl *const control = reinterpret_cast<CharacterLightControl *>(GetControllerForNode(character));
+    if (!control)
+        return;
+    Vector3 position, source, offset, direction;
+    charaGetMotWorldPos(character, 1, &position);
+    std::int16_t *const ids = control->ids;
+    float *const weights = control->weights;
+    float *const intensities = control->intensities;
+    const std::int32_t mode = *reinterpret_cast<const std::uint8_t *>(control) & 1U;
+    std::int32_t i, j;
+    float intensity, level;
+    LightRuntimeEntry *light;
+    std::uint32_t entryStorage[sizeof(LightRuntimeEntry) / sizeof(std::uint32_t)];
+    Vector4 colour;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     intensity = 0.0f;
     for (i = 0; i < kCharacterLightCount && ids[i] >= 0; ++i)
         intensity += intensities[i] * weights[i];
@@ -3627,6 +3801,17 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
         UpdateGlobalLighting(colour);
         j = 1;
     } else if (mode) {
+#else
+    if (ids[0] == 0) {
+        SetCurrentActiveLight(1);
+        *reinterpret_cast<LightRuntimeEntry *>(entryStorage) = g_lightRuntimeEntries[0];
+        SelectLightForFrame(0, reinterpret_cast<LightRuntimeEntry *>(entryStorage));
+        SetSelectedLightEnabled(0, 1);
+        colour.x = colour.y = colour.z = colour.w = GetReservedWeatherOverride0();
+        UpdateGlobalLighting(colour);
+        j = 1;
+    } else if (mode) {
+#endif
         SetCurrentActiveLight(1);
         ResetSelectedLightEntry(0);
         SetLightKind(0, 2);
@@ -3642,9 +3827,15 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
                 source = light->vector20;
                 switch (static_cast<std::int8_t>(light->indexes[1]) & ~8) {
                 case 3:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     source.x += data->lightRoot.x;
                     source.y += data->lightRoot.y;
                     source.z += data->lightRoot.z;
+#else
+                    source.x += characterLightRoot.x;
+                    source.y += characterLightRoot.y;
+                    source.z += characterLightRoot.z;
+#endif
                 case 4:
                     direction.x = position.x - source.x;
                     direction.y = position.y - source.y;
@@ -3697,9 +3888,15 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
         intensity = 1.0f - level;
         if (intensity < kCharacterLightMinimumAmbient)
             intensity = kCharacterLightMinimumAmbient;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         colour.y += intensity * data->normalizedLighting.y;
         colour.z += intensity * data->normalizedLighting.z;
         colour.w += intensity * data->normalizedLighting.w;
+#else
+        colour.y += intensity * characterAmbientLighting.y;
+        colour.z += intensity * characterAmbientLighting.z;
+        colour.w += intensity * characterAmbientLighting.w;
+#endif
         intensity = colour.y;
         if (colour.z > intensity)
             intensity = colour.z;
@@ -3712,15 +3909,27 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
         shenSetLightColour(0, colour);
         SetSelectedLightDirection(0, offset);
         SetSelectedLightSceneIntensity(0, level);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         colour.x = colour.y = colour.z = colour.w = data->normalizedLighting.x;
+#else
+        colour.x = colour.y = colour.z = colour.w = characterAmbientLighting.x;
+#endif
         UpdateGlobalLighting(colour);
         j = 1;
     } else {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         SetCurrentActiveLight(data->previousActiveLight);
+#else
+        SetCurrentActiveLight(characterLightMode);
+#endif
         SetSelectedLightEnabled(0, 0);
         j = 1;
         for (i = 0; i < kCharacterLightCount && ids[i] >= 0; ++i) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (weights[i] > kCharacterLightFallbackThreshold) {
+#else
+            if (weights[i] > kCharacterLightNormalizationThreshold) {
+#endif
                 const LightRuntimeEntry *const selected = &g_lightRuntimeEntries[ids[i]];
                 *reinterpret_cast<LightRuntimeEntry *>(entryStorage) = *selected;
                 reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].y *= weights[i];
@@ -3729,7 +3938,11 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
                 SelectLightForFrame(j++, reinterpret_cast<LightRuntimeEntry *>(entryStorage));
             }
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         UpdateGlobalLighting(data->minimumGlobalLighting);
+#else
+        UpdateGlobalLighting(characterGlobalLighting);
+#endif
     }
     while (j < 16)
         SetSelectedLightEnabled(j++, 0);
@@ -4000,6 +4213,7 @@ void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
 #endif
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void RestoreCharacterLightFrame(CharacterDrawTaskParameters *data) {
     if (data->previousActiveLight == 1)
         return;
@@ -4011,6 +4225,11 @@ void RestoreCharacterLightFrame(CharacterDrawTaskParameters *data) {
     UpdateGlobalLighting(data->globalLighting);
     PublishGlobalLighting();
 }
+#else
+void RestoreCharacterLightFrame() {
+    HLib::ExecuteCallbackNow(ImmediateLightWork, 0);
+}
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
@@ -4630,8 +4849,13 @@ std::int32_t GetCharacterShadowYaw(const Character *character) {
 
 // @verified - d
 void SetCharacterType(Character *character, std::int32_t type) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (character)
         character->type = type;
+#else
+    if (character && character->type != 1 && character->type != 10)
+        character->type = type;
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -4658,7 +4882,11 @@ void scenCreateModel(Character *character, const CharacterTableArgument *argumen
         cursor = ParseCharacterTableRecord(&record, shadowModelTokens, cursor);
         switch (record.tokenIndex) {
         case 0:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetCharacterType(character, 1);
+#else
+            SetCharacterType(character, 10);
+#endif
             character->shadowModel = CreateShadowModel(record.arguments[0].value.string);
             break;
         case 1: {
@@ -4831,12 +5059,29 @@ void ExecuteCharacterCollisionDraw(Character *character) {
         HLib::ExecuteCallbackNow(character->collisionCheck, character);
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void DrawCharacterCoreWithLighting(Character *character) {
+    DrawLights(character);
+    character->core(character);
+}
+
+void ExecuteCharacterCoreWithLighting(Character *character) {
+    if (IsOfThisVisibilityType(character, CVM_All))
+        HLib::ExecuteCallbackNow(reinterpret_cast<HLib::TaskCallback>(DrawCharacterCoreWithLighting), character);
+}
+#endif
+
 // @verified - d
 void charaHandlerDrawHuman(Character *character) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ExecuteCharacterCoreDraw(character);
+#else
+    ExecuteCharacterCoreWithLighting(character);
+#endif
     ExecuteCharacterCollisionDraw(character);
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void DrawHumanList(CharacterDrawTaskParameters *data) {
     CharacterDrawRecord *record = data->humans;
@@ -4844,7 +5089,11 @@ void DrawHumanList(CharacterDrawTaskParameters *data) {
     if (count > characterHumanDrawLimit)
         count = characterHumanDrawLimit;
     for (std::int32_t index = 0; index < count; ++index, ++record) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         DrawLights(record->character, data);
+#else
+        DrawLights(record->character);
+#endif
         charaHandlerDrawHuman(record->character);
     }
 }
@@ -4888,7 +5137,11 @@ void DrawObjectList(CharacterDrawTaskParameters *data) {
     if (count > characterObjectDrawLimit)
         count = characterObjectDrawLimit;
     for (std::int32_t index = 0; index < count; ++index, ++record) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         DrawLights(record->character, data);
+#else
+        DrawLights(record->character);
+#endif
         charaHandlerDrawHuman(record->character);
     }
 }
@@ -4926,21 +5179,139 @@ std::int32_t GatherObjectDrawList(Character *character, void *payload) {
     return 1;
 }
 
+#else
+void DrawHumanList(CharacterDrawTaskParameters *data, std::int32_t requestedCount) {
+    Character **character = data->humans;
+    std::int32_t index;
+    if (npcFillType == 2) {
+        const std::int32_t count = data->humanCount;
+        std::int32_t firstActive = count - requestedCount;
+        if (firstActive < 0)
+            firstActive = 0;
+        character += count - 1;
+        for (index = count; index > firstActive; --index)
+            SetCharacterDrawActivation(*character--, 1);
+        for (; index > 0; --index)
+            SetCharacterDrawActivation(*character--, 0);
+    } else if (npcFillType != 3) {
+        const std::int32_t count = data->humanCount;
+        if (requestedCount > count)
+            requestedCount = count;
+        index = 0;
+        for (; index < requestedCount; ++index)
+            SetCharacterDrawActivation(*character++, 1);
+        for (; index < count; ++index)
+            SetCharacterDrawActivation(*character++, 0);
+    }
+    character = data->humans;
+    const std::int32_t count = data->humanCount;
+    npcUpdatedLastTick = 0;
+    for (index = 0; index < count; ++index, ++character) {
+        UpdateCharacterLighting(*character);
+        if (IsCharacterMirroredForDraw(*character) || (*character)->alpha > 0.001f) {
+            ++npcUpdatedLastTick;
+            charaHandlerDrawHuman(*character);
+        }
+    }
+}
+
+void DrawObjectList(CharacterDrawTaskParameters *data) {
+    Character **character = data->objects;
+    std::int32_t count = data->objectCount;
+    if (count > characterObjectDrawLimit)
+        count = characterObjectDrawLimit;
+    for (std::int32_t index = 0; index < count; ++index, ++character) {
+        SetCharacterDrawActivation(*character, 1);
+        UpdateCharacterLighting(*character);
+        if (IsCharacterMirroredForDraw(*character) || (*character)->alpha > 0.001f)
+            charaHandlerDrawHuman(*character);
+    }
+}
+
+std::int32_t GatherCharacterDrawLists(Character *character, void *payload) {
+    CharacterDrawTaskParameters *const data = static_cast<CharacterDrawTaskParameters *>(payload);
+    if (character && data && character != data->player) {
+        if (charFindMotionwork(character)) {
+            if (IsOfThisVisibilityType(character, CVM_All)) {
+                float distance = character->drawDistance;
+                if (distance < 0.0f)
+                    distance = -distance;
+                const std::int32_t count = data->humanCount;
+                std::int32_t index;
+                for (index = 0; index < count; ++index) {
+                    if (data->humanSortDistance[index] > distance) {
+                        for (std::int32_t move = count; move > index; --move) {
+                            data->humans[move] = data->humans[move - 1];
+                            data->humanSortDistance[move] = data->humanSortDistance[move - 1];
+                        }
+                        break;
+                    }
+                }
+                data->humans[index] = character;
+                data->humanSortDistance[index] = distance;
+                ++data->humanCount;
+                if (data->humanCount > 50)
+                    data->humanCount = 50;
+            } else
+                InvalidateCharacterLighting(character);
+        } else {
+            RunModelComponentCoreCallbacks(character);
+            if (IsOfThisVisibilityType(character, CVM_All) && character->alpha > 0.001f) {
+                data->objects[data->objectCount] = character;
+                ++data->objectCount;
+                if (data->objectCount > 100)
+                    data->objectCount = 100;
+            } else
+                InvalidateCharacterLighting(character);
+        }
+    }
+    if (character && data && data->allCharacterCount < 100)
+        data->allCharacters[data->allCharacterCount++] = character;
+    return 1;
+}
+
+void InvalidateCharacterLighting(Character *character) {
+    std::uint32_t *const control = GetControllerForNode(character);
+    if (control) {
+        reinterpret_cast<std::int16_t *>(control)[2] = -1;
+        reinterpret_cast<std::int8_t *>(control)[1] = -1;
+    }
+}
+
+#endif
+
 // @verified - d
 void CharDraw_Callback(void *payload) {
     CharacterDrawTaskParameters *const data = static_cast<CharacterDrawTaskParameters *>(payload);
     data->player = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo;
     data->humanCount = 0;
     data->objectCount = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    data->allCharacterCount = 0;
+#endif
     characterLightAuthorOverride = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_characterShadowStrength = -1;
+#endif
     if (g_worldDrawingEnabled) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         SetupCharacterLightFrame(data);
+#else
+        SetupCharacterLightFrame();
+        if (!data->player)
+            return;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         DrawLights(data->player, data);
+#else
+        UpdateCharacterLighting(data->player);
+#endif
         charaHandlerDrawHuman(data->player);
     }
 }
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void CharDrawHuman_Callback(void *) {
     if (g_currentMap == DRAW_AUTHOR_AREA_WTA0 || g_currentMap == DRAW_AUTHOR_AREA_WSY0)
         characterLightAuthorOverride = 1;
@@ -4961,9 +5332,59 @@ void CharDrawObject_Callback(void *) {
         CharacterDrawTaskParameters *const data = static_cast<CharacterDrawTaskParameters *>(HLib::GetTaskParameter(characterDrawTask));
         ForEachLiveCharacterInMapOrder(data, GatherObjectDrawList, 0);
         DrawObjectList(data);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         RestoreCharacterLightFrame(data);
+#else
+        RestoreCharacterLightFrame();
+#endif
     }
 }
+
+#else
+void CharDrawHuman_Callback(void *) {
+    if (!authGetLoaded() && (GetCurrentWeatherInstruction() & 3U) == 3U) {
+        characterLightAuthorOverride = mapAllowsAuthorSpawn;
+        if (scenFindMapRegionName(0) == DRAW_AUTHOR_AREA_ARK0)
+            characterLightAuthorOverride = 1;
+        if (drGetCurrentAuthorId())
+            characterLightAuthorOverride = 1;
+    }
+    if (g_worldDrawingEnabled) {
+        CharacterDrawTaskParameters *const data = static_cast<CharacterDrawTaskParameters *>(HLib::GetTaskParameter(characterDrawTask));
+        std::int32_t count = (32000 - static_cast<std::int32_t>(g_frameMicroseconds - characterHumanDrawBudget)) * npcUpdatedLastTick /
+            static_cast<std::int32_t>(characterHumanDrawBudget) - 1;
+        const std::uint32_t started = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+        if (count < 6)
+            count = 6;
+        ForEachLiveCharacterInMapOrder(data, GatherCharacterDrawLists, 0);
+        if (characterHumanDrawLimit >= 0)
+            count = characterHumanDrawLimit;
+        else if (npcPoolSizingModeOrOverride >= 0) {
+            npcPoolTarget = (count + 1) * 2;
+            if (scenFindMapRegionName(0) == SHEN_NAME(WSKB)) {
+                npcPoolTarget = npcPoolSizingModeOrOverride;
+                count = 49;
+            }
+            if (g_currentMap == SHEN_NAME(AR01))
+                npcPoolTarget = npcPoolSizingModeOrOverride;
+        }
+        DrawHumanList(data, count);
+        const std::uint32_t elapsed = started - *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+        characterHumanDrawBudget = static_cast<float>(elapsed) * 0.08f;
+        if (characterHumanDrawBudget < 10.0f)
+            characterHumanDrawBudget = 10.0f;
+    }
+}
+
+void CharDrawObject_Callback(void *) {
+    if (g_worldDrawingEnabled) {
+        CharacterDrawTaskParameters *const data = static_cast<CharacterDrawTaskParameters *>(HLib::GetTaskParameter(characterDrawTask));
+        DrawObjectList(data);
+        RestoreCharacterLightFrame();
+    }
+}
+
+#endif
 
 // @verified - d
 void charaCore(Character *character) {
@@ -5633,8 +6054,18 @@ std::int32_t GetCharacterDrawControlEnabled(Character *character) {
 // @verified - d
 void SetCharacterDrawControlEnabled(Character *character, std::int32_t enabled) {
     std::uint32_t *const controller = GetControllerForNode(character);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (controller)
         reinterpret_cast<std::uint8_t *>(controller)[2] = enabled != 0;
+#else
+    if (controller) {
+        std::int8_t *const drawControl = reinterpret_cast<std::int8_t *>(controller) + 2;
+        if (enabled)
+            *drawControl = *drawControl ? *drawControl : 1;
+        else
+            *drawControl = 0;
+    }
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -5658,10 +6089,14 @@ void ExchangeLegacyModelColour(const Vector4 *colour, Vector4 *previous) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void SetNewNpcBatchCountOverride(std::int32_t mode, std::int32_t count) {
-    npcPoolSizingModeOrOverride = mode;
-    characterHumanDrawLimit = count;
-    if (!mode || count > 49)
+    npcFillType = mode;
+    if (!mode)
         characterHumanDrawLimit = 49;
+    else {
+        characterHumanDrawLimit = count;
+        if (count > 49)
+            characterHumanDrawLimit = 49;
+    }
 }
 
 void SetChildObjectFlagByIndex(Character *character, std::uint8_t mode) {

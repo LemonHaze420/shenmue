@@ -36,11 +36,17 @@ struct WeatherDefinitionFile {
     std::byte *data;
     std::uint32_t *cloudNodes, *rainNodes, *snowNodes;
     std::int32_t cloudCount, rainCount, snowCount;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t *forecastNodes;
     std::int32_t forecastCount;
+#endif
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SHENMUE_WEATHER_CHECK(sizeofWeatherDefinitionFileCheck, sizeof(WeatherDefinitionFile) == 0x2c);
 SHENMUE_WEATHER_CHECK(offsetofWeatherDefinitionFileforecastNodesCheck, offsetof(WeatherDefinitionFile, forecastNodes) == 0x24);
+#else
+SHENMUE_WEATHER_CHECK(sizeofWeatherDefinitionFileCheck, sizeof(WeatherDefinitionFile) == 0x24);
+#endif
 struct WeatherTable {
     const std::byte *rows;
     std::int32_t count;
@@ -69,17 +75,25 @@ struct WeatherData {
     std::int32_t yearCount;
     std::uint32_t flags;
     float unknownValue;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::uint32_t *forecastNodes;
     std::int32_t forecastNodeCount;
+#endif
 };
 SHENMUE_WEATHER_CHECK(sizeofWeatherTimelineCheck, sizeof(WeatherTimeline) == 0x14);
 SHENMUE_WEATHER_CHECK(offsetofWeatherTimelineintensityCheck, offsetof(WeatherTimeline, intensity) == 0x10);
 SHENMUE_WEATHER_CHECK(sizeofWeatherMonthCheck, sizeof(WeatherMonth) == 8);
 SHENMUE_WEATHER_CHECK(sizeofWeatherYearCheck, sizeof(WeatherYear) == 8);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SHENMUE_WEATHER_CHECK(sizeofWeatherDataCheck, sizeof(WeatherData) == 0x38);
+#else
+SHENMUE_WEATHER_CHECK(sizeofWeatherDataCheck, sizeof(WeatherData) == 0x30);
+#endif
 SHENMUE_WEATHER_CHECK(offsetofWeatherDatatimelinesCheck, offsetof(WeatherData, timelines) == 0x10);
 SHENMUE_WEATHER_CHECK(offsetofWeatherDatayearsCheck, offsetof(WeatherData, years) == 0x20);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SHENMUE_WEATHER_CHECK(offsetofWeatherDataforecastNodesCheck, offsetof(WeatherData, forecastNodes) == 0x30);
+#endif
 
 using ::shenmue::shen_name;
 #define WEATHER_CONDITION_STORAGE shen_name(SHEN_NAME4('W', 'C', 'N', 'D'))

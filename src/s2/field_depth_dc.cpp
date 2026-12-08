@@ -95,6 +95,10 @@ void InitializeMapFieldDepthSlots() {
         slot->wallCount = 0;
         slot->cameraWalls = 0;
         slot->cameraWallCount = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        slot->dangerCellCount = 0;
+        slot->dangerCells = 0;
+#endif
     }
 }
 

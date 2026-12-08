@@ -196,6 +196,10 @@ std::int32_t GetPartyGuideRouteIndex();
 
 void FindClosestTargetForPlacement(const Vector3 *point);
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t SamplePartyGuideTarget(Vector3 *point);
+#endif
+
 std::int32_t SetPartyGuideRouteHint(std::int32_t routeIndex);
 
 std::int32_t SetPartyGuideDirection();
@@ -2322,6 +2326,9 @@ static void PreparePartyGuidePlacement(PartyCompanion &party) {
     } else {
         FindClosestTargetForPlacement(0);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SamplePartyGuideTarget(&party.routeGoal);
+#endif
     SetPartyGuideDirection();
     if (PartyGuideEndState() > 0) {
         placement->flags |= 0x20U;
@@ -3322,8 +3329,10 @@ static void UpdatePartyGuideBehavior(PartyCompanion &party) {
 }
 
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static void PartyBehaviorNullsub(PartyCompanion &) {
 }
+#endif
 
 
 static void PartyBehaviorClearFlag(PartyCompanion &party) {
@@ -3332,7 +3341,14 @@ static void PartyBehaviorClearFlag(PartyCompanion &party) {
 
 
 static void UpdatePartyBehavior(PartyCompanion &party) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    party.requestedAction = 0;
+#endif
     party.requestedYaw = party.selectedPlacement->characterBearingYaw;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (static_cast<std::int32_t>(party.frameCount) < 2)
+        return;
+#endif
     switch (party.mode) {
     case 1:
         UpdatePartyFollowBehavior(party);
@@ -3340,9 +3356,11 @@ static void UpdatePartyBehavior(PartyCompanion &party) {
     case 2:
         UpdatePartyGuideBehavior(party);
         break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case 3:
         PartyBehaviorNullsub(party);
         break;
+#endif
     case 4:
         PartyBehaviorClearFlag(party);
         break;
@@ -3508,6 +3526,16 @@ std::int32_t CanPartyCompanionEnterScenario(shen_name name) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+std::int32_t IsPartyCompanionPlaced(shen_name name) {
+    const PartyCompanion *const party = FindPartyCompanionByName(name);
+    if (!party || !(party->flags & 2U))
+        return 0;
+    if (party->flags & 0x200U)
+        return 0;
+    return 1;
+}
+
 bool IsPartyCompanionOnStairs(shen_name name) {
     const PartyCompanion *const party = FindPartyCompanionByName(name);
     if (!party)
@@ -3749,7 +3777,11 @@ std::int32_t SetPartyCompanionMode(shen_name name, std::int32_t mode) {
         party->behaviorState = 10;
         break;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     return 1;
+#else
+    return party->mode;
+#endif
 }
 
 
@@ -3934,6 +3966,22 @@ void FindClosestTargetForPlacement(const Vector3 *point) {
         guide.targetParameter = element;
     }
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+
+std::int32_t SamplePartyGuideTarget(Vector3 *point) {
+    ProcGenInfo &guide = *g_pProcGenInfos;
+    if (!guide.initialised || !point)
+        return -1;
+    if (!guide.maze) {
+        std::int32_t angle;
+        SampleNpcRoute(guide.name, guide.targetParameter, point, &angle);
+    } else {
+        mazeSamplePartition(guide.targetPartition, guide.targetParameter, point);
+    }
+    return 0;
+}
+#endif
 
 
 // @verified - d
@@ -4244,6 +4292,12 @@ std::int32_t DeactivatePartyCompanion(shen_name name) {
     party->flags &= ~2U;
     EV_CheckWarmStartNpcRoute(name);
     EV_npcFree(name);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (static_cast<std::int8_t>(party->motionState) == 5 && party->doorId && party->doorPhase > 0) {
+        party->doorPhase = 0;
+        ReleaseDoor(party->doorId, ctrlGetScenarioCharaName(party->character));
+    }
+#endif
     return 0;
 }
 
@@ -4575,6 +4629,13 @@ std::int32_t PartyGuideCallbackPick(const Vector3 *point) {
 void PartyGuideCallbackFind(const Vector3 *point) {
     FindClosestTargetForPlacement(point);
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+
+std::int32_t PartyGuideCallbackSampleTarget(Vector3 *point) {
+    return SamplePartyGuideTarget(point);
+}
+#endif
 
 
 std::int32_t PartyGuideCallbackEndState() {

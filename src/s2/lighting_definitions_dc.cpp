@@ -199,6 +199,11 @@ void ReinitializeLights(std::int32_t mode) {
     SetDefaultGlobalLighting();
     for (std::uint32_t index = 0; index < 256; ++index)
         ResetLightEntry(index);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    for (std::uint32_t index = 0; index < 16; ++index)
+        ResetSelectedLightEntry(index);
+    PublishGlobalLighting();
+#endif
     g_currentActiveLight = mode;
     if (mode == 1) {
         ResetLightEntry(0);

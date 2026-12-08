@@ -27,7 +27,7 @@ SHENMUE_MOTION_BANK_ARRAY(MotionRegistryEntry, g_motionRegistry, 32) SHENMUE_MOT
 MotionRegistryEntry *g_motionData = SHENMUE_MOTION_BANK_NULL;
 MotionRegistryEntry *g_battleMotionData = SHENMUE_MOTION_BANK_NULL;
 SHENMUE_MOTION_BANK_ARRAY(MotionPropBank, g_motionPropBanks, kMotionPropBankCount) SHENMUE_MOTION_BANK_INITIALIZER{};
-std::int8_t g_motionBankCount = 0;
+std::int8_t g_motionBankCount = 2;
 std::uint32_t g_registeredMotionBytes = 0;
 std::byte *g_fallbackMotionTable = SHENMUE_MOTION_BANK_NULL;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

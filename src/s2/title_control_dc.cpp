@@ -1034,7 +1034,11 @@ void DrawTitleInfoBar(std::int32_t line, std::int32_t secondaryLine) {
     InitializeTitlePacket(titleSpritePacket);
     titleSpritePacket.quad.flags |= 0x400U;
     AdjustScreenAspectRatio(titleSpritePacket.quad, HorizontalStretch, 320, 415, 512, 128);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleInfoBarTexture], 1.2f);
+#else
+    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleInfoBarTexture], -1.8f);
+#endif
 }
 #endif
 

@@ -453,8 +453,14 @@ ObjectXFormsParams *ResetCharaFixo(Character *character) {
     ObjectXFormsParams *const attachment = static_cast<ObjectXFormsParams *>(charFindComp(character, CHARACTER_OBJECT_TRANSFORMS));
     attachment->mode = 0;
     *reinterpret_cast<std::int16_t *>(&attachment->transformFlags) = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    attachment->sourceCharacter = 0;
+#endif
     attachment->localPosition.x = attachment->localPosition.y = attachment->localPosition.z = 0.0f;
     attachment->localRotation[0] = attachment->localRotation[1] = attachment->localRotation[2] = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    character->alpha = 1.0f;
+#endif
     return attachment;
 }
 

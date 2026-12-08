@@ -348,17 +348,31 @@ std::int32_t plymScheduleCycleFlagCallback(std::int16_t minute) {
     PlayerModelState *const model = g_playerRuntimePointer->model;
     if (!model || model->heldStateMode)
         return -1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     model->heldStateFlags &= ~0x4000;
     if (minute)
         model->heldStateFlags |= 0x4000U;
+#else
+    model->heldStateFlags &= 0x3fff;
+    if (minute)
+        model->heldStateFlags |= ~0x3fff;
+#endif
     model->heldStateTriggerMinute = minute;
     if (model->heldStateFlags & 0x4000U) {
         PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         runtime->field08 |= 0x10;
+#else
+        runtime->field08 |= 0x30;
+#endif
         runtime->scheduledCallbackMinute = minute;
     } else {
         PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         runtime->field08 &= ~0x10;
+#else
+        runtime->field08 &= ~0x30;
+#endif
         runtime->scheduledCallbackMinute = minute;
     }
     return 0;

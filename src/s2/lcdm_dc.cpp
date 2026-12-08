@@ -16,7 +16,11 @@ std::uint32_t g_lcdPeripheralPort = 1;
 
 // @verified - d
 std::uint32_t GetLcdPeripheralPort() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return g_lcdPeripheralPort;
+#else
+    return 1;
+#endif
 }
 
 } // namespace s2

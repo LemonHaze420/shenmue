@@ -24,6 +24,9 @@ typedef char Layout_character_alpha_dc_2[(offsetof(CharacterAlphaState, frameCou
 #endif
 void UpdateCharacterAlpha(Character *character, void *payload);
 void AttachCharacterAlphaComponent(Character *character);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetCharacterDrawActivation(Character *character, std::int32_t enabled);
+#endif
 std::int32_t cpamSetFlag(Character *character, std::int32_t enabled);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 bool shenCheckCharaHasAlphaManager(const Character *character);

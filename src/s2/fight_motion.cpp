@@ -1045,7 +1045,11 @@ const std::uint8_t motionFrameCommandWidths[] = {0, 4, 4, 16, 8, 8, 8, 8, 4, 4, 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     4,
 #endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+};
+#else
     2, 0};
+#endif
 
 void vfRefreshContactReactionState(FightActorRuntimePrefix *actor);
 
@@ -6560,6 +6564,10 @@ namespace {
 // @verified - d
 std::int32_t PlayFightFrameGroundSound(FightActorRuntimePrefix *actor) {
     const std::uint16_t sounds[3][3] = {{37, 38, 39}, {642, 642, 1750}, {2803, 2803, 2803}};
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if ((actor->stateFlags & 0x80U) && g_currentMap == AREA_QLBT)
+        return 0;
+#endif
     if (camCtrlGetInterpMode() == 4)
         vfPlayFightSfx(38, actor);
     else {

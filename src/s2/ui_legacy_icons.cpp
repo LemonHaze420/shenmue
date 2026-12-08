@@ -327,9 +327,16 @@ struct NativeItemSelectorContext {
     std::int32_t cameraState;
     std::uint32_t retained10, perspective;
     Vector3 eye, target;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t weather;
+#endif
 };
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char NativeItemSelectorContextSize[sizeof(NativeItemSelectorContext) == 0x30 ? 1 : -1];
+#else
+typedef char NativeItemSelectorContextSize[sizeof(NativeItemSelectorContext) == 0x34 ? 1 : -1];
+#endif
 typedef char NativeItemSelectorContextEyeOffset[offsetof(NativeItemSelectorContext, eye) == 0x18 ? 1 : -1];
 
 struct NativeItemSelectorActionCallbacks {
@@ -635,6 +642,9 @@ std::int32_t GetwfMainControlState();
 std::int32_t CloseWfScrollMenu(std::int32_t force);
 bool UpdateWazamakiMenu();
 void CloseWazamakiMenu();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void CancelWazamakiMenu(std::int32_t);
+#endif
 
 static const NativeItemSelectorActionCallbacks itemSelectorActions[12] = {
     {BeginSelectorMemo, reinterpret_cast<std::int32_t (*)()>(UpdateSelectorMemo), 0, CancelNativeSelectorMemo}, {BeginSelectorWatch, UpdateSelectorWatch, 0, 0},
@@ -681,6 +691,9 @@ void AddHelpIconMenuFlags(std::uint16_t flags, std::uint8_t selected);
 void SetHelpIconMenuFlags(std::uint16_t flags, std::uint8_t selected);
 void ResetHelpIconsToItemPrompt();
 std::int32_t camCtrlSetPerspectiveWrapper(std::int16_t perspective);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t SetWeatherLightManager(std::int32_t enabled);
+#endif
 static LegacyIconSprite selectorDateWeekday = {0, 0, 1, 1, 0, 1024, 0, 0, 0x507, 48, 16, 4, {0}};
 static LegacyIconSprite selectorDateDigit = {0, 0, 1, 1, 0, 1024, 0, 0, 0x50f, 16, 16, 4, {0}};
 
@@ -1936,7 +1949,11 @@ static void SetItemSelectorPhase(std::uint8_t phase) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint16_t GetItemSelectorTemporaryStatus(std::int8_t index) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return g_itemSelectorTemporaryStatus[index];
+#else
+    return 0;
+#endif
 }
 #endif
 
@@ -1971,7 +1988,11 @@ void DrawItemEffectWindow(std::int32_t columns, float x, float y, float depth) {
     const ScreenMode mode = static_cast<ScreenMode>(0);
     DrawLegacyWindowHorizontal(x, y, columns, 1, 0, depth, 1024);
     DrawLegacyWindowHorizontal(x, y + 48.0f, columns, 1, 1, depth, 1024);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     DrawLegacyWindowTiles((x + 24.0f) + 11.0f, y + 24.0f, columns, 1, depth - 2.0f, 1024);
+#else
+    DrawLegacyWindowTiles((x + 24.0f) + 11.0f, y + 24.0f, columns, 1, depth - 1.9f, 1024);
+#endif
     DrawLegacyWindowBackground(
         (x + 11.0f) + 4.0f, y + 4.0f, static_cast<float>(static_cast<std::int32_t>(static_cast<std::uint32_t>(columns) * 40U)), 40.0f, depth - 1.0f, 1024);
 }
@@ -2565,7 +2586,11 @@ static std::int32_t UpdateSelectorMoves() {
 // @verified - d
 static std::int32_t CancelSelectorMoves(std::int32_t force) {
     if (force) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         CloseWazamakiMenu();
+#else
+        CancelWazamakiMenu(force);
+#endif
         return 1;
     }
     return 0;
@@ -3010,8 +3035,13 @@ static void PrepareMoneyIconCurrency() {
             moneyIconDisplay = g_nativePlayerStats.cash;
     } else {
         sprite->icon = 3;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         sprite->width = 40;
         sprite->height = 40;
+#else
+        sprite->width = 36;
+        sprite->height = 36;
+#endif
         if (!(moneyIconFlags & 0x20U))
             moneyIconDisplay = g_nativePlayerStats.segaCoins;
     }
@@ -10320,7 +10350,11 @@ void InitNowQte(std::int8_t queue) {
     helpIconItemEffectFrames = -1;
     helpIconItemEffectState = 0;
     helpIconPulseValue = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     helpIconPulseStep = 3;
+#else
+    helpIconPulseStep = 7;
+#endif
     helpIconBlinkFrames = 5;
     helpIconDeferredRemoval = 0;
     for (std::int32_t index = 0; index < 2; ++index) {
@@ -10585,6 +10619,9 @@ static NativeItemSelectorContext *CaptureItemSelectorContext() {
     if (player) {
         context.playerDisplay = IsOfThisVisibilityType(player, CVM_DisplayEnabled);
         context.playerVisible = IsCharacterCollisionCallbackEnabled(player);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        context.weather = SetWeatherLightManager(0);
+#endif
         return &context;
     }
     return 0;
@@ -10609,6 +10646,9 @@ static void RestoreItemSelectorContext(NativeItemSelectorState *state) {
         SetHelpIconMenuFlags(context->visible, context->selected);
         if (!context->visible)
             ResetHelpIconsToItemPrompt();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        SetWeatherLightManager(context->weather);
+#endif
     }
     state->context = 0;
 }

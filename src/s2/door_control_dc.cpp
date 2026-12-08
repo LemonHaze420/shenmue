@@ -339,11 +339,7 @@ static const Matrix4x4 *g_doorAutomaticTransform = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-std::int32_t g_doorCurrentStream = 1;
-#else
 std::int32_t g_doorCurrentStream = 0;
-#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

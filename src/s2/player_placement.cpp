@@ -1859,9 +1859,17 @@ bool plymIsInteractionPlacementBlocked(const PlayerModelState &state) {
         return false;
     if (!(state.flags & 0x40000U))
         return true;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (*reinterpret_cast<const std::int8_t *>(&state.motionInputState) != 10)
         return true;
     return false;
+#else
+    if (*reinterpret_cast<const std::int8_t *>(&state.motionInputState) == 10)
+        return false;
+    if (state.authorTargetState != 1)
+        return true;
+    return false;
+#endif
 }
 #endif
 

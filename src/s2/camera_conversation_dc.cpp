@@ -1933,6 +1933,9 @@ static void ApplyConversationSpecialModeOverride(ConversationCameraState *state)
     Matrix4x4::preTranslate(0.0f, 0.0f, -0.5f);
     matrix_stack::GetTranslation(&state->eye);
     PopCurrentMatrix(1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state->fieldOfView = 0x1c71;
+#endif
     if (!first) {
         state->eye.x = InterpolateTo(state->eye.x, state->framePreviousEye.x, 0.05f);
         state->eye.y = InterpolateTo(state->eye.y, state->framePreviousEye.y, 0.05f);

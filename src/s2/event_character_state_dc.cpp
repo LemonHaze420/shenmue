@@ -337,7 +337,11 @@ void ApplyCharacterHandRotation(Character *character, std::int32_t side, std::ui
     if (!hand)
         return;
     Vector3i current;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     mhndGetPrimaryRotation(hand, &current);
+#else
+    GetHandPrimaryNodeRotation(*hand, current);
+#endif
     if (flags & 1U)
         current.x = rotation->x;
     if (flags & 4U)
@@ -350,7 +354,11 @@ void ApplyCharacterHandRotation(Character *character, std::int32_t side, std::ui
         current.y += rotation->y;
     if (flags & 0x20U)
         current.z += rotation->z;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     mhndSetPrimaryRotation(hand, current.x, current.y, current.z);
+#else
+    SetHandPrimaryRotation(hand, current.x, current.y, current.z);
+#endif
 }
 #endif
 

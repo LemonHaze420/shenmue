@@ -710,7 +710,11 @@ void *GetGeneratedSurfacePixels(GeneratedTextureSurface *surface) {
 void CommitGeneratedSurface(GeneratedTextureSurface *surface) {
     if (surface && --surface->mapCount == 0) {
         PurgeGeneratedSurfacePixels(surface);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const std::int32_t index = surface->slots[surface->activeSlot + dc::sdk::g_modelTextureIdBase];
+#else
+        const std::int32_t index = surface->slots[surface->activeSlot] + dc::sdk::g_modelTextureIdBase;
+#endif
         ReloadTextureCacheSurface(g_textureIndexMap[index].surface, surface->pixels);
     }
 }

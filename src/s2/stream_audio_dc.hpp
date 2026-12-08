@@ -27,7 +27,11 @@ typedef char sizeofAudioPartitionCheck[sizeof(AudioPartition) == 8 ? 1 : -1];
 
 extern SceneAudioBank g_sceneMusicBanks[2];
 extern void *g_sceneMusicPartitionInfo[2];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern AudioPartition g_audioPartitions[16];
+#else
+extern AudioPartition g_audioPartitions[12];
+#endif
 extern std::int32_t g_audioPartitionCount;
 void BuildSceneAudioPath(const char *name, const char *extension, char *directory, char *filename, std::int32_t scene);
 std::uint32_t *LoadSceneAudioIndex(const char *name, std::int32_t scene, std::int32_t allocateFromBack);

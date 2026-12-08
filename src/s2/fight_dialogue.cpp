@@ -3895,6 +3895,10 @@ void vfClAicaReact(std::uint32_t flags, const Vector3 *position) {
         material = static_cast<std::uint8_t>(game->cameraParameter);
     else
         material = static_cast<std::int16_t>(GetFieldSoundProperties(position) >> 16U);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (static_cast<std::uint32_t>(material) > 13U)
+        material = 13;
+#endif
     const std::uint32_t command = static_cast<std::uint32_t>(material) << 19U | 0x7f000000U | flags;
     Execute3DSoundCommand(command, position, 2.0f, 30.0f);
 }

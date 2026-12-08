@@ -3493,7 +3493,7 @@ bool mtwkSetSequenceParameter3(MotionWork *work, std::uint32_t value) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 bool mtwkAssignTargetCallback(MotionWork *work, MotionTargetCallback callback, std::int32_t selector) {
     if (!work)
@@ -3540,7 +3540,7 @@ bool mtwkAssignTargetCallback(MotionWork *work, MotionTargetCallback callback, s
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 bool mtwkAssignTargetParameter(MotionWork *work, void *parameter, std::int32_t selector) {
     if (!work)
@@ -3587,7 +3587,7 @@ bool mtwkAssignTargetParameter(MotionWork *work, void *parameter, std::int32_t s
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 MotionTargetCallback mtwkGetTargetCallback(const MotionWork *work, std::int32_t selector) {
     if (!work)
@@ -3624,7 +3624,7 @@ MotionTargetCallback mtwkGetTargetCallback(const MotionWork *work, std::int32_t 
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void *mtwkGetTargetParameter(const MotionWork *work, std::int32_t selector) {
     if (!work)
@@ -3658,6 +3658,79 @@ void *mtwkGetTargetParameter(const MotionWork *work, std::int32_t selector) {
         }
         return 0;
     }
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+void **mtwkGetTargetField(MotionWork *work, std::int32_t selector, std::int32_t field) {
+    if (!work)
+        return 0;
+    const std::int32_t controller = ParentBoneId(static_cast<std::uint32_t>(selector));
+    if (controller == -1)
+        return 0;
+    switch (controller) {
+    case 0:
+        return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[0]) + field;
+    case 1:
+        return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[4]) + field;
+    case 2:
+        return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[6]) + field;
+    case 3:
+        return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[7]) + field;
+    case 4:
+        return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[8]) + field;
+    case 5:
+        return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[2]) + field;
+    case 6:
+        return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[3]) + field;
+    default:
+        if (!work->useMatrixOverrides)
+            return 0;
+        switch (controller) {
+        case 7:
+            return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[1]) + field;
+        case 8:
+            return reinterpret_cast<void **>(&reinterpret_cast<MotionWorkBindings *>(work)->targets[5]) + field;
+        }
+        return 0;
+    }
+}
+
+// @verified - d
+bool mtwkAssignTargetCallback(MotionWork *work, MotionTargetCallback callback, std::int32_t selector) {
+    void **slot = mtwkGetTargetField(work, selector, 6);
+    if (slot) {
+        *reinterpret_cast<MotionTargetCallback *>(slot) = callback;
+        return true;
+    }
+    return false;
+}
+
+// @verified - d
+bool mtwkAssignTargetParameter(MotionWork *work, void *parameter, std::int32_t selector) {
+    void **slot = mtwkGetTargetField(work, selector, 7);
+    if (slot) {
+        *slot = parameter;
+        return true;
+    }
+    return false;
+}
+
+// @verified - d
+MotionTargetCallback mtwkGetTargetCallback(const MotionWork *work, std::int32_t selector) {
+    void **slot = mtwkGetTargetField(const_cast<MotionWork *>(work), selector, 6);
+    if (slot)
+        return *reinterpret_cast<MotionTargetCallback *>(slot);
+    return 0;
+}
+
+// @verified - d
+void *mtwkGetTargetParameter(const MotionWork *work, std::int32_t selector) {
+    void **slot = mtwkGetTargetField(const_cast<MotionWork *>(work), selector, 7);
+    if (slot)
+        return *slot;
+    return 0;
 }
 #endif
 
@@ -3939,7 +4012,7 @@ std::int32_t charMotionTargetNullsub() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool ApplyCharacterMotionToPose(Character *character, Vector3 *position, Vector3i *rotation, float frame, std::uint16_t motion) {
     if (character) {
         MotionWork *const work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
@@ -3968,6 +4041,34 @@ bool ApplyCharacterMotionToPose(Character *character, Vector3 *position, Vector3
         }
     }
     return false;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+bool ApplyCharacterMotionToPose(Character *character, Vector3 *position, Vector3i *rotation, float frame, std::uint16_t motion) {
+    if (!character)
+        return false;
+    MotionWork *const work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
+    if (!work || !position || !rotation)
+        return false;
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4::preTranslate(position->x, position->y, position->z);
+    Matrix4x4::RotateAroundY_Wrapper(rotation->y);
+    SampleNativeMotionRootAndRotation(motion, work->rigBoneId, frame, position, rotation);
+    Matrix4x4::preTranslate(position->x, 0.0f, position->z);
+    Matrix4x4::RotateAroundZ_Wrapper(rotation->z);
+    Matrix4x4::RotateAroundY_Wrapper(rotation->y);
+    Matrix4x4::RotateAroundX_Wrapper(rotation->x);
+    Matrix4x4 transform;
+    matrix_stack::GetMatrix(&transform);
+    PopCurrentMatrix(1);
+    position->x = transform.rows[3].x;
+    position->y = transform.rows[3].y;
+    position->z = transform.rows[3].z;
+    rotation->y = static_cast<std::int32_t>(mtwkApplyTransforms(&transform));
+    rotation->x = rotation->z = 0;
+    return true;
 }
 #endif
 
@@ -5718,12 +5819,23 @@ std::int32_t UpdateCopyToPosition() {
                 }
                 SHENMUE_COPY_FIELD(std::uint8_t, copyDelayFrames) = 0;
             }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             next = CopyCanStart();
             if (!next)
                 break;
             next = CopyUpdateLook(false);
             if (!next)
                 break;
+#else
+            if (!(SHENMUE_COPY_FIELD(std::uint32_t, copyFlags) & (MCF_Unknown400000 | MCF_Unknown1000))) {
+                next = CopyCanStart();
+                if (!next)
+                    break;
+                next = CopyUpdateLook(false);
+                if (!next)
+                    break;
+            }
+#endif
             switch (SHENMUE_COPY_FIELD(std::uint8_t, transitionSubstate)) {
             case 2:
                 GetCharacterWorldPosition(g_transitionCharacter, &position);
@@ -6519,7 +6631,11 @@ std::uint32_t mtwkUpdateWithPosition(MotionWork *work, const Vector3 *position, 
     if (!work)
         return 0;
     work->copyFlags &= ~0x100000U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_transitionWork->motionFlags &= ~0x40000U;
+#else
+    work->motionFlags &= ~0x40000U;
+#endif
     std::uint32_t speedBits = operation & 0xff00U;
     std::uint32_t speed = speedBits >> 8;
     if (!speed)

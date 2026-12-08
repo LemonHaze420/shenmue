@@ -20,16 +20,10 @@ void SetLightModelColour(std::uint32_t index, const Vector4 *colour) {
 
 // @verified - d
 void SetLightAttenuation(std::uint32_t index, float constant, float linear, float quadratic) {
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     float *const light = reinterpret_cast<float *>(g_lightRecords[index]);
     light[0x4c / 4] = constant;
     light[0x50 / 4] = linear;
     light[0x54 / 4] = quadratic;
-#else
-    g_lightRecords[index][0x4c / 4] = floatAsU32(constant);
-    g_lightRecords[index][0x50 / 4] = floatAsU32(linear);
-    g_lightRecords[index][0x54 / 4] = floatAsU32(quadratic);
-#endif
 }
 
 std::uint32_t g_modifierVolumeMode = 0;

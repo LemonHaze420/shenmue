@@ -901,7 +901,11 @@ std::uint8_t helpIconIndex, helpPreviousIconIndex = 0, helpIconMode = 0;
 
 // @verified - d
 void EV_EventSetUpHelpIcon_0(std::uint8_t topic, std::uint8_t mode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (topic >= kNativeHelpTopicCount)
+#else
+    if (topic >= 153)
+#endif
         topic = 0;
     helpIconIndex = helpPreviousIconIndex = topic;
     helpIconMode = mode;
@@ -994,7 +998,7 @@ std::uint8_t UpdateSelectorMemo();
 // @verified - d
 static void DrawHelpFrame(std::int8_t verticalMode, std::int8_t palette, std::int8_t xIndex, std::int8_t row, std::int8_t widthIndex, std::int8_t heightIndex) {
     static const float topY[10] = {56.0f, 93.0f, 130.0f, 167.0f, 204.0f, 241.0f, 278.0f, 315.0f, 352.0f, 389.0f};
-    static const float bottomY[10] = {75.0f, 112.0f, 149.0f, 186.0f, 223.0f, 260.0f, 297.0f, 334.0f, 371.0f, 0.0f};
+    static const float bottomY[9] = {75.0f, 112.0f, 149.0f, 186.0f, 223.0f, 260.0f, 297.0f, 334.0f, 371.0f};
     static const float xPositions[4] = {320.0f, 165.0f, 475.0f, 210.0f};
     static const std::int16_t heights[9] = {43, 80, 117, 154, 191, 228, 265, 302, 339}, widths[3] = {580, 290, 380};
     static const std::uint32_t fills[4] = {0x3b8c0000U, 0x3b00008cU, 0x3b008c00U, 0x3b8c8c00U};

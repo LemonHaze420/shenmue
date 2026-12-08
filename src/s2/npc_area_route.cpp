@@ -685,7 +685,11 @@ const std::byte *FindAnimationDefinition(const NpcAreaRouteState &state, const N
 
 // @verified - d
 std::uint16_t RemapNpcMotionForRig(std::int32_t rig, std::uint16_t motion) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (static_cast<std::uint16_t>(motion + 0x2000U) < 0x386U) {
+#else
+    if (static_cast<std::uint16_t>(motion + 0x2000U) < 0x375U) {
+#endif
         const std::uint16_t next = static_cast<std::uint16_t>(motion + 0x1fffU);
         if (static_cast<std::uint16_t>(next % 17U) == 0)
             return static_cast<std::uint16_t>(next / 17U * 17U + (rig + 1) - 0x1fff);
@@ -3965,6 +3969,12 @@ void ApplyNpcAreaMotion(NpcRouteLiveEntry *entry, std::uint16_t motion) {
         entry->currentMotionId = motion;
         mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if ((entry->commandFlags & 1) == 0) {
+        ccmClearFlags(entry->node, 4);
+        entry->commandFlags |= 1U;
+    }
+#endif
 }
 
 #else
@@ -5385,8 +5395,13 @@ std::uint32_t GetNpcAreaSpecialMotionFlags(const NpcRouteLiveEntry &entry) {
             if (!entry.specialAnimationContext)
                 flags |= 4;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (entry.specialAnimationContext)
             flags |= entry.specialAnimationContext->flags;
+#else
+        if (entry.specialAnimationContext && *reinterpret_cast<const std::int8_t *>(entry.specialAnimationContext) == 77)
+            flags |= entry.specialAnimationContext->flags;
+#endif
     }
     return flags;
 }

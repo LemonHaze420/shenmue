@@ -635,6 +635,7 @@ std::int32_t IsNpcRouteReady(shen_name name) {
 
 // @verified - d
 bool IsNpcRouteContextMoving(const NpcRouteStateContextPrefix *context) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(context->flags & 3U) || (context->flags & 0x1000U))
         return false;
     if (static_cast<char>(context->phase) == 7) {
@@ -644,6 +645,12 @@ bool IsNpcRouteContextMoving(const NpcRouteStateContextPrefix *context) {
             return false;
     } else if (static_cast<char>(context->moveState) == 3)
         return false;
+#else
+    if (!(context->flags & 3U))
+        return false;
+    if ((context->flags & 0x101008U) || static_cast<char>(context->moveState) == 3)
+        return false;
+#endif
     return true;
 }
 
@@ -5059,7 +5066,11 @@ std::int32_t ComputeNpcRouteStride(NpcRouteStateContextPrefix *context) {
 void RefreshNpcScriptRouteMotion(Character *character, NpcRouteStateContextPrefix *context) {
     if (character) {
         if (!GetNpcRunCapability(character))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetNpcRouteMotionState(context, context->scriptOwner, 1);
+#else
+            SetNpcRouteMotionState(context, 1, 1);
+#endif
         context->routeFlags &= ~0x1000U;
     } else {
         context->routeFlags |= 0x1000U;
@@ -5851,15 +5862,15 @@ std::int32_t UpdateNpcSpecialRouteQueryState(NpcRouteLiveEntry *entry) {
     if (!((&entry->stateContext)->flags & 0x200U) || !(entry->flags & 0x10U))
         return 0;
     if (static_cast<std::int8_t>(entry->retained312[0]) < 0) {
-        if (entry->stateContext.pendingAreaPoint == reinterpret_cast<const std::int32_t *>(entry->scriptRecord)[3])
+        if (static_cast<std::int16_t>(entry->stateContext.pendingAreaPoint) == reinterpret_cast<const std::int32_t *>(entry->scriptRecord)[3])
             entry->pendingRouteQueryState = 4;
-        else if (entry->stateContext.pendingAreaPoint == reinterpret_cast<const std::int32_t *>(entry->scriptRecord)[4])
+        else if (static_cast<std::int16_t>(entry->stateContext.pendingAreaPoint) == reinterpret_cast<const std::int32_t *>(entry->scriptRecord)[4])
             entry->pendingRouteQueryState = 2;
         else
             entry->pendingRouteQueryState = 2;
-    } else if (entry->stateContext.pendingAreaPoint == reinterpret_cast<const std::int32_t *>(entry->scriptRecord)[3])
+    } else if (static_cast<std::int16_t>(entry->stateContext.pendingAreaPoint) == reinterpret_cast<const std::int32_t *>(entry->scriptRecord)[3])
         entry->routeQueryState = 4;
-    else if (entry->stateContext.pendingAreaPoint == reinterpret_cast<const std::int32_t *>(entry->scriptRecord)[4])
+    else if (static_cast<std::int16_t>(entry->stateContext.pendingAreaPoint) == reinterpret_cast<const std::int32_t *>(entry->scriptRecord)[4])
         entry->routeQueryState = 2;
     else
         entry->routeQueryState = 2;
@@ -5873,7 +5884,9 @@ std::int32_t UpdateNpcSpecialRouteQueryState(NpcRouteLiveEntry *entry) {
 NpcAreaRestriction *GetNpcAreaRestriction(shen_name name, std::uint32_t index) {
     if (index > 7)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     npcAreaRestrictionQueryFlag = 0;
+#endif
     return &npcAreaRestrictions[index];
 }
 
@@ -6604,7 +6617,11 @@ void BuildNpcRoutePointFrame(const Vector3 *origin, const Vector3i *rotation, Ma
 void TransformNpcPointToYawFrame(const Vector3 *origin, std::int32_t yaw, Vector3 *point) {
     matrix_stack::PushUnitMatrix();
     Matrix4x4::SetViewMatrixFromEuler(0, -yaw, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Matrix4x4::preTranslate(-origin->x, -origin->y, -origin->z);
+#else
+    matrix_stack::TranslateInverseVector(origin);
+#endif
     Matrix4x4::TransformPoint(*point, *point);
     PopCurrentMatrix(1);
 }
@@ -6914,9 +6931,17 @@ float ComputeInitialNpcLaneOffset(NpcRouteStateContextPrefix *context, std::int3
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void InterpolateNpcRouteLanes(NpcRouteStateContextPrefix *context) {
+#else
+void InterpolateNpcRouteLanes(NpcRouteStateContextPrefix *context, bool advanced) {
+#endif
     float fraction = static_cast<float>(context->routeParameter % 64) * 0.015625f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (std::abs(fraction) < FLT_EPSILON && context->routeParameter)
+#else
+    if (advanced && std::abs(fraction) < FLT_EPSILON && context->routeParameter)
+#endif
         fraction = 1.0f;
     const float highDelta = context->nextLaneHigh - context->segmentLaneHigh;
     if (highDelta < -context->segmentLength)
@@ -6932,8 +6957,13 @@ void InterpolateNpcRouteLanes(NpcRouteStateContextPrefix *context) {
         context->interpolatedLaneLow = context->segmentLaneLow + lowDelta * fraction;
     else
         context->interpolatedLaneLow = context->segmentLaneLow;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     context->laneHigh = context->interpolatedLaneHigh - 0.14f;
     context->laneLow = context->interpolatedLaneLow + 0.14f;
+#else
+    context->laneHigh = context->interpolatedLaneHigh - 0.1f;
+    context->laneLow = context->interpolatedLaneLow + 0.1f;
+#endif
     if (context->laneLow > context->laneHigh) {
         if (context->laneHigh < 0.0f && context->laneLow < 0.0f)
             context->laneHigh = context->laneLow;
@@ -7008,8 +7038,10 @@ std::int32_t LoadNpcRouteLanes(NpcRouteStateContextPrefix *context) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     context->minimumLaneHigh = context->segmentLaneHigh > context->nextLaneHigh ? context->nextLaneHigh : context->segmentLaneHigh;
     context->maximumLaneLow = context->segmentLaneLow < context->nextLaneLow ? context->nextLaneLow : context->segmentLaneLow;
-#endif
     InterpolateNpcRouteLanes(context);
+#else
+    InterpolateNpcRouteLanes(context, false);
+#endif
     return 1;
 }
 
@@ -7071,7 +7103,11 @@ std::int32_t SampleAndOffsetNpcRouteTarget(Vector3 *position, float lateral, std
 
 std::int32_t AdvanceUnstreamedNpcRoute() {
     std::int32_t result = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (npcActiveRouteContext->flags & 0x1000U)
+#else
+    if ((npcActiveRouteContext->flags & 0x41000U) == 0x41000U)
+#endif
         return 0;
     float step;
     if (npcActiveRouteContext->routeFlags & 0x10000U)
@@ -7088,7 +7124,11 @@ std::int32_t AdvanceUnstreamedNpcRoute() {
     delta.z = npcActiveRouteContext->moveTarget.z - npcActiveRouteContext->localPosition.z;
     delta.y = 0.0f;
     const float distance = Vector3::CalcMagnitude(delta);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (distance > 20.0f) {
+#else
+    if (distance > 100.0f) {
+#endif
         NpcRouteStateContextPrefix *context = npcActiveRouteContext;
         context->localPosition = context->moveTarget;
     }
@@ -7444,7 +7484,7 @@ void TickNpcRouteTraversal() {
             else if (npcActiveRouteContext->laneOffset < npcActiveRouteContext->laneLow)
                 npcActiveRouteContext->laneOffset = npcActiveRouteContext->laneLow;
         }
-        InterpolateNpcRouteLanes(npcActiveRouteContext);
+        InterpolateNpcRouteLanes(npcActiveRouteContext, true);
         if (npcActiveRouteContext->upperParameter >= npcActiveRouteContext->routeParameter &&
             SampleAndOffsetNpcRouteTarget(&npcActiveRouteContext->moveTarget, npcActiveRouteContext->laneOffset, &npcActiveRouteContext->tangentYaw))
             npcActiveRouteContext->moveState = 1;
@@ -8308,7 +8348,11 @@ std::int32_t FindNearestNpcParameter(NpcRouteStateContextPrefix *context, const 
     const float initialZ = positionZ - point.z;
     best = best * best + initialZ * initialZ;
     std::int32_t nearest = context->routeParameter;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     context->routeParameter += 64;
+#else
+    context->routeParameter += 32;
+#endif
     std::int32_t valid;
     do {
         valid = SampleNpcRouteWindow(context, &point, 1);
@@ -8319,11 +8363,20 @@ std::int32_t FindNearestNpcParameter(NpcRouteStateContextPrefix *context, const 
             nearest = context->routeParameter;
             best = distance;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         context->routeParameter += 64;
     } while (valid == 1);
     context->routeParameter = static_cast<std::int16_t>(nearest - 64);
     if (context->routeParameter < 0)
         context->routeParameter = 0;
+#else
+        context->routeParameter += 32;
+    } while (valid == 1);
+    if (nearest - 64 < 0)
+        context->routeParameter = 0;
+    else
+        context->routeParameter = nearest - 64;
+#endif
     const std::int32_t end = nearest + 64;
     SampleNpcRouteWindow(context, &point, 0);
     float distance = positionX - point.x;
@@ -8981,7 +9034,11 @@ float EstimateNpcRouteParameter(shen_name name, NpcRouteStateContextPrefix *cont
 // @verified - d
 std::int32_t GetNpcRouteStride(shen_name name) {
     const NpcRouteStateContextPrefix *const context = FindNpcRouteStateContext(name);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return context ? static_cast<std::int16_t>(context->stride) : 0;
+#else
+    return context ? context->stride : 0;
+#endif
 }
 
 #endif
