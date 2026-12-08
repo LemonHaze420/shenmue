@@ -181,7 +181,7 @@ jobs:
           ./.github/scripts/release-pc.ps1 -InputDirectory dist/pc -OutputDirectory dist -Commit $env:GITHUB_SHA -Publish
 
   data:
-    needs: build
+    needs: hangon
     runs-on: [self-hosted, Windows, X64, shenmue-data]
     timeout-minutes: 120
     permissions:
@@ -196,14 +196,6 @@ jobs:
           submodules: recursive
           persist-credentials: true
           clean: false
-      - name: Apply Dreamcast source line endings
-        run: |
-          $files = @(git ls-files -- src/shenmue.h 'src/common/*.cpp' 'src/common/*.hpp' `
-            'src/platform/dc/*.cpp' 'src/platform/dc/*.hpp' 'src/platform/dc/*.S' 'src/s2/*.inl')
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot list Dreamcast source files' }
-          Remove-Item -LiteralPath $files -Force
-          git checkout-index --force -- $files
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot apply Dreamcast source line endings' }
       - name: Check game data
         run: |
           if (!$env:SHEN_STEAM_ROOT) { throw 'SHEN_STEAM_ROOT is not configured' }
@@ -231,10 +223,10 @@ jobs:
         id: dc
         run: ./.github/scripts/match-s2-dc.ps1
       - name: Build screen captures
-        run: cmake --build build/windows-capture --config Release --target shenmue1 shenmue2 --parallel 4
+        run: cmake --build build/windows-capture --config Release --target shenmue1 shenmue2 --parallel $env:NUMBER_OF_PROCESSORS
       - name: Build WS capture
         run: |
-          cmake --build build/ws-capture --config Release --target shenmue1 --parallel 4
+          cmake --build build/ws-capture --config Release --target shenmue1 --parallel $env:NUMBER_OF_PROCESSORS
           if ($LASTEXITCODE -ne 0) { throw 'WS capture build failed' }
       - name: Build HangOn capture
         run: |

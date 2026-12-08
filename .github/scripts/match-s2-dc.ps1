@@ -22,6 +22,11 @@ if (!$hostRoot) { $hostRoot = [Environment]::GetEnvironmentVariable('SHEN_ROOT',
 if (!$hostRoot) { throw 'SHEN_ROOT is not configured' }
 if (!$ToolchainRoot) { throw 'SHENMUE_DC_TOOLCHAIN_ROOT is not configured' }
 if (!$SdkDirectory) { throw 'SHENMUE_DC_SDK_LIBRARY_DIR is not configured (external Katana GNU archives)' }
+if (!$HostCompiler) { $HostCompiler = [Environment]::GetEnvironmentVariable('SHENMUE_EVENT_HOST_CC', 'User') }
+
+. "$PSScriptRoot/dc-cache.ps1"
+$stamp = Get-DcToolchainStamp @($HostCompiler, $ToolchainRoot, $SdkDirectory, $CompilerBuildDirectory)
+Reset-DcBuildCache $stamp @($BuildDirectory, $CompilerBuildDirectory)
 
 $source = ConvertTo-WslPath $PWD.ProviderPath
 $work = (New-Item -ItemType Directory -Force $BuildDirectory).FullName
@@ -40,13 +45,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare the DC build Python environment
 & wsl.exe --exec $python -m pip install --disable-pip-version-check -r "$source/tools/dc/requirements.txt"
 if ($LASTEXITCODE -ne 0) { throw 'Cannot install the pinned DC build dependencies' }
 
-if (!$HostCompiler) { $HostCompiler = [Environment]::GetEnvironmentVariable('SHENMUE_EVENT_HOST_CC', 'User') }
 $compilerArguments = @('-S', $source, '-B', $compiler, '-G', 'Unix Makefiles',
   '-DSHENMUE_BUILD_S2_DC_COMPILER=ON', "-DSHENMUE_DC_TOOLCHAIN_ROOT=$toolchain")
 if ($HostCompiler) { $compilerArguments += "-DSHENMUE_EVENT_HOST_CC=$HostCompiler" }
 & wsl.exe --exec cmake @compilerArguments
 if ($LASTEXITCODE -ne 0) { throw 'Resident compiler configuration failed' }
-& wsl.exe --exec cmake --build $compiler --target shenmue_event_gcc shenmue_event_newlib --parallel 4
+& wsl.exe --exec cmake --build $compiler --target shenmue_event_gcc shenmue_event_newlib --parallel ([Environment]::ProcessorCount)
 if ($LASTEXITCODE -ne 0) { throw 'Resident compiler build failed' }
 
 $sets = @(
@@ -66,16 +70,16 @@ function Write-MatchBadge($set, [string]$value, [string]$color) {
 "@
   [IO.File]::WriteAllText((Join-Path $work "s2-$($set.name)-dc-match.svg"), $svg + "`n", (New-Object Text.UTF8Encoding $false))
 }
-$results = @()
+function ConvertTo-ShellWord([string]$value) { "'" + $value.Replace("'", "'\''") + "'" }
+$jobs = [Math]::Max(2, [int][Math]::Ceiling([Environment]::ProcessorCount / $sets.Count))
 foreach ($set in $sets) {
   $target = $set.target
-  $directory = (New-Item -ItemType Directory -Force (Join-Path $work $target)).FullName
-  $build = ConvertTo-WslPath $directory
-  $report = Join-Path $directory 'placed/image.json'
+  $set.directory = (New-Item -ItemType Directory -Force (Join-Path $work $target)).FullName
+  $set.report = Join-Path $set.directory 'placed/image.json'
   Remove-Item -LiteralPath (Join-Path $work "s2-$($set.name)-dc-match.svg") -Force -ErrorAction SilentlyContinue
-  Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
-  Write-Host "[s2-dc] $target started"
+  Remove-Item -LiteralPath $set.report -Force -ErrorAction SilentlyContinue
   try {
+    $build = ConvertTo-WslPath $set.directory
     $reference = ConvertTo-WslPath (Resolve-Path -LiteralPath (Join-Path $discRoot $set.input)).Path
     $arguments = @('-S', $source, '-B', $build, '-G', 'Unix Makefiles',
       "-DCMAKE_TOOLCHAIN_FILE=$source/cmake/toolchains/DreamcastS2.cmake", '-DCMAKE_BUILD_TYPE=Release',
@@ -85,10 +89,35 @@ foreach ($set in $sets) {
       "-DSHENMUE_DC_GXX2952_SOURCE=$compiler/event-gcc/src/shenmue_event_gxx_source",
       "-DSHENMUE_DC_NEWLIB_SOURCE=$compiler/event-newlib/src/shenmue_event_newlib/newlib/libc",
       "-DSHENMUE_DC_MATCH_REFERENCE=$reference", '-DSHENMUE_DC_DEBUG_FONT_SOURCE=')
-    & wsl.exe --exec cmake @arguments
-    if ($LASTEXITCODE -ne 0) { throw 'Configuration failed' }
-    & wsl.exe --exec cmake --build $build --target shenmue2_dc_placed --parallel 4
-    if ($LASTEXITCODE -ne 0) { throw 'Executable build failed' }
+    $configure = (@('cmake') + $arguments | ForEach-Object { ConvertTo-ShellWord $_ }) -join ' '
+    $compile = (@('cmake', '--build', $build, '--target', 'shenmue2_dc_placed', '--parallel', "$jobs") | ForEach-Object { ConvertTo-ShellWord $_ }) -join ' '
+    $script = "$configure > $(ConvertTo-ShellWord "$build/configure.log") 2>&1 || exit 2`n" +
+      "$compile > $(ConvertTo-ShellWord "$build/build.log") 2>&1 || exit 3`n"
+    [IO.File]::WriteAllText((Join-Path $set.directory 'match.sh'), $script, (New-Object Text.UTF8Encoding $false))
+    $set.process = Start-Process -FilePath wsl.exe -ArgumentList "--exec sh `"$build/match.sh`"" -NoNewWindow -PassThru
+    $null = $set.process.Handle
+    Write-Host "[s2-dc] $target started"
+  } catch {
+    $set.error = $_.Exception.Message
+  }
+}
+$results = @()
+foreach ($set in $sets) {
+  $target = $set.target
+  $report = $set.report
+  try {
+    if ($set.error) { throw $set.error }
+    $set.process.WaitForExit()
+    $status = $set.process.ExitCode
+    if ($status -ne 0) {
+      $log = Join-Path $set.directory $(if ($status -eq 2) { 'configure.log' } else { 'build.log' })
+      if (Test-Path -LiteralPath $log) {
+        Write-Host "[s2-dc] $target log tail ($log):"
+        Get-Content -LiteralPath $log -Tail 40 | ForEach-Object { Write-Host "  $_" }
+      }
+      if ($status -eq 2) { throw 'Configuration failed' }
+      throw 'Executable build failed'
+    }
     $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
     if (!$data.reference_backed -or $data.actual_size -ne $data.expected_size -or $data.masked_bytes -ne 0 -or !$data.game_functions.total) {
       throw 'Invalid executable comparison report'

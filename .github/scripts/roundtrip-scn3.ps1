@@ -21,28 +21,66 @@ foreach ($set in $labels.Keys) { $counts[$set] = 0 }
 $total = 0
 $complete = $false
 
-function Invoke-Scn3([string]$compiler, [string[]]$arguments, [string]$log) {
-  $quoted = @($arguments | ForEach-Object { '"{0}"' -f $_ })
-  $start = [Diagnostics.ProcessStartInfo]::new()
-  $start.FileName = $compiler
-  $start.Arguments = $quoted -join ' '
-  $start.UseShellExecute = $false
-  $start.CreateNoWindow = $true
-  $start.RedirectStandardOutput = $true
-  $start.RedirectStandardError = $true
-  $process = [Diagnostics.Process]::new()
-  try {
-    $process.StartInfo = $start
-    if (!$process.Start()) { throw 'Cannot start scenario compiler' }
-    $stdout = $process.StandardOutput.ReadToEndAsync()
-    $stderr = $process.StandardError.ReadToEndAsync()
-    $process.WaitForExit()
-    [IO.File]::WriteAllText("$log.log", $stdout.Result)
-    [IO.File]::WriteAllText("$log.err.log", $stderr.Result)
-    if ($process.ExitCode -ne 0) { throw "SCN3 failed: $log (exit $($process.ExitCode))" }
-  } finally {
-    $process.Dispose()
+$roundTrip = {
+  param($scriptInput, [string]$work)
+  $ErrorActionPreference = 'Stop'
+  function Invoke-Scn3([string]$compiler, [string[]]$arguments, [string]$log) {
+    $quoted = @($arguments | ForEach-Object { '"{0}"' -f $_ })
+    $start = [Diagnostics.ProcessStartInfo]::new()
+    $start.FileName = $compiler
+    $start.Arguments = $quoted -join ' '
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::new()
+    try {
+      $process.StartInfo = $start
+      if (!$process.Start()) { throw 'Cannot start scenario compiler' }
+      $stdout = $process.StandardOutput.ReadToEndAsync()
+      $stderr = $process.StandardError.ReadToEndAsync()
+      $process.WaitForExit()
+      [IO.File]::WriteAllText("$log.log", $stdout.Result)
+      [IO.File]::WriteAllText("$log.err.log", $stderr.Result)
+      if ($process.ExitCode -ne 0) { throw "SCN3 failed: $log (exit $($process.ExitCode))" }
+    } finally {
+      $process.Dispose()
+    }
   }
+  $relative = $scriptInput.relative
+  $stage = if ($scriptInput.map) { 'extract' } else { 'export' }
+  $outcome = @{ success = $false; stage = $stage; error = $null; source = $null; header = $null }
+  try {
+    $directory = (New-Item -ItemType Directory -Force (Join-Path $work "$($scriptInput.game)/$(Split-Path $relative)")).FullName
+    $source = Join-Path $directory "$($scriptInput.name).c"
+    $header = Join-Path $directory "$($scriptInput.name).h"
+    $rebuilt = Join-Path $directory "$($scriptInput.name).rebuilt.scn"
+    $original = $scriptInput.file.FullName
+    $outcome.source = $source
+    $outcome.header = $header
+    Remove-Item $source, $header, $rebuilt -Force -ErrorAction SilentlyContinue
+    if ($scriptInput.map) {
+      $original = Join-Path $directory "$($scriptInput.name).scn"
+      Remove-Item $original -Force -ErrorAction SilentlyContinue
+      Invoke-Scn3 $scriptInput.compiler @($scriptInput.file.FullName, '--extract-scn3', $original) (Join-Path $directory "$($scriptInput.name).extract")
+    }
+    $outcome.stage = 'export'
+    Invoke-Scn3 $scriptInput.compiler @($original, '-I', $scriptInput.include, '--export-c', $source) (Join-Path $directory "$($scriptInput.name).export")
+    if (!(Test-Path $source) -or !(Test-Path $header)) { throw 'Generated scenario source is missing' }
+    $outcome.stage = 'compile'
+    Invoke-Scn3 $scriptInput.compiler @($source, '-I', $scriptInput.include, '--target', $scriptInput.target, '--emit', $scriptInput.emit, '-o', $rebuilt) `
+      (Join-Path $directory "$($scriptInput.name).compile")
+    if (!(Test-Path $rebuilt)) { throw 'Rebuilt scenario is missing' }
+    $outcome.stage = 'compare'
+    if (![Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($original), [IO.File]::ReadAllBytes($rebuilt))) {
+      throw "SCN3 round-trip mismatch: $($scriptInput.name)"
+    }
+    $outcome.stage = 'complete'
+    $outcome.success = $true
+  } catch {
+    $outcome.error = $_.Exception.Message
+  }
+  return $outcome
 }
 
 function ConvertTo-WslPath([string]$path) {
@@ -52,9 +90,9 @@ function ConvertTo-WslPath([string]$path) {
 }
 
 try {
-  cmake --build build/windows-capture --config Release --target scn3cc tacextract motextract --parallel 4
+  cmake --build build/windows-capture --config Release --target scn3cc tacextract motextract --parallel ([Environment]::ProcessorCount)
   if ($LASTEXITCODE -ne 0) { throw 'Scenario tool build failed' }
-  cmake --build build/ws-capture --config Release --target scn3cc --parallel 4
+  cmake --build build/ws-capture --config Release --target scn3cc --parallel ([Environment]::ProcessorCount)
   if ($LASTEXITCODE -ne 0) { throw 'WS scenario compiler build failed' }
   $build = (Resolve-Path 'build/windows-capture').Path
   $include = (Resolve-Path 'src/s1').Path
@@ -143,42 +181,36 @@ try {
       relative = "scenario/$name.scn"; map = $true; target = 'pc'; emit = 'vm' })
   }
   $total = $inputs.Count
-  foreach ($scriptInput in $inputs) {
+  $pool = [RunspaceFactory]::CreateRunspacePool(1, [Environment]::ProcessorCount)
+  $pool.Open()
+  $pending = foreach ($scriptInput in $inputs) {
+    $shell = [PowerShell]::Create()
+    $shell.RunspacePool = $pool
+    [void]$shell.AddScript($roundTrip).AddArgument($scriptInput).AddArgument($work)
+    @{ input = $scriptInput; shell = $shell; handle = $shell.BeginInvoke() }
+  }
+  foreach ($job in $pending) {
+    $scriptInput = $job.input
     $relative = $scriptInput.relative
-    $directory = (New-Item -ItemType Directory -Force (Join-Path $work "$($scriptInput.game)/$(Split-Path $relative)")).FullName
-    $source = Join-Path $directory "$($scriptInput.name).c"
-    $header = Join-Path $directory "$($scriptInput.name).h"
-    $rebuilt = Join-Path $directory "$($scriptInput.name).rebuilt.scn"
-    $original = $scriptInput.file.FullName
-    $stage = if ($scriptInput.map) { 'extract' } else { 'export' }
-    Write-Host "[scenario] $($scriptInput.game)/$relative started"
     try {
-      Remove-Item $source, $header, $rebuilt -Force -ErrorAction SilentlyContinue
-      if ($scriptInput.map) {
-        $original = Join-Path $directory "$($scriptInput.name).scn"
-        Remove-Item $original -Force -ErrorAction SilentlyContinue
-        Invoke-Scn3 $scriptInput.compiler @($scriptInput.file.FullName, '--extract-scn3', $original) (Join-Path $directory "$($scriptInput.name).extract")
-      }
-      $stage = 'export'
-      Invoke-Scn3 $scriptInput.compiler @($original, '-I', $scriptInput.include, '--export-c', $source) (Join-Path $directory "$($scriptInput.name).export")
-      if (!(Test-Path $source) -or !(Test-Path $header)) { throw 'Generated scenario source is missing' }
-      $stage = 'compile'
-      Invoke-Scn3 $scriptInput.compiler @($source, '-I', $scriptInput.include, '--target', $scriptInput.target, '--emit', $scriptInput.emit, '-o', $rebuilt) `
-        (Join-Path $directory "$($scriptInput.name).compile")
-      if (!(Test-Path $rebuilt)) { throw 'Rebuilt scenario is missing' }
-      $stage = 'compare'
-      if (![Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($original), [IO.File]::ReadAllBytes($rebuilt))) {
-        throw "SCN3 round-trip mismatch: $($scriptInput.name)"
-      }
-      $results.Add(@{ game = $scriptInput.game; set = $scriptInput.set; script = $relative;
-        target = $scriptInput.target; emit = $scriptInput.emit; success = $true; stage = 'complete' })
-      Write-Host "[scenario] $($scriptInput.game)/$relative successfully round-tripped"
+      $outcome = @($job.shell.EndInvoke($job.handle))[0]
+      if (!$outcome) { throw 'Scenario round-trip returned no result' }
     } catch {
+      $outcome = @{ success = $false; stage = 'run'; error = $_.Exception.Message }
+    } finally {
+      $job.shell.Dispose()
+    }
+    if (!$outcome.success) {
       $results.Add(@{ game = $scriptInput.game; set = $scriptInput.set; script = $relative;
-        target = $scriptInput.target; emit = $scriptInput.emit; success = $false; stage = $stage; error = $_.Exception.Message })
-      Write-Host "[scenario] $($scriptInput.game)/$relative failed ($stage): $($_.Exception.Message)"
+        target = $scriptInput.target; emit = $scriptInput.emit; success = $false; stage = $outcome.stage; error = $outcome.error })
+      Write-Host "[scenario] $($scriptInput.game)/$relative failed ($($outcome.stage)): $($outcome.error)"
       continue
     }
+    $source = $outcome.source
+    $header = $outcome.header
+    $results.Add(@{ game = $scriptInput.game; set = $scriptInput.set; script = $relative;
+      target = $scriptInput.target; emit = $scriptInput.emit; success = $true; stage = 'complete' })
+    Write-Host "[scenario] $($scriptInput.game)/$relative successfully round-tripped"
     if ($scriptInput.target -ne 'pc' -or $scriptInput.emit -ne 'vm') { continue }
     $targetDirectory = Join-Path $scriptInput.include (Split-Path $relative)
     $target = Join-Path $targetDirectory "$($scriptInput.name).c"
@@ -194,6 +226,7 @@ try {
     $updates.Add(@{ source = $source; target = $target })
     $updates.Add(@{ source = $header; target = (Join-Path $targetDirectory "$($scriptInput.name).h") })
   }
+  $pool.Close()
   $complete = $true
 } finally {
   $successful = @($results | Where-Object { $_.success }).Count

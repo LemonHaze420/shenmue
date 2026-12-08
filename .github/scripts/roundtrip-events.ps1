@@ -26,9 +26,23 @@ function ConvertTo-WslPath([string]$path) {
   return $converted.Trim()
 }
 
+function Get-InputStamp([string]$path, [string]$extractor) {
+  $item = Get-Item -LiteralPath $path
+  $files = if ($item.PSIsContainer) { @(Get-ChildItem -LiteralPath $path -Recurse -File | Sort-Object FullName) } else { @($item) }
+  $lines = @($files | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" })
+  return (@($extractor) + $lines) -join "`n"
+}
+
+function ConvertTo-ShellWord([string]$value) { "'" + $value.Replace("'", "'\''") + "'" }
+
+$jobs = [Environment]::ProcessorCount
+$extractorHash = (Get-FileHash -LiteralPath 'tools/dc/extract_events.py' -Algorithm SHA256).Hash
+
 try {
   if (!$ToolchainRoot) { $ToolchainRoot = [Environment]::GetEnvironmentVariable('SHENMUE_DC_TOOLCHAIN_ROOT', 'User') }
   if (!$HostCompiler) { $HostCompiler = [Environment]::GetEnvironmentVariable('SHENMUE_EVENT_HOST_CC', 'User') }
+  . "$PSScriptRoot/dc-cache.ps1"
+  Reset-DcBuildCache (Get-DcToolchainStamp @($HostCompiler, $ToolchainRoot)) @($work)
   $hostRoot = $env:SHEN_ROOT
   if (!$hostRoot) { $hostRoot = [Environment]::GetEnvironmentVariable('SHEN_ROOT', 'User') }
   if (!$hostRoot) { throw 'SHEN_ROOT is not configured' }
@@ -82,10 +96,18 @@ try {
         $reference = (New-Item -ItemType Directory -Force "$directory/reference/DISC $disc").FullName
         $wslRoot = (ConvertTo-WslPath $reference).TrimEnd('/')
         $manifestPath = Join-Path $reference 'event-manifest.json'
-        Remove-Item -LiteralPath $manifestPath -Force -ErrorAction SilentlyContinue
-        Write-Host "[event] $($set.label) extracting disc $disc"
-        & wsl.exe --exec python3 "$source/tools/dc/extract_events.py" (ConvertTo-WslPath $inputPath) $wslRoot
-        if ($LASTEXITCODE -ne 0) { throw "Event extraction failed for disc $disc" }
+        $stampPath = Join-Path $reference 'input.stamp'
+        $stamp = Get-InputStamp $inputPath $extractorHash
+        if ((Test-Path -LiteralPath $manifestPath) -and (Test-Path -LiteralPath $stampPath) -and
+            [IO.File]::ReadAllText($stampPath) -ceq $stamp) {
+          Write-Host "[event] $($set.label) disc $disc unchanged"
+        } else {
+          Remove-Item -LiteralPath $manifestPath, $stampPath -Force -ErrorAction SilentlyContinue
+          Write-Host "[event] $($set.label) extracting disc $disc"
+          & wsl.exe --exec python3 "$source/tools/dc/extract_events.py" (ConvertTo-WslPath $inputPath) $wslRoot
+          if ($LASTEXITCODE -ne 0) { throw "Event extraction failed for disc $disc" }
+          [IO.File]::WriteAllText($stampPath, $stamp)
+        }
         $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
         $roots += $wslRoot
         foreach ($event in $manifest.events) {
@@ -113,9 +135,15 @@ try {
       if (Test-Path "$directory/events") {
         Get-ChildItem "$directory/events" -File | Where-Object { $_.Extension -match '^\.EV[123]$' } | Remove-Item -Force
       }
-      & wsl.exe --exec cmake --build $build --parallel 4 -- -k
+      $script = "cmake --build $(ConvertTo-ShellWord $build) --parallel $jobs -- -k > $(ConvertTo-ShellWord "$build/build.log") 2>&1`n"
+      [IO.File]::WriteAllText("$directory/build.sh", $script, (New-Object Text.UTF8Encoding $false))
+      & wsl.exe --exec sh "$build/build.sh"
       $buildResult = $LASTEXITCODE
-      & wsl.exe --exec ctest --test-dir $build -L '^s2-events$' --output-on-failure --parallel 4 --no-tests=error `
+      if ($buildResult -ne 0) {
+        Write-Host "[event] $($set.label) build log tail ($directory/build.log):"
+        Get-Content -LiteralPath "$directory/build.log" -Tail 40 | ForEach-Object { Write-Host "  $_" }
+      }
+      & wsl.exe --exec ctest --test-dir $build -L '^s2-events$' --output-on-failure --parallel $jobs --no-tests=error `
         --output-junit "$build/event-results.xml"
       $testResult = $LASTEXITCODE
       $testData = & wsl.exe --exec ctest --test-dir $build -L '^s2-events$' --show-only=json-v1
