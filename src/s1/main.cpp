@@ -2,6 +2,7 @@
 
 #if defined(SHENMUE_TARGET_WHATS_PC)
 #pragma region WhatsShenmue
+#include "common/gdi_disc.hpp"
 #include "s1/launch_options.hpp"
 
 #include <cstdio>
@@ -13,65 +14,78 @@
 #include <windows.h>
 #endif
 
+namespace {
+
+bool GetExecutableDirectory(std::filesystem::path &directory) {
+#if defined(_WIN32)
+    wchar_t executable[32768]{};
+    const DWORD length = GetModuleFileNameW(nullptr, executable, static_cast<DWORD>(sizeof(executable) / sizeof(*executable)));
+    if (!length || length >= sizeof(executable) / sizeof(*executable))
+        return false;
+    directory = std::filesystem::path(executable).parent_path();
+    return !directory.empty();
+#else
+    std::error_code error;
+    directory = std::filesystem::read_symlink("/proc/self/exe", error).parent_path();
+    return !error && !directory.empty();
+#endif
+}
+
+} // namespace
+
 #if defined(_WIN32) && defined(_MSC_VER)
 int wmain(int argc, wchar_t **argv) {
 #else
 int main(int argc, char **argv) {
 #endif
     std::error_code error;
+    std::filesystem::path executableDirectory;
+    if (!GetExecutableDirectory(executableDirectory)) {
+        std::fputs("Cannot locate the executable directory.\n", stderr);
+        return EXIT_FAILURE;
+    }
+
     std::filesystem::path gameDirectory;
+    std::filesystem::path discImage;
+    if (argc == 1) {
+#if !defined(SHENMUE_WS_STANDALONE)
+        const char *const wsRoot = std::getenv("SHEN_WS_ROOT");
+        if (wsRoot && *wsRoot)
+            return shenmue::s1::Shenmue_Main(0, nullptr);
+#endif
+        bool resolved = shenmue::gdi::ResolveWhatsShenmueSource(executableDirectory, gameDirectory, discImage);
+        if (!resolved) {
+            const std::filesystem::path currentDirectory = std::filesystem::current_path(error);
+            if (!error && currentDirectory != executableDirectory)
+                resolved = shenmue::gdi::ResolveWhatsShenmueSource(currentDirectory, gameDirectory, discImage);
+            error.clear();
+        }
 #if defined(SHENMUE_WS_STANDALONE)
 #pragma region StandaloneWS
-    if (argc == 1) {
-#if defined(__linux__)
-        gameDirectory = std::filesystem::read_symlink("/proc/self/exe", error).parent_path();
-#else
-        wchar_t executable[32768]{};
-        const DWORD length = GetModuleFileNameW(nullptr, executable, static_cast<DWORD>(sizeof(executable) / sizeof(*executable)));
-        if (!length || length >= sizeof(executable) / sizeof(*executable)) {
-            std::fputs("Cannot locate the executable directory.\n", stderr);
-            return EXIT_FAILURE;
+        if (!resolved) {
+            const char *const wsRoot = std::getenv("SHEN_WS_ROOT");
+            if (wsRoot && *wsRoot)
+                resolved = shenmue::gdi::ResolveWhatsShenmueSource(std::filesystem::path(wsRoot), gameDirectory, discImage);
         }
-        gameDirectory = std::filesystem::path(executable).parent_path();
-#endif
-    } else
 #pragma endregion
 #endif
-    {
-        const char *const wsRoot = std::getenv("SHEN_WS_ROOT");
-        if (argc == 1 && wsRoot && *wsRoot)
-            return shenmue::s1::Shenmue_Main(0, nullptr);
-        if (argc != 2) {
-            std::fputs("Pass the WS data directory as the only argument, or drag its folder onto this executable.\n", stderr);
+        if (!resolved) {
+            std::fputs("Place this executable in the WS .gdi or extracted data directory, or drag it onto this executable.\n", stderr);
             return EXIT_FAILURE;
         }
-        gameDirectory = std::filesystem::absolute(argv[1], error);
-    }
-    std::filesystem::path titlePath = gameDirectory / "sprite" / "TNTITLE.SPR";
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
-    if (!std::filesystem::is_regular_file(titlePath, error)) {
-        error.clear();
-        titlePath = gameDirectory / "SPRITE" / "TNTITLE.SPR";
-    }
-#endif
-    if (error || !std::filesystem::is_regular_file(titlePath, error)) {
-        std::fputs("The WS data directory must contain sprite/TNTITLE.SPR.\n", stderr);
+    } else if (argc == 2) {
+        const std::filesystem::path target = std::filesystem::absolute(argv[1], error);
+        if (error || !shenmue::gdi::ResolveWhatsShenmueSource(target, gameDirectory, discImage)) {
+            std::fputs("The WS data directory or .gdi image must contain sprite/TNTITLE.SPR.\n", stderr);
+            return EXIT_FAILURE;
+        }
+    } else {
+        std::fputs("Pass a WS .gdi file or data directory as the only argument, or drag it onto this executable.\n", stderr);
         return EXIT_FAILURE;
     }
 
 #if !defined(SHENMUE_WS_STANDALONE)
-#if defined(_WIN32)
-    wchar_t executable[32768]{};
-    const DWORD length = GetModuleFileNameW(nullptr, executable, static_cast<DWORD>(sizeof(executable) / sizeof(*executable)));
-    if (!length || length >= sizeof(executable) / sizeof(*executable)) {
-        std::fputs("Cannot locate the executable directory.\n", stderr);
-        return EXIT_FAILURE;
-    }
-    const std::filesystem::path hostDirectory = std::filesystem::path(executable).parent_path();
-#else
-    const std::filesystem::path hostDirectory = std::filesystem::canonical("/proc/self/exe", error).parent_path();
-#endif
-    if (error || !std::filesystem::is_directory(hostDirectory / "archives" / "dx11", error)) {
+    if (!std::filesystem::is_directory(executableDirectory / "archives" / "dx11", error)) {
         std::fputs("Place this executable in the Shenmue I sm1 directory.\n", stderr);
         return EXIT_FAILURE;
     }
@@ -83,10 +97,10 @@ int main(int argc, char **argv) {
     }
 #if defined(SHENMUE_WS_STANDALONE)
 #pragma region StandaloneWS
-    shenmue::s1::g_trialLaunchOptions = {gameDirectory, {}};
+    shenmue::s1::g_trialLaunchOptions = {.gameDirectory = gameDirectory, .hostDirectory = {}, .discImage = discImage};
 #pragma endregion
 #else
-    shenmue::s1::g_trialLaunchOptions = {gameDirectory, hostDirectory};
+    shenmue::s1::g_trialLaunchOptions = {.gameDirectory = gameDirectory, .hostDirectory = executableDirectory, .discImage = discImage};
 #endif
 #if defined(SHENMUE_GFX_DXVK_NATIVE)
     return shenmue::s1::Shenmue_Main(0, nullptr) ? EXIT_SUCCESS : EXIT_FAILURE;

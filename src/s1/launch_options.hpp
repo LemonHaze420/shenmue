@@ -15,6 +15,7 @@ namespace shenmue::s1 {
 struct TrialLaunchOptions {
     std::filesystem::path gameDirectory;
     std::filesystem::path hostDirectory;
+    std::filesystem::path discImage;
 };
 extern TrialLaunchOptions g_trialLaunchOptions;
 #pragma endregion

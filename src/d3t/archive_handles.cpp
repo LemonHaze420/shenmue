@@ -293,6 +293,48 @@ bool PollArchiveIoCompletions() {
     return pending;
 }
 
+#if defined(SHENMUE_TARGET_WHATS_PC)
+bool TryReadDiscArchiveRequest(AsyncArchiveRequest &request) {
+    ArchiveHandleEntry *const entry = Archive_GetHandle(request.archiveHandle);
+    if (!entry || (entry->archiveLookupFlag & 1U))
+        return false;
+    char overridePath[260];
+    if (archive_data::ArchiveData_GetScenarioOverridePath(request.path, overridePath, sizeof(overridePath)))
+        return false;
+    ArchiveSourceDesc source = archive_data::EMPTY_ARCHIVE_SOURCE;
+    ArchiveData_GetSourceDesc(request.path, source);
+    if (IsArchiveSourceDescActive(source) || !archive_data::ArchiveData_HasDiscFile(request.path))
+        return false;
+
+    if (CheckArchiveHandleOpen(request.archiveHandle))
+        Archive_ClosePlatformHandle(request.archiveHandle);
+    entry->accessMode = request.flags | AOF_Read;
+    std::snprintf(entry->path, sizeof(entry->path), "%s", request.path);
+    entry->source = archive_data::EMPTY_ARCHIVE_SOURCE;
+
+    const std::uint64_t fileSize = ArchiveData_GetFileSize(request.path);
+    const std::uint64_t offset = request.size == 0 && request.offset == 0 ? 0 : request.offset;
+    const std::uint64_t remaining = offset < fileSize ? fileSize - offset : 0;
+    const std::uint64_t requestedSize = request.size == 0 ? remaining : request.size;
+    const std::uint64_t count = requestedSize > remaining ? remaining : requestedSize;
+
+    bool succeeded = false;
+    if (Archive_GetHandleBuffer(request.archiveHandle, requestedSize)) {
+        succeeded = count == 0 || ArchiveData_Read(request.path, offset, entry->bufferedData, count);
+        if (succeeded && count == fileSize && !(entry->accessMode & AOF_SkipDecompression)) {
+            std::size_t size = static_cast<std::size_t>(count);
+            std::uint32_t result = 0;
+            void *const decoded = d3t_DecompressContent(entry->bufferedData, &size, &result);
+            if (decoded)
+                Archive_BindBuffer(request.archiveHandle, decoded, size, false);
+        }
+    }
+    entry->readSucceeded = succeeded ? 1 : 0;
+    request.state.exchange(AJS_Free, std::memory_order_seq_cst);
+    return true;
+}
+#endif
+
 bool processPublishedReads() {
     const
 
@@ -311,14 +353,22 @@ bool processPublishedReads() {
         if (request->archiveHandle != g_invalidArchiveHandle && Archive_GetHandle(request->archiveHandle)) {
             g_currentArchiveSource = request->source;
             if (request->operation == 0) {
-                openResult = OpenArchiveSlotBackingFile(request->archiveHandle, request->path, request->flags | AOF_Read);
-                if (openResult == 0) {
-                    if (request->size == 0 && request->offset == 0) {
-                        accepted = BeginArchiveReadChecked(request->archiveHandle);
-                    } else {
-                        if (request->size == 0)
-                            request->size = GetArchiveFileSize(request->archiveHandle) - request->offset;
-                        accepted = BeginArchiveRead(request->archiveHandle, request->offset, request->size);
+#if defined(SHENMUE_TARGET_WHATS_PC)
+                if (TryReadDiscArchiveRequest(*request)) {
+                    openResult = 0;
+                    accepted = true;
+                } else
+#endif
+                {
+                    openResult = OpenArchiveSlotBackingFile(request->archiveHandle, request->path, request->flags | AOF_Read);
+                    if (openResult == 0) {
+                        if (request->size == 0 && request->offset == 0) {
+                            accepted = BeginArchiveReadChecked(request->archiveHandle);
+                        } else {
+                            if (request->size == 0)
+                                request->size = GetArchiveFileSize(request->archiveHandle) - request->offset;
+                            accepted = BeginArchiveRead(request->archiveHandle, request->offset, request->size);
+                        }
                     }
                 }
             } else if (request->operation == 1) {
@@ -628,6 +678,10 @@ bool Archive_FileExists(const char *path) {
     ArchiveData_GetSourceDesc(path, source);
     if (IsArchiveSourceDescActive(source))
         return true;
+#if defined(SHENMUE_TARGET_WHATS_PC)
+    if (archive_data::ArchiveData_HasDiscFile(path))
+        return true;
+#endif
 #if defined(_WIN32)
     while (*path == '/' || *path == '\\')
         ++path;

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #if defined(SHENMUE_TARGET_WHATS_PC)
+#include "common/gdi_disc.hpp"
 #include <json/json.h>
 #include <memory>
 #include <cstdio>
@@ -55,6 +56,7 @@ std::string g_archiveRootPrefix;
 std::unordered_map<std::uint64_t, TadEntry> g_tadEntries;
 #if defined(SHENMUE_TARGET_WHATS_PC)
 std::unordered_map<std::uint64_t, TadEntry> g_hostShaderEntries;
+gdi::GdiDisc g_gdiDisc;
 #endif
 
 std::uint64_t hashKey(std::uint32_t primary, std::uint32_t secondary);
@@ -581,6 +583,7 @@ bool ArchiveData_LoadArchives(const char *root, const char *backend, std::uint32
     g_tadEntries.clear();
 #if defined(SHENMUE_TARGET_WHATS_PC)
     g_hostShaderEntries.clear();
+    g_gdiDisc.close();
 #endif
     g_shenRoot = root ? fs::path(root) : fs::path{};
     g_archiveRootPrefix = cleanFilePath(root);
@@ -629,6 +632,15 @@ bool ArchiveData_LoadHostShaders(const char *root, ArchiveDataLoadResult *result
         *result = loaded;
     return loaded.archiveCount != 0;
 }
+
+bool ArchiveData_LoadDiscImage(const fs::path &gdiPath) {
+    std::scoped_lock lock(g_indexMutex);
+    return g_gdiDisc.open(gdiPath);
+}
+
+bool ArchiveData_HasDiscFile(const char *path) {
+    return g_gdiDisc.hasFile(path);
+}
 #endif
 
 void ArchiveData_ClearArchives() {
@@ -639,6 +651,7 @@ void ArchiveData_ClearArchives() {
     g_tadEntries.clear();
 #if defined(SHENMUE_TARGET_WHATS_PC)
     g_hostShaderEntries.clear();
+    g_gdiDisc.close();
 #endif
 }
 
@@ -664,6 +677,12 @@ std::uint64_t ArchiveData_GetFileSize(const char *path) {
     ensureIndex();
     if (const TadEntry *const entry = findPackedEntry(path))
         return entry->size;
+#if defined(SHENMUE_TARGET_WHATS_PC)
+    if (g_gdiDisc.isOpen()) {
+        std::uint64_t discSize = 0;
+        return g_gdiDisc.getFileSize(path, discSize) ? discSize : 0;
+    }
+#endif
     if (const auto loose = looseFilePath(path)) {
         std::error_code error;
         const std::uint64_t size = fs::file_size(*loose, error);
@@ -738,6 +757,10 @@ bool ArchiveData_Read(const char *path, std::uint64_t offset, void *destination,
         if (offset > entry->size || size > entry->size - offset) {
             return false;
         }
+#if defined(SHENMUE_TARGET_WHATS_PC)
+    } else if (g_gdiDisc.isOpen()) {
+        return g_gdiDisc.read(path, offset, destination, size);
+#endif
     } else if (const auto loose = looseFilePath(path)) {
         source = *loose;
     } else {

@@ -2,6 +2,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#if defined(SHENMUE_TARGET_WHATS_PC)
+#include <filesystem>
+#endif
 
 namespace shenmue::archive_data {
 
@@ -32,6 +35,8 @@ char *FilepathCleaner(char *path);
 bool ArchiveData_LoadArchives(const char *root, const char *backend, std::uint32_t type, ArchiveDataLoadResult *result = nullptr);
 #if defined(SHENMUE_TARGET_WHATS_PC)
 bool ArchiveData_LoadHostShaders(const char *root, ArchiveDataLoadResult *result);
+bool ArchiveData_LoadDiscImage(const std::filesystem::path &gdiPath);
+bool ArchiveData_HasDiscFile(const char *path);
 #endif
 void ArchiveData_ClearArchives();
 bool ArchiveData_HasArchives();

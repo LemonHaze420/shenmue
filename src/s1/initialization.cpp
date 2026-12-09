@@ -24,6 +24,9 @@
 #include "s1/steam.hpp"
 #include "s1/input.hpp"
 #include "s1/launch_options.hpp"
+#if SHENMUE_IS_DEMO
+#include "common/gdi_disc.hpp"
+#endif
 #include "s1/legacy_renderer.hpp"
 #include "s1/scene_memory.hpp"
 #include "s1/texture_cache.hpp"
@@ -392,8 +395,17 @@ std::int64_t ShenmueInit(GameConfig *config) {
     d3t_InitializeOodleZLib();
 #if SHENMUE_IS_DEMO
     const char *const wsRoot = std::getenv("SHEN_WS_ROOT");
-    const std::filesystem::path gameRoot = !g_trialLaunchOptions.gameDirectory.empty() ? g_trialLaunchOptions.gameDirectory :
+    std::filesystem::path discImage = g_trialLaunchOptions.discImage;
+    std::filesystem::path gameRoot = !g_trialLaunchOptions.gameDirectory.empty() ? g_trialLaunchOptions.gameDirectory :
         wsRoot && *wsRoot ? std::filesystem::path(wsRoot) : std::filesystem::current_path();
+    if (discImage.empty()) {
+        std::filesystem::path resolvedDirectory;
+        std::filesystem::path resolvedDisc;
+        if (gdi::ResolveWhatsShenmueSource(gameRoot, resolvedDirectory, resolvedDisc)) {
+            gameRoot = resolvedDirectory;
+            discImage = resolvedDisc;
+        }
+    }
 #elif defined(SHENMUE_STEAM)
     const std::filesystem::path gameRoot = ::shenmue::d3t::GetExecutableDirectory();
 #else
@@ -403,6 +415,10 @@ std::int64_t ShenmueInit(GameConfig *config) {
     const std::string gameRootString = gameRoot.string();
     const D3TArchiveDirectory directory{gameRootString.c_str(), "dx11", 2, 0, 0, 0, {}};
     d3t_ReadArchives(&directory);
+#if SHENMUE_IS_DEMO
+    if (!discImage.empty())
+        archive_data::ArchiveData_LoadDiscImage(discImage);
+#endif
 #if SHENMUE_IS_DEMO && !defined(SHENMUE_WS_STANDALONE)
     const char *hostRoot = std::getenv("SHEN_STEAM_ROOT");
     if (!hostRoot || !*hostRoot)
