@@ -60,6 +60,15 @@ foreach(source IN LISTS shader_sources)
   string(APPEND shader_entries "    {\"${path}\", ${stage}, ${identifier}, sizeof(${identifier})},\n")
 endforeach()
 set(shader_aliases
+  "engine/BRDF_LUT_ps.hlsl=engine/debugdraw_ps.hlsl"
+  "engine/BRDF_LUT_vs.hlsl=engine/debugdraw_vs.hlsl"
+  "engine/depth_clear_vs.hlsl=engine/debugdraw_vs.hlsl"
+  "engine/envprobe_ps.hlsl=engine/debugdraw_ps.hlsl"
+  "engine/envprobe_vs.hlsl=engine/debugdraw_vs.hlsl"
+  "engine/prefilter_envmap_ps.hlsl=engine/debugdraw_ps.hlsl"
+  "engine/prefilter_envmap_vs.hlsl=engine/debugdraw_vs.hlsl"
+  "engine/prefilter_irrmap_ps.hlsl=engine/debugdraw_ps.hlsl"
+  "engine/prefilter_irrmap_vs.hlsl=engine/debugdraw_vs.hlsl"
   "engine/simple_ps.hlsl=engine/debugdraw_ps.hlsl"
   "engine/simple_vs.hlsl=engine/debugdraw_vs.hlsl"
   "engine/texturedquad_gammacorrect_vs.hlsl=engine/texturedquad_vs.hlsl"
