@@ -1,5 +1,54 @@
 #pragma once
 #include "s2/areas/qes_event.hpp"
+#if defined(SHENMUE_EVENT_OVERLAY)
+typedef struct Qes1EventWork {
+    HLibTask *task;
+    short phase, subphase;
+    EventReadCharactersWork *characters;
+    int qteElapsed;
+    int field10;
+    unsigned short qteStatus, field16;
+    int qteSucceeded;
+} Qes1EventWork;
+
+extern shen_name qes1ReadCharacters[], qes1KickCharacters[], qes1PairCharacters[], qes1Pursuers[];
+extern const int qes1CeilingParts[45];
+extern const EventMoveWaypoint qes1MovementWaypoints[19];
+extern const unsigned int qes1MovementMotions[7];
+
+void Qes1Main(void);
+void QueueQes1Escape(void);
+int Qes1Initialize(Qes1EventWork *work);
+int Qes1Finish(Qes1EventWork *work);
+void Qes1Cleanup(void *data);
+void Qes1Callback(void *data);
+int Qes1ResetActors(Qes1EventWork *work);
+int Qes1Intro(Qes1EventWork *work);
+int Qes1RubbleSuccess(void);
+int Qes1RubbleFailure(void);
+int Qes1FirstKick(Qes1EventWork *work);
+int Qes1KickSuccess(void);
+int Qes1KickFailure(void);
+int Qes1CounterKick(Qes1EventWork *work);
+int Qes1CounterSuccess(void);
+int Qes1CounterFailure(void);
+int Qes1ChooseRoute(Qes1EventWork *work);
+int Qes1DeadEnd(Qes1EventWork *work);
+int Qes1RenRun(Qes1EventWork *work);
+int Qes1FloorboardJump(Qes1EventWork *work);
+int Qes1JumpSuccess(void);
+int Qes1JumpFailure(void);
+int Qes1ThirdPursuer(Qes1EventWork *work);
+int Qes1PairedFight(Qes1EventWork *work);
+int Qes1RyoApproach(Qes1EventWork *work);
+int Qes1ChainsawQte(Qes1EventWork *work);
+int Qes1StickOutcome(void);
+int Qes1RyoExit(Qes1EventWork *work);
+int Qes1ChaseRetry(Qes1EventWork *work);
+void Qes1ShowCharacter(shen_name character);
+void Qes1HideCharacters(void);
+int Qes1DefeatAudio(Qes1EventWork *work);
+#else
 #include "s2/event_characters.hpp"
 namespace shenmue::s2 {
 
@@ -55,3 +104,4 @@ inline constexpr QesDefeatSound QES1_DEFEAT_SOUNDS_B[]{{.sound = 653, .delay = 5
     {.sound = 649, .delay = 58}, {.sound = 650, .delay = 70}, {.sound = 653, .delay = 47}};
 extern const ScriptAreaDefinition qes1ScriptDefinition;
 } // namespace shenmue::s2
+#endif
