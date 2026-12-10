@@ -1557,7 +1557,7 @@ void InitializeMemoryAndHLib() {
     matrix_stack::SetActiveStack(matrix_stack::Temporary2);
     matrix_stack::SetActiveStack(matrix_stack::Primary);
     matrix_stack::SetupStack();
-    dc::sdk::InitializeMatrixConstantsNullsub();
+    matrix_stack::UnitCurrentMatrix();
     dc::sdk::njSetBackColor(0xff000000, 0xff000000, 0xff000000);
     InitializeTextureCellStorage();
     InitializeLightRuntimeTables();

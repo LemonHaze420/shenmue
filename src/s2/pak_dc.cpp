@@ -1078,7 +1078,11 @@ PakGlobalData *AllocatePakSlot(const char *name, PakAfsPartition *partition, std
     slot->partition = partition;
     slot->firstFile = firstFile;
     slot->secondFile = secondFile;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (allocation > 0x0c000000U)
+#else
+    if (allocation > 0x8c000000U)
+#endif
         slot->destination = reinterpret_cast<void *>(allocation);
     else if (allocation == 1)
         slot->flags |= PakAlternateHeap;
@@ -2070,9 +2074,16 @@ std::int32_t *GetReadyPakMapHandles(PakGlobalData *package) {
 // @verified - d
 void SetupPakSpace(std::int32_t budget) {
     PakLoadTaskData *const work = pakLoadTaskData ? pakLoadTaskData : static_cast<PakLoadTaskData *>(HLib::GetTaskParameter(pakLoadTask));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!budget)
         budget = 3000;
     work->timeBudget = budget;
+#else
+    if (budget == -1)
+        work->timeBudget = budget;
+    else
+        work->timeBudget = 700;
+#endif
 }
 #endif
 

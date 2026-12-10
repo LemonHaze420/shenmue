@@ -319,7 +319,11 @@ static void stepSelectSleepSchedule(const std::int32_t *flags) {
     do {
         if (!flags[argument]) {
             if (static_cast<std::int32_t>(GetCurrentStep()) >= 700000) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 EV_plymSetSceneContext(30000, 30030, static_cast<std::int16_t>(g_actNumber), sleepDefaultArea, 50);
+#else
+                EV_plymSetSceneContext(5940, 5970, static_cast<std::int16_t>(g_actNumber), sleepDefaultArea, 50);
+#endif
                 return;
             }
             shenPlayerData.sleepScheduleFlag = -1;
@@ -336,7 +340,11 @@ static void stepSelectSleepSchedule(const std::int32_t *flags) {
         EV_plymSetSceneContext(1620, 1680, static_cast<std::int16_t>(g_actNumber), entry.area, entry.entryId);
     else
         EV_plymSetSceneContext(entry.holdWindowStartMinute, entry.holdWindowEndMinute, static_cast<std::int16_t>(g_actNumber), entry.area, entry.entryId);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (target.hour * 60 + target.minute < entry.holdWindowEndMinute || EV_GetPlayerFlag(PlayerFlagReadMode_Internal, 1010)) {
+#else
+    if (target.hour * 60 + target.minute < entry.holdWindowEndMinute || GetInternalFlag(1010)) {
+#endif
         EV_setHoldStatesFlags(2);
         EV_SetPlayerFlag(PlayerFlagWriteMode_Internal, 1010, 0);
     }

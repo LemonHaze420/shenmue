@@ -3,7 +3,11 @@ static const
 #else
 constexpr
 #endif
+#if SHENMUE_S2_GCC295
+std::uint8_t entityToRig[96] = {
+#else
 std::uint8_t entityToRig[97] = {
+#endif
     0,
     1,
     2,
@@ -100,5 +104,7 @@ std::uint8_t entityToRig[97] = {
     17,
     17,
     17,
+#if !SHENMUE_S2_GCC295
     4,
+#endif
 };

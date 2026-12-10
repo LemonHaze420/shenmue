@@ -31,6 +31,9 @@ std::int32_t SIMM_UppercaseAscii(std::int32_t value) {
     return value;
 }
 
+#if SHENMUE_IS_S2
+std::int32_t CompareCharacterTableTokens(const char *left, const char *right);
+#else
 // @verified - d
 std::int32_t SIMM_CompareNames(const char *left, const char *right) {
     for (;;) {
@@ -44,9 +47,14 @@ std::int32_t SIMM_CompareNames(const char *left, const char *right) {
             return 0;
     }
 }
+#endif
 
 std::int32_t SIMM_NamesEqual(const char *left, const char *right) {
+#if SHENMUE_IS_S2
+    if (CompareCharacterTableTokens(left, right))
+#else
     if (SIMM_CompareNames(left, right))
+#endif
         return 0;
     return 1;
 }

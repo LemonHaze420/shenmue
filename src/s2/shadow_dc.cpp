@@ -351,6 +351,9 @@ MapShadowStorage g_mapShadowStorage = {};
 #endif
 std::int32_t g_shadowVolumesDisabled = 0;
 std::int32_t g_shadowStrengthLimit = 999;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t g_characterShadowStrength = -1;
+#endif
 ShadowVolume *g_mapShadowVolumes[2] = {};
 ShadowModelCacheEntry g_shadowModelCache[10];
 std::int32_t g_shadowModelCacheCount = 0;
@@ -818,6 +821,7 @@ void DrawObject_AssignShadow(const Vector3 *position, float groundY, MT7Node *mo
         }
         if (!drawValid)
             continue;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (g_shadowStrengthLimit > strength) {
             g_shadowStrengthLimit = strength;
             g_shadowDrawParameters.shadowStrength = strength;
@@ -825,6 +829,13 @@ void DrawObject_AssignShadow(const Vector3 *position, float groundY, MT7Node *mo
             strength = g_shadowStrengthLimit;
             g_shadowDrawParameters.shadowStrength = strength;
         }
+#else
+        if (g_characterShadowStrength < 0)
+            g_characterShadowStrength = strength;
+        else
+            strength = g_characterShadowStrength;
+        g_shadowDrawParameters.shadowStrength = strength;
+#endif
         matrix_stack::Matrix4x4_Push(0);
         if (vertical < 0.0f) {
             float length = shadowVolumeNominalHeight / -vertical;

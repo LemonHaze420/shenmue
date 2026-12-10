@@ -367,6 +367,25 @@ void AttachCharacterAlphaComponent(Character *character) {
 }
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetCharacterDrawActivation(Character *character, std::int32_t enabled) {
+    CharacterAlphaState *const state = static_cast<CharacterAlphaState *>(charFindComp(character, CHARACTER_ALPHA_MANAGER));
+    if (!state)
+        return;
+    if (enabled) {
+        if (static_cast<std::int32_t>(state->frameCount) > 0) {
+            if (state->frameCount - 15U > 25U)
+                state->frameCount = 0;
+            else
+                state->frameCount -= 40;
+        }
+    } else if (static_cast<std::int32_t>(state->frameCount) < 0)
+        state->frameCount += 40;
+    else if (!state->frameCount)
+        state->frameCount = 5;
+}
+#endif
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void npcSetAlphaOnOff(Character *character, std::int32_t enabled) {
     CharacterAlphaState *const state = static_cast<CharacterAlphaState *>(charFindComp(character, CHARACTER_ALPHA_MANAGER));
     if (state) {

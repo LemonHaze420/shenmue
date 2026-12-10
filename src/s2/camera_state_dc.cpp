@@ -1393,7 +1393,11 @@ void camCtrlSetFovTransitionTo(std::int32_t enabled) {
     CameraRuntime *const camera = g_cameraControl;
     if (enabled) {
         camera->flags |= 0x200U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         camera->fovLerpIterations = 5;
+#else
+        camera->fovLerpIterations = 4;
+#endif
     } else {
         camera->flags &= ~0x200U;
         camera->fovLerpIterations = 0;

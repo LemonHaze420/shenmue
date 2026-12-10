@@ -3624,7 +3624,11 @@ hold:
 namespace {
 
 std::uint16_t AiAdjustPlayerSector(FightActorRuntimePrefix *actor, std::uint16_t code) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (actor->groupIndex == fightAiGame->playerSlot && (code & 0xf0U) != 0xf0U)
+#else
+    if (actor->groupIndex == fightAiGame->playerSlot && !(fightAiGame->controlFlags & 0x400000U) && (code & 0xf0U) != 0xf0U)
+#endif
         code = VmRotateSector(actor, code);
     return code;
 }
@@ -6711,7 +6715,11 @@ void VmRewindTail(FightActorRuntimePrefix *self) {
     std::int8_t difference = SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x598) - SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x599);
     if (difference < 0)
         difference += 32;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int8_t maximum = self->hitStateFlags & 0x10000000U ? 12 : 10;
+#else
+    const std::int8_t maximum = self->hitStateFlags & 0x10000000U ? 8 : 6;
+#endif
     if (difference > maximum)
         difference = maximum;
     SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x599) = (SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x598) + 32 - difference) & 31;
@@ -6728,7 +6736,11 @@ static void VmRewindTailFromQueued(FightActorRuntimePrefix *self) {
     std::int8_t difference = SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x598) - SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x59a);
     if (difference < 0)
         difference += 32;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int8_t maximum = self->hitStateFlags & 0x10000000U ? 12 : 10;
+#else
+    const std::int8_t maximum = self->hitStateFlags & 0x10000000U ? 8 : 6;
+#endif
     if (difference > maximum)
         difference = maximum;
     SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x599) = (SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x598) + 32 - difference) & 31;

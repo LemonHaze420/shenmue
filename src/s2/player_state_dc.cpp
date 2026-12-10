@@ -145,6 +145,10 @@ void InitializePlayerSystem() {
 // @verified - d
 void plymSetDefaultFlags() {
     g_playerRuntimePointer->flags &= ~1U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_playerRuntimePointer->flags &= ~2U;
+    g_playerRuntimePointer->flags &= ~0x200000U;
+#endif
     g_playerRuntimePointer->flags &= ~0x4000U;
     g_playerRuntimePointer->model = 0;
 }

@@ -1,8 +1,107 @@
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/areas/area_ycpa.hpp"
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 #include "s2/areas/area_ycpa.hpp"
 #include "s2/camera.hpp"
 #include "s2/motion.hpp"
 namespace shenmue::s2::areas {
-
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+int YcpaDiscovery(void) {
+    int (*placements[3])(void) = {YcpaPlaceDiscoveryLeft, YcpaPlaceDiscoveryRight, 0};
+    Vector3 original;
+    Vector3i originalAngle, baseAngle;
+    int reverse = 0;
+    unsigned int motionFlags = 0;
+    int cameraFlags = 0;
+    int i, attempt, found;
+    FTBL.GetCharaPosition(YCPA_YUA, 0xffffffff, &original, 0x40000000);
+    FTBL.GetScenarioCharacterEulerAngles(YCPA_YUA, &originalAngle, 0x40000000);
+    EVT_AT_SetPos(YCPA_BASE, YCPA_YUA, 0, 0, 0, 0);
+    EVT_AT_SetAngY(YCPA_BASE, YCPA_YUA, 0, 0);
+    FTBL.GetScenarioCharacterEulerAngles(YCPA_BASE, &baseAngle, 0x40000000);
+    found = 0;
+    for (i = 0; placements[i]; i++) {
+        for (attempt = 0; attempt < 7; attempt++) {
+            float angle = (float)(((attempt + 1) / 2) * (1 - 2 * (attempt % 2))) * 15.0f;
+            EVT_AT_SetAngY(YCPA_BASE, YCPA_BASE, angle, 0);
+            reverse = placements[i]();
+            if (YcpaDiscoverySightLinesClear()) {
+                found = 1;
+                break;
+            }
+            FTBL.EV_AT_SetAngY_0(YCPA_BASE, 0x78000000, &baseAngle, 0);
+        }
+        if (found)
+            break;
+    }
+    if (!placements[i]) {
+        ((void (*)(const char *, float, float, float, float))FTBL.DebugLogToFileRemoved)(
+            "X : %3.2f Y : %3.2f Z : %3.2f AngY %3.2f\n", original.x, original.y, original.z, (float)originalAngle.y / 182.044449f);
+        FTBL.EventAssertNullsub("./src/et_yuan_pa.c", 857);
+    }
+    if (reverse) {
+        motionFlags = 0x20000000;
+        cameraFlags = 0x80000000;
+    }
+    EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 10001, 45.0f, 1.0f, motionFlags | 0x40000000, 0);
+    EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 10032, 105.0f, 1.0f, motionFlags | 0x40000000, 0);
+    EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10013, 300.0f, 1.0f, motionFlags | 0x40000000, 0);
+    EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10013, 600.0f, 1.0f, motionFlags | 0x40000000, 420);
+    EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0.0f, 0.0f, 0);
+    EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
+    EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0.0f, 0.0f, 0);
+    EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0);
+    EVT_AT_SetPos(SHEN_NAME4('R', 'E', 'N', 'B'), SHEN_NAME4('R', 'E', 'N', '_'), 0.0f, 0.0f, 0.0f, 0);
+    EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', 'B'), SHEN_NAME4('R', 'E', 'N', '_'), 0.0f, 0);
+    EVT_AT_SetCam(2000, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, cameraFlags, 0);
+    EVT_AT_SetCam(2001, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'E', 'N', 'B'), 0, cameraFlags, 60);
+    EVT_AT_SetCam(2002, SHEN_NAME4('R', 'E', 'N', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, cameraFlags, 180);
+    EVT_AT_SetCam(2003, SHEN_NAME4('R', 'E', 'N', 'B'), SHEN_NAME4('R', 'E', 'N', 'B'), 0, cameraFlags, 360);
+    EVT_AT_SetCam(2004, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, cameraFlags, 460);
+    EVT_AT_SetCam(2005, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, cameraFlags, 580);
+    EVT_AT_SetCam(2006, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, cameraFlags, 640);
+    QueueEventMessage("さっきから、私の後を＆つけているのはだれ！？", 0, 60);
+    QueueEventMessage("●青しまった…！", 60, 60);
+    QueueEventMessage("近づきすぎだ！このマヌケ！", 120, 60);
+    QueueEventMessage("あーら…どこかで見た顔ねえ…", 180, 60);
+    QueueEventMessage("…●青聞きたいことがある。", 240, 60);
+    QueueEventMessage("あら、私の質問が先よ！", 300, 60);
+    QueueEventMessage("おとなしく教えりゃ良いんだよ", 360, 60);
+    QueueEventMessage("あんたたち、出てきなさい！", 460, 60);
+    EVT_AT_MenCtrl(60, 0, 0, 0, 0, 255, 0, 0, 0, 580);
+    EVT_AT_MenCtrl(20, 255, 0, 0, 0, 150, 0, 0, 0, 640);
+    EVT_AT_MenCtrl(90, 150, 0, 0, 0, 255, 0, 0, 0, 660);
+    QueueEventMessage("くそっ…！", 580, 60);
+    QueueEventMessage("私を尾行しようなんて、＆たいした度胸ねえ…", 640, 60);
+    QueueEventMessage("ちっくしょう！てめえら！", 700, 60);
+    QueueEventMessage("おいっ！？", 820, 60);
+    EVT_AT_SetSound(2398, 710);
+    EVT_AT_SetSound(2400, 715);
+    EVT_AT_SetSound(2401, 730);
+    EVT_AT_SetSound(2398, 745);
+    EVT_AT_SetSound(2401, 750);
+    EVT_AT_SetSound(2397, 760);
+    EVT_AT_SetSound(2398, 780);
+    EVT_AT_SetSound(2402, 790);
+    EVT_AT_SetSound(2397, 790);
+    EVT_AT_SetSound(2399, 800);
+    EVT_AT_SetSound(2402, 790);
+    EVT_AT_SetSound(2398, 800);
+    EVT_AT_SetSound(2397, 790);
+    EVT_AT_SetSound(2400, 800);
+    EVT_AT_SetSound(2401, 815);
+    EVT_AT_SetSound(2400, 830);
+    EVT_AT_SetSound(2397, 840);
+    EVT_AT_SetSound(2403, 710);
+    EVT_AT_SetSound(2404, 745);
+    EVT_AT_SetSound(2403, 780);
+    EVT_AT_SetSound(2404, 810);
+    QueueEventMessage("くそっ…！", 580, 60);
+    return 880;
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 std::int32_t YcpaDiscovery() {
     const bool reverse = YcpaSelectDiscoveryPlacement(false);
     {
@@ -387,8 +486,97 @@ std::int32_t YcpaDiscovery() {
     }
     return 960;
 }
+#endif
 
 
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+int YcpaDiscoveryAgain(void) {
+    int (*placements[3])(void) = {YcpaPlaceDiscoveryLeft, YcpaPlaceDiscoveryRight, 0};
+    Vector3 original;
+    Vector3i originalAngle, baseAngle;
+    int cameraFlags = 0;
+    int i, attempt, found;
+    int (*placement)(void);
+    EVT_AT_SetPos(YCPA_BASE, YCPA_YUA, 0, 0, 0, 0);
+    EVT_AT_SetAngY(YCPA_BASE, YCPA_YUA, 180, 0);
+    FTBL.GetScenarioCharacterEulerAngles(YCPA_BASE, &baseAngle, 0x40000000);
+    found = 0;
+    i = 0;
+    placement = placements[0];
+    while (placement) {
+        for (attempt = 0; attempt < 7; attempt++) {
+            float angle = (float)(((attempt + 1) / 2) * (1 - 2 * (attempt % 2))) * 15.0f;
+            EVT_AT_SetAngY(YCPA_BASE, YCPA_BASE, angle, 0);
+            placements[i]();
+            if (YcpaDiscoverySightLinesClear()) {
+                found = 1;
+                break;
+            }
+            FTBL.EV_AT_SetAngY_0(YCPA_BASE, 0x78000000, &baseAngle, 0);
+        }
+        if (found)
+            break;
+        i++;
+        placement = placements[i];
+    }
+    if (!placements[i]) {
+        ((void (*)(const char *, float, float, float, float))FTBL.DebugLogToFileRemoved)(
+            "X : %3.2f Y : %3.2f Z : %3.2f AngY %3.2f\n", original.x, original.y, original.z, (float)originalAngle.y / 182.044449f);
+        FTBL.EventAssertNullsub("./src/et_yuan_pa.c", 961);
+    }
+    EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 10001, 300.0f, 1.0f, 0x40000000, 0);
+    EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 10032, 220.0f, 1.0f, 0x40000000, 0);
+    EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10013, 380.0f, 1.0f, 0x40000000, 0);
+    EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10013, 600.0f, 1.0f, 0x40000000, 600);
+    EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0.0f, 0.0f, 0);
+    EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
+    EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0.0f, 0.0f, 0);
+    EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0);
+    EVT_AT_SetPos(SHEN_NAME4('R', 'E', 'N', 'B'), SHEN_NAME4('R', 'E', 'N', '_'), 0.0f, 0.0f, 0.0f, 0);
+    EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', 'B'), SHEN_NAME4('R', 'E', 'N', '_'), 0.0f, 0);
+    YcpaSetCharacterMidpoint(SHEN_NAME4('R', 'Y', 'O', '_'), SHEN_NAME4('R', 'E', 'N', '_'));
+    EVT_AT_SetCam(2500, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, cameraFlags, 0);
+    EVT_AT_SetCam(2501, SHEN_NAME4('D', 'U', 'M', '_'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, cameraFlags, 60);
+    EVT_AT_SetCam(2502, SHEN_NAME4('R', 'E', 'N', 'B'), SHEN_NAME4('R', 'E', 'N', 'B'), 0, cameraFlags, 180);
+    EVT_AT_SetCam(2503, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, cameraFlags, 280);
+    EVT_AT_SetCam(2504, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, cameraFlags, 440);
+    QueueEventMessage("あーら…どこかで見た顔ねえ…", 0, 60);
+    QueueEventMessage("…●青聞きたいことがある。", 60, 60);
+    QueueEventMessage("あら、私の質問が先よ！", 120, 60);
+    QueueEventMessage("おとなしく教えりゃ良いんだよ", 180, 60);
+    QueueEventMessage("あんたたち、出てきなさい！", 280, 60);
+    EVT_AT_MenCtrl(60, 0, 0, 0, 0, 255, 0, 0, 0, 380);
+    EVT_AT_MenCtrl(20, 255, 0, 0, 0, 150, 0, 0, 0, 440);
+    EVT_AT_MenCtrl(90, 150, 0, 0, 0, 255, 0, 0, 0, 460);
+    QueueEventMessage("くそっ…！", 380, 60);
+    QueueEventMessage("私を尾行しようなんて、＆たいした度胸ねえ…", 440, 60);
+    QueueEventMessage("ちっくしょう！てめえら！", 500, 60);
+    QueueEventMessage("おいっ！？", 620, 60);
+    EVT_AT_SetSound(2398, 510);
+    EVT_AT_SetSound(2400, 515);
+    EVT_AT_SetSound(2401, 530);
+    EVT_AT_SetSound(2398, 545);
+    EVT_AT_SetSound(2401, 550);
+    EVT_AT_SetSound(2397, 560);
+    EVT_AT_SetSound(2398, 580);
+    EVT_AT_SetSound(2402, 590);
+    EVT_AT_SetSound(2397, 590);
+    EVT_AT_SetSound(2399, 600);
+    EVT_AT_SetSound(2402, 590);
+    EVT_AT_SetSound(2398, 600);
+    EVT_AT_SetSound(2397, 590);
+    EVT_AT_SetSound(2400, 600);
+    EVT_AT_SetSound(2401, 615);
+    EVT_AT_SetSound(2400, 630);
+    EVT_AT_SetSound(2397, 640);
+    EVT_AT_SetSound(2403, 510);
+    EVT_AT_SetSound(2404, 545);
+    EVT_AT_SetSound(2403, 580);
+    EVT_AT_SetSound(2404, 610);
+    return 670;
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 std::int32_t YcpaDiscoveryAgain() {
     const bool reverse = YcpaSelectDiscoveryPlacement(true);
     {
@@ -729,5 +917,9 @@ std::int32_t YcpaDiscoveryAgain() {
     }
     return 780;
 }
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+
 
 } // namespace shenmue::s2::areas
+#endif

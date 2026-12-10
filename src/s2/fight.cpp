@@ -383,6 +383,10 @@ void UpdateFightSmokeEffects() {
 void FreeFightSmokeEffects() {
     FBSM_t *const smoke = g_pFightStage->smoke;
     for (std::uint8_t index = 0; index < 9; ++index) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (smoke->effects[index] == 0xffffffffU)
+            continue;
+#endif
         SuspendParticleEffect(0, static_cast<std::uint8_t>(smoke->effects[index]));
         FreeParticleEffect(0, static_cast<std::uint8_t>(smoke->effects[index]));
     }
@@ -491,7 +495,11 @@ void FreeFightLoadSprites() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SetFightRoundCounts(std::uint8_t first, std::uint8_t second) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_pFightStage->battleFlags |= 0x8000U;
+#else
+    g_pFightStage->battleFlags |= 0x40000U;
+#endif
     if (first > 2)
         first = 2;
     g_vfRoundWins = first;
@@ -737,8 +745,10 @@ std::uint8_t vfUpdateFlagsFor(Character *character, std::uint8_t mode, std::uint
         group.waveFlags |= value;
         break;
     case 0x400000U:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (value & 0x80)
             value &= ~0x80;
+#endif
         group.selectFlags |= static_cast<std::uint8_t>(value);
         break;
     case 0x800000U:
@@ -968,9 +978,25 @@ std::uint32_t IsFightActive() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t GetLoadingPhaseFlags();
+void SetLoadingPhaseFlags(std::uint32_t flags);
+#endif
+
 std::uint32_t GetFightModeFlags() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return g_fightModeFlags;
+#else
+    std::uint32_t flags = g_fightModeFlags;
+    const std::uint32_t loading = GetLoadingPhaseFlags();
+    if (loading & 0x20U)
+        flags |= 1U;
+    if (loading & 0x40U)
+        flags |= 2U;
+    if (loading & 0x80U)
+        flags |= 4U;
+    return flags;
+#endif
 }
 #endif
 
@@ -978,8 +1004,13 @@ std::uint32_t GetFightModeFlags() {
 // @verified - d
 std::uint32_t SetFightModeFlags(std::uint16_t flags) {
     const std::uint16_t previous = g_fightModeFlags;
-    if (flags & 0x80U)
-        flags = static_cast<std::uint16_t>((flags & 0xff7fU) | 8U);
+    if (flags & 0x80U) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        SetLoadingPhaseFlags(GetLoadingPhaseFlags() & ~0xe0U);
+#endif
+        flags &= 0xff7fU;
+        flags |= 8U;
+    }
     g_fightModeFlags = flags;
     return previous;
 }
@@ -989,6 +1020,9 @@ std::uint32_t SetFightModeFlags(std::uint16_t flags) {
 // @verified - d
 void fightInit(std::int32_t mode) {
     std::uint16_t flags = static_cast<std::uint16_t>(mode);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_fightUiActive = g_fightActive = 0;
+#endif
     flags |= 0x80;
     SetFightModeFlags(flags);
     EV_SetPlayerFlag(PlayerFlagWriteMode_Internal, 1233, 0);
@@ -1494,6 +1528,10 @@ std::uint32_t AllocateBattleDialogueCondition9(
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void vfCancelFightDialogue(FightRuntimePrefix *game);
+#endif
+
 // @verified - d
 std::uint32_t QueueBattleDialogue(std::int16_t priority, std::int16_t dialogue) {
     FightRuntimePrefix *const game = GetFightDialogueRuntime();
@@ -1502,8 +1540,17 @@ std::uint32_t QueueBattleDialogue(std::int16_t priority, std::int16_t dialogue) 
     VCDW_t *const owner = GetFightCameraDialogue(game);
     if (!owner || (owner->state && !CanQueueBattleDialogue(owner, owner->parameters)))
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     owner->selected = dialogue;
     owner->parameters = priority;
+#else
+    if (dialogue != -1) {
+        owner->selected = dialogue;
+        owner->parameters = priority;
+    } else {
+        vfCancelFightDialogue(game);
+    }
+#endif
     return 1;
 }
 #endif
@@ -2115,7 +2162,7 @@ void UpdateFightCameraDialogue(FightRuntimePrefix *game) {
                 record->state = 1;
             ++record->completions;
         }
-        owner->currentPriority = 0xff;
+        owner->currentPriority = -1;
         owner->state = 0;
     }
     ++owner->counter;

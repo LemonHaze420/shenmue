@@ -426,8 +426,15 @@ void figpToggleMotionworkFlag(Character *character, MotionWork *work) {
     if (!figure)
         return;
     const std::uint8_t *bytes = reinterpret_cast<const std::uint8_t *>(mtwkFindFrameEvent(work, 24, 1));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!bytes || (figure->flags & 1U))
         return;
+#else
+    if (!bytes || (figure->flags & 0x41U)) {
+        figure->flags &= ~0x40U;
+        return;
+    }
+#endif
     std::uint8_t mode = bytes[3];
     if (mtwkSetRegionFlag(work, 70, 1, LowerBody)) {
         switch (mode) {

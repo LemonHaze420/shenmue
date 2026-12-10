@@ -1247,7 +1247,11 @@ const TempTextureWork &GetBorrowedSpriteTexture(std::int32_t index, std::int32_t
 // @verified - d
 const TempTextureWork &GetTempSpriteTexture(std::int32_t index, std::int32_t texture) {
     TempTextureWork *work = &titleCommonTempWork;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (index > 30) {
+#else
+    if (index > 31) {
+#endif
         work = const_cast<TempTextureWork *>(&GetBorrowedSpriteTexture(index, texture));
         if (work->flags & TTF_Loaded)
             return *work;

@@ -596,7 +596,61 @@ _am2MultiplyPlaneProjection:
     .space 64
 .Lam2PlaneProjectionEnd:
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    .section .text.RotateAroundX_Wrapper__Q27shenmue9Matrix4x4l,"ax",@progbits
+    .align 4
+    .global _RotateAroundX_Wrapper__Q27shenmue9Matrix4x4l
+    .type _RotateAroundX_Wrapper__Q27shenmue9Matrix4x4l,@function
+_RotateAroundX_Wrapper__Q27shenmue9Matrix4x4l:
+    lds r4,fpul
+    fsca fpul,dr4
+    fldi0 fr0
+    fldi0 fr3
+    fldi0 fr7
+    fmov fr5,fr1
+    fmov fr4,fr2
+    fmov fr2,fr5
+    fneg fr5
+    fmov fr1,fr6
+    ftrv xmtrx,fv0
+    fldi0 fr4
+    ftrv xmtrx,fv4
+    fschg
+    fmov fr0,fr5
+    fmov fr2,fr7
+    fmov fr4,fr9
+    fmov fr6,fr11
+    rts
+    fschg
+    .size _RotateAroundX_Wrapper__Q27shenmue9Matrix4x4l,.-_RotateAroundX_Wrapper__Q27shenmue9Matrix4x4l
+    .balignw 16,0x0009
+
+    .section .text.RotateAroundY_Wrapper__Q27shenmue9Matrix4x4l,"ax",@progbits
+    .align 4
+    .global _RotateAroundY_Wrapper__Q27shenmue9Matrix4x4l
+    .type _RotateAroundY_Wrapper__Q27shenmue9Matrix4x4l,@function
+_RotateAroundY_Wrapper__Q27shenmue9Matrix4x4l:
+    lds r4,fpul
+    fsca fpul,dr4
+    fldi0 fr1
+    fldi0 fr3
+    fldi0 fr7
+    fmov fr5,fr0
+    fmov fr4,fr2
+    fneg fr2
+    fmov fr0,fr6
+    ftrv xmtrx,fv0
+    fldi0 fr5
+    ftrv xmtrx,fv4
+    fschg
+    fmov fr0,fr1
+    fmov fr2,fr3
+    fmov fr4,fr9
+    fmov fr6,fr11
+    rts
+    fschg
+    .size _RotateAroundY_Wrapper__Q27shenmue9Matrix4x4l,.-_RotateAroundY_Wrapper__Q27shenmue9Matrix4x4l
+    .balignw 16,0x0009
+
     .section .text.RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l,"ax",@progbits
     .align 4
     .global _RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l
@@ -622,4 +676,56 @@ _RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l:
     fschg
     .size _RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l,.-_RotateAroundZ_Wrapper__Q27shenmue9Matrix4x4l
     .balignw 16,0x0009
-#endif
+
+    .section .text.CalculateFixedSine__7shenmueUl,"ax",@progbits
+    .align 1
+    .global _CalculateFixedSine__7shenmueUl
+    .type _CalculateFixedSine__7shenmueUl,@function
+_CalculateFixedSine__7shenmueUl:
+    lds r4,fpul
+    fsca fpul,dr4
+    rts
+    fmov fr4,fr0
+    .size _CalculateFixedSine__7shenmueUl,.-_CalculateFixedSine__7shenmueUl
+
+    .section .text.CalculateFixedCosine__7shenmueUl,"ax",@progbits
+    .align 1
+    .global _CalculateFixedCosine__7shenmueUl
+    .type _CalculateFixedCosine__7shenmueUl,@function
+_CalculateFixedCosine__7shenmueUl:
+    lds r4,fpul
+    fsca fpul,dr4
+    rts
+    fmov fr5,fr0
+    .size _CalculateFixedCosine__7shenmueUl,.-_CalculateFixedCosine__7shenmueUl
+
+    .section .text.Scale__Q27shenmue9Matrix4x4fff,"ax",@progbits
+    .align 4
+    .global _Scale__Q27shenmue9Matrix4x4fff
+    .type _Scale__Q27shenmue9Matrix4x4fff,@function
+_Scale__Q27shenmue9Matrix4x4fff:
+    fmov fr6,@-r15
+    fmov fr5,@-r15
+    fmov fr4,@-r15
+    frchg
+    flds fr15,fpul
+    fmov @r15+,fr15
+    fmul fr15,fr0
+    fmul fr15,fr1
+    fmul fr15,fr2
+    fmul fr15,fr3
+    fmov @r15+,fr15
+    fmul fr15,fr4
+    fmul fr15,fr5
+    fmul fr15,fr6
+    fmul fr15,fr7
+    fmov @r15+,fr15
+    fmul fr15,fr8
+    fmul fr15,fr9
+    fmul fr15,fr10
+    fmul fr15,fr11
+    fsts fpul,fr15
+    rts
+    frchg
+    .size _Scale__Q27shenmue9Matrix4x4fff,.-_Scale__Q27shenmue9Matrix4x4fff
+    .balignw 16,0x0009

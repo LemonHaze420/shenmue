@@ -320,7 +320,11 @@ bool IsMT7ClothNode(const MT7Node *node) {
     cursor = reinterpret_cast<const std::uint32_t *>(node);
     cursor += offsetof(MT7ClothNodeData, linkCount) / sizeof(std::uint32_t);
     cursor += sizeof(MT7Node) / sizeof(std::uint32_t);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::uint32_t count = *cursor++;
+#else
+    const std::uint32_t count = *cursor++ & 0xffffU;
+#endif
     if (!count)
         cursor += 1;
     else

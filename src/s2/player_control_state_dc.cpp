@@ -1,5 +1,6 @@
 #include "s2/player_control_state_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
+#include "s2/door_control_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
@@ -27,6 +28,9 @@ namespace shenmue {
 namespace s2 {
 
 std::int32_t plymBeginSpecialTargetMotionSequence(shen_name name);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t plymRequestSpecialModeTarget(shen_name character);
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
@@ -67,10 +71,24 @@ std::int32_t plymBeginSpecialMode() {
     runtime->flags |= 0x80000U;
     model->specialModeFlags = 0x1001U;
     model->specialModeState = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    model->specialModeTurnSide = 0;
+#endif
     model->specialModeFrame = 0;
     model->specialModeAuxState = 0;
     *reinterpret_cast<std::uint8_t *>(&model->retainedHeldFlags) = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    model->padFlags &= ~0x80U;
+    if (mtwkSetExtraFlag(model->motion, 59, 1))
+        mtwkUpdateWithPosition(model->motion, 0, 0);
+#endif
     plymSetSpecialModeTargetCharacter(GetActiveScenarioCharacter());
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (static_cast<std::int8_t>(model->motionInputState) == 10 && model->specialModeTargetCharacter == SHEN_NAME(SIN_))
+        plymRequestSpecialModeTarget(model->specialModeTargetCharacter);
+    if (model->authorTargetState == 1 && model->specialModeTargetCharacter == SHEN_NAME(SIN_))
+        plymRequestSpecialModeTarget(model->specialModeTargetCharacter);
+#endif
     return 0;
 }
 #endif
@@ -122,10 +140,44 @@ std::int32_t plymSetSpecialModeTargetPosition(const Vector3 *position, std::int3
     model->specialModeTargetPosition.x = position->x;
     model->specialModeTargetPosition.y = position->y;
     model->specialModeTargetPosition.z = position->z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (mode)
         model->specialModeFlags |= 0xa0U;
+#else
+    switch (mode) {
+    case 0:
+        break;
+    case 1:
+        model->specialModeFlags |= 0x20080U;
+        break;
+    case 2:
+        model->specialModeFlags |= 0x4000U;
+        break;
+    case 3:
+        if (!(model->specialModeFlags & 0x10U))
+            model->specialModeState = 1;
+        else
+            model->specialModeState = 0;
+        break;
+    }
+#endif
     ++*reinterpret_cast<std::uint8_t *>(&model->retainedHeldFlags);
     return 0;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+std::int32_t plymClearSpecialModeTargetLock() {
+    PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+    PlayerModelState *const model = runtime->model;
+    if (runtime->flags & 0x40000U) {
+        if (!model)
+            return -1;
+        model->specialModeFlags &= ~0x10U;
+        return 0;
+    }
+    return -1;
 }
 #endif
 
@@ -348,17 +400,31 @@ std::int32_t plymScheduleCycleFlagCallback(std::int16_t minute) {
     PlayerModelState *const model = g_playerRuntimePointer->model;
     if (!model || model->heldStateMode)
         return -1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     model->heldStateFlags &= ~0x4000;
     if (minute)
         model->heldStateFlags |= 0x4000U;
+#else
+    model->heldStateFlags &= 0x3fff;
+    if (minute)
+        model->heldStateFlags |= ~0x3fff;
+#endif
     model->heldStateTriggerMinute = minute;
     if (model->heldStateFlags & 0x4000U) {
         PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         runtime->field08 |= 0x10;
+#else
+        runtime->field08 |= 0x30;
+#endif
         runtime->scheduledCallbackMinute = minute;
     } else {
         PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         runtime->field08 &= ~0x10;
+#else
+        runtime->field08 &= ~0x30;
+#endif
         runtime->scheduledCallbackMinute = minute;
     }
     return 0;
@@ -405,6 +471,12 @@ bool plymIsSearchBlocked() {
         return false;
     if ((model->flags & 0x100U) && model->heldStateMode)
         return true;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (model->padFlags & 0x800U)
+        return true;
+    if (g_doorEntrySubject)
+        return true;
+#endif
     if (runtime->flags & 0x01000000U)
         return true;
     if (model->padFlags & 0x800000U)

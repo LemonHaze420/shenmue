@@ -29,6 +29,9 @@
 #include "s2/event_vector_dc.hpp"
 #include "s2/camera_dc.hpp"
 #include "s2/lighting_dc.hpp"
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/frame_dc.hpp"
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -1964,6 +1967,13 @@ void SetFireInstanceAlpha(std::uint32_t index, std::int32_t instance, float alph
 }
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void SetFireInstanceCameraOffset(std::uint32_t index, std::int32_t instance, float offset) {
+    FireInstance *const target = &g_fireEffects[index]->instances[instance];
+    target->cameraOffset = offset;
+}
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void AttachFireInstance(std::uint32_t index, std::int32_t instance, shen_name name, std::int32_t bone, float offset) {
@@ -2460,7 +2470,11 @@ void FireControlCallback(void *data) {
     offsetX = -dc::sdk::SinFixed(-camCtrlGetNextRotY());
     offsetZ = dc::sdk::CosFixed(-camCtrlGetNextRotY());
     const bool draw = IsWazamakiInactive() == 0;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!effect || !g_renderCallbackState)
+#else
     if (!effect)
+#endif
         return;
     if (effect->drawFlags & 1) {
         effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
@@ -2495,7 +2509,9 @@ void FireControlCallback(void *data) {
     } else {
         matrix_stack::Matrix4x4_Push(0);
         Matrix4x4::preTranslate(effect->worldPosition.x, effect->worldPosition.y, effect->worldPosition.z);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (effect->character)
+#endif
             Matrix4x4::preTranslate(effect->cameraOffset * offsetX, 0, effect->cameraOffset * offsetZ);
         if (draw)
             DrawFireFft(effect->slot, effect->alpha);
@@ -2511,7 +2527,9 @@ void FireControlCallback(void *data) {
             SetFireFftSize(effect->slot, instance->width, instance->height);
             matrix_stack::Matrix4x4_Push(0);
             Matrix4x4::preTranslate(instance->worldPosition.x, instance->worldPosition.y, instance->worldPosition.z);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (instance->character)
+#endif
                 Matrix4x4::preTranslate(instance->cameraOffset * offsetX, 0, instance->cameraOffset * offsetZ);
             if (draw)
                 DrawFireFft(effect->slot, instance->alpha);
@@ -2568,6 +2586,9 @@ std::int32_t CreateFireEffect(const Vector3 *position, float width, float height
                 instance->localPosition = *position;
                 instance->width = width;
                 instance->height = height;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                instance->cameraOffset = 0.0f;
+#endif
                 ++instance;
             }
         }
@@ -2578,6 +2599,9 @@ std::int32_t CreateFireEffect(const Vector3 *position, float width, float height
     effect->drawFlags = static_cast<std::uint32_t>(drawMode);
     effect->flags = flags;
     effect->alpha = 1.0f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    effect->cameraOffset = 0.0f;
+#endif
     effect->slot = AllocateParticleEffectSlot(2, -1, FireControlCallback, effect, PARTICLE_EFFECT_TASK);
     effect->pixels = static_cast<std::byte *>(HLib::AllocateTaskData(0x81f, PARTICLE_EFFECT_TASK));
     if (effect->pixels)

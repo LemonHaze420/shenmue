@@ -197,7 +197,13 @@ static float fullMapZoom = 0, fullMapTileScale = 0, fullMapScrollX = 0, fullMapS
 
 static LegacyIconSprite fullMapMarker = {};
 
-static std::int32_t fullMapTextures[10] = {};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+enum { FULL_MAP_TEXTURE_COUNT = 10 };
+#else
+enum { FULL_MAP_TEXTURE_COUNT = 14 };
+#endif
+
+static std::int32_t fullMapTextures[FULL_MAP_TEXTURE_COUNT] = {};
 
 #endif
 
@@ -219,7 +225,7 @@ static std::int32_t FindFullMapPage(shen_name area) {
 
 // @verified - d
 void InitializeFullMapMenu() {
-    for (std::int32_t index = 0; index < 10; ++index)
+    for (std::int32_t index = 0; index < FULL_MAP_TEXTURE_COUNT; ++index)
         fullMapTextures[index] = -1;
     fullMapMarker.width = fullMapMarker.height = 20;
     fullMapMarker.scaleX = fullMapMarker.scaleY = 1.0f;
@@ -273,11 +279,22 @@ std::int32_t OpenFullMapMenu() {
     previousNpc = GetNpcNewLoadState();
     EV_NPC_NewLoadSw(0);
     EV_ResetFreeTalkFlags();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int32_t parsed = 0;
+#endif
     void *const data = LoadNaviFolderSprite(index);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    for (; parsed < FULL_MAP_TEXTURE_COUNT; ++parsed)
+        fullMapTextures[parsed] = -1;
+#endif
     if (data) {
         const TextureChunk *cursor = reinterpret_cast<const TextureChunk *>(data);
         loaded = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         std::int32_t parsed = 0;
+#else
+        parsed = 0;
+#endif
         for (; parsed < count && cursor->name == SHEN_NAME4('T', 'E', 'X', 'N'); ++parsed) {
             if (mask & (1U << parsed)) {
                 fullMapTextures[parsed] = LoadAndFindTEXN_Wrapper(cursor);
@@ -568,7 +585,7 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 
 // @verified - d
 void CloseFullMapMenu() {
-    for (std::int32_t index = 0; index < 10; ++index) {
+    for (std::int32_t index = 0; index < FULL_MAP_TEXTURE_COUNT; ++index) {
         if (fullMapTextures[index] >= 0)
             ReleaseNamedTexture_Wrapper(fullMapTextures[index]);
         fullMapTextures[index] = -1;

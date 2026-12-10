@@ -291,6 +291,9 @@ extern float npcPlayerRadius;
 extern shen_name npcNearbyDoor;
 
 extern float npcEndOfDayWeatherForecast;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern float npcHalfHourWeatherForecast;
+#endif
 
 bool IsInsideNpcNoSpawnRadius(const Vector3 *position, float radius);
 
@@ -685,7 +688,11 @@ const std::byte *FindAnimationDefinition(const NpcAreaRouteState &state, const N
 
 // @verified - d
 std::uint16_t RemapNpcMotionForRig(std::int32_t rig, std::uint16_t motion) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (static_cast<std::uint16_t>(motion + 0x2000U) < 0x386U) {
+#else
+    if (static_cast<std::uint16_t>(motion + 0x2000U) < 0x375U) {
+#endif
         const std::uint16_t next = static_cast<std::uint16_t>(motion + 0x1fffU);
         if (static_cast<std::uint16_t>(next % 17U) == 0)
             return static_cast<std::uint16_t>(next / 17U * 17U + (rig + 1) - 0x1fff);
@@ -1049,8 +1056,13 @@ void QueueNpcAreaDoorMotion(NpcRouteLiveEntry *entry) {
             position.x += track.x;
             position.z += track.z;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         AssignCharacterControlFlags(entry->node, ccmGetFlags(entry->node) & ~0x80U);
         AssignCharacterControlFlags(entry->node, ccmGetFlags(entry->node) | 0x800U);
+#else
+        ccmClearFlags(entry->node, 0x80U);
+        toggleCCMflagsByAmt(entry->node, 0x800U);
+#endif
         entry->commandFlags |= 1U;
         mtwkCopyTransition(entry->motionWork, &position, entry->stateContext.targetYaw, 6, 0);
         mtwkCopyTransition(entry->motionWork, 0, 0, 2, 0);
@@ -1077,12 +1089,21 @@ bool InitializeNpcAreaRoute(NpcRouteLiveEntry *entry) {
     NpcAreaRouteState *const state = GetNpcAreaPointRouteState(entry->currentAreaPoint);
     if (!state || entry->routeMotionState != 23)
         return false;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (entry->currentAreaPoint != *reinterpret_cast<const std::int32_t *>(entry->scriptRecord + 0x10)) {
         if (!(npcEndOfDayWeatherForecast < 0.15f) && (state->flags & 0x40U))
             blocked = true;
         if ((state->flags & 1U) && !IsDoorOpeningAllowed(GetNpcAreaPointOwnerName(state->areaPointIndex)))
             blocked = true;
     }
+#else
+    if (entry->currentAreaPoint != *reinterpret_cast<const std::int32_t *>(entry->scriptRecord + 0x10) &&
+        (reinterpret_cast<const std::int32_t *>(entry->currentCommand)[0] != 3 || reinterpret_cast<const std::int32_t *>(entry->currentCommand)[2] != -1)) {
+        if ((!(npcHalfHourWeatherForecast < 0.15f) && (state->flags & 0x40U)) ||
+            ((state->flags & 1U) && !IsDoorOpeningAllowed(GetNpcAreaPointOwnerName(state->areaPointIndex))))
+            blocked = true;
+    }
+#endif
     if (blocked) {
         if (!entry->waitDuration && *reinterpret_cast<const std::int32_t *>(entry->currentCommand) != -1 &&
             *reinterpret_cast<const std::int32_t *>(entry->currentCommand) != 1)
@@ -1092,6 +1113,9 @@ bool InitializeNpcAreaRoute(NpcRouteLiveEntry *entry) {
         mtwkCopyTransition(entry->motionWork, 0, entry->rotation.y, 13, 0);
     } else {
         entry->routeMotionState = 3;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        ++state->participantCount;
+#endif
         return true;
     }
     return false;
@@ -3965,6 +3989,12 @@ void ApplyNpcAreaMotion(NpcRouteLiveEntry *entry, std::uint16_t motion) {
         entry->currentMotionId = motion;
         mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if ((entry->commandFlags & 1) == 0) {
+        ccmClearFlags(entry->node, 4);
+        entry->commandFlags |= 1U;
+    }
+#endif
 }
 
 #else
@@ -5032,6 +5062,7 @@ bool MaintainAreaQueue(NpcAreaRouteState &state, NpcRouteLiveEntry &entry) {
                 }
             }
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         for (NpcRouteLiveEntry *queued = ListHead(state, 0); queued; queued = queued->areaPointNext) {
             if (queued->primarySlotIndex != -1)
                 continue;
@@ -5041,6 +5072,20 @@ bool MaintainAreaQueue(NpcAreaRouteState &state, NpcRouteLiveEntry &entry) {
             } else
                 SelectEndpointOwner(state, *queued);
         }
+#else
+        count = 0;
+        for (tail = ListHead(state, 0); tail; tail = tail->areaPointNext)
+            ++count;
+        tail = ListHead(state, 0);
+        if (tail && tail->primarySlotIndex == -1) {
+            if (tail->currentAreaPoint != AreaEndpoint(*tail)) {
+                if (state.freeRowCount &&
+                    !(static_cast<std::int8_t>(state.participantCount) - static_cast<std::int8_t>(state.occupiedRowCount) - count > 1))
+                    SelectFreeAreaOwner(state, *tail);
+            } else
+                SelectEndpointOwner(state, *tail);
+        }
+#endif
     }
     if (entry.routeMotionState == 23)
         return false;
@@ -5385,8 +5430,13 @@ std::uint32_t GetNpcAreaSpecialMotionFlags(const NpcRouteLiveEntry &entry) {
             if (!entry.specialAnimationContext)
                 flags |= 4;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (entry.specialAnimationContext)
             flags |= entry.specialAnimationContext->flags;
+#else
+        if (entry.specialAnimationContext && *reinterpret_cast<const std::int8_t *>(entry.specialAnimationContext) == 77)
+            flags |= entry.specialAnimationContext->flags;
+#endif
     }
     return flags;
 }

@@ -1,4 +1,25 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/events/event_dc.h"
+#include "s2/event_debug_dc.h"
+#include "s2/event_library_tail_dc.h"
+#include "s2/event_queued_dc.h"
+#include "s2/sk_event_dc.h"
+#include "s2/areas/common/et_movesp.h"
+#define YCPA_TASK SHEN_NAME4('E', 'V', 'N', 'T')
+#define YCPA_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define YCPA_REN SHEN_NAME4('R', 'E', 'N', '_')
+#define YCPA_YUA SHEN_NAME4('Y', 'U', 'A', '_')
+#define YCPA_BASE SHEN_NAME4('B', 'A', 'S', 'E')
+#include "s2/areas/ycpa_queued.hpp"
+#define YCPA_INVALID 0xffffffffU
+typedef HLibTask *YcpaTaskPointer;
+typedef EventReadCharactersWork *YcpaCharacterWorkPointer;
+typedef int YcpaWord;
+typedef unsigned int YcpaUnsignedWord;
+typedef unsigned short YcpaState;
+typedef struct YcpaWork YcpaWork;
+#else
 #include "s2/area_event.hpp"
 #include "s2/event_characters.hpp"
 #include "s2/event_queued.hpp"
@@ -25,18 +46,105 @@ inline constexpr std::uint32_t YCPA_POINT_SINGLE_UPDATE = 0x20000000U, YCPA_POIN
 inline constexpr std::uint32_t YCPA_ATTACH_OBJECT = 0, YCPA_DETACH_OBJECT = 1;
 inline constexpr std::int32_t YCPA_VOICE_FORCE_PLAYBACK = 1;
 
+using YcpaTaskPointer = HLib::Task *;
+using YcpaCharacterWorkPointer = EventReadCharactersWork *;
+using YcpaWord = std::int32_t;
+using YcpaUnsignedWord = std::uint32_t;
+using YcpaState = std::uint16_t;
+#endif
 struct YcpaWork {
-    HLib::Task *task;
-    std::uint16_t state, reserved0a;
-    std::int32_t qteElapsed;
-    std::uint32_t reserved10;
-    std::uint16_t finished, reserved16;
-    std::int32_t qteSucceeded;
-    std::uint32_t reserved1c;
-    EventReadCharactersWork *characters;
-    std::int32_t countdown;
-    std::uint32_t reserved2c;
+    YcpaTaskPointer task;
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    YcpaState state, retained06;
+#else
+    YcpaState state, reserved0a;
+#endif
+    YcpaWord qteElapsed;
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    YcpaWord countdown;
+#else
+    YcpaUnsignedWord reserved10;
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    YcpaState finished, retained12;
+#else
+    YcpaState finished, reserved16;
+#endif
+    YcpaWord qteSucceeded;
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+    YcpaUnsignedWord reserved1c;
+#endif
+    YcpaCharacterWorkPointer characters;
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+    YcpaWord countdown;
+    YcpaUnsignedWord reserved2c;
+#endif
 };
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+typedef char YcpaWorkSize[sizeof(YcpaWork)==0x1c?1:-1];
+#if !defined(YCPA_MAIN_OWNER)
+extern int ycpaEvent,ycpaSavedEvent;
+#endif
+extern int ycpaPhase;
+extern const shen_name *ycpaCharacters;
+void RunYcpa(int entry);
+void YcpaWaitStartupCallback(void *unused);
+void YcpaQueueMain(void *unused);
+void YcpaRootCallback(void *data);
+void YcpaEndChaseCallback(void *data);
+void YcpaPrepareAdvice(void);
+void *memset(void *memory,int value,unsigned int bytes);
+
+int YcpaSetup(YcpaWork *work);
+int YcpaFinish(YcpaWork *work);
+int YcpaDispatch(YcpaWork *work);
+int YcpaElevatorDeparture(void);
+int YcpaStreetCorner(YcpaWork *work);
+int YcpaMarketConversation(void);
+int YcpaLaneConversation(void);
+int YcpaDoorInterruption(void);
+int YcpaQueueReturn(void);
+void YcpaAuthPursuitCallback(void *unused);
+int YcpaQueuePursuit(YcpaWork *work);
+int YcpaElevatorArrival(void);
+int YcpaDiscovery(void);
+int YcpaDiscoveryAgain(void);
+int YcpaBriefConversation(int event);
+int YcpaRestartReturn(void);
+
+void YcpaAdviceCallback(void *unused);
+void YcpaEndAdviceCallback(void *unused);
+int YcpaPlaceDiscoveryLeft(void);
+int YcpaPlaceDiscoveryRight(void);
+int YcpaDiscoverySightLinesClear(void);
+void YcpaSetCharacterMidpoint(shen_name first,shen_name second);
+#define YCPA_BA6 SHEN_NAME4('B','A','6','_')
+#define YCPA_RYOB SHEN_NAME4('R','Y','O','B')
+#define YCPA_YUAB SHEN_NAME4('Y','U','A','B')
+#define YCPA_RENB SHEN_NAME4('R','E','N','B')
+#define YCPA_R598 SHEN_NAME4('R','5','9','8')
+
+#define YCPA_AM1 SHEN_NAME4('A','M','1','_')
+#define YCPA_CUP SHEN_NAME4('C','U','P','_')
+
+#define YCPA_OB4 SHEN_NAME4('O','B','4','_')
+
+#define YCPA_TB3 SHEN_NAME4('T','B','3','_')
+
+#define YCPA_RYW SHEN_NAME4('R','Y','W','_')
+
+#define YCPA_R594 SHEN_NAME4('R','5','9','4')
+struct DateTime {
+ signed char year,month,day;
+ unsigned char week;
+ signed char hour,minute,second;
+ unsigned char retained;
+ unsigned short flags;
+};
+typedef char YcpaDateTimeSize[sizeof(DateTime)==10?1:-1];
+#define YCPA_TRSV SHEN_NAME4('T','R','S','V')
+#else
+
 static_assert(offsetof(YcpaWork, qteElapsed) == 0x0c && offsetof(YcpaWork, qteSucceeded) == 0x18);
 static_assert(sizeof(YcpaWork) == 0x30 && offsetof(YcpaWork, finished) == 0x14);
 extern std::int32_t ycpaEvent, ycpaSavedEvent, ycpaPhase, ycpaPursuitSucceeded;
@@ -70,3 +178,4 @@ bool YcpaSelectDiscoveryPlacement(bool followUp);
 void YcpaPlaceDiscoveryActors(bool reverse);
 bool YcpaDiscoverySightLinesClear();
 } // namespace shenmue::s2::areas
+#endif

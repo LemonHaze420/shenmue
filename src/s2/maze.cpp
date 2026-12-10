@@ -2368,8 +2368,13 @@ void DrawMazeFlutterEffects(const MazeRoad *road) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint32_t MazeFlutterPattern(std::uint32_t distance, std::uint32_t random) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(distance & 15U))
         return 0;
+#else
+    if (!(distance & 14U))
+        return 0;
+#endif
     const std::int32_t shift = (!(distance & 0xffe000U) ? distance >> 10 : static_cast<std::int32_t>(distance) >> 12) & 7;
     return (static_cast<std::int32_t>(random) >> shift) & 1;
 }
@@ -3356,7 +3361,11 @@ void ApplyMazeUnitChildWiggle() {
             continue;
         std::int32_t step = 0;
         for (MT7Node *node = g_mazeUnitModels[mazeHangingUnitModels[index]]->root->child->child; node; node = node->sibling, ++step)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetMazeNodeWiggle(phase + step * 2, node, 4, 6);
+#else
+            SetMazeNodeWiggle(phase + step * 2, node, 3, 6);
+#endif
     }
 }
 #endif

@@ -204,6 +204,8 @@ struct FightSmokeProfileNative {
 
 } // namespace
 
+const std::int32_t fightMotionSelectors[7] = {25, 30, 0, 2, 7, 10, 17};
+
 void vfStageObjectReset(std::int32_t slot, Character *character);
 
 void vfStageObjectAssignVelocityXYZ(std::int32_t slot, float x, float y, float z);
@@ -5172,9 +5174,15 @@ std::uint8_t vfSelectOpponentSlotByPriority(FightRuntimePrefix *game, std::uint8
         FightActorRuntimePrefix *const actor = game->actors[index];
         if (!game->characters[index] || index == game->playerSlot || game->slotTeams[index] == game->slotTeams[game->playerSlot])
             continue;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (game->enemySlots[index]->runningTicks <= 14 || (actor->moveFlags & 0x20U) || ((actor->hitStateFlags | actor->motionFlags) & 0xc5010U) ||
             ((actor->activeMotionFlags | actor->secondaryMotionFlags) & 0x800c00U))
             continue;
+#else
+        if (game->enemySlots[index]->runningTicks <= 14 || (actor->moveFlags & 0x20U) || ((actor->hitStateFlags | actor->motionFlags) & 0xdd110U) ||
+            ((actor->activeMotionFlags | actor->secondaryMotionFlags) & 0x900c80U))
+            continue;
+#endif
         const std::uint8_t candidate = static_cast<std::uint8_t>(actor->retained940[4]);
         if (candidate > priority) {
             priority = candidate;

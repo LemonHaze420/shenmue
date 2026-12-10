@@ -772,21 +772,29 @@ void ActivateConversationCameraStream(const ConversationDialogueRecord *stream) 
         return;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t nextFlags = 0x6000000U;
-#else
-    std::uint32_t nextFlags = 0;
-    state->collisionMode = 3;
-#endif
     nextFlags |= state->flags & 0xb0100400U;
     state->flags = nextFlags;
+#else
+    state->flags &= 0xb0100400U;
+    state->collisionMode = 3;
+#endif
     if (IsActiveScenarioCameraSuppressed())
         state->flags |= 8U;
     if (!state->shotGenerationCount)
         state->flags |= 4U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (plymCheckAuthorTargetRequested())
         state->flags |= 0x400000U;
     state->sceneFlags = 0;
     if (plymCheckAuthorTargetRequested())
         state->sceneFlags |= 0x10U;
+#else
+    if (plymIsAuthorTargetActive())
+        state->flags |= 0x400000U;
+    state->sceneFlags = 0;
+    if (plymIsAuthorTargetActive())
+        state->sceneFlags |= 0x10U;
+#endif
     state->shotDurationFrames = 0;
     state->shotFrame = 0;
     state->shotProgress = 0.0f;
@@ -822,7 +830,13 @@ void ActivateConversationCameraStream(const ConversationDialogueRecord *stream) 
     ReadConversationCameraPackets(state);
     AssignConversationShotAnchors(state);
     BindConversationShotActors(state);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     UpdateConversationActorPose(state);
+#else
+    state->flags |= 0x40U;
+    UpdateConversationActorPose(state);
+    state->flags &= ~0x40U;
+#endif
     RefreshConversationSceneFlags(state);
     if (state->flags & 0x80000U)
         UpdateConversationAngleClass(state);
@@ -831,6 +845,10 @@ void ActivateConversationCameraStream(const ConversationDialogueRecord *stream) 
     state->activationFrames = 7;
     if (state->sceneFlags & 0x10U)
         state->activationFrames = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!(state->flags & 4U))
+        state->activationFrames = 1;
+#endif
     TickConversationActivation(state);
     camCtrlGetNextCamPos(&state->framePreviousEye);
     camCtrlGetTargetPosition(&state->framePreviousTarget);
@@ -850,9 +868,22 @@ void EndConversationCameraStream() {
     state->flags &= ~0x100000U;
     state->flags &= ~0x8000400U;
     std::int32_t cut = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (state->currentShotFlags & 8U)
         cut = 0;
     else if (state->shotType == 1 && state->targetScenarioName == state->specialTargetName) {
+#else
+    if (state->currentShotFlags & 8U) {
+        cut = 0;
+        if (state->shotType == 1 && state->eyeScenarioName == state->specialTargetName) {
+            Vector3 target, position, lookAt;
+            GetPlayerTargetWorldPosition(&target);
+            camCtrlComputeOrbitCameraFromTarget(&target, CopyHeading(target, state->lookLocation), &position, &lookAt);
+            flddToggleFlag(0x1000);
+            cut = TestFieldWorldSegment(&state->eye, &position) != 0;
+        }
+    } else if (state->shotType == 1 && state->targetScenarioName == state->specialTargetName) {
+#endif
         Vector3 root, eye, delta;
         std::int16_t directionAngles[2];
         Vector3s cameraAngles;
@@ -862,15 +893,14 @@ void EndConversationCameraStream() {
         camCtrlGetRot(&cameraAngles);
         am2Vector3Subtract(&delta, &eye, &root);
         Vector3_ToFixed16EulerAngles(delta, *reinterpret_cast<Vector3s *>(directionAngles));
-        const std::int16_t dy = static_cast<std::int16_t>(directionAngles[1] - yaw);
-        int magnitude;
+        int dy = static_cast<std::int16_t>(directionAngles[1] - yaw);
+        int magnitude = dy;
         if (dy < 0)
             magnitude = -dy;
-        else
-            magnitude = dy;
         if (0x2aaa < magnitude) {
             int cx = cameraAngles.x;
-            int cy = static_cast<std::int16_t>(cameraAngles.y - yaw);
+            dy = static_cast<std::int16_t>(cameraAngles.y - yaw);
+            int cy = dy;
             if (cy < 0)
                 cy = -cy;
             if (cy <= 0x1fff) {
@@ -883,7 +913,9 @@ void EndConversationCameraStream() {
     }
     if (cut)
         state->flags |= 0x20U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     RestoreConversationParticipantAlpha(state);
+#endif
 }
 #endif
 
@@ -1244,7 +1276,7 @@ void UpdateConversationMemberAlpha(ConversationCameraState *state) {
             cpamSetFlag(character, 0);
             character->alpha = 0.0f;
         } else {
-            if (((state->alphaParticipants + index)->flags >> 7) & 1U) {
+            if (state->alphaParticipants[index].alphaFlags.hasAlphaManager) {
                 if (!shenCheckCharaHasAlphaManager(character))
                     cpamSetFlag(character, 1);
             } else
@@ -1276,6 +1308,119 @@ static inline const ConversationDialogueRecord *NextConversationRecord(const Con
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static void AssignConversationShotTypes(ConversationCameraState *state) {
+    Character *previousTarget;
+    Character *const root = state->root;
+    std::int32_t lastSpecialShot = -1;
+    if (state->shotCount <= 0)
+        return;
+    previousTarget = 0;
+    const ConversationShotHistory *history = state->previousHistory;
+    std::int32_t historyType;
+    shen_name historyTarget, historyEye;
+    if (history) {
+        historyType = history->shotType;
+        historyTarget = history->targetName;
+        historyEye = history->eyeName;
+    } else {
+        historyType = -1;
+        historyTarget = shen_name();
+        historyEye = shen_name();
+    }
+    std::int32_t previousType = historyType;
+    if (historyTarget)
+        previousTarget = ctrlGetScenarioChara(historyTarget);
+    if (historyEye)
+        ctrlGetScenarioChara(historyEye);
+    std::int32_t shot;
+    for (shot = 0; shot < state->shotCount; ++shot) {
+        if (state->shotFlags[shot] & 8)
+            lastSpecialShot = shot;
+    }
+    for (shot = 0; shot < state->shotCount; ++shot) {
+        const std::int8_t flags = state->shotFlags[shot];
+        Character *partner = state->partners[shot];
+        Character *target = state->targetAnchors[shot];
+        Character *eye = state->eyeAnchors[shot];
+        std::int32_t type;
+        if (!shot) {
+            type = 1;
+            if (previousType == 1)
+                type = previousTarget != target;
+        } else {
+            type = 1;
+            if (previousType == 1)
+                type = !type;
+            if (previousType == 3)
+                type = 0;
+        }
+        if (flags & 2)
+            type = 1;
+        if ((state->flags & 0x40000U) && state->rootPartnerHeightDelta < 0.0f && target == root) {
+            type = 0;
+            if (!previousType && previousTarget == target) {
+                type = 1;
+                target = partner;
+                eye = root;
+            }
+        }
+        if ((state->sceneFlags & 0x28U) && target == root)
+            type = 0;
+        if (flags & 8) {
+            const std::int32_t blocked = AreConversationAngleCandidatesBlocked(state);
+            type = !blocked;
+            if (blocked) {
+                target = root;
+                eye = partner;
+            } else if ((state->orientationClass < 0 ? -state->orientationClass : state->orientationClass) <= 4) {
+                target = partner;
+                eye = root;
+            } else {
+                target = root;
+                eye = partner;
+            }
+            if ((state->sceneFlags & 0x28U) && type == 1 && target == root)
+                type = 0;
+            if (target == root) {
+                if (!type && (state->orientationClass < 0 ? -state->orientationClass : state->orientationClass) <= 3) {
+                    type = 1;
+                    target = partner;
+                    eye = root;
+                } else if (type == 1 && (state->orientationClass < 0 ? -state->orientationClass : state->orientationClass) > 3) {
+                    type = 0;
+                    target = root;
+                    eye = partner;
+                }
+            }
+        }
+        if (!shot) {
+            if (state->flags & 8U)
+                type = 0;
+            if ((state->sceneFlags & 8U) && (state->flags & 4U))
+                type = 1;
+            if (lastSpecialShot >= 0)
+                type = !(lastSpecialShot % 2);
+        } else if (previousType == type && previousTarget == target) {
+            const std::int32_t flipped = !type;
+            type = flipped;
+            if ((state->sceneFlags & 0x28U) && flipped == 1 && previousTarget == root) {
+                target = partner;
+                eye = root;
+            }
+            if ((flags & 8) && !type) {
+                target = root;
+                eye = partner;
+            }
+        }
+        state->shotTypes[shot] = static_cast<std::int8_t>(type);
+        state->targetAnchors[shot] = target;
+        state->eyeAnchors[shot] = eye;
+        previousTarget = target;
+        previousType = type;
+    }
+}
+#else
 static void AssignConversationShotTypes(ConversationCameraState *state) {
     std::uint32_t previousType = 1;
     if (state->shotCount <= 0)
@@ -1301,20 +1446,24 @@ static void AssignConversationShotTypes(ConversationCameraState *state) {
         } else {
             type = 1;
             if (previousType == 1)
-                type = 0;
-            else if (previousType == 3)
+                type = !type;
+            if (previousType == 3)
                 type = 0;
         }
         if (flags & 2)
             type = 1;
-        if ((state->flags & 0x40000U) && state->actorHeightDelta > 0.0f && state->targetAnchors[shot] == state->root)
+        std::uint32_t heightFlag = 0x40000U;
+        if ((state->flags & heightFlag) && state->actorHeightDelta > 0.0f && state->targetAnchors[shot] == state->root)
             type = 0;
         if ((state->sceneFlags & 0x28U) && state->targetAnchors[shot] == state->root)
             type = 0;
         if (flags & 8) {
             const std::int32_t blocked = AreConversationAngleCandidatesBlocked(state);
             type = !blocked;
-            if (!blocked && (state->orientationClass < 0 ? -state->orientationClass : state->orientationClass) <= 4) {
+            if (blocked) {
+                state->targetAnchors[shot] = state->root;
+                state->eyeAnchors[shot] = partner;
+            } else if ((state->orientationClass < 0 ? -state->orientationClass : state->orientationClass) <= 4) {
                 state->targetAnchors[shot] = partner;
                 state->eyeAnchors[shot] = state->root;
             } else {
@@ -1343,6 +1492,7 @@ static void AssignConversationShotTypes(ConversationCameraState *state) {
         previousType = type;
     }
 }
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -1525,6 +1675,11 @@ void DetectConversationActorMovement(ConversationCameraState *state) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void UpdateConversationActorPose(ConversationCameraState *state) {
+    Vector3 delta;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int16_t previousDirection[2];
+    Vector3 rootPosition, partnerPosition;
+#endif
     state->flags &= ~0x40000U;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     state->sceneFlags &= ~1U;
@@ -1532,6 +1687,10 @@ void UpdateConversationActorPose(ConversationCameraState *state) {
     state->previousActorTarget = state->actorTarget;
     state->previousActorEye = state->actorEye;
     state->previousActorYaw = state->actorYaw;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    previousDirection[0] = state->actorDirection.x;
+    previousDirection[1] = state->actorDirection.y;
+#endif
     if (state->flags & 0x10U) {
         charaGetMotWorldPos(state->root, 5, &state->actorTarget);
         matrix_stack::PushUnitMatrix();
@@ -1548,12 +1707,10 @@ void UpdateConversationActorPose(ConversationCameraState *state) {
     state->actorDistance = CalculatePlanarDistanceBetweenPoints(&state->actorTarget, &state->actorEye);
     state->actorHeightDelta = state->actorEye.y - state->actorTarget.y;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    Vector3 rootPosition, partnerPosition;
     charaGetMotWorldPos(state->root, 5, &rootPosition);
     charaGetMotWorldPos(state->specialTarget, 5, &partnerPosition);
     state->rootPartnerHeightDelta = partnerPosition.y - rootPosition.y;
 #endif
-    Vector3 delta;
     am2Vector3Subtract(&delta, &state->actorEye, &state->actorTarget);
     Vector3_ToFixed16EulerAngles(delta, state->actorDirection);
     if ((state->actorHeightDelta < 0.0f ? -state->actorHeightDelta : state->actorHeightDelta) > 0.35f)
@@ -1884,6 +2041,26 @@ static void ApplyConversationLookTurn(ConversationCameraState *state) {
         ease = CosineEaseValue(0.0f, 1.0f, ease);
         Vector3 view;
         std::int16_t lookRotation[2], rotation[2];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if ((state->descriptorFlags & 0x7000402U) == 0x402U) {
+            std::int16_t blended[2], current[2];
+            Vector3 point;
+            Vector3_ToFixed16EulerAnglesBetween(state->actorEye, state->lookLocation, *reinterpret_cast<Vector3s *>(lookRotation));
+            current[0] = -state->actorDirection.x;
+            current[1] = state->actorDirection.y + 0x8000;
+            blended[0] = CameraTransitionAngle(current[0], lookRotation[0], ease);
+            blended[1] = CameraTransitionAngle(current[1], lookRotation[1], ease);
+            matrix_stack::PushUnitMatrix();
+            matrix_stack::TranslateVector(&state->actorEye);
+            Matrix4x4::RotateAroundY_Wrapper(blended[1] - current[1]);
+            matrix_stack::TranslateInverseVector(&state->actorEye);
+            Matrix4x4::TransformPoint(state->eye, point);
+            PopCurrentMatrix(1);
+            state->eye.x = CameraTransitionValue(state->eye.x, point.x, ease);
+            state->eye.y = CameraTransitionValue(state->eye.y, point.y, ease);
+            state->eye.z = CameraTransitionValue(state->eye.z, point.z, ease);
+        }
+#endif
         am2Vector3Subtract(&view, &state->target, &state->eye);
         Vector3_ToFixed16EulerAngles(view, *reinterpret_cast<Vector3s *>(rotation));
         const float distance = am2Vector3Length(&view);
@@ -1933,6 +2110,9 @@ static void ApplyConversationSpecialModeOverride(ConversationCameraState *state)
     Matrix4x4::preTranslate(0.0f, 0.0f, -0.5f);
     matrix_stack::GetTranslation(&state->eye);
     PopCurrentMatrix(1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state->fieldOfView = 0x1c71;
+#endif
     if (!first) {
         state->eye.x = InterpolateTo(state->eye.x, state->framePreviousEye.x, 0.05f);
         state->eye.y = InterpolateTo(state->eye.y, state->framePreviousEye.y, 0.05f);
@@ -2097,9 +2277,9 @@ static void CompressConversationCameraStream(ConversationCameraState *state) {
     std::int32_t merged = 0;
     const ConversationDialogueRecord *input = state->preparedStream;
     std::byte *output = reinterpret_cast<std::byte *>(conversationPacketScratch);
+    ConversationDialogueRecord *previous = 0;
     retainFirst = 0;
     processed = 0;
-    ConversationDialogueRecord *previous = 0;
     if ((ConversationRecordFlags(input) & 1) == 0) {
         do {
             std::int32_t shouldMerge = 0;
@@ -2133,8 +2313,8 @@ static void CompressConversationCameraStream(ConversationCameraState *state) {
                 if (shouldMerge) {
                     previous = prev;
                     previous->duration += duration;
-                    reinterpret_cast<std::uint8_t *>(prev)[3] =
-                        static_cast<std::uint8_t>(reinterpret_cast<std::uint8_t *>(prev)[3] | reinterpret_cast<const std::uint8_t *>(input)[3] | 0x40U);
+                    reinterpret_cast<std::uint8_t *>(previous)[3] =
+                        static_cast<std::uint8_t>(reinterpret_cast<std::uint8_t *>(previous)[3] | reinterpret_cast<const std::uint8_t *>(input)[3] | 0x40U);
                     ++merged;
                 } else {
                     std::memcpy(output, input, ConversationRecordBytes(input));
@@ -2343,34 +2523,40 @@ static void GenerateConversationTypeTwo(ConversationCameraState *state) {
         distanceBlend = (0.9f - state->actorDistance) / 0.29999995f;
     else
         distanceBlend = (3.0f - state->actorDistance) / 2.0999999f;
-    float heightDelta = state->actorHeightDelta;
-    if (heightDelta < 0.0f)
-        heightDelta = 0.0f;
-    float heightScale = 0.0f;
+    float heightScale;
+    if (state->actorHeightDelta < 0.0f)
+        heightScale = 0.0f;
+    else
+        heightScale = state->actorHeightDelta;
+    heightScale = 0.0f;
     ConversationOffset eyeOffset, targetOffset;
-    ConversationOffset points[4];
+    ConversationOffset eyeStart, targetStart, eyeEnd, targetEnd;
     const ConversationOffset *nearOffset = nearTable->offsets;
-    points[0].distance = CameraTransitionValue(farTable->offsets[0].distance, nearOffset->distance, distanceBlend);
-    points[0].height = CameraTransitionValue(farTable->offsets[0].height, nearOffset->height, distanceBlend) + points[0].distance * heightScale;
-    points[0].angle = static_cast<std::int32_t>(static_cast<float>(CameraTransitionAngle(farTable->offsets[0].angle, nearOffset->angle, distanceBlend)) * sign);
+    const ConversationOffset *farOffset = farTable->offsets;
+    eyeStart.distance = CameraTransitionValue(farOffset->distance, nearOffset->distance, distanceBlend);
+    eyeStart.height = CameraTransitionValue(farOffset->height, nearOffset->height, distanceBlend) + eyeStart.distance * heightScale;
+    eyeStart.angle = static_cast<std::int32_t>(static_cast<float>(CameraTransitionAngle(farOffset->angle, nearOffset->angle, distanceBlend)) * sign);
     ++nearOffset;
-    points[1].distance = CameraTransitionValue(farTable->offsets[1].distance, nearOffset->distance, distanceBlend);
-    points[1].height = CameraTransitionValue(farTable->offsets[1].height, nearOffset->height, distanceBlend) + points[1].distance * heightScale;
-    points[1].angle = static_cast<std::int32_t>(static_cast<float>(CameraTransitionAngle(farTable->offsets[1].angle, nearOffset->angle, distanceBlend)) * sign);
+    ++farOffset;
+    targetStart.distance = CameraTransitionValue(farOffset->distance, nearOffset->distance, distanceBlend);
+    targetStart.height = CameraTransitionValue(farOffset->height, nearOffset->height, distanceBlend) + targetStart.distance * heightScale;
+    targetStart.angle = static_cast<std::int32_t>(static_cast<float>(CameraTransitionAngle(farOffset->angle, nearOffset->angle, distanceBlend)) * sign);
     ++nearOffset;
-    points[2].distance = CameraTransitionValue(farTable->offsets[2].distance, nearOffset->distance, distanceBlend);
-    points[2].height = CameraTransitionValue(farTable->offsets[2].height, nearOffset->height, distanceBlend) + points[2].distance * heightScale;
-    points[2].angle = static_cast<std::int32_t>(static_cast<float>(CameraTransitionAngle(farTable->offsets[2].angle, nearOffset->angle, distanceBlend)) * sign);
+    ++farOffset;
+    eyeEnd.distance = CameraTransitionValue(farOffset->distance, nearOffset->distance, distanceBlend);
+    eyeEnd.height = CameraTransitionValue(farOffset->height, nearOffset->height, distanceBlend) + eyeEnd.distance * heightScale;
+    eyeEnd.angle = static_cast<std::int32_t>(static_cast<float>(CameraTransitionAngle(farOffset->angle, nearOffset->angle, distanceBlend)) * sign);
     ++nearOffset;
-    points[3].distance = CameraTransitionValue(farTable->offsets[3].distance, nearOffset->distance, distanceBlend);
-    points[3].height = CameraTransitionValue(farTable->offsets[3].height, nearOffset->height, distanceBlend) + points[3].distance * heightScale;
-    points[3].angle = static_cast<std::int32_t>(static_cast<float>(CameraTransitionAngle(farTable->offsets[3].angle, nearOffset->angle, distanceBlend)) * sign);
-    eyeOffset.distance = CameraTransitionValue(points[0].distance, points[2].distance, progress);
-    eyeOffset.height = CameraTransitionValue(points[0].height, points[2].height, progress);
-    eyeOffset.angle = CameraTransitionAngle(points[0].angle, points[2].angle, progress);
-    targetOffset.distance = CameraTransitionValue(points[1].distance, points[3].distance, progress);
-    targetOffset.height = CameraTransitionValue(points[1].height, points[3].height, progress);
-    targetOffset.angle = CameraTransitionAngle(points[1].angle, points[3].angle, progress);
+    ++farOffset;
+    targetEnd.distance = CameraTransitionValue(farOffset->distance, nearOffset->distance, distanceBlend);
+    targetEnd.height = CameraTransitionValue(farOffset->height, nearOffset->height, distanceBlend) + targetEnd.distance * heightScale;
+    targetEnd.angle = static_cast<std::int32_t>(static_cast<float>(CameraTransitionAngle(farOffset->angle, nearOffset->angle, distanceBlend)) * sign);
+    eyeOffset.distance = CameraTransitionValue(eyeStart.distance, eyeEnd.distance, progress);
+    eyeOffset.height = CameraTransitionValue(eyeStart.height, eyeEnd.height, progress);
+    eyeOffset.angle = CameraTransitionAngle(eyeStart.angle, eyeEnd.angle, progress);
+    targetOffset.distance = CameraTransitionValue(targetStart.distance, targetEnd.distance, progress);
+    targetOffset.height = CameraTransitionValue(targetStart.height, targetEnd.height, progress);
+    targetOffset.angle = CameraTransitionAngle(targetStart.angle, targetEnd.angle, progress);
     RotateConversationOffset(eyeOffset, *eye);
     RotateConversationOffset(targetOffset, *target);
     matrix_stack::PushUnitMatrix();
@@ -2432,16 +2618,18 @@ static void GenerateConversationTypeEight(ConversationCameraState *state) {
         return;
     const std::int16_t *const angles = static_cast<const std::int16_t *>(descriptor.parameters);
     const float *const parameters = static_cast<const float *>(descriptor.parameters);
+    Vector3 *const eye = &state->eye;
+    Vector3 *const target = &state->target;
     Vector3 sum;
     am2Vector3Add(&sum, &state->actorTarget, &state->actorEye);
-    am2Vector3Scale(&state->target, &sum, 0.5f);
-    state->target.y -= parameters[3];
+    am2Vector3Scale(target, &sum, 0.5f);
+    target->y -= parameters[3];
     matrix_stack::PushUnitMatrix();
-    matrix_stack::TranslateVector(&state->target);
+    matrix_stack::TranslateVector(target);
     Matrix4x4::RotateAroundY_Wrapper(state->actorYaw + angles[1]);
     Matrix4x4::RotateAroundX_Wrapper(angles[0]);
     Matrix4x4::preTranslate(0.0f, 0.0f, -parameters[2]);
-    matrix_stack::GetTranslation(&state->eye);
+    matrix_stack::GetTranslation(eye);
     PopCurrentMatrix(1);
     state->fieldOfView = angles[2];
 #endif
@@ -2488,10 +2676,8 @@ void GenerateConversationCandidate(ConversationCameraState *state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void SampleConversationCandidate(Vector3 &eye, Vector3 &target, std::int32_t candidate, float progress) {
     Vector3 previousEye, previousTarget;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::int16_t previousFov;
-#else
     std::int32_t previousFov;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t previousDescriptor;
 #endif
     float previousProgress;
@@ -2531,6 +2717,7 @@ static void SampleConversationCandidate(Vector3 &eye, Vector3 &target, std::int3
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void SelectConversationCameraSide(ConversationCameraState *state) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (state->sceneFlags & 8U) {
         const std::int32_t answer = drGetAnswerSide(0);
         if (answer)
@@ -2557,6 +2744,48 @@ static void SelectConversationCameraSide(ConversationCameraState *state) {
     }
     if (!(state->flags & 4U))
         return;
+#else
+    std::int32_t answerSide = -1;
+    const std::int8_t previousSide = state->side;
+    if (state->sceneFlags & 8U) {
+        const std::int32_t answer = drGetAnswerSide(0);
+        if (answer) {
+            switch (answer) {
+            case 1:
+            case 2:
+            case 3:
+                answerSide = 0;
+                break;
+            case 4:
+                answerSide = 1;
+                break;
+            case 5:
+            case 6:
+                break;
+            }
+            if (answerSide != -1) {
+                state->side = answerSide;
+                return;
+            }
+        }
+    }
+    if (state->flags & 0x80000U) {
+        if (state->orientationClass < 0)
+            state->side = 0;
+        else
+            state->side = 1;
+        if (!AreConversationAngleCandidatesBlocked(state))
+            return;
+    }
+    if (state->specialTargetName == SHEN_NAME4('C', 'L', 'J', '_')) {
+        state->side = 0;
+        return;
+    }
+    if (!(state->flags & 4U)) {
+        state->side = previousSide;
+        return;
+    }
+#endif
     if (state->sceneFlags & 0x40U) {
         state->side = 1;
         return;
@@ -2585,12 +2814,18 @@ static void SelectConversationCameraSide(ConversationCameraState *state) {
             local.y = 0.0f;
             local.z = -spacing * static_cast<float>(depth - 2);
             Matrix4x4::TransformPoint(local, point);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            state->collisionMode |= 4U;
+#endif
             if (ConversationCollisionSegment(root, point, 0.1f))
                 ++positiveHits;
             local.x = static_cast<float>(side) * -0.2f;
             local.y = 0.0f;
             local.z = -spacing * static_cast<float>(depth - 2);
             Matrix4x4::TransformPoint(local, point);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            state->collisionMode |= 4U;
+#endif
             if (ConversationCollisionSegment(root, point, 0.1f))
                 ++negativeHits;
         }
@@ -2745,11 +2980,8 @@ void FilterConversationCandidates(ConversationCameraState *state) {
 #endif
     if ((state->flags & 0x400000U) && state->shotType == 1) {
         for (std::int32_t index = 0; index < state->candidateCount; ++index) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            if (state->candidates[index].group != 1)
-#else
-            if (static_cast<std::int8_t>(state->candidates[index].group) != 1)
-#endif
+            const std::int8_t group = state->candidates[index].group;
+            if (group != 1)
                 state->candidates[index].flags = 1;
             if (!(conversationCameraDescriptors[index].flags & 8U))
                 state->candidates[index].flags = 1;
@@ -2809,6 +3041,24 @@ static void ReadmitConversationCandidates(ConversationCameraState *state) {
     if (count > 0)
         return;
     count = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (state->sceneFlags & 0x10U)
+        return;
+    if (!IsPlayerControlEnabled())
+        return;
+    candidate = state->candidates;
+    const ConversationCameraDescriptor *descriptor = conversationCameraDescriptors;
+    for (index = 0; index < state->candidateCount; ++index, ++candidate, ++descriptor) {
+        if (!(descriptor->flags & 0x40U))
+            continue;
+        const std::int8_t group = candidate->group;
+        if (group != state->shotType)
+            continue;
+        if ((state->sceneFlags & 0x1000000U) && group == 1 && state->eyeActor != state->root && descriptor->id == 0x130U)
+            continue;
+        candidate->flags = static_cast<std::uint8_t>(static_cast<std::int8_t>(candidate->flags) & ~1);
+    }
+#else
     candidate = state->candidates;
     for (index = 0; index < state->candidateCount; ++index, ++candidate) {
         if (candidate->flags & 0x12)
@@ -2818,10 +3068,13 @@ static void ReadmitConversationCandidates(ConversationCameraState *state) {
             ++count;
         }
     }
+#endif
     if (count > 0)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (state->flags & 0x40000U)
         state->candidates[13].flags &= ~1;
+#endif
 }
 #endif
 
@@ -4139,13 +4392,12 @@ void UpdateFieldFightCamera(FightRuntimePrefix *, FightActorRuntimePrefix *self,
             degrees = (separation - 5.0f) * 18.0f;
         desiredYaw = static_cast<std::int16_t>(desiredYaw + static_cast<std::int32_t>(8192.0f * degrees / 45.0f));
     }
-    currentYaw = static_cast<std::int16_t>(desiredYaw - currentYaw);
-    if (static_cast<std::int16_t>(currentYaw + 0x4000) < 0)
-        currentYaw = static_cast<std::int16_t>(currentYaw - 0x8000);
-    currentYaw = currentYaw > 2048 ? static_cast<std::int16_t>(currentYaw - 2048) : currentYaw < -2048 ? static_cast<std::int16_t>(currentYaw + 2048) : 0;
-    currentYaw = static_cast<std::int16_t>(currentYaw / 4);
-    currentYaw = currentYaw < -2048 ? -2048 : currentYaw > 2048 ? 2048 : currentYaw;
-    const std::int16_t turn = currentYaw;
+    std::int16_t turn = static_cast<std::int16_t>(desiredYaw - currentYaw);
+    if (static_cast<std::int16_t>(turn + 0x4000) < 0)
+        turn = static_cast<std::int16_t>(turn - 0x8000);
+    turn = turn > 2048 ? static_cast<std::int16_t>(turn - 2048) : turn < -2048 ? static_cast<std::int16_t>(turn + 2048) : 0;
+    turn = static_cast<std::int16_t>(turn / 4);
+    turn = turn < -2048 ? -2048 : turn > 2048 ? 2048 : turn;
     delta.x = fightCameraDesiredEye.x - fightCameraDesiredTarget.x;
     delta.y = fightCameraDesiredEye.y - fightCameraDesiredTarget.y;
     delta.z = fightCameraDesiredEye.z - fightCameraDesiredTarget.z;
@@ -4518,8 +4770,9 @@ void UpdateMotionInterpolationFightCamera(FightRuntimePrefix *, FightActorRuntim
         }
         break;
     }
-    case 2:
+    case 2: {
         charaGetMotWorldPos(fightMotionCameraTarget, 5, &fightCameraDesiredTarget);
+        std::int32_t time = fightMotionCameraTime;
         FightCameraSubtract(fightMotionCameraSegmentTarget, fightCameraDesiredEye, point);
         FightCameraLength(point);
         ScaleFightCameraVector(point, 1.5f);
@@ -4530,6 +4783,7 @@ void UpdateMotionInterpolationFightCamera(FightRuntimePrefix *, FightActorRuntim
         if (--fightMotionCameraTime == 0)
             fightMotionCameraState = 4;
         break;
+    }
     case 3:
         if (--fightMotionCameraTime == 0)
             fightMotionCameraState = 4;
@@ -4542,7 +4796,9 @@ void UpdateMotionInterpolationFightCamera(FightRuntimePrefix *, FightActorRuntim
         camCtrlSetFovTransitionTo(0);
         camCtrlSetState(0);
         cpamSetFlag(player, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         SetPlayerControlEnabled(1);
+#endif
         break;
     }
     FightCameraSubtract(bone, fightCameraEye, offset);
@@ -4604,16 +4860,15 @@ float CosineEaseValue(float base, float target, float amount) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float SineEaseValue(float base, float target, float amount) {
-    if (::fabsf(target - base) < 1.1920929e-07f)
+    const float difference = target - base;
+    if (::fabsf(difference) < 1.1920929e-07f)
         return base;
-    float t = amount;
-    t = (t < 0.0f ? 0.0f : t) < 1.0f ? (t < 0.0f ? 0.0f : t) : 1.0f;
-    float ease;
-    if (t < 0.5f)
-        ease = dc::sdk::SinFixed(static_cast<std::uint16_t>(static_cast<std::int32_t>(((t * 180.0f) * 8192.0f) / 45.0f)));
+    amount = (amount < 0.0f ? 0.0f : amount) < 1.0f ? (amount < 0.0f ? 0.0f : amount) : 1.0f;
+    if (amount < 0.5f)
+        amount = dc::sdk::SinFixed(static_cast<std::uint16_t>(static_cast<std::int32_t>(((amount * 180.0f) * 8192.0f) / 45.0f)));
     else
-        ease = 2.0f - dc::sdk::SinFixed(static_cast<std::uint16_t>(static_cast<std::int32_t>(((t * 180.0f) * 8192.0f) / 45.0f)));
-    const float result = base + ((target - base) * ease) * 0.5f;
+        amount = 2.0f - dc::sdk::SinFixed(static_cast<std::uint16_t>(static_cast<std::int32_t>(((amount * 180.0f) * 8192.0f) / 45.0f)));
+    const float result = base + ((target - base) * amount) * 0.5f;
     return result;
 }
 #endif
@@ -5995,7 +6250,10 @@ void camCtrlCallback(void *) {
     }
     camCtrlApplyJitterAdjustment(camera);
     camCtrlSmoothMotion(camera);
-    camCtrlComputeNextPosition(camera);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState)
+#endif
+        camCtrlComputeNextPosition(camera);
     camCtrlApply(camera);
     HLib::ExecuteCallbackNow(camCtrlProjectCameraMatrices, &camera);
     PublishGlobalLighting();

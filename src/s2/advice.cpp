@@ -157,7 +157,11 @@ void DrawAdvice(void *) {
     text.scaleX = 1.0f;
     text.scaleY = 1.0f;
     text.rotation = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    text.y = 60.0f;
+#else
     text.y = 80.0f;
+#endif
     text.height = 32;
     textures = WRN_GetWarningTextures();
     index = 0;
@@ -179,7 +183,11 @@ void DrawAdvice(void *) {
     button.rotation = 0;
     for (index = 0; index < static_cast<std::int32_t>(adviceIconCount); ++index) {
         button.x = (static_cast<float>(adviceButtons[index].column) * 26.0f + 32.0f) + 5.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+        button.y = (static_cast<float>(adviceButtons[index].line) * 40.0f + 60.0f);
+#else
         button.y = (static_cast<float>(adviceButtons[index].line) * 40.0f + 80.0f);
+#endif
         float &scaleX = button.scaleX;
         float &scaleY = button.scaleY;
         scaleX = 1.2f;
@@ -316,7 +324,11 @@ namespace {
 
 // @verified - d
 void FightAdviceControlTaskCallback(void *) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (g_inputBuffer[0].pressedPriority & 0x0a00U) {
+#else
+    if (g_inputBuffer[0].pressedPriority & 0x0800U) {
+#endif
         AssignAdviceControlMode(AdviceControlMode_None);
         RequestFightTelopResume();
         HLib::DestroyCurrentTask();
@@ -367,7 +379,11 @@ void Queue_ADV_CtrlAdvice() {
 
 // @verified - d
 void AssignAdviceControlMode(AdviceControlMode mode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (static_cast<std::int32_t>(mode) > 19)
+#else
+    if (static_cast<std::int32_t>(mode) > 20)
+#endif
         mode = AdviceControlMode_None;
     adviceMode = mode;
 }

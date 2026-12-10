@@ -1268,8 +1268,16 @@ void vfProcessStageObjectHitOutcome(VOBJ_t *owner, FightActorRuntimePrefix *self
         else
             guardState = owner->object.contactPosition.y - floor <= 1.2f;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (static_cast<std::uint16_t>(hitParameter - 8) <= 7)
         attacker.hitParameter = 1 << hitParameter;
+#else
+    if (static_cast<std::uint16_t>(hitParameter - 8) <= 7) {
+        attacker.hitParameter = 1 << hitParameter;
+        if (owner->object.definition->index == 7)
+            attacker.hitParameter = 0;
+    }
+#endif
     ObjectActorValue<std::uint8_t>(&attacker, 0x2a9) = guardState;
     switch (guardState) {
     case 0:

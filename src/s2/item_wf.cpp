@@ -474,8 +474,13 @@ void RefreshWfMasks(NativeWfTaskData &wf) {
     const NativeWfScrollDefinition *definition = wfScrollDefinitions;
     std::int32_t index;
     for (index = 0; index < 25; ++index, ++definition) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (index == 9 || !GetItemState(static_cast<std::uint32_t>(definition->itemOffset + 3000)))
             continue;
+#else
+        if (index == 24 || !GetItemState(static_cast<std::uint32_t>(definition->itemOffset + 3000)))
+            continue;
+#endif
         const std::uint32_t mask = 1U << index;
         wf.owned |= mask;
         if (definition->move >= 0 && GetMoveProficiency(definition->category, static_cast<std::uint8_t>(definition->move)))
@@ -484,7 +489,11 @@ void RefreshWfMasks(NativeWfTaskData &wf) {
     definition = wfSpecialScrollDefinitions;
     for (index = 0; index < 2; ++index, ++definition)
         if (GetItemState(static_cast<std::uint32_t>(definition->itemOffset + 3000)))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             wf.owned |= 0x200U;
+#else
+            wf.owned |= 0x1000000U;
+#endif
 }
 
 #else
@@ -1156,7 +1165,11 @@ static void RefreshWfText(NativeWfTaskData &wf) {
     for (std::int32_t row = 0; row < 6; ++row, ++index) {
         const char *label;
         if (wf.owned & (1U << index)) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (index != 9)
+#else
+            if (index != 24)
+#endif
                 label = shenGetAmtOf(static_cast<std::uint32_t>(3000 + wfScrollDefinitions[index].itemOffset));
             else
                 label = GetSpecialWfScrollLabel();

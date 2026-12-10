@@ -708,6 +708,9 @@ void SetupImageModuleHandlers(Character *character) {
         static_cast<ImageModuleComponent *>(AllocateModelComponent(character, CHARACTER_IMAGE, sizeof(ImageModuleComponent), ImageModuleUpdate));
     InitializeImageModule(image);
     SetModelComponentCleanup(character, CHARACTER_IMAGE, ImageModuleCleanup);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetFlagForToken(character, CHARACTER_IMAGE, 0);
+#endif
 }
 
 // @verified - d

@@ -4197,7 +4197,12 @@ void UpdateWazamakiPreviewFrame() {
     if (wazamakiPreview.frameDelay >= 0 && --wazamakiPreview.frameDelay < 0)
         EV_SetCharDisplay(wazamakiPreview.character, CVM_DisplayEnabled, 1);
     wazamakiPreview.scale = 1.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     UpdateWazamakiPreviewTransform();
+#else
+    if (!shenIsGamePaused())
+        UpdateWazamakiPreviewTransform();
+#endif
 }
 
 } // namespace

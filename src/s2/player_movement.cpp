@@ -30,6 +30,8 @@
 #include "s2/event_matrix_dc.hpp"
 #include "platform/dc/am2_vector.hpp"
 #include "s2/camera_conversation_dc.hpp"
+#include "s2/door_control_dc.hpp"
+#include "s2/ui_state_dc.hpp"
 #include <cmath>
 #include <cfloat>
 #include <cstring>
@@ -46,7 +48,7 @@ namespace s2 {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float GetCharacterCollisionRadius(const Character *character);
 std::int32_t plymGetPartyAuthorStatus(shen_name name);
-static std::int32_t plymRequestSpecialModeTarget(shen_name character);
+std::int32_t plymRequestSpecialModeTarget(shen_name character);
 float mtwkGetRegionTimeOverride(const MotionWork *work, std::uint32_t region);
 
 // @verified - d
@@ -1271,11 +1273,21 @@ bool plymCanEvaluateSearchTargets() {
         return false;
     if (model->padFlags & 0x800U)
         return false;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_doorEntrySubject)
+        return true;
+#endif
     if (!model->motion)
         return false;
     const std::uint16_t motion = mtwkGetAnimationId(model->motion, static_cast<MotionRegion>(0));
     if (motion == 0xf024U || motion == 0xf029U)
         return false;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (motion == 0xf034U)
+        return false;
+    if (GetShouldRenderIcons(ItemEffectMessage))
+        return false;
+#endif
     if (runtime->flags & 0x40000U)
         return false;
     return true;
@@ -1464,6 +1476,9 @@ void UpdatePlayerMotionCounters(PlayerMovementState &movement) {
 
 // @verified - d
 void ProcessPlayerMotionFlagCursor(PlayerMovementState &movement) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    movement.playerMotionFlags &= 0xe7ffffffU;
+#endif
     const std::byte *cursor = movement.playerMotionFlagCursor;
     if (!cursor)
         return;
@@ -1478,9 +1493,14 @@ void ProcessPlayerMotionFlagCursor(PlayerMovementState &movement) {
                 movement.playerMotionFlags |= value;
             if (flags & 0x20000000U)
                 movement.playerMotionFlags &= ~value;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (flags & 0x8000000U)
+                movement.playerMotionFlags |= 0x8000000U;
+            if (flags & 0x10000000U)
+                movement.playerMotionFlags |= 0x10000000U;
+#endif
         }
-        const std::uint8_t *widths = motionFrameCommandWidths;
-        cursor += widths[opcode];
+        cursor += motionFrameCommandWidths[opcode];
     }
     movement.playerMotionFlagCursor = cursor;
 }
@@ -1637,6 +1657,11 @@ void plymInitializeMotionBinding(PlayerMovementState &movement) {
     MotionWork *const motion = movement.motion;
     if (!motion)
         return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    movement.firstScale = 1.0f;
+    movement.secondScale = 1.0f;
+    movement.verticalMotionScale = 1.0f;
+#endif
     mtwkSetExtraFlag(motion, 55, 0);
     mtwkAssignTargetCallback(motion, plymAdjustControllerGroundTarget, 25);
     mtwkAssignTargetCallback(motion, plymAdjustControllerGroundTarget, 30);
@@ -1682,6 +1707,9 @@ void ClearPlayerPlacementHistory(PlayerModelState &state) {
 // @verified - d
 void plymUpdateLockOnCharacter(PlayerModelState &state) {
     const std::int32_t camera = camCtrlGetState();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::uint32_t previousFlags = state.flags;
+#endif
     const std::uint32_t previous = state.lockOnCharacterName;
     state.lockOnCharacterName = 0;
     const std::uint32_t target = srchCheckFlags(6);
@@ -1690,6 +1718,7 @@ void plymUpdateLockOnCharacter(PlayerModelState &state) {
         if (previous != target)
             ClearPlayerPlacementHistory(state);
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(state.flags & 0x8000000U)) {
         if (camera != 24 || !target || !npcGetCanInteract(target))
             return;
@@ -1701,6 +1730,23 @@ void plymUpdateLockOnCharacter(PlayerModelState &state) {
             return;
         state.flags &= ~0x8000000U;
     }
+#else
+    if (!(state.flags & 0x8000000U)) {
+        if (camera == 24 && target && npcGetCanInteract(target))
+            state.flags |= 0x8000000U;
+    } else {
+        if (camera != 24)
+            state.flags &= ~0x8000000U;
+        if (!target || !npcGetCanInteract(target))
+            state.flags &= ~0x8000000U;
+    }
+    if (state.flags & 0x8000000U) {
+        if (!(ccmGetFlags(state.character) & 0x800U))
+            toggleCCMflagsByAmt(state.character, 0x800U);
+    } else if (!(state.movementState->flags & 8U) && (previousFlags & 0x8000000U)) {
+        ccmClearFlags(state.character, 0x800U);
+    }
+#endif
 }
 
 
@@ -1812,12 +1858,17 @@ void SynchronizePlayerModelState(Character *character, PlayerModelState &state) 
 
 // @verified - d
 static void plymUpdateSinMotionCounter(PlayerModelState &state) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (g_playerRuntimePointer->flags & 0x40000U) {
         if (static_cast<std::int8_t>(state.motionInputState) == 10)
             plymRequestSpecialModeTarget(SHEN_NAME(SIN_));
     } else {
         ++state.specialModeFrame;
     }
+#else
+    if (!(g_playerRuntimePointer->flags & 0x40000U))
+        ++state.specialModeFrame;
+#endif
 }
 
 
@@ -1906,7 +1957,7 @@ std::int32_t plymSetSpecialModeTargetCharacter(shen_name character) {
 
 
 // @verified - d
-static std::int32_t plymRequestSpecialModeTarget(shen_name character) {
+std::int32_t plymRequestSpecialModeTarget(shen_name character) {
     PlayerModelState *const model = g_playerRuntimePointer->model;
     if (!(g_playerRuntimePointer->flags & 0x40000U))
         return -1;
@@ -2005,6 +2056,13 @@ static void plymDrawDialoguePlacementDebug(PlayerModelState *state) {
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+static void plymDialogueModeNullsub(PlayerModelState *) {
+}
+#endif
+
+
 // @verified - d
 void plymSetDialogueMode() {
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
@@ -2013,6 +2071,9 @@ void plymSetDialogueMode() {
         return;
     plymDialogueNullsub(model);
     plymDrawDialoguePlacementDebug(model);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    plymDialogueModeNullsub(model);
+#endif
     ApplyS2DialogueMode(2);
     if (g_inputBuffer[3].pressedPriority & 4U)
         runtime->field04 ^= 0x40000000;
@@ -2122,6 +2183,20 @@ void UpdatePlayerDeltaSpeedRatio(PlayerModelState &state) {
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+bool IsMovementGateExemptState(const PlayerModelState &state) {
+    if (state.motionState == 2)
+        return true;
+    if (state.motionState == 6)
+        return true;
+    if (state.motionState == 1)
+        return true;
+    return false;
+}
+#endif
+
+
 // @verified - d
 void UpdateTargetWorldMovementGate(PlayerModelState &state) {
     PlayerMovementState *const movement = state.movementState;
@@ -2136,7 +2211,11 @@ void UpdateTargetWorldMovementGate(PlayerModelState &state) {
     Matrix4x4::TransformPoint(state.searchLocation, local);
     PopCurrentMatrix(1);
     local.z = -local.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (local.z < 0.0f || static_cast<float>(movement->targetHeightScale - 1) * 0.30000001f < local.z) {
+#else
+    if ((local.z < 0.0f || static_cast<float>(movement->targetHeightScale - 1) * 0.30000001f < local.z) && !IsMovementGateExemptState(state)) {
+#endif
         const std::int16_t delta = static_cast<std::int16_t>(state.desiredYaw - movement->targetWorldYaw);
         if (local.y > static_cast<float>(movement->targetHeightScale) * 0.30000001f * 0.5f) {
             if (delta > 0x4000)
@@ -2222,7 +2301,13 @@ void PreparePlayerMovementContext(PlayerModelState &state) {
     PlayerPlacementNode *const scratch = &state.placementScratch;
     root->next = 0;
     scratch->next = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     root->flags &= 0x7ffffff7U;
+#else
+    std::uint32_t flags = root->flags & 0x7ffffff7U;
+    flags &= 0xfff6dfffU;
+    root->flags = flags;
+#endif
     scratch->flags = (scratch->flags & 0x7ffff7f7U) | 0x800U;
     root->character = state.character;
     if (state.padFlags & 0x40U) {
@@ -2646,12 +2731,20 @@ std::int32_t SelectPlayerWalkRequestIndex(std::int16_t delta) {
 
 // @verified - d
 std::int32_t SelectPlayerTurnRequestIndex(std::int16_t delta) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     static const std::int32_t turnRequestIndices[8] = {0, 11, 12, 13, 14, 15, 16, 17};
+#else
+    static const std::int32_t turnRequestIndices[8] = {0, 11, 12, 13, 20, 16, 17, 18};
+#endif
     std::int32_t sector = static_cast<std::uint16_t>(delta) + 0x1000;
     sector = (sector >> 12) / 2 & 7;
     if (!sector) {
         if (delta < 0)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             return 18;
+#else
+            return 19;
+#endif
         return 10;
     }
     return turnRequestIndices[sector];
@@ -2662,17 +2755,28 @@ std::int32_t SelectPlayerTurnRequestIndex(std::int16_t delta) {
 std::int32_t SelectPlayerReverseRequestIndex(std::int16_t delta) {
     const std::int32_t sector = ((static_cast<std::uint16_t>(delta) + 0x1000) >> 12) / 2 & 7;
     if (sector == 4)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         return 19;
+#else
+        return 21;
+#endif
     return 1;
 }
 
 
 // @verified - d
 std::int32_t SelectPlayerDirectionalMotion(PlayerMotionRequest &request, std::int32_t mode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     static const std::uint32_t directionalMotions[20] = {0xf002, 0xf005, 0xf005, 0xf02c, 0xf02d, 0xf02e, 0xf02f, 0xf032, 0xf031, 0xf030, 0xf020, 0xf021, 0xf022,
         0xf023, 0xf024, 0xf028, 0xf027, 0xf026, 0xf025, 0xf034};
     static const std::uint16_t directionalMotionYaws[20] = {
         0, 0, 0, 8192, 16384, 24576, 32768, 40960, 49152, 57344, 4096, 8192, 16384, 24576, 32768, 40960, 49152, 57344, 61440, 32768};
+#else
+    static const std::uint32_t directionalMotions[22] = {0xf002, 0xf005, 0xf005, 0xf02c, 0xf02d, 0xf02e, 0xf02f, 0xf032, 0xf031, 0xf030, 0xf020, 0xf021, 0xf022,
+        0xf023, 0xf024, 0xf029, 0xf028, 0xf027, 0xf026, 0xf025, 0xf024, 0xf034};
+    static const std::uint16_t directionalMotionYaws[22] = {
+        0, 0, 0, 8192, 16384, 24576, 32768, 40960, 49152, 57344, 4096, 8192, 16384, 24576, 32768, 32768, 40960, 49152, 57344, 61440, 32768, 32768};
+#endif
     std::int32_t index = 0;
     std::int16_t delta = request.targetYaw - request.currentYaw;
     switch (mode) {
@@ -2686,6 +2790,10 @@ std::int32_t SelectPlayerDirectionalMotion(PlayerMotionRequest &request, std::in
         index = SelectPlayerReverseRequestIndex(delta);
         break;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (index == 20)
+        index = *reinterpret_cast<std::int8_t *>(&request.retained4e) < 0 ? 15 : 14;
+#endif
     request.turnMotion = directionalMotions[index];
     request.authoredYaw = static_cast<std::int16_t>(directionalMotionYaws[index]);
     request.requestedYaw = static_cast<std::int16_t>(delta - request.authoredYaw);
@@ -3181,7 +3289,12 @@ std::int32_t RequestPlayerMotion(PlayerMovementState &movement, std::int32_t req
     request.turnMotion = 0;
     request.authoredYaw = 0;
     request.playerMotionFlags = movement.playerMotionFlags;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     request.flags = 0;
+#else
+    request.flags = movement.flags & 8U;
+    *reinterpret_cast<std::int8_t *>(&request.retained4e) = *reinterpret_cast<std::int8_t *>(&movement.retained46);
+#endif
     switch (requested) {
     case -1:
         request.motion = -2;

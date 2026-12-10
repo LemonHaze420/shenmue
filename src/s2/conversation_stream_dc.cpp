@@ -49,7 +49,11 @@ void MountSceneConversationIndex();
 std::uint32_t *LoadSceneAudioIndex(const char *name, std::int32_t scene, std::int32_t allocateFromBack);
 SceneAudioBank g_sceneMusicBanks[2] = {};
 void *g_sceneMusicPartitionInfo[2] = {};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 AudioPartition g_audioPartitions[16];
+#else
+AudioPartition g_audioPartitions[12];
+#endif
 std::int32_t g_audioPartitionCount = 0;
 
 void InitializeStreamingAudio() {
@@ -137,8 +141,13 @@ void SceneSoundInitializationNullsub() {
 
 void ReleaseConversationVoice(ConversationStream &stream) {
     ADXT_Destroy(static_cast<ADXT>(stream.handle));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (stream.compressedBuffer != g_conversationVoiceMemory)
         HLib::FreeTaskData(stream.compressedBuffer);
+#else
+    if (stream.compressedBuffer == g_conversationVoiceMemory)
+        g_sharedConversationStream = 0;
+#endif
 }
 
 // @verified - d
@@ -147,11 +156,18 @@ bool StartConversationStream(ConversationStream &stream, std::int32_t partition,
     if (!AllocateConversationVoice(stream, output))
         return false;
     stream.volume = -1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     stream.baseAttenuation = -1;
+#endif
     stream.frameScale = 256;
     stream.cameraCode = 0;
     stream.paused = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     stream.remainingFrames = 600;
+#else
+    stream.remainingFrames = 30;
+    stream.previousPlaybackTime = 0;
+#endif
     ADXT_StartAfs(static_cast<ADXT>(stream.handle), partition, entry);
     return true;
 }
@@ -257,7 +273,11 @@ void *AllocateAudioPartitionInfo(std::int32_t entryCount) {
 
 // @verified - d
 void ResetAudioPartitions() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     for (std::int32_t index = g_audioPartitionCount; index < 16; ++index)
+#else
+    for (std::int32_t index = g_audioPartitionCount; index < 12; ++index)
+#endif
         g_audioPartitions[index].id = -1;
 }
 
@@ -269,11 +289,19 @@ std::int32_t LoadAudioPartition(const char *directory, const char *filename, voi
 
 AudioPartition *MountAudioPartition(const char *directory, const char *filename, std::int32_t entries, void *providedInfo) {
     std::int32_t index;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     for (index = 0; index < 16; ++index)
         if (g_audioPartitions[index].id == -1)
             break;
     if (index > 15)
         return 0;
+#else
+    for (index = 0; index < 12; ++index)
+        if (g_audioPartitions[index].id == -1)
+            break;
+    if (index > 11)
+        return 0;
+#endif
     AudioPartition *const partition = &g_audioPartitions[index];
     partition->id = index;
     if (providedInfo)

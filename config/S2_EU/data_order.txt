@@ -540,6 +540,7 @@ bss	.data._Q27shenmue2s2.npcSlotFlags
 bss	.data._Q27shenmue2s2.npcSavedDateTime
 bss	.data._Q27shenmue2s2.npcPresentedTime
 bss	.data._Q27shenmue2s2.npcSpecialMotionEpoch
+bss	.data._Q27shenmue2s2.npcSpecialMotionFarCount
 bss	.data._Q27shenmue2s2.npcCurrentSeconds
 bss	.data._Q27shenmue2s2.npcScheduleSeedNames
 bss	.data._Q27shenmue2s2.hasPendingNpcScheduleSeeds
@@ -2549,3 +2550,15 @@ bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.currentCameraPosition
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.orbitCameraPosition
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.orbitCameraTarget
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagPlayerAlpha
+data	.data._Q27shenmue2s2.characterHumanDrawBudget
+data	.data._Q27shenmue2s2.npcUpdatedLastTick
+data	.data._Q27shenmue2s2.npcFillType
+data	.data._Q27shenmue2s2.mapAllowsAuthorSpawn
+data	.data._Q27shenmue2s2.characterLightAuthorOverride
+data	.data._Q27shenmue2s2.characterObjectDrawLimit
+data	.data._Q27shenmue2s2.characterPluralControlOffState
+data	.data._Q27shenmue2s2.characterLightMode
+data	.data._Q27shenmue2s2.characterGlobalLighting
+data	.data._Q27shenmue2s2.characterAmbientLighting
+data	.data._Q27shenmue2s2.characterLightRoot
+data	.data._Q27shenmue2s2.g_characterShadowStrength

@@ -15,11 +15,7 @@
 
 namespace shenmue {
 namespace s2 {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-std::int32_t g_loadScreenSpriteTexture = -1;
-#else
 std::int32_t g_loadScreenSpriteTexture = 0;
-#endif
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::int32_t kLoadingSpriteSlot = 34;
 #else

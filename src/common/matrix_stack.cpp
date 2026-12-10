@@ -984,11 +984,7 @@ void Matrix4x4::RotateAroundY(float sine, float cosine) {
     matrix_stack::RotateYSinCos(sine, cosine);
 }
 
-#if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
-// @verified - d
-void Matrix4x4::RotateAroundY_Wrapper(std::int32_t angle)
-#endif
-
+#if !SHENMUE_IS_S2
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S1) || (SHENMUE_IS_DEMO) || (!SHENMUE_IS_S2 && !SHENMUE_IS_S1 && !SHENMUE_IS_DEMO))
 // @verified - d
 void Matrix4x4::RotateAroundY_Wrapper(std::uint16_t angle)
@@ -999,11 +995,6 @@ void Matrix4x4::RotateAroundY_Wrapper(std::uint16_t angle)
     matrix_stack::RotateYSinCos(values.x, values.y);
 }
 
-#if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
-// @verified - d
-void Matrix4x4::RotateAroundX_Wrapper(std::int32_t angle)
-#endif
-
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S1) || (SHENMUE_IS_DEMO) || (!SHENMUE_IS_S2 && !SHENMUE_IS_S1 && !SHENMUE_IS_DEMO))
 // @verified - d
 void Matrix4x4::RotateAroundX_Wrapper(std::uint16_t angle)
@@ -1013,12 +1004,6 @@ void Matrix4x4::RotateAroundX_Wrapper(std::uint16_t angle)
     CalculateFixedSinCos(angle, &values);
     matrix_stack::RotateXSinCos(values.x, values.y);
 }
-
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-#if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
-// @verified - d
-void Matrix4x4::RotateAroundZ_Wrapper(std::int32_t angle)
-#endif
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S1) || (SHENMUE_IS_DEMO) || (!SHENMUE_IS_S2 && !SHENMUE_IS_S1 && !SHENMUE_IS_DEMO))
 // @verified - d
@@ -1044,10 +1029,12 @@ void Matrix4x4::preTranslate(float x, float y, float z) {
 }
 
 
+#if !SHENMUE_IS_S2
 // @verified - d
 void Matrix4x4::Scale(float x, float y, float z) {
     dc::sdk::njScale(SHENMUE_MATRIX_NULL, x, y, z);
 }
+#endif
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
 // @verified - d

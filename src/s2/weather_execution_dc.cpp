@@ -1569,7 +1569,11 @@ struct WeatherConditionData {
 
 void ReadWeatherConditionData() {
     void *const data = shenLoadFile("misc", "W_COND.BIN", WEATHER_CONDITION_STORAGE);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     *reinterpret_cast<WeatherConditionData *>(g_weatherConditions) = *static_cast<WeatherConditionData *>(data);
+#else
+    std::memcpy(g_weatherConditions, data, sizeof(g_weatherConditions));
+#endif
     HLib::FreeTaskData(data);
 }
 

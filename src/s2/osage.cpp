@@ -805,7 +805,11 @@ void mtAssignOsage(Character *character) {
     work->parameters = 0;
     work->mode = 0;
     if (FindMT7Node(model, 120))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         work->distanceLimit = 144.0f;
+#else
+        work->distanceLimit = 400.0f;
+#endif
     else if (FindMT7Node(model, 123))
         work->distanceLimit = 36.0f;
     else if (FindMT7Node(model, 129))
@@ -813,7 +817,11 @@ void mtAssignOsage(Character *character) {
     else if (FindMT7Node(model, 130))
         work->distanceLimit = 36.0f;
     else
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         work->distanceLimit = 4.0f;
+#else
+        work->distanceLimit = 16.0f;
+#endif
     MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     work->character = scenGetCharaName(control->scenarioTask, character);
     if (work->character) {
@@ -1865,31 +1873,59 @@ void ProcessNodeTree(MT7Node *model) {
                 break;
             case 121:
             case 132:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (hairDistance < 4)
+#else
+                if (hairDistance < 16)
+#endif
                     HairStrandTransform(*node, model);
                 break;
             case 125:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (hairDistance < 4)
+#else
+                if (hairDistance < 64)
+#endif
                     ObjectWindTransform(*node, model);
                 break;
             case 126:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (hairDistance < 4)
+#else
+                if (hairDistance < 16)
+#endif
                     WeatherWindTransform(*node, model);
                 break;
             case 124:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (hairDistance < 4)
+#else
+                if (hairDistance < 16)
+#endif
                     DelayedWeatherTransform(*node, model);
                 break;
             case 141:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (hairDistance < 4)
+#else
+                if (hairDistance < 16)
+#endif
                     OscillationTransform(*node, model);
                 break;
             case 127:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (hairDistance < 4)
+#else
+                if (hairDistance < 64)
+#endif
                     SimpleWindTransform(*node, model);
                 break;
             case 128:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (hairDistance < 4)
+#else
+                if (hairDistance < 64)
+#endif
                     SimpleWindTransformNoCollision(*node, model);
                 break;
             }
@@ -3725,8 +3761,15 @@ namespace {
 void Spring(OsageNode &node, float pitchRate, float yawRate, float pitchTarget, float yawTarget) {
     if (node.pitchScale > pitchTarget) {
         node.pitchScale -= motionScale * pitchRate;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (node.pitchScale < 0)
             node.pitchScale = 0;
+#else
+        if (pitchTarget - node.pitchScale > 0)
+            node.pitchScale = pitchTarget;
+        else if (node.pitchScale < 0)
+            node.pitchScale = 0;
+#endif
     } else {
         node.pitchScale += motionScale * pitchRate;
         if (node.pitchScale > pitchTarget)

@@ -502,9 +502,17 @@ bool AssignScenarioEventStateOperand(std::uint8_t mode, std::uint16_t objectId, 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void DisplayStepInfo() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetDebugScreenTextPosition(13, 2);
+#else
+    SetDebugScreenTextPosition(18, 2);
+#endif
     const std::int32_t step = g_storyStep;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     shenmue_s2_event_DebugLogToScreen("STEP %2d.%04d", static_cast<int>(step / 10000), static_cast<int>(step % 10000));
+#else
+    shenmue_s2_event_DebugLogToScreen("%2d.%04d", static_cast<int>(step / 10000), static_cast<int>(step % 10000));
+#endif
 }
 #endif
 

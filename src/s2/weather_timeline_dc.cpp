@@ -87,11 +87,13 @@ void BindWeatherDefinitionChunks(std::byte *data) {
         g_weatherDefinitionFile.snowCount = size / 4 - 2;
         ++chunk;
         g_weatherDefinitionFile.snowNodes = reinterpret_cast<std::uint32_t *>(chunk);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         chunk = FindNativeChunk("FCAS", reinterpret_cast<MapInfoChunk *>(data));
         size = static_cast<std::int32_t>(chunk->nextByteOffset);
         g_weatherDefinitionFile.forecastCount = size / 4 - 2;
         ++chunk;
         g_weatherDefinitionFile.forecastNodes = reinterpret_cast<std::uint32_t *>(chunk);
+#endif
     }
 }
 
@@ -105,8 +107,10 @@ void InitializeWeatherParameters() {
     g_weatherDefinitionFile.cloudCount = 0;
     g_weatherDefinitionFile.rainCount = 0;
     g_weatherDefinitionFile.snowCount = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_weatherDefinitionFile.forecastNodes = 0;
     g_weatherDefinitionFile.forecastCount = 0;
+#endif
     LoadWeatherDefinitionFile();
 }
 
@@ -164,8 +168,10 @@ WeatherData *SetupWeatherData(std::int32_t baseYear) {
     data->yearCount = 3;
     data->flags = 0;
     data->unknownValue = 0.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     data->forecastNodes = g_weatherDefinitionFile.forecastNodes;
     data->forecastNodeCount = g_weatherDefinitionFile.forecastCount;
+#endif
     return data;
 }
 
@@ -383,6 +389,7 @@ void SetWeatherChannelOverride(float intensity, std::int32_t channel, std::int32
     }
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t FindWeatherForecast(std::int32_t year, std::int32_t month, std::int32_t day) {
     const std::uint32_t *nodes = g_weatherDefinitionFile.forecastNodes;
     const std::int32_t count = g_weatherDefinitionFile.forecastCount;
@@ -415,6 +422,7 @@ std::int32_t FindCurrentWeatherForecastSecondary() {
     }
     return 0;
 }
+#endif
 
 } // namespace s2
 } // namespace shenmue

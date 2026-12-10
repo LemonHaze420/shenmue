@@ -46,6 +46,9 @@ void RotateLensFlareAlignment(const Vector3 *direction);
 #endif
 void DrawSunLensFlare(void *parameter);
 void UpdateSunForDateTime(const DateTime &date, float latitude, Vector3 &direction, float scale);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t SetLensFlareOcclusionIgnored(std::int32_t ignored);
+#endif
 
 } // namespace s2
 } // namespace shenmue

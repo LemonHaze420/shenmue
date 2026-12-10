@@ -3,6 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "s2/character_draw_tasks_dc.hpp"
+#include "s2/scene_state_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/motion_work_dc.hpp"
@@ -10,6 +11,7 @@
 #include "s2/character_model_dc.hpp"
 #include "s2/character_transparency_dc.hpp"
 #include "s2/hand_dc.hpp"
+#include "common/native_sqrt.hpp"
 #endif
 #endif
 
@@ -101,20 +103,33 @@ namespace s2 {
 
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 float g_motionVertexLinkDistance = 12.0f;
+#else
+float g_motionVertexLinkDistance = 144.0f;
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float mtwkSetVertexLinkDistance(float distance) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const float previous = g_motionVertexLinkDistance;
     g_motionVertexLinkDistance = distance;
+#else
+    const float previous = NativeSqrt(g_motionVertexLinkDistance);
+    g_motionVertexLinkDistance = distance * distance;
+#endif
     return previous;
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float mtwkGetVertexLinkDistance() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return g_motionVertexLinkDistance;
+#else
+    return NativeSqrt(g_motionVertexLinkDistance);
+#endif
 }
 #endif
 
@@ -3797,11 +3812,49 @@ HLib::Task *CharDraw_Human_Object_Enqueue(std::uint8_t nextFunctionIndex) {
     HLib::EnqueueTaskWithoutParameter(CharDrawObject_Callback, nextFunctionIndex, 2, static_cast<std::int32_t>(SHEN_NAME(DRWO)));
 #endif
 #if SHENMUE_IS_DC
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    characterHumanDrawBudget = 10.0f;
+    npcUpdatedLastTick = 0;
+    npcFillType = 0;
+    characterHumanDrawLimit = 49;
+#endif
     if (characterDrawTask) {
         CharacterDrawTaskParameters *const parameters = static_cast<CharacterDrawTaskParameters *>(HLib::GetTaskParameter(characterDrawTask));
         if (parameters)
             std::memset(parameters, 0, sizeof(*parameters));
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    mapAllowsAuthorSpawn = 0;
+    switch (g_currentMap) {
+    case SHEN_NAME4('W', 'B', '0', '1'):
+    case SHEN_NAME4('Q', 'R', 'R', '0'):
+    case SHEN_NAME4('A', 'R', 'C', '0'):
+    case SHEN_NAME4('W', 'K', 'A', '0'):
+    case SHEN_NAME4('A', 'R', 'A', '0'):
+    case SHEN_NAME4('W', 'T', 'A', '0'):
+    case SHEN_NAME4('W', 'E', 'G', '0'):
+    case SHEN_NAME4('A', 'R', 'M', '0'):
+    case SHEN_NAME4('A', 'K', 'S', '0'):
+    case SHEN_NAME4('W', 'E', 'T', '0'):
+    case SHEN_NAME4('A', 'K', 'T', '0'):
+    case SHEN_NAME4('A', 'K', 'Y', '0'):
+    case SHEN_NAME4('W', 'S', 'Y', '0'):
+    case SHEN_NAME4('A', 'K', 'T', '2'):
+    case SHEN_NAME4('A', 'K', 'S', '1'):
+    case SHEN_NAME4('W', 'S', 'G', '1'):
+    case SHEN_NAME4('W', 'E', 'M', '1'):
+    case SHEN_NAME4('W', 'E', 'S', '1'):
+    case SHEN_NAME4('A', 'K', 'T', '1'):
+    case SHEN_NAME4('W', 'R', 'S', '2'):
+    case SHEN_NAME4('A', 'K', 'A', '3'):
+    case SHEN_NAME4('A', 'K', 'T', '3'):
+    case SHEN_NAME4('A', 'K', 'A', '4'):
+    case SHEN_NAME4('Q', 'C', 'A', 'E'):
+    case SHEN_NAME4('W', 'E', 'S', 'M'):
+        mapAllowsAuthorSpawn = 1;
+        break;
+    }
+#endif
     npcPoolSizingModeOrOverride = -5;
 #else
     npcBatchCountOverride = 49;

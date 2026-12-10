@@ -1,3 +1,7 @@
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/areas/area_ycpa.hpp"
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 #include "s2/areas/area_ycpa.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -16,13 +20,28 @@
 namespace shenmue::s2::areas {
 namespace {
 constexpr float adviceDirections[24]{180, 165, 195, 150, 210, 135, 225, 120, 240, 105, 255, 90, 270, 75, 285, 60, 300, 45, 315, 30, 330, 15, 345, 0};
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void IdleAdviceActor(shen_name character) {
     EventSetMotion cue{.cleanup = 0, .character = character, .animation = 0xf002, .frame = 0, .speed = 1, .flags = YCPA_MOTION_NO_BLEND, .delay = 0};
     EVT_AT_SetMot_Callback(&cue);
     (void)GetMotionFrameCount(0xf002);
 }
-} // namespace
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 
+} // namespace
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void YcpaPrepareAdvice(void) {
+    FTBL.npcLockUnlock(YCPA_REN);
+    FTBL.npcLockUnlock(YCPA_YUA);
+    FTBL.EV_ControlPackageResources(2, 4, "YCPASUB", 0, 0);
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.HLib_EnqueueTaskWithoutParameter(YcpaAdviceCallback, 4, 11, YCPA_TASK);
+    EventDebugRegister(3, YcpaEndAdviceCallback, 0, 100000);
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void YcpaPrepareAdvice() {
     EV_npcLockUnlock(YCPA_YUA);
     EV_CheckWarmStartNpcRoute(YCPA_REN);
@@ -49,7 +68,19 @@ void YcpaPrepareAdvice() {
     HLib::Task *const task = HLib::EnqueueTaskWithoutParameter(YcpaAdviceCallback, 4, 0x0b, static_cast<std::int32_t>(YCPA_TASK.name));
     HLib::SetupTimedTask(task, 3);
 }
+#endif
 
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void YcpaAdviceCallback(void *unused) {
+    if (FTBL.EV_GetShenmueFlag(794))
+        QueueEventMessage("おい、近づきすぎだ！", 0, 60);
+    else
+        QueueEventMessage("ばか、近づきすぎだ！＆何度も言わせるな。", 0, 60);
+    FTBL.HLib_SetCurrentTaskTo(YcpaEndAdviceCallback);
+    FTBL.HLib_SetupTaskDelay(80);
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void YcpaAdviceCallback(void *) {
     EV_ResetFreeTalkFlags();
     Vector3 player, companion;
@@ -264,4 +295,8 @@ void YcpaAdviceCallback(void *) {
     HLib::SetCurrentTaskTo(YcpaEndAdviceCallback);
     HLib::SetupTaskDelay(100);
 }
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+
 } // namespace shenmue::s2::areas
+#endif

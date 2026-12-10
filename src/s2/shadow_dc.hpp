@@ -97,6 +97,9 @@ static const char *shadowModelTokens[] = {
 #endif
 extern ShadowShapeNode *g_shadowChestShape, *g_shadowArmShape;
 extern ShadowDrawParameters g_shadowDrawParameters;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern std::int32_t g_characterShadowStrength;
+#endif
 extern std::int32_t g_shadowVertexCapacity, g_shadowClipCapacity, g_shadowPolygonCapacity;
 extern ShadowVolumeVertex *g_shadowVertices, *g_shadowExtrudedVertices, *g_shadowNearPlaneVertices, *g_shadowEdgeNearPoints, *g_shadowEdgeFarPoints;
 extern std::uint8_t *g_shadowEdgeFlags;

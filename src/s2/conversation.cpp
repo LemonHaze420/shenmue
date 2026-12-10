@@ -12988,7 +12988,11 @@ ConversationBuffer *shenPlayAudioWithFlags(const char *voiceCode, std::uint32_t 
 
 // @verified - d
 ConversationBuffer *EV_PlayDialogue(const char *code) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return shenPlayAudio(code, shen_name(), 4);
+#else
+    return shenPlayAudio(code, shen_name(), 4, 0);
+#endif
 }
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -13352,7 +13356,11 @@ void ReleaseConversationBuffersIfPlaybackDisabled(std::int32_t releaseBuffers) {
             } while (--remaining);
         }
     } else if (!GetConversationPlaybackEnabled()) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         cvsDestroySubtitles(reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask);
+#else
+        RetireConversationSubtitles(1);
+#endif
     }
 }
 

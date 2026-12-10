@@ -172,7 +172,11 @@ void qron_task_Enqueue() {
     control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     SetCharacterWorldYaw(control->ryo, yaw);
     ResetQronSceneChange();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     HLib::EnqueueTaskWithoutParameter(QronFloorControl_Callback, 13, 14, static_cast<std::int32_t>(TASK_QRON));
+#else
+    HLib::EnqueueTaskWithoutParameter(QronFloorControl_Callback, 12, 14, static_cast<std::int32_t>(TASK_QRON));
+#endif
     if (!(runtime.flags & 2U))
         SetIsSkySetup(0);
     if (!(runtime.flags & 0x10U)) {
@@ -746,7 +750,13 @@ void QronFloorControl_Callback(void *) {
 // @verified - d
 HLib::Task *QueueQronSceneChange() {
     SetPlayerControlEnabled(0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetScreenFilmFade(20, 0, 0, 0, 0, 255, 0, 0, 0);
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+    SetScreenFilmFade(37, 0, 0, 0, 0, 255, 0, 0, 0);
+#else
+    SetScreenFilmFade(31, 0, 0, 0, 0, 255, 0, 0, 0);
+#endif
     spmFadeOut(0);
     return HLib::EnqueueTaskWithoutParameter(QronSceneChange_Callback, 3, 2, static_cast<std::int32_t>(TASK_QRON));
 }

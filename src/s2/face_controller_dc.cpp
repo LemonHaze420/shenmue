@@ -153,7 +153,11 @@ void AttachFacialController(Character *character) {
         task->clip = 0;
         task->clipFrame = 0;
         task->clipDuration = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         task->blinkInterval = 270;
+#else
+        task->blinkInterval = 210;
+#endif
         task->enabled = 1;
         task->blinkFrame = 0;
         task->retainedState = 0;
@@ -184,7 +188,11 @@ void SetFacialBlinkDelay(Character *character, std::int32_t delay) {
     if (character) {
         FacialTaskData *const task = static_cast<FacialTaskData *>(charFindComp(character, CHARACTER_FACE));
         if (task)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             task->blinkInterval = delay;
+#else
+            task->blinkInterval = delay ? delay + 90 : 0;
+#endif
     }
 }
 

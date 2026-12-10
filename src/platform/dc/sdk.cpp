@@ -1,7 +1,7 @@
 #include "auto_test.hpp"
 #include "platform/dc/sdk.hpp"
 #include "common/types.hpp"
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "platform/dc/am2_vector.hpp"
 #endif
 
@@ -508,7 +508,7 @@ void SetLightEnabled(std::uint32_t index, std::int32_t enabled) {
 
 // @verified - d
 void SetLightPosition(std::uint32_t index, float x, float y, float z) {
-#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_IS_S2
     float *const light = reinterpret_cast<float *>(g_lightRecords[index]);
     light[0x34 / 4] = x;
     light[0x38 / 4] = y;
@@ -522,7 +522,7 @@ void SetLightPosition(std::uint32_t index, float x, float y, float z) {
 
 // @verified - d
 void SetLightDirection(std::uint32_t index, float x, float y, float z) {
-#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_IS_S2
     std::uint32_t *const light = g_lightRecords[index];
     *reinterpret_cast<float *>(light + 0x40 / 4) = x;
     *reinterpret_cast<float *>(light + 0x44 / 4) = y;

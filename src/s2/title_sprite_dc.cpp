@@ -119,7 +119,11 @@ void DrawTitleLogo(std::int32_t texture, float alpha) {
     packet.colour = (static_cast<std::uint32_t>(opacity) << 24U) | 0x00ffffffU;
     AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, 240, static_cast<std::int16_t>(titleLogoDimensions[texture - 2][0]),
         static_cast<std::int16_t>(titleLogoDimensions[texture - 2][1]));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     DrawLegacySpritePacket(packet, titleSpriteTextures[texture], 1.1f);
+#else
+    DrawLegacySpritePacket(packet, titleSpriteTextures[texture], -1.9f);
+#endif
 }
 
 // @verified - d

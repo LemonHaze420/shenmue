@@ -1141,8 +1141,15 @@ std::int32_t srchSetLookMode() {
     EV_SetCharDisplay(control->ryo, CVM_DisplayEnabled, 1);
     shenFreeTempModel();
     MT7Node *const root = GetPropRoot();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     UpdatePropSearchVisibility(root->child, 0, 0);
     srchRegisterAndPush(root->child);
+#else
+    if (root) {
+        UpdatePropSearchVisibility(root->child, 0, 0);
+        srchRegisterAndPush(root->child);
+    }
+#endif
     mtwkResetBlends();
     srchReset();
     camCtrlSetLookAroundMode();
