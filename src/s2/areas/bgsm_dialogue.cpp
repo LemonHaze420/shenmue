@@ -1,4 +1,5 @@
 #include "s2/areas/area_bgsm.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/author.hpp"
 #include "s2/event_queued.hpp"
 #include "s2/event_runtime.hpp"
@@ -9,6 +10,26 @@
 #include "s2/sk_event.hpp"
 #include "s2/ui.hpp"
 namespace shenmue::s2::areas {
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmTalk(void *data) {
+    BgsmWork *work = data;
+    FTBL.CheckHelpIcon(1, 0, 0);
+    EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 0);
+    EVT_AT_SetPos(BGSM_RYO, BGSM_BASE, 0, 0, -2, 0);
+    EVT_AT_SetAngY(BGSM_RYO, BGSM_BASE, 180, 0);
+    EVT_AT_SetPos(work->opponent, BGSM_BASE, 0, 0, 1.05f, 0);
+    EVT_AT_SetAngY(work->opponent, BGSM_BASE, 22.5f, 0);
+    EVT_AT_SetMot(BGSM_RYO, 0xf002, 0, 1, 0x40000000, 0);
+    EVT_AT_SetMot(work->opponent, bgsmIdleMotions[bgsmOpponentPose], 0, 1, 0x50000000, 0);
+    BgsmAppendVoice(1, "001");
+    BgsmAppendVoice(1, "002");
+    EVT_AT_SetCam(4000, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+    BgsmCheckMoney(work);
+    BgsmCheckTime();
+    BgsmQueueVoices(work->self, 8, 0, 0);
+}
+#else
 void BgsmTalk(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     CheckHelpIcon(1, 0, CheckHelpIconOp::Set);
@@ -38,6 +59,25 @@ void BgsmTalk(void *data) {
         HLib::SetCurrentTaskTo(BgsmSleep);
     BgsmQueueVoices(work.self);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void BgsmCheckMoney(BgsmWork *work) {
+    if (FTBL.GetPlayerStat(2) < work->minimumBet)
+        FTBL.HLib_SetCurrentTaskTo(BgsmNoMoney);
+    else
+        FTBL.HLib_SetCurrentTaskTo(BgsmInfoSelect);
+#else
+int BgsmCheckMoney(BgsmWork *work) {
+    if (FTBL.GetPlayerStat(2) >= work->minimumBet) {
+        FTBL.HLib_SetCurrentTaskTo(BgsmInfoSelect);
+        return 0;
+    }
+    FTBL.HLib_SetCurrentTaskTo(BgsmNoMoney);
+    return 1;
+#endif
+}
+#else
 bool BgsmCheckMoney(BgsmWork &work) {
     if (static_cast<std::int32_t>(GetPlayerStat(PlayerStatsId::Cash)) >= work.minimumBet) {
         HLib::SetCurrentTaskTo(BgsmInfoSelect);
@@ -46,6 +86,31 @@ bool BgsmCheckMoney(BgsmWork &work) {
     HLib::SetCurrentTaskTo(BgsmNoMoney);
     return true;
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+int BgsmCheckTime(void) {
+    int stopped = 0;
+    if (!FTBL.shenGetMinutesUntilNextFrameMinute()) {
+        FTBL.HLib_SetCurrentTaskTo(BgsmSleep);
+        stopped = 1;
+    }
+    return stopped;
+}
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmNoMoney(void *data) {
+    BgsmWork *work = data;
+    EVT_AT_SetCam(4701, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+    EVT_AT_SetPos(BGSM_RYO, BGSM_BASE, 0, 0, -.6f, 0);
+    EVT_AT_SetAngY(BGSM_RYO, BGSM_BASE, 180, 0);
+    EVT_AT_SetMot(BGSM_RYO, 0xf002, 0, 1, 0x40000000, 0);
+    EVT_AT_SetFaceLooks(work->opponent, 0, 16, 1, 0);
+    BgsmAppendVoice(0, "004");
+    BgsmAppendVoice(1, "018");
+    FTBL.HLib_SetCurrentTaskTo(BgsmStop);
+    BgsmQueueVoices(work->self, 8, 0, 0);
+}
+#else
 void BgsmNoMoney(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     BgsmCamera(4701);
@@ -58,6 +123,22 @@ void BgsmNoMoney(void *data) {
     HLib::SetCurrentTaskTo(BgsmStop);
     BgsmQueueVoices(work.self);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmSleep(void *data) {
+    BgsmWork *work = data;
+    EVT_AT_SetPos(BGSM_RYO, BGSM_BASE, 0, 0, -.6f, 0);
+    EVT_AT_SetAngY(BGSM_RYO, BGSM_BASE, 180, 0);
+    EVT_AT_SetMot(BGSM_RYO, 0xf002, 0, 1, 0x40000000, 0);
+    EVT_AT_SetCam(4701, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+    EVT_AT_SetFaceLooks(work->opponent, 0, 16, 1, 0);
+    BgsmAppendVoice(1, "063");
+    BgsmAppendVoice(0, "012");
+    BgsmAppendVoice(1, "064");
+    FTBL.HLib_SetCurrentTaskTo(BgsmStop);
+    BgsmQueueVoices(work->self, 8, 0, 0);
+}
+#else
 void BgsmSleep(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     BgsmPosition(BGSM_RYO, BGSM_BASE, {0, 0, -.6f});
@@ -71,6 +152,49 @@ void BgsmSleep(void *data) {
     HLib::SetCurrentTaskTo(BgsmStop);
     BgsmQueueVoices(work.self);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmInfoSelect(void *data) {
+    BgsmWork *work = data;
+    int delay = 0;
+    switch (work->state) {
+    case 0:
+        EVT_AT_SetCam(4100, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        EVT_AT_SetPos(BGSM_RYO, BGSM_BASE, 0, 0, -.6f, 0);
+        EVT_AT_SetAngY(BGSM_RYO, BGSM_BASE, 180, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#else
+        EVT_AT_SetPos(work->opponent, BGSM_BASE, 0, 0, 1.05f, 0);
+        EVT_AT_SetAngY(work->opponent, BGSM_BASE, 22.5f, 0);
+#endif
+        EVT_AT_SetMot(BGSM_RYO, 0xf002, 0, 1, 0x40000000, 0);
+        EVT_AT_SetMot(work->opponent, bgsmIdleMotions[bgsmOpponentPose], 0, 1, 0x50000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        QueueSkChoiceWait(work->self, 65535, 36, 369, 34, 154, 32767, 0);
+#else
+        QueueSkChoiceWait(work->self, 65535, 36, 369, 154, 154, 32767, 0);
+#endif
+        EVT_AT_SetPoint(BGSM_RYO, work->opponent, 5, 3, 0, 0, 0, 0x20000000);
+        EVT_AT_SetPoint(work->opponent, BGSM_RYO, 5, 3, 0, 0, 0, 0x20000000);
+        EVT_AT_SetFaceLooks(work->opponent, 0, 16, 1, 0);
+        ++work->state;
+        break;
+    case 1: {
+        int choice = FTBL.shenGetCtrlSpeakIconFlag();
+        if (choice == 36)
+            FTBL.HLib_SetCurrentTaskTo(BgsmPlay);
+        else if (choice == 369)
+            FTBL.HLib_SetCurrentTaskTo(BgsmInfo);
+        else
+            FTBL.HLib_SetCurrentTaskTo(BgsmNoGame);
+        work->state = 0;
+        break;
+    }
+    }
+    if (delay > 0)
+        FTBL.HLib_SetupTaskDelay(delay);
+}
+#else
 void BgsmInfoSelect(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     if (work.state) {
@@ -107,6 +231,30 @@ void BgsmInfoSelect(void *data) {
     SetHighModelAndFaceFlagsForChara(ctrlGetCharaByName(work.opponent), FacialExpressionId::Normal, 16, 1);
     ++work.state;
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmPlay(void *data) {
+    BgsmWork *work = data;
+    if (!work->state) {
+        EVT_AT_SetCam(4200, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        BgsmAppendVoice(0, "001");
+        ++work->state;
+    } else {
+        EVT_AT_SetCam(4203, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        if (FTBL.shenGetRandomInt32(2))
+            BgsmAppendVoice(1, "003");
+        else
+            BgsmAppendVoice(1, "004");
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#else
+        BgsmAppendVoice(1, "075");
+#endif
+        FTBL.HLib_SetCurrentTaskTo(BgsmBet);
+        work->state = 0;
+    }
+    BgsmQueueVoices(work->self, 8, 0, 0);
+}
+#else
 void BgsmPlay(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     if (!work.state) {
@@ -122,6 +270,29 @@ void BgsmPlay(void *data) {
     }
     BgsmQueueVoices(work.self);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmNoGame(void *data) {
+    BgsmWork *work = data;
+    if (!work->state) {
+        EVT_AT_SetCam(4700, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        if (FTBL.shenGetRandomInt32(2))
+            BgsmAppendVoice(0, "008");
+        else
+            BgsmAppendVoice(0, "009");
+        ++work->state;
+    } else {
+        EVT_AT_SetCam(4701, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        if (FTBL.shenGetRandomInt32(2))
+            BgsmAppendVoice(1, "061");
+        else
+            BgsmAppendVoice(1, "062");
+        FTBL.HLib_SetCurrentTaskTo(BgsmStop);
+        work->state = 0;
+    }
+    BgsmQueueVoices(work->self, 8, 0, 0);
+}
+#else
 void BgsmNoGame(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     if (!work.state) {
@@ -136,6 +307,53 @@ void BgsmNoGame(void *data) {
     }
     BgsmQueueVoices(work.self);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmInfo(void *data) {
+    BgsmWork *work = data;
+    bgsmInfoPlayed = 1;
+    switch (work->state) {
+    case 0:
+        EVT_AT_SetCam(4204, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        EVT_AT_SetPoint(BGSM_RYO, work->opponent, 5, 3, 0, 0, 0, 0x20000000);
+        EVT_AT_SetPoint(work->opponent, BGSM_RYO, 5, 3, 0, 0, 0, 0x20000000);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#else
+        EVT_AT_SetMot(work->opponent, *(bgsmOpponentPose + bgsmTalkMotions), 0, 1, 0x10000000, 0);
+#endif
+        if (FTBL.shenGetRandomInt32(2))
+            BgsmAppendVoice(0, "002");
+        else
+            BgsmAppendVoice(0, "003");
+        ++work->state;
+        break;
+    case 1:
+        EVT_AT_SetCam(4201, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        BgsmAppendVoice(1, "005");
+        BgsmAppendVoice(1, "006");
+        ++work->state;
+        break;
+    case 2:
+        EVT_AT_SetCam(4202, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        BgsmAppendVoice(1, "007");
+        BgsmAppendVoice(1, "008");
+        BgsmAppendVoice(1, "009");
+        BgsmAppendVoice(1, "010");
+        BgsmAppendVoice(1, "011");
+        BgsmAppendVoice(1, "012");
+        BgsmAppendVoice(1, "013");
+        BgsmAppendVoice(1, "014");
+        BgsmAppendVoice(1, "015");
+        BgsmAppendVoice(1, "016");
+        BgsmAppendVoice(1, "017");
+        BgsmCheckMoney(work);
+        BgsmCheckTime();
+        work->state = 0;
+        break;
+    }
+    BgsmQueueVoices(work->self, 8, 0, 0);
+}
+#else
 void BgsmInfo(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     switch (work.state) {
@@ -167,6 +385,38 @@ void BgsmInfo(void *data) {
     }
     BgsmQueueVoices(work.self);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmBet(void *data) {
+    BgsmWork *work = data;
+    int delay = 0;
+    switch (work->state) {
+    case 0:
+        EVT_AT_SetPoint(BGSM_RYO, BGSM_BASE, -1, 3, 1, 0, 0, 0x20000000);
+        EVT_AT_SetCam(4300, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        EVT_AT_SetPoint(BGSM_RYO, work->opponent, 5, 3, 0, 0, 0, 0x20000000);
+        EVT_AT_SetPoint(work->opponent, BGSM_RYO, 5, 3, 0, 0, 0, 0x20000000);
+        QueueSkMoneyIconWait(work->self, (short)work->maximumBet, (short)work->minimumBet, 0);
+        ++work->state;
+        break;
+    case 1:
+        work->wager = FTBL.GetNumBet();
+        if (work->wager > 0) {
+            int cash;
+            BgsmPlayVoice(1, "019", 0);
+            cash = FTBL.GetPlayerStat(2);
+            cash -= work->wager;
+            FTBL.SetPlayerStat(2, cash);
+            FTBL.HLib_SetCurrentTaskTo(BgsmSelectSet);
+        } else
+            FTBL.HLib_SetCurrentTaskTo(BgsmNoGame);
+        work->state = 0;
+        break;
+    }
+    if (delay > 0)
+        FTBL.HLib_SetupTaskDelay(delay);
+}
+#else
 void BgsmBet(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     if (work.state) {
@@ -190,4 +440,7 @@ void BgsmBet(void *data) {
     QueueSkMoneyIconWait(work.self, static_cast<std::int16_t>(work.maximumBet), static_cast<std::int16_t>(work.minimumBet));
     ++work.state;
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2::areas
+#endif

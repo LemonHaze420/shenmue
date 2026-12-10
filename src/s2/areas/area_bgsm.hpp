@@ -1,4 +1,138 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/areas/common/et_abort.h"
+#else
+#include "s2/event_debug_dc.h"
+#endif
+#include "s2/sk_event_dc.h"
+#include "s2/areas/area_gambling.hpp"
+#define BGSM_AREA SHEN_NAME4('B', 'G', 'S', 'M')
+#define BGSM_TASK SHEN_NAME4('E', 'V', 'N', 'T')
+#define BGSM_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define BGSM_BASE SHEN_NAME4('B', 'A', 'S', 'E')
+#define BGSM_HAND SHEN_NAME4('H', 'A', 'N', 'D')
+#define BGSM_HAND_BASE SHEN_NAME4('H', 'D', 'U', 'M')
+#define BGSM_CAMERA_BASE SHEN_NAME4('H', 'D', 'M', 'C')
+#define BGSM_CASH SHEN_NAME4('K', 'A', 'N', 'E')
+#define BGSM_POT SHEN_NAME4('T', 'U', 'B', 'O')
+#define BGSM_REGION SHEN_NAME4('a', 'r', 'e', 'a')
+typedef struct BgsmWork {
+    HLibTask *self, *selection;
+    EventReadCharactersWork *characters;
+    shen_name opponent;
+    unsigned int reserved10;
+    int elapsed;
+    unsigned short state, reserved1a;
+    int maximumBet, minimumBet, board, wager;
+    unsigned int combinations, result;
+    short choice;
+    unsigned short table;
+    unsigned char dice[3];
+    signed char chosenFace, pairFace;
+    unsigned char reserved3d[3];
+    unsigned int reserved40, standalone;
+    char music[20], soundBank[20];
+    int soundProgram;
+} BgsmWork;
+typedef struct BgsmVoiceWork {
+    HLibTask *parent;
+    int delay, index, reserved0c, conversationFrames;
+    unsigned int flags;
+} BgsmVoiceWork;
+typedef char BgsmWorkSize[(sizeof(BgsmWork) == 116) ? 1 : -1];
+extern shen_name bgsmCharacters[3];
+extern const shen_name bgsmOpponents[7], bgsmSpots[10];
+
+extern unsigned int bgsmCombinations[7];
+char *strcpy(char *destination, const char *source);
+char *strcat(char *destination, const char *source);
+void AreaBGSMMain(unsigned int argument);
+void BgsmBegin(void *data);
+void BgsmInitialize(void *data);
+void BgsmCreateBoard(void *data);
+void BgsmFinishPlacement(BgsmWork *work);
+void BgsmPlaceCharacters(void *data);
+void BgsmDebugCleanup(void *data);
+void BgsmEnd(void *data);
+void BgsmCleanupUnused(void);
+int BgsmCheckStop(void);
+void BgsmStop(void *data);
+void BgsmCleanupCameraRecords(void);
+void BgsmTalk(void *data);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void BgsmCheckMoney(BgsmWork *work);
+#else
+int BgsmCheckMoney(BgsmWork *work);
+#endif
+int BgsmCheckTime(void);
+void BgsmNoMoney(void *data);
+void BgsmSleep(void *data);
+void BgsmInfoSelect(void *data);
+void BgsmPlay(void *data);
+void BgsmNoGame(void *data);
+void BgsmInfo(void *data);
+void BgsmBet(void *data);
+void BgsmSelectSet(void *data);
+void BgsmSelectBet(void *data);
+void BgsmFallMoney(void *data);
+int BgsmEaseShort(int from, int to, float amount);
+void BgsmSelectMove(void *data);
+void BgsmShakePot(void *data);
+void BgsmSayDice(void *data);
+void BgsmJudgeCombination(void *data);
+void BgsmSayCombination(void *data);
+void BgsmJudge(void *data);
+void BgsmTriple(void *data);
+void BgsmSpecificTriple(void *data);
+void BgsmSequence(void *data);
+void BgsmMiddle(void *data);
+void BgsmSpecificPair(void *data);
+void BgsmNormalWin(void *data);
+void BgsmWin(void *data);
+void BgsmLose(void *data);
+void BgsmWaitVoice(void *data);
+void BgsmQueueVoices(HLibTask *parent, int delay, unsigned int flags, int startDelay);
+void BgsmSetVoicePrefix(int speaker, const char *prefix);
+void BgsmAppendVoice(int speaker, const char *suffix);
+void BgsmPlayVoice(int speaker, const char *suffix, int delay);
+
+extern const unsigned int bgsmIdleMotions[3], bgsmTalkMotions[3], bgsmHappyMotions[3], bgsmLoseMotions[3];
+
+extern const int bgsmPlayedFlags[7];
+
+typedef struct BgsmVector4 {
+    float x, y, z, w;
+} BgsmVector4;
+extern const GamblingTablePlacement aberdeenBS[];
+extern const int areaLoopHandPoses[52][57];
+#define bgsmOpenHand areaLoopHandPoses[11]
+
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+typedef struct BgsmSelectionWork {
+    int reserved00, requested, board;
+    unsigned short index, state;
+} BgsmSelectionWork;
+#else
+typedef struct BgsmSelectionWork {
+    int reserved00, requested;
+    unsigned short index, state;
+} BgsmSelectionWork;
+#endif
+typedef struct BgsmChoice {
+    signed char up, down, left, right, combination, face;
+} BgsmChoice;
+extern BgsmChoice bgsmChoices0[4], bgsmChoices1[9], bgsmChoices2[9], bgsmChoices3[9], bgsmChoices4[9], bgsmChoices5[4], bgsmChoices6[4];
+extern const int bgsmBetHand[57], bgsmReleaseHand[57], bgsmPotHand[57];
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+extern char *bgsmChoiceDescriptions[8];
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+unsigned int strlen(const char *text);
+#endif
+
+#else
 #include "s2/area_event.hpp"
 #include "s2/event_characters.hpp"
 #include "s2/hlib.hpp"
@@ -71,8 +205,10 @@ inline constexpr std::uint32_t BGSM_COMBINATIONS[]{5, 6, 3, 1, 5, 36, 33};
 inline constexpr std::int32_t BGSM_PLAYED_FLAGS[]{1365, 1366, 1367, 1379, 1380, 1377, 1378};
 inline constexpr std::uint32_t BGSM_IDLE_MOTIONS[]{4495, 4491, 4488}, BGSM_HAPPY_MOTIONS[]{4496, 4492, 4489};
 inline constexpr std::uint32_t BGSM_LOSE_MOTIONS[]{4494, 4499, 4498}, BGSM_TALK_MOTIONS[]{4497, 4493, 4490};
-inline constexpr const char *BGSM_LABELS[]{"UIBOSWAISI", " ", "UIBOSCHOW0", "UIBOSSMALL", "UIBOSBIG00", "UIBOSZHENZ"}; // @text UIBOSWAISI EN: "Wai Sik" | JA: "刻子" ; UIBOSCHOW0 EN: "Chow" | JA: "順子" ; UIBOSSMALL EN: "Small" | JA: "小" ; UIBOSBIG00 EN: "Big" | JA: "大" ; UIBOSZHENZ EN: "Zhen Zhong" | JA: "真中"
-inline constexpr const char *BGSM_NUMBER_LABELS[]{nullptr, "UIBOSNUM01", "UIBOSNUM02", "UIBOSNUM03", "UIBOSNUM04", "UIBOSNUM05", "UIBOSNUM06"}; // @text UIBOSNUM01 EN: "1" | JA: " " ; UIBOSNUM02 EN: "2" | JA: " " ; UIBOSNUM03 EN: "3" | JA: " " ; UIBOSNUM04 EN: "4" | JA: " " ; UIBOSNUM05 EN: "5" | JA: " " ; UIBOSNUM06 EN: "6" | JA: " "
+inline constexpr const char *BGSM_LABELS[]{"UIBOSWAISI", " ", "UIBOSCHOW0", "UIBOSSMALL", "UIBOSBIG00",
+    "UIBOSZHENZ"}; // @text UIBOSWAISI EN: "Wai Sik" | JA: "刻子" ; UIBOSCHOW0 EN: "Chow" | JA: "順子" ; UIBOSSMALL EN: "Small" | JA: "小" ; UIBOSBIG00 EN: "Big" | JA: "大" ; UIBOSZHENZ EN: "Zhen Zhong" | JA: "真中"
+inline constexpr const char *BGSM_NUMBER_LABELS[]{nullptr, "UIBOSNUM01", "UIBOSNUM02", "UIBOSNUM03", "UIBOSNUM04", "UIBOSNUM05",
+    "UIBOSNUM06"}; // @text UIBOSNUM01 EN: "1" | JA: " " ; UIBOSNUM02 EN: "2" | JA: " " ; UIBOSNUM03 EN: "3" | JA: " " ; UIBOSNUM04 EN: "4" | JA: " " ; UIBOSNUM05 EN: "5" | JA: " " ; UIBOSNUM06 EN: "6" | JA: " "
 inline constexpr Vector4 BGSM_FOUR_SPOTS[]{{-.03f, .8f, -.25f, 0}, {.29f, .8f, -.08f, 22.5f}, {-.03f, .8f, 0, 0}, {-.35f, .8f, -.08f, 337.5f}};
 inline constexpr Vector4 BGSM_NINE_SPOTS[]{{.04f, .8f, -.26f, 0}, {.3f, .8f, .05f, 45}, {-.03f, .8f, .05f, 0}, {-.36f, .8f, .05f, 337.5f},
     {.3f, .8f, -.26f, 45}, {.16f, .8f, -.26f, 22.5f}, {-.11f, .8f, -.26f, 0}, {-.25f, .8f, -.26f, 337.5f}, {-.4f, .8f, -.26f, 315}};
@@ -126,3 +262,5 @@ void BgsmRawAngle(shen_name character, shen_name base, const Vector3i &rotation)
 void BgsmHand(shen_name character, std::int32_t *pose, std::uint32_t frames);
 extern std::int32_t bgsmOpenHand[57], bgsmBetHand[57], bgsmReleaseHand[57], bgsmPotHand[57];
 } // namespace shenmue::s2::areas
+
+#endif

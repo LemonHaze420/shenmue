@@ -1,4 +1,5 @@
 #include "s2/areas/area_bgsm.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/event_gameplay_queued.hpp"
 #include "s2/event_queued.hpp"
 #include "s2/event_runtime.hpp"
@@ -8,6 +9,107 @@
 #include "s2/sound_program.hpp"
 #include "s2/step_event.hpp"
 namespace shenmue::s2::areas {
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void BgsmShakePot(void *data) {
+    BgsmWork *work = data;
+    shen_name dice[3] = {SHEN_NAME4('D', 'I', 'C', '1'), SHEN_NAME4('D', 'I', 'C', '2'), SHEN_NAME4('D', 'I', 'C', '3')};
+    Vector3 angles[6] = {{0, 0, 0}, {270, 0, 0}, {0, 0, 90}, {270, 0, 270}, {90, 0, 0}, {180, 0, 0}};
+    unsigned char randomAxes[6][3] = {{0, 1, 0}, {0, 1, 0}, {1, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 1, 0}};
+    Vector3 position = {.11f, 0, -.01f};
+    Vector3i rotation = {16384, 35498, 32768};
+    int displayIndex, i, j;
+    switch (work->state) {
+    case 0:
+        displayIndex = 0;
+        do {
+            EVT_AT_CharaDisp(dice[displayIndex], 0, 1);
+            ++displayIndex;
+        } while (displayIndex < 3);
+        EVT_AT_CharaDisp(BGSM_RYO, 0, 0);
+        EVT_AT_CharaDisp(BGSM_POT, 0, 0);
+        EVT_AT_CharaDisp(BGSM_HAND, 0, 1);
+        EVT_AT_SetPos(BGSM_RYO, BGSM_BASE, -.1f, -.03f, -.55f, 0);
+        EVT_AT_SetAngY(BGSM_RYO, BGSM_BASE, 180, 0);
+        EVT_AT_SetMot(BGSM_RYO, 4483, 0, .5f, 0x40000000, 0);
+        EVT_AT_SetMot(work->opponent, *(bgsmOpponentPose + bgsmTalkMotions), 0, 1, 0x10000000, 0);
+        Queue_EVT_AT_CtrlHandUp_1(BGSM_RYO, 0, bgsmPotHand, 0, 0);
+        Queue_EVT_AT_Cling(BGSM_POT, BGSM_RYO, 14, &position, &rotation, 0, 0);
+        EVT_AT_SetPoint(BGSM_RYO, 0, 0, 3, 0, 0, 0, 0x50000000);
+        EVT_AT_SetPoint(BGSM_RYO, BGSM_POT, -1, 3, 0, 1, 0, 0x20000000);
+        EVT_AT_SetPoint(work->opponent, BGSM_POT, -1, 3, 0, 1, 0, 0x20000000);
+        EVT_AT_SetCam(4500, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+        work->elapsed = 0;
+        ++work->state;
+    case 1:
+        if (work->elapsed == 1500) {
+            if (FTBL.shenGetRandomInt32(2))
+                BgsmPlayVoice(1, "024", 0);
+            else
+                BgsmPlayVoice(1, "025", 0);
+        }
+        if (work->elapsed++ < 1800) {
+            FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'B', 'A'));
+            if (!FTBL.GetBattleDataConfig(1, SHEN_NAME4('B', 'T', 'B', 'A')))
+                return;
+            if (!FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'B', 'A')))
+                return;
+        }
+        ++work->state;
+        break;
+    case 2:
+        EVT_AT_SetSound(279, 0);
+        work->dice[0] = FTBL.shenGetRandomInt32(6) + 1;
+        work->dice[1] = FTBL.shenGetRandomInt32(6) + 1;
+        work->dice[2] = FTBL.shenGetRandomInt32(6) + 1;
+        EVT_AT_SetPoint(BGSM_RYO, 0, 0, 3, 0, 0, 0, 0x50000000);
+        EVT_AT_SetPos(SHEN_NAME4('D', 'I', 'C', '1'), BGSM_BASE, -.08f, .76f, -.1f, 30);
+        EVT_AT_SetPos(SHEN_NAME4('D', 'I', 'C', '2'), BGSM_BASE, -.1f, .76f, -.12f, 30);
+        EVT_AT_SetPos(SHEN_NAME4('D', 'I', 'C', '3'), BGSM_BASE, -.1f, .76f, -.08f, 30);
+        displayIndex = 0;
+        do {
+            EVT_AT_CharaDisp(dice[displayIndex], 50, 0);
+            ++displayIndex;
+        } while (displayIndex < 3);
+        EVT_AT_SetMot(BGSM_RYO, 4482, 0, .8f, 0x40000000, -1);
+        do {
+            EVT_AT_SetPoint(BGSM_RYO, BGSM_BASE, -1, 3, 0, 0, 0, 0x20000000);
+            EVT_AT_SetCam(4550, BGSM_BASE, BGSM_BASE, 0, 0, 0);
+            EVT_AT_SetCam(4551, BGSM_BASE, BGSM_BASE, 0, 0, 20);
+        } while (0);
+        {
+            for (i = 0; i < 3; ++i) {
+                float x, y, z;
+                x = FTBL.GetRandomNumberInRange(360);
+                y = FTBL.GetRandomNumberInRange(360);
+                z = FTBL.GetRandomNumberInRange(360);
+                EVT_AT_SetAng(dice[i], BGSM_BASE, angles[work->dice[i] - 1].x + randomAxes[work->dice[i] - 1][0] * x,
+                    angles[work->dice[i] - 1].y + randomAxes[work->dice[i] - 1][1] * y, angles[work->dice[i] - 1].z + randomAxes[work->dice[i] - 1][2] * z, 30);
+            }
+        }
+        for (i = 0; i < 3; ++i) {
+            for (j = 0; j < 3; ++j) {
+                if (work->dice[i] < work->dice[j]) {
+                    work->dice[i] = work->dice[i] + work->dice[j];
+                    work->dice[j] = work->dice[i] - work->dice[j];
+                    work->dice[i] = work->dice[i] - work->dice[j];
+                }
+            }
+        }
+        ++work->state;
+        FTBL.HLib_SetupTaskDelay(80);
+        break;
+    case 3:
+        work->state = 0;
+        work->elapsed = 0;
+        Queue_EVT_AT_Cling(BGSM_POT, 0, 0, 0, 0, 60, 1);
+        EVT_AT_CharaDisp(BGSM_POT, 60, 1);
+        Queue_EVT_AT_CtrlHandUp_1(BGSM_RYO, 0, bgsmOpenHand, 8, 60);
+        FTBL.HLib_SetCurrentTaskTo(BgsmSayDice);
+        break;
+    }
+}
+#else
 void BgsmShakePot(void *data) {
     BgsmWork &work = *static_cast<BgsmWork *>(data);
     if (work.state == 3) {
@@ -124,4 +226,7 @@ void BgsmShakePot(void *data) {
     if (GetBattleDataConfig(1, BGSM_BATTLE_INPUT) && GetBattleDataConfig(2, BGSM_BATTLE_INPUT))
         ++work.state;
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2::areas
+#endif

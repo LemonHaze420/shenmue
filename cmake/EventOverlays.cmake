@@ -294,6 +294,12 @@ function(_shenmue_event_object out kind source)
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_purchase.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_withdrawal.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_tokens.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_medals.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_bgsm.cpp")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_authored.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_dialogue.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_selection.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_dice.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_results.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_voice.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/area_bgsm.hpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_tables.hpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_actor_tables.hpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_event_dc.c")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_kesa.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_authored.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_energy.cpp"
@@ -2999,6 +3005,34 @@ shenmue_add_event_overlay(PACK_KHIN C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/
   RUNTIME ${_khin_runtime})
 unset(_khin_defines)
 unset(_khin_runtime)
+
+set(_bgsm_reference SCENE/02/PACK/BGSM.PKF/BGSM.EV3)
+set(_bgsm_defines SHENMUE_EVENT_LIBRARY_REVISION=40)
+set(_bgsm_debug s2/event_debug_dc.c)
+set(_bgsm_gambling s2/areas/common/et_setgamble.c)
+set(_bgsm_runtime memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_bgsm_reference SCENE/01/PACK/BGSM.PKF/BGSM.EV3)
+  set(_bgsm_defines SHENMUE_EVENT_LIBRARY_REVISION=20 SHENMUE_EVENT_DEBUG_GAMEJAM=1)
+  set(_bgsm_debug s2/areas/common/et_abort.c)
+  set(_bgsm_gambling s2/areas/common/et_setgamble.c@SHENMUE_GAMBLING_REVISION=11)
+elseif(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP")
+  set(_bgsm_reference SCENE/04/PACK/BGSM.PKF/BGSM.EV3)
+elseif(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_US")
+  set(_bgsm_runtime memcpy_190 strcat_190 strcpy_190 vsprintf_190 vsnprintf_190 memchr_190 strlen_190 movstr_i4 sdivsi3_i4 udivsi3_i4)
+elseif(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU")
+  set(_bgsm_runtime memcpy_190 strcat_190 strcpy_190 strlen_190 vsprintf_190 vsnprintf_190 memchr_190 movstr_i4 sdivsi3_i4 udivsi3_i4)
+endif()
+shenmue_add_event_overlay(PACK_BGSM C OPTIONAL TYPE EV3 REFERENCE ${_bgsm_reference}
+  SOURCES s2/areas/area_bgsm.cpp ${_bgsm_debug} s2/event_queued_dc.c s2/event_library_tail_dc.c
+    s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1 ${_bgsm_gambling} s2/sk_event_dc.c
+  DEFINES ${_bgsm_defines}
+  RUNTIME ${_bgsm_runtime})
+unset(_bgsm_reference)
+unset(_bgsm_defines)
+unset(_bgsm_debug)
+unset(_bgsm_gambling)
+unset(_bgsm_runtime)
 
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)
