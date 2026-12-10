@@ -13,7 +13,8 @@ namespace Json { class Value; }
 namespace shenmue::mods {
 enum class Id : std::uint8_t {
     FrameRate,
-    SkyMovement,
+    WidescreenSky,
+    PerspectiveSky,
     EnemyGauge,
     Cassettes,
     Crouch,
@@ -42,7 +43,7 @@ enum class Id : std::uint8_t {
     MapSeams,
     WeatherOverride,
     TaiChi,
-    DisableEnhancements, HideQtePrompts, ModernControls, SkyMethod, SkyStrength, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle, CameraTransitionDistance, AlwaysAllowed70MB, HideClockUi, HideActionSelectorUi, MinimalUi, HideCameraIcon,
+    DisableEnhancements, HideQtePrompts, ModernControls, CameraMoveSpeed, CameraRotationSpeed, PhotoFov, VmuDisplay, NextGame, LocalBattle, CameraTransitionDistance, AlwaysAllowed70MB, HideClockUi, HideActionSelectorUi, MinimalUi, HideCameraIcon,
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
     Sitting,
 #endif

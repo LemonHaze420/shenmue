@@ -17,10 +17,14 @@ SHEN_MOD(ModernControls, Toggle, QualityOfLife, "ModernControls", "Modern player
 SHEN_MOD(FrameRate, List, General, "FrameRate", "Frame rate",
     "Choose the gameplay frame-rate limit. Authored sequences retain their original timing.", 30, 30, 200)
 #endif
-#if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_S1_SKY_FIX
-SHEN_MOD(SkyMovement, Toggle, QualityOfLife, "SkyMovement", "Adjust parallax sky movement", "Adjust how the sky moves as the camera turns.", 1, 0, 1)
-SHEN_MOD(SkyMethod, List, QualityOfLife, "SkyMethod", "Sky movement method", "Choose the original yaw scale or the parallax correction.", 1, 0, 1)
-SHEN_MOD(SkyStrength, Slider, QualityOfLife, "SkyStrength", "Sky movement strength", "Scale sky movement. 100% keeps the selected method's normal strength.", 100, 0, 1000)
+#if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_S1_WIDESCREEN_SKY_FIX
+SHEN_MOD(WidescreenSky, Toggle, Graphics, "WidescreenSky", "Fix widescreen sky",
+    "Fix the sky stretching and scrolling too fast on wide screens, a PC port issue. Matches the Dreamcast sky at 4:3.", 1, 0, 1)
+#endif
+#if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_S1_PERSPECTIVE_SKY
+SHEN_MOD(PerspectiveSky, Toggle, Graphics, "PerspectiveSky", "Perspective-correct sky",
+    "Draw the sky from the camera's view direction so it no longer drifts against the scenery when turning. Changes the look compared with the Dreamcast.",
+    0, 0, 1)
 #endif
 #if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_S1_ENEMY_HP_GAUGE
 SHEN_MOD(EnemyGauge, Toggle, Gameplay, "EnemyHealthGauge", "Enemy health gauge", "Show the targeted enemy's health during fights.", 1, 0, 1)

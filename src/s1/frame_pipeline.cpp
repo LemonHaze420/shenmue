@@ -2,6 +2,9 @@
 #include "d3t/steam.hpp"
 #endif
 
+#if SHENMUE_ENHANCEMENT_S1_PERSPECTIVE_SKY
+#include "s1/enhancements/perspective_sky.hpp"
+#endif
 #include "s1/frame_pipeline.hpp"
 #include "enhancements/misc_mods.hpp"
 #include "s1/d3t/namespace.hpp"
@@ -233,6 +236,9 @@ void ProcessMessages() {
 } // namespace d3t
 
 [[noreturn]] void Shutdown() {
+#if SHENMUE_ENHANCEMENT_S1_PERSPECTIVE_SKY
+    ReleasePerspectiveSky();
+#endif
 #if defined(SHENMUE_STEAM)
     ::shenmue::d3t::ShutdownSteamStorage();
 #endif

@@ -1,3 +1,6 @@
+#if SHENMUE_ENHANCEMENT_S1_PERSPECTIVE_SKY
+#include "s1/enhancements/perspective_sky.hpp"
+#endif
 #include "s1/task/scrl.hpp"
 #include "enhancements/misc_mods.hpp"
 
@@ -42,9 +45,6 @@ std::array<OriginalStrip, 4> g_skyUpperPackets{};
 std::array<OriginalStrip, 4> g_skyIncomingPackets{};
 std::array<OriginalStrip, 4> g_skyIncomingUpperPackets{};
 std::array<OriginalStrip, 4> g_skyCloudPackets{};
-#if SHENMUE_ENHANCEMENT_S1_SKY_FIX
-bool g_skyFixEnabled = true;
-#endif
 float g_skyScrollX = 0.0f;
 float g_skyScrollY = 0.0f;
 std::int32_t g_bSkyEnabled = 0;
@@ -259,17 +259,15 @@ void SetStripCorner(OriginalStrip &strip, std::size_t corner, float x, float y, 
 void Sky_BuildQuadsAndUVs() {
 
     constexpr float kVerticalProjection = 8523.0f;
-    const float perspectiveScale = 10922.0f / static_cast<float>(currentPerspectiveFov);
-#if SHENMUE_ENHANCEMENT_S1_SKY_FIX
-    float yawToPixels = 0.058597326f;
-    if (g_skyFixEnabled && mods::Enabled(mods::Id::SkyMovement)) {
-        yawToPixels = mods::Get(mods::Id::SkyMethod) == 0 ? 0.058597326f : kSkyYawToPixels;
-        yawToPixels *= mods::Get(mods::Id::SkyStrength) / 100.0f;
-    }
+#if SHENMUE_ENHANCEMENT_S1_WIDESCREEN_SKY_FIX
+    const DisplayModeInfo *const screen = GetScreenResolution();
+    const float aspect = static_cast<float>(screen->width) / static_cast<float>(screen->height);
+    const float aspectScale = mods::Enabled(mods::Id::WidescreenSky) ? 1.3333334f / aspect : 1.0f;
+    const float perspectiveScale = 10922.0f / static_cast<float>(currentPerspectiveFov) * aspectScale;
 #else
-    constexpr float yawToPixels = 0.058597326f;
+    const float perspectiveScale = 10922.0f / static_cast<float>(currentPerspectiveFov);
 #endif
-    float scrollX = -(static_cast<float>(g_fCamAccumYaw + g_spriteHorizontalOffset) * yawToPixels);
+    float scrollX = -(static_cast<float>(g_fCamAccumYaw + g_spriteHorizontalOffset) * 0.058597326f);
     g_skyScrollX = scrollX;
     if (scrollX > 960.0f) {
         do
@@ -380,6 +378,11 @@ void Sky_BuildQuadsAndUVs() {
 void Sky_DrawQuads() {
     if (!g_updateRenderFrameMode || static_cast<std::uint32_t>(g_perspectiveProjection - 1) <= 2U)
         return;
+#if SHENMUE_ENHANCEMENT_S1_PERSPECTIVE_SKY
+    SkyMatrix projection, view;
+    if (mods::Enabled(mods::Id::PerspectiveSky) && ReadPerspectiveSkyCamera(projection, view) && DrawPerspectiveSky(projection, view))
+        return;
+#endif
     std::array<std::uint32_t, 4> cloudColours{};
     std::memcpy(cloudColours.data(), g_cloudXY, sizeof(cloudColours));
     const bool drawClouds = (cloudColours[0] >> 24U) != 0 || (cloudColours[2] >> 24U) != 0;

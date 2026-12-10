@@ -110,10 +110,6 @@ const char *ChoiceLabel(Id id, std::int32_t index) {
         constexpr const char *labels[]{"30 FPS", "60 FPS", "200 FPS"};
         return index < 3 ? labels[index] : nullptr;
     }
-    if (id == Id::SkyMethod) {
-        constexpr const char *labels[]{"Original scale", "Parallax"};
-        return index < 2 ? labels[index] : nullptr;
-    }
     if (id == Id::CameraDistance) {
         constexpr const char *labels[]{"Original", "1", "2", "3", "5", "10"};
         return index < 6 ? labels[index] : nullptr;
