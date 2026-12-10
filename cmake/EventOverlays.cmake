@@ -300,6 +300,11 @@ function(_shenmue_event_object out kind source)
       "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_dice.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_results.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_voice.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/area_bgsm.hpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_tables.hpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/bgsm_actor_tables.hpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/maki_event_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_maki.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/maki_state.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/maki_pickup.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/maki_dialogue.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/maki_lighter.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/area_maki.hpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/maki_tables.hpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_event_dc.c")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_kesa.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_authored.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_energy.cpp"
@@ -2975,6 +2980,11 @@ unset(_knw0_library_revision)
 unset(_knw0_runtime)
 
 if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(KRC1_MAKI C OPTIONAL TYPE EV3 REFERENCE SCENE/04/KRC1/MAKI.PKF/MAKI.EV3
+    SOURCES s2/areas/maki_event_dc.c@SHENMUE_MAKI_PART=0 s2/areas/maki_event_dc.c@SHENMUE_MAKI_PART=1
+      s2/areas/maki_event_dc.c@SHENMUE_MAKI_PART=2 s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1 s2/areas/common/src/et_movesp.c s2/event_utility_dc.c
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
   shenmue_add_event_overlay(PACK_KESA C OPTIONAL TYPE EV2 REFERENCE SCENE/04/KES1/MPK00.PKF/KESA.EV2
     SOURCES s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=0 s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=1
       s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=2 s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=3
