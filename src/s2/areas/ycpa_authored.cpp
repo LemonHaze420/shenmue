@@ -42,9 +42,16 @@ int YcpaDoorInterruption(void) {
     QueueEventMessage("色…ですか？", 360, 60);
     QueueEventMessage("私の部屋には、紫が似合うのよねぇ。", 420, 60);
     FTBL.EV_authSceneCtrl(0xfffffff8);
+#if defined(YCPA_GAMEJAM_SUB)
+#else
     FTBL.EV_authSceneCtrl(0xfffffff5);
+#endif
     task = FTBL.HLib_GetCurrentTask();
+#if defined(YCPA_GAMEJAM_SUB)
+    QueueSkAuthorStart(task, SHEN_NAME4('D', 'N', 'S', 'T'), 0, 0, 540);
+#else
     QueueSkAuthorStart(task, SHEN_NAME4('D', 'N', 'S', 'T'), YcpaAuthPursuitCallback, 0, 540);
+#endif
     return 0;
 }
 #elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
@@ -231,6 +238,7 @@ std::int32_t YcpaDoorInterruption() {
 
 
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_PURSUIT)
+#if !defined(YCPA_GAMEJAM_SUB)
 void YcpaAuthPursuitCallback(void *unused) {
     int frame = FTBL.EV_authSceneCtrl(-6);
     int end = FTBL.EV_authSceneCtrl(-5);
@@ -239,6 +247,7 @@ void YcpaAuthPursuitCallback(void *unused) {
     ycpaEvent = 10;
     ycpaPhase = 1;
 }
+#endif
 #elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void YcpaAuthPursuitCallback(void *) {
     const std::int64_t frame = EV_authSceneCtrl(AuthSceneCtrl::GetCurrentFrame);
@@ -263,7 +272,11 @@ void YcpaAuthPursuitCallback(void *) {
 
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_RETURN)
 int YcpaRestartReturn(void) {
+#if defined(YCPA_GAMEJAM_SUB)
+    ycpaEvent = 11;
+#else
     ycpaEvent = 12;
+#endif
     ycpaPhase = 1;
     return 0;
 }
@@ -289,6 +302,7 @@ void YcpaQueueReturn() {
 
 
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_PURSUIT)
+#if !defined(YCPA_GAMEJAM_SUB)
 int YcpaQueuePursuit(YcpaWork *work) {
     if ((FTBL.GetCurrentQteStatus() & 0xfff) == 16) {
         FTBL.EV_authSceneCtrl(-7);
@@ -299,6 +313,7 @@ int YcpaQueuePursuit(YcpaWork *work) {
         work->finished = 0;
     return 0;
 }
+#endif
 #elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void YcpaQueuePursuit(YcpaWork &work) {
     EV_authSceneCtrl(AuthSceneCtrl::HideFilmBars);

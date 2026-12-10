@@ -186,7 +186,9 @@ void YcpaWaitStartupCallback(void *unused) {
     FTBL.DebugLogToFileRemoved(".");
     if (!FTBL.EV_GetPlayerFlag(11, 1233)) {
         FTBL.DebugLogToFileRemoved("\n");
+#if !defined(YCPA_GAMEJAM_SUB)
         FTBL.EV_SetPlayerFlag(12, 1234, 1);
+#endif
         QueueClearNpcs(YcpaQueueMain, 0);
         FTBL.HLib_DestroyCurrentTask();
     }
@@ -219,7 +221,9 @@ void YcpaQueueMain(void *unused) {
     work = FTBL.HLib_GetTaskParameter(task);
     memset(work, 0, sizeof(YcpaWork));
     work->task = task;
+#if !defined(YCPA_GAMEJAM_SUB)
     work->finished = 1;
+#endif
     ycpaPhase = 0;
     work->state = 0;
     switch (ycpaEvent) {
@@ -235,9 +239,11 @@ void YcpaQueueMain(void *unused) {
     case 7:
         ycpaCharacters = laneCharacters;
         break;
+#if !defined(YCPA_GAMEJAM_SUB)
     case 8:
         ycpaCharacters = laneCharacters;
         break;
+#endif
     case 9:
         ycpaCharacters = doorCharacters;
         break;
@@ -302,7 +308,9 @@ int YcpaSetup(YcpaWork *work) {
     FTBL.EV_ControlPackageResources(2, 2, "YCPA", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0235");
     FTBL.EV_LoadCutsceneFromCurrentScene("0235E000");
+#if !defined(YCPA_GAMEJAM_SUB)
     FTBL.EV_LoadAudio("0235E000", 0);
+#endif
     FTBL.EV_spmBeginSampleExecute(0);
     FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(YCPA_RYO), 1);
     EVT_AT_SetFaceLooks(YCPA_RYO, 1, 16, 0.8f, 0);
@@ -396,6 +404,13 @@ std::int32_t YcpaSkipFlag() {
 
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)
 int YcpaFinish(YcpaWork *work) {
+#if defined(YCPA_GAMEJAM_SUB)
+    if ((unsigned int)(ycpaEvent - 10) > 1)
+        FTBL.SetScreenFilmFade(60, 0, 0, 0, 0, 255, 0, 0, 0);
+    FTBL.spmFadeOut(0);
+    FTBL.HLib_SetCurrentTaskTo(YcpaEndChaseCallback);
+    return 60;
+#else
     int delay = 0;
     if (work->finished) {
         if (FTBL.EV_GetScreenFilmIsNotShowing()) {
@@ -414,6 +429,7 @@ int YcpaFinish(YcpaWork *work) {
         ycpaPhase = 1;
     }
     return delay;
+#endif
 }
 #elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 std::int32_t YcpaFinish(YcpaWork &work) {
@@ -495,8 +511,12 @@ void YcpaRootCallback(void *data) {
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_LIFECYCLE)
 int YcpaDispatch(YcpaWork *work) {
     int delay = 0;
+#if defined(YCPA_GAMEJAM_SUB)
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+#else
     if (!FTBL.EV_GetScreenFilmIsNotShowing())
         FTBL.SetScreenFilmFade(40, 255, 0, 0, 0, 0, 0, 0, 0);
+#endif
     ycpaPhase = 2;
     switch (ycpaEvent) {
     case 3:
@@ -505,21 +525,26 @@ int YcpaDispatch(YcpaWork *work) {
     case 4:
         delay = YcpaStreetCorner(work);
         break;
+#if !defined(YCPA_GAMEJAM_SUB)
     case 12:
         delay = YcpaQueueReturn();
         break;
+#endif
     case 6:
         delay = YcpaMarketConversation();
         break;
     case 7:
         delay = YcpaLaneConversation();
         break;
+#if !defined(YCPA_GAMEJAM_SUB)
     case 8:
         delay = YcpaLaneConversation();
         break;
+#endif
     case 9:
         delay = YcpaDoorInterruption();
         break;
+#if !defined(YCPA_GAMEJAM_SUB)
     case 10:
         delay = YcpaQueuePursuit(work);
         break;
@@ -532,6 +557,20 @@ int YcpaDispatch(YcpaWork *work) {
     case 14:
         delay = YcpaDiscoveryAgain();
         break;
+#else
+    case 10:
+        delay = YcpaElevatorArrival();
+        break;
+    case 11:
+        delay = YcpaQueueReturn();
+        break;
+    case 12:
+        delay = YcpaDiscovery();
+        break;
+    case 13:
+        delay = YcpaDiscoveryAgain();
+        break;
+#endif
     default:
         delay = YcpaBriefConversation(ycpaEvent);
         break;
@@ -604,13 +643,23 @@ void RunYcpa(int entry) {
     ycpaEvent = entry;
     ycpaSavedEvent = entry;
     FTBL.SetPlayerControlEnabled(0);
+#if defined(YCPA_GAMEJAM_SUB)
+    if (entry < 20)
+        QueueClearNpcs(YcpaQueueMain, 0);
+    else if (entry < 100)
+        YcpaPrepareAdvice();
+#else
     if ((unsigned int)(entry - 21) < 79)
         YcpaPrepareAdvice();
+#endif
     else {
         unsigned int flags;
         FTBL.HLib_EnqueueTaskWithoutParameter(YcpaWaitStartupCallback, 4, 11, YCPA_TASK);
         flags = FTBL.GetFightModeFlags();
         FTBL.SetFightModeFlags((unsigned short)(flags | 7));
+#if defined(YCPA_GAMEJAM_SUB)
+        FTBL.EV_SetPlayerFlag(12, 1234, 1);
+#endif
     }
 }
 #elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))

@@ -2907,6 +2907,16 @@ shenmue_add_event_overlay(PACK_BOSY C OPTIONAL TYPE EV3
 unset(_bosy_reference)
 unset(_bosy_defines)
 
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_YCPA_SUB C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/YCPASUB.PKS/YCPA.EV3
+    SOURCES s2/areas/ycpa_dc.c s2/areas/ycpa_brief_dc.c
+      s2/event_queued_dc.c@SHENMUE_EVENT_LIBRARY_REVISION=3 s2/sk_event_dc.c s2/event_debug_dc.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_movesp.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM=1
+      YCPA_GAMEJAM_SUB=1 SHENMUE_EVENT_MOVESP_FULL_PATH=1
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+endif()
+
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)
   message(FATAL_ERROR "No GameJam event overlay references were found in SHENMUE_DC_EVENT_REFERENCE_DIR")
