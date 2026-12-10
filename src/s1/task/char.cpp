@@ -2586,7 +2586,12 @@ void MOTM_UpdateCharaShadow(Character *character) {
 
     const Vector3 position = manager->motion.rootWorldPosition;
     const float groundHeight = ResolveCharacterShadowGround(*character);
-    switch (character->shadowMode - 1) {
+    auto shadowMode = character->shadowMode;
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_SHADOWS
+    if (mods::Enabled(mods::Id::FullShadows))
+        shadowMode = 0;
+#endif
+    switch (shadowMode - 1) {
     case 0:
     case 7:
         SubmitPosedCharacterShadow(character, character->model, position, groundHeight, 1.0f);
