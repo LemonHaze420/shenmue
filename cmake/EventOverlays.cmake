@@ -2943,6 +2943,11 @@ unset(_knw0_sources)
 unset(_knw0_library_revision)
 unset(_knw0_runtime)
 
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(KRK6_KBRG C OPTIONAL TYPE EV3 REFERENCE SCENE/04/KRK6/KBRG.PKF/KBRG.EV3
+    SOURCES s2/areas/area_kbrg.cpp s2/event_utility_dc.c)
+endif()
+
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)
   message(FATAL_ERROR "No GameJam event overlay references were found in SHENMUE_DC_EVENT_REFERENCE_DIR")
