@@ -328,6 +328,8 @@ function(_shenmue_event_object out kind source)
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan_dc.c")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan_authored.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_bosy.cpp")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_wbsr.cpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_dc.c")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_ycpa.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_cleanup.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_choreography.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_authored.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_lane.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_discovery.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_geometry.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_advice.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/area_ycpa.hpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_queued.hpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_brief_dc.c")
@@ -2885,6 +2887,25 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     OPTIONS -fno-math-errno
     RUNTIME vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4)
 endif()
+
+set(_bosy_reference SCENE/02/WB00/BOSY.PKF/BOSY.EV3)
+set(_bosy_defines)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_bosy_reference SCENE/01/WB00/BOSY.PKF/BOSY.EV3)
+  set(_bosy_defines SHENMUE_EVENT_DEBUG_GAMEJAM=1 SHENMUE_EVENT_LIBRARY_REVISION=10)
+endif()
+shenmue_add_event_overlay(PACK_BOSY C OPTIONAL TYPE EV3
+  REFERENCE ${_bosy_reference}
+  SOURCES s2/areas/area_bosy.cpp@SHENMUE_BOSY_PART=0
+    s2/areas/area_bosy.cpp@SHENMUE_BOSY_PART=1 s2/areas/area_bosy.cpp@SHENMUE_BOSY_PART=2
+    s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    s2/areas/common/src/et_thr.c@SHENMUE_ET_THR_REVISION=2
+    s2/areas/common/src/et_wdsub.c@SHENMUE_TRAINING_FIGHT=1 s2/areas/common/src/et_wdsub.c
+  DEFINES ${_bosy_defines}
+  OPTIONS -fno-math-errno
+  RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+unset(_bosy_reference)
+unset(_bosy_defines)
 
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)
