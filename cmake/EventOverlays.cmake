@@ -330,6 +330,11 @@ function(_shenmue_event_object out kind source)
       "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan_authored.cpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_bosy.cpp")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_wbsr.cpp")
+  elseif(source MATCHES "/src/s2/areas/knw0_(entry|author|main|training)_dc[.]c$")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_knw0.hpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/area_knw0.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/knw0_authored.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/knw0_sequence.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/knw0_practice.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/knw0_feedback.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/knw0_decision.cpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_dc.c")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_ycpa.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_cleanup.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_choreography.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_authored.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_lane.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_discovery.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_geometry.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_advice.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/area_ycpa.hpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_queued.hpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_brief_dc.c")
@@ -2916,6 +2921,27 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
       YCPA_GAMEJAM_SUB=1 SHENMUE_EVENT_MOVESP_FULL_PATH=1
     RUNTIME strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
 endif()
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_knw0_sources s2/areas/common/et_abort.c s2/event_queued_dc.c s2/event_library_tail_dc.c)
+  set(_knw0_library_revision 10)
+  set(_knw0_runtime strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
+else()
+  set(_knw0_sources s2/event_debug_dc.c s2/event_queued_dc.c
+    s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1 s2/event_library_tail_dc.c)
+  set(_knw0_library_revision 40)
+  set(_knw0_runtime memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+endif()
+shenmue_add_event_overlay(WB00_KNW0 C OPTIONAL TYPE EV3 REFERENCE SCENE/01/WB00/KNW0.PKF/KNW0.EV3
+  SOURCES s2/areas/knw0_entry_dc.c s2/areas/knw0_author_dc.c s2/areas/knw0_main_dc.c s2/areas/knw0_training_dc.c
+    ${_knw0_sources} s2/areas/common/src/et_thr.c@SHENMUE_ET_THR_REVISION=2
+    s2/areas/common/src/et_wdsub.c@SHENMUE_TRAINING_FIGHT=1 s2/areas/common/src/et_wdsub.c
+  DEFINES SHENMUE_EVENT_LIBRARY_REVISION=${_knw0_library_revision}
+  OPTIONS -fno-math-errno
+  RUNTIME ${_knw0_runtime})
+unset(_knw0_sources)
+unset(_knw0_library_revision)
+unset(_knw0_runtime)
 
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)
