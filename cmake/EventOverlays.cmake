@@ -2169,7 +2169,11 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     SOURCES s2/areas/area_okjo.cpp s2/event_utility_v1_dc.c)
 endif()
 
-if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_WONC C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/AR02/WONCHSE1.PKF/WONC.EV3
+    SOURCES s2/areas/area_wonc.cpp s2/event_utility_v1_dc.c)
+else()
   shenmue_add_event_overlay(PACK_WONC C OPTIONAL TYPE EV3
     REFERENCE SCENE/01/AR02/WONCHSE1.PKF/WONC.EV3
     SOURCES s2/areas/area_wonc.cpp s2/event_utility_dc.c)
