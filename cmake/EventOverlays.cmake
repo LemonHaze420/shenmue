@@ -2823,17 +2823,24 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
   unset(_tglb_runtime)
 endif()
 
-if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
-  shenmue_add_event_overlay(PACK_ELVT C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/ELVT.PKF/ELVT.EV3
-    SOURCES s2/areas/area_elevator_event.cpp s2/event_library_tail_dc.c
-    TAIL_SOURCES s2/areas/area_elevator_event.cpp@SHENMUE_ELEVATOR_DATA=1
-    RUNTIME memset strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
-  shenmue_add_event_overlay(PACK_ELV2 C OPTIONAL TYPE EV2 REFERENCE SCENE/01/PACK/ELV2.PKF/ELV2.EV2
-    SOURCES s2/areas/area_elevator_event.cpp s2/event_library_tail_dc.c
-    TAIL_SOURCES s2/areas/area_elevator_event.cpp@SHENMUE_ELEVATOR_DATA=1
-    DEFINES SHENMUE_ELEVATOR_ALTERNATE=1
-    RUNTIME memset strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_elevator_package PKS)
+  set(_elevator_runtime memset vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4)
+else()
+  set(_elevator_package PKF)
+  set(_elevator_runtime memset strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
 endif()
+shenmue_add_event_overlay(PACK_ELVT C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/ELVT.${_elevator_package}/ELVT.EV3
+  SOURCES s2/areas/area_elevator_event.cpp s2/event_library_tail_dc.c
+  TAIL_SOURCES s2/areas/area_elevator_event.cpp@SHENMUE_ELEVATOR_DATA=1
+  RUNTIME ${_elevator_runtime})
+shenmue_add_event_overlay(PACK_ELV2 C OPTIONAL TYPE EV2 REFERENCE SCENE/01/PACK/ELV2.${_elevator_package}/ELV2.EV2
+  SOURCES s2/areas/area_elevator_event.cpp s2/event_library_tail_dc.c
+  TAIL_SOURCES s2/areas/area_elevator_event.cpp@SHENMUE_ELEVATOR_DATA=1
+  DEFINES SHENMUE_ELEVATOR_ALTERNATE=1
+  RUNTIME ${_elevator_runtime})
+unset(_elevator_package)
+unset(_elevator_runtime)
 
 if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
   shenmue_add_event_overlay(CWON C TYPE EV3 REFERENCE SCENE/01/CWON/MPK00.PKF/CWON.EV3 ENTRY s2/scripts/cwon/area_cwon.cpp
