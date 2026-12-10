@@ -294,6 +294,12 @@ function(_shenmue_event_object out kind source)
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_purchase.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_withdrawal.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_tokens.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_medals.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_event_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_kesa.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_authored.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_energy.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_fire.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_lighting.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_sword.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/area_kesa.hpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/kesa_tables.hpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_qes1.cpp")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/qes_event.cpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/tglb_author_dc.c")
@@ -2959,6 +2965,12 @@ unset(_knw0_library_revision)
 unset(_knw0_runtime)
 
 if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_KESA C OPTIONAL TYPE EV2 REFERENCE SCENE/04/KES1/MPK00.PKF/KESA.EV2
+    SOURCES s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=0 s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=1
+      s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=2 s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=3
+      s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=4 s2/event_utility_dc.c
+    COMMON_ORDER kesaTorchLightEnabled:4 kesaFireEffect5:4 kesaFireEffect1:4 kesaTorchEffect:4 kesaFireEffect0:4 kesaAuthorSelection:4 kesaSideFireEffects:12
+    RUNTIME sdivsi3_i4)
   shenmue_add_event_overlay(PACK_QES1 C OPTIONAL TYPE EV3 REFERENCE SCENE/03/QF00/QES1.PKF/QES1.EV3
     SOURCES s2/areas/area_qes1.cpp s2/areas/qes_event.cpp@SHENMUE_EVENT_QES_PAIRED=1
       s2/areas/qes_event.cpp@SHENMUE_EVENT_QES_SOUND=1 ${_event_debug} ${_event_library} ${_event_library_tail}

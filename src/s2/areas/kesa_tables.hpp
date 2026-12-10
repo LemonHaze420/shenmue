@@ -1,4 +1,10 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_KESA_FIRE_PALETTE_DATA)
+unsigned short kesaFirePalette[16] = {
+    0x0311, 0x0311, 0x0411, 0x0511, 0x0612, 0x0712, 0x0a32, 0x0b32, 0x0b42, 0x0c50, 0x0d70, 0x0e70, 0x0e80, 0x0fa0, 0x0fc3, 0x0fd6};
+#endif
+#else
 #include <array>
 #include <cstdint>
 namespace shenmue::s2::areas {
@@ -42,3 +48,4 @@ inline constexpr std::array<std::uint8_t, 12> kesaEarlyLightIndexes{0, 0, 0, 0, 
 inline constexpr std::array<std::uint8_t, 81> kesaRoomLightIndexes{1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0};
 } // namespace shenmue::s2::areas
+#endif
