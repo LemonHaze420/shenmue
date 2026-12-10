@@ -2876,6 +2876,16 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     RUNTIME strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
 endif()
 
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(QA00_KACH C OPTIONAL TYPE EV3 REFERENCE SCENE/03/QA00/KACH.PKS/KACH.EV3
+    SOURCES s2/areas/kach_physics.cpp s2/areas/kach_small_dc.c
+      s2/areas/common/et_abort.c s2/event_queued_dc.c s2/event_library_tail_dc.c@SHENMUE_EVENT_LIBRARY_TAIL_LOG=1
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=1 SHENMUE_EVENT_LIBRARY_GAMEJAM_JUMP=1
+    COMMON_ORDER kachSavedFloor:4 kachMainTask:4 kachDealer:4 kachSmallWork:96
+    OPTIONS -fno-math-errno
+    RUNTIME vsprintf memchr memcpy strcpy strlen sdivsi3_i4 udivsi3_i4)
+endif()
+
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)
   message(FATAL_ERROR "No GameJam event overlay references were found in SHENMUE_DC_EVENT_REFERENCE_DIR")
