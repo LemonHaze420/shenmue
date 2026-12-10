@@ -1,4 +1,5 @@
 #include "s2/areas/area_khin.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/khin_tables.hpp"
 #include "s2/camera.hpp"
 #include "s2/event_gameplay_queued.hpp"
@@ -9,16 +10,57 @@
 #include "s2/save.hpp"
 
 namespace shenmue::s2 {
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KhinTokenReward3000Callback(void *data) {
+    FTBL.AddInventoryItem(4000, 1, 1);
+    FTBL.HLib_DestroyCurrentTask();
+}
+#else
+void KhinTokenReward3000Callback(void *data) {
+    FTBL.DebugLogToFileRemoved("GetItem_20\n");
+    FTBL.AddInventoryItem(4248, 1, 1);
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#else
 void KhinTokenReward3000Callback(void *) {
     AddInventoryItem(4248, 1, 1);
     HLib::DestroyCurrentTask();
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KhinTokenReward10000Callback(void *data) {
+    FTBL.DebugLogToFileRemoved("GetItem_21\n");
+    FTBL.AddInventoryItem(4249, 1, 1);
+    if (!FTBL.GetItemState(4248))
+        FTBL.AddInventoryItem(4248, 1, 0);
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#else
 void KhinTokenReward10000Callback(void *) {
     AddInventoryItem(4249, 1, 1);
     if (!GetItemState(4248))
         AddInventoryItem(4248, 1, 0);
     HLib::DestroyCurrentTask();
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KhinTokenReward50000Callback(void *data) {
+    FTBL.DebugLogToFileRemoved("GetItem_22\n");
+    FTBL.AddInventoryItem(4250, 1, 1);
+    if (!FTBL.GetItemState(4248))
+        FTBL.AddInventoryItem(4248, 1, 0);
+    if (!FTBL.GetItemState(4249))
+        FTBL.AddInventoryItem(4249, 1, 0);
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#else
 void KhinTokenReward50000Callback(void *) {
     AddInventoryItem(4250, 1, 1);
     if (!GetItemState(4248))
@@ -27,6 +69,22 @@ void KhinTokenReward50000Callback(void *) {
         AddInventoryItem(4249, 1, 0);
     HLib::DestroyCurrentTask();
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KhinTokenReward200000Callback(void *data) {
+    FTBL.DebugLogToFileRemoved("GetItem_23\n");
+    FTBL.AddInventoryItem(4251, 1, 1);
+    if (!FTBL.GetItemState(4248))
+        FTBL.AddInventoryItem(4248, 1, 0);
+    if (!FTBL.GetItemState(4249))
+        FTBL.AddInventoryItem(4249, 1, 0);
+    if (!FTBL.GetItemState(4250))
+        FTBL.AddInventoryItem(4250, 1, 0);
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#else
 void KhinTokenReward200000Callback(void *) {
     AddInventoryItem(4251, 1, 1);
     if (!GetItemState(4248))
@@ -37,6 +95,24 @@ void KhinTokenReward200000Callback(void *) {
         AddInventoryItem(4250, 1, 0);
     HLib::DestroyCurrentTask();
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KhinTokenReward500000Callback(void *data) {
+    FTBL.DebugLogToFileRemoved("GetItem_24\n");
+    FTBL.AddInventoryItem(4252, 1, 1);
+    if (!FTBL.GetItemState(4248))
+        FTBL.AddInventoryItem(4248, 1, 0);
+    if (!FTBL.GetItemState(4249))
+        FTBL.AddInventoryItem(4249, 1, 0);
+    if (!FTBL.GetItemState(4250))
+        FTBL.AddInventoryItem(4250, 1, 0);
+    if (!FTBL.GetItemState(4251))
+        FTBL.AddInventoryItem(4251, 1, 0);
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#else
 void KhinTokenReward500000Callback(void *) {
     AddInventoryItem(4252, 1, 1);
     if (!GetItemState(4248))
@@ -49,6 +125,26 @@ void KhinTokenReward500000Callback(void *) {
         AddInventoryItem(4251, 1, 0);
     HLib::DestroyCurrentTask();
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KhinTokenReward1000000Callback(void *data) {
+    FTBL.DebugLogToFileRemoved("GetItem_25\n");
+    FTBL.AddInventoryItem(4253, 1, 1);
+    if (!FTBL.GetItemState(4248))
+        FTBL.AddInventoryItem(4248, 1, 0);
+    if (!FTBL.GetItemState(4249))
+        FTBL.AddInventoryItem(4249, 1, 0);
+    if (!FTBL.GetItemState(4250))
+        FTBL.AddInventoryItem(4250, 1, 0);
+    if (!FTBL.GetItemState(4251))
+        FTBL.AddInventoryItem(4251, 1, 0);
+    if (!FTBL.GetItemState(4252))
+        FTBL.AddInventoryItem(4252, 1, 0);
+    FTBL.HLib_DestroyCurrentTask();
+}
+#endif
+#else
 void KhinTokenReward1000000Callback(void *) {
     AddInventoryItem(4253, 1, 1);
     if (!GetItemState(4248))
@@ -63,6 +159,8 @@ void KhinTokenReward1000000Callback(void *) {
         AddInventoryItem(4252, 1, 0);
     HLib::DestroyCurrentTask();
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t KhinXhgAward(KhinWork &work) {
     std::int32_t medal = -1;
     const std::int32_t coins = static_cast<std::int32_t>(GetPlayerStat(PlayerStatsId::SegaCoins));
@@ -111,6 +209,8 @@ std::int32_t KhinXhgAward(KhinWork &work) {
     EVT_AT_MenCtrl({.frames = 16, .targetAlpha = 255, .delay = 364});
     return 380;
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t KhinGstAward(KhinWork &work) {
     std::int32_t medal = -1;
     const std::int32_t coins = static_cast<std::int32_t>(GetPlayerStat(PlayerStatsId::SegaCoins));
@@ -158,6 +258,8 @@ std::int32_t KhinGstAward(KhinWork &work) {
     EVT_AT_MenCtrl({.frames = 16, .targetAlpha = 255, .delay = 364});
     return 380;
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t KhinAgnAward(KhinWork &work) {
     std::int32_t medal = -1;
     const std::int32_t coins = static_cast<std::int32_t>(GetPlayerStat(PlayerStatsId::SegaCoins));
@@ -207,4 +309,7 @@ std::int32_t KhinAgnAward(KhinWork &work) {
     EVT_AT_MenCtrl({.frames = 16, .targetAlpha = 255, .delay = 364});
     return 560;
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2
+#endif

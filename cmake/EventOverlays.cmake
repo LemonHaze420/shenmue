@@ -290,6 +290,10 @@ function(_shenmue_event_object out kind source)
   if(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_exqt.cpp")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/exqt_input.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/exqt_presentation.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/exqt_choreography.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_khin.cpp")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_purchase.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_withdrawal.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_tokens.cpp"
+      "${PROJECT_SOURCE_DIR}/src/s2/areas/khin_medals.cpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_qes1.cpp")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/qes_event.cpp")
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/tglb_author_dc.c")
@@ -2963,6 +2967,22 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
   shenmue_add_event_overlay(KRK6_KBRG C OPTIONAL TYPE EV3 REFERENCE SCENE/04/KRK6/KBRG.PKF/KBRG.EV3
     SOURCES s2/areas/area_kbrg.cpp s2/event_utility_dc.c)
 endif()
+
+set(_khin_defines)
+set(_khin_runtime memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_khin_defines SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM=1)
+  set(_khin_runtime strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
+elseif(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU")
+  set(_khin_runtime memcpy_190 strcat_190 strcpy_190 vsprintf_190 vsnprintf_190 memchr_190 strlen_190 sdivsi3_i4 udivsi3_i4)
+endif()
+shenmue_add_event_overlay(PACK_KHIN C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/KHIN.PKF/KHIN.EV3
+  SOURCES s2/areas/area_khin.cpp@SHENMUE_KHIN_PART=0 s2/areas/area_khin.cpp@SHENMUE_KHIN_PART=1
+    s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+  DEFINES ${_khin_defines}
+  RUNTIME ${_khin_runtime})
+unset(_khin_defines)
+unset(_khin_runtime)
 
 get_property(event_targets DIRECTORY PROPERTY SHENMUE_EVENT_TARGETS)
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM" AND NOT event_targets)
