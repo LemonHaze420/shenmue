@@ -1,0 +1,76 @@
+--- a/gcc/final.c
++++ b/gcc/final.c
+@@ -919,6 +919,54 @@
+   return fuzz;
+ }
+ 
++#ifndef FIRST_INSN_ADDRESS
++#define FIRST_INSN_ADDRESS 0
++#endif
++
++/* Return a proven alignment for a fixed function prefix.  Any prefix
++   whose byte length can still vary keeps the target's conservative bound.  */
++static int
++fixed_prefix_alignment (stop)
++     rtx stop;
++{
++  rtx prefix_insn;
++  int prefix_address = FIRST_INSN_ADDRESS;
++  int alignment = floor_log2 (FUNCTION_BOUNDARY / BITS_PER_UNIT);
++
++  if (! insn_lengths
++      || GET_CODE (stop) != INSN
++      || GET_CODE (PATTERN (stop)) != SEQUENCE)
++    return length_unit_log;
++  for (prefix_insn = get_insns (); prefix_insn && prefix_insn != stop;
++       prefix_insn = NEXT_INSN (prefix_insn))
++    {
++      rtx prefix_body;
++      if (GET_CODE (prefix_insn) == NOTE)
++        continue;
++      if (GET_RTX_CLASS (GET_CODE (prefix_insn)) != 'i')
++        return length_unit_log;
++      if (INSN_DELETED_P (prefix_insn))
++        continue;
++      prefix_body = PATTERN (prefix_insn);
++      if (GET_CODE (prefix_body) == SEQUENCE
++          || GET_CODE (prefix_body) == ADDR_VEC
++          || GET_CODE (prefix_body) == ADDR_DIFF_VEC
++          || asm_noperands (prefix_body) >= 0)
++        return length_unit_log;
++      if (GET_CODE (prefix_body) == USE || GET_CODE (prefix_body) == CLOBBER)
++        continue;
++      if (insn_variable_length_p (prefix_insn))
++        return length_unit_log;
++      prefix_address += insn_lengths[INSN_UID (prefix_insn)];
++    }
++  if (prefix_insn != stop)
++    return length_unit_log;
++  while (alignment > length_unit_log
++         && (prefix_address & ((1 << alignment) - 1)))
++    alignment--;
++  return alignment > length_unit_log ? alignment : length_unit_log;
++}
++
+ /* Compute a worst-case reference address of a branch so that it
+    can be safely used in the presence of aligned labels.  Since the
+    size of the branch itself is unknown, the size of the branch is
+@@ -950,7 +998,7 @@
+     {
+       /* Forward branch. */
+       return (insn_last_address + insn_lengths[seq_uid]
+-	      - align_fuzz (seq, dest, length_unit_log, ~0));
++	      - align_fuzz (seq, dest, fixed_prefix_alignment (seq), ~0));
+     }
+   else
+     {
+@@ -967,9 +1015,6 @@
+ 
+ /* Give a default value for the lowest address in a function.  */
+ 
+-#ifndef FIRST_INSN_ADDRESS
+-#define FIRST_INSN_ADDRESS 0
+-#endif
+ 
+ /* shorten_branches might be called multiple times:  for example, the SH
+    port splits out-of-range conditional branches in MACHINE_DEPENDENT_REORG.

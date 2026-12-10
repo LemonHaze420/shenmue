@@ -1,0 +1,18 @@
+--- a/gcc/final.c
++++ b/gcc/final.c
+@@ -1053,6 +1053,15 @@
+       INSN_SHUID (insn) = i++;
+       if (GET_RTX_CLASS (GET_CODE (insn)) == 'i')
+ 	{
++          rtx sequence_body = PATTERN (insn);
++          if (GET_CODE (sequence_body) == SEQUENCE)
++            {
++              int sequence_index;
++              for (sequence_index = 0;
++                   sequence_index < XVECLEN (sequence_body, 0);
++                   sequence_index++)
++                INSN_SHUID (XVECEXP (sequence_body, 0, sequence_index)) = i++;
++            }
+ 	  /* reorg might make the first insn of a loop being run once only,
+              and delete the label in front of it.  Then we want to apply
+              the loop alignment to the new label created by reorg, which
