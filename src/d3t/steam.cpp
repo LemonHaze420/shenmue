@@ -6,6 +6,7 @@
 #endif
 
 #include "d3t/threads.hpp"
+#include "platform/legacy_mods.hpp"
 
 #include <atomic>
 #include <cstring>
@@ -85,6 +86,8 @@ void ShutdownOriginalRenderer() {
 }
 
 [[noreturn]] void RunGame() {
+    if (!platform::CheckLegacyMiscMods())
+        ExitOriginalExecutable(1);
     int result = 1;
     try {
         reinterpret_cast<void (*)()>(executableBase + ExeInfo.initializeController)();

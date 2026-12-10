@@ -1,4 +1,5 @@
 #include "s1/boot.hpp"
+#include "platform/legacy_mods.hpp"
 
 #if defined(SHENMUE_TARGET_WHATS_PC)
 #pragma region WhatsShenmue
@@ -37,6 +38,10 @@ bool GetExecutableDirectory(std::filesystem::path &directory) {
 int wmain(int argc, wchar_t **argv) {
 #else
 int main(int argc, char **argv) {
+#endif
+#if defined(_WIN32)
+    if (!shenmue::platform::CheckLegacyMiscMods())
+        return 1;
 #endif
     std::error_code error;
     std::filesystem::path executableDirectory;
@@ -111,6 +116,10 @@ int main(int argc, char **argv) {
 #pragma endregion
 #else
 int main() {
+#if defined(_WIN32)
+    if (!shenmue::platform::CheckLegacyMiscMods())
+        return 1;
+#endif
     return shenmue::s1::Shenmue_Main(0, nullptr);
 }
 #endif
