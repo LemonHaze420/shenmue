@@ -782,7 +782,7 @@ void ProcessDisplayOutputs(GpuDeviceInfo &info, IDXGIAdapter *adapter) {
 
 std::int32_t EnumerateDisplays() {
     IDXGIFactory1 *factory = nullptr;
-    const HRESULT result = CreateDXGIFactory(__uuidof(IDXGIFactory1), reinterpret_cast<void **>(&factory));
+    const HRESULT result = CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void **>(&factory));
     if (FAILED(result)) {
         return result;
     }
