@@ -1,3 +1,12 @@
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/areas/area_ycpa.hpp"
+#if defined(YCPA_NATIVE_BOOTSTRAP)
+static int ycpaEvent,ycpaSavedEvent;
+const shen_name *ycpaCharacters;
+void RunYcpa(int entry) __attribute__((section(".text.entry")));
+#endif
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 #include "s2/areas/area_ycpa.hpp"
 #include "s2/author.hpp"
 #include "s2/battle_qte.hpp"
@@ -22,11 +31,16 @@
 namespace shenmue::s2::areas {
 std::int32_t ycpaEvent{}, ycpaSavedEvent{}, ycpaPhase{}, ycpaPursuitSucceeded{};
 const shen_name *ycpaCharacters{};
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void *YcpaQueueRecord(HLib::TaskCallback callback, std::uint32_t size) {
     HLib::Task *const task = HLib::EnqueueTaskWithParameter(callback, 6, 0x0b, size, YCPA_TASK);
     RegisterEventTask(task);
     return HLib::GetTaskParameter(task);
 }
+#endif
+
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void YcpaCamera(std::int32_t camera, shen_name eye, shen_name target, std::uint8_t context, float angle, std::int32_t delay) {
     if (delay) {
         EventSetCamera &cue = *static_cast<EventSetCamera *>(YcpaQueueRecord(EVT_AT_SetCam_Callback, sizeof(EventSetCamera)));
@@ -50,6 +64,9 @@ void YcpaCamera(std::int32_t camera, shen_name eye, shen_name target, std::uint8
         camCtrlDisableFilmBars();
     }
 }
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+
 void YcpaFilm(std::int32_t frames, std::int32_t startAlpha, std::int32_t startRed, std::int32_t startGreen, std::int32_t startBlue, std::int32_t targetAlpha,
     std::int32_t targetRed, std::int32_t targetGreen, std::int32_t targetBlue, std::int32_t delay) {
     const EventFilmControl cue{.cleanup = delay ? 1 : 0,
@@ -66,13 +83,172 @@ void YcpaFilm(std::int32_t frames, std::int32_t startAlpha, std::int32_t startRe
     EVT_AT_MenCtrl(cue);
 }
 namespace {
-constexpr shen_name departureCharacters[]{YCPA_RYO, YCPA_REN, YCPA_YUA, SHEN_NAME(BA6_), YCPA_INVALID};
-constexpr shen_name cornerCharacters[]{YCPA_RYO, YCPA_REN, YCPA_YUA, SHEN_NAME(TB3_), YCPA_INVALID};
-constexpr shen_name marketCharacters[]{YCPA_RYO, YCPA_REN, YCPA_YUA, SHEN_NAME(AM1_), YCPA_INVALID};
-constexpr shen_name laneCharacters[]{YCPA_RYO, YCPA_REN, YCPA_YUA, SHEN_NAME(RYW_), YCPA_INVALID};
-constexpr shen_name doorCharacters[]{YCPA_RYO, YCPA_REN, YCPA_YUA, SHEN_NAME(OB4_), YCPA_INVALID};
-constexpr shen_name defaultCharacters[]{YCPA_RYO, YCPA_REN, YCPA_YUA, YCPA_INVALID};
+#endif
+#if (defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)) || !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static shen_name
+#else
+constexpr shen_name
+#endif
+departureCharacters[] = {
+    YCPA_RYO,
+    YCPA_REN,
+    YCPA_YUA,
+    YCPA_BA6,
+    YCPA_INVALID,
+};
+#endif
+#if (defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)) || !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static shen_name
+#else
+constexpr shen_name
+#endif
+cornerCharacters[] = {
+    YCPA_RYO,
+    YCPA_REN,
+    YCPA_YUA,
+    YCPA_TB3,
+    YCPA_INVALID,
+};
+#endif
+#if (defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)) || !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static shen_name
+#else
+constexpr shen_name
+#endif
+marketCharacters[] = {
+    YCPA_RYO,
+    YCPA_REN,
+    YCPA_YUA,
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SHEN_NAME4('K','Y','X','_'),
+#else
+    YCPA_AM1,
+#endif
+    YCPA_INVALID,
+};
+#endif
+#if (defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)) || !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static shen_name
+#else
+constexpr shen_name
+#endif
+laneCharacters[] = {
+    YCPA_RYO,
+    YCPA_REN,
+    YCPA_YUA,
+    YCPA_RYW,
+    YCPA_INVALID,
+};
+#endif
+#if (defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)) || !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static shen_name
+#else
+constexpr shen_name
+#endif
+doorCharacters[] = {
+    YCPA_RYO,
+    YCPA_REN,
+    YCPA_YUA,
+    YCPA_OB4,
+    YCPA_INVALID,
+};
+#endif
+#if (defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)) || !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static shen_name
+#else
+constexpr shen_name
+#endif
+defaultCharacters[] = {
+    YCPA_RYO,
+    YCPA_REN,
+    YCPA_YUA,
+    YCPA_INVALID,
+};
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)
+int ycpaPhase=0;
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void YcpaRootCallback(void *data);
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+void YcpaQueueMain(void *);
+std::int32_t YcpaDispatch(YcpaWork &work);
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)
+void YcpaWaitStartupCallback(void *unused) {
+    FTBL.DebugLogToFileRemoved(".");
+    if (!FTBL.EV_GetPlayerFlag(11, 1233)) {
+        FTBL.DebugLogToFileRemoved("\n");
+        FTBL.EV_SetPlayerFlag(12, 1234, 1);
+        QueueClearNpcs(YcpaQueueMain, 0);
+        FTBL.HLib_DestroyCurrentTask();
+    }
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+void YcpaWaitStartupCallback(void *) {
+    EV_debug_log("YCPA\\eYCPA_et_yuan_pa.c", 204, ".");
+    if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 1233))
+        return;
+    EV_debug_log("YCPA\\eYCPA_et_yuan_pa.c", 206, "\n");
+    EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 1234, 1);
+    SetPlayerControlEnabled(0);
+    HLib::Task *const task = HLib::EnqueueTaskWithParameter(EVT_AT_NPCClear_Callback, 6, 0x0b, 0x20, YCPA_TASK);
+    RegisterEventTask(task);
+    StepNpcClearWork &work = *static_cast<StepNpcClearWork *>(HLib::GetTaskParameter(task));
+    work.callback = YcpaQueueMain;
+    work.callbackData = nullptr;
+    work.reserved10 = 0;
+    work.state = 0;
+    work.delay = 3;
+    HLib::DestroyCurrentTask();
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)
+void YcpaQueueMain(void *unused) {
+    HLibTask *task;
+    YcpaWork *work;
+    task = FTBL.HLib_EnqueueTaskWithParameter(YcpaRootCallback, 4, 11, sizeof(YcpaWork), YCPA_TASK);
+    work = FTBL.HLib_GetTaskParameter(task);
+    memset(work, 0, sizeof(YcpaWork));
+    work->task = task;
+    work->finished = 1;
+    ycpaPhase = 0;
+    work->state = 0;
+    switch (ycpaEvent) {
+    case 3:
+        ycpaCharacters = departureCharacters;
+        break;
+    case 4:
+        ycpaCharacters = cornerCharacters;
+        break;
+    case 6:
+        ycpaCharacters = marketCharacters;
+        break;
+    case 7:
+        ycpaCharacters = laneCharacters;
+        break;
+    case 8:
+        ycpaCharacters = laneCharacters;
+        break;
+    case 9:
+        ycpaCharacters = doorCharacters;
+        break;
+    default:
+        ycpaCharacters = defaultCharacters;
+        break;
+    }
+    work->characters = Queue_EVT_AT_ReadChr(task, ycpaCharacters);
+    EventDebugRegister(3, YcpaEndChaseCallback, work, 100000);
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void YcpaQueueMain(void *) {
     HLib::Task *const task = HLib::EnqueueTaskWithParameter(YcpaRootCallback, 4, 0x0b, 0x30, YCPA_TASK);
     YcpaWork &work = *static_cast<YcpaWork *>(HLib::GetTaskParameter(task));
@@ -114,23 +290,32 @@ void YcpaQueueMain(void *) {
     }
     work.characters = Queue_EVT_AT_ReadChr(task, ycpaCharacters);
 }
-void YcpaWaitStartupCallback(void *) {
-    EV_debug_log("YCPA\\eYCPA_et_yuan_pa.c", 204, ".");
-    if (EV_GetPlayerFlag(PlayerFlagReadMode::Internal, 1233))
-        return;
-    EV_debug_log("YCPA\\eYCPA_et_yuan_pa.c", 206, "\n");
-    EV_SetPlayerFlag(PlayerFlagWriteMode::Internal, 1234, 1);
-    SetPlayerControlEnabled(0);
-    HLib::Task *const task = HLib::EnqueueTaskWithParameter(EVT_AT_NPCClear_Callback, 6, 0x0b, 0x20, YCPA_TASK);
-    RegisterEventTask(task);
-    StepNpcClearWork &work = *static_cast<StepNpcClearWork *>(HLib::GetTaskParameter(task));
-    work.callback = YcpaQueueMain;
-    work.callbackData = nullptr;
-    work.reserved10 = 0;
-    work.state = 0;
-    work.delay = 3;
-    HLib::DestroyCurrentTask();
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)
+int YcpaSetup(YcpaWork *work) {
+    EVT_MV_ResetMoveMain();
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"YCPA", 0);
+    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_ControlPackageResources(2, 4, "YCPA", 0, 0);
+    FTBL.EV_ControlPackageResources(2, 2, "YCPA", 0, 0);
+    FTBL.EV_FreeAuthorPak(1, "0235");
+    FTBL.EV_LoadCutsceneFromCurrentScene("0235E000");
+    FTBL.EV_LoadAudio("0235E000", 0);
+    FTBL.EV_spmBeginSampleExecute(0);
+    FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(YCPA_RYO), 1);
+    EVT_AT_SetFaceLooks(YCPA_RYO, 1, 16, 0.8f, 0);
+    FTBL.CreateEventCharacter(3, 0, YCPA_BASE);
+    FTBL.CreateEventCharacter(3, 0, YCPA_RYOB);
+    FTBL.CreateEventCharacter(3, 0, YCPA_YUAB);
+    FTBL.CreateEventCharacter(3, 0, YCPA_RENB);
+    FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('D', 'U', 'M', '_'));
+    EventDebugCheck(3, 4);
+    ycpaPhase = 1;
+    return 0;
 }
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void YcpaSetup() {
     eventMovementStates.fill(0);
     EV_pakUtils(PakCategory::Package, PakPackageOp::Load, reinterpret_cast<std::uintptr_t>(Filepath_Gen(FilepathGenMode::PackDirectory)),
@@ -169,6 +354,191 @@ void YcpaSetup() {
         CreateEventCharacter(CharacterCreationHighModel, nullptr, character);
     ycpaPhase = 1;
 }
+#endif
+
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+std::int32_t YcpaSkipFlag() {
+    switch (ycpaEvent) {
+    case 3:
+        return 1;
+    case 4:
+        return 2;
+    case 6:
+        return 4;
+    case 7:
+    case 8:
+        return 5;
+    case 11:
+        return 8;
+    case 13:
+        return 9;
+    case 14:
+        return 10;
+    case 100:
+        return 39;
+    case 101:
+        return 40;
+    case 102:
+        return 41;
+    case 103:
+        return 42;
+    case 104:
+        return 43;
+    case 105:
+        return 44;
+    case 106:
+        return 45;
+    default:
+        return -1;
+    }
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)
+int YcpaFinish(YcpaWork *work) {
+    int delay = 0;
+    if (work->finished) {
+        if (FTBL.EV_GetScreenFilmIsNotShowing()) {
+            if ((unsigned int)(ycpaEvent - 10) > 1)
+                FTBL.SetScreenFilmFade(60, 0, 0, 0, 0, 255, 0, 0, 0);
+            FTBL.spmFadeOut(0);
+            delay = 60;
+        }
+        FTBL.HLib_SetCurrentTaskTo(YcpaEndChaseCallback);
+    } else {
+        if (ycpaSavedEvent == 4)
+            EVT_AT_SetAngY(YCPA_YUA, YCPA_YUA, 180, 0);
+        work->finished = 1;
+        ycpaEvent = 14;
+        ycpaSavedEvent = 14;
+        ycpaPhase = 1;
+    }
+    return delay;
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+std::int32_t YcpaFinish(YcpaWork &work) {
+    if (!work.finished) {
+        EVT_AT_SetAngY(YCPA_YUA, YCPA_YUA, 180, 0);
+        ycpaEvent = 14;
+        work.finished = 1;
+        ycpaPhase = 1;
+        ycpaSavedEvent = 14;
+        return 0;
+    }
+    std::int32_t delay = 0;
+    if (EV_GetScreenFilmIsNotShowing()) {
+        delay = 60;
+        if (ycpaEvent != 13)
+            SetScreenFilmFade(ycpaEvent < 100 ? 60 : 30, 0, 0, 0, 0, 255, 0, 0, 0);
+        if (ycpaEvent < 100)
+            spmFadeOut();
+    } else if (ycpaEvent == 10) {
+        spmFadeOut();
+        delay = 20;
+    }
+    HLib::SetCurrentTaskTo(YcpaStopChaseCallback);
+    return delay;
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_LIFECYCLE)
+void YcpaRootCallback(void *data) {
+    int frames = 0;
+    switch (ycpaPhase) {
+    case 0:
+        frames = YcpaSetup(data);
+        break;
+    case 1:
+        frames = YcpaDispatch(data);
+        break;
+    case 2:
+        frames = YcpaFinish(data);
+        break;
+    }
+    if (frames > 0)
+        FTBL.HLib_SetupTaskDelay(frames);
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+void YcpaRootCallback(void *data) {
+    YcpaWork &work = *static_cast<YcpaWork *>(data);
+    std::int32_t delay = 0;
+    switch (ycpaPhase) {
+    case 0:
+        YcpaSetup();
+        [[fallthrough]];
+    case 1:
+        delay = YcpaDispatch(work);
+        break;
+    case 2:
+        delay = YcpaFinish(work);
+        break;
+    case 15: {
+        const std::int32_t flag = YcpaSkipFlag();
+        if ((flag >= 0 && IsAuthorStateFlagSet(flag) && HasPressedCancel()) || authGetFinished()) {
+            EV_CleanupMapControlTask();
+            work.countdown = 0;
+        }
+        const std::int32_t previous = work.countdown;
+        work.countdown = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(previous) - 1U);
+        if (!previous)
+            ycpaPhase = 2;
+        break;
+    }
+    default:
+        break;
+    }
+    if (delay > 0)
+        HLib::SetupTaskDelay(delay);
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_LIFECYCLE)
+int YcpaDispatch(YcpaWork *work) {
+    int delay = 0;
+    if (!FTBL.EV_GetScreenFilmIsNotShowing())
+        FTBL.SetScreenFilmFade(40, 255, 0, 0, 0, 0, 0, 0, 0);
+    ycpaPhase = 2;
+    switch (ycpaEvent) {
+    case 3:
+        delay = YcpaElevatorDeparture();
+        break;
+    case 4:
+        delay = YcpaStreetCorner(work);
+        break;
+    case 12:
+        delay = YcpaQueueReturn();
+        break;
+    case 6:
+        delay = YcpaMarketConversation();
+        break;
+    case 7:
+        delay = YcpaLaneConversation();
+        break;
+    case 8:
+        delay = YcpaLaneConversation();
+        break;
+    case 9:
+        delay = YcpaDoorInterruption();
+        break;
+    case 10:
+        delay = YcpaQueuePursuit(work);
+        break;
+    case 11:
+        delay = YcpaElevatorArrival();
+        break;
+    case 13:
+        delay = YcpaDiscovery();
+        break;
+    case 14:
+        delay = YcpaDiscoveryAgain();
+        break;
+    default:
+        delay = YcpaBriefConversation(ycpaEvent);
+        break;
+    }
+    return delay;
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 std::int32_t YcpaDispatch(YcpaWork &work) {
     if (!EV_GetScreenFilmIsNotShowing())
         SetScreenFilmFade(45, 255, 0, 0, 0, 0, 0, 0, 0);
@@ -217,95 +587,9 @@ std::int32_t YcpaDispatch(YcpaWork &work) {
         return 0;
     }
 }
-std::int32_t YcpaSkipFlag() {
-    switch (ycpaEvent) {
-    case 3:
-        return 1;
-    case 4:
-        return 2;
-    case 6:
-        return 4;
-    case 7:
-    case 8:
-        return 5;
-    case 11:
-        return 8;
-    case 13:
-        return 9;
-    case 14:
-        return 10;
-    case 100:
-        return 39;
-    case 101:
-        return 40;
-    case 102:
-        return 41;
-    case 103:
-        return 42;
-    case 104:
-        return 43;
-    case 105:
-        return 44;
-    case 106:
-        return 45;
-    default:
-        return -1;
-    }
-}
-std::int32_t YcpaFinish(YcpaWork &work) {
-    if (!work.finished) {
-        EVT_AT_SetAngY(YCPA_YUA, YCPA_YUA, 180, 0);
-        ycpaEvent = 14;
-        work.finished = 1;
-        ycpaPhase = 1;
-        ycpaSavedEvent = 14;
-        return 0;
-    }
-    std::int32_t delay = 0;
-    if (EV_GetScreenFilmIsNotShowing()) {
-        delay = 60;
-        if (ycpaEvent != 13)
-            SetScreenFilmFade(ycpaEvent < 100 ? 60 : 30, 0, 0, 0, 0, 255, 0, 0, 0);
-        if (ycpaEvent < 100)
-            spmFadeOut();
-    } else if (ycpaEvent == 10) {
-        spmFadeOut();
-        delay = 20;
-    }
-    HLib::SetCurrentTaskTo(YcpaStopChaseCallback);
-    return delay;
-}
-void YcpaRootCallback(void *data) {
-    YcpaWork &work = *static_cast<YcpaWork *>(data);
-    std::int32_t delay = 0;
-    switch (ycpaPhase) {
-    case 0:
-        YcpaSetup();
-        [[fallthrough]];
-    case 1:
-        delay = YcpaDispatch(work);
-        break;
-    case 2:
-        delay = YcpaFinish(work);
-        break;
-    case 15: {
-        const std::int32_t flag = YcpaSkipFlag();
-        if ((flag >= 0 && IsAuthorStateFlagSet(flag) && HasPressedCancel()) || authGetFinished()) {
-            EV_CleanupMapControlTask();
-            work.countdown = 0;
-        }
-        const std::int32_t previous = work.countdown;
-        work.countdown = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(previous) - 1U);
-        if (!previous)
-            ycpaPhase = 2;
-        break;
-    }
-    default:
-        break;
-    }
-    if (delay > 0)
-        HLib::SetupTaskDelay(delay);
-}
+#endif
+
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void InitializeYcpa() {
     ycpaCharacters = nullptr;
     ycpaEvent = 0;
@@ -313,6 +597,23 @@ void InitializeYcpa() {
     ycpaPhase = 0;
     ycpaPursuitSucceeded = 0;
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_BOOTSTRAP)
+void RunYcpa(int entry) {
+    ycpaEvent = entry;
+    ycpaSavedEvent = entry;
+    FTBL.SetPlayerControlEnabled(0);
+    if ((unsigned int)(entry - 21) < 79)
+        YcpaPrepareAdvice();
+    else {
+        unsigned int flags;
+        FTBL.HLib_EnqueueTaskWithoutParameter(YcpaWaitStartupCallback, 4, 11, YCPA_TASK);
+        flags = FTBL.GetFightModeFlags();
+        FTBL.SetFightModeFlags((unsigned short)(flags | 7));
+    }
+}
+#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 void RunYcpa(std::uintptr_t entry) {
     ycpaEvent = static_cast<std::int32_t>(entry);
     ycpaSavedEvent = ycpaEvent;
@@ -326,6 +627,10 @@ void RunYcpa(std::uintptr_t entry) {
         SetFightModeFlags(static_cast<std::uint16_t>(GetFightModeFlags() | 7U));
     }
 }
+#endif
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+
 } // namespace
 const ScriptAreaDefinition ycpaScriptDefinition{.areaId = YCPA_AREA, .field04 = 0, .init = InitializeYcpa, .main = RunYcpa};
 } // namespace shenmue::s2::areas
+#endif

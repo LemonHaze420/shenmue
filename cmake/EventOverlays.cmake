@@ -328,6 +328,10 @@ function(_shenmue_event_object out kind source)
   elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan_dc.c")
     list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan.cpp"
       "${PROJECT_SOURCE_DIR}/src/s2/areas/area_9kan_authored.cpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/area_ycpa.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_cleanup.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_choreography.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_authored.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_lane.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_discovery.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_geometry.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_advice.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/area_ycpa.hpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_queued.hpp")
+  elseif(source STREQUAL "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_brief_dc.c")
+    list(APPEND dependencies "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_brief.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_queued.cpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/area_ycpa.hpp" "${PROJECT_SOURCE_DIR}/src/s2/areas/ycpa_queued.hpp")
   endif()
   add_custom_command(OUTPUT "${object}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${object_dir}"
@@ -2859,6 +2863,15 @@ else()
   shenmue_add_event_overlay(PACK_SLT1 C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/SLT1.PKF/SLT1.EV3
     SOURCES s2/areas/slt1_main_dc.c s2/areas/slt1_author_dc.c
       s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM=1
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+endif()
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(PACK_YCPA C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/YCPA.PKF/YCPA.EV3
+    SOURCES s2/areas/ycpa_dc.c s2/areas/ycpa_brief_dc.c
+      s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_movesp.c s2/sk_event_dc.c
     DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM=1
     RUNTIME strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
 endif()

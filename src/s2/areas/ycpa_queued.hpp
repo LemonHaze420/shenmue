@@ -1,21 +1,34 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/events/event_dc.h"
+typedef int YcpaQueuedWord;
+typedef struct YcpaLevelWork YcpaLevelWork;
+typedef struct YcpaDoorMotionWork YcpaDoorMotionWork;
+#else
 #include "s2/hlib.hpp"
 #include <cstddef>
 #include <cstdint>
 namespace shenmue::s2::areas {
 inline constexpr shen_name YCPA_QUEUED_TASK{SHEN_NAME(EVNT)};
+using YcpaQueuedWord = std::int32_t;
+#endif
 struct YcpaLevelWork {
-    std::int32_t cleanup;
+    YcpaQueuedWord cleanup;
     shen_name elevator;
-    std::int32_t floor;
-    std::int32_t delay;
+    YcpaQueuedWord floor;
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+    YcpaQueuedWord delay;
+#endif
 };
 struct YcpaDoorMotionWork {
-    std::int32_t cleanup;
+    YcpaQueuedWord cleanup;
     shen_name door;
-    std::int32_t animation;
-    std::int32_t delay;
+    YcpaQueuedWord animation;
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+    YcpaQueuedWord delay;
+#endif
 };
+#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 struct YcpaLampWork {
     std::int32_t cleanup;
     shen_name elevator;
@@ -32,3 +45,9 @@ void QueueYcpaSetLevel(shen_name elevator, std::int32_t floor, std::int32_t dela
 YcpaDoorMotionWork *QueueYcpaSetDoorMotion(shen_name door, std::int32_t animation, std::int32_t delay);
 YcpaLampWork *QueueYcpaSetLamp(shen_name elevator, std::int32_t indicator, std::int32_t enabled, std::int32_t delay);
 } // namespace shenmue::s2::areas
+#else
+void YcpaSetLevelCallback(void *data);
+void QueueYcpaSetLevel(shen_name elevator,int floor,int delay);
+void YcpaSetDoorMotionCallback(void *data);
+void QueueYcpaSetDoorMotion(shen_name door,int animation,int delay);
+#endif
