@@ -5,6 +5,7 @@
 #include "s1/d3t/d3t_buffer.hpp"
 #include "s1/d3t/d3t_texture.hpp"
 #include "s1/d3t/model.hpp"
+#include "s1/legacy_renderer.hpp"
 #include "common/matrix_stack.hpp"
 #include <d3d11.h>
 #include <d3dcompiler.h>
@@ -314,6 +315,10 @@ bool DrawPerspectiveSky(const SkyMatrix &projection, const SkyMatrix &view) {
     viewport.MinDepth = viewport.MaxDepth = .0000001f;
     context->RSSetViewports(1, &viewport);
     context->Draw(kPerspectiveSkyColumns * kPerspectiveSkyRows * 6, 0);
+    for (const std::uint32_t setting : {1U, 0U, 4U, 3U}) {
+        SetAlphaFlags(0, setting, static_cast<std::uint32_t>(g_alphaRenderDefaults[0].values[setting]));
+        g_currentAlphaRenderFlags[0].values[setting] = g_alphaRenderDefaults[0].values[setting];
+    }
     return true;
 }
 
