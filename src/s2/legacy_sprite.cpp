@@ -437,7 +437,11 @@ void PrepareDrawSimpleOpaque(const LegacyIconSprite &sprite, std::uint32_t colou
 
 std::int32_t g_commonIconTextures[14] SPRITE_ZERO;
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SPRITE_ARRAY(TempTextureEntry *, g_tempTextures, 38) SPRITE_ZERO;
+#else
+SPRITE_ARRAY(TempTextureEntry *, g_tempTextures, 39) SPRITE_ZERO;
+#endif
 
 TempTextureWork titleCommonTempWork SPRITE_ZERO;
 
@@ -1162,14 +1166,14 @@ std::int64_t ResetLegacySpriteSlotDrawState() {
 
 // @verified - d
 void ResetTempTextureReferences() {
-    for (std::int32_t index = 0; index < 38; ++index)
+    for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(g_tempTextures) / sizeof(g_tempTextures[0])); ++index)
         g_tempTextures[index] = SPRITE_NULL;
     for (std::int32_t index = 0; index < 8; ++index)
         borrowedSpriteSlots[index].rectangles = SPRITE_NULL;
 }
 
 void ReleaseTempTextures() {
-    for (std::int32_t index = 0; index < 38; ++index) {
+    for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(g_tempTextures) / sizeof(g_tempTextures[0])); ++index) {
         TempTextureEntry *&entries = g_tempTextures[index];
         if (entries) {
             HLib::FreeTaskData(entries);

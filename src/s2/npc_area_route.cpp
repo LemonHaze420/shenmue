@@ -438,7 +438,11 @@ float AreaLaneWidth(const NpcAreaControlRow &row);
 void AreaLinkedPosition(const NpcAreaOwnerRow &owner, Vector3 &position);
 void ReserveAreaEntrance(NpcAreaRouteState &state);
 void UpdateAreaDistance(NpcAreaStoreSlot &slot);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiveEntry *entry);
+#else
+std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiveEntry *entry, bool advancing = false);
+#endif
 
 inline std::uint8_t ScriptByte(const std::byte *command) {
     return static_cast<std::uint8_t>(*command);
@@ -3651,7 +3655,11 @@ void ResumeNpcAreaSpecialMotion(NpcRouteLiveEntry *entry) {
 
 namespace {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiveEntry *entry) {
+#else
+std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiveEntry *entry, bool) {
+#endif
     const NpcAreaOwnerRow *const owners = reinterpret_cast<const NpcAreaOwnerRow *>(static_cast<std::uintptr_t>(state->ownerRowsOffset));
     if (!entry->node)
         return 0;

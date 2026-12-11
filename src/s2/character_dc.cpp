@@ -6030,6 +6030,19 @@ void DrawImageModelSelection(Character *character, std::uint32_t flags) {
 // @verified - d
 std::int32_t SetPluralControlFor(Character *character, std::int16_t state) {
     std::int32_t previous = 1;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int8_t *const flags = reinterpret_cast<std::int8_t *>(GetControllerForNode(character));
+    if (flags) {
+        std::int8_t value = flags[0];
+        previous = value & 1;
+        value &= ~1;
+        flags[0] = value;
+        if (state)
+            flags[0] = value | 1;
+        flags[3] = state ? 1 : characterPluralControlOffState;
+    }
+    return previous;
+#else
     std::int16_t *const controller = reinterpret_cast<std::int16_t *>(GetControllerForNode(character));
     if (controller) {
         previous = *controller;
@@ -6041,6 +6054,7 @@ std::int32_t SetPluralControlFor(Character *character, std::int16_t state) {
 #endif
     }
     return previous;
+#endif
 }
 
 std::int32_t GetCharacterDrawControlEnabled(Character *character) {

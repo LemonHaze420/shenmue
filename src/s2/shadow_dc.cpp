@@ -2175,8 +2175,13 @@ ShadowShapeNode *LoadShadowShape(const char *name) {
     std::sprintf(directory, "misc");
     std::sprintf(filename, "%s.MVS", name);
     std::int32_t count = g_shadowShapeCacheCount;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (count > 8)
         count = 8;
+#else
+    if (count > 4)
+        count = 4;
+#endif
     std::int32_t index;
     for (index = 0; index < count; ++index) {
         if (!std::strcmp(g_shadowShapeCache[index].name, filename))
@@ -2194,7 +2199,11 @@ ShadowShapeNode *LoadShadowShape(const char *name) {
         if (!data)
             return 0;
         HLib::SetTaskDataMotionFlag(data);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (index < 8) {
+#else
+        if (index < 4) {
+#endif
             g_shadowShapeCache[index].data = data;
             std::strcpy(g_shadowShapeCache[index].name, filename);
         }
