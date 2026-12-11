@@ -4314,38 +4314,6 @@ void CaptureTargetGrip() {
 }
 #endif
 
-int32_t UpdateAccelerationCurve() {
-#if SHENMUE_IS_S1
-    Vector3 point;
-    int32_t result;
-    switch (((const CameraControlState *)(g_cameraControl))->inputMode) {
-    case 6:
-    case 7:
-        HandFingerMidpoint(CACH_HAND(((HandModelWork *)(g_cameraAnchorB))), &point);
-        CACH_SetSwayPositions(&((const CameraControlState *)(g_cameraControl))->viewEye, &point);
-        break;
-    }
-    if (HND_IsPlaybackComplete(((HandModelWork *)(g_cameraAnchorB)))) {
-        result = 1;
-    } else {
-        result = 0;
-    }
-    return result;
-#else
-    int16_t anchorMode;
-    const CameraControlState *const control = ((const CameraControlState *)(g_cameraControl));
-    HandModelWork *const hand = ((HandModelWork *)(g_cameraAnchorB));
-    anchorMode = SHENMUE_IS_DEMO ? 5 : 6;
-    if (control->inputMode == anchorMode || control->inputMode == anchorMode + 1) {
-        Vector3 point;
-        HandFingerMidpoint(CACH_HAND(hand), &point);
-        g_cachSwayEye = control->viewEye;
-        g_cachSwayTarget = point;
-    }
-    return HND_IsPlaybackComplete(hand) != 0;
-#endif
-}
-
 int32_t AdvanceTargetReach() {
 #if SHENMUE_IS_S1
     int32_t finished;
@@ -4415,6 +4383,38 @@ int32_t AdvanceTargetReach() {
 #endif
 
     return finished;
+}
+
+int32_t UpdateAccelerationCurve() {
+#if SHENMUE_IS_S1
+    Vector3 point;
+    int32_t result;
+    switch (((const CameraControlState *)(g_cameraControl))->inputMode) {
+    case 6:
+    case 7:
+        HandFingerMidpoint(CACH_HAND(((HandModelWork *)(g_cameraAnchorB))), &point);
+        CACH_SetSwayPositions(&((const CameraControlState *)(g_cameraControl))->viewEye, &point);
+        break;
+    }
+    if (HND_IsPlaybackComplete(((HandModelWork *)(g_cameraAnchorB)))) {
+        result = 1;
+    } else {
+        result = 0;
+    }
+    return result;
+#else
+    int16_t anchorMode;
+    const CameraControlState *const control = ((const CameraControlState *)(g_cameraControl));
+    HandModelWork *const hand = ((HandModelWork *)(g_cameraAnchorB));
+    anchorMode = SHENMUE_IS_DEMO ? 5 : 6;
+    if (control->inputMode == anchorMode || control->inputMode == anchorMode + 1) {
+        Vector3 point;
+        HandFingerMidpoint(CACH_HAND(hand), &point);
+        g_cachSwayEye = control->viewEye;
+        g_cachSwayTarget = point;
+    }
+    return HND_IsPlaybackComplete(hand) != 0;
+#endif
 }
 
 #if SHENMUE_IS_S1
@@ -8232,7 +8232,7 @@ void CaptureLiftedExaminationGrip() {
     Matrix4x4_SetViewMatrixFromEuler(rotationPointer->x, rotationPointer->y, rotationPointer->z);
 #endif
 #if SHENMUE_IS_S1
-    CaptureLiftedPartTransformRecursive(((Mt5Object *)(((CachContextState *)(g_camera))->chara->model)), &primary);
+    CaptureLiftedPartTransformRecursive(*((Mt5Object **)(((uintptr_t)(((CachContextState *)(g_camera))->chara)) + offsetof(Character, model))), &primary);
 #else
     CaptureLiftedPartTransformRecursive(((Mt5Object *)(((CachContextState *)(g_camera))->chara->attachmentControl)), &primary);
 #endif
@@ -8285,7 +8285,7 @@ void UpdateLiftedExaminationTransforms() {
     Matrix4x4_SetViewMatrixFromEuler(rotationPointer->x, rotationPointer->y, rotationPointer->z);
 #endif
 #if SHENMUE_IS_S1
-    CaptureLiftedPartTransformRecursive(((Mt5Object *)(((CachContextState *)(g_camera))->chara->model)), &primary);
+    CaptureLiftedPartTransformRecursive(*((Mt5Object **)(((uintptr_t)(((CachContextState *)(g_camera))->chara)) + offsetof(Character, model))), &primary);
 #else
     CaptureLiftedPartTransformRecursive(((Mt5Object *)(((CachContextState *)(g_camera))->chara->attachmentControl)), &primary);
 #endif

@@ -14,7 +14,7 @@ void Script_SetICval(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
     UI_ICMoSetCurrency(((int8_t)(*((const uint32_t *)(rawParams)))));
 #else
-    ResetInventoryControlValue9();
+    ResetInventoryControlValue9(*((const uint32_t *)(rawParams)));
 #endif
 }
 

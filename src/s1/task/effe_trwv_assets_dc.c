@@ -77,10 +77,6 @@ static void RippleStart(TrwvRippleRecord *record) {
     record->handler = RippleRise;
 }
 
-static void RippleRest(TrwvRippleRecord *record) {
-    record->alpha = 5;
-}
-
 void TRWV_InitRippleRecords(TrwvRippleList *list, TrwvRippleRecord *records, float spacing) {
     int32_t row;
     g_trwvActiveRipples = list;
@@ -101,6 +97,10 @@ void TRWV_InitRippleRecords(TrwvRippleList *list, TrwvRippleRecord *records, flo
             records->handler = g_trwvActiveRipples->initialHandler;
         }
     }
+}
+
+static void RippleRest(TrwvRippleRecord *record) {
+    record->alpha = 5;
 }
 
 int32_t TRWV_LoadRippleModel(int32_t index, const char *textureDirectory, const char *textureFilename, const char *modelDirectory, const char *modelFilename) {

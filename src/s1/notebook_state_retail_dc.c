@@ -77,6 +77,10 @@ void SetNotebookPersistence(uint16_t page, uint16_t word) {
     g_notebookPersistenceWord = word;
 }
 
+int32_t GetNotebookHelpOverrideActive() {
+    return ((int8_t)(g_notebookHelpOverrideActive));
+}
+
 int32_t GetNotebookPersistence(uint8_t selector) {
     return selector ? ((int16_t)(g_notebookPersistenceWord)) : ((int16_t)(g_notebookLastEntryPage));
 }
@@ -124,10 +128,6 @@ void shenEndNotebook() {
         UI_SetDefaultHelp(g_notebookSavedHelpToken, 0);
         g_notebookHelpOverrideActive = 0;
     }
-}
-
-int32_t GetNotebookHelpOverrideActive() {
-    return ((int8_t)(g_notebookHelpOverrideActive));
 }
 
 bool Notebook_ClosePressed() {

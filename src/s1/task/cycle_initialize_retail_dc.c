@@ -59,68 +59,22 @@ BuiltInModel *g_debugCycleModel = nullptr;
 uint32_t g_debugCycleRetainedState[2] = SHEN_ZERO;
 Vector3 g_debugCyclePosition = SHEN_ZERO;
 
-int32_t EnsureHeapSpace() {
-    g_MOBJ_TaskData = HLib_AllocHeapMemBlock(0x80, SHEN_NAME_VALUE(TASK_MOBJ));
-    g_MOBJ_TaskData_0 = HLib_AllocHeapMemBlock(0x100, SHEN_NAME_VALUE(TASK_MOBJ));
-    g_MOBJ_TaskData_1 = HLib_AllocHeapMemBlock(0x300, SHEN_NAME_VALUE(TASK_MOBJ));
-    g_MOBJ_TaskData_2 = HLib_AllocHeapMemBlock(0x100, SHEN_NAME_VALUE(TASK_MOBJ));
-    g_MOBJ_TaskData_3 = HLib_AllocHeapMemBlock(0x100, SHEN_NAME_VALUE(TASK_MOBJ));
-    g_MOBJ_TaskData_4 = HLib_AllocHeapMemBlock(0x100, SHEN_NAME_VALUE(TASK_MOBJ));
-    g_MOBJ_TaskData_5 = HLib_AllocHeapMemBlock(0x4b0, SHEN_NAME_VALUE(TASK_MOBJ));
-    g_MOBJ_TaskData_6 = HLib_AllocHeapMemBlock(0x194, SHEN_NAME_VALUE(TASK_MOBJ));
-    if (!g_MOBJ_TaskData_5 || !g_MOBJ_TaskData_6) {
-        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_6)));
-        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_5)));
-        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_4)));
-        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_3)));
-        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_2)));
-        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_1)));
-        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_0)));
-        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData)));
+void Setup(const char *directory, const char *filename) {
+    char streamDirectory[32];
+    sprintf(streamDirectory, "scene/%02d/stream", ((int)(g_sceneId)));
+    if (!EnsureHeapSpace()) {
+        EnsureHeapSpace();
+        return;
     }
-    return 1;
-}
-
-void InitializeDebugState() {
-    ResetDebugState();
-    g_debugCycleModel = GetBuiltInModel(3);
-    g_debugCycleRetainedState[1] = 0;
-    g_debugCycleRetainedState[0] = 0;
-    g_debugCyclePosition.x = 0.0f;
-    g_debugCyclePosition.y = 0.0f;
-    g_debugCyclePosition.z = 0.0f;
-}
-
-void InitializeCycleMotionParameters(MobjCycle *unused0) {
-}
-
-void InitializeCycleClass6List() {
-    int32_t count = 0;
-    if (g_MOBJ_Cycles && g_MOBJ_num_entries) {
-        int32_t index;
-        for (index = 0; index < g_MOBJ_num_entries; ++index) {
-            if (g_MOBJ_Cycles[index].moveConfig->cycleClassCode == 6)
-                ++count;
-        }
-        if (count && g_pMOBJ) {
-            int32_t index;
-            MobjCycle **cycles;
-            count = 0;
-            cycles = ((MobjCycle **)(g_pMOBJ));
-            for (index = 0; index < g_MOBJ_num_entries; ++index) {
-                MobjCycle *const cycle = &g_MOBJ_Cycles[index];
-                if (cycle->moveConfig->cycleClassCode == 6) {
-                    cycle->motnCycleBlend = 0.5f;
-                    cycle->u7.selectedMotionToken = 0;
-                    cycle->morsSecondaryProgress = 0;
-                    cycle->motnCycleYawDelta = 0;
-                    cycle->motnCycleState = 0;
-                    cycles[count++] = cycle;
-                }
-            }
-        }
-    }
-    g_cycleClass6Count = count;
+    g_MOBJ_num_entries = ReadCyclemanForScene(directory, filename);
+    InitializeDebugState();
+    KDAN_ResetOccupancy();
+    HumansIndexTable = ((HumansEntry *)(ReadFile(streamDirectory, "HUMANS.idx", SHEN_NAME_VALUE(TASK_MOBJ))));
+    gCycleManager = 1;
+    g_bProcessCharaCycles = 0;
+    Init();
+    HLib_EnqueueTaskWithoutParameter(CoreCallback, 4, 2);
+    HLib_EnqueueTaskWithoutParameter(MotionCallback, 11, 2);
 }
 
 void Init() {
@@ -312,22 +266,68 @@ void Init() {
     g_MOBJ_needs_new_update = 0;
 }
 
-void Setup(const char *directory, const char *filename) {
-    char streamDirectory[32];
-    sprintf(streamDirectory, "scene/%02d/stream", ((int)(g_sceneId)));
-    if (!EnsureHeapSpace()) {
-        EnsureHeapSpace();
-        return;
+void InitializeCycleClass6List() {
+    int32_t count = 0;
+    if (g_MOBJ_Cycles && g_MOBJ_num_entries) {
+        int32_t index;
+        for (index = 0; index < g_MOBJ_num_entries; ++index) {
+            if (g_MOBJ_Cycles[index].moveConfig->cycleClassCode == 6)
+                ++count;
+        }
+        if (count && g_pMOBJ) {
+            int32_t index;
+            MobjCycle **cycles;
+            count = 0;
+            cycles = ((MobjCycle **)(g_pMOBJ));
+            for (index = 0; index < g_MOBJ_num_entries; ++index) {
+                MobjCycle *const cycle = &g_MOBJ_Cycles[index];
+                if (cycle->moveConfig->cycleClassCode == 6) {
+                    cycle->motnCycleBlend = 0.5f;
+                    cycle->u7.selectedMotionToken = 0;
+                    cycle->morsSecondaryProgress = 0;
+                    cycle->motnCycleYawDelta = 0;
+                    cycle->motnCycleState = 0;
+                    cycles[count++] = cycle;
+                }
+            }
+        }
     }
-    g_MOBJ_num_entries = ReadCyclemanForScene(directory, filename);
-    InitializeDebugState();
-    KDAN_ResetOccupancy();
-    HumansIndexTable = ((HumansEntry *)(ReadFile(streamDirectory, "HUMANS.idx", SHEN_NAME_VALUE(TASK_MOBJ))));
-    gCycleManager = 1;
-    g_bProcessCharaCycles = 0;
-    Init();
-    HLib_EnqueueTaskWithoutParameter(CoreCallback, 4, 2);
-    HLib_EnqueueTaskWithoutParameter(MotionCallback, 11, 2);
+    g_cycleClass6Count = count;
+}
+
+void InitializeDebugState() {
+    ResetDebugState();
+    g_debugCycleModel = GetBuiltInModel(3);
+    g_debugCycleRetainedState[1] = 0;
+    g_debugCycleRetainedState[0] = 0;
+    g_debugCyclePosition.x = 0.0f;
+    g_debugCyclePosition.y = 0.0f;
+    g_debugCyclePosition.z = 0.0f;
+}
+
+void InitializeCycleMotionParameters(MobjCycle *unused0) {
+}
+
+int32_t EnsureHeapSpace() {
+    g_MOBJ_TaskData = HLib_AllocHeapMemBlock(0x80, SHEN_NAME_VALUE(TASK_MOBJ));
+    g_MOBJ_TaskData_0 = HLib_AllocHeapMemBlock(0x100, SHEN_NAME_VALUE(TASK_MOBJ));
+    g_MOBJ_TaskData_1 = HLib_AllocHeapMemBlock(0x300, SHEN_NAME_VALUE(TASK_MOBJ));
+    g_MOBJ_TaskData_2 = HLib_AllocHeapMemBlock(0x100, SHEN_NAME_VALUE(TASK_MOBJ));
+    g_MOBJ_TaskData_3 = HLib_AllocHeapMemBlock(0x100, SHEN_NAME_VALUE(TASK_MOBJ));
+    g_MOBJ_TaskData_4 = HLib_AllocHeapMemBlock(0x100, SHEN_NAME_VALUE(TASK_MOBJ));
+    g_MOBJ_TaskData_5 = HLib_AllocHeapMemBlock(0x4b0, SHEN_NAME_VALUE(TASK_MOBJ));
+    g_MOBJ_TaskData_6 = HLib_AllocHeapMemBlock(0x194, SHEN_NAME_VALUE(TASK_MOBJ));
+    if (!g_MOBJ_TaskData_5 || !g_MOBJ_TaskData_6) {
+        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_6)));
+        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_5)));
+        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_4)));
+        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_3)));
+        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_2)));
+        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_1)));
+        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData_0)));
+        HLib_FreeTaskDataDefault(((TaskData *)(g_MOBJ_TaskData)));
+    }
+    return 1;
 }
 
 uint32_t SetTimeFlag(uint32_t unused0, const int16_t *flag) {

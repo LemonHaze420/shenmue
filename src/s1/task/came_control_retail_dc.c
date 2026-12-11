@@ -51,36 +51,39 @@ uint32_t g_animatedCameraFlags = 0;
 float distanceFromRyoForCamera = 0.0f;
 float MaxCameraDistanceOffset = 0.0f;
 
+float CAME_GetHorizontalCullTangent() {
+    return (&g_cameState)->horizontalCullTangent;
+}
+
+float CAME_GetVerticalCullTangent() {
+    return (&g_cameState)->verticalCullTangent;
+}
+
+float CAME_GetPrimaryLodDistance() {
+    return (&g_cameState)->primaryLodDistance;
+}
+
 void CAME_SetPrimaryLodDistance(float distance) {
-    g_cameState.primaryLodDistance = distance;
+    (&g_cameState)->primaryLodDistance = distance;
+}
+
+float CAME_GetSecondaryLodDistance() {
+    return (&g_cameState)->secondaryLodDistance;
 }
 
 void CAME_SetSecondaryLodDistance(float distance) {
     (&g_cameState)->secondaryLodDistance = distance;
 }
 
-void CAME_SetTertiaryLodDistance(float distance) {
-    g_cameState.tertiaryLodDistance = distance;
-}
-
-void CAME_SetFollowBlendRate(float unused0) {
-}
-
-float CAME_GetSecondaryLodDistance() {
-    CameState *state = &g_cameState;
-    return state->secondaryLodDistance;
-}
-
 float CAME_GetTertiaryLodDistance() {
     return (&g_cameState)->tertiaryLodDistance;
 }
 
-float CAME_GetHorizontalCullTangent() {
-    return g_cameState.horizontalCullTangent;
+void CAME_SetTertiaryLodDistance(float distance) {
+    (&g_cameState)->tertiaryLodDistance = distance;
 }
 
-float CAME_GetVerticalCullTangent() {
-    return (&g_cameState)->verticalCullTangent;
+void CAME_SetFollowBlendRate(float unused0) {
 }
 
 Task *CAME_Init(int16_t queue) {
@@ -317,6 +320,16 @@ void CAME_ApplyShake() {
         g_cam_shake_prev = -g_cam_shake_prev;
 }
 
+void CAME_SetShakeOffset(const Vector3 *offset) {
+    if (offset) {
+        g_tmpCamRot.interpolated = *offset;
+    } else {
+        g_tmpCamRot.interpolated.z = 0.0f;
+        g_tmpCamRot.interpolated.y = 0.0f;
+        g_tmpCamRot.interpolated.x = 0.0f;
+    }
+}
+
 void CAME_PublishView(void *unused0) {
     Vector3 eye;
     Vector3 target;
@@ -390,11 +403,6 @@ void CAME_PublishView(void *unused0) {
         g_cameState.yaw = ((int16_t)(atan2_fixed16(g_cameState.target.z - g_cameState.eye.z, g_cameState.target.x - g_cameState.eye.x) + 0x4000U));
 }
 
-float CAME_GetTemporaryAngleDegrees(uint8_t secondary) {
-    const float divisor = 182.044434f;
-    return ((float)(!secondary ? g_temp_angle_deg : g_temp_angle_deg2)) / divisor;
-}
-
 void CAME_SetOverrideActive(int32_t active) {
     g_CameraOverrideActiveFlag = ((int8_t)(active));
 }
@@ -426,15 +434,17 @@ int32_t CAME_GetFieldOfView() {
 }
 
 void CAME_GetEyePosition(Vector3 *position) {
-    position->z = g_cameState.eye.z;
-    position->y = g_cameState.eye.y;
-    position->x = g_cameState.eye.x;
+    float *component = &position->z;
+    *component = g_cameState.eye.z;
+    *--component = g_cameState.eye.y;
+    *--component = g_cameState.eye.x;
 }
 
 void CAME_GetTargetPosition(Vector3 *position) {
-    position->z = g_cameState.target.z;
-    position->y = g_cameState.target.y;
-    position->x = g_cameState.target.x;
+    float *component = &position->z;
+    *component = g_cameState.target.z;
+    *--component = g_cameState.target.y;
+    *--component = g_cameState.target.x;
 }
 
 void CAME_CopyViewMatrix(Matrix4x4 *matrix) {
@@ -443,20 +453,24 @@ void CAME_CopyViewMatrix(Matrix4x4 *matrix) {
 }
 
 void CAME_SetEyePosition(const Vector3 *position) {
+    CameState *const state = &g_cameState;
     if (!g_cameraStateWriteDisabled) {
-        g_cameState.eye.z = position->z;
-        g_cameState.eye.y = position->y;
-        g_cameState.eye.x = position->x;
-        SetPositionForEntity(&g_cameState.eyeNode.node, &g_cameState.eye);
+        float *component = &state->eye.z;
+        *component = position->z;
+        *--component = position->y;
+        *--component = position->x;
+        SetPositionForEntity(&state->eyeNode.node, &state->eye);
     }
 }
 
 void CAME_SetTargetPosition(const Vector3 *position) {
+    CameState *const state = &g_cameState;
     if (!g_cameraStateWriteDisabled) {
-        g_cameState.target.z = position->z;
-        g_cameState.target.y = position->y;
-        g_cameState.target.x = position->x;
-        SetPositionForEntity(&g_cameState.targetNode.node, &g_cameState.target);
+        float *component = &state->target.z;
+        *component = position->z;
+        *--component = position->y;
+        *--component = position->x;
+        SetPositionForEntity(&state->targetNode.node, &state->target);
     }
 }
 
@@ -491,6 +505,11 @@ void CAME_SetZoomState(int32_t state) {
     }
 }
 
+float CAME_GetTemporaryAngleDegrees(uint8_t secondary) {
+    const float divisor = 182.044434f;
+    return ((float)(!secondary ? g_temp_angle_deg : g_temp_angle_deg2)) / divisor;
+}
+
 void CAME_SetEyeBlendFactors(const Vector3 *factors) {
     CameState *camera;
     camera = &g_cameState;
@@ -501,22 +520,8 @@ void CAME_SetTargetBlendFactors(const Vector3 *factors) {
     (&g_cameState)->targetBlendFactors = *factors;
 }
 
-void CAME_SetShakeOffset(const Vector3 *offset) {
-    if (offset) {
-        g_tmpCamRot.interpolated = *offset;
-    } else {
-        g_tmpCamRot.interpolated.z = 0.0f;
-        g_tmpCamRot.interpolated.y = 0.0f;
-        g_tmpCamRot.interpolated.x = 0.0f;
-    }
-}
-
 int32_t ReturnCurrentFixed16Angle() {
-    return g_cameState.yaw;
-}
-
-float CAME_GetPrimaryLodDistance() {
-    return (&g_cameState)->primaryLodDistance;
+    return (&g_cameState)->yaw;
 }
 
 void CAME_SetConversationInactive(int32_t inactive) {

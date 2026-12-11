@@ -531,7 +531,7 @@ void Script_SetClampedParameterValue(ScenarioContext *scenarioContext, void *par
 }
 
 void Script_SetGlobalSceneSlotValue34(ScenarioContext *scenarioContext, void *params) {
-    DYNM_SetRenderParameter(((int32_t)(*((const uint32_t *)(params) + 1))), ((int16_t)(*((const uint32_t *)(params)))));
+    DYNM_SetRenderParameter(*((const int32_t *)((const uint32_t *)(params) + 1)), ((int16_t)(*((const uint32_t *)(params)))));
 }
 
 void Script_Set_LoD_NPCDisplayRadius(ScenarioContext *scenarioContext, void *params) {
@@ -603,7 +603,6 @@ void Script_GetGlobalFlag(ScenarioContext *context, void *unused) {
     SCEN_WriteAccumulatorWord(context, GetVideoRefreshRate());
 }
 
-
 void Script_GetCycleManagerState(ScenarioContext *context, void *params) {
     Vector3 position;
     int32_t yaw;
@@ -640,6 +639,29 @@ void Script_SetHomeArea(ScenarioContext *scenarioContext, void *params) {
     const uint32_t *const words = ((const uint32_t *)(*((const uint32_t *)(params))));
     CPCT_SetSleepSchedule(((int16_t)(words[0])), ((int16_t)(words[1])), ((int16_t)(words[2])), ((int16_t)(words[3])), ((int32_t)(words[4])),
         ((shen_name)(words[5])), ((int32_t)(words[6])));
+}
+
+void Script_filmCheckOrSetTransitionUtil(ScenarioContext *context, void *params) {
+    Task *const task = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask;
+    if (*((const uint32_t *)(params)) == 0xffffffffU) {
+        SCEN_WriteAccumulatorWord(context, FILM_IsColourFadeActive(task));
+    } else {
+        ColourBlendPair colours;
+        colours.interpolationFrames = *((const uint32_t *)(params));
+        colours.colourA.red = ((uint8_t)(((const uint32_t *)(params))[1]));
+        colours.colourA.green = ((uint8_t)(((const uint32_t *)(params))[2]));
+        colours.colourA.blue = ((uint8_t)(((const uint32_t *)(params))[3]));
+        colours.colourA.alpha = ((uint8_t)(((const uint32_t *)(params))[4]));
+        colours.colourB.red = ((uint8_t)(((const uint32_t *)(params))[5]));
+        colours.colourB.green = ((uint8_t)(((const uint32_t *)(params))[6]));
+        colours.colourB.blue = ((uint8_t)(((const uint32_t *)(params))[7]));
+        colours.colourB.alpha = ((uint8_t)(((const uint32_t *)(params))[8]));
+#if SHENMUE_IS_S1
+        ConstructColours(task, &colours, CONSTRUCT_COLOUR_MODE_VALUE(ApplyImmediately));
+#else
+        RegisterFadeForTask(task, &colours);
+#endif
+    }
 }
 
 void Script_SetShouldSleepFlag(ScenarioContext *scenarioContext, void *params) {
@@ -698,29 +720,6 @@ void Script_ryoSleepUtils(ScenarioContext *context, void *params) {
 }
 
 #endif
-
-void Script_filmCheckOrSetTransitionUtil(ScenarioContext *context, void *params) {
-    Task *const task = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask;
-    if (*((const uint32_t *)(params)) == 0xffffffffU) {
-        SCEN_WriteAccumulatorWord(context, FILM_IsColourFadeActive(task));
-    } else {
-        ColourBlendPair colours;
-        colours.interpolationFrames = *((const uint32_t *)(params));
-        colours.colourA.red = ((uint8_t)(((const uint32_t *)(params))[1]));
-        colours.colourA.green = ((uint8_t)(((const uint32_t *)(params))[2]));
-        colours.colourA.blue = ((uint8_t)(((const uint32_t *)(params))[3]));
-        colours.colourA.alpha = ((uint8_t)(((const uint32_t *)(params))[4]));
-        colours.colourB.red = ((uint8_t)(((const uint32_t *)(params))[5]));
-        colours.colourB.green = ((uint8_t)(((const uint32_t *)(params))[6]));
-        colours.colourB.blue = ((uint8_t)(((const uint32_t *)(params))[7]));
-        colours.colourB.alpha = ((uint8_t)(((const uint32_t *)(params))[8]));
-#if SHENMUE_IS_S1
-        ConstructColours(task, &colours, CONSTRUCT_COLOUR_MODE_VALUE(ApplyImmediately));
-#else
-        RegisterFadeForTask(task, &colours);
-#endif
-    }
-}
 
 #if SHENMUE_IS_S1
 
@@ -792,12 +791,10 @@ TrialFilmTaskData *const work = ((TrialFilmTaskData *)(HLib_GetTaskDataForTask(t
 #if SHENMUE_IS_S1
 
 void Script_aicaGetOrSetState(ScenarioContext *context, void *params) {
-    uint32_t result;
     if (*((const uint32_t *)(params)) > 7)
-        result = SOND_ConsumeAicaEvent();
+        SCEN_WriteAccumulatorWord(context, SOND_ConsumeAicaEvent());
     else
-        result = SOND_AccessAicaMemory(*((const uint32_t *)(params)));
-    SCEN_WriteAccumulatorWord(context, result);
+        SCEN_WriteAccumulatorWord(context, SOND_AccessAicaMemory(*((const uint32_t *)(params))));
 }
 
 void Script_ExecuteAicaCommand(ScenarioContext *context, void *params) {

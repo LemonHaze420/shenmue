@@ -1026,7 +1026,7 @@ void DSWK_AllocDoorMapcRenderState(ScenarioContext *context, void *rawParams) {
 
 void DSWK_SetActorOpacityAndDrawCallback(ScenarioContext *context, void *rawParams) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, ((const DoorActorOpacityParams *)(rawParams))->actorKey);
-    character->renderOpacity = ((const DoorActorOpacityParams *)(rawParams))->opacity;
+    *((float *)(((uintptr_t)(character)) + offsetof(Character, renderOpacity))) = *((const float *)((const uint32_t *)(rawParams) + 1));
     CHAR_SetDrawCallback(character, CharacterHandler_AlphaDraw);
 }
 

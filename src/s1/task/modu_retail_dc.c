@@ -15,24 +15,6 @@
 void shenForceClearCurrentSubtitles(CVWKRuntimeSlot *slot);
 extern SHEN_ARRAY(uint32_t, 5, g_saveDataRelated);
 
-void SuppressModuleInput() {
-    g_moduleInputSuppressFrames = ((int32_t)(((uint32_t)(g_moduleInputSuppressFrames)) - 1U));
-    if (g_moduleInputSuppressFrames < 0) {
-        g_moduleInputSuppressFrames = 0;
-    } else {
-        InputSlot *input = &(g_inputState.slots[0]);
-        input->held = 0;
-        input->previousHeld = 0;
-        input->pressedPriority = 0;
-        input->u.rawPressed = 0;
-        input->repeatedPresses = 0;
-        input->triggers[0] = 0;
-        input->triggers[1] = 0;
-        input->leftStickX = 0x80;
-        input->leftStickY = 0x80;
-    }
-}
-
 void UpdateModuleInputBookkeeping() {
     const InputSlot *input = &(g_inputState.slots[0]);
     if (input->held & 0xf000U)
@@ -60,6 +42,24 @@ void UpdateModuleInputBookkeeping() {
         for (index = 0; index < 4; ++index)
             --g_saveDataRelated[index];
         ++g_saveDataRelated[4];
+    }
+}
+
+void SuppressModuleInput() {
+    g_moduleInputSuppressFrames = ((int32_t)(((uint32_t)(g_moduleInputSuppressFrames)) - 1U));
+    if (g_moduleInputSuppressFrames < 0) {
+        g_moduleInputSuppressFrames = 0;
+    } else {
+        InputSlot *input = &(g_inputState.slots[0]);
+        input->held = 0;
+        input->previousHeld = 0;
+        input->pressedPriority = 0;
+        input->u.rawPressed = 0;
+        input->repeatedPresses = 0;
+        input->triggers[0] = 0;
+        input->triggers[1] = 0;
+        input->leftStickX = 0x80;
+        input->leftStickY = 0x80;
     }
 }
 

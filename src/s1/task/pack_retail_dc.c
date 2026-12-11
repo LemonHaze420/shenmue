@@ -526,8 +526,10 @@ PackModel *PACK_ReadMapModel(PackSlot *slot, PakChunkHeader *chunk, int32_t stat
 
 void PACK_ParseCharacterCache(void *data, shen_name token) {
     uint32_t previousCacheMode;
-    PackTaskData *pack = g_packTaskData;
-    if (!pack)
+    PackTaskData *pack;
+    if (g_packTaskData)
+        pack = g_packTaskData;
+    else
         pack = ((PackTaskData *)(HLib_GetTaskDataForTask(g_packTask)));
     previousCacheMode = pack->usePackCache;
     pack->usePackCache = 1;
@@ -1269,15 +1271,19 @@ PackSlot *PACK_GetLoadingSlot() {
 }
 
 PackSlot *PACK_GetActiveReader() {
-    PackTaskData *work = g_packTaskData;
-    if (!work)
+    PackTaskData *work;
+    if (g_packTaskData)
+        work = g_packTaskData;
+    else
         work = ((PackTaskData *)(HLib_GetTaskDataForTask(g_packTask)));
     return work->activeReader;
 }
 
 int32_t PACK_HasValidPack() {
-    PackTaskData *pack = g_packTaskData;
-    if (!pack)
+    PackTaskData *pack;
+    if (g_packTaskData)
+        pack = g_packTaskData;
+    else
         pack = ((PackTaskData *)(HLib_GetTaskDataForTask(g_packTask)));
     return pack->loadingSlot || pack->pendingPakf || pack->activeReader || SCRL_IsBackgroundReadPending() ? 1 : 0;
 }

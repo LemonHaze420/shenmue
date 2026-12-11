@@ -54,7 +54,7 @@ bool vfIsYawWithin(int32_t yaw, int32_t center, int16_t range);
 
 void vfSyncReactionSlotsToTail(VFActor *actor);
 
-int32_t vfFindCameraSectorIndex(uint16_t flags);
+int8_t vfFindCameraSectorIndex(uint16_t flags);
 
 int32_t vfGetFacingCameraSector(int16_t yaw);
 
@@ -620,12 +620,6 @@ void vfSyncReactionSlotsToTail(VFActor *actor) {
     actor->reactionSlotCurrent = ((uint8_t)(actor->reactionRingTail));
 }
 
-int32_t vfGetMaskCameraYaw(uint16_t mask) {
-    mask &= 0xf0U;
-    mask >>= 4;
-    return ((int16_t)(g_vfCameraYawAngles[mask])) - 0x8000;
-}
-
 int32_t vfGetMaskCameraYawOffset(VFActor *actor, uint16_t mask) {
     if (actor->FMW_U6 contactPoints[actor->targetSlotIndex] < 3.0f && (actor->groundContactFlags & 1) == 0 && (actor->FMW_U1 targetActor->moveFlags & 0x20U) == 0)
         return vfGetMaskCameraYaw(mask) - ReturnCurrentFixed16Angle() - ((int16_t)(actor->contactAngles[actor->targetSlotIndex]));
@@ -772,7 +766,7 @@ void vfResetActorAICommandSlot(VFActor *actor) {
     slot->aiFlags = (slot->aiFlags | 1U) & ~0x2000U;
 }
 
-int32_t vfFindCameraSectorIndex(uint16_t flags) {
+int8_t vfFindCameraSectorIndex(uint16_t flags) {
     uint8_t index;
     flags &= 0xf0U;
     for (index = 0; index < 8; ++index) {
@@ -780,6 +774,12 @@ int32_t vfFindCameraSectorIndex(uint16_t flags) {
             return index;
     }
     return -1;
+}
+
+int32_t vfGetMaskCameraYaw(uint16_t mask) {
+    mask &= 0xf0U;
+    mask >>= 4;
+    return ((int16_t)(g_vfCameraYawAngles[mask])) - 0x8000;
 }
 
 int32_t vfGetFacingCameraSector(int16_t yaw) {

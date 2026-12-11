@@ -35,7 +35,8 @@ float Vector3_Magnitude(const Vector3 *value);
 
 void SCNT_RequestDialogueSurface(Task *scenario) {
     ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    work->dialogue.surfaceAllocationDelay = 1;
+    ScntDialogueWork *const dialogue = &work->dialogue;
+    dialogue->surfaceAllocationDelay = 1;
 }
 
 void ResetScenParticipantHandFaceState(uint32_t name, int32_t mode) {

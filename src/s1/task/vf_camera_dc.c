@@ -1623,7 +1623,9 @@ uint8_t vfAssignFollowTargetPosForFollowup(VFActor *self, VFSlotRuntimeState *sl
 }
 
 uint8_t vfEvalState51HitState800000Gate(VFActor *self, VFSlotRuntimeState *unused) {
-    return self && (self->motionFlags & 0x800000) != 0 ? 51 : 0xffU;
+    if (!(self->motionFlags & 0x800000))
+        return 0xffU;
+    return 51;
 }
 
 uint8_t vfUpdateCameraRelatedBasedOnContactAngles(VFActor *self, VFSlotRuntimeState *slot_runtime) {

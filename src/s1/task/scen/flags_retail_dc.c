@@ -83,20 +83,14 @@ void ClearScenarioFlags() {
     uint8_t *flag;
     int32_t index;
     flag = (&g_scenarioLocalFlags[0]);
-    for (index = 0; index < 8; ++index) {
+    for (index = 0; index < 8; ++index, ++flag)
         *flag = 0;
-        ++flag;
-    }
     flag = (&g_shenmueFlags[0]);
-    for (index = 0; index < 0x80; ++index) {
+    for (index = 0; index < 0x80; ++index, ++flag)
         *flag = 0;
-        ++flag;
-    }
     flag = (&g_scenarioCounters[0]);
-    for (index = 0; index < 0x20; ++index) {
+    for (index = 0; index < 0x20; ++index, ++flag)
         *flag = 0;
-        ++flag;
-    }
 }
 
 void SCEN_GetFlagTablePointers(ScenarioFlagTables *tables) {

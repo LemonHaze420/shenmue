@@ -315,7 +315,7 @@ void Script_GetDataFromFightProgram(ScenarioContext *context, void *rawParams) {
 #if !SHENMUE_IS_S1
     if (character)
 #endif
-        FIGP_SetMode(character, ((uint8_t)(((const uint32_t *)(rawParams))[1])));
+        FIGP_SetMode(character, ((uint8_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
 #endif
 }
 

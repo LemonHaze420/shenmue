@@ -33,7 +33,7 @@ int32_t SCNF_WaitIconSystemMenu(ScenarioContext *context, void *params) {
 
 int32_t SCNF_StartCashOverlaySelector(ScenarioContext *context, void *params) {
 #if SHENMUE_IS_S1
-    UI_ICMoBeginSelector((*((const int32_t **)(&params)))[0], (*((const int32_t **)(&params)))[1]);
+    UI_ICMoBeginSelector(*((const int32_t *)(params)), *((const int32_t *)((const uint32_t *)(params) + 1)));
 #else
     UI_ICMoBeginSelector(*((const int32_t *)(params)), ((const int32_t *)(params))[1], ((const int32_t *)(params))[2], ((const int32_t *)(params))[3]);
 #endif
@@ -54,9 +54,9 @@ int32_t SCNF_GetCashOverlayResult(ScenarioContext *context, void *params) {
 
 int32_t SCNF_SetCashValue(ScenarioContext *context, void *params) {
 #if SHENMUE_IS_S1
-    UI_ICMoRequest((*((const int32_t **)(&params)))[0], (*((const int32_t **)(&params)))[1]);
+    UI_ICMoRequest(*((const int32_t *)(params)), *((const int32_t *)((const uint32_t *)(params) + 1)));
 #else
-    UI_ICMoRequest(((const int32_t *)(params))[0], ((const int32_t *)(params))[1]);
+    UI_ICMoRequest(((const int32_t *)(params))[0], *((const int32_t *)((const uint32_t *)(params) + 1)));
 #endif
     return 0;
 }

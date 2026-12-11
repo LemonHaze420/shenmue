@@ -267,7 +267,7 @@ void CCOW_BuildMovementShape(CharacterMovementWork *work) {
 
 void CCOW_UpdateMovementHeightBounds(CharacterMovementWork *work) {
     work->intersection.y = work->basePosition.y + work->movement.y;
-    work->bottom = work->intersection.y;
+    *((float *)(((uintptr_t)(work)) + offsetof(CharacterMovementWork, bottom))) = work->intersection.y;
     work->top = work->intersection.y + work->extents.y;
 }
 

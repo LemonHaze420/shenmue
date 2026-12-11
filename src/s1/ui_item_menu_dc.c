@@ -136,6 +136,11 @@ void UI_RefreshSystemMenuCaption() {
     CollectionGrid_RefreshLabelSurface(&(g_itemInfoPopupSurface), caption);
 }
 
+void UI_ICSSCallback(TaskData *unused) {
+    g_iconSystemMenuState = 7;
+    HLib_SetCurrentTaskMainCallback(UI_ICSSMainCallback);
+}
+
 void UI_ICISMainCallback(TaskData *task) {
     const MapControlData *const map = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
     Character *const ryo = map->ryo;
@@ -322,13 +327,6 @@ void UI_ICISOpen() {
     g_iconMenuBufferedInput = 0;
     g_iconMenuFollowupInput = 0;
 }
-
-
-void UI_ICSSCallback(TaskData *unused) {
-    g_iconSystemMenuState = 7;
-    HLib_SetCurrentTaskMainCallback(UI_ICSSMainCallback);
-}
-
 
 void UI_ICSSMainCallback(TaskData *unused) {
     switch (((int8_t)(g_iconSystemMenuState))) {

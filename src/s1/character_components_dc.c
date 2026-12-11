@@ -141,10 +141,10 @@ void KNIF_FigurePose(Character *character) {
     if (!g_framePresentationPermission)
         return;
     {
-    Mt5Object *const model = ((Mt5Object *)(character->model));
+    Mt5Object *const model = *((Mt5Object **)(((uintptr_t)(character)) + offsetof(Character, model)));
 #else
     {
-    Mt5Object *const model = ((Mt5Object *)(character->attachmentControl));
+    Mt5Object *const model = *((Mt5Object **)(((uintptr_t)(character)) + offsetof(Character, attachmentControl)));
 #endif
     if (model) {
         Matrix4x4_Push(nullptr);

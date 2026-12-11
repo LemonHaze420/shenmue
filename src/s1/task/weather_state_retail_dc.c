@@ -22,6 +22,10 @@ void Weather_FreeInterpolation(void *value) {
     HLib_FreeTaskDataDefault(((TaskData *)(value)));
 }
 
+void Weather_RequestScheduleRead() {
+    g_shouldReadWeatherForDateTime = 1;
+}
+
 void Weather_ApplyCurrentSchedule() {
     GameDateTime time;
     g_shouldReadWeatherForDateTime = 0;
@@ -69,10 +73,6 @@ void Weather_ApplyScheduleSteps(int32_t steps) {
     g_weatherLastDay = ((int8_t)(time.day));
     g_weatherLastHour = ((int8_t)(time.hours));
     g_weatherLastMinute = ((int8_t)(time.minutes));
-}
-
-void Weather_RequestScheduleRead() {
-    g_shouldReadWeatherForDateTime = 1;
 }
 
 int32_t Weather_GetScheduleReadRequested() {

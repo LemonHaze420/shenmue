@@ -101,13 +101,20 @@ void UI_ICONSetInputMode(int8_t mode) {
     g_isPlayerGameStateActive = ((uint8_t)(mode));
 }
 
-void UI_SetDefaultHelp(int8_t token, uint8_t button) {
-    if (token >= 65)
-        token = 0;
-    g_defaultHelpTokenId = ((uint8_t)(token));
-    g_currentHelpTokenId = ((uint8_t)(token));
-    g_helpButtonId = button;
-    g_currentHelpIconState = 0;
+uint8_t shenGetPlayerGameState() {
+    return g_isPlayerGameStateActive;
+}
+
+void UI_ICONSetSystemMenuInputEnabled(int32_t enabled) {
+    g_iconSystemMenuInputEnabled = enabled;
+}
+
+void UI_SetIconMenuEnabled(uint32_t enabled) {
+    g_iconMenuEnabled = enabled;
+}
+
+void UI_ICONSetSubmenuMode(int8_t mode) {
+    *((uint8_t *)(&g_iconOverlayMode)) = ((uint8_t)(mode));
 }
 
 void UI_ICONClampInventorySelection(InventoryGridState *grid) {
@@ -187,14 +194,6 @@ void UI_ICONRecomputeInventoryGrid() {
     UI_ICONRepairInventorySelection();
 }
 
-void UI_ICONSetSystemMenuInputEnabled(int32_t enabled) {
-    g_iconSystemMenuInputEnabled = enabled;
-}
-
-void UI_ICONSetSubmenuMode(int8_t mode) {
-    *((uint8_t *)(&g_iconOverlayMode)) = ((uint8_t)(mode));
-}
-
 void UI_ICMoSetBalanceTarget(int32_t value) {
     uint32_t balance;
     if (g_cashDisplayCurrency)
@@ -220,6 +219,12 @@ void UI_ICMoRequest(int32_t value, int32_t useCash) {
     g_cashSelectorActive = 0;
 }
 
+int32_t UI_ICMoIsIdle() {
+    if (g_cashOverlayState == 0)
+        return 1;
+    return 0;
+}
+
 void UI_ICMoBeginSelector(int16_t maximumValue, int16_t frames) {
     g_cashOverlayState = 2;
     g_cashSelectorMaximum = maximumValue;
@@ -228,15 +233,22 @@ void UI_ICMoBeginSelector(int16_t maximumValue, int16_t frames) {
 }
 
 int32_t UI_ICMoSelectorIsIdle() {
-    return g_cashOverlayState == 0 ? 1 : 0;
+    if (g_cashOverlayState == 0)
+        return 1;
+    return 0;
+}
+
+void UI_SetDefaultHelp(int8_t token, uint8_t button) {
+    if (token >= 65)
+        token = 0;
+    g_defaultHelpTokenId = ((uint8_t)(token));
+    g_currentHelpTokenId = ((uint8_t)(token));
+    g_helpButtonId = button;
+    g_currentHelpIconState = 0;
 }
 
 int32_t UI_ICMoGetSelectorResult() {
     return g_cashSelectorResult;
-}
-
-int32_t UI_ICMoIsIdle() {
-    return g_cashOverlayState == 0 ? 1 : 0;
 }
 
 void UI_ICMoShowCurrentBalance(uint8_t show) {
@@ -310,7 +322,13 @@ int32_t UI_ICSpRequest(int16_t *choices, int16_t frames, int16_t selected, int16
 }
 
 int32_t UI_ICSpIsIdle() {
-    return g_helpSelectorWork.state == 0 ? 1 : 0;
+    if (g_helpSelectorWork.state == 0)
+        return 1;
+    return 0;
+}
+
+int16_t UI_ICSpGetSelectedHelpToken() {
+    return g_helpSelectorWork.selected;
 }
 
 void UI_ICQuFreeLabels() {
@@ -623,7 +641,9 @@ bool UI_ICMCBegin() {
 }
 
 int32_t UI_ICMCIsOpen() {
-    return g_cassetteCollectionUiState ? 1 : 0;
+    if (g_cassetteCollectionUiState)
+        return 1;
+    return 0;
 }
 
 void UI_StopPlayingCassettes() {
@@ -750,10 +770,6 @@ void InitializeSleepSaveTrainingMenu() {
     g_sleepSaveTrainingState.mode = 1;
 }
 
-int16_t UI_ICSpGetSelectedHelpToken() {
-    return g_helpSelectorWork.selected;
-}
-
 void UI_ResetForCPCT() {
     if (((uint8_t)(UI_GetInputMode())) != 4)
         return;
@@ -775,6 +791,10 @@ int32_t UI_GetCachedInput(uint8_t index) {
     return ((int16_t)(g_iconInputCache[index]));
 }
 
+void UI_ICONRequestSystemMenuClose() {
+    g_iconRootPhase = 5;
+}
+
 void UI_ICONRestoreInput() {
     PadCaptureEntry *input;
     if ((*(&input) = g_iconInput) && PADC_IsEntryCaptured(input)) {
@@ -785,14 +805,6 @@ void UI_ICONRestoreInput() {
         }
     }
     g_isPlayerGameStateActive = 7;
-}
-
-uint8_t shenGetPlayerGameState() {
-    return g_isPlayerGameStateActive;
-}
-
-void UI_SetIconMenuEnabled(uint32_t enabled) {
-    g_iconMenuEnabled = enabled;
 }
 
 void UI_ICMoWaitCloseAnimation() {
@@ -808,10 +820,6 @@ void InitializePlayerGameState() {
     UI_ICONSetSubmenuMode(0);
     UI_ICONSetModalFlag(15, 0);
     g_iconConversationLock = 0;
-}
-
-void UI_ICONRequestSystemMenuClose() {
-    g_iconRootPhase = 5;
 }
 
 void UI_RequestActionMenuClose() {

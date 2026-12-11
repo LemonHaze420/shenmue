@@ -303,6 +303,10 @@ uint8_t GetAreaJumpEnabled() {
 #endif
 }
 
+uint8_t GetDialogueMode() {
+    return ((uint8_t)((g_playerStats.settingsFlags & 0x30U) >> 4U));
+}
+
 void SetDialogueMode(uint8_t mode) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     uint32_t flags = (g_playerStats.settingsFlags & ~0x30U) | ((uint32_t)(mode)) << 4U;
@@ -316,10 +320,6 @@ void SetDialogueMode(uint8_t mode) {
 #else
     S1SettingsFlags_Set(flags);
 #endif
-}
-
-uint8_t GetDialogueMode() {
-    return ((uint8_t)((g_playerStats.settingsFlags & 0x30U) >> 4U));
 }
 
 #endif
@@ -409,7 +409,6 @@ void SAVE_SetArcadeHighScore(size_t slot, uint32_t value) {
     if (index >= 0 && index < ((int32_t)(sizeof(g_arcadeHighScores) / sizeof((g_arcadeHighScores)[0]))))
         g_arcadeHighScores[index] = value;
 }
-
 
 #if (SHENMUE_IS_DEMO)
 const float kTrialMoveProgress[3][13] = {

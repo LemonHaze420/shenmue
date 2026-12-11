@@ -47,6 +47,10 @@ void navRebuildWorldGeometry(NavRegion *region) {
     }
 }
 
+void navEnableRegionFilterBypass() {
+    g_skipNavRegionFiltering = 1;
+}
+
 static SHEN_ARRAY(char *, 12, sNavSectionNameStrings) = {"PCCP", "PCCN", "PCPP", "PCTG", "PCMR", "PCMC", "PCNR", "PCNC", "PCCC", "PCWC", "PCWR", nullptr};
 
 int32_t navBindRegionSectionsById(NavRegion *region, uint32_t regionId) {
@@ -140,10 +144,6 @@ void navInitializeRegions(void *mapInfo) {
     g_navigationCollisionDataTable = (SHEN_BYTE *)mapInfo + 8;
     navCreateRegion(*((const uint32_t *)(g_navigationCollisionDataTable)), nullptr, 0, 1);
     g_navigationRegionsReady = 1;
-}
-
-void navEnableRegionFilterBypass() {
-    g_skipNavRegionFiltering = 1;
 }
 
 void navDisableRegionFilterBypass() {

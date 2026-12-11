@@ -815,7 +815,9 @@ int32_t charaHasMoveRequest(Character *character) {
 
 bool charaIsActiveMode(Character *character, int32_t mode) {
     const CharacterMoveRequestWork *const work = ((const CharacterMoveRequestWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_XMPT))));
-    return work && work->state && ((uint32_t)(mode)) == work->mode;
+    if (!work || !work->state || ((uint32_t)(mode)) != work->mode)
+        return 0;
+    return 1;
 }
 
 void MotionSequence_NoOp(Character *unused0, void *unused1) {

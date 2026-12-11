@@ -96,10 +96,11 @@ void CLMD_ReleaseChains(ClothModelWork *work) {
 }
 
 void CLMD_Setup(Character *character, uint8_t mode) {
-    if (!character->attachmentControl)
+    CharacterAttachmentControl *const control = *((CharacterAttachmentControl **)(((uintptr_t)(character)) + offsetof(Character, attachmentControl)));
+    if (!control)
         return;
     {
-ClothModelWork *const work = ((ClothModelWork *)(character->attachmentControl->flags));
+ClothModelWork *const work = ((ClothModelWork *)(control->flags));
     if (!work)
         return;
     if (mode == 3)

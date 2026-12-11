@@ -23,7 +23,6 @@ void ShcNop8(void);
 void ShcNop9(void);
 typedef void (*CacheConfigurator)(uint32_t);
 
-
 #pragma section ALIGN32
 static Matrix4x4 g_primaryMatrixStorage[kPrimaryMatrixCapacity] = SHEN_ZERO;
 static GraphicsWorkspace g_graphicsWorkspace = SHEN_ZERO;
@@ -49,12 +48,12 @@ void InitializeLightingStorage() {
     InitializeLightState();
 }
 
-int32_t GetVideoRefreshRate() {
-    return g_videoMode == 'P' ? 50 : 60;
-}
-
 int32_t GetVideoMode() {
     return ((signed char)(g_videoMode));
+}
+
+int32_t GetVideoRefreshRate() {
+    return g_videoMode == 'P' ? 50 : 60;
 }
 
 void Initialization() {

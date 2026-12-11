@@ -151,7 +151,9 @@ static void InterpolateLighting(
 
 static void ClearFog(WeatherFogSample *output) {
     output->parameters.x = output->parameters.y = output->parameters.z = 0.0f;
-    output->colour = output->cloudColours[0] = output->cloudColours[1] = 0;
+    output->cloudColours[1] = 0;
+    output->cloudColours[0] = 0;
+    output->colour = 0;
 }
 
 static void InterpolateFog(const WeatherFogSample *first, const WeatherFogSample *second, float fraction, WeatherFogSample *output) {

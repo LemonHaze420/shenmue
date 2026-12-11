@@ -147,7 +147,7 @@ void flmwAttachLoadActor(ScenarioContext *context, void *rawParams) {
     ForkliftWork *const work = FLMW_GetWork(character);
     if (work->attachedLoadState == 0) {
         work->attachedLoadState = 1;
-        work->carriedLoad = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
+        work->carriedLoad = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1)));
         {
             CharacterNode *const loadNode = CHAR_GetTransformNode(work->carriedLoad);
             CharacterNode *const characterNode = CHAR_GetTransformNode(character);

@@ -423,7 +423,7 @@ void Script_charaSetRefboardFlagTo(ScenarioContext *context, void *rawParams) {
 #endif
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
-    REFB_SetMode(character, ((const int32_t *)(rawParams))[1]);
+    REFB_SetMode(character, *((const int32_t *)((const uint32_t *)(rawParams) + 1)));
 #endif
 }
 
@@ -443,7 +443,7 @@ void Script_SetCharaRefBoardPos(ScenarioContext *context, void *rawParams) {
 #endif
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
-    REFB_SetColour(character, ((const Vector4 *)(((const uint32_t *)(rawParams))[1])));
+    REFB_SetColour(character, *((const Vector4 *const *)((const uint32_t *)(rawParams) + 1)));
 #endif
 }
 

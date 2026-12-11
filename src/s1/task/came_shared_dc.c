@@ -101,7 +101,6 @@ int32_t CAME_IsCameraMoveActive() {
 
 #endif
 
-
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/fork_dc.h"
@@ -142,10 +141,6 @@ Vector3 g_lookAroundEyeVelocity = SHEN_ZERO;
 Vector3 g_lookAroundTargetVelocity = SHEN_ZERO;
 #endif
 
-void CAME_GetFollowDesiredTarget(Vector3 *target) {
-    *target = g_CameraLookDirection;
-}
-
 void RecalculateCameraTargetYawAndPitch() {
     Vector3 eye;
     Vector3 target;
@@ -161,6 +156,10 @@ void RecalculateCameraTargetYawAndPitch() {
     CAME_GetDirectionAngles(&direction, &yaw, &pitch);
     g_cameraTargetPitch = pitch;
     g_cameraTargetYaw = yaw;
+}
+
+void CAME_GetFollowDesiredTarget(Vector3 *target) {
+    *target = g_CameraLookDirection;
 }
 
 #endif
@@ -259,7 +258,6 @@ void DeveloperCamera_CaptureNullsub(int32_t unused, const Vector3 *unused2, cons
 }
 
 #endif
-
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
@@ -1093,7 +1091,7 @@ void CAME_BlendVectors(Vector3 *output, const Vector3 *first, const Vector3 *sec
 void Script_ScreenToWorldAssign(ScenarioContext *context, void *arguments) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
     UpdateWorldToScreenMatrix(640.0f, 480.0f);
-    ProjectWorldPointToScreen(((const Vector3 *)(*((const uint32_t *)(arguments)))), ((Vector2 *)(((const uint32_t *)(arguments))[1])));
+    ProjectWorldPointToScreen(((const Vector3 *)(*((const uint32_t *)(arguments)))), ((Vector2 *)(*((const uint32_t *)((const uint32_t *)(arguments) + 1)))));
 #endif
 }
 
@@ -1730,7 +1728,8 @@ void DeveloperCamera_SetScenarioHidden(int32_t hidden) {
 }
 
 int32_t DeveloperCamera_BlocksGameCamera() {
-    return g_developerCameraEnabled && g_dCameraState != 2 ? 1 : 0;
+    const int32_t enabled = g_developerCameraEnabled;
+    return enabled && g_dCameraState != 2 ? 1 : 0;
 }
 
 int32_t IsDeveloperCameraEnabled() {

@@ -596,7 +596,7 @@ uint32_t GetHumanResourceBytes(int32_t index) {
 }
 
 void HideVehicleNode(Character *character, int32_t kind) {
-    Mt5Object *const node = shenGetNodeByChildIdx(((Mt5Object *)(character->model)), kind);
+    Mt5Object *const node = shenGetNodeByChildIdx(*((Mt5Object **)(((uintptr_t)(character)) + offsetof(Character, model))), kind);
     if (node)
         node->mesh = nullptr;
 }

@@ -20,12 +20,6 @@ int32_t g_currentSlotIndex = 0;
 int32_t g_saveDataAvailable = 0;
 int32_t g_loadMenuJapaneseMode = 0;
 
-int32_t SAVE_WaitForStorage() {
-    while (g_backupStorageStatus == -2) {
-    }
-    return g_backupStorageStatus;
-}
-
 int32_t SAVE_LoadSystemFile(SaveFileData *data) {
     const int32_t status = SAVE_CheckExistingGameFile();
     if (status)
@@ -87,6 +81,12 @@ bool SAVE_ValidateBackupImage(void *data) {
 
 bool SAVE_ValidateSlot(const SaveSlotHeader *header, const SaveSlotPayload *data) {
     return SAVE_CalculateChecksum(data, sizeof(*data)) == header->checksum;
+}
+
+int32_t SAVE_WaitForStorage() {
+    while (g_backupStorageStatus == -2) {
+    }
+    return g_backupStorageStatus;
 }
 
 uint32_t SAVE_CalculateChecksum(const void *data, int32_t size) {

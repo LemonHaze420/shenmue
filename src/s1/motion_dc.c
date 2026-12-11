@@ -10,7 +10,7 @@
 #include <mathf.h>
 
 void MOTI_InitializeIdleLook(MotionInformationPrefix *motion) {
-    motion->headLookAngleCommand = 0x8068;
+    *((int16_t *)(&motion->headLookAngleCommand)) = ((int16_t)(0x8068));
     motion->activeBasePoseAnimationIndex = 5;
     motion->motionFlags &= ~0x100U;
     motion->poseEvaluationStage = 2;

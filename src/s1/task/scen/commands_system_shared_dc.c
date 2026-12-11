@@ -763,7 +763,7 @@ void *rawParams;
         Mt5Object **const slot = ((Mt5Object **)(&character->model));
         model = *slot;
     }
-    SCEN_WriteAccumulatorWord(context, ((uint32_t)(shenGetNodeByChildIdx(model, ((const int32_t *)(rawParams))[1]))));
+    SCEN_WriteAccumulatorWord(context, ((uint32_t)(shenGetNodeByChildIdx(model, *((const int32_t *)((const uint32_t *)(rawParams) + 1))))));
 }
 #else
 void Script_shenGetNode(ScenarioContext *context, void *rawParams) {
@@ -1419,10 +1419,6 @@ void Script_SetActionSelectorHUDElementVisibility(ScenarioContext *context, void
 #endif
 }
 
-void Script_ClearInputFlags(ScenarioContext *context, void *param) {
-    Input_QueueStartPress();
-}
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 
 void Script_wazaUtils(context, rawParams)
@@ -1531,7 +1527,7 @@ void Script_lightResetAndEnableDefaultSlot(ScenarioContext *context, void *rawPa
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     SetLightSpecialFlag(*((const uint32_t *)(rawParams)), *((const uint32_t *)((const uint8_t *)(rawParams) + 4)));
 #else
-    lightEnableDefaultSlot(*((const uint32_t *)(rawParams)));
+    ((void (*)(uint32_t, uint32_t))(lightEnableDefaultSlot))(*((const uint32_t *)(rawParams)), *((const uint32_t *)((const uint8_t *)(rawParams) + 4)));
 #endif
 }
 
@@ -1539,7 +1535,7 @@ void Script_lightDirLightEnable(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     lightEnableDirLight(*((const uint32_t *)(rawParams)), *((const Vector3 **)((const uint8_t *)(rawParams) + 4)));
 #else
-    lightEnableDirLight(*((const uint32_t *)(rawParams)), ((const Vector3 *)(((const uint32_t *)(rawParams))[1])));
+    lightEnableDirLight(*((const uint32_t *)(rawParams)), ((const Vector3 *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
 #endif
 }
 
@@ -1600,6 +1596,10 @@ void Script_lightCreatePoint(ScenarioContext *context, void *params) {
     SetLightIntensity(*(const uint32_t *)params, (*slot)[4]);
     SetLightFalloffRangeByIndex(*(const uint32_t *)params, (*slot)[5]);
     SetLightFalloffByRef(*(const uint32_t *)params, *slot + 6);
+}
+
+void Script_ClearInputFlags(ScenarioContext *context, void *param) {
+    Input_QueueStartPress();
 }
 
 #if SHENMUE_IS_S1
@@ -1768,7 +1768,7 @@ void Script_SetDynamicMapDebugDrawFlag(ScenarioContext *context, void *rawParams
 #if SHENMUE_IS_S1
     DYNM_SetDebugDrawFlag(*((const int32_t *)((const uint8_t *)(rawParams) + 4)), *((const int32_t *)(rawParams)));
 #else
-    DYNM_SetDebugDrawFlag(((const int32_t *)(rawParams))[1], *((const int32_t *)(rawParams)));
+    DYNM_SetDebugDrawFlag(*((const int32_t *)((const uint32_t *)(rawParams) + 1)), *((const int32_t *)(rawParams)));
 #endif
 #endif
 }
@@ -1911,7 +1911,7 @@ void Script_EVT_ApplyRot(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     OBJE_ApplyPivotedReflection(*((Matrix4x4 **)(rawParams)), *((Vector3i **)((uint8_t *)(rawParams) + 4)));
 #else
-    OBJE_ApplyPivotedReflection(((Matrix4x4 *)(*((const uint32_t *)(rawParams)))), ((Vector3i *)(((const uint32_t *)(rawParams))[1])));
+    OBJE_ApplyPivotedReflection(((Matrix4x4 *)(*((const uint32_t *)(rawParams)))), ((Vector3i *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
 #endif
 }
 
@@ -2545,7 +2545,7 @@ void Script_SetStats(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     SetPlayerSimpleStat(*((const uint32_t *)(rawParams)), *((const uint32_t *)((const uint8_t *)(rawParams) + 4)));
 #else
-    SetPlayerSimpleStat(*((const uint32_t *)(rawParams)), ((const uint32_t *)(rawParams))[1]);
+    SetPlayerSimpleStat(*((const uint32_t *)(rawParams)), *((const uint32_t *)((const uint32_t *)(rawParams) + 1)));
 #endif
 }
 
@@ -2564,7 +2564,7 @@ void Script_SetHighScoreValue(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_S1
     SAVE_SetArcadeHighScore(*((const uint32_t *)(rawParams)), *((const uint32_t *)((const uint8_t *)(rawParams) + 4)));
 #else
-    SAVE_SetArcadeHighScore(*((const uint32_t *)(rawParams)), ((const uint32_t *)(rawParams))[1]);
+    SAVE_SetArcadeHighScore(*((const uint32_t *)(rawParams)), *((const uint32_t *)((const uint32_t *)(rawParams) + 1)));
 #endif
 #endif
 }
@@ -2607,9 +2607,7 @@ void Script_dynamicStuff(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
     Character *character;
     const char *modelName;
-#if SHENMUE_IS_S1
     Mt5Object *model;
-#endif
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
     modelName = ((const char *)(((const uint32_t *)(rawParams))[1]));
     count = ((const int32_t *)(rawParams))[2];
@@ -2631,12 +2629,13 @@ void Script_dynamicStuff(ScenarioContext *context, void *rawParams) {
         }
     }
 #if SHENMUE_IS_S1
-    model = ((Mt5Object *)(character->model));
+    model = *((Mt5Object **)(((uintptr_t)(character)) + offsetof(Character, model)));
     if (model)
         hmdlNormalizeNodeCommandHeaders(model);
 #else
-    if (character->attachmentControl)
-        hmdlNormalizeNodeCommandHeaders(((Mt5Object *)(character->attachmentControl)));
+    model = *((Mt5Object **)(((uintptr_t)(character)) + offsetof(Character, attachmentControl)));
+    if (model)
+        hmdlNormalizeNodeCommandHeaders(model);
 #endif
 #endif
 }
@@ -2760,7 +2759,7 @@ void Script_ScenDataUtil(ScenarioContext *context, void *rawParams) {
 
 void Script_shenGetTaskBase(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
-    rawParams = (void *)FindDiscFileLocation(((const char *const *)rawParams)[0], ((const char *const *)rawParams)[1]);
+    rawParams = (void *)FindDiscFileLocation(*((const char *const *)(rawParams)), *((const char *const *)((const uint32_t *)(rawParams) + 1)));
     SCEN_WriteAccumulatorWord(context, (uint32_t)rawParams);
 #elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
     SCEN_WriteAccumulatorWord(context, ((uint32_t)(FindDiscFileLocation(((const char *const *)(rawParams))[0], ((const char *const *)(rawParams))[1]))));
@@ -2869,7 +2868,6 @@ void Script_walk3D(ScenarioContext *context, void *rawParams) {
         kWalk3DScriptHandlers[parameters[0] - kWalk3DScriptCommandBase](context, parameters + 1);
 #endif
 }
-
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
 const SHEN_ARRAY(Vector2, 4, kPathConstraintCurves) = {

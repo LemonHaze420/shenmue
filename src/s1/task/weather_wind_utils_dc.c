@@ -247,10 +247,6 @@ void WIND_ReleaseWeatherData() {
     }
 }
 
-WeatherWindData *WIND_GetWeatherData() {
-    return g_weatherWindData;
-}
-
 void Script_Weather_WindUtils(ScenarioContext *context, void *rawParams) {
     const uint32_t *const params = ((const uint32_t *)(rawParams));
     switch (params[0]) {
@@ -302,6 +298,10 @@ void Script_Weather_WindUtils(ScenarioContext *context, void *rawParams) {
     case 17:
         break;
     }
+}
+
+WeatherWindData *WIND_GetWeatherData() {
+    return g_weatherWindData;
 }
 
 #endif

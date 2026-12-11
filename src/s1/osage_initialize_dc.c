@@ -368,7 +368,7 @@ void Script_osageSetTarget(ScenarioContext *context, void *rawParams) {
     if (!(work = ((OsageWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_OSAG))))))
         return;
     work->targetProfile = nullptr;
-    if (!(work->targetCharacter = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1])))
+    if (!(work->targetCharacter = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1)))))
         return;
     work->targetProfile = OSAG_SelectCollisionProfile(IMGM_GetSelectedModelName(work->targetCharacter));
 }
@@ -408,7 +408,7 @@ void Script_osagUtil(ScenarioContext *context, void *rawParams) {
     osage = ((OsageWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_OSAG))));
 #endif
     if (osage)
-        osage->deltaOverride = *((const float *)(&(((const int32_t *)(rawParams))[1])));
+        osage->deltaOverride = *((const float *)((const uint32_t *)(rawParams) + 1));
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1

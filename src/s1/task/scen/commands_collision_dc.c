@@ -9,7 +9,7 @@
 void Script_GetHighestCollisionBelow(ScenarioContext *context, void *rawParams) {
     float height;
     COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)))));
-    COLS_FindHighestLocalHeight(((const Vector3 *)(((const uint32_t *)(rawParams))[1])), 0.099999994f, 0.099999994f, &(height));
+    COLS_FindHighestLocalHeight(*((const Vector3 *const *)((const uint32_t *)(rawParams) + 1)), 0.099999994f, 0.099999994f, &(height));
     SCEN_WriteAccumulatorFloat(context, height);
 }
 

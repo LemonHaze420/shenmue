@@ -8,7 +8,6 @@ TasksInfo g_TaskInfo = SHEN_ZERO;
 Task *CurrentTask = nullptr;
 int32_t HLib_DeltaTime = 0;
 
-
 int32_t HLib_QueueWeatherCallback(TaskFunction callback, Task *parameter) {
     if (g_TaskInfo.CurrentTaskIdx < 32) {
         CurrentTask->taskFn = callback;
@@ -78,11 +77,6 @@ HLibBinaryTreeNode *HLib_FindTreeNode(HLibBinaryTreeNode *root, int32_t key) {
 Task *NextTask = nullptr;
 
 uint32_t g_currentTaskDebugValue = SHEN_NAME4('T', 'A', 'K', 'E');
-
-
-
-
-
 
 TaskData *HLib_AllocateTaskData(Task *task, uint32_t size) {
     TaskData *data = nullptr;
@@ -326,6 +320,15 @@ int32_t HLib_DestroyTask(Task *task) {
     return 1;
 }
 
+int16_t HLib_GetCurrentTaskIndex() {
+    int16_t index;
+    if (!CurrentTask)
+        index = 0;
+    else
+        index = CurrentTask->taskIndex;
+    return index;
+}
+
 int32_t HLib_DestroyTasksInQueue(int16_t queue, int16_t order) {
     Task *task;
     if (!g_TaskInfo.bTaskPauseEnqueue && queue > 0 && queue < 16) {
@@ -370,15 +373,6 @@ int32_t HLib_DestroyTasksFromQueue(int32_t firstQueue) {
 
 Task *HLib_GetCurrentTask() {
     return CurrentTask;
-}
-
-int16_t HLib_GetCurrentTaskIndex() {
-    int16_t index;
-    if (!CurrentTask)
-        index = 0;
-    else
-        index = CurrentTask->taskIndex;
-    return index;
 }
 
 Task *HLib_FindTaskByOrder(int16_t order, int32_t occurrence) {

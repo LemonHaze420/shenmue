@@ -68,7 +68,7 @@ void SCEN_Callback(TaskData *data) {
 #if SHENMUE_IS_S1
     CVWK_Update(work->voiceWork);
 #else
-    SEQ_Cleanup();
+    SEQ_Cleanup(work->voiceWork);
 #endif
 }
 

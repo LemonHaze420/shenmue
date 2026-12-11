@@ -33,11 +33,12 @@ MobjCycle *GetFirstCollisionCycle() {
 
 void *GetNextCollisionTransform() {
     MobjCycle *cycle;
-    if (!g_collisionIterator)
-        return nullptr;
-    cycle = g_collisionIterator->ctx;
-    g_collisionIterator = g_collisionIterator->nextDormantProgram;
-    return &cycle->pos;
+    if (g_collisionIterator) {
+        cycle = g_collisionIterator->ctx;
+        g_collisionIterator = g_collisionIterator->nextDormantProgram;
+        return &cycle->pos;
+    }
+    return nullptr;
 }
 
 void *GetFirstCollisionTransform() {
@@ -52,11 +53,6 @@ IntersectionEntry *GetNextIntersectionVolume() {
     index = g_steeringIntersectionIndex;
     g_steeringIntersectionIndex = ((int16_t)(((uint16_t)(((uint16_t)(index)) + 1U))));
     return g_pIntersectionPtr + index;
-}
-
-IntersectionEntry *GetFirstIntersectionVolume() {
-    g_steeringIntersectionIndex = 0;
-    return GetNextIntersectionVolume();
 }
 
 float GetMoveObjectCollisionOffset(const MobjCycle *cycle) {
@@ -175,6 +171,11 @@ int32_t GetFirstScenarioRecord(uint32_t *identifier, void **record) {
     g_scenarioIteratorPhase = 0;
     g_scenarioIterator = g_SimSetHead;
     return GetNextScenarioRecord(identifier, record);
+}
+
+IntersectionEntry *GetFirstIntersectionVolume() {
+    g_steeringIntersectionIndex = 0;
+    return GetNextIntersectionVolume();
 }
 
 float GetMnrBProgress(const MobjCycle *cycle, int32_t kind) {

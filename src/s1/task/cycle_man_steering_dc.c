@@ -2351,6 +2351,11 @@ static bool SteerTowardVolume(MobjCycle *cycle, SteeringShapeXZ *shape, const In
     return shenResolveSteeringShapeOverlapXZ(STEER_SHAPE_REF(*shape), STEER_SHAPE_REF(other));
 }
 
+SteeringCollisionObject *GetFirstSteeringCollisionObject() {
+    g_mobjCollisionObjectCursor = 0;
+    return GetNextSteeringCollisionObject();
+}
+
 bool shenResolveSteeringShapeOverlapXZ(SteeringShapeXZ *lhs, SteeringShapeXZ *rhs) {
     Vector3 push;
     bool overlapped;
@@ -2657,21 +2662,6 @@ bool WantsTurnTowardEntityXZ(MobjCycle *cycle) {
     return result;
 }
 
-bool SegmentCrossesQuadXZ(const Vector3 *start, const Vector3 *end, const Vector3 *quad) {
-    Vector3 intersection;
-    bool hit = false;
-    int8_t edge;
-    int8_t next;
-    for (edge = 0; edge < 4; ++edge) {
-        next = (edge + 1) & 3;
-        if (IntersectSegmentsXZ(&intersection, start, end, &quad[edge], &quad[next])) {
-            hit = true;
-            break;
-        }
-    }
-    return hit;
-}
-
 bool IntersectSegmentsXZ(Vector3 *out, const Vector3 *start, const Vector3 *end, const Vector3 *edgeStart, const Vector3 *edgeEnd) {
     float segmentParam;
     float edgeParam;
@@ -2711,11 +2701,6 @@ IntersectionEntry *GetNextDynamicTurnVolume() {
 IntersectionEntry *GetFirstDynamicTurnVolume() {
     g_dynamicTurnCollisionVolumeCursor = 0;
     return GetNextDynamicTurnVolume();
-}
-
-SteeringCollisionObject *GetFirstSteeringCollisionObject() {
-    g_mobjCollisionObjectCursor = 0;
-    return GetNextSteeringCollisionObject();
 }
 
 SteeringCollisionObject *GetNextSteeringCollisionObject() {
@@ -2791,6 +2776,21 @@ void cyclSubmitMoveRequest(MobjCycle *cycle) {
 void cycleRequestAnim(MobjCycle *cycle, uint16_t animation) {
     if (cycle->obj)
         charaSubmitMoveRequest(cycle->obj, &cycle->pos, cycle->desiredPathYaw, animation, nullptr, 1.2f, 6);
+}
+
+bool SegmentCrossesQuadXZ(const Vector3 *start, const Vector3 *end, const Vector3 *quad) {
+    Vector3 intersection;
+    bool hit = false;
+    int8_t edge;
+    int8_t next;
+    for (edge = 0; edge < 4; ++edge) {
+        next = (edge + 1) & 3;
+        if (IntersectSegmentsXZ(&intersection, start, end, &quad[edge], &quad[next])) {
+            hit = true;
+            break;
+        }
+    }
+    return hit;
 }
 float getFloatValueFromLUT_Wrapper(const MotionInformationWork *motion, uint16_t animation) {
     if (motion) {

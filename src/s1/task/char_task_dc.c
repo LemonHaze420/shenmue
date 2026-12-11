@@ -214,7 +214,7 @@ int32_t CPAM_SetEnabled(Character *character, int32_t enabled) {
     CHAR_SetComponentActive(character, COMPONENT_CPAM, enabled);
 #endif
     if (!enabled)
-        character->renderOpacity = 1.0f;
+        *((float *)(((uintptr_t)(character)) + offsetof(Character, renderOpacity))) = 1.0f;
     return previous;
 }
 

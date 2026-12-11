@@ -14,9 +14,11 @@ static LineWalkMotion *FindMotion(Character *character) {
     return MOTM_HasComponent(character) ? MOTN_getMOTM(character) : nullptr;
 }
 
-static int32_t MotionReady(Character *character) {
+static uint32_t MotionReady(Character *character) {
     LineWalkMotion *const motion = FindMotion(character);
-    return CHAR_HasMotionFlags(character, 5) ? MOTI_IsAnimationComplete(motion) : 1;
+    if (!CHAR_HasMotionFlags(character, 5))
+        return 1;
+    return MOTI_IsAnimationComplete(motion);
 }
 
 static void UpdateMode(Character *character, LineWalkControl *work, int32_t yaw) {

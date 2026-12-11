@@ -387,18 +387,18 @@ void Script_fixoSetAttachmentOffset(ScenarioContext *context, void *rawParams) {
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
 #if SHENMUE_IS_S1
     {
-        const uint32_t *const target = &((const uint32_t *)(rawParams))[2];
-        if (!((const uint32_t *)(rawParams))[1])
-            fixoSetAttachmentOffset(character, ((Vector3 *)(*target)), ((Vector3i *)(((const uint32_t *)(rawParams))[3])));
+        const uint32_t *const target = &*((const uint32_t *)((const uint32_t *)(rawParams) + 2));
+        if (!*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))
+            fixoSetAttachmentOffset(character, ((Vector3 *)(*target)), ((Vector3i *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 3)))));
         else
             fixoSetAttachmentOffsetFromNode(character, ((int32_t)(*target)));
     }
 #else
-    if (((const uint32_t *)(rawParams))[1]) {
-        fixoSetAttachmentOffsetFromNode(character, ((const int32_t *)(rawParams))[2]);
+    if (*((const uint32_t *)((const uint32_t *)(rawParams) + 1))) {
+        fixoSetAttachmentOffsetFromNode(character, *((const int32_t *)((const uint32_t *)(rawParams) + 2)));
         return;
     }
-    fixoSetAttachmentOffset(character, ((Vector3 *)(((const uint32_t *)(rawParams))[2])), ((Vector3i *)(((const uint32_t *)(rawParams))[3])));
+    fixoSetAttachmentOffset(character, ((Vector3 *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 2)))), ((Vector3i *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 3)))));
 #endif
 #endif
 }
@@ -569,7 +569,7 @@ void Script_MoveObjectToObject(ScenarioContext *context, void *rawParams) {
     CHAR_GetPosition(object, &position);
     CHAR_GetWorldRotation(object, &rotation);
     {
-        const int32_t *const parentId = &((const int32_t *)(rawParams))[1];
+        const int32_t *const parentId = &*((const int32_t *)((const uint32_t *)(rawParams) + 1));
         if (*parentId == -1)
             parentNode = nullptr;
         else if (*parentId >= 0 && *parentId < 32)
@@ -590,11 +590,11 @@ void Script_MoveObjectToObject(ScenarioContext *context, void *rawParams) {
     CHAR_GetPosition(object, &position);
     CHAR_GetWorldRotation(object, &rotation);
     {
-const int32_t parent = ((const int32_t *)(rawParams))[1];
+const int32_t parent = *((const int32_t *)((const uint32_t *)(rawParams) + 1));
     CharacterNodePrefix *parentNode = nullptr;
     if (parent != -1)
         parentNode = parent >= 0 && parent < 32 ? CHRD_GetLocalPosition(((int16_t)(parent))) :
-                                                  CHAR_GetTransformNode(SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]));
+                                                  CHAR_GetTransformNode(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1))));
     node->transformLink = parentNode;
     CHAR_SetWorldPosition(object, &position);
     CHAR_SetWorldRotation(object, &rotation);
@@ -693,7 +693,7 @@ void Script_CEWPRelated(ScenarioContext *context, void *rawParams) {
 
 void Script_charaDisplay(ScenarioContext *context, void *params) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
-    switch (((const uint32_t *)(params))[1]) {
+    switch (*((const uint32_t *)((const uint32_t *)(params) + 1))) {
     case CDM_Query:
         SCEN_WriteAccumulatorBoolean(context, CHAR_HasMotionFlags(character, 3));
         break;
@@ -719,15 +719,17 @@ void Script_charaSetClipAngle(ScenarioContext *context, void *rawParams) {
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
 #endif
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S1)
-    value = ((const float *)(rawParams))[1];
+    value = *((const float *)((const uint32_t *)(rawParams) + 1));
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     {
-        const float *const angle = &((const float *)(rawParams))[1];
-        if (*angle < 0.0f)
+        const float *angle = (const float *)rawParams;
+        ++angle;
+        if (*angle < 0.0f) {
             SCEN_WriteAccumulatorFloat(context, CHAR_GetClipAngle(character));
-        else
-            CHAR_SetClipAngle(character, *angle);
+            return;
+        }
+        CHAR_SetClipAngle(character, *angle);
     }
 #elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
     CHAR_SetClipAngle(character, value);
@@ -736,7 +738,7 @@ void Script_charaSetClipAngle(ScenarioContext *context, void *rawParams) {
 
 void Script_scenToggleActiveFor(ScenarioContext *context, void *params) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(params))[0]);
-    CHAR_SetShadowEnabled(character, ((int32_t)(((const uint32_t *)(params))[1])));
+    CHAR_SetShadowEnabled(character, *((const int32_t *)((const uint32_t *)(params) + 1)));
 }
 
 void Script_scenToggleVisibleFor(ScenarioContext *context, void *params) {
@@ -747,7 +749,7 @@ void Script_scenToggleVisibleFor(ScenarioContext *context, void *params) {
         return;
     task = CHAR_GetOwnerTask(character);
     SCEN_WriteAccumulatorBoolean(context, CHAR_IsVisible(character));
-    switch (((const uint32_t *)(params))[1]) {
+    switch (*((const uint32_t *)((const uint32_t *)(params) + 1))) {
     case 0:
         CHAR_SetVisibilityEnabled(character, 0);
         HLib_DelayTask(task, 0);
@@ -762,10 +764,10 @@ void Script_scenToggleVisibleFor(ScenarioContext *context, void *params) {
     {
     Task *const task = CHAR_GetOwnerTask(character);
     context->stack->accumulator = CHAR_IsVisible(character) ? 0xffffffffU : 0U;
-    if (!((const uint32_t *)(params))[1]) {
+    if (!*((const uint32_t *)((const uint32_t *)(params) + 1))) {
         SetCharacterVisibility(character, 0);
         HLib_DelayTask(task, 0);
-    } else if (((const uint32_t *)(params))[1] == 1) {
+    } else if (*((const uint32_t *)((const uint32_t *)(params) + 1)) == 1) {
         SetCharacterVisibility(character, 1);
         HLib_ResumeTask(task);
     }
@@ -907,7 +909,7 @@ void Script_SetCharaFlags(ScenarioContext *context, void *params) {
 
 void Script_SetCPAMFlags(ScenarioContext *context, void *params) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(params))[0]);
-    CPAM_SetEnabled(character, ((int32_t)(((const uint32_t *)(params))[1])));
+    CPAM_SetEnabled(character, *((const int32_t *)((const uint32_t *)(params) + 1)));
 }
 
 #if SHENMUE_IS_S1
@@ -931,7 +933,7 @@ void Script_SetupTransformMatrixForMotionTask(ScenarioContext *context, void *pa
 #endif
 
 void Script_scenToggleCharaFlag(ScenarioContext *unused, void *params) {
-    MAPCTRL_SetCollisionMaskBit(((const int32_t *)(params))[1], ((const int32_t *)(params))[2]);
+    MAPCTRL_SetCollisionMaskBit(*((const int32_t *)((const uint32_t *)(params) + 1)), *((const int32_t *)((const uint32_t *)(params) + 2)));
 }
 
 void Script_mapEvUtils(ScenarioContext *context, void *rawParams) {
@@ -1001,7 +1003,7 @@ void Script_ccowUtils(ScenarioContext *context, void *params) {
     int32_t result;
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
     result = 0;
-    switch (((const uint32_t *)(params))[1]) {
+    switch (*((const uint32_t *)((const uint32_t *)(params) + 1))) {
     case 1:
         ccowEnableCharaFlags(character, 7);
         break;
@@ -1040,7 +1042,7 @@ void Script_ccowUtils(ScenarioContext *context, void *params) {
 
 void Script_ccowSetHeightMode(ScenarioContext *context, void *params) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
-    switch (((const uint32_t *)(params))[1]) {
+    switch (*((const uint32_t *)((const uint32_t *)(params) + 1))) {
     case 0:
         break;
     case 1:
@@ -1084,7 +1086,7 @@ void Script_hmdlApplyScale(ScenarioContext *context, void *params) {
         return;
     if (MOTM_HasComponent(character))
         return;
-    CHAR_SetScale(character, ((const Vector3 **)(params))[1]);
+    CHAR_SetScale(character, *((const Vector3 *const *)((const uint32_t *)(params) + 1)));
 #else
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
     CHAR_SetScale(character, ((const Vector3 *)(((const uint32_t *)(params))[1])));
@@ -1142,7 +1144,7 @@ void Script_SetImageModuleTaskDataFlag(ScenarioContext *context, void *params) {
     Character *character;
 #if SHENMUE_IS_S1
     if ((character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)))) != nullptr)
-        IMGM_SetRequestedImage(character, ((const int32_t *)(params))[1]);
+        IMGM_SetRequestedImage(character, *((const int32_t *)((const uint32_t *)(params) + 1)));
 #else
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
     {
@@ -1478,7 +1480,7 @@ void Script_IsCharaMotionFinished(ScenarioContext *context, void *params) {
 void Script_charaToggleMotEnabled(ScenarioContext *context, void *params) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(params))[0]);
     if (character)
-        MOTM_SetActive(character, ((const int32_t *)(params))[1]);
+        MOTM_SetActive(character, *((const int32_t *)((const uint32_t *)(params) + 1)));
 }
 
 void Script_GetCharaMotionRemainingFramesScaled(ScenarioContext *context, void *params) {
@@ -1524,7 +1526,7 @@ void Script_SetMotnFlag(ScenarioContext *context, void *params) {
             SCEN_PromoteCharacterIndexNode(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
         else {
             motion->motionFlags |= 0x4000U;
-            switch (((const int32_t *)(params))[1]) {
+            switch (*((const int32_t *)((const uint32_t *)(params) + 1))) {
             case 0:
                 motion->activeBasePoseAnimIndex = 3;
                 break;
@@ -1561,7 +1563,7 @@ void Script_SetMotnFlag(ScenarioContext *context, void *params) {
     motion->motionFlags |= 0x4000U;
     {
 int32_t *basePose = &(motion->activeBasePoseAnimationIndex);
-    switch (((int32_t)(((const uint32_t *)(params))[1]))) {
+    switch (((int32_t)(*((const uint32_t *)((const uint32_t *)(params) + 1))))) {
     case 0:
         (*basePose) = 3;
         break;
@@ -1660,7 +1662,7 @@ void Script_IsMoveTargetRequestActive(ScenarioContext *context, void *rawParams)
 void Script_GetCharaPos(ScenarioContext *context, void *params) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
     if (character) {
-        const int32_t mode = ((const int32_t *)(params))[1];
+        const int32_t mode = *((const int32_t *)((const uint32_t *)(params) + 1));
         if (!mode || mode == 1)
             charaCancelMoveRequest(character, mode);
     }
@@ -1689,7 +1691,7 @@ void Script_SetCharaXMPTMode(ScenarioContext *context, void *params) {
     uint32_t result;
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
     if (character) {
-        const int32_t mode = ((const int32_t *)(params))[1];
+        const int32_t mode = *((const int32_t *)((const uint32_t *)(params) + 1));
         if (mode < 0 || mode >= 7) {
             SCEN_WriteAccumulatorWord(context, 0);
             return;

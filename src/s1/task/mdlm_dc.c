@@ -618,7 +618,7 @@ void IMGM_Callback(Character *character, void *data) {
 
 void IMGM_Cleanup(Character *character, void *data) {
     IMGM_ReleaseImages(((ImageModuleWork *)(data)));
-    character->attachmentControl = nullptr;
+    *((uint32_t *)(((uintptr_t)(character)) + offsetof(Character, attachmentControl))) = 0;
 }
 
 #endif
@@ -678,8 +678,10 @@ void IMGM_CreateSingle(Character *character, Task *loader, const char *name) {
 
 void IMGM_SetRequestedImage(Character *character, int32_t image) {
     ImageModuleWork *work;
+    int32_t requested;
     *(&work) = ((ImageModuleWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_IMGM))));
-    work->requestedImage = ((uint8_t)(image));
+    requested = image;
+    work->requestedImage = ((uint8_t)(requested));
 }
 
 #else

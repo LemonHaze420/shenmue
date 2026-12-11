@@ -93,8 +93,6 @@ void UI_RestoreIconCameraTransition(IconCameraTransition *work) {
     Character *const ryo = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     if (!ryo)
         return;
-#else
-    MapControlData *control;
 #endif
     work->frames = 8;
     work->frame = 0;
@@ -115,11 +113,10 @@ void UI_RestoreIconCameraTransition(IconCameraTransition *work) {
     CAME_SetTargetPosition(&work->target);
 #if SHENMUE_IS_S1
     g_iconCameraTransition.alphaStep = work->savedAlpha / ((float)(work->frames / 2));
-    ryo->renderOpacity = work->alpha;
+    *((float *)(((uintptr_t)(ryo)) + offsetof(Character, renderOpacity))) = work->alpha;
 #else
-    work->alphaStep = work->savedAlpha / ((float)(work->frames / 2));
-    control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    control->ryo->renderOpacity = work->alpha;
+    g_iconCameraTransition.alphaStep = work->savedAlpha / ((float)(work->frames / 2));
+    *((float *)(((uintptr_t)(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo)) + offsetof(Character, renderOpacity))) = work->alpha;
 #endif
 }
 

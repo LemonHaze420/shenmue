@@ -25,18 +25,6 @@ void SCNT_DisableSubtitles(Task *scenario);
 void UI_SetDefaultHelp(int8_t token, uint8_t button);
 #endif
 
-bool TELM_IsCameraSettled(TelephoneWork *work) {
-    Vector3 eye, target;
-    CAME_GetEyePosition(&eye);
-    CAME_GetTargetPosition(&target);
-    if (work->authEyePosition.x == eye.x && work->authEyePosition.y == eye.y && work->authEyePosition.z == eye.z && work->authTargetPosition.x == target.x &&
-        work->authTargetPosition.y == target.y && work->authTargetPosition.z == target.z)
-        return true;
-    work->authEyePosition = eye;
-    work->authTargetPosition = target;
-    return false;
-}
-
 void TELM_StartHandSequence(TelmHandSequence *sequence, Character *target, const Vector3 *start, const Vector3 *end, float duration,
     const Vector3i *startRotation, const Vector3i *endRotation, float rotationDuration, int32_t sequenceId, float startFrame, float endFrame, float frameStep,
     float blendFrames, float restartBlendFrames, int32_t loop, int32_t cuesEnabled) {
@@ -264,6 +252,18 @@ void TELM_UpdateHandSequence(TelephoneWork *work, TelmHandSequence *sequence) {
     }
     if (complete)
         sequence->state = 0;
+}
+
+bool TELM_IsCameraSettled(TelephoneWork *work) {
+    Vector3 eye, target;
+    CAME_GetEyePosition(&eye);
+    CAME_GetTargetPosition(&target);
+    if (work->authEyePosition.x == eye.x && work->authEyePosition.y == eye.y && work->authEyePosition.z == eye.z && work->authTargetPosition.x == target.x &&
+        work->authTargetPosition.y == target.y && work->authTargetPosition.z == target.z)
+        return true;
+    work->authEyePosition = eye;
+    work->authTargetPosition = target;
+    return false;
 }
 
 void TELM_Cleanup(TelephoneWork *work) {

@@ -29,8 +29,6 @@ uint8_t g_ownedItemMenuFlags[67] = SHEN_ZERO;
 
 uint8_t g_batteryDecrementMask = 0;
 
-
-
 static CassetteTapeState *FindCassetteTape(int16_t id);
 static void CompactCassetteTapes();
 
@@ -79,6 +77,22 @@ uint8_t RemoveInventoryItemCount(uint16_t itemId, uint8_t amount) {
     return result;
 }
 
+uint8_t SetOwnedItemMenuAttribute(int16_t item, int32_t enabled) {
+    if (item < 0 || item >= 235)
+        return 0;
+    if (IsUncountedInventoryItem(item))
+        return 0;
+    if (g_playerStats.inventoryItemCounts0To66[item] > 0) {
+        if (enabled)
+            g_ownedItemMenuFlags[item] |= 2U;
+        else
+            g_ownedItemMenuFlags[item] &= 0xfdU;
+        return 1;
+    }
+    g_ownedItemMenuFlags[item] &= 0xfdU;
+    return 0;
+}
+
 uint8_t GetInventoryItemCount(uint16_t itemId) {
     if (((int16_t)(itemId)) < 0 || ((int16_t)(itemId)) >= 235)
         return 0;
@@ -120,22 +134,6 @@ bool AddInventoryItemCount(uint16_t itemId, uint8_t amount) {
     }
     UI_ICONRecomputeInventoryGrid();
     return success;
-}
-
-uint8_t SetOwnedItemMenuAttribute(int16_t item, int32_t enabled) {
-    if (item < 0 || item >= 235)
-        return 0;
-    if (IsUncountedInventoryItem(item))
-        return 0;
-    if (g_playerStats.inventoryItemCounts0To66[item] > 0) {
-        if (enabled)
-            g_ownedItemMenuFlags[item] |= 2U;
-        else
-            g_ownedItemMenuFlags[item] &= 0xfdU;
-        return 1;
-    }
-    g_ownedItemMenuFlags[item] &= 0xfdU;
-    return 0;
 }
 
 bool HasOwnedItemMenuAttribute(int16_t item) {
@@ -272,7 +270,6 @@ static void CompactCassetteTapes() {
     }
 }
 
-
 const InventoryMoveUnlockRecord *FindInventoryMoveUnlockRecord(int16_t item) {
     const InventoryMoveUnlockRecord *record = kInventoryMoveUnlockRecords;
     int32_t count = sizeof(kInventoryMoveUnlockRecords) / sizeof(kInventoryMoveUnlockRecords[0]);
@@ -283,7 +280,6 @@ const InventoryMoveUnlockRecord *FindInventoryMoveUnlockRecord(int16_t item) {
     } while (--count);
     return nullptr;
 }
-
 
 const char *GetSharedItemRemark(SharedItemLookState *work, int16_t *move) {
     int32_t flag;

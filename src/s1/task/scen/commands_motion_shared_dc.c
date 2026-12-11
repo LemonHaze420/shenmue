@@ -45,7 +45,7 @@ void Script_SetupClothData(ScenarioContext *context, void *rawParams) {
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
 #endif
     if (character)
-        CLMD_Setup(character, ((uint8_t)(((const uint32_t *)(rawParams))[1])));
+        CLMD_Setup(character, ((uint8_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
 }
 
 #if SHENMUE_IS_DEMO
@@ -97,7 +97,7 @@ void Script_ReadModelFormat7(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_S1
     if (character)
 #endif
-        mhndApplyCharaHandTarget(character, ((const int32_t *)(rawParams))[1], ((HandPoseRecord *)(((const uint32_t *)(rawParams))[2])), ((const int32_t *)(rawParams))[3]);
+        mhndApplyCharaHandTarget(character, *((const int32_t *)((const uint32_t *)(rawParams) + 1)), *((HandPoseRecord *const *)((const uint32_t *)(rawParams) + 2)), *((const int32_t *)((const uint32_t *)(rawParams) + 3)));
 #endif
 }
 
@@ -114,21 +114,21 @@ void Script_InvestigationUtils(ScenarioContext *context, void *rawParams) {
     switch (((const uint32_t *)(rawParams))[0]) {
     case 0:
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
-        if (((const uint32_t *)(rawParams))[1] || ((const uint32_t *)(rawParams))[2]) {
-            first = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
-            second = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[2]);
+        if (*((const uint32_t *)((const uint32_t *)(rawParams) + 1)) || *((const uint32_t *)((const uint32_t *)(rawParams) + 2))) {
+            first = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1)));
+            second = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 2)));
             result = shenResetCamInteractStates(first, second);
         } else
             result = shenApplyTransformsForInteractStates();
 #else
-        result = shenResetCamInteractStates(SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]), SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[2]));
+        result = shenResetCamInteractStates(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1))), SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 2))));
 #endif
         break;
     case 1:
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
-        result = CACH_BeginTargetMode(SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]), 0xffffU);
+        result = CACH_BeginTargetMode(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1))), 0xffffU);
 #else
-        result = CACH_BeginTargetMode(SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]));
+        result = CACH_BeginTargetMode(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1))));
 #endif
         break;
     case 2:
@@ -145,17 +145,17 @@ void Script_InvestigationUtils(ScenarioContext *context, void *rawParams) {
         break;
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     case 6:
-        result = CACH_BeginTargetMode(SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]), ((uint16_t)(((const uint32_t *)(rawParams))[2])));
+        result = CACH_BeginTargetMode(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1))), ((uint16_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 2)))));
         break;
 #endif
     case 11:
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
-        if (((const uint32_t *)(rawParams))[2] == 60)
-            result = CACH_BeginInteractionMode(((void *)(((const uint32_t *)(rawParams))[1])), ((int32_t)(((const uint32_t *)(rawParams))[2])));
+        if (*((const uint32_t *)((const uint32_t *)(rawParams) + 2)) == 60)
+            result = CACH_BeginInteractionMode(((void *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))), ((int32_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 2)))));
         else
-            result = CACH_BeginInteractionMode(SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]), ((int32_t)(((const uint32_t *)(rawParams))[2])));
+            result = CACH_BeginInteractionMode(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1))), ((int32_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 2)))));
 #else
-        result = CACH_BeginInteractionMode(((const uint32_t *)(rawParams))[2] == 60 ? ((void *)(((const uint32_t *)(rawParams))[1])) : ((void *)(SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]))), ((int32_t)(((const uint32_t *)(rawParams))[2])));
+        result = CACH_BeginInteractionMode(*((const uint32_t *)((const uint32_t *)(rawParams) + 2)) == 60 ? ((void *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))) : ((void *)(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)((const uint32_t *)(rawParams) + 1))))), ((int32_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 2)))));
 #endif
         break;
     case 12:
@@ -165,16 +165,16 @@ void Script_InvestigationUtils(ScenarioContext *context, void *rawParams) {
         result = CACH_PollInteractionMode();
         break;
     case 14:
-        result = CACH_LoadSpecialAssets(((const SpecialAssetScriptRecord *)(((const uint32_t *)(rawParams))[1])));
+        result = CACH_LoadSpecialAssets(((const SpecialAssetScriptRecord *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
         break;
     case 15:
         result = CACH_UpdateSpecialAssetInput();
         break;
     case 16:
-        result = CACH_SetSpecialAssetList(((void *)(((const uint32_t *)(rawParams))[1])));
+        result = CACH_SetSpecialAssetList(((void *)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
         break;
     case 21:
-        CACH_QueueSoundCommands(((const uint32_t *)(rawParams))[1], ((const uint32_t *)(rawParams))[2]);
+        CACH_QueueSoundCommands(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)), *((const uint32_t *)((const uint32_t *)(rawParams) + 2)));
         result = 0;
         break;
     default:
@@ -233,6 +233,36 @@ void Script_ConfigureClipFlags(ScenarioContext *context, void *rawParams) {
 #endif
         FACE_ConfigureClip(clip, ((int8_t)(((const uint32_t *)(rawParams))[1])), ((uint8_t)(((const uint32_t *)(rawParams))[2])));
 #endif
+}
+
+void Script_motnUtils(ScenarioContext *context, void *rawParams) {
+    switch (*((const uint32_t *)(rawParams))) {
+    case 0:
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+        MBST_SetCapacity(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->mbstTask, ((const int32_t *)(rawParams))[1]);
+#endif
+    break;
+    case 1: {
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+        Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
+        if (character)
+            MOTM_SetBudgeted(character, ((const int32_t *)(rawParams))[2]);
+#endif
+        break;
+    }
+    case 2: {
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+        Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
+        if (!character)
+            SCEN_WriteAccumulatorWord(context, 0);
+        else
+            SCEN_WriteAccumulatorWord(context, ((uint32_t)(MOTM_IsBudgeted(character))));
+#endif
+        break;
+    }
+    default:
+        break;
+    }
 }
 
 void Script_RotateNodeUtils(ScenarioContext *context, void *rawParams) {
@@ -434,36 +464,6 @@ void Script_tmnmUtils(ScenarioContext *context, void *rawParams) {
 #endif
 }
 
-void Script_motnUtils(ScenarioContext *context, void *rawParams) {
-    switch (*((const uint32_t *)(rawParams))) {
-    case 0:
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-        MBST_SetCapacity(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->mbstTask, ((const int32_t *)(rawParams))[1]);
-#endif
-    break;
-    case 1: {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-        Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
-        if (character)
-            MOTM_SetBudgeted(character, ((const int32_t *)(rawParams))[2]);
-#endif
-        break;
-    }
-    case 2: {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-        Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
-        if (!character)
-            SCEN_WriteAccumulatorWord(context, 0);
-        else
-            SCEN_WriteAccumulatorWord(context, ((uint32_t)(MOTM_IsBudgeted(character))));
-#endif
-        break;
-    }
-    default:
-        break;
-    }
-}
-
 void Script_motmUtilsEx(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_S1
     Character *character;
@@ -626,12 +626,12 @@ void Script_MotStepUtil(ScenarioContext *context, void *rawParams) {
     (void)&context;
     (void)&rawParams;
 #endif
-    value = ((const uint32_t *)(rawParams))[1];
+    value = *((const uint32_t *)((const uint32_t *)(rawParams) + 1));
     STEP_SetParameter(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams))), ((StepParameter)(((uint8_t)(value >> 8)))), ((uint8_t)(value)));
 #else
     Character *character;
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
-    STEP_SetParameter(character, ((StepParameter)(((uint8_t)(((const uint32_t *)(rawParams))[1] >> 8)))), ((uint8_t)(((const uint32_t *)(rawParams))[1])));
+    STEP_SetParameter(character, ((StepParameter)(((uint8_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)) >> 8)))), ((uint8_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
 #endif
 #endif
 }

@@ -80,7 +80,7 @@ void SYGH_ApplyMajorStepMoveSkillProgression() {
 
 MoveSetRuntimeState *const kMoveSetStates[4] = {nullptr, &g_playerStats.moveSets[0], &g_playerStats.moveSets[1], &g_playerStats.moveSets[2]};
 
-int32_t FindMoveSetEntry(uint8_t animationSet, int8_t move) {
+int8_t FindMoveSetEntry(uint8_t animationSet, int8_t move) {
     int8_t index;
     const MoveSetRuntimeState *set;
     if (animationSet >= 1 && animationSet <= 3) {
@@ -118,9 +118,11 @@ void DecodeMoveShortcut(uint8_t shortcut, int8_t *decoded) {
 }
 
 int32_t GetMoveShortcutIndex(uint8_t animationSet, uint32_t move) {
+    const int8_t *bases;
     if (animationSet < 1 || animationSet > 3 || ((uint8_t)(move)) >= 20)
         return -1;
-    return ((int32_t)(kMoveSkillTables.shortcutBases[animationSet] + move));
+    bases = kMoveSkillTables.shortcutBases;
+    return ((int32_t)(bases[animationSet] + move));
 }
 
 int32_t SetMoveShortcut(animationSet, move)

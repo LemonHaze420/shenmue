@@ -14,13 +14,13 @@ int32_t MAPCTRL_GetCameraResetGate() {
     return g_mapCameraResetGate;
 }
 
+uint32_t MAPCTRL_GetCameraResetAuxiliary() {
+    return g_mapCameraResetAuxiliary;
+}
+
 void MAPCTRL_SetCameraResetAuxiliary(uint32_t mode) {
     if (g_mapCameraResetGate)
         g_mapCameraResetAuxiliary = mode;
-}
-
-uint32_t MAPCTRL_GetCameraResetAuxiliary() {
-    return g_mapCameraResetAuxiliary;
 }
 
 void DWMZ_Callback(TaskData *taskData) {

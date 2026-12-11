@@ -186,10 +186,6 @@ int32_t g_resolvedAnimationYaw = 0;
 int32_t g_navTemporaryYaw = 0;
 int32_t g_navCachedDeltaYaw = 0;
 
-bool cpctIsCurrentOperand(uint32_t identifier) {
-    return g_cpctLastOperand == identifier;
-}
-
 #if SHENMUE_IS_S1
 
 bool cpctIsPreviousOperand(uint32_t identifier) {
@@ -237,20 +233,13 @@ int32_t navGetRetainedTurnYaw() {
 #endif
 }
 
-void CPCT_ClearInputTurnOffsets() {
-    PlayerControlWork *const control = g_pControlPadController;
-#if SHENMUE_IS_S1
-    control->autoRotateYawDelta = 0;
-    control->inputYawDelta = 0;
-#else
-    control->yawOffset = 0;
-    control->committedTurnAccumYaw = 0;
-#endif
-}
-
 void CPCT_ResetSpeedBlend() {
     g_pControlPadController->resetSpeedBlend = 1;
     MOTI_SetInterpolationAmount(g_playerMotion, 0.0f);
+}
+
+bool cpctIsCurrentOperand(uint32_t identifier) {
+    return g_cpctLastOperand == identifier;
 }
 
 int32_t cpctGetNavYawRecomputeEnabled() {
@@ -277,6 +266,17 @@ int32_t g_navigationRegionBypass = 0;
 
 int32_t navGetRegionBypass() {
     return g_navigationRegionBypass;
+}
+
+void CPCT_ClearInputTurnOffsets() {
+    PlayerControlWork *const control = g_pControlPadController;
+#if SHENMUE_IS_S1
+    control->autoRotateYawDelta = 0;
+    control->inputYawDelta = 0;
+#else
+    control->yawOffset = 0;
+    control->committedTurnAccumYaw = 0;
+#endif
 }
 
 bool navAnyRegionContainsPoint(const Vector3 *position) {
@@ -323,16 +323,6 @@ const int32_t yaw = g_pControlPadController->facingYaw;
 }
 #endif
 
-int32_t ryoIsNavigationTransitionActive() {
-    switch (g_navigationAnimationState) {
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-        return 1;
-    }
-    return 0;
-}
 int32_t g_lastNonHoldMovementState = 0;
 int32_t g_lastMovementFacingYaw = 0;
 
@@ -351,6 +341,17 @@ int32_t g_navigationSpeedConstraintActive = 0;
 
 int32_t navGetSpeedConstraintActive() {
     return g_navigationSpeedConstraintActive;
+}
+
+int32_t ryoIsNavigationTransitionActive() {
+    switch (g_navigationAnimationState) {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        return 1;
+    }
+    return 0;
 }
 
 int32_t g_turnModeYaw = 0;
@@ -506,16 +507,13 @@ int32_t cpctGetScheduledOperandEnabled() {
 void CPCT_SetMotionMetadata(Character *unused0, const PlayerMotionMetadata *metadata) {
     int32_t index;
     PlayerMotionMetadata *destination = g_pControlPadController->motionMetadata;
-    for (index = 0; index < 33; ++index) {
+    index = 33;
+    while (index > 0) {
         *destination = *metadata;
         ++destination;
         ++metadata;
+        index--;
     }
-}
-
-int32_t CPCT_IsRequestedObjectClear(Character *character) {
-    Character *player = character;
-    return ForEachCewpEntityApplyCallback(((int32_t)(&player)), CPCT_TestRequestedObjectClearance, 0) ? 1 : 0;
 }
 
 void CPCT_ClearPitchAndRoll(Character *character) {
@@ -537,16 +535,21 @@ bool CPCT_IsIdleTurnModeActive(PlayerControlWork *control) {
 }
 #endif
 
-uint32_t navGetControlSignal() {
-    return ((uint32_t)(g_playerMovementState));
-}
-
 int32_t navGetPreviousHitKind() {
     return g_navigationPreviousHitKind;
 }
 
 int32_t navGetMovementYawOffset() {
     return g_navigationMovementYawOffset;
+}
+
+int32_t CPCT_IsRequestedObjectClear(Character *character) {
+    Character *player = character;
+    return ForEachCewpEntityApplyCallback(((int32_t)(&player)), CPCT_TestRequestedObjectClearance, 0) ? 1 : 0;
+}
+
+uint32_t navGetControlSignal() {
+    return ((uint32_t)(g_playerMovementState));
 }
 
 int32_t navGetMovementBaseYaw() {
@@ -563,6 +566,18 @@ int32_t navGetDesiredYaw() {
 
 int32_t navGetActiveAnimationFrames() {
     return g_playerAnimationActiveFrames;
+}
+
+void CPCT_RequestInteraction(Character *character, PlayerControlWork *control) {
+    Character *target;
+    Vector3 position;
+    if (!(control->pressedPriority & 0x400U))
+        return;
+
+    CHAR_GetLocalPosition(character, &position);
+    if ((target = CCOW_FindInteractionTarget(character, &position, 0x40U)) != nullptr)
+        CCOW_SetInteractionFlags(target, 1);
+    control->flags |= 0x40U;
 }
 
 #if SHENMUE_IS_S1
@@ -758,18 +773,6 @@ void CPCT_UpdateMovementIntensity(Character *character, PlayerControlWork *contr
 #endif
 }
 
-void CPCT_RequestInteraction(Character *character, PlayerControlWork *control) {
-    Character *target;
-    Vector3 position;
-    if (!(control->pressedPriority & 0x400U))
-        return;
-
-    CHAR_GetLocalPosition(character, &position);
-    if ((target = CCOW_FindInteractionTarget(character, &position, 0x40U)) != nullptr)
-        CCOW_SetInteractionFlags(target, 1);
-    control->flags |= 0x40U;
-}
-
 uint16_t g_turnDirectionMask = 0;
 Vector3 g_previousTurnNavigationPosition = SHEN_ZERO;
 int32_t g_deltaYaw = 0;
@@ -957,12 +960,12 @@ int32_t ryoIsIdleRootVariant() {
     return g_navigationAnimationState == 6 ? 1 : 0;
 }
 
-float navGetLastProbeDistance() {
-    return g_navigationProbeDistance;
-}
-
 int32_t navGetCameraControlMode() {
     return ((int8_t)(g_playerCameraControlMode));
+}
+
+float navGetLastProbeDistance() {
+    return g_navigationProbeDistance;
 }
 
 int32_t navGetPreviousHitSource() {
@@ -3699,10 +3702,6 @@ void navBindPlayerCharacter(Character *character) {
     g_playerNavigationClearanceRadius = CCOW_GetRadialExtent(character);
 }
 
-int32_t navGetFacingYaw() {
-    return g_pControlPadController->facingYaw;
-}
-
 InputSlot *navGetInput() {
     const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
     if (control->ryo) {
@@ -3864,6 +3863,10 @@ void navCollectCharacterCollisionShapes(const Vector3 *position, int32_t yaw, fl
         }
         shape = COLS_NextMovingCharacterCollisionShape(&character);
     }
+}
+
+int32_t navGetFacingYaw() {
+    return g_pControlPadController->facingYaw;
 }
 
 void navRefreshAuxiliaryCollisionShapes() {

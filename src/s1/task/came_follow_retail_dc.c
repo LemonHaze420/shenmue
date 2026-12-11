@@ -225,6 +225,12 @@ void CAME_InitializePlayerFollow() {
     g_playerFollowVehicleYaw = 0;
 }
 
+void CAME_RestorePlayerFollow() {
+    g_playerFollowYawRecoveryFrames = 30;
+    g_playerFollowSkipYawReset = 1;
+    playerFacingAngle = ((int32_t)(0U - ((uint32_t)(ReturnCurrentFixed16Angle()))));
+}
+
 void UpdateThirdPersonCamera() {
     Vector3 followEye;
     Vector3 position;
@@ -715,12 +721,6 @@ float CAME_TraceFollowCollision(const CameraCollisionProbe *probe) {
     return fraction;
 }
 
-void CAME_RestorePlayerFollow() {
-    g_playerFollowYawRecoveryFrames = 30;
-    g_playerFollowSkipYawReset = 1;
-    playerFacingAngle = ((int32_t)(0U - ((uint32_t)(ReturnCurrentFixed16Angle()))));
-}
-
 void CAME_UpdateCam1Region(const Vector3 *position) {
     if (CheckIsPointIntersectWith(position, nullptr, SHEN_NAME_VALUE(CAMERA_REVERSE_BLEND_REGION))) {
         g_followCameraInsideCam1 = 1;
@@ -770,6 +770,5 @@ int32_t CAME_IsPlayerViewBlocked() {
     CAME_GetEyePosition(&eye);
     return CAME_TestCameraPath(0.0f, &eye, &position);
 }
-
 
 #endif

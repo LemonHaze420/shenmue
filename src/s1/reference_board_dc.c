@@ -27,10 +27,6 @@ void REFB_Initialize() {
 }
 }
 
-void REFB_SetEnabled(uint32_t enabled) {
-    g_refBoardActive = enabled;
-}
-
 void REFB_SetMode(Character *character, int32_t mode) {
     if (character) {
         ReferenceBoardWork *const work = ((ReferenceBoardWork *)(GetHeapMemoryForMODL(character, COMPONENT_REFB)));
@@ -40,6 +36,10 @@ void REFB_SetMode(Character *character, int32_t mode) {
                 work->colour.x = 1.0f;
         }
     }
+}
+
+void REFB_SetEnabled(uint32_t enabled) {
+    g_refBoardActive = enabled;
 }
 
 void REFB_SetDefaultColour(const Vector4 *colour) {
@@ -62,7 +62,7 @@ void REFB_SetColour(Character *character, const Vector4 *colour) {
 int32_t REFB_GetDefaultColour(Vector4 *colour) {
     colour->x = g_refBoardDefaultColour.x;
     colour->y = g_refBoardDefaultColour.y;
-    colour->z = g_refBoardDefaultColour.x;
+    colour->z = g_refBoardDefaultColour.z;
     colour->w = g_refBoardDefaultColour.w;
     return 1;
 }

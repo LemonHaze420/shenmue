@@ -74,7 +74,7 @@ void Script_cdttLoadScrUtils(ScenarioContext *unused, void *params) {
         EndLoadingScreen();
         break;
     case 2:
-        CDTT_Init(1, ((const int32_t *)(params))[1]);
+        CDTT_Init(1, *((const int32_t *)((const uint32_t *)(params) + 1)));
         break;
     }
 }
@@ -93,7 +93,7 @@ int32_t CDTT_RecordLeavingArea() {
     uint32_t id;
     char area[5];
     const char *bytes = (const char *)&id;
-    id = g_areaId;
+    *((uint32_t *)(bytes)) = g_areaId;
     area[0] = bytes[0];
     area[1] = bytes[1];
     area[2] = bytes[2];

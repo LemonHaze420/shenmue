@@ -383,14 +383,16 @@ int32_t SOND_IsAuxiliaryReadPending(void *file) {
 }
 
 void SND_LoadSND(int32_t scene, const char *const *filenames) {
-    uint32_t index;
 #if SHENMUE_IS_S1
+    uint32_t index;
     int32_t bank;
     for (bank = 7; bank >= 0; --bank) {
         const char *const filename = filenames[bank];
         if (filename && !SOND_IsBankNameLoaded(filename, bank))
             SOND_ReleaseSceneBank(((uint32_t)(bank)));
     }
+#else
+    int32_t index;
 #endif
     for (index = 0; index < kAicaBankCount; ++index) {
         if (filenames[index])

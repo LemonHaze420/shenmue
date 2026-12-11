@@ -408,6 +408,11 @@ void RegisterWeatherTaskCallback(Callback callback) {
     njSetWaitVSyncFunction(callback, 0);
 }
 
+void SetLightFalloff_sdk(uint32_t index, float falloff) {
+    float *const record = (float *)g_lightRecords[index];
+    record[0x4c / 4] = powf(falloff, 8.0f);
+}
+
 void InitializationNullsub() {
 }
 
@@ -585,11 +590,6 @@ void SetLightRange(uint32_t index, float range) {
     record[0x90 / 4] = 1.0f / range;
 }
 
-void SetLightFalloff_sdk(uint32_t index, float falloff) {
-    float *const record = (float *)g_lightRecords[index];
-    record[0x4c / 4] = powf(falloff, 8.0f);
-}
-
 static void SetLightConeSinCos(uint32_t index, float sine, float cosine) {
     float *const record = (float *)g_lightRecords[index];
     record[0xa4 / 4] = sine;
@@ -706,7 +706,6 @@ void SubmitFrame() {
     FinishFrame();
 #endif
 }
-
 
 const int32_t kSystemDisplayModes[21] = {
     0x31, 0x00, 0x04, 0x10, 0x14, 0x20, 0x28, 0x24, 0x30, 0x38, 0x34, 0x02, 0x06, 0x12, 0x16, 0x22, 0x2a, 0x26, 0x32, 0x3a, 0x36};

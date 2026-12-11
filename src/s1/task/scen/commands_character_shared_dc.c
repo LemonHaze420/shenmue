@@ -87,7 +87,7 @@ void Script_charaSetupXForm(ScenarioContext *context, void *rawParams) {
 
 void Script_CewpFind(ScenarioContext *unused0, void *rawParams) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    CHAR_RetireGroup(*((const uint32_t *)(rawParams)), ((int32_t)(((const uint32_t *)(rawParams))[1])));
+    CHAR_RetireGroup(*((const uint32_t *)(rawParams)), *((const int32_t *)((const uint32_t *)(rawParams) + 1)));
 #endif
 }
 
@@ -193,7 +193,7 @@ void Script_charaVisUtils(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
     SCEN_WriteAccumulatorBoolean(context, CHAR_IsMapOcclusionBypassed(character));
-    switch (((const uint32_t *)(rawParams))[1]) {
+    switch (*((const uint32_t *)((const uint32_t *)(rawParams) + 1))) {
     case 0:
         CHAR_SetWithinVisibleDistance(character, 0);
         break;
@@ -231,7 +231,7 @@ void Script_facemotUtils(ScenarioContext *context, void *rawParams) {
     result = -1;
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
     if (character) {
-        switch (((const uint32_t *)(rawParams))[1]) {
+        switch (*((const uint32_t *)((const uint32_t *)(rawParams) + 1))) {
         case 0:
             if (MOTM_HasComponent(character)) {
                 FaceWork *const face = FACE_GetWork(character);
@@ -252,7 +252,7 @@ void Script_facemotUtils(ScenarioContext *context, void *rawParams) {
 #else
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
     result = -1;
-    if (!((const uint32_t *)(rawParams))[1]) {
+    if (!*((const uint32_t *)((const uint32_t *)(rawParams) + 1))) {
         if (MOTM_HasComponent(character)) {
             FaceWork *const face = FACE_GetWork(character);
             if (face) {
@@ -261,7 +261,7 @@ void Script_facemotUtils(ScenarioContext *context, void *rawParams) {
                     result = -1;
             }
         }
-    } else if (((const uint32_t *)(rawParams))[1] == 1) {
+    } else if (*((const uint32_t *)((const uint32_t *)(rawParams) + 1)) == 1) {
         result = ((int8_t)(HND_LoadModels(character)));
         if (result < 1)
             result = -1;
@@ -332,7 +332,7 @@ void Script_GetHandControlBit3(ScenarioContext *context, void *rawParams) {
     HandModelWork *volatile hand;
     characterId = 0;
     SHEN_NAME_VALUE(characterId) = *((const uint32_t *)(rawParams));
-    hand = FindScenarioHand(context, characterId, ((const int32_t *)(rawParams))[1]);
+    hand = FindScenarioHand(context, characterId, *((const int32_t *)((const uint32_t *)(rawParams) + 1)));
     if (hand) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(HND_IsPlaybackComplete(hand))));
@@ -357,7 +357,7 @@ void Script_GetHandPosition(ScenarioContext *context, void *rawParams) {
     HandModelWork *volatile hand;
 #endif
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(rawParams)))), ((const int32_t *)(rawParams))[1]);
+    hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(rawParams)))), *((const int32_t *)((const uint32_t *)(rawParams) + 1)));
 #endif
     if (hand) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
@@ -456,7 +456,7 @@ void Script_motmSetBlendFrames(ScenarioContext *context, void *rawParams) {
         SCEN_PromoteCharacterIndexNode(control->scenarioTask, character);
         return;
     }
-    motion->blendFrameCount = ((int16_t)(((const uint32_t *)(rawParams))[1]));
+    motion->blendFrameCount = ((int16_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1))));
 #endif
 }
 
@@ -604,7 +604,7 @@ void Script_SetMotnFlag_0(ScenarioContext *context, void *rawParams) {
         SCEN_PromoteCharacterIndexNode(control->scenarioTask, character);
         return;
     }
-    switch (((const uint32_t *)(rawParams))[1]) {
+    switch (*((const uint32_t *)((const uint32_t *)(rawParams) + 1))) {
     case 3:
         index = 1;
         break;

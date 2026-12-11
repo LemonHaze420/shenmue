@@ -9,7 +9,7 @@
 #include <string.h>
 
 void Script_GetLightPosition(ScenarioContext *context, void *params) {
-    GetLightPosition(*((const uint32_t *)(params)), ((Vector3 *)(((const uint32_t *)(params))[1])));
+    GetLightPosition(*((const uint32_t *)(params)), *((Vector3 *const *)((const uint32_t *)(params) + 1)));
 }
 
 void Script_SetFogColour(ScenarioContext *context, void *params) {

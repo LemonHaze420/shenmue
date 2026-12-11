@@ -1522,6 +1522,12 @@ void CAME_SmoothTwoCharacterCameraPoints() {
     CAME_SmoothTrackedPoint(&g_twoCharacterTarget, 0);
 }
 
+void CAME_FinalizeTwoCharacterCameraPoints() {
+    CAME_FinalizeTrackedPoint(&g_twoCharacterEye, CAME_IsCollisionEnabled() != 0);
+    CAME_FinalizeTrackedPoint(&g_twoCharacterTarget, 0);
+    g_twoCharacterCameraFlags &= ~5U;
+}
+
 void CAME_FinalizeTrackedPoint(CameraTrackedPointWork *work, int32_t collision) {
     Vector3 candidate;
     Vector3 targetOffset;
@@ -1575,12 +1581,6 @@ void CAME_FinalizeTrackedPoint(CameraTrackedPointWork *work, int32_t collision) 
     }
     work->position = candidate;
     }
-}
-
-void CAME_FinalizeTwoCharacterCameraPoints() {
-    CAME_FinalizeTrackedPoint(&g_twoCharacterEye, CAME_IsCollisionEnabled() != 0);
-    CAME_FinalizeTrackedPoint(&g_twoCharacterTarget, 0);
-    g_twoCharacterCameraFlags &= ~5U;
 }
 
 void CAME_InitializeTwoCharacterCamera() {

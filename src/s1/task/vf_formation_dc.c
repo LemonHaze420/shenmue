@@ -1313,14 +1313,6 @@ void vfUpdateGuardLevel_s1(VFMAData *game, uint8_t index) {
 #undef VF_READ16
 }
 
-void vfUpdateSoundTimers(VFMAData *game) {
-    if (game->soundTimer > 0)
-        --game->soundTimer;
-    if (game->soundResetTimer > 0)
-        --game->soundResetTimer;
-}
-
-
 void vfmaUpdateEnemyPriority(VFMAData *game) {
     const FightingMotionWork *actor;
     uint8_t slots[6];
@@ -1387,7 +1379,6 @@ void vfFreeAreaMasks() {
     g_pFightStage->areaMasks = nullptr;
 }
 
-
 uint8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant) {
     int8_t candidates[5];
     uint16_t index;
@@ -1407,6 +1398,13 @@ uint8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant) {
             return index;
     }
     return 0xffU;
+}
+
+void vfUpdateSoundTimers(VFMAData *game) {
+    if (game->soundTimer > 0)
+        --game->soundTimer;
+    if (game->soundResetTimer > 0)
+        --game->soundResetTimer;
 }
 
 void vfSetupAreaMaskTable() {
@@ -1735,7 +1733,6 @@ void VFMA_ToggleBattleState(int8_t mode) {
         game->flags |= 0x80U;
 }
 
-
 uint32_t VFMA_GetRemainingFrames() {
     Task *task;
     if ((task = HLib_FindTaskByOrder(9, 1)) != nullptr) {
@@ -1763,7 +1760,6 @@ uint32_t VFMA_GetCharacterFightFlags(Character *character) {
     return game->actors[index]->triggerState;
 }
 
-
 bool vfTransitionToInactive(Character *character) {
     uint8_t i;
     VFMAData *const game = VFMA_GetWork();
@@ -1782,7 +1778,6 @@ bool vfTransitionToInactive(Character *character) {
     return false;
 }
 
-
 void VFMA_SetFieldOfViewForSearchOrClear(uint8_t mode) {
     Task *task;
     VFMAData *game;
@@ -1798,7 +1793,6 @@ void VFMA_SetFieldOfViewForSearchOrClear(uint8_t mode) {
         SetNewAuthorGameState(10);
     }
 }
-
 
 void vfLoadFighterStyle(uint8_t style) {
     union {
@@ -1852,7 +1846,6 @@ void UpdateFightDrawMode(void *unused0) {
 #endif
         g_prevHelpIconFlag = 1;
 }
-
 
 int8_t g_vfRefbFadeFrames = 10;
 Vector4 g_vfRefbColourLimit = {1.0f, 0.2f, 0.2f, 0.33f};
@@ -1929,7 +1922,6 @@ void vfReleaseFightGroundEffects() {
         EFFE_ReleaseInstance(0, ((uint8_t)(g_vfFightGroundTaskSlots[index])));
     }
 }
-
 
 void CLMD_RequestRebind(Character *character) {
     ClothModelWork *const work = ((ClothModelWork *)(GetHeapMemoryForMODL(character, COMPONENT_CLMD)));

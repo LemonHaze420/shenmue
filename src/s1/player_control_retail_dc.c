@@ -484,6 +484,10 @@ void CPCT_UpdateLoadHoldInputLatch(PlayerControlWork *control) {
     }
 }
 
+void ryoSetStateFlags(int32_t flags) {
+    g_pControlPadController->stateFlags = ((int8_t)(flags));
+}
+
 void navSetLoadHold(int32_t enabled) {
     PlayerControlWork *control;
     Character *const ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
@@ -517,15 +521,6 @@ void CPCT_Allocate(Character *character) {
     CPCT_Toggle(character);
     cpctSetDefaultIdle(control);
     ryoSetInitialControl(character, control);
-}
-
-void CPCT_UpdateAuthorSearchControl(PlayerControlWork *control) {
-    if (CAME_GetOverrideActive() &&
-        (control->previousAutoRotateYawDelta || control->inputYawDelta8 || control->numActiveFrames || control->cameraStickX || control->cameraStickY ||
-            (control->pressedPriority & 0x200U))) {
-        CAME_SetConversationInactive(0);
-        SetNewAuthorGameState(0);
-    }
 }
 
 int32_t CPCT_IsSearchOrInteractionInputActive() {
@@ -724,6 +719,15 @@ void CPCT_ProcessRequestedFlag(Character *character, PlayerControlWork *playerCo
         ;
 }
 
+void CPCT_UpdateAuthorSearchControl(PlayerControlWork *control) {
+    if (CAME_GetOverrideActive() &&
+        (control->previousAutoRotateYawDelta || control->inputYawDelta8 || control->numActiveFrames || control->cameraStickX || control->cameraStickY ||
+            (control->pressedPriority & 0x200U))) {
+        CAME_SetConversationInactive(0);
+        SetNewAuthorGameState(0);
+    }
+}
+
 bool CPCT_CanTriggerSleepEvent(PlayerControlWork *control, int32_t mode) {
     bool result = 0;
     switch (mode) {
@@ -823,13 +827,6 @@ int32_t CPCT_GetInputFacingYaw(PlayerControlWork *control, int32_t baseYaw) {
     else
         yaw = baseYaw;
     return ((int16_t)(yaw));
-}
-
-void CPCT_UpdateNavigationCamera() {
-    float distance = 0.79999995f;
-    if (GetPlayerAnimationState() == 6)
-        distance = 1.1999999f;
-    CAME_SetDistanceOffset(distance);
 }
 
 void CPCT_SetMotionMetadataAnimation(Character *character, int32_t index, uint32_t animation) {
@@ -1091,6 +1088,13 @@ void CPCT_UpdateSleepSchedule(Character *character, PlayerControlWork *control) 
 void ryoPublishTurnYawOffset(int32_t yaw) {
     g_playerMotion->headLookAngleCommand = 0x800;
     CAME_SetTurnYawOffset(((int32_t)(0U - ((uint32_t)(yaw)))));
+}
+
+void CPCT_UpdateNavigationCamera() {
+    float distance = 0.79999995f;
+    if (GetPlayerAnimationState() == 6)
+        distance = 1.1999999f;
+    CAME_SetDistanceOffset(distance);
 }
 
 bool CPCT_ProbeOffsetFacing(const Vector3 *position, int32_t yaw, Vector3 *output, float distance) {
@@ -1968,13 +1972,6 @@ void CPCT_UpdateIdleTurnTimer(PlayerControlWork *control) {
     }
 }
 
-bool CPCT_IsRunRequested() {
-    if ((!(g_pControlPadController->flags & 2U) && ((int32_t)(g_pControlPadController->numActiveFrames)) >= 0xc0) ||
-        ((int8_t)(g_pControlPadController->runOverride)) == 4)
-        return 1;
-    return 0;
-}
-
 bool navIsMovementBlendActive() {
     PlayerControlWork **controller = &g_pControlPadController;
     int32_t frames;
@@ -2155,6 +2152,13 @@ int32_t UpdateRyoIdleAnimationWithRootMotion(Character *character, PlayerControl
     return animation;
 }
 
+bool CPCT_IsRunRequested() {
+    if ((!(g_pControlPadController->flags & 2U) && ((int32_t)(g_pControlPadController->numActiveFrames)) >= 0xc0) ||
+        ((int8_t)(g_pControlPadController->runOverride)) == 4)
+        return 1;
+    return 0;
+}
+
 int32_t navSelectIdleAnimation(int32_t *blendOut) {
     Character *const ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     PlayerControlWork *control;
@@ -2180,10 +2184,6 @@ int32_t navSelectIdleAnimation(int32_t *blendOut) {
         break;
     }
     return animation;
-}
-
-void ryoSetStateFlags(int32_t flags) {
-    g_pControlPadController->stateFlags = ((int8_t)(flags));
 }
 
 int32_t ryoGetStateFlags() {
@@ -2428,13 +2428,6 @@ bool navSetSleepArea(uint32_t area) {
     return false;
 }
 
-float CPCT_GetSpeedScale() {
-    PlayerControlWork *const control = g_pControlPadController;
-    if (!control)
-        return 0.0f;
-    return control->speedScale;
-}
-
 void ryoHoldSearchInput() {
     if (g_pControlPadController)
         g_pControlPadController->busy = 1;
@@ -2509,6 +2502,13 @@ int32_t navTestCollisionSegment(const Vector3 *start, const Vector3 *end, const 
 
 void navSkipNextCollisionCacheUpdate() {
     g_navigationCollisionCacheSkip = 1;
+}
+
+float CPCT_GetSpeedScale() {
+    PlayerControlWork *const control = g_pControlPadController;
+    if (!control)
+        return 0.0f;
+    return control->speedScale;
 }
 
 bool CEWP_SegmentBlocked(const Vector3 *start, const Vector3 *end) {

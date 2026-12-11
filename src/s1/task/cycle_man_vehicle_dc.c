@@ -651,9 +651,10 @@ void MOBJ_InitializeDynamicPool() {
 void ClearDynamicObjectModels() {
     CycleMoveObjectRuntime *object = g_tmp_MOBJ;
     int32_t index;
-    for (index = kMobjDynamicRuntimeCount; index > 0; --index, ++object) {
+    for (index = kMobjDynamicRuntimeCount; index > 0; --index) {
         object->model = nullptr;
         object->shadowOrAuxModel = nullptr;
+        ++object;
     }
 }
 
@@ -1256,7 +1257,7 @@ void PublishVisibleMoveObject(MobjCycle *cycle) {
     ResolveVisibleBikeModels(object);
     if (object->model) {
         if (cycle->obj)
-            object->renderOpacity = cycle->obj->renderOpacity;
+            object->renderOpacity = *((float *)(((uintptr_t)(cycle->obj)) + offsetof(Character, renderOpacity)));
         else
             object->renderOpacity = 0.0f;
         object->pos = cycle->pos;

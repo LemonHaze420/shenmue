@@ -149,10 +149,14 @@ int32_t GetDefaultTriggerLayout() {
 }
 
 void SetWeatherMode(int32_t enabled) {
-    if (enabled)
-        g_playerStats.settingsFlags |= 0x80U;
-    else
+    if (!enabled)
         g_playerStats.settingsFlags &= ~0x80U;
+    else
+        g_playerStats.settingsFlags |= 0x80U;
+}
+
+int16_t GetScenarioStepUniqueItemCount() {
+    return g_playerStats.scenarioStepUniqueItemCount;
 }
 
 int32_t GetWeatherMode() {
@@ -164,10 +168,6 @@ void ResetPlayerRecentItems() {
     g_playerStats.recentItemKeyPrevious = -1;
     g_playerStats.recentItemKeyLatest = -1;
     g_playerStats.scenarioStepUniqueItemCount = 0;
-}
-
-int16_t GetScenarioStepUniqueItemCount() {
-    return g_playerStats.scenarioStepUniqueItemCount;
 }
 
 uint32_t SetPlayerStats(const uint32_t *a) {
@@ -374,7 +374,6 @@ uint32_t SetPlayerStats(const uint32_t *a) {
         return 0;
     }
 }
-
 
 void RecordArcadeFrames(uint32_t frames) {
     g_moduleFrameCount += frames;

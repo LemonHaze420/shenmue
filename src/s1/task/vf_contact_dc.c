@@ -851,10 +851,9 @@ void vfBuildContactsAndResolvePushOrHit(VFCLTaskData *context, VFCLParticipantTm
 void vfclApplyDeltaToContactHistory(VFContactActor *actor, float x, float z) {
     Vector3 *history = actor->contactProbePositions;
     int32_t index;
-    for (index = 0; index < 10; ++index) {
+    for (index = 0; index < 10; ++index, ++history) {
         history->x += x;
         history->z += z;
-        ++history;
     }
     {
     Vector3 *const contact = (Vector3 *)((SHEN_BYTE *)((VFCLTaskData *)(actor->game->collisionData))->previousContact + (int8_t)(actor->slotIndex * sizeof(Vector3)));

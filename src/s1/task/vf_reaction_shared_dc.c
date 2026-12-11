@@ -2428,7 +2428,6 @@ VOBJ *vfAssignStageObjVelocityXZ(int32_t index, int16_t velocityXZ) {
     return object->VFSO_U2 object;
 }
 
-
 void vfProcessHitStateAndMovement(VFActor *actor);
 
 static SHEN_CONSTEXPR const uint32_t kVFFrameEventSoundCommands[8][8] = {{0, 0, 0, 0, 0, 0, 0, 0},
@@ -4311,6 +4310,30 @@ void UpdateVFAutoAdvanceLanding(VFActor *actor) {
         actor->moveFlags |= 0x2000U;
 }
 
+void vfUpdateMotionTargetPointAndParams(VFActor *actor) {
+    Vector3 position;
+    int32_t publish;
+    const uint32_t state = actor->hitStateFlags2;
+    const uint32_t flags = actor->motionFlags;
+    int32_t angle = 2048;
+    if ((CAME_ShouldApplyDamping() && ((int8_t)(actor->slotIndex)) == ((int8_t)(actor->game->playerSlot))) || actor->FMW_U1 targetActor->fightStyleIndex == 0x15U ||
+        (actor->moveFlags & 0x800000U) != 0 || actor->FMW_U6 contactPoints[actor->targetSlotIndex] > 4.0f || (actor->motionFlags & 0xc00U) != 0 ||
+        (state & 0x000fc010U) != 0)
+        publish = 0;
+    else if ((state & 0x101U) != 0 && (flags & 0x210000U) == 0) {
+        publish = 0;
+        angle = 16384;
+    } else if ((actor->fightStyleIndex == 6U || actor->fightStyleIndex == 0x1bU) && (flags & 0x08000000U) != 0)
+        publish = 0;
+    else
+        publish = 1;
+    ((MotionInformationWork *)(actor->motion))->headLookAngleCommand = angle;
+    if (publish) {
+        mtwkGetCharaBonePosition(actor->targetingCharacter, 47, &position);
+        MOTM_SetWorldTarget(actor->character, 6, &position);
+    }
+}
+
 void vfUpdateMotionStateCategory(VFActor *actor) {
     uint16_t blendFrames;
     MotionInformationWork *const motion = ((MotionInformationWork *)(actor->motion));
@@ -5008,30 +5031,6 @@ void vfPreUpdateAction(VFActor *actor) {
     }
 }
 
-void vfUpdateMotionTargetPointAndParams(VFActor *actor) {
-    Vector3 position;
-    int32_t publish;
-    const uint32_t state = actor->hitStateFlags2;
-    const uint32_t flags = actor->motionFlags;
-    int32_t angle = 2048;
-    if ((CAME_ShouldApplyDamping() && ((int8_t)(actor->slotIndex)) == ((int8_t)(actor->game->playerSlot))) || actor->FMW_U1 targetActor->fightStyleIndex == 0x15U ||
-        (actor->moveFlags & 0x800000U) != 0 || actor->FMW_U6 contactPoints[actor->targetSlotIndex] > 4.0f || (actor->motionFlags & 0xc00U) != 0 ||
-        (state & 0x000fc010U) != 0)
-        publish = 0;
-    else if ((state & 0x101U) != 0 && (flags & 0x210000U) == 0) {
-        publish = 0;
-        angle = 16384;
-    } else if ((actor->fightStyleIndex == 6U || actor->fightStyleIndex == 0x1bU) && (flags & 0x08000000U) != 0)
-        publish = 0;
-    else
-        publish = 1;
-    ((MotionInformationWork *)(actor->motion))->headLookAngleCommand = angle;
-    if (publish) {
-        mtwkGetCharaBonePosition(actor->targetingCharacter, 47, &position);
-        MOTM_SetWorldTarget(actor->character, 6, &position);
-    }
-}
-
 void vfUpdateHPRegeneration(VFActor *actor) {
     uint8_t interval;
     VFMAData *const game = actor->game;
@@ -5562,7 +5561,6 @@ int32_t vfGetGuardLevelDifference(VFActor *actor) {
     int32_t targetLevel = actor->FMW_U1 targetActor->guardLevel;
     return actor->guardLevel - targetLevel;
 }
-
 
 #endif
 
