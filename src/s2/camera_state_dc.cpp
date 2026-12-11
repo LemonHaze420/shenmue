@@ -357,12 +357,21 @@ void camCtrlInitialize(CameraRuntime &camera) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t GetVideoMode();
+#endif
+
 // @verified - d
 void camCtrlCreatePerspectiveMatrix(CameraRuntime &camera) {
     matrix_stack::SetupStack();
     matrix_stack::SetActiveStack(static_cast<matrix_stack::MatrixStackType>(3));
     matrix_stack::UnitCurrentMatrix();
     camCtrlCalculateFov(camera);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (GetVideoMode() == 80)
+        dc::sdk::SetMT7Perspective(static_cast<std::int32_t>(camera.verticalFovAngle * 0.9f), 1.5466666221618652f, 0.01f, 200000.0f);
+    else
+#endif
     dc::sdk::SetMT7Perspective(camera.verticalFovAngle, 1.3333333730697632f, 0.01f, 200000.0f);
     matrix_stack::SetActiveStack(static_cast<matrix_stack::MatrixStackType>(1));
     matrix_stack::UnitCurrentMatrix();
@@ -870,11 +879,23 @@ std::uint32_t camCtrlOrFlags(std::uint32_t mask) {
     return previous;
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+void EnablePalPresentationOverride();
+void ResetPalPresentationOverride();
+#endif
+
 // @verified - d
+
 std::int32_t camCtrlSetState(std::int32_t state) {
     CameraRuntime *const camera = g_cameraControl;
     if (camera->state == state)
         return state;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (state == 9 || state == 26 || state == 10)
+        EnablePalPresentationOverride();
+    else if (camera->state == 9 || camera->state == 26 || camera->state == 10)
+        ResetPalPresentationOverride();
+#endif
     camera->previousState = camera->state;
     camera->state = static_cast<std::int16_t>(state);
     camera->flags = (camera->flags | 2U) & ~0x800000U;

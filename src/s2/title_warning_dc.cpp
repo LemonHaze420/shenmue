@@ -25,6 +25,7 @@ BackupHotplugData *titleBackupData;
 
 std::int32_t titleDebugSaveSlot;
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || defined(SHENMUE_TARGET_S2_DC_US)
 // @verified - d
 void TitleBackupCallback(void *data) {
     titleBackupData = static_cast<BackupHotplugData *>(data);
@@ -32,6 +33,11 @@ void TitleBackupCallback(void *data) {
     while (titleDebugSaveSlot >= 0 && static_cast<BackupHotplugData *>(data)->saves[titleDebugSaveSlot].saveKind == 0)
         --titleDebugSaveSlot;
 }
+#else
+void TitleBackupCallback(void *data) {
+    titleBackupData = static_cast<BackupHotplugData *>(data);
+}
+#endif
 
 // @verified - d
 void InitializeTitleWarnings() {

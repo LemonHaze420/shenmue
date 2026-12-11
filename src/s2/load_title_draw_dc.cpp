@@ -5,6 +5,9 @@
 
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/date_time.hpp"
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/scenario_flags_dc.hpp"
+#endif
 namespace shenmue {
 namespace s2 {
 
@@ -79,9 +82,15 @@ void DrawFloorTitle(std::int16_t centreY) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-float g_loadFloorNumberX = 320.0f, g_loadFloorNumberY = 238.0f;
+Vector2 g_loadFloorNumber = {320.0f, 238.0f};
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void DrawFloorNumber(std::int32_t value, std::int32_t special) {
+#else
+void DrawFloorNumber(std::int32_t value, std::int16_t y, std::int32_t special) {
+    g_loadFloorNumber.x = 320.0f;
+    g_loadFloorNumber.y = static_cast<float>(y + 78);
+#endif
     std::int32_t magnitude = value;
     if (magnitude <= 0)
         --magnitude;
@@ -95,35 +104,35 @@ void DrawFloorNumber(std::int32_t value, std::int32_t special) {
     float x, suffixX;
     if (special) {
         suffix = g_loadTitleDigitTextures[12];
-        suffixX = g_loadFloorNumberX;
+        suffixX = g_loadFloorNumber.x;
     } else {
         if (value <= 0) {
             if (magnitude / 10)
-                x = g_loadFloorNumberX;
+                x = g_loadFloorNumber.x;
             else
-                x = g_loadFloorNumberX + 20.0f;
+                x = g_loadFloorNumber.x + 20.0f;
             suffixX = x - 40.0f;
             suffix = g_loadTitleDigitTextures[10];
         } else {
             suffix = g_loadTitleDigitTextures[11];
             if (magnitude / 10) {
-                x = g_loadFloorNumberX - 40.0f;
+                x = g_loadFloorNumber.x - 40.0f;
                 suffixX = x + 80.0f;
             } else {
-                x = g_loadFloorNumberX - 20.0f;
+                x = g_loadFloorNumber.x - 20.0f;
                 suffixX = x + 40.0f;
             }
         }
         const std::int32_t tens = magnitude / 10;
         if (tens) {
-            AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(x), static_cast<std::int32_t>(g_loadFloorNumberY), 40, 40);
+            AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(x), static_cast<std::int32_t>(g_loadFloorNumber.y), 40, 40);
             DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(g_loadTitleDigitTextures[tens]), 9.0f);
             x += 40.0f;
         }
-        AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(x), static_cast<std::int32_t>(g_loadFloorNumberY), 40, 40);
+        AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(x), static_cast<std::int32_t>(g_loadFloorNumber.y), 40, 40);
         DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(g_loadTitleDigitTextures[magnitude - magnitude / 10 * 10]), 9.0f);
     }
-    AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(suffixX), static_cast<std::int32_t>(g_loadFloorNumberY), 40, 40);
+    AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(suffixX), static_cast<std::int32_t>(g_loadFloorNumber.y), 40, 40);
     DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(suffix), 9.0f);
 }
 #else
@@ -227,23 +236,47 @@ void ST_LoadTitleFadeIn_Main() {
             y = 240;
         else
             y = 160;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (GetInternalFlag(0x3f7))
+            y = 240;
+#endif
         if (g_loadFloorTexture != -1)
             y += 20;
         AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, y, g_loadTitleWidth, g_loadTitleWidth);
         DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(g_loadTitleTexture), 6.0f);
         DrawFloorTitle(y);
         if (g_loadTitleFlags & 8U) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (g_loadTitleFlags & 0x10U)
                 DrawFloorNumber(static_cast<std::int32_t>(g_loadTitleFlags), 1);
             else
                 DrawFloorNumber(g_loadTitleStream, 0);
+#else
+            if (g_loadTitleFlags & 0x10U)
+                DrawFloorNumber(static_cast<std::int32_t>(g_loadTitleFlags), y, 1);
+            else
+                DrawFloorNumber(g_loadTitleStream, y, 0);
+#endif
         }
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (g_loadTitleFlags & 4U)
         return;
+#else
+    if (!(g_loadTitleFlags & 4U)) {
+#endif
     x = 144;
     y = 344;
     AdjustScreenAspectRatio(packet.quad, HorizontalStretch, x, y, 128, 128);
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    const std::uint8_t month = g_loadTitleMonthTens ? kLoadTitleMonthSprites[g_loadTitleMonthUnits - 1] : kLoadTitleMonthSprites[g_loadTitleMonthUnits + 1];
+    DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(g_loadTitleDigitTextures[month]), 9.0f);
+    x += 58;
+    if (month != 27) {
+        AdjustScreenAspectRatio(packet.quad, HorizontalStretch, x - 15, y + 8, 16, 16);
+        DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(g_loadTitleDigitTextures[18]), 9.0f);
+    }
+#else
     if (g_loadTitleMonthTens)
         DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(g_loadTitleDigitTextures[kLoadTitleMonthSprites[g_loadTitleMonthUnits - 1]]), 9.0f);
     else
@@ -251,6 +284,7 @@ void ST_LoadTitleFadeIn_Main() {
     x += 58;
     AdjustScreenAspectRatio(packet.quad, HorizontalStretch, x, y + 8, 16, 16);
     DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(g_loadTitleDigitTextures[18]), 9.0f);
+#endif
     x += 28;
     AdjustScreenAspectRatio(packet.quad, HorizontalStretch, x, y, 32, 32);
     if (g_loadTitleDayTens)
@@ -280,7 +314,12 @@ void ST_LoadTitleFadeIn_Main() {
     x = 392;
     AdjustScreenAspectRatio(packet.quad, HorizontalStretch, x, y + 4, 64, 64);
     DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(g_loadTitleDigitTextures[g_loadTitleMeridiemSprite]), 7.0f);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!(g_loadTitleFlags & 3U) && g_loadTitleFadeMode != 7)
+#else
+    }
+    if ((g_loadTitleFlags & 0x23U) == 0x20U && g_loadTitleFadeMode != 7)
+#endif
         DrawLoadingLabel(static_cast<std::uint32_t>(g_loadTitleAlpha) << 24);
 }
 

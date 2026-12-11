@@ -2,17 +2,31 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/ui_state_dc.hpp"
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/npc_data_dc.hpp"
+#endif
 
 namespace shenmue {
 namespace s2 {
 
 EasyOptionState g_easyOptionState;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t g_easyOptionPreviousNpcState = 0;
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SetNewEasyOptionState(std::int32_t mode) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     g_easyOptionState.active = 1;
     g_easyOptionState.mode = static_cast<std::uint8_t>(mode);
+#else
+    g_easyOptionState.active = 6;
+    g_easyOptionState.mode = static_cast<std::uint8_t>(mode);
+    g_easyOptionPreviousNpcState = GetNpcNewLoadState();
+    EV_NPC_NewLoadSw(0);
+    EV_ResetFreeTalkFlags();
+#endif
     icsToggleIconState(7, 1);
 }
 #endif

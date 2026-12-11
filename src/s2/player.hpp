@@ -730,7 +730,11 @@ std::uint32_t plymSetFlags(std::uint32_t flags);
 std::uint32_t plymAddFlags(std::uint32_t flags);
 std::uint32_t plymRemoveFlags(std::uint32_t flags);
 std::int32_t plymExportPersistentState(PlayerPersistentState *output);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void plymSetSceneContext(
+#else
 std::int32_t plymSetSceneContext(
+#endif
     std::int16_t holdWindowStartMinute, std::int16_t holdWindowEndMinute, std::int16_t sceneActId, shen_name sceneAreaId, std::int16_t sceneEntryId);
 std::uint32_t plymSetSpecialMode(std::int32_t enabled);
 std::int32_t plymBeginSpecialMode();

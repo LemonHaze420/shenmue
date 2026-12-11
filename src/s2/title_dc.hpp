@@ -26,6 +26,9 @@ struct TitleDisplayData {
 
 struct TitleControlData {
     HLib::Task *titleSequenceTask;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    HLib::Task *screenFilmTask;
+#endif
     TitleDisplayData *display;
     std::int32_t retainedState;
     std::int32_t state;
@@ -41,10 +44,12 @@ typedef char Ownertitle_dchppLayoutCheck0[(sizeof(TitleDisplayData) == 0x64) ? 1
 typedef char Ownertitle_dchppLayoutCheck1[(offsetof(TitleDisplayData, currentStateFrame) == 0x58) ? 1 : -1];
 typedef char Ownertitle_dchppLayoutCheck2[(offsetof(TitleDisplayData, stateFrame) == 0x5c) ? 1 : -1];
 typedef char Ownertitle_dchppLayoutCheck3[(offsetof(TitleDisplayData, frameCount) == 0x60) ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Ownertitle_dchppLayoutCheck4[(sizeof(TitleControlData) == 0xa010) ? 1 : -1];
 typedef char Ownertitle_dchppLayoutCheck5[(offsetof(TitleControlData, display) == 4) ? 1 : -1];
 typedef char Ownertitle_dchppLayoutCheck6[(offsetof(TitleControlData, state) == 0x0c) ? 1 : -1];
 typedef char Ownertitle_dchppLayoutCheck7[(offsetof(TitleControlData, inheritedSaveBank) == 0x10) ? 1 : -1];
+#endif
 typedef char Ownertitle_dchppLayoutCheck8[(sizeof(TitleModuleWork) == 8) ? 1 : -1];
 
 #define TITLE_AREA SHEN_NAME(TITL)

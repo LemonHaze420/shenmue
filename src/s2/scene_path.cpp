@@ -37,6 +37,10 @@ shen_name g_currentMap __attribute__((section(".data.dc_scene_area"))){};
 std::int32_t g_entryPoint __attribute__((section(".data.dc_scene_entry"))) = 0;
 #endif
 
+#if SHENMUE_S2_GCC295
+static char directory[0x40] = {};
+#endif
+
 // @verified - d
 #if SHENMUE_S2_GCC295
 const char *Filepath_Gen(FilepathGenMode::Type mode) {
@@ -44,7 +48,6 @@ const char *Filepath_Gen(FilepathGenMode::Type mode) {
 const char *Filepath_Gen(FilepathGenMode mode) {
 #endif
 #if SHENMUE_S2_GCC295
-    static char directory[0x40] = {};
     shen_name area[2];
     switch (mode) {
     case FilepathGenMode::SceneDirectory:
@@ -109,6 +112,28 @@ const char *Filepath_Gen(FilepathGenMode mode) {
     return SHENMUE_PATH_NULL;
 #endif
 }
+
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t GetGameLanguage();
+
+const char *GetLocalizedSpriteDirectory() {
+    switch (GetGameLanguage()) {
+    case 1:
+        ::sprintf(directory, "GERMAN");
+        break;
+    case 2:
+        ::sprintf(directory, "FRENCH");
+        break;
+    case 3:
+        ::sprintf(directory, "SPANISH");
+        break;
+    default:
+        ::sprintf(directory, "SPRITE");
+        break;
+    }
+    return directory;
+}
+#endif
 
 } // namespace s2
 } // namespace shenmue

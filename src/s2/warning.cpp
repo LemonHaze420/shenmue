@@ -254,7 +254,11 @@ std::uint32_t warnBlink = 0;
 std::int32_t WRN_UploadWarningLine(std::int16_t slot, const char *line) {
     std::int32_t result = 0;
     if (warnText && warnTextures[slot] >= 0) {
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+        result = RasterizeWindowTextLine4bpp(warnText + 0x2c, 1024, line, 0, 0);
+#else
         result = RasterizeWindowTextLine4bpp(warnText + 0x2c, 1024, line, 1, 0);
+#endif
         ReplacePtxTexture(warnTextures[slot], reinterpret_cast<const TextureChunk *>(warnText));
         if (slot <= 18 && warnTextures[slot + 1] >= 0) {
             *reinterpret_cast<WarningTextLine *>(warnText + 0x2c) = *reinterpret_cast<const WarningTextLine *>(warnText + 0x102c);
@@ -346,10 +350,22 @@ namespace {
 
 // @verified - d
 void WRN_DrawFrame(std::int32_t frame, std::uint32_t fill, std::uint32_t border) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    const std::int16_t x = static_cast<std::int16_t>(static_cast<std::int16_t>(warnLeft) + warnFrameLeft[frame] - 5);
+#else
     const std::int16_t x = static_cast<std::int16_t>(static_cast<std::int16_t>(warnLeft) + warnFrameLeft[frame] - 4);
+#endif
     const std::int16_t top = static_cast<std::int16_t>(warnFrameTop[frame] + 43);
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    const std::int16_t width = static_cast<std::int16_t>(warnFrameRight[frame] + 8);
+    const std::int16_t height = static_cast<std::int16_t>(warnFrameBottom[frame] + 1);
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+    const std::int16_t width = static_cast<std::int16_t>(warnFrameRight[frame] + 10);
+    const std::int16_t height = static_cast<std::int16_t>(warnFrameBottom[frame] + 1);
+#else
     const std::int16_t width = static_cast<std::int16_t>(warnFrameRight[frame] + 4);
     const std::int16_t height = static_cast<std::int16_t>(warnFrameBottom[frame] + 4);
+#endif
     LegacyColourRect rect;
     rect.alignment = 0;
     rect.depth = 7.0f;
@@ -371,6 +387,9 @@ void WRN_DrawFrame(std::int32_t frame, std::uint32_t fill, std::uint32_t border)
     DrawLegacyColourRect(rect);
     rect.width = 2;
     rect.height = static_cast<std::int16_t>(height + 2);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    rect.x = static_cast<float>(x);
+#endif
     rect.y = static_cast<float>(top - 1);
     DrawLegacyColourRect(rect);
     rect.x += static_cast<float>(width);
@@ -597,6 +616,60 @@ void WRN_DrawReconnect(void *) {
 
 namespace {
 
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+void WRN_LayoutWarning(const char *text) {
+    std::int16_t column;
+    char character;
+    while ((character = *text++) != 0) {
+        if (character == '%') {
+            *warnCursor = 0;
+            column = static_cast<std::int16_t>(std::strlen(warnLine) - 1);
+            if (warnLeft < column)
+                warnLeft = column;
+            WRN_UploadWarningLine(warnLineSlot, warnLine);
+            if (warnOpenFrame >= 0) {
+                warnFrameLeft[warnOpenFrame] = 0;
+                if (warnFrameRight[warnOpenFrame] < column)
+                    warnFrameRight[warnOpenFrame] = column;
+                warnFrameBottom[warnOpenFrame] = warnRow;
+            }
+            warnCursor = warnLine;
+            warnLineSlot = static_cast<std::int16_t>(warnLineSlot + 2);
+            warnRow = static_cast<std::int16_t>(warnRow + 1);
+        } else if (character == '@') {
+            character = *text++;
+            *warnCursor = 0;
+            column = static_cast<std::int16_t>(std::strlen(warnLine));
+            character = static_cast<char>(character - '1');
+            std::int8_t frame = character;
+            frame /= 2;
+            if (character & 1) {
+                column = static_cast<std::int16_t>(column - 1);
+                if (warnFrameRight[frame] < column)
+                    warnFrameRight[frame] = column;
+                warnFrameBottom[frame] = warnRow;
+                warnOpenFrame = -1;
+            } else {
+                warnFrameLeft[frame] = warnFrameRight[frame] = column;
+                warnFrameTop[frame] = warnFrameBottom[frame] = warnRow;
+                warnOpenFrame = static_cast<std::int16_t>(frame);
+            }
+        } else if (character == '^') {
+            column = static_cast<std::int16_t>(warnValue / 10);
+            if (column > 0)
+                *warnCursor++ = *(WARNING_DIGITS + column);
+            column = static_cast<std::int16_t>(warnValue % 10);
+            *warnCursor++ = *(WARNING_DIGITS + column);
+        } else {
+            *warnCursor++ = character;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (IsWindowMultibyteCharacter(character))
+                *warnCursor++ = *text++;
+#endif
+        }
+    }
+}
+#else
 void WRN_LayoutWarning(const char *text) {
     std::int16_t column;
     char character;
@@ -645,6 +718,7 @@ void WRN_LayoutWarning(const char *text) {
         }
     }
 }
+#endif
 
 } // namespace
 
@@ -796,14 +870,23 @@ void WRN_CtrlWarning_Callback(void *) {
         WRN_LayoutWarning(warnMessage);
         for (; warnLineSlot < 20; warnLineSlot = static_cast<std::int16_t>(warnLineSlot + 2))
             WRN_UploadWarningLine(warnLineSlot, "");
+#if defined(SHENMUE_TARGET_S2_DC_US)
+        warnLeft = static_cast<std::int32_t>(620U - static_cast<std::uint32_t>(warnLeft) * 14U) >> 1;
+#else
         warnLeft = static_cast<std::int32_t>(620U - static_cast<std::uint32_t>(warnLeft) * 26U) >> 1;
+#endif
         for (frame = 0; frame < 3; ++frame) {
             ++warnFrameRight[frame];
             warnFrameRight[frame] -= warnFrameLeft[frame];
             ++warnFrameBottom[frame];
             warnFrameBottom[frame] -= warnFrameTop[frame];
+#if defined(SHENMUE_TARGET_S2_DC_US)
+            warnFrameLeft[frame] = static_cast<std::int16_t>(warnFrameLeft[frame] * 14);
+            warnFrameRight[frame] = static_cast<std::int16_t>(warnFrameRight[frame] * 14);
+#else
             warnFrameLeft[frame] = static_cast<std::int16_t>(warnFrameLeft[frame] * 26);
             warnFrameRight[frame] = static_cast<std::int16_t>(warnFrameRight[frame] * 26);
+#endif
             warnFrameTop[frame] = static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<float>(warnFrameTop[frame]) * 40.0f));
             warnFrameBottom[frame] = static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<float>(warnFrameBottom[frame]) * 40.0f));
         }
@@ -1081,10 +1164,23 @@ void *AllocateWARP(std::int32_t textureSize) {
 
 // @verified - d
 void WRN_SetWarning(std::int32_t warning, std::int32_t value) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (warning > 19)
         warning = 0;
     warnId = warning;
     warnValue = value;
+#else
+    warnId = warning;
+    if (warning > 20)
+        warnId = 0;
+    if (warnId < 0)
+        warnId = 0;
+    warnValue = value;
+    if (value > 99)
+        warnValue = 99;
+    if (warnValue < 0)
+        warnValue = 0;
+#endif
 }
 
 #else

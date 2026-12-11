@@ -202,18 +202,34 @@ void DrawTelephoneCordGeometry(TelephoneCordGeometry *geometry) {
     Matrix4x4::MultiplyWithPrePassMatrix(&segment);
     matrix_stack::GetTranslation(&first);
     distance = GetEuclideanDistance(&first, &geometry->baseAttachment);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    float scale;
+    if (distance > geometry->segmentLength) {
+        distance = distance / geometry->segmentLength;
+        matrix_stack::LoadMatrix(&segment);
+        Matrix4x4::Scale(distance, 1.0f, 1.0f);
+        matrix_stack::GetMatrix(&segment);
+        scale = distance * 1.1f;
+    } else {
+        scale = 1.1f;
+    }
+#else
     if (distance > geometry->segmentLength) {
         distance = distance / geometry->segmentLength;
         matrix_stack::LoadMatrix(&segment);
         Matrix4x4::Scale(distance, 1.0f, 1.0f);
         matrix_stack::GetMatrix(&segment);
     }
+#endif
     matrix_stack::GetPreviousMatrix(0);
     Matrix4x4::MultiplyWithPrePassMatrix(&placement);
     matrix_stack::Matrix4x4_Push();
     for (std::int32_t index = 0; index < geometry->segmentCount;) {
         Matrix4x4::RotateAroundZ_Wrapper(-geometry->arc / 2 + index * geometry->arc / geometry->segmentCount);
         Matrix4x4::MultiplyWithPrePassMatrix(&segment);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        dc::sdk::SetModelScale(scale);
+#endif
         dc::sdk::DrawSingleLightMT7Mesh(geometry->mesh);
         ++index;
         matrix_stack::GetPreviousMatrix(0);
@@ -301,9 +317,13 @@ void DrawTelephoneCordGeometry(TelephoneCordGeometry *geometry) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void TelephoneCordDrawCallback(void *taskData) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     dc::sdk::SetModelScale(10.0f);
+#endif
     DrawTelephoneCordGeometry(&static_cast<TelephoneCordTaskData *>(taskData)->geometry);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     dc::sdk::SetModelScale(1.0f);
+#endif
 }
 
 #else

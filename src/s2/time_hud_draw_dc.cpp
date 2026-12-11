@@ -15,7 +15,11 @@ void PrepareDrawSimpleBlack(const LegacyIconSprite &sprite, std::uint32_t colour
 
 void TimeProgramHudCallback(void *parameter) {
     const Vector3 *position = reinterpret_cast<const Vector3 *>(parameter);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (CheckTimeHudVisibility()) {
+#else
+    if (g_timeProgramWait < 0) {
+#endif
         for (std::int32_t index = 0; index < 3; ++index) {
             g_timeWatchSprites[index].x = position->x;
             g_timeWatchSprites[index].y = position->y;

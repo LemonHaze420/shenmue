@@ -65,7 +65,11 @@ std::int32_t AllocateTempSprites(std::int32_t index) {
             std::strcat(filename.text, tempTextureDefinitions[index].file);
             std::strcat(filename.text, ".GZ");
         }
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        void *const allocation = shenLoadCompressedFile(GetLocalizedSpriteDirectory(), filename.text, TITLE_COMMON_TEMP_TASK);
+#else
         void *const allocation = shenLoadCompressedFile("sprite", filename.text, TITLE_COMMON_TEMP_TASK);
+#endif
         if (ReadTempTextureEntries(allocation, entries) > 0) {
             HLib::FreeTaskData(allocation);
             return 1;
@@ -94,14 +98,20 @@ bool BindTempSprite(std::int32_t index, std::int32_t texture, std::int32_t slot,
 // @verified - d
 void InitShotsImages() {
     InitializeTitleCommonTempSprites();
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    void *const allocation = shenLoadCompressedFile(GetLocalizedSpriteDirectory(), "TITLE.GZ", TITLE_SPRITE_FILE);
+#else
     void *const allocation = shenLoadCompressedFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "TITLE.GZ", TITLE_SPRITE_FILE);
+#endif
     const std::uint32_t size = static_cast<std::uint32_t>(HLib::GetTaskDataSize(allocation));
     if (allocation) {
         if (size)
             ReadTitleSpriteTextures(allocation, size, titleSpriteTextures);
         HLib::FreeTaskData(allocation);
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     LoadAreaSpriteImages();
+#endif
 }
 
 // @verified - d

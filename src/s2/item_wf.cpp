@@ -1175,7 +1175,11 @@ static void RefreshWfText(NativeWfTaskData &wf) {
                 label = GetSpecialWfScrollLabel();
         } else
             label = unknown;
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+        RasterizeWindowTextLine4bpp(static_cast<std::byte *>(wf.ptx) + 0x2c, 256, label, 0, 1);
+#else
         RasterizeWindowTextLine4bpp(static_cast<std::byte *>(wf.ptx) + 0x2c, 256, label, 1, 1);
+#endif
         ReplacePtxTexture(wf.textures[row], static_cast<TextureChunk *>(wf.ptx));
     }
 }

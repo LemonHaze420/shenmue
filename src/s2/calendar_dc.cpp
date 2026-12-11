@@ -6,6 +6,7 @@
 #include "s2/scene_state_dc.hpp"
 #include "s2/story_state.hpp"
 #include "s2/time_program_dc.hpp"
+#include "s2/scenario_flags_dc.hpp"
 #include "s2/hlib.hpp"
 #include "s2/debug_screen_dc.hpp"
 #include "s2/frame_dc.hpp"
@@ -25,6 +26,13 @@ DateComparisonResult CompareDates(const DateTime &first, const DateTime &second)
 void ComputeDayOfWeek(DateTime &dateTime);
 std::uint8_t GetParentMenu();
 std::uint8_t UpdateSelectorMemo();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t IsSaveAllowed();
+bool IsAnyItemSelectActive();
+std::int8_t IsWristwatchOpenable();
+std::uint32_t IsWazamakiInactive();
+std::int32_t IsNaviActive();
+#endif
 
 DateTime g_calendarRecords[4] = {};
 float g_secondsPerGameMinute;
@@ -62,15 +70,19 @@ void ResetCalendarRecord(std::uint32_t index) {
     g_calendarRecords[record].year = 87;
     g_calendarRecords[record].month = 2;
     g_calendarRecords[record].day = 23;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (g_actNumber == 0x50) {
         g_calendarRecords[record].hour = 12;
         g_calendarRecords[record].minute = 0;
         g_calendarRecords[record].second = 0;
     } else {
+#endif
         g_calendarRecords[record].hour = 12;
         g_calendarRecords[record].minute = 30;
         g_calendarRecords[record].second = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     }
+#endif
     g_calendarRecords[record].flags = 0;
     ComputeDayOfWeek(g_calendarRecords[record]);
 }
@@ -113,10 +125,12 @@ void initTimeProgram() {
         else if (g_currentMap == SHEN_NAME4('2', '0', '0', '0'))
             g_timeUpdateBlocked = 1;
         break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case 80:
         g_timeUpdateAllowed = 0;
         g_timeUpdateBlocked = 1;
         break;
+#endif
     }
     if (g_timeUpdateBlocked)
         g_timeUpdateAllowed = 0;
@@ -152,7 +166,11 @@ void CtrlTimeProgram_Callback(void *) {
         g_calendarRecords[3].hour = 0;
         g_calendarRecords[3].minute = 0;
         g_calendarRecords[3].second = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (g_gameClockUpdateFlag == 1) {
+#else
+        if (g_gameClockUpdateFlag == 1 && !EV_GetPlayerFlag(PlayerFlagReadMode_Internal, 1011)) {
+#endif
             UpdateGameTime(g_calendarRecords[0]);
             if (CompareDates(g_calendarRecords[0], g_calendarRecords[2]) != DateComparisonResult_LessThan)
                 g_gameClockUpdateFlag = 2;
@@ -360,8 +378,23 @@ void shenGetDayInMonth(const DateTime &input, DateTime &output) {
 
 // @verified - d
 void UpdateGameTime(DateTime &dateTime) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!GetParentMenu() || UpdateSelectorMemo() || IsEasyOptionActive())
         return;
+#else
+    if (!GetParentMenu() || UpdateSelectorMemo() || IsEasyOptionActive() || IsSaveAllowed() || IsAnyItemSelectActive() || IsWristwatchOpenable() ||
+        IsWazamakiInactive() || GetInternalFlag(0x3fd) || (GetSleepActionIconFlags() & 1))
+        return;
+    if (IsNaviActive()) {
+        switch (g_currentMap) {
+        case SHEN_NAME4('K', 'M', 'Z', '1'):
+        case SHEN_NAME4('K', 'M', 'Z', '2'):
+        case SHEN_NAME4('K', 'M', 'Z', '3'):
+        case SHEN_NAME4('K', 'M', 'Z', '4'):
+            return;
+        }
+    }
+#endif
     if (g_calendarRealTimeScale > 0.0f) {
         if (g_timeTemporaryDay == dateTime.day) {
             if (g_timeTemporaryHour < dateTime.hour)
@@ -385,7 +418,11 @@ void UpdateGameTime(DateTime &dateTime) {
             if (++dateTime.hour > 23) {
                 dateTime.hour = 0;
                 g_calendarRecords[3].day = 1;
-                const std::int8_t lastDay = (dateTime.year & 3) == 0 && dateTime.month == 2 ? 29 : calendarMonthDays[dateTime.month];
+                std::int8_t lastDay;
+                if ((dateTime.year & 3) == 0 && dateTime.month == 2)
+                    lastDay = 29;
+                else
+                    lastDay = calendarMonthDays[dateTime.month];
                 dateTime.day = static_cast<std::int8_t>(dateTime.day + 1);
                 if (dateTime.day > lastDay) {
                     dateTime.day = 1;

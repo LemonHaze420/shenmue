@@ -480,6 +480,9 @@ struct NpcTransitionRuntimeSlot {
     Character *node;
     std::int8_t animationSlot, motionCursor;
     std::byte retained1e[2];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float controllerToggle;
+#endif
 };
 SHENMUE_NPC_LAYOUT(sizeof(NpcTimedMotionSlotPrefix) == 0x3c);
 SHENMUE_NPC_LAYOUT(offsetof(NpcTimedMotionSlotPrefix, animation) == 0x10);
@@ -524,7 +527,11 @@ SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, worldPosition) == 0x3ac);
 #endif
 SHENMUE_NPC_LAYOUT(sizeof(NpcRouteResetGroupHeader) == 8);
 SHENMUE_NPC_LAYOUT(sizeof(NpcRouteResetEntry) == 0x2c);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 SHENMUE_NPC_LAYOUT(sizeof(NpcTransitionRuntimeSlot) == 0x20);
+#else
+SHENMUE_NPC_LAYOUT(sizeof(NpcTransitionRuntimeSlot) == 0x24);
+#endif
 SHENMUE_NPC_LAYOUT(offsetof(NpcTransitionRuntimeSlot, node) == 0x18);
 extern NpcAreaRestriction npcAreaRestrictions[8];
 extern std::int32_t npcAreaRestrictionCount, npcScheduleFloor;

@@ -69,17 +69,28 @@ void DrawAlphaCharacterModelBranch(MT7Node *node, float alpha) {
         matrix_stack::UnitCurrentMatrix();
         PrepareCharacterModelNodes(node, 0);
         PopCurrentMatrix(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawAlphaCharacterModelNodes(node, alpha);
+#else
+        DrawAlphaCharacterModelNodes(node, g_modelDrawScale, alpha);
+#endif
         PopCurrentMatrix(1);
         node->sibling = sibling;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void DrawMT7ProceduralBranch(MT7Node *node, std::int16_t stop, float alpha) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!node)
         return;
+#else
+    if (node) {
+#endif
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::GetMatrix(&g_characterModelMatrix);
     MT7Node *const sibling = node->sibling;
@@ -101,6 +112,10 @@ void DrawMT7ProceduralBranch(MT7Node *node, std::int16_t stop, float alpha) {
         DrawAlphaCharacterModelBranch(node, alpha);
     PopCurrentMatrix(1);
     node->sibling = sibling;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    }
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 void DrawMT7SingleNode(MT7Node *node, float alpha) {

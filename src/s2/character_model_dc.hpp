@@ -68,8 +68,15 @@ void ApplyMT7BlendedVertices(const MT7Node *node, const void *table);
 void PropagateCharacterLinkedVertices(const MT7Node *node, const MT7Node *parent, const Matrix4x4 *matrix, const Matrix4x4 *parentMatrix);
 void PrepareCharacterModelNodes(const MT7Node *node, const Matrix4x4 *parentMatrix);
 void DrawSingleCharacterModel(MT7Node *node);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern float g_modelDrawScale;
+void SetModelDrawScale(float scale);
+void DrawCharacterModelNodes(const MT7Node *node, float scale);
+void DrawAlphaCharacterModelNodes(const MT7Node *node, float scale, float alpha);
+#else
 void DrawCharacterModelNodes(const MT7Node *node);
 void DrawAlphaCharacterModelNodes(const MT7Node *node, float alpha);
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawKnifeModel(const MT7Node *node);

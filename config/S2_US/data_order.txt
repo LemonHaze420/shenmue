@@ -1162,6 +1162,7 @@ data	.data._Q27shenmue2s2.g_shadowVolumesDisabled
 data	.data._Q27shenmue2s2.g_mapVertexCacheEnabled
 data	.data._Q27shenmue2s2.characterDrawTask
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.currentHandWatch
+data	.data._Q27shenmue2s2.g_timeProgramWait
 data	.data._Q27shenmue2s2.g_timePeriodSprite
 data	.data._Q27shenmue2s2.g_timeHudPosition
 data	.data._Q47shenmue2s*_GLOBAL_.N.*cpp??????*_GLOBAL_.N.*cpp??????.clothAnkleOffset
@@ -1220,6 +1221,7 @@ data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishLastReferenceCount
 data	.data._Q27shenmue2s2.g_memoMasterTable
 data	.data._Q27shenmue2s2.g_memoData
 data	.data._Q27shenmue2s2.g_memoRubyTable
+data	.data._Q27shenmue2s2.g_modelDrawScale
 data	.data._Q27shenmue2s2.g_geometryLightTransform
 data	.data._Q27shenmue2s2.g_characterSearchMeshSuppressed
 data	.data._Q27shenmue2s2.g_searchHandBlend

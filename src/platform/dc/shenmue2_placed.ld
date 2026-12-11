@@ -24,6 +24,8 @@ SECTIONS
         __dc_loaded_act_begin = .;
         KEEP(*(.data.dc_loaded_act))
         __dc_loaded_act_end = .;
+        . = 0x11c;
+        KEEP(*(.data.dc_movie_boot_status))
         . = 0x120;
         __dc_file_directory_begin = .;
         KEEP(*(.data.dc_file_directory))

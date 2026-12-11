@@ -447,12 +447,13 @@ void ClearSavedNaviTrail() {
 }
 
 void AppendSavedNaviTrail(std::uint8_t x, std::uint8_t y) {
-    g_savedNaviTrail.points[g_savedNaviTrail.next].x = x;
-    g_savedNaviTrail.points[g_savedNaviTrail.next].y = y;
-    if (++g_savedNaviTrail.next > 1021)
-        g_savedNaviTrail.next = 0;
-    if (++g_savedNaviTrail.count > 1021)
-        g_savedNaviTrail.count = 1022;
+    NativeNaviTrailStorage &trail = g_savedNaviTrail;
+    trail.points[trail.next].x = x;
+    trail.points[trail.next].y = y;
+    if (++trail.next > 1021)
+        trail.next = 0;
+    if (++trail.count > 1021)
+        trail.count = 1022;
     SetNaviTrailPixel(x, y, 0);
 }
 
@@ -1461,7 +1462,11 @@ void ReleaseNaviWindowAllocations() {
 // @verified - d
 static void PublishNaviWindowLabel(NativeNaviWindowState &work, const char *label, const char *secondary, std::int32_t slot) {
     if (label) {
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+        RasterizeWindowTextLine4bpp(static_cast<std::byte *>(work.labelScratch) + 0x2c, 256, label, 0, 0);
+#else
         RasterizeWindowTextLine4bpp(static_cast<std::byte *>(work.labelScratch) + 0x2c, 256, label, 1, 0);
+#endif
         ReplacePtxTexture(naviWindowLabelTextures[slot], static_cast<TextureChunk *>(work.labelScratch));
         naviWindowLabels[slot] = naviWindowLabelTextures[slot];
     }
@@ -2532,10 +2537,18 @@ std::int32_t navCreate(const Vector3 &position, std::int32_t type) {
     std::int32_t floor = task->stream;
     if (floor == -1000)
         floor = 63;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    floor += 8;
+    if (floor < 0)
+        floor = 0;
+    if (floor > 63)
+        floor = 63;
+#endif
     NativeNaviMarker *marker = reinterpret_cast<NativeNaviMarker *>(&g_savedNaviMarkers[g_savedNaviMarkerCursor++]);
     if (g_savedNaviMarkerCursor > 127)
         g_savedNaviMarkerCursor = 0;
     std::int32_t markerType;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     switch (type) {
     case 2:
         markerType = 0;
@@ -2550,6 +2563,29 @@ std::int32_t navCreate(const Vector3 &position, std::int32_t type) {
         markerType = 0;
         break;
     }
+#else
+    switch (type) {
+    case 2:
+    default:
+        markerType = 0;
+        break;
+    case 3:
+        markerType = 1;
+        break;
+    case 4:
+        markerType = 2;
+        break;
+    case 6:
+        markerType = 4;
+        break;
+    case 7:
+        markerType = 5;
+        break;
+    case 8:
+        markerType = 6;
+        break;
+    }
+#endif
     float x = position.x - config->originX;
     float z = position.z - config->originZ;
     const float scale = 256.0f / (config->scale * 128.0f);
@@ -2585,6 +2621,18 @@ void navPlaceMarker(const Vector3 *position, std::int32_t type) {
     case 3:
         marker = 4;
         break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 6:
+        marker = 7;
+        break;
+    case 7:
+        marker = 8;
+        break;
+    case 4:
+    case 5:
+        marker = 6;
+        break;
+#endif
     }
     navCreate(*position, marker);
 }
@@ -2595,7 +2643,11 @@ void navPlaceMarker(const Vector3 *position, std::int32_t type) {
 
 // @verified - d
 std::int32_t IsNaviActive() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     return naviPhase == 2;
+#else
+    return naviPhase >= 2 && naviPhase <= 5;
+#endif
 }
 
 #endif

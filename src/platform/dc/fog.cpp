@@ -4,11 +4,25 @@
 
 #include "platform/dc/ninja.hpp"
 #include <cmath>
+#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/fog_dc.hpp"
+#endif
 
 namespace shenmue {
 namespace dc {
 namespace sdk {
 
+#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ScaleFogIntensity(float intensity) {
+    for (std::int32_t index = 0; index < 128; ++index) {
+        s2::g_fogIntensityTable[index] *= intensity;
+        if (s2::g_fogIntensityTable[index] > 1.0f)
+            s2::g_fogIntensityTable[index] = 1.0f;
+        if (s2::g_fogIntensityTable[index] < 0.0f)
+            s2::g_fogIntensityTable[index] = 0.0f;
+    }
+}
+#else
 // @verified - d
 void ScaleFogIntensity(float *table, float intensity) {
     for (std::size_t index = 0; index < 128; ++index) {
@@ -20,6 +34,7 @@ void ScaleFogIntensity(float *table, float intensity) {
             value = 0.0f;
     }
 }
+#endif
 
 // @verified - d
 void ComputeFogAttenuation(float *table, float nearDistance, float farDistance) {

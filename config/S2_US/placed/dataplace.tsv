@@ -108,3 +108,7 @@
 .rodata._Q27shenmue2s2.npcStairAscendingMotions	8c253180
 .rodata.npcStairDescendingMotions	8c25319e
 .rodata.npcStairAlternateMotions	8c2531bc
+.rodata._Q27shenmue2s2.titleOptionLimits	8c25e910
+.rodata._Q27shenmue2s2.titleOptionDialogueInfo	8c25e915
+.rodata._Q27shenmue2s2.titleOptionItemInfo	8c25e91d
+.rodata._Q27shenmue2s2.titleOptionValueLabels	8c25e926

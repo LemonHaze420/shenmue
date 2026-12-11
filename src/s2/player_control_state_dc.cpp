@@ -316,16 +316,13 @@ std::int32_t plymEndSpecialMode(std::int32_t mode) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-std::int32_t plymSetSceneContext(std::int16_t startMinute, std::int16_t endMinute, std::int16_t act, shen_name area, std::int16_t entry) {
-    PlayerModelState *const model = g_playerRuntimePointer->model;
-    if (!model)
-        return -1;
+void plymSetSceneContext(std::int16_t startMinute, std::int16_t endMinute, std::int16_t act, shen_name area, std::int16_t entry) {
+    PlayerModelState *model = g_playerRuntimePointer->model;
     model->holdWindowStartMinute = startMinute;
     model->holdWindowEndMinute = endMinute;
     model->sceneActId = act;
     model->sceneAreaId = area;
     model->sceneEntryId = entry;
-    return 0;
 }
 #endif
 

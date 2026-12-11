@@ -18,6 +18,13 @@
 #include "s2/character_draw_tasks_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "s2/model_render_dc.hpp"
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/inventory_dc.hpp"
+#include "s2/item_selection_queries_dc.hpp"
+#include "s2/player_stats_dc.hpp"
+#include "s2/scenario_flags_dc.hpp"
+#include "s2/screen_film.hpp"
+#endif
 #else
 #include "enhancements/misc_mods.hpp"
 #include "s2/date_time.hpp"
@@ -233,6 +240,9 @@ HandWatchControl *currentHandWatch = &handWatch;
 
 LegacyIconSprite g_timeWatchSprites[3];
 std::uint8_t g_clockAndCompassSuppressed;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t g_timeProgramWait = 5;
+#endif
 std::uint32_t g_timeHudVariant;
 TimeCompassContext g_timeCompass;
 std::int32_t g_timeCompassAlpha;
@@ -1218,6 +1228,9 @@ bool IsWristwatchOpenable() {
 
 // @verified - d
 void ResetTimeHudRuntime() {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_timeProgramWait = 5;
+#endif
     g_clockAndCompassSuppressed = 0;
     for (std::int32_t index = 0; index < 3; ++index) {
         if (index == 0)
@@ -1316,6 +1329,23 @@ void UpdateTimeProgramWaitTime() {
     g_timeHudPosition.x = position.x;
     g_timeHudPosition.y = position.y;
     g_timeHudPosition.z = scale;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int32_t visible = 0;
+    if (GetItemState(2) && !g_clockAndCompassSuppressed && !EV_GetPlayerFlag(PlayerFlagReadMode_Internal, 0x3f4)) {
+        if (UpdateSelectorMemo() || IsAnyItemSelectActive()) {
+            visible = 1;
+        } else {
+            const MapControlData *control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+            if (IsScreenFilmNotShowing(control->filmTask) && !authGetLoaded() && !g_moveUiClockAndNavigationHold && !g_fightUiActive &&
+                !IsFightHealthUIActive() && !GetInternalFlag(0x3fd))
+                visible = 1;
+        }
+    }
+    if (visible)
+        --g_timeProgramWait;
+    else
+        g_timeProgramWait = 5;
+#endif
     HLib::ExecuteCallbackNow(TimeProgramHudCallback, &g_timeHudPosition);
 }
 

@@ -33,7 +33,11 @@ extern std::int8_t g_loadTitleMeridiemSprite, g_loadTitleHourTens, g_loadTitleHo
 void InitST_TitleFunc();
 void ST_LoadTitleFadeIn_Main();
 void DrawFloorTitle(std::int16_t centreY);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void DrawFloorNumber(std::int32_t value, std::int32_t special);
+#else
+void DrawFloorNumber(std::int32_t value, std::int16_t y, std::int32_t special);
+#endif
 void DrawLoadNumber(std::int32_t value, std::uint32_t mode, std::int32_t x, std::int32_t y, std::int32_t digits);
 void DrawLoadingLabel(std::uint32_t colour);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

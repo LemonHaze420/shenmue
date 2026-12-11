@@ -52,12 +52,20 @@ std::uint32_t geometryLightingRequired;
 namespace {
 
 // @verified - d
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void TraverseGeometryLightTree(MT7Node *node) {
+#else
+void TraverseGeometryLightTree(MT7Node *node, float scale) {
+    float nodeScale = scale;
+#endif
     if (node->sibling)
         matrix_stack::Matrix4x4_Push(0);
     if (node->transformOverride) {
         matrix_stack::LoadMatrix(&g_characterModelMatrix);
         Matrix4x4::MultiplyWithPrePassMatrix(node->transformOverride);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        nodeScale = 1.0f;
+#endif
     } else {
         Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
         if (node->rotation.z)
@@ -68,7 +76,11 @@ void TraverseGeometryLightTree(MT7Node *node) {
             Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
         if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f) {
             Matrix4x4::Scale(node->scale.x, node->scale.y, node->scale.z);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             dc::sdk::SetModelScale(node->scale.x);
+#else
+            nodeScale *= node->scale.x;
+#endif
         }
     }
     if (node->mesh && !(node->kind & 0x10)) {
@@ -79,16 +91,27 @@ void TraverseGeometryLightTree(MT7Node *node) {
                 matrix_stack::Matrix4x4_Push(0);
                 matrix_stack::LoadMatrix(g_geometryLightTransform);
             }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            dc::sdk::SetModelScale(nodeScale);
+#endif
             dc::sdk::BakeMT7GeometryLightMesh(node->mesh, geometryLightEntryCount, geometryLightEntries, geometryLightColour);
             if (g_geometryLightTransform && alternateTransform)
                 PopCurrentMatrix(1);
         }
     }
     if (node->child)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         TraverseGeometryLightTree(node->child);
+#else
+        TraverseGeometryLightTree(node->child, nodeScale);
+#endif
     if (node->sibling) {
         PopCurrentMatrix(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         TraverseGeometryLightTree(node->sibling);
+#else
+        TraverseGeometryLightTree(node->sibling, scale);
+#endif
     }
 }
 
@@ -129,10 +152,17 @@ std::uint32_t ApplyGeometryLightTree(MT7Node *root, const LightRuntimeEntry *lig
                 }
             }
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         TraverseGeometryLightTree(root);
+#else
+        TraverseGeometryLightTree(root, g_modelDrawScale);
+#endif
         PopCurrentMatrix(1);
         dc::sdk::SetMT7VertexColourType(previous);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
     return geometryLightingRequired;
 }
 

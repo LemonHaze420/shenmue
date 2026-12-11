@@ -57,9 +57,11 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 
 // @verified - d
 void InitST_TitleFunc() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     g_memoriesTask = 0;
     g_ktdeTask = 0;
     g_timeLimitTask = 0;
+#endif
     g_loadTitleTask = 0;
     for (std::int32_t index = 0; index < 37; ++index)
         g_loadTitleDigitTextures[index] = -1;
@@ -386,6 +388,13 @@ void scenSetTaskFlags(std::uint8_t mode) {
 }
 
 void ST_LoadTitleFadeIn_Main();
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ResetLoadingDraw() {
+    g_loadingDrawMode = 0;
+    g_loadingDrawActive = 0;
+}
+#endif
 
 // @verified - d
 void SetLoadingDrawFlags(std::int32_t mode) {

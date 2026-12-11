@@ -148,6 +148,7 @@ void CloseMoneyIcon() {
 
 // @verified - d
 void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (mode) {
         moneyIconDrawMode = 2;
         moneyIconTarget = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_nativePlayerStats.cash) + static_cast<std::uint32_t>(amount));
@@ -159,6 +160,22 @@ void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode) {
         moneyIconTarget = 99999999;
     else if (moneyIconTarget < 0)
         moneyIconTarget = 0;
+#else
+    std::int32_t limit;
+    if (mode) {
+        moneyIconDrawMode = 2;
+        moneyIconTarget = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_nativePlayerStats.cash) + static_cast<std::uint32_t>(amount));
+        limit = 999999;
+    } else {
+        moneyIconDrawMode = 0;
+        moneyIconTarget = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_nativePlayerStats.segaCoins) + static_cast<std::uint32_t>(amount));
+        limit = 99999999;
+    }
+    if (moneyIconTarget > limit)
+        moneyIconTarget = limit;
+    else if (moneyIconTarget < 0)
+        moneyIconTarget = 0;
+#endif
     SetMoneyIconPhase(2);
     ToggleRenderIcons(UI_ICON(MoneyMessage), true);
     moneyIconFlags = 0x14;

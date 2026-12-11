@@ -467,7 +467,11 @@ float SetScenarioCharacterRadius(shen_name name, float radius) {
     MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     Character *const character = scenFindChara(control->scenarioTask, name);
     const float previous = GetCharacterDisplayRadius(character);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!(previous < 0.0f))
+#else
+    if (!(radius < 0.0f))
+#endif
         SetCharacterRadius(character, radius);
     return previous;
 }

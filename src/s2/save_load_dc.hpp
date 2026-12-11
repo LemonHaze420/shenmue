@@ -29,7 +29,11 @@ static const std::int16_t inheritedInventoryMappings[12][2] = {
 void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32_t initializationMode);
 void RestoreSavedGamePayload(const std::byte *metadata, const std::byte *payload);
 std::uint32_t CalculateSavePayloadChecksum(const void *source, std::int32_t size);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool ValidateBackupSaveImage(void *image);
+#else
+std::int32_t ValidateBackupSaveImage(void *image);
+#endif
 void ImportSelectedTitleSaveData(std::int32_t inherited, const void *bank, std::int32_t slot);
 std::int32_t InitializeNewGameFromSaveSlot();
 std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlacement);

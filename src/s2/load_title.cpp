@@ -771,6 +771,9 @@ void ST_FadeOutSubTitle_Callback(void *taskData) {
         }
         FreeTASK(work->task);
         HLib::DestroyTaskInternal(work->task);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_loadTitleFadeInActive = 0;
+#endif
     } else {
         HLib::ExecuteCallbackNow(ST_DrawSubTitle, work);
     }
@@ -809,6 +812,8 @@ void ST_FadeOutSubTitle_Callback(void *taskData) {
 HLib::Task *Queue_ST_WaitSubTitle(const char *filename) {
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     loadTitle.fadeInActive = 0;
+#elif !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_loadTitleFadeInActive = 0;
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     HLib::Task *const task =
@@ -850,6 +855,8 @@ std::int64_t ST_FadeInSubTitle(HLib::Task *task, float x, float y, std::int16_t 
     HLib::AssignCallbackForTask(task, ST_FadeInSubTitle_Callback);
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     loadTitle.fadeInActive = 1;
+#elif !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_loadTitleFadeInActive = 1;
 #endif
     SubtitleSpriteWork &work = *static_cast<SubtitleSpriteWork *>(HLib::GetTaskParameter(task));
     work.x = x;
@@ -915,18 +922,34 @@ void ReleaseLoadTitleFade() {
 #endif
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void EV_ReleaseLoadTitleFade() {
+    ReleaseLoadTitleFade();
+}
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 int ResolveQronLoadLocation(std::uint32_t *subarea);
 bool IsCurrentAreaQA11();
 
 void DoLoadStuff(std::uint32_t author, bool nextStream) {
-    const LoadTitleEntry *title = 0;
     std::uint32_t subarea = 0;
+    const LoadTitleEntry *title = 0;
     if (nextStream)
         g_loadTitleStream = GetQronNextStream();
     else
         g_loadTitleStream = ResolveQronLoadLocation(&subarea);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     g_loadTitleFlags &= ~8U;
+#else
+    g_loadTitleFlags &= ~0x18U;
+    if (author == SHEN_NAME4('Q', 'F', 'T', 'S') || g_currentMap == SHEN_NAME4('Q', 'F', 'T', 'S'))
+        g_loadTitleStream = 5;
+    else if (author == SHEN_NAME4('Q', 'F', 'H', 'G') || g_currentMap == SHEN_NAME4('Q', 'F', 'H', 'G'))
+        g_loadTitleStream = 2;
+    else if (author == SHEN_NAME4('G', 'A', 'B', 'T') || g_currentMap == SHEN_NAME4('G', 'A', 'B', 'T'))
+        g_loadTitleStream = 5;
+#endif
     if (g_loadTitleStream != -1000) {
         if (IsCurrentAreaQA11())
             g_loadTitleFlags |= 0x10U;
@@ -936,8 +959,15 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
     loadTitleDigitCount = 0;
     g_loadTitleFlags &= ~2U;
     g_loadTitleFlags &= ~4U;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_loadTitleFlags |= 0x20U;
+#endif
     MapInfoChunk *const mapInfo = GetCurrentMapInfo();
     loadTitleScene = FindNativeChunk("LSCN", mapInfo);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (GetInternalFlag(0x3fd))
+        g_loadTitleFlags |= 4U;
+#endif
     if (g_loadTitleFadeMode > 9)
         g_loadTitleFadeMode = 0;
     if (g_loadTitleFadeMode == 6 || g_loadTitleFadeMode == 1)
@@ -965,6 +995,7 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
     g_loadTitleMinuteUnits = static_cast<std::int8_t>(date.minute % 10);
     g_loadTitleWeek = static_cast<std::int8_t>(date.week);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t name;
     if (author == 0)
         name = (g_loadTitleFlags & 8U) && subarea ? subarea : g_currentMap;
@@ -972,23 +1003,40 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
         name = author;
     if (g_loadTitleFlags & 1U) {
         g_loadTitleFlags |= 4U;
-        #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         title = FindLoadTitle(SHEN_NAME(ZZZZ), 0);
-#else
-        title = FindLoadTitle(SHEN_NAME(ZZZZ), SHEN_NAME(9999), 0);
-#endif
     } else if (g_actNumber && g_loadTitleFadeMode != 7) {
-        #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         title = FindLoadTitle(name, g_entryPoint);
-#else
-        title = FindLoadTitle(author ? author : g_currentMap, !author && subarea ? subarea : SHEN_NAME(9999), g_entryPoint);
-#endif
     }
+#else
+    std::uint32_t name;
+    std::uint32_t area;
+    if (!author) {
+        if (subarea) {
+            name = g_currentMap;
+            area = subarea;
+        } else {
+            name = g_currentMap;
+            area = SHEN_NAME(9999);
+        }
+    } else {
+        name = author;
+        area = SHEN_NAME(9999);
+    }
+    if (g_loadTitleFlags & 1U) {
+        g_loadTitleFlags |= 4U;
+        title = FindLoadTitle(SHEN_NAME(ZZZZ), SHEN_NAME(9999), 0);
+    } else if (g_actNumber && g_loadTitleFadeMode != 7) {
+        title = FindLoadTitle(name, area, g_entryPoint);
+    }
+#endif
     const std::int32_t motion = texGetMotionFlag();
     texSetMotionFlag(0);
     switch (g_currentMap) {
     case SHEN_NAME4('1', '0', '0', '0'):
     case SHEN_NAME4('2', '0', '0', '0'):
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case SHEN_NAME4('O', 'M', 'A', 'K'):
+#endif
         g_loadTitleFlags |= 4U;
         break;
     case SHEN_NAME4('M', 'F', '0', '1'):
@@ -1006,7 +1054,11 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
         g_loadTitleFlags = (g_loadTitleFlags | 4U) & ~8U;
         break;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     LoadFloorTitle(g_currentMap, g_entryPoint);
+#else
+    LoadFloorTitle(name, g_entryPoint);
+#endif
     if (title) {
         typedef char Filename[32] __attribute__((aligned(4)));
         Filename filename = {};
@@ -1018,10 +1070,21 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
         std::strcpy(filename, "L_");
         std::strcat(filename, key);
         std::strcat(filename, ".GZ");
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         void *const source = shenLoadCompressedFile("sprite", filename, SHEN_NAME(LDAR));
         LoadTextureChunks(reinterpret_cast<const TextureChunk *>(source), &g_loadTitleTexture);
         g_loadTitleWidth = static_cast<std::int16_t>(reinterpret_cast<const TextureChunk *>(source)->width);
         HLib::FreeTaskData(source);
+#else
+        if (shenFileExists("sprite", filename)) {
+            void *const source = shenLoadCompressedFile("sprite", filename, SHEN_NAME(LDAR));
+            if (source) {
+                g_loadTitleTexture = LoadAndFindTEXN_Wrapper(reinterpret_cast<const TextureChunk *>(source));
+                g_loadTitleWidth = static_cast<std::int16_t>(reinterpret_cast<const TextureChunk *>(source)->width);
+                HLib::FreeTaskData(source);
+            }
+        }
+#endif
     }
     void *const source = shenLoadCompressedFile("sprite", "LOADNUM.GZ", SHEN_NAME(LDTD));
     loadTitleDigitCount = LoadTextureChunks(reinterpret_cast<const TextureChunk *>(source), g_loadTitleDigitTextures);
@@ -1195,6 +1258,9 @@ void Queue_ST_LoadTitleFadeIn(shen_name author) {
     DoLoadStuff(author, true);
     g_loadTitleTask = HLib::EnqueueTaskWithoutParameter(ST_LoadTitleFadeIn_Callback, 7, 0, SHEN_NAME(CDTT));
     g_loadTitleFlags |= 2U;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_loadTitleFadeInActive = author == SHEN_NAME4('R', 'T', 'R', '1') ? -1 : 1;
+#endif
 }
 
 #else
