@@ -690,7 +690,7 @@ bool InitializeD3TRenderer(std::uint32_t width, std::uint32_t height, bool hidde
     d3t::DX11::g_ppD3DDeviceContext = d3t::DXGetPipelineContext(0);
     ShowWindow(windowHandle, hidden ? SW_HIDE : SW_SHOW);
     validationHiddenWindow = hidden;
-    resetWindowPending = false;
+    resetWindowPending = !hidden;
     UpdateWindow(windowHandle);
     return true;
 #endif
