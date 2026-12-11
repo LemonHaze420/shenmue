@@ -1,0 +1,62 @@
+#include "s1/screen_space_dc.h"
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#include "s1/initialization_dc.h"
+#include "s1/ui_sprite_data_retail_dc.h"
+
+int32_t GetCommonIconTexture(uint16_t bank) {
+    if (bank >= 12)
+        return g_commonIconTextures[0];
+    return g_commonIconTextures[bank];
+}
+
+void DrawIconSprite(SHEN_CONST ScreenSpaceParams *params, uint32_t colour) {
+    OriginalStrip strip;
+    uint16_t texture;
+    const IconSpriteFrame *frame = &(kIconSpriteFrames[params->pvrSurfaceIndex]);
+    if (!g_framePresentationPermission)
+        return;
+
+    strip.flags = 0;
+    strip.corner0 = 0xffffffffU;
+    strip.vertexCount = 0;
+    strip.normalizedX2 = 0.0f;
+    strip.normalizedY1 = 0.0f;
+    strip.normalizedY2 = 1.0f;
+    strip.normalizedX3 = 1.0f;
+    strip.normalizedY3 = 0.0f;
+    strip.vertexCount = colour & 0x00ffffffU;
+    strip.corner0 = (colour & 0xff000000U) | 0x00ffffffU;
+    UILayout_BuildQuad(&strip, params->alignmentType, ((int32_t)(params->halfScreenX)), ((int32_t)(params->halfScreenY)), params->scaledWidth,
+        params->scaledHeight, params->positionScaleX, params->positionScaleY, params->angle);
+    strip.normalizedY1 = ((float)(frame->u0)) * 0.125f;
+    strip.normalizedX2 = ((float)(frame->v0)) * 0.125f;
+    strip.normalizedY2 = ((float)(frame->u1)) * 0.125f;
+    strip.normalizedX3 = ((float)(frame->v1)) * 0.125f;
+    strip.flags |= params->flags14 | 0x400U;
+    texture = ((uint16_t)(GetCommonIconTexture(frame->bank)));
+    SetRenderFlags_UnmapAndDraw_0(&strip, texture, params->depthOrScale);
+}
+
+void AdjustDefaultScreenSpace(const ScreenSpaceParams *params) {
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (g_framePresentationPermission)
+#endif
+        DrawIconSprite(params, 0xff000000U);
+}
+
+void AdjustScreenSpaceWithParams(const ScreenSpaceParams *params, uint32_t colour, int32_t unused0) {
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (g_framePresentationPermission)
+#endif
+        DrawIconSprite(params, (colour & 0x00ffffffU) | 0xff000000U);
+}
+
+void AdjustScreenSpaceWithAlpha(const ScreenSpaceParams *params, uint32_t colour) {
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (g_framePresentationPermission)
+#endif
+        DrawIconSprite(params, colour & 0xff000000U);
+}
+
+#endif

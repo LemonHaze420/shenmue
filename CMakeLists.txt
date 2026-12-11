@@ -11,6 +11,13 @@ macro(shenmue_enhancement name description initial)
   endif()
 endmacro()
 
+option(SHENMUE_DC_SHC "Build S1 or What's Shenmue with Hitachi SHC" OFF)
+if(SHENMUE_DC_SHC)
+  project(shenmue_s1_dc LANGUAGES NONE)
+  include(cmake/DreamcastS1.cmake)
+  return()
+endif()
+
 option(SHENMUE_BUILD_S2_DC_COMPILER "Build the pinned S2 resident compiler in build/s2-dc-compiler" OFF)
 option(SHENMUE_DC_EVENT_OVERLAYS "Build Shenmue II Dreamcast event overlays" OFF)
 if(SHENMUE_DC_EVENT_OVERLAYS OR SHENMUE_BUILD_S2_DC_COMPILER)

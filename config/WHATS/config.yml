@@ -1,0 +1,17 @@
+options:
+  basename: shenmue1
+  platform: sh4
+  compiler: SHC
+  endianness: little
+  definition: SHENMUE_TARGET_WHATS_DC
+reference:
+  sha256: b9c5afc877a59209d9032b3210051ee2600a5897669a07205ba26c8148b6216e
+  base: 0x8c010000
+  end: 0x8c270404
+  game: {start: 0x8c089588, end: 0x8c1a221c}
+  sections:
+    - {name: .text, kind: code, start: 0x8c010000, end: 0x8c1b22c0}
+    - {name: .data, kind: data, start: 0x8c1b22c0, end: 0x8c270404}
+objects: objects.txt
+file_options: fileopts.tsv
+symbols: symbols.txt

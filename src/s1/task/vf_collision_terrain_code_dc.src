@@ -1,0 +1,2100 @@
+    .IMPORT _ArcTan2Fixed
+    .IMPORT _CHAR_GetTransformNode
+    .IMPORT _COLS_QuerySweptMap
+    .IMPORT _COLS_SelectCharacterMapQuery
+    .IMPORT _ExecuteMathFnWrapper
+    .IMPORT _MAPCTRL_GetCollisionMask
+    .IMPORT _VFCL_MoveActorContact
+    .IMPORT _kVfTerrainContactVolume
+    .IMPORT _shenmue_dc_vfcl_cos
+    .IMPORT _shenmue_dc_vfcl_sin
+    .IMPORT _vfGetCharacterGroundHeight
+    .IMPORT _vfRotateRootTranslation
+
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _VFCL_TraceActorTerrain
+_VFCL_TraceActorTerrain:
+    mov.l r14, @-r15
+LterrainStep0:
+    mov r5, r14
+LterrainStep1:
+    mov.l r13, @-r15
+LterrainStep2:
+    mov r4, r13
+LterrainStep3:
+    mov.l r12, @-r15
+LterrainStep4:
+    extu.b r14, r3
+LterrainStep5:
+    mov.l r11, @-r15
+LterrainStep6:
+    shll2 r3
+LterrainStep7:
+    mov.l r10, @-r15
+LterrainStep8:
+    mov.l r9, @-r15
+LterrainStep9:
+    mov.l r8, @-r15
+LterrainStep10:
+    fmov.s fr15, @-r15
+LterrainStep11:
+    fmov.s fr14, @-r15
+LterrainStep12:
+    fmov.s fr12, @-r15
+LterrainStep13:
+    sts.l pr, @-r15
+LterrainStep14:
+    add #-H'44, r15
+LterrainStep15:
+    mov.l r3, @(H'4,r15)
+LterrainStep16:
+    mov.l @(H'4,r13), r1
+LterrainStep17:
+    add #H'58, r1
+LterrainStep18:
+    add r3, r1
+LterrainStep19:
+    mov.l @r1, r2
+LterrainStep20:
+    tst r2, r2
+LterrainStep21:
+    bf LterrainStep24
+LterrainStep22:
+    bra LterrainStep295
+LterrainStep23:
+    nop
+LterrainStep24:
+    mov.w LterrainLiteral0, r2
+LterrainStep25:
+    mov.l @(H'4,r13), r11
+LterrainStep26:
+    mov.l @(H'4,r15), r3
+LterrainStep27:
+    add r2, r11
+LterrainStep28:
+    mov.w LterrainLiteral1, r0
+LterrainStep29:
+    add r3, r11
+LterrainStep30:
+    mov.l @r11, r11
+LterrainStep31:
+    mov.l @(r0,r11), r3
+LterrainStep32:
+    add #H'4, r0
+LterrainStep33:
+    mov.l r3, @(r0,r11)
+LterrainStep34:
+    mov.l @(H'4,r11), r2
+LterrainStep35:
+    mov.l LterrainLiteral4, r3
+LterrainStep36:
+    tst r3, r2
+LterrainStep37:
+    bt LterrainStep42
+LterrainStep38:
+    mov.l @(H'4,r11), r1
+LterrainStep39:
+    mov.l LterrainLiteral5, r2
+LterrainStep40:
+    and r2, r1
+LterrainStep41:
+    mov.l r1, @(H'4,r11)
+LterrainStep42:
+    mov.l LterrainLiteral6, r3
+LterrainStep43:
+    mov.l @(H'4,r11), r0
+LterrainStep44:
+    and r3, r0
+LterrainStep45:
+    mov.l r0, @(H'4,r11)
+LterrainStep46:
+    mov.l @(H'4,r13), r4
+LterrainStep47:
+    mov.l @(H'4,r15), r2
+LterrainStep48:
+    add #H'58, r4
+LterrainStep49:
+    add r2, r4
+LterrainStep50:
+    mov.l LterrainLiteral7, r2
+LterrainStep51:
+    jsr @r2
+LterrainStep52:
+    mov.l @r4, r4
+LterrainStep53:
+    mov.l LterrainLiteral8, r3
+LterrainStep54:
+    jsr @r3
+LterrainStep55:
+    mov r0, r4
+LterrainStep56:
+    mov.w LterrainLiteral2, r2
+LterrainStep57:
+    extu.b r14, r1
+LterrainStep58:
+    mov.l @(H'4,r15), r3
+LterrainStep59:
+    mov #H'1, r8
+LterrainStep60:
+    add r13, r2
+LterrainStep61:
+    fldi0 fr14
+LterrainStep62:
+    ftrc fr14, fpul
+LterrainStep63:
+    add r3, r2
+LterrainStep64:
+    mov.l r1, @(H'C,r15)
+LterrainStep65:
+    mov #H'0, r9
+LterrainStep66:
+    mov.w LterrainLiteral3, r3
+LterrainStep67:
+    fmov fr14, fr12
+LterrainStep68:
+    add r13, r3
+LterrainStep69:
+    sts fpul,r0
+LterrainStep70:
+    add r3, r1
+LterrainStep71:
+    mov r14, r3
+LterrainStep72:
+    shll r14
+LterrainStep73:
+    add r3, r14
+LterrainStep74:
+    mov.b r0, @r1
+LterrainStep75:
+    shll2 r14
+LterrainStep76:
+    exts.b r14, r14
+LterrainStep77:
+    extu.b r0, r0
+LterrainStep78:
+    mov.l r0, @r2
+LterrainStep79:
+    mov.w LterrainLiteral1, r1
+LterrainStep80:
+    add r11, r1
+LterrainStep81:
+    mov.l r0, @r1
+LterrainStep82:
+    mov.l r14, @r15
+LterrainStep83:
+    mov r15, r14
+LterrainStep84:
+    fldi1 fr15
+LterrainStep85:
+    bra LterrainStep275
+LterrainStep86:
+    add #H'10, r14
+LterrainLiteral0:
+    .DATA.W H'8C
+LterrainLiteral1:
+    .DATA.W H'9C0
+LterrainLiteral2:
+    .DATA.W H'F4
+LterrainLiteral3:
+    .DATA.W H'104
+LterrainLiteral4:
+    .DATA.L H'10000000
+LterrainLiteral5:
+    .DATA.L H'EFFFFFFF
+LterrainLiteral6:
+    .DATA.L H'FFFF7FFF
+LterrainLiteral7:
+    .DATA.L _CHAR_GetTransformNode
+LterrainLiteral8:
+    .DATA.L _COLS_SelectCharacterMapQuery
+LterrainStep87:
+    mov r13, r10
+LterrainStep88:
+    mov.l @r15, r3
+LterrainStep89:
+    add #H'64, r10
+LterrainStep90:
+    mov r9, r4
+LterrainStep91:
+    add r3, r10
+LterrainStep92:
+    mov r9, r3
+LterrainStep93:
+    shll r4
+LterrainStep94:
+    mov.w LterrainLiteral9, r12
+LterrainStep95:
+    add r3, r4
+LterrainStep96:
+    mov.l @r15, r3
+LterrainStep97:
+    shll2 r4
+LterrainStep98:
+    mov r9, r2
+LterrainStep99:
+    add r13, r12
+LterrainStep100:
+    mov.l LterrainLiteral12, r0
+LterrainStep101:
+    add r3, r12
+LterrainStep102:
+    exts.b r4, r4
+LterrainStep103:
+    add r4, r12
+LterrainStep104:
+    add r4, r10
+LterrainStep105:
+    mov r9, r4
+LterrainStep106:
+    shll2 r4
+LterrainStep107:
+    add r2, r4
+LterrainStep108:
+    shll2 r4
+LterrainStep109:
+    exts.b r4, r4
+LterrainStep110:
+    mov.w @(r0,r4), r3
+LterrainStep111:
+    mov #H'A, r2
+LterrainStep112:
+    extu.w r3, r3
+LterrainStep113:
+    mov.l r3, @(H'8,r15)
+LterrainStep114:
+    mov.l r2, @(H'20,r15)
+LterrainStep115:
+    mov.l r2, @(H'1C,r15)
+LterrainStep116:
+    fmov.s @r10, fr2
+LterrainStep117:
+    fmov.s @r12, fr3
+LterrainStep118:
+    fsub fr3, fr2
+LterrainStep119:
+    fldi0 fr3
+LterrainStep120:
+    fcmp/eq fr3, fr2
+LterrainStep121:
+    bf LterrainStep130
+LterrainStep122:
+    mov #H'8, r0
+LterrainStep123:
+    fmov.s @(r0,r10), fr1
+LterrainStep124:
+    fmov.s @(r0,r12), fr2
+LterrainStep125:
+    fsub fr2, fr1
+LterrainStep126:
+    fcmp/eq fr3, fr1
+LterrainStep127:
+    bf LterrainStep130
+LterrainStep128:
+    bra LterrainStep274
+LterrainStep129:
+    nop
+LterrainStep130:
+    mova LterrainLiteral13, r0
+LterrainStep131:
+    mov r15, r2
+LterrainStep132:
+    mov #H'A, r3
+LterrainStep133:
+    mov.l r3, @(H'20,r15)
+LterrainStep134:
+    mov r15, r3
+LterrainStep135:
+    fmov.s @r0, fr3
+LterrainStep136:
+    mov #H'30, r0
+LterrainStep137:
+    add #H'2F, r3
+LterrainStep138:
+    fmov fr3, @(r0,r15)
+LterrainStep139:
+    add #H'2F, r2
+LterrainStep140:
+    mov.b @r3, r0
+LterrainStep141:
+    and #H'1F,r0
+LterrainStep142:
+    mov.b r0, @r3
+LterrainStep143:
+    mov.b @r2, r0
+LterrainStep144:
+    or #H'10,r0
+LterrainStep145:
+    mov.b r0, @r2
+LterrainStep146:
+    mov #H'24, r0
+LterrainStep147:
+    fmov.s @r10, fr2
+LterrainStep148:
+    fmov.s @r12, fr3
+LterrainStep149:
+    fsub fr3, fr2
+LterrainStep150:
+    fmov fr2, @(r0,r15)
+LterrainStep151:
+    mov #H'8, r0
+LterrainStep152:
+    fmov.s @(r0,r10), fr2
+LterrainStep153:
+    fmov.s @(r0,r12), fr3
+LterrainStep154:
+    mov #H'28, r0
+LterrainStep155:
+    fsub fr3, fr2
+LterrainStep156:
+    fmov fr2, @(r0,r15)
+LterrainStep157:
+    mov #H'3C, r0
+LterrainStep158:
+    fmov.s @r12, fr3
+LterrainStep159:
+    fmov fr3, @(r0,r15)
+LterrainStep160:
+    mov #H'8, r0
+LterrainStep161:
+    fmov.s @(r0,r12), fr3
+LterrainStep162:
+    mov #H'40, r0
+LterrainStep163:
+    mov r15, r3
+LterrainStep164:
+    fmov fr3, @(r0,r15)
+LterrainStep165:
+    add #H'2F, r3
+LterrainStep166:
+    mov.l LterrainLiteral14, r0
+LterrainStep167:
+    fmov.s @(r0,r4), fr3
+LterrainStep168:
+    mov #H'38, r0
+LterrainStep169:
+    fmov fr3, @(r0,r15)
+LterrainStep170:
+    mov.b @r3, r0
+LterrainStep171:
+    mov.l LterrainLiteral15, r2
+LterrainStep172:
+    and #H'F7,r0
+LterrainStep173:
+    jsr @r2
+LterrainStep174:
+    mov.b r0, @r3
+LterrainStep175:
+    mov.l LterrainLiteral16, r3
+LterrainStep176:
+    mov r15, r4
+LterrainStep177:
+    mov r0, r5
+LterrainStep178:
+    jsr @r3
+LterrainStep179:
+    add #H'1C, r4
+LterrainStep180:
+    mov.l LterrainLiteral17, r3
+LterrainStep181:
+    mov r15, r2
+LterrainStep182:
+    add #H'2C, r2
+LterrainStep183:
+    jsr @r3
+LterrainStep184:
+    mov #H'3, r1
+LterrainStep185:
+    cmp/eq #H'1,r0
+LterrainStep186:
+    bt LterrainStep191
+LterrainStep187:
+    cmp/eq #H'2,r0
+LterrainStep188:
+    bt LterrainStep230
+LterrainStep189:
+    bra LterrainStep246
+LterrainStep190:
+    nop
+LterrainStep191:
+    mov #H'30, r0
+LterrainStep192:
+    fmov.s @(r0,r15), fr4
+LterrainStep193:
+    fcmp/gt fr4, fr15
+LterrainStep194:
+    bf LterrainStep246
+LterrainStep195:
+    fldi0 fr3
+LterrainStep196:
+    fcmp/gt fr4, fr3
+LterrainStep197:
+    bt LterrainStep246
+LterrainStep198:
+    mov.w LterrainLiteral10, r0
+LterrainStep199:
+    mov.l @(H'8,r15), r3
+LterrainStep200:
+    mov.l @(r0,r11), r2
+LterrainStep201:
+    or r3, r2
+LterrainStep202:
+    mov.l r2, @(r0,r11)
+LterrainStep203:
+    mov #H'30, r0
+LterrainStep204:
+    fmov.s @(r0,r15), fr3
+LterrainStep205:
+    mov #H'8, r0
+LterrainStep206:
+    fmov.s @r12, fr2
+LterrainStep207:
+    fneg fr3
+LterrainStep208:
+    fmov fr3, fr4
+LterrainStep209:
+    fadd fr15, fr4
+LterrainStep210:
+    fmov.s @r10, fr3
+LterrainStep211:
+    fsub fr3, fr2
+LterrainStep212:
+    fmov.s fr2, @r14
+LterrainStep213:
+    fmov.s @(r0,r12), fr2
+LterrainStep214:
+    fmov.s @(r0,r10), fr3
+LterrainStep215:
+    fsub fr3, fr2
+LterrainStep216:
+    fmov fr2, @(r0,r14)
+LterrainStep217:
+    fmov.s @r14, fr3
+LterrainStep218:
+    fmul fr4, fr3
+LterrainStep219:
+    fmov.s fr3, @r14
+LterrainStep220:
+    fmov.s @(r0,r14), fr2
+LterrainStep221:
+    fmul fr4, fr2
+LterrainStep222:
+    fmov fr2, @(r0,r14)
+LterrainStep223:
+    mov.w LterrainLiteral11, r0
+LterrainStep224:
+    mov.l @(H'34,r15), r3
+LterrainStep225:
+    mov.w r3, @(r0,r11)
+LterrainStep226:
+    mov.l @(H'8,r11), r2
+LterrainStep227:
+    or r8, r2
+LterrainStep228:
+    bra LterrainStep246
+LterrainStep229:
+    mov.l r2, @(H'8,r11)
+LterrainLiteral9:
+    .DATA.W H'94
+LterrainLiteral10:
+    .DATA.W H'9C0
+LterrainLiteral11:
+    .DATA.W H'9CA
+LterrainLiteral12:
+    .DATA.L _kVfTerrainContactVolume+18
+LterrainLiteral13:
+    .DATA.L H'7CF0BDC2
+LterrainLiteral14:
+    .DATA.L _kVfTerrainContactVolume+12
+LterrainLiteral15:
+    .DATA.L _MAPCTRL_GetCollisionMask
+LterrainLiteral16:
+    .DATA.L _COLS_QuerySweptMap
+LterrainLiteral17:
+    .DATA.L _shenmue_dc_vfcl_read_unsigned_field
+LterrainStep230:
+    mov.w LterrainLiteral18, r3
+LterrainStep231:
+    mov.l @(H'4,r15), r0
+LterrainStep232:
+    add r13, r3
+LterrainStep233:
+    mov.l @(H'8,r15), r2
+LterrainStep234:
+    add r0, r3
+LterrainStep235:
+    mov.l @r3, r1
+LterrainStep236:
+    or r2, r1
+LterrainStep237:
+    mov.l r1, @r3
+LterrainStep238:
+    mov.w LterrainLiteral19, r0
+LterrainStep239:
+    mov.l @(H'8,r15), r3
+LterrainStep240:
+    mov.l @(r0,r11), r2
+LterrainStep241:
+    or r3, r2
+LterrainStep242:
+    mov.l r2, @(r0,r11)
+LterrainStep243:
+    mov #H'8, r0
+LterrainStep244:
+    fmov fr14, @(r0,r14)
+LterrainStep245:
+    fmov.s fr14, @r14
+LterrainStep246:
+    mov #H'8, r0
+LterrainStep247:
+    fmov.s @r14, fr1
+LterrainStep248:
+    fmov.s @(r0,r14), fr4
+LterrainStep249:
+    fmov fr1, fr0
+LterrainStep250:
+    fmov fr4, fr3
+LterrainStep251:
+    fmul fr4, fr3
+LterrainStep252:
+    fmac fr0, fr1, fr3
+LterrainStep253:
+    fmov fr3, fr4
+LterrainStep254:
+    fcmp/gt fr12, fr4
+LterrainStep255:
+    bf LterrainStep274
+LterrainStep256:
+    mov.w LterrainLiteral20, r2
+LterrainStep257:
+    mov #H'8, r0
+LterrainStep258:
+    mov.l @r15, r3
+LterrainStep259:
+    add r13, r2
+LterrainStep260:
+    fmov fr4, fr12
+LterrainStep261:
+    add r3, r2
+LterrainStep262:
+    fmov.s fr1, @r2
+LterrainStep263:
+    mov.w LterrainLiteral20, r2
+LterrainStep264:
+    mov.l @r15, r3
+LterrainStep265:
+    fmov.s @(r0,r14), fr3
+LterrainStep266:
+    add r13, r2
+LterrainStep267:
+    add r3, r2
+LterrainStep268:
+    fmov fr3, @(r0,r2)
+LterrainStep269:
+    mov.w LterrainLiteral21, r2
+LterrainStep270:
+    mov.l @(H'C,r15), r3
+LterrainStep271:
+    add r13, r2
+LterrainStep272:
+    add r3, r2
+LterrainStep273:
+    mov.b r9, @r2
+LterrainStep274:
+    add #H'1, r9
+LterrainStep275:
+    extu.b r9, r3
+LterrainStep276:
+    cmp/ge r8, r3
+LterrainStep277:
+    bt LterrainStep280
+LterrainStep278:
+    bra LterrainStep87
+LterrainStep279:
+    nop
+LterrainStep280:
+    mov.w LterrainLiteral19, r0
+LterrainStep281:
+    mov.l @(r0,r11), r3
+LterrainStep282:
+    tst r3, r3
+LterrainStep283:
+    bf LterrainStep295
+LterrainStep284:
+    mov.w LterrainLiteral20, r2
+LterrainStep285:
+    mov #H'8, r0
+LterrainStep286:
+    mov.l @r15, r3
+LterrainStep287:
+    add r13, r2
+LterrainStep288:
+    add r3, r2
+LterrainStep289:
+    fmov.s fr14, @r2
+LterrainStep290:
+    mov.w LterrainLiteral20, r2
+LterrainStep291:
+    mov.l @r15, r3
+LterrainStep292:
+    add r13, r2
+LterrainStep293:
+    add r3, r2
+LterrainStep294:
+    fmov fr14, @(r0,r2)
+LterrainStep295:
+    add #H'44, r15
+LterrainStep296:
+    lds.l @r15+,pr
+LterrainStep297:
+    fmov.s @r15+, fr12
+LterrainStep298:
+    fmov.s @r15+, fr14
+LterrainStep299:
+    fmov.s @r15+, fr15
+LterrainStep300:
+    mov.l @r15+, r8
+LterrainStep301:
+    mov.l @r15+, r9
+LterrainStep302:
+    mov.l @r15+, r10
+LterrainStep303:
+    mov.l @r15+, r11
+LterrainStep304:
+    mov.l @r15+, r12
+LterrainStep305:
+    mov.l @r15+, r13
+LterrainStep306:
+    rts
+LterrainStep307:
+    mov.l @r15+, r14
+    .EXPORT _VFCL_ResolveTerrain
+_VFCL_ResolveTerrain:
+    mov.l r14, @-r15
+LterrainStep308:
+    mov.l r13, @-r15
+LterrainStep309:
+    mov r4, r13
+LterrainStep310:
+    mov.l r12, @-r15
+LterrainStep311:
+    mov #H'0, r4
+LterrainStep312:
+    mov.l r11, @-r15
+LterrainStep313:
+    mov r4, r0
+LterrainStep314:
+    mov.l r10, @-r15
+LterrainStep315:
+    mov r4, r10
+LterrainStep316:
+    mov.l r9, @-r15
+LterrainStep317:
+    mov.l r8, @-r15
+LterrainStep318:
+    mov r10, r8
+LterrainStep319:
+    fmov.s fr15, @-r15
+LterrainStep320:
+    sts.l pr, @-r15
+LterrainStep321:
+    add #-H'4C, r15
+LterrainStep322:
+    mov.b r0, @(H'4,r15)
+LterrainStep323:
+    mova LterrainLiteral22, r0
+LterrainStep324:
+    mov.w LterrainLiteral21, r9
+LterrainStep325:
+    mov.l LterrainLiteral23, r11
+LterrainStep326:
+    add r13, r9
+LterrainStep327:
+    bra LterrainStep492
+LterrainStep328:
+    fmov.s @r0, fr15
+LterrainLiteral18:
+    .DATA.W H'F4
+LterrainLiteral19:
+    .DATA.W H'9C0
+LterrainLiteral20:
+    .DATA.W H'C4
+LterrainLiteral21:
+    .DATA.W H'104
+LterrainLiteral22:
+    .DATA.L H'3C23D70A
+LterrainLiteral23:
+    .DATA.L _shenmue_dc_vfcl_cos
+LterrainStep329:
+    mov.l @(H'4,r13), r0
+LterrainStep330:
+    exts.b r10, r4
+LterrainStep331:
+    shll2 r4
+LterrainStep332:
+    mov r0, r3
+LterrainStep333:
+    add #H'58, r3
+LterrainStep334:
+    add r4, r3
+LterrainStep335:
+    mov.l @r3, r2
+LterrainStep336:
+    tst r2, r2
+LterrainStep337:
+    bf LterrainStep340
+LterrainStep338:
+    bra LterrainStep486
+LterrainStep339:
+    nop
+LterrainStep340:
+    mov.w LterrainLiteral24, r14
+LterrainStep341:
+    mov.l @(H'4,r13), r0
+LterrainStep342:
+    add r0, r14
+LterrainStep343:
+    mov.w LterrainLiteral25, r0
+LterrainStep344:
+    add r4, r14
+LterrainStep345:
+    mov.l @r14, r14
+LterrainStep346:
+    mov.l @(r0,r14), r3
+LterrainStep347:
+    tst r3, r3
+LterrainStep348:
+    bf LterrainStep351
+LterrainStep349:
+    bra LterrainStep486
+LterrainStep350:
+    nop
+LterrainStep351:
+    mov.l @(H'4,r14), r2
+LterrainStep352:
+    exts.b r8, r12
+LterrainStep353:
+    mov.l LterrainLiteral29, r3
+LterrainStep354:
+    or r3, r2
+LterrainStep355:
+    mov.l r2, @(H'4,r14)
+LterrainStep356:
+    mov.l r12, @(H'8,r15)
+LterrainStep357:
+    mov.w LterrainLiteral26, r2
+LterrainStep358:
+    mov.w LterrainLiteral27, r0
+LterrainStep359:
+    add r13, r2
+LterrainStep360:
+    add r2, r12
+LterrainStep361:
+    jsr @r11
+LterrainStep362:
+    mov.w @(r0,r14), r4
+LterrainStep363:
+    fmov.s @r12, fr3
+LterrainStep364:
+    mov #H'40, r0
+LterrainStep365:
+    fmul fr0, fr3
+LterrainStep366:
+    fmov fr3, @(r0,r15)
+LterrainStep367:
+    mov.w LterrainLiteral27, r0
+LterrainStep368:
+    jsr @r11
+LterrainStep369:
+    mov.w @(r0,r14), r4
+LterrainStep370:
+    mov #H'8, r0
+LterrainStep371:
+    mov r15, r6
+LterrainStep372:
+    fmov.s @(r0,r12), fr3
+LterrainStep373:
+    mov #H'48, r0
+LterrainStep374:
+    mov r15, r5
+LterrainStep375:
+    add #H'40, r5
+LterrainStep376:
+    fmul fr0, fr3
+LterrainStep377:
+    add #H'34, r6
+LterrainStep378:
+    fmov fr3, @(r0,r15)
+LterrainStep379:
+    mov.w LterrainLiteral27, r0
+LterrainStep380:
+    mov.l LterrainLiteral30, r3
+LterrainStep381:
+    mov.w @(r0,r14), r4
+LterrainStep382:
+    jsr @r3
+LterrainStep383:
+    neg r4, r4
+LterrainStep384:
+    mov #H'34, r0
+LterrainStep385:
+    mov.l LterrainLiteral31, r3
+LterrainStep386:
+    fmov.s @(r0,r15), fr5
+LterrainStep387:
+    mov #H'3C, r0
+LterrainStep388:
+    jsr @r3
+LterrainStep389:
+    fmov.s @(r0,r15), fr4
+LterrainStep390:
+    mov r0, r12
+LterrainStep391:
+    jsr @r11
+LterrainStep392:
+    mov r0, r4
+LterrainStep393:
+    mov #H'34, r0
+LterrainStep394:
+    fmov fr0, fr3
+LterrainStep395:
+    fmov.s @(r0,r15), fr2
+LterrainStep396:
+    mov #H'34, r0
+LterrainStep397:
+    fmov fr15, fr0
+LterrainStep398:
+    fmac fr0, fr3, fr2
+LterrainStep399:
+    fmov fr2, @(r0,r15)
+LterrainStep400:
+    mov.l LterrainLiteral32, r3
+LterrainStep401:
+    jsr @r3
+LterrainStep402:
+    mov r12, r4
+LterrainStep403:
+    mov #H'3C, r0
+LterrainStep404:
+    fmov fr0, fr3
+LterrainStep405:
+    fmov.s @(r0,r15), fr2
+LterrainStep406:
+    mov r13, r12
+LterrainStep407:
+    fmov fr15, fr0
+LterrainStep408:
+    mov #H'3C, r0
+LterrainStep409:
+    fmac fr0, fr3, fr2
+LterrainStep410:
+    add #H'64, r12
+LterrainStep411:
+    fmov fr2, @(r0,r15)
+LterrainStep412:
+    mov #H'34, r0
+LterrainStep413:
+    mov.b @r9, r4
+LterrainStep414:
+    mov.l @(H'8,r15), r3
+LterrainStep415:
+    mov r4, r2
+LterrainStep416:
+    mov r4, r1
+LterrainStep417:
+    shll r2
+LterrainStep418:
+    add r1, r2
+LterrainStep419:
+    shll2 r2
+LterrainStep420:
+    exts.b r2, r2
+LterrainStep421:
+    add r3, r12
+LterrainStep422:
+    mov.l r2, @r15
+LterrainStep423:
+    add r2, r12
+LterrainStep424:
+    mov #H'3, r1
+LterrainStep425:
+    mov.l r1, @(H'C,r15)
+LterrainStep426:
+    fmov.s @(r0,r15), fr3
+LterrainStep427:
+    mov #H'14, r0
+LterrainStep428:
+    fmov.s @r12, fr2
+LterrainStep429:
+    fadd fr3, fr2
+LterrainStep430:
+    fmov fr2, @(r0,r15)
+LterrainStep431:
+    mov #H'3C, r0
+LterrainStep432:
+    fmov.s @(r0,r15), fr3
+LterrainStep433:
+    mov #H'8, r0
+LterrainStep434:
+    fmov.s @(r0,r12), fr2
+LterrainStep435:
+    fadd fr3, fr2
+LterrainStep436:
+    mov r4, r3
+LterrainStep437:
+    shll2 r4
+LterrainStep438:
+    mov #H'18, r0
+LterrainStep439:
+    add r3, r4
+LterrainStep440:
+    fmov fr2, @(r0,r15)
+LterrainStep441:
+    shll2 r4
+LterrainStep442:
+    mov.l LterrainLiteral33, r0
+LterrainStep443:
+    exts.b r4, r4
+LterrainStep444:
+    mov.l LterrainLiteral34, r3
+LterrainStep445:
+    fmov.s @(r0,r4), fr3
+LterrainStep446:
+    mov #H'10, r0
+LterrainStep447:
+    jsr @r3
+LterrainStep448:
+    fmov fr3, @(r0,r15)
+LterrainStep449:
+    mov.l LterrainLiteral35, r2
+LterrainStep450:
+    mov r15, r4
+LterrainStep451:
+    mov r0, r5
+LterrainStep452:
+    jsr @r2
+LterrainStep453:
+    add #H'C, r4
+LterrainStep454:
+    exts.b r0, r0
+LterrainStep455:
+    tst r0, r0
+LterrainStep456:
+    bt LterrainStep480
+LterrainStep457:
+    mov.w LterrainLiteral28, r3
+LterrainStep458:
+    mov.b @(H'4,r15), r0
+LterrainStep459:
+    mov.l @r15, r2
+LterrainStep460:
+    add r13, r3
+LterrainStep461:
+    mov r0, r4
+LterrainStep462:
+    add r4, r3
+LterrainStep463:
+    add r2, r3
+LterrainStep464:
+    fmov.s @r12, fr3
+LterrainStep465:
+    fmov.s @r3, fr2
+LterrainStep466:
+    mov #H'34, r0
+LterrainStep467:
+    fsub fr3, fr2
+LterrainStep468:
+    fmov fr2, @(r0,r15)
+LterrainStep469:
+    mov #H'8, r0
+LterrainStep470:
+    mov.w LterrainLiteral28, r3
+LterrainStep471:
+    mov.l @r15, r2
+LterrainStep472:
+    add r13, r3
+LterrainStep473:
+    fmov.s @(r0,r12), fr3
+LterrainStep474:
+    add r3, r4
+LterrainStep475:
+    add r2, r4
+LterrainStep476:
+    fmov.s @(r0,r4), fr2
+LterrainStep477:
+    mov #H'3C, r0
+LterrainStep478:
+    fsub fr3, fr2
+LterrainStep479:
+    fmov fr2, @(r0,r15)
+LterrainStep480:
+    mov #H'3C, r0
+LterrainStep481:
+    fmov.s @(r0,r15), fr5
+LterrainStep482:
+    mov #H'34, r0
+LterrainStep483:
+    fmov.s @(r0,r15), fr4
+LterrainStep484:
+    bsr LterrainMoveActor
+LterrainStep485:
+    mov r14, r4
+LterrainStep486:
+    mov.b @(H'4,r15), r0
+LterrainStep487:
+    add #H'1, r9
+LterrainStep488:
+    add #H'C, r8
+LterrainStep489:
+    add #H'C, r0
+LterrainStep490:
+    add #H'1, r10
+LterrainStep491:
+    mov.b r0, @(H'4,r15)
+LterrainStep492:
+    mov #H'4, r2
+LterrainStep493:
+    exts.b r10, r3
+LterrainStep494:
+    cmp/ge r2, r3
+LterrainStep495:
+    bt LterrainStep498
+LterrainStep496:
+    bra LterrainStep329
+LterrainStep497:
+    nop
+LterrainStep498:
+    add #H'4C, r15
+LterrainStep499:
+    lds.l @r15+,pr
+LterrainStep500:
+    fmov.s @r15+, fr15
+LterrainStep501:
+    mov.l @r15+, r8
+LterrainStep502:
+    mov.l @r15+, r9
+LterrainStep503:
+    mov.l @r15+, r10
+LterrainStep504:
+    mov.l @r15+, r11
+LterrainStep505:
+    mov.l @r15+, r12
+LterrainStep506:
+    mov.l @r15+, r13
+LterrainStep507:
+    rts
+LterrainStep508:
+    mov.l @r15+, r14
+LterrainLiteral24:
+    .DATA.W H'8C
+LterrainLiteral25:
+    .DATA.W H'9C0
+LterrainLiteral26:
+    .DATA.W H'C4
+LterrainLiteral27:
+    .DATA.W H'9CA
+LterrainLiteral28:
+    .DATA.W H'94
+    .RES.B 2
+LterrainLiteral29:
+    .DATA.L H'8000
+LterrainLiteral30:
+    .DATA.L _vfRotateRootTranslation
+LterrainLiteral31:
+    .DATA.L _ArcTan2Fixed
+LterrainLiteral32:
+    .DATA.L _shenmue_dc_vfcl_sin
+LterrainLiteral33:
+    .DATA.L _kVfTerrainContactVolume+12
+LterrainLiteral34:
+    .DATA.L _MAPCTRL_GetCollisionMask
+LterrainLiteral35:
+    .DATA.L _ExecuteMathFnWrapper
+    .EXPORT _VFCL_ResolvePairedDrift
+_VFCL_ResolvePairedDrift:
+    mov.l r14, @-r15
+LterrainStep509:
+    mov.l r13, @-r15
+LterrainStep510:
+    mov.l r12, @-r15
+LterrainStep511:
+    mov.l r11, @-r15
+LterrainStep512:
+    mov r4, r11
+LterrainStep513:
+    mov.l r10, @-r15
+LterrainStep514:
+    mov.l r9, @-r15
+LterrainStep515:
+    mov.l r8, @-r15
+LterrainStep516:
+    fmov.s fr15, @-r15
+LterrainStep517:
+    fmov.s fr14, @-r15
+LterrainStep518:
+    fmov.s fr13, @-r15
+LterrainStep519:
+    fmov.s fr12, @-r15
+LterrainStep520:
+    mov.w LterrainLiteral36, r0
+LterrainStep521:
+    mov.l @(H'4,r11), r9
+LterrainStep522:
+    fldi0 fr3
+LterrainStep523:
+    fmov.s @(r0,r9), fr2
+LterrainStep524:
+    sts.l pr, @-r15
+LterrainStep525:
+    fcmp/eq fr3, fr2
+LterrainStep526:
+    add #-H'34, r15
+LterrainStep527:
+    bf LterrainStep530
+LterrainStep528:
+    bra LterrainStep775
+LterrainStep529:
+    nop
+LterrainStep530:
+    mov.w LterrainLiteral37, r0
+LterrainStep531:
+    mov r15, r13
+LterrainStep532:
+    add #H'28, r13
+LterrainStep533:
+    mov r15, r12
+LterrainStep534:
+    fmov.s @(r0,r9), fr3
+LterrainStep535:
+    mov #H'4, r0
+LterrainStep536:
+    mov #H'0, r3
+LterrainStep537:
+    mov r15, r14
+LterrainStep538:
+    fmov fr3, @(r0,r13)
+LterrainStep539:
+    add #H'1C, r12
+LterrainStep540:
+    mov.w LterrainLiteral38, r0
+LterrainStep541:
+    mov #H'1, r8
+LterrainStep542:
+    fmov.s @(r0,r9), fr3
+LterrainStep543:
+    mov #H'8, r0
+LterrainStep544:
+    fmov fr3, @(r0,r13)
+LterrainStep545:
+    mova LterrainLiteral41, r0
+LterrainStep546:
+    mov.b r3, @r15
+LterrainStep547:
+    fmov.s @r0, fr12
+LterrainStep548:
+    mova LterrainLiteral42, r0
+LterrainStep549:
+    fmov.s @r0, fr14
+LterrainStep550:
+    mova LterrainLiteral43, r0
+LterrainStep551:
+    fmov.s @r0, fr15
+LterrainStep552:
+    fldi1 fr13
+LterrainStep553:
+    bra LterrainStep768
+LterrainStep554:
+    add #H'10, r14
+LterrainStep555:
+    mov.b @r15, r10
+LterrainStep556:
+    mov r9, r3
+LterrainStep557:
+    add #H'58, r3
+LterrainStep558:
+    extu.b r10, r10
+LterrainStep559:
+    shll2 r10
+LterrainStep560:
+    add r10, r3
+LterrainStep561:
+    mov.l @r3, r2
+LterrainStep562:
+    tst r2, r2
+LterrainStep563:
+    bf LterrainStep566
+LterrainStep564:
+    bra LterrainStep765
+LterrainStep565:
+    nop
+LterrainStep566:
+    mov.w LterrainLiteral39, r1
+LterrainStep567:
+    add r9, r1
+LterrainStep568:
+    add r10, r1
+LterrainStep569:
+    mov.l @r1, r3
+LterrainStep570:
+    mov.l r3, @(H'8,r15)
+LterrainStep571:
+    fldi0 fr6
+LterrainStep572:
+    fcmp/gt fr12, fr6
+LterrainStep573:
+    mov.w LterrainLiteral40, r2
+LterrainStep574:
+    add r11, r2
+LterrainStep575:
+    add r10, r2
+LterrainStep576:
+    bf/s LterrainStep583
+LterrainStep577:
+    fmov fr6, fr4
+LterrainStep578:
+    mova LterrainLiteral44, r0
+LterrainStep579:
+    fmov fr4, fr3
+LterrainStep580:
+    fmov.s @r0, fr2
+LterrainStep581:
+    bra LterrainStep584
+LterrainStep582:
+    fadd fr2, fr3
+LterrainStep583:
+    fmov fr4, fr3
+LterrainStep584:
+    ftrc fr3, fpul
+LterrainStep585:
+    mov #H'0, r4
+LterrainStep586:
+    sts fpul,r1
+LterrainStep587:
+    mov.l r1, @r2
+LterrainStep588:
+    mov.b @r15, r3
+LterrainStep589:
+    mov r3, r2
+LterrainStep590:
+    shll r3
+LterrainStep591:
+    add r2, r3
+LterrainStep592:
+    shll2 r3
+LterrainStep593:
+    exts.b r3, r3
+LterrainStep594:
+    bra LterrainStep662
+LterrainStep595:
+    mov.l r3, @(H'4,r15)
+LterrainLiteral36:
+    .DATA.W H'134
+LterrainLiteral37:
+    .DATA.W H'138
+LterrainLiteral38:
+    .DATA.W H'13C
+LterrainLiteral39:
+    .DATA.W H'8C
+LterrainLiteral40:
+    .DATA.W H'108
+    .RES.B 2
+LterrainLiteral41:
+    .DATA.L H'4F000000
+LterrainLiteral42:
+    .DATA.L H'3C23D70A
+LterrainLiteral43:
+    .DATA.L H'40000000
+LterrainLiteral44:
+    .DATA.L H'CF800000
+LterrainStep596:
+    mov r4, r2
+LterrainStep597:
+    mov r4, r1
+LterrainStep598:
+    shll r2
+LterrainStep599:
+    mov r11, r5
+LterrainStep600:
+    mov.l @(H'4,r15), r3
+LterrainStep601:
+    add r1, r2
+LterrainStep602:
+    shll2 r2
+LterrainStep603:
+    add #H'64, r5
+LterrainStep604:
+    exts.b r2, r2
+LterrainStep605:
+    add r3, r5
+LterrainStep606:
+    mov r4, r3
+LterrainStep607:
+    add r2, r5
+LterrainStep608:
+    mov r4, r2
+LterrainStep609:
+    shll2 r3
+LterrainStep610:
+    fmov.s @r5, fr7
+LterrainStep611:
+    mov #H'8, r0
+LterrainStep612:
+    add r2, r3
+LterrainStep613:
+    fmov.s @(r0,r5), fr8
+LterrainStep614:
+    mov.l LterrainLiteral47, r0
+LterrainStep615:
+    shll2 r3
+LterrainStep616:
+    exts.b r3, r3
+LterrainStep617:
+    fmov.s @(r0,r3), fr4
+LterrainStep618:
+    mov #H'4, r0
+LterrainStep619:
+    fmov.s @(r0,r13), fr3
+LterrainStep620:
+    mov #H'8, r0
+LterrainStep621:
+    fsub fr3, fr7
+LterrainStep622:
+    fmov.s @(r0,r13), fr3
+LterrainStep623:
+    fmov fr7, fr5
+LterrainStep624:
+    fmul fr7, fr5
+LterrainStep625:
+    fmov fr8, fr7
+LterrainStep626:
+    fsub fr3, fr7
+LterrainStep627:
+    fmov fr7, fr0
+LterrainStep628:
+    mov.w LterrainLiteral45, r0
+LterrainStep629:
+    fmac fr0, fr7, fr5
+LterrainStep630:
+    fmov.s @(r0,r9), fr3
+LterrainStep631:
+    fsub fr4, fr3
+LterrainStep632:
+    fmov.s fr3, @r13
+LterrainStep633:
+    fmov fr3, fr7
+LterrainStep634:
+    fmul fr7, fr3
+LterrainStep635:
+    fcmp/gt fr5, fr3
+LterrainStep636:
+    bt LterrainStep661
+LterrainStep637:
+    mov r4, r2
+LterrainStep638:
+    shll2 r2
+LterrainStep639:
+    mov r4, r1
+LterrainStep640:
+    mov.w LterrainLiteral46, r3
+LterrainStep641:
+    add r1, r2
+LterrainStep642:
+    mov.l LterrainLiteral48, r0
+LterrainStep643:
+    shll2 r2
+LterrainStep644:
+    add r11, r3
+LterrainStep645:
+    exts.b r2, r2
+LterrainStep646:
+    mov.w @(r0,r2), r0
+LterrainStep647:
+    add r10, r3
+LterrainStep648:
+    mov.l @r3, r2
+LterrainStep649:
+    extu.w r0, r0
+LterrainStep650:
+    or r0, r2
+LterrainStep651:
+    mov.l r2, @r3
+LterrainStep652:
+    fmov fr4, fr3
+LterrainStep653:
+    fmul fr4, fr3
+LterrainStep654:
+    fmov fr5, fr4
+LterrainStep655:
+    fsub fr3, fr4
+LterrainStep656:
+    fcmp/gt fr6, fr4
+LterrainStep657:
+    bf LterrainStep661
+LterrainStep658:
+    mov r4, r0
+LterrainStep659:
+    fmov fr4, fr6
+LterrainStep660:
+    mov.b r0, @(H'C,r15)
+LterrainStep661:
+    add #H'1, r4
+LterrainStep662:
+    extu.b r4, r3
+LterrainStep663:
+    cmp/ge r8, r3
+LterrainStep664:
+    bf LterrainStep596
+LterrainStep665:
+    fldi0 fr3
+LterrainStep666:
+    fcmp/eq fr3, fr6
+LterrainStep667:
+    bt LterrainStep765
+LterrainStep668:
+    mov r11, r2
+LterrainStep669:
+    mov.l @(H'4,r15), r3
+LterrainStep670:
+    mov.b @(H'C,r15), r0
+LterrainStep671:
+    add #H'64, r2
+LterrainStep672:
+    add r3, r2
+LterrainStep673:
+    mov r0, r3
+LterrainStep674:
+    shll r0
+LterrainStep675:
+    add r3, r0
+LterrainStep676:
+    shll2 r0
+LterrainStep677:
+    exts.b r0, r4
+LterrainStep678:
+    mov #H'4, r0
+LterrainStep679:
+    add r4, r2
+LterrainStep680:
+    fmov.s @(r0,r13), fr2
+LterrainStep681:
+    fmov.s @r2, fr1
+LterrainStep682:
+    mov r11, r2
+LterrainStep683:
+    add #H'64, r2
+LterrainStep684:
+    fsub fr2, fr1
+LterrainStep685:
+    mov #H'8, r0
+LterrainStep686:
+    fmov.s fr1, @r12
+LterrainStep687:
+    mov.l @(H'4,r15), r3
+LterrainStep688:
+    fmov.s @(r0,r13), fr2
+LterrainStep689:
+    add r3, r2
+LterrainStep690:
+    add r4, r2
+LterrainStep691:
+    fmov.s @(r0,r2), fr1
+LterrainStep692:
+    fsub fr2, fr1
+LterrainStep693:
+    fmov fr1, @(r0,r12)
+LterrainStep694:
+    fmov.s @r12, fr2
+LterrainStep695:
+    fmov fr1, fr4
+LterrainStep696:
+    fdiv fr2, fr4
+LterrainStep697:
+    fmov fr13, fr5
+LterrainStep698:
+    fmov fr4, fr0
+LterrainStep699:
+    fmac fr0, fr4, fr5
+LterrainStep700:
+    fmov.s @r13, fr2
+LterrainStep701:
+    mova LterrainLiteral49, r0
+LterrainStep702:
+    fsub fr14, fr2
+LterrainStep703:
+    fmov.s fr2, @r13
+LterrainStep704:
+    fmov fr2, fr6
+LterrainStep705:
+    fmov fr5, fr1
+LterrainStep706:
+    fmul fr6, fr1
+LterrainStep707:
+    fmov.s @r0, fr2
+LterrainStep708:
+    mov #H'8, r0
+LterrainStep709:
+    fmov fr5, fr7
+LterrainStep710:
+    fmul fr15, fr7
+LterrainStep711:
+    fmul fr6, fr1
+LterrainStep712:
+    fmul fr2, fr1
+LterrainStep713:
+    fsqrt fr1
+LterrainStep714:
+    fmov fr1, fr6
+LterrainStep715:
+    fdiv fr7, fr1
+LterrainStep716:
+    fmul fr1, fr0
+LterrainStep717:
+    fmov.s fr1, @r14
+LterrainStep718:
+    fmov fr0, @(r0,r14)
+LterrainStep719:
+    fneg fr6
+LterrainStep720:
+    fmov fr6, fr5
+LterrainStep721:
+    fdiv fr7, fr5
+LterrainStep722:
+    fmov.s @(r0,r12), fr7
+LterrainStep723:
+    fmov fr0, fr8
+LterrainStep724:
+    fsub fr7, fr8
+LterrainStep725:
+    fmov.s @r14, fr9
+LterrainStep726:
+    fmov.s @r12, fr6
+LterrainStep727:
+    fsub fr6, fr9
+LterrainStep728:
+    fmov fr8, fr1
+LterrainStep729:
+    fmul fr8, fr1
+LterrainStep730:
+    fmov fr9, fr0
+LterrainStep731:
+    fmul fr5, fr4
+LterrainStep732:
+    fmac fr0, fr9, fr1
+LterrainStep733:
+    fmov fr4, fr9
+LterrainStep734:
+    fsub fr7, fr9
+LterrainStep735:
+    fmov fr5, fr10
+LterrainStep736:
+    fsub fr6, fr10
+LterrainStep737:
+    fmov fr1, fr8
+LterrainStep738:
+    fmov fr9, fr1
+LterrainStep739:
+    fmul fr9, fr1
+LterrainStep740:
+    fmov fr10, fr0
+LterrainStep741:
+    fmac fr0, fr10, fr1
+LterrainStep742:
+    fmov fr1, fr6
+LterrainStep743:
+    fcmp/gt fr6, fr8
+LterrainStep744:
+    bf LterrainStep747
+LterrainStep745:
+    fmov.s fr5, @r14
+LterrainStep746:
+    fmov fr4, @(r0,r14)
+LterrainStep747:
+    fmov.s @r14, fr2
+LterrainStep748:
+    mov r0, r1
+LterrainStep749:
+    fmov.s @r12, fr3
+LterrainStep750:
+    add r12, r1
+LterrainStep751:
+    fsub fr3, fr2
+LterrainStep752:
+    fmov.s fr2, @r14
+LterrainStep753:
+    fmov.s @(r0,r14), fr2
+LterrainStep754:
+    fmov.s @r1, fr3
+LterrainStep755:
+    fsub fr3, fr2
+LterrainStep756:
+    fmov fr2, @(r0,r14)
+LterrainStep757:
+    fmov.s @r14, fr4
+LterrainStep758:
+    fmov fr2, fr5
+LterrainStep759:
+    bsr LterrainMoveActor
+LterrainStep760:
+    mov.l @(H'8,r15), r4
+LterrainStep761:
+    mov.l @(H'8,r15), r3
+LterrainStep762:
+    mov.l @(H'8,r3), r2
+LterrainStep763:
+    or r8, r2
+LterrainStep764:
+    mov.l r2, @(H'8,r3)
+LterrainStep765:
+    mov.b @r15, r3
+LterrainStep766:
+    add #H'1, r3
+LterrainStep767:
+    mov.b r3, @r15
+LterrainStep768:
+    mov.b @r15, r2
+LterrainStep769:
+    mov #H'4, r3
+LterrainStep770:
+    extu.b r2, r2
+LterrainStep771:
+    cmp/ge r3, r2
+LterrainStep772:
+    bt LterrainStep775
+LterrainStep773:
+    bra LterrainStep555
+LterrainStep774:
+    nop
+LterrainStep775:
+    add #H'34, r15
+LterrainStep776:
+    lds.l @r15+,pr
+LterrainStep777:
+    fmov.s @r15+, fr12
+LterrainStep778:
+    fmov.s @r15+, fr13
+LterrainStep779:
+    fmov.s @r15+, fr14
+LterrainStep780:
+    fmov.s @r15+, fr15
+LterrainStep781:
+    mov.l @r15+, r8
+LterrainStep782:
+    mov.l @r15+, r9
+LterrainStep783:
+    mov.l @r15+, r10
+LterrainStep784:
+    mov.l @r15+, r11
+LterrainStep785:
+    mov.l @r15+, r12
+LterrainStep786:
+    mov.l @r15+, r13
+LterrainStep787:
+    rts
+LterrainStep788:
+    mov.l @r15+, r14
+LterrainLiteral45:
+    .DATA.W H'134
+LterrainLiteral46:
+    .DATA.W H'108
+    .RES.B 2
+LterrainLiteral47:
+    .DATA.L _kVfTerrainContactVolume+12
+LterrainLiteral48:
+    .DATA.L _kVfTerrainContactVolume+18
+LterrainLiteral49:
+    .DATA.L H'40800000
+    .EXPORT _VFCL_UpdateActorTerrain
+_VFCL_UpdateActorTerrain:
+    mov.l r14, @-r15
+LterrainStep789:
+    mov r4, r14
+LterrainStep790:
+    mov.l r13, @-r15
+LterrainStep791:
+    fmov.s fr15, @-r15
+LterrainStep792:
+    fmov.s fr14, @-r15
+LterrainStep793:
+    fmov.s fr13, @-r15
+LterrainStep794:
+    sts.l pr, @-r15
+LterrainStep795:
+    mov.l LterrainLiteral56, r3
+LterrainStep796:
+    add #-H'1C, r15
+LterrainStep797:
+    jsr @r3
+LterrainStep798:
+    mov.l @(H'C,r14), r4
+LterrainStep799:
+    mov.l LterrainLiteral57, r2
+LterrainStep800:
+    jsr @r2
+LterrainStep801:
+    mov r0, r4
+LterrainStep802:
+    mov.w LterrainLiteral50, r0
+LterrainStep803:
+    fmov.s @(r0,r14), fr3
+LterrainStep804:
+    mov #H'10, r0
+LterrainStep805:
+    fmov fr3, @(r0,r15)
+LterrainStep806:
+    mova LterrainLiteral58, r0
+LterrainStep807:
+    fmov.s @r0, fr3
+LterrainStep808:
+    mov.w LterrainLiteral51, r0
+LterrainStep809:
+    fmov.s @(r0,r14), fr2
+LterrainStep810:
+    mov #H'14, r0
+LterrainStep811:
+    fadd fr3, fr2
+LterrainStep812:
+    fmov fr2, @(r0,r15)
+LterrainStep813:
+    mov.w LterrainLiteral52, r0
+LterrainStep814:
+    fmov.s @(r0,r14), fr2
+LterrainStep815:
+    mov #H'18, r0
+LterrainStep816:
+    fmov fr2, @(r0,r15)
+LterrainStep817:
+    mov.w LterrainLiteral53, r0
+LterrainStep818:
+    mov.l LterrainLiteral59, r3
+LterrainStep819:
+    fmov.s @(r0,r14), fr2
+LterrainStep820:
+    add #-H'54, r0
+LterrainStep821:
+    fmov.s @(r0,r14), fr5
+LterrainStep822:
+    add #H'4C, r0
+LterrainStep823:
+    fsub fr2, fr5
+LterrainStep824:
+    fmov.s @(r0,r14), fr2
+LterrainStep825:
+    add #-H'54, r0
+LterrainStep826:
+    fmov.s @(r0,r14), fr4
+LterrainStep827:
+    jsr @r3
+LterrainStep828:
+    fsub fr2, fr4
+LterrainStep829:
+    mov.w LterrainLiteral54, r2
+LterrainStep830:
+    add r2, r0
+LterrainStep831:
+    exts.w r0, r4
+LterrainStep832:
+    mov.w r0, @r15
+LterrainStep833:
+    mov.l LterrainLiteral60, r3
+LterrainStep834:
+    neg r4, r4
+LterrainStep835:
+    jsr @r3
+LterrainStep836:
+    mov.l r4, @(H'4,r15)
+LterrainStep837:
+    mov.l LterrainLiteral61, r3
+LterrainStep838:
+    fmov fr0, fr15
+LterrainStep839:
+    jsr @r3
+LterrainStep840:
+    mov.l @(H'4,r15), r4
+LterrainStep841:
+    mova LterrainLiteral62, r0
+LterrainStep842:
+    fmov fr0, fr14
+LterrainStep843:
+    fmov.s @r0, fr4
+LterrainStep844:
+    mov #H'10, r0
+LterrainStep845:
+    fmov.s @(r0,r15), fr3
+LterrainStep846:
+    mov #H'10, r0
+LterrainStep847:
+    fmov fr4, fr0
+LterrainStep848:
+    mov r15, r5
+LterrainStep849:
+    fmac fr0, fr15, fr3
+LterrainStep850:
+    fneg fr14
+LterrainStep851:
+    add #H'10, r5
+LterrainStep852:
+    fmov fr3, @(r0,r15)
+LterrainStep853:
+    mov #H'18, r0
+LterrainStep854:
+    fmov.s @(r0,r15), fr3
+LterrainStep855:
+    mov #H'18, r0
+LterrainStep856:
+    fmac fr0, fr14, fr3
+LterrainStep857:
+    fmov fr3, @(r0,r15)
+LterrainStep858:
+    mov.l LterrainLiteral63, r13
+LterrainStep859:
+    jsr @r13
+LterrainStep860:
+    mov.l @(H'C,r14), r4
+LterrainStep861:
+    mov.w LterrainLiteral55, r0
+LterrainStep862:
+    mov r15, r5
+LterrainStep863:
+    fmov fr0, fr13
+LterrainStep864:
+    add #H'10, r5
+LterrainStep865:
+    fmov.s @(r0,r14), fr3
+LterrainStep866:
+    mova LterrainLiteral64, r0
+LterrainStep867:
+    fmov.s @r0, fr4
+LterrainStep868:
+    mov #H'C, r0
+LterrainStep869:
+    fsub fr3, fr13
+LterrainStep870:
+    fmul fr4, fr15
+LterrainStep871:
+    fmul fr4, fr14
+LterrainStep872:
+    fmov fr15, @(r0,r15)
+LterrainStep873:
+    mov #H'10, r0
+LterrainStep874:
+    fmov.s @(r0,r15), fr3
+LterrainStep875:
+    mov #H'10, r0
+LterrainStep876:
+    fadd fr15, fr3
+LterrainStep877:
+    fmov fr3, @(r0,r15)
+LterrainStep878:
+    mov #H'14, r0
+LterrainStep879:
+    fmov.s @(r0,r15), fr3
+LterrainStep880:
+    mov #H'14, r0
+LterrainStep881:
+    fadd fr13, fr3
+LterrainStep882:
+    fmov fr3, @(r0,r15)
+LterrainStep883:
+    mov #H'8, r0
+LterrainStep884:
+    fmov fr14, @(r0,r15)
+LterrainStep885:
+    mov #H'18, r0
+LterrainStep886:
+    fmov.s @(r0,r15), fr3
+LterrainStep887:
+    mov #H'18, r0
+LterrainStep888:
+    fadd fr14, fr3
+LterrainStep889:
+    fmov fr3, @(r0,r15)
+LterrainStep890:
+    jsr @r13
+LterrainStep891:
+    mov.l @(H'C,r14), r4
+LterrainStep892:
+    mov.w LterrainLiteral55, r0
+LterrainStep893:
+    mov r15, r5
+LterrainStep894:
+    fmov fr0, fr15
+LterrainStep895:
+    add #H'10, r5
+LterrainStep896:
+    fmov.s @(r0,r14), fr3
+LterrainStep897:
+    mov #H'C, r0
+LterrainStep898:
+    fsub fr3, fr15
+LterrainStep899:
+    fmov.s @(r0,r15), fr3
+LterrainStep900:
+    mov #H'10, r0
+LterrainStep901:
+    fmov.s @(r0,r15), fr2
+LterrainStep902:
+    mov #H'10, r0
+LterrainStep903:
+    fadd fr3, fr2
+LterrainStep904:
+    fmov fr2, @(r0,r15)
+LterrainStep905:
+    mov #H'14, r0
+LterrainStep906:
+    fmov.s @(r0,r15), fr2
+LterrainStep907:
+    mov #H'14, r0
+LterrainStep908:
+    fadd fr15, fr2
+LterrainStep909:
+    fmov fr2, @(r0,r15)
+LterrainStep910:
+    mov #H'8, r0
+LterrainStep911:
+    fmov.s @(r0,r15), fr2
+LterrainStep912:
+    mov #H'18, r0
+LterrainStep913:
+    fmov.s @(r0,r15), fr1
+LterrainStep914:
+    mov #H'18, r0
+LterrainStep915:
+    fadd fr2, fr1
+LterrainStep916:
+    fmov fr1, @(r0,r15)
+LterrainStep917:
+    jsr @r13
+LterrainStep918:
+    mov.l @(H'C,r14), r4
+LterrainStep919:
+    mov.w LterrainLiteral55, r0
+LterrainStep920:
+    fsub fr15, fr13
+LterrainStep921:
+    fmov fr0, fr4
+LterrainStep922:
+    fmov.s @(r0,r14), fr3
+LterrainStep923:
+    mova LterrainLiteral65, r0
+LterrainStep924:
+    fmov.s @r0, fr5
+LterrainStep925:
+    fabs fr13
+LterrainStep926:
+    fcmp/gt fr5, fr13
+LterrainStep927:
+    bt/s LterrainStep934
+LterrainStep928:
+    fsub fr3, fr4
+LterrainStep929:
+    fmov fr15, fr3
+LterrainStep930:
+    fsub fr4, fr3
+LterrainStep931:
+    fabs fr3
+LterrainStep932:
+    fcmp/gt fr5, fr3
+LterrainStep933:
+    bf LterrainStep949
+LterrainStep934:
+    mov.w LterrainLiteral52, r0
+LterrainStep935:
+    fmov.s @(r0,r14), fr3
+LterrainStep936:
+    add #H'54, r0
+LterrainStep937:
+    fmov.s @(r0,r14), fr5
+LterrainStep938:
+    add #-H'5C, r0
+LterrainStep939:
+    fsub fr3, fr5
+LterrainStep940:
+    fmov.s @(r0,r14), fr3
+LterrainStep941:
+    add #H'54, r0
+LterrainStep942:
+    fmov.s @(r0,r14), fr4
+LterrainStep943:
+    fsub fr3, fr4
+LterrainStep944:
+    bsr LterrainMoveActor
+LterrainStep945:
+    mov r14, r4
+LterrainStep946:
+    mov.l @(H'8,r14), r0
+LterrainStep947:
+    or #H'1,r0
+LterrainStep948:
+    mov.l r0, @(H'8,r14)
+LterrainStep949:
+    add #H'1C, r15
+LterrainStep950:
+    lds.l @r15+,pr
+LterrainStep951:
+    fmov.s @r15+, fr13
+LterrainStep952:
+    fmov.s @r15+, fr14
+LterrainStep953:
+    fmov.s @r15+, fr15
+LterrainStep954:
+    mov.l @r15+, r13
+LterrainStep955:
+    rts
+LterrainStep956:
+    mov.l @r15+, r14
+LterrainLiteral50:
+    .DATA.W H'160
+LterrainLiteral51:
+    .DATA.W H'164
+LterrainLiteral52:
+    .DATA.W H'168
+LterrainLiteral53:
+    .DATA.W H'1BC
+LterrainLiteral54:
+    .DATA.W H'8000
+LterrainLiteral55:
+    .DATA.W H'43C
+    .RES.B 2
+LterrainLiteral56:
+    .DATA.L _CHAR_GetTransformNode
+LterrainLiteral57:
+    .DATA.L _COLS_SelectCharacterMapQuery
+LterrainLiteral58:
+    .DATA.L H'3FC00000
+LterrainLiteral59:
+    .DATA.L _ArcTan2Fixed
+LterrainLiteral60:
+    .DATA.L _shenmue_dc_vfcl_sin
+LterrainLiteral61:
+    .DATA.L _shenmue_dc_vfcl_cos
+LterrainLiteral62:
+    .DATA.L H'3F199999
+LterrainLiteral63:
+    .DATA.L _vfGetCharacterGroundHeight
+LterrainLiteral64:
+    .DATA.L H'3E4CCCCC
+LterrainLiteral65:
+    .DATA.L H'3F000000
+    .ALIGN 4
+LterrainMoveActor:
+    mov.l LterrainMoveActorTarget,r0
+    jmp @r0
+    nop
+    .ALIGN 4
+LterrainMoveActorTarget:
+    .DATA.L _VFCL_MoveActorContact
+    .EXPORT _shenmue_dc_vfcl_read_unsigned_field
+_shenmue_dc_vfcl_read_unsigned_field:
+    mov.l r1,@-r15
+    swap.b r1,r0
+    mov.l r3,@-r15
+    extu.b r0,r3
+    mov.l @r2,r0
+    extu.b r1,r1
+    add #-32,r1
+    shld r3,r0
+    mov.l @r15+,r3
+    shld r1,r0
+    rts
+    mov.l @r15+,r1
+    .END

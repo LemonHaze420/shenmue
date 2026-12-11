@@ -1,0 +1,10 @@
+#include "shenmue_dc.h"
+#include "s1/task/char_hand_dc.h"
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+
+void HND_SetTargetFrame(int32_t frame, HandAnimationState *animation) {
+    HND_ComputeTargetDeltas(frame, animation);
+}
+
+#endif

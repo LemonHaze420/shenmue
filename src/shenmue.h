@@ -91,6 +91,14 @@
 #define SHENMUE_TIME "17:39:37"
 #define SHENMUE_DB_NAME "/Shenmue I/S1_D1_EU.BIN"
 #define SHENMUE_TAKE_ADDR 0x0c0200c8u
+#elif defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#define SHENMUE_TITLE SHENMUE_TITLE_S1
+#define SHENMUE_PLATFORM SHENMUE_PLATFORM_DC
+#define SHENMUE_REGION SHENMUE_REGION_US
+#define SHENMUE_KIND SHENMUE_KIND_RETAIL
+#define SHENMUE_TAKE "Shenmue ver. 1.00  "
+#define SHENMUE_DB_NAME "/US Shenmue I/US Shenmue I (AM2; DC) - Passport - Latest"
+#define SHENMUE_TAKE_ADDR 0x0c0200c8u
 #elif defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 /* Prototype. TAKE/date from Latest GameJam.1; not a retail SKU. */
 #define SHENMUE_TITLE SHENMUE_TITLE_S2

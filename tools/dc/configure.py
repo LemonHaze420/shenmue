@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Dreamcast source-object link from its build configuration."""
+"""Generate the Dreamcast source-object link from its build configuration, or partition an SHC original into its objects."""
 
 import argparse
 import json
@@ -54,15 +54,140 @@ def members(path):
             yield name, contents
 
 
+def partition(args, parser):
+    """Split an SHC-built original into translation-unit atoms and map them onto our objects."""
+    import bisect
+    import collections
+    import re
+    import struct
+    try:
+        import yaml
+        from check_image import read_symbols
+        from match_image import reference_bytes
+        from placement.shc_functions import Placer, tables, units
+        config = yaml.safe_load(args.config.read_text())
+        native, build = config["reference"], args.build_dir.resolve()
+        if config["options"]["compiler"] != "SHC":
+            raise ValueError("Only an SHC configuration is partitioned")
+        reference = reference_bytes(args.reference, native)
+        base, end, game = native["base"], native["end"], (native["game"]["start"], native["game"]["end"])
+        data0 = min(section["start"] for section in native["sections"] if section["kind"] == "data")
+        pairs, sizes = tables(read_symbols(args.config.parent / config["symbols"]))
+        starts = sorted(a for a in set(sizes) | set(pairs.values()) if game[0] <= a < game[1])
+        limits = [starts[i + 1] if i + 1 < len(starts) else game[1] for i in range(len(starts))]
+        n = len(starts)
+        byaddress = {a: name for name, a in pairs.items()}
+
+        def owner(address):
+            index = bisect.bisect_right(starts, address) - 1
+            return index if index >= 0 and address < limits[index] else None
+
+        together = [0] * (n + 1)
+        private = collections.defaultdict(set)
+        shared = bsrs = 0
+        for i, start in enumerate(starts):
+            offset, stop = 0, limits[i] - start
+            code_end = stop
+            while offset < min(stop, code_end):
+                pc = start + offset
+                word = struct.unpack_from("<H", reference, pc - base)[0]
+                top = word >> 12
+                target = None
+                if top == 0xD or word >> 8 == 0xC7:
+                    target = (pc & ~3) + 4 + (word & 0xFF) * 4
+                    if start < target < limits[i]:
+                        code_end = min(code_end, target - start)
+                    if top == 0xD and target + 4 <= end:
+                        value = struct.unpack_from("<I", reference, target - base)[0]
+                        value = (value & 0x0FFFFFFF) | 0x80000000
+                        if data0 <= value < end + 0x400000:
+                            private[value].add(i)
+                elif top == 0x9:
+                    target = pc + 4 + (word & 0xFF) * 2
+                    if start < target < limits[i]:
+                        code_end = min(code_end, target - start)
+                elif top == 0xB:
+                    disp = word & 0xFFF
+                    disp -= 0x1000 if disp & 0x800 else 0
+                    callee = owner(pc + 4 + disp * 2)
+                    if callee is not None and callee != i and starts[callee] == pc + 4 + disp * 2:
+                        lo, hi = min(i, callee), max(i, callee)
+                        together[lo + 1] += 1
+                        together[hi + 1] -= 1
+                        bsrs += 1
+                if target is not None and not start <= target < limits[i]:
+                    other = owner(target)
+                    if other is not None and abs(other - i) < 64:
+                        lo, hi = min(i, other), max(i, other)
+                        together[lo + 1] += 1
+                        together[hi + 1] -= 1
+                        shared += 1
+                offset += 2
+        run, joined = 0, [False] * n
+        for i in range(n):
+            run += together[i]
+            joined[i] = run > 0
+        local = {v: s for v, s in private.items() if starts[max(s)] - starts[min(s)] < 0x4000}
+        refs = collections.defaultdict(list)
+        for value, users in local.items():
+            for i in users:
+                refs[i].append(value)
+        order_break = [False] * n
+        for i in range(1, n):
+            before = [v for f in range(max(0, i - args.window), i) for v in refs[f]]
+            after = [v for f in range(i, min(n, i + args.window)) for v in refs[f]]
+            for lo, hi in ((data0, end), (end, end + 0x400000)):
+                b = [v for v in before if lo <= v < hi]
+                a = [v for v in after if lo <= v < hi]
+                if b and a and max(b) < min(a):
+                    order_break[i] = True
+        cuts = [0] + [i for i in range(1, n) if not joined[i] and starts[i] % 4 == 0]
+        placer = Placer(build, reference, pairs, sizes)
+        sequence = collections.defaultdict(list)
+        for function in placer.functions:
+            if function[3]:
+                sequence[function[3]].append(function[2])
+        position = {name: (module, index) for module, names in sequence.items() for index, name in enumerate(names)}
+        paths = {unit: re.sub(r"^src/(?:s1/)?", "", entry[0]) for unit, entry in units(build).items()}
+        atoms, summary = [], collections.Counter()
+        for k, c in enumerate(cuts):
+            e = cuts[k + 1] if k + 1 < len(cuts) else n
+            members = []
+            for i in range(c, e):
+                name = byaddress.get(starts[i])
+                where = position.get(name)
+                members.append({"address": "%08x" % starts[i], "name": name[1:] if name else None,
+                                "file": paths.get(where[0], where[0]) if where else None, "index": where[1] if where else None})
+            paired = all(m["name"] and m["file"] for m in members)
+            files = sorted({m["file"] for m in members if m["file"]})
+            clean = paired and len(files) == 1 and [m["index"] for m in members] == list(range(members[0]["index"], members[0]["index"] + len(members)))
+            state = "clean" if clean else "one_file" if paired and len(files) == 1 else "paired" if paired else "partial" if files else "unpaired"
+            atoms.append({"start": "%08x" % starts[c], "end": "%08x" % limits[e - 1], "strong_start": order_break[c] or c == 0,
+                          "state": state, "files": files, "members": members})
+            summary[state] += 1
+            summary[state + "_functions"] += len(members)
+        summary["atoms"] = len(atoms)
+        write(build / "matching" / "units.json", json.dumps({"summary": summary, "bsr_edges": bsrs, "shared_pool_edges": shared, "atoms": atoms}, indent=1))
+        print(f"[link] {json.dumps(dict(summary, bsr_edges=bsrs, shared_pool_edges=shared))}; {build / 'matching' / 'units.json'}")
+    except (ImportError, OSError, ValueError, KeyError) as error:
+        parser.exit(2, f"[link] {error}\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--build-dir", type=Path, required=True)
-    parser.add_argument("--sdk-dir", type=Path, required=True)
-    parser.add_argument("--syscalls", type=Path, required=True)
+    parser.add_argument("--sdk-dir", type=Path)
+    parser.add_argument("--syscalls", type=Path)
     parser.add_argument("--library", type=Path, action="append", default=[])
     parser.add_argument("--splat-root", type=Path)
+    parser.add_argument("--reference", type=Path, help="SHC: the original image to partition into translation units")
+    parser.add_argument("--window", type=int, default=40, help="SHC: functions on each side that decide a data-order break")
     args = parser.parse_args()
+    if args.reference:
+        return partition(args, parser)
+    if not args.sdk_dir or not args.syscalls:
+        parser.error("the following arguments are required: --sdk-dir, --syscalls")
     if args.splat_root:
         sys.path.insert(0, str(args.splat_root.resolve() / "src"))
     try:

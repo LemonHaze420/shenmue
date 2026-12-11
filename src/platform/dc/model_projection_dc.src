@@ -1,0 +1,53 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _PrepareModelProjectionMatrix
+    .ALIGN 4
+_PrepareModelProjectionMatrix:
+    FMOV.S FR12,@-R15
+    FMOV.S FR13,@-R15
+    FMOV.S FR14,@-R15
+    FMOV.S FR15,@-R15
+    fschg
+    fmov @r4+,dr0
+    fmov @r4+,dr2
+    fmov @r4+,dr4
+    fmov @r4+,dr6
+    fmov @r4+,dr8
+    fmov @r4+,dr10
+    fmov @r4+,dr12
+    fmov @r4+,dr14
+    fschg
+    frchg
+    ftrv xmtrx,fv0
+    ftrv xmtrx,fv4
+    ftrv xmtrx,fv8
+    ftrv xmtrx,fv12
+    frchg
+    fmov @r5+,fr0
+    fmov @r5+,fr1
+    fmov @r5+,fr2
+    fmov @r5+,fr3
+    fmov @r5+,fr4
+    fmov @r5+,fr5
+    fmov @r5+,fr6
+    fmov @r5+,fr7
+    fmov @r5+,fr8
+    fmov @r5+,fr9
+    fmov @r5+,fr10
+    fmov @r5+,fr11
+    fmov @r5+,fr12
+    fmov @r5+,fr13
+    fmov @r5+,fr14
+    fmov @r5+,fr15
+    frchg
+    ftrv xmtrx,fv0
+    ftrv xmtrx,fv4
+    ftrv xmtrx,fv8
+    ftrv xmtrx,fv12
+    frchg
+    FMOV.S @R15+,FR15
+    FMOV.S @R15+,FR14
+    FMOV.S @R15+,FR13
+    FMOV.S @R15+,FR12
+    RTS
+    NOP
+    .END

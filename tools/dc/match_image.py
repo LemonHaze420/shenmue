@@ -10,6 +10,7 @@ import struct
 import subprocess
 
 from build_disc import find_boot_file, payload_sector, read_tracks
+from check_image import inspect, read_symbols, write_rows
 
 
 ELF_HEADER = struct.Struct("<16sHHIIIIIHHHHHH")
@@ -228,7 +229,7 @@ def function_key(name):
     return "".join(result) + name[end:]
 
 
-def compare_functions(reference, candidate, base, symbol_path, elf, lo=0, hi=1 << 32):
+def function_table(elf):
     starts, sized = {}, {}
     for _, name, symbol in elf.symbols():
         if symbol[3] & 15 == 2 and symbol[5] < len(elf.sections) and elf.sections[symbol[5]][2] & 4:
@@ -242,6 +243,10 @@ def compare_functions(reference, candidate, base, symbol_path, elf, lo=0, hi=1 <
             later = [value for value in ordered[index] if value > address]
             size = (later[0] if later else section[3] + section[5]) - address
         ours[name] = (address, size)
+    return ours
+
+
+def compare_functions(reference, candidate, base, symbol_path, ours, lo=0, hi=1 << 32):
     pad = (b"\x09\x00", b"\x00\x00")
 
     def trim(blob):
@@ -313,12 +318,155 @@ def compare(reference, candidate, base):
             "different_bytes": extent - equal, "masked_bytes": 0, "match": reference == candidate, "first_differences": differences}
 
 
+def summarise(result, reference, candidate, config, config_dir, ours, named, key, output, data=frozenset()):
+    native, symbols = config["reference"], config_dir / config["symbols"]
+    result["functions"] = compare_functions(reference, candidate, native["base"], symbols, ours)
+    if "game" in native:
+        result["game_functions"] = compare_functions(reference, candidate, native["base"], symbols, ours, native["game"]["start"], native["game"]["end"])
+    result["sections"] = []
+    for section in native["sections"]:
+        start, end = section["start"] - native["base"], section["end"] - native["base"]
+        result["sections"].append(dict(name=section["name"], **compare(reference[start:end], candidate[start:end], section["start"])))
+    aliases = {}
+    for name in ours:
+        aliases.setdefault(key(name), []).append(name)
+
+    def locate(name, address, size):
+        if name not in ours:
+            matches = aliases.get(key(name), [])
+            if len(matches) != 1:
+                return "unpaired"
+            name = matches[0]
+        return ours[name]
+
+    report, rows, classes = inspect(reference, candidate, native, read_symbols(symbols), named, locate, key, data)
+    write_rows(output / "functions.tsv", rows)
+    return report, classes
+
+
+def announce(result, reference, candidate):
+    for label in ("functions", "game_functions"):
+        if label in result:
+            functions = result[label]
+            print(f"[match] {label.replace('_', ' ')}: {functions['exact']}/{functions['total']} byte-exact "
+                  f"({functions['exact_percent']}%); {functions['exact'] + functions['instruction_equivalent']}/{functions['total']} "
+                  f"instruction-equivalent excluding literal data ({functions['instruction_equivalent_percent']}%); "
+                  f"{functions['unpaired']} unpaired", flush=True)
+    state = "MATCH" if result["match"] else "MISMATCH"
+    print(f"[match] 1ST_READ.BIN: {state}; {result['equal_bytes']}/{max(len(reference), len(candidate))} identical bytes; no masks", flush=True)
+    for label in ("functions", "game_functions"):
+        if label in result["checker"]:
+            rows = result["checker"][label]
+            print(f"[match] {label.replace('_', ' ')} rows: {rows['raw_exact']} raw-exact, {rows['trimmed_exact']} trimmed-exact, "
+                  f"{rows['relocated_only']} relocated only, {rows['unverified_addresses']} unverified addresses, "
+                  f"{rows['different']} different of {rows['total']}", flush=True)
+
+
+def shape(word):
+    top = word >> 12
+    if top in (0x7, 0x9, 0xA, 0xB, 0xD, 0xE):
+        return top << 12
+    if top in (0x8, 0xC):
+        return word & 0xFF00
+    if top == 0x5 or top == 0x1:
+        return top << 12
+    return word & 0xF00F
+
+
+def original_shape(reference, base, address, size):
+    words, offset, limit = [], 0, size
+    while offset + 2 <= limit:
+        word = struct.unpack_from("<H", reference, address - base + offset)[0]
+        if word >> 12 == 0xD:
+            target = ((address + offset) & ~3) + 4 + (word & 0xFF) * 4 - address
+            if offset < target < limit:
+                limit = target
+        if word >> 8 == 0x91 or word >> 12 == 0x9:
+            target = address + offset + 4 + (word & 0xFF) * 2 - address
+            if offset < target < limit:
+                limit = target
+        words.append(shape(word))
+        offset += 2
+    while words and words[-1] in (shape(0x0009), 0):
+        words.pop()
+    return words
+
+
+def score_pairs(placer, reference, base, names, output):
+    """Rank original functions for our named functions by register-insensitive instruction shape."""
+    import difflib
+    pairs, sizes, wanted = placer.pairs, placer.sizes, set(names)
+    taken = {address for name, address in pairs.items() if name not in wanted}
+    cache, rows = {}, []
+    for name in names:
+        if name not in placer.byname:
+            continue
+        function = placer.byname[name]
+        mine = [shape(struct.unpack_from("<H", placer.ours, at - base)[0]) for at in range(function[0], function[1], 2) if at in placer.instructions]
+        current = pairs.get(name)
+        now = 0.0
+        if current in sizes:
+            theirs = original_shape(reference, base, current, sizes.get(current, 0))
+            now = difflib.SequenceMatcher(None, mine, theirs, autojunk=False).ratio() if mine and theirs else 0.0
+        ranked = []
+        for address, size in sizes.items():
+            if address in taken or not size or not 0.5 * len(mine) <= size / 2 <= 2.0 * len(mine) + 8:
+                continue
+            if address not in cache:
+                cache[address] = original_shape(reference, base, address, size)
+            theirs = cache[address]
+            matcher = difflib.SequenceMatcher(None, mine, theirs, autojunk=False)
+            if matcher.real_quick_ratio() < now:
+                continue
+            ranked.append((matcher.ratio() if mine and theirs else 0.0, address))
+        ranked.sort(reverse=True)
+        best = ranked[0] if ranked else (0.0, 0)
+        rows.append((name[1:], current or 0, now, best[1], best[0], ranked[1][0] if len(ranked) > 1 else 0.0, len(mine)))
+        print("%-44s now %08x %.2f  best %08x %.2f  next %.2f  n=%d" % rows[-1], flush=True)
+    lines = ["name\tcurrent\tcurrent_score\tbest\tbest_score\tsecond_score\tinstructions\n"]
+    lines.extend("%s\t%08x\t%.3f\t%08x\t%.3f\t%.3f\t%d\n" % row for row in rows)
+    write(output, "".join(lines))
+
+
+def match_listing(args, config, output):
+    """Compare an SHC build, which has a link map and compiler listings in place of an ELF."""
+    from placement.shc_functions import Placer, tables
+    native, config_dir = config["reference"], args.config.parent
+    reference = reference_bytes(args.reference, native)
+    rows = read_symbols(config_dir / config["symbols"])
+    placer = Placer(args.build_dir.resolve(), reference, *tables(rows))
+    candidate, ours = placer.ours, placer.extents()
+    names = {row[0] for row in rows}
+    result = compare(reference, candidate, native["base"])
+    result.update(reference_sha256=hashlib.sha256(reference).hexdigest(), candidate_sha256=hashlib.sha256(candidate).hexdigest(),
+                  native_functions=len(names), paired_function_names=len(names.intersection(ours)),
+                  objdiff_scope="none; the SHC link has no ELF")
+    report, classes = summarise(result, reference, candidate, config, config_dir, ours, placer.named(), str, output, placer.literals)
+    extents = {}
+    for start, end, section, _ in placer.sections:
+        extent = extents.setdefault(section, [start, end])
+        extent[0], extent[1] = min(extent[0], start), max(extent[1], end)
+    result["source_sections"] = [{"name": name, "start": f"0x{start:08x}", "size": end - start, "bss": name.startswith("B")}
+                                for name, (start, end) in extents.items()]
+    result.update(checker=report, byte_classes=classes)
+    write(output / "image.json", json.dumps(result, indent=2) + "\n")
+    announce(result, reference, candidate)
+    print(f"[match] {result['paired_function_names']}/{len(names)} native function names paired")
+    print(f"[match] whole-image comparison: {output / 'image.json'}")
+    if args.score:
+        wanted = ["_" + line.split("\t")[0] for line in args.score.read_text().splitlines() if line.strip()]
+        score_pairs(placer, reference, native["base"], wanted, output / "scores.tsv")
+    return 0 if result["match"] else 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--elf", type=Path)
+    parser.add_argument("--build-dir", type=Path, help="SHC build directory, in place of --candidate and --elf")
+    parser.add_argument("--score", type=Path, help="Names of our functions to rank original functions for (SHC builds)")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--objdiff", type=Path)
     parser.add_argument("--summary-only", action="store_true", help="Compare bytes and functions without running objdiff")
@@ -344,6 +492,10 @@ def main():
                 raise ValueError("Resource output must not replace its input files")
             write(destination, contents)
             return 0
+        if config["options"]["compiler"] == "SHC":
+            if not args.build_dir:
+                raise ValueError("An SHC comparison requires --build-dir")
+            return match_listing(args, config, output)
         if not args.candidate or not args.elf or (not args.objdiff and not args.summary_only):
             raise ValueError("Comparison requires --candidate, --elf and either --objdiff or --summary-only")
         generated = [output / name for name in ("reference/1ST_READ.BIN", "expected.o", "current.o", "objdiff.json", "report.json", "image.json")]
@@ -368,26 +520,13 @@ def main():
                       paired_function_names=len({function_key(name) for name in names}.intersection(
                           function_key(name) for _, name, _ in elf.symbols())),
                       objdiff_scope="functions; all image bytes are checked in image.json")
-        symbols = args.config.parent / config["symbols"]
-        result["functions"] = compare_functions(reference, candidate, native["base"], symbols, elf)
-        if "game" in native:
-            result["game_functions"] = compare_functions(reference, candidate, native["base"], symbols, elf, native["game"]["start"], native["game"]["end"])
-        result["sections"] = []
-        for section in native["sections"]:
-            start, end = section["start"] - native["base"], section["end"] - native["base"]
-            result["sections"].append(dict(name=section["name"], **compare(reference[start:end], candidate[start:end], section["start"])))
+        named = [(symbol[1], symbol[2], name) for _, name, symbol in elf.symbols() if name and 0 < symbol[5] < len(elf.sections)]
+        report, classes = summarise(result, reference, candidate, config, args.config.parent, function_table(elf), named, function_key, output)
         result["source_sections"] = [{"name": name, "start": f"0x{section[3]:08x}", "size": section[5], "bss": section[1] == 8}
                                     for name, section in zip(elf.names, elf.sections) if section[2] & 2]
+        result.update(checker=report, byte_classes=classes)
         write(output / "image.json", json.dumps(result, indent=2) + "\n")
-        state = "MATCH" if result["match"] else "MISMATCH"
-        for label in ("functions", "game_functions"):
-            if label in result:
-                functions = result[label]
-                print(f"[match] {label.replace('_', ' ')}: {functions['exact']}/{functions['total']} byte-exact "
-                      f"({functions['exact_percent']}%); {functions['exact'] + functions['instruction_equivalent']}/{functions['total']} "
-                      f"instruction-equivalent excluding literal data ({functions['instruction_equivalent_percent']}%); "
-                      f"{functions['unpaired']} unpaired", flush=True)
-        print(f"[match] 1ST_READ.BIN: {state}; {result['equal_bytes']}/{max(len(reference), len(candidate))} identical bytes; no masks", flush=True)
+        announce(result, reference, candidate)
         print(f"[match] comparing {len(names)} native functions", flush=True)
         if not args.summary_only:
             subprocess.run([str(args.objdiff.resolve()), "report", "generate", "-p", str(output), "-o", str(output / "report.json"),

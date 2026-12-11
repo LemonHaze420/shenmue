@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Link recovered S2 sections at native addresses using an external reference."""
+"""Place recovered functions at native addresses over an external reference and measure the result."""
 
 import argparse
 import hashlib
@@ -11,6 +11,7 @@ import shlex
 import subprocess
 import sys
 
+from check_image import generated, inspect, read_symbols, write_rows
 from match_image import Elf, compare, reference_bytes, write
 
 
@@ -63,13 +64,65 @@ def measure(elf_path, binary, reference, config, config_dir, output):
             offset = address - config["base"]
             exact = trim(reference[offset:offset + size]) == trim(image[offset:offset + size])
             counts["exact" if exact else "different"] += 1
+    named = [(symbol[1], symbol[2], name) for _, name, symbol in elf.symbols() if name and 0 < symbol[5] < len(elf.sections)]
+
+    def locate(name, address, size):
+        name = norm(name)
+        return "original_used" if name in original else (names[name], size) if name in names else "unpaired"
+
+    report = inspect(reference, image, config, read_symbols(config_dir / "symbols.txt"), named, locate, norm)
+    finish(result, counts, report, reference, image, output, "s2-dc")
+
+
+def finish(result, counts, report, reference, image, output, label):
     counts["exact_percent"] = round(100 * counts["exact"] / counts["total"], 2)
     result.update(game_functions=counts, file_percent=round(100 * result["equal_bytes"] / len(reference), 2),
                   reference_sha256=hashlib.sha256(reference).hexdigest(), candidate_sha256=hashlib.sha256(image).hexdigest(),
-                  reference_backed=True, comparison="Whole placed image; retained original boot, library and data bytes included")
+                  reference_backed=True, comparison="Whole placed image; retained original boot, library and data bytes included",
+                  checker=report[0], byte_classes=report[2])
     write(output / "image.json", json.dumps(result, indent=2) + "\n")
-    print(f"[s2-dc] file: {result['file_percent']:.2f}%; recovered game functions: "
+    write_rows(output / "functions.tsv", report[1])
+    print(f"[{label}] file: {result['file_percent']:.2f}%; recovered game functions: "
           f"{counts['exact']}/{counts['total']} ({counts['exact_percent']:.2f}%); retained originals excluded from function count", flush=True)
+    rows = report[0].get("game_functions", report[0]["functions"])
+    print(f"[{label}] game function rows: {rows['raw_exact']} raw-exact, {rows['trimmed_exact']} trimmed-exact, "
+          f"{rows['relocated_only']} relocated only, {rows['unverified_addresses']} unverified addresses, {rows['different']} different", flush=True)
+
+
+def place_listing(args, build, config, config_dir, reference, output):
+    """SHC compiles one code section per file, so its functions are placed as bytes over the reference instead of by a link."""
+    from placement.shc_functions import place
+    rows = read_symbols(config_dir / "symbols.txt")
+    atoms = json.loads(args.atoms.read_text())["atoms"] if args.atoms else None
+    image, placer, status, placed, states = place(build, reference, rows, args.safe, args.extend_pool, atoms)
+    write(output / "1ST_READ.BIN", image)
+    write(output / "placed.tsv", "".join("%s\t%08x\t%d\n" % (name, address, length) for address, (name, length) in sorted(placed.items())))
+    suspects = []
+    for name in sorted(placer.pairs, key=lambda n: placer.pairs[n]):
+        if name.startswith("@") or name not in placer.byname or not placer.sizes.get(placer.pairs[name]):
+            continue
+        data, _, _ = placer.build_function(name, reference)
+        if data is not None:
+            address = placer.pairs[name]
+            native = reference[address - config["base"]:address - config["base"] + len(data)]
+            same = sum(data[i:i + 2] == native[i:i + 2] for i in range(0, len(data) - 1, 2))
+            if same * 4 < len(data) // 2:
+                suspects.append("%s\t%08x\t%d\t%d\n" % (name[1:], address, len(data), same))
+    write(output / "suspect.tsv", "".join(suspects))
+
+    def locate(name, address, size):
+        if address in placed:
+            return address, min(placed[address][1] or size, size)
+        return "unpaired" if generated(name, address) or name not in placer.byname else "original_used"
+
+    known = [(address, size, None if generated(name, address) else name) for name, address, size, _ in rows]
+    report = inspect(reference, image, config, rows, known, locate)
+    game = report[0]["game_functions"]
+    counts = dict(total=game["total"], exact=game["trimmed_exact"], original_used=game.get("original_used", 0), unpaired=game.get("unpaired", 0),
+                  relocated=0, different=game["relocated_only"] + game["unverified_addresses"] + game["different"] + game.get("unsized", 0))
+    result = compare(reference, image, config["base"])
+    result.update(placement=dict(status), points=len(placer.point), regions=len(placer.delta))
+    finish(result, counts, report, reference, image, output, "s1-dc")
 
 
 def main():
@@ -77,15 +130,24 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--build-dir", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True)
-    parser.add_argument("--binutils-prefix", required=True)
+    parser.add_argument("--binutils-prefix")
+    parser.add_argument("--safe", action="store_true", help="SHC: place only functions that reproduce the reference")
+    parser.add_argument("--extend-pool", action="store_true", help="SHC: let a function use the bytes up to the next row")
+    parser.add_argument("--atoms", type=Path, help="SHC: translation-unit atoms from configure.py to place as groups")
     args = parser.parse_args()
     try:
         import yaml
         build, config_path = args.build_dir.resolve(), args.config.resolve()
-        config_dir, config = config_path.parent, yaml.safe_load(config_path.read_text())["reference"]
+        config_dir, settings = config_path.parent, yaml.safe_load(config_path.read_text())
+        config = settings["reference"]
         reference = reference_bytes(args.reference.resolve(), config)
         output = build / "placed"
         output.mkdir(exist_ok=True)
+        if settings["options"]["compiler"] == "SHC":
+            place_listing(args, build, config, config_dir, reference, output)
+            return 0
+        if not args.binutils_prefix:
+            raise ValueError("A GCC placement requires --binutils-prefix")
         write(output / "reference.bin", reference)
         env = dict(os.environ, S2_BINUTILS_PREFIX=args.binutils_prefix, GJ_CONFIG=str(config_path),
                    GJ_NORMAL_MAP=str(build / "shenmue2_dc.map"), GJ_BSS_START=hex(config["sections"][-1]["start"]),

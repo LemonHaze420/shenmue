@@ -1,0 +1,17 @@
+options:
+  basename: shenmue1
+  platform: sh4
+  compiler: SHC
+  endianness: little
+  definition: SHENMUE_TARGET_S1_DC_PASSPORT
+reference:
+  sha256: c3dbf4924d0dceac5e7155299cbc291af7eff2825aa0ef15a798e4ab3d451a63
+  base: 0x8c010000
+  end: 0x8c4e2000
+  game: {start: 0x8c0be374, end: 0x8c255d14}
+  sections:
+    - {name: .text, kind: code, start: 0x8c010000, end: 0x8c29fe90}
+    - {name: .data, kind: data, start: 0x8c29fe90, end: 0x8c4e2000}
+objects: objects.txt
+file_options: fileopts.tsv
+symbols: symbols.txt

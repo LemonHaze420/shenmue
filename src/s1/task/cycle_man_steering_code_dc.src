@@ -1,0 +1,1824 @@
+    .IMPORT _CAME_IsPointInTerrainQuad
+    .IMPORT _CHAR_GetPosition
+    .IMPORT _CHAR_SetWorldYaw
+    .IMPORT _COLS_ResolveSelectedCollisionFunction
+    .IMPORT _COLS_TestCirclePoint
+    .IMPORT _COLS_TestMapSegment
+    .IMPORT _CalculateCycleMotionSpeed
+    .IMPORT _CalculateCyclePointDistance
+    .IMPORT _CalculateFixedCosine
+    .IMPORT _CalculateFixedSine
+    .IMPORT _CheckIsPointIntersectWith
+    .IMPORT _CosFixed
+    .IMPORT _FindConfiguredCycle
+    .IMPORT _MAPCTRL_GetCollisionMask
+    .IMPORT _MOTI_GetCurrentAnimationId
+    .IMPORT _MOTI_SetPendingAnimation
+    .IMPORT _MOTI_SetPlaybackRate
+    .IMPORT _MOTM_SetBudgeted
+    .IMPORT _MOTN_getMOTM
+    .IMPORT _MapProbe_UpdateIntersectionStateAtPoint
+    .IMPORT _SCNT_GetFreeTalkCurrentCharacter
+    .IMPORT _Shenmue_Atan2DirectFixed
+    .IMPORT _Shenmue_Atan2Fixed
+    .IMPORT _SinFixed
+    .IMPORT _TickTargetApproach
+    .IMPORT _UpdateFlags
+    .IMPORT _Vector3_NormalizeInPlace
+    .IMPORT _charaGetWorldYaw
+    .IMPORT _g_RunningPrograms
+    .IMPORT _g_SimSetHead
+    .IMPORT _g_areaIdCopy
+    .IMPORT _g_bGlobalFlag
+    .IMPORT _g_cyclePlayerPosition
+    .IMPORT _g_playerMnrBCycle
+    .IMPORT _g_steeringRegionAreaId
+    .IMPORT _g_steeringRegionCounters
+    .IMPORT _g_steeringRegions
+    .IMPORT _ryoBlockControl
+    .IMPORT _ryoGetControlMode
+    .IMPORT _ryoReleaseControlBlock
+
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .RES.B 2
+    .EXPORT _BeginDirectWaypointPath
+_BeginDirectWaypointPath:
+    mov.l	r14,@-r15
+    mov	r4,r14
+    mov.l	r13,@-r15
+    mov	r5,r13
+    mov.l	r12,@-r15
+    mov	#0,r12
+    mov.l	r11,@-r15
+    sts.l	pr,@-r15
+    add	#-4,r15
+    mov.l	r6,@r15
+    mov.w	Llive_cycle_direct_waypoint_begin_point4,r0
+    mov.l	r12,@(r0,r14)
+    add	#4,r0
+    mov.l	r12,@(r0,r14)
+    add	#4,r0
+    mov.l	r12,@(r0,r14)
+    add	#4,r0
+    fldi0	fr4
+    fmov.s	fr4,@(r0,r14)
+    add	#-12,r0
+    mov.l	@(4,r14),r3
+    mov.l	r3,@(r0,r14)
+    add	#4,r0
+    mov.l	@(4,r13),r2
+    mov	#5,r3
+    mov.l	r2,@(r0,r14)
+    mov	#16,r0
+    fmov.s	@(r0,r13),fr3
+    mov.w	Llive_cycle_direct_waypoint_begin_point5,r0
+    fmov.s	fr3,@(r0,r14)
+    mov	#32,r0
+    mov.l	r3,@(28,r14)
+    fmov.s	fr4,@(r0,r14)
+    mov	#100,r0
+    mov.l	@(8,r13),r3
+    mov	r14,r4
+    mov.w	r3,@(r0,r14)
+    mov	#96,r0
+    mov.l	@(12,r13),r2
+    mov	r2,r5
+    mov.l	r2,@(r0,r14)
+    bsr	Llive_cycle_direct_waypoint_begin_call0
+    add	#36,r4
+    mov.w	Llive_cycle_direct_waypoint_begin_point6,r1
+    mov.l	@(4,r13),r0
+    cmp/eq	r1,r0
+    bt.s	Llive_cycle_direct_waypoint_begin_point0
+    fmov	fr0,fr4
+    mov.w	Llive_cycle_direct_waypoint_begin_point7,r1
+    cmp/eq	r1,r0
+Llive_cycle_direct_waypoint_begin_point0:
+    mova	Llive_cycle_direct_waypoint_begin_point9,r0
+    fmov.s	@r0,fr3
+    fcmp/gt	fr3,fr4
+    bt	Llive_cycle_direct_waypoint_begin_point1
+    mova	Llive_cycle_direct_waypoint_begin_point10,r0
+    fmov.s	@r0,fr3
+    fcmp/gt	fr4,fr3
+    bf	Llive_cycle_direct_waypoint_begin_point2
+Llive_cycle_direct_waypoint_begin_point1:
+    mov.w	Llive_cycle_direct_waypoint_begin_point8,r0
+    mov	#1,r3
+    mov.l	@(r0,r14),r2
+    mov	#102,r0
+    mov.l	r2,@(4,r14)
+    mov.w	r3,@(r0,r14)
+    mov	#16,r0
+    fmov.s	@(r0,r13),fr3
+    mov	#24,r0
+    fmov.s	fr3,@(r0,r14)
+    mov	#92,r0
+    fmov.s	fr3,@(r0,r14)
+    mov	#96,r0
+    mov.l	@(r0,r14),r3
+    mov.l	@r3,r2
+    mov.l	r2,@(36,r14)
+    mov.l	@(4,r3),r2
+    mov.l	r2,@(40,r14)
+    mov.l	@(8,r3),r2
+    bra	Llive_cycle_direct_waypoint_begin_point3
+    mov.l	r2,@(44,r14)
+Llive_cycle_direct_waypoint_begin_point2:
+    mov.w	Llive_cycle_direct_waypoint_begin_point4,r0
+    mov.l	@(r0,r14),r0
+    mov.l	r0,@(4,r14)
+    mov	#102,r0
+    mov.w	r12,@(r0,r14)
+Llive_cycle_direct_waypoint_begin_point3:
+    mov	#102,r0
+    mov	r14,r12
+    mov.w	@(r0,r14),r11
+    mov	#96,r0
+    mov.l	@(r0,r14),r2
+    add	#96,r0
+    extu.w	r11,r11
+    mov	r14,r13
+    mov	r11,r3
+    shll	r11
+    add	r3,r11
+    mov.l	@(4,r14),r3
+    shll2	r11
+    add	r2,r11
+    mov.l	r3,@(r0,r14)
+    mov.l	@r15,r2
+    add	#36,r12
+    tst	r2,r2
+    bt.s	Llive_cycle_direct_waypoint_begin_point13
+    add	#48,r13
+    mov.l	Llive_cycle_direct_waypoint_begin_point11,r3
+    mov	#112,r0
+    mov.l	@(4,r14),r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    fmov	fr0,fr2
+    mov	#88,r0
+    fldi0	fr3
+    fcmp/eq	fr3,fr2
+    bf.s	Llive_cycle_direct_waypoint_begin_point14
+    fmov.s	fr0,@(r0,r14)
+    mova	Llive_cycle_direct_waypoint_begin_point12,r0
+    fmov.s	@r0,fr2
+    mov	#88,r0
+    bra	Llive_cycle_direct_waypoint_begin_point14
+    fmov.s	fr2,@(r0,r14)
+Llive_cycle_direct_waypoint_begin_point4:
+    .DATA.W H'B8
+Llive_cycle_direct_waypoint_begin_point5:
+    .DATA.W H'C4
+Llive_cycle_direct_waypoint_begin_point6:
+    .DATA.W H'2C6
+Llive_cycle_direct_waypoint_begin_point7:
+    .DATA.W H'2C7
+Llive_cycle_direct_waypoint_begin_point8:
+    .DATA.W H'BC
+    .RES.B 16
+Llive_cycle_direct_waypoint_begin_point9:
+    .DATA.L H'40C00000
+Llive_cycle_direct_waypoint_begin_point10:
+    .DATA.L H'3E999999
+Llive_cycle_direct_waypoint_begin_point11:
+    .DATA.L _CalculateCycleMotionSpeed
+Llive_cycle_direct_waypoint_begin_point12:
+    .DATA.L H'3D2AAAAA
+Llive_cycle_direct_waypoint_begin_point13:
+    mova	Llive_cycle_direct_waypoint_begin_point15,r0
+    fmov.s	@r0,fr3
+    mov	#88,r0
+    fmov.s	fr3,@(r0,r14)
+Llive_cycle_direct_waypoint_begin_point14:
+    fmov.s	@r12,fr2
+    mov	#4,r0
+    fmov.s	@r11,fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@r13
+    fmov.s	@(r0,r12),fr2
+    fmov.s	@(r0,r11),fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r13)
+    mov	#8,r0
+    fmov.s	@(r0,r12),fr2
+    fmov.s	@(r0,r11),fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r13)
+    mov.l	Llive_cycle_direct_waypoint_begin_point16,r3
+    jsr	@r3
+    mov	r13,r4
+    mov	#76,r0
+    fmov.s	fr0,@(r0,r14)
+    mov	#8,r0
+    mov.l	Llive_cycle_direct_waypoint_begin_point17,r3
+    fmov.s	@(r0,r13),fr5
+    jsr	@r3
+    fmov.s	@r13,fr4
+    add	#4,r15
+    lds.l	@r15+,pr
+    mov	#80,r1
+    add	r14,r1
+    mov.l	r0,@r1
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 172
+Llive_cycle_direct_waypoint_begin_point15:
+    .DATA.L H'3D2AAAAA
+Llive_cycle_direct_waypoint_begin_point16:
+    .DATA.L _Vector3_NormalizeInPlace
+Llive_cycle_direct_waypoint_begin_point17:
+    .DATA.L _Shenmue_Atan2DirectFixed
+Llive_cycle_direct_waypoint_begin_point18:
+    .DATA.L _g_steeringRegions
+Llive_cycle_direct_waypoint_begin_call0:
+    mov.l Llive_cycle_direct_waypoint_begin_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_direct_waypoint_begin_call0_target:
+    .DATA.L _CalculateCyclePointDistance
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _TickDirectWaypointPath
+_TickDirectWaypointPath:
+    mov.l	r14,@-r15
+    mov.l	r13,@-r15
+    sts.l	pr,@-r15
+    add	#-4,r15
+    mov.l	r5,@r15
+    mov.l	Llive_cycle_direct_waypoint_tick_point11,r2
+    mov.l	@r2,r3
+    tst	r3,r3
+    bf.s	Llive_cycle_direct_waypoint_tick_point0
+    mov	r4,r14
+    bra	Llive_cycle_direct_waypoint_tick_point21
+    nop
+Llive_cycle_direct_waypoint_tick_point0:
+    mov.l	@r14,r4
+    tst	r4,r4
+    bf	Llive_cycle_direct_waypoint_tick_point1
+    bra	Llive_cycle_direct_waypoint_tick_point21
+    nop
+Llive_cycle_direct_waypoint_tick_point1:
+    mov	#32,r2
+    cmp/ge	r2,r4
+    bf	Llive_cycle_direct_waypoint_tick_point2
+    bra	Llive_cycle_direct_waypoint_tick_point21
+    nop
+Llive_cycle_direct_waypoint_tick_point2:
+    mov.l	Llive_cycle_direct_waypoint_tick_point12,r3
+    mov.l	@r3,r0
+    mov.w	@r0,r0
+    cmp/eq	#-1,r0
+    bt	Llive_cycle_direct_waypoint_tick_point4
+    mov.l	@(4,r14),r1
+    mov.w	Llive_cycle_direct_waypoint_tick_point7,r4
+    cmp/eq	r4,r1
+    bt	Llive_cycle_direct_waypoint_tick_point3
+    mov.w	Llive_cycle_direct_waypoint_tick_point8,r2
+    mov.l	@(4,r14),r0
+    add	r14,r2
+    mov.l	r0,@r2
+Llive_cycle_direct_waypoint_tick_point3:
+    bra	Llive_cycle_direct_waypoint_tick_point23
+    mov.l	r4,@(4,r14)
+Llive_cycle_direct_waypoint_tick_point4:
+    mov.w	Llive_cycle_direct_waypoint_tick_point8,r0
+    mov.l	@(r0,r14),r2
+    mov	#102,r0
+    mov.l	r2,@(4,r14)
+    mov.w	@(r0,r14),r3
+    tst	r3,r3
+    bf	Llive_cycle_direct_waypoint_tick_point5
+    bsr	Llive_cycle_direct_waypoint_tick_call0
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_direct_waypoint_tick_point6
+Llive_cycle_direct_waypoint_tick_point5:
+    mov.w	Llive_cycle_direct_waypoint_tick_point9,r0
+    mov.l	@(r0,r14),r3
+    add	#4,r0
+    mov.l	r3,@(4,r14)
+    mov	r3,r2
+    mov.l	r3,@(r0,r14)
+    add	#4,r0
+    fmov.s	@(r0,r14),fr3
+    mov	#24,r0
+    mov	#1,r3
+    fmov.s	fr3,@(r0,r14)
+    mov.w	Llive_cycle_direct_waypoint_tick_point10,r0
+    fmov.s	@(r0,r14),fr3
+    mov	#92,r0
+    fmov.s	fr3,@(r0,r14)
+    mova	Llive_cycle_direct_waypoint_tick_point14,r0
+    mov.l	Llive_cycle_direct_waypoint_tick_point13,r2
+    mov.w	r3,@r2
+    fmov.s	@r0,fr3
+    mov	#88,r0
+    bra	Llive_cycle_direct_waypoint_tick_point18
+    fmov.s	fr3,@(r0,r14)
+Llive_cycle_direct_waypoint_tick_point6:
+    mov.l	@r15,r2
+    tst	r2,r2
+    bt	Llive_cycle_direct_waypoint_tick_point16
+    mov.l	Llive_cycle_direct_waypoint_tick_point15,r3
+    mov	#112,r0
+    mov.l	@(4,r14),r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov	#88,r0
+    bra	Llive_cycle_direct_waypoint_tick_point17
+    fmov.s	fr0,@(r0,r14)
+Llive_cycle_direct_waypoint_tick_point7:
+    .DATA.W H'259
+Llive_cycle_direct_waypoint_tick_point8:
+    .DATA.W H'C0
+Llive_cycle_direct_waypoint_tick_point9:
+    .DATA.W H'BC
+Llive_cycle_direct_waypoint_tick_point10:
+    .DATA.W H'C4
+    .RES.B 14
+Llive_cycle_direct_waypoint_tick_point11:
+    .DATA.L _g_steeringRegions
+Llive_cycle_direct_waypoint_tick_point12:
+    .DATA.L _g_steeringRegionAreaId
+Llive_cycle_direct_waypoint_tick_point13:
+    .DATA.L _g_steeringRegionCounters
+Llive_cycle_direct_waypoint_tick_point14:
+    .DATA.L H'3CD0E560
+Llive_cycle_direct_waypoint_tick_point15:
+    .DATA.L _CalculateCycleMotionSpeed
+Llive_cycle_direct_waypoint_tick_point16:
+    mova	Llive_cycle_direct_waypoint_tick_point26,r0
+    fmov.s	@r0,fr3
+    mov	#88,r0
+    fmov.s	fr3,@(r0,r14)
+Llive_cycle_direct_waypoint_tick_point17:
+    mov	#88,r0
+    fldi0	fr3
+    fmov.s	@(r0,r14),fr2
+    fcmp/eq	fr3,fr2
+    bf	Llive_cycle_direct_waypoint_tick_point18
+    mova	Llive_cycle_direct_waypoint_tick_point26,r0
+    fmov.s	@r0,fr2
+    mov	#88,r0
+    fmov.s	fr2,@(r0,r14)
+Llive_cycle_direct_waypoint_tick_point18:
+    mov	#92,r0
+    mov	r14,r4
+    fmov.s	@(r0,r14),fr3
+    mov	#88,r0
+    fmov.s	@(r0,r14),fr4
+    mov	#76,r0
+    fmov.s	@(r0,r14),fr5
+    add	#36,r4
+    fmul	fr3,fr4
+    mov	r14,r13
+    fcmp/gt	fr4,fr5
+    bf.s	Llive_cycle_direct_waypoint_tick_point19
+    add	#48,r13
+    fmov.s	@(r0,r14),fr3
+    fsub	fr4,fr3
+    fmov.s	fr3,@(r0,r14)
+    mov	#4,r0
+    fmov.s	@r13,fr2
+    mov	r0,r1
+    fmov.s	@r4,fr3
+    add	r13,r1
+    fmul	fr4,fr2
+    fsub	fr2,fr3
+    fmov.s	fr3,@r4
+    fmov.s	@r1,fr2
+    fmov.s	@(r0,r4),fr3
+    fmul	fr4,fr2
+    fsub	fr2,fr3
+    fmov.s	fr3,@(r0,r4)
+    mov	#8,r0
+    mov	r0,r1
+    add	r13,r1
+    fmov.s	@r1,fr2
+    fmov.s	@(r0,r4),fr3
+    fmul	fr4,fr2
+    fsub	fr2,fr3
+    bra	Llive_cycle_direct_waypoint_tick_point23
+    fmov.s	fr3,@(r0,r4)
+Llive_cycle_direct_waypoint_tick_point19:
+    mov	#102,r0
+    mov.w	@(r0,r14),r2
+    tst	r2,r2
+    bf	Llive_cycle_direct_waypoint_tick_point20
+    mov.w	Llive_cycle_direct_waypoint_tick_point25,r0
+    mov.l	@(r0,r14),r1
+    mova	Llive_cycle_direct_waypoint_tick_point27,r0
+    mov.l	r1,@(4,r14)
+    fmov.s	@r0,fr3
+    mov	#88,r0
+    fmov.s	fr3,@(r0,r14)
+Llive_cycle_direct_waypoint_tick_point20:
+    mov	#102,r0
+    mov.w	@(r0,r14),r3
+    mov	#96,r0
+    mov.l	@(r0,r14),r1
+    mov	#102,r0
+    extu.w	r3,r3
+    mov	r3,r2
+    shll	r3
+    add	r2,r3
+    shll2	r3
+    add	r1,r3
+    mov.l	@r3,r2
+    mov.l	r2,@r4
+    mov.l	@(4,r3),r2
+    mov.l	r2,@(4,r4)
+    mov.l	@(8,r3),r2
+    mov.l	r2,@(8,r4)
+    mov.w	@(r0,r14),r3
+    add	#1,r3
+    mov.w	r3,@(r0,r14)
+    mov.w	@(r0,r14),r2
+    mov	#100,r0
+    mov.w	@(r0,r14),r3
+    cmp/hs	r3,r2
+    bf	Llive_cycle_direct_waypoint_tick_point22
+    mov	#0,r3
+    fldi0	fr3
+    mov	#76,r0
+    fmov.s	fr3,@(r0,r14)
+    mov.l	Llive_cycle_direct_waypoint_tick_point28,r2
+    mov.w	r3,@r2
+Llive_cycle_direct_waypoint_tick_point21:
+    bra	Llive_cycle_direct_waypoint_tick_point24
+    mov	#0,r0
+Llive_cycle_direct_waypoint_tick_point22:
+    mov	#102,r0
+    fmov.s	@r4,fr2
+    mov.w	@(r0,r14),r5
+    mov	#96,r0
+    mov.l	@(r0,r14),r2
+    mov	#4,r0
+    extu.w	r5,r5
+    mov	r5,r3
+    shll	r5
+    add	r3,r5
+    shll2	r5
+    add	r2,r5
+    fmov.s	@r5,fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@r13
+    fmov.s	@(r0,r4),fr2
+    fmov.s	@(r0,r5),fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r13)
+    mov	#8,r0
+    fmov.s	@(r0,r4),fr2
+    fmov.s	@(r0,r5),fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r13)
+    mov.l	Llive_cycle_direct_waypoint_tick_point29,r3
+    jsr	@r3
+    mov	r13,r4
+    mov	#76,r0
+    fmov	fr0,fr4
+    fmov.s	fr4,@(r0,r14)
+    mov	#8,r0
+    mov.l	Llive_cycle_direct_waypoint_tick_point30,r3
+    fmov.s	@(r0,r13),fr5
+    jsr	@r3
+    fmov.s	@r13,fr4
+    mov	#80,r1
+    add	r14,r1
+    mov.l	r0,@r1
+Llive_cycle_direct_waypoint_tick_point23:
+    mov	#1,r0
+Llive_cycle_direct_waypoint_tick_point24:
+    add	#4,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+Llive_cycle_direct_waypoint_tick_point25:
+    .DATA.W H'BC
+Llive_cycle_direct_waypoint_tick_point26:
+    .DATA.L H'3D2AAAAA
+Llive_cycle_direct_waypoint_tick_point27:
+    .DATA.L H'3CD0E560
+Llive_cycle_direct_waypoint_tick_point28:
+    .DATA.L _g_steeringRegionCounters
+Llive_cycle_direct_waypoint_tick_point29:
+    .DATA.L _Vector3_NormalizeInPlace
+Llive_cycle_direct_waypoint_tick_point30:
+    .DATA.L _Shenmue_Atan2DirectFixed
+Llive_cycle_direct_waypoint_tick_call0:
+    mov.l Llive_cycle_direct_waypoint_tick_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_direct_waypoint_tick_call0_target:
+    .DATA.L _CheckDirectWaypointPause
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _ProbeTargetApproach
+_ProbeTargetApproach:
+    mov.l	r14,@-r15
+    mova	Llive_cycle_target_approach_probe_point9,r0
+    mov.l	r13,@-r15
+    mov.l	r12,@-r15
+    mov.l	r11,@-r15
+    mov	r4,r11
+    mov.l	r10,@-r15
+    mov.l	r9,@-r15
+    mov.l	r8,@-r15
+    sts.l	pr,@-r15
+    add	#-52,r15
+    mov.l	r5,@r15
+    mov	r11,r5
+    fmov.s	@r0,fr4
+    mov	#80,r0
+    mov.l	@(r0,r11),r6
+    mov	r15,r14
+    add	#36,r5
+    add	#4,r14
+    bsr	Llive_cycle_target_approach_probe_call0
+    mov	r14,r4
+    mov.l	@r15,r2
+    mov.l	Llive_cycle_target_approach_probe_point10,r10
+    tst	r2,r2
+    bf	Llive_cycle_target_approach_probe_point1
+    mov.l	Llive_cycle_target_approach_probe_point11,r3
+    mov	r14,r5
+    mov	r14,r6
+    mov	r14,r7
+    add	#12,r5
+    mov.l	r3,@-r15
+    add	#24,r6
+    add	#36,r7
+    jsr	@r10
+    mov	r14,r4
+    tst	r0,r0
+    bf.s	Llive_cycle_target_approach_probe_point3
+    add	#4,r15
+Llive_cycle_target_approach_probe_point1:
+    mov.w	Llive_cycle_target_approach_probe_point7,r0
+    mov	r14,r8
+    mov.l	Llive_cycle_target_approach_probe_point12,r3
+    mov.l	@(r0,r11),r9
+    mov.l	@r3,r13
+    mov.l	@(4,r9),r9
+    tst	r13,r13
+    bt.s	Llive_cycle_target_approach_probe_point5
+    add	#36,r8
+Llive_cycle_target_approach_probe_point2:
+    mov.w	Llive_cycle_target_approach_probe_point7,r0
+    mov.l	@(4,r13),r12
+    mov.l	@(r0,r12),r3
+    mov.l	@(4,r3),r2
+    cmp/eq	r9,r2
+    bt	Llive_cycle_target_approach_probe_point4
+    mov.w	Llive_cycle_target_approach_probe_point8,r0
+    mov.l	@(r0,r11),r1
+    cmp/eq	r1,r12
+    bt	Llive_cycle_target_approach_probe_point4
+    mov	r12,r2
+    mov	r14,r5
+    mov	r14,r6
+    add	#36,r2
+    add	#12,r5
+    mov.l	r2,@-r15
+    add	#24,r6
+    mov	r8,r7
+    jsr	@r10
+    mov	r14,r4
+    tst	r0,r0
+    bt.s	Llive_cycle_target_approach_probe_point4
+    add	#4,r15
+Llive_cycle_target_approach_probe_point3:
+    bra	Llive_cycle_target_approach_probe_point6
+    mov	#1,r0
+Llive_cycle_target_approach_probe_point4:
+    mov.l	@(12,r13),r13
+    tst	r13,r13
+    bf	Llive_cycle_target_approach_probe_point2
+Llive_cycle_target_approach_probe_point5:
+    mov	#0,r0
+Llive_cycle_target_approach_probe_point6:
+    add	#52,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r8
+    mov.l	@r15+,r9
+    mov.l	@r15+,r10
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 78
+Llive_cycle_target_approach_probe_point7:
+    .DATA.W H'80
+Llive_cycle_target_approach_probe_point8:
+    .DATA.W H'84
+    .RES.B 2
+Llive_cycle_target_approach_probe_point9:
+    .DATA.L H'40400000
+Llive_cycle_target_approach_probe_point10:
+    .DATA.L _CAME_IsPointInTerrainQuad
+Llive_cycle_target_approach_probe_point11:
+    .DATA.L _g_cyclePlayerPosition
+Llive_cycle_target_approach_probe_point12:
+    .DATA.L _g_SimSetHead
+Llive_cycle_target_approach_probe_call0:
+    mov.l Llive_cycle_target_approach_probe_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_target_approach_probe_call0_target:
+    .DATA.L _MakeApproachQuad
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _QueryMoveClearance
+_QueryMoveClearance:
+    mov.l	r14,@-r15
+    mov	#4,r0
+    mov.l	r13,@-r15
+    mov.l	r12,@-r15
+    fmov.s	fr15,@-r15
+    fmov.s	fr14,@-r15
+    fmov.s	fr13,@-r15
+    sts.l	pr,@-r15
+    fmov	fr5,fr14
+    fmov	fr4,fr13
+    add	#-36,r15
+    fmov.s	fr6,@(r0,r15)
+    mov	r15,r14
+    add	#28,r14
+    mov	r15,r13
+    mov	#4,r0
+    fmov.s	fr7,@r15
+    add	#20,r13
+    fmov.s	fr13,@r14
+    fmov.s	fr14,@(r0,r14)
+    mov	#4,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#4,r0
+    fmov.s	fr3,@r13
+    fmov.s	@r15,fr3
+    fmov.s	fr3,@(r0,r13)
+    mov.l	Llive_cycle_query_move_clearance_point3,r3
+    jsr	@r3
+    mov	#0,r12
+    mov.l	Llive_cycle_query_move_clearance_point4,r2
+    mov	r13,r5
+    mov	r0,r6
+    jsr	@r2
+    mov	r14,r4
+    exts.b	r0,r0
+    tst	r0,r0
+    bt	Llive_cycle_query_move_clearance_point1
+    mov	#8,r0
+    mov	r15,r4
+    fmov.s	fr13,@(r0,r15)
+    mov	#16,r0
+    fmov.s	fr14,@(r0,r15)
+    mov.l	Llive_cycle_query_move_clearance_point2,r3
+    jsr	@r3
+    add	#8,r4
+    mova	Llive_cycle_query_move_clearance_point5,r0
+    fmov	fr0,fr15
+    fmov.s	@r0,fr4
+    mov	#4,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#8,r0
+    fmov	fr4,fr0
+    mov	r15,r4
+    fsub	fr13,fr3
+    fmov	fr13,fr2
+    fmac	fr0,fr3,fr2
+    fmov.s	fr2,@(r0,r15)
+    mov	#16,r0
+    fmov.s	@r15,fr3
+    fmov	fr14,fr2
+    fsub	fr14,fr3
+    fmac	fr0,fr3,fr2
+    fmov.s	fr2,@(r0,r15)
+    mov.l	Llive_cycle_query_move_clearance_point2,r3
+    jsr	@r3
+    add	#8,r4
+    fsub	fr0,fr15
+    mova	Llive_cycle_query_move_clearance_point6,r0
+    fmov.s	@r0,fr3
+    fmul	fr15,fr15
+    fcmp/gt	fr15,fr3
+    bf	Llive_cycle_query_move_clearance_point1
+    mov	#1,r12
+Llive_cycle_query_move_clearance_point1:
+    add	#36,r15
+    mov	r12,r0
+    lds.l	@r15+,pr
+    fmov.s	@r15+,fr13
+    fmov.s	@r15+,fr14
+    fmov.s	@r15+,fr15
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 10
+Llive_cycle_query_move_clearance_point2:
+    .DATA.L _MapProbe_UpdateIntersectionStateAtPoint
+    .RES.B 20
+Llive_cycle_query_move_clearance_point3:
+    .DATA.L _MAPCTRL_GetCollisionMask
+Llive_cycle_query_move_clearance_point4:
+    .DATA.L _COLS_TestMapSegment
+Llive_cycle_query_move_clearance_point5:
+    .DATA.L H'3E999999
+Llive_cycle_query_move_clearance_point6:
+    .DATA.L H'3DB851EA
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _CheckDirectWaypointPause
+_CheckDirectWaypointPause:
+    mov.l	r14,@-r15
+    mov	r4,r14
+    mov.w	Llive_cycle_direct_waypoint_pause_point3,r0
+    sts.l	pr,@-r15
+    mov.l	@(r0,r14),r2
+    mov.w	Llive_cycle_direct_waypoint_pause_point2,r3
+    add	#-32,r15
+    cmp/eq	r3,r2
+    bt	Llive_cycle_direct_waypoint_pause_point1
+    mova	Llive_cycle_direct_waypoint_pause_point4,r0
+    mov	r15,r5
+    fmov.s	@r0,fr3
+    mov	#20,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#36,r0
+    fmov.s	@(r0,r14),fr3
+    mov	#24,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#44,r0
+    fmov.s	@(r0,r14),fr3
+    mov	#28,r0
+    fmov.s	fr3,@(r0,r15)
+    bsr	Llive_cycle_direct_waypoint_pause_call0
+    mov	r14,r4
+    mov	#96,r0
+    mov	r15,r5
+    mov.l	@(r0,r14),r4
+    mov	#12,r0
+    add	#12,r5
+    fmov.s	@r4,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov	#8,r0
+    fmov.s	@(r0,r4),fr3
+    mov	#16,r0
+    mov	r15,r4
+    fmov.s	fr3,@(r0,r15)
+    mov.l	Llive_cycle_direct_waypoint_pause_point5,r3
+    jsr	@r3
+    add	#20,r4
+    cmp/eq	#1,r0
+    bf	Llive_cycle_direct_waypoint_pause_point1
+    mova	Llive_cycle_direct_waypoint_pause_point6,r0
+    fmov.s	@r0,fr3
+    mov	#76,r0
+    fmov.s	@(r0,r14),fr2
+    fcmp/gt	fr3,fr2
+    bt	Llive_cycle_direct_waypoint_pause_point1
+    add	#32,r15
+    lds.l	@r15+,pr
+    mov	#1,r0
+    rts
+    mov.l	@r15+,r14
+Llive_cycle_direct_waypoint_pause_point1:
+    mov	#0,r0
+    add	#32,r15
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+    .RES.B 50
+Llive_cycle_direct_waypoint_pause_point2:
+    .DATA.W H'2C7
+Llive_cycle_direct_waypoint_pause_point3:
+    .DATA.W H'BC
+    .RES.B 20
+Llive_cycle_direct_waypoint_pause_point4:
+    .DATA.L H'3ECCCCCC
+Llive_cycle_direct_waypoint_pause_point5:
+    .DATA.L _COLS_TestCirclePoint
+Llive_cycle_direct_waypoint_pause_point6:
+    .DATA.L H'3E999999
+Llive_cycle_direct_waypoint_pause_call0:
+    mov.l Llive_cycle_direct_waypoint_pause_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_direct_waypoint_pause_call0_target:
+    .DATA.L _GetWaypointStrip
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_resolve_steering_contacts
+_shenmue_dc_cycle_resolve_steering_contacts:
+    mov.l	r14,@-r15
+    mov	r6,r14
+    mov.l	r13,@-r15
+    mov	r4,r13
+    mov.l	r12,@-r15
+    add	#36,r4
+    fmov.s	fr15,@-r15
+    fmov.s	fr14,@-r15
+    fmov.s	fr13,@-r15
+    fmov.s	fr12,@-r15
+    mov.w	Llive_cycle_steering_contacts_point8,r0
+    fmov	fr5,fr15
+    mov.l	@(r0,r13),r7
+    mov	#4,r0
+    fmov.s	@(r0,r4),fr5
+    mov	#8,r0
+    fmov.s	@(r0,r4),fr8
+    mova	Llive_cycle_steering_contacts_point10,r0
+    fmov.s	@r0,fr7
+    mov	#4,r0
+    fmov.s	@(r0,r5),fr9
+    mov	#8,r0
+    fmov	fr4,fr13
+    fmov.s	@r5,fr10
+    fsub	fr5,fr9
+    fmov.s	@(r0,r5),fr4
+    fmov.s	@r4,fr6
+    sts.l	pr,@-r15
+    fsub	fr8,fr4
+    mov.l	@(4,r7),r7
+    fsub	fr6,fr10
+    add	#-16,r15
+    fmov	fr9,fr3
+    fmul	fr9,fr3
+    fmov	fr10,fr0
+    mov.l	Llive_cycle_steering_contacts_point11,r3
+    fmac	fr0,fr10,fr3
+    fmov	fr4,fr0
+    mov.l	@r3,r6
+    tst	r6,r6
+    fmac	fr0,fr4,fr3
+    fmov	fr3,fr4
+    bt.s	Llive_cycle_steering_contacts_point3
+    mov	#0,r12
+Llive_cycle_steering_contacts_point1:
+    mov.w	Llive_cycle_steering_contacts_point8,r0
+    mov.l	@(4,r6),r4
+    mov.l	@(r0,r4),r3
+    mov.l	@(4,r3),r2
+    cmp/eq	r7,r2
+    bt	Llive_cycle_steering_contacts_point2
+    mov.w	Llive_cycle_steering_contacts_point9,r0
+    mov.l	@(r0,r4),r1
+    cmp/eq	r13,r1
+    bt	Llive_cycle_steering_contacts_point2
+    mov	#4,r0
+    add	#36,r4
+    fmov.s	@(r0,r4),fr11
+    mov	#8,r0
+    fmov.s	@r4,fr9
+    fsub	fr5,fr11
+    fmov.s	@(r0,r4),fr10
+    fsub	fr6,fr9
+    fsub	fr8,fr10
+    fmov	fr11,fr3
+    fmul	fr11,fr3
+    fmov	fr9,fr0
+    fmac	fr0,fr9,fr3
+    fmov	fr10,fr0
+    fmac	fr0,fr10,fr3
+    fmov	fr3,fr9
+    fcmp/gt	fr9,fr4
+    bf	Llive_cycle_steering_contacts_point2
+    mov	r5,r12
+    fmov	fr4,fr7
+    mov	r4,r5
+    fmov	fr9,fr4
+Llive_cycle_steering_contacts_point2:
+    mov.l	@(12,r6),r6
+    tst	r6,r6
+    bf	Llive_cycle_steering_contacts_point1
+Llive_cycle_steering_contacts_point3:
+    mov.l	Llive_cycle_steering_contacts_point12,r3
+    mov.l	@r3,r6
+    tst	r6,r6
+    bt	Llive_cycle_steering_contacts_point6
+Llive_cycle_steering_contacts_point4:
+    mov.w	Llive_cycle_steering_contacts_point8,r0
+    mov.l	@(4,r6),r4
+    mov.l	@(r0,r4),r3
+    mov.l	@(4,r3),r2
+    cmp/eq	r7,r2
+    bt	Llive_cycle_steering_contacts_point5
+    mov.w	Llive_cycle_steering_contacts_point9,r0
+    mov.l	@(r0,r4),r1
+    cmp/eq	r13,r1
+    bt	Llive_cycle_steering_contacts_point5
+    mov	#4,r0
+    add	#36,r4
+    fmov.s	@(r0,r4),fr10
+    mov	#8,r0
+    fmov.s	@r4,fr9
+    fsub	fr5,fr10
+    fmov.s	@(r0,r4),fr11
+    fsub	fr6,fr9
+    fsub	fr8,fr11
+    fmov	fr10,fr3
+    fmul	fr10,fr3
+    fmov	fr9,fr0
+    fmac	fr0,fr9,fr3
+    fmov	fr11,fr0
+    fmac	fr0,fr11,fr3
+    fmov	fr3,fr9
+    fcmp/gt	fr9,fr4
+    bf	Llive_cycle_steering_contacts_point5
+    mov	r5,r12
+    fmov	fr4,fr7
+    mov	r4,r5
+    fmov	fr9,fr4
+Llive_cycle_steering_contacts_point5:
+    mov.l	@(12,r6),r6
+    tst	r6,r6
+    bf	Llive_cycle_steering_contacts_point4
+Llive_cycle_steering_contacts_point6:
+    fmov	fr15,fr5
+    fmul	fr15,fr5
+    fcmp/gt	fr4,fr5
+    bt	Llive_cycle_steering_contacts_point7
+    bra	Llive_cycle_steering_contacts_point18
+    nop
+Llive_cycle_steering_contacts_point7:
+    tst	r12,r12
+    mova	Llive_cycle_steering_contacts_point13,r0
+    bt.s	Llive_cycle_steering_contacts_point16
+    fmov.s	@r0,fr14
+    fcmp/gt	fr7,fr5
+    bf	Llive_cycle_steering_contacts_point16
+    fmov.s	@r12,fr2
+    mov	#4,r0
+    fmov.s	@r5,fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r15)
+    mov	#4,r0
+    fmov.s	@(r0,r12),fr2
+    fmov.s	@(r0,r5),fr3
+    mov	#8,r0
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r15)
+    mov	#8,r0
+    fmov.s	@(r0,r12),fr2
+    fmov.s	@(r0,r5),fr3
+    mov	#12,r0
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r15)
+    mov	#4,r0
+    fmov.s	@(r0,r15),fr4
+    mov	#8,r0
+    fmov.s	@(r0,r15),fr6
+    fmov	fr4,fr0
+    fmov	fr6,fr3
+    fmul	fr6,fr3
+    fmov	fr2,fr5
+    fmac	fr0,fr4,fr3
+    fmov	fr2,fr0
+    bra	Llive_cycle_steering_contacts_point14
+    nop
+Llive_cycle_steering_contacts_point8:
+    .DATA.W H'80
+Llive_cycle_steering_contacts_point9:
+    .DATA.W H'84
+    .RES.B 2
+Llive_cycle_steering_contacts_point10:
+    .DATA.L H'461C4000
+Llive_cycle_steering_contacts_point11:
+    .DATA.L _g_SimSetHead
+Llive_cycle_steering_contacts_point12:
+    .DATA.L _g_RunningPrograms
+Llive_cycle_steering_contacts_point13:
+    .DATA.L H'3EF5C28F
+Llive_cycle_steering_contacts_point14:
+    fmac	fr0,fr5,fr3
+    mova	Llive_cycle_steering_contacts_point20,r0
+    fsqrt	fr3
+    fmov.s	fr3,@r15
+    fmov.s	@r0,fr12
+    mova	Llive_cycle_steering_contacts_point21,r0
+    fmov.s	@r0,fr2
+    fcmp/gt	fr3,fr2
+    bf	Llive_cycle_steering_contacts_point15
+    mov	#4,r0
+    fmov.s	@r5,fr3
+    fmov.s	@(r0,r15),fr2
+    mov	#4,r0
+    fmov	fr12,fr0
+    mov	r14,r6
+    fmac	fr0,fr2,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov	#4,r0
+    fmov.s	@(r0,r5),fr3
+    mov	#8,r0
+    fmov.s	@(r0,r15),fr2
+    mov	#8,r0
+    fmac	fr0,fr2,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov	#8,r0
+    fmov.s	@(r0,r5),fr3
+    mov	#12,r0
+    fmov.s	@(r0,r15),fr2
+    mov	#12,r0
+    mov	r15,r5
+    add	#4,r5
+    fmac	fr0,fr2,fr3
+    fmov.s	fr3,@(r0,r15)
+    fmov.s	@r15,fr3
+    fmov	fr15,fr5
+    fadd	fr3,fr5
+    fmov	fr14,fr6
+    fmov	fr13,fr4
+    bsr	Llive_cycle_steering_contacts_call0
+    mov	r13,r4
+    bra	Llive_cycle_steering_contacts_point17
+    nop
+Llive_cycle_steering_contacts_point15:
+    fmov	fr13,fr4
+    mov	r14,r6
+    fmov	fr14,fr6
+    fmov	fr15,fr5
+    bsr	Llive_cycle_steering_contacts_call0
+    mov	r13,r4
+    mov	r15,r6
+    add	#4,r6
+    mov	r12,r5
+    fmov	fr14,fr6
+    fmov	fr15,fr5
+    fmov	fr13,fr4
+    bsr	Llive_cycle_steering_contacts_call0
+    mov	r13,r4
+    mov	#4,r0
+    fmov.s	@r14,fr2
+    fmov.s	@(r0,r15),fr3
+    mov	#8,r0
+    fadd	fr3,fr2
+    fmul	fr12,fr2
+    fmov.s	fr2,@r14
+    fmov.s	@(r0,r15),fr3
+    mov	#4,r0
+    fmov.s	@(r0,r14),fr2
+    fadd	fr3,fr2
+    fmul	fr12,fr2
+    fmov.s	fr2,@(r0,r14)
+    mov	#12,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#8,r0
+    fmov.s	@(r0,r14),fr2
+    fadd	fr3,fr2
+    fmul	fr12,fr2
+    bra	Llive_cycle_steering_contacts_point17
+    fmov.s	fr2,@(r0,r14)
+Llive_cycle_steering_contacts_point16:
+    fmov	fr13,fr4
+    mov	r14,r6
+    fmov	fr14,fr6
+    fmov	fr15,fr5
+    bsr	Llive_cycle_steering_contacts_call0
+    mov	r13,r4
+Llive_cycle_steering_contacts_point17:
+    bra	Llive_cycle_steering_contacts_point19
+    mov	#1,r0
+Llive_cycle_steering_contacts_point18:
+    mov	#4,r0
+    fldi0	fr4
+    fmov.s	fr4,@r14
+    fmov.s	fr4,@(r0,r14)
+    mov	#8,r0
+    fmov.s	fr4,@(r0,r14)
+    mov	#0,r0
+Llive_cycle_steering_contacts_point19:
+    add	#16,r15
+    lds.l	@r15+,pr
+    fmov.s	@r15+,fr12
+    fmov.s	@r15+,fr13
+    fmov.s	@r15+,fr14
+    fmov.s	@r15+,fr15
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 128
+Llive_cycle_steering_contacts_point20:
+    .DATA.L H'3F000000
+Llive_cycle_steering_contacts_point21:
+    .DATA.L H'3FCCCCCC
+Llive_cycle_steering_contacts_call0:
+    mov.l Llive_cycle_steering_contacts_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_steering_contacts_call0_target:
+    .DATA.L _CalculateContactRepulsion
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .RES.B 2
+    .EXPORT _MakeApproachQuad
+_MakeApproachQuad:
+    mov.l	r14,@-r15
+    mov	#4,r0
+    fmov.s	fr15,@-r15
+    mov	r4,r14
+    fmov.s	fr14,@-r15
+    fmov.s	fr13,@-r15
+    sts.l	pr,@-r15
+    add	#-8,r15
+    mov.l	r6,@r15
+    fmov.s	fr4,@(r0,r15)
+    mov	#8,r0
+    fmov.s	@r5,fr13
+    mov.l	Llive_cycle_approach_quad_point1,r3
+    fmov.s	@(r0,r5),fr14
+    jsr	@r3
+    mov.l	@r15,r4
+    mov.l	Llive_cycle_approach_quad_point2,r3
+    fmov	fr0,fr15
+    jsr	@r3
+    mov.l	@r15,r4
+    fmov	fr13,fr3
+    fsub	fr15,fr3
+    fmov	fr0,fr4
+    mov	#4,r0
+    fmov.s	fr3,@r14
+    fldi0	fr5
+    fmov.s	fr5,@(r0,r14)
+    mov	#8,r0
+    fmov	fr14,fr3
+    fadd	fr4,fr3
+    fmov.s	fr3,@(r0,r14)
+    add	#12,r14
+    fmov	fr13,fr3
+    fadd	fr15,fr3
+    mov	#4,r0
+    fmov.s	fr3,@r14
+    fmov.s	fr5,@(r0,r14)
+    mov	#8,r0
+    fmov	fr14,fr3
+    fsub	fr4,fr3
+    fmov.s	fr3,@(r0,r14)
+    mov	#4,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#4,r0
+    add	#12,r14
+    fmul	fr4,fr3
+    fsub	fr3,fr13
+    fmov.s	@(r0,r15),fr3
+    fmul	fr15,fr3
+    fsub	fr3,fr14
+    fmov	fr13,fr3
+    fadd	fr15,fr3
+    fmov.s	fr3,@r14
+    mov	#4,r0
+    fsub	fr15,fr13
+    fmov.s	fr5,@(r0,r14)
+    fmov	fr14,fr3
+    fsub	fr4,fr3
+    add	#8,r15
+    fadd	fr4,fr14
+    mov	#8,r0
+    lds.l	@r15+,pr
+    fmov.s	fr3,@(r0,r14)
+    add	#12,r14
+    mov	#4,r0
+    fmov.s	fr13,@r14
+    fmov.s	fr5,@(r0,r14)
+    mov	#8,r0
+    fmov.s	fr14,@(r0,r14)
+    fmov.s	@r15+,fr13
+    fmov.s	@r15+,fr14
+    fmov.s	@r15+,fr15
+    rts
+    mov.l	@r15+,r14
+    .RES.B 2
+Llive_cycle_approach_quad_point1:
+    .DATA.L _CalculateFixedCosine
+Llive_cycle_approach_quad_point2:
+    .DATA.L _CalculateFixedSine
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _GetWaypointStrip
+_GetWaypointStrip:
+    mov.l	r14,@-r15
+    add	#36,r4
+    mov.l	r13,@-r15
+    fmov.s	fr15,@-r15
+    fmov.s	fr14,@-r15
+    sts.l	pr,@-r15
+    add	#-52,r15
+    mov	r15,r14
+    add	#24,r14
+    mov	r14,r3
+    mov	r15,r13
+    add	#4,r3
+    mov	r14,r2
+    add	#8,r13
+    mov.l	r5,@(4,r15)
+    mov.l	r3,@r13
+    add	#20,r2
+    mov	r14,r3
+    add	#16,r3
+    mov.l	r2,@(4,r13)
+    mov	r14,r2
+    mov.l	r3,@(8,r13)
+    add	#24,r2
+    mov.l	r2,@(12,r13)
+    mov.l	Llive_cycle_waypoint_strip_point3,r6
+    mov.l	Llive_cycle_waypoint_strip_point4,r3
+    jsr	@r3
+    mov	r13,r5
+    tst	r0,r0
+    bt	Llive_cycle_waypoint_strip_point1
+    mov.l	Llive_cycle_waypoint_strip_point5,r3
+    jsr	@r3
+    nop
+    mov	r0,r4
+    mov.l	@r4,r0
+    cmp/eq	#5,r0
+    bf	Llive_cycle_waypoint_strip_point1
+    mov	r4,r13
+    add	#4,r13
+    mov	r13,r3
+    add	#8,r3
+    mov	r3,r4
+    add	#8,r4
+    mova	Llive_cycle_waypoint_strip_point6,r0
+    fmov.s	@r0,fr4
+    mov	#4,r0
+    mov.l	r3,@r15
+    fmov.s	@r4,fr3
+    fmov.s	@r3,fr2
+    fadd	fr3,fr2
+    fmov.s	@(r0,r4),fr3
+    fmov	fr2,fr15
+    fdiv	fr4,fr15
+    fmov.s	@(r0,r3),fr2
+    mov	r13,r3
+    add	#16,r3
+    fadd	fr3,fr2
+    fmov.s	@r13,fr3
+    fmov	fr2,fr14
+    fdiv	fr4,fr14
+    fadd	fr15,fr3
+    fmov.s	fr3,@r14
+    fmov.s	@(r0,r13),fr2
+    mov	#8,r0
+    fneg	fr2
+    fsub	fr14,fr2
+    fmov.s	fr2,@(r0,r14)
+    mov	#4,r0
+    mov.l	r3,@r15
+    fmov.s	@(r0,r3),fr5
+    mov.l	Llive_cycle_waypoint_strip_point7,r2
+    fneg	fr5
+    jsr	@r2
+    fmov.s	@r3,fr4
+    mov.l	r0,@(12,r14)
+    mov	#8,r0
+    mov.l	@(4,r15),r3
+    fmov.s	fr15,@r3
+    mov.l	@(4,r15),r3
+    fmov.s	fr14,@(r0,r3)
+    bra	Llive_cycle_waypoint_strip_point2
+    mov	#1,r0
+Llive_cycle_waypoint_strip_point1:
+    mov	#0,r0
+Llive_cycle_waypoint_strip_point2:
+    add	#52,r15
+    lds.l	@r15+,pr
+    fmov.s	@r15+,fr14
+    fmov.s	@r15+,fr15
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 168
+Llive_cycle_waypoint_strip_point3:
+    .DATA.L H'52495453
+Llive_cycle_waypoint_strip_point4:
+    .DATA.L _CheckIsPointIntersectWith
+Llive_cycle_waypoint_strip_point5:
+    .DATA.L _COLS_ResolveSelectedCollisionFunction
+Llive_cycle_waypoint_strip_point6:
+    .DATA.L H'40000000
+Llive_cycle_waypoint_strip_point7:
+    .DATA.L _Shenmue_Atan2Fixed
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _CalculateContactRepulsion
+_CalculateContactRepulsion:
+    mov.l	r14,@-r15
+    mov	#4,r0
+    mov.l	r13,@-r15
+    mov	r5,r13
+    mov.l	r12,@-r15
+    mov	r4,r12
+    mov.l	r11,@-r15
+    mov	r12,r11
+    mov.l	r10,@-r15
+    add	#36,r11
+    mov.l	r9,@-r15
+    mov	r6,r14
+    mov.l	r8,@-r15
+    fmov.s	fr15,@-r15
+    fmov.s	fr14,@-r15
+    fmov.s	fr13,@-r15
+    sts.l	pr,@-r15
+    add	#-24,r15
+    fmov.s	fr4,@(r0,r15)
+    mov	#8,r0
+    fmov	fr5,fr14
+    fmov.s	@(r0,r11),fr5
+    fmov.s	@r13,fr6
+    fmov.s	@(r0,r13),fr7
+    mov.l	Llive_cycle_contact_repulsion_point10,r8
+    jsr	@r8
+    fmov.s	@r11,fr4
+    mov	r0,r4
+    tst	r4,r4
+    bt.s	Llive_cycle_contact_repulsion_point1
+    fldi0	fr15
+    bra	Llive_cycle_contact_repulsion_point18
+    nop
+Llive_cycle_contact_repulsion_point1:
+    fmov.s	@r11,fr2
+    mov	#4,r0
+    fmov.s	@r13,fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@r14
+    fmov.s	@(r0,r11),fr2
+    fmov.s	@(r0,r13),fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r14)
+    mov	#8,r0
+    fmov.s	@(r0,r11),fr2
+    fmov.s	@(r0,r13),fr3
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r14)
+    mov.l	Llive_cycle_contact_repulsion_point11,r3
+    fmov	fr2,fr5
+    jsr	@r3
+    fmov.s	@r14,fr4
+    mov	r0,r11
+    mov	#80,r0
+    mov.w	@(r0,r12),r3
+    sub	r3,r11
+    mov.w	Llive_cycle_contact_repulsion_point6,r3
+    exts.w	r11,r4
+    cmp/gt	r3,r4
+    bf	Llive_cycle_contact_repulsion_point2
+    bra	Llive_cycle_contact_repulsion_point18
+    nop
+Llive_cycle_contact_repulsion_point2:
+    mov.w	Llive_cycle_contact_repulsion_point7,r1
+    cmp/ge	r1,r4
+    bt	Llive_cycle_contact_repulsion_point3
+    bra	Llive_cycle_contact_repulsion_point18
+    nop
+Llive_cycle_contact_repulsion_point3:
+    mov.l	Llive_cycle_contact_repulsion_point12,r2
+    jsr	@r2
+    mov	r14,r4
+    fmov	fr14,fr4
+    mov	#4,r0
+    fmov	fr0,fr3
+    fsub	fr3,fr4
+    fmov	fr14,fr3
+    fmul	fr14,fr3
+    mov.l	Llive_cycle_contact_repulsion_point13,r9
+    fmov	fr4,fr2
+    fmul	fr4,fr2
+    fdiv	fr3,fr2
+    fmov.s	@(r0,r15),fr3
+    mov	#80,r0
+    fmov	fr2,fr15
+    fmul	fr3,fr15
+    jsr	@r9
+    mov.l	@(r0,r12),r4
+    mova	Llive_cycle_contact_repulsion_point14,r0
+    fmov	fr0,fr14
+    fmov.s	@r0,fr3
+    mov	#80,r0
+    mov.l	Llive_cycle_contact_repulsion_point15,r10
+    fmul	fr3,fr14
+    jsr	@r10
+    mov.l	@(r0,r12),r4
+    mova	Llive_cycle_contact_repulsion_point14,r0
+    fmov	fr0,fr13
+    fmov.s	@r0,fr3
+    mov	#8,r0
+    fmov.s	@(r0,r13),fr2
+    mov	#8,r0
+    fmul	fr3,fr13
+    fmov.s	fr2,@(r0,r15)
+    mov	#20,r0
+    fmov	fr2,fr7
+    fsub	fr14,fr7
+    fmov.s	@r13,fr2
+    fmov.s	fr2,@(r0,r15)
+    mov	#8,r0
+    fmov	fr2,fr6
+    fadd	fr13,fr6
+    fmov.s	@(r0,r15),fr5
+    jsr	@r8
+    fmov	fr2,fr4
+    mov.l	r0,@r15
+    mov	#8,r0
+    fmov.s	@(r0,r13),fr3
+    mov	#12,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#16,r0
+    fmov	fr3,fr7
+    fadd	fr14,fr7
+    fmov.s	@r13,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov	#12,r0
+    fmov	fr3,fr6
+    fsub	fr13,fr6
+    fmov.s	@(r0,r15),fr5
+    jsr	@r8
+    fmov	fr3,fr4
+    mov.l	@r15,r3
+    mov	r0,r4
+    tst	r3,r3
+    bf	Llive_cycle_contact_repulsion_point4
+    tst	r4,r4
+    bt	Llive_cycle_contact_repulsion_point4
+    mov.w	Llive_cycle_contact_repulsion_point8,r11
+    bra	Llive_cycle_contact_repulsion_point5
+    nop
+Llive_cycle_contact_repulsion_point4:
+    tst	r4,r4
+    bf	Llive_cycle_contact_repulsion_point5
+    mov.l	@r15,r2
+    tst	r2,r2
+    bt	Llive_cycle_contact_repulsion_point5
+    mov.w	Llive_cycle_contact_repulsion_point9,r11
+Llive_cycle_contact_repulsion_point5:
+    exts.w	r11,r11
+    cmp/pl	r11
+    bf	Llive_cycle_contact_repulsion_point16
+    mov	#80,r0
+    jsr	@r10
+    mov.l	@(r0,r12),r4
+    mov	#80,r0
+    fmov.s	fr0,@r14
+    jsr	@r9
+    mov.l	@(r0,r12),r4
+    bra	Llive_cycle_contact_repulsion_point17
+    fneg	fr0
+Llive_cycle_contact_repulsion_point6:
+    .DATA.W H'4000
+Llive_cycle_contact_repulsion_point7:
+    .DATA.W H'C000
+Llive_cycle_contact_repulsion_point8:
+    .DATA.W H'B6
+Llive_cycle_contact_repulsion_point9:
+    .DATA.W H'FF4A
+    .RES.B 2
+Llive_cycle_contact_repulsion_point10:
+    .DATA.L _QueryMoveClearance
+Llive_cycle_contact_repulsion_point11:
+    .DATA.L _Shenmue_Atan2DirectFixed
+Llive_cycle_contact_repulsion_point12:
+    .DATA.L _Vector3_NormalizeInPlace
+Llive_cycle_contact_repulsion_point13:
+    .DATA.L _SinFixed
+Llive_cycle_contact_repulsion_point14:
+    .DATA.L H'3FCCCCCC
+Llive_cycle_contact_repulsion_point15:
+    .DATA.L _CosFixed
+Llive_cycle_contact_repulsion_point16:
+    mov	#80,r0
+    jsr	@r10
+    mov.l	@(r0,r12),r4
+    fneg	fr0
+    mov	#80,r0
+    fmov.s	fr0,@r14
+    jsr	@r9
+    mov.l	@(r0,r12),r4
+Llive_cycle_contact_repulsion_point17:
+    mov	#8,r0
+    fmov.s	fr0,@(r0,r14)
+    mov	#4,r0
+    fmov.s	@r14,fr3
+    fmul	fr15,fr3
+    fmov.s	fr3,@r14
+    fmov.s	@(r0,r14),fr2
+    fmul	fr15,fr2
+    fmov.s	fr2,@(r0,r14)
+    mov	#8,r0
+    fmov.s	@(r0,r14),fr3
+    fmul	fr15,fr3
+    bra	Llive_cycle_contact_repulsion_point19
+    fmov.s	fr3,@(r0,r14)
+Llive_cycle_contact_repulsion_point18:
+    mov	#4,r0
+    fmov.s	fr15,@r14
+    fmov.s	fr15,@(r0,r14)
+    mov	#8,r0
+    fmov.s	fr15,@(r0,r14)
+Llive_cycle_contact_repulsion_point19:
+    add	#24,r15
+    lds.l	@r15+,pr
+    fmov.s	@r15+,fr13
+    fmov.s	@r15+,fr14
+    fmov.s	@r15+,fr15
+    mov.l	@r15+,r8
+    mov.l	@r15+,r9
+    mov.l	@r15+,r10
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _BeginPlayerAvoidance
+_BeginPlayerAvoidance:
+    mov.l	r14,@-r15
+    mov.l	r13,@-r15
+    mov.l	r12,@-r15
+    sts.l	pr,@-r15
+    mov.l	Llive_cycle_player_avoidance_begin_point11,r3
+    jsr	@r3
+    mov	r4,r12
+    bsr	Llive_cycle_player_avoidance_begin_call0
+    mov	r0,r4
+    mov	r0,r13
+    tst	r13,r13
+    bt	Llive_cycle_player_avoidance_begin_point3
+    mov.l	Llive_cycle_player_avoidance_begin_point12,r1
+    mov.l	@(12,r13),r3
+    mov.l	@r1,r2
+    cmp/eq	r2,r3
+    bf	Llive_cycle_player_avoidance_begin_point3
+    mov.l	Llive_cycle_player_avoidance_begin_point13,r3
+    mov	#-1,r5
+    jsr	@r3
+    mov	r5,r4
+    tst	r0,r0
+    bf	Llive_cycle_player_avoidance_begin_point3
+    mov.l	@r13,r0
+    cmp/eq	#1,r0
+    bt	Llive_cycle_player_avoidance_begin_point1
+    mov.l	@r13,r0
+    cmp/eq	#5,r0
+    bf	Llive_cycle_player_avoidance_begin_point3
+Llive_cycle_player_avoidance_begin_point1:
+    mov.l	Llive_cycle_player_avoidance_begin_point14,r3
+    jsr	@r3
+    nop
+    extu.b	r0,r0
+    cmp/eq	#3,r0
+    bt	Llive_cycle_player_avoidance_begin_point3
+    mov.l	Llive_cycle_player_avoidance_begin_point15,r14
+    mov.l	Llive_cycle_player_avoidance_begin_point16,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov	r12,r4
+    mov.l	Llive_cycle_player_avoidance_begin_point17,r2
+    jsr	@r2
+    mov	r12,r4
+    mov	#80,r1
+    add	r14,r1
+    mov.l	r0,@r1
+    mov	#80,r0
+    mov.w	@(r0,r13),r4
+    mov.w	@(r0,r14),r3
+    sub	r3,r4
+    mov.w	Llive_cycle_player_avoidance_begin_point8,r3
+    exts.w	r4,r5
+    cmp/gt	r3,r5
+    bt	Llive_cycle_player_avoidance_begin_point2
+    mov.w	Llive_cycle_player_avoidance_begin_point9,r1
+    cmp/ge	r1,r5
+    bt	Llive_cycle_player_avoidance_begin_point4
+Llive_cycle_player_avoidance_begin_point2:
+    mov.l	Llive_cycle_player_avoidance_begin_point18,r2
+    mov	#1,r3
+    mov.l	r3,@r2
+Llive_cycle_player_avoidance_begin_point3:
+    bra	Llive_cycle_player_avoidance_begin_point7
+    mov	#0,r0
+Llive_cycle_player_avoidance_begin_point4:
+    mov.l	Llive_cycle_player_avoidance_begin_point19,r3
+    jsr	@r3
+    nop
+    mov.l	Llive_cycle_player_avoidance_begin_point20,r2
+    mov	#1,r5
+    jsr	@r2
+    mov	r12,r4
+    mov	#108,r0
+    mov.l	r12,@(r0,r14)
+    mov.l	Llive_cycle_player_avoidance_begin_point21,r3
+    jsr	@r3
+    mov	r12,r4
+    mov	#112,r1
+    add	r14,r1
+    mov.l	r0,@r1
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    mov	#-9,r2
+    add	#36,r0
+    mov.l	@r3,r1
+    and	r2,r1
+    mov.l	r1,@r3
+    mov	#0,r3
+    mov.l	r3,@(r0,r14)
+    add	#-16,r0
+    mov.l	r13,@(r0,r14)
+    mova	Llive_cycle_player_avoidance_begin_point22,r0
+    fmov.s	@r0,fr4
+    mov	#60,r0
+    fmov.s	fr4,@(r0,r14)
+    mov	#64,r0
+    fmov.s	fr4,@(r0,r14)
+    mov	#68,r0
+    fmov.s	fr4,@(r0,r14)
+    mov	#72,r0
+    fldi1	fr3
+    fmov.s	fr3,@(r0,r14)
+    mov	#44,r0
+    fmov.s	@(r0,r14),fr5
+    fmov.s	@(r0,r13),fr3
+    mov	#36,r0
+    fmov.s	@(r0,r14),fr4
+    fsub	fr3,fr5
+    fmov.s	@(r0,r13),fr3
+    mov.l	Llive_cycle_player_avoidance_begin_point23,r3
+    jsr	@r3
+    fsub	fr3,fr4
+    mov	r0,r4
+    mov	#80,r0
+    mov.w	@(r0,r14),r3
+    sub	r3,r4
+    exts.w	r4,r4
+    cmp/pl	r4
+    bf	Llive_cycle_player_avoidance_begin_point5
+    mov.w	Llive_cycle_player_avoidance_begin_point10,r0
+    mov	#3,r2
+    bra	Llive_cycle_player_avoidance_begin_point6
+    mov.l	r2,@(r0,r14)
+Llive_cycle_player_avoidance_begin_point5:
+    mov.w	Llive_cycle_player_avoidance_begin_point10,r0
+    mov	#2,r1
+    mov.l	r1,@(r0,r14)
+Llive_cycle_player_avoidance_begin_point6:
+    mov	#1,r0
+Llive_cycle_player_avoidance_begin_point7:
+    lds.l	@r15+,pr
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+Llive_cycle_player_avoidance_begin_point8:
+    .DATA.W H'4000
+Llive_cycle_player_avoidance_begin_point9:
+    .DATA.W H'C000
+Llive_cycle_player_avoidance_begin_point10:
+    .DATA.W H'90
+    .RES.B 2
+Llive_cycle_player_avoidance_begin_point11:
+    .DATA.L _SCNT_GetFreeTalkCurrentCharacter
+Llive_cycle_player_avoidance_begin_point12:
+    .DATA.L _g_areaIdCopy
+Llive_cycle_player_avoidance_begin_point13:
+    .DATA.L _UpdateFlags
+Llive_cycle_player_avoidance_begin_point14:
+    .DATA.L _ryoGetControlMode
+Llive_cycle_player_avoidance_begin_point15:
+    .DATA.L _g_playerMnrBCycle+0
+Llive_cycle_player_avoidance_begin_point16:
+    .DATA.L _CHAR_GetPosition
+Llive_cycle_player_avoidance_begin_point17:
+    .DATA.L _charaGetWorldYaw
+Llive_cycle_player_avoidance_begin_point18:
+    .DATA.L _g_bGlobalFlag
+Llive_cycle_player_avoidance_begin_point19:
+    .DATA.L _ryoBlockControl
+Llive_cycle_player_avoidance_begin_point20:
+    .DATA.L _MOTM_SetBudgeted
+Llive_cycle_player_avoidance_begin_point21:
+    .DATA.L _MOTN_getMOTM
+Llive_cycle_player_avoidance_begin_point22:
+    .DATA.L H'447A0000
+Llive_cycle_player_avoidance_begin_point23:
+    .DATA.L _Shenmue_Atan2DirectFixed
+Llive_cycle_player_avoidance_begin_call0:
+    mov.l Llive_cycle_player_avoidance_begin_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_player_avoidance_begin_call0_target:
+    .DATA.L _FindConfiguredCycle
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _TickPlayerAvoidance
+_TickPlayerAvoidance:
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    add	#-4,r15
+    mov.l	r4,@r15
+    mov.l	Llive_cycle_player_avoidance_tick_point4,r14
+    mov.w	Llive_cycle_player_avoidance_tick_point3,r0
+    mov.l	@(r0,r14),r4
+    tst	r4,r4
+    bt	Llive_cycle_player_avoidance_tick_point2
+    mov	#108,r0
+    mov.l	@(r0,r4),r2
+    tst	r2,r2
+    bt	Llive_cycle_player_avoidance_tick_point2
+    mov.l	Llive_cycle_player_avoidance_tick_point5,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov.l	@r15,r4
+    mov	#1,r6
+    mov	r6,r5
+    bsr	Llive_cycle_player_avoidance_tick_call0
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_player_avoidance_tick_point2
+    mov.l	Llive_cycle_player_avoidance_tick_point6,r2
+    mov	r14,r4
+    jsr	@r2
+    add	#36,r4
+    mov	#40,r0
+    fmov.s	fr0,@(r0,r14)
+    mov	#80,r0
+    mov.l	Llive_cycle_player_avoidance_tick_point7,r3
+    mov.l	@(r0,r14),r5
+    jsr	@r3
+    mov.l	@r15,r4
+    mov.l	Llive_cycle_player_avoidance_tick_point8,r3
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov.l	@(4,r14),r2
+    cmp/eq	r2,r0
+    bt	Llive_cycle_player_avoidance_tick_point1
+    mov.l	Llive_cycle_player_avoidance_tick_point9,r3
+    mov	#112,r0
+    mov.l	@(4,r14),r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+Llive_cycle_player_avoidance_tick_point1:
+    mov	#92,r0
+    mov.l	Llive_cycle_player_avoidance_tick_point10,r3
+    fmov.s	@(r0,r14),fr4
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    add	#4,r15
+    lds.l	@r15+,pr
+    mov	#1,r0
+    rts
+    mov.l	@r15+,r14
+Llive_cycle_player_avoidance_tick_point2:
+    mov.l	Llive_cycle_player_avoidance_tick_point11,r2
+    jsr	@r2
+    nop
+    mov	#0,r0
+    add	#4,r15
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+    .RES.B 166
+Llive_cycle_player_avoidance_tick_point3:
+    .DATA.W H'84
+Llive_cycle_player_avoidance_tick_point4:
+    .DATA.L _g_playerMnrBCycle+0
+Llive_cycle_player_avoidance_tick_point5:
+    .DATA.L _CHAR_GetPosition
+Llive_cycle_player_avoidance_tick_point6:
+    .DATA.L _MapProbe_UpdateIntersectionStateAtPoint
+Llive_cycle_player_avoidance_tick_point7:
+    .DATA.L _CHAR_SetWorldYaw
+Llive_cycle_player_avoidance_tick_point8:
+    .DATA.L _MOTI_GetCurrentAnimationId
+Llive_cycle_player_avoidance_tick_point9:
+    .DATA.L _MOTI_SetPendingAnimation
+Llive_cycle_player_avoidance_tick_point10:
+    .DATA.L _MOTI_SetPlaybackRate
+Llive_cycle_player_avoidance_tick_point11:
+    .DATA.L _ryoReleaseControlBlock
+Llive_cycle_player_avoidance_tick_call0:
+    mov.l Llive_cycle_player_avoidance_tick_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_player_avoidance_tick_call0_target:
+    .DATA.L _TickTargetApproach
+    .END
