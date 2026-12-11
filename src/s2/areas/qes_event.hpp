@@ -1,4 +1,71 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/event_utility_dc.h"
+#include "s2/sk_event_dc.h"
+#include "s2/event_debug_dc.h"
+#include "s2/event_smoke.hpp"
+#include "s2/areas/common/et_movesp.h"
+
+#define QES1_AREA SHEN_NAME4('Q', 'E', 'S', '1')
+#define QES_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define QES_REN SHEN_NAME4('R', 'E', 'N', '_')
+#define QES_BASE SHEN_NAME4('B', 'A', 'S', 'E')
+#define QES_YUA SHEN_NAME4('Y', 'U', 'A', '_')
+#define QES_CHAINSAW SHEN_NAME4('a', '3', '9', '2')
+#define QES_INVALID 0xffffffffU
+#define QES_KU1 SHEN_NAME4('K', 'U', '1', '_')
+#define QES_KK6 SHEN_NAME4('K', 'K', '6', '_')
+#define QES_KN3 SHEN_NAME4('K', 'N', '3', '_')
+#define QES_WTC SHEN_NAME4('W', 'T', 'C', '_')
+#define QES_THG SHEN_NAME4('T', 'H', 'G', '_')
+#define QES_SOY SHEN_NAME4('S', 'O', 'Y', '_')
+#define QES_KT3 SHEN_NAME4('K', 'T', '3', '_')
+#define QES_KT5 SHEN_NAME4('K', 'T', '5', '_')
+#define QES_CJU SHEN_NAME4('C', 'J', 'U', '_')
+#define QES_BOX SHEN_NAME4('B', 'O', 'X', '_')
+#define QES_CEILING SHEN_NAME4('C', 'E', 'I', 'L')
+#define QES_DUMMY SHEN_NAME4('D', 'U', 'M', '_')
+#define QES_FLOORBOARD SHEN_NAME4('F', 'L', 'B', 'D')
+
+typedef struct QesAngleWork {
+    shen_name character;
+    float degrees;
+    int frames;
+} QesAngleWork;
+
+typedef struct QesSoundIntensityWork {
+    int initial, target, frames, phase;
+    float step;
+} QesSoundIntensityWork;
+
+typedef struct QesCameraWork {
+    int cleanup, camera;
+    shen_name eye, target;
+} QesCameraWork;
+
+void QesAngleCallback(void *data);
+void QueueQesAngle(shen_name character, float degrees, int frames, int delay);
+void QueueQesRetryFade(int delay);
+void PrepareQesCharacter(shen_name character);
+void InitializeQesPairedSequence(float x, float y, float z, float degrees);
+void SetQesPairedCharacters(shen_name first, shen_name second, shen_name third);
+int UpdateQesPairedSequence(int *result);
+int QesPairFirstSuccess(void);
+int QesPairFirstFailure(void);
+int QesPairDoubleFailure(void);
+int QesPairSecondSuccess(void);
+int QesPairSecondFailure(void);
+int QesPairSecondRecovery(void);
+int QesPairCounterFailure(void);
+int QesPairCounterSuccess(void);
+void QesCameraCallback(void *data);
+void QueueQesCamera(int camera, shen_name eye, shen_name target, int delay);
+void InitializeQesSound(int key);
+void StopQesSound(void);
+void QueueQesSoundIntensity(int initial, int target, int frames, int delay);
+void QesSoundIntensityCallback(void *data);
+#else
 #include "s2/area_event.hpp"
 #include "s2/event_movement.hpp"
 #include "common/math.hpp"
@@ -60,3 +127,4 @@ void QueueQesRetryFade(std::int32_t delay);
 void InitializeQesPairedSequence(float x, float z, float degrees);
 std::int32_t UpdateQesPairedSequence(std::int32_t *result);
 } // namespace shenmue::s2
+#endif

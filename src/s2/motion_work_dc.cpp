@@ -5056,6 +5056,9 @@ int CopyFinishStep(std::uint8_t continueWalking) {
                 CopyPlayAt(*g_transitionWork, position, destinationYaw, SHENMUE_COPY_TYPED.defaultAnimations[5], 1, frames);
                 if (SHENMUE_COPY_TYPED.copyLayerStartFrame > 0.0f)
                     g_transitionWork->pendingLayerStartFrame[0] = SHENMUE_COPY_TYPED.copyLayerStartFrame;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                SHENMUE_COPY_TYPED.copyFlags |= MCF_Unknown400000;
+#endif
             } else
                 CopyPlayAt(*g_transitionWork, position, destinationYaw, SHENMUE_COPY_TYPED.defaultAnimations[0], 1, frames);
             SHENMUE_COPY_TYPED.copyPhase = 3;
@@ -5095,6 +5098,9 @@ int CopyFinishStep(std::uint8_t continueWalking) {
                     SHENMUE_COPY_TYPED.defaultAnimations[5], 1, 16);
                 if (SHENMUE_COPY_TYPED.copyLayerStartFrame > 0.0f)
                     g_transitionWork->pendingLayerStartFrame[0] = SHENMUE_COPY_TYPED.copyLayerStartFrame;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                SHENMUE_COPY_TYPED.copyFlags |= MCF_Unknown400000;
+#endif
             } else
                 CopyPlayAt(*g_transitionWork, position, static_cast<std::int16_t>(SHENMUE_COPY_TYPED.transitionStartFrame),
                     SHENMUE_COPY_TYPED.defaultAnimations[0], 1, 16);

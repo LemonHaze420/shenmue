@@ -17,7 +17,9 @@ bool UpdateConversationSubtitlePlayback(HLib::Task *scenarioTask) {
         ForceScenarioSubtitles(scenarioTask);
         return true;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     scenDestroySubtitles(scenarioTask);
+#endif
     return false;
 }
 

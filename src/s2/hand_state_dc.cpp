@@ -192,7 +192,9 @@ void InitializeHandWork() {
     handPoseBanks.package = 0;
     handCalculationWork = static_cast<std::uint32_t *>(HLib::AllocateStaticOrDynamicBlock(0x18000, HAND_CALCULATION_MEMORY));
     handProbeWork = static_cast<HandGripProbe *>(HLib::AllocateStaticOrDynamicBlock(0xa0, HAND_CALCULATION_MEMORY));
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     InitializeHandPoseNullsub();
+#endif
 }
 
 // @verified - d
@@ -862,6 +864,7 @@ void ParseHandPoseJoint() {
 }
 #endif
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void EvaluateHandPoseJoints(std::int32_t frame, HandPoseState *state) {
     g_handPoseEvaluationFrame = frame;
@@ -870,10 +873,19 @@ void EvaluateHandPoseJoints(std::int32_t frame, HandPoseState *state) {
     g_handPoseOutputAngles = state->targetJointAngles;
     ParseHandPoseJoint();
 }
+#endif
 
 // @verified - d
 void ParseHandPoseFrame(std::int32_t frame, HandPoseState *state, Matrix4x4 *) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EvaluateHandPoseJoints(frame, state);
+#else
+    g_handPoseEvaluationFrame = frame;
+    g_handPoseJointCursor = reinterpret_cast<const HandPoseModelJoint *>(state->modelData + 8);
+    g_handPoseChannelCursor = state->channels;
+    g_handPoseOutputAngles = state->targetJointAngles;
+    ParseHandPoseJoint();
+#endif
 }
 
 // @verified - d

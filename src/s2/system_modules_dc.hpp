@@ -54,6 +54,17 @@ void GameAfterBurnerModuleCallback(void *taskData);
 void GameHangOnModuleCallback(void *taskData);
 void GameSpaceHarrierModuleCallback(void *taskData);
 void StaffRoll(void *taskData);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+struct DiscChangeDraw {
+    std::int32_t state;
+    std::int32_t textures[4];
+    std::int32_t screen;
+    float fade;
+};
+typedef char DiscChangeDrawSizeCheck[sizeof(DiscChangeDraw) == 0x1c ? 1 : -1];
+
+void DiscChangeModule(void *taskData);
+#endif
 
 } } // namespace shenmue::s2
 

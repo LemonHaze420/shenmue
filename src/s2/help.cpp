@@ -26,6 +26,11 @@
 #include "s2/navigation.hpp"
 #include "s2/item_wf.hpp"
 #include "s2/pause.hpp"
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/camera_dc.hpp"
+#include "s2/search_dc.hpp"
+#include "s2/npc_data_dc.hpp"
+#endif
 #else
 #include "s2/help.hpp"
 
@@ -954,6 +959,10 @@ static char helpLine[52] = {}, *helpLineCursor = 0;
 
 static std::int16_t helpLegacyRow = 0, helpLocationWidth = 0;
 
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+static std::uint8_t helpFormatLines = 0, helpFormatTabs = 0, helpFormatColumn = 0, helpFormatMode = 0;
+#endif
+
 static LegacyIconSprite helpLegacyTextSprite = {}, helpLegacyButtonSprite = {};
 
 static const float helpRowOffsets[11] = {-176.0f, -139.0f, -102.0f, -65.0f, -28.0f, 9.0f, 46.0f, 83.0f, 120.0f, 157.0f, 204.0f};
@@ -976,6 +985,9 @@ static void PrepareHelpWindow(std::uint8_t close) {
             wndSetFlag(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, 1);
         break;
     case 10:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 42:
+#endif
     case 51:
         KanjiFontLoad("DC_KANJI.FON");
         break;
@@ -1108,6 +1120,10 @@ static void SelectHelpTopicForArea() {
             break;
         }
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (helpIconIndex == 55 && GetInternalFlag(1014))
+        helpIconIndex = 39;
+#endif
 }
 
 #endif
@@ -1740,19 +1756,31 @@ static void FormatNativeHelpText(const char *text) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 static const char *FindHelpLocationLabel(int name) {
+#else
+static const char *const *FindHelpLocationLabel(int name) {
+#endif
     union {
         int value;
         char characters[4];
     } key, area;
     const HelpLocationLabel *label = helpLocationLabels;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     const char *text = 0;
+#else
+    const char *const *text = 0;
+#endif
     key.value = name;
     while ((area.value = label->area) != 0) {
         if ((area.characters[0] == '*' || area.characters[0] == key.characters[0]) && (area.characters[1] == '*' || area.characters[1] == key.characters[1]) &&
             (area.characters[2] == '*' || area.characters[2] == key.characters[2]) && (area.characters[3] == '*' || area.characters[3] == key.characters[3])) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             text = label->text;
+#else
+            text = &label->text;
+#endif
             break;
         }
         ++label;
@@ -1831,12 +1859,105 @@ const char *GetLocationLabelId(std::uint32_t mapCode) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+bool npcExists(shen_name name);
+std::int32_t GetPawnShopSelectionMode();
+#endif
+
 static void HelpPanelCallback(void *) {
     switch (helpState) {
     case 0:
         if (GetHelpIconEnabled() && (g_loadingFlag & 0xe02U) == 2U) {
             helpState = 1;
             helpPreviousIconIndex = helpIconIndex;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            switch (helpIconIndex) {
+            case 0:
+            case 37:
+            case 44:
+            case 45:
+            case 46: {
+                if (!helpIconIndex) {
+                    if (IsScenarioFollowPromptAvailable()) {
+                        if (GetS2ControlMode())
+                            helpIconIndex = 30;
+                    } else
+                        helpIconIndex = GetS2ControlMode() ? 43 : 38;
+                }
+                std::int32_t routeState = 0;
+                const shen_name searchName = GetSearchCharacterName();
+                if (searchName && npcExists(searchName))
+                    routeState = QueryNpcRouteLiveState(searchName);
+                if (static_cast<std::uint32_t>(routeState - 10) <= 1U)
+                    helpIconIndex = 21;
+                if (EV_GetShenmueFlag(0x305))
+                    helpIconIndex = 13;
+                if (EV_GetShenmueFlag(0x342))
+                    helpIconIndex = 13;
+                if (EV_GetShenmueFlag(0x2de))
+                    helpIconIndex = 13;
+                if (EV_GetShenmueFlag(0x105) && (g_currentMap == SHEN_NAME4('W', 'B', '0', '0') || g_currentMap == SHEN_NAME4('W', 'T', '0', '0')))
+                    helpIconIndex = 13;
+                if (EV_GetShenmueFlag(0x375))
+                    helpIconIndex = 13;
+                if (EV_GetShenmueFlag(0x377))
+                    helpIconIndex = 13;
+                if (EV_GetShenmueFlag(0x115))
+                    helpIconIndex = 15;
+                SelectHelpTopicForArea();
+                if (camCtrlGetContextVal())
+                    helpIconIndex = 46;
+                if (GetMediatedButtonBindings(SHEN_NAME4('B', 'T', 'S', 'P')) && (!camCtrlGetContextVal() || camCtrlGetContextMode() != 10)) {
+                    if (g_currentMap != SHEN_NAME4('W', 'S', 'Y', '0') || EV_GetShenmueFlag(0x1f6))
+                        helpIconIndex = 45;
+                    else
+                        helpIconIndex = 44;
+                }
+                if (GetSleepActionIconFlags() & 1U)
+                    helpIconIndex = (GetSleepActionIconFlags() & 4U) ? 10 : 42;
+                if (srchHasActiveLockonTarget() && !srchIsPropIKActive())
+                    helpIconIndex = 1;
+                break;
+            }
+            }
+            if (srchHasActiveLockonTarget() && srchIsPropIKActive())
+                helpIconIndex = 2;
+            if (IsModeBitActive(0x10))
+                helpIconIndex = 78;
+            switch (GetPawnShopSelectionMode()) {
+            case 1:
+                helpIconIndex = 79;
+                break;
+            case 2:
+                helpIconIndex = 80;
+                break;
+            case 3:
+                helpIconIndex = 81;
+                break;
+            }
+            if (IsModeBitActive(8))
+                helpIconIndex = 116;
+            if (IsModeBitActive(0x40))
+                helpIconIndex = 83;
+            if (IsWristwatchOpenable())
+                helpIconIndex = 24;
+            if (UpdateSelectorMemo())
+                helpIconIndex = 19;
+            if (IsEasyOptionActive())
+                helpIconIndex = 12;
+            if (IsSaveAllowed())
+                helpIconIndex = 11;
+            if (!IsCtrlSpeakIconInactive())
+                helpIconIndex = GetMediatedButtonBindings(SHEN_NAME4('B', 'T', 'M', 'M')) ? 50 : 36;
+            if (IsNaviActive())
+                helpIconIndex = 138;
+            if (GetwfMainControlState()) {
+                if (IsModeBitActive(1))
+                    helpIconIndex = 18;
+                else
+                    helpIconIndex = 60;
+            }
+#else
             switch (helpIconIndex) {
             case 0:
             case 37:
@@ -1901,6 +2022,7 @@ static void HelpPanelCallback(void *) {
                 helpIconIndex = 138;
             if (GetwfMainControlState())
                 helpIconIndex = 60;
+#endif
             PrepareHelpWindow(0);
             helpStringIndex = helpIconIndex;
         }
@@ -1908,12 +2030,28 @@ static void HelpPanelCallback(void *) {
     case 1: {
         helpLineCursor = helpLine;
         helpLegacyRow = 0;
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+        helpFormatLines = 0;
+        helpFormatTabs = 0;
+        helpFormatColumn = 0;
+        helpFormatMode = 0;
+#endif
         const char *const *topics = helpStrings + 26;
         FormatNativeHelpText(topics[helpStringIndex]);
         while (helpLegacyRow < 20) {
             WRN_UploadWarningLine(helpLegacyRow, "");
             helpLegacyRow += 2;
         }
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        const char *const *location = FindHelpLocationLabel(g_currentMap);
+        const char *const *regionLocation = FindHelpLocationLabel(scenFindMapRegionName(0));
+        const char *const *authorLocation = FindHelpLocationLabel(drGetCurrentAuthorId());
+        if (authorLocation)
+            location = authorLocation;
+        if (!location || (regionLocation && regionLocation < location))
+            location = regionLocation;
+        helpLocationWidth = static_cast<std::int16_t>(WRN_UploadWarningLine(20, location ? *location : ""));
+#else
         const char *location = 0;
         shen_name name = drGetCurrentAuthorId();
         if (name)
@@ -1926,6 +2064,7 @@ static void HelpPanelCallback(void *) {
         if (!location)
             location = FindHelpLocationLabel(g_currentMap);
         helpLocationWidth = static_cast<std::int16_t>(WRN_UploadWarningLine(20, location ? location : ""));
+#endif
         helpState = 3;
         helpShowCount = static_cast<std::int8_t>(static_cast<std::uint8_t>(helpShowCount) + 1U);
         break;

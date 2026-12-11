@@ -2,6 +2,7 @@
 #include "s2/events/event_dc.h"
 #include "s2/event_queued_dc.h"
 
+#if !defined(SHENMUE_WBSR_SMOKE_ONLY)
 #define WBSR_RYO SHEN_NAME4('R', 'Y', 'O', '_')
 #define WBSR_SAI SHEN_NAME4('S', 'A', 'I', '_')
 #define WBSR_KNK SHEN_NAME4('K', 'N', 'K', '_')
@@ -90,7 +91,13 @@ void WbsrFreePackage(void);
 void WbsrPlaceCharacter(shen_name name, Vector3 *position, int angle);
 void WbsrPlaceCharacterAt(shen_name name, float x, float y, float z, int angle);
 
-#if defined(SHENMUE_EVENT_ENTRY)
+#else
+extern Vector3 wbsrSmokePositions[2];
+extern unsigned int wbsrSmokeEffects[2];
+#endif
+
+#if defined(SHENMUE_EVENT_ENTRY) || defined(SHENMUE_WBSR_SMOKE_ONLY)
+#if !defined(SHENMUE_WBSR_SMOKE_ONLY)
 unsigned int wbsrSmokeEffects[WBSR_SMOKE_HANDLE_COUNT] __attribute__((section(".bss")));
 Vector3 wbsrSmokePositions[2] = {{330.64f, 128.05f, 268.0f}, {341.21f, 128.05f, 268.0f}};
  
@@ -173,6 +180,14 @@ void WbsrMain(int *argument)
 
 const char wbsrAuthorPackage[] = "0031";
 
+#endif
+
+#if defined(SHENMUE_WBSR_SMOKE_ONLY)
+#define WBSR_CURRENT_SMOKE_EFFECT (*(unsigned int *)(effects + byteOffset))
+#else
+#define WBSR_CURRENT_SMOKE_EFFECT wbsrSmokeEffects[i]
+#endif
+
 void WbsrCreateSmoke(void)
 {
     int i;
@@ -185,17 +200,32 @@ void WbsrCreateSmoke(void)
         position.x = wbsrSmokePositions[i].x;
         position.y = wbsrSmokePositions[i].y;
         position.z = wbsrSmokePositions[i].z;
+#if defined(SHENMUE_WBSR_SMOKE_ONLY)
+        {
+            unsigned int handle;
+            char *effects;
+            unsigned int byteOffset;
+            handle = FTBL.CreateSmokeEffect(&position, &volume, 70, 0.08f, 0, 0);
+            effects = (char *)wbsrSmokeEffects;
+            byteOffset = i * sizeof(unsigned int);
+            WBSR_CURRENT_SMOKE_EFFECT = handle;
+#else
         wbsrSmokeEffects[i] = FTBL.CreateSmokeEffect(&position, &volume, 70, 0.08f, 0, 0);
-        FTBL.SetSmokeEffectFadeFactor(wbsrSmokeEffects[i], 21);
-        FTBL.SetSmokeEffectFalloff(wbsrSmokeEffects[i], 110);
-        FTBL.SetParticleEffectColour(0, wbsrSmokeEffects[i], 0, 144, 144, 144);
-        FTBL.SetParticleEffectInitialScale(0, wbsrSmokeEffects[i], 0.329f);
-        FTBL.SetParticleEffectSize(0, wbsrSmokeEffects[i], 1.56f, 1.41f);
-        FTBL.SetParticleEffectBirthRate(0, wbsrSmokeEffects[i], 0.0078f);
-        FTBL.SetParticleEffectVelocity(0, wbsrSmokeEffects[i], &velocity, &variance);
-        FTBL.ResumeParticleEffect(0, wbsrSmokeEffects[i]);
+#endif
+            FTBL.SetSmokeEffectFadeFactor(WBSR_CURRENT_SMOKE_EFFECT, 21);
+            FTBL.SetSmokeEffectFalloff(WBSR_CURRENT_SMOKE_EFFECT, 110);
+            FTBL.SetParticleEffectColour(0, WBSR_CURRENT_SMOKE_EFFECT, 0, 144, 144, 144);
+            FTBL.SetParticleEffectInitialScale(0, WBSR_CURRENT_SMOKE_EFFECT, 0.329f);
+            FTBL.SetParticleEffectSize(0, WBSR_CURRENT_SMOKE_EFFECT, 1.56f, 1.41f);
+            FTBL.SetParticleEffectBirthRate(0, WBSR_CURRENT_SMOKE_EFFECT, 0.0078f);
+            FTBL.SetParticleEffectVelocity(0, WBSR_CURRENT_SMOKE_EFFECT, &velocity, &variance);
+            FTBL.ResumeParticleEffect(0, WBSR_CURRENT_SMOKE_EFFECT);
+#if defined(SHENMUE_WBSR_SMOKE_ONLY)
+        }
+#endif
     }
 }
+#undef WBSR_CURRENT_SMOKE_EFFECT
 #else
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 int wbsrBaseEntry = 2;

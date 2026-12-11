@@ -358,6 +358,9 @@ std::int32_t IsElevatorFloorValid(shen_name elevator, std::int32_t floor);
 void SelectElevatorDirection(ElevatorTaskPayload *payload);
 void StepElevatorFloor(ElevatorTaskPayload *payload);
 void DrawElevatorNode(MT7Node *root, std::int32_t id);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void DrawElevatorSingle(void *parameter);
+#endif
 void DrawElevator(void *parameter);
 std::int32_t UpdateElevatorDoor(ElevatorTaskPayload *payload);
 std::int32_t GetCurrentElevatorFloor(shen_name elevator);
@@ -1200,8 +1203,12 @@ void DrawElevatorNode(MT7Node *root, std::int32_t id) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void DrawElevator(void *parameter) {
+#else
+void DrawElevatorSingle(void *parameter) {
+#endif
     ElevatorTaskPayload *const payload = static_cast<ElevatorTaskPayload *>(parameter);
     Vector3 offsets[3];
     Vector3 position;
@@ -1209,7 +1216,11 @@ void DrawElevator(void *parameter) {
     Vector3 camera;
     offsets[0].x = 1.0f, offsets[0].y = 1.18f, offsets[0].z = 0.11f;
     offsets[1].x = 0.0f, offsets[1].y = 2.47f, offsets[1].z = 0.1f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     offsets[2].x = 0.0f, offsets[2].y = 2.23f, offsets[2].z = 0.12f;
+#else
+    offsets[2].x = 0.0f, offsets[2].y = 2.23f, offsets[2].z = 0.11f;
+#endif
     lit.x = 0.6f, lit.y = 0.6f, lit.z = 0.3f, lit.w = 0.3f;
     dim.x = 0.3f, dim.y = 0.3f, dim.z = 0.3f, dim.w = 0.3f;
     if (!g_worldDrawingEnabled)
@@ -1353,6 +1364,19 @@ void DrawElevator(void *parameter) {
     PopCurrentMatrix(1);
     UpdateGlobalLighting(saved);
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void DrawElevator(void *parameter) {
+    ElevatorTaskPayload *const payload = static_cast<ElevatorTaskPayload *>(parameter);
+    DrawElevatorSingle(payload);
+    if ((payload->flags & 0x100U) && (GetQronCurrentFlags() & 0x40U) && (g_currentMap == AREA_QA00 || g_currentMap == AREA_QD00)) {
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::preTranslate(0.0f, 3.6f, 0.0f);
+        DrawElevatorSingle(payload);
+        PopCurrentMatrix(1);
+    }
+}
+#endif
 
 #endif
 
@@ -1813,6 +1837,9 @@ std::int32_t SetCurrentElevatorFloor(shen_name elevator, std::int32_t floor) {
     if (!payload)
         return 0;
     payload->currentFloor = static_cast<std::int16_t>(floor);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    payload->resource->currentFloor = static_cast<std::int16_t>(floor);
+#endif
     return 1;
 }
 

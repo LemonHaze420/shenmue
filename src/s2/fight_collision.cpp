@@ -2241,8 +2241,10 @@ void vfmaUpdateCollisionCounter(FightRuntimePrefix *game, std::uint8_t event, st
         std::int16_t total;
         std::uint16_t contacts[128], hits[128];
     };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (static_cast<std::uint8_t>(game->type - 4) < 2)
         return;
+#endif
     switch (event) {
     case 0:
         if (reinterpret_cast<CollisionCounters *>(game)->contacts[move] < 0xffff)

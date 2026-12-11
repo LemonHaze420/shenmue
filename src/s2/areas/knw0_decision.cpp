@@ -1,3 +1,317 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/areas/area_knw0.hpp"
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(KNW0_NATIVE_DECISION)
+const char knw0PracticeCountLog[] = "@@@ cnt %d : Wcnt %d : time %d : time_old %d\n";
+const char knw0PracticeBufferLog[] = "WD Buffer Over : step1\n";
+void Knw0Decision(void *data) {
+    Thr *thr = (Thr *)data;
+    Knw0Work *work = (Knw0Work *)ThrGetWork(thr);
+    TrainingStats *control = &work->control;
+    int *attempt = ThrGetBuffer2Address(thr, 0);
+    int *restartPractice = ThrGetBuffer2Address(thr, 1);
+    int *resetFacing = ThrGetBuffer2Address(thr, 2);
+    int practice = ThrGetUser(thr, 0);
+    int instruction = ThrGetUser(thr, 1);
+    int second = ThrGetUser(thr, 2);
+    int success = ThrGetUser(thr, 3);
+    int retry = ThrGetUser(thr, 5);
+    int restart = ThrGetUser(thr, 6);
+    int finish = ThrGetUser(thr, 7);
+    Thr *child;
+    int result;
+    ThrResetLoopCount(thr);
+    do {
+        ThrBeginStep(thr);
+        switch (ThrGetSeq(thr)) {
+        case 0:
+            if (!TrainingIsTurning(work))
+                ThrChangeSeq(thr, 100, 1);
+            break;
+        case 100:
+            control->practice = practice;
+            control->advicePending = 0;
+            control->timedAdvice = 0;
+            control->practiceWarning = 0;
+            control->practiceExpired = 0;
+            control->repetitions = 0;
+            control->consecutiveRepetitions = 0;
+            control->previousRepetitions = 0;
+            control->attemptedMoves = 0;
+            control->changeCamera = 1;
+            control->restartMotion = 1;
+            control->cameraSequence = 0;
+            control->dialogueSequence = 0;
+            control->timerSequence = 0;
+            control->adviceSequence = 0;
+            Knw0ResetActors(practice);
+            FTBL.EV_AT_SetPos(KNW0_KNK, 0x78000000, &knw0TeacherResetPosition);
+            SetTrainingCharacterYaw(KNW0_KNK, knw0TeacherResetYaw);
+            ClearTrainingMotionFlag(KNW0_KNK);
+            FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KNW0_KNK), 0x1902, 0);
+            *resetFacing = 1;
+            ThrChangeSeq(thr, 101, 1);
+            break;
+        case 101:
+            control->practiceCamera = Knw0ChooseCamera(work, practice);
+            Knw0SetCameraSequence(thr, control->practiceCamera);
+            control->adviceElapsed = 0;
+            child = ThrMakeChild(thr, TrainingTimerSequence, SHEN_NAME4('T', 'I', 'M', 'M'), work, 4);
+            control->timerSequence = child;
+            child = ThrMakeChild(thr, TrainingAdviceTimerSequence, SHEN_NAME4('W', 'A', 'D', 'V'), work, 5);
+            control->adviceSequence = child;
+            ThrSetUserName(child, 0, practice);
+            ThrSetUserName(child, 1, 1);
+            control->attempts = 0;
+            *attempt = 0;
+            ThrChangeSeq(thr, 102, 1);
+            break;
+        case 102:
+            *restartPractice = 0;
+            if (*resetFacing) {
+                control->practiceCamera = Knw0ChooseCamera(work, practice);
+                Knw0SetCameraSequence(thr, control->practiceCamera);
+                Knw0ResetActors(practice);
+            }
+            child = ThrMakeChild(thr, Knw0CapturePractice, SHEN_NAME4('W', 'D', 'T', 'P'), work, 0);
+            ThrSetUserName(child, 0, instruction);
+            ThrSetUserName(child, 1, second);
+            ThrSetChildDone(thr, 0, 0);
+            ThrWaitChildResult(thr, 103, 1, 0);
+            break;
+        case 103:
+            if (Knw0NeedsFacingReset(practice))
+                *resetFacing = 1;
+            else
+                *resetFacing = 0;
+            if (work->currentResult.phase == 2 && practice == 9 && control->advicePending)
+                *resetFacing = 0;
+            if (work->currentResult.error != 20 || control->timedAdvice || control->practiceWarning || control->practiceExpired ||
+                Knw0CaptureNoop(thr, practice) || control->advicePending)
+                control->restartMotion = 1;
+            else
+                control->restartMotion = 0;
+            control->changeCamera = 1;
+            TrainingCopyResult(work->results, &work->currentResult, control->attempts);
+            if (work->currentResult.error != 20)
+                ++control->attemptedMoves;
+            if (work->currentResult.phase == 2)
+                ThrChangeSeq(thr, 104, 1);
+            else
+                ThrChangeSeq(thr, 116, 1);
+            break;
+        case 104:
+            if (!*resetFacing)
+                QueueTrainingReposition(thr, 2, KNW0_RYO, 0, &knw0PlayerResetPosition);
+            ++control->repetitions;
+            ++control->consecutiveRepetitions;
+            FTBL.DebugLogToFileRemoved(
+                knw0PracticeCountLog, control->adviceElapsed, control->elapsed, control->consecutiveRepetitions, control->previousRepetitions);
+            ThrWaitFrames(thr, 105, 1, 1);
+            break;
+        case 105:
+            if (!control->advicePending) {
+                if (!*resetFacing)
+                    ThrChangeSeqSave(thr, 133, 130, 1);
+                else
+                    ThrChangeSeq(thr, 130, 1);
+            } else {
+                if (control->dialogueSequence)
+                    TrainingKillOtherTreeHandle(&control->dialogueSequence, 0);
+                Knw0ClearCamera(control);
+                TrainingKillOtherHandle(&control->timerSequence, SHEN_NAME4('T', 'I', 'M', 'M'));
+                TrainingKillOtherHandle(&control->adviceSequence, SHEN_NAME4('W', 'A', 'D', 'V'));
+                control->result = TrainingResultError(work->results, control->attempts);
+                control->resultIndex = TrainingResultNullsub(control->attempts, control->result);
+                result = Knw0CaptureNoop(thr, practice);
+                if (control->practiceWarning | control->practiceExpired | control->timedAdvice | result)
+                    ThrChangeSeq(thr, 106, 1);
+                else
+                    ThrChangeSeq(thr, 114, 1);
+            }
+            break;
+        case 106:
+            FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KNW0_RYO), 6, 0);
+            if (!*resetFacing)
+                ThrChangeSeqSave(thr, 133, 107, 1);
+            else
+                ThrChangeSeq(thr, 107, 1);
+            break;
+        case 107:
+            if (control->practiceExpired && control->attemptedMoves > 8 && !practice)
+                TrainingSetLcd(&work->control.fight.lcd.frames, knw0MoveLcd);
+            switch (practice) {
+            case 0:
+                ThrMakeChild(thr, Knw0Feedback, SHEN_NAME4('F', 'S', '_', '1'), work, 1);
+                ThrSetChildDone(thr, 1, 0);
+                ThrWaitChildResult(thr, 108, 1, 1);
+                break;
+            case 1:
+                result = 0;
+                break;
+            case 2:
+                break;
+            }
+            break;
+        case 108:
+            child = ThrMakeChild(thr, Knw0ExitPractice, SHEN_NAME4('E', 'A', 'L', 'P'), work, 1);
+            ThrSetUserName(child, 0, 1);
+            ThrSetUserName(child, 1, retry);
+            ThrSetUserName(child, 2, restart);
+            ThrSetUserName(child, 3, finish);
+            ThrSetUserName(child, 4, practice);
+            ThrSetChildDone(thr, 1, 0);
+            ThrWaitChildResult(thr, 112, 1, 1);
+            break;
+        case 109:
+            break;
+        case 111:
+            break;
+        case 112:
+            ThrSetReturnValue(thr, ThrGetChildValue(thr, 1));
+            ThrChangeSeq(thr, 113, 1);
+            break;
+        case 113:
+            *resetFacing = 1;
+            ThrChangeSeq(thr, 115, 1);
+            break;
+        case 114:
+            switch (practice) {
+            case 0:
+                child = ThrMakeChild(thr, Knw0Feedback, SHEN_NAME4('F', 'S', '_', '1'), work, 1);
+                control->dialogueSequence = child;
+                ThrSetReturnValue(thr, retry);
+                break;
+            case 1:
+                result = 0;
+                break;
+            case 2:
+                break;
+            }
+            ThrChangeSeq(thr, 115, 1);
+            break;
+        case 115:
+            control->attempts = 0;
+            control->adviceElapsed = 0;
+            control->advicePending = 0;
+            control->timedAdvice = 0;
+            control->practiceWarning = 0;
+            control->practiceExpired = 0;
+            control->consecutiveRepetitions = 0;
+            control->previousRepetitions = 0;
+            if (ThrGetReturnValue(thr) != retry)
+                ThrChangeSeq(thr, 132, 1);
+            else {
+                if (!*resetFacing)
+                    ThrChangeSeqSave(thr, 133, 131, 1);
+                else
+                    ThrChangeSeq(thr, 131, 1);
+            }
+            break;
+        case 116:
+            TrainingKillOtherTreeHandle(&control->dialogueSequence, 0);
+            Knw0ClearCamera(control);
+            TrainingKillOtherHandle(&control->timerSequence, SHEN_NAME4('T', 'I', 'M', 'M'));
+            TrainingKillOtherHandle(&control->adviceSequence, SHEN_NAME4('W', 'A', 'D', 'V'));
+            FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KNW0_RYO), 6, 0);
+            ThrWaitFrames(thr, 117, 1, 1);
+            break;
+        case 117:
+            if (!control->firstFailures[practice]) {
+                control->repeatedFailures[practice] = 0;
+                control->firstFailures[practice] = 1;
+            }
+            ThrChangeSeq(thr, 120, 1);
+            break;
+        case 120:
+            control->result = TrainingResultError(work->results, control->attempts + 1);
+            control->resultIndex = TrainingResultNullsub(control->attempts + 1, control->result);
+            if (!practice)
+                ThrChangeSeq(thr, 121, 1);
+            break;
+        case 121:
+            ThrSetReturnValue(thr, success);
+            TrainingSetLcdOrder(&work->control.fight.lcd.frames, knw0MoveLcd, 0);
+            child = ThrMakeChild(thr, Knw0Success, SHEN_NAME4('S', 'S', '_', '1'), work, 1);
+            ThrSetUserName(child, 0, control->result);
+            ThrSetUserName(child, 1, control->resultIndex);
+            ThrSetUserName(child, 2, success);
+            ThrSetUserName(child, 3, finish);
+            ThrSetChildDone(thr, 1, 0);
+            ThrWaitChildResult(thr, 126, 1, 1);
+            break;
+        case 122:
+            break;
+        case 123:
+            break;
+        case 124:
+            break;
+        case 125:
+            break;
+        case 126:
+            work->learnedMove = 2;
+            ThrSetReturnValue(thr, ThrGetChildValue(thr, 1));
+            ThrChangeSeq(thr, 127, 1);
+            break;
+        case 127:
+            ThrChangeSeq(thr, 128, 1);
+            break;
+        case 128:
+            if (!*restartPractice) {
+                control->elapsed = 0;
+                ThrChangeSeq(thr, 132, 1);
+            } else {
+                *resetFacing = 1;
+                child = ThrMakeChild(thr, TrainingTimerSequence, SHEN_NAME4('T', 'I', 'M', 'M'), work, 4);
+                control->timerSequence = child;
+                child = ThrMakeChild(thr, TrainingAdviceTimerSequence, SHEN_NAME4('W', 'A', 'D', 'V'), work, 5);
+                control->adviceSequence = child;
+                ThrSetUserName(child, 0, practice);
+                ThrSetUserName(child, 1, 1);
+                ThrWaitFrames(thr, 129, 1, 2);
+            }
+            break;
+        case 129:
+            ThrChangeSeq(thr, 130, 1);
+            break;
+        case 130:
+            if (control->attempts < 100)
+                ++control->attempts;
+            else
+                FTBL.DebugLogToFileRemoved(knw0PracticeBufferLog);
+            ThrChangeSeq(thr, 102, 1);
+            break;
+        case 131:
+            ThrChangeSeq(thr, 101, 1);
+            break;
+        case 132:
+            TrainingKillOtherHandle(&control->timerSequence, SHEN_NAME4('T', 'I', 'M', 'M'));
+            TrainingKillOtherHandle(&control->adviceSequence, SHEN_NAME4('W', 'A', 'D', 'V'));
+            TrainingKillOtherTreeHandle(&control->dialogueSequence, 0);
+            Knw0ClearCamera(control);
+            ThrReturnToParent(thr, 1);
+            ThrKillOwn(thr);
+            break;
+        case 133:
+            if (!TrainingIsRepositioning(work, 0))
+                ThrReturnSeq(thr, 1);
+            break;
+        case 134:
+            if (!TrainingIsRepositioning(work, 1))
+                ThrReturnSeq(thr, 1);
+            break;
+        default:
+            ThrProcess(thr);
+            break;
+        }
+        Knw0CheckPlayerPosition(ThrGetSeq(thr));
+        ThrEndStep(thr);
+    } while (ThrIsContinue(thr));
+}
+
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_knw0.hpp"
 #include "s2/character.hpp"
 #include "s2/event_runtime.hpp"
@@ -8,6 +322,9 @@ bool Knw0NeedsFacingReset(std::int32_t practice);
 }
 namespace shenmue::s2::areas {
 namespace {
+
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Knw0StopPracticeTasks(Knw0Work &work) {
     if (work.dialogueSequence) {
         RetireTrainingSequence(work.dialogueSequence);
@@ -26,12 +343,16 @@ void Knw0StopPracticeTasks(Knw0Work &work) {
         work.adviceSequence = nullptr;
     }
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Knw0StartPracticeTimers(CompiledSequenceWork &sequence, Knw0Work &work, std::int64_t practice) {
     work.timerSequence = Knw0Child(sequence, TrainingTimerSequence, SHEN_NAME(TIMM), 4);
     work.adviceSequence = Knw0Child(sequence, TrainingAdviceTimerSequence, SHEN_NAME(WADV), 5);
     Knw0Value(work.adviceSequence, 0x138, static_cast<std::int32_t>(practice));
     Knw0Value(work.adviceSequence, 0x140, std::int32_t{1});
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Knw0SelectPracticeCamera(CompiledSequenceWork &sequence, Knw0Work &work, std::int64_t practice) {
     std::int32_t camera = 0;
     if (work.changeCamera) {
@@ -43,11 +364,19 @@ void Knw0SelectPracticeCamera(CompiledSequenceWork &sequence, Knw0Work &work, st
     work.practiceCamera = camera;
     SetTrainingCameraSequence(&sequence, camera);
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Knw0WaitReposition(CompiledSequenceWork &sequence, std::uint16_t next) {
     sequence.reserved04 = next;
     Knw0Advance(sequence, 133);
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
+
 } // namespace
+
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Knw0Decision(void *data) {
     CompiledSequenceWork &sequence = *static_cast<CompiledSequenceWork *>(data);
     Knw0Work &work = *static_cast<Knw0Work *>(sequence.event);
@@ -303,4 +632,9 @@ void Knw0Decision(void *data) {
         EV_GetCharaPosition(KNW0_RYO, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
     } while (sequence.continueLoop);
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
+
 } // namespace shenmue::s2::areas
+
+#endif

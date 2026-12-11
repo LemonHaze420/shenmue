@@ -75,6 +75,12 @@ void EV_ApplyTranslationClockVisibility(std::uint32_t) {
     camCtrlSetFovTransitionTo(1);
     g_savedAreaJumpLocationActive = 0;
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ClearSavedAreaJumpLocationActive() {
+    g_savedAreaJumpLocationActive = 0;
+}
+#endif
 #else
 // @verified - d
 void EV_ApplyTranslationClockVisibility(std::uint32_t) {

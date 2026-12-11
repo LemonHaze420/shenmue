@@ -333,7 +333,11 @@ void EV_SetCinemaBarVisibility(FilmControlFlag mode, std::int32_t frames) {
 // @verified - d
 void dbgPrintEventMessage(const char *message) {
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    SCEN_ShowEventMessage(control->scenarioTask, 2, message);
+#else
     SCEN_ShowEventMessage(control->scenarioTask, 1, message);
+#endif
 }
 
 #endif
@@ -352,7 +356,13 @@ void ctrlStopSubtitles() {
 
 // @verified - d
 void EV_scenQueueLoad(std::int32_t actNumber, shen_name areaId, std::int32_t entryId) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     shenQueueChangeModuleAndScene(actNumber < 0 ? SystemModule_Credits : SystemModule_Game, actNumber, areaId, entryId);
+#else
+    const SystemModule module = actNumber < 0 ? SystemModule_Credits : SystemModule_Game;
+    SetPlayerControlEnabled(0);
+    shenQueueChangeModuleAndScene(module, actNumber, areaId, entryId);
+#endif
 }
 
 #endif
@@ -442,11 +452,20 @@ void QueueFogClear() {
 }
 
 void SetFogRange(float nearDistance, float farDistance) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (std::fabs(g_fogState.publishedNearDistance - nearDistance) > std::fabs(nearDistance) * 0.002f ||
         std::fabs(g_fogState.publishedFarDistance - farDistance) > std::fabs(farDistance) * 0.002f)
         g_fogState.dirty = 1;
     g_fogState.nearDistance = nearDistance;
     g_fogState.farDistance = farDistance;
+#else
+    const bool changed = std::fabs(g_fogState.publishedNearDistance - nearDistance) > std::fabs(nearDistance) * 0.002f ||
+        std::fabs(g_fogState.publishedFarDistance - farDistance) > std::fabs(farDistance) * 0.002f;
+    g_fogState.nearDistance = nearDistance;
+    g_fogState.farDistance = farDistance;
+    if (changed)
+        g_fogState.dirty = 1;
+#endif
     QueueFogPublication();
 }
 
@@ -461,10 +480,15 @@ void ResetFogState() {
     g_fogState.nearDistance = 20.0f;
     g_fogState.farDistance = 800.0f;
     g_fogState.intensity = 1.0f;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     g_fogState.dirty = 1;
+#endif
     g_fogState.publishedNearDistance = g_fogState.nearDistance;
     g_fogState.publishedFarDistance = g_fogState.farDistance;
     g_fogState.publishedIntensity = g_fogState.intensity;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_fogState.dirty = 1;
+#endif
 }
 
 #endif
@@ -506,9 +530,16 @@ void SetupDefaultFogParams() {
 
 // @verified - d
 void SetFogRed(float value) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (std::fabs(g_fogState.publishedNearDistance - value) > std::fabs(value) * 0.002f)
         g_fogState.dirty = 1;
     g_fogState.nearDistance = value;
+#else
+    const bool changed = std::fabs(g_fogState.publishedNearDistance - value) > std::fabs(value) * 0.002f;
+    g_fogState.nearDistance = value;
+    if (changed)
+        g_fogState.dirty = 1;
+#endif
 }
 
 float GetFogRed() {
@@ -528,9 +559,16 @@ std::uint64_t SetFogRed(float value) {
 
 // @verified - d
 void SetFogGreen(float value) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (std::fabs(g_fogState.publishedFarDistance - value) > std::fabs(value) * 0.002f)
         g_fogState.dirty = 1;
     g_fogState.farDistance = value;
+#else
+    const bool changed = std::fabs(g_fogState.publishedFarDistance - value) > std::fabs(value) * 0.002f;
+    g_fogState.farDistance = value;
+    if (changed)
+        g_fogState.dirty = 1;
+#endif
 }
 
 float GetFogGreen() {
@@ -550,9 +588,16 @@ std::uint64_t SetFogGreen(float value) {
 
 // @verified - d
 void SetFogBlue(float value) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (std::fabs(g_fogState.publishedIntensity - value) > std::fabs(value) * 0.002f)
         g_fogState.dirty = 1;
     g_fogState.intensity = value;
+#else
+    const bool changed = std::fabs(g_fogState.publishedIntensity - value) > std::fabs(value) * 0.002f;
+    g_fogState.intensity = value;
+    if (changed)
+        g_fogState.dirty = 1;
+#endif
 }
 
 float GetFogBlue() {
@@ -572,9 +617,16 @@ std::uint64_t SetFogBlue(float value) {
 
 // @verified - d
 void SetFogDistance(std::uint32_t colour) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (g_fogState.colour != colour)
         g_fogState.dirty = 1;
     g_fogState.colour = colour;
+#else
+    const bool changed = g_fogState.colour != colour;
+    g_fogState.colour = colour;
+    if (changed)
+        g_fogState.dirty = 1;
+#endif
 }
 
 std::uint32_t GetFogColour() {
@@ -643,14 +695,28 @@ std::uint64_t GetFogEnabled() {
 // @verified - d
 void ReinitFogTasks(std::int32_t enabled) {
     if (enabled == 1) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (g_fogState.enabled != 1)
             g_fogState.dirty = 1;
         g_fogState.enabled = 1;
+#else
+        const bool changed = g_fogState.enabled != 1;
+        g_fogState.enabled = 1;
+        if (changed)
+            g_fogState.dirty = 1;
+#endif
         QueueFogPublication();
     } else {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (g_fogState.enabled != 0)
             g_fogState.dirty = 1;
         g_fogState.enabled = 0;
+#else
+        const bool changed = g_fogState.enabled != 0;
+        g_fogState.enabled = 0;
+        if (changed)
+            g_fogState.dirty = 1;
+#endif
         QueueFogClear();
     }
 }
@@ -682,7 +748,11 @@ void UpdateFogParameters() {
     if (g_fogState.enabled == 1) {
         njSetFogColor(g_fogState.colour);
         dc::sdk::ComputeFogAttenuation(g_fogIntensityTable, -g_fogState.nearDistance, -g_fogState.farDistance);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         dc::sdk::ScaleFogIntensity(g_fogIntensityTable, g_fogState.intensity);
+#else
+        dc::sdk::ScaleFogIntensity(g_fogState.intensity);
+#endif
     }
 }
 

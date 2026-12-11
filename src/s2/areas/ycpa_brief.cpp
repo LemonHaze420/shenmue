@@ -19,28 +19,21 @@
     295.899994f, 114.400002f, 100.400002f, 0.0f, \
     201.199997f, 100.0f, 180.600006f, 45.0f,
 
-#define YCPA_BRIEF_ROUTE_VALUES \
-    261.0f, 100.0f, 204.5f, 90.0f, \
-    251.800003f, 100.0f, 202.600006f, 45.0f, \
-    -1.0f, -1.0f, -1.0f, 0.0f, \
-    248.300003f, 100.0f, 192.5f, 90.0f, \
-    230.899994f, 100.0f, 190.600006f, 90.0f, \
-    -1.0f, -1.0f, -1.0f, 0.0f, \
-    192.199997f, 100.0f, 179.5f, 22.5f, \
-    187.5f, 100.0f, 173.199997f, 0.0f, \
-    -1.0f, -1.0f, -1.0f, 0.0f, \
-    188.399994f, 100.0f, 127.699997f, 320.0f, \
-    195.399994f, 100.0f, 121.300003f, 340.0f, \
-    -1.0f, -1.0f, -1.0f, 0.0f, \
-    230.0f, 100.0f, 114.099998f, 270.0f, \
-    240.5f, 100.0f, 114.400002f, 300.0f, \
-    -1.0f, -1.0f, -1.0f, 0.0f, \
-    292.5f, 100.0f, 82.8000031f, 0.0f, \
-    291.700012f, 100.0f, 73.1999969f, 30.0f, \
-    -1.0f, -1.0f, -1.0f, 0.0f, \
-    292.899994f, 114.400002f, 93.9000015f, 0.0f, \
-    293.0f, 114.400002f, 80.4000015f, 0.0f, \
-    -1.0f, -1.0f, -1.0f, 0.0f,
+#if defined(YCPA_GAMEJAM_SUB)
+#define YCPA_BRIEF_ROUTE_START_VALUES                                                                                                                          \
+    267.0f, 100.0f, 204.5f, 90.0f, 259.0f, 100.0f, 204.199997f, 180.0f, -1.0f, -1.0f, -1.0f, 0.0f, 251.800003f, 100.0f, 193.5f, 67.5f, 247.899994f, 100.0f,    \
+        191.899994f, 90.0f, -1.0f, -1.0f, -1.0f, 0.0f
+#else
+#define YCPA_BRIEF_ROUTE_START_VALUES                                                                                                                          \
+    261.0f, 100.0f, 204.5f, 90.0f, 251.800003f, 100.0f, 202.600006f, 45.0f, -1.0f, -1.0f, -1.0f, 0.0f, 248.300003f, 100.0f, 192.5f, 90.0f, 230.899994f,        \
+        100.0f, 190.600006f, 90.0f, -1.0f, -1.0f, -1.0f, 0.0f
+#endif
+
+#define YCPA_BRIEF_ROUTE_VALUES                                                                                                                                \
+    YCPA_BRIEF_ROUTE_START_VALUES, 192.199997f, 100.0f, 179.5f, 22.5f, 187.5f, 100.0f, 173.199997f, 0.0f, -1.0f, -1.0f, -1.0f, 0.0f, 188.399994f, 100.0f,      \
+        127.699997f, 320.0f, 195.399994f, 100.0f, 121.300003f, 340.0f, -1.0f, -1.0f, -1.0f, 0.0f, 230.0f, 100.0f, 114.099998f, 270.0f, 240.5f, 100.0f,         \
+        114.400002f, 300.0f, -1.0f, -1.0f, -1.0f, 0.0f, 292.5f, 100.0f, 82.8000031f, 0.0f, 291.700012f, 100.0f, 73.1999969f, 30.0f, -1.0f, -1.0f, -1.0f, 0.0f, \
+        292.899994f, 114.400002f, 93.9000015f, 0.0f, 293.0f, 114.400002f, 80.4000015f, 0.0f, -1.0f, -1.0f, -1.0f, 0.0f,
 
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #include "s2/areas/area_ycpa.hpp"
@@ -92,7 +85,11 @@ int YcpaBriefConversation(int event) {
  EVT_AT_SetAngY(YCPA_YUAB,YCPA_YUA,0,0);
  EVT_AT_SetMot(YCPA_RYO,10000,0,1,0x40000000,0);
  EVT_AT_SetMot(YCPA_REN,9989,0,1,0x40000000,0);
+#if defined(YCPA_GAMEJAM_SUB)
+ EVT_MV_MoveMain_Enqueue(0, YCPA_YUA, (EventMoveWaypoint *)&route[index * 3] + 1, animations, 1.0f, 0x880000, 0);
+#else
  EVT_AT_SetMot(YCPA_YUA,10048,0,1,0x40000000,0);
+#endif
  EVT_AT_SetCam(3000,YCPA_RENB,YCPA_YUAB,0,0,0);
  if(FTBL.shenGetRandomInt32(2)) {
   QueueEventMessage("あんなところにいやがる。行くぞ！",0,60);

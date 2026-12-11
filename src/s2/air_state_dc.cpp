@@ -21,6 +21,9 @@
 #include "s2/cold_archive_dc.hpp"
 #include "s2/hlib.hpp"
 #include "s2/scene_data.hpp"
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/directory_cache.hpp"
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -53,6 +56,9 @@ void ScrollAirCloudPackets(AirCloudLayer *layer, std::int32_t mode, float u, flo
 AirCloudLayer g_airCloudLayers[2];
 AirDomeLayer g_airDomeLayers[2];
 AirDrawState g_airDrawState;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+float g_airModelScale;
+#endif
 
 AirPlanetDrawRecord g_airPlanet[1] = {{SHEN_FIELD(position){}, SHEN_FIELD(orbitInput){}, SHEN_FIELD(rotation){}, SHEN_FIELD(intermediateRotation){},
     SHEN_FIELD(tilt) 0, SHEN_FIELD(timeRotation){}, SHEN_FIELD(scale){}, SHEN_FIELD(intensity) 0.0f}};
@@ -276,6 +282,10 @@ void ResetAirDrawState() {
     g_airDrawState.timeOfDay = 0.0f;
     g_airDrawState.previousSeconds = 0;
     g_airDrawState.currentSeconds = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_airDrawState.textureFile = 0;
+    g_airDrawState.pendingTexture = -1;
+#endif
 }
 
 // @verified - d
@@ -318,6 +328,9 @@ void DrawAir(void *) {
         dc::sdk::SetLightEnabled(index, 0);
     }
     PublishGlobalLighting();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_airModelScale = 1.3f;
+#endif
     for (index = 0; index < 2; ++index) {
         if (g_airDomeLayers[index].blend > 0.0f) {
             matrix_stack::Matrix4x4_Push(0);
@@ -331,6 +344,9 @@ void DrawAir(void *) {
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::TranslateVector(&layer->offset);
     Matrix4x4::Scale(1.3f, 2.6f, 1.3f);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_airModelScale = 2.6f;
+#endif
     for (index = 0; index < 2; ++index, ++layer) {
         if (layer->blend > 0.0f) {
             matrix_stack::Matrix4x4_Push(0);
@@ -349,9 +365,14 @@ void DrawAir(void *) {
             Matrix4x4::RotateAroundY_Wrapper(planet->rotation.y);
             Matrix4x4::RotateAroundX_Wrapper(planet->rotation.x);
             Matrix4x4::Scale(planet->scale.x, planet->scale.y, planet->scale.z);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            g_airModelScale = planet->scale.x;
+            DrawAirNode(GetAirPlanetModelRoot(index), planet->intensity, 0, 0);
+#else
             dc::sdk::SetModelScale(planet->scale.x);
             DrawAirNode(GetAirPlanetModelRoot(index), planet->intensity, 0, 0);
             dc::sdk::SetModelScale(1.0f);
+#endif
             PopCurrentMatrix(1);
         }
     }
@@ -369,6 +390,32 @@ HLib::Task *Queue_CtrlAir(std::uint8_t index) {
     return task;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void *CopyAirModelChunk(MapInfoChunk *chunk) {
+    const std::int32_t size = static_cast<std::int32_t>(chunk->nextByteOffset) - 8;
+    void *const copy = HLib::AllocateTaskData(size, SHEN_NAME4('D', 'O', 'M', 'E'));
+    std::memcpy(copy, chunk + 1, size);
+    return copy;
+}
+
+void InitializeAirModels(void *firstDome, void *secondDome, void *firstCloud, void *secondCloud) {
+    g_airDrawState.domes[0] = InitializeMT7Model(CopyAirModelChunk(static_cast<MapInfoChunk *>(firstDome)));
+    g_airDrawState.domes[1] = InitializeMT7Model(CopyAirModelChunk(static_cast<MapInfoChunk *>(secondDome)));
+    g_airCloudLayers[0].model = ReadAirCloudModel(CopyAirModelChunk(static_cast<MapInfoChunk *>(firstCloud)), &g_airCloudLayers[0].textureHandle);
+    g_airCloudLayers[1].model = ReadAirCloudModel(CopyAirModelChunk(static_cast<MapInfoChunk *>(secondCloud)), &g_airCloudLayers[1].textureHandle);
+    AirCloudLayer *cloud = g_airCloudLayers;
+    for (std::int32_t index = 0; index < 2; ++index, ++cloud)
+        FindAirMeshPackets(GetAirCloudModelRoot(index), cloud);
+    AirDomeLayer *dome = g_airDomeLayers;
+    for (std::int32_t index = 0; index < 2; ++index, ++dome)
+        FindAirMeshPackets(GetAirDomeModelRoot(index), dome);
+}
+
+void InitializeAirPlanetModel(void *source, std::int32_t) {
+    g_airDrawState.planet = InitializeMT7Model(CopyAirModelChunk(static_cast<MapInfoChunk *>(source)));
+    g_airDrawState.planetState = 0;
+}
+#else
 // @verified - d
 void InitializeAirModels(void *firstDome, void *secondDome, void *firstCloud, void *secondCloud) {
     g_airDrawState.domes[0] = InitializeMT7Model(firstDome);
@@ -388,6 +435,7 @@ void InitializeAirPlanetModel(void *source, std::int32_t) {
     g_airDrawState.planet = InitializeMT7Model(source);
     g_airDrawState.planetState = 0;
 }
+#endif
 
 MT7Node *GetAirDomeModelRoot(std::int32_t index) {
     return index ? g_airDrawState.domes[1]->root : g_airDrawState.domes[0]->root;
@@ -403,6 +451,18 @@ MT7Node *GetAirPlanetModelRoot(std::int32_t index) {
     return 0;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void LoadAirModels() {
+    MapInfoChunk *const source = static_cast<MapInfoChunk *>(shenLoadFile("misc", "DOOM.BIN", SHEN_NAME4('D', 'O', 'O', 'E')));
+    MapInfoChunk *const firstDome = FindNativeChunk("DOM0", source);
+    MapInfoChunk *const secondDome = FindNativeChunk("DOM1", source);
+    MapInfoChunk *const firstCloud = FindNativeChunk("AIR0", source);
+    MapInfoChunk *const secondCloud = FindNativeChunk("AIR1", source);
+    InitializeAirModels(firstDome, secondDome, firstCloud, secondCloud);
+    InitializeAirPlanetModel(FindNativeChunk("MOON", source), 0);
+    HLib::FreeTaskData(source);
+}
+#else
 // @verified - d
 void LoadAirModels() {
     MapInfoChunk *const source = static_cast<MapInfoChunk *>(shenLoadFile("misc", "DOOM.BIN", AIR_MODEL_STORAGE));
@@ -414,6 +474,7 @@ void LoadAirModels() {
     InitializeAirModels(firstDome, secondDome, firstCloud, secondCloud);
     InitializeAirPlanetModel(FindNativeChunk("MOON", source) + 1, 0);
 }
+#endif
 
 // @verified - d
 void LoadAirMapTexture(MapInfoChunk *mapInfo) {
@@ -447,6 +508,9 @@ void DrawAirNode(MT7Node *node, float alpha, std::int32_t layer, std::int32_t cl
     }
 
     if (node->mesh) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        dc::sdk::SetModelScale(g_airModelScale);
+#endif
         if (alpha < 1.0f)
             dc::sdk::DrawSingleLightMT7MeshAlpha(node->mesh, alpha);
         else
@@ -632,6 +696,25 @@ void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {
     shenLoadFile(directory, filename, g_armMotionMemory, kArmMotionMemoryBytes);
     ApplyAirTexture(texture, layer, scale, g_armMotionMemory);
 }
+
+void RequestAirTextureLoad(std::int32_t texture) {
+    char filename[16];
+    std::sprintf(filename, "AIR_TX%02d.SPR", texture);
+    g_airDrawState.textureFile = ADXF_Open(filename, GetCachedDiscDirectory("sprite"));
+    ADXF_ReadNw32(g_airDrawState.textureFile, 0x11, g_armMotionMemory);
+}
+
+std::int32_t PollAirTextureLoad(std::int32_t texture, std::int32_t layer, float scale) {
+    if (!g_airDrawState.textureFile)
+        return 1;
+    if (ADXF_GetStat(g_airDrawState.textureFile) != 3)
+        return 0;
+    ADXF_Close(g_airDrawState.textureFile);
+    ApplyAirTexture(texture, layer, scale, g_armMotionMemory);
+    g_airDrawState.textureFile = 0;
+    g_airDrawState.pendingTexture = -1;
+    return 1;
+}
 #endif
 #else
 // @verified - d
@@ -664,6 +747,37 @@ std::int32_t IsAirTextureTransitionActive() {
     return g_airDrawState.transitionActive;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t GetPendingAirTexture() {
+    return g_airDrawState.pendingTexture;
+}
+
+std::int32_t IsAirTextureLoading() {
+    return g_airDrawState.textureFile != 0;
+}
+
+std::int32_t BeginAirTextureTransition(std::int32_t texture, std::int32_t frames, std::int32_t fadePrevious, float scale) {
+    if (!g_airDrawState.textureFile && g_airDrawState.transitionActive)
+        return 0;
+    if (!g_airDrawState.textureFile) {
+        g_airDrawState.transitionActive = 1;
+        g_airDrawState.transitionFrames = frames;
+        g_airDrawState.pendingTexture = texture;
+        RequestAirTextureLoad(texture);
+    }
+    if (!PollAirTextureLoad(texture, 1, scale))
+        return 0;
+    const float step = 1.0f / static_cast<float>(frames);
+    g_airCloudLayers[0].blend = 1.0f;
+    if (fadePrevious == 1)
+        g_airCloudLayers[1].blend = 1.0f;
+    else
+        g_airCloudLayers[1].blend = 0.0f;
+    g_airCloudLayers[0].blendStep = step;
+    g_airCloudLayers[1].blendStep = -step;
+    return 1;
+}
+#else
 // @verified - d
 std::int32_t BeginAirTextureTransition(std::int32_t texture, std::int32_t frames, std::int32_t fadePrevious, float scale) {
     if (g_airDrawState.transitionActive)
@@ -683,11 +797,16 @@ std::int32_t BeginAirTextureTransition(std::int32_t texture, std::int32_t frames
     }
     return 1;
 }
+#endif
 
 // @verified - d
 void AdvanceAirTextureTransition() {
     if (!g_airDrawState.transitionActive)
         return;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (g_airDrawState.textureFile)
+        return;
+#endif
     g_airDrawState.transitionFrames = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_airDrawState.transitionFrames) - 1U);
     if (g_airDrawState.currentSeconds - g_airDrawState.previousSeconds > 60U) {
         g_airCloudLayers[0].blend -= 0.05f;
@@ -717,6 +836,14 @@ void CancelAirTextureTransition() {
         g_airCloudLayers[1].blendStep = 0.0f;
         g_airDrawState.transitionActive = 0;
         g_airDrawState.transitionFrames = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (g_airDrawState.textureFile) {
+            ADXF_Stop(g_airDrawState.textureFile);
+            ADXF_Close(g_airDrawState.textureFile);
+            g_airDrawState.textureFile = 0;
+            g_airDrawState.pendingTexture = -1;
+        }
+#endif
     }
 }
 
@@ -827,6 +954,16 @@ void ResetPlanetLayerOffset(std::int32_t layer) {
     g_airCloudLayers[layer].offset.y = -115.0f;
     g_airCloudLayers[layer].offset.z = 0.0f;
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetAirClearColour(std::uint32_t colour) {
+    g_airDrawState.clearColour = colour;
+}
+
+std::uint32_t GetAirClearColour() {
+    return g_airDrawState.clearColour;
+}
+#endif
 
 void SetPlanetLayersTexturePacketMode(std::uint32_t value) {
     AirCloudLayer *cloud = g_airCloudLayers;

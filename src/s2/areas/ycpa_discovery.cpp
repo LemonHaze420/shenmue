@@ -39,7 +39,11 @@ int YcpaDiscovery(void) {
     if (!placements[i]) {
         ((void (*)(const char *, float, float, float, float))FTBL.DebugLogToFileRemoved)(
             "X : %3.2f Y : %3.2f Z : %3.2f AngY %3.2f\n", original.x, original.y, original.z, (float)originalAngle.y / 182.044449f);
+#if defined(YCPA_GAMEJAM_SUB)
+        FTBL.EventAssertNullsub("./src/et_yuan_pa.c", 820);
+#else
         FTBL.EventAssertNullsub("./src/et_yuan_pa.c", 857);
+#endif
     }
     if (reverse) {
         motionFlags = 0x20000000;
@@ -523,7 +527,11 @@ int YcpaDiscoveryAgain(void) {
     if (!placements[i]) {
         ((void (*)(const char *, float, float, float, float))FTBL.DebugLogToFileRemoved)(
             "X : %3.2f Y : %3.2f Z : %3.2f AngY %3.2f\n", original.x, original.y, original.z, (float)originalAngle.y / 182.044449f);
+#if defined(YCPA_GAMEJAM_SUB)
+        FTBL.EventAssertNullsub("./src/et_yuan_pa.c", 924);
+#else
         FTBL.EventAssertNullsub("./src/et_yuan_pa.c", 961);
+#endif
     }
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 10001, 300.0f, 1.0f, 0x40000000, 0);
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 10032, 220.0f, 1.0f, 0x40000000, 0);

@@ -7,6 +7,9 @@
 #include "s2/air_data.hpp"
 #include "s2/model_dc.hpp"
 #include "s2/hlib.hpp"
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include <cri_adxf.h>
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -38,6 +41,10 @@ struct AirDrawState {
     std::int32_t drawEnabled;
     float timeOfDay;
     std::uint32_t previousSeconds, currentSeconds;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ADXF textureFile;
+    std::int32_t pendingTexture;
+#endif
 };
 struct AirDrawTaskParameters {
     shen_name name;
@@ -54,7 +61,11 @@ typedef char Layout_air_dc_7[(offsetof(AirCloudLayer, offset) == 0x64) ? 1 : -1]
 typedef char Layout_air_dc_8[(sizeof(AirDomeLayer) == 0x2c) ? 1 : -1];
 typedef char Layout_air_dc_9[(offsetof(AirDomeLayer, colours) == 0x14) ? 1 : -1];
 typedef char Layout_air_dc_10[(offsetof(AirDomeLayer, blend) == 0x28) ? 1 : -1];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 typedef char Layout_air_dc_11[(sizeof(AirDrawState) == 0x2c) ? 1 : -1];
+#else
+typedef char Layout_air_dc_11[(sizeof(AirDrawState) == 0x34) ? 1 : -1];
+#endif
 typedef char Layout_air_dc_12[(offsetof(AirDrawState, transitionActive) == 0x10) ? 1 : -1];
 typedef char Layout_air_dc_13[(offsetof(AirDrawState, timeOfDay) == 0x20) ? 1 : -1];
 #define AIR_DRAW_TASK SHEN_NAME4('A', 'I', 'R', 'D')
@@ -87,6 +98,12 @@ void EV_SetPlanetLayerColours_Impl(std::uint32_t first, std::uint32_t second, st
 void SetCloudAndSkyColour(std::uint32_t first, std::uint32_t second);
 std::uint32_t GetWeatherCloudOrSkyColour(std::int32_t channel);
 void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void RequestAirTextureLoad(std::int32_t texture);
+std::int32_t PollAirTextureLoad(std::int32_t texture, std::int32_t layer, float scale);
+std::int32_t GetPendingAirTexture();
+std::int32_t IsAirTextureLoading();
+#endif
 std::int32_t IsAirTextureTransitionActive();
 std::int32_t BeginAirTextureTransition(std::int32_t texture, std::int32_t frames, std::int32_t fadePrevious, float scale);
 void CancelAirTextureTransition();

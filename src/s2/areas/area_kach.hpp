@@ -1,4 +1,33 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/events/event_dc.h"
+typedef struct KachMotionState {
+    Vector3 position, velocity;
+    float remainingTime;
+} KachMotionState;
+typedef struct KachCone {
+    float slope, height;
+} KachCone;
+typedef struct KachDisk {
+    float radius, x, z;
+} KachDisk;
+void KachEvaluateMotion(const KachMotionState *state, float time, Vector3 *position);
+void KachConeNormal(const KachCone *cone, const Vector3 *position, Vector3 *normal);
+void KachDiskNormal(const KachDisk *disk, const Vector3 *position, Vector3 *normal);
+void KachReflectVelocity(const Vector3 *normal, const Vector3 *velocity, float rebound, Vector3 *reflected);
+void KachProjectCone(Vector3 *position, const KachCone *cone);
+float KachImpactRoot(float a, float b, float c);
+int KachIsOutsideDisk(const KachDisk *disk, const Vector3 *position);
+void KachPushOutDisk(KachMotionState *state, const KachCone *cone, const KachDisk *disk);
+void KachProjectSurface(KachMotionState *state, const KachCone *cones, const KachDisk *disks);
+float KachConeImpact(const KachMotionState *state, const KachCone *cone);
+float KachDiskImpact(const KachMotionState *state, const KachDisk *disk);
+void KachApplyGravity(KachMotionState *state, float time);
+int KachAdvanceCollision(KachMotionState *state, int *strength, const KachCone *cones, const KachDisk *disks);
+float KachHeightAboveCone(const Vector3 *position, const KachCone *cone);
+
+unsigned int UpdateKachBall(Vector3 *position, Vector3 *velocity, const Vector3 *origin, int angle);
+#else
 #include "s2/area_event.hpp"
 #include "s2/hlib.hpp"
 #include "common/math.hpp"
@@ -64,3 +93,4 @@ void KachLocalDebugNullsub();
 std::uint32_t UpdateKachBall(Vector3 *position, Vector3 *velocity, const Vector3 *origin, std::uint16_t angle);
 extern const ScriptAreaDefinition kachScriptDefinition;
 } // namespace shenmue::s2
+#endif

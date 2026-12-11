@@ -27,6 +27,9 @@ Vector3i woncPlayerRotation{};
 static shen_name woncAllCharacters[] = {WONC_WONG, WONC_CLIFF, WONC_LILLY, WONC_SAM, 0xffffffffU};
 static shen_name woncSecondCharacters[] = {WONC_WONG, WONC_LILLY, WONC_SAM, 0xffffffffU};
 static shen_name woncLastCharacters[] = {WONC_WONG, WONC_CLIFF, 0xffffffffU};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static shen_name woncReleasedCharacters[] = {WONC_CLIFF, WONC_LILLY, WONC_SAM, 0xffffffffU};
+#endif
 static WoncAuthorDescriptor woncAuthors[] = {{woncAllCharacters, WONC_AUT1, 1, "0012", "0012E011", "WONCHSE1", 0, 16384},
     {woncSecondCharacters, WONC_AUT2, 1, "0012", "0012E011", "WONCHSE1", 0, 0}, {woncSecondCharacters, WONC_AUT3, 1, "0012", "0012E011", "WONCHSE1", 0, 0},
     {woncLastCharacters, WONC_AUT4, -1, "0013", "0013A000", "WONCHSE2", 1, 0}};
@@ -37,8 +40,10 @@ void WoncPauseCallback(void *data);
 void WoncPlayAuthorCallback(void *data);
 void WoncWaitAuthorCallback(void *data);
 void WoncCompleteAuthorCallback(void);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void WoncEndCallback(void *data);
 void WoncEndFadeCallback(void *data);
+#endif
 void PrepareWoncCharacters(void);
 void RestoreWoncCharacters(void);
 #endif
@@ -107,7 +112,9 @@ void WoncPlayAuthorCallback(void *data) {
         FTBL.EV_LoadAudio(woncCurrentAuthor->soundProgram, woncCurrentAuthor->audioScene);
         FTBL.EV_spmBeginSampleExecute(0);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_SetPlayerFlag(12, 2228, 1);
+#endif
     FTBL.EV_authSceneCtrl(woncCurrentAuthor->author);
     if (woncCurrentAuthor->npcLoad)
         FTBL.EV_NPC_NewLoadSw_0(1);
@@ -156,6 +163,10 @@ void PrepareWoncCharacters() {
 
 #if defined(SHENMUE_EVENT_OVERLAY)
 void WoncWaitAuthorCallback(void *data) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (!FTBL.EV_authSceneCtrl(-1))
+        WoncCompleteAuthorCallback();
+#else
     int frame;
     if (!FTBL.EV_authSceneCtrl(-1)) {
         WoncCompleteAuthorCallback();
@@ -213,6 +224,7 @@ void WoncWaitAuthorCallback(void *data) {
     default:
         break;
     }
+#endif
 }
 #else
 // @verified - p
@@ -282,17 +294,27 @@ void WoncDormantNullsub() {
 
 #if defined(SHENMUE_EVENT_OVERLAY)
 void WoncCompleteAuthorCallback(void) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.SetLoadingBusy();
     FTBL.EV_ResetFreeTalkFlags();
     FTBL.EV_NPC_NewLoadSw_0(0);
     FTBL.SetScenarioFollowCharacter(WONC_WONG);
+#endif
     RestoreWoncCharacters();
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
     FTBL.EV_ControlPackageResources(0, 6, woncCurrentAuthor->package, 0, 0);
     FTBL.EV_FreeAuthorPak(0, woncCurrentAuthor->authorBank);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    FTBL.EV_spmBeginSampleExecute(0);
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    FTBL.HLib_DestroyCurrentTask();
+#else
     FTBL.ForceLoadNpc(WONC_WONG);
     FTBL.HLib_SetCurrentTaskTo(WoncEndCallback);
+#endif
 }
 #else
 // @verified - p
@@ -335,6 +357,7 @@ void RestoreWoncCharacters() {
 #endif
 
 #if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void WoncEndCallback(void *data) {
     if (FTBL.ForceLoadNpc(WONC_WONG)) {
         FTBL.EV_SetPlayerFlag(12, 2228, 0);
@@ -345,6 +368,7 @@ void WoncEndCallback(void *data) {
         FTBL.HLib_SetCurrentTaskTo(WoncEndFadeCallback);
     }
 }
+#endif
 #else
 // @verified - p
 void WoncEndCallback(void *) {
@@ -359,6 +383,7 @@ void WoncEndCallback(void *) {
 }
 #endif
 
+#if !defined(SHENMUE_EVENT_OVERLAY) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - p
 void WoncEndFadeCallback(void *data) {
     if (!FTBL.filmCheckFadeTrackColour()) {
@@ -367,6 +392,7 @@ void WoncEndFadeCallback(void *data) {
         FTBL.HLib_DestroyCurrentTask();
     }
 }
+#endif
 
 #if defined(SHENMUE_EVENT_OVERLAY)
 void PrepareWoncCharacters(void) {
@@ -394,22 +420,59 @@ void PrepareWoncCharacters(void) {
     FTBL.CreateEventCharacter(3, 0, WONC_TEMPORARY);
 }
 void RestoreWoncCharacters(void) {
+    EventFunctionTable *api;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    register EventFunctionTable *initialApi __asm__("r8") = &FTBL;
+    {
+        register shen_name unlockedCompanion __asm__("r4");
+        register int (*unlockCompanion)(shen_name) __asm__("r1") = initialApi->npcLockUnlock;
+        unlockCompanion(unlockedCompanion = WONC_WONG);
+    }
+    SHENMUE_EVENT_OPAQUE(initialApi);
+    api = initialApi;
+    EVT_UTL_FreeNPCChara(woncReleasedCharacters);
+#else
+    api = &FTBL;
     EVT_UTL_FreeNPCChara(woncAllCharacters);
+#endif
     woncPlayerRotation.y = woncCurrentAuthor->playerYaw;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     do {
+#endif
         {
             register shen_name player __asm__("r9");
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            api->EV_AT_SetAngY_0(player = WONC_PLAYER, 0x38000000, &woncPlayerRotation, 0);
+#else
             do {
-                FTBL.EV_AT_SetAngY_0(player = WONC_PLAYER, 0x38000000, &woncPlayerRotation, 0);
+                api->EV_AT_SetAngY_0(player = WONC_PLAYER, 0x38000000, &woncPlayerRotation, 0);
             } while (0);
-            FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(player), 0xf003, 0);
-            FTBL.EV_SetCharaControllerFlags(player, 2, 1);
-            FTBL.EV_SetCharaControllerFlags(player, 3, 1);
+#endif
+            api->mtwkRequestMotion(api->scenFindMotionwork(player), 0xf003, 0);
+            api->EV_SetCharaControllerFlags(player, 2, 1);
+            api->EV_SetCharaControllerFlags(player, 3, 1);
+        }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        {
+            register shen_name companion __asm__("r9") = WONC_WONG;
+            api->EV_SetCharaControllerFlags(companion, 2, 1);
+            api->EV_SetCharaControllerFlags(companion, 3, 1);
         }
     } while (0);
+#endif
     FTBL.EV_SetCharacterAlphaEnabled(WONC_PLAYER, 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.EV_SetCharacterAlphaEnabled(WONC_WONG, 1);
+#endif
     FTBL.SetRefBoardParamsForCharaById(WONC_PLAYER, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.SetRefBoardParamsForCharaById(WONC_WONG, 0);
+#endif
     FTBL.SetScenarioCharacterFlag40(WONC_PLAYER, 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.SetScenarioCharacterFlag40(WONC_WONG, 1);
+    FTBL.SetPlayerControlEnabled(1);
+#endif
     FTBL.EV_EnableCharacterDisplay(WONC_HIDDEN);
     FTBL.SetScenarioCharacterKillMode(WONC_TEMPORARY, 1);
 }

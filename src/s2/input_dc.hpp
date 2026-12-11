@@ -51,7 +51,7 @@ enum ControllerInputSelector {
 };
 
 SHENMUE_INPUT_DATA std::uintptr_t kPeripheralMemoryAlias =
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     0;
 #else
     0x80000000;

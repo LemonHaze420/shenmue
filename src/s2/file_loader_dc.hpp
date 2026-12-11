@@ -47,6 +47,14 @@ extern char g_lastFileName[16];
 
 void ResetDiscAndExit();
 void CheckDiscTray();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetDiscTrayCheckDisabled(std::int32_t disabled);
+std::int32_t GetDiscDriveStatus();
+std::int32_t GetDiscErrorStatus();
+std::int32_t CheckInsertedDisc();
+void SetDiscChangeNumber(std::int32_t disc);
+std::int32_t GetDiscChangeNumber();
+#endif
 void WaitForBackupMemoryIdle();
 void InitializeDiscFileSystem();
 void CloseAllFiles();

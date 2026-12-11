@@ -1,3 +1,15 @@
+#include "s2/areas/area_maki.hpp"
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_MAKI_CORE_DATA)
+static int makiSelectedFirewood;
+static Vector3 makiSavedPosition;
+static Vector3i makiSavedRotation;
+static int makiRetainedSelection;
+static int makiSavedCameraContext;
+static MakiSearchTarget makiFirewoodTargets[30];
+static int makiSavedRootMode, makiSavedBlendFrames;
+MakiRuntime makiRuntime;
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/maki_tables.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -33,6 +45,9 @@ std::int32_t makiSelectedFirewood, makiSavedCameraContext, makiPreviousDeposit, 
 Vector3 makiSavedPosition;
 Vector3i makiSavedRotation;
 namespace {
+
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void InitializeMakiEvent() {
     std::memset(&makiRuntime, 0, sizeof(makiRuntime));
     makiSavedCameraContext = 0;
@@ -48,6 +63,49 @@ void InitializeMakiEvent() {
     makiSavedBlendFrames = 0;
     makiLighterPhase = 0;
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_MAKI_EXIT)
+void MakiExit(void) {
+    int i;
+    int parameters[2];
+    *makiRuntime.result = -1;
+    if (FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(MAKI_RYO), 59, 1))
+        FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(MAKI_RYO), 0, 0);
+    if (FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(MAKI_SHENHUA), 59, 1))
+        FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(MAKI_SHENHUA), 0, 0);
+    FTBL.clmdUtil(FTBL.ctrlGetCharaByName(MAKI_SHENHUA), 0);
+    FTBL.EV_EventSetUpHelpIcon_0(0, 0);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(MAKI_RYO), 73, 0, 4);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(MAKI_RYO), 73, 0, 3);
+    for (i = 0; makiFirewoodPlacements[i].type != 3; ++i)
+        FTBL.SetScenarioCharacterKillMode(makiFirewoodTargets[i].name, 1);
+    FTBL.npcUpdateFlags(MAKI_SHENHUA);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(MAKI_RYO), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(MAKI_RYO), 0, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(MAKI_SHENHUA), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(MAKI_SHENHUA), 0, 1, 0);
+    MakiCleanupLighter();
+    ET_AT_KillWork(makiRuntime.characters);
+    FTBL.CheckHelpIcon(0, 0, 0);
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.EV_FreeAuthorPak(0, "0518");
+    FTBL.EV_ControlPackageResources(0, 6, (void *)"MAKI", 0, 0);
+    FTBL.camCtrlSetState(0);
+    FTBL.camCtrlSetFovTransitionTo(1);
+    do {
+        parameters[0] = 0;
+        parameters[1] = 0;
+        FTBL.camCtrlUtil(17, (int)parameters);
+    } while (0);
+    FTBL.EV_HLKillOtherHierarchyTask(makiRuntime.lightTask);
+    FTBL.EV_HLKillOtherHierarchyTask(makiRuntime.mainTask);
+    FTBL.FinishLoading();
+    FTBL.EV_SetCanDoAreaJumpTo(1);
+}
+#endif
+#else
 void MakiExit() {
     using enum CameraState;
     *makiRuntime.result = -1;
@@ -84,6 +142,51 @@ void MakiExit() {
     FinishLoading();
     EV_SetCanDoAreaJumpTo(1);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_MAKI_BEGIN_WALK)
+void MakiBeginWalk(void) {
+    int frames = 0;
+    switch (makiRuntime.phase) {
+    case 0:
+        EVT_AT_SetPos(MAKI_RYO, -1, 157.1f, 100, 389.4f, 0);
+        EVT_AT_SetAngY(MAKI_RYO, -1, 315, 0);
+        EVT_AT_SetPos(MAKI_SHENHUA, -1, 154.9f, 100, 393.5f, 0);
+        EVT_AT_SetAngY(MAKI_SHENHUA, -1, 0, 0);
+        EVT_AT_SetMot(MAKI_RYO, 0xf005, 0, 1, 0, 0);
+        EVT_AT_SetMot(MAKI_SHENHUA, 0x4008, 0, 1, 0x40000000, 0);
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(MAKI_RYO), 0x4004, 3);
+        MakiAttachLighter(0);
+        FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(MAKI_RYO), .1f, 3);
+        FTBL.camCtrlSetState(0);
+        FTBL.camCtrlSetFovTransitionTo(1);
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        ++makiRuntime.phase;
+        frames = 30;
+        break;
+    case 1: {
+        struct {
+            int mode, context;
+        } parameters = {1, 1};
+        FTBL.camCtrlUtil(17, (int)&parameters);
+        EVT_AT_SetMot(MAKI_RYO, 0xf002, 0, 1, 0, 30);
+        ++makiRuntime.phase;
+        frames = 30;
+        break;
+    }
+    case 2:
+        makiRuntime.state = 1;
+        makiRuntime.phase = 0;
+        FTBL.SetPlayerControlEnabled(1);
+        FTBL.HLib_SetCurrentTaskTo(MakiMainCallback);
+        break;
+    }
+    if (frames > 0)
+        FTBL.HLib_SetupTaskDelay(frames);
+}
+#endif
+#else
 void MakiBeginWalk() {
     using enum CameraState;
     switch (makiRuntime.phase) {
@@ -121,6 +224,59 @@ void MakiBeginWalk() {
         break;
     }
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_MAKI_FIND_FIREWOOD)
+void MakiFindFirewood(void) {
+    MakiDateTime time;
+    Vector3 position;
+    Vector3 centre = {154.8f, 100, 392.2f};
+    shen_name name;
+    if (makiRuntime.phase == 1) {
+        FTBL.camCtrlSetState(0);
+        FTBL.SetPlayerControlEnabled(1);
+        makiRuntime.phase = 0;
+    }
+    FTBL.GetCurrentDateTime((DateTime *)&time);
+    if ((time.hour > 20 && time.minute > 29) || time.hour > 21)
+        makiRuntime.state = 5;
+    FTBL.GetCharaPosition(MAKI_RYO, -1, &position, 0);
+    if (FTBL.ComputeAngle(&position, 2.8f, 0, 0x8000, &centre)) {
+        if (time.hour == 21 && time.minute > 19)
+            makiRuntime.state = 5;
+        else
+            makiRuntime.state = 3;
+    }
+    name = ((shen_name(*)(unsigned int))FTBL.srchGetTargetName)(0);
+    if (name && (char)name == 'L' && (char)(name >> 8) == 'K') {
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'E', 'V'));
+        if (FTBL.GetBattleDataConfig(1, SHEN_NAME4('B', 'T', 'E', 'V')) && FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'E', 'V'))) {
+            if (makiRuntime.heldCount < 7)
+                makiRuntime.state = 2;
+            else {
+                const char *first[2] = {0, 0};
+                first[0] = "0518A040";
+                first[1] = "0518A041";
+                {
+                    const char *second[2] = {0, 0};
+                    second[0] = "0518A042";
+                    second[1] = "0518A043";
+                    FTBL.srchReset();
+                    EVT_AT_SetVoice(first[FTBL.shenGetRandomInt32(2)], 0);
+                    EVT_AT_SetVoice(second[FTBL.shenGetRandomInt32(2)], 40);
+                    makiRuntime.phase = 1;
+                    FTBL.SetPlayerControlEnabled(0);
+                    FTBL.HLib_SetupTaskDelay(120);
+                }
+            }
+        }
+    }
+    FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(MAKI_RYO), .1f, 4);
+    FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(MAKI_RYO), .1f, 3);
+}
+#endif
+#else
 void MakiFindFirewood() {
     using enum CameraState;
     if (makiRuntime.phase == 1) {
@@ -164,6 +320,72 @@ void MakiFindFirewood() {
     mtwkSetSpeed(scenFindMotionwork(MAKI_RYO), .1f, MotionRegion::RightArm);
     mtwkSetSpeed(scenFindMotionwork(MAKI_RYO), .1f, MotionRegion::LeftArm);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_MAKI_RUN)
+void RunMakiEvent(int *result) {
+    Vector3 scale = {1, 1, 1};
+    int i;
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.EV_SetCanDoAreaJumpTo(0);
+    FTBL.CheckHelpIcon(1, 0, 0);
+    FTBL.EV_EventSetUpHelpIcon_0(5, 0);
+    FTBL.UnknownCharaFunc(MAKI_SHENHUA);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(MAKI_RYO), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(MAKI_RYO), 1, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(MAKI_SHENHUA), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(MAKI_SHENHUA), 0, 1, 0);
+    makiRuntime.state = 0;
+    makiRuntime.heldCount = 0;
+    makiRuntime.depositedCount = 0;
+    makiRuntime.phase = 0;
+    makiRuntime.result = result;
+    makiRetainedSelection = 0;
+    for (i = 0; makiFirewoodPlacements[i].type != 3; ++i) {
+        const char *models[3] = {"KRC1IK5G", "KRC1IK6G", "KRC1IK7G"};
+        shen_name name = SHEN_NAME4('L', 'K', '0', '0') + (i << 24);
+        FTBL.CreateEventCharacter(3, (void *)models[makiFirewoodPlacements[i].type], name);
+        FTBL.EV_AT_SetPos(name, 0x38000000, &makiFirewoodPlacements[i].position);
+        FTBL.EV_AT_SetAngY_0(name, 0x38000000, &makiFirewoodPlacements[i].rotation, 0);
+        FTBL.mtwkSetMotionworkScale3(name, &scale);
+        FTBL.EV_EnableCharacterDisplay(name);
+        makiFirewoodTargets[i].name = name;
+        makiFirewoodTargets[i].type = 8;
+        makiFirewoodTargets[i].flags = 0;
+        makiFirewoodTargets[i].position = makiFirewoodPlacements[i].position;
+        makiFirewoodTargets[i].radius = .5f;
+        makiFirewoodTargets[i].direction = 0;
+        makiFirewoodTargets[i].angle = 0;
+    }
+    makiFirewoodTargets[i].name = 0;
+    {
+        Vector3 position = {0, 0, 0};
+        Vector3i rotation = {0, 0, 0};
+        Queue_EVT_AT_Cling(MAKI_CLING, MAKI_RYO, 21, &position, &rotation, 0, 0);
+        for (i = 0; i < 16; ++i) {
+            makiRuntime.heldCharacters[i] = makiHeldLogs[i];
+            EVT_AT_SetPos(makiHeldLogs[i], MAKI_CLING, 0, .08f, .2f, 0);
+            EVT_AT_SetAng(makiRuntime.heldCharacters[i], MAKI_CLING, 0, 135, 0, 0);
+        }
+        FTBL.AT_SetLocalBaseChara(MAKI_SMALL_LOG, MAKI_CLING);
+        FTBL.AT_SetLocalBaseChara(MAKI_MIDDLE_LOG, MAKI_CLING);
+        FTBL.AT_SetLocalBaseChara(MAKI_LARGE_LOG, MAKI_CLING);
+        FTBL.mtwkSetMotionworkScale3(MAKI_SMALL_LOG, &scale);
+        FTBL.mtwkSetMotionworkScale3(MAKI_MIDDLE_LOG, &scale);
+        FTBL.mtwkSetMotionworkScale3(MAKI_LARGE_LOG, &scale);
+        FTBL.srchSetTarget(2, makiFirewoodTargets);
+        FTBL.EV_FreeAuthorPak(1, "0518");
+        makiRuntime.mainTask = FTBL.HLib_EnqueueTaskWithoutParameter(MakiMainCallback, 4, 11, MAKI_TASK);
+        makiRuntime.lightTask = QueueMakiLighterLight();
+        FTBL.EV_ControlPackageResources(2, 2, (void *)"MAKI", 0, 0);
+        FTBL.EV_ControlPackageResources(2, 4, (void *)"MAKI", 0, 0);
+        FTBL.clmdUtil(FTBL.ctrlGetCharaByName(MAKI_SHENHUA), 15);
+        makiRuntime.characters = Queue_EVT_AT_ReadChr(makiRuntime.mainTask, (shen_name *)makiEventCharacterNames);
+    }
+}
+#endif
+#else
 void RunMakiEvent(std::uintptr_t argument) {
     SetPlayerControlEnabled(0);
     EV_SetCanDoAreaJumpTo(0);
@@ -231,8 +453,44 @@ void RunMakiEvent(std::uintptr_t argument) {
     clmdUtil(ctrlGetScenarioChara(MAKI_SHENHUA), 15);
     makiRuntime.characters = Queue_EVT_AT_ReadChr(makiRuntime.mainTask, makiReadCharacters);
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
+
 } // namespace
 
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_MAKI_MAIN_CALLBACK)
+void MakiMainCallback(void *data) {
+    int frames = 0;
+    switch (makiRuntime.state) {
+    case 0:
+        MakiBeginWalk();
+        break;
+    case 1:
+        MakiFindFirewood();
+        break;
+    case 2:
+        frames = MakiCollectFirewood();
+        break;
+    case 3:
+        frames = MakiReturnToCampfire();
+        break;
+    case 4:
+        frames = MakiFinishCollecting();
+        break;
+    case 5:
+        frames = MakiNightfall();
+        break;
+    case 6:
+        MakiExit();
+        break;
+    }
+    if (frames > 0)
+        FTBL.HLib_SetupTaskDelay(frames);
+}
+#endif
+#else
 void MakiMainCallback(void *) {
     std::int32_t delay = 0;
     switch (makiRuntime.state) {
@@ -263,6 +521,33 @@ void MakiMainCallback(void *) {
     if (delay > 0)
         HLib::SetupTaskDelay(delay);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_MAKI_LOCK_PLAYER_FOR_SEQUENCE)
+void MakiLockPlayerForSequence(void) {
+    do {
+        FTBL.SetPlayerControlEnabled(0);
+        FTBL.EV_refreshPadControlData(0, 1);
+        FTBL.EV_SetMemoStateTo(1);
+        FTBL.EV_SetCharaControllerFlags(MAKI_RYO, 2, 0);
+        FTBL.EV_SetCharaControllerFlags(MAKI_RYO, 3, 0);
+        makiSavedCameraContext = ((int (*)(int, int))FTBL.camCtrlUtil)(16, 0);
+    } while (0);
+    FTBL.EV_EnableCharacterDisplay(MAKI_RYO);
+    {
+        register int *savedRootMode __asm__("r10") = &makiSavedRootMode;
+        SHENMUE_EVENT_OPAQUE(savedRootMode);
+        *savedRootMode = FTBL.GetMotionTrackedRootMode(FTBL.scenFindMotionwork(MAKI_RYO));
+    }
+    makiSavedBlendFrames = (int)((float (*)(const MotionWork *, unsigned int))FTBL.GetMotionTransitionFramesRemaining)(FTBL.scenFindMotionwork(MAKI_RYO), 0);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(MAKI_RYO), 3);
+    FTBL.SetMotionFrameTime(FTBL.scenFindMotionwork(MAKI_RYO), 7, 0);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(MAKI_RYO), 73, 0, 4);
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(MAKI_RYO), 73, 0, 3);
+}
+#endif
+#else
 void MakiLockPlayerForSequence() {
     SetPlayerControlEnabled(0);
     RefreshPadControlData(0, 1);
@@ -278,6 +563,30 @@ void MakiLockPlayerForSequence() {
     mtwkSetRegionFlag(scenFindMotionwork(MAKI_RYO), 73, 0, MotionRegion::LeftArm);
     mtwkSetRegionFlag(scenFindMotionwork(MAKI_RYO), 73, 0, MotionRegion::RightArm);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if defined(SHENMUE_MAKI_RESTORE_PLAYER_AFTER_SEQUENCE)
+void MakiRestorePlayerAfterSequence(void) {
+    do {
+        struct {
+            int mode, context;
+        } parameters = {1, makiSavedCameraContext};
+        FTBL.camCtrlUtil(17, (int)&parameters);
+    } while (0);
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.camCtrlSetState(0);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(MAKI_RYO), makiSavedRootMode);
+    FTBL.SetMotionFrameTime(FTBL.scenFindMotionwork(MAKI_RYO), makiSavedBlendFrames, 0);
+    FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(MAKI_RYO), .1f, 4);
+    FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(MAKI_RYO), .1f, 3);
+    FTBL.EV_SetCharaControllerFlags(MAKI_RYO, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(MAKI_RYO, 3, 1);
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.SetPlayerControlEnabled(1);
+}
+#endif
+#else
 void MakiRestorePlayerAfterSequence() {
     using enum CameraState;
     const CameraUtilityParameters parameters{.first = 1, .second = static_cast<std::uint32_t>(makiSavedCameraContext)};
@@ -292,5 +601,15 @@ void MakiRestorePlayerAfterSequence() {
     EV_SetCharaControllerFlags(MAKI_RYO, 3, NpcCharacterControllerState::Enabled);
     SetPlayerControlEnabled(1);
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
+
 const ScriptAreaDefinition makiScriptDefinition{.areaId = MAKI_AREA, .field04 = 0, .init = InitializeMakiEvent, .main = RunMakiEvent};
 } // namespace shenmue::s2::areas
+
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_MAKI_ENTRY)
+void MakiEntry(int *result) {
+    RunMakiEvent(result);
+}
+#endif

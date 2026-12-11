@@ -111,6 +111,11 @@ int YcpaDiscovery(void);
 int YcpaDiscoveryAgain(void);
 int YcpaBriefConversation(int event);
 int YcpaRestartReturn(void);
+#if defined(YCPA_GAMEJAM_SUB)
+void YcpaDepartureFailed(void *data);
+int YcpaDepartureSuccess(YcpaWork *work);
+int YcpaDepartureRetry(YcpaWork *work);
+#endif
 
 void YcpaAdviceCallback(void *unused);
 void YcpaEndAdviceCallback(void *unused);

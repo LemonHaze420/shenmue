@@ -177,6 +177,9 @@ void DrawCharacterTransparencyHierarchy(const MT7Node *node) {
         if (node->mesh) {
             if (!g_characterClothDrawDisabled && node->transformOverride && node->parent && node->parent->mesh && node->parent->transformOverride)
                 ApplyMT7ParentLinkedVertices(node, node->parent, node->transformOverride, node->parent->transformOverride);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
             if ((!g_characterSearchMeshSuppressed || node->id == 1) && node->mesh)
                 g_characterTransparencyMeshCallback(node->mesh);
         }
@@ -213,6 +216,9 @@ void mtUpdateTransparencyCallback(const MT7Node *node, float alpha) {
     }
     DrawCharacterTransparencyHierarchy(node);
     PopCurrentMatrix(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 } // namespace s2

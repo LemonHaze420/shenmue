@@ -27,6 +27,9 @@
 #include "s2/modifier_volume_dc.hpp"
 #endif
 #include <cstdio>
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/item_selection_queries_dc.hpp"
+#endif
 #include <cstring>
 #include "s2/prop_dc.hpp"
 #include "s2/flag_wind_dc.hpp"
@@ -163,11 +166,27 @@ bool shenGetIsPlayerInMenu() {
 #endif
 
 bool shenCheckIsBusy() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (plymIsSearchBlocked() || srchCheckFlags(3) >= 0 || srchCheckFlags(6) != 0 || PlayerBusyCheckNullsub() > 0 || GetParentMenu() == 0 ||
         UpdateSelectorMemo() || !IsCtrlSpeakIconInactive() || IsSaveAllowed() != 0)
         return false;
+#else
+    if (plymIsSearchBlocked() || srchCheckFlags(3) >= 0 || srchCheckFlags(6) != 0 || GetParentMenu() == 0 || UpdateSelectorMemo() ||
+        !IsCtrlSpeakIconInactive() || IsSaveAllowed() != 0)
+        return false;
+#endif
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const bool filmClear = IsScreenFilmNotShowing(control->filmTask);
+    if (filmClear) {
+        if (!IsAnyItemSelectActive()) {
+            if (IsScenarioBusy() == 0)
+                return true;
+        }
+        return false;
+    }
+    return false;
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
     const bool filmClear = IsScreenFilmNotShowing(control->filmTask);
     if (filmClear) {
         if (IsScenarioBusy() == 0)

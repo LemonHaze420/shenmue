@@ -1,5 +1,6 @@
 #include "s2/areas/area_elevator_event.hpp"
 #if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_library_tail_dc.h"
 #define RYO SHEN_NAME4('R', 'Y', 'O', '_')
 #define REN SHEN_NAME4('R', 'E', 'N', '_')
 #define CABIN SHEN_NAME4('e', 'l', 'v', 'd')
@@ -10,13 +11,29 @@
 #define BTCC SHEN_NAME4('B', 'T', 'C', 'C')
 #if defined(SHENMUE_ELEVATOR_ALTERNATE)
 #define AREA "ELV2"
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#define TABLE_MAP_LINE 719
+#else
 #define TABLE_MAP_LINE 748
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#define TABLE_ACTOR_LINE 724
+#else
 #define TABLE_ACTOR_LINE 753
+#endif
 #define SOURCE "./src/et_elv_auto.c"
 #else
 #define AREA "ELVT"
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#define TABLE_MAP_LINE 712
+#else
 #define TABLE_MAP_LINE 741
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#define TABLE_ACTOR_LINE 717
+#else
 #define TABLE_ACTOR_LINE 746
+#endif
 #define SOURCE "./src/et_elv_auto.c"
 #endif
 
@@ -222,22 +239,28 @@ void Main(shen_name name) {
     unsigned int yaw;
     int status, i;
     FTBL.SetPlayerControlEnabled(0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.SetLoadingBusy();
+#endif
     FTBL.EV_EventSetUpHelpIcon_0(85, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_ControlPackageResources(2, 4, AREA, 0, 0);
     FTBL.EV_ControlPackageResources(2, 2, AREA, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0298E000");
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_FreeAuthorPak(1, "0354");
     FTBL.EV_FreeAuthorPak(1, "0355");
     FTBL.EV_FreeAuthorPak(1, "0304");
     FTBL.EV_FreeAuthorPak(1, "0298");
+#endif
     switch (FTBL.GetElevatorTransform(name, &position, &yaw)) {
     case 0:
         break;
     case 1:
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.camCtrlSetFovTransitionTo(1);
         FTBL.camCtrlSetState(0);
+#endif
         Cleanup();
         return;
     case 2:
@@ -355,6 +378,21 @@ void Main(shen_name name) {
         state->flags |= 16;
     FTBL.EV_AT_SetPos(CABIN, 0x78000000, &state->position);
     FTBL.EV_AT_SetAngY_0(CABIN, 0x78000000, &state->rotation, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {
+        Vector3 playerPosition = {1, 0, 1};
+        Vector3i playerRotation = {0, 0, 0};
+        do {
+            FTBL.EV_SetCharaControllerFlags(RYO, 2, 0);
+            FTBL.EV_SetCharaControllerFlags(RYO, 3, 0);
+        } while (0);
+        FTBL.AT_SetLocalBaseChara(RYO, CABIN);
+        FTBL.EV_AT_SetPos(RYO, 0x38000000, &playerPosition);
+        FTBL.EV_AT_SetAngY_0(RYO, 0x38000000, &playerRotation, 0);
+        FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(RYO), 71, 0, 0);
+        FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(RYO), 0x2684, 0);
+    }
+#endif
     if (state->flags & 1)
         FTBL.CheckWarmStartNpcRoute(REN);
 }
@@ -457,7 +495,35 @@ void SceneChangeSecond(void *data) {
     int yaw;
     FTBL.ApplyScenarioTranslationAndRotation(&state->position, &state->rotation, &position);
     yaw = state->rotation.y + 32768;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {
+        register unsigned int byteOffset __asm__("r6");
+        char *areaRows;
+        register char *areaBase __asm__("r1");
+        register shen_name selectedArea __asm__("r4");
+        char *entryRows;
+        register unsigned int entryByteOffset __asm__("r2");
+        FTBL.Queue_task_scnchg_1(({
+            byteOffset = state->selection * sizeof(state->buttons[0]);
+            areaBase = (char *)state;
+            areaBase += (unsigned int)&((ElevatorEventState *)0)->buttons[0].area;
+            areaRows = areaBase;
+            selectedArea = *(shen_name *)(areaRows + byteOffset);
+            __asm__("" : "+r"(selectedArea) : "r"(areaBase));
+            selectedArea;
+        }),
+            ({
+                entryByteOffset = state->selection * sizeof(state->buttons[0]);
+                entryRows = (char *)&state->buttons[0].area;
+                entryRows += (unsigned int)&((ElevatorEventButton *)0)->entry - (unsigned int)&((ElevatorEventButton *)0)->area;
+                *(int *)(entryRows + entryByteOffset);
+            }),
+            state->destination, &position, yaw);
+    }
+#else
     FTBL.Queue_task_scnchg_1(state->buttons[state->selection].area, state->buttons[state->selection].entry, state->destination, &position, yaw);
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (state->buttons[state->selection].area == SHEN_NAME4('Q', 'K', 'B', 'T')) {
         do {
             if (FTBL.GetItemState(34))
@@ -482,6 +548,7 @@ void SceneChangeSecond(void *data) {
         if (FTBL.GetItemState(31))
             FTBL.RemoveInventoryItem(31, 1);
     }
+#endif
     FTBL.HLib_DestroyCurrentTask();
 }
 #else
@@ -501,17 +568,24 @@ template <bool Alternate> void SceneChangeSecond(void *) {
 
 #if defined(SHENMUE_EVENT_OVERLAY)
 void Cleanup(void) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_FreeAuthorPak(0, "0354");
     FTBL.EV_FreeAuthorPak(0, "0355");
     FTBL.EV_FreeAuthorPak(0, "0304");
     FTBL.EV_FreeAuthorPak(0, "0298");
+#endif
     FTBL.scenFreeEvent(AREA);
     FTBL.EV_ControlPackageResources(0, 6, AREA, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.camCtrlSetState(0);
+#endif
     FTBL.SetPlayerControlEnabled(1);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.EV_EventSetUpHelpIcon_0(0, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.FinishLoading();
+#endif
 }
 #else
 template <bool Alternate> void Cleanup() {
@@ -532,6 +606,7 @@ void InitCallback(void *data) {
     ElevatorEventState *state = &elevatorState;
     int i;
     if (!(state->flags & 1) || FTBL.ForceLoadNpc(REN)) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         Vector3 position = {1, 0, 1};
         Vector3i rotation = {0, 0, 0};
         do {
@@ -545,6 +620,7 @@ void InitCallback(void *data) {
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(RYO), 0x2684, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(RYO), 1, 0);
         FTBL.SetClothFlag(FTBL.ctrlGetCharaByName(RYO), 16, 1);
+#endif
         if ((state->flags & 1) && FTBL.DoesScenarioCharacterExist(REN)) {
             Vector3 renPosition = {-.1f, 0, 1.3f};
             Vector3i renRotation = {0, 0, 0};
@@ -558,8 +634,10 @@ void InitCallback(void *data) {
             FTBL.EV_AT_SetAngY_0(REN, 0x38000000, &renRotation, 0);
             FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(REN), 71, 0, 0);
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(REN), 0x2682, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(REN), 1, 0);
             FTBL.SetClothFlag(FTBL.ctrlGetCharaByName(REN), 16, 1);
+#endif
         }
         {
             float cursorLight[] = {1, .3f, .3f, .3f};
@@ -589,9 +667,13 @@ void InitCallback(void *data) {
             FTBL.EV_EnableCharacterDisplay(state->buttons[i].character);
         }
         FTBL.EVS_LoopCamera(1000, CABIN, CABIN);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        FTBL.camCtrlSetFovTransitionTo(1);
+#endif
         UpdateCurrentDigits(state);
         UpdateButtonDigits(state);
         SetupDirectionCursor(state);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         state->phase = 0;
         if (!(state->flags & 6)) {
             FTBL.EV_DisableCharacterDisplay(CURSOR);
@@ -614,6 +696,7 @@ void InitCallback(void *data) {
                 break;
             }
         }
+#endif
         FTBL.HLib_SetCurrentTaskTo(EventCallback);
     }
 }
@@ -738,16 +821,24 @@ void EventCallback(void *data) {
             FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(CURSOR), 0, pressedHand, 10);
             state->ticks = 10;
             state->phase = 1;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             FTBL.SetLoadingBusy();
+#endif
         } else if (result == 3) {
             Vector3 position = {.5f, 0, 1};
             Vector3i rotation = {0, 0, 0};
             FTBL.EV_AT_SetPos(RYO, 0x38000000, &position);
             FTBL.EV_AT_SetAngY_0(RYO, 0x38000000, &rotation, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            do {
+                FTBL.camCtrlSetFovTransitionTo(1);
+            } while (0);
+#else
             do {
                 FTBL.SetClothFlag(FTBL.ctrlGetCharaByName(RYO), 16, 1);
             } while (0);
             state->flags |= 64;
+#endif
             state->phase = 16;
         }
         break;
@@ -775,7 +866,9 @@ void EventCallback(void *data) {
             if (!(state->flags & 32)) {
 #if defined(SHENMUE_ELEVATOR_ALTERNATE)
                 {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     FTBL.spmFadeOut(0);
+#endif
                     FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
                     FTBL.HLib_SetupTaskDelay(30);
                     state->phase = 3;
@@ -810,7 +903,9 @@ void EventCallback(void *data) {
             FTBL.EV_ControlPackageResources(0, 6, AREA, 0, 0);
             FTBL.camCtrlSetState(0);
             FTBL.EV_EventSetUpHelpIcon_0(0, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             FTBL.FinishLoading();
+#endif
             FTBL.HLib_DestroyCurrentTask();
         }
 #else
@@ -834,7 +929,7 @@ void EventCallback(void *data) {
         break;
     case 5: {
         float frame = FTBL.GetMotionFrame(FTBL.scenFindMotionwork(RYO), 0);
-#if defined(SHENMUE_ELEVATOR_ALTERNATE)
+#if defined(SHENMUE_ELEVATOR_ALTERNATE) && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (!(frame <= 155)) {
 #else
         if (frame > 155) {
@@ -848,7 +943,9 @@ void EventCallback(void *data) {
             SetupFloorCursor(state);
             FTBL.EVS_LoopCamera(1031, CURSOR, CURSOR);
             state->phase = 6;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             FTBL.FinishLoading();
+#endif
         }
         break;
     }
@@ -863,7 +960,9 @@ void EventCallback(void *data) {
                 state->ticks = 10;
                 state->phase = 7;
             }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             FTBL.SetLoadingBusy();
+#endif
         }
         break;
     case 7: {
@@ -896,7 +995,9 @@ void EventCallback(void *data) {
                 state->phase = 9;
             } else {
                 state->phase = 6;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 FTBL.FinishLoading();
+#endif
             }
         }
         break;
@@ -958,23 +1059,45 @@ void EventCallback(void *data) {
             FTBL.GetScenarioCharacterEulerAngles(RYO, &rotation, 0x02000000);
             FTBL.EV_AT_SetAngY_0(RYO, 0x38000000, &rotation, 0);
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(RYO), 0xf003, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            do {
+                FTBL.camCtrlSetFovTransitionTo(0);
+            } while (0);
+#else
             state->flags &= ~64;
+#endif
             state->phase = 16;
         }
         break;
     case 16:
         ReleaseActors();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (state->flags & 64)
             FTBL.camCtrlSetFovTransitionTo(1);
         else
             FTBL.camCtrlSetFovTransitionTo(0);
         FTBL.camCtrlSetState(0);
+#endif
         Cleanup();
         FTBL.HLib_DestroyCurrentTask();
         break;
     case 17: {
         int exitDelay = 0;
         FTBL.EVS_LoopCamera(2000, CABIN, CABIN);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (FTBL.EV_GetShenmueFlag(0x30a)) {
+            FTBL.EV_stepSetFlags(0x30a, 0);
+            QueueEventMessage("●青動かないな…", exitDelay, 30);
+            exitDelay += 30;
+            QueueEventMessage("●青電源を入れればうごくのか…", exitDelay, 30);
+            exitDelay += 30;
+        } else {
+            QueueEventMessage("●青やっぱり動かないな…", exitDelay, 30);
+            exitDelay += 30;
+            QueueEventMessage("●青エレベーターの鍵を使えば…", exitDelay, 30);
+            exitDelay += 30;
+        }
+#else
         if (FTBL.EV_GetShenmueFlag(0x30a)) {
             FTBL.EV_stepSetFlags(0x30a, 0);
             QueueVoice("0304A001", exitDelay);
@@ -996,11 +1119,13 @@ void EventCallback(void *data) {
             exitDelay += 155;
         }
         state->flags |= 64;
+#endif
         if (exitDelay)
             FTBL.HLib_SetupTaskDelay(exitDelay);
         state->phase = 16;
         break;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case 18: {
         int exitDelay = 0;
         FTBL.DebugLogToFileRemoved("----- elevator QKBT -----\n");
@@ -1054,6 +1179,7 @@ void EventCallback(void *data) {
         state->phase = 16;
         break;
     }
+#endif
     }
 }
 #else
@@ -1382,9 +1508,17 @@ template <bool Alternate> std::int32_t ReadDirection() {
 void BlendDirectionCursor(ElevatorEventState *state) {
     Vector3 target, position;
     Vector3i rotation;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 first = {1.035f, 1.132f, .703f};
+#else
     Vector3 first = {1.035f, 1.132f, .71f};
+#endif
     Vector3i firstRotation = {4551, 3640, 0};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 second = {1.047f, 1.139f, .696f};
+#else
     Vector3 second = {1.034f, 1.133f, .719f};
+#endif
     Vector3i secondRotation = {2002, 3640, 0};
     Vector3i *targetRotation;
     if (state->direction == 1) {
@@ -1428,9 +1562,17 @@ template <bool Alternate> void BlendDirectionCursor() {
 
 #if defined(SHENMUE_EVENT_OVERLAY)
 void SetupDirectionCursor(ElevatorEventState *state) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 position, first = {1.035f, 1.132f, .703f};
+#else
     Vector3 position, first = {1.035f, 1.132f, .71f};
+#endif
     Vector3i firstRotation = {4551, 3640, 0};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    Vector3 second = {1.047f, 1.139f, .696f};
+#else
     Vector3 second = {1.034f, 1.133f, .719f};
+#endif
     Vector3i secondRotation = {2002, 3640, 0};
     Vector3i *rotation;
     if (state->sourceFloor == state->upperFloor) {
@@ -1688,7 +1830,9 @@ void UpdateButtonDigits(ElevatorEventState *state) {
     do {
         shen_name name = state->buttons[i].character;
         int ones, tens, part, index;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(name), 0);
+#endif
         if (!(state->buttons[i].flags & 1))
             SetPart(name, 234, 0);
         if (state->buttons[i].flags & 8) {
@@ -1810,10 +1954,13 @@ void SetPart(shen_name character, std::uint16_t part, bool shown) {
 #endif
 
 #if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void PlayVoiceCallback(void *data) {
     FTBL.EV_PlayDialogue((const char *)data);
     FTBL.HLib_DestroyCurrentTask();
 }
+#endif
+
 #else
 void PlayVoiceCallback(void *data) {
     EV_PlayDialogue(static_cast<const char *>(data));
@@ -1822,6 +1969,7 @@ void PlayVoiceCallback(void *data) {
 #endif
 
 #if defined(SHENMUE_EVENT_OVERLAY)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void QueueVoice(const char *voice, int delay) {
     if (delay) {
         HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(PlayVoiceCallback, 4, 11, 32, TASK_EVNT);
@@ -1830,6 +1978,8 @@ void QueueVoice(const char *voice, int delay) {
     } else
         FTBL.EV_PlayDialogue(voice);
 }
+#endif
+
 #else
 void QueueVoice(const char *voice, std::int32_t delay) {
     if (!delay) {

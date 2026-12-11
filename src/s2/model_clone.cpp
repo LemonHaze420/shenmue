@@ -286,6 +286,7 @@ void SetMT7Parents(MT7Node *node, MT7Node *parent) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void RelocateMT7Nodes(std::intptr_t base, MT7Node *node) {
     if (node->mesh && reinterpret_cast<std::intptr_t>(node->mesh) < base)
@@ -302,6 +303,23 @@ void RelocateMT7Nodes(std::intptr_t base, MT7Node *node) {
     if (node->sibling)
         RelocateMT7Nodes(base, node->sibling);
 }
+#else
+void RelocateMT7Nodes(std::intptr_t base, MT7Node *node) {
+    if (node->mesh && reinterpret_cast<std::uintptr_t>(node->mesh) < static_cast<std::uintptr_t>(base))
+        node->mesh = reinterpret_cast<void *>(reinterpret_cast<std::intptr_t>(node->mesh) + base);
+    if (node->child && reinterpret_cast<std::uintptr_t>(node->child) < static_cast<std::uintptr_t>(base))
+        node->child = reinterpret_cast<MT7Node *>(reinterpret_cast<std::intptr_t>(node->child) + base);
+    if (node->sibling && reinterpret_cast<std::uintptr_t>(node->sibling) < static_cast<std::uintptr_t>(base))
+        node->sibling = reinterpret_cast<MT7Node *>(reinterpret_cast<std::intptr_t>(node->sibling) + base);
+    if (node->parent && reinterpret_cast<std::uintptr_t>(node->parent) < static_cast<std::uintptr_t>(base))
+        node->parent = reinterpret_cast<MT7Node *>(reinterpret_cast<std::intptr_t>(node->parent) + base);
+    node->transformOverride = 0;
+    if (node->child)
+        RelocateMT7Nodes(base, node->child);
+    if (node->sibling)
+        RelocateMT7Nodes(base, node->sibling);
+}
+#endif
 
 #endif
 
@@ -725,7 +743,14 @@ std::uint32_t GetModelMdpCloneBlockSize(const MT7Node *node) {
 // @verified - d
 std::uint32_t MeasureModelNodeTreeClone(const MT7Node *node) {
     const MT7NodeDataHeader *const header = reinterpret_cast<const MT7NodeDataHeader *>(node + 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::uint32_t bytes = GetModelNodeCountForClone(node) * sizeof(MT7Node);
+#else
+    g_modelCloneNodeCount = 0;
+    if (node)
+        CountModelNodeTreeForClone(node);
+    std::uint32_t bytes = g_modelCloneNodeCount * sizeof(MT7Node);
+#endif
     if (header->type == MODEL_CLOTH_CHUNK || header->type == MODEL_HAND_CHUNK)
         bytes += GetModelMdcCloneBytes(node);
     else if (header->type == MODEL_DEFORMATION_CHUNK)
@@ -1363,6 +1388,14 @@ void PublishSharedShadowNodeTransforms(MT7Node *source, MT7Node *destination) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+float g_modelDrawScale = 1.0f;
+
+void SetModelDrawScale(float scale) {
+    g_modelDrawScale = scale;
+}
+#endif
+
 // @verified - d
 std::int32_t SetMT7NodeTransformOverrideById(MT7Node *node, std::int16_t id, const Matrix4x4 *transform) {
     if (!node)
@@ -1418,12 +1451,20 @@ void PrepareCharacterModelNodes(const MT7Node *node, const Matrix4x4 *parentMatr
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void DrawCharacterModelNodes(const MT7Node *node) {
+#else
+void DrawCharacterModelNodes(const MT7Node *node, float scale) {
+    float nodeScale = scale;
+#endif
     if (node->sibling)
         matrix_stack::Matrix4x4_Push(0);
     if (node->transformOverride) {
         matrix_stack::LoadMatrix(&g_characterModelMatrix);
         Matrix4x4::MultiplyWithPrePassMatrix(node->transformOverride);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        nodeScale = 1.0f;
+#endif
     } else {
         Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
         if (node->rotation.z)
@@ -1434,22 +1475,37 @@ void DrawCharacterModelNodes(const MT7Node *node) {
             Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
         if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f) {
             Matrix4x4::Scale(node->scale.x, node->scale.y, node->scale.z);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             dc::sdk::SetModelScale(node->scale.y);
+#else
+            nodeScale *= node->scale.y;
+#endif
         }
     }
     if (node->mesh) {
         if (reinterpret_cast<const std::uint32_t *>(node->mesh)[1] & 4U)
             UpdateMT7MeshTextureCoordinates(node->mesh);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        dc::sdk::SetModelScale(nodeScale);
+#endif
         if (static_cast<std::int16_t>(dc::sdk::g_lightRecords[0][0]) == 1 && static_cast<std::int16_t>(dc::sdk::g_lightRecords[15][0]) != 1)
             dc::sdk::DrawSingleLightMT7Mesh(node->mesh);
         else
             dc::sdk::DrawLitMT7Mesh(node->mesh);
     }
     if (node->child)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawCharacterModelNodes(node->child);
+#else
+        DrawCharacterModelNodes(node->child, nodeScale);
+#endif
     if (node->sibling) {
         PopCurrentMatrix(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawCharacterModelNodes(node->sibling);
+#else
+        DrawCharacterModelNodes(node->sibling, scale);
+#endif
     }
 }
 
@@ -1459,9 +1515,15 @@ void DrawCharacterModelNodes(const MT7Node *node) {
 
 // @verified - d
 void imgmDrawModelNode(const MT7Node *node, float) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    float nodeScale = g_modelDrawScale;
+#endif
     matrix_stack::Matrix4x4_Push(0);
     if (node->transformOverride) {
         Matrix4x4::MultiplyWithPrePassMatrix(node->transformOverride);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        nodeScale = 1.0f;
+#endif
     } else {
         Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
         if (node->rotation.z)
@@ -1472,18 +1534,28 @@ void imgmDrawModelNode(const MT7Node *node, float) {
             Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
         if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f) {
             Matrix4x4::Scale(node->scale.x, node->scale.y, node->scale.z);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             dc::sdk::SetModelScale(node->scale.y);
+#else
+            nodeScale *= node->scale.y;
+#endif
         }
     }
     if (node->mesh) {
         if (reinterpret_cast<const std::uint32_t *>(node->mesh)[1] & 4U)
             UpdateMT7MeshTextureCoordinates(node->mesh);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        dc::sdk::SetModelScale(nodeScale);
+#endif
         if (static_cast<std::int16_t>(dc::sdk::g_lightRecords[0][0]) == 1 && static_cast<std::int16_t>(dc::sdk::g_lightRecords[15][0]) != 1)
             dc::sdk::DrawSingleLightMT7Mesh(node->mesh);
         else
             dc::sdk::DrawLitMT7Mesh(node->mesh);
     }
     PopCurrentMatrix(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 #endif
@@ -1491,12 +1563,20 @@ void imgmDrawModelNode(const MT7Node *node, float) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void DrawModelNodeTree(const MT7Node *node) {
+#else
+void DrawModelNodeTree(const MT7Node *node, float scale) {
+    float nodeScale = scale;
+#endif
     if (node->sibling)
         matrix_stack::Matrix4x4_Push(0);
     if (node->transformOverride) {
         matrix_stack::LoadMatrix(&g_characterModelMatrix);
         Matrix4x4::MultiplyWithPrePassMatrix(node->transformOverride);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        nodeScale = 1.0f;
+#endif
     } else {
         Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
         if (node->rotation.z)
@@ -1507,22 +1587,37 @@ void DrawModelNodeTree(const MT7Node *node) {
             Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
         if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f) {
             Matrix4x4::Scale(node->scale.x, node->scale.y, node->scale.z);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             dc::sdk::SetModelScale(node->scale.y);
+#else
+            nodeScale *= node->scale.y;
+#endif
         }
     }
     if (node->mesh) {
         if (reinterpret_cast<const std::uint32_t *>(node->mesh)[1] & 4U)
             UpdateMT7MeshTextureCoordinates(node->mesh);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        dc::sdk::SetModelScale(nodeScale);
+#endif
         if (static_cast<std::int16_t>(dc::sdk::g_lightRecords[0][0]) == 1 && static_cast<std::int16_t>(dc::sdk::g_lightRecords[15][0]) != 1)
             dc::sdk::DrawSingleLightMT7Mesh(node->mesh);
         else
             dc::sdk::DrawLitMT7Mesh(node->mesh);
     }
     if (node->child)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawModelNodeTree(node->child);
+#else
+        DrawModelNodeTree(node->child, nodeScale);
+#endif
     if (node->sibling) {
         PopCurrentMatrix(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawModelNodeTree(node->sibling);
+#else
+        DrawModelNodeTree(node->sibling, scale);
+#endif
     }
 }
 
@@ -1531,9 +1626,16 @@ void DrawCharacterModelTree(const MT7Node *node) {
     if (node) {
         matrix_stack::Matrix4x4_Push(0);
         matrix_stack::GetMatrix(&g_characterModelMatrix);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawModelNodeTree(node);
+#else
+        DrawModelNodeTree(node, g_modelDrawScale);
+#endif
         PopCurrentMatrix(1);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 // @verified - d
@@ -1542,10 +1644,17 @@ void DrawModelNodeTreePushed(MT7Node *node) {
         MT7Node *const sibling = node->sibling;
         node->sibling = 0;
         matrix_stack::Matrix4x4_Push(0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawModelNodeTree(node);
+#else
+        DrawModelNodeTree(node, g_modelDrawScale);
+#endif
         PopCurrentMatrix(1);
         node->sibling = sibling;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 // @verified - d
@@ -1597,6 +1706,7 @@ void DrawModelMeshAlpha(void *mesh, float alpha) {
         dc::sdk::DrawLitMT7MeshAlpha(mesh, alpha);
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void DrawCharacterModelNodeById(MT7Node *root, std::int16_t id) {
     if (!root)
@@ -1624,18 +1734,27 @@ void DrawCharacterModelNodeById(MT7Node *root, std::int16_t id) {
     root->sibling = rootSibling;
     PopCurrentMatrix(1);
 }
+#endif
 
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void DrawAlphaCharacterModelNodes(const MT7Node *node, float alpha) {
+#else
+void DrawAlphaCharacterModelNodes(const MT7Node *node, float scale, float alpha) {
+    float nodeScale = scale;
+#endif
     if (node->sibling)
         matrix_stack::Matrix4x4_Push(0);
     if (node->transformOverride) {
         matrix_stack::LoadMatrix(&g_characterModelMatrix);
         Matrix4x4::MultiplyWithPrePassMatrix(node->transformOverride);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        nodeScale = 1.0f;
+#endif
     } else {
         Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
         if (node->rotation.z)
@@ -1646,7 +1765,11 @@ void DrawAlphaCharacterModelNodes(const MT7Node *node, float alpha) {
             Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
         if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f) {
             Matrix4x4::Scale(node->scale.x, node->scale.y, node->scale.z);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             dc::sdk::SetModelScale(node->scale.y);
+#else
+            nodeScale *= node->scale.y;
+#endif
         }
     }
     if (node->mesh) {
@@ -1659,16 +1782,27 @@ void DrawAlphaCharacterModelNodes(const MT7Node *node, float alpha) {
         }
         if (reinterpret_cast<const std::uint32_t *>(node->mesh)[1] & 4U)
             UpdateMT7MeshTextureCoordinates(node->mesh);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        dc::sdk::SetModelScale(nodeScale);
+#endif
         if (static_cast<std::int16_t>(dc::sdk::g_lightRecords[0][0]) == 1 && static_cast<std::int16_t>(dc::sdk::g_lightRecords[15][0]) != 1)
             dc::sdk::DrawSingleLightMT7MeshAlpha(node->mesh, alpha);
         else
             dc::sdk::DrawLitMT7MeshAlpha(node->mesh, alpha);
     }
     if (node->child)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawAlphaCharacterModelNodes(node->child, alpha);
+#else
+        DrawAlphaCharacterModelNodes(node->child, nodeScale, alpha);
+#endif
     if (node->sibling) {
         PopCurrentMatrix(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawAlphaCharacterModelNodes(node->sibling, alpha);
+#else
+        DrawAlphaCharacterModelNodes(node->sibling, scale, alpha);
+#endif
     }
 }
 
@@ -1682,6 +1816,7 @@ void DrawCharacterModelBranch(MT7Node *node) {
 #else
 void DrawCharacterModelBranch(MT7Node *node, float) {
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!node)
         return;
     MT7Node *const sibling = node->sibling;
@@ -1694,6 +1829,21 @@ void DrawCharacterModelBranch(MT7Node *node, float) {
     DrawCharacterModelNodes(node);
     PopCurrentMatrix(1);
     node->sibling = sibling;
+#else
+    if (node) {
+        MT7Node *const sibling = node->sibling;
+        node->sibling = 0;
+        matrix_stack::Matrix4x4_Push(0);
+        matrix_stack::Matrix4x4_Push(0);
+        matrix_stack::UnitCurrentMatrix();
+        PrepareCharacterModelNodes(node, 0);
+        PopCurrentMatrix(1);
+        DrawCharacterModelNodes(node, g_modelDrawScale);
+        PopCurrentMatrix(1);
+        node->sibling = sibling;
+    }
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 #endif
@@ -1709,9 +1859,16 @@ void charaApplyScale(const MT7Node *node) {
         matrix_stack::UnitCurrentMatrix();
         PrepareCharacterModelNodes(node, 0);
         PopCurrentMatrix(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawCharacterModelNodes(node);
+#else
+        DrawCharacterModelNodes(node, g_modelDrawScale);
+#endif
         PopCurrentMatrix(1);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 #endif
@@ -1744,9 +1901,16 @@ void charaPrepareNodesForDraw(const MT7Node *node, float alpha) {
         matrix_stack::UnitCurrentMatrix();
         PrepareCharacterModelNodes(node, 0);
         PopCurrentMatrix(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         DrawAlphaCharacterModelNodes(node, alpha);
+#else
+        DrawAlphaCharacterModelNodes(node, g_modelDrawScale, alpha);
+#endif
         PopCurrentMatrix(1);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 #endif
@@ -2098,6 +2262,9 @@ void DrawCharacterModelFrameNodes(MT7Node *node, const Matrix4x4 *parentFrame) {
             else if (node->parent && node->parent->mesh)
                 ApplyMT7ParentLinkedVertices(node, node->parent, characterModelFrameStream, parentFrame);
         }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
         g_characterTransparencyMeshCallback(node->mesh);
         ++characterModelFrameStream;
     }
@@ -2133,6 +2300,9 @@ void DrawCharacterMatrixFrames(MT7Node *model, float alpha, const Matrix4x4 *fra
     }
     DrawCharacterModelFrameNodes(model, frames);
     PopCurrentMatrix(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 #endif
 
@@ -2401,7 +2571,11 @@ void RelocateMT7Model(MT7ModelChunk *chunk) {
     else if (tag != SHEN_NAME4('M', 'D', 'L', '7') && tag != SHEN_NAME4('M', 'D', 'O', '7') && tag != SHEN_NAME4('M', 'D', 'P', '7'))
         return;
     MT7TextureBinding *const textures = reinterpret_cast<MT7TextureBinding *>(chunk + 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (base > reinterpret_cast<std::intptr_t>(chunk->root))
+#else
+    if (static_cast<std::uintptr_t>(base) > reinterpret_cast<std::uintptr_t>(chunk->root))
+#endif
         chunk->root = reinterpret_cast<MT7Node *>(reinterpret_cast<std::intptr_t>(chunk->root) + base);
     RelocateMT7Nodes(base, chunk->root);
     const std::uint32_t *name = reinterpret_cast<const std::uint32_t *>(reinterpret_cast<MT7TextureBinding *>(chunk + 1) + chunk->textureCount);

@@ -25,7 +25,7 @@ std::int32_t plymGetSpecialFlag();
 std::uint32_t plymGetSpecialMode();
 std::uint32_t plymSetSpecialMode(std::int32_t enabled);
 std::int32_t plymBeginSpecialMode();
-std::int32_t plymSetSceneContext(std::int16_t startMinute, std::int16_t endMinute, std::int16_t act, shen_name area, std::int16_t entry);
+void plymSetSceneContext(std::int16_t startMinute, std::int16_t endMinute, std::int16_t act, shen_name area, std::int16_t entry);
 std::int32_t BuildTargetDateFromFrameClock(DateTime &target);
 float ctrlGetLookOverlayWeight();
 std::int32_t plymSetCallback(void (*callback)());

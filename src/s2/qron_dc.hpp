@@ -159,7 +159,11 @@ typedef char Layout_qron_dc_scene_change[(sizeof(QronSceneChange) == 28) ? 1 : -
 extern QronFloorRuntime g_qronFloorRuntime;
 const QronMapDefinition *FindQronMapDefinition(shen_name areaId);
 std::int32_t GetQronNextStream() SHENMUE_QRON_NOEXCEPT;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t ResolveQronEntryLocation(const QronMapDefinition &definition, Vector3 &position, std::int32_t &yaw) SHENMUE_QRON_NOEXCEPT;
+#else
+std::int32_t ResolveQronEntryLocation(const QronMapDefinition *definition, Vector3 &position, std::int32_t &yaw) SHENMUE_QRON_NOEXCEPT;
+#endif
 bool RetainQronMapEventDestination(shen_name areaId, std::int32_t eventId);
 HLib::Task *QueueQronSceneChange();
 void QronSceneChange_Callback(void *data);

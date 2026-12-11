@@ -700,6 +700,7 @@ void vfDrawFightActorGauge(FightActorRuntimePrefix *actor);
 void UpdateFightGauge(void *parameter);
 void SetupFightReflectorBoard(void *parameter);
 void vfm_Callback_FightTaskEntry_Callback(void *parameter);
+void vfSetupFightInput(FightRuntimePrefix *game);
 
 namespace {
 
@@ -709,7 +710,6 @@ void *AllocateVFHD(FightRuntimePrefix *game);
 inline void AddFightStatistic(std::size_t offset, std::uint32_t amount);
 void vfFightNullsub();
 void vfBeginScriptedFormationMotion(FightRuntimePrefix *game);
-void vfSetupFightInput(FightRuntimePrefix *game);
 
 } // namespace
 #else
@@ -3847,7 +3847,11 @@ void SetupFightReflectorBoard(void *parameter) {
         if (game->controlFlags & 0x4000000U)
             active = 0;
         else
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             active = static_cast<std::uint8_t>(slot->state - 2) <= 1;
+#else
+            active = static_cast<std::uint8_t>(slot->state - 1) <= 2;
+#endif
         if (active) {
             slot->reflectorColour.x += g_fightReflectorTarget.x / g_fightReflectorFadeSteps;
             slot->reflectorColour.y += g_fightReflectorTarget.y / g_fightReflectorFadeSteps;
@@ -4025,6 +4029,7 @@ void vfDrawFightRoundMarkers(FightRuntimePrefix *game, std::uint32_t alpha) {
 
 void AccumulateFightCombatStats(FightRuntimePrefix *game) {
     accumulatedFightBlur += game->blurAmount;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     switch (game->type) {
     case 2:
     case 4:
@@ -4045,6 +4050,7 @@ void AccumulateFightCombatStats(FightRuntimePrefix *game) {
         return;
     }
     }
+#endif
     for (std::uint8_t index = 0; index < 128; ++index) {
         if (static_cast<std::uint8_t>(index - 97) < 3)
             continue;
@@ -4130,8 +4136,6 @@ void vfReleaseUnheldScriptedFormation(VFMA_t *game) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-namespace {
-
 // @verified - d
 void vfSetupFightInput(FightRuntimePrefix *game) {
     const std::int32_t enabled = IsPlayerControlEnabled();
@@ -4147,8 +4151,6 @@ void vfSetupFightInput(FightRuntimePrefix *game) {
         game->inputBuffer = BindPadControlEntry(entry);
     }
 }
-
-} // namespace
 
 #endif
 

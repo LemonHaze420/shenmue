@@ -54,7 +54,11 @@ void shenTransformScreenCoors(const LegacyIconSprite &sprite, std::uint32_t colo
 #endif
 void PrepareDrawWithMode(const LegacyIconSprite &sprite);
 void PrepareDrawTextureWithMode(const LegacyIconSprite &sprite);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern TempTextureEntry *g_tempTextures[38];
+#else
+extern TempTextureEntry *g_tempTextures[39];
+#endif
 extern TempTextureWork titleCommonTempWork;
 extern float legacySpriteSlotScaleX, legacySpriteSlotScaleY, legacySpriteSlotPulse;
 extern std::int32_t legacySpriteSlotWidthOffset, legacySpriteSlotHeightOffset, legacySpriteSlotRotation;

@@ -193,6 +193,27 @@ bool vfCheckSkillFlag(shen_name flag) {
     return false;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern std::uint32_t g_movieBootStatus;
+void ResetBattleQteTaskPointer();
+void SetTitleLogoPresent();
+
+void ResetNewGameConfiguration() {
+    g_nativePlayerStats.optionA = 0;
+    g_nativePlayerStats.optionB = 0;
+    if (g_movieBootStatus != 1 && g_movieBootStatus != 11) {
+        ApplyS2DialogueMode(2);
+        ResetConfigurationNullsub(0);
+        SetConfigurationUnknown08(1);
+        SetNormalTriggerMapping(1);
+        ApplyS2TitleLogoFlag(0);
+        ApplyS2ControlMode(0);
+    } else {
+        SetTitleLogoPresent();
+    }
+    InitializeMemoPageState(0, 0);
+}
+#else
 // @verified - d
 void ResetNewGameConfiguration() {
     g_nativePlayerStats.optionA = 0;
@@ -205,6 +226,7 @@ void ResetNewGameConfiguration() {
     ApplyS2ControlMode(0);
     InitializeMemoPageState(0, 0);
 }
+#endif
 
 void ResetNativePlayerStats() {
     g_nativePlayerStats.alternateHealth = 200;
@@ -228,6 +250,9 @@ void ResetNativePlayerStats() {
     g_fightActive = g_fightUiActive = 0;
 #endif
     ResetRetainedBattleState();
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ResetBattleQteTaskPointer();
+#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     std::size_t scoresSize = sizeof(g_minigameScores);
     std::memset(g_minigameScores, 0, scoresSize);
@@ -243,6 +268,7 @@ void ResetNativePlayerStats() {
     InitializeEventWindowState();
     ResetMainIconState();
     ResetSleepActionDefaultState();
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     g_arcadeStatistics[0].highScore = 0;
     g_arcadeStatistics[1].highScore = 0;
     g_arcadeStatistics[2].highScore = 0;
@@ -255,6 +281,7 @@ void ResetNativePlayerStats() {
     g_arcadeStatistics[1].time = 0;
     g_arcadeStatistics[2].time = 0;
     g_arcadeStatistics[3].time = 0;
+#endif
     InitializeCombatStatistics(&g_combatStatistics);
     ResetSavedFrameCounter();
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -265,12 +292,17 @@ void ResetNativePlayerStats() {
     ResetQronSceneChange();
     for (std::int32_t index = 0; index < 16; ++index)
         vfMotnNibbleSet(static_cast<std::uint8_t>(index), 0);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_mgOtoshidamaFlag = 0;
+    g_completedGameCount = 0;
+#else
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     SetBattleQteParameters(0.0f, 0, 0);
 #else
     SetGameCompletionState(0.0f, 0, 0);
 #endif
     g_mgOtoshidamaFlag = 0;
+#endif
 }
 
 // @verified - d
@@ -353,6 +385,14 @@ std::int32_t GetConversationPlaybackEnabled() {
 void ResetConfigurationNullsub(std::int32_t) {
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetConfigurationUnknown08(std::uint8_t) {
+}
+
+std::int32_t IsAreaJumpEnabled() {
+    return 0;
+}
+#else
 // @verified - d
 void SetConfigurationUnknown08(std::uint8_t enabled) {
     if (!enabled)
@@ -365,6 +405,7 @@ void SetConfigurationUnknown08(std::uint8_t enabled) {
 std::int32_t IsAreaJumpEnabled() {
     return (g_nativePlayerStats.gameConfigurationFlags & 8U) != 0;
 }
+#endif
 
 // @verified - d
 void ApplyS2DialogueMode(std::int32_t mode) {

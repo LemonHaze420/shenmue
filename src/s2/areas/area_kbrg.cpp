@@ -1,4 +1,5 @@
 #include "s2/areas/area_kbrg.hpp"
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/numeric_event.hpp"
 #include "s2/author.hpp"
 #include "s2/battle_qte.hpp"
@@ -45,6 +46,70 @@ void RevealBridgeScene() {
 void AreaKBRGInit() {
     ResetBridgeWork();
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+static BridgeWork bridge;
+static const shen_name bridgeCharacters[];
+void *memset(void *, int, unsigned int);
+
+void __attribute__((section(".text.entry"))) AreaKBRGMain(unsigned int parameter) {
+    register shen_name player __asm__("r8");
+    BridgeWork *work = &bridge;
+    HLibTask *task = 0;
+    SHENMUE_EVENT_OPAQUE(task);
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.EV_SetCharaControllerFlags(player = KBRG_PLAYER, 2, 0);
+    FTBL.EV_SetCharaControllerFlags(player, 3, 0);
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_LoadCutsceneFromCurrentScene("0540A000");
+    FTBL.EV_FreeAuthorPak(1, "0540");
+    FTBL.LoadBlurModelForCharacter_0(player, "RYO_B.MT7", 1.0f);
+    memset(work, 0, sizeof(*work));
+    work->state = 0;
+    switch (parameter) {
+    case 0:
+        task = FTBL.HLib_EnqueueTaskWithoutParameter(KBRGStoryCallback, 5, 11, KBRG_TASK);
+        break;
+    case 1:
+        task = FTBL.HLib_EnqueueTaskWithoutParameter(KBRGQteCallback, 5, 11, KBRG_TASK);
+        break;
+    default:
+        FTBL.EventAssertNullsub("./src/et_KBRG.c", 149);
+        break;
+    }
+    Queue_EVT_UTL_LoadNPCChara_3(bridgeCharacters, task);
+    FTBL.SetRenderClockAndCompassTo(1);
+    FTBL.GetCurrentDateTime((DateTime *)&work->date);
+}
+
+void KBRGRestoreGameplay(void) {
+    register shen_name companion __asm__("r11");
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    KBRGRestoreCharacter(KBRG_PLAYER);
+    KBRGRestoreCharacter(KBRG_SHENHUA);
+    FTBL.SetPlayerControlEnabled(1);
+    FTBL.EV_SetCanDoAreaJumpTo(0);
+    FTBL.EV_SetCharaControllerFlags(KBRG_PLAYER, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(KBRG_PLAYER, 3, 1);
+    SHENMUE_EVENT_BOUNDARY();
+    FTBL.EV_EventSetUpHelpIcon_0(0x3f, 0);
+    FTBL.HLib_DestroyCurrentTask();
+    FTBL.scenFreeEvent("KBRG");
+    FTBL.EV_ControlPackageResources(0, 6, "KBRG", 0, 0);
+    FTBL.ActivatePartyCompanion(companion = KBRG_SHENHUA);
+    FTBL.PTYCUtils(companion, 3, 1);
+    {
+        Vector3 position = {-21.620001f, -1.0f, -33.599998f};
+        Vector3i rotation = {0, 54613, 0};
+        FTBL.EV_AT_SetPos(companion, 0x78000000, &position);
+        FTBL.EV_AT_SetAngY_0(companion, 0x78000000, &rotation, 0);
+        FTBL.EV_EnableCharacterDisplay(companion);
+        FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&bridge.date);
+        FTBL.shenSetTimeSimulationTo(0);
+    }
+}
+#else
 // @verified - p
 void AreaKBRGMain(std::uintptr_t parameter) {
     const std::int32_t entry = static_cast<std::int32_t>(parameter);
@@ -71,6 +136,9 @@ void AreaKBRGMain(std::uintptr_t parameter) {
     shenSetClockAndCompassRenderTo(1);
     shenGetCurrentDateTime(savedDate);
 }
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
 // @verified - p
 void KBRGPrepareCharacter(shen_name character) {
     EV_EnableCharacterDisplay(character);
@@ -79,6 +147,58 @@ void KBRGPrepareCharacter(shen_name character) {
     mtwkSetExtraFlag(scenFindMotionwork(character), 6, 2);
     EV_SetCharacterAlphaEnabled(character, false);
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KBRGStoryCallback(void *data) {
+    BridgeWork *work = &bridge;
+    switch (work->state) {
+    case 0:
+        KBRGPrepareCharacter(KBRG_PLAYER);
+        KBRGPrepareCharacter(KBRG_SHENHUA);
+        FTBL.PTYCUtils(KBRG_SHENHUA, 3, 1);
+        work->state = 1;
+        break;
+    case 1:
+        FTBL.EV_authSceneCtrl(SHEN_NAME4('S', 'T', 'R', '0'));
+        if (FTBL.EV_GetPlayerFlag(11, 1662))
+            FTBL.EV_authSceneCtrl(-16);
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        FTBL.EV_spmBeginSampleExecute(0);
+        work->state = 2;
+        break;
+    case 2: {
+        register int authorActive __asm__("r2") = FTBL.EV_authSceneCtrl(-1);
+        if (!authorActive) {
+            register shen_name player __asm__("r9");
+            Vector3 position = {-18.620001f, -1.0f, -34.27f};
+            Vector3i rotation = {authorActive, 54613, authorActive};
+            FTBL.EV_AT_SetPos(player = KBRG_PLAYER, 0x78000000, &position);
+            FTBL.EV_AT_SetAngY_0(player, 0x78000000, &rotation, 0);
+            SHENMUE_EVENT_CLOBBER("r12");
+            FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(player), 0xf003, 0);
+            FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(player), 71, 0, 0);
+            FTBL.EV_SetCharaControllerFlags(player, 2, 1);
+            FTBL.EV_SetCharaControllerFlags(player, 3, 1);
+            SHENMUE_EVENT_BOUNDARY();
+            FTBL.camCtrlSetFovTransitionTo(1);
+            FTBL.camCtrlSetState(0);
+            FTBL.EV_DisableCharacterDisplay(KBRG_SHENHUA);
+            FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+            FTBL.HLib_SetupTaskDelay(30);
+            work->state = 5;
+        }
+        break;
+    }
+    case 5:
+        KBRGRestoreGameplay();
+        break;
+    default:
+        FTBL.EventAssertNullsub("./src/et_KBRG.c", 275);
+        break;
+    }
+}
+#else
 // @verified - p
 void KBRGStoryCallback(void *) {
     using enum CameraState;
@@ -122,6 +242,90 @@ void KBRGStoryCallback(void *) {
         break;
     }
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KBRGQteCallback(void *data) {
+    BridgeWork *work = &bridge;
+    switch (work->state) {
+    case 0:
+        FTBL.EV_authSceneCtrl(-11);
+        FTBL.SetPlayerGameFlags(4, 1);
+        KBRGPrepareCharacter(KBRG_PLAYER);
+        KBRGPrepareCharacter(KBRG_SHENHUA);
+        FTBL.PTYCUtils(KBRG_SHENHUA, 3, 1);
+        work->state = 1;
+        break;
+    case 1:
+        FTBL.EV_authSceneCtrl(SHEN_NAME4('Q', 'T', 'E', '0'));
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        FTBL.EV_spmBeginSampleExecute(0);
+        FTBL.HLib_SetupTaskDelay(535);
+        work->state = 3;
+        break;
+    case 3: {
+        int failures;
+        FTBL.qteBattleUtil(0, 0, 0, 0, 0);
+        FTBL.qteBattleUtil(2, 0, 0, 0, 0);
+        failures = work->failures;
+        if (failures > 2)
+            failures = 2;
+        FTBL.qteBattleUtil(8, 8, 6, failures * 6 + 24, 0);
+        FTBL.DebugLogToFileRemoved("-------- retry %d --------- \n", failures);
+        FTBL.qteBattleUtil(9, 1, 1, 256, 0);
+        FTBL.qteBattleUtil(10, 0, 0, 0, 0);
+        FTBL.qteBattleUtil(1, 0, 0, 0, 0);
+        FTBL.qteBattleUtil(3, 0, 0, 0, 0);
+        work->state = 4;
+        break;
+    }
+    case 4:
+        if (FTBL.qteBattleUtil(4, 0, 0, 0, 0)) {
+            if (FTBL.qteBattleUtil(6, 0, 0, 0, 0) == 3)
+                work->succeeded = 1;
+            else {
+                work->succeeded = 0;
+                work->failures++;
+            }
+            FTBL.qteBattleUtil(5, 0, 0, 0, 0);
+            work->state = 2;
+        }
+        break;
+    case 2:
+        if (!FTBL.EV_authSceneCtrl(-1)) {
+            if (work->succeeded == 1)
+                FTBL.EV_authSceneCtrl(SHEN_NAME4('Q', 'T', 'E', '1'));
+            else {
+                FTBL.SetPlayerGameFlags(4, 0);
+                FTBL.EV_authSceneCtrl(SHEN_NAME4('Q', 'T', 'E', '2'));
+            }
+            work->state = 5;
+        }
+        break;
+    case 5:
+        if (!FTBL.EV_authSceneCtrl(-1)) {
+            if (work->succeeded == 1) {
+                EventDateTime date;
+                unsigned int seconds;
+                FTBL.shenSetTimeSimulationTo(1);
+                FTBL.GetCurrentDateTime((DateTime *)&date);
+                FTBL.Shenmue_ComputeSecondsSince1980((DateTime *)&date, &seconds);
+                seconds += 1800;
+                FTBL.IncrementDateTimeBySeconds(seconds, (DateTime *)&date);
+                FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&date);
+                FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '4'), 0);
+                FTBL.EV_stepSetFlags(577, 0);
+                FTBL.EV_authSceneCtrl(-10);
+            } else
+                work->state = 0;
+        }
+        break;
+    default:
+        FTBL.EventAssertNullsub("./src/et_KBRG.c", 380);
+        break;
+    }
+}
+#else
 // @verified - p
 void KBRGQteCallback(void *) {
     switch (bridgeState) {
@@ -196,6 +400,30 @@ void KBRGQteCallback(void *) {
         break;
     }
 }
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KBRGPrepareCharacter(shen_name name) {
+    FTBL.EV_EnableCharacterDisplay(name);
+    FTBL.EV_SetCharaControllerFlags(name, 1, 0);
+    FTBL.EV_SetCharaControllerFlags(name, 3, 0);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(name), 6, 2);
+    FTBL.EV_SetCharacterAlphaEnabled(name, 0);
+}
+
+void KBRGRestoreCharacter(shen_name name) {
+    do {
+        FTBL.EV_EnableCharacterDisplay(name);
+    } while (0);
+    FTBL.EV_SetCharaControllerFlags(name, 1, 1);
+    FTBL.EV_SetCharaControllerFlags(name, 2, 1);
+    FTBL.EV_SetCharaControllerFlags(name, 3, 1);
+    FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(name), 6, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(name, 1);
+}
+
+static const shen_name bridgeCharacters[] = {KBRG_SHENHUA, 0xffffffffU};
+#else
 // @verified - p
 void KBRGRestoreGameplay() {
     sbtLoadProgram();
@@ -219,3 +447,4 @@ void KBRGRestoreGameplay() {
 }
 const ScriptAreaDefinition areaKBRGScriptDefinition{.areaId = AREA_KBRG, .field04 = 0, .init = AreaKBRGInit, .main = AreaKBRGMain};
 } // namespace shenmue::s2::areas
+#endif

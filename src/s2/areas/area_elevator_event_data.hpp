@@ -1,5 +1,10 @@
 #pragma once
 #include "s2/areas/area_elevator_event.hpp"
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#define ELEVATOR_QD_UNASSIGNED -101
+#else
+#define ELEVATOR_QD_UNASSIGNED -100
+#endif
 #if !defined(SHENMUE_EVENT_OVERLAY)
 namespace shenmue::s2::elevator_event {
 #define ELEVATOR_FLOOR_TABLE inline constexpr ElevatorEventFloorTable
@@ -44,8 +49,8 @@ ELEVATOR_FLOOR_TABLE elvtQC[] = {
 ELEVATOR_FLOOR_TABLE elvtQD[] = {
     {(shen_name)943273298U,
         {{1, 0, (shen_name)825246801U, 0}, {-100, 0, (shen_name)0U, 0}, {3, 0, (shen_name)808469585U, 0}, {-100, 0, (shen_name)0U, 0},
-            {-100, 0, (shen_name)0U, 0}, {-100, 0, (shen_name)0U, 0}, {-100, 0, (shen_name)0U, 0}, {-100, 0, (shen_name)0U, 0}, {-100, 0, (shen_name)0U, 0},
-            {-100, 0, (shen_name)0U, 0}}},
+            {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}, {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}, {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0},
+            {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}, {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}, {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}}},
     {},
 };
 ELEVATOR_FLOOR_TABLE elvtQE[] = {
@@ -130,8 +135,8 @@ ELEVATOR_FLOOR_TABLE elv2QC[] = {
 ELEVATOR_FLOOR_TABLE elv2QD[] = {
     {(shen_name)943273298U,
         {{1, 0, (shen_name)825246801U, 0}, {-100, 0, (shen_name)0U, 0}, {3, 0, (shen_name)808469585U, 0}, {-100, 0, (shen_name)0U, 0},
-            {-100, 0, (shen_name)0U, 0}, {-100, 0, (shen_name)0U, 0}, {-100, 0, (shen_name)0U, 0}, {-100, 0, (shen_name)0U, 0}, {-100, 0, (shen_name)0U, 0},
-            {-100, 0, (shen_name)0U, 0}}},
+            {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}, {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}, {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0},
+            {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}, {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}, {ELEVATOR_QD_UNASSIGNED, 0, (shen_name)0U, 0}}},
     {},
 };
 ELEVATOR_FLOOR_TABLE elv2QE[] = {
@@ -180,6 +185,7 @@ ELEVATOR_FLOOR_TABLE elv2QF[] = {
 };
 #endif
 #undef ELEVATOR_FLOOR_TABLE
+#undef ELEVATOR_QD_UNASSIGNED
 #if defined(SHENMUE_EVENT_OVERLAY)
 int restHand[] = {0, 726, 63534, 0, 0, 65354, 0, 62624, 3822, 0, 0, 64627, 0, 0, 63170, 0, 0, 61168, 0, 546, 1820, 0, 0, 58802, 0, 0, 54252, 0, 0, 59894, 0,
     546, 1456, 0, 0, 56436, 0, 0, 56072, 0, 0, 59166, 0, 546, 909, 0, 0, 52978, 0, 0, 56800, 0, 0, 59348, 0, 546, 1092};

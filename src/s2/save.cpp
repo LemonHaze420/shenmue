@@ -2030,7 +2030,11 @@ std::int32_t CheckBackupFileExists(std::int32_t index, const char *filename);
 
 std::int32_t GetBackupFreeBlocks(std::int32_t index);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool ValidateBackupSaveImage(void *image);
+#else
+std::int32_t ValidateBackupSaveImage(void *image);
+#endif
 
 void SetSceneInfos(std::int32_t actNumber, shen_name mapName, std::int32_t entryPoint);
 
@@ -2048,8 +2052,13 @@ LegacyInputSlot saveScreenInput = {};
 
 namespace {
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::byte systemSaveImage[0x800] __attribute__((aligned(4)));
+std::byte gameSaveImage[0x2400] __attribute__((aligned(4)));
+#else
 std::byte systemSaveImage[0x6b4] __attribute__((aligned(4)));
 std::byte gameSaveImage[0x24e0] __attribute__((aligned(4)));
+#endif
 
 } // namespace
 
@@ -3001,6 +3010,36 @@ std::int32_t CheckSaveFileSpace(const char *filename, std::int32_t bytes) {
 
 namespace {
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void BuildSaveBackupImage(std::byte *image, std::int32_t bytes, std::uint32_t icon) {
+    static const char saveVmuShortDescription[16] = {'S', 'H', 'E', 'N', 'M', 'U', 'E', '2', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    static const char saveVmuLongDescription[32] = "SHENMUE 2 US";
+    static const std::uint8_t saveVmuApplicationId[16] = {};
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+    static const char saveVmuLongDescription[32] = "SHENMUE 2 EU";
+    static const std::uint8_t saveVmuApplicationId[16] = {};
+#else
+    static const std::uint8_t saveVmuLongDescription[32] = {131, 86, 131, 70, 131, 147, 131, 128, 129, 91, 129, 64, 130, 81};
+    static const std::uint8_t saveVmuApplicationId[16] = {24, 9, 83, 65, 7, 84, 86};
+#endif
+    SaveBackupImageDescriptor descriptor = {};
+    std::memcpy(descriptor.shortDescription, saveVmuShortDescription, sizeof(saveVmuShortDescription));
+    std::memcpy(descriptor.longDescription, saveVmuLongDescription, sizeof(saveVmuLongDescription));
+    std::memcpy(descriptor.applicationId, saveVmuApplicationId, sizeof(saveVmuApplicationId));
+    if (icon > 4)
+        icon = 0;
+    descriptor.palette = saveVmuPalettes[icon];
+    descriptor.icons = saveVmuIconSets[icon];
+    descriptor.iconCount = 3;
+    descriptor.iconSpeed = 10;
+    descriptor.eyecatch = 0;
+    descriptor.eyecatchType = 0;
+    descriptor.data = image + 0x680;
+    descriptor.bytes = bytes - 0x680;
+    buMakeBackupFileImage(image, &descriptor);
+}
+#else
 // @verified - d
 void BuildSaveBackupImage(std::byte *image, std::int32_t bytes) {
     static const std::uint8_t saveVmuShortDescription[18] = {83, 72, 69, 78, 77, 85, 69, 49, 32, 214, 186, 189, 182, 0, 0, 0, 0, 0};
@@ -3021,6 +3060,7 @@ void BuildSaveBackupImage(std::byte *image, std::int32_t bytes) {
     descriptor.bytes = bytes - 0x680;
     buMakeBackupFileImage(image, &descriptor);
 }
+#endif
 
 } // namespace
 
@@ -3042,6 +3082,27 @@ std::int32_t CheckSaveSectionSpace(std::int32_t slot) {
 #endif
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static void RefreshSystemSaveHeader();
+
+static std::int32_t WriteSystemSaveFile() {
+    const char *const filename = kGameSaveFilenames[3];
+    RefreshSystemSaveHeader();
+    std::int32_t result = CheckSaveFileSpace(filename, 0x800);
+    if (!result) {
+        std::memset(g_systemSaveData, 0, 0x680);
+        BuildSaveBackupImage(g_systemSaveData, 0x800, 0);
+        std::uint32_t date[3];
+        syRtcGetDate(date);
+        g_backupResults[0] = -2;
+        if (buSaveFile(0, filename, g_systemSaveData, 4, date, 0x80000000U) == 0)
+            result = 0;
+        else
+            result = -6;
+    }
+    return result;
+}
+#else
 static std::int32_t WriteSystemSaveFile() {
     const char *const filename = kGameSaveFilenames[3];
     std::byte *const image = g_systemSaveData;
@@ -3062,7 +3123,25 @@ static std::int32_t WriteSystemSaveFile() {
         result = -6;
     return result;
 }
+#endif
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static std::int32_t WriteGameSaveFile(std::int32_t slot) {
+    std::int32_t result = CheckSaveFileSpace(kGameSaveFilenames[slot], 0x2400);
+    if (!result) {
+        std::memset(g_gameSaveData, 0, 0x680);
+        BuildSaveBackupImage(g_gameSaveData, 0x2400, *reinterpret_cast<std::int16_t *>(g_gameSaveData + 0x6b2));
+        std::uint32_t date[3];
+        syRtcGetDate(date);
+        g_backupResults[0] = -2;
+        if (buSaveFile(0, kGameSaveFilenames[slot], g_gameSaveData, 18, date, 0x80000000U) == 0)
+            result = 0;
+        else
+            result = -6;
+    }
+    return result;
+}
+#else
 static std::int32_t WriteGameSaveFile(std::int32_t slot) {
     std::int32_t result = CheckSaveFileSpace(kGameSaveFilenames[slot], 0x24e0);
     if (!result)
@@ -3079,6 +3158,7 @@ static std::int32_t WriteGameSaveFile(std::int32_t slot) {
         result = -6;
     return result;
 }
+#endif
 
 namespace {
 
@@ -4175,6 +4255,12 @@ std::int32_t ValidateSaveSlotChecksum(std::int32_t slot) {
     return 0;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t ValidateSavePayloadChecksum(const std::byte *payload, const std::byte *metadata) {
+    return CalculateSavePayloadChecksum(payload, 0x1d20) == *reinterpret_cast<const std::uint32_t *>(metadata + 0x20);
+}
+#endif
+
 std::int32_t ValidateSaveSlot(std::int32_t slot) {
     return ValidateSaveSlotChecksum(slot);
 }
@@ -4239,7 +4325,13 @@ std::uint32_t CalculateSavePayloadChecksum(const void *source, std::int32_t size
                 checksum <<= 1U;
         }
     }
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    return ~checksum + 1;
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+    return ~checksum + 2;
+#else
     return ~checksum;
+#endif
 }
 
 #endif
@@ -4313,9 +4405,11 @@ void InitializeBackupMemory() {
         g_backupResults[index] = -1;
     while (buInit(15, 1, g_backupWorkBuffer, RegisterBackupCompleteCallback) != 0) {
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_backupProgressLimit = 38;
     g_backupProgress = 0;
     buSetProgressCallback(BackupProgressCallback);
+#endif
 }
 
 #endif
@@ -4364,12 +4458,28 @@ std::int32_t WaitForBackupOperationPort0() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t CheckBackupFileExists(std::int32_t index, const char *filename) {
+    if (g_backupResults[index] != -1) {
+        switch (buIsExistFile(index, filename)) {
+        case 0:
+            return 0;
+        case -251:
+            return -4;
+        default:
+            return -1;
+        }
+    }
+    return -1;
+}
+#else
 // @verified - d
 std::int32_t CheckBackupFileExists(std::int32_t index, const char *filename) {
     if (g_backupResults[index] != 0)
         return g_backupResults[index];
     return buIsExistFile(index, filename) == 0 ? 0 : -4;
 }
+#endif
 
 std::int32_t CheckBackupFileExistsPort0(const char *filename) {
     return CheckBackupFileExists(0, filename);
@@ -5641,6 +5751,38 @@ std::int32_t GetBackupFreeBlocksPort0() {
     return GetBackupFreeBlocks(0);
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t LoadBackupFile(std::int32_t index) {
+    if (index == -1)
+        return 0;
+    const char *const filename = kGameSaveFilenames[index];
+    std::int32_t blocks;
+    std::int32_t bytes;
+    std::byte *image;
+    if (index == 3) {
+        bytes = 0x800;
+        image = g_systemSaveData;
+        blocks = 4;
+    } else {
+        bytes = 0x2400;
+        image = g_gameSaveData;
+        blocks = 18;
+    }
+    std::int32_t result = CheckBackupFileExistsPort0(filename);
+    if (!result) {
+        if (buGetFileSize(0, filename) != blocks)
+            result = -6;
+        else {
+            g_backupResults[0] = -2;
+            if (buLoadFile(0, filename, image, (bytes + 0x1ff) / 0x200) == 0)
+                result = WaitForBackupOperationPort0();
+            else
+                result = -6;
+        }
+    }
+    return result;
+}
+#else
 std::int32_t LoadBackupFile(std::int32_t index) {
     if (index == -1)
         return 0;
@@ -5666,6 +5808,7 @@ std::int32_t LoadBackupFile(std::int32_t index) {
         result = -6;
     return result;
 }
+#endif
 
 std::int32_t LoadBackupFilePort0(std::int32_t index) {
     return LoadBackupFile(index);
@@ -5709,6 +5852,10 @@ std::int32_t ReadGameSaveFile(std::int32_t slot) {
         if (!result && !ValidateGameSaveHeader(reinterpret_cast<const BackupFileHeader *>(g_gameSaveData + 0x680)))
             result = -6;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (!result && !ValidateSavePayloadChecksum(g_gameSaveData + 0x6e0, g_gameSaveData + 0x6a0))
+        result = -6;
+#endif
     return result;
 }
 
@@ -5802,6 +5949,46 @@ static void InitGameSaveHeader(std::uint32_t *header) {
 #endif
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void InitializeDefaultSaveData() {
+    std::memset(g_gameSaveData, 0, 0x2400);
+    std::memset(g_systemSaveData, 0, 0x800);
+    InitSystemSaveHeader(reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x680));
+    InitGameSaveHeader(reinterpret_cast<std::uint32_t *>(g_gameSaveData + 0x680));
+    std::byte *save = g_gameSaveData;
+    *reinterpret_cast<std::uint16_t *>(save + 0x6b0) = 0;
+    *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x688) = 0;
+    const std::uint32_t checksum = CalculateSavePayloadChecksum(save + 0x6e0, 0x1d20);
+    *reinterpret_cast<std::uint32_t *>(g_gameSaveData + 0x6c0) = checksum;
+}
+
+std::uint32_t g_loadedSaveGameFlags;
+std::int32_t g_loadedCompletedGameCount;
+
+void RestoreLoadedSaveValues() {
+    g_loadedSaveGameFlags = *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c8);
+    g_loadedCompletedGameCount = *reinterpret_cast<std::int32_t *>(g_systemSaveData + 0x6c4);
+}
+
+void ClearLoadedSaveValues() {
+    g_loadedSaveGameFlags = 0;
+    g_loadedCompletedGameCount = 0;
+}
+
+static void RefreshSystemSaveHeader() {
+    InitSystemSaveHeader(reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x680));
+    std::uint32_t *const header = reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6bc);
+    header[1] = g_nativePlayerStats.gameConfigurationFlags;
+    if (g_loadedCompletedGameCount >= 0 && g_loadedCompletedGameCount > static_cast<std::int32_t>(g_completedGameCount))
+        header[2] = g_loadedCompletedGameCount;
+    else
+        *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c4) = g_completedGameCount;
+    *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c8) = g_loadedSaveGameFlags | GetMGOTOSIDAMA();
+    ClearLoadedSaveValues();
+    if (*reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x688) <= 0xfeU)
+        ++*reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x688);
+}
+#else
 // @verified - d
 void InitializeDefaultSaveData() {
     std::memset(g_gameSaveData, 0, 0x24e0);
@@ -5812,6 +5999,7 @@ void InitializeDefaultSaveData() {
     std::byte *save = g_gameSaveData;
     *reinterpret_cast<std::uint32_t *>(save + 0x6c0) = checksum;
 }
+#endif
 
 #else
 
@@ -5826,6 +6014,7 @@ std::uint32_t InitializeDefaultSaveData() noexcept {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 bool ValidateBackupSaveImage(void *image) {
     std::byte information[0x60];
@@ -5833,6 +6022,12 @@ bool ValidateBackupSaveImage(void *image) {
         return true;
     return false;
 }
+#else
+std::int32_t ValidateBackupSaveImage(void *image) {
+    std::byte information[0x60];
+    return buAnalyzeBackupFileImage(information, image) == 0;
+}
+#endif
 
 #endif
 
@@ -5850,6 +6045,45 @@ static bool GetSaveSlotPayload(std::byte **header, std::byte **payload, std::int
     return true;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetOmakeVideoCount(std::uint32_t count);
+void ActivateSavedAreaJumpLocation();
+
+void RestoreSystemSaveProgress() {
+    if (*reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x688)) {
+        SetOmakeVideoCount(*reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c4));
+        g_mgOtoshidamaFlag = *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c8);
+    }
+}
+
+void RestoreGameSaveSlot(std::uint32_t slot) {
+    if (slot <= 2) {
+        std::byte *const save = g_gameSaveData;
+        RestoreSavedGamePayload(save + 0x6a0, save + 0x6e0);
+    }
+}
+
+void RestoreSavedGameState() {
+    std::byte *const save = g_gameSaveData;
+    std::byte *const metadata = save + 0x6a0;
+    RestoreSavedGamePayload(metadata, save + 0x6e0);
+    RestoreSystemSaveProgress();
+    ActivateSavedAreaJumpLocation();
+    g_actNumber = *reinterpret_cast<std::int16_t *>(metadata + 22);
+    g_currentMap = *reinterpret_cast<shen_name *>(metadata + 24);
+    g_entryPoint = *reinterpret_cast<std::int32_t *>(metadata + 28);
+}
+
+void CaptureCurrentGameSave() {
+    ClearLoadedSaveValues();
+    std::byte *const save = g_gameSaveData;
+    CaptureSavedGamePayload(save + 0x6e0, save + 0x6a0, 1);
+    RefreshSystemSaveHeader();
+}
+
+void SaveStateNullsub() {
+}
+#else
 // @verified - d
 void RestoreGameSaveSlot(std::uint32_t slot) {
     std::byte *header = 0;
@@ -5857,6 +6091,7 @@ void RestoreGameSaveSlot(std::uint32_t slot) {
     if (GetSaveSlotPayload(&header, &payload, static_cast<std::int32_t>(slot)))
         RestoreSavedGamePayload(header, payload);
 }
+#endif
 
 void ReloadLocalSaveSlots() {
     std::memset(g_cachedBackupSlots, 0, sizeof(g_cachedBackupSlots));

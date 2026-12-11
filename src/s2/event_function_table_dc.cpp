@@ -176,7 +176,10 @@ void StopNpcFollowingMotionForEvent(shen_name name);
 void SetFireCameraOffset(std::uint32_t index, float offset);
 std::int32_t GetMagicRoomState3();
 void SetNewNpcBatchCountOverride(std::int32_t mode, std::int32_t count);
-void ChangeToMovieTask(std::int32_t movie);
+void EV_ChangeToMovieTask(std::int32_t movie);
+void EV_ReleaseLoadTitleFade();
+void EventDebugTextPositionNullsub(std::int32_t, std::int32_t);
+void EventDebugLogNullsub(const char *);
 void SetShipSprayFadeRate(float rate);
 void InitializeDakuSpray();
 void SetDakuSprayPosition(std::uint32_t index, const Vector3 &position);
@@ -752,8 +755,13 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EventAssertNullsub),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EventAssertMessageNullsub),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::DebugLogToFileRemoved),
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetDebugScreenTextPosition),
     reinterpret_cast<std::uintptr_t>(&Event_DebugLogToScreen),
+#else
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EventDebugTextPositionNullsub),
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EventDebugLogNullsub),
+#endif
     reinterpret_cast<std::uintptr_t>(&Event_BeginPrimarySampleExecution),
     reinterpret_cast<std::uintptr_t>(&Event_scenCopyCharaToGame),
     reinterpret_cast<std::uintptr_t>(&Event_scenGetCharaGameNode),
@@ -1597,14 +1605,14 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetChildObjectFlagByIndex),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::AssignMapFacialClip),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetMainIconInputAdmitted),
-    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ReleaseLoadTitleFade),
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_ReleaseLoadTitleFade),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::FindOSAG),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::StopNpcFollowingMotionForEvent),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetFireCameraOffset),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetFireInstanceAlpha),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetMagicRoomState3),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetNewNpcBatchCountOverride),
-    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ChangeToMovieTask),
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_ChangeToMovieTask),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetShipSprayFadeRate),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::InitializeDakuSpray),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetDakuSprayPosition),

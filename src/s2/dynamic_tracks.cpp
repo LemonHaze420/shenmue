@@ -4,6 +4,9 @@
 #include "s2/dynamic_tracks.hpp"
 #include "s2/map_info.hpp"
 #include "s2/pak_dc.hpp"
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/frame_dc.hpp"
+#endif
 #else
 #include "s2/dynamic_tracks.hpp"
 #include "s2/scenario_internal.hpp"
@@ -67,6 +70,19 @@ float EvaluateDynamicChannel(const std::byte *channel, std::int32_t frame) {
     const std::int32_t count = DYNAMIC_VALUE(std::int32_t, channel);
     channel += 4;
     const DynamicKey *keys = reinterpret_cast<const DynamicKey *>(channel);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    float time = static_cast<float>(frame);
+    if (g_renderCallbackState > 0)
+        time += static_cast<float>(g_renderCallbackState) * 0.375f;
+    std::int32_t upper = 1;
+    while (upper < count && time >= static_cast<float>(keys[upper].frame))
+        ++upper;
+    float value;
+    if (upper != count) {
+        time -= static_cast<float>(keys[upper - 1].frame);
+        value = keys[upper - 1].value + time * (keys[upper].value - keys[upper - 1].value) / static_cast<float>(keys[upper].frame - keys[upper - 1].frame);
+    } else {
+#else
     std::int32_t upper = 1;
     while (upper < count && frame >= keys[upper].frame)
         ++upper;
@@ -76,6 +92,7 @@ float EvaluateDynamicChannel(const std::byte *channel, std::int32_t frame) {
         value = keys[upper - 1].value +
             static_cast<float>(frame) * (keys[upper].value - keys[upper - 1].value) / static_cast<float>(keys[upper].frame - keys[upper - 1].frame);
     } else {
+#endif
         value = keys[count - 1].value;
     }
     return value;

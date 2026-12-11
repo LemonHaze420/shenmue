@@ -80,6 +80,9 @@ const char *Filepath_Gen(FilepathGenMode::Type mode);
 #else
 const char *Filepath_Gen(FilepathGenMode mode);
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+const char *GetLocalizedSpriteDirectory();
+#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AllocateFlagWork();
 #else

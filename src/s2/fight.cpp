@@ -2307,7 +2307,6 @@ std::uint32_t vfSetFightControlFlag(std::int32_t enabled) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 void SuspendFight() {
     HLib::Task *const task = HLib::FindNextTaskInQueueByIndexWithDepth(9, 1);
     FightRuntimePrefix *game;
@@ -2321,6 +2320,22 @@ void SuspendFight() {
         if (slot.character && slot.group && slot.state == 3)
             mtwkRemoveCallback(slot.motion);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
+        FCMG_t *const slot = &g_pFightStage->enemySlots[index];
+        if (!slot)
+            continue;
+        if (shenCheckCharaHasAlphaManager(slot->character))
+            slot->savedControlFlags |= 0x80000000U;
+        else
+            slot->savedControlFlags &= 0x7fffffffU;
+        if (slot->savedControlFlags & 0x80U)
+            cpamSetFlag(slot->character, 1);
+        else
+            cpamSetFlag(slot->character, 0);
+    }
+    vfReleaseFightInput(game);
+#endif
     HLib::SetupTimedTask(game->task, -1);
     HLib::SetupTimedTask(game->collisionTask, -1);
     HLib::SetupTimedTask(game->gameInfoTask, -1);
@@ -2328,7 +2343,10 @@ void SuspendFight() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void vfSetupFightInput(FightRuntimePrefix *game);
+#endif
+
 void SetFightFrame(std::int32_t restartActors) {
     HLib::Task *const task = HLib::FindNextTaskInQueueByIndexWithDepth(9, 1);
     FightRuntimePrefix *game;
@@ -2345,6 +2363,19 @@ void SetFightFrame(std::int32_t restartActors) {
         if (slot.character && slot.group && slot.state == 3)
             mtwkRegisterCooldownTargetCallbacks(slot.motion, &slot);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
+        FCMG_t *const slot = &g_pFightStage->enemySlots[index];
+        if (!slot)
+            continue;
+        if (slot->savedControlFlags & 0x80000000U)
+            cpamSetFlag(slot->character, 1);
+        else
+            cpamSetFlag(slot->character, 0);
+        slot->savedControlFlags &= 0x7fffffffU;
+    }
+    vfSetupFightInput(game);
+#endif
     if (!restartActors)
         return;
     g_pFightStage->battleFlags |= 0x10U;

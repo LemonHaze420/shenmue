@@ -24,15 +24,19 @@ void TXMO_Reader(const void *txmo, std::int32_t entryPoint) {
         return;
     }
     const std::int32_t *entry = reinterpret_cast<const std::int32_t *>(static_cast<const std::byte *>(txmo) + 8);
-    if (*entry != -1 && *entry != entryPoint) {
-        do {
-            if (*++entry == -1) {
-                textureMotionFlag = 0;
-                return;
-            }
-        } while (*entry != entryPoint);
+    if (*entry == -1) {
+    found:
+        textureMotionFlag = 1;
+        return;
     }
-    textureMotionFlag = 1;
+    for (;;) {
+        if (*entry == entryPoint)
+            goto found;
+        if (*++entry == -1) {
+            textureMotionFlag = 0;
+            return;
+        }
+    }
 }
 
 // @verified - pd

@@ -77,6 +77,13 @@ void SetLoadingBusy();
 void ReleaseConversationBuffersIfPlaybackDisabled(std::int32_t releaseBuffers);
 
 HLib::Task *g_execPauseTask;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t g_execPauseValue = 5;
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t g_execPausePort0StartLatch = 0;
+std::int32_t g_execPausePort2StartLatch = 0;
+#endif
 
 namespace {
 
@@ -162,9 +169,15 @@ bool IsPauseInputAllowed() {
 
 // @verified - d
 void ExecPause() {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    g_execPausePort0StartLatch = g_execPausePort2StartLatch = 0;
+#endif
     g_helpIconState = 0;
     g_execPauseTask = HLib::EnqueueTaskWithParameter(ExecPause_Callback, 15, 2, sizeof(std::uint32_t), SHEN_NAME4('P', 'A', 'U', 'S'));
     g_loadingFlag = 1;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_execPauseValue = 5;
+#endif
     SetLoadingBusy();
 }
 

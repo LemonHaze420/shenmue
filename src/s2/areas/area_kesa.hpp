@@ -1,4 +1,189 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/events/event_dc.h"
+#include "s2/event_utility_dc.h"
+#define KESA_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define KESA_SHENHUA SHEN_NAME4('S', 'I', 'N', '_')
+#define KESA_TORCH SHEN_NAME4('a', '2', '8', '7')
+#define KESA_COMPANION_TORCH SHEN_NAME4('a', '2', '8', '8')
+typedef struct KesaAuthorEntry {
+    shen_name scene, lighting;
+    unsigned int playerLight, companionLight;
+    int audioScene;
+    const char *cutscene, *authorPackage, *characterPackage;
+} KesaAuthorEntry;
+extern int kesaAuthorSelection;
+extern unsigned int kesaTorchEffect;
+extern int kesaFireEffect0, kesaFireEffect1, kesaSideFireEffects[3], kesaFireEffect5;
+extern KesaAuthorEntry kesaAuthors[8];
+extern shen_name kesaAuthorCharacters[2];
+void KesaInitializeAuthor(void *data);
+void KesaPrepareAuthor(int selection);
+void KesaFinishAuthor(void);
+void KesaParseLights(shen_name light);
+void KesaOpeningTorchLoop(void *data);
+void KesaOpeningWalkLoop(void *data);
+void KesaTransitionWalkLoop(void *data);
+void KesaCaveWalkLoop(void *data);
+void KesaSwordDiscoveryLoop(void *data);
+void KesaSwordPreparationLoop(void *data);
+void KesaSwordActivationLoop(void *data);
+void KesaEndingLoop(void *data);
+void KesaSetupTorch(void);
+void KesaCreateTorchEffect(void);
+void KesaSetupLighting(void);
+void KesaSetAuthorCharacters(void);
+void KesaRestoreAuthorCharacters(void);
+void KesaPrepareCharacter(shen_name character);
+void KesaRestoreCharacter(shen_name character);
+void KesaHideProp(shen_name character);
+void KesaRestoreProp(shen_name character);
+void KesaEndingFade(void *data);
+void KesaEndingExit(void *data);
+
+typedef struct KesaEnergyParticle {
+    shen_name character;
+    Vector3 position, scale;
+    int reserved1c[3];
+    float direction;
+    Vector3 velocity;
+    float maximumScale, scaleStep;
+    int mode;
+    int state;
+    int delay, visible;
+} KesaEnergyParticle;
+
+int KesaMain(int selection);
+void KesaInitializeAuthor(void *data);
+void KesaPrepareAuthor(int selection);
+void KesaFinishAuthor(void);
+void KesaEndingFade(void *data);
+void KesaEndingExit(void *data);
+void KesaSetAuthorCharacters(void);
+void KesaRestoreAuthorCharacters(void);
+void KesaPrepareCharacter(shen_name character);
+void KesaRestoreCharacter(shen_name character);
+void KesaHideProp(shen_name character);
+void KesaRestoreProp(shen_name character);
+void KesaParseLights(shen_name light);
+void KesaOpeningTorchLoop(void *data);
+void KesaOpeningWalkLoop(void *data);
+void KesaTransitionWalkLoop(void *data);
+void KesaCaveWalkLoop(void *data);
+void KesaSwordDiscoveryLoop(void *data);
+int KesaAdvanceBeam(shen_name character, int part, int first, int last);
+void KesaHideBeamObjects(void);
+void KesaSwordPreparationLoop(void *data);
+void KesaPrepareEnding(void *data);
+void KesaSwordActivationLoop(void *data);
+void KesaEndingLoop(void *data);
+void KesaInitializeEnergyBall(int duration, int mode);
+void CreateEnergyHierarchy(Vector3 *position, Vector3i *rotation);
+void KesaInitializeFirstEnergyBall(void);
+void KesaInitializeSecondEnergyBall(void);
+void KesaInitializeThirdEnergyBall(void);
+void KesaEnergyBallLoop(void *data);
+void KesaEnergyBallRiseLoop(void *data);
+void KesaEnergyBallFollowLoop(void *data);
+void KesaUpdateEnergyParticles(KesaEnergyParticle *particles);
+void KesaInitializeEnergyParticle(KesaEnergyParticle *particle);
+void KesaFadeEnergyParticle(KesaEnergyParticle *particle);
+void KesaMoveEnergyParticle(KesaEnergyParticle *particle);
+void KesaInitializeEndingFire(void);
+void KesaQueueFireGrowth(int effect, int positionIndex);
+void KesaFireGrowthLoop(void *data);
+void KesaCreateOpeningFire(void);
+void KesaAttachTorch(void);
+void KesaSetLight(void *data);
+void KesaCreateTorchEffect(void);
+void KesaSetupTorch(void);
+void KesaResetLightTask(void);
+void KesaLightNullsub(void);
+void KesaConfigureTorchLights(void);
+void KesaUpdateTorchLights(short playerLight, short companionLight);
+void KesaFlickerLights(int playerLight, int companionLight);
+void KesaSetupLighting(void);
+void KesaSetupCaveObjects(void);
+void KesaResetSparkHandles(void);
+void KesaInitializeSpark(short channel, const Vector3 *position, float lifetime, float rateScale);
+void KesaUpdateSpark(short channel, const Vector3 *position, int sizeMode);
+void KesaStopSpark(short channel);
+void KesaFreeSpark(short channel);
+void KesaQueueSpark(short channel, const Vector3 *position, int duration, int delay, int sizeMode);
+void KesaSparkLoop(void *data);
+void KesaFreeAllSparks(void);
+
+#define glow SHEN_NAME4('a', '9', '5', '6')
+#define energy SHEN_NAME4('E', 'N', 'R', 'G')
+#define ripple SHEN_NAME4('R', 'P', 'L', '3')
+#define rippleRoot SHEN_NAME4('r', 'p', 'l', '3')
+#define beamOne SHEN_NAME4('a', '9', '2', '2')
+#define beamTwo SHEN_NAME4('a', '9', '2', '4')
+#define ENERGY_BASE SHEN_NAME4('B', 'A', 'S', 'E')
+#define ENERGY_PIVOT SHEN_NAME4('B', 'A', 'S', '2')
+#define ENERGY_BALL SHEN_NAME4('B', 'A', 'L', 'L')
+#define ENERGY_DUMMY SHEN_NAME4('d', 'u', 'm', 'y')
+#define EFFECT_ONE SHEN_NAME4('E', 'F', 'F', '1')
+#define EFFECT_TWO SHEN_NAME4('E', 'F', 'F', '2')
+#define RIPPLE_ONE SHEN_NAME4('R', 'P', 'L', '1')
+#define RIPPLE_TWO SHEN_NAME4('R', 'P', 'L', '2')
+#define ENERGY_IDLE SHEN_NAME4('I', 'D', 'L', 'E')
+#define ENERGY_INIT SHEN_NAME4('I', 'N', 'I', 'T')
+#define ENERGY_FADE SHEN_NAME4('F', 'A', 'D', 'E')
+#define ENERGY_MOVE SHEN_NAME4('M', 'O', 'V', 'E')
+
+typedef struct Vector4 {
+    float x, y, z, w;
+} Vector4;
+typedef struct KesaFireGrowthWork {
+    unsigned int effect, frame;
+    float width, height, scalar, radiusX, radiusY, gain;
+} KesaFireGrowthWork;
+typedef struct KesaSparkWork {
+    short channel, reserved02;
+    int duration, endFrame;
+} KesaSparkWork;
+
+extern int kesaAuthorSelection;
+extern unsigned int kesaTorchEffect;
+extern int kesaFireEffect0, kesaFireEffect1, kesaSideFireEffects[3], kesaFireEffect5;
+extern shen_name kesaAuthorCharacters[2];
+extern KesaAuthorEntry kesaAuthors[8];
+extern Vector3 kesaOpeningEndPosition;
+extern Vector3i kesaOpeningEndRotation;
+extern Vector3 kesaCaveEndPosition;
+extern Vector3i kesaCaveEndRotation;
+extern Vector3 kesaBeamHiddenScale;
+extern Vector3 kesaBeamVisibleScale;
+extern Vector3i kesaPreparationRotation;
+extern Vector3 kesaPreparationZero;
+extern Vector3 kesaHiddenTorchPosition;
+extern Vector3 kesaVisibleSpecularScale;
+extern Vector3 kesaHiddenSpecularScale;
+extern unsigned short kesaEndingFirePalette[16];
+extern Vector3 sunPosition, sparkPosition, firePosition;
+extern Vector3 kesaEndingFirePositions[8];
+extern int kesaEndingLight;
+extern float kesaEndingFog;
+extern Vector3 kesaEnergyPivotPosition;
+extern Vector3i kesaEnergyPivotRotation;
+extern Vector3 kesaEnergyFirstPosition;
+extern Vector3i kesaEnergyFirstRotation;
+extern Vector3 kesaEnergyEffectPosition;
+extern Vector3i kesaEnergyEffectRotation;
+extern Vector3 kesaEnergySecondPosition;
+extern Vector3i kesaEnergySecondRotation;
+extern Vector3i kesaEnergyThirdRotation;
+extern unsigned short kesaFirePalette[16];
+extern Vector3 kesaTorchPosition;
+extern Vector3i kesaTorchRotation;
+extern int kesaFlickerStep, kesaFlickerPhase;
+extern int kesaTorchLightEnabled;
+extern Vector3 kesaCaveEntryPosition;
+extern Vector3 kesaCaveEndingPosition;
+extern Vector3i kesaCaveEntryRotation;
+extern Vector3i kesaCaveEndingRotation;
+#else
 #include "s2/area_event.hpp"
 #include "s2/hlib.hpp"
 #include "common/math.hpp"
@@ -84,3 +269,4 @@ void KesaResetSwordEffects();
 void KesaResetAuthoredState();
 extern const ScriptAreaDefinition areaKESAScriptDefinition;
 } // namespace shenmue::s2::areas
+#endif

@@ -83,7 +83,6 @@ bool FindMapEventEntryTransform(shen_name areaId, std::int32_t entryId, Vector3 
 
 } // namespace
 
-std::int32_t ResolveQronEntryLocation(const QronMapDefinition &definition, Vector3 &position, std::int32_t &yaw);
 void ResetQronSceneChange();
 std::int32_t qronRepositionPlayerForFloor(std::int32_t floor);
 void QueueQronElevatorSceneChange(shen_name area, std::int32_t entry, std::int32_t floor, const Vector3 *position, std::int32_t yaw);
@@ -94,6 +93,9 @@ void QronSceneChange_Callback(void *);
 QronFloorRuntime g_qronFloorRuntime;
 float FindFieldPartIntersectionHeight(const Vector3 *position);
 std::uint32_t g_qronSceneChange[7] = {};
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t g_qronEntryFloorOverride = -1000;
+#endif
 
 namespace {
 
@@ -165,7 +167,11 @@ void qron_task_Enqueue() {
     runtime.lightIndex = definition->lightIndex;
     Vector3 position;
     std::int32_t yaw;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     runtime.floor = ResolveQronEntryLocation(*definition, position, yaw);
+#else
+    runtime.floor = ResolveQronEntryLocation(definition, position, yaw);
+#endif
     runtime.temporaryFloorHeight = QronFloorHeight(runtime.floor, runtime.baseHeight);
     MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     SetCharacterWorldPosition(control->ryo, &position);
@@ -188,6 +194,60 @@ void qron_task_Enqueue() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t ResolveQronEntryLocation(const QronMapDefinition *definition, Vector3 &position, std::int32_t &yaw) {
+    const QronSceneChange *change = reinterpret_cast<const QronSceneChange *>(g_qronSceneChange);
+    std::int32_t floor;
+    if (!definition) {
+        if (!GetSavedAreaJumpLocation(position, yaw) && !MoveObjectToPosFromThisScene(SHEN_NAME(0000), g_entryPoint, position, yaw) &&
+            !FindMapEventEntryTransform(g_currentMap, g_entryPoint, position, yaw)) {
+            position.z = 99999.9f;
+            position.y = 99999.9f;
+            position.x = 99999.9f;
+        }
+        return -1000;
+    }
+    if (GetSavedAreaJumpLocation(position, yaw)) {
+        floor = g_qronEntryFloorOverride;
+        if (floor != -1000)
+            goto clampFloor;
+    } else {
+        if (change->pending)
+            goto pendingChange;
+        if (!MoveObjectToPosFromThisScene(SHEN_NAME(0000), g_entryPoint, position, yaw))
+            FindMapEventEntryTransform(g_currentMap, g_entryPoint, position, yaw);
+    }
+    floor = QronFloorFromHeight(position.y, definition->baseHeight);
+    goto clampFloor;
+pendingChange:
+    if (change->mode == 2) {
+        floor = change->floor;
+        position = change->position;
+        yaw = change->yaw;
+    } else if (change->mode == 3) {
+        floor = change->floor;
+        position = change->position;
+        yaw = change->yaw;
+    } else {
+        floor = change->floor;
+        if (!MoveObjectToPosFromThisScene(SHEN_NAME(0000), g_entryPoint, position, yaw))
+            FindMapEventEntryTransform(g_currentMap, g_entryPoint, position, yaw);
+    }
+clampFloor:
+    floor = definition->maximumFloor > (floor < definition->minimumFloor ? definition->minimumFloor : floor) ?
+        (floor < definition->minimumFloor ? definition->minimumFloor : floor) :
+        definition->maximumFloor;
+    const float floorHeight = QronFloorHeight(floor, definition->baseHeight);
+    position.y = floorHeight;
+    if (change->mode == 2 && (definition->flags & 0x20U))
+        position.y = floorHeight + 3.6f;
+    position.y += 3.5f;
+    position.y = FindFieldIntersectionHeight(&position);
+    if (position.y == -FLT_MAX)
+        position.y = floorHeight;
+    return floor;
+}
+#else
 std::int32_t ResolveQronEntryLocation(const QronMapDefinition &definition, Vector3 &position, std::int32_t &yaw) {
     const QronSceneChange *change = reinterpret_cast<const QronSceneChange *>(g_qronSceneChange);
     std::int32_t floor;
@@ -228,6 +288,7 @@ clampFloor:
     return floor;
 }
 #endif
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
@@ -252,12 +313,18 @@ std::int32_t qronSetFloorDescriptor(const QronFloorDescriptor *descriptor) {
     GetCharacterWorldPosition(control->ryo, &position);
     position.y += 1.0f;
     const std::int32_t intersection = scenFindIntersection(&position);
-    if (intersection == 0 || (intersection >= 2 && intersection <= 4)) {
+    switch (intersection) {
+    case 0:
+    case 2:
+    case 3:
+    case 4:
         runtime.flags |= 0x40U;
         EnableQronUpperFloorPlacements(&runtime);
-    } else {
+        break;
+    default:
         runtime.flags &= ~0x40U;
         RestoreQronUpperFloorPlacements(&runtime);
+        break;
     }
 #endif
     return 1;
@@ -273,6 +340,9 @@ void ResetQronSceneChange() {
     g_qronSceneChange[4] = 0;
     g_qronSceneChange[5] = 0;
     g_qronSceneChange[6] = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_qronEntryFloorOverride = -1000;
+#endif
 }
 
 // @verified - d
@@ -412,6 +482,7 @@ std::int32_t mapSetupLighting(std::int32_t enabled) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t ResolveQronLoadLocation(std::uint32_t *subarea) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const QronMapDefinition *const definition = FindQronMapDefinition(g_currentMap);
     if (!definition)
         return -1000;
@@ -420,6 +491,13 @@ std::int32_t ResolveQronLoadLocation(std::uint32_t *subarea) {
     const std::int32_t stream = ResolveQronEntryLocation(*definition, position, yaw);
     *subarea = scenFindMapRegionName(&position);
     return stream;
+#else
+    Vector3 position;
+    std::int32_t yaw;
+    const std::int32_t stream = ResolveQronEntryLocation(FindQronMapDefinition(g_currentMap), position, yaw);
+    *subarea = scenFindMapRegionName(&position);
+    return stream;
+#endif
 }
 #endif
 
@@ -428,6 +506,12 @@ bool IsCurrentAreaQA11() {
     if (g_currentMap == AREA_QA11)
         return true;
     return false;
+}
+#endif
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void SetQronEntryFloorOverride(std::int32_t floor) {
+    g_qronEntryFloorOverride = floor;
 }
 #endif
 

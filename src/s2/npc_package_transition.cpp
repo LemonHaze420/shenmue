@@ -559,7 +559,9 @@ void DrawNpcActiveHumans() {
                     SetCharacterWorldPosition(slot->node, &slot->position);
                     rotation.y = slot->yaw;
                     charaSetWorldRot(slot->node, rotation);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     ccmClearFlags(slot->node, 2U);
+#endif
                     if (slot->motionSequence)
                         InitializeTimedNodeMotion(
                             reinterpret_cast<TimedNodeMotion *>(reinterpret_cast<std::byte *>(npcTransitionMotionCaches) + slot->animationSlot * motionStride),
@@ -577,6 +579,7 @@ void DrawNpcActiveHumans() {
                 slot->node = 0;
             }
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (slot->node && slot->motionSequence &&
             TickTimedNodeMotion(
                 reinterpret_cast<TimedNodeMotion *>(reinterpret_cast<std::byte *>(npcTransitionMotionCaches) + slot->animationSlot * motionStride))) {
@@ -588,6 +591,22 @@ void DrawNpcActiveHumans() {
                 reinterpret_cast<TimedNodeMotion *>(reinterpret_cast<std::byte *>(npcTransitionMotionCaches) + slot->animationSlot * motionStride),
                 slot->node->model, reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(slot->motionSequence[slot->motionCursor])));
         }
+#else
+        if (slot->node) {
+            if (slot->motionSequence &&
+                TickTimedNodeMotion(
+                    reinterpret_cast<TimedNodeMotion *>(reinterpret_cast<std::byte *>(npcTransitionMotionCaches) + slot->animationSlot * motionStride))) {
+                if (!slot->motionSequence[slot->motionCursor + 1])
+                    slot->motionCursor = 0;
+                else if (slot->motionSequence[slot->motionCursor + 1] != 1 && dc::sdk::RandomFloat() > 0.9f)
+                    ++slot->motionCursor;
+                InitializeTimedNodeMotion(
+                    reinterpret_cast<TimedNodeMotion *>(reinterpret_cast<std::byte *>(npcTransitionMotionCaches) + slot->animationSlot * motionStride),
+                    slot->node->model, reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(slot->motionSequence[slot->motionCursor])));
+            }
+            SetCharacterCollisionCapsuleMargin(slot->node, slot->controllerToggle);
+        }
+#endif
     }
 }
 

@@ -311,6 +311,12 @@ void SetTitleLogoPresent() {
     logoFlags |= 4U;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetTitleLogoLeaving() {
+    logoFlags |= 0x40U;
+}
+#endif
+
 // @verified - d
 void CheckTitleDebugInput(void *data) {
     TitleControlData &control = *static_cast<TitleControlData *>(data);
@@ -375,7 +381,6 @@ void SkipTitleWarning(void *data) {
     logoFlags &= ~0x80U;
 }
 
-// @verified - d
 void AcceptTitlePressStart(void *data) {
     if (!(g_inputBuffer[0].pressedPriority & kTitleStartButton))
         return;
@@ -385,7 +390,9 @@ void AcceptTitlePressStart(void *data) {
     control.state = 2;
     g_gamePauseState = 0;
     LoadTitleSoundProgram(0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetTitleMenuUIState(1);
+#endif
 }
 
 } // namespace s2

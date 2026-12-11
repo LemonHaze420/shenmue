@@ -20,6 +20,9 @@ void ResetDiscAndExit();
 #if SHENMUE_S2_GCC295
 std::int32_t IsAnyDiscFileReading();
 bool IsDiscWorkHandleBusy();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ShowDataReadError(std::int32_t error);
+#endif
 #endif
 #else
 namespace shenmue {
@@ -175,6 +178,15 @@ void ProcessDiscFileReads() {
         const std::uint32_t status = gdFsGetStat(static_cast<GDFS>(file->handle));
         if (status == 0x40 || gdFsGetDrvStat() == 6)
             ResetDiscAndExit();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (status == 5) {
+            const std::int32_t error = gdFsGetErrStat(static_cast<GDFS>(file->handle));
+            if (error == -23)
+                ResetDiscAndExit();
+            if (error)
+                ShowDataReadError(error);
+        }
+#endif
         if (status > 1)
             return;
         destination = file->destination;
@@ -183,7 +195,12 @@ void ProcessDiscFileReads() {
             std::uint32_t unsignedOffset;
             std::int32_t signedOffset;
         } offsetBits;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        offsetBits.unsignedOffset = file->size - file->remaining;
+        offsetBits.unsignedOffset -= pending;
+#else
         offsetBits.unsignedOffset = file->size - file->remaining - pending;
+#endif
         offset = offsetBits.signedOffset % 0x800;
         if (file->flags & DiscFileBuffered) {
             if (!(file->flags & DiscFileUnalignedStart) && (file->flags & DiscFileUnalignedEnd)) {

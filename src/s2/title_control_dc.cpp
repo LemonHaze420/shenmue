@@ -96,6 +96,9 @@
 
 namespace shenmue {
 namespace s2 {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t GetGameLanguage();
+#endif
 
 void DrawTitleSaveSelection(void *);
 void InitializeTitleNewGameSelection(void *);
@@ -565,12 +568,38 @@ void RestoreTitleCallbacks(std::int32_t menu) {
 }
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ClearOrSetShenmueFlags(std::int32_t flag, std::int32_t enabled);
+
+void ResetTitleScenarioFlags() {
+    ClearOrSetShenmueFlags(0x3f3, 0);
+    ClearOrSetShenmueFlags(0x3f4, 0);
+    ClearOrSetShenmueFlags(0x3f5, 0);
+    ClearOrSetShenmueFlags(0x3f6, 0);
+    ClearOrSetShenmueFlags(0x3f7, 0);
+    ClearOrSetShenmueFlags(0x3f8, 0);
+    ClearOrSetShenmueFlags(0x3f9, 0);
+    ClearOrSetShenmueFlags(0x3fa, 0);
+}
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t HasTitleContinueSave() {
     if (GetBackupInfo(0) & 0x40U)
         return 1;
     return 0;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void RefreshTitleMenuSelection() {
+    if (g_titleMenuSelection < 0)
+        g_previousTitleMenuSelection = g_titleMenuSelection = HasTitleContinueSave() != 0;
+}
+
+void SetTitleMenuSelection(std::int32_t selection) {
+    g_titleMenuSelection = g_previousTitleMenuSelection = selection;
 }
 #endif
 
@@ -1001,8 +1030,8 @@ void DrawTitleControllerIcons() {
 // @verified - d
 void DrawTitleInfoLine(std::int32_t line, float y) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    const std::int32_t texture = 14 + line / 17;
-    line %= 17;
+    const std::int32_t page = line / 17;
+    line -= page * 17;
 #endif
     const float bottom = static_cast<float>(17 - line) * 30.0f * 0.001953125f;
     const float top = static_cast<float>(16 - line) * 30.0f * 0.001953125f;
@@ -1016,7 +1045,7 @@ void DrawTitleInfoLine(std::int32_t line, float y) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[11], 1.4000000953674316f);
 #else
-    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[texture], 1.4000000953674316f);
+    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[page + 14], 1.4000000953674316f);
 #endif
 }
 #endif
@@ -1071,18 +1100,24 @@ void DrawTitleOptionSprite(std::int32_t texture, std::int32_t rectangle, const V
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const float kTitleOptionSpriteDepth = 1.2f, kTitleOptionLabelDepth = 1.4000000953674316f;
+#else
+static const float kTitleOptionSpriteDepth = -1.8f, kTitleOptionLabelDepth = -1.5999999046325684f;
+#endif
+
 void DrawTitleOptionValue(const std::int16_t *labels, std::int32_t value, float y) {
     Vector3 position;
     position.y = y;
     value &= 1;
     titleOptionChoiceCursor = &titleOptionChoiceStyles[value * 2];
     for (std::int32_t choice = 0; choice < 2; ++choice) {
-        position.z = 1.2f;
+        position.z = kTitleOptionSpriteDepth;
         position.x = static_cast<float>(titleOptionArrowPositions[choice]);
         DrawTitleOptionSprite(8, titleOptionChoiceCursor->arrow, position);
         position.x = static_cast<float>(choice * 210 + 310);
         DrawTitleOptionSprite(8, titleOptionChoiceCursor->panel, position);
-        position.z = 1.4000000953674316f;
+        position.z = kTitleOptionLabelDepth;
         const std::int16_t &label = labels[choice];
         DrawTitleOptionSprite(9, label, position);
         ++titleOptionChoiceCursor;
@@ -1096,28 +1131,28 @@ void DrawTitleOptions(void *) {
     Vector3 position;
     position.x = 160.0f;
     position.y = 59.0f;
-    position.z = 1.2f;
+    position.z = kTitleOptionSpriteDepth;
     DrawTitleOptionSprite(8, 0, position);
     position.x = 480.0f;
     DrawTitleOptionSprite(8, 1, position);
     for (std::int32_t option = 0; option < 4; ++option) {
         position.x = 130.0f;
-        position.z = 1.2f;
+        position.z = kTitleOptionSpriteDepth;
         std::int32_t sprite = 3;
         if (option == titleOptionsSelection)
             sprite = 2;
         position.y = static_cast<float>(option * 45 + 140);
         DrawTitleOptionSprite(8, sprite, position);
-        position.z = 1.4000000953674316f;
+        position.z = kTitleOptionLabelDepth;
         DrawTitleOptionSprite(9, titleOptionLabels[option].rectangle, position);
     }
     position.x = 415.0f;
     position.y = 140.0f;
-    position.z = 1.2f;
+    position.z = kTitleOptionSpriteDepth;
     DrawTitleOptionSprite(8, 6, position);
-    position.z = 1.4000000953674316f;
+    position.z = kTitleOptionLabelDepth;
     DrawTitleOptionSprite(9, titleOptionDialogueLabels[titleOptionValues[TitleOptionDialogue]], position);
-    position.z = 1.2f;
+    position.z = kTitleOptionSpriteDepth;
     position.x = 300.0f;
     DrawTitleOptionSprite(8, 7, position);
     position.x = 525.0f;
@@ -1198,15 +1233,43 @@ static void DrawTitleWarningDecorations(std::int32_t logo, const std::uint8_t *p
         DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | (parameters[2] + 10U), 0x12e00dcU, 14.0f, 0);
         DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | (parameters[3] + 1U), 0x1d900dcU, 14.0f, 0);
         break;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    case 33:
-        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[5], 0x00e10134U, 14.0f, 0);
-        break;
-#endif
     case 36:
         DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[5], 0x13100bfU, 14.0f, 0);
         DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[6], 0x0ee0110U, 14.0f, 0);
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 33:
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[5], 0x01150135U, 14.0f, 0);
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+    {
+        std::int32_t offsetX, offsetY;
+        switch (GetGameLanguage()) {
+        case 1:
+            offsetX = -18;
+            offsetY = 9;
+            break;
+        case 2:
+            offsetX = 53;
+            offsetY = 15;
+            break;
+        case 3:
+            offsetX = -11;
+            offsetY = 9;
+            break;
+        default:
+            offsetX = 95;
+            offsetY = 15;
+            break;
+        }
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[5],
+            ((0x140 - offsetX) << 16) | (0x143 - offsetY), 14.0f, 0);
+    }
+#else
+        DrawTempSpriteSlot((static_cast<std::uint32_t>(kTitleWarningDecorationSlot) << 16) | parameters[5], 0x00e10134U, 14.0f, 0);
+#endif
+        break;
+#endif
     }
 }
 #endif

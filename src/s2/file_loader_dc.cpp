@@ -29,6 +29,7 @@
 #include "s2/event_overlay.hpp"
 #include "s2/map_render_profile.hpp"
 #include "s2/initialization_dc.hpp"
+#include "s2/debug_screen_dc.hpp"
 #include <cstring>
 
 namespace shenmue {
@@ -40,6 +41,10 @@ std::uint32_t GetFilePosition(const FileState *file);
 std::int32_t shenLoadFile(const char *directory, const char *filename, void *destination, std::uint32_t size);
 void *shenLoadFile(const char *directory, const char *filename, shen_name allocationName);
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t g_discTrayCheckDisabled = 0;
+std::int32_t g_discChangeNumber;
+#endif
 std::int32_t g_discFileResult = 0;
 std::int32_t g_discDirectoryError = 0;
 std::int32_t g_simmCompressedFileActive;
@@ -98,10 +103,62 @@ void ResetDiscAndExit() {
     exit(1);
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetDiscTrayCheckDisabled(std::int32_t disabled) {
+    g_discTrayCheckDisabled = disabled;
+}
+
+std::int32_t GetDiscDriveStatus() {
+    std::int32_t status = gdFsGetDrvStat();
+    if (g_discTrayCheckDisabled && status == 6)
+        status = 0;
+    return status;
+}
+
+std::int32_t GetDiscErrorStatus() {
+    const GDFS handle = gdFsGetSysHn();
+    std::int32_t status = 0;
+    if (gdFsGetStat(handle) != GDD_STAT_BUSY) {
+        status = gdFsGetErrStat(handle);
+        gdFsReqDrvStat();
+    }
+    return status;
+}
+
+struct DiscSystemId {
+    std::int32_t discNumber;
+    std::int32_t discCount;
+    char product[16];
+};
+extern "C" std::int32_t syBtCheckDisc();
+extern "C" std::int32_t syBtGetBootSystemID(DiscSystemId *id);
+extern "C" std::int32_t syBtGetCurrentSystemID(DiscSystemId *id);
+
+std::int32_t CheckInsertedDisc() {
+    DiscSystemId current;
+    DiscSystemId boot;
+    std::int32_t disc = syBtCheckDisc();
+    if (disc == 0) {
+        syBtGetCurrentSystemID(&current);
+        syBtGetBootSystemID(&boot);
+        disc = current.discNumber;
+        if (strcmp(boot.product, current.product))
+            disc = 0;
+    } else if (disc > 0)
+        disc = 0;
+    return disc;
+}
+
+void CheckDiscTray() {
+    if (GetDiscDriveStatus() == 6)
+        ResetDiscAndExit();
+}
+#else
 void CheckDiscTray() {
     if (gdFsGetDrvStat() == 6)
         ResetDiscAndExit();
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::byte *simmDecompressedData = reinterpret_cast<std::byte *>(0x0dc04000);
@@ -127,8 +184,18 @@ void InitializeDiscFileSystem() {
         sectorBuffer += GDD_FS_SCTSIZE;
     }
     InitializeDirectoryCache();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_discTrayCheckDisabled = 0;
+#endif
     CloseAllFiles();
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void RestartDiscFileSystem() {
+    gdFsFinish();
+    InitializeDiscFileSystem();
+}
+#endif
 
 // @verified - d
 void CloseAllFiles() {
@@ -155,6 +222,17 @@ bool IsDiscWorkHandleBusy() {
     else
         return false;
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ShowDataReadError(std::int32_t error) {
+    std::int32_t count = 10;
+    do {
+        SetDebugScreenTextPosition(3, 3);
+        shenmue_s2_event_DebugLogToScreen("Data Read Error %d %s", error, g_lastFileName);
+        dc::sdk::SubmitFrame();
+    } while (--count);
+}
+#endif
 
 namespace {
 
@@ -193,6 +271,44 @@ std::int32_t SelectDiscDirectoryDefault(const char *directory) {
     return SelectDiscDirectory(directory, 0);
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t SelectDiscDirectory(const char *directory, std::int32_t mode) {
+    WaitForDiscFileReads();
+    char normalized[256];
+    NormalizeDirectoryPath(directory, normalized);
+    if (SHENMUE_LOADER_STRCMP(discDirectoryPath, normalized)) {
+        GDFS_DIRREC const cached = static_cast<GDFS_DIRREC>(GetCachedDiscDirectory(normalized));
+        std::int32_t attempts = 3;
+        if (cached) {
+            gdFsSetDir(cached);
+            SHENMUE_LOADER_STRCPY(discDirectoryPath, normalized);
+        } else {
+            g_discDirectoryError = 0;
+            std::int32_t result;
+            do {
+                result = gdFsChangeDir(normalized);
+                if (result == -23)
+                    ResetDiscAndExit();
+                if (mode && attempts < 1)
+                    ShowDataReadError(result);
+                if ((result == -8 || result == -11) && attempts < 1) {
+                    g_discDirectoryError = 1;
+                    return 0;
+                }
+                if (result == -12 && attempts < 1) {
+                    g_discDirectoryError = 1;
+                    return 0;
+                }
+                if (result)
+                    WaitForDiscCommand();
+                --attempts;
+            } while (result);
+            SHENMUE_LOADER_STRCPY(discDirectoryPath, normalized);
+        }
+    }
+    return 1;
+}
+#else
 // @verified - d
 std::int32_t SelectDiscDirectory(const char *directory, std::int32_t) {
     WaitForDiscFileReads();
@@ -226,6 +342,7 @@ std::int32_t SelectDiscDirectory(const char *directory, std::int32_t) {
     }
     return 1;
 }
+#endif
 
 const char *GetDiscFileLocationName(const DiscFileLocation *location) {
     if (location->kind & 2U)
@@ -250,10 +367,12 @@ void NormalizeDiscFilename(const char *filename, char *destination) {
     SHENMUE_LOADER_STRCPY(destination, filename);
     if (char *const extension = SHENMUE_LOADER_STRSTR(destination, ".MT5"))
         SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
+#if !SHENMUE_IS_DC || !SHENMUE_IS_S2 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (g_ryoModelVariant == 'M') {
         if (char *const model = SHENMUE_LOADER_STRSTR(destination, "RYO_M.MT7"))
             SHENMUE_LOADER_MEMCPY(model, "356_L.MT7", 10);
     }
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -390,6 +509,10 @@ std::int32_t OpenFileFromLocation(FileState *file, const DiscFileLocation *locat
                     ResetDiscAndExit();
                 if (sectorOffset == 2)
                     break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                if (sectorOffset == 9)
+                    ShowDataReadError(1);
+#endif
                 gdFsReqDrvStat();
             }
         }
@@ -600,6 +723,16 @@ void ReadDiscNumber() {
     HLib::FreeTaskData(disc);
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SetDiscChangeNumber(std::int32_t disc) {
+    g_discChangeNumber = disc;
+}
+
+std::int32_t GetDiscChangeNumber() {
+    return g_discChangeNumber;
+}
+#endif
+
 // @verified - d
 void LoadAreaTable() {
     typedef std::uint32_t (*TableHeader)();
@@ -799,7 +932,9 @@ int shenFileExists(const char *directory, const char *filename) {
     if (!SelectDiscDirectory(directory))
         return 0;
     index = gdFsGetDirInfo(name, &info);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     gdFsChangeDir(discDirectoryPath);
+#endif
     if (index == 0)
         return 1;
     return 0;

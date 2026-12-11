@@ -40,6 +40,22 @@ bool IsTitleLogoPresent() {
     return false;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t ReadLocalSaveMetadata(std::uint32_t slot, BackupSlotMetadata *metadata) {
+    BackupFileHeader *header = &g_gameSaveMetadataBuffer.header;
+    if (slot >= 3)
+        return -6;
+    std::memset(&g_gameSaveMetadataBuffer, 0, sizeof(g_gameSaveMetadataBuffer));
+    std::int32_t result = ReadBackupBlocksPort0(&g_gameSaveMetadataBuffer, 3, 1, kGameSaveFilenames[slot]);
+    if (result == 0)
+        result = WaitForBackupOperationPort0();
+    if (result == 0 && !ValidateGameSaveHeader(header))
+        result = -6;
+    if (result == 0)
+        std::memcpy(metadata, reinterpret_cast<std::byte *>(header) + 0x20, sizeof(*metadata));
+    return result;
+}
+#else
 // @verified - d
 std::int32_t ReadLocalSaveMetadata(std::uint32_t slot, BackupSlotMetadata *metadata) {
     BackupFileHeader *header = &g_gameSaveMetadataBuffer.header;
@@ -57,7 +73,30 @@ std::int32_t ReadLocalSaveMetadata(std::uint32_t slot, BackupSlotMetadata *metad
         std::memcpy(metadata, reinterpret_cast<std::byte *>(header) + 0x20, sizeof(*metadata));
     return result;
 }
+#endif
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *metadata) {
+    BackupFileHeader *header = &g_importedSaveMetadataBuffer.header;
+    std::uint32_t flags = 0;
+    std::int32_t result = WaitForBackupOperation(index);
+    if (result == 0)
+        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, "SHENMUE1_000");
+    if (result == 0)
+        result = WaitForBackupOperation(index);
+    if (result == 0 && !ValidateImportedSaveHeader(header))
+        result = -6;
+    if (result == 0) {
+        flags |= 4U;
+        for (std::int32_t entry = 1; entry < 4; ++entry) {
+            if ((reinterpret_cast<const std::uint8_t *>(header) + entry * 0x40)[0xa4] == 6)
+                flags |= 8U;
+        }
+        std::memcpy(metadata, reinterpret_cast<std::byte *>(header) + 0xc0, 3 * sizeof(BackupSlotMetadata));
+    }
+    return flags;
+}
+#else
 // @verified - d
 std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *metadata) {
     BackupFileHeader *header = &g_importedSaveMetadataBuffer.header;
@@ -77,7 +116,44 @@ std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *m
     }
     return flags;
 }
+#endif
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t ReadSystemSaveMetadata() {
+    std::memset(&g_systemSaveMetadataBuffer, 0, sizeof(g_systemSaveMetadataBuffer));
+    std::int32_t result = ReadBackupBlocksPort0(&g_systemSaveMetadataBuffer, 3, 1, kGameSaveFilenames[3]);
+    if (result == 0)
+        result = WaitForBackupOperationPort0();
+    if (result == 0 && !ValidateSystemSaveHeader(&g_systemSaveMetadataBuffer.header))
+        result = -6;
+    return result;
+}
+
+std::uint32_t ProbeLocalSaveFiles(BackupSlotMetadata *metadata) {
+    std::uint32_t flags = 0;
+    if (ReadSystemSaveMetadata() == 0) {
+        flags = kGameSaveSlotFlags[3];
+        if (!IsTitleLogoPresent()) {
+            const std::uint32_t *saved = reinterpret_cast<const std::uint32_t *>(&g_systemSaveMetadataBuffer);
+            g_nativePlayerStats.gameConfigurationFlags = saved[48];
+            g_completedGameCount = saved[49];
+        }
+    }
+    for (std::int32_t slot = 0; slot < 3; ++slot) {
+        if (ReadLocalSaveMetadata(slot, metadata + slot) == 0) {
+            flags |= kGameSaveSlotFlags[slot];
+            if (metadata[slot].saveKind != 0) {
+                flags |= 0x40;
+                if (reinterpret_cast<const std::uint8_t *>(metadata + slot)[0x24] == 6)
+                    flags |= 0x20;
+            }
+        }
+    }
+    if (flags)
+        flags |= 0x10U;
+    return flags;
+}
+#else
 // @verified - d
 std::uint32_t ProbeLocalSaveFiles(BackupSlotMetadata *metadata) {
     std::uint32_t flags = 0;
@@ -109,6 +185,7 @@ std::uint32_t ProbeLocalSaveFiles(BackupSlotMetadata *metadata) {
         flags |= 0x10U;
     return flags;
 }
+#endif
 
 // @verified - d
 void RefreshBackupHotplugData(BackupHotplugData *data, std::int32_t index) {

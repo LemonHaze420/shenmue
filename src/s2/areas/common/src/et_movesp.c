@@ -29,7 +29,11 @@ int EVT_MV_MoveMain_Enqueue(HLibTask *parent, shen_name character, const EventMo
         if (!eventMoveActive[slot])
             break;
     if (slot == EVENT_MOVE_SLOT_COUNT)
+#if defined(SHENMUE_EVENT_MOVESP_FULL_PATH)
+        FTBL.EventAssertNullsub("/p39/prj39p/s2new/main/event/common/src/et_movesp.c", 103);
+#else
         FTBL.EventAssertNullsub(__FILE__, 103);
+#endif
     task = FTBL.HLib_EnqueueTaskWithParameter(EVT_MV_MoveMain_Callback, 6, 11, sizeof(EventMoveMain), TASK_EVNT);
     work = (EventMoveMain *)FTBL.HLib_GetTaskParameter(task);
     if (work->flags & EVENT_MOVE_KEEP_MOTION) {

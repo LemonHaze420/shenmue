@@ -31,7 +31,11 @@ typedef void (*Callback)();
 using Callback = void (*)();
 #endif
 
+#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ScaleFogIntensity(float intensity);
+#else
 void ScaleFogIntensity(float *table, float intensity);
+#endif
 void ComputeFogAttenuation(float *table, float nearDistance, float farDistance);
 
 SHENMUE_SDK_CONSTANT std::size_t kSystemConfigurationWords = 24;

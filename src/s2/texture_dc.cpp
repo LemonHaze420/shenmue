@@ -558,7 +558,11 @@ std::int32_t AllocateGeneratedTextureSlot(std::uint32_t width, std::uint32_t hei
     const std::int32_t surfaceIndex = AllocateTextureCacheSurface();
     if (surfaceIndex < 0)
         return -1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     const std::int32_t index = AllocateNamedTextureCell(static_cast<std::uint32_t>(surfaceIndex), UINT32_MAX);
+#else
+    std::int32_t index = AllocateNamedTextureCell(static_cast<std::uint32_t>(surfaceIndex), UINT32_MAX);
+#endif
     if (index < 0)
         return -1;
     const std::uint32_t globalIndex = static_cast<std::uint32_t>(index) + dc::sdk::g_modelTextureIdBase;
@@ -571,6 +575,12 @@ std::int32_t AllocateGeneratedTextureSlot(std::uint32_t width, std::uint32_t hei
     UpdateTextureSurfacePacketState(surfaceIndex);
     surface.index = surfaceIndex;
     ++surface.references;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (surface.creationStatus) {
+        ReleaseNamedTexture(index);
+        index = -1;
+    }
+#endif
 
     return index;
 }

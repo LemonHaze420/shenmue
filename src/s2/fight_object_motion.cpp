@@ -650,6 +650,7 @@ void vfRecalcStageObjectLocalEuler(VOBJ_t *object) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void vfCreateStageObjectRollMatrix(VOBJ_t *object, const Vector3 &displacement) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Vector3i impulse;
     Vector3 axis;
     Vector3 rotated;
@@ -675,6 +676,7 @@ void vfCreateStageObjectRollMatrix(VOBJ_t *object, const Vector3 &displacement) 
     object->object.rotationImpulse.y = impulse.y;
     object->object.rotationImpulse.z = impulse.z;
     object->object.reactionFlags |= 0x20;
+#endif
 }
 
 void vfCreateStageObjectRotationMatrix(VOBJ_t *object, const Vector3 &displacement) {
@@ -1212,6 +1214,15 @@ void vfResolveActorStageObjectPenetration(VFActor *actor, VOBJ_t *owner) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 bool vfclIsActorPushBlocked(FightActorRuntimePrefix *actor, float x, float z) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const Vector3 &centre = actor->game->collision->samples[actor->groupIndex].points[0];
+    Vector3 point;
+    point.x = x + centre.x;
+    point.y = centre.y;
+    point.z = z + centre.z;
+    Vector3 hit;
+    return RaycastInWorldGrid(&hit, &point, pushShapes[0].radius);
+#else
     struct PushProbe {
         std::int32_t kind;
         float radius, x, z;
@@ -1227,6 +1238,7 @@ bool vfclIsActorPushBlocked(FightActorRuntimePrefix *actor, float x, float z) {
     if (vfStageObjectReturnZero(&probe, GetMapRetainedCharacterState()))
         return true;
     return false;
+#endif
 }
 
 #endif
@@ -1442,14 +1454,17 @@ void vfclFilterObjectHit(VFActor *actor, VOBJ_t *owner) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void vfUpdateRotationAnglesFromStageObject(VOBJ_t *owner, FightRuntimePrefix *game) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Matrix4x4 matrix;
     Vector3 position;
+#endif
     FightActorRuntimePrefix *const actor = ObjectActor(owner->object.reactingCharacter, game);
     if (actor && (((actor->hitStateFlags & 0x4000U) && !(owner->object.motionFlags & 0x400000)) || (actor->moveFlags & 0x20U))) {
         vfResetStageObjectSlot(owner);
         return;
     }
     const FightStageObjectDefinition *const definition = owner->object.definition;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (owner->object.motionFlags & 0x800000) {
         matrix_stack::UnitCurrentMatrix();
         charaGetMotWorldPos(owner->object.reactingCharacter, definition->attachmentBone, &position);
@@ -1470,13 +1485,16 @@ void vfUpdateRotationAnglesFromStageObject(VOBJ_t *owner, FightRuntimePrefix *ga
             ExtractMatrixEulerAnglesFixed(&matrix, &owner->object.rotation);
         }
     } else {
+#endif
         owner->object.contactPosition = definition->attachmentPosition;
         owner->object.rotation.x = definition->attachmentRotation.x;
         owner->object.rotation.y = definition->attachmentRotation.y;
         owner->object.rotation.z = definition->attachmentRotation.z;
         TransformCharacterPoseByMatrix(
             mtwkGetBoneTransform(owner->object.reactingCharacter, definition->attachmentBone), &owner->object.contactPosition, &owner->object.rotation);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     }
+#endif
 }
 
 #else

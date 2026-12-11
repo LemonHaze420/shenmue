@@ -55,10 +55,15 @@ AudioPartition g_audioPartitions[16];
 AudioPartition g_audioPartitions[12];
 #endif
 std::int32_t g_audioPartitionCount = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t g_streamingAudioInitialized = 0;
+#endif
 
 void InitializeStreamingAudio() {
     SOND_ConfigureStreamSlots(1, 1, 0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     dc::sdk::BindAudioStreams();
+#endif
     ADXT_Init();
     ADXF_Init();
     ADXT_EntryErrFunc(StreamingAudioErrorNullsub, 0);
@@ -69,25 +74,63 @@ void InitializeStreamingAudio() {
 #else
     SceneSoundInitializationNullsub();
 #endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_streamingAudioInitialized = 1;
+#endif
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void FinishStreamingAudio() {
     ADXT_DestroyAll();
     ADXF_CloseAll();
     ADXT_Finish();
 }
+#else
+void FinishStreamingAudio() {
+    if (g_streamingAudioInitialized) {
+        ADXT_DestroyAll();
+        ADXF_CloseAll();
+        ADXT_Finish();
+        g_streamingAudioInitialized = 0;
+    }
+}
+#endif
 
 void CloseAllAudioFiles() {
     ADXF_CloseAll();
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void AllocateConversationStreamBuffers() {
     g_conversationVoiceMemory = HLib::AllocateTaskData(0xd904, CONVERSATION_VOICE_STORAGE);
     g_sharedConversationStream = 0;
 }
+#else
+void AllocateConversationStreamBuffers() {
+    g_conversationVoiceMemory = HLib::AllocateTaskData(0xd904, CONVERSATION_VOICE_STORAGE);
+    g_secondaryConversationVoiceMemory = HLib::AllocateTaskData(0xd904, CONVERSATION_VOICE_STORAGE);
+    g_sharedConversationStream = 0;
+}
 
+bool AllocateConversationVoice(ConversationStream &stream, std::int32_t output) {
+    const std::int32_t state = g_sharedConversationStream ? ADXT_GetStat(static_cast<ADXT>(g_sharedConversationStream)) : 0;
+    if (output & 0x12 || state != 0) {
+        stream.compressedBuffer = g_secondaryConversationVoiceMemory;
+        stream.handle = ADXT_Create(1, stream.compressedBuffer, 0xd904);
+    } else {
+        stream.compressedBuffer = g_conversationVoiceMemory;
+        stream.handle = ADXT_Create(1, stream.compressedBuffer, 0xd904);
+        g_sharedConversationStream = stream.handle;
+    }
+    if (!stream.handle)
+        return false;
+    return true;
+}
+#endif
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 bool AllocateConversationVoice(ConversationStream &stream, std::int32_t output) {
     const std::int32_t state = g_sharedConversationStream ? ADXT_GetStat(static_cast<ADXT>(g_sharedConversationStream)) : 0;
@@ -110,6 +153,7 @@ bool AllocateConversationVoice(ConversationStream &stream, std::int32_t output) 
         return false;
     return true;
 }
+#endif
 
 // @verified - d
 void InitializeSceneSoundBanks() {
@@ -193,9 +237,20 @@ void SetConversationStreamPauseState(ConversationStream *stream, std::int32_t pa
     }
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void SetConversationStreamBaseAttenuation(ConversationStream &stream, std::int32_t attenuation) {
     stream.baseAttenuation = attenuation;
 }
+#else
+std::int32_t GetConversationStreamVolume(ConversationStream &stream) {
+    if (stream.volume != -1)
+        return stream.volume;
+    const std::uint32_t state = static_cast<std::uint32_t>(ADXT_GetStat(static_cast<ADXT>(stream.handle)));
+    if (state - 2U > 2U)
+        return 0;
+    return ADXT_GetOutVol(static_cast<ADXT>(stream.handle));
+}
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
@@ -220,10 +275,12 @@ void UpdateConversationStream(ConversationStream &stream) {
         ADXT_SetOutVol(static_cast<ADXT>(stream.handle), stream.volume);
         stream.volume = -1;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (stream.baseAttenuation != -1) {
         ADXT_SetOutPan(static_cast<ADXT>(stream.handle), 0, stream.baseAttenuation);
         stream.baseAttenuation = -1;
     }
+#endif
     if (state == 2)
         return;
     if (stream.frameScale != 256) {

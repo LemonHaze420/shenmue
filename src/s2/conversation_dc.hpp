@@ -110,6 +110,9 @@ extern ConversationResource *g_conversationResources;
 extern ConversationBuffer *g_currentDialogue;
 extern ConversationSpeakerAlias g_conversationSpeakerAliases[8];
 extern void *g_conversationVoiceMemory;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern void *g_secondaryConversationVoiceMemory;
+#endif
 extern void *g_sharedConversationStream;
 std::uint32_t *FindCachedConversationIndex(const char *name);
 AudioPartition *FindCachedConversationArchive(const char *name);

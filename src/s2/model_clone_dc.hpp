@@ -44,7 +44,11 @@ void RebindMT7ModelTextures(MT7Model *model, const MemoTextureName *names, std::
 void RebindMT7ModelTextures(MT7Model *model, const MemoTextureName *names, std::int32_t count);
 #endif
 std::int32_t SetMT7NodeTransformOverrideById(MT7Node *node, std::int16_t id, const Matrix4x4 *transform);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void DrawModelNodeTree(const MT7Node *node, float scale);
+#else
 void DrawModelNodeTree(const MT7Node *node);
+#endif
 void DrawCharacterModelTree(const MT7Node *node);
 void DrawModelNodeTreePushed(MT7Node *node);
 void DrawCharacterModelNodeById(MT7Node *root, std::int16_t id);

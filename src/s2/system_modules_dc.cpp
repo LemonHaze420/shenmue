@@ -19,6 +19,9 @@
 #include "s2/file_loader_dc.hpp"
 #include "s2/event_overlay.hpp"
 #include "platform/dc/am2_vector.hpp"
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/legacy_sprite_dc.hpp"
+#endif
 
 #include <sg_gd.h>
 
@@ -851,9 +854,11 @@ void ModuleNoOp(void *) {
 void SampleModuleNoOp(void *) {
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void Module24NoOp(void *) {
 }
+#endif
 
 // @verified - d
 void DiagnosticBackgroundNoOp(void *) {
@@ -941,8 +946,10 @@ const std::array<SystemModuleDefinition, static_cast<std::size_t>(SystemModule::
         reinterpret_cast<void *>(kExternalModuleExecutionRegion)},
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {ModuleNoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
-#endif
+    {DiscChangeModule, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#else
     {Module24NoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#endif
 #if SHENMUE_S2_GCC295
 };
 #else
@@ -983,12 +990,21 @@ bool ExecuteSystemModule(SystemModule module, std::int32_t entry) {
     return result;
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+void ResetPalPresentationOverride();
+void ReleasePalPresentationOverride();
+#endif
+
 // @verified - d
 bool ChangeSystemModule(SystemModule module, std::int32_t entry) {
     bool result;
     if (static_cast<std::uint32_t>(module) >= (sizeof(systemModuleDefinitions) / sizeof(systemModuleDefinitions[0]))) {
         result = false;
     } else {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        ResetPalPresentationOverride();
+        ReleasePalPresentationOverride();
+#endif
         HLib::UnpauseTaskEnqueue();
         HLib::AssignCallbackForTask(systemModuleTask, ChangeModuleTask_Callback);
         HLib::SetupTimedTask(systemModuleTask, 1);
@@ -1008,6 +1024,14 @@ bool ChangeSystemModule(SystemModule module, std::int32_t entry) {
 // @verified - d
 void EventSystemNullsub() {
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void EventDebugTextPositionNullsub(std::int32_t, std::int32_t) {
+}
+
+void EventDebugLogNullsub(const char *) {
+}
+#endif
 
 // @verified - d
 void EventRuntimeNullsub() {
@@ -1035,16 +1059,14 @@ std::uint32_t DecodeArcadeRankingScore(const std::uint8_t *digits) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 extern "C" void ConfigureCpuCache(std::uint32_t control) asm("_shenmue_dc_configure_cpu_cache");
 extern "C" void njSetBorderColor(std::uint32_t colour);
-namespace HLib { void DisableMemoryMonitor(); }
 
-static std::uint32_t MovieFileSize(const char *directory, const char *filename) {
-    DiscFileLocation *const location = FindDiscFileLocation(directory, filename);
-    const std::uint32_t size = GetDiscFileLocationSize(location);
-    ReleaseDiscFileLocation(location);
-    return size;
-}
+std::uint32_t g_movieBootStatus __attribute__((section(".data.dc_movie_boot_status"))) = 0;
 
 static void ResetMovieInterrupts() {
+    std::uint32_t status;
+    asm volatile("stc sr,%0" : "=r"(status));
+    status |= 0xf0;
+    asm volatile("ldc %0,sr" : : "r"(status) : "memory");
     typedef void (*CacheConfigurator)(std::uint32_t);
     const CacheConfigurator configure = reinterpret_cast<CacheConfigurator>(reinterpret_cast<std::uintptr_t>(&ConfigureCpuCache) | 0xa0000000U);
     configure(0);
@@ -1054,33 +1076,278 @@ static void ResetMovieInterrupts() {
     *reinterpret_cast<volatile std::uint32_t *>(0xa05f6908) = 0xffffffffU;
 }
 
-void ChangeToMovieTask(std::int32_t movie) {
-    *reinterpret_cast<std::uint32_t **>(0x8c0201f8) = &g_nativePlayerStats.gameConfigurationFlags;
-    HLib::FreeUnusedHeapMem();
-    HLib::DisableMemoryMonitor();
+static void BootMovieMonitor(const char *directory, const char *filename, std::uintptr_t address, std::uint32_t movie) {
     const std::uint32_t soundMode = GetSystemAudioOutputMode();
-    const char *const directory = "/scene/04/movie";
-    const std::uint32_t movieSize = MovieFileSize(directory, "movie.bin");
-    HLib::AllocateHeapSpace(reinterpret_cast<void *>(0x8ca00000), movieSize, SHEN_NAME4('M', 'O', 'V', 'I'));
-    shenLoadFile(directory, "movie.bin", reinterpret_cast<void *>(0x8ca00000), movieSize);
-    const std::uint32_t monitorSize = MovieFileSize(directory, "MON.BIN");
-    void *const monitor = HLib::AllocateTaskData(monitorSize, SHEN_NAME4('M', 'O', 'V', 'I'));
-    void *const monitorSource = reinterpret_cast<void *>(reinterpret_cast<std::uintptr_t>(monitor) | 0x80000000U);
-    shenLoadFile(directory, "MON.BIN", monitorSource, monitorSize);
+    std::uint32_t size = shenOpenFile(directory, filename);
+    HLib::AllocateHeapSpace(reinterpret_cast<void *>(address), size, SHEN_NAME4('M', 'O', 'V', 'I'));
+    shenLoadFile(directory, filename, reinterpret_cast<void *>(address | 0x80000000U), size);
+    size = shenOpenFile("/scene/04/movie", "MON.BIN");
+    const std::uintptr_t monitor = reinterpret_cast<std::uintptr_t>(HLib::AllocateTaskData(size, SHEN_NAME4('M', 'O', 'V', 'I')));
+    shenLoadFile("/scene/04/movie", "MON.BIN", reinterpret_cast<void *>(monitor | 0x80000000U), size);
     dc::sdk::njSetBackColor(0, 0, 0);
     njSetBorderColor(0);
     *reinterpret_cast<volatile std::uint32_t *>(0xa05f80e8) |= 8;
+    std::uint32_t status;
+    asm volatile("stc sr,%0" : "=r"(status));
+    status |= 0xf0U;
+    asm volatile("ldc %0,sr" : : "r"(status) : "memory");
     ResetMovieInterrupts();
-    std::memcpy(reinterpret_cast<void *>(0x8c010000), monitorSource, monitorSize);
-    volatile std::uint32_t *const entry = reinterpret_cast<volatile std::uint32_t *>(0xac020000);
-    entry[0] = 0x400bd002U;
-    entry[1] = entry[2] = 0x00090009U;
-    entry[3] = 0x8ca00000U;
-    entry[4] = 0;
+    std::memcpy(reinterpret_cast<void *>(0x8c010000), reinterpret_cast<void *>(monitor | 0x80000000U), size);
+    std::uint32_t *entry = reinterpret_cast<std::uint32_t *>(0xac020000);
+    std::uint32_t words[5];
+    words[0] = 0x400bd002U;
+    words[1] = 0x00090009U;
+    words[2] = 0x00090009U;
+    words[4] = 0;
+    words[3] = address;
+    for (std::int32_t index = 0; index < 5; ++index)
+        *entry++ = words[index];
     typedef void (*CacheConfigurator)(std::uint32_t);
     reinterpret_cast<CacheConfigurator>(reinterpret_cast<std::uintptr_t>(&ConfigureCpuCache) | 0xa0000000U)(0);
-    *reinterpret_cast<volatile std::uint32_t *>(0xac02011c) = (soundMode << 4) | static_cast<std::uint32_t>(movie) | 0x12345600U;
+    *reinterpret_cast<volatile std::uint32_t *>(reinterpret_cast<std::uintptr_t>(&g_movieBootStatus) | 0xa0000000U) = (soundMode << 4) | movie | 0x12345600U;
     reinterpret_cast<void (*)()>(0x8c010000)();
+}
+
+void ChangeToMovieTask(std::int32_t movie) {
+    *reinterpret_cast<std::uint32_t **>(0x8c0201f8) = &g_nativePlayerStats.gameConfigurationFlags;
+    HLib::FreeUnusedHeapMem();
+    ClearSTCH();
+    BootMovieMonitor("/scene/04/movie", "movie.bin", 0x8ca00000U, movie);
+}
+
+void EV_ChangeToMovieTask(std::int32_t movie) {
+    ChangeToMovieTask(movie);
+}
+
+void FinishStreamingAudio();
+void RestartDiscFileSystem();
+void InitSceneEffects();
+void ResetMapRenderState();
+HLib::Task *QueueWindowTask(std::uint8_t nextFunctionIndex);
+HLib::Task *Queue_SCF_Callback_ScreenFilmTaskEntry(std::uint8_t nextFunctionIndex);
+void WaitForNextTask_0(HLib::Task *filmTask, std::int32_t mode, std::uint32_t durationFrames);
+std::int32_t ReadTitleSpriteTextures(const void *source, std::uint32_t size, std::int32_t *textures);
+
+std::int8_t kDiscChangeDigits[5][4] = {{0, -2, -1, 2}, {5, -1, -1, 1}, {6, 0, -2, 3}, {9, 10, 11, 3}, {7, 8, -1, 2}};
+const char *kDiscChangeFiles[4] = {"DISCCHG1.GZ", "DISCCHG2.GZ", "DISCCHG3.GZ", "DISCCHG4.GZ"};
+std::int32_t g_discChangeCompleted = 0;
+std::int32_t g_discChangeActive;
+
+void DiscChangeInitTask(void *taskData);
+void DiscChangeWaitTask(void *taskData);
+void DiscChangeDrawTask(void *parameter);
+void LoadDiscChangeTextures(DiscChangeDraw *draw, std::uint32_t disc);
+void SetDiscChangeState(HLib::Task **work, std::int32_t state);
+
+void DiscChangeModule(void *) {
+    g_frameRateVblankInterval = 1;
+    ExecuteAicaCommand(0x100a0, 0, 0);
+    dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
+    InitSceneEffects();
+    const shen_name map = g_currentMap;
+    g_currentMap = SHEN_NAME4('D', 'S', 'C', 'C');
+    ResetMapRenderState();
+    g_currentMap = map;
+    HLib::SetCurrentTaskTo(DiscChangeInitTask);
+}
+
+void SetDiscChangeActive(std::int32_t active) {
+    g_discChangeActive = active;
+}
+
+void DiscChangeInitTask(void *taskData) {
+    HLib::Task **const work = static_cast<HLib::Task **>(static_cast<SystemModuleTaskData *>(taskData)->work);
+    work[1] = HLib::EnqueueTaskWithParameter(DiscChangeDrawTask, 8, 0, sizeof(DiscChangeDraw), SHEN_NAME4('D', 'C', 'H', 'G'));
+    DiscChangeDraw *const draw = static_cast<DiscChangeDraw *>(HLib::GetTaskParameter(work[1]));
+    draw->screen = 0;
+    draw->fade = 1.0f;
+    HLib::SetupTimedTask(work[1], 1);
+    work[2] = QueueWindowTask(2);
+    work[0] = Queue_SCF_Callback_ScreenFilmTaskEntry(8);
+    WaitForNextTask_0(work[0], 0, 30);
+    LoadDiscChangeTextures(draw, GetDiscChangeNumber() - 1);
+    SetDiscChangeState(work, 0);
+    SetDiscTrayCheckDisabled(1);
+    SetDiscChangeActive(0);
+    HLib::SetCurrentTaskTo(DiscChangeWaitTask);
+    HLib::SetupTaskDelay(30);
+}
+
+void DiscChangeTrayTask(void *taskData);
+
+void DiscChangeWaitTask(void *taskData) {
+    HLib::Task **const work = static_cast<HLib::Task **>(static_cast<SystemModuleTaskData *>(taskData)->work);
+    DiscChangeDraw *const draw = static_cast<DiscChangeDraw *>(HLib::GetTaskParameter(work[1]));
+    const std::int32_t status = GetDiscErrorStatus();
+    if ((g_inputBuffer[0].pressedPriority & 0x80U) && !(draw->fade < 1.0f)) {
+        draw->fade = 0.0f;
+        if (--draw->screen < 0)
+            draw->screen = 2;
+    }
+    switch (status) {
+    case GDD_ERR_TRAYOPEND:
+        SetDiscChangeActive(1);
+        break;
+    case GDD_ERR_CHECKBUSY:
+        HLib::SetCurrentTaskTo(DiscChangeTrayTask);
+        break;
+    }
+}
+
+void DiscChangeCheckTask(void *taskData);
+void DiscChangeVerifyTask(void *taskData);
+
+void DiscChangeTrayTask(void *taskData) {
+    SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+    const std::int32_t status = GetDiscErrorStatus();
+    SetDiscChangeState(static_cast<HLib::Task **>(module->work), 1);
+    switch (status) {
+    case GDD_ERR_UNITATTENT:
+        HLib::SetCurrentTaskTo(DiscChangeVerifyTask);
+        break;
+    case GDD_ERR_TRAYOPEND:
+        SetDiscChangeActive(1);
+        SetDiscChangeState(static_cast<HLib::Task **>(module->work), 0);
+        HLib::SetCurrentTaskTo(DiscChangeWaitTask);
+        break;
+    case GDD_ERR_NOREADABLE:
+    case GDD_ERR_PROTECT:
+    case GDD_ERR_ILLREQ:
+    case GDD_ERR_MEDIA:
+    case GDD_ERR_NOTREADY:
+        HLib::SetCurrentTaskTo(DiscChangeCheckTask);
+        break;
+    }
+}
+
+void DiscChangeCheckTask(void *taskData) {
+    SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+    const std::int32_t status = GetDiscErrorStatus();
+    SetDiscChangeState(static_cast<HLib::Task **>(module->work), 3);
+    if (status == GDD_ERR_TRAYOPEND) {
+        SetDiscChangeState(static_cast<HLib::Task **>(module->work), 0);
+        HLib::SetCurrentTaskTo(DiscChangeWaitTask);
+    }
+}
+
+void DiscChangeCompleteTask(void *taskData);
+
+void DiscChangeVerifyTask(void *taskData) {
+    SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+    const std::int32_t disc = CheckInsertedDisc();
+    if (disc < 0)
+        SetDiscChangeState(static_cast<HLib::Task **>(module->work), 1);
+    else if (disc > 0 && GetDiscChangeNumber() == disc)
+        HLib::SetCurrentTaskTo(DiscChangeCompleteTask);
+    else {
+        SetDiscChangeState(static_cast<HLib::Task **>(module->work), 2);
+        GetDiscErrorStatus();
+        HLib::SetCurrentTaskTo(DiscChangeWaitTask);
+    }
+}
+
+void DiscChangeCompleteTask(void *) {
+    FinishStreamingAudio();
+    FinishAica();
+    HLib::InitializeAllocator();
+    RestartDiscFileSystem();
+    g_discChangeCompleted = 1;
+    SetDiscChangeActive(0);
+    ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Cold), 0);
+}
+
+void LoadDiscChangeTextures(DiscChangeDraw *draw, std::uint32_t disc) {
+    for (std::int32_t index = 0; index < 4; ++index)
+        draw->textures[index] = -1;
+    if (disc > 3)
+        disc = 0;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    void *const file = shenLoadCompressedFile(GetLocalizedSpriteDirectory(), kDiscChangeFiles[disc], SHEN_NAME4('D', 'I', 'C', 'G'));
+#else
+    void *const file = shenLoadCompressedFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), kDiscChangeFiles[disc], SHEN_NAME4('D', 'I', 'C', 'G'));
+#endif
+    if (file) {
+        ReadTitleSpriteTextures(file, HLib::GetTaskDataSize(file), draw->textures);
+        HLib::FreeTaskData(file);
+    }
+}
+
+void SetDiscChangeState(HLib::Task **work, std::int32_t state) {
+    static_cast<DiscChangeDraw *>(HLib::GetTaskParameter(work[1]))->state = state;
+}
+
+void DrawDiscChangeDigit(float y, std::int32_t digit, DiscChangeDraw *draw) {
+    LegacySpritePacket packet;
+    INIT_LEGACY_SPRITE_PACKET(packet);
+    packet.quad.flags |= 0x400U;
+    const float bottom = (17 - digit) * 30.0f / 512.0f;
+    const float top = (16 - digit) * 30.0f / 512.0f;
+    AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(5), 320, static_cast<std::int32_t>(y), 512, 30);
+    packet.uv[0] = 0.0f;
+    packet.uv[1] = top;
+    packet.uv[2] = 1.0f;
+    packet.uv[3] = bottom;
+    DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(draw->textures[1]), -1.9f);
+}
+
+void DrawDiscChangeScreen(DiscChangeDraw *draw) {
+    LegacySpritePacket packet;
+    std::int32_t front;
+    std::int32_t back;
+    if (draw->fade < 1.0f)
+        draw->fade += 0.005f;
+    if (!(draw->fade < 1.0f))
+        draw->fade = 1.0f;
+    const std::uint8_t alpha = static_cast<std::uint8_t>(draw->fade * 255.0f);
+    switch (draw->screen) {
+    case 0:
+        front = draw->textures[0];
+        back = draw->textures[2];
+        break;
+    case 1:
+        front = draw->textures[2];
+        back = draw->textures[3];
+        break;
+    case 2:
+        front = draw->textures[3];
+        back = draw->textures[0];
+        break;
+    default:
+        front = back = -1;
+        break;
+    }
+    if (front >= 0) {
+        INIT_LEGACY_SPRITE_PACKET(packet);
+        packet.colour = (static_cast<std::uint32_t>(alpha) << 24) | 0xffffffU;
+        packet.quad.flags |= 0x400U;
+        AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(5), 320, 240, 1024, 512);
+        DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(front), -2.9f);
+        if (back >= 0 && draw->fade < 1.0f) {
+            packet.colour = (static_cast<std::uint32_t>(static_cast<std::uint8_t>((1.0f - draw->fade) * 255.0f)) << 24) | 0xffffffU;
+            DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(back), -3.0f);
+        }
+    }
+}
+
+void DiscChangeDrawTask(void *parameter) {
+    DiscChangeDraw *const draw = static_cast<DiscChangeDraw *>(parameter);
+    DrawDiscChangeScreen(draw);
+    const std::int8_t *const digits = kDiscChangeDigits[draw->state];
+    float y = 400 - (digits[3] - 1) * 15;
+    for (std::int32_t index = 0; index < 3; ++index) {
+        if (digits[index] == -1) {
+        } else if (digits[index] == -2) {
+            std::int32_t disc;
+            if (GetDiscChangeNumber() <= 0 || GetDiscChangeNumber() > 4)
+                disc = 1;
+            else
+                disc = GetDiscChangeNumber();
+            DrawDiscChangeDigit(y, disc, draw);
+        } else {
+            DrawDiscChangeDigit(y, digits[index], draw);
+        }
+        y += 30.0f;
+    }
 }
 
 #endif

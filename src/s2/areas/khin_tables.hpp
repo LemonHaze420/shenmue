@@ -1,4 +1,315 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_KHIN_PART == 0
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KhinQueueMessage(void *data);
+void KhinEndMessageCallback(void *data);
+static char khinMessage0[] = "●青あ、ああ。";
+static char khinMessage1[] = "●青いや、それほどでも。";
+static char khinMessage2[] = "●青別にたいしたことじゃ…";
+static char khinMessage3[] = "●青ありがとう。";
+static char khinMessage4[] = "●青あ、ええ。";
+static char khinMessage5[] = "●青いえ、たいしたことじゃ…";
+static char khinMessage6[] = "●青どうも。";
+static char khinMessage7[] = "●青カウンターに＆コインを預けないとな…";
+static char khinMessage8[] = "●青すみません。";
+static char khinMessage9[] = "●青あ、はい";
+static char khinMessage10[] = "●青ありがとうございます。";
+static char khinMessage11[] = "●青えっ…お返しって？";
+static char khinMessage12[] = "●青そうか…ありがとう。";
+static char khinMessage13[] = "●青そろそろ行くか。";
+static char khinMessage14[] = "うわーっ、＆お兄ちゃん、スゴーイ！";
+static char khinMessage15[] = "んーとね、これ、あげる。";
+static char khinMessage16[] = "あら、すごいですね。＆とってもいいスコア…";
+static char khinMessage17[] = "記念にこれをどうぞ。";
+static char khinMessage18[] = "すごいスコアね！＆やったじゃない。";
+static char khinMessage19[] = "記念にこれをあげる。";
+static char khinMessage20[] = "いい腕してますね。＆たいしたスコアですよ。";
+static char khinMessage21[] = "記念品をあげましょう。";
+static char khinMessage22[] = "へえ、やるじゃない。＆いいスコアだわ。";
+static char khinMessage23[] = "記念品をあげるわ、どうぞ。";
+static char khinMessage24[] = "ほう。やるじゃないか、＆兄ちゃん。";
+static char khinMessage25[] = "ほら、記念品をあげるよ。";
+static char khinMessage26[] = "１コインクリアだから、これも。";
+static char khinMessage27[] = "ほう。スゴイじゃないか、＆１コインクリアだ。";
+static char khinMessage28[] = "記念品をあげるよ。＆ほら、これだ。";
+static char khinMessage29[] = "いい腕してるじゃないか。＆たいしたスコアだ。";
+static char khinMessage30[] = "そうだ。記念品をあげるよ。";
+static char khinMessage31[] = "よ、来たな。＆コイン預かってるよ。";
+static char khinMessage32[] = "ま、楽しんでってくれよ。";
+static char khinMessage33[] = "ありがとうございました。";
+static char khinMessage34[] = "ありがとうございます。＆コインをお預かりします。";
+static char khinMessage35[] = "おや、コインが５万枚以上＆たまりましたね";
+static char khinMessage36[] = "おや、コインが１万枚以上＆たまりましたね";
+static char khinMessage37[] = "おめでとうございます";
+static char khinMessage38[] = "はい、もう１枚ですね。＆どうぞ。";
+static char khinMessage39[] = "ちょっと待って…＆せめて、お返しにこれを…";
+static char khinMessage40[] = "これ…幸運の銅メダル。＆他に金や銀もあるらしいけど…";
+static char khinMessage41[] = "じゃあ。";
+static const char *khinMessages0[] = {khinMessage14, khinMessage0, khinMessage1, khinMessage2, khinMessage15, khinMessage3};
+static const char *khinMessages1[] = {khinMessage16, khinMessage4, khinMessage1, khinMessage5, khinMessage17, khinMessage6};
+static const char *khinMessages2[] = {khinMessage18, khinMessage4, khinMessage1, khinMessage5, khinMessage19, khinMessage6};
+static const char *khinMessages3[] = {khinMessage20, khinMessage4, khinMessage1, khinMessage5, khinMessage21, khinMessage6};
+static const char *khinMessages4[] = {khinMessage22, khinMessage4, khinMessage1, khinMessage5, khinMessage23, khinMessage6};
+static const char *khinMessages5[] = {khinMessage24, khinMessage4, khinMessage1, khinMessage5, khinMessage25, khinMessage6, khinMessage26};
+static const char *khinMessages6[] = {khinMessage27, khinMessage4, khinMessage1, khinMessage5, khinMessage28, khinMessage6};
+static const char *khinMessages7[] = {khinMessage29, khinMessage4, khinMessage1, khinMessage5, khinMessage30, khinMessage6};
+static const char *khinMessages8[] = {khinMessage31, khinMessage3, khinMessage32};
+static const char *khinMessages9[] = {khinMessage7};
+static const char *khinMessages10[] = {khinMessage33};
+static const char *khinMessages11[] = {
+    khinMessage8, khinMessage34, khinMessage33, khinMessage35, khinMessage36, khinMessage37, khinMessage38, khinMessage9, khinMessage10, khinMessage6};
+static const char *khinMessages12[] = {khinMessage39, khinMessage11, khinMessage11, khinMessage11, khinMessage40, khinMessage12, khinMessage41};
+static const char *khinMessages13[] = {khinMessage13};
+#else
+static char khinVoice0185A005[] = "0185A005";
+static char khinVoice0185A002[] = "0185A002";
+static char khinVoice0185A006[] = "0185A006";
+static char khinVoice0185A007[] = "0185A007";
+static char khinVoice0185A001[] = "0185A001";
+static char khinVoice0185A003[] = "0185A003";
+static char khinVoice0185A004[] = "0185A004";
+static char khinVoice0112A030[] = "0112A030";
+static char khinVoice0112A033[] = "0112A033";
+static char khinVoice0112A035[] = "0112A035";
+static char khinVoice0185A007_2[] = "0185A007";
+static char khinVoice0185A008[] = "0185A008";
+static char khinVoice0185A009[] = "0185A009";
+static char khinVoice0112A025[] = "0112A025";
+static char khinVoice0185G001[] = "0185G001";
+static char khinVoice0185G002[] = "0185G002";
+static char khinVoice0185D001[] = "0185D001";
+static char khinVoice0185D002[] = "0185D002";
+static char khinVoice0185B001[] = "0185B001";
+static char khinVoice0185B002[] = "0185B002";
+static char khinVoice0185E001[] = "0185E001";
+static char khinVoice0185E002[] = "0185E002";
+static char khinVoice0185C001[] = "0185C001";
+static char khinVoice0185C002[] = "0185C002";
+static char khinVoice0185F001[] = "0185F001";
+static char khinVoice0185F002[] = "0185F002";
+static char khinVoice0185F004[] = "0185F004";
+static char khinVoice0185F005[] = "0185F005";
+static char khinVoice0185F006[] = "0185F006";
+static char khinVoice0185F007[] = "0185F007";
+static char khinVoice0185F008[] = "0185F008";
+static char khinVoice0185H003[] = "0185H003";
+static char khinVoice0185H002[] = "0185H002";
+static char khinVoice0185H004[] = "0185H004";
+static char khinVoice0185H003_2[] = "0185H003";
+static char khinVoice0185H006[] = "0185H006";
+static char khinVoice0185H001[] = "0185H001";
+static char khinVoice0185H006_2[] = "0185H006";
+static char khinVoice0185I003[] = "0185I003";
+static char khinVoice0185I002[] = "0185I002";
+static char khinVoice0185I005[] = "0185I005";
+static char khinVoice0185I006[] = "0185I006";
+static char khinVoice0185I007[] = "0185I007";
+static char khinVoice0185I001[] = "0185I001";
+static char khinVoice0185I004[] = "0185I004";
+static char khinVoice0112C001[] = "0112C001";
+static char khinVoice0112C002[] = "0112C002";
+static char khinVoice0112C005[] = "0112C005";
+static char khinVoice0112C004[] = "0112C004";
+static char khinVoice0112C008[] = "0112C008";
+static char khinVoice0112C013[] = "0112C013";
+static char khinVoice0112C010[] = "0112C010";
+static char khinVoice0112C015[] = "0112C015";
+static char khinVoice0112B001[] = "0112B001";
+static char khinVoice0112B002[] = "0112B002";
+static char khinVoice0112B005[] = "0112B005";
+static char khinVoice0112B004[] = "0112B004";
+static char khinVoice0112B008[] = "0112B008";
+static char khinVoice0112B013[] = "0112B013";
+static char khinVoice0112B010[] = "0112B010";
+static char khinVoice0112B015[] = "0112B015";
+static char khinVoice0112D001[] = "0112D001";
+static char khinVoice0112D002[] = "0112D002";
+static char khinVoice0112D006[] = "0112D006";
+static char khinVoice0112D005[] = "0112D005";
+static char khinVoice0112D009[] = "0112D009";
+static char khinVoice0112D013[] = "0112D013";
+static char khinVoice0112D011[] = "0112D011";
+static char khinVoice0112D014[] = "0112D014";
+static char khinVoice0185J001[] = "0185J001";
+static char khinVoice0185J002[] = "0185J002";
+static char khinVoice0185J003[] = "0185J003";
+static const char *khinKukVoices[] = {khinVoice0185G001, khinVoice0185A005, khinVoice0185A002, khinVoice0185A006, khinVoice0185G002, khinVoice0185A007};
+static const char *khinTdyVoices[] = {khinVoice0185D001, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185D002, khinVoice0185A004};
+static const char *khinRriVoices[] = {khinVoice0185B001, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185B002, khinVoice0185A004};
+static const char *khinSmuVoices[] = {khinVoice0185E001, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185E002, khinVoice0185A004};
+static const char *khinYhgVoices[] = {khinVoice0185C001, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185C002, khinVoice0185A004};
+static const char *khinSegVoices[] = {
+    khinVoice0185F001, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185F002, khinVoice0185A004, khinVoice0185F004};
+static const char *khinSegScrollVoices[] = {khinVoice0185F005, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185F006, khinVoice0185A004};
+static const char *khinSegPrizeVoices[] = {khinVoice0185F007, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185F008, khinVoice0185A004};
+static const char *khinXhgWithdrawalVoices[] = {khinVoice0112B001, khinVoice0185A007, khinVoice0112B002};
+static const char *khinXhgCancelVoices[] = {khinVoice0112A030};
+static const char *khinXhgLeaveVoices[] = {khinVoice0112B005};
+static const char *khinXhgDepositVoices[] = {khinVoice0112A033, khinVoice0112B004, khinVoice0112B005, khinVoice0112B008, khinVoice0112B013, khinVoice0112B010,
+    khinVoice0112B015, khinVoice0112A035, khinVoice0185A007_2, khinVoice0185A004};
+static const char *khinGstWithdrawalVoices[] = {khinVoice0112C001, khinVoice0185A007, khinVoice0112C002};
+static const char *khinGstCancelVoices[] = {khinVoice0112A030};
+static const char *khinGstLeaveVoices[] = {khinVoice0112C005};
+static const char *khinGstDepositVoices[] = {khinVoice0112A033, khinVoice0112C004, khinVoice0112C005, khinVoice0112C008, khinVoice0112C013, khinVoice0112C010,
+    khinVoice0112C015, khinVoice0112A035, khinVoice0185A007_2, khinVoice0185A004};
+static const char *khinAgnWithdrawalVoices[] = {khinVoice0112D001, khinVoice0185A007, khinVoice0112D002};
+static const char *khinAgnCancelVoices[] = {khinVoice0112A030};
+static const char *khinAgnLeaveVoices[] = {khinVoice0112D006};
+static const char *khinAgnDepositVoices[] = {khinVoice0112A033, khinVoice0112D005, khinVoice0112D006, khinVoice0112D009, khinVoice0112D013, khinVoice0112D011,
+    khinVoice0112D014, khinVoice0112A035, khinVoice0185A007_2, khinVoice0185A004};
+static const char *khinMeyVoices[] = {
+    khinVoice0185J001, khinVoice0185A008, khinVoice0185A008, khinVoice0185A008, khinVoice0185J002, khinVoice0185A009, khinVoice0185J003};
+static const char *khinGreetingVoices[] = {khinVoice0112A025};
+static const char *khinOd5PairVoices[] = {
+    khinVoice0185H003, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185H002, khinVoice0185A004, khinVoice0185H004};
+static const char *khinOd5ScrollVoices[] = {khinVoice0185H003_2, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185H006, khinVoice0185A004};
+static const char *khinOd5Voices[] = {khinVoice0185H001, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185H006_2, khinVoice0185A004};
+static const char *khinOm2PairVoices[] = {
+    khinVoice0185I003, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185I002, khinVoice0185A004, khinVoice0185I005};
+static const char *khinOm2ScrollVoices[] = {khinVoice0185I006, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185I007, khinVoice0185A004};
+static const char *khinOm2Voices[] = {khinVoice0185I001, khinVoice0185A001, khinVoice0185A002, khinVoice0185A003, khinVoice0185I004, khinVoice0185A004};
+#endif
+KhinCharacterRow khinCharacters[38] = {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {SHEN_NAME4('T', 'D', 'Y', '_'), 0, khinMessages1, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('H', 'O', 'I', '_'), 1, khinMessages2, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('R', 'R', 'I', '_'), 2, khinMessages2, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('Y', 'H', 'G', '_'), 2, khinMessages4, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('S', 'M', 'U', '_'), 1, khinMessages3, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages5, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages7, SHEN_NAME4('K', 'H', '0', '3'), 0},
+    {SHEN_NAME4('K', 'U', 'K', '_'), 4, khinMessages0, SHEN_NAME4('K', 'H', '0', '3'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages7, SHEN_NAME4('K', 'H', '0', '7'), 0},
+    {SHEN_NAME4('K', 'U', 'K', '_'), 4, khinMessages0, SHEN_NAME4('K', 'H', '0', '7'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages6, SHEN_NAME4('K', 'H', '1', '3'), 0},
+    {SHEN_NAME4('O', 'D', '5', '_'), 3, khinMessages2, SHEN_NAME4('K', 'H', '1', '2'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages6, SHEN_NAME4('K', 'H', '0', '4'), 0},
+    {SHEN_NAME4('O', 'M', '2', '_'), 3, khinMessages2, SHEN_NAME4('K', 'H', '0', '5'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages5, SHEN_NAME4('K', 'H', '0', '1'), 0},
+    {SHEN_NAME4('O', 'D', '5', '_'), 3, khinMessages2, SHEN_NAME4('K', 'H', '0', '1'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages5, SHEN_NAME4('K', 'H', '0', '1'), 0},
+    {SHEN_NAME4('O', 'M', '2', '_'), 3, khinMessages2, SHEN_NAME4('K', 'H', '0', '1'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages5, SHEN_NAME4('K', 'H', '1', '3'), SHEN_NAME4('K', 'H', '0', '1')},
+    {SHEN_NAME4('O', 'D', '5', '_'), 3, khinMessages2, SHEN_NAME4('K', 'H', '1', '1'), SHEN_NAME4('K', 'H', '0', '1')},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinMessages5, SHEN_NAME4('K', 'H', '0', '4'), SHEN_NAME4('K', 'H', '0', '1')},
+    {SHEN_NAME4('O', 'M', '2', '_'), 3, khinMessages2, SHEN_NAME4('K', 'H', '0', '5'), SHEN_NAME4('K', 'H', '0', '1')},
+    {SHEN_NAME4('M', 'E', 'Y', '_'), 2, khinMessages12, SHEN_NAME4('K', 'H', '1', '1'), 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 1, khinMessages11, 0, 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 5, khinMessages8, 0, 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 0, khinMessages10, 0, 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 7, khinMessages9, 0, 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 0, khinMessages13, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 6, khinMessages11, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 6, khinMessages8, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 0, khinMessages10, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 7, khinMessages9, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 6, khinMessages13, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 1, khinMessages11, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 5, khinMessages8, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 0, khinMessages10, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 7, khinMessages9, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 0, khinMessages13, 0, 0},
+#else
+    {SHEN_NAME4('T', 'D', 'Y', '_'), 0, khinTdyVoices, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('R', 'R', 'I', '_'), 1, khinRriVoices, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('R', 'R', 'I', '_'), 2, khinRriVoices, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('Y', 'H', 'G', '_'), 2, khinYhgVoices, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('S', 'M', 'U', '_'), 1, khinSmuVoices, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegVoices, SHEN_NAME4('K', 'H', '0', '6'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegPrizeVoices, SHEN_NAME4('K', 'H', '0', '3'), 0},
+    {SHEN_NAME4('K', 'U', 'K', '_'), 4, khinKukVoices, SHEN_NAME4('K', 'H', '0', '3'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegPrizeVoices, SHEN_NAME4('K', 'H', '0', '7'), 0},
+    {SHEN_NAME4('K', 'U', 'K', '_'), 4, khinKukVoices, SHEN_NAME4('K', 'H', '0', '7'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegVoices, SHEN_NAME4('K', 'H', '1', '3'), 0},
+    {SHEN_NAME4('O', 'D', '5', '_'), 3, khinOd5Voices, SHEN_NAME4('K', 'H', '1', '2'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegVoices, SHEN_NAME4('K', 'H', '0', '4'), 0},
+    {SHEN_NAME4('O', 'M', '2', '_'), 3, khinOm2Voices, SHEN_NAME4('K', 'H', '0', '5'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegScrollVoices, SHEN_NAME4('K', 'H', '1', '6'), 0},
+    {SHEN_NAME4('O', 'D', '5', '_'), 3, khinOd5ScrollVoices, SHEN_NAME4('K', 'H', '1', '4'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegScrollVoices, SHEN_NAME4('K', 'H', '1', '7'), 0},
+    {SHEN_NAME4('O', 'M', '2', '_'), 3, khinOm2ScrollVoices, SHEN_NAME4('K', 'H', '1', '5'), 0},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegVoices, SHEN_NAME4('K', 'H', '1', '3'), SHEN_NAME4('K', 'H', '1', '6')},
+    {SHEN_NAME4('O', 'D', '5', '_'), 3, khinOd5PairVoices, SHEN_NAME4('K', 'H', '1', '2'), SHEN_NAME4('K', 'H', '1', '4')},
+    {SHEN_NAME4('S', 'E', 'G', '_'), 3, khinSegVoices, SHEN_NAME4('K', 'H', '0', '4'), SHEN_NAME4('K', 'H', '1', '7')},
+    {SHEN_NAME4('O', 'M', '2', '_'), 3, khinOm2PairVoices, SHEN_NAME4('K', 'H', '0', '5'), SHEN_NAME4('K', 'H', '1', '5')},
+    {SHEN_NAME4('M', 'E', 'Y', '_'), 2, khinMeyVoices, SHEN_NAME4('K', 'H', '1', '1'), 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 1, khinXhgDepositVoices, 0, 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 5, khinXhgWithdrawalVoices, 0, 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 0, khinXhgLeaveVoices, 0, 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 7, khinXhgCancelVoices, 0, 0},
+    {SHEN_NAME4('X', 'H', 'G', '_'), 0, khinGreetingVoices, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 3, khinGstDepositVoices, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 6, khinGstWithdrawalVoices, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 0, khinGstLeaveVoices, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 7, khinGstCancelVoices, 0, 0},
+    {SHEN_NAME4('G', 'S', 'T', '_'), 6, khinGreetingVoices, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 1, khinAgnDepositVoices, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 5, khinAgnWithdrawalVoices, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 0, khinAgnLeaveVoices, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 7, khinAgnCancelVoices, 0, 0},
+    {SHEN_NAME4('A', 'G', 'N', '_'), 0, khinGreetingVoices, 0, 0},
+#endif
+};
+unsigned int khinMotions[8][3] = {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {61503, 11144, 0},
+    {61575, 11144, 11148},
+    {61567, 11144, 0},
+    {61561, 11144, 11147},
+    {61599, 11144, 0},
+    {61575, 11141, 0},
+    {61561, 11138, 0},
+#else
+    {11149, 11150, 0},
+    {11155, 11156, 11148},
+    {11153, 11154, 0},
+    {11151, 11152, 11147},
+    {11158, 11157, 0},
+    {11155, 11141, 0},
+    {11151, 11138, 0},
+#endif
+    {0, 61475, 0},
+};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+unsigned int khinItems[38] = {4151, 4151, 4151, 4151, 4151, 4151, 4147, 4147, 4152, 4152, 4254, 4255, 4148, 4149, 4145, 4145, 4145, 4145, 4254, 4255, 0, 0, 27,
+    0, 0, 0, 0, 27, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0};
+#else
+unsigned int khinItems[38] = {4151, 4151, 4151, 4151, 4151, 4151, 4147, 4147, 4152, 4152, 4255, 4254, 4148, 4149, 4245, 4244, 4246, 4247, 4255, 4254, 4148,
+    4149, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+#endif
+Vector3i khinHandRotation = {18258, 2477, 5540};
+int khinHandCommand[19][3] = {
+    {0, 726, 61168},
+    {0, 0, 64444},
+    {0, 62624, 3640},
+    {0, 0, 59530},
+    {0, 0, 60440},
+    {0, 0, 63352},
+    {0, 546, 1820},
+    {0, 0, 58802},
+    {0, 0, 55162},
+    {0, 0, 62988},
+    {0, 546, 1638},
+    {0, 0, 56072},
+    {0, 0, 56982},
+    {0, 0, 63352},
+    {0, 546, 1091},
+    {0, 0, 52796},
+    {0, 0, 56436},
+    {0, 0, 61350},
+    {0, 546, 1092},
+};
+unsigned int khinSelector;
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+
+void KhinQueueMessage(void *data);
+void KhinEndMessageCallback(void *data);
+
+#endif
+#endif
+#else
 #include "s2/areas/area_khin.hpp"
 
 namespace shenmue::s2 {
@@ -88,3 +399,4 @@ inline constexpr std::int32_t khinMedalThresholds[]{3000, 10000, 50000, 200000, 
 inline constexpr HLib::TaskCallback khinMedalCallbacks[]{KhinTokenReward3000Callback, KhinTokenReward10000Callback, KhinTokenReward50000Callback,
     KhinTokenReward200000Callback, KhinTokenReward500000Callback, KhinTokenReward1000000Callback};
 } // namespace shenmue::s2
+#endif

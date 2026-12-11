@@ -12,7 +12,11 @@ enum { WarningState_Idle, WarningState_Layout, WarningState_Shown, WarningState_
 #define WARNING_TEXN_CHUNK SHEN_NAME(TEXN)
 #define WARNING_GBIX_CHUNK SHEN_NAME(GBIX)
 #define WARNING_PVRT_CHUNK SHEN_NAME(PVRT)
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+static const char WARNING_DIGITS[10] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
+#else
 static const char WARNING_DIGITS[8] = {'\xa3', '\xb0', '\xa3', '\xb1', '\xa3', '\xb2', '\xa3', '\xb3'};
+#endif
 static const char *const WARNING_MESSAGES[19] = {
     "\x30\x30\x31\xa1\xda\xa5\xb7\xa5\xa7\xa5\xf3\xa5\xe0\xa1\xbc\xad\xb6\xa1\xdb\xa4\xc7\xcd\xb7\xa4\xf3\xa4\xc7\xc4"
     "\xba\xa4\xaf\xa4\xbf\xa4\xe1\xa4\xcb\xa4\xcf\xa1\xa2\x30\xba\xc7\xc4\xe3\xa1\xd6\xa1\xa1\xa1\xa1\xa5\xd6\xa5\xed"
