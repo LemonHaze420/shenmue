@@ -2653,6 +2653,14 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
       s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1
       s2/areas/common/et_setgamble.c
     RUNTIME atof memcpy memset sprintf strcat strcmp strcpy strlen strtod vsprintf infinity ctype_ ctype memchr movstr_i4 sdivsi3_i4 udivsi3_i4)
+  shenmue_add_event_overlay(PACK_QC00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QC00/MPK00.PKF/QC00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_qc00.cpp s2/areas/common/src/et_areabase.c
+      s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1
+      s2/areas/area_elevator.cpp
+    RUNTIME atof memcpy memset sprintf strcat strcmp strcpy strlen strtod vsprintf infinity ctype_ ctype memchr sdivsi3_i4 udivsi3_i4)
 endif()
 
 set(_ak00_defines)
