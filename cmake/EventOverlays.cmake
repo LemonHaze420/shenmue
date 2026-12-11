@@ -1443,6 +1443,12 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" OR SHENMUE_DC_EVENT_TARGET STREQUAL 
     s2/areas/QES3/src/et_noops.c ${_event_library} ${_event_library_tail} ${_event_sk} ${_event_utility}
     RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
 
+  shenmue_add_event_overlay(WESM_WSSF C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/WESM/ISIWARI.PKF/WSSF.EV3
+    SOURCES s2/areas/WSSF/src/et_wari.c ${_event_debug} ${_event_library} ${_event_library_tail} ${_event_utility}
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+
   shenmue_add_event_overlay(PACK_KRH1 C OPTIONAL TYPE EV1
     REFERENCE SCENE/04/KRH1/MPK00.PKF/KRH1.EV1
     ENTRY s2/areas/common/src/et_areabase.c
