@@ -124,6 +124,7 @@ foreach(source IN ITEMS main.cpp windows.cpp door_header.c events/event_loader.c
     services/files.cpp services/backup.cpp services/dma.cpp)
   shenmue_host_object("src/platform/dc/host/${source}" windows)
 endforeach()
+shenmue_host_object(src/common/gdi_disc.cpp windows)
 shenmue_host_object(src/s2/aica_middleware.cpp windows)
 
 add_custom_target(gamejam_native_objects DEPENDS ${_host_objects})

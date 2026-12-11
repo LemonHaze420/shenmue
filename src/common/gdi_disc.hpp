@@ -21,9 +21,13 @@ struct GdiTrack {
     std::filesystem::path path;
 };
 
-struct GdiFileEntry {
+struct GdiEntry {
     std::uint32_t lba;
     std::uint32_t size;
+    std::uint8_t flags;
+    std::uint32_t index;
+    std::string name;
+    std::vector<std::string> children;
 };
 
 class GdiDisc {
@@ -34,18 +38,19 @@ class GdiDisc {
     bool hasFile(const char *path) const;
     bool getFileSize(const char *path, std::uint64_t &size) const;
     bool read(const char *path, std::uint64_t offset, void *destination, std::uint64_t size) const;
+    const GdiEntry *find(const char *path) const;
+    bool readBytes(std::uint32_t startLba, std::uint64_t offset, void *destination, std::uint64_t size) const;
 
   private:
     const GdiTrack *findTrack(std::uint32_t lba, std::size_t &trackIndex) const;
     bool readSector(std::uint32_t lba, std::byte *destination) const;
-    bool readBytes(std::uint32_t startLba, std::uint64_t offset, void *destination, std::uint64_t size) const;
     bool indexDirectory(std::uint32_t lba, std::uint32_t size, const std::string &prefix, std::uint32_t depth);
 
     bool open_ = false;
     std::vector<GdiTrack> tracks_;
     mutable std::vector<std::unique_ptr<std::ifstream>> streams_;
     mutable std::mutex readMutex_;
-    std::unordered_map<std::string, GdiFileEntry> files_;
+    std::unordered_map<std::string, GdiEntry> files_;
 };
 
 bool IsGdiPath(const std::filesystem::path &path);

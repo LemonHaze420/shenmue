@@ -102,6 +102,7 @@ foreach(source IN ITEMS main.cpp windows.cpp render/gpu.cpp render/pvr.cpp rende
     audio/adxt.cpp audio/ahx.cpp audio/aica_responder.cpp services/files.cpp services/backup.cpp services/dma.cpp)
   shenmue_host_object("src/platform/dc/host/${source}" windows)
 endforeach()
+shenmue_host_object(src/common/gdi_disc.cpp windows)
 
 set(CMAKE_CXX_LINK_EXECUTABLE
   "\"<CMAKE_LINKER>\" /nologo <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> /out:<TARGET> /implib:<TARGET_IMPLIB> <LINK_LIBRARIES>")

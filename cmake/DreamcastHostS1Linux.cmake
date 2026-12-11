@@ -89,6 +89,7 @@ foreach(source IN ITEMS main.cpp linux.cpp render/gpu.cpp render/pvr.cpp render/
     audio/adxt.cpp audio/ahx.cpp audio/aica_responder.cpp services/files.cpp services/backup.cpp services/dma.cpp)
   shenmue_host_object("src/platform/dc/host/${source}" windows)
 endforeach()
+shenmue_host_object(src/common/gdi_disc.cpp windows)
 shenmue_host_object(src/api/audio_faudio.cpp windows)
 
 find_program(SHENMUE_HOST_NM NAMES llvm-nm-17 llvm-nm REQUIRED)

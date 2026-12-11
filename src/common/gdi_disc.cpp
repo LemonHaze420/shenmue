@@ -324,7 +324,9 @@ bool GdiDisc::open(const fs::path &gdiPath) {
         }
     }
 
-    if (!foundPvd || !indexDirectory(rootLba, rootSize, {}, 0) || files_.empty()) {
+    if (foundPvd)
+        files_.emplace(std::string{}, GdiEntry{.lba = rootLba, .size = rootSize, .flags = 0x02U, .index = 0});
+    if (!foundPvd || !indexDirectory(rootLba, rootSize, {}, 0) || files_.size() < 2) {
         close();
         return false;
     }
@@ -345,33 +347,37 @@ bool GdiDisc::isOpen() const {
     return open_;
 }
 
-bool GdiDisc::hasFile(const char *path) const {
+const GdiEntry *GdiDisc::find(const char *path) const {
     if (!open_ || !path)
-        return false;
-    return files_.find(normalizeDiscPath(path)) != files_.end();
+        return nullptr;
+    const std::unordered_map<std::string, GdiEntry>::const_iterator found = files_.find(normalizeDiscPath(path));
+    return found == files_.end() ? nullptr : &found->second;
+}
+
+bool GdiDisc::hasFile(const char *path) const {
+    const GdiEntry *const entry = find(path);
+    return entry && !(entry->flags & 0x02U);
 }
 
 bool GdiDisc::getFileSize(const char *path, std::uint64_t &size) const {
-    if (!open_ || !path)
+    const GdiEntry *const entry = find(path);
+    if (!entry || (entry->flags & 0x02U))
         return false;
-    const std::unordered_map<std::string, GdiFileEntry>::const_iterator found = files_.find(normalizeDiscPath(path));
-    if (found == files_.end())
-        return false;
-    size = found->second.size;
+    size = entry->size;
     return true;
 }
 
 bool GdiDisc::read(const char *path, std::uint64_t offset, void *destination, std::uint64_t size) const {
-    if (!open_ || !path || (!destination && size != 0))
+    if (!destination && size != 0)
         return false;
-    const std::unordered_map<std::string, GdiFileEntry>::const_iterator found = files_.find(normalizeDiscPath(path));
-    if (found == files_.end())
+    const GdiEntry *const entry = find(path);
+    if (!entry || (entry->flags & 0x02U))
         return false;
-    if (offset > found->second.size || size > found->second.size - offset)
+    if (offset > entry->size || size > entry->size - offset)
         return false;
     if (size == 0)
         return true;
-    return readBytes(found->second.lba, offset, destination, size);
+    return readBytes(entry->lba, offset, destination, size);
 }
 
 const GdiTrack *GdiDisc::findTrack(std::uint32_t lba, std::size_t &trackIndex) const {
@@ -490,12 +496,15 @@ bool GdiDisc::indexDirectory(std::uint32_t lba, std::uint32_t size, const std::s
             const std::string name = normalizeIsoName(record + 33, nameLength);
             if (!name.empty()) {
                 const std::string fullPath = prefix.empty() ? name : prefix + "/" + name;
-                if (flags & 0x02U) {
-                    if (!indexDirectory(extentLba, extentSize, fullPath, depth + 1U))
-                        return false;
-                } else {
-                    files_[fullPath] = GdiFileEntry{.lba = extentLba, .size = extentSize};
-                }
+                std::size_t rawLength = 0;
+                while (rawLength < nameLength && record[33 + rawLength] != std::byte{';'})
+                    ++rawLength;
+                std::vector<std::string> &siblings = files_[prefix].children;
+                files_[fullPath] = GdiEntry{.lba = extentLba, .size = extentSize, .flags = flags, .index = static_cast<std::uint32_t>(siblings.size()),
+                    .name = std::string(reinterpret_cast<const char *>(record + 33), rawLength)};
+                siblings.push_back(fullPath);
+                if ((flags & 0x02U) && !indexDirectory(extentLba, extentSize, fullPath, depth + 1U))
+                    return false;
             }
         }
         cursor += recordLength;
