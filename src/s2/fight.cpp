@@ -535,13 +535,13 @@ void ResetFightHudGlobals() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_DC_HOST
 extern std::uint32_t g_vfBattleBestTimes[32];
 extern std::uint8_t g_vfBattleResults[32];
 #endif
 
 void vfRecordBattleResult(std::uint8_t battle) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_DC_HOST
     g_combatStatistics.vfBattleResults[battle] = g_nativePlayerStats.actionState;
     if (!*(g_combatStatistics.vfBattleBestTimes + battle) || static_cast<std::uint32_t>(accumulatedFightBlur) < g_combatStatistics.vfBattleBestTimes[battle])
         *(g_combatStatistics.vfBattleBestTimes + battle) = accumulatedFightBlur;

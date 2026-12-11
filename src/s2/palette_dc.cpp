@@ -137,7 +137,7 @@ std::int32_t LoadPaletteReference(std::int32_t index, const PaletteData &palette
     slot.index = static_cast<std::int16_t>(index);
     slot.firstBlock = static_cast<std::int16_t>(firstBlock);
     ReservePaletteBlocks(firstBlock, palette.colourCount);
-    njSetPaletteData(firstBlock * 16, palette.colourCount, const_cast<void *>(palette.colours));
+    njSetPaletteData(firstBlock * 16, palette.colourCount, const_cast<void * SHENMUE_DC_PTR32 >(palette.colours));
     return 0;
 }
 

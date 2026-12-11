@@ -33,7 +33,7 @@ struct CtrlAreaJumpEntry {
     float endFirstX, endFirstZ, endSecondX, endSecondZ;
     float targetY;
     shen_name requiredAuthorId;
-    const AreaJumpScheduleEntry *scheduleData;
+    const AreaJumpScheduleEntry * SHENMUE_DC_PTR32 scheduleData;
 };
 struct SavedAreaJumpLocation {
     Vector3 position;

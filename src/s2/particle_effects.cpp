@@ -195,7 +195,7 @@
 #include <emmintrin.h>
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) && defined(_WIN32)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <d3d11.h>
@@ -859,6 +859,10 @@ std::int32_t GetParticleEffectVisibility(std::int32_t type, std::uint32_t index)
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void SetParticleEffectPosition(std::int32_t type, std::uint32_t index, const Vector3 *position, const Vector3 *variance) {
+#if SHENMUE_DC_HOST
+    if (index == UINT32_MAX)
+        return;
+#endif
     SmokeEffect *effect = 0;
     switch (type) {
     case 0:
@@ -1945,7 +1949,7 @@ void AttachFireEffect(std::uint32_t index, shen_name name, std::int32_t bone, fl
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 FireInstance *SetFirePosition(std::uint32_t index, std::int32_t instance, const Vector3 *position) {
     FireEffect *const effect = g_fireEffects[index];
-    FireInstance *const *instancesPointer = &effect->instances;
+    FireInstance * SHENMUE_DC_PTR32 const *instancesPointer = &effect->instances;
     const std::uintptr_t offset = static_cast<std::uintptr_t>(instance) * sizeof(FireInstance);
     FireInstance *const instances = *instancesPointer;
     FireInstance *const target = reinterpret_cast<FireInstance *>(offset + reinterpret_cast<std::uintptr_t>(instances));
@@ -5065,7 +5069,7 @@ void DoRainParticleEffect() {
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 WeatherParticleVertex *GetWeatherParticleVertexBuffer(std::int32_t count) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context)
         return nullptr;
@@ -5220,7 +5224,7 @@ void DispatchWeatherParticleLayer(
     } else {
         weatherParticleNeedsUpdate = 0;
         weatherParticleRender = weatherParticleRenderFunctions[(flags >> 25U) & 7U];
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
         d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
         if (context) {
             LegacyEffectGpuFlags gpuFlags{};
@@ -5235,7 +5239,7 @@ void DispatchWeatherParticleLayer(
     }
     PublishWeatherParticleCallback(0);
     weatherParticleRender();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (d3t::DX11::g_ppD3DDeviceContext)
         RestoreLegacyEffectRenderFlags(d3t::GetRenderState(*d3t::DX11::g_ppD3DDeviceContext));
 #endif
@@ -6447,7 +6451,7 @@ void DrawEmitter(void *data) {
         if (draw)
             EndSmokeDraw();
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (d3t::DX11::g_ppD3DDeviceContext)
         RestoreLegacyEffectRenderFlags(d3t::GetRenderState(*d3t::DX11::g_ppD3DDeviceContext));
 #endif

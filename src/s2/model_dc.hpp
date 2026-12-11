@@ -16,10 +16,10 @@ struct MT7Node {
     Vector3 position;
     Vector3i rotation;
     Vector3 scale;
-    void *mesh;
-    MT7Node *child, *sibling, *parent;
-    const Matrix4x4 *transformOverride;
-    void *taskData;
+    void * SHENMUE_DC_PTR32 mesh;
+    MT7Node * SHENMUE_DC_PTR32 child, * SHENMUE_DC_PTR32 sibling, * SHENMUE_DC_PTR32 parent;
+    const Matrix4x4 * SHENMUE_DC_PTR32 transformOverride;
+    void * SHENMUE_DC_PTR32 taskData;
 };
 SHENMUE_MODEL_LAYOUT(sizeof(MT7Node) == 0x40);
 SHENMUE_MODEL_LAYOUT(offsetof(MT7Node, mesh) == 0x28);
@@ -46,13 +46,13 @@ std::uint32_t GetModelSoundEnvironment(const MT7Node *node);
 struct MT7ModelChunk {
     shen_name name;
     std::uint32_t size;
-    MT7Node *root;
+    MT7Node * SHENMUE_DC_PTR32 root;
     std::int32_t textureCount;
 };
 struct MT7TextureBinding {
     std::int16_t width, height;
     std::uint32_t type;
-    const void *pixels;
+    const void * SHENMUE_DC_PTR32 pixels;
     std::int32_t texture;
 };
 SHENMUE_MODEL_LAYOUT(offsetof(MT7TextureBinding, type) == 4);
@@ -122,11 +122,11 @@ MT7Node *FindMT7Node(MT7Node *node, std::int16_t id);
 void SetMT7ClothNodeKinds(MT7Node *node);
 void SetupModelForImageModule(MT7Node *node);
 struct MT7Model {
-    void *source;
-    MT7Node *root;
+    void * SHENMUE_DC_PTR32 source;
+    MT7Node * SHENMUE_DC_PTR32 root;
     std::int32_t retainedTextureCount;
     std::int32_t entityType;
-    void *face;
+    void * SHENMUE_DC_PTR32 face;
 };
 SHENMUE_MODEL_LAYOUT(sizeof(MT7Model) == 0x14);
 SHENMUE_MODEL_LAYOUT(offsetof(MT7Model, root) == 4);

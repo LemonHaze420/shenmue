@@ -498,7 +498,7 @@ static void camCtrlCreateSpline_0(CameraSplineState &spline) {
     for (index = 0; index < 3; ++index) {
         track = &spline.eyeTracks[index];
         if ((flags & 0x200000U) || !track->count)
-            const_cast<float *>(track->values)[0] = (&eye.x)[index];
+            const_cast<float * SHENMUE_DC_PTR32 >(track->values)[0] = (&eye.x)[index];
         if (track->count > 0)
             track->segmentCount = AllocSpline(*track);
         else
@@ -507,7 +507,7 @@ static void camCtrlCreateSpline_0(CameraSplineState &spline) {
             track->values + track->firstKey, track->coefficients);
         track = &spline.targetTracks[index];
         if ((flags & 0x400000U) || !track->count)
-            const_cast<float *>(track->values)[0] = target.data()[index];
+            const_cast<float * SHENMUE_DC_PTR32 >(track->values)[0] = target.data()[index];
         if (track->count > 0)
             track->segmentCount = AllocSpline(*track);
         else
@@ -518,7 +518,7 @@ static void camCtrlCreateSpline_0(CameraSplineState &spline) {
     if (flags & CAMERA_SPLINE_DRIVE_ROLL) {
         track = &spline.rollTrack;
         if ((flags & 0x800000U) || !track->count)
-            const_cast<float *>(track->values)[0] = static_cast<float>(camCtrlGetNextRoll()) / 182.04444885253906f;
+            const_cast<float * SHENMUE_DC_PTR32 >(track->values)[0] = static_cast<float>(camCtrlGetNextRoll()) / 182.04444885253906f;
         if (track->count > 0)
             track->segmentCount = AllocSpline(*track);
         else
@@ -530,7 +530,7 @@ static void camCtrlCreateSpline_0(CameraSplineState &spline) {
     if (flags & CAMERA_SPLINE_DRIVE_FOV) {
         track = &spline.fovTrack;
         if ((flags & 0x1000000U) || !track->count)
-            const_cast<float *>(track->values)[0] = static_cast<float>(camCtrlGetPerspective()) / 182.04444885253906f;
+            const_cast<float * SHENMUE_DC_PTR32 >(track->values)[0] = static_cast<float>(camCtrlGetPerspective()) / 182.04444885253906f;
         if (track->count > 0)
             track->segmentCount = AllocSpline(*track);
         else

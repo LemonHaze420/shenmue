@@ -94,6 +94,10 @@ void SetMirroredModelDrawMode(std::int32_t enabled);
 #include "s2/motion_yaw_dc.hpp"
 namespace shenmue {
 namespace s2 {
+#if SHENMUE_DC_HOST
+typedef const Matrix4x4 * SHENMUE_DC_PTR32 HostNativeMatrixPointer;
+typedef void * SHENMUE_DC_PTR32 HostNativeOpaquePointer;
+#endif
 
 namespace {
 
@@ -3082,31 +3086,67 @@ const Matrix4x4 *mtwkGetBoneTransform(const MotionWork *work, std::int32_t boneI
         } else {
             switch (boneIndex) {
             case 39:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0x424);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0x424);
+#endif
                 break;
             case 40:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0x914);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0x914);
+#endif
                 break;
             case 41:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0xe04);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0xe04);
+#endif
                 break;
             case 42:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0xe0c);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0xe0c);
+#endif
                 break;
             case 43:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0xe14);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0xe14);
+#endif
                 break;
             case 33:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0x155c);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0x155c);
+#endif
                 break;
             case 35:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0x1564);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0x1564);
+#endif
                 break;
             case 36:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0x156c);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0x156c);
+#endif
                 break;
             case 37:
+#if SHENMUE_DC_HOST
+                transform = *reinterpret_cast<const HostNativeMatrixPointer *>(reinterpret_cast<const std::byte *>(work) + 0x1574);
+#else
                 transform = *reinterpret_cast<const Matrix4x4 *const *>(reinterpret_cast<const std::byte *>(work) + 0x1574);
+#endif
                 break;
             default:
                 transform = SHENMUE_MOTION_NULL;
@@ -3219,31 +3259,31 @@ bool mtwkSetBoneTransform(MotionWork *work, std::int32_t boneIndex, const Matrix
         } else {
             switch (boneIndex) {
             case 39:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0x424), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0x424), transform);
                 break;
             case 40:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0x914), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0x914), transform);
                 break;
             case 41:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0xe04), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0xe04), transform);
                 break;
             case 42:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0xe0c), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0xe0c), transform);
                 break;
             case 43:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0xe14), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0xe14), transform);
                 break;
             case 33:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0x155c), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0x155c), transform);
                 break;
             case 35:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0x1564), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0x1564), transform);
                 break;
             case 36:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0x156c), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0x156c), transform);
                 break;
             case 37:
-                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 **>(reinterpret_cast<std::byte *>(work) + 0x1574), transform);
+                matrix_stack::CopyMatrix(*reinterpret_cast<Matrix4x4 * SHENMUE_DC_PTR32 *>(reinterpret_cast<std::byte *>(work) + 0x1574), transform);
                 break;
             default:
                 return false;
@@ -6537,12 +6577,16 @@ const Matrix4x4 *mtwkGetDrawOverrideData(const MotionWork *work) {
 bool mtwkSetDrawOverrideParameter(MotionWork *work, void *parameter) {
     if (!work)
         return false;
-    *reinterpret_cast<void **>(work->retainedExecutionStateTail) = parameter;
+    *reinterpret_cast<void * SHENMUE_DC_PTR32 *>(work->retainedExecutionStateTail) = parameter;
     return true;
 }
 
 void *mtwkGetDrawOverrideParameter(const MotionWork *work) {
+#if SHENMUE_DC_HOST
+    return work ? *reinterpret_cast<const HostNativeOpaquePointer *>(work->retainedExecutionStateTail) : 0;
+#else
     return work ? *reinterpret_cast<void *const *>(work->retainedExecutionStateTail) : 0;
+#endif
 }
 #endif
 #endif

@@ -17,9 +17,9 @@ struct PlayerRuntimeState {
     std::int32_t field04;
     std::int32_t field08;
     std::int32_t currentDay;
-    Character *character;
+    Character * SHENMUE_DC_PTR32 character;
     std::uint32_t field14;
-    PlayerModelState *model;
+    PlayerModelState * SHENMUE_DC_PTR32 model;
     std::uint16_t savedHeldStateFlags;
     std::int16_t scheduledCallbackMinute;
 };

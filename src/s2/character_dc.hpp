@@ -60,35 +60,35 @@ struct Character;
 struct MT7Model;
 struct MT7Node;
 struct CharacterNode {
-    CharacterNode *parent;
+    CharacterNode * SHENMUE_DC_PTR32 parent;
     Vector3 position;
     Vector3i rotation;
     std::int32_t layer;
     std::uint32_t collision;
 };
 struct ModelComponentStorageBlock {
-    ModelComponentStorageBlock *previous;
+    ModelComponentStorageBlock * SHENMUE_DC_PTR32 previous;
     std::uint32_t usedBytes;
 };
 struct NameTreeNode {
-    NameTreeNode *higher, *lower;
+    NameTreeNode * SHENMUE_DC_PTR32 higher, * SHENMUE_DC_PTR32 lower;
     shen_name name;
 };
 struct ModelComponentHeader {
     NameTreeNode tree;
-    ModelComponentHeader *next;
+    ModelComponentHeader * SHENMUE_DC_PTR32 next;
     std::uint32_t flags;
-    void (*update)(Character *, void *);
-    void (*cleanup)(Character *, void *);
-    void (*core)(Character *, void *);
+    void (* SHENMUE_DC_PTR32 update)(Character *, void *);
+    void (* SHENMUE_DC_PTR32 cleanup)(Character *, void *);
+    void (* SHENMUE_DC_PTR32 core)(Character *, void *);
 };
-typedef void (*CharacterUpdateCallback)(const MT7Node *, float);
+typedef void (* SHENMUE_DC_PTR32 CharacterUpdateCallback)(const MT7Node *, float);
 static const std::int32_t kCharacterLightCount = 6;
 struct Character {
     shen_name name;
     CharacterNode node;
     Vector3 positionDelta, scale;
-    MT7Node *model, *shadowModel;
+    MT7Node * SHENMUE_DC_PTR32 model, * SHENMUE_DC_PTR32 shadowModel;
     float alpha, drawDistance;
     Vector3 viewPosition;
     std::uint32_t flags;
@@ -100,20 +100,20 @@ struct Character {
     std::int16_t componentAllocationBytes;
     float radius;
     shen_name resourceOwner;
-    ModelComponentStorageBlock *modelComponentStorage;
-    ModelComponentHeader *modelComponents;
-    NameTreeNode *tokenTree;
-    ModelComponentStorageBlock *auxiliaryComponentStorage;
+    ModelComponentStorageBlock * SHENMUE_DC_PTR32 modelComponentStorage;
+    ModelComponentHeader * SHENMUE_DC_PTR32 modelComponents;
+    NameTreeNode * SHENMUE_DC_PTR32 tokenTree;
+    ModelComponentStorageBlock * SHENMUE_DC_PTR32 auxiliaryComponentStorage;
     std::int16_t retainedComponentState[2];
-    void (*core)(Character *);
-    void (*collisionCheck)(void *);
+    void (* SHENMUE_DC_PTR32 core)(Character *);
+    void (* SHENMUE_DC_PTR32 collisionCheck)(void *);
     CharacterUpdateCallback applyScale;
     CharacterUpdateCallback prepareForDraw;
     std::uint16_t retainedLightState;
     std::uint8_t retainedLightMode, retainedLightEnabled;
     std::int16_t lightIds[kCharacterLightCount];
     float lightWeights[kCharacterLightCount], lightIntensities[kCharacterLightCount];
-    void *facialModel;
+    void * SHENMUE_DC_PTR32 facialModel;
 };
 SHENMUE_CHARACTER_LAYOUT(sizeof(CharacterNode) == 0x24);
 SHENMUE_CHARACTER_LAYOUT(offsetof(CharacterNode, position) == 4);
@@ -145,7 +145,7 @@ struct CharacterPropertySlot {
     std::uint32_t key, value;
 };
 struct CharacterPropertyBlock {
-    CharacterPropertyBlock *next;
+    CharacterPropertyBlock * SHENMUE_DC_PTR32 next;
     CharacterPropertySlot slots[32];
 };
 SHENMUE_CHARACTER_LAYOUT(sizeof(CharacterPropertySlot) == 12);
@@ -185,7 +185,7 @@ extern Matrix4x4 characterMirrorMatrix;
 extern std::int32_t g_characterMirroredTransformEnabled;
 CharacterUpdateCallback GetMotionCallback(const Character *character);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-typedef void (*CharacterDrawCallback)(void *);
+typedef void (* SHENMUE_DC_PTR32 CharacterDrawCallback)(void *);
 CharacterDrawCallback mtwkAssignDrawCallback(Character *character, CharacterDrawCallback callback);
 #endif
 void SetModelComponentCleanup(Character *character, shen_name token, void (*cleanup)(Character *, void *));
@@ -242,8 +242,8 @@ void shenApplyTranslationToAll(CharacterNode *node, const Vector3 &position);
 void SetCharacterNodeWorldRotation(CharacterNode *node, const Vector3i &rotation);
 void charaSetWorldRot(Character *character, const Vector3i &rotation);
 void TransformCharacterPoseByMatrix(const Matrix4x4 *transform, Vector3 *position, Vector3i *rotation);
-bool InsertNameTree(NameTreeNode **root, NameTreeNode *node);
-bool RemoveNameTree(NameTreeNode **root, NameTreeNode *node);
+bool InsertNameTree(NameTreeNode * SHENMUE_DC_PTR32 *root, NameTreeNode *node);
+bool RemoveNameTree(NameTreeNode * SHENMUE_DC_PTR32 *root, NameTreeNode *node);
 NameTreeNode *FindNameTree(NameTreeNode *root, shen_name name);
 std::int32_t IsCharacterValid(const Character *character);
 bool HasCharacterMotionWork(const Character *character);

@@ -19,8 +19,8 @@ struct WeatherRippleParticle;
 struct WeatherWind;
 struct WeatherParticleGroup;
 struct WeatherRainOwner;
-typedef void (*WeatherRainParticleUpdate)(WeatherRainParticle *, WeatherParticleGroup *);
-typedef void (*WeatherRippleParticleUpdate)(WeatherRippleParticle *, WeatherParticleGroup *);
+typedef void (* SHENMUE_DC_PTR32 WeatherRainParticleUpdate)(WeatherRainParticle *, WeatherParticleGroup *);
+typedef void (* SHENMUE_DC_PTR32 WeatherRippleParticleUpdate)(WeatherRippleParticle *, WeatherParticleGroup *);
 struct WeatherRainParticle {
     std::uint32_t flags;
     WeatherRainParticleUpdate update;
@@ -44,8 +44,8 @@ struct WeatherRippleParticle {
         std::int32_t angleZ;
     };
     union {
-        std::uint32_t *colourRampEntry;
-        const std::uint32_t *colour;
+        std::uint32_t * SHENMUE_DC_PTR32 colourRampEntry;
+        const std::uint32_t * SHENMUE_DC_PTR32 colour;
     };
     union {
         float age;
@@ -67,7 +67,7 @@ struct WeatherRippleDrawState {
     std::int32_t controls[3];
     std::int32_t characterLayer;
     std::uint32_t retainedState;
-    void *texture;
+    void * SHENMUE_DC_PTR32 texture;
 };
 typedef char Layout_weather_particles_dc_0[(sizeof(WeatherRainParticle) == 0x20) ? 1 : -1];
 typedef char Layout_weather_particles_dc_1[(offsetof(WeatherRainParticle, update) == 4) ? 1 : -1];
@@ -153,12 +153,12 @@ void UpdateWeatherParticleGroups();
 void WeatherParticle_Callback(void *groups);
 #endif
 struct WeatherParticleGroup {
-    WeatherParticleGroup *next;
-    WeatherParticleGroup *previous;
+    WeatherParticleGroup * SHENMUE_DC_PTR32 next;
+    WeatherParticleGroup * SHENMUE_DC_PTR32 previous;
     std::uint32_t rainFlags;
-    WeatherRainParticle *rainParticles;
+    WeatherRainParticle * SHENMUE_DC_PTR32 rainParticles;
     std::int32_t rainCapacity, rainLiveCount, rainDrawCount;
-    WeatherFloat *rainCountLflt;
+    WeatherFloat * SHENMUE_DC_PTR32 rainCountLflt;
     std::int32_t rainCurrentCount;
     float rainVerticalSpan;
     Vector3 rainMotion;
@@ -174,9 +174,9 @@ struct WeatherParticleGroup {
     Vector3 filteredRainMotion;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     std::uint32_t snowFlags;
-    WeatherRainParticle *snowParticles;
+    WeatherRainParticle * SHENMUE_DC_PTR32 snowParticles;
     std::int32_t snowCapacity, snowLiveCount, snowDrawCount;
-    WeatherFloat *snowCountLflt;
+    WeatherFloat * SHENMUE_DC_PTR32 snowCountLflt;
     std::int32_t snowCurrentCount;
     float snowVerticalSpan;
     Vector3 snowMotion;
@@ -189,15 +189,15 @@ struct WeatherParticleGroup {
     std::byte retainedRainDrift[0x64];
 #endif
     std::uint32_t rippleFlags;
-    WeatherRippleParticle *rippleParticles;
+    WeatherRippleParticle * SHENMUE_DC_PTR32 rippleParticles;
     std::int32_t rippleCapacity, rippleLiveCount, rippleDrawCount;
-    WeatherFloat *rippleCountLflt;
+    WeatherFloat * SHENMUE_DC_PTR32 rippleCountLflt;
     std::int32_t rippleCurrentCount;
     WeatherParticlePacket ripplePacket;
     std::uint32_t rippleColour;
     float rippleDeltaTime;
     float cameraY;
-    std::uint32_t *rippleColourRamp;
+    std::uint32_t * SHENMUE_DC_PTR32 rippleColourRamp;
     WeatherRippleDrawState rippleDrawState;
     float spawnVolume;
     float boundsMaxY, boundsMinY, boundsMaxX, boundsMinX, boundsMaxZ, boundsMinZ;
@@ -225,27 +225,27 @@ typedef char Layout_weather_particles_dc_27[(offsetof(WeatherParticleGroup, boun
 typedef char Layout_weather_particles_dc_28[(offsetof(WeatherParticleGroup, clipA) == 0x170) ? 1 : -1];
 typedef char Layout_weather_particles_dc_29[(offsetof(WeatherParticleGroup, clipB) == 0x1b8) ? 1 : -1];
 struct WeatherFixcNode {
-    WeatherFixcNode *previous;
-    WeatherFixcNode *next;
+    WeatherFixcNode * SHENMUE_DC_PTR32 previous;
+    WeatherFixcNode * SHENMUE_DC_PTR32 next;
     std::int32_t index;
     union Payload {
-        void *pointer;
+        void * SHENMUE_DC_PTR32 pointer;
         float scalar;
         std::int32_t integer;
     } payload;
 };
 struct WeatherFixcOwner {
     std::uint32_t mode;
-    void *cara;
-    WeatherFixcNode *windList;
+    void * SHENMUE_DC_PTR32 cara;
+    WeatherFixcNode * SHENMUE_DC_PTR32 windList;
 };
 struct WeatherRainOwner {
-    WeatherParticleGroup *rain0;
-    WeatherParticleGroup *rain1;
+    WeatherParticleGroup * SHENMUE_DC_PTR32 rain0;
+    WeatherParticleGroup * SHENMUE_DC_PTR32 rain1;
     std::uint32_t mode;
-    void *storage;
-    WeatherParticleGroup *rippleGroup;
-    WeatherParticleGroup *rippleGroup1;
+    void * SHENMUE_DC_PTR32 storage;
+    WeatherParticleGroup * SHENMUE_DC_PTR32 rippleGroup;
+    WeatherParticleGroup * SHENMUE_DC_PTR32 rippleGroup1;
     std::int32_t frustumFov;
 };
 typedef char Layout_weather_particles_dc_30[(sizeof(WeatherFixcNode) == 0x10) ? 1 : -1];

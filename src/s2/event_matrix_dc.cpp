@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/event_matrix_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -75,7 +78,11 @@ float FixedAngleSin(std::uint16_t angle) {
     const float tangent = reduced / (1.0f - fraction);
     const float doubled = tangent + tangent;
     float denominator = 1.0f;
+#if SHENMUE_DC_HOST
+    denominator = ::fmaf(tangent, tangent, denominator);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%1,%0" : "+f"(denominator) : "f"(tangent) : "fr0");
+#endif
     const float result = doubled / denominator;
     return (quadrant & 1) ? -result : result;
 }

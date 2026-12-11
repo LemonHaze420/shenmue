@@ -33,11 +33,11 @@ struct WeatherChannelOverrideState {
 SHENMUE_WEATHER_CHECK(sizeofWeatherChannelOverrideStateCheck, sizeof(WeatherChannelOverrideState) == 0x14);
 struct WeatherDefinitionFile {
     std::uint32_t original, size;
-    std::byte *data;
-    std::uint32_t *cloudNodes, *rainNodes, *snowNodes;
+    std::byte * SHENMUE_DC_PTR32 data;
+    std::uint32_t * SHENMUE_DC_PTR32 cloudNodes, * SHENMUE_DC_PTR32 rainNodes, * SHENMUE_DC_PTR32 snowNodes;
     std::int32_t cloudCount, rainCount, snowCount;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::uint32_t *forecastNodes;
+    std::uint32_t * SHENMUE_DC_PTR32 forecastNodes;
     std::int32_t forecastCount;
 #endif
 };
@@ -48,35 +48,35 @@ SHENMUE_WEATHER_CHECK(offsetofWeatherDefinitionFileforecastNodesCheck, offsetof(
 SHENMUE_WEATHER_CHECK(sizeofWeatherDefinitionFileCheck, sizeof(WeatherDefinitionFile) == 0x24);
 #endif
 struct WeatherTable {
-    const std::byte *rows;
+    const std::byte * SHENMUE_DC_PTR32 rows;
     std::int32_t count;
 };
 SHENMUE_WEATHER_CHECK(sizeofWeatherTableCheck, sizeof(WeatherTable) == 8);
 
 struct WeatherTimeline {
-    const std::uint32_t *nodes;
-    const std::uint32_t *current;
+    const std::uint32_t * SHENMUE_DC_PTR32 nodes;
+    const std::uint32_t * SHENMUE_DC_PTR32 current;
     std::int32_t nodeCount;
     float blend;
     float intensity;
 };
 struct WeatherMonth {
-    const std::uint8_t *days;
+    const std::uint8_t * SHENMUE_DC_PTR32 days;
     std::int32_t dayCount;
 };
 struct WeatherYear {
-    const WeatherMonth *months;
+    const WeatherMonth * SHENMUE_DC_PTR32 months;
     std::int32_t monthCount;
 };
 struct WeatherData {
     std::int32_t baseYear, year, month, day;
-    WeatherTimeline *timelines[4];
-    const WeatherYear *years;
+    WeatherTimeline * SHENMUE_DC_PTR32 timelines[4];
+    const WeatherYear * SHENMUE_DC_PTR32 years;
     std::int32_t yearCount;
     std::uint32_t flags;
     float unknownValue;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    const std::uint32_t *forecastNodes;
+    const std::uint32_t * SHENMUE_DC_PTR32 forecastNodes;
     std::int32_t forecastNodeCount;
 #endif
 };

@@ -92,8 +92,8 @@ struct HandWatchControl {
 #if SHENMUE_IS_PC
     std::uint32_t reserved24;
 #endif
-    MT7Node *root;
-    MT7Model *reader;
+    MT7Node * SHENMUE_DC_PTR32 root;
+    MT7Model * SHENMUE_DC_PTR32 reader;
     Vector3 savedCameraPosition;
     Vector3 savedCameraTarget;
     std::int32_t savedPerspective;
@@ -108,7 +108,7 @@ struct HandWatchControl {
 #if SHENMUE_IS_PC
     std::uint32_t reserved64;
 #endif
-    HLib::Task *task;
+    HLib::Task * SHENMUE_DC_PTR32 task;
     std::uint32_t flags;
 };
 #pragma pack(pop)

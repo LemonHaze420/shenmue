@@ -14,7 +14,7 @@ namespace s2 {
 struct LcdmTaskData {
     std::int8_t vibrationState;
     std::byte retained01[3];
-    const std::uint8_t *vibrationCursor;
+    const std::uint8_t * SHENMUE_DC_PTR32 vibrationCursor;
     std::int16_t vibrationFrames;
     std::uint8_t vibrationPacket[4];
     std::byte retained0e[2];
@@ -22,11 +22,11 @@ struct LcdmTaskData {
     std::uint8_t pixels[48 * 32];
     std::uint8_t width, height;
     std::byte retained616[0xc2];
-    std::byte *resource;
-    const std::uint8_t *images[19];
+    std::byte * SHENMUE_DC_PTR32 resource;
+    const std::uint8_t * SHENMUE_DC_PTR32 images[19];
     std::uint8_t largeDigitsHigh[10][44], largeDigitsLow[10][44];
     std::uint8_t smallDigitsHigh[10][20], smallDigitsLow[10][20];
-    const std::uint8_t *moveGlyphs[9], *orderedMoveGlyphs[8];
+    const std::uint8_t * SHENMUE_DC_PTR32 moveGlyphs[9], * SHENMUE_DC_PTR32 orderedMoveGlyphs[8];
     std::uint8_t moveGlyphIndices[8];
 };
 typedef char Layout_lcdm_dc_0[(sizeof(LcdmTaskData) == 0xc74) ? 1 : -1];

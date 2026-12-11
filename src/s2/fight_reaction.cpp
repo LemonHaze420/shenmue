@@ -958,7 +958,7 @@ struct FightAiInputSequence {
 
 struct FightAiSlot {
     std::uint32_t id;
-    FightActorRuntimePrefix *actor;
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 actor;
     std::uint32_t parameter08;
     float assistWindowDefault, assistWindowGuard;
     std::uint16_t facingLimit, turningLimit, hitTimerMaximum, guardTimerMaximum, commandDelay;
@@ -999,11 +999,11 @@ typedef char FightAiSlotPhaseCheck[offsetof(FightAiSlot, phases) == 0xfd ? 1 : -
 typedef char FightAiSlotInputCheck[offsetof(FightAiSlot, inputTicks) == 0x78 ? 1 : -1];
 
 struct FightAiBehaviour {
-    std::int8_t (*predicate)(FightActorRuntimePrefix *, FightAiSlot *);
-    void (*post)(FightActorRuntimePrefix *, FightAiSlot *);
+    std::int8_t (* SHENMUE_DC_PTR32 predicate)(FightActorRuntimePrefix *, FightAiSlot *);
+    void (* SHENMUE_DC_PTR32 post)(FightActorRuntimePrefix *, FightAiSlot *);
 };
 
-typedef const std::uint8_t *FightReactionPc;
+typedef const std::uint8_t * SHENMUE_DC_PTR32 FightReactionPc;
 
 struct FightReactionInput {
     std::uint16_t mask, sector, pressed, released;
@@ -5020,7 +5020,7 @@ select:
 void vfUpdateMain(FightActorRuntimePrefix *self) {
     fightAiGame = self->game;
     FightRuntimePrefix *const game = fightAiGame;
-    FightActorRuntimePrefix *const *const actor = &game->actors[SHENMUE_REACTION_VALUE(std::int8_t, self, 1)];
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 const *const actor = &game->actors[SHENMUE_REACTION_VALUE(std::int8_t, self, 1)];
     FightAiSlot &slot = *static_cast<FightAiSlot *>(game->actorSlots[self->groupIndex]);
     FightActorRuntimePrefix *const other = *actor;
     const std::int8_t *const parameters = reinterpret_cast<const std::int8_t *>(self->motionParameters);

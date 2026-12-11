@@ -25,11 +25,11 @@ struct TitleDisplayData {
 };
 
 struct TitleControlData {
-    HLib::Task *titleSequenceTask;
+    HLib::Task * SHENMUE_DC_PTR32 titleSequenceTask;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     HLib::Task *screenFilmTask;
 #endif
-    TitleDisplayData *display;
+    TitleDisplayData * SHENMUE_DC_PTR32 display;
     std::int32_t retainedState;
     std::int32_t state;
     std::byte inheritedSaveBank[0xa000];
@@ -37,7 +37,7 @@ struct TitleControlData {
 
 struct TitleModuleWork {
     std::int32_t frames;
-    HLib::Task *screenFilmTask;
+    HLib::Task * SHENMUE_DC_PTR32 screenFilmTask;
 };
 
 typedef char Ownertitle_dchppLayoutCheck0[(sizeof(TitleDisplayData) == 0x64) ? 1 : -1];
@@ -142,10 +142,10 @@ void LoadTitleSoundProgram(std::int32_t sceneIndex);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct TitleDebugModule {
-    const char *name;
+    const char * SHENMUE_DC_PTR32 name;
     SystemModule module;
-    void (*control)();
-    std::int32_t (*initialize)();
+    void (* SHENMUE_DC_PTR32 control)();
+    std::int32_t (* SHENMUE_DC_PTR32 initialize)();
 };
 
 struct TitleMenuDispatchEntry {

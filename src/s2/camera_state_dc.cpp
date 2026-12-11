@@ -102,6 +102,9 @@
 
 namespace shenmue {
 namespace s2 {
+#if SHENMUE_DC_HOST
+typedef const void * SHENMUE_DC_PTR32 HostNativeSplinePointer;
+#endif
 
 namespace {
 
@@ -516,14 +519,23 @@ void camCtrlHandleStates(CameraRuntime &camera) {
         break;
     case 6:
         if (rebuild)
+#if SHENMUE_DC_HOST
+            camCtrlBuildScriptCamSpline(static_cast<std::int32_t>(camera.cameraId), *reinterpret_cast<const HostNativeSplinePointer *>(camera.splineState),
+                *reinterpret_cast<const HostNativeSplinePointer *>(camera.splineState + 4));
+#else
             camCtrlBuildScriptCamSpline(static_cast<std::int32_t>(camera.cameraId), *reinterpret_cast<const void *const *>(camera.splineState),
                 *reinterpret_cast<const void *const *>(camera.splineState + 4));
+#endif
         camCtrlHandleQueuedSpline();
         break;
     case 8:
         if (rebuild) {
             camCtrlCreateSpline(reinterpret_cast<const std::uint32_t *>(static_cast<std::uint32_t>(camera.cameraId)),
+#if SHENMUE_DC_HOST
+                *reinterpret_cast<const HostNativeSplinePointer *>(camera.splineState), *reinterpret_cast<const HostNativeSplinePointer *>(camera.splineState + 4));
+#else
                 *reinterpret_cast<const void *const *>(camera.splineState), *reinterpret_cast<const void *const *>(camera.splineState + 4));
+#endif
             camCtrlHandleQueuedSpline();
             camera.flags &= ~0x80000U;
         }
@@ -1468,7 +1480,11 @@ void camCtrlSetDistanceFromPlayerDefaults() {
     camera->contextMode = 0;
     camera->collisionPhase = 2;
     camera->interpolationTicks = 0;
+#if SHENMUE_DC_HOST
+    camera->targetCharacter = shen_name();
+#else
     camera->targetCharacter = __typeof__(camera->targetCharacter)();
+#endif
 }
 
 // @verified - d

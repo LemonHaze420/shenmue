@@ -5,6 +5,13 @@
 #if SHENMUE_S2_GCC295
 #include <stddef.h>
 
+#if SHENMUE_DC_HOST
+#include <cstddef>
+#include <cstdint>
+#if __cplusplus < 201703L
+namespace std { typedef unsigned char byte; }
+#endif
+#else
 namespace std {
 typedef signed char int8_t;
 typedef unsigned char uint8_t;
@@ -22,6 +29,8 @@ typedef unsigned char byte;
 typedef char FixedIntegerWidthCheck[sizeof(int8_t) == 1 && sizeof(int16_t) == 2 && sizeof(int32_t) == 4 && sizeof(int64_t) == 8 ? 1 : -1];
 typedef char PointerIntegerWidthCheck[sizeof(intptr_t) == sizeof(void *) && sizeof(uintptr_t) == sizeof(void *) ? 1 : -1];
 } // namespace std
+#endif
+
 
 #ifndef INT8_MIN
 #define INT8_MIN (-127 - 1)

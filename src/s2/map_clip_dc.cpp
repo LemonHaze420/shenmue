@@ -338,7 +338,7 @@ void BuildMapClipRecords(MT7Node *node) {
 void BuildMapModelCommandCells(std::int32_t index, std::int32_t count, std::int32_t dangers, std::int32_t wallsCount, std::int32_t cameraWallsCount) {
     MapCellOffset *cell;
     MapModelCommandCell *cells, *run;
-    MapModelClipRecord **output;
+    MapModelClipRecord * SHENMUE_DC_PTR32 *output;
     const MapModelClipRecord *clip;
     Vector4 *sphere;
     std::int32_t countCells, i, record, firstRecord;
@@ -349,7 +349,7 @@ void BuildMapModelCommandCells(std::int32_t index, std::int32_t count, std::int3
     SetMapModelCommandCellCount(countCells, index);
     cells = static_cast<MapModelCommandCell *>(HLib::AllocateTaskData((countCells + 1) * 12U, MAP_COMMAND_CELLS));
     SetMapModelCommandCells(cells, index);
-    output = static_cast<MapModelClipRecord **>(HLib::AllocateTaskData((count - dangers - wallsCount - cameraWallsCount + 1) * 4U, MAP_COMMAND_ROUTING));
+    output = static_cast<MapModelClipRecord * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData((count - dangers - wallsCount - cameraWallsCount + 1) * 4U, MAP_COMMAND_ROUTING));
     SetMapModelCommandRouting(output, index);
     cell = commandCells;
     MoveScreenSpaceCellFirst(countCells, cell);
@@ -430,7 +430,7 @@ void BuildMapModelCommandCells(std::int32_t index, std::int32_t count, std::int3
     slot.commandCellCount = static_cast<std::uint32_t>(countCells);
     slot.commandCells = static_cast<MapModelCommandCell *>(HLib::AllocateTaskData((countCells + 1) * 12U, MAP_COMMAND_CELLS));
     slot.commandRouting =
-        static_cast<MapModelClipRecord **>(HLib::AllocateTaskData((count - dangers - wallsCount - cameraWallsCount + 1) * 4U, MAP_COMMAND_ROUTING));
+        static_cast<MapModelClipRecord * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData((count - dangers - wallsCount - cameraWallsCount + 1) * 4U, MAP_COMMAND_ROUTING));
     MoveScreenSpaceCellFirst(countCells, commandCells);
     for (std::int32_t cell = 0; cell < countCells; ++cell) {
         slot.commandCells[cell].x = commandCells[cell].x;
@@ -438,7 +438,7 @@ void BuildMapModelCommandCells(std::int32_t index, std::int32_t count, std::int3
         slot.commandCells[cell].count = 0;
         slot.commandCells[cell].firstRecord = 0;
     }
-    MapModelClipRecord **output = slot.commandRouting;
+    MapModelClipRecord * SHENMUE_DC_PTR32 *output = slot.commandRouting;
     for (std::int32_t cell = 0; cell < countCells; ++cell) {
         MapModelCommandCell &run = slot.commandCells[cell];
         for (std::int32_t record = 0; record < count; ++record) {

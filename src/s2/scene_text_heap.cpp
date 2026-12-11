@@ -23,6 +23,9 @@ SceneTextHeap *AllocateSTCH() {
     SceneTextHeap *const heap = static_cast<SceneTextHeap *>(HLib::AllocateTaskData(sizeof(SceneTextHeap), SCENE_TEXT_HEAP));
     g_sceneTextHeap = heap;
     ClearSTCH();
+#if SHENMUE_DC_HOST
+    return heap;
+#endif
 #else
     g_sceneTextHeap = static_cast<SceneTextHeap *>(HLib::AllocateTaskData(sizeof(SceneTextHeap), SCENE_TEXT_HEAP));
     g_sceneTextHeapCursor = 0;

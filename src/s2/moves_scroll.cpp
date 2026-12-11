@@ -649,9 +649,9 @@ typedef char NativeWazamakiStateSizeCheck[(sizeof(NativeWazamakiState) == 0x48 &
 #endif
 
 struct NativeWazamakiPreview {
-    MT7Model *ryoModel, *groundModel;
-    Character *character;
-    MT7Node *ryoRoot, *groundRoot;
+    MT7Model * SHENMUE_DC_PTR32 ryoModel, * SHENMUE_DC_PTR32 groundModel;
+    Character * SHENMUE_DC_PTR32 character;
+    MT7Node * SHENMUE_DC_PTR32 ryoRoot, * SHENMUE_DC_PTR32 groundRoot;
     Vector3 position;
     Matrix4x4 rootTransform;
     float scale;

@@ -10,7 +10,7 @@ namespace s2 {
 #define MODEL_COMPONENT_REFB SHEN_NAME4('R', 'E', 'F', 'B')
 static const float reflectorBoardColourLimit = 0.3f, reflectorBoardFadeStep = 0.010714286f;
 struct ReflectorBoardWork {
-    void (*coreAssignment)(Character *);
+    void (* SHENMUE_DC_PTR32 coreAssignment)(Character *);
     float scale, colour[3];
     std::int32_t sector;
     std::uint32_t mode, lightType;

@@ -12,6 +12,8 @@ struct ShenAutoTestCaptureState {
     uint32_t phase;
     uint32_t submittedFrames;
 };
+
+#ifdef __cplusplus
 static_assert(sizeof(ShenAutoTestCaptureState) == 12);
 
 extern "C" {
@@ -37,5 +39,41 @@ inline bool FinishFrame() {
     g_shenAutoTestCapture.phase = 2;
     return true;
 }
+
+#else
+extern volatile struct ShenAutoTestCaptureState g_shenAutoTestCapture;
+
+#if SHENMUE_DC_HOST
+int dc_host_auto_test_new_game(void);
+void dc_host_auto_test_controlled(int controllable);
+void dc_host_auto_test_prompt(int prompt, int yes);
+#define NewGameScene() (dc_host_auto_test_new_game() != 0)
+#define ControlledFrame(controllable) dc_host_auto_test_controlled(controllable)
+#define PromptFrame(prompt, yes) dc_host_auto_test_prompt(prompt, yes)
+#else
+#define NewGameScene() 0
+#define ControlledFrame(controllable) ((void)(controllable))
+#define PromptFrame(prompt, yes) ((void)0)
+#endif
+
+static int TitleLatched(void) {
+    return g_shenAutoTestCapture.phase != 0;
+}
+
+static void LatchTitleFrame(int ready) {
+    if (ready && !TitleLatched() && !NewGameScene())
+        g_shenAutoTestCapture.phase = 1;
+}
+
+static int FinishFrame(void) {
+    if (g_shenAutoTestCapture.phase != 1)
+        return 0;
+    g_shenAutoTestCapture.submittedFrames = g_shenAutoTestCapture.submittedFrames + 1;
+    if (g_shenAutoTestCapture.submittedFrames < 8)
+        return 0;
+    g_shenAutoTestCapture.phase = 2;
+    return 1;
+}
+#endif
 
 #endif

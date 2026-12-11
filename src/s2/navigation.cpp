@@ -151,14 +151,14 @@ void NVW_CtrlNaviWindow_Callback(void *);
 struct NativeNaviWindowState {
     std::int32_t phase, page, requestedPage;
     std::uint32_t drawFlags;
-    HLib::Task *task;
+    HLib::Task * SHENMUE_DC_PTR32 task;
     std::int32_t savedNpcLoadState;
     std::uint32_t availablePages, availableEntries;
     std::int32_t selections[2];
     std::int32_t firstVisibleEntry, entryCount;
     std::int32_t mapHeight, mapWidth;
     float mapScaleX, mapScaleY;
-    void *mapImageData, *labelScratch, *dummySpriteData;
+    void * SHENMUE_DC_PTR32 mapImageData, * SHENMUE_DC_PTR32 labelScratch, * SHENMUE_DC_PTR32 dummySpriteData;
 };
 
 typedef char NativeNaviWindowSizeCheck[sizeof(NativeNaviWindowState) == 0x4c ? 1 : -1];

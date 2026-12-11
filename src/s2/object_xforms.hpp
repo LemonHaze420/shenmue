@@ -17,14 +17,18 @@ namespace s2 {
 #pragma pack(push, 4)
 #pragma pack(push, 4)
 union ObjectXFormsSource {
-    const Matrix4x4 *transform;
+    const Matrix4x4 * SHENMUE_DC_PTR32 transform;
     struct {
         std::int32_t boneIndex;
 #if SHENMUE_IS_PC
         std::uint32_t reserved54;
 #endif
     } motion;
+#if SHENMUE_DC_HOST
+    std::uint32_t raw;
+#else
     std::uintptr_t raw;
+#endif
 };
 
 struct ObjectXFormsParams {
@@ -41,7 +45,7 @@ struct ObjectXFormsParams {
     std::uint32_t reserved4c;
 #endif
     ObjectXFormsSource source;
-    Character *sourceCharacter;
+    Character * SHENMUE_DC_PTR32 sourceCharacter;
     std::uint32_t multiplySourceAlpha;
 #if SHENMUE_IS_PC
     std::uint32_t reserved64;

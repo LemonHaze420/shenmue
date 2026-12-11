@@ -15,7 +15,7 @@ namespace s2 {
 #define TELEPHONE_CORD_BASE shen_name(0x32353061U)
 
 struct TelephoneCordGeometry {
-    void *mesh;
+    void * SHENMUE_DC_PTR32 mesh;
     float segmentLength;
     std::int32_t segmentCount;
     float velocity;
@@ -24,9 +24,9 @@ struct TelephoneCordGeometry {
     float radius, height;
 };
 struct TelephoneCordTaskData {
-    Character *receiver, *base;
-    void *allocation;
-    MT7Node *root;
+    Character * SHENMUE_DC_PTR32 receiver, * SHENMUE_DC_PTR32 base;
+    void * SHENMUE_DC_PTR32 allocation;
+    MT7Node * SHENMUE_DC_PTR32 root;
     TelephoneCordGeometry geometry;
 };
 typedef char TelephoneCordGeometrySizeCheck[sizeof(TelephoneCordGeometry) == 0x4c ? 1 : -1];

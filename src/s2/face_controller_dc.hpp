@@ -24,8 +24,8 @@ static const std::uint8_t facialModelCacheCount = 8;
 extern const char facialModelCacheEmptyName[5];
 static const char facialModelCachePersistentName[] = "YKB_F.MT7";
 struct FacialModelCacheEntry {
-    MT7Node *root;
-    MT7Model *model;
+    MT7Node * SHENMUE_DC_PTR32 root;
+    MT7Model * SHENMUE_DC_PTR32 model;
     char name[16];
     std::int16_t references;
     std::byte retained1a[2];
@@ -47,7 +47,7 @@ static const std::int16_t defaultFacialClip[6] = {-1, -1, 0, 0, 0, 0};
 struct FacialMorphVertex {
     Vector3 neutral, start, target;
     float weight0, weight1;
-    Vector3 *position;
+    Vector3 * SHENMUE_DC_PTR32 position;
 };
 typedef char Layout_face_controller_dc_4[(sizeof(FacialMorphVertex) == 0x30) ? 1 : -1];
 typedef char Layout_face_controller_dc_5[(offsetof(FacialMorphVertex, start) == 0x0c) ? 1 : -1];
@@ -60,7 +60,7 @@ struct FacialEyeControl {
     std::int16_t enabled;
     std::uint8_t rotationFlags, retainedFlags;
     Vector3 target;
-    MT7Node *headNode, *eyeNode;
+    MT7Node * SHENMUE_DC_PTR32 headNode, * SHENMUE_DC_PTR32 eyeNode;
     std::uint32_t retainedState;
     Vector3i headRotation, eyeRotation, targetHeadRotation, targetEyeRotation, headRotationStep;
     std::int32_t eyeRotationStep[2];
@@ -68,7 +68,7 @@ struct FacialEyeControl {
     std::int16_t transitionFrames, elapsedFrames;
 };
 struct FacialTaskData {
-    const std::int16_t *clip;
+    const std::int16_t * SHENMUE_DC_PTR32 clip;
     std::int32_t clipFrame, clipDuration, blinkInterval, blinkFrame, retainedState, enabled, clipLeadIn;
     std::uint16_t focusId, retainedFocusState;
     FacialEyeControl eyes;
@@ -135,7 +135,7 @@ void SetUpperFacialExpression(Character *character, std::int32_t expression, std
 void SetLowerFacialExpression(Character *character, std::int32_t expression, std::int32_t transitionFrames, float scale);
 void SetHighModelAndFaceFlagsForChara(Character *character, std::int32_t expression, std::int32_t transitionFrames, float scale);
 void SetFacialMouthExpression(Character *character, std::int32_t expression, std::int32_t transitionFrames, float scale);
-typedef void (*FacialShapeModifier)(const FacialModelData &, FacialMorphVertex &);
+typedef void (* SHENMUE_DC_PTR32 FacialShapeModifier)(const FacialModelData &, FacialMorphVertex &);
 extern FacialShapeModifier mouthModifiers[3];
 void SelectMouthModifiers(const FacialModelData &face);
 typedef std::int32_t FacialMouthExpression;

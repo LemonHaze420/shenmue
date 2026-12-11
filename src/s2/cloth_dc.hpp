@@ -41,10 +41,10 @@ struct ClothVertexState {
         std::uint32_t retainedFlags;
         std::int32_t moved;
     };
-    ClothVertexBinding *current, *previous;
+    ClothVertexBinding * SHENMUE_DC_PTR32 current, * SHENMUE_DC_PTR32 previous;
     Vector3 velocity;
     float aboveRestLength, leftRestLength, rightRestLength;
-    ClothVertexState *above, *below, *left, *right;
+    ClothVertexState * SHENMUE_DC_PTR32 above, * SHENMUE_DC_PTR32 below, * SHENMUE_DC_PTR32 left, * SHENMUE_DC_PTR32 right;
 };
 struct ClothVertexBinding {
     std::int16_t sourceOffset;
@@ -52,11 +52,11 @@ struct ClothVertexBinding {
     Vector3 position, normalEndpoint;
 };
 struct ClothLink {
-    ClothObject *primary;
-    MT7Node *node;
-    void *sourceMesh, *mesh;
-    std::byte *descriptorData;
-    ClothVertexBinding *bindings;
+    ClothObject * SHENMUE_DC_PTR32 primary;
+    MT7Node * SHENMUE_DC_PTR32 node;
+    void * SHENMUE_DC_PTR32 sourceMesh, * SHENMUE_DC_PTR32 mesh;
+    std::byte * SHENMUE_DC_PTR32 descriptorData;
+    ClothVertexBinding * SHENMUE_DC_PTR32 bindings;
 };
 struct ClothObject {
     shen_name token;
@@ -64,20 +64,20 @@ struct ClothObject {
     std::uint16_t flags, nodeId, descriptorIndex;
     std::byte retainedDescriptorState[2];
     std::int32_t vertexCount;
-    std::byte *descriptorData28, *descriptorData10;
-    void *boneBuffer, *sourceMesh, *mesh;
+    std::byte * SHENMUE_DC_PTR32 descriptorData28, * SHENMUE_DC_PTR32 descriptorData10;
+    void * SHENMUE_DC_PTR32 boneBuffer, * SHENMUE_DC_PTR32 sourceMesh, * SHENMUE_DC_PTR32 mesh;
     std::uint32_t meshSize;
-    MT7Node *node;
+    MT7Node * SHENMUE_DC_PTR32 node;
     std::int16_t bindingIndices[9];
     std::byte retainedRowState[2];
     float rowLengths[9];
-    ClothComponent *owner;
-    ClothLink *link;
-    ClothVertexBinding *bindings, *previousBindings;
-    ClothVertexState *vertices;
+    ClothComponent * SHENMUE_DC_PTR32 owner;
+    ClothLink * SHENMUE_DC_PTR32 link;
+    ClothVertexBinding * SHENMUE_DC_PTR32 bindings, * SHENMUE_DC_PTR32 previousBindings;
+    ClothVertexState * SHENMUE_DC_PTR32 vertices;
     std::byte retainedTransformState[4];
     Matrix4x4 transform;
-    void **columnLinks;
+    void * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 columnLinks;
 };
 struct ClothComponent {
     shen_name token;
@@ -86,18 +86,18 @@ struct ClothComponent {
     std::uint8_t assignMode;
     std::uint8_t resetCountdown;
     std::byte retainedAllocationState[3];
-    Character *owner;
-    MotionWork *motionWork;
-    void *boneBuffer;
-    const std::byte *boneRecords;
-    MT7Node *model;
-    ClothObject *cloths[4];
+    Character * SHENMUE_DC_PTR32 owner;
+    MotionWork * SHENMUE_DC_PTR32 motionWork;
+    void * SHENMUE_DC_PTR32 boneBuffer;
+    const std::byte * SHENMUE_DC_PTR32 boneRecords;
+    MT7Node * SHENMUE_DC_PTR32 model;
+    ClothObject * SHENMUE_DC_PTR32 cloths[4];
     shen_name character;
     float minimumCapsuleRadius;
     Vector3 windVelocity;
     float windStrength;
     std::int32_t oscillation, oscillationRotation;
-    std::byte *parameters, *source;
+    std::byte * SHENMUE_DC_PTR32 parameters, * SHENMUE_DC_PTR32 source;
     Vector3 windOffset;
     std::uint8_t savedParameters[3];
     std::byte retainedParameterState;

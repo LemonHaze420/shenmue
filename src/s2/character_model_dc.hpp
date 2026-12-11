@@ -15,7 +15,12 @@ extern std::int32_t g_characterVertexBlendEnabled, g_characterVertexBlendMode;
 extern Vector3 g_characterVertexAnchor;
 extern Matrix4x4 g_characterNodeRelativeTransform, g_characterParentRelativeTransform, g_characterVertexBlendTransform;
 extern const Matrix4x4 *g_characterSkinBoneSources[7];
-extern Matrix4x4 g_characterSkinBoneMatrices[7];
+#if SHENMUE_DC_HOST
+enum { kCharacterSkinMatrixCount = 8, kCharacterSkinMatrixFirst = 0 };
+#else
+enum { kCharacterSkinMatrixCount = 7, kCharacterSkinMatrixFirst = 1 };
+#endif
+extern Matrix4x4 g_characterSkinBoneMatrices[kCharacterSkinMatrixCount];
 struct MT7LinkedVertexData {
     shen_name type;
     Matrix4x4 bindTransform;

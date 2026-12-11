@@ -181,7 +181,7 @@ void BeginModelImageFileReads() {
 }
 
 // @verified - d
-void QueueModelImageFileRead(MT7Model **destination, const char *directory, const char *filename) {
+void QueueModelImageFileRead(MT7Model * SHENMUE_DC_PTR32 *destination, const char *directory, const char *filename) {
     ModelImageFileRead *read = reinterpret_cast<ModelImageFileRead *>(allocateInGlobalHeap(sizeof(ModelImageFileRead)));
     read->destination = destination;
     std::strcpy(read->directory, directory);
@@ -448,9 +448,9 @@ void ReleaseImageIndex(HLib::Task *task, const char *name) {
     for (index = 0; index < image->levelCount; ++index)
         RemoveImageString(manager, image->levels[index].filename);
     for (std::size_t rangeIndex113 = 0; rangeIndex113 < sizeof(manager->buckets) / sizeof((manager->buckets)[0]); ++rangeIndex113) {
-        ModelImageIndex *&bucket = (manager->buckets)[rangeIndex113];
+        ModelImageIndex * SHENMUE_DC_PTR32 &bucket = (manager->buckets)[rangeIndex113];
 
-        ModelImageIndex **link = &bucket;
+        ModelImageIndex * SHENMUE_DC_PTR32 *link = &bucket;
         while (*link && *link != image)
             link = &(*link)->next;
         if (*link) {
@@ -664,13 +664,13 @@ void ConfigureImageModuleVariants(ImageModuleComponent *image, HLib::Task *manag
     image->manager = manager;
     if (!count) {
         image->count = 1;
-        image->entries = static_cast<ModelManagerEntry **>(HLib::AllocateTaskData(sizeof(ModelManagerEntry *), MEMORY_HIMG));
+        image->entries = static_cast<ModelManagerEntry * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(sizeof(ModelManagerEntry *), MEMORY_HIMG));
         image->entries[0] = AllocateImageEntry(manager, name);
         SetImageEntrySelection(image->entries[0], 0, 63, 0);
         SetImageDistance(manager, image->entries[0], 1);
     } else {
         image->count = static_cast<std::uint8_t>(count);
-        image->entries = static_cast<ModelManagerEntry **>(HLib::AllocateTaskData(static_cast<std::uint32_t>(count) * 4U, MEMORY_HIMG));
+        image->entries = static_cast<ModelManagerEntry * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(static_cast<std::uint32_t>(count) * 4U, MEMORY_HIMG));
         for (std::int32_t index = 0; index < count; ++index) {
             image->entries[index] = AllocateImageEntry(manager, name);
             SetImageEntrySelection(image->entries[index], static_cast<std::uint32_t>(index + 1), 63, 0);

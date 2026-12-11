@@ -30,7 +30,7 @@ extern std::uint8_t mainIconPhase;
 extern std::uint32_t mainIconPhase;
 #endif
 struct IconPadControls {
-    PadControlEntry *current, *previous;
+    PadControlEntry * SHENMUE_DC_PTR32 current, * SHENMUE_DC_PTR32 previous;
 };
 extern IconPadControls g_iconPads;
 struct SleepActionState {
@@ -44,7 +44,7 @@ UI_LAYOUT(offsetof(SleepActionState, inputMode) == 5);
 UI_LAYOUT(offsetof(SleepActionState, x) == 8);
 UI_LAYOUT(offsetof(SleepActionState, depth) == 0x18);
 struct SleepActionPadControls {
-    PadControlEntry *previous, *current;
+    PadControlEntry * SHENMUE_DC_PTR32 previous, * SHENMUE_DC_PTR32 current;
 };
 extern SleepActionState g_sleepAction;
 extern SleepActionPadControls g_sleepActionPads;
@@ -137,7 +137,7 @@ struct NativeItemSelectorState {
     std::uint16_t retained0a;
     std::int32_t activeMenu;
     std::uint32_t actionResult, glowColour, exitFlags;
-    void *context;
+    void * SHENMUE_DC_PTR32 context;
     std::int32_t selectedItem, selectedIndex;
 };
 UI_LAYOUT(sizeof(NativeItemSelectorState) == 0x28);
@@ -146,10 +146,10 @@ UI_LAYOUT(offsetof(NativeItemSelectorState, context) == 0x1c);
 UI_LAYOUT(offsetof(NativeItemSelectorState, selectedItem) == 0x20);
 struct NativeUniqueItemAction {
     std::int32_t item;
-    std::int32_t (*begin)();
-    std::int32_t (*update)();
-    void (*complete)();
-    void (*cancel)(std::int32_t force);
+    std::int32_t (* SHENMUE_DC_PTR32 begin)();
+    std::int32_t (* SHENMUE_DC_PTR32 update)();
+    void (* SHENMUE_DC_PTR32 complete)();
+    void (* SHENMUE_DC_PTR32 cancel)(std::int32_t force);
 };
 UI_LAYOUT(sizeof(NativeUniqueItemAction) == 0x14);
 UI_LAYOUT(offsetof(NativeUniqueItemAction, begin) == 4);
@@ -164,9 +164,9 @@ struct NativeItemLookState {
     Vector3 eventPosition;
     std::int32_t lightYaw, cameraState, perspective, playerVisible, playerDisplay;
     Vector3 eye, target;
-    MT7Node *root;
-    MT7Model *model;
-    PadControlEntry *previousPad, *pad;
+    MT7Node * SHENMUE_DC_PTR32 root;
+    MT7Model * SHENMUE_DC_PTR32 model;
+    PadControlEntry * SHENMUE_DC_PTR32 previousPad, * SHENMUE_DC_PTR32 pad;
     std::uint32_t itemFlags;
 };
 UI_LAYOUT(sizeof(NativeItemLookState) == 0x68);

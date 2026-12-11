@@ -17,15 +17,15 @@ namespace s2 {
 using ::shenmue::shen_name;
 
 struct CharacterMapEntry {
-    CharacterMapEntry *next;
-    Character *character;
-    HLib::Task *task;
+    CharacterMapEntry * SHENMUE_DC_PTR32 next;
+    Character * SHENMUE_DC_PTR32 character;
+    HLib::Task * SHENMUE_DC_PTR32 task;
 };
 struct MapCharacterIterator {
     std::uint32_t flags;
     std::int32_t bucketIndex;
-    CharacterMapEntry *entry;
-    Character *character;
+    CharacterMapEntry * SHENMUE_DC_PTR32 entry;
+    Character * SHENMUE_DC_PTR32 character;
 };
 struct MapEventComponentState {
     std::uint32_t flags, currentRegion, mode;
@@ -34,19 +34,19 @@ struct MapEventComponentState {
 SHENMUE_MAP_CONTROL_LAYOUT(sizeof(MapEventComponentState) == 0x2c);
 SHENMUE_MAP_CONTROL_LAYOUT(offsetof(MapEventComponentState, enabledRegions) == 0x0c);
 struct MapControlData {
-    Character *ryo;
-    void *padControl;
-    HLib::Task *mapEventTask, *scenarioTask, *cameraTask, *retainedTaskA, *retainedTaskB, *modelManagerTask, *filmTask;
+    Character * SHENMUE_DC_PTR32 ryo;
+    void * SHENMUE_DC_PTR32 padControl;
+    HLib::Task * SHENMUE_DC_PTR32 mapEventTask, * SHENMUE_DC_PTR32 scenarioTask, * SHENMUE_DC_PTR32 cameraTask, * SHENMUE_DC_PTR32 retainedTaskA, * SHENMUE_DC_PTR32 retainedTaskB, * SHENMUE_DC_PTR32 modelManagerTask, * SHENMUE_DC_PTR32 filmTask;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::uint32_t retainedStateA, retainedStateB;
 #endif
-    void *clip;
-    HLib::Task *retainedTaskC, *retainedTaskD;
+    void * SHENMUE_DC_PTR32 clip;
+    HLib::Task * SHENMUE_DC_PTR32 retainedTaskC, * SHENMUE_DC_PTR32 retainedTaskD;
     std::uint32_t retainedStateC, retainedStateD;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    HLib::Task *unusedTask;
+    HLib::Task * SHENMUE_DC_PTR32 unusedTask;
 #endif
-    void *mapInfo;
+    void * SHENMUE_DC_PTR32 mapInfo;
     std::uint32_t retainedMapState;
     std::byte retainedAreaData[0x80];
     std::uint32_t flags;
@@ -55,7 +55,7 @@ struct MapControlData {
     SystemModule module;
     std::uint32_t statusFlags;
     CharacterNode characterControls[32];
-    CharacterMapEntry *characterBuckets[13];
+    CharacterMapEntry * SHENMUE_DC_PTR32 characterBuckets[13];
     std::uint32_t pendingCharacterCleanupCount;
     std::byte retainedCharacterState[0x20];
     std::int32_t sunLocation;

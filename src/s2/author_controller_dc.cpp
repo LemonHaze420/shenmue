@@ -177,7 +177,7 @@ struct AuthTransformPose {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct AuthPartsTaskData {
     std::int32_t state;
-    const AuthDynamicCommand *command;
+    const AuthDynamicCommand * SHENMUE_DC_PTR32 command;
     Vector3 position;
     Vector3i rotation;
     Vector3 positionStep;
@@ -580,7 +580,7 @@ void CreateScenarioCharacterId(HLib::Task *scenarioTask, shen_name name, Charact
 void UnassignScenarioCharacter(HLib::Task *scenarioTask, Character *character) {
     ScenarioTaskData *const scenario = static_cast<ScenarioTaskData *>(HLib::GetTaskParameter(scenarioTask));
     const std::uint32_t bucket = reinterpret_cast<std::uintptr_t>(character) % 13U;
-    ScenarioCharacterAssignment **link = &scenario->characterBuckets[bucket];
+    ScenarioCharacterAssignment * SHENMUE_DC_PTR32 *link = &scenario->characterBuckets[bucket];
     while (*link && (*link)->character != character)
         link = &(*link)->bucketNext;
     ScenarioCharacterAssignment *const assignment = *link;
@@ -606,7 +606,7 @@ shen_name scenGetCharaName(HLib::Task *scenarioTask, const Character *character)
     std::uint32_t bucket;
     scenario = static_cast<ScenarioTaskData *>(HLib::GetTaskParameter(scenarioTask));
     bucket = reinterpret_cast<std::uintptr_t>(character) % 13U;
-    ScenarioCharacterAssignment **link = &scenario->characterBuckets[bucket];
+    ScenarioCharacterAssignment * SHENMUE_DC_PTR32 *link = &scenario->characterBuckets[bucket];
     while (*link) {
         if ((*link)->character == character) {
             ScenarioCharacterAssignment *const assignment = *link;
@@ -1824,7 +1824,7 @@ static std::int32_t AuthDialogueCommand(std::int32_t phase, const std::int32_t *
     case 0: {
         g_authorController->dialogueFrames = static_cast<std::int32_t>(reinterpret_cast<const float *>(arguments)[4] * 30.0f);
         Character *const character = scenFindChara(g_authorController->task, shen_name(arguments[0]));
-        *reinterpret_cast<Character **>(&g_authorController->dialogueState) = character;
+        *reinterpret_cast<Character * SHENMUE_DC_PTR32 *>(&g_authorController->dialogueState) = character;
         if (!character)
             return 0;
         const std::int32_t index = arguments[1] * 4;

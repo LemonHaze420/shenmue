@@ -15,18 +15,18 @@ namespace shenmue { namespace s2 {
 struct Character;
 struct MotionWork;
 struct HandcuffConstraint {
-    HandcuffConstraint *peer;
-    Character *character;
+    HandcuffConstraint * SHENMUE_DC_PTR32 peer;
+    Character * SHENMUE_DC_PTR32 character;
     std::int32_t bone;
     float maximumDistance;
     std::uint32_t flags;
-    MT7Node *model;
+    MT7Node * SHENMUE_DC_PTR32 model;
 };
 struct HandcuffsTaskData {
-    MT7Node *highModel;
-    MT7Node *highChainLink;
-    MT7Node *lowModel;
-    MT7Node *lowChainLink;
+    MT7Node * SHENMUE_DC_PTR32 highModel;
+    MT7Node * SHENMUE_DC_PTR32 highChainLink;
+    MT7Node * SHENMUE_DC_PTR32 lowModel;
+    MT7Node * SHENMUE_DC_PTR32 lowChainLink;
     std::int32_t active;
     std::int32_t chainCount;
     HandcuffConstraint first;

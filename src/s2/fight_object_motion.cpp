@@ -52,7 +52,7 @@ std::uint32_t g_vf_hit_object_handled;
 struct StageObjectProbe {
     std::uint32_t flags;
     Vector3 previousPosition;
-    VOBJ_t *object;
+    VOBJ_t * SHENMUE_DC_PTR32 object;
     VFActor *actor;
 };
 
@@ -113,12 +113,12 @@ struct ObjectMotionKey {
 };
 
 struct ObjectMotionCurve {
-    const ObjectMotionKey *keys;
+    const ObjectMotionKey * SHENMUE_DC_PTR32 keys;
     std::int16_t cursor, count;
 };
 
 struct ObjectMotionTrack {
-    MT7Node *node;
+    MT7Node * SHENMUE_DC_PTR32 node;
     ObjectMotionCurve curves[6];
 };
 
@@ -1706,8 +1706,8 @@ namespace {
 struct StageObjectProbe {
     std::uint32_t flags;
     Vector3 previousPosition;
-    VOBJ_t *object;
-    FightActorRuntimePrefix *actor;
+    VOBJ_t * SHENMUE_DC_PTR32 object;
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 actor;
 };
 
 typedef char StageObjectProbeSizeCheck[sizeof(StageObjectProbe) == 24 ? 1 : -1];
@@ -2947,7 +2947,7 @@ void vfclUpdateStageObjectHitboxesPhysics(VFMA_t *game) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void vfclTriggerStageObjectHitReaction(FightRuntimePrefix *game) {
-    FightActorRuntimePrefix *actor;
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 actor;
     VOBJ_t *owner;
     std::int16_t angle;
     float vertical;

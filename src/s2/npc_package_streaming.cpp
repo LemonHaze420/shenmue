@@ -181,7 +181,11 @@ void CoreNPCTask();
 void UpdateNpcStreamThrottle(std::int32_t forceForecast);
 #endif
 
+#if SHENMUE_DC_HOST
+std::int32_t IsPlayerControlEnabled();
+#else
 bool IsPlayerControlEnabled();
+#endif
 
 Character *ctrlGetRootNode();
 

@@ -19,7 +19,7 @@ struct LegacyCollectionWork {
     std::int32_t selectedItem, firstItem, phase;
     std::uint32_t flags;
     std::int32_t count;
-    LegacyCollectionWindow *window;
+    LegacyCollectionWindow * SHENMUE_DC_PTR32 window;
     std::int32_t page;
 };
 typedef char LegacyCollectionWindowSizeCheck[sizeof(LegacyCollectionWindow) == 0x14 ? 1 : -1];

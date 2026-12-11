@@ -239,7 +239,7 @@ void *LoadHandPoseBank(std::int32_t act, shen_name area, const char *filename) {
         return 0;
     bank->previous = tail;
     bank->next = 0;
-    bank->poses = reinterpret_cast<const HandPoseSequenceHeader **>(data);
+    bank->poses = reinterpret_cast<const HandPoseSequenceHeader * SHENMUE_DC_PTR32 *>(data);
     bank->package = package;
     std::byte *const base = reinterpret_cast<std::byte *>(data);
     std::int32_t index = *data++;
@@ -555,7 +555,7 @@ void CharacterHandDirectCore(Character *character) {
         if (hand->pose.region || hand->pose.previousRegion)
             hand->primaryNode->mesh = state->meshCopy;
         else
-            hand->primaryNode->mesh = const_cast<std::uint32_t *>(state->meshBackup);
+            hand->primaryNode->mesh = const_cast<std::uint32_t * SHENMUE_DC_PTR32 >(state->meshBackup);
     }
     if (hand->previousCore)
         hand->previousCore(character);
@@ -1738,7 +1738,7 @@ std::uint32_t RetireHandModels(Character *character, CharacterHandComponent &han
         result = 1;
         if (pose.meshCopy && pose.meshBackup) {
             HLib::FreeTaskData(pose.meshCopy);
-            hand.primaryNode->mesh = const_cast<std::uint32_t *>(pose.meshBackup);
+            hand.primaryNode->mesh = const_cast<std::uint32_t * SHENMUE_DC_PTR32 >(pose.meshBackup);
             pose.meshBackup = 0;
             pose.meshCopy = 0;
         }

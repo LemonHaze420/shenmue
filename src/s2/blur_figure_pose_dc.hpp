@@ -26,16 +26,16 @@ struct FigurePose {
     std::int8_t entryIndex;
     std::int16_t counter;
     char filename[16];
-    MT7Node *targetRootInstance;
-    MT7Model *targetModelReader;
+    MT7Node * SHENMUE_DC_PTR32 targetRootInstance;
+    MT7Model * SHENMUE_DC_PTR32 targetModelReader;
     union {
         CharacterUpdateCallback previousModelCallback;
-        void (*previousCoreCallback)(Character *);
+        void (* SHENMUE_DC_PTR32 previousCoreCallback)(Character *);
     };
-    BlurWorkEntry *blurWork;
+    BlurWorkEntry * SHENMUE_DC_PTR32 blurWork;
     float maximumTime, time;
-    Character *character;
-    void *modelFile;
+    Character * SHENMUE_DC_PTR32 character;
+    void * SHENMUE_DC_PTR32 modelFile;
 };
 typedef char Layout_blur_figure_pose_dc_0[(sizeof(BlurWorkEntry) == 0x414) ? 1 : -1];
 typedef char Layout_blur_figure_pose_dc_1[(offsetof(BlurWorkEntry, boneTransforms) == 4) ? 1 : -1];

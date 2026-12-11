@@ -25,7 +25,7 @@ struct MemoCameraSave {
     Vector3 position, target;
 };
 struct MemoModelDrawContext {
-    MT7Node *root;
+    MT7Node * SHENMUE_DC_PTR32 root;
     Vector3 position;
     Vector3i rotation;
     float scale;

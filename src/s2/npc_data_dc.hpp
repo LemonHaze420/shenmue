@@ -23,7 +23,7 @@ enum Type { Empty, Requested, Ready, Attached };
 }
 struct NpcHumanPakSlot {
     NpcHumanPakState::Type state;
-    PakGlobalData *pak;
+    PakGlobalData * SHENMUE_DC_PTR32 pak;
 };
 SHENMUE_NPC_LAYOUT(sizeof(NpcHumanPakSlot) == 8);
 SHENMUE_NPC_LAYOUT(offsetof(NpcHumanPakSlot, pak) == 4);
@@ -60,15 +60,15 @@ std::int32_t CaptureNpcRouteSeedData(const NpcRouteLiveEntry *entry, std::uint32
 struct NpcAreaProfile {
     union {
         std::uint32_t selectorsOffset;
-        shen_name *selectors;
+        shen_name * SHENMUE_DC_PTR32 selectors;
     };
     union {
         std::uint32_t filenameOffset;
-        const char *filename;
+        const char * SHENMUE_DC_PTR32 filename;
     };
     union {
         std::uint32_t motionFilesOffset;
-        const char **motionFiles;
+        const char * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 motionFiles;
     };
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int16_t maximumLiveCount;
@@ -78,7 +78,7 @@ struct NpcAreaProfile {
     std::int16_t condition;
     union {
         std::uint32_t clipFilesOffset;
-        const char **clipFiles;
+        const char * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 clipFiles;
     };
     std::uint32_t reserved;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -127,13 +127,13 @@ struct Character;
 struct MotionWork;
 struct NpcRouteLiveEntry;
 struct NpcRouteSpline {
-    Vector3 *points;
+    Vector3 * SHENMUE_DC_PTR32 points;
     std::int32_t pointCount;
-    float *segmentLengths;
+    float * SHENMUE_DC_PTR32 segmentLengths;
     std::int16_t startConnections[4], endConnections[4];
     float connectionLengths[8];
-    float *laneBounds;
-    std::uint8_t *auxiliary;
+    float * SHENMUE_DC_PTR32 laneBounds;
+    std::uint8_t * SHENMUE_DC_PTR32 auxiliary;
     shen_name name;
     std::uint32_t flags;
 };
@@ -158,11 +158,11 @@ SHENMUE_NPC_LAYOUT(sizeof(NpcAreaRestriction) == 0x14);
 SHENMUE_NPC_LAYOUT(offsetof(NpcAreaRestriction, center) == 4);
 SHENMUE_NPC_LAYOUT(offsetof(NpcAreaRestriction, radius) == 0x10);
 struct NpcRouteStateContextPrefix {
-    NpcRouteLiveEntry *owner;
+    NpcRouteLiveEntry * SHENMUE_DC_PTR32 owner;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    MotionWork *motionWork;
+    MotionWork * SHENMUE_DC_PTR32 motionWork;
 #endif
-    const NpcRouteSpline *stateTable;
+    const NpcRouteSpline * SHENMUE_DC_PTR32 stateTable;
     std::int16_t startNode, endNode;
     std::uint8_t routeCount, activeRouteIndex;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -196,7 +196,7 @@ struct NpcRouteStateContextPrefix {
     shen_name scriptOwner;
     std::uint32_t flags, routeFlags, moveFlags;
     std::uint8_t phase, savedPhase, moveState, stairFlags;
-    NpcRouteLiveEntry *other;
+    NpcRouteLiveEntry * SHENMUE_DC_PTR32 other;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint8_t retained88, avoidanceFlags, avoidanceResult;
 #else
@@ -230,9 +230,9 @@ struct NpcRouteStateContextPrefix {
     std::uint16_t stuckCounter;
     Vector3 targetOrigin;
     std::int32_t arrivalYaw;
-    Vector3 *appliedMovement;
+    Vector3 * SHENMUE_DC_PTR32 appliedMovement;
     std::byte retained12c[4];
-    MotionWork *motionWork;
+    MotionWork * SHENMUE_DC_PTR32 motionWork;
 #else
     std::uint16_t motion, stuckCounter, arrivalYaw, arrivalState;
     Vector3 targetOrigin, sceneTarget, targetPosition;
@@ -268,7 +268,7 @@ struct NpcRouteStateContextPrefix {
     Vector3 stairTarget;
     std::int32_t stairYaw;
     float stairMotionFrames;
-    NpcRouteLiveEntry *followingEntry;
+    NpcRouteLiveEntry * SHENMUE_DC_PTR32 followingEntry;
     float followingDistance;
     std::int16_t routePath[72];
     std::int8_t routeConnections[72];
@@ -281,7 +281,7 @@ struct NpcRouteStateContextPrefix {
 };
 struct NpcTimedMotionSlotPrefix {
     shen_name name;
-    Character *character;
+    Character * SHENMUE_DC_PTR32 character;
     std::uint16_t occupied, motion;
     std::byte retained0c[4];
     TimedNodeMotion animation;
@@ -303,12 +303,12 @@ struct NpcLocalBranchTrigger {
 };
 struct NpcRouteLiveEntry {
     shen_name name;
-    Character *node;
-    MotionWork *motionWork;
+    Character * SHENMUE_DC_PTR32 node;
+    MotionWork * SHENMUE_DC_PTR32 motionWork;
     std::byte retained0c[4];
-    NpcRouteLiveEntry *previous, *next;
-    std::byte *scriptRecord;
-    std::int32_t (*stateCallback)(NpcRouteLiveEntry *entry);
+    NpcRouteLiveEntry * SHENMUE_DC_PTR32 previous, * SHENMUE_DC_PTR32 next;
+    std::byte * SHENMUE_DC_PTR32 scriptRecord;
+    std::int32_t (* SHENMUE_DC_PTR32 stateCallback)(NpcRouteLiveEntry *entry);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte retained20[4];
 #endif
@@ -342,10 +342,10 @@ struct NpcRouteLiveEntry {
 #else
     std::uint16_t visibilityCullCount;
 #endif
-    const NpcAreaAnimationScriptPrefix *specialAnimationContext;
+    const NpcAreaAnimationScriptPrefix * SHENMUE_DC_PTR32 specialAnimationContext;
     std::uint32_t retained2d0;
-    NpcRouteLiveEntry *areaPointPrevious, *areaPointNext;
-    NpcTimedMotionSlotPrefix *timedMotionHandle;
+    NpcRouteLiveEntry * SHENMUE_DC_PTR32 areaPointPrevious, * SHENMUE_DC_PTR32 areaPointNext;
+    NpcTimedMotionSlotPrefix * SHENMUE_DC_PTR32 timedMotionHandle;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t controlFlags;
     std::uint32_t attachmentFrameCounter;
@@ -400,11 +400,11 @@ struct NpcRouteLiveEntry {
 #endif
     std::int32_t waitStartTime, waitDuration;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    const std::byte *currentCommand, *branchCommandStart;
-    const std::byte *loopCommand;
-    const std::byte *nextTimedCommand;
+    const std::byte * SHENMUE_DC_PTR32 currentCommand, * SHENMUE_DC_PTR32 branchCommandStart;
+    const std::byte * SHENMUE_DC_PTR32 loopCommand;
+    const std::byte * SHENMUE_DC_PTR32 nextTimedCommand;
 #else
-    const std::byte *currentCommand, *branchCommandStart, *loopCommand, *nextTimedCommand;
+    const std::byte *SHENMUE_DC_PTR32 currentCommand, *SHENMUE_DC_PTR32 branchCommandStart, *SHENMUE_DC_PTR32 loopCommand, *SHENMUE_DC_PTR32 nextTimedCommand;
 #endif
     std::int32_t nextTimedCommandTime;
     shen_name loadHumanName;
@@ -466,7 +466,7 @@ struct NpcRouteResetEntry {
     shen_name character;
     union {
         std::int32_t nodeOffset;
-        Character *node;
+        Character * SHENMUE_DC_PTR32 node;
     };
     std::int32_t routeNode, parameter;
     std::uint32_t parameterStep;
@@ -476,8 +476,8 @@ struct NpcTransitionRuntimeSlot {
     shen_name character;
     Vector3 position;
     std::int16_t yaw, visibility;
-    const std::uint16_t *motionSequence;
-    Character *node;
+    const std::uint16_t * SHENMUE_DC_PTR32 motionSequence;
+    Character * SHENMUE_DC_PTR32 node;
     std::int8_t animationSlot, motionCursor;
     std::byte retained1e[2];
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -572,7 +572,7 @@ extern HLib::Task *npcRegistryTask;
 extern std::int32_t npcAuthoredEntryCount, npcRouteEntryCount, npcRouteTableReady;
 extern std::uint32_t npcFrameCount;
 extern std::int32_t npcScheduleRecordCount;
-extern std::byte **npcScheduleRecords;
+extern std::byte * SHENMUE_DC_PTR32 *npcScheduleRecords;
 extern NpcRouteSpline *npcScriptRouteTable;
 void InitializeNpcRouteContext(NpcRouteLiveEntry *entry);
 void ResetNpcRouteAvoidance(NpcRouteStateContextPrefix *context);
@@ -747,15 +747,15 @@ struct NpcAreaPoint;
 struct NpcFileState {
     std::byte retained00[4];
     union {
-        std::byte *binaryStorage;
-        std::uint32_t *binaryWords;
+        std::byte * SHENMUE_DC_PTR32 binaryStorage;
+        std::uint32_t * SHENMUE_DC_PTR32 binaryWords;
     };
-    NpcRouteSpline *routes;
-    NpcAreaPoint *points;
-    std::byte **records;
-    std::byte *origins;
-    NpcRouteResetGroupHeader *resetGroups;
-    std::byte *entries;
+    NpcRouteSpline * SHENMUE_DC_PTR32 routes;
+    NpcAreaPoint * SHENMUE_DC_PTR32 points;
+    std::byte * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 records;
+    std::byte * SHENMUE_DC_PTR32 origins;
+    NpcRouteResetGroupHeader * SHENMUE_DC_PTR32 resetGroups;
+    std::byte * SHENMUE_DC_PTR32 entries;
     std::int32_t act;
     shen_name area;
     char filename[32];

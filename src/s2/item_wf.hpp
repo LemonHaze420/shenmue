@@ -15,7 +15,7 @@ namespace s2 {
 struct NativeWfTaskData {
     std::int32_t state;
     std::uint32_t npcLoadState;
-    void *ptx;
+    void * SHENMUE_DC_PTR32 ptx;
     std::uint32_t flags, owned, learned;
     std::int32_t row, first;
     float remaining, x, y, velocity, retained30, retained34;

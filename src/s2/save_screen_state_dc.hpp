@@ -29,13 +29,13 @@ struct SaveGlyphRecord {
 struct SaveTaskData {
     std::byte resumeData[0x575];
     std::byte retained575[3];
-    const SaveGlyphRecord *glyphTables[3];
+    const SaveGlyphRecord * SHENMUE_DC_PTR32 glyphTables[3];
     std::int32_t textures[16];
     std::uint8_t choice;
     std::byte retained5c5[3];
     std::int32_t returnToGame, retained5cc;
-    PadControlEntry *padData, *previousPadData;
-    LegacyInputSlot *inputBuffer;
+    PadControlEntry * SHENMUE_DC_PTR32 padData, * SHENMUE_DC_PTR32 previousPadData;
+    LegacyInputSlot * SHENMUE_DC_PTR32 inputBuffer;
     HLib::TaskCallback updateCallback, preRenderCallback;
     std::int32_t frame, selectedSlot, discTextures[8];
     std::uint32_t previousHelpFlags;

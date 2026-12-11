@@ -96,7 +96,7 @@ namespace player_detail {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct RyoBagForm {
     shen_name name;
-    MT7Model *model;
+    MT7Model * SHENMUE_DC_PTR32 model;
 };
 typedef char Layout_ryo_bag_form[(sizeof(RyoBagForm) == 8) ? 1 : -1];
 #endif

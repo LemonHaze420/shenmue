@@ -24,23 +24,23 @@ struct MazeRoad {
     Vector3 leftCentre, rightCentre;
 };
 struct MazeUnit {
-    MazeRoad *road;
+    MazeRoad * SHENMUE_DC_PTR32 road;
     std::int32_t numLists;
-    Vector3 **pointLists;
+    Vector3 * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 pointLists;
     std::int32_t modelIndex;
     std::int16_t pointCount, wallCount;
     Vector3 quad[4], points[3], walls[3][2];
 };
 struct MazePartition {
     std::int32_t count;
-    Vector3 *points;
+    Vector3 * SHENMUE_DC_PTR32 points;
 };
 struct MazeMarker {
     std::int32_t id, partition, element, reserved;
 };
 struct MazeTaskData {
     std::uint32_t reserved;
-    HLib::Task *task;
+    HLib::Task * SHENMUE_DC_PTR32 task;
 };
 typedef char MazeRoadSizeCheck[sizeof(MazeRoad) == 0x84 ? 1 : -1];
 typedef char MazeRoadPositionCheck[offsetof(MazeRoad, position) == 0x14 ? 1 : -1];

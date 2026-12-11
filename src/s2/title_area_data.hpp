@@ -23,7 +23,7 @@ struct TitleSceneGroup {
 #else
     std::byte reserved01[7];
 #endif
-    const TitleSceneEntry *scenes;
+    const TitleSceneEntry * SHENMUE_DC_PTR32 scenes;
 };
 #if SHENMUE_IS_DC
 typedef char TitleAreaLayoutCheck4[(sizeof(TitleSceneGroup) == 8) ? 1 : -1];

@@ -35,18 +35,18 @@ struct QronMapDefinition {
     shen_name areaId;
     float baseHeight;
     std::int32_t maximumFloor, minimumFloor;
-    const QronStairConnection *connections;
+    const QronStairConnection * SHENMUE_DC_PTR32 connections;
     std::int32_t lightIndex;
     std::uint32_t flags;
 };
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-typedef void (*QronFloorCallback)(Vector3 *, std::uint32_t);
+typedef void (* SHENMUE_DC_PTR32 QronFloorCallback)(Vector3 *, std::uint32_t);
 struct MT7Node;
 struct QronFloorProp {
     shen_name name;
     std::uint32_t floorMasks[4];
     std::int32_t aboveEnabled, currentEnabled, belowEnabled;
-    MT7Node *node;
+    MT7Node * SHENMUE_DC_PTR32 node;
 };
 struct QronFloorDescriptor {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -54,10 +54,10 @@ struct QronFloorDescriptor {
 #endif
     QronFloorCallback callback;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    void *floorData;
+    void * SHENMUE_DC_PTR32 floorData;
     shen_name fieldName;
 #else
-    QronFloorProp *props;
+    QronFloorProp * SHENMUE_DC_PTR32 props;
 #endif
 };
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -79,7 +79,7 @@ struct QronFloorRuntime {
     std::int32_t maximumFloor, minimumFloor;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     shen_name fieldName;
-    void *floorData;
+    void * SHENMUE_DC_PTR32 floorData;
 #endif
     float temporaryFloorHeight;
 #else
@@ -89,10 +89,10 @@ struct QronFloorRuntime {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     QronFloorCallback callback;
     std::uint32_t flags;
-    const QronStairConnection *connections;
+    const QronStairConnection * SHENMUE_DC_PTR32 connections;
     std::int32_t lightIndex;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    QronFloorProp *props;
+    QronFloorProp * SHENMUE_DC_PTR32 props;
 #endif
     std::int32_t previousIntersection;
     std::uint32_t savedMapSlots[5];

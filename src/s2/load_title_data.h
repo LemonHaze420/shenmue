@@ -8,8 +8,8 @@ namespace s2 {
 #endif
 
 typedef struct LoadTitleEntry {
-    const char *key;
-    const char *alias;
+    const char * SHENMUE_DC_PTR32 key;
+    const char * SHENMUE_DC_PTR32 alias;
 } LoadTitleEntry;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM

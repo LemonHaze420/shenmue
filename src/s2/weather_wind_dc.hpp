@@ -59,7 +59,7 @@ typedef char Layout_weather_wind_dc_3[(offsetof(WeatherWind, cooldownFramesRemai
 #else
 typedef char Layout_weather_wind_dc_3[(offsetof(WeatherWind, cooldownFramesRemaining) == 0x3c) ? 1 : -1];
 #endif
-extern WeatherWind *&weatherWind;
+extern WeatherWind * SHENMUE_DC_PTR32 &weatherWind;
 extern float *windProfileSamples, *windMappingTable, *windImpulseLut;
 extern float totalWindProfileWeight;
 extern std::int32_t windImpulseLutIndex;

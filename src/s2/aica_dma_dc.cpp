@@ -26,7 +26,11 @@ std::int32_t g_aicaDmaState = 0;
 // @verified - d
 std::uint32_t GetDmaInterruptMask() {
     std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     return (status & 0xf0U) >> 4;
 }
 

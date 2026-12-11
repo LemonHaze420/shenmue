@@ -438,7 +438,7 @@ ConversationBuffer *memoAudio;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct ProvisionalMemoTextureState {
     std::byte retained[4];
-    MemoTextureTaskData *data;
+    MemoTextureTaskData * SHENMUE_DC_PTR32 data;
     std::int32_t modelTextureCount;
 };
 typedef char MemoTextureStateSizeCheck[sizeof(ProvisionalMemoTextureState) == 12 ? 1 : -1];
@@ -467,11 +467,11 @@ std::int32_t memoModelTextureCount = 0;
 struct MemoWork {
     std::int16_t position, thickness, motion;
     MemoModelDrawContext draw;
-    MT7Model *model;
-    MT7Node *cover, *leftPages, *turningPage, *rightPages;
+    MT7Model * SHENMUE_DC_PTR32 model;
+    MT7Node * SHENMUE_DC_PTR32 cover, * SHENMUE_DC_PTR32 leftPages, * SHENMUE_DC_PTR32 turningPage, * SHENMUE_DC_PTR32 rightPages;
     float pageOffset, pageStep, motionFrame, motionStep;
     std::int32_t turnFrames, turnDelay, turnCounter, turnAngle;
-    MemoCameraSave *savedCamera;
+    MemoCameraSave * SHENMUE_DC_PTR32 savedCamera;
 };
 typedef char MemoWorkSizeCheck[sizeof(MemoWork) == 0x74 ? 1 : -1];
 
@@ -1773,7 +1773,7 @@ void RenderMemoNotebookPages() {
             std::array<std::byte, 0x84> targets{};
             std::memcpy(targets.data(), &memoPages.targets[bank][index], sizeof(std::uint32_t));
             d3t::SetRenderTargets(context, targets);
-#if defined(_WIN32) || defined(SHENMUE_NULL_LIBRARY)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE) || defined(SHENMUE_NULL_LIBRARY)
             constexpr std::array<float, 4> transparent{};
             d3t::UnmapAndClearViews(context, memoPages.targets[bank][index], 0, transparent.data());
 #endif

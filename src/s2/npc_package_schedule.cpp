@@ -5057,7 +5057,7 @@ void UpdateNpcStreamThrottle(std::int32_t forceForecast) {
 #endif
 
 // @verified - d
-void InitializeNpcRouteEntries(std::byte **records, NpcRouteSpline *routes, std::int32_t reload) {
+void InitializeNpcRouteEntries(std::byte * SHENMUE_DC_PTR32 *records, NpcRouteSpline *routes, std::int32_t reload) {
     std::int32_t index;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ResetNpcRuntime();
@@ -5119,7 +5119,7 @@ void InitializeNpcRouteEntries(std::byte **records, NpcRouteSpline *routes, std:
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-void RegisterAuthoredNpcEntries(std::byte **records, NpcRouteSpline *routes) {
+void RegisterAuthoredNpcEntries(std::byte * SHENMUE_DC_PTR32 *records, NpcRouteSpline *routes) {
     npcSpecialMotionEpoch = static_cast<std::uint32_t>(GetScenarioByteStat(0x30)) * 0x1000000U +
         static_cast<std::uint32_t>(GetScenarioByteStat(0x31)) * 0x10000U + static_cast<std::uint32_t>(GetScenarioByteStat(0x20)) * 0x100U +
         GetScenarioByteStat(0x21);

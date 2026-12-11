@@ -9,8 +9,8 @@ namespace s2 {
 
 struct PlayerMovementState {
     std::uint32_t flags;
-    Character *character;
-    MotionWork *motion;
+    Character * SHENMUE_DC_PTR32 character;
+    MotionWork * SHENMUE_DC_PTR32 motion;
     std::uint32_t dispatchMode;
     union {
         std::uint32_t state, requestedMode;
@@ -88,7 +88,7 @@ struct PlayerMovementState {
     std::byte retained12c[0xc];
     std::int16_t correctionCycleCount;
     std::uint16_t retained13a;
-    const std::byte *playerMotionFlagCommands, *playerMotionFlagCursor;
+    const std::byte * SHENMUE_DC_PTR32 playerMotionFlagCommands, * SHENMUE_DC_PTR32 playerMotionFlagCursor;
     float playerMotionFrame;
     float firstScale, secondScale;
     float rootMotionStep, previousFirstScale, verticalMotionScale, previousRigScale;
@@ -140,8 +140,8 @@ struct PlayerMotionRequest {
     std::uint32_t blocked;
     std::int16_t requestedYaw, currentYaw, targetYaw;
     std::uint16_t retained36;
-    MotionWork *motionWork;
-    Character *character;
+    MotionWork * SHENMUE_DC_PTR32 motionWork;
+    Character * SHENMUE_DC_PTR32 character;
     std::uint32_t turnMotion;
     std::int16_t authoredYaw;
     std::uint16_t retained46;

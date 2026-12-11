@@ -734,7 +734,7 @@ void cbEvaluateTargetPosOverride(void *parameters) {
     if (g_motionInitFlags & motionInitBaking)
         blend = 1.0f;
     float root[3], blended[3], difference[3], rest[3];
-    MotionRigChannel **rootChannels = reinterpret_cast<MotionWorkBindings *>(work)->targets[0].channels;
+    MotionRigChannel * SHENMUE_DC_PTR32 *rootChannels = reinterpret_cast<MotionWorkBindings *>(work)->targets[0].channels;
     std::int32_t axis = 0;
     root[axis] = blended[axis] = SampleMotionRigChannelAdvance(*rootChannels[axis]);
     root[1] = blended[1] = 0.0f;
@@ -746,7 +746,7 @@ void cbEvaluateTargetPosOverride(void *parameters) {
         blended[2] = (1.0f - blend) * rest[2] + root[2] * blend;
     }
     for (axis = 0; axis < 3; ++axis) {
-        difference[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]) - root[axis];
+        difference[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel * SHENMUE_DC_PTR32 *>(target)[axis + 1]) - root[axis];
         rest[axis] = pva[axis].w;
         output->data()[axis] = (1.0f - blend) * rest[axis] + blend * difference[axis] + blended[axis];
     }
@@ -777,7 +777,7 @@ void Motionwork_PelvisOverride(void *parameters) {
         blend = 1.0f;
     if (work->motionFlags & 2U) {
         for (std::int32_t axis = 0; axis < 3; ++axis) {
-            sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+            sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel * SHENMUE_DC_PTR32 *>(target)[axis + 1]);
             rest[axis] = pva[axis].w;
             output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
         }
@@ -818,7 +818,7 @@ void cbEvaluateLookAtOverride(void *parameters) {
     if (g_motionInitFlags & motionInitBaking)
         blend = 1.0f;
     for (std::int32_t axis = 0; axis < 3; ++axis) {
-        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel * SHENMUE_DC_PTR32 *>(target)[axis + 1]);
         rest[axis] = pva[axis].w;
         output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
     }
@@ -853,7 +853,7 @@ void Arm_TargetEffectorOverride(void *parameters) {
     if (g_motionInitFlags & motionInitBaking)
         blend = 1.0f;
     for (std::int32_t axis = 0; axis < 3; ++axis) {
-        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel * SHENMUE_DC_PTR32 *>(target)[axis + 1]);
         rest[axis] = pva[axis].w;
         output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
     }
@@ -909,7 +909,7 @@ void Motionwork_ChestIKEffectorOverride(void *parameters) {
     if (g_motionInitFlags & motionInitBaking)
         blend = 1.0f;
     for (std::int32_t axis = 0; axis < 3; ++axis) {
-        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel * SHENMUE_DC_PTR32 *>(target)[axis + 1]);
         rest[axis] = pva[axis].w;
         output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
     }
@@ -1661,7 +1661,7 @@ std::int32_t mtwkUpdateOverrideCallbacks(MotionWork *work) {
     if (FrameRig(work).useOverride)
         controllers = 9;
     for (controller = 0; controller < controllers; ++controller) {
-        Vector3 *const target = const_cast<Vector3 *>(work->activeConstraintTarget[controller]);
+        Vector3 *const target = const_cast<Vector3 * SHENMUE_DC_PTR32 >(work->activeConstraintTarget[controller]);
         if (target) {
             Matrix4x4::TransformPoint(*target, *target);
             work->latchedConstraintTarget[controller] = work->activeConstraintTarget[controller];
@@ -1936,13 +1936,13 @@ void mtwkProcessLayers(MotionWork *work) {
                 work->previousLayerSampleFrame[region] = g_motionRegionClocks[region]->current.ticksTime;
             MotionStreamContext context;
             if (region == 3)
-                UpdatePointersForCurrentFrame(&context, header, reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->armHandTracks[0])),
-                    reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->regionTrack[3])));
+                UpdatePointersForCurrentFrame(&context, header, reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->armHandTracks[0])),
+                    reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->regionTrack[3])));
             else if (region == 4)
-                UpdatePointersForCurrentFrame(&context, header, reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->armHandTracks[1])),
-                    reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->regionTrack[4])));
+                UpdatePointersForCurrentFrame(&context, header, reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->armHandTracks[1])),
+                    reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->regionTrack[4])));
             else
-                UpdatePointersForCurrentFrame(&context, header, 0, reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->regionTrack[region])));
+                UpdatePointersForCurrentFrame(&context, header, 0, reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->regionTrack[region])));
             flags = motionInitStream | motionInitChannels;
             if ((work->regionFlags[region] & MRF_LeadFoot) != MOTN_GetLeadFootFlag(work->queuedMotionId[region])) {
                 flags = motionInitStream | motionInitMirror | motionInitChannels;

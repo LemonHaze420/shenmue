@@ -178,7 +178,7 @@ void ClearTextureSurfacePacketState(std::uint32_t *material) {
 void InitializeDefaultTextureSurface() {
     kmCreateTextureSurface(
         &g_defaultTextureSurface.surface, kDefaultTextureImage.width, kDefaultTextureImage.height, static_cast<KMTEXTURETYPE>(kDefaultTextureImage.type));
-    kmLoadTexture(&g_defaultTextureSurface.surface, static_cast<Uint32 *>(const_cast<void *>(kDefaultTextureImage.pixels)));
+    kmLoadTexture(&g_defaultTextureSurface.surface, static_cast<Uint32 *>(const_cast<void * SHENMUE_DC_PTR32 >(kDefaultTextureImage.pixels)));
     BuildTextureSurfacePacketState(&g_defaultTextureSurface);
 }
 

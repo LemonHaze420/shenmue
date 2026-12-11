@@ -43,7 +43,7 @@ struct FireInstance {
     std::int16_t bone;
     Vector3 localPosition, worldPosition;
     float alpha, width, height;
-    Character *character;
+    Character * SHENMUE_DC_PTR32 character;
     float cameraOffset;
 };
 SHENMUE_PARTICLE_LAYOUT(sizeof(FireInstance) == 0x30);
@@ -57,19 +57,19 @@ SHENMUE_PARTICLE_LAYOUT(offsetof(FireInstance, character) == 0x28);
 SHENMUE_PARTICLE_LAYOUT(offsetof(FireInstance, cameraOffset) == 0x2c);
 struct SmokeTextureOwner {
     std::int32_t slot;
-    std::byte *pixels;
+    std::byte * SHENMUE_DC_PTR32 pixels;
     std::uint32_t colour;
     std::int16_t references;
     std::uint16_t activeEmitters;
 };
 struct SmokeEffect {
     std::int32_t slot, count;
-    dc::sdk::Particle *particles;
+    dc::sdk::Particle * SHENMUE_DC_PTR32 particles;
     Vector3 position, spawnVariance, velocity, velocityVariance;
     shen_name flags;
     float width, height, birthRate, initialScale, fadeFactor, expansion;
     std::uint32_t retained58;
-    SmokeTextureOwner *texture;
+    SmokeTextureOwner * SHENMUE_DC_PTR32 texture;
     std::int32_t profile;
     float floorHeight;
 };
@@ -78,14 +78,14 @@ struct FireEffect {
     std::uint32_t drawFlags;
     std::uint16_t flags;
     std::int16_t bone;
-    std::byte *pixels;
+    std::byte * SHENMUE_DC_PTR32 pixels;
     Vector3 localPosition, worldPosition;
     float width, height, alpha;
     std::uint32_t retained34;
-    Character *character;
+    Character * SHENMUE_DC_PTR32 character;
     float cameraOffset;
-    FireTrailEntry *trail;
-    FireInstance *instances;
+    FireTrailEntry * SHENMUE_DC_PTR32 trail;
+    FireInstance * SHENMUE_DC_PTR32 instances;
 };
 struct ParticleEmitterReference {
     std::uint32_t active;
@@ -100,7 +100,7 @@ struct ParticleEffectSlot {
     std::uint32_t retained00;
     std::int32_t link, textureSlot, state;
     HLib::TaskCallback callback;
-    void *data;
+    void * SHENMUE_DC_PTR32 data;
     shen_name token;
     std::uint32_t retained1c;
 };

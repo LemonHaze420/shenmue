@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/hand_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -95,6 +98,11 @@ void BuildHandJointTransform(float positionX, float positionY, float positionZ, 
 // @verified - d
 void PublishHandJointMatrix(std::int32_t joint) {
     matrix_stack::GetTranslation(g_handPoseJointPositions + joint);
+#if SHENMUE_DC_HOST
+    const Matrix4x4 source = g_handPoseJointCursor->inverseBind;
+    for (int row = 0; row < 4; ++row)
+        host_math::Transform(source.rows[row], g_handPoseMatrixOutput[joint].rows[row]);
+#else
     const float *source = g_handPoseJointCursor->inverseBind.rows[0].data();
     float *destination = g_handPoseMatrixOutput[joint].rows[0].data();
     for (std::int32_t row = 0; row < 4; ++row) {
@@ -104,6 +112,7 @@ void PublishHandJointMatrix(std::int32_t joint) {
             :
             : "fr0", "fr1", "fr2", "fr3", "memory");
     }
+#endif
 }
 
 std::int32_t InterpolateHandPoseChannel(std::int32_t count, const HandCubicKeyframe *keys, std::int32_t frame) {

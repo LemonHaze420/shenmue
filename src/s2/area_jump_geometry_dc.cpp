@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/area_jump_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -112,10 +115,18 @@ void AdvanceTimeForDistance(const Vector3 *position) {
     const float x = g_areaJumpCurrentPosition.x - position->x;
     const float z = g_areaJumpCurrentPosition.z - position->z;
     float distance = ((x) * (x) + (z * z));
+#if SHENMUE_DC_HOST
+    distance = ::sqrtf(distance);
+#else
     asm("fsqrt %0" : "+f"(distance));
+#endif
     const float minutes = distance * 0.22222222f;
     std::int32_t integer;
+#if SHENMUE_DC_HOST
+    integer = static_cast<std::int32_t>(minutes);
+#else
     asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(integer) : "f"(minutes) : "fpul");
+#endif
     shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(integer));
 }
 

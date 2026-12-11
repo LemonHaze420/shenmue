@@ -14,15 +14,15 @@ namespace s2 {
 
 struct WeatherAir {
     std::uint32_t lightIndex;
-    WeatherTable *tables;
+    WeatherTable * SHENMUE_DC_PTR32 tables;
     std::int32_t tableCount;
     std::uint32_t instruction;
     std::int32_t month, day, hour, minute, second, seconds;
     float cloud, rain, snow, auxiliary;
     std::int32_t cloudState, rainState, mode;
-    WeatherColour *primaryColours[3];
-    WeatherFloat *values[2];
-    WeatherColour *secondaryColours[3];
+    WeatherColour * SHENMUE_DC_PTR32 primaryColours[3];
+    WeatherFloat * SHENMUE_DC_PTR32 values[2];
+    WeatherColour * SHENMUE_DC_PTR32 secondaryColours[3];
 };
 typedef char Layout_weather_air_dc_0[(sizeof(WeatherAir) == 0x64) ? 1 : -1];
 typedef char Layout_weather_air_dc_1[(offsetof(WeatherAir, seconds) == 0x24) ? 1 : -1];

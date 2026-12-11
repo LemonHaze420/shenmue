@@ -4421,7 +4421,11 @@ void UpdateFieldFightCamera(FightRuntimePrefix *, FightActorRuntimePrefix *self,
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_DC_HOST
+std::int32_t camCtrlGetNextRoll();
+#else
 std::int16_t camCtrlGetNextRoll();
+#endif
 
 void UpdateQuadraticFightCamera(FightRuntimePrefix *game, FightActorRuntimePrefix *self, FightActorRuntimePrefix *other) {
     Vector3 position, linked, relative, direction, result, lifted;

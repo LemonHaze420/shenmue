@@ -41,7 +41,7 @@ struct CharacterControlModel {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::byte retained34[12];
 #endif
-    Character *owner;
+    Character * SHENMUE_DC_PTR32 owner;
     float groundHeight, previousGroundHeight, adjustedGroundHeight, previousAdjustedGroundHeight;
     std::int16_t groundPitch, groundYaw;
     float maximumStepHeight;

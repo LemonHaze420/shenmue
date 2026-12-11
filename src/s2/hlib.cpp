@@ -1,3 +1,7 @@
+#if SHENMUE_DC_HOST
+extern "C" void s2_host_update_timer();
+#include <cstdio>
+#endif
 #include "s2/hlib.hpp"
 #if !SHENMUE_S2_GCC295
 #include "s2/frame_pacing.hpp"
@@ -2236,6 +2240,11 @@ void ExecuteTasks() {
     HLib::CurrentTask = &HLib::taskStorage[0];
     for (;;) {
         g_currentTaskName = static_cast<std::uint32_t>(HLib::CurrentTask->taskToken);
+#if SHENMUE_DC_HOST
+        s2_host_update_timer();
+        static unsigned traceCount;
+        if (traceCount++ < 64) std::fprintf(stderr, "TASK token=%08x callback=%08x data=%08x\n", g_currentTaskName, static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(HLib::CurrentTask->activeCallback)), static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(HLib::CurrentTask->taskData)));
+#endif
         HLib::CurrentTask->activeCallback(HLib::CurrentTask->taskData);
         HLib::CurrentTask = HLib::CurrentTask->nextInQueue;
     }

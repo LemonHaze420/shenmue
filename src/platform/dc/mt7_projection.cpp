@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "platform/dc/mt7.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -102,7 +105,11 @@ void BuildMT7ViewportTransform(Matrix4x4 *matrix) {
     float y = matrix_stack::g_projectionViewportOriginY;
     const float half = 0.5f;
     const float height = matrix_stack::g_projectionViewportHeight;
+#if SHENMUE_DC_HOST
+    y = ::fmaf(height, half, y);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(y) : "f"(height), "f"(half) : "fr0");
+#endif
     *matrix = (Matrix4x4){SHEN_FIELD(rows){{SHEN_FIELD(x) halfWidth, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
         {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) halfHeight, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
         {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) - 0.5f, SHEN_FIELD(w) 0.0f},

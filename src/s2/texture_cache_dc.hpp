@@ -24,7 +24,7 @@ struct TextureIndexMap {
     std::uint32_t references;
     std::int32_t surface;
 };
-typedef const void *(*TextureSourceCallback)(const TextureImage *);
+typedef const void *(* SHENMUE_DC_PTR32 TextureSourceCallback)(const TextureImage *);
 TC_LAYOUT(sizeof(KMSURFACEDESC) == 0x20);
 TC_LAYOUT(sizeof(TextureCacheSurface) == 0x3c);
 TC_LAYOUT(offsetof(TextureCacheSurface, creationStatus) == 0x28);

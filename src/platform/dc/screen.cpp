@@ -11,7 +11,11 @@ namespace shenmue {
 namespace dc {
 namespace sdk {
 #if SHENMUE_IS_S2
+#if SHENMUE_DC_HOST
+extern "C" KMVERTEXBUFFDESC _nj_vertex_buffer_ asm("__nj_vertex_buffer_");
+#else
 extern "C" KMVERTEXBUFFDESC _nj_vertex_buffer_;
+#endif
 std::int32_t g_screenTextureError = 0;
 std::int32_t g_screenTextureTransformEnabled = 0;
 #endif
@@ -91,7 +95,11 @@ void SubmitScreenPacket(const std::uint32_t *words, std::uint32_t bytes) {
 // @verified - d
 void SubmitScreenTextureVertices(const float *vertices) {
     KMVERTEXBUFFDESC *const descriptor = &_nj_vertex_buffer_;
+#if SHENMUE_DC_HOST
+    SubmitScreenPacket(reinterpret_cast<const std::uint32_t *>(descriptor->pGlobalParam), descriptor->pCurrentListState->GlobalParamSize);
+#else
     SubmitScreenPacket(descriptor->pGlobalParam, descriptor->pCurrentListState->GlobalParamSize);
+#endif
     for (std::int32_t vertex = 0; vertex < 4; ++vertex, vertices += 7) {
         std::uint32_t packet[8];
         packet[0] = vertex == 3 ? 0xf0000000U : 0xe0000000U;

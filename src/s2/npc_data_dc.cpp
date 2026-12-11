@@ -102,7 +102,7 @@ std::int32_t npcScheduleRecordCount = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::byte **npcScheduleRecords = 0;
+std::byte * SHENMUE_DC_PTR32 *npcScheduleRecords = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -191,7 +191,7 @@ void DrawNpcTransitions();
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-void RegisterAuthoredNpcEntries(std::byte **records, NpcRouteSpline *routes);
+void RegisterAuthoredNpcEntries(std::byte * SHENMUE_DC_PTR32 *records, NpcRouteSpline *routes);
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -259,7 +259,7 @@ void LoadCurrentNpcSchedule(const char *filename, std::int32_t loadResources) {
         g_npcFileState.flags = g_npcFileState.binaryWords[1];
         if (g_npcFileState.version == 4) {
             npcScheduleRecordCount = g_npcFileState.binaryWords[2];
-            g_npcFileState.records = reinterpret_cast<std::byte **>(
+            g_npcFileState.records = reinterpret_cast<std::byte * SHENMUE_DC_PTR32 *>(
                 g_npcFileState.binaryStorage + g_npcFileState.binaryWords[3]);
             npcScheduleAreaPointCount = g_npcFileState.binaryWords[4];
             g_npcFileState.points = reinterpret_cast<NpcAreaPoint *>(
@@ -564,12 +564,12 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
                     profile->filenameOffset += reinterpret_cast<std::uintptr_t>(storage);
                 if (profile->motionFilesOffset) {
                     profile->motionFilesOffset += reinterpret_cast<std::uintptr_t>(storage);
-                    for (const char **file = profile->motionFiles; *file; ++file)
+                    for (const char * SHENMUE_DC_PTR32 *file = profile->motionFiles; *file; ++file)
                         *file = reinterpret_cast<const char *>(reinterpret_cast<std::uintptr_t>(storage) + reinterpret_cast<std::uintptr_t>(*file));
                 }
                 if (profile->clipFilesOffset) {
                     profile->clipFilesOffset += reinterpret_cast<std::uintptr_t>(storage);
-                    for (const char **file = profile->clipFiles; *file; ++file)
+                    for (const char * SHENMUE_DC_PTR32 *file = profile->clipFiles; *file; ++file)
                         *file = reinterpret_cast<const char *>(reinterpret_cast<std::uintptr_t>(storage) + reinterpret_cast<std::uintptr_t>(*file));
                 }
                 break;

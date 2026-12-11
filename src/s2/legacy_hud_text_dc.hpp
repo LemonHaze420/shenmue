@@ -19,9 +19,9 @@ struct LegacyHudText {
     float depth;
     std::uint32_t colour;
     float scaleX, scaleY, x, y, spacing;
-    void (*release)(LegacyHudText *);
-    void (*draw)(LegacyHudText *);
-    std::int8_t (*loadGlyph)(const void *);
+    void (* SHENMUE_DC_PTR32 release)(LegacyHudText *);
+    void (* SHENMUE_DC_PTR32 draw)(LegacyHudText *);
+    std::int8_t (* SHENMUE_DC_PTR32 loadGlyph)(const void *);
 };
 struct LegacyHudGlyphSlot {
     std::uint32_t colourCode;

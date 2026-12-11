@@ -11,7 +11,7 @@
 namespace shenmue {
 namespace s2 {
 struct BorrowedLegacySpriteSlot {
-    const std::uint16_t *rectangles;
+    const std::uint16_t * SHENMUE_DC_PTR32 rectangles;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     std::int16_t slot;
 #else

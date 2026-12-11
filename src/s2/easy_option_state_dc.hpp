@@ -21,7 +21,7 @@ extern EasyOptionState g_easyOptionState;
 bool IsEasyOptionActive();
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct PosePreviewRecord {
-    void *source, *model;
+    void * SHENMUE_DC_PTR32 source, * SHENMUE_DC_PTR32 model;
     char characterName[16];
     std::uint16_t state, retained1a;
 };

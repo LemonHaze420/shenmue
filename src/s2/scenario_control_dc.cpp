@@ -1294,10 +1294,19 @@ static inline std::uint8_t &ScenarioListenerLetter() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct ScenarioLineContext {
     std::byte retained00[0x14];
-    ScenarioDialogueCue *cueCursor;
+    ScenarioDialogueCue * SHENMUE_DC_PTR32 cueCursor;
     std::byte retained18[8];
     shen_name lastSpeaker;
 };
+#if SHENMUE_DC_HOST
+
+static_assert(sizeof(ScenarioEventContextPrefix) == (SHENMUE_KIND == SHENMUE_KIND_GAMEJAM ? 0x38 : 0x3c), "native scenario prefix extent");
+static_assert(offsetof(ScenarioEventContextPrefix, activeCharacter) == 0x18, "native active character slot");
+static_assert(offsetof(ScenarioEventContextPrefix, freeTalkCharacter) == 0x24, "native free talk character slot");
+static_assert(sizeof(ScenarioLineContext) == 0x24, "native scenario line view size");
+static_assert(offsetof(ScenarioLineContext, cueCursor) == 0x14, "native cue cursor slot");
+static_assert(offsetof(ScenarioLineContext, lastSpeaker) == 0x20, "native last speaker slot");
+#endif
 
 #define SCENARIO_LINE_CONTEXT (reinterpret_cast<ScenarioLineContext *>(g_scenarioEventContext))
 #define SCENARIO_CUE_CURSOR (SCENARIO_LINE_CONTEXT->cueCursor)
@@ -6075,7 +6084,11 @@ void scenProcessCharacterActionQueue() {
             g_scenarioFaceForwardMode = 1;
 #endif
         }
+#if SHENMUE_DC_HOST
+        std::int32_t acknowledgement[2] = {static_cast<std::int32_t>(g_scenarioActionCharacter), -10};
+#else
         std::int32_t acknowledgement[2] = {g_scenarioActionCharacter, -10};
+#endif
         WriteScenarioActionQueue(g_scenarioAcknowledgementQueueId, acknowledgement, sizeof(acknowledgement));
     }
 }
@@ -6274,7 +6287,11 @@ static void AcknowledgeScenarioPlayer(shen_name name) {
     if (control->ryo) {
         if (!g_scenarioRyoAcknowledged)
             g_scenarioRyoAcknowledged = 1;
+#if SHENMUE_DC_HOST
+        std::int32_t acknowledgement[2] = {static_cast<std::int32_t>(name), -1};
+#else
         std::int32_t acknowledgement[2] = {name, -1};
+#endif
         WriteScenarioActionQueue(g_scenarioAcknowledgementQueueId, acknowledgement, sizeof(acknowledgement));
     }
 }
@@ -6285,7 +6302,11 @@ static void AcknowledgeScenarioPlayer(shen_name name) {
 static void AcknowledgeScenarioLookRelease(shen_name name) {
     if (g_scenarioLookActive)
         RequestScenarioLookRelease(name);
+#if SHENMUE_DC_HOST
+    std::int32_t acknowledgement[2] = {static_cast<std::int32_t>(name), -2};
+#else
     std::int32_t acknowledgement[2] = {name, -2};
+#endif
     WriteScenarioActionQueue(g_scenarioAcknowledgementQueueId, acknowledgement, sizeof(acknowledgement));
 }
 #endif
@@ -6345,7 +6366,11 @@ static void RetireScenarioTalkParticipants(shen_name name) {
     if (g_scenarioLetterVisible)
         HideScenarioLetter();
     ResetScenarioInteractionState();
+#if SHENMUE_DC_HOST
+    std::int32_t acknowledgement[2] = {static_cast<std::int32_t>(name), -8};
+#else
     std::int32_t acknowledgement[2] = {name, -8};
+#endif
     WriteScenarioActionQueue(g_scenarioAcknowledgementQueueId, acknowledgement, sizeof(acknowledgement));
 }
 #endif

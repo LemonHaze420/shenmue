@@ -22,7 +22,7 @@ struct VFCollisionShape {
 };
 struct VFCLParticipantTmp {
     std::uint8_t type, index, link, retained03;
-    void *owner;
+    void * SHENMUE_DC_PTR32 owner;
     float x, z;
 };
 typedef FightCollisionRuntimePrefix VFCL_t;
@@ -65,9 +65,9 @@ struct FightStageObjectDefinition {
     std::int8_t hitDamage, guardState;
     std::int16_t hitParameter;
     std::int32_t motionTrackCount;
-    const ObjectMotionNode *motionNodes;
+    const ObjectMotionNode * SHENMUE_DC_PTR32 motionNodes;
     std::int32_t motionStep, motionFirstFrame, motionLastFrame;
-    const ObjectMotionRecord *motionKeys;
+    const ObjectMotionRecord * SHENMUE_DC_PTR32 motionKeys;
     std::uint32_t breakSound, hitSound, groundSound, launchSound;
     float groundOffset, responseCoefficient;
     std::int32_t rotationSpeed, launchYaw;
@@ -77,7 +77,7 @@ struct FightStageObjectRuntime {
     std::int8_t index;
     std::uint8_t state;
     std::byte retained02[2];
-    FightStageObjectDefinition *definition;
+    FightStageObjectDefinition * SHENMUE_DC_PTR32 definition;
     std::uint32_t motionFlags, reactionFlags;
     std::uint32_t contactState, contactSlotMask;
     Vector3 contactPosition;
@@ -88,17 +88,17 @@ struct FightStageObjectRuntime {
     Vector3i rotationImpulse;
     Vector3 position;
     std::int32_t yaw;
-    Character *model, *controlCharacter, *brokenModel;
+    Character * SHENMUE_DC_PTR32 model, * SHENMUE_DC_PTR32 controlCharacter, * SHENMUE_DC_PTR32 brokenModel;
     std::uint32_t savedControlFlags;
-    Character *reactingCharacter;
+    Character * SHENMUE_DC_PTR32 reactingCharacter;
     FightStageObjectWorldHitbox hitboxes[8];
 };
 struct ObjectMotionTrack;
 struct VOBJ_t {
     FightStageObjectRuntime object;
     std::int32_t motionFrame;
-    ObjectMotionTrack *motionTracks;
-    VOBJ_t *next;
+    ObjectMotionTrack * SHENMUE_DC_PTR32 motionTracks;
+    VOBJ_t * SHENMUE_DC_PTR32 next;
     Vector3 scaleTarget;
     std::uint16_t scaleTicks[3];
     std::byte retained182[2];
@@ -134,7 +134,7 @@ static const FightStageObjectDefaults stageObjectDefaults = {
     {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0.2f, 0}}, {2, 0x0006001eU, 0x1eU}};
 
 struct FightEntry {
-    Character *character;
+    Character * SHENMUE_DC_PTR32 character;
     std::uint8_t status;
     std::byte retained05[3];
     std::uint32_t hp;
@@ -186,7 +186,7 @@ std::uint8_t PublishFightFormation(Character *character, void *blocker, std::uin
 struct FightInstructionConfiguration {
     std::uint32_t character, secondCharacter;
     std::int16_t program, secondProgram;
-    std::byte *result;
+    std::byte * SHENMUE_DC_PTR32 result;
 };
 typedef char FightInstructionConfigurationSizeCheck[sizeof(FightInstructionConfiguration) == 0x10 ? 1 : -1];
 typedef char FightInstructionConfigurationResultCheck[offsetof(FightInstructionConfiguration, result) == 0x0c ? 1 : -1];

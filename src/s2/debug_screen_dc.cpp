@@ -115,7 +115,11 @@ volatile std::uint32_t *WriteDebugScreenGlyph(std::int32_t x, std::int32_t y, st
         output[5] = floatAsU32(static_cast<float>(x));
         output[6] = floatAsU32(g_debugScreenPrintDepth);
         output[7] = floatAsU32(right);
+#if SHENMUE_DC_HOST
+        s2_host_flush_store_queue(output);
+#else
         asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
         output += 8;
         output[0] = floatAsU32(bottom);
         // The rotated native path writes these lanes in the already submitted queue half.
@@ -140,7 +144,11 @@ volatile std::uint32_t *WriteDebugScreenGlyph(std::int32_t x, std::int32_t y, st
         output[5] = floatAsU32(static_cast<float>(y));
         output[6] = floatAsU32(g_debugScreenPrintDepth);
         output[7] = floatAsU32(right);
+#if SHENMUE_DC_HOST
+        s2_host_flush_store_queue(output);
+#else
         asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
         output += 8;
         output[0] = floatAsU32(bottom);
         output[1] = floatAsU32(g_debugScreenPrintDepth);
@@ -152,7 +160,11 @@ volatile std::uint32_t *WriteDebugScreenGlyph(std::int32_t x, std::int32_t y, st
         output[6] = firstUv | 0x3f800000U;
         output[7] = lastUv | 0x3f800000U;
     }
+#if SHENMUE_DC_HOST
+    s2_host_flush_store_queue(output);
+#else
     asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
     return output + 8;
 }
 
@@ -170,7 +182,11 @@ void DrawDebugScreenString(const char *text) {
     output[2] = g_debugScreenPrintHeader.textureMode;
     output[3] = g_debugScreenPrintHeader.texture;
     output[4] = g_debugScreenPrintHeader.colour;
+#if SHENMUE_DC_HOST
+    s2_host_flush_store_queue(output);
+#else
     asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
     output += 8;
     for (; *text; ++text) {
         if (*text == ' ')

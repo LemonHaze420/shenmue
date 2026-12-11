@@ -32,11 +32,11 @@ SHENMUE_MOTION_FILE_CONSTANT std::byte kEmptyMotionMarkerData[14] SHENMUE_MOTION
 
 struct BaseMotionFile {
     std::uint32_t handle;
-    void *data;
+    void * SHENMUE_DC_PTR32 data;
     std::uint16_t firstAnimation;
     std::uint16_t endAnimation;
-    BaseMotionFile *previous;
-    BaseMotionFile *next;
+    BaseMotionFile * SHENMUE_DC_PTR32 previous;
+    BaseMotionFile * SHENMUE_DC_PTR32 next;
     std::uint32_t dataSize;
 };
 SHENMUE_MOTION_FILE_LAYOUT(sizeof(BaseMotionFile) == 0x18);

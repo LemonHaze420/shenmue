@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+extern "C" __attribute__((noreturn)) void s2_host_reject_sh4_module(const char *);
+#endif
 #include "s2/system_modules_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -163,6 +166,9 @@ void OutRunInterruptNullsub() {
 }
 
 void BindArcadeHostImports(bool outRun) {
+#if SHENMUE_DC_HOST
+    s2_host_reject_sh4_module(outRun ? "OutRun" : "Space Harrier");
+#endif
     typedef std::int32_t (*UploadBank)(const std::uint32_t *, std::int32_t);
     const std::uintptr_t imports[kArcadeHostImportCount] = {reinterpret_cast<std::uintptr_t>(dc::sdk::kmRender),
         reinterpret_cast<std::uintptr_t>(dc::sdk::kmFlipFrameBuffer), reinterpret_cast<std::uintptr_t>(&dc::sdk::g_renderSubmissionActive),
@@ -517,9 +523,17 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
 namespace {
 inline void SetArcadeInterruptMask(std::uint32_t level) {
     std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status = (status & ~0xf0U) | level;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
     asm volatile("ldc %0,sr" : : "r"(status));
+#endif
 }
 
 struct HangOnRankingTable {
@@ -1068,7 +1082,11 @@ static void ResetMovieInterrupts() {
     status |= 0xf0;
     asm volatile("ldc %0,sr" : : "r"(status) : "memory");
     typedef void (*CacheConfigurator)(std::uint32_t);
+#if SHENMUE_DC_HOST
+    const CacheConfigurator configure = &ConfigureCpuCache;
+#else
     const CacheConfigurator configure = reinterpret_cast<CacheConfigurator>(reinterpret_cast<std::uintptr_t>(&ConfigureCpuCache) | 0xa0000000U);
+#endif
     configure(0);
     *reinterpret_cast<volatile std::uint32_t *>(0xa05f6914) = 0;
     *reinterpret_cast<volatile std::uint32_t *>(0xa05f6910) = 0;
@@ -1103,7 +1121,11 @@ static void BootMovieMonitor(const char *directory, const char *filename, std::u
     for (std::int32_t index = 0; index < 5; ++index)
         *entry++ = words[index];
     typedef void (*CacheConfigurator)(std::uint32_t);
+#if SHENMUE_DC_HOST
+    ConfigureCpuCache(0);
+#else
     reinterpret_cast<CacheConfigurator>(reinterpret_cast<std::uintptr_t>(&ConfigureCpuCache) | 0xa0000000U)(0);
+#endif
     *reinterpret_cast<volatile std::uint32_t *>(reinterpret_cast<std::uintptr_t>(&g_movieBootStatus) | 0xa0000000U) = (soundMode << 4) | movie | 0x12345600U;
     reinterpret_cast<void (*)()>(0x8c010000)();
 }

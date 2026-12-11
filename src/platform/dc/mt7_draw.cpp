@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "platform/dc/mt7.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -21,11 +24,18 @@ namespace {
 
 // @verified - d
 void TransformMT7Vector(const Vector3 &input, Vector3 &output) {
+#if SHENMUE_DC_HOST
+    const Vector4 value = {input.x, input.y, input.z, 0.0f};
+    Vector4 result;
+    host_math::Transform(value, result);
+    output = {result.x, result.y, result.z};
+#else
     const float *source = input.data();
     float *destination = output.data() + 3;
     asm volatile("fmov @%0+,fr4\n\tfmov @%0+,fr5\n\tfmov @%0+,fr6\n\tfldi0 fr7\n\tftrv xmtrx,fv4\n\t"
                  "fmov fr6,@-%1\n\tfmov fr5,@-%1\n\tfmov fr4,@-%1"
                  : "+r"(source), "+r"(destination) : : "fr4", "fr5", "fr6", "fr7", "memory");
+#endif
 }
 
 // @verified - d

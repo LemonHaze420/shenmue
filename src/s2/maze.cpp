@@ -406,7 +406,7 @@ void SetMazeRoadCount(std::int32_t block, std::int32_t count);
 MazeRoad *BuildMazeRoads(std::int32_t block, Vector3 *points, std::int32_t count);
 float MeasureMazeSpline(const Vector3 *points, std::int32_t count);
 std::int32_t PlaceMazeRoads(std::int32_t block, const Vector3 *points, std::int32_t count, MazeRoad *road);
-Vector3 **BuildMazeUnitPaths(const Vector2 *const *paths);
+Vector3 * SHENMUE_DC_PTR32 *BuildMazeUnitPaths(const Vector2 *const *paths);
 void InitMazeJoinVector(Vector3 *vector);
 void LoadMazeMarkers();
 void LoadMazePackage();
@@ -6096,7 +6096,7 @@ std::int32_t CountMazePathPoints(const Vector2 *points) {
 
 namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-Vector3 **BuildMazeUnitPaths(const Vector2 *const *paths) {
+Vector3 * SHENMUE_DC_PTR32 *BuildMazeUnitPaths(const Vector2 *const *paths) {
     if (!paths)
         return 0;
     const std::int32_t count = CountMazePointerList(reinterpret_cast<const void *const *>(paths));
@@ -6104,7 +6104,7 @@ Vector3 **BuildMazeUnitPaths(const Vector2 *const *paths) {
     for (index = 0; index < count; ++index)
         total += CountMazePathPoints(paths[index]);
     total += 3;
-    Vector3 **lists = static_cast<Vector3 **>(HLib::AllocateTaskData(count << 2, SHEN_NAME4('M', 'Z', 'R', 'T')));
+    Vector3 * SHENMUE_DC_PTR32 *lists = static_cast<Vector3 * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(count << 2, SHEN_NAME4('M', 'Z', 'R', 'T')));
     Vector3 *point = static_cast<Vector3 *>(HLib::AllocateTaskData(total * 12, SHEN_NAME4('M', 'Z', 'R', 'T')));
     for (index = 0; index < count; ++index) {
         lists[index] = point;
@@ -6661,13 +6661,13 @@ bool BuildRoads(RoadBlock &block, std::int32_t blockIndex) {
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-Vector3 **AllocateMazeUnitPaths(std::span<const AuthoredPath> paths) {
+Vector3 * SHENMUE_DC_PTR32 *AllocateMazeUnitPaths(std::span<const AuthoredPath> paths) {
     if (paths.empty())
         return nullptr;
     std::size_t totalPoints = 0;
     for (const AuthoredPath &path : paths)
         totalPoints += path.points.size();
-    Vector3 **const lists = static_cast<Vector3 **>(Allocate(paths.size() * sizeof(Vector3 *), MEMORY_MAZE_ROUTES));
+    Vector3 * SHENMUE_DC_PTR32 *const lists = static_cast<Vector3 * SHENMUE_DC_PTR32 *>(Allocate(paths.size() * sizeof(Vector3 *), MEMORY_MAZE_ROUTES));
     Vector3 *cursor = static_cast<Vector3 *>(Allocate((totalPoints + 3) * sizeof(Vector3), MEMORY_MAZE_ROUTES));
     if (!lists || !cursor)
         return nullptr;

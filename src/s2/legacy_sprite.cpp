@@ -1520,8 +1520,11 @@ void InitializeLegacyQuantitySprites() {
 void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
     if (!(packet.quad.flags & 0x1000U))
         depth = ConvertLegacyScreenDepth(depth);
+#if SHENMUE_DC_HOST
+#else
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     depth = 1.0f / depth;
+#endif
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     NJS_POLYGON_VTX vertices[4];

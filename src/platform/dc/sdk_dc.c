@@ -148,7 +148,10 @@ float InverseSqrt(float value) {
     return 1.0f / value;
 }
 
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && SHENMUE_DC_HOST
+#include <errno.h>
+#define katanaMathError errno
+#elif SHENMUE_IS_S1
 #define katanaMathError _errno
 #endif
 

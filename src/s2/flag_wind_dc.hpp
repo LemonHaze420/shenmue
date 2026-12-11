@@ -11,16 +11,16 @@ struct Character;
 #define FLAG_WIND_COMPONENT SHEN_NAME4('F', 'L', 'A', 'G')
 
 struct FlagWindVertex {
-    Vector3 *position;
+    Vector3 * SHENMUE_DC_PTR32 position;
     Vector3 originalPosition;
 };
 typedef char FlagWindDcLayout275[(sizeof(FlagWindVertex) == 0x10) ? 1 : -1];
 
 struct FlagWindModel {
     std::int32_t type;
-    void *mesh;
+    void * SHENMUE_DC_PTR32 mesh;
     std::int32_t vertexCount;
-    FlagWindVertex *vertices;
+    FlagWindVertex * SHENMUE_DC_PTR32 vertices;
     std::int32_t phase;
     std::int32_t speed;
     float maximumX, minimumX, maximumY, minimumY, maximumZ, minimumZ;
@@ -30,10 +30,10 @@ typedef char FlagWindDcLayout612[(offsetof(FlagWindModel, vertices) == 0x0c) ? 1
 typedef char FlagWindDcLayout670[(offsetof(FlagWindModel, maximumX) == 0x18) ? 1 : -1];
 
 struct FlagWindObject {
-    MT7Node *root;
+    MT7Node * SHENMUE_DC_PTR32 root;
     std::uint32_t modelCount;
-    FlagWindModel *models;
-    FlagWindVertex *vertices;
+    FlagWindModel * SHENMUE_DC_PTR32 models;
+    FlagWindVertex * SHENMUE_DC_PTR32 vertices;
 };
 typedef char FlagWindDcLayout862[(sizeof(FlagWindObject) == 0x10) ? 1 : -1];
 
@@ -44,10 +44,10 @@ struct FlagAnimationPlacement {
     std::int32_t phase, speed;
 };
 struct FlagAnimationObject {
-    MT7Node *root;
-    FlagWindVertex *vertices;
+    MT7Node * SHENMUE_DC_PTR32 root;
+    FlagWindVertex * SHENMUE_DC_PTR32 vertices;
     std::int32_t vertexCount;
-    FlagAnimationPlacement *placements;
+    FlagAnimationPlacement * SHENMUE_DC_PTR32 placements;
     std::int32_t placementCount;
 };
 typedef char FlagAnimationPlacementSizeCheck[sizeof(FlagAnimationPlacement) == 0x20 ? 1 : -1];

@@ -703,7 +703,7 @@ WindowSlot *AllocateWindowSlot(HLib::Task *task, const WindowSpecification &spec
     bytes += window->columns * window->rows * 2;
     std::byte *const allocation = static_cast<std::byte *>(HLib::AllocateTaskData(bytes + window->rows, WINDOW_SLOT_ALLOCATION));
     window->allocation = allocation;
-    window->surface = reinterpret_cast<void **>(allocation);
+    window->surface = reinterpret_cast<void * SHENMUE_DC_PTR32 *>(allocation);
     window->shadowPixels = reinterpret_cast<std::uint8_t *>(allocation + 4);
     window->glyphFlags = window->shadowPixels + shadowBytes;
     window->glyphBytes = window->glyphFlags + window->columns * window->rows;

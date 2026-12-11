@@ -3,6 +3,13 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include <cstring>
+#if SHEN_AUTO_TEST_ENABLED && SHENMUE_DC_HOST
+#include "auto_test.hpp"
+#include "s2/area_names.hpp"
+#include "s2/map_event_character_dc.hpp"
+#include "s2/player_state_dc.hpp"
+#include "s2/scene_state_dc.hpp"
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -29,6 +36,9 @@ void Queue_PadControlTask(std::int8_t nextFunctionIndex) {
 // @verified - d
 void PadControl_Callback(void *data) {
     PadControlTaskData &control = *static_cast<PadControlTaskData *>(data);
+#if SHEN_AUTO_TEST_ENABLED && SHENMUE_DC_HOST
+    auto_test::ControlledFrame(g_playerRuntimePointer && IsPlayerControlEnabled() && g_currentMap != AREA_0001);
+#endif
     for (std::int32_t index = 0; index < 16; ++index) {
         if (control.entries[index].flags & 1U) {
             if (control.entries[index].flags & 2U) {

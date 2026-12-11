@@ -73,7 +73,11 @@ float Vector3_ComputeSquaredDistance(const Vector3 &left, const Vector3 &right);
 float FindFieldIntersectionHeight(const Vector3 *position);
 std::uint32_t RaycastInWorldGrid(Vector3 *output, const Vector3 *position, float radius);
 std::uint32_t TestFieldSphereRegionInWorld(Vector3 *output, const Vector3 *position, float radius);
+#if SHENMUE_DC_HOST
+std::int32_t flddHasActiveIntersection();
+#else
 bool flddHasActiveIntersection();
+#endif
 float FindFieldMinimumHeightAbove(const Vector3 *position);
 void ReadMotiCompressed(const char *directory, const char *filename);
 void ApplyCharacterNodeTransformAndScale(Character *character);

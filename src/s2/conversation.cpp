@@ -13195,7 +13195,11 @@ ConversationBuffer *shenPlayAudio(const char *code, shen_name speaker, std::uint
         buffer->callback = ConversationPlaybackCallback;
     }
     if (speaker == CONVERSATION_NULL_SPEAKER)
+#if SHENMUE_DC_HOST
+        speaker = shen_name();
+#else
         speaker = __typeof__(speaker)();
+#endif
     buffer->speaker = speaker;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (subtitleText) {
@@ -14636,7 +14640,11 @@ bool RegisterConversationSpeakerAlias(shen_name target, shen_name source, std::u
 bool RemoveConversationSpeakerAlias(shen_name target) {
     for (std::int32_t index = 0; index < 8; ++index) {
         if (g_conversationSpeakerAliases[index].target == target) {
+#if SHENMUE_DC_HOST
+            g_conversationSpeakerAliases[index].source = shen_name();
+#else
             g_conversationSpeakerAliases[index].source = __typeof__(g_conversationSpeakerAliases[index].source)();
+#endif
             return true;
         }
     }

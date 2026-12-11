@@ -76,7 +76,7 @@ std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint
                         } else {
                             slot.firstBlock = static_cast<std::int16_t>(firstBlock);
                             s2::ReservePaletteBlocks(firstBlock, palette.colourCount);
-                            njSetPaletteData(firstBlock * 16, palette.colourCount, const_cast<void *>(palette.colours));
+                            njSetPaletteData(firstBlock * 16, palette.colourCount, const_cast<void * SHENMUE_DC_PTR32 >(palette.colours));
                         }
                     } else {
                         slot.references = static_cast<std::int16_t>(static_cast<std::uint16_t>(slot.references) + 1U);

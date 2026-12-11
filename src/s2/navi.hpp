@@ -19,11 +19,15 @@ struct Task;
 struct NativeNaviMapConfig {
     std::int16_t itemId, floorDefinition;
     float scale, originX, originZ;
-    const char *spriteStem;
+    const char * SHENMUE_DC_PTR32 spriteStem;
 };
 typedef char NativeNaviMapConfigSizeCheck[sizeof(NativeNaviMapConfig) == 0x14 ? 1 : -1];
 struct NativeNaviMarker {
+#if SHENMUE_DC_HOST
+    std::uint16_t active : 1, type : 3, area : 6, floor : 6;
+#else
     std::uint32_t active : 1, type : 3, area : 6, floor : 6;
+#endif
     std::int8_t x, z;
 };
 typedef char NativeNaviMarkerSizeCheck[sizeof(NativeNaviMarker) == 4 ? 1 : -1];

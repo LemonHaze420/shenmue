@@ -2317,7 +2317,7 @@ void SelectFieldPolygon(std::int16_t index) {
     *target++ = *normal++;
     *target++ = *normal;
     *target = *reinterpret_cast<const float *>(reinterpret_cast<const std::byte *>(distances) + planeOffset);
-    *reinterpret_cast<const std::int16_t **>(target + 1) = polygon->vertexIndices;
+    *reinterpret_cast<const std::int16_t * SHENMUE_DC_PTR32 *>(target + 1) = polygon->vertexIndices;
 }
 #else
 // @verified - d
@@ -2848,7 +2848,7 @@ FieldDataRoot *RelocateFieldData(void *data) {
     root->normals = reinterpret_cast<Vector3 *>(base + reinterpret_cast<std::uintptr_t>(root->normals));
     root->planeDistances = reinterpret_cast<float *>(base + reinterpret_cast<std::uintptr_t>(root->planeDistances));
     root->polygons = reinterpret_cast<FieldDataPolygon *>(base + reinterpret_cast<std::uintptr_t>(root->polygons));
-    root->polygonLists = reinterpret_cast<std::int16_t **>(base + reinterpret_cast<std::uintptr_t>(root->polygonLists));
+    root->polygonLists = reinterpret_cast<std::int16_t * SHENMUE_DC_PTR32 *>(base + reinterpret_cast<std::uintptr_t>(root->polygonLists));
     root->metadata = reinterpret_cast<FieldDataMetadata *>(base + reinterpret_cast<std::uintptr_t>(root->metadata));
     if (!root->grid) {
         root->polygonLists[0] = reinterpret_cast<std::int16_t *>(base + reinterpret_cast<std::uintptr_t>(root->polygonLists[0]));
@@ -2857,15 +2857,15 @@ FieldDataRoot *RelocateFieldData(void *data) {
         const std::uint32_t width = static_cast<std::uint32_t>(root->grid->width);
         const std::uint32_t height = static_cast<std::uint32_t>(root->grid->height);
         const std::uint32_t depth = static_cast<std::uint32_t>(root->grid->depth);
-        std::int16_t **list = root->polygonLists;
+        std::int16_t * SHENMUE_DC_PTR32 *list = root->polygonLists;
         for (std::int32_t index = 0; index < static_cast<std::int32_t>(width * height * depth); ++index) {
             *list = reinterpret_cast<std::int16_t *>(base + reinterpret_cast<std::uintptr_t>(*list));
             ++list;
         }
     }
     if (root->auxiliaryLists) {
-        root->auxiliaryLists = reinterpret_cast<void **>(base + reinterpret_cast<std::uintptr_t>(root->auxiliaryLists));
-        for (void **entry = root->auxiliaryLists; *entry; ++entry)
+        root->auxiliaryLists = reinterpret_cast<void * SHENMUE_DC_PTR32 *>(base + reinterpret_cast<std::uintptr_t>(root->auxiliaryLists));
+        for (void * SHENMUE_DC_PTR32 *entry = root->auxiliaryLists; *entry; ++entry)
             *entry = reinterpret_cast<void *>(base + reinterpret_cast<std::uintptr_t>(*entry));
     }
     return root;
@@ -4330,7 +4330,7 @@ bool MoveObjectToPosFromThisScene(shen_name partName, std::int32_t entryId, Vect
     FieldDataRoot *const data = part->data;
     if (!data->auxiliaryLists)
         return false;
-    for (void *const *list = data->auxiliaryLists; *list; ++list) {
+    for (void * SHENMUE_DC_PTR32 const *list = data->auxiliaryLists; *list; ++list) {
         for (const std::int32_t *entry = reinterpret_cast<const std::int32_t *>(*list); *entry != -0xff; ++entry) {
             if (entry[0] != -2 || entry[1] != entryId || entry[2] != 0x1d)
                 continue;
@@ -4821,7 +4821,7 @@ std::int32_t ToggleFlagOnFieldEntity(shen_name name, std::int32_t enabled) {
         if (!part->enabled || !part->partClass)
             continue;
         FieldDataRoot *const data = part->data;
-        void *const *groups = data->auxiliaryLists;
+        void * SHENMUE_DC_PTR32 const *groups = data->auxiliaryLists;
         for (std::int32_t group = 0; *groups; ++group, ++groups) {
             const std::uint32_t *record = reinterpret_cast<const std::uint32_t *>(*groups);
             while (*record != fieldCategoryTerminator) {
@@ -4931,7 +4931,7 @@ bool InitializeGeneratedFieldData() {
     if (!root->polygons)
         return false;
     root->grid = 0;
-    root->polygonLists = static_cast<std::int16_t **>(HLib::AllocateTaskData(4, FIELD_DATA_STORAGE));
+    root->polygonLists = static_cast<std::int16_t * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(4, FIELD_DATA_STORAGE));
     if (!root->polygonLists)
         return false;
     root->polygonLists[0] = static_cast<std::int16_t *>(HLib::AllocateTaskData(0x25a, FIELD_DATA_STORAGE));
@@ -4940,7 +4940,7 @@ bool InitializeGeneratedFieldData() {
     root->metadata = static_cast<FieldDataMetadata *>(HLib::AllocateTaskData(0x0c, FIELD_DATA_STORAGE));
     if (!root->metadata)
         return false;
-    root->auxiliaryLists = static_cast<void **>(HLib::AllocateTaskData(4, FIELD_DATA_STORAGE));
+    root->auxiliaryLists = static_cast<void * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(4, FIELD_DATA_STORAGE));
     std::memset(root->vertices, 0, 0x12c0);
     std::memset(root->normals, 0, 0xe10);
     std::memset(root->planeDistances, 0, 0x4b0);

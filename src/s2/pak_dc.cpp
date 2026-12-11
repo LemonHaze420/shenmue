@@ -308,9 +308,9 @@ std::int32_t LoadPakResources(PakLoadTaskData *task, PakGlobalData *slot) {
             modelIndex = 0;
             if (resourceCount) {
                 if (slot->flags & 0x30U)
-                    slot->modelHandles = static_cast<void **>(HLib::AllocateStaticOrDynamicBlock(resourceCount * 4U, PACKAGE_MODEL_HANDLES));
+                    slot->modelHandles = static_cast<void * SHENMUE_DC_PTR32 *>(HLib::AllocateStaticOrDynamicBlock(resourceCount * 4U, PACKAGE_MODEL_HANDLES));
                 else
-                    slot->modelHandles = static_cast<void **>(HLib::AllocateTaskData(resourceCount * 4U, PACKAGE_MODEL_HANDLES));
+                    slot->modelHandles = static_cast<void * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(resourceCount * 4U, PACKAGE_MODEL_HANDLES));
                 if (!slot->modelHandles)
                     return 1;
             } else
@@ -466,7 +466,7 @@ std::int32_t LoadPakResources(PakLoadTaskData *task, PakGlobalData *slot) {
                 slot->modelHandles = 0;
             else {
                 const std::uint32_t bytes = static_cast<std::uint32_t>(header->resourceCount) * 4U;
-                slot->modelHandles = static_cast<void **>(slot->flags & 0x30U ? HLib::AllocateStaticOrDynamicBlock(bytes, PACKAGE_MODEL_HANDLES) :
+                slot->modelHandles = static_cast<void * SHENMUE_DC_PTR32 *>(slot->flags & 0x30U ? HLib::AllocateStaticOrDynamicBlock(bytes, PACKAGE_MODEL_HANDLES) :
                                                                                 HLib::AllocateTaskData(bytes, PACKAGE_MODEL_HANDLES));
                 if (!slot->modelHandles)
                     return 1;
@@ -922,7 +922,11 @@ void FreePakSlotStorage(PakGlobalData *slot) {
     if (!slot->destination)
         HLib::FreeTaskData(slot->data);
     slot->data = 0;
+#if SHENMUE_DC_HOST
+    slot->name = shen_name();
+#else
     slot->name = __typeof__(slot->name)();
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -1449,7 +1453,11 @@ std::int32_t CancelPakSlot(PakGlobalData *package) {
         HLib::FreeTaskData(work->data);
         work->data = 0;
     }
+#if SHENMUE_DC_HOST
+    package->name = shen_name();
+#else
     package->name = __typeof__(package->name)();
+#endif
     work->pakBuffer = 0;
     work->pakt = 0;
     work->next = 0;

@@ -16,21 +16,21 @@ struct ShadowShapeNode {
 #else
     std::uint32_t unknown00;
 #endif
-    ShadowShapeNode *child, *sibling;
-    void *data[5];
+    ShadowShapeNode * SHENMUE_DC_PTR32 child, * SHENMUE_DC_PTR32 sibling;
+    void * SHENMUE_DC_PTR32 data[5];
     std::int16_t vertexCount, edgeCount, faceCount;
 };
 struct ShadowShapeHeader {
     std::uint32_t unknown00;
     std::uint16_t unknown04, relocated;
-    ShadowShapeNode *root;
+    ShadowShapeNode * SHENMUE_DC_PTR32 root;
 };
 struct ShadowShapeCacheEntry {
-    void *data;
+    void * SHENMUE_DC_PTR32 data;
     char name[16];
 };
 struct ShadowModelCacheEntry {
-    MT7Node *model;
+    MT7Node * SHENMUE_DC_PTR32 model;
     char filename[16];
 };
 struct MapShadowPlacement {
@@ -38,7 +38,7 @@ struct MapShadowPlacement {
     Vector3 position, rotation;
 };
 struct MapShadowStorage {
-    ShadowShapeNode *shapes[10];
+    ShadowShapeNode * SHENMUE_DC_PTR32 shapes[10];
     MapShadowPlacement placements[100];
     std::int32_t terminator;
 };

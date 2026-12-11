@@ -15,8 +15,8 @@ namespace shenmue {
 namespace s2 {
 
 struct AirCloudLayer {
-    std::uint32_t *packets, *packetEnd, *header;
-    MT7Model *model;
+    std::uint32_t * SHENMUE_DC_PTR32 packets, * SHENMUE_DC_PTR32 packetEnd, * SHENMUE_DC_PTR32 header;
+    MT7Model * SHENMUE_DC_PTR32 model;
     Vector2 scroll;
     Vector2 retainedScroll;
     Vector2 scrollRate;
@@ -27,15 +27,15 @@ struct AirCloudLayer {
     Vector3 offset;
 };
 struct AirDomeLayer {
-    std::uint32_t *packets, *packetEnd, *header;
+    std::uint32_t * SHENMUE_DC_PTR32 packets, * SHENMUE_DC_PTR32 packetEnd, * SHENMUE_DC_PTR32 header;
     std::uint32_t firstColour, secondColour;
     std::uint16_t colours[5][2];
     float blend;
 };
 struct AirDrawState {
-    MT7Model *domes[2];
+    MT7Model * SHENMUE_DC_PTR32 domes[2];
     std::int32_t planetState;
-    MT7Model *planet;
+    MT7Model * SHENMUE_DC_PTR32 planet;
     std::int32_t transitionActive, transitionFrames;
     std::uint32_t clearColour;
     std::int32_t drawEnabled;

@@ -109,9 +109,9 @@ SHENMUE_NPCAREA_LAYOUT(offsetof(NpcAreaOwnerRow, position) == 0x14);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct NpcAreaStoreSlot {
-    NpcAreaRouteState *state;
-    NpcAreaStoreSlot *previous;
-    NpcAreaStoreSlot *next;
+    NpcAreaRouteState * SHENMUE_DC_PTR32 state;
+    NpcAreaStoreSlot * SHENMUE_DC_PTR32 previous;
+    NpcAreaStoreSlot * SHENMUE_DC_PTR32 next;
     float distanceSquared;
 };
 SHENMUE_NPCAREA_LAYOUT(sizeof(NpcAreaStoreSlot) == 0x10);

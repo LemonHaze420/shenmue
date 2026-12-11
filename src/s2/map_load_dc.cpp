@@ -51,7 +51,7 @@ const shen_name *ReadMapAreaOverride(const MapInfoChunk *chunk);
 bool ReadEntryMapLayers(const MapInfoChunk *chunk);
 std::int32_t ReadMapPackageMode(const MapInfoChunk *chunk);
 MapModelCommandCell *GetMapModelCommandCells(std::int32_t index);
-MapModelClipRecord **GetMapModelCommandRouting(std::int32_t index);
+MapModelClipRecord * SHENMUE_DC_PTR32 *GetMapModelCommandRouting(std::int32_t index);
 void SetDefaultVS();
 void InitializeMapVertexCache();
 std::uint32_t ApplyGeometryLightTree(MT7Node *root, const LightRuntimeEntry *lights, std::int32_t count, const Vector4 *colour);
@@ -1033,12 +1033,12 @@ void SetMapModelCommandCells(MapModelCommandCell *value, std::int32_t index) {
 }
 
 // @verified - d
-MapModelClipRecord **GetMapModelCommandRouting(std::int32_t index) {
+MapModelClipRecord * SHENMUE_DC_PTR32 *GetMapModelCommandRouting(std::int32_t index) {
     return g_mapModelSlots[index].commandRouting;
 }
 
 // @verified - d
-void SetMapModelCommandRouting(MapModelClipRecord **value, std::int32_t index) {
+void SetMapModelCommandRouting(MapModelClipRecord * SHENMUE_DC_PTR32 *value, std::int32_t index) {
     if (index < 32)
         g_mapModelSlots[index].commandRouting = value;
 }

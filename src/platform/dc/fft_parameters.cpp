@@ -40,9 +40,17 @@ void InitializeFftPhaseSteps(float *steps, float scale) {
             if (grid[row][16 - column] < kFftDenormalEpsilon && grid[row][16 - column] > -kFftDenormalEpsilon)
                 grid[row][16 - column] = 0.0f;
             if (grid[row][column] > kFftPhasePi || grid[row][column] < -kFftPhasePi)
+#if SHENMUE_DC_HOST
+                __builtin_trap();
+#else
                 asm volatile("trapa #0x42");
+#endif
             if (grid[row][16 - column] > kFftPhasePi || grid[row][16 - column] < -kFftPhasePi)
+#if SHENMUE_DC_HOST
+                __builtin_trap();
+#else
                 asm volatile("trapa #0x42");
+#endif
         }
     }
 #else
@@ -61,9 +69,17 @@ void InitializeFftPhaseSteps(float *steps, float scale) {
             if (second < kFftDenormalEpsilon && second > -kFftDenormalEpsilon)
                 second = 0.0f;
             if (first > kFftPhasePi || first < -kFftPhasePi)
+#if SHENMUE_DC_HOST
+                __builtin_trap();
+#else
                 asm volatile("trapa #0x42");
+#endif
             if (second > kFftPhasePi || second < -kFftPhasePi)
+#if SHENMUE_DC_HOST
+                __builtin_trap();
+#else
                 asm volatile("trapa #0x42");
+#endif
 #endif
         }
     }

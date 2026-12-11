@@ -259,7 +259,7 @@ typedef char InstructionMotionOffsetCheck[offsetof(InstructionState, motion) == 
 } // namespace
 
 struct VFHD_t {
-    FightRuntimePrefix *game;
+    FightRuntimePrefix * SHENMUE_DC_PTR32 game;
     InstructionState instructionStates[2];
     struct {
         std::int16_t held, pressed;
@@ -281,11 +281,11 @@ struct VFHD_t {
     std::int16_t firstTimer, secondTimer, dialogueCountdown, secondHitReaction, firstHitReaction;
     std::byte retained46a[2];
     shen_name firstName, secondName;
-    Character *character, *secondCharacter;
+    Character * SHENMUE_DC_PTR32 character, * SHENMUE_DC_PTR32 secondCharacter;
     std::uint32_t requestedMotion, secondRequestedMotion, currentMotion, secondCurrentMotion;
     std::uint8_t republish, secondRepublish;
     std::byte retained48e[2];
-    std::byte *result;
+    std::byte * SHENMUE_DC_PTR32 result;
     std::uint16_t programIndices[2];
     std::uint32_t frame;
     std::int32_t startYaw;

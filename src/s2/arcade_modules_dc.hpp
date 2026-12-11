@@ -23,8 +23,8 @@ typedef char NativeArcadeSessionEntryCheck[offsetof(NativeArcadeSession, entryId
 typedef char NativeArcadeSessionFlagsCheck[offsetof(NativeArcadeSession, flags) == 0x20 ? 1 : -1];
 
 struct NativeHangOnBuffers {
-    std::uint32_t *shared;
-    std::uint32_t *configuration;
+    std::uint32_t * SHENMUE_DC_PTR32 shared;
+    std::uint32_t * SHENMUE_DC_PTR32 configuration;
 };
 typedef char NativeHangOnBuffersSizeCheck[sizeof(NativeHangOnBuffers) == 8 ? 1 : -1];
 

@@ -20,7 +20,7 @@ namespace s2 {
 struct MotionWork;
 struct MotionOverride {
     std::uint32_t flags;
-    void (*evaluate)(std::int32_t side, std::int32_t interpolationMode);
+    void (* SHENMUE_DC_PTR32 evaluate)(std::int32_t side, std::int32_t interpolationMode);
 };
 SHENMUE_HAND_LAYOUT(sizeof(MotionOverride) == 8);
 SHENMUE_HAND_LAYOUT(offsetof(MotionOverride, evaluate) == 4);
@@ -69,7 +69,7 @@ struct HandCubicKeyframe {
 };
 struct HandPoseChannel {
     std::int32_t keyCount;
-    const HandCubicKeyframe *keys;
+    const HandCubicKeyframe * SHENMUE_DC_PTR32 keys;
 };
 struct HandPoseSequenceHeader {
     std::byte retainedHeader[32];
@@ -78,10 +78,10 @@ struct HandPoseSequenceHeader {
     std::uint16_t retainedJointState;
 };
 struct HandPoseBank {
-    const HandPoseSequenceHeader **poses;
+    const HandPoseSequenceHeader * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 poses;
     std::int16_t first, last;
-    HandPoseBank *next, *previous;
-    void *package;
+    HandPoseBank * SHENMUE_DC_PTR32 next, * SHENMUE_DC_PTR32 previous;
+    void * SHENMUE_DC_PTR32 package;
 };
 struct HandPoseModelJoint {
     std::int32_t childCount, id;
@@ -129,20 +129,20 @@ SHENMUE_HAND_LAYOUT(sizeof(HandSkinNormalHeader) == 12);
 SHENMUE_HAND_LAYOUT(sizeof(HandSkinRemapHeader) == 12);
 SHENMUE_HAND_LAYOUT(sizeof(HandSkinRemap) == 8);
 struct HandPoseState {
-    const std::byte *modelData;
+    const std::byte * SHENMUE_DC_PTR32 modelData;
     std::int32_t frameCount;
-    const HandPoseChannel *channels;
+    const HandPoseChannel * SHENMUE_DC_PTR32 channels;
     std::int16_t jointCount, meshWordCount;
-    const std::uint32_t *meshBackup;
-    std::uint32_t *meshCopy;
+    const std::uint32_t * SHENMUE_DC_PTR32 meshBackup;
+    std::uint32_t * SHENMUE_DC_PTR32 meshCopy;
     std::int8_t selector;
     std::uint8_t poseMode;
     std::int16_t poseTicks;
     Vector3 jointPositions[72];
     std::int16_t targetJointAngles[72][3], currentJointAngles[72][3], wristAngles[3];
     std::byte retainedWristState[2];
-    void *extendedPoseWork;
-    Character *secondaryPoseWork;
+    void * SHENMUE_DC_PTR32 extendedPoseWork;
+    Character * SHENMUE_DC_PTR32 secondaryPoseWork;
     float bounds[16];
     float frame, step, alpha;
     std::int8_t region, previousRegion;
@@ -152,14 +152,14 @@ struct HandPoseState {
 };
 struct CharacterHandComponent {
     char filename[16];
-    MT7Node *primaryNode;
-    void *primaryFile;
-    MT7Model *primaryModel;
-    MT7Node *secondaryNode;
-    void *secondaryFile;
-    MT7Model *secondaryModel;
-    void (*previousCore)(Character *);
-    const HandPoseSequenceHeader *sequence;
+    MT7Node * SHENMUE_DC_PTR32 primaryNode;
+    void * SHENMUE_DC_PTR32 primaryFile;
+    MT7Model * SHENMUE_DC_PTR32 primaryModel;
+    MT7Node * SHENMUE_DC_PTR32 secondaryNode;
+    void * SHENMUE_DC_PTR32 secondaryFile;
+    MT7Model * SHENMUE_DC_PTR32 secondaryModel;
+    void (* SHENMUE_DC_PTR32 previousCore)(Character *);
+    const HandPoseSequenceHeader * SHENMUE_DC_PTR32 sequence;
     HandPoseState pose;
 };
 SHENMUE_HAND_LAYOUT(sizeof(HandCubicKeyframe) == 16);
@@ -216,7 +216,7 @@ struct HandIKConfig {
     std::uint8_t flags, mode, pendingMode, totalTicks, ticksRemaining, blendTotalTicks, blendTicksRemaining, commandDelay;
     std::uint8_t jointTable, rotationAxis;
     std::uint16_t reserved0a, rotationAngle, reserved0e;
-    std::byte *beginPoseCommand, *endPoseCommand;
+    std::byte * SHENMUE_DC_PTR32 beginPoseCommand, * SHENMUE_DC_PTR32 endPoseCommand;
     float pathLength, pathBias;
     float jointAngles[8];
     Vector3 localTargetOffset, currentTarget, currentAxisX, currentAxisZ, destination, destinationAxisX, destinationAxisZ;

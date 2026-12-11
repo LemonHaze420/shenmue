@@ -9,9 +9,9 @@
 namespace shenmue {
 namespace s2 {
 struct NaviTaskData {
-    const NativeNaviMapConfig *config;
+    const NativeNaviMapConfig * SHENMUE_DC_PTR32 config;
     std::uint32_t retained04;
-    const void *definition;
+    const void * SHENMUE_DC_PTR32 definition;
     std::int32_t stream;
     Vector3 position;
     std::int16_t clipColumns, clipRows;
@@ -27,9 +27,9 @@ struct NativeNaviFloorImage {
     std::uint64_t floorMask;
 };
 struct NativeNaviFloorDefinition {
-    const char *filename;
+    const char * SHENMUE_DC_PTR32 filename;
     std::int32_t imageCount;
-    const NativeNaviFloorImage *images;
+    const NativeNaviFloorImage * SHENMUE_DC_PTR32 images;
     std::uint64_t floorMask;
 };
 typedef char NativeNaviFloorImageCheck[sizeof(NativeNaviFloorImage) == 0x10 ? 1 : -1];
@@ -39,15 +39,15 @@ typedef char NativeNaviTaskDataPositionCheck[offsetof(NaviTaskData, position) ==
 struct NativeNaviFolderEntry {
     std::int16_t itemId, textureSize;
     Vector2 offset;
-    const char *label, *secondaryLabel;
+    const char * SHENMUE_DC_PTR32 label, * SHENMUE_DC_PTR32 secondaryLabel;
     std::uint16_t flags, retained16;
 };
 struct NativeNaviFolderPage {
     shen_name area;
     float scaleX, scaleY;
-    const NativeNaviFolderEntry *entries;
+    const NativeNaviFolderEntry * SHENMUE_DC_PTR32 entries;
     float originX, originY;
-    const char *sprite, *label, *secondaryLabel;
+    const char * SHENMUE_DC_PTR32 sprite, * SHENMUE_DC_PTR32 label, * SHENMUE_DC_PTR32 secondaryLabel;
 };
 typedef char NativeNaviFolderEntrySizeCheck[sizeof(NativeNaviFolderEntry) == 0x18 ? 1 : -1];
 typedef char NativeNaviFolderPageSizeCheck[sizeof(NativeNaviFolderPage) == 0x24 ? 1 : -1];

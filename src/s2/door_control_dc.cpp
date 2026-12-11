@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/door_header.h"
+#endif
 #include "s2/door_control_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -108,7 +111,7 @@ namespace s2 {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct DoorAreaScript {
-    void (*eventCallback)(std::int32_t);
+    void (* SHENMUE_DC_PTR32 eventCallback)(std::int32_t);
     std::int32_t eventId;
     shen_name condition;
     std::int8_t conditionKind, doorNumbers[2], mode;
@@ -907,7 +910,11 @@ std::int32_t ReleaseDoor(shen_name subject, shen_name claimant) {
     if (!(entry->flags & 3U)) {
         if (entry->claimant && claimant != entry->claimant)
             return 0;
+#if SHENMUE_DC_HOST
+        entry->claimant = shen_name();
+#else
         entry->claimant = __typeof__(entry->claimant)();
+#endif
         return 1;
     }
     return 0;
@@ -1383,10 +1390,14 @@ shen_name FindDoorSecondaryName(shen_name primary) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 const DoorAreaMetadata *GetDataForCurrentMapAndScene(shen_name subject) {
+#if SHENMUE_DC_HOST
+    const volatile DoorAreaMetadata *entry = reinterpret_cast<const volatile DoorAreaMetadata *>(s2_host_lookup_door_table(g_doorDataCursor, g_currentMap));
+#else
     typedef std::uint32_t(__attribute__((renesas)) * DoorDataHeader)(std::uint32_t map);
     DoorDataHeader header;
     std::memcpy(&header, &g_doorDataCursor, sizeof(header));
     const volatile DoorAreaMetadata *entry = reinterpret_cast<const volatile DoorAreaMetadata *>(header(g_currentMap));
+#endif
     std::int32_t radix = 10;
     if (entry) {
         entry = reinterpret_cast<const volatile DoorAreaMetadata *>(reinterpret_cast<std::uintptr_t>(g_doorData) + reinterpret_cast<std::uintptr_t>(entry));
@@ -1650,10 +1661,14 @@ static std::int32_t SetDoorSecondaryNodeEnabled(shen_name subject, std::int32_t 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t SetDoorAuthorSecondaryNodes(shen_name author, std::int32_t visible) {
+#if SHENMUE_DC_HOST
+    const DoorAreaScript *script = reinterpret_cast<const DoorAreaScript *>(s2_host_lookup_door_table(g_doorTableCursor, g_currentMap));
+#else
     typedef std::uint32_t(__attribute__((renesas)) * DoorTableHeader)(std::uint32_t);
     DoorTableHeader header;
     std::memcpy(&header, &g_doorTableCursor, sizeof(header));
     const DoorAreaScript *script = reinterpret_cast<const DoorAreaScript *>(header(g_currentMap));
+#endif
     if (!script)
         return 0;
     script = reinterpret_cast<const DoorAreaScript *>(reinterpret_cast<std::uintptr_t>(g_doorTableData) + reinterpret_cast<std::uintptr_t>(script));
@@ -1674,11 +1689,18 @@ std::int32_t SetDoorAuthorSecondaryNodes(shen_name author, std::int32_t visible)
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DoorAdmission_Callback(void *) {
+#if SHENMUE_DC_HOST
+#else
     typedef std::uint32_t(__attribute__((renesas)) * DoorTableHeader)(std::uint32_t);
     DoorTableHeader header;
+#endif
     std::int32_t count = 0;
+#if SHENMUE_DC_HOST
+    const DoorAreaScript *script = reinterpret_cast<const DoorAreaScript *>(s2_host_lookup_door_table(g_doorTableCursor, g_currentMap));
+#else
     std::memcpy(&header, &g_doorTableCursor, sizeof(header));
     const DoorAreaScript *script = reinterpret_cast<const DoorAreaScript *>(header(g_currentMap));
+#endif
     if (script) {
         script = reinterpret_cast<const DoorAreaScript *>(reinterpret_cast<std::uintptr_t>(g_doorTableData) + reinterpret_cast<std::uintptr_t>(script));
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -3951,7 +3973,11 @@ std::int32_t AdvanceDoorMotion(DoorTaskEntry *entry) {
         } else {
             entry->flags &= ~3U;
         }
+#if SHENMUE_DC_HOST
+        entry->claimant = shen_name();
+#else
         entry->claimant = __typeof__(entry->claimant)();
+#endif
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         entry->collisionMargin = 0.0f;
 #endif

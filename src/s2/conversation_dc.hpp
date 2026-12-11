@@ -22,7 +22,7 @@ std::uint32_t ScenarioConversationResultNullsub();
 
 struct ConversationBuffer;
 ConversationBuffer *EV_PlayDialogue(const char *code);
-typedef void (*ConversationCallback)(ConversationBuffer &);
+typedef void (* SHENMUE_DC_PTR32 ConversationCallback)(ConversationBuffer &);
 typedef SceneAudioBank ConversationResource;
 struct ConversationPacketBuffer {
     std::byte data[0x800];
@@ -37,8 +37,8 @@ static const bool kConversationStreamGameJam = true;
 static const bool kConversationStreamGameJam = false;
 #endif
 struct ConversationStream {
-    void *handle;
-    void *compressedBuffer;
+    void * SHENMUE_DC_PTR32 handle;
+    void * SHENMUE_DC_PTR32 compressedBuffer;
     std::int32_t volume;
     std::int32_t baseAttenuation;
     std::uint32_t frameScale;
@@ -50,12 +50,12 @@ struct ConversationStream {
 #endif
 };
 struct ConversationBuffer {
-    ConversationPacketBuffer *packet;
+    ConversationPacketBuffer * SHENMUE_DC_PTR32 packet;
     ConversationCallback callback;
     std::int32_t packetOffset;
-    ConversationResource *resource;
+    ConversationResource * SHENMUE_DC_PTR32 resource;
     ConversationStream stream;
-    void *packetRequest;
+    void * SHENMUE_DC_PTR32 packetRequest;
     std::int32_t priority;
     std::int16_t volume;
     std::uint8_t pauseEnabled;

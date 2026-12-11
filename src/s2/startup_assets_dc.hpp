@@ -15,7 +15,7 @@ namespace s2 {
 struct MapEventTransition;
 struct AreaTableEntry {
     shen_name area;
-    const MapEventTransition *transitions;
+    const MapEventTransition * SHENMUE_DC_PTR32 transitions;
     std::uint32_t startupMode;
     char startupPayload[16];
 };

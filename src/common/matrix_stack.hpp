@@ -41,8 +41,8 @@ struct MatrixStackEntry {
     std::int16_t reserved_04;
     std::int16_t reserved_06;
 #endif
-    Matrix4x4 *base;
-    Matrix4x4 *stack;
+    Matrix4x4 * SHENMUE_DC_PTR32 base;
+    Matrix4x4 * SHENMUE_DC_PTR32 stack;
 };
 
 struct MatrixStackTable {

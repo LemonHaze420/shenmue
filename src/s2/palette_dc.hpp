@@ -23,7 +23,7 @@ struct PaletteSlot {
 struct PaletteData {
     std::int16_t index;
     std::int16_t mode;
-    const void *colours;
+    const void * SHENMUE_DC_PTR32 colours;
     std::int32_t colourCount;
 };
 

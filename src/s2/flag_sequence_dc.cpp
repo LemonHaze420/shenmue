@@ -103,9 +103,9 @@ bool ryoCheckInRangeForFlag(const FlagRecord *record);
 std::int32_t LockFlagPlayerControl(std::int32_t mode);
 void shenMoveToFreeQuest();
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-std::uint32_t FlagBranch(FlagRecord **record, std::int32_t condition);
+std::uint32_t FlagBranch(FlagRecord * SHENMUE_DC_PTR32 *record, std::int32_t condition);
 #else
-void FlagBranch(FlagRecord **record, std::int32_t condition);
+void FlagBranch(FlagRecord * SHENMUE_DC_PTR32 *record, std::int32_t condition);
 #endif
 void flagResetNpcLoad();
 std::int32_t *FlagContextTable();
@@ -1236,7 +1236,7 @@ static void flagRewindPlayerData(ShenPlayerData &) {
 }
 
 std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
-    FlagRecord *record = shenPlayerData.record;
+    FlagRecord * SHENMUE_DC_PTR32 record = shenPlayerData.record;
     if (shenPlayerData.flags & SPF_FadeHold)
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         return 0;
@@ -2458,7 +2458,7 @@ std::uint32_t
 #else
 void
 #endif
-FlagBranch(FlagRecord **record, std::int32_t condition) {
+FlagBranch(FlagRecord * SHENMUE_DC_PTR32 *record, std::int32_t condition) {
     std::uint32_t count;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (*reinterpret_cast<std::int32_t *>(*record) < 0)

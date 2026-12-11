@@ -12,7 +12,7 @@ namespace shenmue {
 namespace s2 {
 
 struct TempTextureDefinition {
-    const char *file;
+    const char * SHENMUE_DC_PTR32 file;
     std::int32_t textureCount;
 };
 typedef char TitleSpriteLayoutCheck1[(sizeof(TempTextureDefinition) == 8) ? 1 : -1];

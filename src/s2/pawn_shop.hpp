@@ -28,9 +28,9 @@ struct PawnLegacyDrawState {
 #endif
 };
 struct PawnShopRuntime {
-    HLib::Task *mainTask, *drawTask, *releaseTask;
+    HLib::Task * SHENMUE_DC_PTR32 mainTask, * SHENMUE_DC_PTR32 drawTask, * SHENMUE_DC_PTR32 releaseTask;
     std::int32_t releaseFrames;
-    PawnDataHeader *data;
+    PawnDataHeader * SHENMUE_DC_PTR32 data;
     PawnSaleSelection selection;
     std::uint32_t shopName;
     std::int32_t setCursor;
@@ -40,11 +40,11 @@ struct PawnShopRuntime {
     std::int32_t savedCharacterDisplay;
     std::uint16_t pendingResult, retained3e;
     std::int32_t transitionFrames;
-    std::int32_t *setOrder;
-    std::uint32_t *setScores;
-    PawnStockCount *stockScratch;
-    std::uint16_t *items;
-    std::int16_t *quantities;
+    std::int32_t * SHENMUE_DC_PTR32 setOrder;
+    std::uint32_t * SHENMUE_DC_PTR32 setScores;
+    PawnStockCount * SHENMUE_DC_PTR32 stockScratch;
+    std::uint16_t * SHENMUE_DC_PTR32 items;
+    std::int16_t * SHENMUE_DC_PTR32 quantities;
     PawnLegacyDrawState draw;
 };
 typedef char PawnSelectionSizeCheck[sizeof(PawnSaleSelection) == 8 ? 1 : -1];
@@ -62,7 +62,7 @@ typedef char PawnRuntimeDrawCheck[offsetof(PawnShopRuntime, draw) == 0x58 ? 1 : 
 struct PawnWindowWork {
     std::int32_t state, first, row;
     std::uint32_t flags, available;
-    TextureChunk *ptx;
+    TextureChunk * SHENMUE_DC_PTR32 ptx;
     float x, y, velocity, retained24;
 };
 struct PawnWindowShop {

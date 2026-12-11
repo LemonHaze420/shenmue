@@ -24,7 +24,7 @@ std::int32_t g_characterVertexBlendMode = 2;
 Vector3 g_characterVertexAnchor = {};
 __attribute__((aligned(32))) Matrix4x4 g_characterNodeRelativeTransform, g_characterParentRelativeTransform, g_characterVertexBlendTransform;
 const Matrix4x4 *g_characterSkinBoneSources[7] = {};
-__attribute__((aligned(32))) Matrix4x4 g_characterSkinBoneMatrices[7];
+__attribute__((aligned(32))) Matrix4x4 g_characterSkinBoneMatrices[kCharacterSkinMatrixCount];
 
 void PropagateCharacterLinkedVertices(const MT7Node *node, const MT7Node *parent, const Matrix4x4 *matrix, const Matrix4x4 *parentMatrix) {
     const MT7NodeDeformationData *const deformation = reinterpret_cast<const MT7NodeDeformationData *>(node + 1);
@@ -241,7 +241,7 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
         transform = &binding->transform;
         ++binding;
         source = g_characterSkinBoneSources[boneId - 1];
-        matrix = &g_characterSkinBoneMatrices[boneId - 1];
+        matrix = &g_characterSkinBoneMatrices[boneId - kCharacterSkinMatrixFirst];
         am2LoadXmtrxPairs(base);
         Matrix4x4::NormalizeAndSetTransformMatrix();
         dc::sdk::MultiplyMT7ProjectionRows(source);
@@ -250,7 +250,7 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
     }
     group = groups;
     for (i = 0; i < groupCount; ++i) {
-        am2LoadXmtrxPairs(&g_characterSkinBoneMatrices[group->boneId - 1]);
+        am2LoadXmtrxPairs(&g_characterSkinBoneMatrices[group->boneId - kCharacterSkinMatrixFirst]);
         influence = reinterpret_cast<const MT7VertexInfluence *>(group + 1);
         for (j = 0; j < group->count; ++j, ++influence) {
             vertex = &vertices[influence->vertexIndex];

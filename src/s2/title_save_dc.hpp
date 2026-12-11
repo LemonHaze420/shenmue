@@ -13,7 +13,7 @@ struct BackupHotplugData;
 struct BackupListenerNode;
 struct TitleSaveSelectionSlot {
     std::uint32_t flags;
-    BackupSlotMetadata *metadata;
+    BackupSlotMetadata * SHENMUE_DC_PTR32 metadata;
 };
 struct TitleSaveSelectionPrefix {
     std::int8_t phase, result, inherited, retained03, selectedSlot, availableCount;

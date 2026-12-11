@@ -149,7 +149,7 @@ void DrawOrdinaryMapCallback(void *) {
             const std::int32_t visibleCount = GetMapVisibleCellCount(direction, g_currentDrawTier);
             const MapModelCommandCell *const cells = GetMapModelCommandCells(index);
             const std::int32_t cellCount = static_cast<std::int32_t>(GetMapModelCommandCellCount(index));
-            MapModelClipRecord *const *const routing = GetMapModelCommandRouting(index);
+            MapModelClipRecord * SHENMUE_DC_PTR32 const *const routing = GetMapModelCommandRouting(index);
             std::int16_t cellX, cellZ;
             GetMapModelPosition(&position, index);
             if (position.x != 0.0f || position.y != 0.0f || position.z != 0.0f || yaw) {
@@ -208,7 +208,7 @@ void DrawMapPlacementCallback(void *) {
     std::int32_t visibleCount;
     const MapCellOffset *visible;
     const MapModelCommandCell *cells;
-    MapModelClipRecord *const *routing;
+    MapModelClipRecord * SHENMUE_DC_PTR32 const *routing;
     const Matrix4x4 *const depthTransform = &GetFieldDepthTransform();
     Matrix4x4 *const depthModelTransform = &GetFieldDepthModelTransform();
     for (std::int32_t index = 0; index < 32; ++index) {

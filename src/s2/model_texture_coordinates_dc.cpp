@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/model_render_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -8,7 +11,12 @@ namespace s2 {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // Texture animation and motion decoding share these words.
 Vector2 modelTextureOffset asm("_shenmue_s2_texanim_pose_word") = {0.0f, 0.0f};
+#if SHENMUE_DC_HOST
+asm(".globl _shenmue_s2_motion_key_word\n.set _shenmue_s2_motion_key_word, _shenmue_s2_texanim_pose_word + 4");
+
+#else
 asm(".global __Q27shenmue2s2.g_motionKeyData\n.set __Q27shenmue2s2.g_motionKeyData, _shenmue_s2_texanim_pose_word + 4");
+#endif
 #else
 static Vector2 modelTextureOffset = {0.0f, 0.0f};
 #endif
@@ -120,10 +128,15 @@ void UpdateMT7MeshTextureCoordinates(void *mesh) {
                         Matrix4x4::Transform(normal, transformed);
                         const float scale = packedNormal ? 0.00390625f : 0.5f;
                         float u = 0.5f, v = 0.5f;
+#if SHENMUE_DC_HOST
+                        u = ::fmaf(scale, transformed.x, u);
+                        v = ::fmaf(scale, transformed.y, v);
+#else
                         asm volatile("fmov %2,fr0\n\tfmac fr0,%3,%0\n\tfmac fr0,%4,%1"
                             : "+&f"(u), "+&f"(v)
                             : "f"(scale), "f"(transformed.x), "f"(transformed.y)
                             : "fr0");
+#endif
                         vertex->u = u;
                         vertex->v = u32AsFloat((floatAsU32(v) & ~1U) | retainedVBit);
                         cursor += sizeof(MT7PacketVertex);

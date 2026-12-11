@@ -9,7 +9,7 @@ namespace shenmue { namespace dc { namespace sdk {
 struct ParticleChannel {
     std::uint32_t flags;
     std::int32_t count;
-    void *particles;
+    void * SHENMUE_DC_PTR32 particles;
     ModelPolygonContext context;
     Callback callback;
     std::int32_t spawnProbabilityQ15;
@@ -25,10 +25,10 @@ struct ParticleChannel {
     float scaleX;
     float scaleY;
     std::uint32_t colour;
-    void *textureSurface;
+    void * SHENMUE_DC_PTR32 textureSurface;
     union {
-        std::uint32_t *texturePixels;
-        void *user;
+        std::uint32_t * SHENMUE_DC_PTR32 texturePixels;
+        void * SHENMUE_DC_PTR32 user;
     };
 };
 typedef char ParticleChannelLayoutCheck1[(sizeof(ParticleChannel) == 0x68) ? 1 : -1];

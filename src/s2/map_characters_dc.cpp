@@ -446,7 +446,7 @@ void IncrementPendingCharacterCleanup() {
 void CleanupMapControlCharacters() {
     MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     for (std::int32_t bucket = 0; bucket < 13; ++bucket) {
-        CharacterMapEntry **link = &control->characterBuckets[bucket];
+        CharacterMapEntry * SHENMUE_DC_PTR32 *link = &control->characterBuckets[bucket];
         while (*link) {
             CharacterMapEntry *const entry = *link;
             const std::int32_t valid = IsCharacterValid(entry->character);

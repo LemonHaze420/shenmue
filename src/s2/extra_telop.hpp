@@ -12,7 +12,7 @@ const shen_name TASK_XTLP = SHEN_NAME(XTLP);
 const shen_name RESOURCE_TLPF = SHEN_NAME(TLPF);
 
 struct ExtraTelopDefinition {
-    const char *text, *spriteName;
+    const char * SHENMUE_DC_PTR32 text, * SHENMUE_DC_PTR32 spriteName;
     std::int16_t glyphSize;
 };
 static const ExtraTelopDefinition extraTelopDefinitions[7] = {

@@ -371,7 +371,7 @@ float weatherRippleLifetimeStep = 0.0f, weatherRippleLifetimeScale = 0.0f;
 
 Vector3 g_weatherClipCameraPosition;
 
-WeatherWind *&weatherWind = g_weatherExecution.wind;
+WeatherWind * SHENMUE_DC_PTR32 &weatherWind = g_weatherExecution.wind;
 
 std::byte g_weatherConditions[0xf60] = {};
 

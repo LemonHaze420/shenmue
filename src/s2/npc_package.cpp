@@ -171,7 +171,12 @@ std::int32_t npcLoadHuman(shen_name packageName, shen_name characterName, std::u
             return -4;
         }
         if (!npcHumansInUse || !npcHasCachedPak) {
+#if SHENMUE_DC_HOST
+            std::size_t heapScratch;
+            HLib::AnalyzeFreeList(&heapScratch, &npcLargestSceneBlock, &heapScratch);
+#else
             HLib::AnalyzeFreeList(reinterpret_cast<std::size_t *>(&scratch), &npcLargestSceneBlock, reinterpret_cast<std::size_t *>(&scratch));
+#endif
             npcLargestSceneBlock -= 0xc800U;
             npcHasCachedPak = 1;
         }

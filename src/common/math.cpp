@@ -34,7 +34,11 @@ template <typename Target, typename Source> Target MathValueBits(Source value) {
 #define SHENMUE_MATH_FABS ::fabsf
 #define SHENMUE_MATH_SQRT ::sqrtf
 #define SHENMUE_MATH_ATAN ::atanf
+#if SHENMUE_DC_HOST
+#define SHENMUE_MATH_ISNAN __builtin_isnan
+#else
 #define SHENMUE_MATH_ISNAN ::isnanf
+#endif
 #define SHENMUE_MATH_INT_MIN (-2147483647 - 1)
 #define SHENMUE_MATH_INT_MAX 2147483647
 #else
@@ -95,7 +99,7 @@ float CalculateDistanceSquaredBetweenPoints(const Vector3 *first, const Vector3 
 
 #endif
 
-#if SHENMUE_IS_DC && !SHENMUE_IS_S2
+#if SHENMUE_IS_DC && (!SHENMUE_IS_S2 || !MATCHING)
 // @verified - d
 float CalculateFixedSine(std::uint32_t angle) {
     return dc::sdk::njSin(static_cast<std::int32_t>(angle));

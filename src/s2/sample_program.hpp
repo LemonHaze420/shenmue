@@ -17,7 +17,7 @@ struct MaterialSoundPair {
     std::uint32_t command;
 };
 struct MaterialSoundBank {
-    MaterialSoundPair *pairs;
+    MaterialSoundPair * SHENMUE_DC_PTR32 pairs;
     std::uint32_t capacity;
     std::int32_t bank;
     std::uint32_t count;
@@ -133,7 +133,7 @@ struct SampleProgramRecord {
 };
 
 struct SampleProgramPool {
-    SampleProgramRecord *records;
+    SampleProgramRecord * SHENMUE_DC_PTR32 records;
     std::int32_t capacity;
     std::int32_t bank;
 };
@@ -159,7 +159,7 @@ struct SampleProgramState {
     std::int32_t bank SHENMUE_SAMPLE_DEFAULT;
     std::int32_t duckVolume SHENMUE_SAMPLE_DEFAULT;
     std::int32_t duckDelay SHENMUE_SAMPLE_DEFAULT;
-    SampleProgramRecord *records SHENMUE_SAMPLE_DEFAULT;
+    SampleProgramRecord * SHENMUE_DC_PTR32 records SHENMUE_SAMPLE_DEFAULT;
 #if SHENMUE_S2_GCC295
     SampleProgramState() : executing(0), command(0), count(0), bank(0), duckVolume(0), duckDelay(0), records(0) {}
 #endif

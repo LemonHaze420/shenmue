@@ -36,8 +36,8 @@ struct BicycleRideWork {
     std::int16_t steer, steerLimit;
     std::uint16_t retained36;
     float speed, acceleration, pedalForce, brakeForce, rollingResistance, cornerForce, slopeForce, netForce;
-    Character *bike, *rider;
-    const dc::InputSlot *input;
+    Character * SHENMUE_DC_PTR32 bike, * SHENMUE_DC_PTR32 rider;
+    const dc::InputSlot * SHENMUE_DC_PTR32 input;
     std::uint32_t retained64;
     Vector3 previousPosition;
     Vector3s previousRotation;
@@ -61,9 +61,9 @@ struct BicycleRideWork {
     std::int16_t idleFrames;
     std::uint16_t retained13e;
     BicycleWheelContact rearWheel, frontWheel;
-    BicycleWheelContact *rear, *front;
+    BicycleWheelContact * SHENMUE_DC_PTR32 rear, * SHENMUE_DC_PTR32 front;
     std::uint8_t retained188, pedalCount, retained18a, retained18b;
-    MT7Node *savedLampChild;
+    MT7Node * SHENMUE_DC_PTR32 savedLampChild;
 };
 typedef char Layout_bicycle_1[(sizeof(BicycleRideWork) == 0x190) ? 1 : -1];
 typedef char Layout_bicycle_2[(offsetof(BicycleRideWork, rotation) == 0x2c) ? 1 : -1];

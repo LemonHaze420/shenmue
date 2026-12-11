@@ -8,7 +8,7 @@ struct FightDialogueRecord {
     std::uint16_t delay, camera;
     std::uint8_t played;
     std::byte reserved05[3];
-    const char *voice;
+    const char * SHENMUE_DC_PTR32 voice;
     std::int16_t next;
     std::byte reserved0e[2];
 };

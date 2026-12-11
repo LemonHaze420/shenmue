@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/shadow_dc.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/cold_archive_dc.hpp"
@@ -1082,8 +1085,13 @@ namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void FillWaveSpectrum(float (*real)[17], float (*imaginary)[17], const WaveBin *bins) {
+#if SHENMUE_DC_HOST
+    float sine;
+    float cosine;
+#else
     register float sine asm("fr4");
     register float cosine asm("fr5");
+#endif
     for (std::int32_t row = 0; row < 8; ++row) {
         for (std::int32_t column = 0; column < 8; ++column, ++bins) {
             float amplitude = bins->amplitude;

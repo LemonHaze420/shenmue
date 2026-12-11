@@ -119,20 +119,20 @@ struct PlayerModelState {
     std::uint8_t helperFlags, activeHelperMode;
     std::int8_t pendingHelperMode;
     std::byte retainedHelperState;
-    Character *helperCharacter;
-    Character *character;
-    MotionWork *motion;
+    Character * SHENMUE_DC_PTR32 helperCharacter;
+    Character * SHENMUE_DC_PTR32 character;
+    MotionWork * SHENMUE_DC_PTR32 motion;
     union {
         std::uint32_t retainedMotionState;
-        const dc::InputSlot *inputSnapshot;
+        const dc::InputSlot * SHENMUE_DC_PTR32 inputSnapshot;
     };
     std::int32_t motionState;
     union {
         std::uint32_t retainedControllerState, previousRootYawState;
     };
-    PlayerMovementState *movementState;
+    PlayerMovementState * SHENMUE_DC_PTR32 movementState;
     std::uint32_t retainedSecondaryController;
-    Character *secondaryCharacter;
+    Character * SHENMUE_DC_PTR32 secondaryCharacter;
     std::byte retainedGroundState[0xcc];
     float groundBlend[2], verticalAxis[2];
     std::byte retainedControllerDeltas[0x18];
@@ -180,7 +180,7 @@ struct PlayerModelState {
         std::uint16_t savedHeldStateFlags;
         std::int16_t heldStateTriggerMinute;
     };
-    void (*heldStateCallback)();
+    void (* SHENMUE_DC_PTR32 heldStateCallback)();
     std::int16_t holdWindowStartMinute, holdWindowEndMinute, sceneActId;
     std::uint16_t retainedSceneState;
     shen_name sceneAreaId;
@@ -202,7 +202,7 @@ struct PlayerModelState {
     std::uint8_t retainedPlacementSelector;
     std::byte retainedSpeedState[0x19];
     PlayerPlacementNode placementRoot, placementScratch;
-    PlayerPlacementNode *activePlacementNode, *selectedPlacementNode;
+    PlayerPlacementNode * SHENMUE_DC_PTR32 activePlacementNode, * SHENMUE_DC_PTR32 selectedPlacementNode;
     float movementResult, previousMovementResult, approachStepDistance;
     float remainingMotionTime;
     float speedZ;
@@ -214,14 +214,14 @@ struct PlayerModelState {
     Vector3 worldPosition;
     std::uint16_t movementQueryState, retained50a;
     Vector3 fieldCollisionPoint;
-    Character *collisionCharacter;
+    Character * SHENMUE_DC_PTR32 collisionCharacter;
     float collisionDistance;
     std::uint8_t collisionFlags, collisionType;
     std::uint16_t retained522;
     Matrix4x4 worldTransform, inverseWorldTransform;
-    Character *limitingCollisionCharacter, *nearestCollisionCharacter;
+    Character * SHENMUE_DC_PTR32 limitingCollisionCharacter, * SHENMUE_DC_PTR32 nearestCollisionCharacter;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    Character *forwardCollisionCharacter;
+    Character * SHENMUE_DC_PTR32 forwardCollisionCharacter;
 #endif
     std::int8_t placementHistoryWriteIndex, placementHistoryCount;
     std::byte retained5ae[2];

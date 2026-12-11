@@ -17,8 +17,8 @@ void EventSystemAlternateNullsub();
 
 struct SystemModuleDefinition {
     HLib::TaskCallback callback;
-    const char *filename;
-    void *executionRegion;
+    const char * SHENMUE_DC_PTR32 filename;
+    void * SHENMUE_DC_PTR32 executionRegion;
 };
 typedef char SystemModuleDefinitionSizeCheck[sizeof(SystemModuleDefinition) == 0x0c ? 1 : -1];
 

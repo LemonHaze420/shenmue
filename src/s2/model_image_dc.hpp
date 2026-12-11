@@ -26,24 +26,24 @@ struct PakGlobalData;
 #define MEMORY_MODEL_FILE (::shenmue::shen_name(SHEN_NAME4('M', 'D', 'L', ' ')))
 #define MODEL_MANAGER_MARKER (::shenmue::shen_name(SHEN_NAME4('M', 'M', 'T', 'W')))
 struct ModelImageLevel {
-    MT7Model *model;
-    char *filename;
+    MT7Model * SHENMUE_DC_PTR32 model;
+    char * SHENMUE_DC_PTR32 filename;
     std::int32_t threshold;
 };
 struct ModelImageIndex {
-    ModelImageIndex *next;
-    char *name;
+    ModelImageIndex * SHENMUE_DC_PTR32 next;
+    char * SHENMUE_DC_PTR32 name;
     std::int32_t levelCount;
-    ModelImageLevel *levels;
+    ModelImageLevel * SHENMUE_DC_PTR32 levels;
     std::uint32_t referenceCount;
-    PakGlobalData *pak;
+    PakGlobalData * SHENMUE_DC_PTR32 pak;
 };
 struct ModelManagerEntry {
     std::uint32_t flags;
     std::uint32_t distancePriority;
-    ModelImageIndex *image;
-    MT7Node *instance;
-    MT7Model *source;
+    ModelImageIndex * SHENMUE_DC_PTR32 image;
+    MT7Node * SHENMUE_DC_PTR32 instance;
+    MT7Model * SHENMUE_DC_PTR32 source;
     std::uint32_t childIndex;
     std::int32_t groupId;
     std::uint32_t variant;
@@ -53,11 +53,11 @@ struct ModelManagerTaskData {
     std::uint32_t state;
     char managerState[0xc78];
     std::uint32_t entryCount;
-    ModelImageIndex *buckets[19];
+    ModelImageIndex * SHENMUE_DC_PTR32 buckets[19];
     ModelManagerEntry entries[256];
 };
 struct ModelImageFileRead {
-    MT7Model **destination;
+    MT7Model * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 destination;
     char directory[64];
     char filename[16];
 };
@@ -89,7 +89,7 @@ SHENMUE_MODEL_IMAGE_STRINGS modelImageDefinitionTokens[] SHENMUE_MODEL_IMAGE_INI
     "Image", "Avail", "NotAvail", "Dynamic", "Avail_Ext", SHENMUE_MODEL_IMAGE_NULL};
 MT7Model *FindPreloadedCharacterImageNullsub(const char *filename);
 void BeginModelImageFileReads();
-void QueueModelImageFileRead(MT7Model **destination, const char *directory, const char *filename);
+void QueueModelImageFileRead(MT7Model * SHENMUE_DC_PTR32 *destination, const char *directory, const char *filename);
 bool ModelImageReadComesAfter(const ModelImageFileRead *first, const ModelImageFileRead *second);
 void FinishModelImageFileReads();
 HLib::Task *EnqueueModelManagerTask(std::uint8_t index);

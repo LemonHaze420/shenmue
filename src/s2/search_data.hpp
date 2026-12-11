@@ -33,9 +33,9 @@ SHENMUE_SEARCH_DATA_CHECK(SearchTargetPositionCheck, offsetof(SearchTarget, posi
 SHENMUE_SEARCH_DATA_CHECK(SearchTargetYawLimitCheck, offsetof(SearchTarget, yawLimit) == 0x1e);
 
 struct SearchResourceContext {
-    std::byte *resource;
-    std::byte *cursor;
-    std::byte *strings;
+    std::byte * SHENMUE_DC_PTR32 resource;
+    std::byte * SHENMUE_DC_PTR32 cursor;
+    std::byte * SHENMUE_DC_PTR32 strings;
 #if SHENMUE_IS_DC
     std::uint32_t retained;
 #else

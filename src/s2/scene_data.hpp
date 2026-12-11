@@ -133,7 +133,7 @@ static_assert(sizeof(SceneTextCsvEntry) == 12);
 #endif
 // Native g_UIStringBuffer: the CSV override's string pool.
 struct UIStringBuffer {
-    char *base;
+    char * SHENMUE_DC_PTR32 base;
     std::uint32_t used;
     std::uint32_t capacity;
 };

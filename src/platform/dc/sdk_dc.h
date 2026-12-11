@@ -101,7 +101,11 @@ extern const uint32_t kDefaultLightRecord[kLightRecordWords];
     njSetWaitVSyncFunction(Callback callback, void *parameter);
     void
     pdExecPeripheralServer();
+#if SHENMUE_DC_HOST
+int32_t gdFsGetDrvStat(void);
+#else
 long gdFsGetDrvStat(void);
+#endif
     void
     syBtExit();
 #if SHENMUE_IS_S1

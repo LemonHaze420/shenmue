@@ -199,7 +199,7 @@ std::int32_t UpdateMT7NodeTextureCoordinates(const MT7Node *node) {
 
 // @verified - d
 void BindAirMeshPackets(void *mesh, void *output) {
-    std::uint32_t **const binding = static_cast<std::uint32_t **>(output);
+    std::uint32_t *SHENMUE_DC_PTR32 *const binding = static_cast<std::uint32_t *SHENMUE_DC_PTR32 *>(output);
     std::byte *const bytes = static_cast<std::byte *>(mesh);
     binding[0] = reinterpret_cast<std::uint32_t *>(bytes + 0x6c);
     std::byte *const packets = bytes + 0x64;

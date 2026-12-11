@@ -22,7 +22,7 @@ struct DiscFileLocationData {
     char filename[32];
 };
 struct MemoryFileLocationData {
-    const std::byte *data;
+    const std::byte * SHENMUE_DC_PTR32 data;
     std::uint32_t size;
     char filename[28];
 };

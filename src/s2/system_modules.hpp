@@ -119,7 +119,7 @@ struct SystemModuleTaskData {
     std::int32_t currentEntry;
     SystemModule previousModule;
     std::int32_t previousEntry;
-    void *work;
+    void * SHENMUE_DC_PTR32 work;
 #if !SHENMUE_IS_DC
     std::byte workStorage[0x100];
 #endif
@@ -131,15 +131,15 @@ SHENMUE_MODULE_LAYOUT(offsetof(SystemModuleTaskData, work) == 0x10);
 SHENMUE_MODULE_LAYOUT(offsetof(SystemModuleTaskData, workStorage) == 0x18);
 #endif
 #if SHENMUE_S2_GCC295
-typedef void (*FrontendTaskCallback)(void *);
+typedef void (* SHENMUE_DC_PTR32 FrontendTaskCallback)(void *);
 #else
 using FrontendTaskCallback = void (*)(void *);
 #endif
 
 struct FrontendPlatformAdapters {
-    std::uint16_t (*controllerUserHandle)();
-    bool (*continueSaveAvailable)();
-    void (*requestQuit)();
+    std::uint16_t (* SHENMUE_DC_PTR32 controllerUserHandle)();
+    bool (* SHENMUE_DC_PTR32 continueSaveAvailable)();
+    void (* SHENMUE_DC_PTR32 requestQuit)();
     // These callbacks become the owning HLib task; middleware must perform
     // its normal task/module transition rather than run a nested loop here.
     FrontendTaskCallback newGameTask;

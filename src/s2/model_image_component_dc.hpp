@@ -23,8 +23,8 @@ SHENMUE_IMAGE_COMPONENT_STRINGS modelImageAnimationTokens[] SHENMUE_IMAGE_COMPON
 SHENMUE_IMAGE_COMPONENT_STRINGS modelRigNames[] SHENMUE_IMAGE_COMPONENT_INITIALIZER{
     "AKI", "BIG", "CHA", "DEB", "KKO", "GEN", "IWA", "JIJ", "KOD", "KOK", "OHS", "REN", "SYP", "YKI", "YUA", "SIN", "CAT", "YAG", "DOG", "PNW", "KCT"};
 struct ImageModuleComponent {
-    HLib::Task *manager;
-    ModelManagerEntry **entries;
+    HLib::Task * SHENMUE_DC_PTR32 manager;
+    ModelManagerEntry * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 entries;
     std::uint8_t count, selected, previous, forceFirst;
     std::uint32_t retainedAnimationState;
     std::uint32_t remainingFrames;

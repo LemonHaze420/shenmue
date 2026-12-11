@@ -20,7 +20,7 @@ struct AuthSavedCharacter {
     shen_name subject;
     std::uint32_t retained04;
     std::uint32_t flags;
-    const std::int32_t *finalMotionArguments;
+    const std::int32_t * SHENMUE_DC_PTR32 finalMotionArguments;
     std::int32_t finalMotionFrame;
     Vector4 reflectorValues;
     std::int8_t reflectorSector;

@@ -31,8 +31,8 @@ struct VCDS_t {
     std::int16_t occurrences;
     std::uint16_t retained06;
     std::uint32_t id, idleFrames;
-    VCDS_t *previous, *next;
-    std::int32_t (*callback)(void *);
+    VCDS_t * SHENMUE_DC_PTR32 previous, * SHENMUE_DC_PTR32 next;
+    std::int32_t (* SHENMUE_DC_PTR32 callback)(void *);
     std::uint16_t priority;
     std::int16_t dialogue, previousDialogue;
     std::uint16_t callbackArgument;
@@ -70,7 +70,7 @@ struct VCDW_t {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint16_t retained06;
 #endif
-    VCDS_t *records;
+    VCDS_t * SHENMUE_DC_PTR32 records;
     std::uint32_t retained08, nextId, counter, retained14;
     std::int16_t selected, parameters;
     std::byte retained1c[kFightDialogueGameJam ? 0x34 : 0x30];
@@ -87,9 +87,9 @@ struct FightGaugeWork;
 struct MotionWork;
 struct FRMG_t;
 struct FCMG_t {
-    Character *character;
-    MotionWork *motion;
-    FRMG_t *group;
+    Character * SHENMUE_DC_PTR32 character;
+    MotionWork * SHENMUE_DC_PTR32 motion;
+    FRMG_t * SHENMUE_DC_PTR32 group;
     Vector3 position;
     std::byte retained18[4];
     std::int8_t quadrant;
@@ -104,7 +104,7 @@ struct FCMG_t {
     float savedMotionScale;
     std::byte retained2c[0x10];
     std::uint8_t fightEntryIndex, retained3d, actorIndex, retained3f;
-    FightActorRuntimePrefix *fighter;
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 fighter;
     std::byte retained44[4];
     std::uint32_t collisionFlags;
     std::byte retained4c[0x20];
@@ -120,13 +120,13 @@ struct FCMG_t {
     std::uint32_t savedRootMode;
     std::int32_t savedConstraintAngle;
     std::uint32_t savedProjectionAngle;
-    void (*savedMotionCallbacks[7])(std::uint32_t, Vector3 *, MotionWork *, void *);
-    void *savedMotionParameters[7];
+    void (* SHENMUE_DC_PTR32 savedMotionCallbacks[7])(std::uint32_t, Vector3 *, MotionWork *, void *);
+    void * SHENMUE_DC_PTR32 savedMotionParameters[7];
 };
 struct FRMG_t {
-    Character *character;
-    void *blocker;
-    FCMG_t *slot;
+    Character * SHENMUE_DC_PTR32 character;
+    void * SHENMUE_DC_PTR32 blocker;
+    FCMG_t * SHENMUE_DC_PTR32 slot;
     std::uint16_t hp, totalHp;
     std::uint8_t style, poolMode, team, state;
     std::uint32_t waveFlags, selectFlags, formationFlags, activationFlags;
@@ -147,7 +147,7 @@ struct FGEN_t {
 struct FightStyleSlot {
     std::uint8_t style;
     std::byte retained01[3];
-    void *file;
+    void * SHENMUE_DC_PTR32 file;
 };
 struct FightSpawnPoint {
     float parameter, x, z;
@@ -165,10 +165,10 @@ struct FBSM_t {
 };
 typedef char FightSmokeSizeCheck[sizeof(FBSM_t) == 0x70 ? 1 : -1];
 struct FGST_t {
-    FCMG_t *enemySlots;
-    FRMG_t *groups;
-    void *areaMasks;
-    FGEN_t *generators;
+    FCMG_t * SHENMUE_DC_PTR32 enemySlots;
+    FRMG_t * SHENMUE_DC_PTR32 groups;
+    void * SHENMUE_DC_PTR32 areaMasks;
+    FGEN_t * SHENMUE_DC_PTR32 generators;
     std::uint8_t enemyCount, groupCount, areaMaskCount, generatorCount;
     FightStyleSlot styles[8];
     FightSpawnPoint spawnPoints[2];
@@ -181,9 +181,9 @@ struct FGST_t {
     std::uint8_t groupCounters[4], secondaryGroupCounters[4];
     std::byte retained96[2];
     std::uint32_t battleFlags;
-    void *packData;
-    HLib::Task *smokeInitTask;
-    FBSM_t *smoke;
+    void * SHENMUE_DC_PTR32 packData;
+    HLib::Task * SHENMUE_DC_PTR32 smokeInitTask;
+    FBSM_t * SHENMUE_DC_PTR32 smoke;
 };
 typedef char FightContactSlotSizeCheck[sizeof(FCMG_t) == 0x118 ? 1 : -1];
 typedef char FightContactSlotActorCheck[offsetof(FCMG_t, fighter) == 0x40 ? 1 : -1];
@@ -233,15 +233,15 @@ struct FightActorRuntimePrefix {
     std::int8_t groupIndex;
     std::byte retained01[3];
     std::uint32_t moveFlags, stateFlags;
-    Character *character;
+    Character * SHENMUE_DC_PTR32 character;
     std::uint32_t retained10;
-    MotionWork *motion;
-    FightRuntimePrefix *game;
-    void *slot;
-    FightActorRuntimePrefix *actor;
-    FightActorRuntimePrefix *secondActor;
+    MotionWork * SHENMUE_DC_PTR32 motion;
+    FightRuntimePrefix * SHENMUE_DC_PTR32 game;
+    void * SHENMUE_DC_PTR32 slot;
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 actor;
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 secondActor;
     std::byte retained28[8];
-    std::byte *motionParameters;
+    std::byte * SHENMUE_DC_PTR32 motionParameters;
     std::byte retained34[0x0c];
     Vector3 position;
     std::byte retained4c[0x1a];
@@ -320,7 +320,7 @@ struct FightActorRuntimePrefix {
     std::byte retained940[5];
     std::uint8_t nearestSpawnPoint;
     std::byte retained946[0x8a];
-    FightGaugeWork *gauge;
+    FightGaugeWork * SHENMUE_DC_PTR32 gauge;
     std::byte retained9d4[4];
     std::uint32_t hitResolutionFlags;
     std::byte retained9dc[8];
@@ -369,8 +369,8 @@ struct FightContactSample {
 };
 struct FightCollisionRuntimePrefix {
     shen_name name;
-    FightRuntimePrefix *game;
-    FightActorRuntimePrefix *defender, *attacker;
+    FightRuntimePrefix * SHENMUE_DC_PTR32 game;
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 defender, * SHENMUE_DC_PTR32 attacker;
     std::uint32_t flagsWord, contactType, maskA, maskB;
     float slideScale, stickScale;
     std::uint32_t attackerMask, defenderMask;
@@ -388,7 +388,7 @@ typedef char FightCollisionContactDeltasCheck[offsetof(FightCollisionRuntimePref
 typedef char FightCollisionFlagsOffsetCheck[offsetof(FightCollisionRuntimePrefix, runtimeFlags) == 0x258 ? 1 : -1];
 struct FightRuntimePrefix {
     std::uint32_t retained00;
-    HLib::Task *task, *collisionTask, *gameInfoTask;
+    HLib::Task * SHENMUE_DC_PTR32 task, * SHENMUE_DC_PTR32 collisionTask, * SHENMUE_DC_PTR32 gameInfoTask;
     std::uint32_t retained10, stateFlags;
     std::uint32_t frame;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -403,23 +403,23 @@ struct FightRuntimePrefix {
     float gravityScale, dragScale, slideDragScale;
     std::byte retained54[4];
     float floorIntersectionY, floorSnapY, cameraResponse, playerCameraScale, playerAssistScale, contactRange;
-    Character *playerCharacter;
+    Character * SHENMUE_DC_PTR32 playerCharacter;
     std::int8_t playerSlot;
     std::uint8_t opponentSlot, remainingEnemies;
     std::byte retained77[0x11];
-    Character *characters[6];
+    Character * SHENMUE_DC_PTR32 characters[6];
     std::byte retaineda0[8];
-    FCMG_t *enemySlots[6];
+    FCMG_t * SHENMUE_DC_PTR32 enemySlots[6];
     std::byte retainedc0[8];
-    FRMG_t *formations[6];
+    FRMG_t * SHENMUE_DC_PTR32 formations[6];
     std::byte retainede0[0x0c];
-    FightActorRuntimePrefix *actors[6];
+    FightActorRuntimePrefix * SHENMUE_DC_PTR32 actors[6];
     std::byte retained104[8];
-    void *actorSlots[6];
+    void * SHENMUE_DC_PTR32 actorSlots[6];
     std::byte retained124[8];
-    FightCollisionRuntimePrefix *collision;
-    void *savedInput;
-    void *inputBuffer;
+    FightCollisionRuntimePrefix * SHENMUE_DC_PTR32 collision;
+    void * SHENMUE_DC_PTR32 savedInput;
+    void * SHENMUE_DC_PTR32 inputBuffer;
     std::byte retained138[0x20];
     std::int32_t guardEffectSeconds;
     std::byte retained15c[0x0c];
@@ -436,12 +436,12 @@ struct FightRuntimePrefix {
     std::uint8_t spawnPointCount;
     std::uint8_t spriteDepth;
     std::byte retained222[6];
-    void *dialogue;
+    void * SHENMUE_DC_PTR32 dialogue;
     std::byte retained22c[0x0e];
     std::uint8_t battleCounter, retained23b;
     std::int16_t outcome;
     std::byte retained23e[0x20a];
-    VCDW_t *cameraDialogue;
+    VCDW_t * SHENMUE_DC_PTR32 cameraDialogue;
     std::byte retained44c[4];
     std::uint8_t cameraParameter;
     std::byte retained451[0x1b];

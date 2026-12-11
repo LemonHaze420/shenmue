@@ -277,11 +277,11 @@ void SetNpcScriptRouteSpeed(NpcRouteStateContext *context, shen_name character, 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 struct NpcRouteAvoidanceCandidate {
-    void *source;
+    void * SHENMUE_DC_PTR32 source;
     std::int32_t kind;
     float distance;
     std::int32_t yaw, yawDistance;
-    NpcRouteAvoidanceCandidate *previous, *next;
+    NpcRouteAvoidanceCandidate * SHENMUE_DC_PTR32 previous, * SHENMUE_DC_PTR32 next;
 };
 
 typedef char NpcRouteAvoidanceCandidateSize[(sizeof(NpcRouteAvoidanceCandidate) == 0x1c) ? 1 : -1];

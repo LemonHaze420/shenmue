@@ -34,17 +34,17 @@ void DrawMapModelRoot(const MT7Node *node, std::int32_t index);
 void DrawMapModelNodes(const MT7Node *node, bool depthCull);
 void CacheMapCommandMatrix();
 void CacheAlphaMapCommandMatrix();
-void DrawMapCommandRecords(MapModelClipRecord *const *records, std::int32_t count);
-void DrawMapDepthCommandRecords(MapModelClipRecord *const *records, std::int32_t count);
-void DrawMapScreenCommandRecords(MapModelClipRecord *const *records, std::int32_t count);
-void DrawMapAlphaCommandRecords(MapModelClipRecord *const *records, std::int32_t count, float alpha);
-void DrawMapScreenAlphaCommandRecords(MapModelClipRecord *const *records, std::int32_t count, float alpha);
+void DrawMapCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count);
+void DrawMapDepthCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count);
+void DrawMapScreenCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count);
+void DrawMapAlphaCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count, float alpha);
+void DrawMapScreenAlphaCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count, float alpha);
 void DrawMapCommandCells(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells,
-    MapModelClipRecord *const *routing, std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ);
+    MapModelClipRecord * SHENMUE_DC_PTR32 const *routing, std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ);
 void DrawMapCommandCellsDepth(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells,
-    MapModelClipRecord *const *routing, std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ);
+    MapModelClipRecord * SHENMUE_DC_PTR32 const *routing, std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ);
 void DrawMapCommandCellsAlpha(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells,
-    MapModelClipRecord *const *routing, std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ, float alpha);
+    MapModelClipRecord * SHENMUE_DC_PTR32 const *routing, std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ, float alpha);
 
 } } // namespace shenmue::s2
 

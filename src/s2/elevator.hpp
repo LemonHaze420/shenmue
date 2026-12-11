@@ -25,7 +25,7 @@ extern ElevatorResourceRecord g_elevatorResources[25];
 extern ElevatorResourceRecord g_elevatorResources[23];
 #endif
 struct ElevatorTaskPayload {
-    ElevatorResourceRecord *resource;
+    ElevatorResourceRecord * SHENMUE_DC_PTR32 resource;
     std::int16_t flags;
     std::int16_t direction, floorStepTicks, doorFrame, currentFloor, highestValidFloor, lowestValidFloor;
     std::uint16_t floorRequests[3][4], retained2a;
@@ -51,8 +51,8 @@ typedef char Layout_elevator_15[(offsetof(ElevatorTaskPayload, sourceFloor) == 0
 typedef char Layout_elevator_16[(offsetof(ElevatorTaskPayload, destinationFloor) == 0x34) ? 1 : -1];
 typedef char Layout_elevator_17[(offsetof(ElevatorTaskPayload, floorListOffset) == 0x38) ? 1 : -1];
 struct ElevatorModelSource {
-    MT7Node *modelRoot;
-    const char *filename;
+    MT7Node * SHENMUE_DC_PTR32 modelRoot;
+    const char * SHENMUE_DC_PTR32 filename;
     Vector3 translation;
     std::int16_t yaw;
     std::uint16_t retained16;

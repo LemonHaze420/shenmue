@@ -9,7 +9,7 @@
 namespace shenmue { namespace s2 {
 
 struct ScenarioWindowRecord {
-    HLib::Task *task;
+    HLib::Task * SHENMUE_DC_PTR32 task;
     std::uint32_t retained04, retained08;
 };
 typedef char Layout_scnw_dc_0[(sizeof(ScenarioWindowRecord) == 0x0c) ? 1 : -1];

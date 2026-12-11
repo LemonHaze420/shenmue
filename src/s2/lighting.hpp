@@ -83,7 +83,7 @@ static_assert(offsetof(PackedLightDefinitionRecord, parameters) == 6);
 #endif
 
 struct LightDefinitionEntry {
-    const std::byte *block SHENMUE_LIGHT_DEFAULT;
+    const std::byte * SHENMUE_DC_PTR32 block SHENMUE_LIGHT_DEFAULT;
     std::uint32_t identifier SHENMUE_LIGHT_DEFAULT;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     LightDefinitionEntry() : block(0), identifier(0) {

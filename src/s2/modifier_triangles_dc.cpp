@@ -481,7 +481,11 @@ void DrawShadowVolumeSides(ShadowVolumeEdge *edges, std::int32_t count) {
                     DrawShadowVolumeTriangle(corners[0], corners[2], corners[3]);
                 } else {
                     if (size != 5)
+#if SHENMUE_DC_HOST
+                        __builtin_trap();
+#else
                         asm volatile("trapa #0x30" : : : "memory");
+#endif
                     DrawShadowVolumeTriangle(corners[0], corners[1], corners[2]);
                     DrawShadowVolumeTriangle(corners[0], corners[2], corners[3]);
                     DrawShadowVolumeTriangle(corners[0], corners[3], corners[4]);
@@ -541,7 +545,11 @@ void DrawShadowVolumeSides(ShadowVolumeEdge *edges, std::int32_t count) {
         if (!size)
             continue;
         if (size != 3 && size != 4 && size != 5)
+#if SHENMUE_DC_HOST
+            __builtin_trap();
+#else
             asm volatile("trapa #0x30" : : : "memory");
+#endif
         DrawShadowVolumeTriangle(corners[0], corners[1], corners[2]);
         if (size != 3) {
             DrawShadowVolumeTriangle(corners[0], corners[2], corners[3]);
@@ -575,7 +583,11 @@ void DrawShadowVolumeTriangle(const ShadowVolumeVertex *first, const ShadowVolum
         output = reinterpret_cast<std::uint32_t *>((buffer & 0x03ffffffU) | 0xe0000000U);
         output[0] = g_shadowStripHeader[0];
         output[1] = g_shadowStripHeader[1];
+#if SHENMUE_DC_HOST
+        s2_host_flush_store_queue(output);
+#else
         asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
         output += 8;
     } else {
         output = g_shadowVolumeWritePointer;
@@ -593,11 +605,19 @@ void DrawShadowVolumeTriangle(const ShadowVolumeVertex *first, const ShadowVolum
     *coordinates = inverseDepth;
     inverseDepth = third->inverseDepth;
     *reinterpret_cast<float *>(output + 7) = third->position.x * inverseDepth;
+#if SHENMUE_DC_HOST
+    s2_host_flush_store_queue(output);
+#else
     asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
     coordinates = reinterpret_cast<float *>(output + 8);
     coordinates[0] = third->position.y * inverseDepth;
     coordinates[1] = inverseDepth;
+#if SHENMUE_DC_HOST
+    s2_host_flush_store_queue(output + 8);
+#else
     asm volatile("pref @%0" : : "r"(output + 8) : "memory");
+#endif
     g_shadowVolumeWritePointer = reinterpret_cast<std::uint32_t *>(coordinates) + 8;
 }
 
@@ -663,17 +683,38 @@ void ShadowVolumeCapNullsub(const ShadowVolumeVertex *, const std::int16_t *, co
 void FinishShadowVolume() {
     if (g_shadowVolumeHasVertices) {
         std::uint32_t *output = g_shadowVolumeWritePointer;
+#if SHENMUE_DC_HOST
+        std::uint32_t triangle[16];
+        std::memcpy(triangle, output - 16, sizeof(triangle));
+        std::memcpy(output, triangle, sizeof(triangle));
+        s2_host_flush_store_queue(output);
+        s2_host_flush_store_queue(output + 8);
+        output -= 16;
+        std::memcpy(output, triangle, 32);
+#else
         asm volatile("pref @%0" : : "r"(output) : "memory");
         output += 8;
         asm volatile("pref @%0" : : "r"(output) : "memory");
         output -= 24;
+#endif
         output[0] = g_shadowStripHeader[0];
         output[1] = g_shadowStripHeader[1];
+#if SHENMUE_DC_HOST
+        s2_host_flush_store_queue(output);
+#else
         asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
         output += 8;
+#if SHENMUE_DC_HOST
+        std::memcpy(output, triangle + 8, 32);
+#endif
         output[0] = g_shadowStripLastHeader[0];
         output[1] = g_shadowStripLastHeader[1];
+#if SHENMUE_DC_HOST
+        s2_host_flush_store_queue(output);
+#else
         asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
         output += 24;
         dc::sdk::g_sdkVertexBufferPointers[1] =
             (dc::sdk::g_sdkVertexBufferPointers[1] & 0xfc000000U) | (reinterpret_cast<std::uintptr_t>(output) & 0x03ffffffU);

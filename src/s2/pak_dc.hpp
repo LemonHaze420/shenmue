@@ -13,30 +13,30 @@ namespace shenmue {
 namespace s2 {
 struct AudioPartition;
 struct PakAfsPartition {
-    AudioPartition *afs;
+    AudioPartition * SHENMUE_DC_PTR32 afs;
     char folder[32];
     char filename[16];
     std::int32_t references;
 };
 struct PakGlobalData {
     shen_name name;
-    void *data;
+    void * SHENMUE_DC_PTR32 data;
     std::uint32_t dataSize;
     char entryType[24];
-    PakAfsPartition *partition;
-    std::int32_t *textureHandles;
-    const std::byte *textureCursor;
-    const std::byte *soundTable;
-    std::uint32_t *motionHandles;
-    std::uint32_t *propHandles;
+    PakAfsPartition * SHENMUE_DC_PTR32 partition;
+    std::int32_t * SHENMUE_DC_PTR32 textureHandles;
+    const std::byte * SHENMUE_DC_PTR32 textureCursor;
+    const std::byte * SHENMUE_DC_PTR32 soundTable;
+    std::uint32_t * SHENMUE_DC_PTR32 motionHandles;
+    std::uint32_t * SHENMUE_DC_PTR32 propHandles;
     std::uint32_t motionProperty;
-    const void *dynamicMapData;
-    void **modelHandles;
-    std::int32_t *mapHandles;
-    void *destination;
+    const void * SHENMUE_DC_PTR32 dynamicMapData;
+    void * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 modelHandles;
+    std::int32_t * SHENMUE_DC_PTR32 mapHandles;
+    void * SHENMUE_DC_PTR32 destination;
     union {
-        FileState *fileLoad;
-        _adx_fs *afsFile;
+        FileState * SHENMUE_DC_PTR32 fileLoad;
+        _adx_fs * SHENMUE_DC_PTR32 afsFile;
     };
     std::int16_t firstFile;
     std::int16_t secondFile;
@@ -59,16 +59,16 @@ struct PakLoadTaskData {
     std::int32_t unknown04;
     std::uint32_t flags;
     char path[32];
-    void *data;
+    void * SHENMUE_DC_PTR32 data;
     std::uint32_t dataSize;
-    PakGlobalData *linkedPakEntry;
-    PakGlobalData *pakBuffer;
-    PakGlobalData *pakt;
-    PakGlobalData *next;
+    PakGlobalData * SHENMUE_DC_PTR32 linkedPakEntry;
+    PakGlobalData * SHENMUE_DC_PTR32 pakBuffer;
+    PakGlobalData * SHENMUE_DC_PTR32 pakt;
+    PakGlobalData * SHENMUE_DC_PTR32 next;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t retained44;
 #endif
-    PakGlobalData *selectedPackage;
+    PakGlobalData * SHENMUE_DC_PTR32 selectedPackage;
     std::uint32_t loadFlags;
     std::int32_t timeBudget;
     std::int32_t retryCount;

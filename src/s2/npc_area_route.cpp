@@ -225,7 +225,7 @@ struct NpcAreaProbe {
     std::byte reserved05[3];
     float rowParameter, ownerParameter, lateralDistance;
 #endif
-    NpcAreaRouteState *state;
+    NpcAreaRouteState * SHENMUE_DC_PTR32 state;
 };
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -262,7 +262,11 @@ bool HasOccupiedPartner(const NpcAreaRouteState *state, const NpcRouteLiveEntry 
 
 std::int32_t DisableNpcAreaRoute(NpcRouteLiveEntry *entry);
 
+#if SHENMUE_DC_HOST
+
+#else
 bool QueueAreaMotion(NpcRouteLiveEntry *entry, const Vector3 *target, const Vector3 *facing = 0, std::int16_t yaw = 0, std::uint16_t motion = 0);
+#endif
 
 bool PrepareNpcAreaDoor(NpcAreaRouteState *state, NpcRouteLiveEntry *entry);
 

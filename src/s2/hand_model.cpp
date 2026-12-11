@@ -648,7 +648,7 @@ void CleanupHand(Character *character, void *payload) {
     HandPoseState &pose = hand.pose;
     if (hand.primaryNode && pose.meshCopy && pose.meshBackup) {
         HLib::FreeTaskData(pose.meshCopy);
-        hand.primaryNode->mesh = const_cast<std::uint32_t *>(pose.meshBackup);
+        hand.primaryNode->mesh = const_cast<std::uint32_t * SHENMUE_DC_PTR32 >(pose.meshBackup);
         pose.meshBackup = 0;
         pose.meshCopy = 0;
     }

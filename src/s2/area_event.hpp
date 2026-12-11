@@ -71,7 +71,7 @@ struct AreaTerminalMediaState {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct AreaStartupFadeState {
     std::uint32_t retained[2];
-    HLib::Task *nextTask;
+    HLib::Task * SHENMUE_DC_PTR32 nextTask;
 };
 #if SHENMUE_S2_GCC295
 typedef char AreaStartupFadeSizeCheck[sizeof(AreaStartupFadeState) == 0x0c ? 1 : -1];
@@ -93,11 +93,11 @@ inline constexpr shen_name AREA_ENTRY_PLACEMENT{SHEN_NAME(0000)};
 #endif
 
 #if SHENMUE_S2_GCC295
-typedef void (*AreaInitFunction)();
-typedef void (*ScriptAreaMainFunction)(std::uintptr_t argument);
-typedef void (*GameplayAreaMainFunction)(std::uint32_t startParameters);
-typedef void (*GameplayAreaCleanupFunction)(std::int32_t afternoon, std::uint32_t areaIndex);
-typedef void (*AreaBaseCallback)(std::uint32_t *parameters);
+typedef void (* SHENMUE_DC_PTR32 AreaInitFunction)();
+typedef void (* SHENMUE_DC_PTR32 ScriptAreaMainFunction)(std::uintptr_t argument);
+typedef void (* SHENMUE_DC_PTR32 GameplayAreaMainFunction)(std::uint32_t startParameters);
+typedef void (* SHENMUE_DC_PTR32 GameplayAreaCleanupFunction)(std::int32_t afternoon, std::uint32_t areaIndex);
+typedef void (* SHENMUE_DC_PTR32 AreaBaseCallback)(std::uint32_t *parameters);
 extern AreaBaseCallback areaBaseCallbacks[10];
 #else
 using AreaInitFunction = void (*)();

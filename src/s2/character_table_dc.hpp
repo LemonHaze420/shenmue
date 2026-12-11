@@ -36,15 +36,15 @@ union CharacterTableValue {
     std::uint32_t bits;
     std::int32_t integer;
     float floating;
-    const char *string;
+    const char * SHENMUE_DC_PTR32 string;
 };
 struct CharacterTableArgument {
     CharacterTableArgumentType type;
-    const std::uint32_t *source;
+    const std::uint32_t * SHENMUE_DC_PTR32 source;
     CharacterTableValue value;
 };
 struct CharacterTableRecord {
-    const std::uint32_t *source;
+    const std::uint32_t * SHENMUE_DC_PTR32 source;
     std::int32_t tokenIndex;
     std::int32_t count;
     CharacterTableArgument arguments[10];

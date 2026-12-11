@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "common/matrix_stack.hpp"
 #if SHENMUE_IS_DC
 #include "platform/dc/matrix.hpp"
@@ -46,6 +49,9 @@ float g_projectionViewportOriginX = 0.0f;
 
 // @verified - d
 float InnerProduct4(const Vector4 &first, const Vector4 &second) {
+#if SHENMUE_DC_HOST
+    return host_math::Dot4(first.data(), second.data());
+#else
     const float *source = first.data();
     const float *other = second.data();
     float result;
@@ -55,39 +61,55 @@ float InnerProduct4(const Vector4 &first, const Vector4 &second) {
         :
         : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "memory");
     return result;
+#endif
 }
 
 
 // @verified - d
 void RotateXSinCos(float sine, float cosine) {
+#if SHENMUE_DC_HOST
+    const Matrix4x4 rotation = {{{1,0,0,0},{0,cosine,sine,0},{0,-sine,cosine,0},{0,0,0,1}}};
+    host_math::MultiplyCurrent(rotation);
+#else
     asm volatile("fmov %0,fr2\n\tfmov %1,fr1\n\tfmov %1,fr6\n\tfmov %0,fr5\n\tfneg fr5\n\t"
                  "fldi0 fr0\n\tfldi0 fr3\n\tftrv xmtrx,fv0\n\tfldi0 fr4\n\tfldi0 fr7\n\tftrv xmtrx,fv4\n\t"
                  "fschg\n\tfmov fr0,fr5\n\tfmov fr2,fr7\n\tfmov fr4,fr9\n\tfmov fr6,fr11\n\tfschg"
         :
         : "f"(sine), "f"(cosine)
         : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7");
+#endif
 }
 
 
 // @verified - d
 void RotateYSinCos(float sine, float cosine) {
+#if SHENMUE_DC_HOST
+    const Matrix4x4 rotation = {{{cosine,0,-sine,0},{0,1,0,0},{sine,0,cosine,0},{0,0,0,1}}};
+    host_math::MultiplyCurrent(rotation);
+#else
     asm volatile("fmov %0,fr2\n\tfmov %1,fr0\n\tfmov %1,fr6\n\tfmov %0,fr4\n\tfneg fr2\n\t"
                  "fldi0 fr1\n\tfldi0 fr3\n\tftrv xmtrx,fv0\n\tfldi0 fr5\n\tfldi0 fr7\n\tftrv xmtrx,fv4\n\t"
                  "fschg\n\tfmov fr0,fr1\n\tfmov fr2,fr3\n\tfmov fr4,fr9\n\tfmov fr6,fr11\n\tfschg"
         :
         : "f"(sine), "f"(cosine)
         : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7");
+#endif
 }
 
 
 // @verified - d
 void RotateZSinCos(float sine, float cosine) {
+#if SHENMUE_DC_HOST
+    const Matrix4x4 rotation = {{{cosine,sine,0,0},{-sine,cosine,0,0},{0,0,1,0},{0,0,0,1}}};
+    host_math::MultiplyCurrent(rotation);
+#else
     asm volatile("fmov %1,fr0\n\tfmov %0,fr1\n\tfmov %0,fr4\n\tfneg fr4\n\tfmov %1,fr5\n\t"
                  "fldi0 fr2\n\tfldi0 fr3\n\tftrv xmtrx,fv0\n\tfldi0 fr6\n\tfldi0 fr7\n\tftrv xmtrx,fv4\n\t"
                  "fschg\n\tfmov fr0,fr1\n\tfmov fr2,fr3\n\tfmov fr4,fr5\n\tfmov fr6,fr7\n\tfschg"
         :
         : "f"(sine), "f"(cosine)
         : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7");
+#endif
 }
 
 
@@ -132,6 +154,10 @@ void CalcCameraTransform(const Vector4 &eye, const Vector4 &target, std::int16_t
 
 // @verified - d
 void TransformPosition(const Vector3 *input, Vector4 *output) {
+#if SHENMUE_DC_HOST
+    const Vector4 value = {input->x, input->y, input->z, 1.0f};
+    host_math::Transform(value, *output);
+#else
     const float *source = input->data();
     float *destination = output->data();
     asm volatile("fmov @%0+,fr4\n\tfmov @%0+,fr5\n\tfmov @%0+,fr6\n\tfldi1 fr7\n\tftrv xmtrx,fv4\n\t"
@@ -139,12 +165,16 @@ void TransformPosition(const Vector3 *input, Vector4 *output) {
         : "+r"(source), "+r"(destination)
         :
         : "fr4", "fr5", "fr6", "fr7", "memory");
+#endif
 }
 #endif
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
 // @verified - d
 void TransformVector4(const Vector4 *input, Vector4 *output) {
+#if SHENMUE_DC_HOST
+    host_math::Transform(*input, *output);
+#else
     const float *source = input->data();
     float *destination = output->data();
     asm volatile("fmov @%0+,fr4\n\tfmov @%0+,fr5\n\tfmov @%0+,fr6\n\tfmov @%0+,fr7\n\tftrv xmtrx,fv4\n\t"
@@ -152,6 +182,7 @@ void TransformVector4(const Vector4 *input, Vector4 *output) {
         : "+r"(source), "+r"(destination)
         :
         : "fr4", "fr5", "fr6", "fr7", "memory");
+#endif
 }
 
 
@@ -984,7 +1015,10 @@ void Matrix4x4::RotateAroundY(float sine, float cosine) {
     matrix_stack::RotateYSinCos(sine, cosine);
 }
 
-#if !SHENMUE_IS_S2
+#if !SHENMUE_IS_S2 || (SHENMUE_IS_DC && !MATCHING)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !MATCHING
+void Matrix4x4::RotateAroundY_Wrapper(std::int32_t angle)
+#endif
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S1) || (SHENMUE_IS_DEMO) || (!SHENMUE_IS_S2 && !SHENMUE_IS_S1 && !SHENMUE_IS_DEMO))
 // @verified - d
 void Matrix4x4::RotateAroundY_Wrapper(std::uint16_t angle)
@@ -995,6 +1029,9 @@ void Matrix4x4::RotateAroundY_Wrapper(std::uint16_t angle)
     matrix_stack::RotateYSinCos(values.x, values.y);
 }
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !MATCHING
+void Matrix4x4::RotateAroundX_Wrapper(std::int32_t angle)
+#endif
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S1) || (SHENMUE_IS_DEMO) || (!SHENMUE_IS_S2 && !SHENMUE_IS_S1 && !SHENMUE_IS_DEMO))
 // @verified - d
 void Matrix4x4::RotateAroundX_Wrapper(std::uint16_t angle)
@@ -1005,6 +1042,9 @@ void Matrix4x4::RotateAroundX_Wrapper(std::uint16_t angle)
     matrix_stack::RotateXSinCos(values.x, values.y);
 }
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !MATCHING
+void Matrix4x4::RotateAroundZ_Wrapper(std::int32_t angle)
+#endif
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S1) || (SHENMUE_IS_DEMO) || (!SHENMUE_IS_S2 && !SHENMUE_IS_S1 && !SHENMUE_IS_DEMO))
 // @verified - d
 void Matrix4x4::RotateAroundZ_Wrapper(std::uint16_t angle)
@@ -1029,7 +1069,7 @@ void Matrix4x4::preTranslate(float x, float y, float z) {
 }
 
 
-#if !SHENMUE_IS_S2
+#if !SHENMUE_IS_S2 || (SHENMUE_IS_DC && !MATCHING)
 // @verified - d
 void Matrix4x4::Scale(float x, float y, float z) {
     dc::sdk::njScale(SHENMUE_MATRIX_NULL, x, y, z);
@@ -1090,11 +1130,15 @@ void Matrix4x4::NormalizeAndSetTransformMatrix() {
         const float *translation = matrix.rows[3].data();
         const float *axis = matrix.rows[index].data();
         float projected;
+#if SHENMUE_DC_HOST
+        projected = host_math::Dot4(translation, axis);
+#else
         asm volatile("fmov @%1+,fr4\n\tfmov @%1+,fr5\n\tfmov @%1+,fr6\n\tfmov @%1,fr7\n\t"
                      "fmov @%2+,fr8\n\tfmov @%2+,fr9\n\tfmov @%2+,fr10\n\tfmov @%2,fr11\n\tfipr fv4,fv8\n\tfmov fr11,%0"
             : "=&f"(projected), "+r"(translation), "+r"(axis)
             :
             : "fr4", "fr5", "fr6", "fr7", "fr8", "fr9", "fr10", "fr11", "memory");
+#endif
         projectedTranslation[index] = -projected;
     }
     float inverseLengths[3];
@@ -1102,10 +1146,14 @@ void Matrix4x4::NormalizeAndSetTransformMatrix() {
         matrix.rows[index].w = 0.0f;
         const float *axis = matrix.rows[index].data();
         float inverse;
+#if SHENMUE_DC_HOST
+        inverse = 1.0f / ::sqrtf(host_math::Dot4(axis, axis));
+#else
         asm volatile("fmov @%1+,fr4\n\tfmov @%1+,fr5\n\tfmov @%1+,fr6\n\tfmov @%1,fr7\n\tfipr fv4,fv4\n\tfsrra fr7\n\tfmov fr7,%0"
             : "=&f"(inverse), "+r"(axis)
             :
             : "fr4", "fr5", "fr6", "fr7", "memory");
+#endif
         inverseLengths[index] = inverse;
     }
 
@@ -1187,6 +1235,14 @@ void Matrix4x4::Transform(const Vector3 &input, Vector3 &output) {
 
 // @verified - d
 void Matrix4x4::InvertRigidTransform() {
+#if SHENMUE_DC_HOST
+    Matrix4x4 m = host_math::current;
+    const Vector4 &t = m.rows[3];
+    host_math::current.rows[0] = {m.rows[0].x,m.rows[1].x,m.rows[2].x,0.0f};
+    host_math::current.rows[1] = {m.rows[0].y,m.rows[1].y,m.rows[2].y,0.0f};
+    host_math::current.rows[2] = {m.rows[0].z,m.rows[1].z,m.rows[2].z,0.0f};
+    host_math::current.rows[3] = {-host_math::Dot3(m.rows[0].data(), t.data()),-host_math::Dot3(m.rows[1].data(), t.data()),-host_math::Dot3(m.rows[2].data(), t.data()),1.0f};
+#else
 
 #if SHENMUE_IS_DC
     asm volatile("frchg\n\tfldi0 fr3\n\tfsub fr11,fr11\n\tfldi0 fr7\n\tfldi1 fr15\n\t"
@@ -1207,6 +1263,7 @@ void Matrix4x4::InvertRigidTransform() {
     workTransformMatrix.rows[2] = {m.rows[0].z, m.rows[1].z, m.rows[2].z, 0.0f};
     workTransformMatrix.rows[3] = {-((m.rows[0].y * t.y + m.rows[0].x * t.x) + m.rows[0].z * t.z),
         -((m.rows[1].y * t.y + m.rows[1].x * t.x) + m.rows[1].z * t.z), -((m.rows[2].y * t.y + m.rows[2].x * t.x) + m.rows[2].z * t.z), 1.0f};
+#endif
 #endif
 }
 

@@ -2162,7 +2162,11 @@ std::int32_t ArriveAndOpenElevator(shen_name, shen_name elevator) {
     payload->flags |= 2U;
     if (payload->doorFrame != 60)
         return 0;
+#if SHENMUE_DC_HOST
+    payload->actor = shen_name();
+#else
     payload->actor = __typeof__(payload->actor)();
+#endif
     payload->sourceFloor = -1000;
     payload->destinationFloor = -1000;
     return 1;

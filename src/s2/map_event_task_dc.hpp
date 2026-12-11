@@ -7,11 +7,11 @@
 namespace shenmue { namespace s2 {
 
 struct MapEventCallbackEntry {
-    void (*callback)(std::int32_t);
+    void (* SHENMUE_DC_PTR32 callback)(std::int32_t);
     std::int32_t eventId, argument;
 };
 struct MapEventTaskParameters {
-    const MapEventCallbackEntry *callbacks;
+    const MapEventCallbackEntry * SHENMUE_DC_PTR32 callbacks;
 };
 typedef char Layout_map_event_task_dc_0[(sizeof(MapEventCallbackEntry) == 12) ? 1 : -1];
 typedef char Layout_map_event_task_dc_1[(offsetof(MapEventCallbackEntry, eventId) == 4) ? 1 : -1];

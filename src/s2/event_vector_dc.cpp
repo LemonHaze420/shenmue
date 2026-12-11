@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/event_vector_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -21,6 +24,9 @@ namespace s2 {
 
 // @verified - d
 float GetVector3DotProduct(const Vector3 &first, const Vector3 &second) {
+#if SHENMUE_DC_HOST
+    return host_math::Dot3(first, second);
+#else
     const float *left = first.data();
     const float *right = second.data();
     float product;
@@ -30,15 +36,22 @@ float GetVector3DotProduct(const Vector3 &first, const Vector3 &second) {
         :
         : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "memory");
     return product;
+#endif
 }
 
 // @verified - d
 void GetVector3CrossProduct(const Vector3 &first, const Vector3 &second, Vector3 &output) {
     const Vector3 left = first, right = second;
     float z = -(left.y * right.x), y = -(left.x * right.z), x = -(left.z * right.y);
+#if SHENMUE_DC_HOST
+    z = ::fmaf(left.x, right.y, z);
+    y = ::fmaf(left.z, right.x, y);
+    x = ::fmaf(left.y, right.z, x);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(z) : "f"(left.x), "f"(right.y) : "fr0");
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(y) : "f"(left.z), "f"(right.x) : "fr0");
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(x) : "f"(left.y), "f"(right.z) : "fr0");
+#endif
     output.x = x;
     output.y = y;
     output.z = z;
@@ -116,7 +129,11 @@ std::int32_t Vector3_ToFixed16EulerAngles(const Vector3 &direction, Vector3s &an
         return -1;
     const float x = direction.x;
     float planar = direction.z * direction.z;
+#if SHENMUE_DC_HOST
+    planar = ::sqrtf(::fmaf(x, x, planar));
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%1,%0\n\tfsqrt %0" : "+&f"(planar) : "f"(x) : "fr0");
+#endif
     *angle++ = SHENMUE_SCALAR_SIGNED_ANGLE(dc::sdk::ArcTan2Fixed(direction.y, planar));
     *angle = SHENMUE_SCALAR_SIGNED_ANGLE(static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(direction.x, direction.z)) - 0x8000);
     return 0;
@@ -168,7 +185,11 @@ std::int32_t ComputeNormalizedAngleRatio(float ratio) {
         return -0x4000;
     }
     float adjacent = 1.0f - ratio * ratio;
+#if SHENMUE_DC_HOST
+    adjacent = ::sqrtf(adjacent);
+#else
     asm volatile("fsqrt %0" : "+f"(adjacent));
+#endif
     if (adjacent != 0.0f)
         return static_cast<std::int32_t>(dc::sdk::ArcTanFixed(ratio / adjacent));
     if (ratio > 0.0f)

@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/character_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
 
@@ -73,11 +76,15 @@ void shenApplyTranslationToAll(CharacterNode *node, const Vector3 &position) {
         const float *axis = parent.rows[index].data();
         const float *translation = delta.data();
         float local;
+#if SHENMUE_DC_HOST
+        local = host_math::Dot4(translation, axis);
+#else
         asm volatile("fmov @%1+,fr4\n\tfmov @%1+,fr5\n\tfmov @%1+,fr6\n\tfmov @%1,fr7\n\t"
                      "fmov @%2+,fr8\n\tfmov @%2+,fr9\n\tfmov @%2+,fr10\n\tfmov @%2,fr11\n\tfipr fv4,fv8\n\tfmov fr11,%0"
             : "=&f"(local), "+r"(translation), "+r"(axis)
             :
             : "fr4", "fr5", "fr6", "fr7", "fr8", "fr9", "fr10", "fr11", "memory");
+#endif
         node->position[index] = local;
     }
 }
