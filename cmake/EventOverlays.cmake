@@ -1958,6 +1958,13 @@ else()
     ENTRY s2/areas/common/src/et_areabase.c
     SOURCES s2/areas/area_qf00.cpp s2/areas/common/src/et_areabase.c s2/areas/area_elevator_lamp.cpp s2/areas/area_elevator.cpp
     RUNTIME sdivsi3_i4)
+  shenmue_add_event_overlay(PACK_QD00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QD00/MPK00.PKF/QD00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/area_qd00.cpp s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/area_elevator.cpp
+    s2/areas/common/src/et_qronfall2.c
+    RUNTIME memcpy memset strcat strcpy sdivsi3_i4
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40)
   shenmue_add_event_overlay(PACK_290E C OPTIONAL TYPE EV3
     REFERENCE SCENE/03/QF00/0290E.PKF/290E.EV3
     SOURCES s2/areas/area_290e.cpp s2/event_queued_dc.c s2/event_utility_dc.c

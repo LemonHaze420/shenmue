@@ -1,3 +1,187 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/events/event_magic_room.h"
+#include "s2/areas/area_elevator.hpp"
+typedef struct QronFloorProp {
+    shen_name name;
+    unsigned int floorMasks[4];
+    int aboveEnabled, currentEnabled, belowEnabled;
+    void *node;
+} QronFloorProp;
+typedef struct QronFloorDescriptor {
+    void (*callback)(Vector3 *, unsigned int);
+    QronFloorProp *props;
+} QronFloorDescriptor;
+typedef struct CameraRegion {
+    Vector3 minimum, maximum;
+    unsigned int slot;
+} CameraRegion;
+int areaQD00Reserved;
+void QueueRoomFallEvent(void);
+void AreaCleanup(int night);
+void QD00LoadAudio(int night);
+void UpdateQD00Lighting(void);
+void QD00MainLoopCallback(void *data);
+void SetQD00FloorModel(shen_name name, int enabled);
+void QD00FloorChanged(Vector3 *position, unsigned int floor);
+QronFloorProp floorProps[] = {
+    {SHEN_NAME4('F', '0', '0', '2'), {0x0, 0x82, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '0', '4'), {0x0, 0x40, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '1', '0', '8'), {0x0, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '1', '1', '0'), {0x0, 0x200, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '1', '3'), {0xffff, 0xffdb, 0xffff, 0x1ffff}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '1', '4'), {0x0, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '0', '1'), {0x0, 0x110, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '0', '3'), {0x0, 0x88, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '1', '0', '7'), {0x0, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '1', '0', '9'), {0x0, 0x200, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '1', '1', '2'), {0x0, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '1', '1', '1'), {0x0, 0x200, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('R', '5', '9', '8'), {0xffff, 0xfdff, 0xffff, 0xffff}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '0', '6'), {0xffff, 0xfdff, 0xffff, 0xffff}, 0, 0, 0, 0},
+    {SHEN_NAME4('R', '1', '4', '0'), {0x0, 0x200, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '0', '5'), {0x0, 0x200, 0x0, 0x0}, 0, 0, 0, 0},
+    {0, {0x0, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+};
+static QronFloorDescriptor floorDescriptor = {QD00FloorChanged, floorProps};
+static MagicRoomDescriptor roomDescriptors0[] = {
+#include "qd00_rooms.inc"
+};
+static MagicRoomFloorGroup roomGroups[] = {
+    {7, 0, {107.19999694824219f, 110.69999694824219f}, roomDescriptors0},
+    {7, 7, {110.80000305175781f, 114.29999542236328f}, roomDescriptors0},
+    {7, 14, {114.4000015258789f, 117.89999389648438f}, roomDescriptors0},
+    {7, 21, {118.0f, 121.5f}, roomDescriptors0},
+    {7, 28, {121.5999984741211f, 125.0999984741211f}, roomDescriptors0},
+    {7, 35, {125.19999694824219f, 128.6999969482422f}, roomDescriptors0},
+    {7, 42, {128.8000030517578f, 132.3000030517578f}, roomDescriptors0},
+    {7, 49, {132.39999389648438f, 135.89999389648438f}, roomDescriptors0},
+    {7, 56, {136.0f, 139.5f}, roomDescriptors0},
+    {0, 0, {0.0f, 0.0f}, 0},
+};
+static CameraRegion cameraRegions[] = {
+    {{162.89999389648438f, 0.0f, 104.0f}, {199.0f, 0.0f, 121.5f}, 6},
+    {{160.89999389648438f, 0.0f, 69.0f}, {200.6999969482422f, 0.0f, 79.19999694824219f}, 5},
+    {{208.0f, 0.0f, 63.70000076293945f}, {222.5f, 0.0f, 92.0f}, 5},
+    {{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, 32767},
+};
+void AreaMain(unsigned int parameters) {
+    EventDateTime date;
+    FTBL.SetMapControlStatusFlag(0, 0);
+    ElevatorStuff();
+    FTBL.SetObjectFlagByIndex(0, 0);
+    FTBL.SetObjectFlagByIndex(1, 0);
+    FTBL.SetObjectFlagByIndex(3, 0);
+    FTBL.SetObjectFlagByIndex(5, 0);
+    FTBL.SetObjectFlagByIndex(6, 0);
+    FTBL.SetObjectFlagByIndex(2, 0);
+    FTBL.SetObjectFlagByIndex(4, 0);
+    FTBL.AttachMapLightingPlacement(0, 0);
+    FTBL.AttachMapLightingPlacement(5, 5);
+    FTBL.AttachMapLightingPlacement(6, 6);
+    FTBL.AttachMapLightingPlacement(5, 10);
+    FTBL.AttachMapLightingPlacement(6, 13);
+    FTBL.AttachMapLightingPlacement(3, 15);
+    FTBL.AttachMapLightingPlacement(1, 16);
+    FTBL.AttachMapLightingPlacement(2, 1);
+    FTBL.AttachMapLightingPlacement(4, 2);
+    FTBL.AttachMapLightingPlacement(2, 11);
+    FTBL.AttachMapLightingPlacement(4, 12);
+    FTBL.qronSetFloorDescriptor(&floorDescriptor);
+    FTBL.GetCurrentDateTime((DateTime *)&date);
+    if (FTBL.EV_GetShenmueFlag(255))
+        AreaCleanup(1);
+    else
+        AreaCleanup(0);
+    QueueRoomFallEvent();
+    FTBL.HLib_EnqueueTaskWithoutParameter(QD00MainLoopCallback, 4, 11, TASK_EVNT);
+    FTBL.MagicRoom_Enqueue_1("scene/03/stream", "ROOM.afs", roomGroups, 0xd000);
+}
+void AreaCleanup(int night) {
+    Vector3 position = {0, 0, 0};
+    FTBL.EV_SetWeatherInstruction(15, 0);
+    FTBL.EV_SetWeatherInstruction(0x780, 0);
+    FTBL.SetMapModelDataDefaultVertexShader();
+    FTBL.EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
+    FTBL.SetLightRootPosition(&position);
+    FTBL.AssignLightProgram(1);
+    position.y = FTBL.GetQronTemporaryFloorHeight() - 100.0f;
+    FTBL.SetLightRootPosition(&position);
+    FTBL.AssignLightProgram(0);
+    FTBL.AssignLightProgram(5);
+    FTBL.AssignLightProgram(6);
+    FTBL.AssignLightProgram(2);
+    FTBL.AssignLightProgram(4);
+    FTBL.SetupLightConfig();
+    FTBL.CheckIsArgEquZero(1, 1);
+    FTBL.SetAreaFogParams();
+    QD00LoadAudio(night);
+}
+void QD00LoadAudio(int night) {}
+void UpdateQD00Lighting(void) {
+    Vector3 camera;
+    CameraRegion *region;
+    int index, fifth, sixth;
+    FTBL.camCtrlGetNextCamPos(&camera);
+    fifth = 0;
+    sixth = 0;
+    for (region = cameraRegions; region->slot != 32767; region++)
+        if (camera.z > region->minimum.z && camera.z < region->maximum.z && region->minimum.x < camera.x && camera.x < region->maximum.x) {
+            if (region->slot == 5)
+                fifth = 1;
+            if (region->slot == 6)
+                sixth = 1;
+            break;
+        }
+    for (index = 5; index <= 9; index++) {
+        int slot = FTBL.GetMagicRoomFlag(index);
+        if (slot == 5)
+            FTBL.EV_SetMapLightingPlacementEnabled(index, fifth);
+        else if (slot == 6)
+            FTBL.EV_SetMapLightingPlacementEnabled(index, sixth);
+        else if (slot != 32767)
+            FTBL.EV_SetMapLightingPlacementEnabled(index, 1);
+    }
+    for (index = 10; index <= 14; index++) {
+        int slot = FTBL.GetMagicRoomFlag(index);
+        if (slot == 5)
+            FTBL.EV_SetMapLightingPlacementEnabled(index, fifth);
+        else if (slot == 6)
+            FTBL.EV_SetMapLightingPlacementEnabled(index, sixth);
+        else if (slot != 32767)
+            FTBL.EV_SetMapLightingPlacementEnabled(index, 1);
+    }
+}
+void QD00MainLoopCallback(void *data) {
+    UpdateQD00Lighting();
+}
+void SetQD00FloorModel(shen_name name, int enabled) {
+    FTBL.ToggleFlagOnFieldEntity(name, enabled);
+    if ((char)name == 'R') {
+        FTBL.SetDoorSubjectEnabled(name, enabled);
+        if ((char)(name >> 8) == '5')
+            FTBL.SetElevatorDisplayMode(name, 0, enabled);
+    } else
+        FTBL.SetDisplayFlagForProp(name, enabled);
+}
+void QD00FloorChanged(Vector3 *position, unsigned int floor) {
+    UpdateAreaElevatorBindings(position, floor);
+    if (floor == 10) {
+        SetQD00FloorModel(SHEN_NAME4('R', '5', '9', '8'), 0);
+        SetQD00FloorModel(SHEN_NAME4('R', '1', '4', '0'), 1);
+    } else {
+        SetQD00FloorModel(SHEN_NAME4('R', '5', '9', '8'), 1);
+        SetQD00FloorModel(SHEN_NAME4('R', '1', '4', '0'), 0);
+    }
+    if (floor == 3 || floor == 6) {
+        SetQD00FloorModel(SHEN_NAME4('K', '5', '0', '2'), 1);
+        SetQD00FloorModel(SHEN_NAME4('K', '5', '0', '7'), 0);
+    } else {
+        SetQD00FloorModel(SHEN_NAME4('K', '5', '0', '2'), 0);
+        SetQD00FloorModel(SHEN_NAME4('K', '5', '0', '7'), 1);
+    }
+}
+#else
 #include "s2/areas/area_qd00.hpp"
 #include "s2/areas/area_elevator.hpp"
 #include "s2/areas/area_fall_events.hpp"
@@ -15,22 +199,7 @@
 namespace shenmue::s2::areas {
 namespace {
 constexpr MagicRoomDescriptor roomDescriptors0[]{
-    {{{172.10000610351562f, 86.4000015258789f}, {172.10000610351562f, 81.0f}, {162.89999389648438f, 81.0f}, {162.89999389648438f, 86.4000015258789f}},
-        {166.5f, 83.69999694824219f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{172.10000610351562f, 81.0f}, {172.10000610351562f, 75.5999984741211f}, {162.89999389648438f, 75.5999984741211f}, {162.89999389648438f, 81.0f}},
-        {166.5f, 78.30000305175781f}, {5.400000095367432f, 7.199999809265137f}, 16385, 0, 0},
-    {{{171.6999969482422f, 75.5999984741211f}, {171.6999969482422f, 81.0f}, {180.89999389648438f, 81.0f}, {180.89999389648438f, 75.5999984741211f}},
-        {177.3000030517578f, 78.30000305175781f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{171.6999969482422f, 81.0f}, {171.6999969482422f, 86.4000015258789f}, {180.89999389648438f, 86.4000015258789f}, {180.89999389648438f, 81.0f}},
-        {177.3000030517578f, 83.69999694824219f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{196.89999389648438f, 102.5999984741211f}, {196.89999389648438f, 108.0f}, {206.10000610351562f, 108.0f}, {206.10000610351562f, 102.5999984741211f}},
-        {202.5f, 105.30000305175781f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
-    {{{196.89999389648438f, 97.19999694824219f}, {196.89999389648438f, 102.5999984741211f}, {206.10000610351562f, 102.5999984741211f},
-         {206.10000610351562f, 97.19999694824219f}},
-        {202.5f, 99.9000015258789f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
-    {{{196.89999389648438f, 91.80000305175781f}, {196.89999389648438f, 97.19999694824219f}, {206.10000610351562f, 97.19999694824219f},
-         {206.10000610351562f, 91.80000305175781f}},
-        {202.5f, 94.5f}, {5.400000095367432f, 7.199999809265137f}, 49151, 0, 0},
+#include "qd00_rooms.inc"
 };
 constexpr MagicRoomFloorGroup roomGroups[]{
     {7, 0, 107.19999694824219f, 110.69999694824219f, roomDescriptors0},
@@ -170,3 +339,4 @@ void AreaQD00Cleanup(std::int32_t, std::uint32_t) {
 }
 const GameplayAreaDefinition areaQD00GameplayDefinition{SHEN_NAME(QD00), 0, AreaQD00Init, AreaQD00Main, AreaQD00Cleanup};
 } // namespace shenmue::s2::areas
+#endif
