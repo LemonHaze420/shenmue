@@ -528,7 +528,7 @@ function(shenmue_add_event_overlay name)
     endif()
   endif()
   if((SHENMUE_DC_EVENT_TARGET STREQUAL "S2_US" AND name MATCHES "^(PACK_QES1|PACK_QES3|QJBT_SFJF|Q100_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU)$")
-      OR (SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" AND name MATCHES "^(PACK_QES1|PACK_QES3|PACK_SFIZ|PACK_GAME|PACK_EXQT|PACK_KICK|QJBT_SFJF|Q100_SFKK|Q109_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU|WKKT|WT00_DUCK|OMAK_OMAK|AKS0_DART|S01_AR01_URNI|S01_AR02_ARMW)$"))
+      OR (SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" AND name MATCHES "^(PACK_QES1|PACK_QES3|WB00_WB88|PACK_SFIZ|PACK_GAME|PACK_EXQT|PACK_KICK|QJBT_SFJF|Q100_SFKK|Q109_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU|WKKT|WT00_DUCK|OMAK_OMAK|AKS0_DART|S01_AR01_URNI|S01_AR02_ARMW)$"))
     set(runtime)
     foreach(member IN LISTS EVENT_RUNTIME)
       if(member STREQUAL "vsprintf")
@@ -1385,6 +1385,14 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" OR SHENMUE_DC_EVENT_TARGET STREQUAL 
     SOURCES s2/areas/VEND/src/et_vend.c s2/areas/VEND/src/et_vend_actions.c ${_event_debug} ${_event_library} ${_event_library_tail}
     TAIL_SOURCES s2/areas/VEND/src/et_vend.c@SHENMUE_EVENT_CONSTANTS=1
     RUNTIME memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+
+  shenmue_add_event_overlay(WB00_WB88 C OPTIONAL TYPE EV3
+    REFERENCE SCENE/02/WB00/WB88.PKF/WB88.EV3
+    SOURCES s2/areas/WB88/src/et_wb88.c s2/areas/WB88/src/et_author.c s2/areas/WB88/src/et_replay.c s2/areas/WB88/src/et_leaves.c
+    s2/areas/WB88/src/et_data.c ${_event_debug} ${_event_library} ${_event_utility}
+    RUNTIME memcpy strcat strcpy
+    COMMON_ORDER wb88NoVisible:4 wb88Misses:4 wb88VisibleState:4 wb88PreviousZoom:4 wb88ZoomPercent:4 wb88ZoomDelay:4 wb88Work:1636
+    wb88DuckFallVelocity:4 wb88DuckFallAcceleration:4)
 
   shenmue_add_event_overlay(PACK_QES3 C OPTIONAL TYPE EV3
     REFERENCE SCENE/03/QF00/QES3.PKF/QES3.EV3
