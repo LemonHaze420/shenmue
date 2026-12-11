@@ -1,4 +1,60 @@
 #include "s2/areas/area_kach.hpp"
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_KACH_PART == 0
+#include "s2/areas/kach_tables.hpp"
+
+#define KachInviteAgain(won)                                                                                                                                   \
+    {                                                                                                                                                          \
+        switch ((int)FTBL.shenGetRandomInt32(3)) {                                                                                                             \
+        case 0:                                                                                                                                                \
+            KachAppendVoice(1, "035");                                                                                                                         \
+            break;                                                                                                                                             \
+        case 1:                                                                                                                                                \
+            KachAppendVoice(1, "036");                                                                                                                         \
+            break;                                                                                                                                             \
+        case 2:                                                                                                                                                \
+            KachAppendVoice(1, "037");                                                                                                                         \
+            break;                                                                                                                                             \
+        }                                                                                                                                                      \
+        if ((int)FTBL.GetPlayerStat(2) > kachStartingCash) {                                                                                                   \
+            if (FTBL.shenGetRandomInt32(2))                                                                                                                    \
+                KachAppendVoice(1, won ? "038" : "042");                                                                                                       \
+            else                                                                                                                                               \
+                KachAppendVoice(1, won ? "039" : "043");                                                                                                       \
+        }                                                                                                                                                      \
+        if ((int)FTBL.GetPlayerStat(2) < kachStartingCash) {                                                                                                   \
+            if (FTBL.shenGetRandomInt32(2))                                                                                                                    \
+                KachAppendVoice(1, won ? "040" : "044");                                                                                                       \
+            else                                                                                                                                               \
+                KachAppendVoice(1, won ? "041" : "045");                                                                                                       \
+        }                                                                                                                                                      \
+        if (KachChooseCashContinuation())                                                                                                                      \
+            KachWaitVoices(kachMainTask, 8, 0, 0);                                                                                                             \
+        else                                                                                                                                                   \
+            KachWaitVoices(kachMainTask, 8, 0x20000000U, 0);                                                                                                   \
+    }
+
+Vector3 kachChoicePositions[4] = {{0.07f, 0.8f, 0.54f}, {0.08f, 0.8f, 0.77f}, {-0.04f, 0.8f, 0.67f}, {0.17f, 0.8f, 0.67f}};
+KachNativeDealerEntry kachDealerEntries[5] = {{SHEN_NAME4('E', 'Y', 'R', '_'), 1384}, {SHEN_NAME4('K', 'D', '5', '_'), 1385},
+    {SHEN_NAME4('K', 'D', '3', '_'), 1449}, {SHEN_NAME4('K', 'D', '4', '_'), 1450}, {SHEN_NAME4('T', 'S', 'Y', '_'), 1376}};
+shen_name kachAuthorCharacters[3] = {KACH_RYO, SHEN_NAME4('E', 'Y', 'R', '_'), 0xffffffffU};
+unsigned int kachLastSelectionInput = 0;
+int kachSelectionTimer = 0;
+
+int kachMotionStyle __attribute__((section(".bss")));
+
+int kachStartingCash;
+int kachReserved;
+HLibTask *kachMainTask;
+KachNativeRuntime kachMachine;
+EventReadCharactersWork *kachReadCharacters;
+
+#else
+int kachQueuedVoiceCount = 0;
+char kachVoicePrefixes[4][16] __attribute__((section(".bss")));
+char kachVoiceQueue[16][12] __attribute__((section(".bss")));
+#endif
+#else
 #include "s2/areas/kach_tables.hpp"
 #include "s2/areas/area_gambling.hpp"
 #include "s2/area_event.hpp"
@@ -156,7 +212,9 @@ void InviteAgain(bool won) {
     WaitVoices(flags);
 }
 } // namespace
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void InitKach() {
     motionStyle = 0;
     std::memset(&machine, 0, sizeof(machine));
@@ -168,7 +226,27 @@ void InitKach() {
     queuedVoiceCount = 0;
     std::memset(voiceQueue, 0, sizeof(voiceQueue));
 }
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueKach(int index) {
+    HLibTask *task;
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.DebugLogToFileRemoved("==== KaChou-Fuu-GeTu ====\n");
+    task = FTBL.HLib_EnqueueTaskWithoutParameter(KachInitializeCallback, 4, 13, SHEN_NAME4('k', 'a', 'c', 'h'));
+    kachMainTask = task;
+    kachMachine.state = 0;
+    kachMachine.boardIndex = index;
+    kachMachine.dealer = kachDealerEntries[index].character;
+    kachAuthorCharacters[1] = kachMachine.dealer;
+    kachReadCharacters = Queue_EVT_AT_ReadChr(task, kachAuthorCharacters);
+    kachStartingCash = FTBL.GetPlayerStat(2);
+    kachMachine.maximumBet = kowloonBS[kachMachine.boardIndex].secondDigits;
+    kachMachine.minimumBet = kowloonBS[kachMachine.boardIndex].firstDigits;
+    EventDebugRegister(3, KachExitCallback, 0, 999999);
+}
+#else
 void QueueKach(std::uintptr_t argument) {
     SetPlayerControlEnabled(0);
     mainTask = HLib::EnqueueTaskWithoutParameter(KachInitializeCallback, 4, 0x0d, taskName.name);
@@ -181,7 +259,34 @@ void QueueKach(std::uintptr_t argument) {
     machine.maximumBet = kowloonBS[boardIndex].secondDigits;
     machine.minimumBet = kowloonBS[boardIndex].firstDigits;
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 1
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachVoiceWaitCallback(void *data) {
+    KachNativeVoiceWork *work = data;
+    if (!FTBL.cvsHasValidConverseData(0)) {
+        if (kachVoiceQueue[work->index][0]) {
+            EVT_AT_SetVoice(kachVoiceQueue[work->index], work->delay);
+            if (work->delay > 0)
+                FTBL.HLib_SetupTaskDelay(work->delay);
+            ++work->index;
+            work->voiceFrames = 0;
+            if (kachVoiceQueue[work->index][0] || !(work->flags & 0x20000000U))
+                return;
+        }
+        if (work->parent)
+            FTBL.HLib_ResolveDeferredCallback(work->parent);
+        FTBL.HLib_DestroyCurrentTask();
+    } else {
+        if (work->voiceFrames++ > 600)
+            FTBL.scenCvsCtrlFree(0);
+        if ((work->flags & 0x40000000U) && FTBL.CheckMediatedDoublePress())
+            FTBL.scenCvsCtrlFree(0);
+    }
+}
+#else
 void KachVoiceWaitCallback(void *parameter) {
     auto &work = *static_cast<KachVoiceWaitWork *>(parameter);
     if (cvsHasValidConverseData(nullptr)) {
@@ -205,7 +310,109 @@ void KachVoiceWaitCallback(void *parameter) {
         HLib::DestroyCurrentTask();
     }
 }
+#endif
+#endif
 // @verified - p
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_KACH_PART == 1
+void KachWaitVoices(HLibTask *parent, int delay, unsigned int flags, int taskDelay) {
+    HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(KachVoiceWaitCallback, 6, 11, sizeof(KachNativeVoiceWork), SHEN_NAME4('E', 'V', 'N', 'T'));
+    KachNativeVoiceWork *work;
+    if (taskDelay > 0)
+        FTBL.HLib_SetupTimedTask(task, taskDelay);
+    work = FTBL.HLib_GetTaskParameter(task);
+    work->delay = delay;
+    work->flags = flags;
+    work->parent = parent;
+    work->index = 0;
+    work->retained0c = 0;
+    work->voiceFrames = 0;
+    kachVoiceQueue[kachQueuedVoiceCount][0] = 0;
+    kachQueuedVoiceCount = 0;
+    if (work->parent)
+        FTBL.HLib_SetupTimedTask(work->parent, 0);
+}
+void KachSetVoicePrefix(int speaker, const char *prefix) {
+    strcpy(kachVoicePrefixes[speaker], prefix);
+}
+void KachAppendVoice(int speaker, const char *suffix) {
+    strcpy(kachVoiceQueue[kachQueuedVoiceCount], kachVoicePrefixes[speaker]);
+    strcat(kachVoiceQueue[kachQueuedVoiceCount], suffix);
+    ++kachQueuedVoiceCount;
+}
+void KachPlayVoiceNow(int speaker, const char *suffix, int delay) {
+    char voice[64];
+    strcpy(voice, kachVoicePrefixes[speaker]);
+    strcat(voice, suffix);
+    EVT_AT_SetVoice(voice, delay);
+}
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachInitializeCallback(void *data) {
+    FTBL.EV_ControlPackageResources(2, 4, "KACH", 0, 0);
+    FTBL.EV_ControlPackageResources(2, 2, "KACH", 0, 0);
+    FTBL.EV_EventSetUpHelpIcon_0(118, 0);
+    FTBL.CheckHelpIcon(1, 0, 0);
+    FTBL.EV_SetNewSceneIndex();
+    FTBL.EV_LoadCutsceneFromCurrentScene("0292E000");
+    FTBL.EV_LoadAudio("0292E000", 0);
+    FTBL.EV_spmBeginSampleExecute(0);
+    FTBL.EV_FreeAuthorPak(1, "0292");
+    EVT_AT_SetPos(KACH_BASE, 0xffffffffU, kowloonBS[kachMachine.boardIndex].position.x, kowloonBS[kachMachine.boardIndex].position.y,
+        kowloonBS[kachMachine.boardIndex].position.z, 0);
+    EVT_AT_SetAngY(KACH_BASE, 0xffffffffU, kowloonBS[kachMachine.boardIndex].angleY, 0);
+    FTBL.npcSetAreaName(KACH_AREA, &kowloonBS[kachMachine.boardIndex].position, 2.0f, 1);
+    {
+        Vector3 scale = {0.5f, 0.5f, 0.5f};
+        FTBL.mtwkSetMotionworkScale3(KACH_BALL, &scale);
+    }
+    FTBL.SetCharacterAlpha(FTBL.ctrlGetCharaByName(KACH_HAND), 0.4f);
+    FTBL.AT_SetLocalBaseChara(KACH_BALL, KACH_BASE);
+    FTBL.AT_SetLocalBaseChara(KACH_HAND, KACH_BASE);
+    FTBL.SetScenarioCharacterDrawControl(KACH_BALL, 2, 0, 0.0f);
+    EVT_AT_CharaDisp(KACH_BALL, 0, 1);
+    EVT_AT_SetPos(KACH_DUMMY, KACH_BASE, 0, 0, 0.85f, 0);
+    EVT_AT_SetAngY(KACH_DUMMY, KACH_BASE, 0, 0);
+    EVT_AT_SetPos(KACH_HAND, KACH_BASE, 0.31f, 0.85f, 0.3f, 0);
+    EVT_AT_SetAng(KACH_HAND, KACH_BASE, 180, 180, 247.5f, 0);
+    if (FTBL.GetMotionRigBoneId(FTBL.scenFindMotionwork(kachMachine.dealer)) == 6)
+        kachMotionStyle = 0;
+    else if (FTBL.GetMotionRigBoneId(FTBL.scenFindMotionwork(kachMachine.dealer)) == 5)
+        kachMotionStyle = 2;
+    else
+        kachMotionStyle = 1;
+    FTBL.GetCharacterFaceCacheIndex(FTBL.ctrlGetCharaByName(kachMachine.dealer));
+    FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(kachMachine.dealer), 1);
+    FTBL.LoadBlurModelForCharacter_0(kachMachine.dealer, 0, 0.3f);
+    FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(KACH_HAND));
+    FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(kachMachine.dealer));
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(KACH_HAND), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(kachMachine.dealer), 1, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(kachMachine.dealer), 1, 1, 0);
+    KachResetBall();
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    KachSetVoicePrefix(0, "0292A");
+    switch (kachMachine.dealer) {
+    case SHEN_NAME4('T', 'S', 'Y', '_'):
+        KachSetVoicePrefix(1, "0292B");
+        break;
+    case SHEN_NAME4('E', 'Y', 'R', '_'):
+        KachSetVoicePrefix(1, "0292C");
+        break;
+    case SHEN_NAME4('K', 'D', '3', '_'):
+        KachSetVoicePrefix(1, "0292D");
+        break;
+    case SHEN_NAME4('K', 'D', '4', '_'):
+        KachSetVoicePrefix(1, "0292E");
+        break;
+    case SHEN_NAME4('K', 'D', '5', '_'):
+        KachSetVoicePrefix(1, "0292F");
+        break;
+    }
+    KachNextCallback(KachGreetingCallback);
+    QueueSkNpcWait(kachMainTask);
+}
+#else
 void KachInitializeCallback(void *) {
     SetLoadingDrawFlags(3);
     EV_pakUtils(PakCategory::Task, PakTaskOp::SetCurrentNamed, reinterpret_cast<std::uintptr_t>("KACH"), 0);
@@ -269,13 +476,44 @@ void KachInitializeCallback(void *) {
     Next(KachPostLoadCallback);
     QueueSkNpcWait(mainTask);
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void KachPostLoadCallback(void *) {
     ResetState();
     Next(KachGreetingCallback);
     RetireLoadingDraw();
 }
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachGreetingCallback(void *data) {
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+    EVT_AT_SetPos(KACH_RYO, KACH_BASE, 0, 0, 1.9f, 0);
+    EVT_AT_SetAngY(KACH_RYO, KACH_BASE, 0, 0);
+    EVT_AT_SetPos(kachMachine.dealer, KACH_BASE, 0, 0, -0.7f, 0);
+    EVT_AT_SetAngY(kachMachine.dealer, KACH_BASE, 180, 0);
+    EVT_AT_SetMot(KACH_RYO, 0xf002, 0, 1.0f, 0x40000000U, 0);
+    EVT_AT_SetMot(kachMachine.dealer, kachIdleMotions[kachMotionStyle], 0, 1.0f, 0x50000000U, 0);
+    EVT_AT_SetPoint(kachMachine.dealer, KACH_RYO, 5, 2, 0, 2, 0, 0x20000000U);
+    EVT_AT_SetCam(1001, kachMachine.dealer, kachMachine.dealer, 0, 0, 1);
+    switch ((int)FTBL.shenGetRandomInt32(3)) {
+    case 0:
+        KachAppendVoice(1, "001");
+        break;
+    case 1:
+        KachAppendVoice(1, "002");
+        break;
+    case 2:
+        KachAppendVoice(1, "003");
+        break;
+    }
+    KachChooseCashContinuation();
+    KachWaitVoices(kachMainTask, 8, 0, 0);
+}
+#else
 void KachGreetingCallback(void *) {
     SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     Place(ryo, base, {0, 0, 1.9f});
@@ -312,7 +550,57 @@ void KachGreetingCallback(void *) {
     (void)ChooseCashContinuation();
     WaitVoices(0);
 }
+#endif
+#endif
 // @verified - p
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_KACH_PART == 0
+int KachChooseCashContinuation(void) {
+    if ((int)FTBL.GetPlayerStat(2) >= kachMachine.minimumBet) {
+        FTBL.HLib_SetCurrentTaskTo(KachSelectRuleCallback);
+        return 0;
+    }
+    FTBL.HLib_SetCurrentTaskTo(KachNoMoneyCallback);
+    return 1;
+}
+int KachCheckSleep(void) {
+    int result = 0;
+    if (!FTBL.shenGetMinutesUntilNextFrameMinute()) {
+        FTBL.HLib_SetCurrentTaskTo(KachSleepCallback);
+        result = 1;
+    }
+    return result;
+}
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachSelectRuleCallback(void *data) {
+    switch (kachMachine.state) {
+    case 0:
+        EVT_AT_SetCam(1102, KACH_BASE, KACH_BASE, 0, 0, 0);
+        EVT_AT_SetPosAng(KACH_RYO, KACH_BASE, 0, 1.2f, 0, 0);
+        EVT_AT_SetPos(kachMachine.dealer, KACH_BASE, 0, 0, -0.7f, 0);
+        EVT_AT_SetAngY(kachMachine.dealer, KACH_BASE, 180, 0);
+        EVT_AT_SetMot(KACH_RYO, 0xf002, 0, 1.0f, 0x40000000U, 0);
+        EVT_AT_SetMot(kachMachine.dealer, kachIdleMotions[kachMotionStyle], 0, 1.0f, 0x50000000U, 0);
+        EVT_AT_SetFaceLooks(kachMachine.dealer, 0, 16, 1.0f, 0);
+        EVT_AT_SetPoint(KACH_RYO, kachMachine.dealer, 5, 3, 0, 0, 0, 0x20000000U);
+        EVT_AT_SetPoint(kachMachine.dealer, KACH_RYO, 5, 3, 0, 0, 0, 0x20000000U);
+        QueueSkChoiceWait(kachMainTask, 65535, 36, 369, KACH_CANCEL_ICON, 154, 32767, 0);
+        ++kachMachine.state;
+        break;
+    case 1: {
+        int choice = FTBL.shenGetCtrlSpeakIconFlag();
+        if (choice == 36)
+            KachNextCallback(KachAcceptRulesCallback);
+        else if (choice == 369)
+            KachNextCallback(KachExplainRulesCallback);
+        else
+            KachNextCallback(KachQuitCallback);
+        kachMachine.state = 0;
+    } break;
+    }
+}
+#else
 void KachSelectRuleCallback(void *) {
     if (!machine.state) {
         Camera(1102);
@@ -347,7 +635,23 @@ void KachSelectRuleCallback(void *) {
         machine.state = 0;
     }
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachAcceptRulesCallback(void *data) {
+    EVT_AT_SetCam(1103, KACH_RYO, KACH_RYO, 0, 0, 0);
+    if (FTBL.shenGetRandomInt32(2))
+        KachAppendVoice(0, "001");
+    else
+        KachAppendVoice(0, "002");
+    KachAppendVoice(1, "004");
+    KachAppendVoice(1, "005");
+    KachNextCallback(KachBetCallback);
+    KachWaitVoices(kachMainTask, 8, 0, 0);
+}
+#else
 void KachAcceptRulesCallback(void *) {
     Camera(1103, ryo, ryo);
     Append(0, shenGetRandomInt32(2) == 0 ? "002" : "001");
@@ -357,7 +661,23 @@ void KachAcceptRulesCallback(void *) {
     Next(KachBetCallback);
     WaitVoices(0);
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachQuitCallback(void *data) {
+    EVT_AT_SetCam(1103, KACH_RYO, KACH_RYO, 0, 0, 0);
+    EVT_AT_SetFaceLooks(kachMachine.dealer, 0, 16, 1.0f, 0);
+    if (FTBL.shenGetRandomInt32(2))
+        KachAppendVoice(0, "010");
+    else
+        KachAppendVoice(0, "011");
+    KachAppendVoice(1, "046");
+    KachNextCallback(KachExitCallback);
+    KachWaitVoices(kachMainTask, 8, 0, 0);
+}
+#else
 void KachQuitCallback(void *) {
     Camera(1103, ryo, ryo);
     Face(Normal);
@@ -367,7 +687,20 @@ void KachQuitCallback(void *) {
     Next(KachExitCallback);
     WaitVoices(0);
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachNoMoneyCallback(void *data) {
+    EVT_AT_SetCam(1103, KACH_RYO, KACH_RYO, 0, 0, 0);
+    EVT_AT_SetFaceLooks(kachMachine.dealer, 0, 16, 1.0f, 0);
+    KachAppendVoice(0, "004");
+    KachAppendVoice(1, "010");
+    KachNextCallback(KachExitCallback);
+    KachWaitVoices(kachMainTask, 8, 0, 0);
+}
+#else
 void KachNoMoneyCallback(void *) {
     Camera(1103, ryo, ryo);
     Face(Normal);
@@ -377,7 +710,41 @@ void KachNoMoneyCallback(void *) {
     Next(KachExitCallback);
     WaitVoices(0);
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachExplainRulesCallback(void *data) {
+    switch (kachMachine.state) {
+    case 0:
+        EVT_AT_SetCam(1103, KACH_RYO, KACH_RYO, 0, 0, 0);
+        KachAppendVoice(0, "003");
+        ++kachMachine.state;
+        KachWaitVoices(kachMainTask, 8, 0, 0);
+        break;
+    case 1:
+        if (kachMotionStyle == 2)
+            EVT_AT_SetCam(5021, KACH_BASE, KACH_BASE, 0, 0, 0);
+        else
+            EVT_AT_SetCam(1021, KACH_BASE, KACH_BASE, 0, 0, 0);
+        KachAppendVoice(1, "006");
+        KachAppendVoice(1, "007");
+        KachAppendVoice(1, "008");
+        KachAppendVoice(1, "009");
+        kachMachine.state = 0;
+        if (!KachCheckSleep()) {
+            if (KachChooseCashContinuation())
+                KachWaitVoices(kachMainTask, 8, 0, 0);
+            else
+                KachWaitVoices(kachMainTask, 8, 0x20000000U, 0);
+        } else {
+            KachWaitVoices(kachMainTask, 8, 0, 0);
+        }
+        break;
+    }
+}
+#else
 void KachExplainRulesCallback(void *) {
     if (!machine.state) {
         Camera(1103, ryo, ryo);
@@ -398,7 +765,25 @@ void KachExplainRulesCallback(void *) {
             WaitVoices(ChooseCashContinuation() ? 0 : 0x20000000U);
     }
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachSleepCallback(void *data) {
+    EVT_AT_SetFaceLooks(kachMachine.dealer, 0, 16, 1.0f, 0);
+    EVT_AT_SetCam(1104, KACH_BASE, KACH_BASE, 0, 0, 0);
+    {
+        const unsigned int *animation = &kachSleepMotions[kachMotionStyle];
+        EVT_AT_SetMot(kachMachine.dealer, *animation, 0, 1.0f, 0x40000000U, 0);
+    }
+    KachAppendVoice(1, "047");
+    KachAppendVoice(0, "012");
+    KachAppendVoice(1, "048");
+    FTBL.HLib_SetCurrentTaskTo(KachExitCallback);
+    KachWaitVoices(kachMainTask, 8, 0, 0);
+}
+#else
 void KachSleepCallback(void *) {
     Face(Normal);
     Camera(1104);
@@ -409,7 +794,37 @@ void KachSleepCallback(void *) {
     Next(KachExitCallback);
     WaitVoices(0);
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachBetCallback(void *data) {
+    switch (kachMachine.state) {
+    case 0:
+        EVT_AT_SetCam(1100, KACH_BASE, KACH_BASE, 0, 0, 0);
+        QueueSkMoneyIconWait(kachMainTask, (short)kachMachine.maximumBet, (short)kachMachine.minimumBet, 0);
+        EVT_AT_SetMot(kachMachine.dealer, kachIdleMotions[kachMotionStyle], 0, 1.0f, 0x50000000U, 0);
+        EVT_AT_SetPoint(KACH_RYO, kachMachine.dealer, 5, 3, 0, 0, 0, 0x20000000U);
+        ++kachMachine.state;
+        break;
+    case 1:
+        kachMachine.bet = FTBL.GetNumBet();
+        if (kachMachine.bet > 0) {
+            FTBL.SetPlayerStat(2, FTBL.GetPlayerStat(2) - kachMachine.bet);
+            if (FTBL.shenGetRandomInt32(2))
+                KachAppendVoice(1, "011");
+            else
+                KachAppendVoice(1, "012");
+            KachNextCallback(KachSelectPointCallback);
+            KachWaitVoices(kachMainTask, 8, 0x20000000U, 0);
+        } else {
+            KachNextCallback(KachQuitCallback);
+        }
+        break;
+    }
+}
+#else
 void KachBetCallback(void *) {
     if (!machine.state) {
         Camera(1100);
@@ -431,7 +846,113 @@ void KachBetCallback(void *) {
         }
     }
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachSelectPointCallback(void *data) {
+    int neighbours[4][8] = {{0, 0, 2, 2, 1, 3, 3, 0}, {0, 2, 2, 1, 1, 1, 3, 3}, {0, 2, 2, 2, 1, 1, 3, 0}, {0, 0, 2, 1, 1, 3, 3, 3}};
+    switch (kachMachine.state) {
+    case 0:
+        kachSelectionTimer = 0;
+        Queue_EVT_AT_CtrlHandUp_1(KACH_HAND, 0, (void *)kachSelectHandPose, 0, 0);
+        EVT_AT_SetCam(1020, KACH_BASE, KACH_BASE, 0, 0, 0);
+        kachMachine.selection = 0;
+        kachMachine.handPosition.x = kachChoicePositions[kachMachine.selection].x;
+        kachMachine.handPosition.y = kachChoicePositions[kachMachine.selection].y;
+        kachMachine.handPosition.z = kachChoicePositions[kachMachine.selection].z;
+        kachMachine.handTarget.x = 0;
+        kachMachine.handTarget.y = 0;
+        kachMachine.handTarget.z = 0;
+        FTBL.EV_EnableCharacterDisplay(KACH_HAND);
+        FTBL.EV_EnableCharacterDisplay(KACH_MONEY);
+        FTBL.CheckHelpIcon(0, 0, 0);
+        FTBL.CheckHelpIcon(32, 0, 0);
+        FTBL.AT_SetLocalBaseChara(KACH_MONEY, KACH_HAND);
+        EVT_AT_SetPos(KACH_MONEY, KACH_HAND, 0.2f, -0.18f, -0.5f, 0);
+        EVT_AT_SetAng(KACH_MONEY, KACH_HAND, 22.5f, 0, 112.5f, 0);
+        FTBL.EV_AT_SetPos(KACH_HAND, 0x38000000U, &kachMachine.handPosition);
+        EVT_AT_SetAng(KACH_HAND, KACH_BASE, 180, 180, 247.5f, 0);
+        ++kachMachine.state;
+        break;
+    case 1: {
+        int nearest = 0, i;
+        float closest = 1000.0f;
+        int pressed;
+        FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'B', 'A'));
+        if (kachSelectionTimer++ > 10800) {
+            FTBL.CheckHelpIcon(0, 0, 0);
+            KachAppendVoice(0, "011");
+            EVT_AT_CharaDisp(KACH_RYO, 0, 0);
+            EVT_AT_StartMoneyCount(kachMachine.bet, 40);
+            FTBL.HLib_SetCurrentTaskTo(KachExitCallback);
+            KachWaitVoices(kachMainTask, 8, 0, 0);
+            break;
+        }
+        for (i = 0; i < 4; ++i) {
+            float distance = FTBL.CalculatePlanarDistanceBetweenPoints(&kachMachine.handPosition, &kachChoicePositions[i]);
+            if (closest > distance) {
+                closest = distance;
+                nearest = i;
+            }
+        }
+        pressed = FTBL.GetCurrentControlInput(7);
+        switch (pressed) {
+        case 0x1000:
+            kachMachine.selection = neighbours[nearest][0];
+            break;
+        case 0x5000:
+            kachMachine.selection = neighbours[nearest][1];
+            break;
+        case 0x4000:
+            kachMachine.selection = neighbours[nearest][2];
+            break;
+        case 0x6000:
+            kachMachine.selection = neighbours[nearest][3];
+            break;
+        case 0x2000:
+            kachMachine.selection = neighbours[nearest][4];
+            break;
+        case 0xa000:
+            kachMachine.selection = neighbours[nearest][5];
+            break;
+        case 0x8000:
+            kachMachine.selection = neighbours[nearest][6];
+            break;
+        case 0x9000:
+            kachMachine.selection = neighbours[nearest][7];
+            break;
+        }
+        if (pressed)
+            kachLastSelectionInput = pressed;
+        kachMachine.handTarget.x = kachChoicePositions[kachMachine.selection].x;
+        kachMachine.handTarget.y = kachChoicePositions[kachMachine.selection].y;
+        kachMachine.handTarget.z = kachChoicePositions[kachMachine.selection].z;
+        kachMachine.handPosition.x = kachMachine.handTarget.x * 0.2f + kachMachine.handPosition.x * 0.8f;
+        kachMachine.handPosition.y = kachMachine.handTarget.y * 0.2f + kachMachine.handPosition.y * 0.8f;
+        kachMachine.handPosition.z = kachMachine.handTarget.z * 0.2f + kachMachine.handPosition.z * 0.8f;
+        FTBL.EV_AT_SetPos(KACH_HAND, 0x38000000U, &kachMachine.handPosition);
+        EVT_AT_SetAng(KACH_HAND, KACH_BASE, 180, 180, 247.5f, 0);
+        if ((pressed & 0x400) && FTBL.GetEuclideanDistance(&kachMachine.handPosition, &kachChoicePositions[kachMachine.selection]) < 0.01f) {
+            HLibTask *task;
+            FTBL.CheckHelpIcon(0, 0, 0);
+            FTBL.CheckHelpIcon(1, 0, 0);
+            Queue_EVT_AT_CtrlHandUp_1(KACH_HAND, 0, (void *)kachReleaseCoinPose, 4, 0);
+            task = FTBL.HLib_EnqueueTaskWithoutParameter(KachFallMoneyCallback, 4, 11, SHEN_NAME4('m', 'o', 'n', 'y'));
+            FTBL.HLib_SetupTimedTask(task, 4);
+            FTBL.AT_SetLocalBaseChara(KACH_MONEY, 0xffffffffU);
+            if (FTBL.shenGetRandomInt32(2))
+                KachAppendVoice(0, "008");
+            else
+                KachAppendVoice(0, "009");
+            KachNextCallback(KachThrowCallback);
+            KachWaitVoices(kachMainTask, 8, 0, 0);
+        }
+    } break;
+    }
+}
+#else
 void KachSelectPointCallback(void *) {
     if (!machine.state) {
         selectionTimer = 0;
@@ -537,7 +1058,27 @@ void KachSelectPointCallback(void *) {
         WaitVoices(0);
     }
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachFallMoneyCallback(void *data) {
+    Vector3 position;
+    Vector3i rotation;
+    FTBL.AT_SetLocalBaseChara(KACH_MONEY, KACH_BASE);
+    FTBL.GetCharaPosition(KACH_MONEY, -1, &position, 0);
+    FTBL.GetScenarioCharacterEulerAngles(KACH_MONEY, &rotation, 0);
+    position.y -= 0.01f;
+    if (position.y < 0.8f) {
+        position.y = 0.8f;
+        EVT_AT_SetSound(0x4cc, 0);
+        FTBL.HLib_DestroyCurrentTask();
+    }
+    FTBL.EV_AT_SetPos(KACH_MONEY, 0x38000000U, &position);
+    FTBL.EV_AT_SetAngY_0(KACH_MONEY, 0x38000000U, &rotation, 0);
+}
+#else
 void KachFallMoneyCallback(void *) {
     AT_SetLocalBaseChara(money, base);
     Vector3 position;
@@ -553,10 +1094,73 @@ void KachFallMoneyCallback(void *) {
     EV_AT_SetPos(money, EventTransformFlags::AllAxes, position);
     EV_AT_SetAngY(money, EventTransformFlags::AllAxes, rotation);
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void KachLocalDebugNullsub() {
 }
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachThrowCallback(void *data) {
+    const char *outcomes[4][3] = {{"015", "016", "017"}, {"018", "019", "020"}, {"024", "025", "026"}, {"021", "022", "023"}};
+    ++kachMachine.timer;
+    switch (kachMachine.state) {
+    case 0: {
+        int flag = kachDealerEntries[kachMachine.boardIndex].playedFlag;
+        int delay;
+        if (flag)
+            FTBL.EV_SetPlayerFlag(12, flag, 1);
+        EVT_AT_CharaDisp(KACH_HAND, 0, 1);
+        EVT_AT_CharaDisp(KACH_MONEY, 0, 1);
+        if (FTBL.shenGetRandomInt32(2))
+            KachPlayVoiceNow(1, "013", 0);
+        else
+            KachPlayVoiceNow(1, "014", 0);
+        {
+            shen_name dealer = kachMachine.dealer;
+            const unsigned int *animation = &kachThrowMotions[kachMotionStyle];
+            EVT_AT_SetMot(dealer, *animation, 0, 1.0f, 0x50000000U, 0);
+        }
+        if (kachMotionStyle == 2)
+            EVT_AT_SetCam(5003, KACH_BASE, KACH_BASE, 0, 0, 0);
+        else
+            EVT_AT_SetCam(1003, KACH_BASE, KACH_BASE, 0, 0, 0);
+        EVT_AT_DispBlur(kachMachine.dealer, 4, 15, 3, 0, 45, 0);
+        Queue_EVT_AT_CtrlHandUp_1(kachMachine.dealer, 0, (void *)areaLoopHandPoses[15], 0, 0);
+        Queue_EVT_AT_CtrlHandUp_1(kachMachine.dealer, 0, (void *)areaLoopHandPoses[12], 10, delay = 90);
+        Queue_EVT_AT_CtrlHandUp_1(kachMachine.dealer, 0, (void *)areaLoopHandPoses[11], 10, 150);
+        EVT_AT_SetPoint(kachMachine.dealer, 0, 0, 3, 0, 0, 0, 0x10000000U);
+        KachResetBall();
+        kachMachine.result = 0;
+        ++kachMachine.state;
+        FTBL.HLib_SetupTaskDelay(delay);
+    } break;
+    case 1:
+        FTBL.SetLoadingBusy();
+        FTBL.CheckHelpIcon(0, 0, 0);
+        EVT_AT_CharaDisp(KACH_BALL, 0, 0);
+        FTBL.HLib_EnqueueTaskWithoutParameter(KachRollCallback, 4, 13, SHEN_NAME4('k', 'a', 'c', 'h'));
+        ((int (*)(unsigned int))FTBL.Loop3DSoundEffect)(0x4c3);
+        ++kachMachine.state;
+        break;
+    case 2:
+        if (kachMachine.result) {
+            kachMachine.result &= 3;
+            FTBL.FinishLoading();
+            FTBL.DebugLogToFileRemoved("ret:%d\n", kachMachine.result);
+            KachPlayVoiceNow(1, outcomes[kachMachine.result][FTBL.shenGetRandomInt32(3)], 0);
+            if (kachMachine.selection == (int)kachMachine.result)
+                KachAssignCallback(KachWinCallback, 60);
+            else
+                KachAssignCallback(KachLoseCallback, 60);
+        }
+        break;
+    }
+}
+#else
 void KachThrowCallback(void *) {
     ++machine.timer;
     const char *const outcomes[]{"015", "016", "017", "018", "019", "020", "024", "025", "026", "021", "022", "023"};
@@ -595,7 +1199,45 @@ void KachThrowCallback(void *) {
         HLib::SetupTimedTask(mainTask, 60);
     }
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachWinCallback(void *data) {
+    int context = 0;
+    if (!kachMachine.state) {
+        EVT_AT_SetCam(1101, kachMachine.dealer, kachMachine.dealer, 0, context, context);
+        {
+            const unsigned int *animation = &kachWinMotions[kachMotionStyle];
+            EVT_AT_SetMot(kachMachine.dealer, *animation, 0, 0.7f, 0x40000000U, 0);
+        }
+        EVT_AT_SetFaceLooks(kachMachine.dealer, 10, 16, 1.0f, 0);
+        FTBL.AddThisToCashOrSegaCoins(4 * kachMachine.bet, 2);
+        switch ((int)FTBL.shenGetRandomInt32(3)) {
+        case 0:
+            KachAppendVoice(1, "027");
+            break;
+        case 1:
+            KachAppendVoice(1, "028");
+            break;
+        case 2:
+            KachAppendVoice(1, "029");
+            break;
+        }
+        ++kachMachine.state;
+        KachWaitVoices(kachMainTask, 8, 0, 0);
+    } else {
+        SHENMUE_EVENT_USE(data);
+        SHENMUE_EVENT_OPAQUE(context);
+        if (!FTBL.GetShouldRenderIcons(0)) {
+            if (!KachCheckSleep())
+                KachInviteAgain(1);
+            kachMachine.state = 0;
+        }
+    }
+}
+#else
 void KachWinCallback(void *) {
     if (!machine.state) {
         Camera(1101, machine.dealer, machine.dealer);
@@ -616,7 +1258,40 @@ void KachWinCallback(void *) {
         machine.state = 0;
     }
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachLoseCallback(void *data) {
+    EVT_AT_SetCam(1101, kachMachine.dealer, kachMachine.dealer, 0, 0, 0);
+    {
+        const unsigned int *animation = &kachLoseMotions[kachMotionStyle];
+        EVT_AT_SetMot(kachMachine.dealer, *animation, 0, 0.7f, 0x40000000U, 0);
+    }
+    EVT_AT_SetFaceLooks(kachMachine.dealer, 3, 16, 1.0f, 0);
+    switch ((int)FTBL.shenGetRandomInt32(3)) {
+    case 0:
+        KachAppendVoice(1, "030");
+        break;
+    case 1:
+        KachAppendVoice(1, "031");
+        break;
+    case 2:
+        KachAppendVoice(1, "032");
+        break;
+    }
+    if (FTBL.shenGetRandomInt32(2))
+        KachAppendVoice(1, "033");
+    else
+        KachAppendVoice(1, "034");
+    if (!KachCheckSleep()) {
+        KachInviteAgain(0);
+    } else {
+        KachWaitVoices(kachMainTask, 8, 0, 0);
+    }
+}
+#else
 void KachLoseCallback(void *) {
     Camera(1101, machine.dealer, machine.dealer);
     Motion(machine.dealer, kachLoseMotions[motionStyle], 0.69999999f);
@@ -630,7 +1305,18 @@ void KachLoseCallback(void *) {
     } else
         InviteAgain(false);
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachExitCallback(void *data) {
+    int frames = 30;
+    FTBL.SetScreenFilmFade(frames, 0, 0, 0, 0, 255, 0, 0, 0);
+    KachAssignCallback(KachCleanupCallback, frames);
+    FTBL.spmFadeOut(0);
+}
+#else
 void KachExitCallback(void *) {
     SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
     ResetState();
@@ -638,7 +1324,34 @@ void KachExitCallback(void *) {
     HLib::SetupTimedTask(mainTask, 30);
     spmFadeOut();
 }
+#endif
+#endif
 // @verified - p
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachCleanupCallback(void *data) {
+    FTBL.npcSetAreaName(KACH_AREA, 0, 0.0f, 0);
+    EVT_AT_SetPoint(KACH_RYO, 0, 0, 3, 0, 0, 0, 0x10000000U);
+    EVT_AT_SetPoint(kachMachine.dealer, 0, 0, 3, 0, 0, 0, 0x10000000U);
+    FTBL.EV_EventSetUpHelpIcon_0(0, 0);
+    FTBL.LoadCutsceneAndSoundProgramForArea();
+    FTBL.EV_spmBeginSampleExecute(0);
+    FTBL.ReleaseCharacterFaceCache(FTBL.ctrlGetCharaByName(kachMachine.dealer));
+    FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(KACH_HAND));
+    FTBL.CheckHelpIcon(0, 0, 0);
+    FTBL.EV_FreeAuthorPak(0, "0292");
+    FTBL.EV_refreshPadControlData(0, 1);
+    FTBL.EV_refreshPadControlData(1, 1);
+    FTBL.camCtrlSetFovTransitionTo(0);
+    ET_AT_KillWork(kachReadCharacters);
+    FTBL.EV_HLKillOtherHierarchyTask(kachMainTask);
+    EventDebugUnregister(3);
+    EVT_AT_SetMot(KACH_RYO, 0xf002, 0, 1.0f, 0x40000000U, 0);
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    FTBL.EV_ControlPackageResources(0, 6, "KACH", 0, 0);
+    FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+}
+#else
 void KachCleanupCallback(void *) {
     npcSetAreaName(area, nullptr, 0, 0);
     EventSetPoint point;
@@ -672,7 +1385,59 @@ void KachCleanupCallback(void *) {
     EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("KACH"), 0);
     SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
 }
+#endif
+#endif
 // @verified - p
+#if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_KACH_PART == 0
+void KachResetBall(void) {
+    Vector3 zero;
+    Vector3i rotation;
+    float random;
+    kachMachine.ballPosition.y = 0.86300004f;
+    kachMachine.bowlOrigin.x = 0;
+    kachMachine.bowlOrigin.y = 0.75f;
+    if (kachMotionStyle == 2) {
+        kachMachine.ballPosition.x = -0.09f;
+        kachMachine.ballPosition.z = -0.2f;
+        kachMachine.bowlOrigin.z = -0.1f;
+    } else {
+        kachMachine.ballPosition.x = -0.12f;
+        kachMachine.ballPosition.z = 0;
+        kachMachine.bowlOrigin.z = 0;
+    }
+    kachMachine.ballVelocity.x = 0.1f;
+    random = FTBL.GetRandomNumberInRange(0.2f);
+    kachMachine.ballVelocity.z = -0.6f - random;
+    kachMachine.ballVelocity.y = -kachMachine.ballVelocity.z / 3;
+    kachMachine.soundFlags = 0;
+    FTBL.GetScenarioCharacterEulerAngles(KACH_BASE, &rotation, 0);
+    UpdateKachBall(&kachMachine.ballPosition, &kachMachine.ballVelocity, &kachMachine.bowlOrigin, rotation.y);
+    zero.x = zero.y = zero.z = 0;
+    FTBL.EV_AT_SetPos(KACH_BALL, 0x38000000U, &zero);
+}
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
+#if defined(SHENMUE_EVENT_OVERLAY)
+void KachRollCallback(void *data) {
+    Vector3 *position = &kachMachine.ballPosition;
+    kachMachine.result = UpdateKachBall(position, &kachMachine.ballVelocity, &kachMachine.bowlOrigin, 0x2000);
+    FTBL.EV_AT_SetPos(KACH_BALL, 0x38000000U, position);
+    if ((kachMachine.result >> 8) && !(kachMachine.soundFlags & 0xff00)) {
+        if (kachMachine.soundFlags & 2) {
+            ((int (*)(unsigned int))FTBL.Loop3DSoundEffect)(1264);
+        } else {
+            kachMachine.soundFlags |= 2;
+            ((int (*)(unsigned int))FTBL.Loop3DSoundEffect)(1261);
+        }
+        kachMachine.soundFlags = (kachMachine.soundFlags & 255) | 0x1000;
+    }
+    if (kachMachine.soundFlags & 0xff00)
+        kachMachine.soundFlags -= 256;
+    kachMachine.result = (kachMachine.result & 255);
+    if (kachMachine.result)
+        FTBL.HLib_DestroyCurrentTask();
+}
+#else
 void KachRollCallback(void *) {
     machine.result = UpdateKachBall(&machine.ballPosition, &machine.ballVelocity, &machine.bowlOrigin, 0x2000);
     EV_AT_SetPos(ball, EventTransformFlags::AllAxes, machine.ballPosition);
@@ -691,5 +1456,26 @@ void KachRollCallback(void *) {
     if (machine.result)
         HLib::DestroyCurrentTask();
 }
+#endif
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+#if SHENMUE_KACH_PART == 0
+void KachAssignCallback(HLibTaskCallback callback, int delay) {
+    kachMachine.state = 0;
+    kachMachine.result = 0;
+    kachMachine.timer = 0;
+    FTBL.HLib_AssignCallbackForTask(kachMainTask, callback);
+    if (delay > 0)
+        FTBL.HLib_SetupTimedTask(kachMainTask, delay);
+}
+void KachNextCallback(HLibTaskCallback callback) {
+    kachMachine.state = 0;
+    kachMachine.result = 0;
+    kachMachine.timer = 0;
+    FTBL.HLib_SetCurrentTaskTo(callback);
+}
+#endif
+#else
 const ScriptAreaDefinition kachScriptDefinition{.areaId = SHEN_NAME(KACH), .field04 = 0, .init = InitKach, .main = QueueKach};
 } // namespace shenmue::s2
+#endif

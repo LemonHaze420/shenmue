@@ -27,6 +27,99 @@ int KachAdvanceCollision(KachMotionState *state, int *strength, const KachCone *
 float KachHeightAboveCone(const Vector3 *position, const KachCone *cone);
 
 unsigned int UpdateKachBall(Vector3 *position, Vector3 *velocity, const Vector3 *origin, int angle);
+#include "s2/events/event_dc.h"
+#include "s2/event_debug_dc.h"
+#include "s2/event_queued_dc.h"
+#include "s2/sk_event_dc.h"
+#include "s2/areas/area_gambling.hpp"
+
+typedef struct KachNativeRuntime {
+    shen_name dealer;
+    int timer, retained08;
+    int state;
+    int retained10;
+    int boardIndex;
+    int bet;
+    unsigned int result;
+    int selection;
+    unsigned int soundFlags;
+    int maximumBet, minimumBet;
+    Vector3 ballPosition, ballVelocity, bowlOrigin, handPosition, handTarget;
+} KachNativeRuntime;
+typedef struct KachNativeDealerEntry {
+    shen_name character;
+    int playedFlag;
+} KachNativeDealerEntry;
+extern KachNativeRuntime kachMachine;
+extern HLibTask *kachMainTask;
+extern EventReadCharactersWork *kachReadCharacters;
+extern int kachStartingCash;
+extern KachNativeDealerEntry kachDealerEntries[5];
+extern shen_name kachAuthorCharacters[3];
+extern const GamblingBoardPlacement kowloonBS[];
+void KachInitializeCallback(void *data);
+void KachExitCallback(void *data);
+void KachCleanupCallback(void *data);
+void KachSelectRuleCallback(void *data);
+void KachNoMoneyCallback(void *data);
+void KachSleepCallback(void *data);
+typedef struct KachNativeVoiceWork {
+    HLibTask *parent;
+    int delay, index, retained0c, voiceFrames;
+    unsigned int flags;
+} KachNativeVoiceWork;
+typedef char KachNativeVoiceWorkSize[sizeof(KachNativeVoiceWork) == 24 ? 1 : -1];
+extern int kachQueuedVoiceCount;
+extern char kachVoicePrefixes[4][16], kachVoiceQueue[16][12];
+char *strcpy(char *target, const char *source);
+char *strcat(char *target, const char *source);
+void KachAssignCallback(HLibTaskCallback callback, int delay);
+void KachNextCallback(HLibTaskCallback callback);
+void KachVoiceWaitCallback(void *data);
+void KachWaitVoices(HLibTask *parent, int delay, unsigned int flags, int taskDelay);
+void KachSetVoicePrefix(int speaker, const char *prefix);
+void KachAppendVoice(int speaker, const char *suffix);
+void KachPlayVoiceNow(int speaker, const char *suffix, int delay);
+void KachResetBall(void);
+void KachGreetingCallback(void *data);
+extern int kachMotionStyle;
+#define KACH_RYO SHEN_NAME4('R', 'Y', 'O', '_')
+#define KACH_BASE SHEN_NAME4('b', 'a', 's', 'e')
+#define KACH_HAND SHEN_NAME4('r', 'h', 'n', 'd')
+#define KACH_BALL SHEN_NAME4('B', 'A', 'L', 'L')
+#define KACH_MONEY SHEN_NAME4('K', 'A', 'N', 'E')
+#define KACH_DUMMY SHEN_NAME4('d', 'u', 'm', 'y')
+#define KACH_AREA SHEN_NAME4('a', 'r', 'e', 'a')
+void KachBetCallback(void *data);
+extern const unsigned int kachSleepMotions[3];
+extern const unsigned int kachIdleMotions[3];
+extern const unsigned int kachWinMotions[3], kachLoseMotions[3];
+extern const unsigned int kachThrowMotions[3];
+extern const int areaLoopHandPoses[52][57];
+void KachRollCallback(void *data);
+void KachWinCallback(void *data);
+void KachLoseCallback(void *data);
+void KachSelectPointCallback(void *data);
+void KachQuitCallback(void *data);
+int KachChooseCashContinuation(void);
+int KachCheckSleep(void);
+void KachAcceptRulesCallback(void *data);
+void KachExplainRulesCallback(void *data);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#define KACH_CANCEL_ICON 34
+#else
+#define KACH_CANCEL_ICON 154
+#endif
+extern int kachSelectionTimer;
+extern unsigned int kachLastSelectionInput;
+extern Vector3 kachChoicePositions[4];
+void KachThrowCallback(void *data);
+void KachFallMoneyCallback(void *data);
+
+extern const int kachSelectHandPose[57], kachReleaseCoinPose[57];
+typedef char KachNativeRuntimeSize[sizeof(KachNativeRuntime) == 108 ? 1 : -1];
+void QueueKach(int index) __attribute__((section(".text.entry")));
+
 #else
 #include "s2/area_event.hpp"
 #include "s2/hlib.hpp"
