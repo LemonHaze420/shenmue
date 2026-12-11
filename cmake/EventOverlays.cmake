@@ -1406,6 +1406,14 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" OR SHENMUE_DC_EVENT_TARGET STREQUAL 
       streetWatchSelection:24 streetWatchRestart:4 streetFightSkipWaitWork:24
     RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
 
+  shenmue_add_event_overlay(PACK_QE00 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QE00/MPK00.PKF/QE00.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/QE00/src/et_main.c s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/area_chime.cpp
+      s2/event_library_tail_dc.c s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1 s2/areas/area_elevator.cpp
+      s2/areas/common/et_setgamble.c
+    RUNTIME atof memcpy memset sprintf strcat strcmp strcpy strlen strtod vsprintf infinity ctype_ ctype memchr movstr_i4 sdivsi3_i4 udivsi3_i4)
+
   shenmue_add_event_overlay(PACK_QES3 C OPTIONAL TYPE EV3
     REFERENCE SCENE/03/QF00/QES3.PKF/QES3.EV3
     SOURCES s2/areas/QES3/src/et_qes3.c s2/areas/QES3/src/et_sparks.c s2/areas/QES3/src/et_event.c s2/areas/QES3/src/et_sound.c
