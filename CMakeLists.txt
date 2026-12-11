@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
+include(cmake/Target.cmake)
 
 option(SHENMUE_TARGET_ORIGINAL "Exclude enhancements and additional game features" OFF)
 add_compile_definitions(SHENMUE_TARGET_ORIGINAL=$<BOOL:${SHENMUE_TARGET_ORIGINAL}>)
@@ -38,6 +39,7 @@ if(SHENMUE_BUILD_DREAMCAST OR CMAKE_TOOLCHAIN_FILE MATCHES "Dreamcast(S2)?[.]cma
 endif()
 
 project(shenmue_recovery LANGUAGES CXX)
+shenmue_check_platform()
 
 
 set(SHENMUE_S1_GAME "S1" CACHE STRING "S1 runtime game: S1 or WHATS")
@@ -47,8 +49,21 @@ if(NOT SHENMUE_S1_GAME MATCHES "^(S1|WHATS)$")
 endif()
 
 option(SHENMUE_WS_STANDALONE "Run What's Shenmue using only its disc data" OFF)
+option(SHENMUE_BUILD_DC_HOST "Build the native Windows host for a Dreamcast version" OFF)
 option(SHENMUE_GFX_STANDALONE "Build shaders without PC game archives" OFF)
 option(SHENMUE_GFX_DXVK_NATIVE "Use native DXVK on Linux" OFF)
+if(SHENMUE_BUILD_DC_HOST)
+  if(SHENMUE_DC_TARGET MATCHES "^S2_")
+    set(_shenmue_dc_host_pointer 8)
+  else()
+    set(_shenmue_dc_host_pointer 4)
+  endif()
+  if(NOT (WIN32 OR SHENMUE_GFX_DXVK_NATIVE) OR NOT CMAKE_SIZEOF_VOID_P EQUAL _shenmue_dc_host_pointer)
+    message(FATAL_ERROR "The ${SHENMUE_DC_TARGET} native host requires a ${_shenmue_dc_host_pointer}-byte-pointer Windows or Linux toolchain")
+  endif()
+  set(SHENMUE_GFX_STANDALONE ON)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+endif()
 if(SHENMUE_WS_STANDALONE)
   if(NOT SHENMUE_S1_GAME STREQUAL "WHATS")
     message(FATAL_ERROR "SHENMUE_WS_STANDALONE requires SHENMUE_S1_GAME=WHATS")
@@ -91,7 +106,7 @@ add_custom_target(shenmue_build_info
 shenmue_enhancement(SHEN_AUTO_TEST_ENABLED "Capture a fixed Press Start screenshot" OFF)
 if(SHEN_AUTO_TEST_ENABLED)
   set_property(SOURCE
-    src/s1/initialization.cpp src/s1/d3t/settings.cpp src/s1/ui_runtime.cpp src/s1/ui_frontend.cpp src/s1/task/hplg.cpp src/s1/task/disp_trial.cpp
+    src/s1/initialization.cpp src/s1/d3t/settings.cpp src/s1/ui_runtime.cpp src/s1/ui_frontend.cpp src/s1/task/hplg.cpp src/s1/task/disp_trial.cpp src/s1/input.cpp
     src/s2/ui.cpp src/s2/ui_frontend.cpp src/s2/initialization.cpp
     APPEND PROPERTY COMPILE_DEFINITIONS SHEN_AUTO_TEST_ENABLED=1)
 endif()
@@ -113,7 +128,14 @@ if(NOT SHENMUE_STB_INCLUDE_DIR)
   set(SHENMUE_STB_INCLUDE_DIR "${stb_SOURCE_DIR}")
 endif()
 
-if(WIN32)
+if(WIN32 AND SHENMUE_BUILD_DC_HOST AND CMAKE_SIZEOF_VOID_P EQUAL 4)
+  find_package(directxtex CONFIG QUIET)
+  find_package(xaudio2redist CONFIG QUIET)
+  if(NOT TARGET Microsoft::XAudio2Redist)
+    add_library(Microsoft::XAudio2Redist INTERFACE IMPORTED)
+    set_target_properties(Microsoft::XAudio2Redist PROPERTIES INTERFACE_LINK_LIBRARIES xaudio2)
+  endif()
+elseif(WIN32)
   find_package(directxtex CONFIG REQUIRED)
   find_package(xaudio2redist CONFIG REQUIRED)
 endif()
@@ -207,8 +229,8 @@ add_library(shenmue_common STATIC
   src/api/platform.cpp
 )
 if(SHENMUE_GFX_DXVK_NATIVE)
-  target_sources(shenmue_common PRIVATE src/platform/sdl_host.cpp src/platform/sdl_audio.cpp)
-  target_link_libraries(shenmue_common PUBLIC SDL2::SDL2)
+  target_sources(shenmue_common PRIVATE src/platform/sdl_host.cpp src/platform/faudio_audio.cpp)
+  target_link_libraries(shenmue_common PUBLIC SDL2::SDL2 FAudio::FAudio PkgConfig::SHENMUE_AVCODEC)
 endif()
 target_compile_features(shenmue_common PUBLIC cxx_std_20)
 target_include_directories(shenmue_common PUBLIC src)
@@ -289,6 +311,11 @@ if(WIN32)
   endif()
 endif()
 shenmue_set_project_warnings(shenmue_d3t)
+
+if(SHENMUE_BUILD_DC_HOST)
+  include(cmake/DreamcastHost.cmake)
+  return()
+endif()
 
 # Dear ImGui 1.90.6 (MIT, third_party/imgui) for the S1 debug view.
 if(WIN32)
@@ -1733,3 +1760,4 @@ END
 endif()
 
 include(cmake/Scenarios.cmake)
+shenmue_select_target()

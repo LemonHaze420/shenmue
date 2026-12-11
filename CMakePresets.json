@@ -55,6 +55,44 @@
         "SHENMUE_WS_STANDALONE": "ON",
         "SHENMUE_GFX_DXVK_NATIVE": "ON"
       }
+    },
+    {
+      "name": "linux-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_PREFIX_PATH": "$env{SHENMUE_LINUX_DEPS}",
+        "SHENMUE_DXVK_ROOT": "$env{SHENMUE_LINUX_DEPS}",
+        "PLATFORM": "LINUX"
+      }
+    },
+    {
+      "name": "linux-s1",
+      "inherits": "linux-base",
+      "displayName": "Shenmue I D3T (Linux, DXVK native)",
+      "binaryDir": "${sourceDir}/build/linux-s1",
+      "cacheVariables": { "VERSION": "S1_D3T" }
+    },
+    {
+      "name": "linux-s2",
+      "inherits": "linux-base",
+      "displayName": "Shenmue II D3T (Linux, DXVK native)",
+      "binaryDir": "${sourceDir}/build/linux-s2",
+      "cacheVariables": { "VERSION": "S2_D3T" }
+    },
+    {
+      "name": "linux-ws",
+      "inherits": "linux-base",
+      "displayName": "What's Shenmue D3T (Linux, DXVK native)",
+      "binaryDir": "${sourceDir}/build/linux-ws",
+      "cacheVariables": { "VERSION": "WS_D3T" }
     }
   ],
   "buildPresets": [
@@ -75,6 +113,9 @@
       "configurePreset": "linux-dxvk",
       "targets": ["shenmue1"],
       "jobs": 8
-    }
+    },
+    { "name": "linux-s1", "configurePreset": "linux-s1", "targets": ["shenmue1"], "jobs": 8 },
+    { "name": "linux-s2", "configurePreset": "linux-s2", "targets": ["shenmue2"], "jobs": 8 },
+    { "name": "linux-ws", "configurePreset": "linux-ws", "targets": ["shenmue1"], "jobs": 8 }
   ]
 }

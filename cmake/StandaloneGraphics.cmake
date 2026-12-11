@@ -48,10 +48,12 @@ foreach(source IN LISTS shader_sources)
       DEPENDS "${source}" ${shader_includes} shenmue_shader_compiler
       VERBATIM)
   else()
+    file(TO_NATIVE_PATH "${source}" shader_compiler_source)
+    file(TO_NATIVE_PATH "${shader_directory}" shader_compiler_include)
     add_custom_command(OUTPUT "${header}"
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${shader_output_directory}"
       COMMAND "${SHENMUE_FXC}" /nologo /T "${profile}" /E main /O3 /Gis /D SHENMUE_GFX_STANDALONE=1
-        /I "${shader_directory}" /Vn "${identifier}" /Fh "${header}" "${source}"
+        /I "${shader_compiler_include}" /Vn "${identifier}" /Fh "${header}" "${shader_compiler_source}"
       DEPENDS "${source}" ${shader_includes}
       VERBATIM)
   endif()

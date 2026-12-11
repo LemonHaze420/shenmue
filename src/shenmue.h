@@ -1,6 +1,8 @@
 #pragma once
 
-
+#ifndef SHENMUE_DC_HOST
+#define SHENMUE_DC_HOST 0
+#endif
 #ifndef SHENMUE_TARGET_ORIGINAL
 #define SHENMUE_TARGET_ORIGINAL 0
 #endif
@@ -187,6 +189,26 @@
 #define SHENMUE_IS_DC (SHENMUE_PLATFORM == SHENMUE_PLATFORM_DC)
 #define SHENMUE_IS_PC (SHENMUE_PLATFORM == SHENMUE_PLATFORM_PC)
 #define SHENMUE_IS_XBOX (SHENMUE_PLATFORM == SHENMUE_PLATFORM_XBOX)
+
+#ifndef MATCHING
+#if SHENMUE_IS_DC && !SHENMUE_DC_HOST
+#define MATCHING 1
+#else
+#define MATCHING 0
+#endif
+#endif
+
+#if SHENMUE_DC_HOST && SHENMUE_IS_DC
+#define SHENMUE_DC_PTR32 __ptr32 __uptr
+#else
+#define SHENMUE_DC_PTR32
+#endif
+
+#if SHENMUE_DC_HOST && defined(__LP64__)
+#define SHENMUE_DC_LONG int
+#else
+#define SHENMUE_DC_LONG long
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(__GNUC__) && __GNUC__ == 2 && __GNUC_MINOR__ == 95
 #define SHENMUE_S2_GCC295 1
