@@ -1373,6 +1373,12 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" OR SHENMUE_DC_EVENT_TARGET STREQUAL 
     ENTRY s2/areas/common/src/et_areabase.c
     SOURCES s2/areas/area_krc1.cpp s2/areas/common/src/et_areabase.c)
 
+  shenmue_add_event_overlay(KRC1_KRCT C OPTIONAL TYPE EV2
+    REFERENCE SCENE/04/KRC1/MPK00.PKF/KRCT.EV2
+    SOURCES s2/areas/KRCT/src/et_krct.c s2/areas/KRCT/src/et_0507.c s2/areas/KRCT/src/et_0509.c s2/areas/KRCT/src/et_0517.c
+    s2/areas/KRCT/src/et_0518.c s2/areas/KRCT/src/et_0524.c s2/areas/KRCT/src/et_0525.c s2/areas/KRCT/src/et_0530.c
+    s2/areas/KRCT/src/et_0531.c s2/areas/KRCT/src/et_author.c ${_event_area_loop_poses} ${_event_utility})
+
   shenmue_add_event_overlay(PACK_KRH1 C OPTIONAL TYPE EV1
     REFERENCE SCENE/04/KRH1/MPK00.PKF/KRH1.EV1
     ENTRY s2/areas/common/src/et_areabase.c
