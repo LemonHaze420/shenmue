@@ -101,7 +101,11 @@ void KachWinCallback(void *data);
 void KachLoseCallback(void *data);
 void KachSelectPointCallback(void *data);
 void KachQuitCallback(void *data);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void KachChooseCashContinuation(void);
+#else
 int KachChooseCashContinuation(void);
+#endif
 int KachCheckSleep(void);
 void KachAcceptRulesCallback(void *data);
 void KachExplainRulesCallback(void *data);

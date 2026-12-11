@@ -1757,6 +1757,15 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     SOURCES s2/areas/area_arz0.cpp s2/areas/common/src/et_areabase.c
     DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=10)
 
+  shenmue_add_event_overlay(PACK_KACH C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/KACH.PKF/KACH.EV3
+    SOURCES s2/areas/kach_physics.cpp s2/areas/area_kach.cpp@SHENMUE_KACH_PART=0 s2/areas/area_kach.cpp@SHENMUE_KACH_PART=1 s2/event_debug_dc.c@SHENMUE_EVENT_DEBUG_GAMEJAM=1
+      s2/event_queued_dc.c s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1 s2/event_library_tail_dc.c
+      s2/areas/common/et_setgamble.c@SHENMUE_GAMBLING_REVISION=10 s2/sk_event_dc.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=20
+    COMMON_ORDER kachStartingCash:4 kachReserved:4 kachMainTask:4 kachMachine:108 kachReadCharacters:4
+    OPTIONS -fno-math-errno
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+
   shenmue_add_event_overlay(PACK_WE00 C OPTIONAL TYPE EV1
     REFERENCE SCENE/01/WE00/MPK00.PKF/WE00.EV1
     ENTRY s2/areas/common/src/et_areabase.c
