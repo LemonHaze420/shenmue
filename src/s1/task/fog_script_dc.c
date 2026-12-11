@@ -4,6 +4,13 @@
 #include "s1/task/scrl_dc.h"
 #include <string.h>
 
+#if !MATCHING
+void SetFogColour(uint32_t colour);
+void SetFogFarDistance(float distance);
+void SetFogIntensity(float intensity);
+void SetFogNearDistance(float distance);
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 typedef struct FogTableFogPayload {
     float red;

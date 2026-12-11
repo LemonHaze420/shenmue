@@ -25,6 +25,9 @@
 #include "s1/task/esop_dc.h"
 #include "s1/task/time_dc.h"
 #include "s1/task/save_retail_dc.h"
+#if !MATCHING
+int32_t HandleMovesScreenUi();
+#endif
 
 uint16_t g_iconMenuBufferedInput = 0;
 uint16_t g_iconMenuFollowupInput = 0;

@@ -27,6 +27,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <mathf.h>
+#if !MATCHING
+int32_t LoadSpriteTextureList(void *data, uint32_t size, int32_t *surfaces);
+#endif
 
 int16_t CreateMoveName(const MovesMenuEntry *entry, int16_t progress);
 

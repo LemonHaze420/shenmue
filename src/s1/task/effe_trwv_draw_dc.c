@@ -287,6 +287,10 @@ void TRWV_DrawSurface(void *data) {
 #endif
 }
 
+#if !MATCHING
+void EFFE_ReleaseEffectRegistry(int32_t mode, int32_t index);
+#endif
+
 void TRWV_ReleaseRippleModel(int32_t index) {
     TransformedWaveform *const waveform = g_transformedWaveforms[index];
     waveform->rippleActive = 0;

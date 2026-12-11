@@ -88,6 +88,10 @@ void ReleaseSpriteTexture(int32_t slot) {
     }
 }
 
+#if !MATCHING && SHENMUE_IS_DEMO
+int kmGarbageCollectTexture();
+#endif
+
 void FreeAllTextureResources() {
     njReleaseTextureAll();
     njReleaseCacheTextureAll();

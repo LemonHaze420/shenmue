@@ -5,6 +5,14 @@
 #include "s1/matrix_stack_dc.h"
 #include <string.h>
 
+#if !MATCHING
+void UnitCurrentMatrix();
+#endif
+
+#if !MATCHING
+void InitializeTransformConstants();
+#endif
+
 void vfAdvanceStageObject(VFStageObject *object) {
     int32_t i;
     const VFStageAnimationWork *definition;

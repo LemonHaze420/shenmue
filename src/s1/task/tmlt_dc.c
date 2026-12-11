@@ -19,6 +19,11 @@
 
 #if SHENMUE_IS_S1
 typedef void (*TmltPlaceQuad)(OriginalStrip *, int32_t, int32_t, int32_t, int32_t, int32_t);
+#if MATCHING
+#define TMLT_PLACE_QUAD(s, a, x, y, w, h) ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(s, a, x, y, w, h)
+#else
+#define TMLT_PLACE_QUAD(s, a, x, y, w, h) AdjustAspectRatioMatrix(s, a, x, y, w, h, 0)
+#endif
 #endif
 
 Task *g_TMLT_Task = nullptr;
@@ -266,21 +271,21 @@ const int16_t minutes = ((int16_t)(g_curr_time_left / 60));
 #if SHENMUE_IS_S1
     UILayout_BuildQuad(&strip, 5, 192, 64, 64, 32, 1.1999999f, 1.1999999f, 0);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR0, 5.0f);
-    ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(&strip, 5, 248, 64, 32, 32);
+    TMLT_PLACE_QUAD(&strip, 5, 248, 64, 32, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[hourTens], 5.0f);
-    ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(&strip, 5, 280, 64, 32, 32);
+    TMLT_PLACE_QUAD(&strip, 5, 280, 64, 32, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[hourOnes], 5.0f);
-    ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(&strip, 5, 304, 64, 64, 32);
+    TMLT_PLACE_QUAD(&strip, 5, 304, 64, 64, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR1, 5.0f);
-    ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(&strip, 5, 328, 64, 32, 32);
+    TMLT_PLACE_QUAD(&strip, 5, 328, 64, 32, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minuteTens], 5.0f);
-    ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(&strip, 5, 360, 64, 32, 32);
+    TMLT_PLACE_QUAD(&strip, 5, 360, 64, 32, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minuteOnes], 5.0f);
-    ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(&strip, 5, 384, 64, 64, 32);
+    TMLT_PLACE_QUAD(&strip, 5, 384, 64, 64, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR1, 5.0f);
-    ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(&strip, 5, 408, 64, 32, 32);
+    TMLT_PLACE_QUAD(&strip, 5, 408, 64, 32, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[tens], 5.0f);
-    ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(&strip, 5, 440, 64, 32, 32);
+    TMLT_PLACE_QUAD(&strip, 5, 440, 64, 32, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[ones], 5.0f);
 #else
     AdjustAspectRatioMatrix(&strip, 5, 248, 64, 64, 32, 0);

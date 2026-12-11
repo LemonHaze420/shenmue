@@ -61,7 +61,11 @@ void Initialization() {
     InitializeDiscFileSystem();
     SOND_ResetVoiceHandle();
     RegisterInterruptCallback(FrameInterruptCallback);
+#if MATCHING
     configureCache = ((CacheConfigurator)(((uintptr_t)(&ConfigureCpuCache)) | kUncachedAlias));
+#else
+    configureCache = ConfigureCpuCache;
+#endif
     configureCache(0x105);
     InitializeInputSlots();
     HLib_Init();

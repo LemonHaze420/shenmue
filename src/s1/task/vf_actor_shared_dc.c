@@ -5,6 +5,10 @@
 #include "s1/task/moves_state_retail_dc.h"
 #include "s1/task/move_skill_retail_dc.h"
 
+#if !MATCHING
+void vfRotateRootTranslation(int32_t yaw, const Vector3 *input, Vector3 *output);
+#endif
+
 #define VF_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 #define VF_MOVE_USAGE(bank, slot) (*VFMoveUsage(bank, slot))
 #define VF_ACTOR_REF_PARAM VFActor *actorPointer

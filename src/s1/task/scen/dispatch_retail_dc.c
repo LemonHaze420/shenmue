@@ -1,6 +1,10 @@
 #include "shenmue_dc.h"
 #include "s1/task/scen/vm_dc.h"
 
+#if !MATCHING
+void SCEN_WriteAccumulatorWord(ScenarioContext *context, uint32_t value);
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S1 && !SHENMUE_IS_DEMO
 
 void Script_sprintf(ScenarioContext *, void *);

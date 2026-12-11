@@ -305,6 +305,10 @@ void Script_SetVfSkillFlags(ScenarioContext *context, void *rawParams) {
 #include "s1/task/qte_dc.h"
 #include "s1/task/mmtk_dc.h"
 #include "s1/task/scen/transitions_dc.h"
+
+#if !MATCHING
+void TranslateVector(const Vector3 *translation);
+#endif
 void EnqueueWZOG();
 void shenRefreshUI();
 
@@ -1258,6 +1262,14 @@ void Script_NoOp_058(ScenarioContext *context, void *rawParams) {
     (void)rawParams;
 }
 
+#endif
+
+#if !MATCHING
+uint8_t EV_IsQteIdle();
+int16_t EV_ConsumeQteResult();
+void EVT_AT_ResultQTE();
+void EVT_AT_QTE(uint16_t expectedStatus, int16_t timeoutFrames, int8_t promptMode, uint8_t bonusFrames, int32_t unused);
+void UI_QteSessionControl(uint8_t mode);
 #endif
 
 int32_t SCNF_UIUtils(ScenarioContext *context, void *params) {

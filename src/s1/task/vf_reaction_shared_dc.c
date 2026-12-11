@@ -2173,6 +2173,10 @@ void vfUpdatePairedHitReactionState(FightingMotionWorkPrefix *actor) {
 #define VFR_FIELD_CAST(field, value) (value)
 #include "s1/task/moves_state_retail_dc.h"
 #include "s1/task/move_skill_retail_dc.h"
+
+#if !MATCHING
+void vfRotateRootTranslation(int32_t yaw, const Vector3 *input, Vector3 *output);
+#endif
 void EFFE_SpawnVFFightGroundEffect(uint8_t, VFActor *, Character *);
 bool ApplyPendingHitReaction(VFActor *actor);
 bool ApplyPendingHitReactionAlt(VFActor *actor);

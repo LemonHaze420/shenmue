@@ -39,7 +39,11 @@ float MOTN_CalculateKeyframeForTime(MotnKeyframeChannel *channel, float time) {
     MotnCurveInterval interval;
     MotnCurveInterval finalInterval;
     const int32_t cached = channel->keyframeCount ? channel->keyframeCount - 1 : 0;
+#if MATCHING
     const uint32_t cachedFrame = channel->block3Bytes ? channel->block3Bytes[index] : channel->block3Words[index];
+#else
+    const uint32_t cachedFrame = channel->block3Bytes ? channel->block3Bytes[cached] : channel->block3Words[cached];
+#endif
     if (time < ((float)(cachedFrame)) * kMotionFrameDuration) {
         channel->block5Cursor = nullptr;
         channel->keyframeCount = 0;

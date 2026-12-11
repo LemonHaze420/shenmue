@@ -24,6 +24,11 @@
 #include <mathf.h>
 #include <string.h>
 #include "s1/task/sond_dc.h"
+#if MATCHING
+#define SAVE_PLACE_STRIP(s, l, t, r, b) ((void (*)(OriginalStrip *, int32_t, int32_t, int32_t, int32_t))aspect_ratio_2)(s, l, t, r, b)
+#else
+#define SAVE_PLACE_STRIP(s, l, t, r, b) aspect_ratio_2(s, l, t, r, b, 0)
+#endif
 
 Task *g_saveTask = nullptr;
 SaveTaskData *g_saveTaskData = nullptr;
@@ -310,11 +315,11 @@ int32_t SAVE_UpdateConfirmation(int32_t showPrompt) {
                 (&strip)->normalizedY2 = 1.0f;
                 *((uint32_t *)(&(&strip)->normalizedY3)) = 0;
                 (&strip)->flags |= 0x400U;
-                ((void (*)(OriginalStrip *, int32_t, int32_t, int32_t, int32_t))aspect_ratio_2)(&strip, ((int32_t)((((float)(320 - g_savePromptOriginX)) + ((float)(g_savePromptOffsetX))) + -89.6f)),
+                SAVE_PLACE_STRIP(&strip, ((int32_t)((((float)(320 - g_savePromptOriginX)) + ((float)(g_savePromptOffsetX))) + -89.6f)),
                     g_savePromptOriginY + g_savePromptOffsetY, g_savePromptOffsetX - g_savePromptOriginX + 320,
                     ((int32_t)((((float)(g_savePromptOriginY)) + ((float)(g_savePromptOffsetY))) + 44.8f)));
                 SetRenderFlags_UnmapAndDraw_0(&strip, g_saveTaskData->surfaceSlots[1 + (g_saveTaskData->transitionByte ? 1 : 0)], 8.0f);
-                ((void (*)(OriginalStrip *, int32_t, int32_t, int32_t, int32_t))aspect_ratio_2)(&strip, g_savePromptOriginX + g_savePromptOffsetX + 320, g_savePromptOriginY + g_savePromptOffsetY,
+                SAVE_PLACE_STRIP(&strip, g_savePromptOriginX + g_savePromptOffsetX + 320, g_savePromptOriginY + g_savePromptOffsetY,
                     ((int32_t)((((float)(g_savePromptOriginX)) + ((float)(g_savePromptOffsetX))) + 409.59998f)),
                     ((int32_t)((((float)(g_savePromptOriginY)) + ((float)(g_savePromptOffsetY))) + 44.8f)));
                 SetRenderFlags_UnmapAndDraw_0(&strip, g_saveTaskData->surfaceSlots[3 + (g_saveTaskData->transitionByte ? 0 : 1)], 8.0f);

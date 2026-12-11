@@ -44,18 +44,18 @@ void HND_UpdateArmShadow(Character *character) {
 }
 }
 
-void HMOT_UpdateFingerTransformsRecursive(int32_t frame, HandAnimationState *animation, int32_t useDeltas, SHEN_CREF(HandFingerNode *) hierarchy,
-    SHEN_CREF(HandBindTransform *) bind, SHEN_CREF(HandFingerCurveSet *) curves, Matrix4x4 **output) {
+void HMOT_UpdateFingerTransformsRecursive(int32_t frame, HandAnimationState *animation, int32_t useDeltas, const HandFingerNode **hierarchy,
+    const HandBindTransform **bind, const HandFingerCurveSet **curves, Matrix4x4 **output) {
     int32_t child;
     HandFingerNode node;
-    node = *hierarchy++;
+    node = *(*hierarchy)++;
     {
     Vector3i angles = {0, 0, 0};
     if (node.jointIndex) {
         const float radiansToAngle = 10430.378f;
-        angles.x = ((int32_t)(bind->value.x * radiansToAngle));
-        angles.y = ((int32_t)(bind->value.y * radiansToAngle));
-        angles.z = ((int32_t)(bind->value.z * radiansToAngle));
+        angles.x = ((int32_t)((*bind)->value.x * radiansToAngle));
+        angles.y = ((int32_t)((*bind)->value.y * radiansToAngle));
+        angles.z = ((int32_t)((*bind)->value.z * radiansToAngle));
     }
     {
     Vector3i *const delta = &animation->angleDeltas[node.jointIndex];
@@ -65,14 +65,14 @@ void HMOT_UpdateFingerTransformsRecursive(int32_t frame, HandAnimationState *ani
             (&(angles).x)[axis] = ((int32_t)(((uint32_t)((&(angles).x)[axis])) + (&((*delta)).x)[axis]));
     } else {
         *delta = angles;
-        if (curves) {
+        if (*curves) {
             int32_t axis;
             for (axis = 0; axis < 3; ++axis) {
-                const HandAngleKeyDescriptor *const key = &curves->axes[axis];
+                const HandAngleKeyDescriptor *const key = &(*curves)->axes[axis];
                 if (key->count > 0)
                     (&(angles).x)[axis] = HMOT_SampleAngle(key->count, key->keys, frame);
             }
-            ++curves;
+            ++*curves;
         }
         {
         int32_t axis = 0;
@@ -81,15 +81,15 @@ void HMOT_UpdateFingerTransformsRecursive(int32_t frame, HandAnimationState *ani
         }
     }
     if (node.jointIndex)
-        MATRIX_CALL(preTranslate)(bind->length, 0.0f, 0.0f);
+        MATRIX_CALL(preTranslate)((*bind)->length, 0.0f, 0.0f);
     else
-        MATRIX_CALL(preTranslate)(bind->value.x, bind->value.y, bind->value.z);
+        MATRIX_CALL(preTranslate)((*bind)->value.x, (*bind)->value.y, (*bind)->value.z);
     MATRIX_CALL(RotateAroundZ_Wrapper)(((uint16_t)(angles.z)));
     MATRIX_CALL(RotateAroundY_Wrapper)(((uint16_t)(angles.y)));
     MATRIX_CALL(RotateAroundX_Wrapper)(((uint16_t)(angles.x)));
     GetMatrix((*output)++);
     GetTranslation(&animation->jointPositions[node.jointIndex]);
-    ++bind;
+    ++*bind;
     for (child = node.childCount; child > 0; --child) {
         Matrix4x4_Push(nullptr);
         HMOT_UpdateFingerTransformsRecursive(frame, animation, useDeltas, hierarchy, bind, curves, output);
@@ -106,7 +106,7 @@ void HND_BuildFingerTransforms(int32_t frame, HandAnimationState *animation, Mat
     const int32_t useDeltas = animation->animationFlags;
     Matrix4x4_Push(nullptr);
     njUnitMatrix(nullptr);
-    HMOT_UpdateFingerTransformsRecursive(frame, animation, useDeltas, hierarchy, bind, curves, &matrices);
+    HMOT_UpdateFingerTransformsRecursive(frame, animation, useDeltas, &hierarchy, &bind, &curves, &matrices);
     MATRIX_CALL(Pop)(1);
 }
 

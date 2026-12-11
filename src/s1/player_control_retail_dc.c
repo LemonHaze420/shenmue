@@ -2288,7 +2288,11 @@ int32_t CPCT_ControlRequestedRuntimeObject(int32_t mode) {
         break;
     case 2:
         if (g_cpctInputUpdatePending && SCEN_IsActiveRuntimeObjectReady()) {
+#if MATCHING
             ((void (*)(uint32_t))(ResetScenScriptRuntimeState_s1))(g_cpctLastOperand);
+#else
+            ResetScenScriptRuntimeState_s1();
+#endif
             g_cpctInputUpdatePending = 0;
         }
         break;
@@ -2344,7 +2348,11 @@ int32_t CPCT_ControlScheduledRuntimeObject(int32_t mode, int32_t index) {
         break;
     case 2:
         if (g_cpctScheduledOperandActive && g_cpctScheduledOperand && SCEN_IsActiveRuntimeObjectReady()) {
+#if MATCHING
             ((void (*)(uint32_t))(ResetScenScriptRuntimeState_s1))(g_cpctScheduledOperand);
+#else
+            ResetScenScriptRuntimeState_s1();
+#endif
             g_cpctScheduledOperandActive = 0;
         }
         break;

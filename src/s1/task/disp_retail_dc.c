@@ -26,6 +26,10 @@
 #include "s1/task/warn_dc.h"
 #include "s1/task/wexe_dc.h"
 
+#if !MATCHING
+int32_t SOND_GetBankPlaybackState(int32_t bank);
+#endif
+
 DisplayTaskData *g_displayTaskData = nullptr;
 const BookkeepingDisplayPrefix *g_displayBookkeeping = nullptr;
 int32_t g_displayFadeOverrideActive = 0;
@@ -260,6 +264,9 @@ void DISP_WaitForSaveBeforeNewGame(TaskData *taskData) {
 void DISP_UpdateStoragePrompt(TaskData *taskData) {
     int32_t previous;
     const uint16_t input = g_inputState.slots[0].pressedPriority;
+#if SHEN_AUTO_TEST_ENABLED
+    PromptFrame(g_displayPromptMode, g_displaySaveFlowState == 0);
+#endif
     if (--g_displayInputDelay > 0) {
         WRN_SetMessage(g_displayPromptMode, g_displaySaveFlowState);
         return;
@@ -503,7 +510,7 @@ void DISP_DrawTitleSprites(OriginalStrip strip) {
         } else if (index == 1) {
             skip = false;
 #if SHEN_AUTO_TEST_ENABLED
-            if (!auto_test::TitleLatched())
+            if (!TitleLatched())
 #endif
                 g_displayTitleAngle += 18.2044411f;
             angle = g_displayTitleAngle;
@@ -515,7 +522,7 @@ void DISP_DrawTitleSprites(OriginalStrip strip) {
         }
     }
 #if SHEN_AUTO_TEST_ENABLED
-    auto_test::LatchTitleFrame(g_displayTaskData && !g_displayFadeOverrideActive && g_displayPhase == 2 && g_displayBlinkTicks == 16);
+    LatchTitleFrame(g_displayTaskData && !g_displayFadeOverrideActive && g_displayPhase == 2 && g_displayBlinkTicks == 16);
 #endif
 }
 
@@ -552,7 +559,7 @@ void DISP_Callback(TaskData *taskData) {
             if (g_actNumber > 1 && !SOND_GetBankPlaybackState(2))
                 DISP_ConfigureMusic(0, 0);
 #if SHEN_AUTO_TEST_ENABLED
-            if (!auto_test::TitleLatched())
+            if (!TitleLatched())
 #endif
                 --g_displayPhaseDelay;
             if (g_displayPhaseDelay < 0) {
@@ -593,7 +600,7 @@ void DISP_Callback(TaskData *taskData) {
         njSetBackColor(clear, clear, clear);
         RandomFloat();
 #if SHEN_AUTO_TEST_ENABLED
-        if (!auto_test::TitleLatched())
+        if (!TitleLatched())
 #endif
             g_displayBlinkTicks = (g_displayBlinkTicks + 1) & 31;
         switch (g_displayPhase) {
@@ -1007,7 +1014,8 @@ void DISP_DrawLoadMenu() {
 
 void DISP_WaitForTitleInput(TaskData *taskData) {
 #if SHEN_AUTO_TEST_ENABLED
-    return;
+    if (!NewGameScene())
+        return;
 #endif
     if (g_displayPhase == 6 && g_actNumber == 1) {
         const ModuleTaskData *const module = ((const ModuleTaskData *)(taskData));

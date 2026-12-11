@@ -6,6 +6,9 @@
 #include "s1/render_callbacks_dc.h"
 #include "s1/initialization_dc.h"
 #include "s1/task/came_dc.h"
+#if !MATCHING
+void AllocFLMW(Character *character);
+#endif
 #if SHENMUE_IS_DEMO
 #include "s1/debug_print_dc.h"
 #endif

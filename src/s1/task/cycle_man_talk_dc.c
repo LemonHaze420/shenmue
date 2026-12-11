@@ -11,6 +11,10 @@
 #include "s1/motion_keyframes_dc.h"
 #include <mathf.h>
 #include <string.h>
+
+#if !MATCHING
+uint32_t ArcTan2Fixed(float y, float x);
+#endif
 static constexpr float kTalkEpsilon = 1.1920929e-07f;
 static bool CycleOutsideTalkRange(const MobjCycle *cycle, float px, float py, float pz) {
     const Vector3 *const pos = &cycle->pos;

@@ -1688,7 +1688,8 @@ SHEN_INLINE constexpr MotionRigNodeSource kDogRigNodes[] = {{ 0,
          nullptr}};
 #else
 SHEN_INLINE constexpr int8_t kDogRigChildren[] = {
-    1, 19, 2, 3, 4, 10, 16, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 20, 21, 22, 31, 37, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 41};
+    1, 19, 2, 3, 4, 10, 16, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 20, 21, 22, 31, 37, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 41,
+    42};
 SHEN_INLINE constexpr MotionRigNodeSource kDogRigNodes[] = {{0, 6, 0, 0, 0, 2, 0, 0, {0.0f, 0.39999998f, 0.0f}, {0, 0, 0}, kDogRigChildren + 0},
     {19, 2, 1, 0, 1, 1, 0, 1, {0.0f, 0.0f, 0.0f}, {0, 16384, 0}, kDogRigChildren + 2},
     {20, 3, 1, 0, 0, 1, 0, 4, {0.0f, 0.0f, 0.0f}, {0, 0, 32881}, kDogRigChildren + 3},
@@ -1724,7 +1725,8 @@ SHEN_INLINE constexpr MotionRigNodeSource kDogRigNodes[] = {{0, 6, 0, 0, 0, 2, 0
     {13, 0, 0, 0, 0, 1, 0, 3, {-0.0069279997f, -0.054583997f, 0.064315f}, {0, 0, 13768}, kDogRigChildren + 37},
     {14, 2, 2, 0, 0, 1, 0, 3, {0.014428999f, -0.002293f, -0.0027939999f}, {0, 0, 49152}, kDogRigChildren + 38},
     {15, 3, 1, 0, 0, 1, 0, 4, {0.0f, 0.0f, 0.0f}, {0, 0, 52782}, kDogRigChildren + 39},
-    {16, 3, 0, 0, 0, 1, 0, 4, {0.181762f, 0.0f, 0.0f}, {0, 0, 1448}, kDogRigChildren + 40}};
+    {16, 3, 0, 0, 0, 1, 0, 4, {0.181762f, 0.0f, 0.0f}, {0, 0, 1448}, kDogRigChildren + 40},
+    {17, 4, 0, 0, 0, 1, 0, 4, {0.13995399f, 0.0f, 0.0f}, {0, 0, 0}, kDogRigChildren + 41}, {18, 1, 0, 0, 0, 0, 0, 3, {0.0f, 0.0f, 0.0f}, {0, 0, 0}, nullptr}};
 #endif
 
 SHEN_INLINE constexpr int8_t kPnwRigChildren[] = {
@@ -2238,7 +2240,8 @@ SHEN_INLINE constexpr MotionRigNodeSource kKittenRigNodes[] = {{ 0,
          nullptr}};
 #else
 SHEN_INLINE constexpr int8_t kKittenRigChildren[] = {
-    1, 19, 2, 3, 4, 10, 16, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 20, 21, 22, 31, 37, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 41};
+    1, 19, 2, 3, 4, 10, 16, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 20, 21, 22, 31, 37, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 38, 39, 40, 41,
+    42};
 SHEN_INLINE constexpr MotionRigNodeSource kKittenRigNodes[] = {{0, 6, 0, 0, 0, 2, 0, 0, {0.0f, 0.11971f, 0.0f}, {0, 0, 0}, kKittenRigChildren + 0},
     {19, 2, 1, 0, 1, 1, 0, 1, {0.0f, 0.0f, 0.0f}, {0, 16384, 0}, kKittenRigChildren + 2},
     {20, 3, 1, 0, 0, 1, 0, 4, {0.0f, 0.0f, 0.0f}, {0, 0, 32769}, kKittenRigChildren + 3},
@@ -2275,7 +2278,8 @@ SHEN_INLINE constexpr MotionRigNodeSource kKittenRigNodes[] = {{0, 6, 0, 0, 0, 2
     {13, 0, 0, 0, 0, 1, 0, 3, {-0.021943f, -0.013565999f, 0.016199999f}, {0, 0, 13768}, kKittenRigChildren + 37},
     {14, 2, 2, 0, 0, 1, 0, 3, {-0.022737999f, 0.000679f, 0.010859f}, {0, 0, 49152}, kKittenRigChildren + 38},
     {15, 3, 1, 0, 0, 1, 0, 4, {0.0f, 0.0f, 0.0f}, {0, 0, 47434}, kKittenRigChildren + 39},
-    {16, 3, 0, 0, 0, 1, 0, 4, {0.038195997f, 0.0f, 0.0f}, {0, 0, 8964}, kKittenRigChildren + 40}};
+    {16, 3, 0, 0, 0, 1, 0, 4, {0.038195997f, 0.0f, 0.0f}, {0, 0, 8964}, kKittenRigChildren + 40},
+    {17, 4, 0, 0, 0, 1, 0, 4, {0.051508f, 0.0f, 0.0f}, {0, 0, 0}, kKittenRigChildren + 41}, {18, 1, 0, 0, 0, 0, 0, 3, {0.0f, 0.0f, 0.0f}, {0, 0, 0}, nullptr}};
 #endif
 
 #if SHENMUE_IS_DEMO
@@ -2288,7 +2292,7 @@ const MotionRigData kMotionRigData[21] = {{ 37,  kAkiraRigNodes}, { 37,  kTogBig
     { 42,  kYagRigNodes}, { 45,  kDogRigNodes}, { 35,  kPnwRigNodes},
     { 43,  kKittenRigNodes}};
 #else
-SHEN_INLINE constexpr uint8_t kMotionRigNodeCounts[21] = {37, 37, 37, 37, 37, 37, 37, 37, 37, 33, 37, 33, 37, 37, 33, 33, 41, 41, 41, 33, 41};
+SHEN_INLINE constexpr uint8_t kMotionRigNodeCounts[21] = {37, 37, 37, 37, 37, 37, 37, 37, 37, 35, 37, 35, 37, 37, 35, 35, 41, 42, 43, 35, 43};
 const MotionRigData kMotionRigData[21] = {{kMotionRigNodeCounts + 0, kAkiraRigNodes, MOTN_ApplyAkiraRig},
     {kMotionRigNodeCounts + 1, kTogBigRigNodes, MOTN_ApplyTogBigRig}, {kMotionRigNodeCounts + 2, kChaRigNodes, MOTN_ApplyChaRig},
     {kMotionRigNodeCounts + 3, kDebRigNodes, MOTN_ApplyDebRig}, {kMotionRigNodeCounts + 4, kGakKkoRigNodes, MOTN_ApplyGakKkoRig},

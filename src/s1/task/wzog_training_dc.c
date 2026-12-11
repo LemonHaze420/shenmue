@@ -28,6 +28,9 @@
 #include "s1/motion_update_dc.h"
 #include "s1/collision_dc.h"
 #include "platform/dc/ninja_dc.h"
+#if !MATCHING
+int32_t LoadSpriteTextureList(void *data, uint32_t size, int32_t *surfaces);
+#endif
 
 static constexpr uint16_t kTrainingSpriteSlots[4] = {21, 18, 0, 9};
 static constexpr int16_t kTrainingOffsetX[4] = {0, -192, 192, 0};

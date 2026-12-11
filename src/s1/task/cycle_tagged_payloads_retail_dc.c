@@ -7,6 +7,10 @@
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/char_dc.h"
 
+#if !MATCHING
+uint32_t SCEN_PromoteCharacterIndexNode(Task *scenarioTask, Character *character);
+#endif
+
 int32_t GetTaggedPayloadBoneId(uint32_t mode) {
     switch (mode) {
     case 0:

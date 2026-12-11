@@ -361,6 +361,10 @@ void vfmaUpdateActorTriggerFlags(VFMADataPrefix *game) {
 #include "s1/subtitles_dc.h"
 #include <mathf.h>
 #include "platform/dc/sdk_dc.h"
+
+#if !MATCHING
+int32_t LoadSpriteTextureList(void *data, uint32_t size, int32_t *surfaces);
+#endif
 #define vfInitAnimTypeLUT vfInitAnimTypeLUTForGame
 struct VFReact {
     int16_t frameDelay;

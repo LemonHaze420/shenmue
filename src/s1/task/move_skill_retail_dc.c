@@ -7,6 +7,10 @@
 
 #include <string.h>
 
+#if !MATCHING
+void PAUS_SetFreeState();
+#endif
+
 void ApplyMoveUsageSkillProgression(uint8_t flags) {
     int32_t index;
     for (index = 0; index < 20; ++index) {

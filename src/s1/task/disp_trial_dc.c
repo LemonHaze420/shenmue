@@ -81,7 +81,7 @@ void TrialTitle_DrawPressStart() {
     AspectFn adjust;
     if (g_trialTitleInputDelay == 0
 #if SHEN_AUTO_TEST_ENABLED
-        && !auto_test::TitleLatched()
+        && !TitleLatched()
 #endif
     ) {
         if (--g_trialTitleBlinkTicks <= 0) {
@@ -215,11 +215,12 @@ void TrialTitle_PressStart(TaskData *taskData) {
     TrialTitleWork *captureWork;
 #endif
 #if SHEN_AUTO_TEST_ENABLED
-    if (auto_test::TitleLatched()) {
+    if (TitleLatched()) {
         TrialTitle_DrawPressStart();
         return;
     }
-    g_inputState.slots[0].pressedPriority = 0;
+    if (!NewGameScene())
+        g_inputState.slots[0].pressedPriority = 0;
 #endif
     g_isOnMainMenu = 1;
     if (--g_trialTitleInputDelay < 0)
@@ -240,7 +241,7 @@ void TrialTitle_PressStart(TaskData *taskData) {
     TrialTitle_DrawPressStart();
 #if SHEN_AUTO_TEST_ENABLED
     captureWork = ((TrialTitleWork *)(((ModuleTaskData *)(taskData))->data));
-    auto_test::LatchTitleFrame(
+    LatchTitleFrame(
         !g_trialTitleInputDelay && captureWork->attractDelay > 0 && g_trialTitlePromptAlpha == 255);
 #endif
 }

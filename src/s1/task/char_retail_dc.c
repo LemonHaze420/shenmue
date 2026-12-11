@@ -7,6 +7,10 @@
 #include "platform/dc/sdk_dc.h"
 #include "s1/model_loader_dc.h"
 
+#if !MATCHING
+int32_t CCOW_CheckStateFlags(Character *character, uint32_t mask);
+#endif
+
 bool ccowHasAnyCharaFlags(Character *character, uint32_t flags) {
     return CCOW_CheckStateFlags(character, flags) != 0;
 }

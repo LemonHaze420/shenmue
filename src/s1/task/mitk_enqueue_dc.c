@@ -9,6 +9,10 @@
 #include "s1/texture_loader_dc.h"
 #if SHENMUE_IS_S1
 #include "s1/initialization_dc.h"
+
+#if !MATCHING
+int32_t LoadSpriteTextureList(void *data, uint32_t size, int32_t *surfaces);
+#endif
 #endif
 #define MITKCOMMAND_VALUE(name) name
 

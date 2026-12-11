@@ -18,6 +18,13 @@ Vector4 *Weather_InterpolateVector4(const Vector4 *first, const Vector4 *second,
 
 #include <mathf.h>
 
+#if !MATCHING
+void SetFogColour(uint32_t colour);
+void SetFogFarDistance(float distance);
+void SetFogIntensity(float intensity);
+void SetFogNearDistance(float distance);
+#endif
+
 static float InterpolateValue(float first, float second, float fraction) {
 #if SHENMUE_IS_S1
     return Weather_InterpolateFloat(first, second, fraction);

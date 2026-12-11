@@ -9,6 +9,10 @@
 #include "s1/ui_state_retail_dc.h"
 #include "s1/task/mmtk_dc.h"
 #include "s1/task/scen/transitions_dc.h"
+
+#if !MATCHING
+void SCEN_WriteAccumulatorWord(ScenarioContext *context, uint32_t value);
+#endif
 #endif
 
 int32_t SCNF_StartIconSystemMenu(ScenarioContext *context, void *params) {
@@ -35,6 +39,10 @@ int32_t SCNF_StartCashOverlaySelector(ScenarioContext *context, void *params) {
 #endif
     return 0;
 }
+
+#if !MATCHING
+void SCEN_WriteAccumulatorWord(ScenarioContext *context, uint32_t value);
+#endif
 
 int32_t SCNF_GetCashOverlayResult(ScenarioContext *context, void *params) {
     if (((uint8_t)(UI_ICMoSelectorIsIdle()))) {

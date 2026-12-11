@@ -16,6 +16,10 @@
 #endif
 #include <stdio.h>
 
+#if !MATCHING
+PackSlot *PACK_QueueLoosePackage(const char *directory, const char *name);
+#endif
+
 #if SHENMUE_IS_S1
 
 #pragma inline(DYNM_GetMapAsset, DYNM_GetClipRecords, DYNM_GetClipCellPointers, DYNM_GetSceneObjectData)

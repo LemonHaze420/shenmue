@@ -204,6 +204,10 @@ int32_t CAME_GetInputLookPitch() {
 #include <mathf.h>
 #include <string.h>
 
+#if !MATCHING
+float Vector3_InnerProduct(const Vector3 *first, const Vector3 *second);
+#endif
+
 Vector3 g_developerCameraEye = SHEN_ZERO;
 Vector3 g_developerCameraTarget = SHEN_ZERO;
 int32_t g_developerCameraViewYaw = 0;

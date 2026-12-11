@@ -1172,6 +1172,10 @@ VFSlotRuntimeState *const runtime = vfAllocateSlotRuntime(character);
 #include "s1/ui_help_dc.h"
 #include "s1/ui_state_retail_dc.h"
 
+#if !MATCHING
+int32_t vfGetGuardLevelDifference(FightingMotionWorkPrefix *actor);
+#endif
+
 extern uint8_t g_prevHelpIconFlag;
 extern uint32_t g_mfbtCurrentDefeatedEnemies;
 void vfg_Callback_GameInfoEntry(TaskData *data);

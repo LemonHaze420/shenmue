@@ -219,7 +219,11 @@ void PATW_Callback(Character *character, void *payload) {
                 PATW_ForceLinger(character, work);
                 work->timer = 20;
             } else if ((work->flags & PF_AllowNearReposition) && work->distanceToTarget < 5.0f) {
+#if MATCHING
                 direction = ((int32_t (*)(float, float))Shenmue_Atan2NegatedFixed)(-x, -z);
+#else
+                direction = Shenmue_Atan2NegatedFixed(-x, -z);
+#endif
                 difference = direction - CHAR_GetLocalYaw(((Character *)(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo)));
                 if (difference < 0)
                     difference = -difference;

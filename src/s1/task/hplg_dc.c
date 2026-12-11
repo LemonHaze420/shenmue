@@ -11,11 +11,21 @@
 #include "s1/input_dc.h"
 
 #include <errno.h>
+#if SHEN_AUTO_TEST_ENABLED && SHENMUE_DC_HOST && SHENMUE_IS_S1
+#include "s1/player_control_dc.h"
+#include "s1/task/came_dc.h"
+#include "s1/task/ctrl_dc.h"
+#include "s1/task/padc_dc.h"
+#include "s1/task/scen/retail_dc.h"
+#endif
 
 uint32_t g_frameRateVblankInterval = 0;
 uint32_t g_frameActive = 0;
 uint32_t g_frameCounter = 0;
 volatile uint32_t g_vblankCounter = 0;
+#if SHENMUE_DC_HOST
+void s2_host_wait_vblank(void);
+#endif
 int32_t g_softResetEnabled = 0;
 int32_t g_frameDebugTextEnabled = 0;
 int32_t g_frameStatus = 0;
@@ -163,10 +173,21 @@ void HLib_mainModule(TaskData *unused0) {
         g_frameMillisecondsHistory[g_frameCounter & 31] = milliseconds;
         g_frameMilliseconds = milliseconds;
         while (g_vblankCounter < g_previousVblank + g_frameVblankInterval - 1) {
+#if SHENMUE_DC_HOST
+            s2_host_wait_vblank();
+#endif
         }
         GetVertexBufferUsage((&g_vertexBufferUsage[0]));
         CollectSystemMetrics();
         ExecutePeripheralServer();
+#if SHEN_AUTO_TEST_ENABLED && SHENMUE_DC_HOST && SHENMUE_IS_S1
+        if (NewGameScene()) {
+            const int32_t author = CAME_GetAuthorGameState();
+            ControlledFrame(g_playerCharacter && g_mapControlTask && g_pControlPadController && g_pControlPadController->blockedCanControl &&
+                PADC_IsEntryCaptured(MAPCTRL_GetPadCaptureEntry()) && (Shenmue_nPauseState & 2) == 0 && (author == 0 || author == 17) &&
+                SCNC_GetCurrentActionType() != 1);
+        }
+#endif
         SubmitFrame();
         SnapshotVertexBufferPointers();
         g_vblankCounter = g_vblankCounter & 0xffff;

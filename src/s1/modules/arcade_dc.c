@@ -1,5 +1,9 @@
 #include "shenmue_dc.h"
 #include "s1/modules/arcade_dc.h"
+#if !MATCHING
+void Arcade_InitDefaultHangOnRanking();
+void Arcade_InitDefaultSpaceHarrierRanking();
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 

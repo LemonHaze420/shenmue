@@ -99,7 +99,11 @@ extern Task *NextTask;
 extern uint32_t g_currentTaskDebugValue;
 SHEN_ATTR(noreturn) void ExecuteTasks();
 extern SHEN_BYTE g_shcImageEnd[];
+#ifdef SHENMUE_DC_HOST_HEAP_BEGIN
+#define kHeapBegin ((uintptr_t)(SHENMUE_DC_HOST_HEAP_BEGIN))
+#else
 #define kHeapBegin (((uintptr_t)(g_shcImageEnd)) & 0x1fffffffU)
+#endif
 #define kHeapEnd ((uintptr_t)(SHENMUE_IS_DEMO ? 0x0cd00000 : 0x0ced0000))
 
 enum HeapBlockFlag SHEN_ENUM_BASE(uint32_t) { KeepOnReset = 0x01, Relocatable = 0x02, AllocatedFromEnd = 0x04, Relocated = 0x08, RelocationDisabled = 0x80 };

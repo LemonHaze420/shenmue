@@ -15,6 +15,16 @@
 #include "s1/ui_dc.h"
 #endif
 
+#if !MATCHING
+void CAME_GetEyePosition(Vector3 *position);
+void CAME_GetTargetPosition(Vector3 *position);
+void navRequestSpecialControl(uint32_t request);
+void ryoReleaseControlBlock();
+void ryoBlockControl();
+void SCNT_DisableSubtitles(Task *scenario);
+void UI_SetDefaultHelp(int8_t token, uint8_t button);
+#endif
+
 bool TELM_IsCameraSettled(TelephoneWork *work) {
     Vector3 eye, target;
     CAME_GetEyePosition(&eye);
@@ -91,9 +101,14 @@ void TELM_StartHandSequence(TelmHandSequence *sequence, Character *target, const
             InitializeFcvSplineReader(&sequence->readers[axis], ((float *)(sequence->coefficientPool + axis * 0x4c)), 2, sequence->channels[axis].times,
                 sequence->channels[axis].values, sequence->channels[axis].slopes, 0);
 #else
+#if MATCHING
             ((int32_t (*)(FcvSplineReader *, float *, int32_t, const float *, const float *, const float *, int32_t))(InitializeFcvSplineReader))(
                 &sequence->readers[axis], ((float *)(sequence->coefficientPool + axis * 0x4c)), 2, sequence->channels[axis].times,
                 sequence->channels[axis].values, sequence->channels[axis].slopes, 0);
+#else
+            InitializeFcvSplineReader(&sequence->readers[axis], ((float *)(sequence->coefficientPool + axis * 0x4c)), 2, sequence->channels[axis].times,
+                sequence->channels[axis].values, sequence->channels[axis].slopes);
+#endif
 #endif
         }
     } else {
@@ -126,9 +141,14 @@ void TELM_StartHandSequence(TelmHandSequence *sequence, Character *target, const
             InitializeFcvSplineReader(&sequence->readers[axis], ((float *)(sequence->coefficientPool + axis * 0x4c)), 2, sequence->channels[axis].times,
                 sequence->channels[axis].values, sequence->channels[axis].slopes, 0);
 #else
+#if MATCHING
             ((int32_t (*)(FcvSplineReader *, float *, int32_t, const float *, const float *, const float *, int32_t))(InitializeFcvSplineReader))(
                 &sequence->readers[axis], ((float *)(sequence->coefficientPool + axis * 0x4c)), 2, sequence->channels[axis].times,
                 sequence->channels[axis].values, sequence->channels[axis].slopes, 0);
+#else
+            InitializeFcvSplineReader(&sequence->readers[axis], ((float *)(sequence->coefficientPool + axis * 0x4c)), 2, sequence->channels[axis].times,
+                sequence->channels[axis].values, sequence->channels[axis].slopes);
+#endif
 #endif
         }
     } else {

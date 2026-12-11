@@ -46,7 +46,7 @@ void AssignHNDP() {
     g_handNodeLeft = nullptr;
     g_handNodeRight = nullptr;
 #if SHENMUE_IS_S1
-    g_handNodePoolPrimary = HLib_AllocHeapMemBlock(0x11c0, SHEN_NAME_VALUE(HAND_MOTION_NODES));
+    g_handNodePoolPrimary = HLib_AllocMemBlock(0x11c0, SHEN_NAME_VALUE(HAND_MOTION_NODES));
 #else
     g_handNodePoolPrimary = HLib_AllocHeapMemBlock(0x11c0, RESOURCE_HAND);
 #endif
@@ -64,7 +64,7 @@ void AssignHNDP() {
 #endif
     }
 #if SHENMUE_IS_S1
-    g_handCollisionPool = HLib_AllocHeapMemBlock(0x2580, SHEN_NAME_VALUE(HAND_COLLISION_VERTICES));
+    g_handCollisionPool = HLib_AllocMemBlock(0x2580, SHEN_NAME_VALUE(HAND_COLLISION_VERTICES));
 #else
     g_handCollisionPool = HLib_AllocHeapMemBlock(0x2580, RESOURCE_HAND);
 #endif

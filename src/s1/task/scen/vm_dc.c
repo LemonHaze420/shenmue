@@ -37,8 +37,13 @@ ScenarioWindow *ASEQ_SCNW_Init(Task *scenarioTask) {
     window->stackSize = 8192;
     window->alternateStackLimit = window->workspace + 256;
     window->alternateStackBase = window->workspace;
+#if MATCHING
     window->signedDivide = shenmue_dc_signed_divide;
     window->signedModulo = shenmue_dc_signed_modulo;
+#else
+    window->signedDivide = (void (*)())(SignedDivide);
+    window->signedModulo = (void (*)())(SignedModulo);
+#endif
     window->setStringArgument = SetStrForScnArg_char;
     window->executeRemovedFunction = ExecuteRemovedScriptFn_void;
     window->executeMemoryFunction = ExecuteMemScriptFn_int32_t_void;
@@ -310,6 +315,16 @@ int32_t SCNF_UpdateScriptFunction(ScenarioContext *context, int32_t index, void 
 }
 
 extern uint32_t g_scnfSubtitleFrames;
+
+#if !MATCHING
+void SCNT_ShowSubtitleText(Task *scenario, int32_t encodingMode, const char *text, uint32_t speakerClass);
+int32_t SCNT_SubtitlePageIsActive(Task *scenario);
+void SCNT_AdvanceSubtitlePage(Task *scenario);
+void SCNT_DisableSubtitles(Task *scenario);
+int32_t AcquireScenarioRelationQueue(uint32_t tag);
+int32_t EnqueueScenarioRelationData(int32_t handle, const void *source, int32_t size);
+int32_t DequeueScenarioRelationData_int32_t(int32_t handle, void *destination, int32_t capacity);
+#endif
 
 int32_t SCNT_ShowSCNFSubtitleText(ScenarioContext *context, void *rawParams) {
     const char *const text = *((const char *const *)(rawParams));

@@ -971,6 +971,10 @@ uint32_t ReplayMnrBCommand(MobjCycle *cycle, int32_t time, uint32_t **cursor, ui
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
 
+#if !MATCHING
+int32_t GetShutterStateByName(shen_name name);
+#endif
+
 typedef struct MnrbCycleFlagBits {
     uint32_t reserved31 : 1;
     uint32_t steerMapFacing : 1;

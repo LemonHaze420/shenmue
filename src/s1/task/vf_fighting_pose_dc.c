@@ -20,6 +20,14 @@
 #include "common/math_dc.h"
 #include <string.h>
 
+#if !MATCHING
+void InitializeFightingStyleMatcher();
+int32_t LoadFightMoveFromTable(FightingStyleMatcher *matcher);
+void ReportFightCommandResult(const FightingStyleMatcher *unused);
+int8_t UpdateFightCommandMatchers(FightingStyleMatcher *ryo, FightingStyleMatcher *opponent);
+void ryoBlockControl();
+#endif
+
 extern const float kFightingStyleSetupCoordinates[31];
 extern int32_t g_vfBattleForceEndRequested;
 int8_t CanResolveFightAnimation(uint32_t id);

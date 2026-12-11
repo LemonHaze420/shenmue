@@ -2220,6 +2220,12 @@ void CONV_BeginCameraWork(const void *markers) {
 #include "s1/task/scen/retail_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
+
+#if !MATCHING
+void ApplyConvCamDoorInteractionCueFilter();
+void ApplyConvCamStaticDoorActorFilter();
+void DisableConvCamCandidateSlot(int8_t domain, int8_t index);
+#endif
 ConversationCameraCandidate g_enabledConvCamSlotCandidates[kConvCandidateCount] = SHEN_ZERO;
 int8_t g_enabledConvCamCandidateCount = 0;
 int8_t g_enabledPrimaryConvCamCandidateCount = 0;

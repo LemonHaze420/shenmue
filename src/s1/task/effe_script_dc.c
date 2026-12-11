@@ -198,37 +198,77 @@ void Script_EffectUtils(ScenarioContext *context, void *rawParameters) {
         break;
 #if SHENMUE_IS_S1
     case 100:
+#if MATCHING
         SCEN_WriteAccumulatorWord(context, ((int32_t (*)(int32_t, int32_t, int32_t))EFFE_InitializeParticleTest)(((int32_t)(p[1])), ((int32_t)(p[2])), ((int32_t)(p[3]))));
+#else
+        SCEN_WriteAccumulatorWord(context, EFFE_InitializeParticleTest(((int32_t)(p[1])), ((int32_t)(p[2]))));
+#endif
         break;
     case 101:
+#if MATCHING
         ((void (*)(int32_t))EFFE_StartParticleTests)(((int32_t)(p[1])));
+#else
+        EFFE_StartParticleTests();
+#endif
         break;
     case 102:
+#if MATCHING
         ((void (*)(int32_t))EFFE_StopParticleTests)(((int32_t)(p[1])));
+#else
+        EFFE_StopParticleTests();
+#endif
         break;
     case 103:
+#if MATCHING
         ((void (*)(int32_t))EFFE_ReleaseParticleTests)(((int32_t)(p[1])));
+#else
+        EFFE_ReleaseParticleTests();
+#endif
         break;
     case 105:
+#if MATCHING
         ((void (*)(int32_t, const Vector3 *))EFFE_SetParticleTestPosition)(((int32_t)(p[1])), ((const Vector3 *)(p[2])));
+#else
+        EFFE_SetParticleTestPosition(((const Vector3 *)(p[1])));
+#endif
         break;
     case 106:
+#if MATCHING
         ((void (*)(int32_t, int32_t, int32_t, int32_t))EFFE_SetParticleTestRotation)(((int32_t)(p[1])), p[2], p[3], p[4]);
+#else
+        EFFE_SetParticleTestRotation(((int32_t)(p[1])), p[2], p[3]);
+#endif
         break;
     case 107:
+#if MATCHING
         ((void (*)(int32_t, float))EFFE_SetParticleTestProbability)(((int32_t)(p[1])), *((const float *)(&p[2])));
+#else
+        EFFE_SetParticleTestProbability(*((const float *)(&p[2])));
+#endif
         break;
     case 108:
+#if MATCHING
         ((void (*)(int32_t, float, float))EFFE_SetParticleTestDimensions)(((int32_t)(p[1])), *((const float *)(&p[2])), *((const float *)(&p[3])));
+#else
+        EFFE_SetParticleTestDimensions(*((const float *)(&p[2])), *((const float *)(&p[3])));
+#endif
         break;
     case 109:
         EFFE_SetParticleTestColour(((int32_t)(p[1])), ((int32_t)(p[2])), ((int32_t)(p[3])), ((int32_t)(p[4])), ((int32_t)(p[5])));
         break;
     case 110:
+#if MATCHING
         ((void (*)(int32_t, float, float))EFFE_SetParticleTestFade)(((int32_t)(p[1])), *((const float *)(&p[2])), *((const float *)(&p[3])));
+#else
+        EFFE_SetParticleTestFade(*((const float *)(&p[2])), *((const float *)(&p[3])));
+#endif
         break;
     case 111:
+#if MATCHING
         ((void (*)(int32_t, float, float))EFFE_SetParticleTestSpread)(((int32_t)(p[1])), *((const float *)(&p[2])), *((const float *)(&p[3])));
+#else
+        EFFE_SetParticleTestSpread(*((const float *)(&p[2])), *((const float *)(&p[3])));
+#endif
         break;
     case 112:
         EFFE_SetParticleTestSourcePosition(((int32_t)(p[1])), ((int32_t)(p[2])), ((const Vector3 *)(p[3])));

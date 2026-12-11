@@ -81,7 +81,11 @@ static void PurgeAndDisableCpuCache() {
     status = get_cr();
     masked = status | 0xe0U;
     set_cr(masked);
+#if MATCHING
     purge = ((CachePurger)(((uintptr_t)(PurgeAndDisableCpuCacheUncached)) | 0xa0000000U));
+#else
+    purge = PurgeAndDisableCpuCacheUncached;
+#endif
     purge();
     set_cr(status);
 }
@@ -99,7 +103,11 @@ static void EnableCpuCache(uint32_t flags) {
     status = get_cr();
     masked = status | 0xe0U;
     set_cr(masked);
+#if MATCHING
     enable = ((CacheEnabler)(((uintptr_t)(EnableCpuCacheUncached)) | 0xa0000000U));
+#else
+    enable = EnableCpuCacheUncached;
+#endif
     enable(flags);
     set_cr(status);
 }

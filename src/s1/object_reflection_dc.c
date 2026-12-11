@@ -7,6 +7,10 @@
 #include "platform/dc/matrix_dc.h"
 #include "platform/dc/sdk_dc.h"
 
+#if !MATCHING
+uint32_t CHAR_IsMirrored(Character *character);
+#endif
+
 Matrix4x4 g_objectDebugMatrix = SHEN_ZERO;
 
 int32_t OBJE_ShouldReflectCharacter(Character *character) 

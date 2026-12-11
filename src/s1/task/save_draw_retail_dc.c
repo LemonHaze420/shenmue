@@ -8,6 +8,11 @@
 #include "s1/startup_assets_dc.h"
 #include <mathf.h>
 #include <stdio.h>
+#if MATCHING
+#define SAVE_PLACE_STRIP(s, l, t, r, b) ((void (*)(OriginalStrip *, int32_t, int32_t, int32_t, int32_t))aspect_ratio_2)(s, l, t, r, b)
+#else
+#define SAVE_PLACE_STRIP(s, l, t, r, b) aspect_ratio_2(s, l, t, r, b, 0)
+#endif
 
 void SAVE_DrawGlyph(int32_t x, int32_t y, SHEN_CONST SaveSpriteGlyph *glyph, int32_t texture) {
     OriginalStrip strip;
@@ -32,7 +37,7 @@ void SAVE_DrawGlyph(int32_t x, int32_t y, SHEN_CONST SaveSpriteGlyph *glyph, int
     (&strip)->normalizedY2 = (textureX + width) * 0.00390625f;
     (&strip)->normalizedX3 = 1.0f - textureY * 0.00390625f;
     bottom = ((int32_t)(SHEN_FMA(g_saveDisplayInitScale, height, ((float)(y)))));
-    ((void (*)(OriginalStrip *, int32_t, int32_t, int32_t, int32_t))aspect_ratio_2)(&strip, x, y,
+    SAVE_PLACE_STRIP(&strip, x, y,
         ((int32_t)(SHEN_FMA(g_saveDisplayInitScale, width, ((float)(x))))), bottom);
     (&strip)->flags |= 0x400U;
     SetRenderFlags_UnmapAndDraw_0(&strip, g_saveTaskData->surfaceSlots[texture], 8.0f);

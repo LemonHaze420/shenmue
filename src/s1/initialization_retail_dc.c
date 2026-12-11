@@ -70,7 +70,11 @@ void Initialization() {
     status = get_cr();
     status &= ~0xf0U;
     set_cr(status);
+#if MATCHING
     configureCache = ((CacheConfigurator)(((uintptr_t)(&ConfigureCpuCache)) | kUncachedAlias));
+#else
+    configureCache = ConfigureCpuCache;
+#endif
     configureCache(0x105);
     InitializeFrameTiming();
     g_systemInitializationFlag = 0;

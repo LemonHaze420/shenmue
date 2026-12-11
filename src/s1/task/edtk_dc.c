@@ -95,6 +95,10 @@ void Script_EDTKUtils(ScenarioContext * unused, void *rawParams) {
 #include "s1/initialization_dc.h"
 #include <mathf.h>
 
+#if !MATCHING
+int32_t LoadSpriteTextureList(void *data, uint32_t size, int32_t *surfaces);
+#endif
+
 Task *g_pEDTK_Task = nullptr;
 SHEN_ARRAY(int32_t, 3, g_pEDTK_PVRs) = SHEN_ZERO;
 float g_endingBackdropScrollX = 0.0f;

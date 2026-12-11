@@ -53,10 +53,18 @@
 #include "s1/task/scnt_dc.h"
 #include "s1/ui_state_retail_dc.h"
 #include <mathf.h>
+
+#if !MATCHING
+void ryoTransformWorldToPlayerYawSpace(const Vector3 *point, Vector3 *output);
+#endif
 float ryoComputeYawOffsProbeWithIntersection(const Vector3 *point, int32_t yaw, float distance);
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
+#if !MATCHING
+void MOTN_ReadRootPositionAtStart(uint16_t animationId, int32_t rig, Vector3 *position);
+#endif
+
 void ConfigureBlendAnimation(int32_t slot, int32_t animation, float blendRate, float frameOffset) {
     float frames;
     Vector3 root;
@@ -102,6 +110,10 @@ void ConfigureBlendAnimation(int32_t slot, int32_t animation, float blendRate, f
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
+#if !MATCHING
+void MOTN_ReadRootPositionAtStart(uint16_t animationId, int32_t rig, Vector3 *position);
+#endif
+
 void ConfigureBlendAnimation(int32_t slot, int32_t animation, float blendRate, float frameOffset) {
     float frames;
     Vector3 root;

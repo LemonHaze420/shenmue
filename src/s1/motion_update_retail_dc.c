@@ -239,7 +239,7 @@ int32_t MOTI_Update(MotionInformationWork *motion) {
 
     GetTranslation(&view);
     GetMatrix(&motion->rootTransformCache);
-    if (MOTF_IsAnimationOutsideRanges(motion->currentAnimId)) {
+    if (!MOTF_IsAnimationOutsideRanges(motion->currentAnimId)) {
         if (!motion->pendingAnimId)
             motion->pendingAnimId = ((uint16_t)(kBasePoseMotionIds[motion->basePoseTemplateIndex]));
         motion->motionFlags |= 0x10000000U;

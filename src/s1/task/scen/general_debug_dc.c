@@ -50,6 +50,11 @@ uint32_t GeneralGetDebugLogFlag(uint32_t unused, uint32_t unused2, uint32_t unus
     return g_bDebugLog;
 }
 
+#if !MATCHING
+int32_t shenmue_sdk_vsprintf(char *destination, const char *format, const void *arguments);
+void ConvertScenarioMessageFromShiftJis(char *message);
+#endif
+
 void Script_sprintf(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     int32_t length;
