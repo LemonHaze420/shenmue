@@ -209,10 +209,24 @@ void StreetWatchMainCallback(void *payload) {
             break;
         case SHEN_NAME4('Q', '1', '0', '0'):
             break;
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFF
+        case SHEN_NAME4('Q', 'C', '0', '1'):
+        case SHEN_NAME4('Q', 'D', '0', '1'):
+            EVT_AT_SetPos(SHEN_NAME4('C', 'N', 'T', '1'), STREET_FIGHT_INVALID, 197.0f, 100.5f, 129.0f, 0);
+            EVT_AT_SetAngY(SHEN_NAME4('C', 'N', 'T', '1'), STREET_FIGHT_INVALID, 0.0f, 0);
+            EVT_AT_SetPos(WATCH_FIGHTER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0.0f, -0.29f, 0);
+            EVT_AT_SetPos(WATCH_PARTNER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0465f, 0.0f, -1.13264f, 0);
+            EVT_AT_SetAngY(WATCH_FIGHTER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0);
+            EVT_AT_SetAngY(WATCH_PARTNER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0);
+            EVT_AT_SetMot(WATCH_FIGHTER, 0x1acd, 0.0f, 1.0f, 0x40000000, 0);
+            EVT_AT_SetMot(WATCH_PARTNER, 0x1ac9, 0.0f, 1.0f, 0x40000000, 0);
+            break;
+#else
         case SHEN_NAME4('Q', 'C', '0', '1'):
             break;
         case SHEN_NAME4('Q', 'D', '0', '1'):
             break;
+#endif
         default:
             break;
         }
