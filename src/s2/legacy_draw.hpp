@@ -414,7 +414,7 @@ void InitShenmueGlobals();
 void SetLegacyParticleRenderPass(bool translucent, bool compact = false);
 void RenderLegacyWeatherQuads(std::int32_t count);
 void UpdateShaderParams();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 void ApplyLegacyEffectRenderModes(d3t::D3TRenderState &state, const LegacyEffectGpuFlags &flags, std::uint32_t texture);
 void RestoreLegacyEffectRenderFlags(d3t::D3TRenderState &state);
 #endif

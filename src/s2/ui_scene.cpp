@@ -65,7 +65,7 @@ void SetUISceneCallback(void (*callback)()) {
 }
 
 bool BeginUISceneRenderQueue() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!BeginD3TRenderPass(false))
         return false;
     d3t::D3TRenderState &state = d3t::GetRenderState(*d3t::DX11::g_ppD3DDeviceContext);

@@ -26,6 +26,8 @@
 #include <mmdeviceapi.h>
 #include <initguid.h>
 #include <functiondiscoverykeys_devpkey.h>
+#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#include "platform/audio.hpp"
 #endif
 
 namespace shenmue::s1 {
@@ -62,10 +64,33 @@ std::recursive_mutex &g_audioInitializationMutex = s2::aica::GetAudioBackendMute
 bool g_audioComInitialized{};
 std::uint32_t g_nextRawSoundEffectVoice{};
 std::unique_ptr<AudioEngineCallbacks> g_audioEngineCallbacks;
+#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+namespace host_audio = platform::audio;
+std::array<XA_VoiceContext, kXAudioVoiceCount> g_hostRawVoices{};
+std::uint32_t g_hostRawIndex{};
+bool g_hostVoicePoolInitialized{};
+
+host_audio::Voice *HostVoice(const XA_VoiceContext *owner) {
+    return owner ? static_cast<host_audio::Voice *>(owner->voice) : nullptr;
+}
 #endif
 
 XA_VoiceContext *ResolveRawVoice(const void *playback) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::uintptr_t handle = reinterpret_cast<std::uintptr_t>(playback);
+    if (handle < 1 || handle > kXAudioVoiceCount || !g_hostVoicePoolInitialized)
+        return nullptr;
+    XA_VoiceContext &owner = g_hostRawVoices[handle - 1];
+    if (owner.active && host_audio::IsComplete(HostVoice(&owner)) && owner.voice) {
+        owner.active = 0;
+        if (owner.state && owner.state->phase) {
+            owner.state->phase = 0;
+            if (g_stopEnvelope)
+                g_stopEnvelope(owner.state->voiceId);
+        }
+    }
+    return &owner;
+#elif defined(_WIN32)
     const std::uintptr_t handle = reinterpret_cast<std::uintptr_t>(playback);
     return g_rawSoundEffectVoices && handle >= 1 && handle <= kXAudioVoiceCount ? &g_rawSoundEffectVoices[handle - 1] : nullptr;
 #else
@@ -133,7 +158,23 @@ void STDMETHODCALLTYPE XA_VoiceContext::OnBufferEnd(void *) {
 #endif
 
 bool InitializeXAudio() {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    if (!host_audio::Initialize())
+        return false;
+    if (!g_hostVoicePoolInitialized) {
+        for (std::uint32_t index = 0; index < kXAudioVoiceCount; ++index) {
+            XA_VoiceContext &owner = g_hostRawVoices[index];
+            owner.slotId = index;
+            owner.state = new AicaState{};
+            owner.state->uid = index;
+            owner.state->currentFilterLevel = 1.0f;
+            owner.state->instantFilterAttack = 1;
+            owner.state->linearVolume = 1.0f;
+        }
+        g_hostVoicePoolInitialized = true;
+    }
+    return true;
+#elif defined(_WIN32)
     std::lock_guard<std::recursive_mutex> lock(g_audioInitializationMutex);
     if (g_xaudio)
         return true;
@@ -481,7 +522,16 @@ std::int32_t ProcessWave(const std::byte *bytes, std::size_t size, AudioWaveData
 }
 
 void SetOutputAudioMatrix(void *playback, std::uint32_t sourceChannels) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Voice *const voice = HostVoice(ResolveRawVoice(playback));
+    if (sourceChannels == 2) {
+        constexpr float matrix[]{1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1};
+        host_audio::SetOutputMatrix(voice, matrix, 2, 6);
+    } else {
+        constexpr float matrix[]{0, 0, 1, 0, 0, 0};
+        host_audio::SetOutputMatrix(voice, matrix, 1, 6);
+    }
+#elif defined(_WIN32)
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
     IXAudio2SourceVoice *const voice = owner ? owner->voice : nullptr;
     if (!g_masteringVoice || !voice)
@@ -514,7 +564,9 @@ void SetOutputMatrixVolumeAndChannels(void *playback, float volume, std::uint32_
 }
 
 void StopSourceVoiceAndFlush(std::uint32_t physicalId) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Stop(HostVoice(ResolveRawVoice(GetRawSoundEffectVoice(physicalId))));
+#elif defined(_WIN32)
     XA_VoiceContext *const owner = ResolveRawVoice(GetRawSoundEffectVoice(physicalId));
     if (!g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice)
         return;
@@ -529,7 +581,14 @@ void CreateAndStartPlayingSourceVoice(std::uint32_t physicalId, const std::byte 
     AudioWaveData wave{};
     if (ProcessWave(bytes, size, wave) < 0 || !wave.format)
         return;
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Voice *const voice = HostVoice(ResolveRawVoice(GetRawSoundEffectVoice(physicalId)));
+    if (voice && host_audio::SubmitWave(voice, wave.format, wave.audio, wave.audioBytes, wave.loopBegin, wave.loopLength, true)) {
+        host_audio::SetVolume(voice, 1.0f);
+        host_audio::SetFrequencyRatio(voice, 1.0f);
+        host_audio::Start(voice);
+    }
+#elif defined(_WIN32)
     std::lock_guard<std::recursive_mutex> lock(g_audioInitializationMutex);
     XA_VoiceContext *const owner = ResolveRawVoice(GetRawSoundEffectVoice(physicalId));
     if (!g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice)
@@ -556,7 +615,14 @@ void ProcessWave_Wrapper_0(std::uint32_t physicalId, const std::byte *bytes, std
     AudioWaveData wave{};
     if (ProcessWave(bytes, size, wave) < 0 || !wave.format)
         return;
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Voice *const voice = HostVoice(ResolveRawVoice(GetRawSoundEffectVoice(physicalId)));
+    if (voice && host_audio::SubmitWave(voice, wave.format, wave.audio, wave.audioBytes)) {
+        host_audio::SetVolume(voice, 1.0f);
+        host_audio::SetFrequencyRatio(voice, 1.0f);
+        host_audio::Start(voice);
+    }
+#elif defined(_WIN32)
     std::lock_guard<std::recursive_mutex> lock(g_audioInitializationMutex);
     XA_VoiceContext *const owner = ResolveRawVoice(GetRawSoundEffectVoice(physicalId));
     if (!g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice)
@@ -580,7 +646,9 @@ void ProcessWave_Wrapper_0(std::uint32_t physicalId, const std::byte *bytes, std
 }
 
 bool Audio_HasMasteringVoice() {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return g_hostVoicePoolInitialized && host_audio::IsInitialized();
+#elif defined(_WIN32)
     return g_masteringVoice != nullptr;
 #else
     return false;
@@ -596,7 +664,9 @@ std::uint32_t RawSoundEffectVoiceId(const void *playback) {
     return handle >= 1 && handle <= kXAudioVoiceCount ? static_cast<std::uint32_t>(handle - 1) : UINT32_MAX;
 }
 void *GetRawSoundEffectVoice(std::uint32_t physicalId) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return g_hostVoicePoolInitialized && physicalId < kXAudioVoiceCount ? reinterpret_cast<void *>(static_cast<std::uintptr_t>(physicalId + 1)) : nullptr;
+#elif defined(_WIN32)
     return g_rawSoundEffectVoices && physicalId < kXAudioVoiceCount ? reinterpret_cast<void *>(static_cast<std::uintptr_t>(physicalId + 1)) : nullptr;
 #else
     (void)physicalId;
@@ -622,7 +692,9 @@ void ReleaseRawSoundEffectReservation(void *playback) {
 }
 
 std::uint32_t GetXAudioEffectFlagVal() {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return host_audio::IsInitialized() ? 0 : 1;
+#elif defined(_WIN32)
     return g_audioEngineCallbacks ? g_audioEngineCallbacks->effectFlag.load(std::memory_order_acquire) : 1;
 #else
     return 1;
@@ -630,7 +702,9 @@ std::uint32_t GetXAudioEffectFlagVal() {
 }
 
 bool GetAudioDeviceDetails() {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return host_audio::Initialize();
+#elif defined(_WIN32)
     if (!g_xaudio)
         return false;
     g_audioDeviceCount = 0;
@@ -678,7 +752,9 @@ bool GetAudioDeviceDetails() {
 }
 
 void StopEngine(std::uint32_t voiceId) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Pause(HostVoice(ResolveRawVoice(GetRawSoundEffectVoice(voiceId))), true);
+#elif defined(_WIN32)
     XA_VoiceContext *const owner = ResolveRawVoice(GetRawSoundEffectVoice(voiceId));
     if (g_xaudio && g_masteringVoice && !GetXAudioEffectFlagVal() && owner && owner->voice)
         shen_audio_source_stop(owner->voice, 0, 0);
@@ -688,7 +764,23 @@ void StopEngine(std::uint32_t voiceId) {
 }
 
 void ConfigureAndSubmitXAudioBuffer(std::uint32_t voiceId, const RawAudioSubmission &submission) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Voice *const voice = HostVoice(ResolveRawVoice(GetRawSoundEffectVoice(voiceId)));
+    if (!voice)
+        return;
+    float ratio = submission.frequencyRatio;
+    std::uint32_t rate = 44100;
+    while (ratio > 4.0f) {
+        ratio *= 0.5f;
+        rate *= 2;
+    }
+    const host_audio::PcmBuffer buffer{.data = submission.audio, .bytes = submission.audioBytes, .sampleRate = rate, .channels = voice->channels,
+        .bitsPerSample = voice->bitsPerSample, .loopBegin = submission.loopBegin, .loopLength = submission.loopLength, .looped = submission.loopLength != 0};
+    if (host_audio::Submit(voice, buffer)) {
+        host_audio::SetVolume(voice, submission.volume * (submission.music ? g_applicationSettings.savedMusicVolume : 1.0f));
+        host_audio::SetFrequencyRatio(voice, ratio);
+    }
+#elif defined(_WIN32)
     XA_VoiceContext *const owner = ResolveRawVoice(GetRawSoundEffectVoice(voiceId));
     if (!g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice)
         return;
@@ -730,7 +822,27 @@ void StopSourceVoiceAndFlush_0(std::uint32_t voiceId, bool release) {
 
 void *PrepareRawSoundEffect(const std::byte *samples, std::uint32_t audioBytes, std::uint32_t loopBegin, std::uint32_t loopLength, std::uint16_t channels,
     float volume, float frequencyRatio, std::uint32_t sampleRate, bool reclaimable, std::uint16_t bitsPerSample) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    void *const playback = AllocateRawSoundEffectVoice(bitsPerSample, channels, reclaimable);
+    XA_VoiceContext *const owner = ResolveRawVoice(playback);
+    host_audio::Voice *const voice = HostVoice(owner);
+    while (frequencyRatio > 4.0f) {
+        sampleRate *= 2;
+        frequencyRatio *= 0.5f;
+    }
+    const host_audio::PcmBuffer buffer{.data = samples, .bytes = audioBytes, .sampleRate = sampleRate, .channels = channels, .bitsPerSample = bitsPerSample,
+        .loopBegin = loopBegin, .loopLength = loopLength, .looped = loopLength != 0};
+    if (!voice || !host_audio::Submit(voice, buffer)) {
+        if (owner) {
+            owner->active = 0;
+            owner->reserved = 0;
+        }
+        return nullptr;
+    }
+    host_audio::SetVolume(voice, volume);
+    host_audio::SetFrequencyRatio(voice, frequencyRatio);
+    return playback;
+#elif defined(_WIN32)
     XA_VoiceContext *const owner = ResolveRawVoice(AllocateRawSoundEffectVoice(bitsPerSample, channels, reclaimable));
     if (!owner)
         return nullptr;
@@ -768,7 +880,9 @@ void *PrepareRawSoundEffect(const std::byte *samples, std::uint32_t audioBytes, 
 }
 
 void StartRawSoundEffectPlayback(void *playback) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Start(HostVoice(ResolveRawVoice(playback)));
+#elif defined(_WIN32)
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
     if (g_xaudio && g_masteringVoice && GetXAudioEffectFlagVal() != 1 && owner && owner->voice)
         shen_audio_source_start(owner->voice, 0, 0);
@@ -784,7 +898,24 @@ void *StartRawSoundEffect(const std::byte *samples, std::uint32_t audioBytes, st
 }
 
 void *AllocateRawSoundEffectVoice(std::uint16_t bitsPerSample, std::uint16_t channels, bool reclaimable) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    if (!InitializeXAudio() || !channels || channels > 2 || (bitsPerSample != 8 && bitsPerSample != 16))
+        return nullptr;
+    for (std::uint32_t attempt = 0; attempt < kXAudioVoiceCount; ++attempt) {
+        g_hostRawIndex = (g_hostRawIndex + 1U) % kXAudioVoiceCount;
+        XA_VoiceContext *const owner = ResolveRawVoice(GetRawSoundEffectVoice(g_hostRawIndex));
+        if (!owner || owner->active || owner->reserved || host_audio::HasBuffer(HostVoice(owner)))
+            continue;
+        host_audio::DestroyVoice(HostVoice(owner));
+        owner->voice = host_audio::CreateVoice(channels, bitsPerSample);
+        if (!owner->voice)
+            return nullptr;
+        owner->active = 1;
+        owner->reserved = !reclaimable;
+        return GetRawSoundEffectVoice(owner->slotId);
+    }
+    return nullptr;
+#elif defined(_WIN32)
     if (!InitializeXAudio() || !g_masteringVoice || !g_rawSoundEffectVoices)
         return nullptr;
     std::lock_guard<std::recursive_mutex> lock(g_audioInitializationMutex);
@@ -838,7 +969,11 @@ void *AllocateRawSoundEffectVoice(std::uint16_t bitsPerSample, std::uint16_t cha
 
 void StartRawSoundEffectVoice(void *playback) {
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::SetSampleRate(HostVoice(owner), 48000);
+    host_audio::SetVolume(HostVoice(owner), 1.0f);
+    host_audio::Start(HostVoice(owner));
+#elif defined(_WIN32)
     std::lock_guard lock(g_audioInitializationMutex);
     if (!g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice)
         return;
@@ -855,7 +990,15 @@ void StartRawSoundEffectVoice(void *playback) {
 
 void SubmitRawSoundEffectBuffer(void *playback, const std::byte *samples, std::uint32_t audioBytes, std::uint32_t playLength) {
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Voice *const voice = HostVoice(owner);
+    if (voice) {
+        const host_audio::PcmBuffer buffer{.data = samples, .bytes = audioBytes, .sampleRate = voice->sampleRate, .channels = voice->channels,
+            .bitsPerSample = voice->bitsPerSample, .playLength = playLength, .append = true};
+        if (host_audio::Submit(voice, buffer))
+            host_audio::Start(voice);
+    }
+#elif defined(_WIN32)
     std::lock_guard lock(g_audioInitializationMutex);
     if (!g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice)
         return;
@@ -874,7 +1017,9 @@ void SubmitRawSoundEffectBuffer(void *playback, const std::byte *samples, std::u
 
 bool RawSoundEffectIsPlaying(const void *playback) {
     const XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return host_audio::HasBuffer(HostVoice(owner));
+#elif defined(_WIN32)
     if (!owner || !owner->voice)
         return false;
     shen_audio_voice_state state{};
@@ -888,7 +1033,9 @@ bool RawSoundEffectIsPlaying(const void *playback) {
 
 void SetRawSoundEffectVolume(void *playback, float volume) {
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::SetVolume(HostVoice(owner), volume);
+#elif defined(_WIN32)
     if (g_xaudio && g_masteringVoice && GetXAudioEffectFlagVal() == 0 && owner && owner->voice) {
 
         shen_audio_voice_set_volume(owner->voice, volume, 0);
@@ -900,7 +1047,9 @@ void SetRawSoundEffectVolume(void *playback, float volume) {
 }
 void SetRawSoundEffectFrequencyRatio(void *playback, float frequencyRatio) {
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::SetFrequencyRatio(HostVoice(owner), frequencyRatio);
+#elif defined(_WIN32)
     if (g_xaudio && g_masteringVoice && GetXAudioEffectFlagVal() != 1 && owner && owner->voice)
         shen_audio_source_set_frequency_ratio(owner->voice, frequencyRatio, 0);
 #else
@@ -910,7 +1059,9 @@ void SetRawSoundEffectFrequencyRatio(void *playback, float frequencyRatio) {
 }
 bool SetRawSoundEffectLowPassFrequency(void *playback, float normalizedFrequency, float oneOverQ) {
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return !g_audioFilterBypass && host_audio::SetLowPass(HostVoice(owner), normalizedFrequency, oneOverQ);
+#elif defined(_WIN32)
     if (g_audioFilterBypass || !g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice)
         return false;
     shen_audio_filter filter{};
@@ -928,7 +1079,9 @@ bool SetRawSoundEffectLowPassFrequency(void *playback, float normalizedFrequency
 
 bool SetRawSoundEffectOutputMatrix(void *playback, const float *levelMatrix, std::uint32_t sourceChannels, std::uint32_t destinationChannels) {
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return host_audio::SetOutputMatrix(HostVoice(owner), levelMatrix, sourceChannels, destinationChannels);
+#elif defined(_WIN32)
     if (!g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice || !levelMatrix ||
         sourceChannels != Routing(owner).channels) {
         return false;
@@ -957,7 +1110,14 @@ bool SetRawSoundEffectOutputMatrix(void *playback, const float *levelMatrix, std
 }
 void StopRawSoundEffectPlayback(void *playback, bool release) {
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    if (!owner)
+        return;
+    if (release && g_releaseEnvelope && g_releaseEnvelope(owner->slotId))
+        return;
+    host_audio::Stop(HostVoice(owner));
+    owner->reserved = 0;
+#elif defined(_WIN32)
     if (!owner || !g_xaudio || !g_masteringVoice || GetXAudioEffectFlagVal() == 1 || !owner->active)
         return;
     if (release && g_releaseEnvelope && g_releaseEnvelope(owner->slotId))
@@ -976,7 +1136,9 @@ void StopRawSoundEffectPlayback(void *playback, bool release) {
 
 void SetRawSoundEffectPaused(void *playback, bool paused) {
     XA_VoiceContext *const owner = ResolveRawVoice(playback);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Pause(HostVoice(owner), paused);
+#elif defined(_WIN32)
     if (paused && g_xaudio && g_masteringVoice && GetXAudioEffectFlagVal() != 1 && owner && owner->voice)
         shen_audio_source_stop(owner->voice, 0, 0);
 #else
@@ -991,7 +1153,19 @@ void StopRawSoundEffect(void *&playback) {
 }
 
 void EnvelopeGenerator_StopAndReset() {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    for (XA_VoiceContext &owner : g_hostRawVoices) {
+        if (owner.state && owner.state->phase) {
+            owner.state->phase = 0;
+            if (g_stopEnvelope)
+                g_stopEnvelope(owner.state->voiceId);
+        }
+        host_audio::DestroyVoice(HostVoice(&owner));
+        delete owner.state;
+        owner = {};
+    }
+    g_hostVoicePoolInitialized = false;
+#elif defined(_WIN32)
     if (g_xaudio) {
         if (g_rawSoundEffectVoices) {
             std::unique_ptr<XA_VoiceContext[]> contexts;
@@ -1036,7 +1210,9 @@ void EnvelopeGenerator_StopAndReset() {
 }
 
 void ShutdownXAudio() {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    EnvelopeGenerator_StopAndReset();
+#elif defined(_WIN32)
     std::lock_guard<std::recursive_mutex> lock(g_audioInitializationMutex);
     EnvelopeGenerator_StopAndReset();
     if (g_aicaReverbEffect)
@@ -1071,10 +1247,25 @@ void debugLog(const char *format, ...) {
 } // namespace shenmue::s1
 
 namespace shenmue::s2 {
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+namespace host_audio = platform::audio;
+#endif
 
 void SubmitArcadePcmVoice(std::uint32_t voiceId, std::uint32_t channels, std::uint32_t sampleRate, const std::byte *data, std::uint32_t size,
     std::uint32_t begin, std::uint32_t end, bool looped) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::Voice *const voice = s1::HostVoice(s1::ResolveRawVoice(s1::GetRawSoundEffectVoice(voiceId)));
+    if (!voice || channels != voice->channels)
+        return;
+    const host_audio::PcmBuffer buffer{.data = data, .bytes = size, .sampleRate = sampleRate, .channels = voice->channels, .bitsPerSample = voice->bitsPerSample,
+        .playBegin = begin, .playLength = end - begin, .loopBegin = begin, .loopLength = end - begin, .looped = looped};
+    if (!host_audio::Submit(voice, buffer))
+        return;
+    host_audio::SetVolume(voice, 1.0f);
+    host_audio::SetFrequencyRatio(voice, 1.0f);
+    s1::SetOutputAudioMatrix(s1::GetRawSoundEffectVoice(voiceId), channels);
+    host_audio::Start(voice);
+#elif defined(_WIN32)
     std::lock_guard lock(s1::g_audioInitializationMutex);
     s1::XA_VoiceContext *const owner = s1::ResolveRawVoice(s1::GetRawSoundEffectVoice(voiceId));
     IXAudio2SourceVoice *const voice = owner ? owner->voice : nullptr;
@@ -1112,7 +1303,9 @@ void SubmitArcadePcmVoice(std::uint32_t voiceId, std::uint32_t channels, std::ui
 }
 
 void GetArcadePcmVoiceOutputMatrix(std::uint32_t voiceId, float *matrix) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    host_audio::GetOutputMatrix(s1::HostVoice(s1::ResolveRawVoice(s1::GetRawSoundEffectVoice(voiceId))), matrix, 1, 6);
+#elif defined(_WIN32)
     s1::XA_VoiceContext *const owner = s1::ResolveRawVoice(s1::GetRawSoundEffectVoice(voiceId));
     if (!s1::g_xaudio || !s1::g_masteringVoice || s1::GetXAudioEffectFlagVal() == 1 || !owner || !owner->voice)
         return;

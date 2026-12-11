@@ -33,6 +33,8 @@
 #include "s2/audio_output_settings.hpp"
 #include <mmdeviceapi.h>
 #include <functiondiscoverykeys_devpkey.h>
+#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#include "platform/audio.hpp"
 #endif
 
 namespace shenmue::s2 {
@@ -66,6 +68,17 @@ std::recursive_mutex audioMutex;
 std::array<std::byte *, CONVERSATION_WAVE_ARENA_COUNT> dialogueWaveArenas{};
 std::uint32_t dialogueWaveArenaIndex;
 std::uint32_t dialogueSourceIndex;
+
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+namespace host_audio = platform::audio;
+std::array<host_audio::Voice *, CONVERSATION_SOURCE_COUNT> dialogueSources{};
+std::int32_t hostAcknowledgedOutput{-2};
+
+host_audio::Voice *GetDialogueSource(const DialogueVoice *voice) {
+    const std::uint32_t slot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(voice)) - 1U;
+    return slot < CONVERSATION_SOURCE_COUNT ? dialogueSources[slot] : nullptr;
+}
+#endif
 
 #if defined(_WIN32)
 IXAudio2 *xaudio{};
@@ -221,7 +234,11 @@ bool ReadConversationVoiceEntry(std::int32_t fileId, std::uint16_t entryIndex, s
     return true;
 }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+using WAVEFORMATEX = shen_audio_wave_format;
+constexpr std::uint16_t WAVE_FORMAT_PCM = 1;
+#endif
 struct RiffWaveView {
     const WAVEFORMATEX *format{};
     WAVEFORMATEX pcmFormat{};
@@ -266,6 +283,39 @@ bool ParseRiffWave(std::span<const std::byte> bytes, RiffWaveView &result) noexc
     return result.format && result.audio && result.audioBytes;
 }
 
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+host_audio::Voice *SubmitDialogueWave(const RiffWaveView &wave, float gain) {
+    if (!wave.format)
+        return nullptr;
+    host_audio::Voice *source = nullptr;
+    for (std::uint32_t attempt = 0; attempt < CONVERSATION_SOURCE_COUNT; ++attempt) {
+        dialogueSourceIndex = (dialogueSourceIndex + 1U) & 3U;
+        source = dialogueSources[dialogueSourceIndex];
+        if (!source)
+            break;
+        if (!host_audio::HasBuffer(source)) {
+            host_audio::DestroyVoice(source);
+            dialogueSources[dialogueSourceIndex] = nullptr;
+            source = nullptr;
+            break;
+        }
+        if (attempt + 1U == CONVERSATION_SOURCE_COUNT)
+            return nullptr;
+    }
+    const std::uint16_t channels = wave.format->channels;
+    source = host_audio::CreateVoice(channels, wave.format->bits_per_sample);
+    dialogueSources[dialogueSourceIndex] = source;
+    if (!source)
+        return nullptr;
+    host_audio::SetOutputMatrix(source, channels == 2 ? CONVERSATION_STEREO_OUTPUT_MATRIX.data() : CONVERSATION_MONO_OUTPUT_MATRIX.data(), channels, 6);
+    if (!host_audio::SubmitWave(source, wave.format, wave.audio, wave.audioBytes))
+        return nullptr;
+    host_audio::SetVolume(source, gain);
+    host_audio::SetFrequencyRatio(source, 1.0f);
+    host_audio::Start(source);
+    return source;
+}
+#else
 IXAudio2SourceVoice *SubmitDialogueWave(const RiffWaveView &wave, float gain) {
     if (!xaudio || !masteringVoice || !wave.format)
         return nullptr;
@@ -315,6 +365,7 @@ IXAudio2SourceVoice *SubmitDialogueWave(const RiffWaveView &wave, float gain) {
     shen_audio_source_start(source, 0, 0);
     return source;
 }
+#endif
 
 #endif
 OpeningAixState BuiltInOpeningAixBackend(OpeningAixOperation operation, const OpeningAixRequest &request) noexcept;
@@ -357,7 +408,9 @@ bool InitializeDialogueAudio() noexcept {
     for (std::byte *&arena : dialogueWaveArenas)
         if (!arena)
             arena = static_cast<std::byte *>(std::malloc(CONVERSATION_WAVE_ARENA_SIZE));
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return host_audio::Initialize();
+#elif defined(_WIN32)
     if (xaudio)
         return masteringVoice != nullptr;
     EnumerateAudioOutputs();
@@ -452,7 +505,10 @@ void *PrepareRawSoundEffect(const std::byte *samples, std::uint32_t audioBytes, 
 
 void SetDialogueStreamsPaused(bool paused) {
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    for (host_audio::Voice *source : dialogueSources)
+        host_audio::Pause(source, paused);
+#elif defined(_WIN32)
     for (std::atomic<IXAudio2SourceVoice *> &slot : dialogueSources) {
         IXAudio2SourceVoice *source = slot.load();
         if (source) {
@@ -526,7 +582,7 @@ void AllocateConversationStreamBuffers() {
 }
 
 DialogueVoice *StartDialogueVoice(std::int32_t fileId, std::uint16_t entry, float gain) noexcept {
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(SHENMUE_GFX_DXVK_NATIVE)
     (void)fileId;
     (void)entry;
     (void)gain;
@@ -548,7 +604,7 @@ DialogueVoice *StartDialogueVoice(std::int32_t fileId, std::uint16_t entry, floa
 }
 
 void PlayWaveBuffer(const std::byte *data, std::int32_t size, float gain) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     if (!InitializeDialogueAudio())
         return;
@@ -563,7 +619,10 @@ void PlayWaveBuffer(const std::byte *data, std::int32_t size, float gain) {
 }
 
 DialogueVoiceState PollDialogueVoice(const DialogueVoice *voice) noexcept {
-#if !defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+    return host_audio::HasBuffer(GetDialogueSource(voice)) ? DialogueVoiceState::Playing : DialogueVoiceState::Stopped;
+#elif !defined(_WIN32)
     (void)voice;
     return DialogueVoiceState::Stopped;
 #else
@@ -578,7 +637,10 @@ DialogueVoiceState PollDialogueVoice(const DialogueVoice *voice) noexcept {
 }
 
 bool GetDialogueVoicePosition(const DialogueVoice *voice, std::uint64_t &samples, std::uint32_t &sampleRate) noexcept {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+    return host_audio::GetPosition(GetDialogueSource(voice), samples, sampleRate);
+#elif defined(_WIN32)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     IXAudio2SourceVoice *source = GetDialogueSource(voice);
     if (!source)
@@ -603,7 +665,13 @@ bool GetDialogueVoicePosition(const DialogueVoice *voice, std::uint64_t &samples
 void StopDialogueVoice(DialogueVoice *voice) noexcept {
     if (!voice)
         return;
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+    if (host_audio::Voice *const source = GetDialogueSource(voice)) {
+        host_audio::DestroyVoice(source);
+        dialogueSources[static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(voice)) - 1U] = nullptr;
+    }
+#elif defined(_WIN32)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     IXAudio2SourceVoice *source = GetDialogueSource(voice);
     if (source) {
@@ -615,7 +683,12 @@ void StopDialogueVoice(DialogueVoice *voice) noexcept {
 }
 
 bool PauseDialogueVoice(DialogueVoice *voice, std::int32_t paused) noexcept {
-#if !defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+    host_audio::Voice *const source = GetDialogueSource(voice);
+    host_audio::Pause(source, paused == 1);
+    return source != nullptr;
+#elif !defined(_WIN32)
     (void)voice;
     (void)paused;
     return false;
@@ -627,7 +700,12 @@ bool PauseDialogueVoice(DialogueVoice *voice, std::int32_t paused) noexcept {
 }
 
 bool SetDialogueVoiceVolume(DialogueVoice *voice, float gain) noexcept {
-#if !defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+    host_audio::Voice *const source = GetDialogueSource(voice);
+    host_audio::SetVolume(source, gain);
+    return source != nullptr;
+#elif !defined(_WIN32)
     (void)voice;
     (void)gain;
     return false;
@@ -669,7 +747,9 @@ void SetDialogueVoiceReverbAttenuation(DialogueVoice *voice, std::int32_t, std::
 }
 
 bool IsDialogueAudioActive() noexcept {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return host_audio::IsInitialized();
+#elif defined(_WIN32)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     return masteringVoice != nullptr;
 #else
@@ -678,7 +758,13 @@ bool IsDialogueAudioActive() noexcept {
 }
 
 void ReleaseDialogueAudio() noexcept {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+    for (host_audio::Voice *&source : dialogueSources) {
+        host_audio::DestroyVoice(source);
+        source = nullptr;
+    }
+#elif defined(_WIN32)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     ResetAudioOutput();
 #endif
@@ -689,7 +775,9 @@ void ReleaseDialogueAudio() noexcept {
 }
 
 std::int32_t GetS2AudioOutputCount() noexcept {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return 2;
+#elif defined(_WIN32)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     EnumerateAudioOutputs();
     return static_cast<std::int32_t>(outputDeviceCount);
@@ -699,7 +787,9 @@ std::int32_t GetS2AudioOutputCount() noexcept {
 }
 
 std::string_view GetS2AudioOutputName(std::int32_t index) noexcept {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    return index == 0 ? std::string_view("UIOTGLOFF0") : index == 1 ? std::string_view("Default Output") : std::string_view{};
+#elif defined(_WIN32)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     EnumerateAudioOutputs();
     return static_cast<std::uint32_t>(index) < outputDeviceCount ? std::string_view(outputDevices[index].name) : std::string_view{};
@@ -710,7 +800,13 @@ std::string_view GetS2AudioOutputName(std::int32_t index) noexcept {
 }
 
 void QueueS2AudioOutputChange(std::int32_t index) {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+    if (index == 0 || index == 1) {
+        host_audio::SetEnabled(index == 1);
+        hostAcknowledgedOutput = index;
+    }
+#elif defined(_WIN32)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     if (outputChangeCount < 5 && index != -2)
         outputChangeQueue[outputChangeCount++] = index;
@@ -745,7 +841,13 @@ void RecoverS2AudioOutputIfNeeded() {
 }
 
 void PublishS2AudioOutputAcknowledgement() {
-#if defined(_WIN32)
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+    if (hostAcknowledgedOutput != -2) {
+        AcknowledgeS2AudioOutput(hostAcknowledgedOutput);
+        hostAcknowledgedOutput = -2;
+    }
+#elif defined(_WIN32)
     const std::lock_guard<std::recursive_mutex> lock(audioMutex);
     if (acknowledgedOutput != -2) {
         AcknowledgeS2AudioOutput(acknowledgedOutput);

@@ -11,7 +11,7 @@
 #include <array>
 #include <cstdlib>
 #include <cstring>
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 #include <d3d11.h>
 #endif
 
@@ -75,7 +75,7 @@ void DrawEmulatorVertices(const void *data, std::uint32_t stride, std::uint32_t 
     if (void *const mapped = d3t::GetMappedConstantBuffer(&context, 0, size))
         std::memcpy(mapped, data, size);
     UpdateShaderParams();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::DX11_ResetMappedResources(&context);
     d3t::DX11_UnmapAndSyncShaderBindings(&context);
     d3t::DX11_SetupShadersForDXAndSetViewports(&context);

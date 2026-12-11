@@ -1,5 +1,8 @@
 #include "s1/ui_internal.hpp"
 #include "s1/steam.hpp"
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#include "platform/host.hpp"
+#endif
 
 namespace shenmue::s1::ui_runtime_detail {
 
@@ -529,6 +532,8 @@ bool FormatVirtualKeyString(std::int32_t key, std::array<char, 64> &name) {
         return false;
     std::snprintf(name.data(), name.size(), "%s", text.data());
     return true;
+#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+    return host::KeyName(key, name.data(), name.size());
 #else
     return false;
 #endif

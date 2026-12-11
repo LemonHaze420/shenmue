@@ -521,7 +521,7 @@ void ResetWindow() {
 void CreateSMWindow() {
     const DisplayModeInfo *const display = GetScreenResolution();
     g_windowHandle = host::CreateWindow(display ? static_cast<std::int32_t>(display->width) : 1280,
-        display ? static_cast<std::int32_t>(display->height) : 720);
+        display ? static_cast<std::int32_t>(display->height) : 720, SHENMUE_TITLE == SHENMUE_TITLE_WHATS ? "What's Shenmue" : "Shenmue I");
     host::InputSnapshot input;
     host::PollInput(input);
     HandleHostWindowInput(input);

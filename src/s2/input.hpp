@@ -7,6 +7,9 @@
 
 #include "s2/hlib.hpp"
 #include "common/math.hpp"
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#include "platform/host.hpp"
+#endif
 
 #include <array>
 #include <cstddef>
@@ -159,6 +162,9 @@ bool IsWindowKeyBindable(std::int32_t action, std::uint32_t key) noexcept;
 std::uintptr_t SetKeyPressed(std::uint32_t key);
 std::uint64_t SetKeyReleased(std::uint32_t key);
 void HandleWindowInputMessage(void *window, std::uint32_t message, std::uint64_t wParam, std::int64_t lParam);
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+void HandleHostWindowInput(const host::InputSnapshot &input);
+#endif
 
 struct PadControlEntry {
     std::uint32_t flags;

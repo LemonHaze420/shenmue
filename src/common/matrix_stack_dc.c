@@ -385,6 +385,67 @@ void CX1_MATRIX_METHOD(Pop)(int32_t count) {
 }
 }
 
+#if !MATCHING
+void InitializeTransformConstants() {
+    njUnitMatrix(SHENMUE_MATRIX_NULL);
+}
+
+void Matrix4x4_InvertRigidTransform(void) {
+    float m[4][4];
+    float r[4][4];
+    int32_t row;
+    st_ext(m);
+    for (row = 0; row < 3; ++row) {
+        r[row][0] = m[0][row];
+        r[row][1] = m[1][row];
+        r[row][2] = m[2][row];
+        r[row][3] = 0.0f;
+        r[3][row] = 0.0f - (m[3][0] * m[row][0] + m[3][1] * m[row][1] + m[3][2] * m[row][2]);
+    }
+    r[3][3] = 1.0f;
+    ld_ext(r);
+}
+
+void RotateXSinCos(float sine, float cosine) {
+    float m[4][4];
+    int32_t column;
+    st_ext(m);
+    for (column = 0; column < 4; ++column) {
+        const float y = m[1][column];
+        const float z = m[2][column];
+        m[1][column] = cosine * y + sine * z;
+        m[2][column] = cosine * z - sine * y;
+    }
+    ld_ext(m);
+}
+
+void RotateYSinCos(float sine, float cosine) {
+    float m[4][4];
+    int32_t column;
+    st_ext(m);
+    for (column = 0; column < 4; ++column) {
+        const float x = m[0][column];
+        const float z = m[2][column];
+        m[0][column] = cosine * x - sine * z;
+        m[2][column] = sine * x + cosine * z;
+    }
+    ld_ext(m);
+}
+
+void RotateZSinCos(float sine, float cosine) {
+    float m[4][4];
+    int32_t column;
+    st_ext(m);
+    for (column = 0; column < 4; ++column) {
+        const float x = m[0][column];
+        const float y = m[1][column];
+        m[0][column] = cosine * x + sine * y;
+        m[1][column] = cosine * y - sine * x;
+    }
+    ld_ext(m);
+}
+#endif
+
 #undef SHENMUE_MATRIX_NULL
 #undef SHENMUE_MATRIX_FMA
 #undef CX1_MATRIX_METHOD

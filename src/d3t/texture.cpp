@@ -208,7 +208,11 @@ std::uint32_t DecodeS1LegacyTextureFormat(std::uint16_t format) {
 namespace {
 
 #if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if SHENMUE_DC_HOST_RENDERER
+const std::array<DXGI_FORMAT, 52> kSupportedTextureFormats{
+#else
 constexpr std::array<DXGI_FORMAT, 52> kSupportedTextureFormats{
+#endif
     DXGI_FORMAT_UNKNOWN,
     static_cast<DXGI_FORMAT>(0x1f),
     static_cast<DXGI_FORMAT>(0x1c),

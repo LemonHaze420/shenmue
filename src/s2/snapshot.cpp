@@ -56,7 +56,7 @@ void CreateTextureCopy() {
     std::uint32_t height = 0;
     std::uint32_t photoWidth = 0;
     std::uint32_t photoHeight = 0;
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::GetTexture2DDimensions(d3t::CreateNewTexture2D(), &width, &height);
 #endif
     d3t::GetTexture2DDimensions(g_snapshotTexture2D, &photoWidth, &photoHeight);
@@ -70,7 +70,7 @@ void CreateTextureCopy() {
 
 // @verified - p
 void CopyTempResourceGpu() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::Texture2D::CopyResource(g_snapshotTexture2D);
 #endif
 }
@@ -107,7 +107,7 @@ void snapRestorePresentation(SnapControlWork &work) {
 
 // @verified - p
 std::int32_t snapSaveTexture(const SnapshotMetadataRecord &record) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     std::uint32_t rowPitch = 0;
     const std::byte *source = static_cast<const std::byte *>(d3t::Texture2D::MapGpu(g_snapshotTexture2D, &rowPitch));
     d3t::Texture2DDescription photo{};

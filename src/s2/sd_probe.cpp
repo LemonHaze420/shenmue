@@ -20,7 +20,7 @@ std::uint32_t g_sdGlobalProbeTexture{};
 
 // @verified - p
 void UpdateModelSceneProbes(d3t::D3TDeviceContext * context) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     SDProbeConstants *const constants = static_cast<SDProbeConstants *>(d3t::MapTempConstantBufferForWriteDiscard(context, 2, 11, 12));
     if (constants)
         *constants = {.disableLocalProbes = 0, .probeMapPass = 0, .globalProbeIndex = g_sdGlobalProbeIndex};

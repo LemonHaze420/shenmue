@@ -5,7 +5,7 @@
 #include "s2/renderer_initialization.hpp"
 #include <limits>
 #include <bit>
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 #include <d3d11.h>
 #endif
 #include "s2/input_bindings.hpp"
@@ -59,7 +59,7 @@ void IncrementTimeSinceStart(float frameTime) {
 }
 
 void SD_Override() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!g_sdOverrideModelCache || GetLegacyPerspectiveProjection() == 1 || g_modelSceneSuppressed)
         return;
     d3t::D3TDeviceContext *const context = d3t::DXGetPipelineContext(1);
@@ -100,7 +100,7 @@ void SD_Override() {
 }
 
 void DrawSceneTexture(d3t::D3TDeviceContext *context, std::uint32_t source, std::uint32_t destination) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TRenderState &state = d3t::GetRenderState(*context);
     state.bufferStateFlags |= 2U;
     state.outputTargets.fill(std::byte{});
@@ -177,7 +177,7 @@ void DrawSceneTexture(d3t::D3TDeviceContext *context, std::uint32_t source, std:
 }
 
 void DrawSDTransparent() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context)
         return;
@@ -192,7 +192,7 @@ void DrawSDTransparent() {
 std::uint32_t g_postEffectSceneTexture{};
 
 void SetBufferAndRectRenderFlags(d3t::D3TDeviceContext *context) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!context)
         return;
     const std::uint32_t texture = d3t::CreateNewTexture2D();
@@ -216,7 +216,7 @@ void SetBufferAndRectRenderFlags(d3t::D3TDeviceContext *context) {
 }
 
 d3t::D3TDeviceContext *RenderSimplePixelShaderPass(const std::uint32_t *texture, std::uint8_t flags) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     SetBufferAndRectRenderFlags(d3t::DX11::g_ppD3DDeviceContext);
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     d3t::D3TRenderState &state = d3t::GetRenderState(*context);
@@ -297,7 +297,7 @@ d3t::D3TDeviceContext *RenderSimplePixelShaderPass(const std::uint32_t *texture,
 }
 
 void DoSimplePixelShaderPass() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!d3t::DX11::g_ppD3DDeviceContext)
         return;
     if (g_PPFX_Enabled) {
@@ -313,7 +313,7 @@ std::uint32_t g_sceneStencilClearValue{};
 
 // @verified - p
 void RenderPipeline(const char *, std::int32_t keepTargets) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::DX11::g_ppD3DDeviceContext = d3t::DXGetPipelineContext(0);
     d3t::D3TRenderState &state = d3t::GetRenderState(*d3t::DX11::g_ppD3DDeviceContext);
     if (state.topology != 0) {
@@ -363,7 +363,7 @@ void SetupPostFXRenderTargetsAndViewport(d3t::D3TDeviceContext * context) {
 
 // @verified - p
 void SetDebugShaderParams(d3t::D3TDeviceContext * context) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     ModelDebugShaderConstants *const constants = static_cast<ModelDebugShaderConstants *>(d3t::MapTempConstantBufferForWriteDiscard(context, 3, 9, 36));
     if (constants)
         *constants = {.renderMode = g_modelDebugRenderMode,
@@ -405,7 +405,7 @@ void ConfigureAndSubmitModelScenePass(d3t::D3TDeviceContext * context, ModelScen
     if (previousBlend != static_cast<std::uint32_t>(blend))
         state.pipelineStateFlags |= d3t::PipelineBlend;
     std::memcpy(state.blendState.data(), &blend, sizeof(blend));
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     ModelDepthConstants *const depth = static_cast<ModelDepthConstants *>(d3t::MapTempConstantBufferForWriteDiscard(context, 2, 12, 20));
     if (depth)
         *depth = {.nearFarProduct = 450.00003f, .farMinusNear = 2999.8501f, .farPlane = 3000.0f, .parameterScale = 1.0f, .parameterBias = 5.0f};

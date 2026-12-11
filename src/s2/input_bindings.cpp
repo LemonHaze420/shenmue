@@ -14,6 +14,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#include "platform/host.hpp"
+#endif
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -81,6 +84,8 @@ bool FormatUIInputKeyName(std::int32_t key, std::array<char, 64> &name) {
         break;
     }
     return GetKeyNameTextA(static_cast<LONG>(scan << 16U), name.data(), static_cast<int>(name.size())) > 0;
+#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+    return host::KeyName(key, name.data(), name.size());
 #else
     return false;
 #endif

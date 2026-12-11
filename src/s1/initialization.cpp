@@ -251,7 +251,8 @@ int Initialization(int, char **) {
 #if defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!host::Initialize())
         return 0;
-#else
+#endif
+#if !defined(__EMSCRIPTEN__)
     const SteamAppInfo appInfo{.appName = "Coconut", .buildId = "MD22_112855", .appId = 758330};
     if (!Steam_InitApp(&appInfo)) {
         return 0;
@@ -292,6 +293,10 @@ std::int64_t InitShenmue(GameConfig *config) {
     g_skipFrontendSplash = true;
     g_hideValidationWindow = true;
     g_currentSettings.display.windowMode = 0;
+#if !SHENMUE_IS_DEMO
+    if (auto_test::NewGameScene())
+        g_frontendLaunchTarget = FrontendLaunchTarget::NewGame;
+#endif
 #endif
     DisplayModeInfo *const screenResolution = GetScreenResolution();
     if (!screenResolution) {
@@ -317,6 +322,15 @@ std::int64_t InitShenmue(GameConfig *config) {
 #elif defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!host::Initialize())
         return -1;
+#if SHEN_AUTO_TEST_ENABLED
+    g_skipFrontendSplash = true;
+    g_hideValidationWindow = true;
+    g_currentSettings.display.windowMode = 0;
+#if !SHENMUE_IS_DEMO
+    if (auto_test::NewGameScene())
+        g_frontendLaunchTarget = FrontendLaunchTarget::NewGame;
+#endif
+#endif
     DisplayModeInfo *const screenResolution = GetScreenResolution();
     if (!screenResolution)
         return -1;

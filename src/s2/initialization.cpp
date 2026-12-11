@@ -207,7 +207,7 @@ void RootShadowLightingCallback(void *) {
 }
 
 void RootTask_Callback(void *) {
-#if SHEN_AUTO_TEST_ENABLED && defined(_WIN32)
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
     bool captured = false;
 #endif
 #if defined(SHENMUE_STEAM)
@@ -303,8 +303,35 @@ void RootTask_Callback(void *) {
             d3t::DX11::g_ppD3DDeviceContext = previousContext;
         }
 #endif
-#if SHEN_AUTO_TEST_ENABLED && defined(_WIN32)
-        captured = auto_test::FinishFrame();
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+        if (auto_test::NewGameScene()) {
+            static bool mainMenuRequested = false;
+            static bool newGameRequested = false;
+            static std::uint32_t driverFrames = 0;
+            ++driverFrames;
+            if (!newGameRequested && PressStartIsReady() && !MainMenuFrameWasRendered()) {
+                if (driverFrames % 30U == 0)
+                    NotifyUIEnterPressed();
+                mainMenuRequested = true;
+            } else if (mainMenuRequested && !newGameRequested && MainMenuFrameWasRendered()) {
+                static std::uint32_t menuFrames = 0;
+                if (++menuFrames == 30U) {
+                    NotifyUIEnterPressed();
+                    newGameRequested = true;
+                }
+            } else if (newGameRequested && !GameMapWasLoaded() && g_uiElements[static_cast<std::size_t>(UIElement::YesNoPrompt)].isVisible) {
+                static std::uint32_t promptFrames = 0;
+                ++promptFrames;
+                if (promptFrames % 20U == 5U)
+                    InjectInputButtons(0x4000U);
+                else if (promptFrames % 20U == 15U)
+                    InjectInputButtons(0x400U);
+            }
+            captured = auto_test::ControlledFrame(newGameRequested && GameMapWasLoaded() && g_currentMap != AREA_0001 && g_playerRuntime.model &&
+                ((g_playerRuntime.flags >> 1U) & 1U) != 0);
+        } else {
+            captured = auto_test::FinishFrame();
+        }
         if (captured)
             d3t::DumpFramePng(auto_test::CapturePath());
 #endif
@@ -319,7 +346,7 @@ void RootTask_Callback(void *) {
     runtimeActive = ProcessD3TMessages();
     HandleSceneTransitionForModule();
     IncrementGlobalCounter();
-#if SHEN_AUTO_TEST_ENABLED && defined(_WIN32)
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
     if (captured)
         runtimeActive = false;
 #endif
@@ -335,7 +362,7 @@ void RootTask(void *) {
     ExecuteSystemModule(SystemModule::Cold, 0);
     ExecuteCurrentCommandList();
     frameOpen = BeginD3TRenderPass(true);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (frameOpen && !InitializeLegacyStripBuffers(4000, 4000)) {
         runtimeActive = false;
         return;
@@ -544,7 +571,7 @@ int Shenmue2_Main(int argc, char **argv) {
             return 1;
         }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     while (runtimeActive) {
         HLib::MainLoop();
     }

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 namespace shenmue::host {
 namespace {
@@ -139,11 +140,11 @@ bool Initialize() {
     return true;
 }
 
-void *CreateWindow(std::int32_t width, std::int32_t height) {
+void *CreateWindow(std::int32_t width, std::int32_t height, const char *title) {
     if (!Initialize())
         return nullptr;
     if (!window)
-        window = SDL_CreateWindow("What's Shenmue", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height,
+        window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height,
             SDL_WINDOW_VULKAN | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!window)
         std::fprintf(stderr, "Cannot create the game window: %s\n", SDL_GetError());
@@ -231,5 +232,26 @@ void SetStatus(const char *text) {
 
 void RequestQuit() { quit = true; }
 bool QuitRequested() { return quit; }
+
+bool KeyName(std::int32_t key, char *name, std::size_t size) {
+    constexpr std::array<std::array<const char *, 2>, 14> windowsNames{{{"Return", "ENTER"}, {"Escape", "ESC"}, {"Backspace", "BACKSPACE"}, {"Tab", "TAB"},
+        {"Space", "SPACE"}, {"Left Shift", "SHIFT"}, {"Right Shift", "RIGHT SHIFT"}, {"Left Ctrl", "CTRL"}, {"Left Alt", "ALT"}, {"CapsLock", "CAPS LOCK"},
+        {"ScrollLock", "SCROLL LOCK"}, {"Numlock", "Num Lock"}, {"PageUp", "Page Up"}, {"PageDown", "Page Down"}}};
+    for (std::int32_t code = 0; code < SDL_NUM_SCANCODES; ++code) {
+        SDL_Keysym keysym{};
+        keysym.scancode = static_cast<SDL_Scancode>(code);
+        if (VirtualKey(keysym) != key)
+            continue;
+        const char *text = SDL_GetScancodeName(keysym.scancode);
+        if (!text || !*text)
+            return false;
+        for (const std::array<const char *, 2> &rename : windowsNames)
+            if (std::strcmp(text, rename[0]) == 0)
+                text = rename[1];
+        std::snprintf(name, size, "%s", text);
+        return true;
+    }
+    return false;
+}
 
 } // namespace shenmue::host

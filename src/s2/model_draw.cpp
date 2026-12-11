@@ -7,7 +7,7 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 #endif
 
 namespace shenmue::s2 {
@@ -117,7 +117,7 @@ void CommitModelGeometryDraw(d3t::D3TDeviceContext *context, const ModelGeometry
         state.pipelineStateFlags |= d3t::PipelinePixelShader;
     state.pixelShader = pixelShader;
     if (draw.debugOverride) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
         ModelDebugConstants *const debug = static_cast<ModelDebugConstants *>(d3t::MapTempConstantBufferForWriteDiscard(context, 3, 10, 40));
         if (!debug)
             return;
@@ -194,7 +194,7 @@ void CommitModelGeometryDraw(d3t::D3TDeviceContext *context, const ModelGeometry
         const std::uint32_t firstBillboard = group.firstBillboard + mesh.firstIndex / 6U;
         Vector4 norms;
         Matrix4x4::ComputeColumnNorms(&draw.transform, &norms);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
         void *const billboard = d3t::MapTempConstantBufferForWriteDiscard(context, 1, 2, 8);
         if (billboard) {
             std::memcpy(billboard, &firstBillboard, 4);
@@ -211,7 +211,7 @@ void CommitModelGeometryDraw(d3t::D3TDeviceContext *context, const ModelGeometry
         state.indexBufferHandle = geometry.indexBuffer;
         state.indexFormat = geometry.indexFormat;
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     shen_render_prepare(context);
     if (material.materialType == 5)
         shen_render_draw_indexed(context, draw.instanceCount, draw.firstInstance, 0);
@@ -238,7 +238,7 @@ void SubmitModelGeometry(ModelGeometryVisibility &visibility, d3t::D3TDeviceCont
         geometry.culledDraws = 0;
         return;
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     ModelPassConstants *const constants = static_cast<ModelPassConstants *>(d3t::MapTempConstantBufferForWriteDiscard(context, 3, 7, 16));
     if (constants)
         *constants = {.writeVelocity = pass.type != 6 && pass.disableVelocity != 1,

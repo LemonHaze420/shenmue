@@ -29,7 +29,8 @@
 #include "s1/task/srch.hpp"
 #include "s1/task/wexe.hpp"
 #include "s1/ui_runtime.hpp"
-#if (SHEN_AUTO_TEST_ENABLED && SHENMUE_IS_DEMO) || SHENMUE_ENHANCEMENT_S1_NPC_60FPS_FIX
+#if SHEN_AUTO_TEST_ENABLED || SHENMUE_ENHANCEMENT_S1_NPC_60FPS_FIX
+#include "s1/player_control.hpp"
 #include "s1/task/scen/scen.hpp"
 #include "s1/task/ctrl.hpp"
 #endif
@@ -541,8 +542,11 @@ void HLib_mainModule(HLib::TaskData *) {
         SetNewAuthorGameState(0);
     }
     CAME_HandleRootAuthorTransition(GetCurrentInputType() == InputMode::Vehicle);
-#if SHEN_AUTO_TEST_ENABLED && defined(_WIN32)
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
     const bool captured =
+        auto_test::NewGameScene() ?
+            auto_test::ControlledFrame(g_isInGame && g_playerCharacter && (Shenmue_nPauseState & 2) == 0 &&
+                (g_nAuthorState == 0 || g_nAuthorState == 17) && (!g_pSCNC || g_pSCNC->header.active != 1)) :
 #if SHENMUE_IS_DEMO
         auto_test::SceneIs("ws-face-ryo") ?
             g_areaId == SHEN_NAME(HGYF) && g_pSCNC && g_pSCNC->header.active == 1 && g_pSCNC->frameIndex == 120 :
@@ -558,7 +562,7 @@ void HLib_mainModule(HLib::TaskData *) {
         b60fps = 1;
 #endif
     PresentLatestFrame();
-#if SHEN_AUTO_TEST_ENABLED && defined(_WIN32)
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
     if (captured)
         Shutdown();
 #endif

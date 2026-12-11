@@ -32,7 +32,7 @@
 #include <limits>
 #include <new>
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <d3d11.h>
@@ -953,7 +953,7 @@ void CommitFrameForRaster() {
 } // namespace
 
 void UpdateShaderParams() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     auto *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context)
         return;
@@ -967,7 +967,7 @@ void UpdateShaderParams() {
 
 namespace {
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 #endif
 
 void AssignPixelShaderForShenmue(std::span<const std::byte> bytes, std::size_t command, d3t::D3TRenderState &state) {
@@ -1143,7 +1143,7 @@ void BindFullscreenOutput(d3t::D3TRenderState &state, std::uint32_t texture, flo
 }
 
 bool RenderLegacyFullscreenQuad(std::uint32_t outputTexture, std::uint32_t inputTexture, std::uint32_t pixelShader, const float *blurStrength) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     auto *const context = d3t::DX11::g_ppD3DDeviceContext;
     std::uint32_t width{};
     std::uint32_t height{};
@@ -1311,7 +1311,7 @@ void SetLegacyParticleRenderPass(bool translucent, bool compact) {
     legacyWeatherRenderPass = translucent ? 1U : 0U;
     legacyWeatherShaderTypes = compact ? std::array<std::uint32_t, 2>{26U, 10U} : std::array<std::uint32_t, 2>{28U, 12U};
     legacyWeatherVertexStride = compact ? 16U : 28U;
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context)
         return;
@@ -1341,7 +1341,7 @@ void RenderLegacyWeatherQuads(std::int32_t count) {
     legacyWeatherLightingMode = 0;
     if (count <= 0)
         return;
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context || !context->deviceContext)
         return;
@@ -1518,7 +1518,7 @@ void EndLegacyCharacterShadowFrame() {
 }
 
 void PerformCommonShaderPass(std::uint32_t colour) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     auto *context = d3t::DX11::g_ppD3DDeviceContext;
     if (perspectiveProjection == 1 || !context || !context->deviceContext || !g_fvfPdTVertexShader || !g_fvfPdTPixelShader || !g_fvfLayouts[29])
         return;
@@ -1754,7 +1754,7 @@ void ReleaseLegacyPostProcessingTargets() {
         d3t::InitTexture2DResource(postFxRetainedTexture);
         postFxRetainedTexture = 0;
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (smokeDraw.mapped && d3t::DX11::g_ppD3DDeviceContext) {
         d3t::DX11_ResetMappedResources(d3t::DX11::g_ppD3DDeviceContext);
         d3t::DX11_UnmapAndSyncShaderBindings(d3t::DX11::g_ppD3DDeviceContext);
@@ -2307,7 +2307,7 @@ bool InspectLegacyDrawCommandStream(std::span<const std::byte> modelBytes, std::
 
 bool PrepareLegacyDrawResources(std::span<const std::byte> modelBytes, std::uint32_t xb01Offset, LegacyDrawResources &resources) {
     ReleaseLegacyDrawResources(resources);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 
 
     if (!d3t::DX11::g_ppD3DDeviceContext)
@@ -2926,7 +2926,7 @@ void BindLegacyVertexStream(d3t::D3TRenderState &state, const LegacyDrawResource
     if (slot >= 32)
         return;
     const std::uint32_t handle = static_cast<std::uint32_t>(ResolveVertexBuffer(resources, localIndex));
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     // Release the mapped temporary buffer before replacing the stream handle.
     // Later draws must not reuse the old resource-cache binding.
 
@@ -2945,7 +2945,7 @@ void BindLegacyVertexStream(d3t::D3TRenderState &state, const LegacyDrawResource
     }
 }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 std::uint32_t DrawLegacyIndexedCommand(const LegacyDrawResources &resources, std::uint32_t commandOffset) {
     const LegacyIndexDraw *const draw = FindIndexDraw(resources, commandOffset);
     if (!draw || !resources.indexBuffer)
@@ -3077,7 +3077,7 @@ void RestoreLegacyRenderPacketState(const LegacyRenderPacketState &packet) {
 
 std::uint32_t ExecuteLegacyDrawPacket(
     std::span<const std::byte> modelBytes, std::uint32_t xb01Offset, const LegacyDrawResources &resources, std::size_t packet) {
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(SHENMUE_GFX_DXVK_NATIVE)
     static_cast<void>(modelBytes);
     static_cast<void>(xb01Offset);
     static_cast<void>(resources);
@@ -3240,7 +3240,7 @@ std::uint32_t ExecuteLegacyDrawPacket(
 } // namespace
 namespace {
 bool EnsureFireVertexBuffer() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (fireVertexBuffer)
         return true;
     constexpr std::array<FireGpuVertex, 4> vertices{{
@@ -3292,7 +3292,7 @@ Matrix4x4 MultiplyEffectMatrices(const Matrix4x4 &lhs, const Matrix4x4 &rhs) {
 }
 
 void DrawQueuedFireQuad(void *data) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     const auto *const quad = static_cast<const LegacyFireQuad *>(data);
     if (!quad)
         return;
@@ -3339,7 +3339,7 @@ void DrawQueuedFireQuad(void *data) {
 
 static std::uint32_t ExecuteLegacyDrawCommandStreamInternal(std::span<const std::byte> modelBytes, std::uint32_t xb01Offset,
     const LegacyDrawResources &resources, LegacyModelShaderPath shaderPath, float alpha, bool manageModelState) {
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(SHENMUE_GFX_DXVK_NATIVE)
     static_cast<void>(modelBytes);
     static_cast<void>(xb01Offset);
     static_cast<void>(resources);
@@ -4200,7 +4200,7 @@ void EndLegacyProjectedShadowPass() {
 }
 
 std::uint32_t ExecuteProjectedShadowCommandStream(std::span<const std::byte> modelBytes, std::uint32_t xb01Offset, const LegacyDrawResources &resources) {
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(SHENMUE_GFX_DXVK_NATIVE)
     static_cast<void>(modelBytes);
     static_cast<void>(xb01Offset);
     static_cast<void>(resources);
@@ -4281,12 +4281,12 @@ std::uint32_t ExecuteProjectedShadowCommandStream(std::span<const std::byte> mod
 #endif
 }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 void ApplyLegacyEffectRenderModes(d3t::D3TRenderState &state, const LegacyEffectGpuFlags &gpuFlags, std::uint32_t texture);
 #endif
 
 bool BeginSmokeDraw(std::uint32_t count, std::uint32_t emitterFlags, std::uint32_t texture, const LegacyEffectGpuFlags &gpuFlags, const Matrix4x4 &projection) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (smokeDraw.mapped || count > std::numeric_limits<std::uint32_t>::max() / 6U) {
         return false;
     }
@@ -4386,7 +4386,7 @@ bool AppendSmokeBillboard(
     return true;
 }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 void ApplyLegacyEffectRenderModes(d3t::D3TRenderState &state, const LegacyEffectGpuFlags &gpuFlags, std::uint32_t texture) {
     SetEngineFlag(0x67, (gpuFlags.textureFlags >> 2U) & 1U);
     SetEngineFlag(0x93, (gpuFlags.samplerControl & 0x18000000U) ? 2305U : 0U);
@@ -4502,7 +4502,7 @@ void SetLegacyEffectWorldScale(const std::byte *command) {
 }
 
 void SubmitLegacyEffectCommand(const std::byte *command) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context || !context->deviceContext)
         return;
@@ -4600,7 +4600,7 @@ void LegacySpriteNullsub(const LegacySpritePacket &packet, std::uint32_t texture
 }
 
 void EndSmokeDraw() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!smokeDraw.mapped)
         return;
     auto *const context = d3t::DX11::g_ppD3DDeviceContext;
@@ -4644,7 +4644,7 @@ bool QueueFireQuad(const LegacyFireQuad &quad) {
         legacyRenderPacketCount >= legacyRenderPacketCapacity) {
         return false;
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!d3t::DX11::g_ppD3DDeviceContext || !d3t::DX11::g_ppD3DDeviceContext->deviceContext || !g_fireVertexShader || !g_fvfPtdPixelShader ||
         !g_fvfLayouts[22] || !EnsureFireVertexBuffer()) {
         return false;
@@ -4802,7 +4802,7 @@ void AssignGeoLayout(std::span<const std::byte> modelBytes, std::uint32_t xb01Of
 std::uint32_t GetTextureMappedData() {
     if (!legacyModelQueryBatchReady)
         return 0;
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     return static_cast<std::uint32_t>(d3t::ReadOcclusionQuerySamples((legacyModelQueryIndex + 1) % 3));
 #else
     return 0;
@@ -4824,7 +4824,7 @@ void BeginAndEndLegacyModelQuery(const std::byte *model) {
     legacyRenderQueueEnabled = false;
     SetEngineFlag(0x40, 0);
     SetEngineFlag(0x43, 0);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (d3t::BeginOcclusionQuery(legacyModelQueryIndex)) {
         std::uint32_t signature{};
         std::memcpy(&signature, model, sizeof(signature));
@@ -5076,7 +5076,7 @@ std::uint32_t FlushQueuedLegacyDrawPasses() {
 }
 
 void RenderQueuedLegacyDrawPassesOnly() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     SetupPostFXRenderTargetsAndViewport(d3t::DX11::g_ppD3DDeviceContext);
     if (legacyQueuedDrawCount > 0)
         SortLegacyQueuedDraws();
@@ -5098,7 +5098,7 @@ std::int64_t ResetLegacyRenderQueue() {
 }
 
 void SDTransparentHack() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (!g_mainModelCache)
         return;
     d3t::DX11::g_ppD3DDeviceContext = d3t::DXGetPipelineContext(0);
@@ -5253,7 +5253,7 @@ void SubmitStripType3Quad(std::span<const LegacyStripType0Vertex> vertices) {
 
 namespace {
 void PrepareStripBatchBindings() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context || !context->deviceContext)
         return;
@@ -5280,7 +5280,7 @@ void PrepareStripBatchBindings() {
 }
 
 void DrawStripBatchRange(const LegacyStripType3Batch &batch) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context || !context->deviceContext)
         return;
@@ -5318,7 +5318,7 @@ void DrawQueuedStripType3Batch(void *data) {
     SetEngineFlag(0x5c, 0);
     DrawStripBatchRange(batch);
     SetEngineFlag(0x5c, savedFog);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (d3t::DX11::g_ppD3DDeviceContext)
         ClearPixelShaderEffectSRVSlot(d3t::GetRenderState(*d3t::DX11::g_ppD3DDeviceContext), 0);
 #endif
@@ -5358,7 +5358,7 @@ bool QueueStripType3DrawBatch(std::int32_t count, const void *vertices, std::int
         SetUpdateCallback(DrawQueuedStripType3Batch, reinterpret_cast<void *>(static_cast<std::uintptr_t>(stripType3BatchCount)), -depth);
     }
     stripType3SortPointers[stripType3BatchCount++] = &batch;
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     if (texture >= 0 && context) {
         const std::uint32_t handle = ResolveNamedTextureHandle(texture);
         if (handle)
@@ -5419,7 +5419,7 @@ void FlushQueuedStripType3Batches() {
         if (batch.sortDepth != -1.0f)
             DrawStripBatchRange(batch);
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::BindSceneFrameRenderTarget();
     if (d3t::DX11::g_ppD3DDeviceContext)
         ClearPixelShaderEffectSRVSlot(d3t::GetRenderState(*d3t::DX11::g_ppD3DDeviceContext), 0);
@@ -5465,7 +5465,7 @@ void SetLegacyStripScissor(bool enabled, std::int32_t left, std::int32_t top, st
 }
 
 static bool DrawLegacyStripType3Immediate(std::span<const LegacyStripType3Vertex> vertices, std::uint32_t texture, bool alphaTest) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context || !context->deviceContext || !texture || !stripType3VertexBuffer || !g_originalStrip03VertexShader || !g_originalStrip03PixelShader ||
         !g_stripType3InputLayout || vertices.size() > stripType3VertexCapacity - stripType3WriteOffset)

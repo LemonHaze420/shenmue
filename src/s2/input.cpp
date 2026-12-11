@@ -35,6 +35,9 @@
 #if defined(_WIN32)
 #include <Windows.h>
 #include <Xinput.h>
+#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#include <windows.h>
+#include <chrono>
 #endif
 
 namespace shenmue::s2 {
@@ -128,6 +131,35 @@ std::array<PhysicalControllerState, 4> physicalControllers{};
 constexpr std::size_t CONTROLLER_INPUT_DATA_STRIDE = 0x820;
 alignas(32) std::array<std::byte, 6 * CONTROLLER_INPUT_DATA_STRIDE> controllerInputData{};
 std::array<std::byte *, 6> controllerInputPointers{};
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+constexpr DWORD ERROR_SUCCESS = 0;
+constexpr DWORD ERROR_DEVICE_NOT_CONNECTED = 1167;
+struct XINPUT_GAMEPAD {
+    WORD wButtons;
+    BYTE bLeftTrigger;
+    BYTE bRightTrigger;
+    SHORT sThumbLX;
+    SHORT sThumbLY;
+    SHORT sThumbRX;
+    SHORT sThumbRY;
+};
+struct XINPUT_STATE {
+    DWORD dwPacketNumber;
+    XINPUT_GAMEPAD Gamepad;
+};
+host::InputSnapshot hostInput{};
+std::chrono::steady_clock::time_point hostMouseTimer{};
+
+DWORD XInputGetState(DWORD index, XINPUT_STATE *state) {
+    if (index >= hostInput.controllers.size() || !hostInput.controllers[index].connected)
+        return ERROR_DEVICE_NOT_CONNECTED;
+    const host::Controller &controller = hostInput.controllers[index];
+    *state = {.dwPacketNumber = 0,
+        .Gamepad = {.wButtons = controller.buttons, .bLeftTrigger = controller.leftTrigger, .bRightTrigger = controller.rightTrigger,
+            .sThumbLX = controller.leftX, .sThumbLY = controller.leftY, .sThumbRX = controller.rightX, .sThumbRY = controller.rightY}};
+    return ERROR_SUCCESS;
+}
+#endif
 std::int32_t selectedPhysicalControllerIndex = -1;
 std::int32_t softResetInputEnabled{};
 std::int32_t softResetInputState{};
@@ -465,7 +497,7 @@ void btnButtonMediationCtrl_Callback(void *) {
     doublePressRequested = 0;
 }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 void HandleControllerInput(std::uint32_t controllerIndex) {
     if (keyboardActive != 1)
         return;
@@ -1111,6 +1143,40 @@ void HandleWindowInputMessage(void *window, std::uint32_t message, std::uint64_t
     }
 }
 
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+void HandleHostWindowInput(const host::InputSnapshot &input) {
+    const host::InputSnapshot previous = hostInput;
+    hostInput = input;
+    for (std::uint32_t key = 0; key < 256; ++key) {
+        if (input.keys[key] == previous.keys[key])
+            continue;
+        if (input.keys[key])
+            SetKeyPressed(key);
+        else
+            SetKeyReleased(key);
+        customInputHandler = 1;
+    }
+    const std::int64_t position = static_cast<std::int64_t>(static_cast<std::uint16_t>(input.mouseX)) |
+        static_cast<std::int64_t>(static_cast<std::uint16_t>(input.mouseY)) << 16;
+    if (input.mouseX != previous.mouseX || input.mouseY != previous.mouseY)
+        HandleWindowInputMessage(nullptr, 0x200, 0, position);
+    constexpr std::array<std::array<std::uint32_t, 3>, 3> buttons{{{256, 0x201, 0x202}, {257, 0x204, 0x205}, {258, 0x207, 0x208}}};
+    for (const std::array<std::uint32_t, 3> &button : buttons)
+        if (input.keys[button[0]] != previous.keys[button[0]])
+            HandleWindowInputMessage(nullptr, input.keys[button[0]] ? button[1] : button[2], 0, position);
+    for (std::uint32_t button = 1; button <= 2; ++button)
+        if (input.keys[258 + button] != previous.keys[258 + button])
+            HandleWindowInputMessage(nullptr, input.keys[258 + button] ? 0x20b : 0x20c, static_cast<std::uint64_t>(button) << 16, position);
+    if (input.wheel != 0.0f)
+        HandleWindowInputMessage(nullptr, 0x20a, static_cast<std::uint64_t>(static_cast<std::uint16_t>(static_cast<std::int16_t>(input.wheel * 120.0f))) << 16, position);
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    if (now - hostMouseTimer >= std::chrono::milliseconds(100)) {
+        hostMouseTimer = now;
+        HandleWindowInputMessage(nullptr, 0x113, 50, 0);
+    }
+}
+#endif
+
 WindowUIInput ConsumeWindowUIInput() {
     const WindowUIInput input = windowUIInput;
     windowUIInput.previousPosition = windowUIInput.position;
@@ -1233,7 +1299,7 @@ std::uint32_t GetControllerUserIndex() {
 
 // @verified - p
 void RefreshTriggerInputs() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     XINPUT_STATE state;
     for (std::uint32_t index = 0; index < 4; ++index) {
         if (XInputGetState(index, &state) != ERROR_SUCCESS ||
@@ -1310,7 +1376,7 @@ std::uint32_t GetSteamButtons(const ::shenmue::d3t::SteamControllerInput &input)
 
 void HandleInputs() {
     LegacyInputSlot &input = g_inputBuffer[0];
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
     XINPUT_STATE state{};
     const std::int32_t selectedController = static_cast<std::int32_t>(GetControllerUserIndex());
     const std::uint32_t controllerIndex = selectedController < 0 ? 0U : static_cast<std::uint32_t>(selectedController);

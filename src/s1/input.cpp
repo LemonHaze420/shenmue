@@ -27,6 +27,10 @@
 #include "s1/task/disp.hpp"
 #endif
 #endif
+#if SHEN_AUTO_TEST_ENABLED
+#include "s1/task/came.hpp"
+#include "s1/task/scen/scen.hpp"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -771,9 +775,18 @@ void UpdateInputsFromInputDevices() {
         g_pendingInputFlags |= 0x800U;
 #endif
 #endif
-#if SHEN_AUTO_TEST_ENABLED && SHENMUE_IS_DEMO
-    if (auto_test::SceneIs("ws-face-ryo")) {
-        g_inputState.slots[0] = {.enabled = 1, .rightStick = 0x8080, .leftStick = 0x8080};
+#if SHEN_AUTO_TEST_ENABLED
+    if (auto_test::SceneIs("ws-face-ryo") || (auto_test::NewGameScene() && (SHENMUE_IS_DEMO || g_isInGame))) {
+        static constexpr std::uint16_t kNewGameNotebookInputs[4] = {0x800U, 0x800U, 0x400U, 0x200U};
+        static std::uint32_t frames = 0;
+        std::uint16_t pressed = 0;
+        if (auto_test::NewGameScene() && (++frames % 30U) < 2U) {
+            if (g_pSCNC && g_pSCNC->header.active == 1)
+                pressed = 0x400U;
+            else if (g_nAuthorState == 9)
+                pressed = kNewGameNotebookInputs[(frames / 30U) % 4U];
+        }
+        g_inputState.slots[0] = {.enabled = 1, .pressedPriority = pressed, .rightStick = 0x8080, .leftStick = 0x8080};
         return;
     }
 #endif

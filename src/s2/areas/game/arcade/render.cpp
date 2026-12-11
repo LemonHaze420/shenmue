@@ -11,7 +11,7 @@
 
 #include <array>
 #include <cstring>
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 #include <d3d11.h>
 #endif
 
@@ -84,7 +84,7 @@ void BindTexture(d3t::D3TDeviceContext &context, std::uint32_t texture) {
 }
 
 void DrawQuad(d3t::D3TDeviceContext &context, std::uint32_t texture, const std::array<Vector4, 4> &vertices) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
 
 
     if (void *const mapped = d3t::GetMappedConstantBuffer(&context, 0, sizeof(vertices)))
