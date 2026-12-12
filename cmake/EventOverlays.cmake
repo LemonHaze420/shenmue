@@ -3144,6 +3144,14 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     DEFINES SHENMUE_EVENT_LIBRARY_REVISION=${_knw0_library_revision}
     OPTIONS -fno-math-errno
     RUNTIME ${_knw0_runtime})
+  shenmue_add_event_overlay(SYW0_SYW0 C OPTIONAL TYPE EV3 REFERENCE SCENE/02/SYW0/SYW0.PKF/SYW0.EV3
+    SOURCES s2/areas/syw0_author_dc.c s2/areas/syw0_scene_dc.c s2/areas/syw0_practice_dc.c
+      s2/areas/syw0_gate_dc.c s2/areas/syw0_voice_dc.c
+      s2/areas/common/et_abort.c@SHENMUE_EVENT_ABORT_DISABLED=1 s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_thr.c@SHENMUE_ET_THR_REVISION=2
+      s2/areas/common/src/et_wdsub.c@SHENMUE_TRAINING_FIGHT=1 s2/areas/common/src/et_wdsub.c
+    OPTIONS -fno-math-errno
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
 endif()
 unset(_knw0_sources)
 unset(_knw0_library_revision)
