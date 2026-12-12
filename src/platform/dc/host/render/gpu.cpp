@@ -1,21 +1,27 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#if !defined(SHENMUE_GFX_OPENGL)
 #include "api/render.h"
 #include "d3t/buffer.hpp"
-#include "d3t/pvr_decoder.hpp"
 #include "d3t/texture.hpp"
 #include "d3t/ui_renderer.hpp"
+#else
+#include "gl/client.hpp"
+#endif
+#include "d3t/pvr_decoder.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#if !defined(SHENMUE_GFX_OPENGL)
 #include <d3d11.h>
 #include <d3dcompiler.h>
+#include <windows.h>
+#endif
 #include <unordered_map>
 #include <vector>
-#include <windows.h>
 #if !defined(_WIN32)
 #include <sys/mman.h>
 #endif
@@ -26,11 +32,13 @@ extern "C" const float *s2_host_get_fog(unsigned *colour, unsigned *density);
 extern "C" unsigned s2_host_fog_enabled();
 extern "C" int s2_host_decode_bump_rgba(unsigned width, unsigned height, unsigned family, const void *pixels, unsigned bytes, void *rgba, unsigned rgbaBytes);
 
+#if !defined(SHENMUE_GFX_OPENGL)
 #include "autosort_gpu.hpp"
+#include "material_state.hpp"
+#endif
 #include "depth_scale.hpp"
 #include "draw_queue.hpp"
 #include "flat_vertices.hpp"
-#include "material_state.hpp"
 #include "native_palette.hpp"
 #include "native_sampling.hpp"
 #include "native_texture_views.hpp"
@@ -53,6 +61,7 @@ struct HostTexture {
 };
 std::unordered_map<unsigned, HostTexture> textures;
 void *textureMemory;
+#if !defined(SHENMUE_GFX_OPENGL)
 ID3D11VertexShader *vertexShader;
 ID3D11PixelShader *pixelShader;
 ID3D11GeometryShader *mipGeometryShader;
@@ -62,15 +71,24 @@ ID3D11Buffer *constants;
 ID3D11Buffer *fogConstants;
 std::uint32_t vertexCapacity;
 std::uint32_t whiteTexture;
+#endif
 float nativeWidth = 640, nativeHeight = 480;
 float pendingMaximumDepth = 1.0f, nativeDepthScale = 0.5f;
 host_draw_queue::Queue pendingDraws;
 bool decodedPacketActive;
 unsigned decodedPacketList, decodedPacketEnd;
 
+void ReleaseTexture(unsigned texture) {
+#if defined(SHENMUE_GFX_OPENGL)
+    shenmue::host::gl::ReleaseTexture(texture);
+#else
+    shen_render_release_texture(texture);
+#endif
+}
+
 void InvalidateTextureView(HostTexture &texture) {
     if (texture.handle)
-        shen_render_release_texture(texture.handle);
+        ReleaseTexture(texture.handle);
     texture.handle = 0;
     std::vector<unsigned char>().swap(texture.indices);
     std::vector<native_texture::Level>().swap(texture.levels);
@@ -86,6 +104,9 @@ void InvalidateTextureRange(unsigned address, unsigned bytes) {
 }
 
 unsigned CreateMipTexture(const std::vector<native_texture::Level> &levels) {
+#if defined(SHENMUE_GFX_OPENGL)
+    return shenmue::host::gl::CreateTexture(levels);
+#else
     using namespace shenmue::d3t;
     if (levels.empty())
         return 0;
@@ -96,20 +117,20 @@ unsigned CreateMipTexture(const std::vector<native_texture::Level> &levels) {
     D3TTextureBackendView backend = {};
     ID3D11Device *const device = static_cast<ID3D11Device *>(g_D3DDevice);
     if (!device || !GetTexture2DBackendView(handle, &backend) || !backend.texture || backend.mipLevels != levels.size()) {
-        shen_render_release_texture(handle);
+        ReleaseTexture(handle);
         return 0;
     }
     ID3D11DeviceContext *context = nullptr;
     device->GetImmediateContext(&context);
     if (!context) {
-        shen_render_release_texture(handle);
+        ReleaseTexture(handle);
         return 0;
     }
     for (unsigned mip = 0; mip < levels.size(); ++mip) {
         const auto &level = levels[mip];
         if (level.rgba.size() != static_cast<std::size_t>(level.width) * level.height * 4) {
             context->Release();
-            shen_render_release_texture(handle);
+            ReleaseTexture(handle);
             return 0;
         }
         context->UpdateSubresource(
@@ -117,6 +138,7 @@ unsigned CreateMipTexture(const std::vector<native_texture::Level> &levels) {
     }
     context->Release();
     return handle;
+#endif
 }
 
 bool BuildTextureView(HostTexture &texture, const native_texture::View &view, const void *pixels, unsigned bytes) {
@@ -130,7 +152,7 @@ bool BuildTextureView(HostTexture &texture, const native_texture::View &view, co
             return false;
     }
     if (texture.handle)
-        shen_render_release_texture(texture.handle);
+        ReleaseTexture(texture.handle);
     texture.handle = handle;
     texture.view = view;
     texture.levels = std::move(levels);
@@ -181,7 +203,7 @@ bool UpdatePaletteTexture(HostTexture &texture, unsigned tcw) {
     if (!handle)
         return false;
     if (texture.handle)
-        shen_render_release_texture(texture.handle);
+        ReleaseTexture(texture.handle);
     texture.handle = handle;
     texture.paletteBank = bank;
     texture.paletteGeneration = generation;
@@ -189,6 +211,9 @@ bool UpdatePaletteTexture(HostTexture &texture, unsigned tcw) {
 }
 
 bool InitializeGpu() {
+#if defined(SHENMUE_GFX_OPENGL)
+    return shenmue::host::gl::IsRendererReady();
+#else
     if (vertexShader)
         return true;
     ID3D11Device *const device = static_cast<ID3D11Device *>(shenmue::d3t::g_D3DDevice);
@@ -416,8 +441,10 @@ float4 ps_main(Output value):SV_TARGET {
     const ShenRenderTextureDesc texture{1, 1, 1, 1, 2, 1, 0, 1, 0, 0, &white};
     whiteTexture = shen_render_create_texture(&texture);
     return whiteTexture != 0;
+#endif
 }
 
+#if !defined(SHENMUE_GFX_OPENGL)
 void Restore(shenmue::d3t::D3TDeviceContext *context, const shenmue::d3t::D3TRenderState &saved) {
     shenmue::d3t::D3TRenderState &state = shenmue::d3t::GetRenderState(*context);
     state = saved;
@@ -432,6 +459,7 @@ void Restore(shenmue::d3t::D3TDeviceContext *context, const shenmue::d3t::D3TRen
     }
     shen_render_prepare(context);
 }
+#endif
 } // namespace
 
 extern "C" void *s2_host_map_texture_memory(unsigned bytes) {
@@ -467,7 +495,7 @@ static int UploadTextureView(unsigned address, unsigned width, unsigned height, 
         return -1;
     const auto old = textures.find(address);
     if (old != textures.end() && old->second.handle)
-        shen_render_release_texture(old->second.handle);
+        ReleaseTexture(old->second.handle);
     textures[address] = std::move(replacement);
     return 0;
 }
@@ -531,10 +559,15 @@ static int DrawImmediate(const std::uint32_t *material, const S2HostMT7Vertex *v
             "DRAW: %u vertices PCW=%08x ISP=%08x TSP=%08x TCW=%08x "
             "first=(%g,%g,%g) colour=%08x alpha=%g\n",
             count, material[0], material[1], material[2], material[3], vertices[0].x, vertices[0].y, vertices[0].rhw, vertices[0].diffuse, alpha);
+#if !defined(SHENMUE_GFX_OPENGL)
     using namespace shenmue::d3t;
     D3TDeviceContext *const context = DX11::g_ppD3DDeviceContext;
     if (!context || !context->deviceContext || !vertices || count < 3 || count > UINT32_MAX / sizeof(S2HostMT7Vertex) || !InitializeGpu())
         return 0;
+#else
+    if (!vertices || count < 3 || count > UINT32_MAX / sizeof(S2HostMT7Vertex) || !InitializeGpu())
+        return 0;
+#endif
     for (unsigned index = 0; index < count; ++index) {
         if (vertices[index].rhw <= 0)
             return 0;
@@ -547,6 +580,7 @@ static int DrawImmediate(const std::uint32_t *material, const S2HostMT7Vertex *v
         count = static_cast<unsigned>(flatVertices.size());
         primitive |= 8U;
     }
+#if !defined(SHENMUE_GFX_OPENGL)
     const D3TRenderState saved = GetRenderState(*context);
     if (!BindSceneFrameRenderTarget())
         return 0;
@@ -575,6 +609,12 @@ static int DrawImmediate(const std::uint32_t *material, const S2HostMT7Vertex *v
     }
     std::memcpy(mapped.pData, vertices, count * sizeof(S2HostMT7Vertex));
     native->Unmap(vertexBuffer, 0);
+#endif
+    const auto restore = [&] {
+#if !defined(SHENMUE_GFX_OPENGL)
+        Restore(context, saved);
+#endif
+    };
     const unsigned textureAddress = (material[3] & 0x1fffffU) << 3U;
     const bool textured = (material[0] & 8U) != 0;
     if (textured && !PrepareTextureView(textureAddress, material[3], material[2])) {
@@ -582,22 +622,24 @@ static int DrawImmediate(const std::uint32_t *material, const S2HostMT7Vertex *v
             "Missing GPU texture at VRAM %08x, PCW=%08x TSP=%08x "
             "TCW=%08x, cache=%zu\n",
             textureAddress, material[0], material[2], material[3], textures.size());
-        Restore(context, saved);
+        restore();
         return 0;
     }
     const auto texture = textures.find(textureAddress);
     if (textured && !texture->second.indices.empty() && !UpdatePaletteTexture(texture->second, material[3])) {
-        Restore(context, saved);
+        restore();
         return 0;
     }
+#if !defined(SHENMUE_GFX_OPENGL)
     D3TTextureBackendView textureView = {};
     if (!GetTexture2DBackendView(textured ? texture->second.handle : whiteTexture, &textureView)) {
-        Restore(context, saved);
+        restore();
         return 0;
     }
+#endif
     const bool bump = textured && ((material[3] >> 27U) & 7U) == 4U;
     if (bump && (texture->second.view.type & 255U) != 4U) {
-        Restore(context, saved);
+        restore();
         return 0;
     }
     const bool mipmapped = textured && texture->second.view.mipLevels > 1;
@@ -611,12 +653,14 @@ static int DrawImmediate(const std::uint32_t *material, const S2HostMT7Vertex *v
         float shadowScale, depthScale;
         unsigned reserved;
     } values{width, height, alpha, textureFlags, *reinterpret_cast<volatile unsigned *>(0xa05f811cU) & 255U, shadowScale, nativeDepthScale, material[2]};
+#if !defined(SHENMUE_GFX_OPENGL)
     if (FAILED(native->Map(constants, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
-        Restore(context, saved);
+        restore();
         return 0;
     }
     std::memcpy(mapped.pData, &values, sizeof(values));
     native->Unmap(constants, 0);
+#endif
     struct FogConstants {
         float colour[4], vertexColour[4], table[128], minimum[4], maximum[4];
     } fog = {};
@@ -640,8 +684,16 @@ static int DrawImmediate(const std::uint32_t *material, const S2HostMT7Vertex *v
         fog.minimum[channel] = static_cast<float>((minimum >> channelShift[channel]) & 255U) / 255.0f;
         fog.maximum[channel] = static_cast<float>((maximum >> channelShift[channel]) & 255U) / 255.0f;
     }
+#if defined(SHENMUE_GFX_OPENGL)
+    shenmue::host::gl::Draw draw{{width, height, alpha, textureFlags, values.punchAlphaRef, shadowScale, nativeDepthScale, material[2]},
+        textured ? texture->second.handle : 0, count, primitive, material[0], material[1], submission, shadowPass, {}};
+    std::copy(pixelClip, pixelClip + 4, draw.clip);
+    shenmue::host::gl::Fog parameters;
+    std::memcpy(&parameters, &fog, sizeof(parameters));
+    return shenmue::host::gl::SubmitDraw(draw, parameters, vertices);
+#else
     if (FAILED(native->Map(fogConstants, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
-        Restore(context, saved);
+        restore();
         return 0;
     }
     std::memcpy(mapped.pData, &fog, sizeof(fog));
@@ -677,7 +729,7 @@ static int DrawImmediate(const std::uint32_t *material, const S2HostMT7Vertex *v
             "Unported native mip sampling mode: TSP=%08x TCW=%08x "
             "filter=%u DAdjust=%u\n",
             material[2], material[3], (material[2] >> 13U) & 3U, (material[2] >> 8U) & 15U);
-        Restore(context, saved);
+        restore();
         return 0;
     }
     sampler.Filter = sampling.trilinear ? D3D11_FILTER_MIN_MAG_MIP_LINEAR :
@@ -736,8 +788,9 @@ static int DrawImmediate(const std::uint32_t *material, const S2HostMT7Vertex *v
         rasterState->Release();
     if (samplerState)
         samplerState->Release();
-    Restore(context, saved);
+    restore();
     return ready ? 1 : 0;
+#endif
 }
 
 extern "C" void s2_host_pvr_packet_begin(unsigned list, unsigned end) {
@@ -802,6 +855,7 @@ extern "C" int s2_host_flush_gpu() {
         return 0;
     }
     s2_host_shadow_depth_scale(nativeDepthScale);
+#if !defined(SHENMUE_GFX_OPENGL)
     using namespace shenmue::d3t;
     D3TDeviceContext *const context = DX11::g_ppD3DDeviceContext;
     if (pendingDraws.Size() || s2_host_shadow_has_geometry()) {
@@ -811,6 +865,11 @@ extern "C" int s2_host_flush_gpu() {
         if (!s2_host_shadow_begin_frame(static_cast<ID3D11DeviceContext *>(context->deviceContext)))
             return 0;
     }
+#endif
+#if defined(SHENMUE_GFX_OPENGL)
+    if ((pendingDraws.Size() || s2_host_shadow_has_geometry()) && (!InitializeGpu() || !s2_host_shadow_begin_frame(nullptr)))
+        return 0;
+#endif
     struct Receiver {
         const host_draw_queue::Draw *draw;
         const S2HostMT7Vertex *vertices;
@@ -823,7 +882,9 @@ extern "C" int s2_host_flush_gpu() {
     };
     std::vector<AutoDraw> autoDraws;
     bool sorting = false;
+#if !defined(SHENMUE_GFX_OPENGL)
     D3TRenderState sortSaved = {};
+#endif
     int passSortMode = -1;
     for (const auto &draw : pendingDraws.Draws()) {
         if (draw.list != 2)
@@ -842,10 +903,16 @@ extern "C" int s2_host_flush_gpu() {
             unsigned submission = 0;
             if (gather) {
                 if (!sorting) {
+#if !defined(SHENMUE_GFX_OPENGL)
                     sortSaved = GetRenderState(*context);
                     if (!native_autosort::Begin(
                             static_cast<ID3D11DeviceContext *>(context->deviceContext), static_cast<unsigned>(draw.width), static_cast<unsigned>(draw.height)))
                         return false;
+#endif
+#if defined(SHENMUE_GFX_OPENGL)
+                    if (!shenmue::host::gl::BeginTranslucentSort())
+                        return false;
+#endif
                     sorting = true;
                 }
                 submission = static_cast<unsigned>(autoDraws.size());
@@ -866,6 +933,7 @@ extern "C" int s2_host_flush_gpu() {
                 std::fputs("Native GameJam GPU: invalid modifier shadow strength\n", stderr);
                 return false;
             }
+#if !defined(SHENMUE_GFX_OPENGL)
             const D3TRenderState saved = GetRenderState(*context);
             if (!BindSceneFrameRenderTarget())
                 return false;
@@ -873,6 +941,9 @@ extern "C" int s2_host_flush_gpu() {
             const bool covered =
                 s2_host_shadow_accumulate(static_cast<ID3D11Device *>(g_D3DDevice), static_cast<ID3D11DeviceContext *>(context->deviceContext)) != 0;
             Restore(context, saved);
+#else
+            const bool covered = s2_host_shadow_accumulate(nullptr, nullptr) != 0;
+#endif
             if (!covered)
                 return false;
             const float scale = static_cast<float>(strength) / 256.0f;
@@ -900,6 +971,9 @@ extern "C" int s2_host_flush_gpu() {
         [&]() {
             if (!sorting)
                 return true;
+#if defined(SHENMUE_GFX_OPENGL)
+            return shenmue::host::gl::EndTranslucentSort();
+#else
             ID3D11DeviceContext *const native = static_cast<ID3D11DeviceContext *>(context->deviceContext);
             for (;;) {
                 const auto complete = native_autosort::FinishGather(native);
@@ -915,11 +989,14 @@ extern "C" int s2_host_flush_gpu() {
                 }
             }
             return native_autosort::Resolve(native);
+#endif
         });
+#if !defined(SHENMUE_GFX_OPENGL)
     if (sorting) {
         native_autosort::End();
         Restore(context, sortSaved);
     }
+#endif
     s2_host_shadow_end_frame();
     pendingMaximumDepth = 1.0f;
     return result ? 1 : 0;

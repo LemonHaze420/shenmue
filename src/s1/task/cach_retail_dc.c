@@ -11381,7 +11381,18 @@ float CACH_GetReturnInputDelta(float value) {
 }
 
 void CACH_Init() {
+#if defined(SHENMUE_DC_HOST)
+    uint8_t index;
+    for (index = 0; index < 8; ++index) {
+        FaceModelCacheSlot *const slot = &g_faceModelCache[index];
+        strcpy(slot->filename, "NULL");
+        slot->state = 0;
+        slot->modelRoot = nullptr;
+        slot->modelOwner = nullptr;
+    }
+#else
     FACE_ResetModelCache();
+#endif
     AssignHNDP();
     HLib_EnqueueTaskWithoutParameter(SetupESOP, 14, 0);
     HLib_EnqueueTaskWithoutParameter(UPDB_Callback, 3, 0);

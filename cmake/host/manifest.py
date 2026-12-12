@@ -58,6 +58,8 @@ def main():
             obj = Path(argument)
             lines = Path(argument + '.args').read_text().splitlines()
             preprocess = lines[1].split(';')
+            if '-DSHENMUE_EVENT_OVERLAY=1' not in preprocess:
+                continue
             source = Path(preprocess[-1])
             if not source.is_absolute():
                 source = Path(lines[0]) / source

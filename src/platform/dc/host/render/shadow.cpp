@@ -6,13 +6,17 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#if !defined(SHENMUE_GFX_OPENGL)
 #include <d3d11.h>
 #include <d3dcompiler.h>
-#include <vector>
 #include <windows.h>
 #include <wrl/client.h>
 
 using Microsoft::WRL::ComPtr;
+#else
+#include "gl/client.hpp"
+#endif
+#include <vector>
 namespace {
 struct Batch {
     unsigned pcw, isp, width, height;
@@ -22,18 +26,21 @@ struct Batch {
 };
 std::vector<Batch> batches;
 std::vector<S2HostMT7Vertex> vertices;
+#if !defined(SHENMUE_GFX_OPENGL)
 ComPtr<ID3D11VertexShader> volumeShader, fullscreenShader;
 ComPtr<ID3D11PixelShader> pixelShader;
 ComPtr<ID3D11InputLayout> layout;
 ComPtr<ID3D11Buffer> vertexBuffer, constants;
 ComPtr<ID3D11BlendState> noColour;
 unsigned vertexCapacity;
+#endif
 float maximumDepth = 1.0f, depthScale = 0.5f;
 
 bool Error(const char *message) {
     std::fprintf(stderr, "Native GameJam modifier volume: %s\n", message);
     return false;
 }
+#if !defined(SHENMUE_GFX_OPENGL)
 bool Initialize(ID3D11Device *device) {
     if (volumeShader && fullscreenShader && pixelShader && constants && noColour)
         return true;
@@ -163,6 +170,7 @@ bool DrawBatch(ID3D11Device *device, ID3D11DeviceContext *context, const Batch &
     context->Draw(batch.count, 0);
     return true;
 }
+#endif
 } // namespace
 
 extern "C" int s2_host_submit_modifier(
@@ -186,7 +194,11 @@ extern "C" int s2_host_submit_modifier(
     batches.push_back(batch);
     return 1;
 }
-extern "C" int s2_host_shadow_begin_frame(ID3D11DeviceContext *context) {
+extern "C" int s2_host_shadow_begin_frame(void *rawContext) {
+#if defined(SHENMUE_GFX_OPENGL)
+    return shenmue::host::gl::BeginShadows();
+#else
+    auto *context = static_cast<ID3D11DeviceContext *>(rawContext);
     if (!context)
         return Error("null device context");
     ComPtr<ID3D11DepthStencilView> view;
@@ -199,8 +211,22 @@ extern "C" int s2_host_shadow_begin_frame(ID3D11DeviceContext *context) {
         return Error("scene depth target has no stencil plane");
     context->ClearDepthStencilView(view.Get(), D3D11_CLEAR_STENCIL, 0, 0);
     return 1;
+#endif
 }
-extern "C" int s2_host_shadow_accumulate(ID3D11Device *device, ID3D11DeviceContext *context) {
+extern "C" int s2_host_shadow_accumulate(void *rawDevice, void *rawContext) {
+#if defined(SHENMUE_GFX_OPENGL)
+    bool open = false;
+    for (const auto &batch : batches) {
+        shenmue::host::gl::Modifier modifier{batch.pcw, batch.isp, batch.width, batch.height, batch.count, {}, depthScale};
+        std::copy(batch.clip.begin(), batch.clip.end(), modifier.clip);
+        if (!shenmue::host::gl::SubmitModifier(modifier, vertices.data() + batch.first))
+            return 0;
+        open = (batch.isp >> 29) == 0;
+    }
+    return !open || Error("modifier volume has no last triangle");
+#else
+    auto *device = static_cast<ID3D11Device *>(rawDevice);
+    auto *context = static_cast<ID3D11DeviceContext *>(rawContext);
     if (!device || !context)
         return Error("null device or context");
     if (batches.empty())
@@ -228,6 +254,7 @@ extern "C" int s2_host_shadow_accumulate(ID3D11Device *device, ID3D11DeviceConte
     if (open)
         return Error("modifier volume has no last triangle");
     return 1;
+#endif
 }
 extern "C" int s2_host_shadow_has_geometry() {
     return !batches.empty();

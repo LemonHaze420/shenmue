@@ -24,7 +24,8 @@ def main():
     linux = args.platform == 'linux'
     if linux:
         triple = 'i686-pc-linux-gnu'
-        runtime = ['-fno-pic', '-fno-pie', '-DSHENMUE_GFX_DXVK_NATIVE=1'] + ([] if title1 else ['-msse2', '-mfpmath=sse'])
+        graphics = [] if 'SHENMUE_GFX_OPENGL=1' in args.define else ['-DSHENMUE_GFX_DXVK_NATIVE=1']
+        runtime = ['-fno-pic', '-fno-pie', *graphics] + ([] if title1 else ['-msse2', '-mfpmath=sse'])
     else:
         triple = 'i686-pc-windows-msvc'
         runtime = ['-fms-runtime-lib=static']

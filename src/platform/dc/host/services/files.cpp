@@ -10,9 +10,12 @@
 #include <map>
 #include <string>
 #include <vector>
+#if defined(_WIN32)
 #include <windows.h>
+#endif
 
 namespace {
+using shenmue::host::DiscSystemId;
 namespace fs = std::filesystem;
 constexpr std::uint32_t sectorBytes = 2048;
 struct GdHandle {
@@ -195,6 +198,32 @@ int Seek(File &file, int sectors, int origin) {
     file.position = static_cast<std::uint64_t>(offset);
     return 0;
 }
+DiscSystemId bootSystemId{};
+bool bootSystemIdReady;
+
+bool ReadDiscSystemId(DiscSystemId &id) {
+    unsigned char header[256]{};
+    if (imageMode) {
+        if (!disc.isOpen() || !disc.readBytes(45000, 0, header, sizeof(header)))
+            return false;
+    } else {
+        File file;
+        if (!Open(file, root / "IP.BIN"))
+            return false;
+        const bool read = ReadBytesAt(file, 0, header, sizeof(header));
+        Close(file);
+        if (!read)
+            return false;
+    }
+    if (std::memcmp(header, "SEGA SEGAKATANA", 14) || header[0x2c] != '/' || header[0x2b] < '1' || header[0x2b] > '9' ||
+        header[0x2d] < header[0x2b] || header[0x2d] > '9')
+        return false;
+    id = {};
+    id.number = header[0x2b] - '0';
+    id.count = header[0x2d] - '0';
+    std::memcpy(id.product, header + 0x40, 10);
+    return true;
+}
 } // namespace
 
 extern "C" void dc_host_set_disc_root(const wchar_t *path) {
@@ -225,8 +254,23 @@ extern "C" int gdFsInit(int, void *, int, void *) {
         return -8;
     current = root;
     initialized = true;
+    if (!bootSystemIdReady)
+        bootSystemIdReady = ReadDiscSystemId(bootSystemId);
     systemHandle.status = 0;
     return 0;
+}
+extern "C" int syBtCheckDisc() {
+    DiscSystemId id;
+    return ReadDiscSystemId(id) ? 0 : -1;
+}
+extern "C" int syBtGetBootSystemID(DiscSystemId *id) {
+    if (!id || !bootSystemIdReady)
+        return 0;
+    *id = bootSystemId;
+    return 1;
+}
+extern "C" int syBtGetCurrentSystemID(DiscSystemId *id) {
+    return id && ReadDiscSystemId(*id) ? 1 : 0;
 }
 extern "C" int gdFsInitOvl(int maximum, void *work, int directoryEntries, void *directory) {
     return gdFsInit(maximum, work, directoryEntries, directory);

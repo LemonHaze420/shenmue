@@ -1,7 +1,9 @@
 #include "platform/dc/host/audio/backend.hpp"
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#if defined(_WIN32)
 #include <windows.h>
+#endif
 #include <cstdint>
 #include <cstring>
 #include <cstdio>

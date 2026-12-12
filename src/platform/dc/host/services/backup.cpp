@@ -1,8 +1,11 @@
 #include "platform/dc/host/services/backup.hpp"
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#if defined(_WIN32)
 #include <windows.h>
+#endif
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -256,5 +259,48 @@ extern "C" int syCfgGetSoundMode(int *mode) {
     if (!configurationInitialized || !mode)
         return -1;
     *mode = soundMode;
+    return 0;
+}
+
+extern "C" int syCfgGetLanguage(int *language) {
+    if (!configurationInitialized || !language)
+        return -1;
+    *language = 1;
+#if defined(_WIN32)
+    switch (PRIMARYLANGID(GetUserDefaultUILanguage())) {
+    case LANG_JAPANESE:
+        *language = 0;
+        break;
+    case LANG_GERMAN:
+        *language = 2;
+        break;
+    case LANG_FRENCH:
+        *language = 3;
+        break;
+    case LANG_SPANISH:
+        *language = 4;
+        break;
+    case LANG_ITALIAN:
+        *language = 5;
+        break;
+    default:
+        break;
+    }
+#else
+    const char *locale = std::getenv("LC_ALL");
+    if (!locale || !*locale)
+        locale = std::getenv("LC_MESSAGES");
+    if (!locale || !*locale)
+        locale = std::getenv("LANG");
+    if (locale) {
+        const char *names[] = {"ja", "en", "de", "fr", "es", "it"};
+        for (int index = 0; index < 6; ++index) {
+            if (!std::strncmp(locale, names[index], 2) && (!locale[2] || locale[2] == '_' || locale[2] == '.' || locale[2] == '@')) {
+                *language = index;
+                break;
+            }
+        }
+    }
+#endif
     return 0;
 }

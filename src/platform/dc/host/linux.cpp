@@ -1,7 +1,11 @@
+#if defined(SHENMUE_GFX_OPENGL)
+#include "render/gl/client.hpp"
+#else
 #include <windows.h>
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <vkd3d_shader.h>
+#endif
 #include <sys/mman.h>
 #include <unistd.h>
 #include <atomic>
@@ -15,14 +19,18 @@
 #include <cwchar>
 #include <sched.h>
 #include <vector>
+#if !defined(SHENMUE_GFX_OPENGL)
 #include "api/render.h"
 #include "d3t/dx11_renderer.hpp"
 #include "d3t/ui_renderer.hpp"
+#endif
 #include "d3t/archive_data.hpp"
 #include "platform/host.hpp"
 #include <zlib.h>
+#if !defined(SHENMUE_GFX_OPENGL)
 #include "gfx/standalone.h"
 #include "native_present.h"
+#endif
 #if SHEN_AUTO_TEST_ENABLED
 #include "auto_test_dc.h"
 #endif
@@ -34,6 +42,7 @@ bool rendererReady;
 void *window;
 bool memoryInitialized;
 
+#if !defined(SHENMUE_GFX_OPENGL)
 unsigned Shader(const char *path, bool vertex) {
     const void *bytes;
     std::size_t size;
@@ -55,12 +64,13 @@ unsigned Layout(bool colour) {
     if (colour)
         description.elements[2] = {"COLOR", 0, 2, 0, 0, 0, 0, 0, 0};
     for (unsigned index = 0; index < description.elementCount; ++index) {
-        description.elements[index].semanticHash = shenmue::d3t::d3t_HashData(description.elements[index].semanticName,
-            static_cast<unsigned>(std::strlen(description.elements[index].semanticName)));
+        description.elements[index].semanticHash =
+            shenmue::d3t::d3t_HashData(description.elements[index].semanticName, static_cast<unsigned>(std::strlen(description.elements[index].semanticName)));
     }
     return shen_render_create_layout(&description);
 }
 
+#endif
 bool MappingRange(std::uintptr_t address, std::uintptr_t &begin, std::uintptr_t &end, bool &readable) {
     FILE *maps = std::fopen("/proc/self/maps", "r");
     if (!maps)
@@ -96,6 +106,7 @@ double Seconds() {
     return static_cast<double>(now.tv_sec) + static_cast<double>(now.tv_nsec) / 1e9;
 }
 
+#if !defined(SHENMUE_GFX_OPENGL)
 struct HostBlob : ID3DBlob {
     std::vector<unsigned char> bytes;
     ULONG references = 1;
@@ -125,10 +136,12 @@ HostBlob *Blob(const void *data, std::size_t size) {
     blob->bytes.assign(static_cast<const unsigned char *>(data), static_cast<const unsigned char *>(data) + size);
     return blob;
 }
+#endif
 } // namespace
 
-extern "C" HRESULT WINAPI D3DCompile(const void *data, SIZE_T bytes, const char *filename, const D3D_SHADER_MACRO *, ID3DInclude *,
-    const char *entrypoint, const char *target, UINT, UINT, ID3DBlob **shader, ID3DBlob **errors) {
+#if !defined(SHENMUE_GFX_OPENGL)
+extern "C" HRESULT WINAPI D3DCompile(const void *data, SIZE_T bytes, const char *filename, const D3D_SHADER_MACRO *, ID3DInclude *, const char *entrypoint,
+    const char *target, UINT, UINT, ID3DBlob **shader, ID3DBlob **errors) {
     vkd3d_shader_hlsl_source_info hlsl = {};
     hlsl.type = VKD3D_SHADER_STRUCTURE_TYPE_HLSL_SOURCE_INFO;
     hlsl.entry_point = entrypoint;
@@ -157,6 +170,7 @@ extern "C" HRESULT WINAPI D3DCompile(const void *data, SIZE_T bytes, const char 
     return S_OK;
 }
 
+#endif
 extern "C" int dc_host_readable(const void *memory, std::size_t bytes) {
     std::uintptr_t begin = 0, end = 0;
     bool readable = false;
@@ -169,6 +183,10 @@ extern "C" int s2_host_set_display_mode(unsigned, unsigned, unsigned, unsigned) 
         return 0;
     char title[256] = {};
     std::snprintf(title, sizeof(title), "%ls", shenmue_dc_build_label);
+#if defined(SHENMUE_GFX_OPENGL)
+    if (!shenmue::host::gl::OpenRenderer(title))
+        return -1;
+#else
     window = shenmue::host::CreateWindow(640, 480, title);
     const ShenRenderDisplayMode display{640, 480, 60, 1, {}};
     if (!window || !shen_render_open(&display, window))
@@ -182,6 +200,7 @@ extern "C" int s2_host_set_display_mode(unsigned, unsigned, unsigned, unsigned) 
         return -1;
     const float depth[4] = {0, 0, 0, 0};
     shenmue::d3t::UnmapAndClearViews(shenmue::d3t::DX11::g_ppD3DDeviceContext, shenmue::d3t::g_sceneDepthTexture, 0, depth);
+#endif
     rendererReady = true;
     return 0;
 }
@@ -198,8 +217,8 @@ extern "C" void s2_host_initialize_memory() {
             std::abort();
         }
     }
-    for (const auto region : {std::pair<std::uintptr_t, std::size_t>{0xe0000000U, 0x04000000U}, {0xff000000U, 0x00200000U},
-             {0xffd80000U, 0x10000U}, {0xa05f0000U, 0x10000U}, {0x18000000U, 0x400000U}}) {
+    for (const auto region : {std::pair<std::uintptr_t, std::size_t>{0xe0000000U, 0x04000000U}, {0xff000000U, 0x00200000U}, {0xffd80000U, 0x10000U},
+             {0xa05f0000U, 0x10000U}, {0x18000000U, 0x400000U}}) {
         if (!MapFixed(region.first, region.second, -1)) {
             std::fprintf(stderr, "MMIO mapping failed: %08llx error=%d\n", static_cast<unsigned long long>(region.first), errno);
             std::abort();
@@ -304,6 +323,18 @@ const char *AutoTestCapturePath() {
 }
 
 bool WriteAutoTestCapture(const char *path) {
+#if defined(SHENMUE_GFX_OPENGL)
+    unsigned width, height;
+    const auto &pixels = shenmue::host::gl::CapturedPixels(width, height);
+    int bytes = 0;
+    unsigned char *png = stbi_write_png_to_mem(pixels.data(), width * 4, width, height, 4, &bytes);
+    FILE *file = png ? std::fopen(path, "wb") : nullptr;
+    const bool written = file && std::fwrite(png, 1, bytes, file) == static_cast<unsigned>(bytes);
+    if (file)
+        std::fclose(file);
+    std::free(png);
+    return written;
+#else
     IDXGISwapChain *const chain = static_cast<IDXGISwapChain *>(shenmue::d3t::GetNativeSwapChain());
     ID3D11Texture2D *buffer = nullptr;
     if (!chain || FAILED(chain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(&buffer))))
@@ -339,7 +370,8 @@ bool WriteAutoTestCapture(const char *path) {
             context->Unmap(staging, 0);
             int length = 0;
             unsigned char *const png = bgra || rgba ? stbi_write_png_to_mem(rgb.data(), static_cast<int>(description.Width) * 3,
-                static_cast<int>(description.Width), static_cast<int>(description.Height), 3, &length) : nullptr;
+                                                          static_cast<int>(description.Width), static_cast<int>(description.Height), 3, &length) :
+                                                      nullptr;
             FILE *file = png ? std::fopen(path, "wb") : nullptr;
             if (file) {
                 written = std::fwrite(png, 1, static_cast<std::size_t>(length), file) == static_cast<std::size_t>(length);
@@ -353,6 +385,7 @@ bool WriteAutoTestCapture(const char *path) {
     device->Release();
     buffer->Release();
     return written;
+#endif
 }
 } // namespace
 
@@ -395,15 +428,24 @@ extern "C" void s2_host_poll_pad(unsigned index, unsigned *buttons, unsigned cha
     shenmue::host::ReadController(index, pad);
     if (pad.connected) {
         const unsigned keys = pad.buttons;
-        if (keys & 0x1000) held |= 4;
-        if (keys & 0x2000) held |= 2;
-        if (keys & 0x4000) held |= 0x400;
-        if (keys & 0x8000) held |= 0x200;
-        if (keys & 0x10) held |= 8;
-        if (keys & 1) held |= 0x10;
-        if (keys & 2) held |= 0x20;
-        if (keys & 4) held |= 0x40;
-        if (keys & 8) held |= 0x80;
+        if (keys & 0x1000)
+            held |= 4;
+        if (keys & 0x2000)
+            held |= 2;
+        if (keys & 0x4000)
+            held |= 0x400;
+        if (keys & 0x8000)
+            held |= 0x200;
+        if (keys & 0x10)
+            held |= 8;
+        if (keys & 1)
+            held |= 0x10;
+        if (keys & 2)
+            held |= 0x20;
+        if (keys & 4)
+            held |= 0x40;
+        if (keys & 8)
+            held |= 0x80;
         triggers[0] = pad.rightTrigger;
         triggers[1] = pad.leftTrigger;
         axes[0] = static_cast<short>(static_cast<int>(pad.leftX) >> 8);
@@ -415,15 +457,24 @@ extern "C" void s2_host_poll_pad(unsigned index, unsigned *buttons, unsigned cha
         shenmue::host::InputSnapshot input;
         shenmue::host::PollInput(input, false);
         if (input.focused) {
-            if (input.keys[13]) held |= 8;
-            if (input.keys['E']) held |= 4;
-            if (input.keys[27]) held |= 2;
-            if (input.keys['Q']) held |= 0x400;
-            if (input.keys['R']) held |= 0x200;
-            if (input.keys[38]) held |= 0x10;
-            if (input.keys[40]) held |= 0x20;
-            if (input.keys[37]) held |= 0x40;
-            if (input.keys[39]) held |= 0x80;
+            if (input.keys[13])
+                held |= 8;
+            if (input.keys['E'])
+                held |= 4;
+            if (input.keys[27])
+                held |= 2;
+            if (input.keys['Q'])
+                held |= 0x400;
+            if (input.keys['R'])
+                held |= 0x200;
+            if (input.keys[38])
+                held |= 0x10;
+            if (input.keys[40])
+                held |= 0x20;
+            if (input.keys[37])
+                held |= 0x40;
+            if (input.keys[39])
+                held |= 0x80;
         }
     }
 #if SHEN_AUTO_TEST_ENABLED
@@ -501,7 +552,11 @@ extern "C" void s2_host_shutdown() {
 }
 
 extern "C" void s2_host_clear(unsigned colour) {
+#if defined(SHENMUE_GFX_OPENGL)
+    shenmue::host::gl::ClearFrame(colour);
+#else
     shenmue::d3t::SetSceneClearColour(colour);
+#endif
 }
 
 extern "C" void s2_host_present() {
@@ -510,26 +565,39 @@ extern "C" void s2_host_present() {
     if (shenmue::host::QuitRequested())
         std::exit(0);
     if (rendererReady) {
+#if !defined(SHENMUE_GFX_OPENGL)
         if (!shenmue::d3t::PresentSceneFrame())
             std::abort();
         shen_render_finish(shenmue::d3t::DX11::g_ppD3DDeviceContext);
         shenmue::d3t::DX11::g_ppD3DDeviceContext = nullptr;
+#endif
 #if SHEN_AUTO_TEST_ENABLED
         ++autoTestFrames;
         const char *const scene = std::getenv("SHEN_AUTO_TEST_SCENE");
         const char *const frame = scene ? std::strchr(scene, ':') : nullptr;
         const bool requested = g_shenAutoTestCapture.phase == 2 || (frame && autoTestFrames == std::strtoul(frame + 1, nullptr, 10));
+#if defined(SHENMUE_GFX_OPENGL)
+        if (!shenmue::host::gl::PresentFrame(requested))
+            std::abort();
+#endif
         if (requested) {
             const bool written = WriteAutoTestCapture(AutoTestCapturePath());
             std::fprintf(stderr, "auto-test capture %s at frame %u: %s\n", written ? "written" : "failed", autoTestFrames, AutoTestCapturePath());
             std::exit(written ? 0 : 3);
         }
 #endif
+#if defined(SHENMUE_GFX_OPENGL)
+#if !SHEN_AUTO_TEST_ENABLED
+        if (!shenmue::host::gl::PresentFrame())
+            std::abort();
+#endif
+#else
         shen_render_present(1);
         shenmue::d3t::DX11::g_ppD3DDeviceContext = shenmue::d3t::DXGetPipelineContext(0);
         if (!shenmue::d3t::BeginUIFrame())
             std::abort();
         const float depth[4] = {0, 0, 0, 0};
         shenmue::d3t::UnmapAndClearViews(shenmue::d3t::DX11::g_ppD3DDeviceContext, shenmue::d3t::g_sceneDepthTexture, 0, depth);
+#endif
     }
 }

@@ -1,7 +1,11 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#if !defined(SHENMUE_GFX_OPENGL)
 #include <windows.h>
+#endif
+#if !defined(SHENMUE_GFX_OPENGL)
 #include <objbase.h>
+#endif
 #include <xaudio2.h>
 #include <xaudio2fx.h>
 #include <atomic>

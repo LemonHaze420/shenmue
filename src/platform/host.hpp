@@ -26,7 +26,7 @@ struct InputSnapshot {
     bool focused{}, changed{};
 };
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_GFX_DXVK_NATIVE) || defined(SHENMUE_GFX_OPENGL)
 bool Initialize();
 void PollInput(InputSnapshot &input, bool consumeEvents = true);
 std::int32_t ConsumeEnterPresses();

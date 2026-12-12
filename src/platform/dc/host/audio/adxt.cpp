@@ -1,6 +1,8 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#if !defined(SHENMUE_GFX_OPENGL)
 #include <windows.h>
+#endif
 #include <xaudio2.h>
 #include <xaudio2fx.h>
 #include "api/audio.h"
@@ -308,6 +310,10 @@ extern "C" void ADXT_Pause(void *handle, long paused) {
         shen_audio_source_stop(stream->voice, 0, 0);
     else
         shen_audio_source_start(stream->voice, 0, 0);
+}
+extern "C" long ADXT_GetOutVol(void *handle) {
+    const Stream *stream = Find(handle);
+    return stream ? stream->volume : 0;
 }
 extern "C" void ADXT_SetOutVol(void *handle, long value) {
     if (Stream *stream = Find(handle)) {

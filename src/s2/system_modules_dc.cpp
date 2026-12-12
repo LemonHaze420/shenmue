@@ -1076,6 +1076,7 @@ extern "C" void njSetBorderColor(std::uint32_t colour);
 
 std::uint32_t g_movieBootStatus __attribute__((section(".data.dc_movie_boot_status"))) = 0;
 
+#if !SHENMUE_DC_HOST
 static void ResetMovieInterrupts() {
     std::uint32_t status;
     asm volatile("stc sr,%0" : "=r"(status));
@@ -1094,7 +1095,12 @@ static void ResetMovieInterrupts() {
     *reinterpret_cast<volatile std::uint32_t *>(0xa05f6908) = 0xffffffffU;
 }
 
+#endif
+
 static void BootMovieMonitor(const char *directory, const char *filename, std::uintptr_t address, std::uint32_t movie) {
+#if SHENMUE_DC_HOST
+    s2_host_reject_sh4_module("Movie monitor");
+#else
     const std::uint32_t soundMode = GetSystemAudioOutputMode();
     std::uint32_t size = shenOpenFile(directory, filename);
     HLib::AllocateHeapSpace(reinterpret_cast<void *>(address), size, SHEN_NAME4('M', 'O', 'V', 'I'));
@@ -1128,6 +1134,7 @@ static void BootMovieMonitor(const char *directory, const char *filename, std::u
 #endif
     *reinterpret_cast<volatile std::uint32_t *>(reinterpret_cast<std::uintptr_t>(&g_movieBootStatus) | 0xa0000000U) = (soundMode << 4) | movie | 0x12345600U;
     reinterpret_cast<void (*)()>(0x8c010000)();
+#endif
 }
 
 void ChangeToMovieTask(std::int32_t movie) {

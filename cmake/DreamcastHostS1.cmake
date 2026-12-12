@@ -32,7 +32,7 @@ if(NOT EXISTS "${SHENMUE_DC_SAVE_ICON_SOURCE}")
   message(FATAL_ERROR "Set SHENMUE_DC_SAVE_ICON_SOURCE to the generated VMU palette and icon C source")
 endif()
 
-set(_host_tools "${CMAKE_CURRENT_SOURCE_DIR}/cmake/native_host")
+set(_host_tools "${CMAKE_CURRENT_SOURCE_DIR}/cmake/host")
 set(_host_source "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/dc/host")
 set(_host_list "${_host_config}/objects.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS

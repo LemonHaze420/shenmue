@@ -48,7 +48,7 @@ if(NOT EXISTS "${SHENMUE_DC_DEBUG_FONT_SOURCE}")
   message(FATAL_ERROR "Set SHENMUE_DC_DEBUG_FONT_SOURCE to the external Dreamcast debug font binary")
 endif()
 
-set(_host_tools "${CMAKE_CURRENT_SOURCE_DIR}/cmake/native_host")
+set(_host_tools "${CMAKE_CURRENT_SOURCE_DIR}/cmake/host")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   "${_host_tools}/prepare.py" "${_host_tools}/sources.json" "${SHENMUE_DC_HOST_EVENT_MANIFEST}")
 set(_host_source "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/dc/host")

@@ -1,5 +1,9 @@
 #pragma once
+#if defined(SHENMUE_GFX_OPENGL)
+#include "audio_types.hpp"
+#else
 #include <windows.h>
+#endif
 #include <cerrno>
 #include <cstdio>
 #include <cstring>

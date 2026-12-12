@@ -135,7 +135,9 @@ bool Initialize() {
             SDL_DestroyWindow(window);
         SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER);
     });
+#if !defined(SHENMUE_GFX_OPENGL)
     SDL_setenv("DXVK_WSI_DRIVER", "SDL2", 0);
+#endif
     OpenControllers();
     return true;
 }
@@ -143,9 +145,13 @@ bool Initialize() {
 void *CreateWindow(std::int32_t width, std::int32_t height, const char *title) {
     if (!Initialize())
         return nullptr;
+#if defined(SHENMUE_GFX_OPENGL)
+    constexpr auto graphics = SDL_WINDOW_OPENGL;
+#else
+    constexpr auto graphics = SDL_WINDOW_VULKAN;
+#endif
     if (!window)
-        window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height,
-            SDL_WINDOW_VULKAN | SDL_WINDOW_ALLOW_HIGHDPI);
+        window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, graphics | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!window)
         std::fprintf(stderr, "Cannot create the game window: %s\n", SDL_GetError());
     else
@@ -230,8 +236,12 @@ void SetStatus(const char *text) {
         SDL_SetWindowTitle(window, text);
 }
 
-void RequestQuit() { quit = true; }
-bool QuitRequested() { return quit; }
+void RequestQuit() {
+    quit = true;
+}
+bool QuitRequested() {
+    return quit;
+}
 
 bool KeyName(std::int32_t key, char *name, std::size_t size) {
     constexpr std::array<std::array<const char *, 2>, 14> windowsNames{{{"Return", "ENTER"}, {"Escape", "ESC"}, {"Backspace", "BACKSPACE"}, {"Tab", "TAB"},
