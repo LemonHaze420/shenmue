@@ -520,7 +520,7 @@ unsigned int ChangeStreetFightAudienceMode(HLibTask *task, unsigned int bits, in
 }
 #endif
 
-#if defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1
+#if defined(SHENMUE_EVENT_AB00) || (defined(SHENMUE_STREET_WATCH_LIBRARY) && SHENMUE_STREET_WATCH_LIBRARY == 1)
 void StreetFightAudienceCallback(void *data) {
     StreetFightAudienceWork *p = (StreetFightAudienceWork *)data;
     void (*callback)(StreetFightAudienceWork *);

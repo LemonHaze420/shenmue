@@ -228,6 +228,16 @@ void StreetWatchMainCallback(void *payload) {
     case 2:
         switch (g_currentMap) {
         case SHEN_NAME4('A', 'B', '0', '0'):
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_AB00
+            EVT_AT_SetPos(SHEN_NAME4('C', 'N', 'T', '1'), STREET_FIGHT_INVALID, 266.22f, 97.35f, 526.8f, 0);
+            EVT_AT_SetAngY(SHEN_NAME4('C', 'N', 'T', '1'), STREET_FIGHT_INVALID, 90.0f, 0);
+            EVT_AT_SetPos(WATCH_FIGHTER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0.0f, 0.45f, 0);
+            EVT_AT_SetPos(WATCH_PARTNER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0.0f, -0.45f, 0);
+            EVT_AT_SetAngY(WATCH_FIGHTER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0);
+            EVT_AT_SetAngY(WATCH_PARTNER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0);
+            EVT_AT_SetMot(WATCH_FIGHTER, 0x2843, 0.0f, 1.0f, 0x40000000, 0);
+            EVT_AT_SetMot(WATCH_PARTNER, 0x2844, 0.0f, 1.0f, 0x40000000, 0);
+#endif
             break;
         case SHEN_NAME4('Q', '1', '0', '0'):
 #if SHENMUE_STREET_WATCH_AREA != STREET_WATCH_Q100
@@ -327,6 +337,13 @@ void StreetWatchMainCallback(void *payload) {
         break;
     case 5:
         if (!streetWatchInitialized) {
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_AB00
+            if (g_currentMap == SHEN_NAME4('A', 'B', '0', '0') && g_entryPoint == 95 && !streetWatchStartParameters) {
+                areaFlags |= 1;
+                QueueInitialSleep(8);
+                FTBL.SetFightModeFlags((unsigned short)(FTBL.GetFightModeFlags() | 1U));
+            }
+#endif
             if (!(FTBL.GetFightModeFlags() & 2)) {
                 FTBL.QueueImmediateNextFadeTask(work->task);
             } else {
@@ -357,7 +374,7 @@ void StreetWatchMainCallback(void *payload) {
         work->state = 6;
         break;
     case 6:
-#if SHENMUE_STREET_WATCH_LIBRARY >= 2
+#if SHENMUE_STREET_WATCH_LIBRARY >= 2 && SHENMUE_STREET_WATCH_AREA != STREET_WATCH_AB00
         if (areaHeldItemRestorePending)
             FTBL.EV_setHoldStatesFlags(0);
 #endif

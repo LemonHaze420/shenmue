@@ -505,10 +505,14 @@ void SleepSceneChangeCallback(void *taskData)
 
 void HideSleepActor(shen_name actor)
 {
+#if defined(SHENMUE_EVENT_AB00)
+    Vector3 position = {-1000.0f, -1000.0f, -1000.0f};
+#else
     Vector3 position;
     position.x = -1000.0f;
     position.y = -1000.0f;
     position.z = -1000.0f;
+#endif
 #if SHENMUE_EVENT_SLEEP_REVISION >= 3
     if (SLEEP_IS_CHARACTER(actor)) {
         FTBL.EV_SetCharacterAlphaEnabled(actor, 0);
@@ -523,6 +527,9 @@ void HideSleepActor(shen_name actor)
     FTBL.EV_SetCharacterAlphaEnabled(actor, 0);
     FTBL.EV_SetCharaControllerFlags(actor, 2, 0);
     FTBL.EV_SetCharaControllerFlags(actor, 3, 0);
+#if defined(SHENMUE_EVENT_AB00)
+    SHENMUE_EVENT_BOUNDARY();
+#endif
     FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(actor), 0);
     FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(actor), 71, 0, 0);
 #endif
@@ -565,6 +572,11 @@ unsigned int shenTrySleepTrigger(SleepTriggerBox *box)
                 box->state |= 1;
 #if SHENMUE_EVENT_SLEEP_REVISION < 0
                 return 1;
+#elif defined(SHENMUE_EVENT_AB00)
+                if (!FTBL.shenGetMinutesUntilNextFrameMinute())
+                    result = 2;
+                else
+                    result = 1;
 #else
                 result = 1;
 #if SHENMUE_EVENT_SLEEP_REVISION <= 0
