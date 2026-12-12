@@ -6,35 +6,7 @@
 #include "s1/font_dc.h"
 #include "s1/hlib_dc.h"
 #include <string.h>
-
-void ReadColdStorage() {
-    HLib_ReserveMemBlock(kColdStorageReservation, kColdStorageReservationBytes, TASK_COLD);
-    shenLoadFile("MISC", "COLD.BIN", ((void *)(kColdStorageBuffer)), -1);
-}
-
-void FreeColdStorage() {
-    HLib_FreeTaskDataDefault(((TaskData *)(kColdStorageReservation)));
-}
-
-void *AllocateColdStorageAsset(ColdStorageAsset asset, int32_t fromEnd, shen_name token) {
-    const ColdStorageEntry *entry;
-    const SHEN_BYTE *source;
-    const uint32_t *base;
-    uint32_t size;
-    void *result;
-    if (((uint32_t)(asset)) >= kColdStorageAssetCount)
-        return nullptr;
-    base = ((const uint32_t *)(kColdStorageBuffer + 0x10));
-    entry = &(((const ColdStorageEntry *)(((const SHEN_BYTE *)(base)) + base[3]))[asset]);
-    source = ((const SHEN_BYTE *)(base)) + entry->offset;
-    size = entry->size;
-    if (fromEnd)
-        result = HLib_AllocMemBlock(size, SHEN_NAME_VALUE(token));
-    else
-        result = HLib_AllocHeapMemBlock(size, SHEN_NAME_VALUE(token));
-    memcpy(result, source, size);
-    return result;
-}
+void *AllocateColdStorageAsset(ColdStorageAsset asset, int32_t fromEnd, shen_name token);
 
 #define COLD_STORAGE_ASSET(name) name
 

@@ -15,6 +15,12 @@
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
 #include <string.h>
+void charaSubmitAnimationMoveRequest(Character *character, const Vector3 *position, int32_t yaw, uint16_t animation, float radius);
+#include "s1/task/cycle_man_dc.h"
+#include "s1/task/scen/retail_dc.h"
+#include "s1/task/conv_dc.h"
+#include "s1/task/came_dc.h"
+#include "s1/player_control_dc.h"
 
 uint32_t g_initializeCubicSequence = 0;
 uint32_t g_cubicSequenceDirection = 0;
@@ -806,6 +812,12 @@ void charaSubmitMoveRequest(
         work->locomotionPayload[0] = 0;
     charaReleaseMoveRequestLook(character, work);
     ManageStateEndAnimations(character, work);
+}
+
+void charaSubmitAnimationMoveRequest(Character *character, const Vector3 *position, int32_t yaw, uint16_t animation, float radius) {
+    uint32_t animations[24];
+    animations[0] = animation;
+    charaSubmitMoveRequest(character, position, yaw, 0, animations, radius, 3);
 }
 
 int32_t charaHasMoveRequest(Character *character) {

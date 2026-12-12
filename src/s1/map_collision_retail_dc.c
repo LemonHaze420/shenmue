@@ -6,70 +6,14 @@
 #include "s1/task/wexe_dc.h"
 #include <stdio.h>
 #include <string.h>
+MapQuerySet *COLS_CreateMapQuerySet(MapInfoSubchunk *subchunk);
+void COLS_FreeMapQuerySet(MapQuerySet *query);
+void COLS_ResetQueryState();
 
 MapQuerySet *g_activeMapQuerySet = nullptr;
 const int32_t *g_selectedCollisionFunction = nullptr;
 uint32_t g_collisionSelectionFlags = 0;
 int32_t g_taskCollisionCache[2] = SHEN_ZERO;
-
-MapQuerySet *COLS_CreateMapQuerySet(MapInfoSubchunk *subchunk) {
-    int32_t count = 0;
-    MapQuerySet *const query = ((MapQuerySet *)(HLib_AllocHeapMemBlock(sizeof(MapQuerySet), SHEN_NAME_VALUE(TASK_MRGN))));
-    if (query) {
-        memset(query, 0, sizeof(*query));
-        while (SHEN_NAME_VALUE(subchunk->token) || subchunk->size) {
-            const int32_t size = subchunk->size;
-            switch (SHEN_NAME_VALUE(subchunk->token)) {
-            case COLLISION_COLI:
-                query->collision = subchunk;
-                query->collisionSize = size;
-                break;
-            case COLLISION_HGHT:
-                query->height = subchunk;
-                query->heightSize = size;
-                break;
-            case COLLISION_EVNT:
-                query->event = subchunk;
-                query->eventSize = size;
-                break;
-            case COLLISION_UNDU:
-                query->undo = subchunk;
-                query->undoSize = size;
-                break;
-            case COLLISION_SOND:
-                query->sound = subchunk;
-                query->soundSize = size;
-                break;
-            case COLLISION_PROP:
-                query->property = subchunk;
-                query->propertySize = size;
-                break;
-            }
-            ++count;
-            subchunk = ((MapInfoSubchunk *)(((SHEN_BYTE *)(subchunk)) + size + 8));
-        }
-        query->sectionOffsetTable = ((uint32_t *)(subchunk + 1));
-        if (GetFCAS() & 2U)
-            g_collisionForecastFlag02 = 1;
-        else
-            g_collisionForecastFlag02 = 0;
-    }
-    return query;
-}
-
-void COLS_FreeMapQuerySet(MapQuerySet *query) {
-    HLib_FreeTaskDataDefault(((TaskData *)(query)));
-}
-
-void COLS_ResetQueryState() {
-    int32_t index;
-    g_activeMapQuerySet = nullptr;
-    g_selectedCollisionFunction = nullptr;
-    g_collisionSelectionFlags = 0;
-    COLS_SetQueryVector(nullptr);
-    for (index = 0; index < 2; ++index)
-        g_taskCollisionCache[index] = -1;
-}
 
 uint32_t COLS_UpdateTaskCollisionCache(int32_t slot, int32_t onlyIfChanged, const Vector3 *point) {
     int32_t values[4];

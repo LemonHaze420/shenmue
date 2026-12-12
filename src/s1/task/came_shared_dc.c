@@ -8,6 +8,7 @@ void UpdateCombatCamera();
 #include "s1/task/vfma_base_dc.h"
 #include "s1/task/came_dc.h"
 #include "platform/dc/sdk_dc.h"
+void RecalculateCameraTargetYawAndPitch();
 
 void CAME_ResetPerspectiveTransitions() {
     isScriptedCameraActive = 0;
@@ -136,7 +137,7 @@ int16_t g_rawAnalogMagnitudeFixed = 0;
 Vector3 g_lookAroundEyeVelocity = SHEN_ZERO;
 Vector3 g_lookAroundTargetVelocity = SHEN_ZERO;
 #endif
-
+#if !SHENMUE_IS_S1
 void RecalculateCameraTargetYawAndPitch() {
     Vector3 eye;
     Vector3 target;
@@ -153,6 +154,7 @@ void RecalculateCameraTargetYawAndPitch() {
     g_cameraTargetPitch = pitch;
     g_cameraTargetYaw = yaw;
 }
+#endif
 
 void CAME_GetFollowDesiredTarget(Vector3 *target) {
     *target = g_CameraLookDirection;
@@ -880,7 +882,6 @@ void camCtrlCalcNewLookAtPoint(Vector3 *output) {
 #if SHENMUE_IS_S1
     CAME_GetInputLookPitch();
 #else
-    
     
     CAME_GetInputLookAngles(&inputYaw, &inputPitch);
 #endif

@@ -8,10 +8,79 @@
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
 #include <string.h>
+extern MapQuerySet *g_activeMapQuerySet;
+extern const int32_t *g_selectedCollisionFunction;
+extern uint32_t g_collisionSelectionFlags;
+extern int32_t g_taskCollisionCache[2];
+extern uint32_t g_collisionForecastFlag02;
+MapQuerySet *COLS_CreateMapQuerySet(MapInfoSubchunk *subchunk);
+void COLS_FreeMapQuerySet(MapQuerySet *query);
+void COLS_ResetQueryState();
+#include "s1/task/wexe_dc.h"
+#include <stdio.h>
+void COLS_GetQueryBounds(const void *source, Vector2 *minimum, Vector2 *maximum);
 
 uint32_t g_collisionTransformEnabled = 0;
 Matrix4x4 g_collisionTransform = SHEN_ZERO;
 
+void COLS_ResetQueryState() {
+    int32_t index;
+    g_activeMapQuerySet = nullptr;
+    g_selectedCollisionFunction = nullptr;
+    g_collisionSelectionFlags = 0;
+    COLS_SetQueryVector(nullptr);
+    for (index = 0; index < 2; ++index)
+        g_taskCollisionCache[index] = -1;
+}
+
+void COLS_FreeMapQuerySet(MapQuerySet *query) {
+    HLib_FreeTaskDataDefault(((TaskData *)(query)));
+}
+
+MapQuerySet *COLS_CreateMapQuerySet(MapInfoSubchunk *subchunk) {
+    int32_t count = 0;
+    MapQuerySet *const query = ((MapQuerySet *)(HLib_AllocHeapMemBlock(sizeof(MapQuerySet), SHEN_NAME_VALUE(TASK_MRGN))));
+    if (query) {
+        memset(query, 0, sizeof(*query));
+        while (SHEN_NAME_VALUE(subchunk->token) || subchunk->size) {
+            const int32_t size = subchunk->size;
+            switch (SHEN_NAME_VALUE(subchunk->token)) {
+            case COLLISION_COLI:
+                query->collision = subchunk;
+                query->collisionSize = size;
+                break;
+            case COLLISION_HGHT:
+                query->height = subchunk;
+                query->heightSize = size;
+                break;
+            case COLLISION_EVNT:
+                query->event = subchunk;
+                query->eventSize = size;
+                break;
+            case COLLISION_UNDU:
+                query->undo = subchunk;
+                query->undoSize = size;
+                break;
+            case COLLISION_SOND:
+                query->sound = subchunk;
+                query->soundSize = size;
+                break;
+            case COLLISION_PROP:
+                query->property = subchunk;
+                query->propertySize = size;
+                break;
+            }
+            ++count;
+            subchunk = ((MapInfoSubchunk *)(((SHEN_BYTE *)(subchunk)) + size + 8));
+        }
+        query->sectionOffsetTable = ((uint32_t *)(subchunk + 1));
+        if (GetFCAS() & 2U)
+            g_collisionForecastFlag02 = 1;
+        else
+            g_collisionForecastFlag02 = 0;
+    }
+    return query;
+}
 void COLS_ApplyParentQueryTransform(SHEN_CONST CharacterNode *node) {
     if (!node)
         return;
@@ -425,157 +494,6 @@ int32_t COLS_GetPointGridCell(float x, float z, int32_t section) {
         ((const MapQueryGridBinding *)(((const SHEN_BYTE *)(g_collisionGridBindings)) + ((int8_t)(((uint32_t)(section)) * sizeof(MapQueryGridBinding)))))->header->height <= cell.y)
         return -1;
     return ((const MapQueryGridBinding *)(((const SHEN_BYTE *)(g_collisionGridBindings)) + ((int8_t)(((uint32_t)(section)) * sizeof(MapQueryGridBinding)))))->header->width * cell.y + cell.x;
-}
-
-void COLS_GetQueryBounds(const void *source, Vector2 *minimum, Vector2 *maximum) {
-    const CollisionQuery *query = ((const CollisionQuery *)(source));
-    Vector2 corners[3];
-    CollisionParallelogram strip;
-    CollisionBounds bounds;
-    const SHEN_BYTE *shape = ((const SHEN_BYTE *)(&query->shape));
-    switch (query->mode) {
-    case CQ_Point: {
-        const Vector2 *point = ((const Vector2 *)(shape));
-        *maximum = *point;
-        *minimum = *point;
-        COLS_OrderQueryBounds(minimum, maximum);
-        break;
-    }
-    case CQ_Line: {
-        const CollisionQueryLine *line = ((const CollisionQueryLine *)(shape));
-        *minimum = line->end;
-        *maximum = line->start;
-        COLS_OrderQueryBounds(minimum, maximum);
-        break;
-    }
-    case CQ_Polyline:
-    case CQ_Polygon: {
-        const CollisionPolygon *polygon = ((const CollisionPolygon *)(shape));
-        uint32_t index;
-        *maximum = polygon->vertices[0];
-        *minimum = polygon->vertices[0];
-        for (index = 1; index < polygon->count; ++index) {
-            if (minimum->x > polygon->vertices[index].x)
-                minimum->x = polygon->vertices[index].x;
-            else if (polygon->vertices[index].x > maximum->x)
-                maximum->x = polygon->vertices[index].x;
-            if (minimum->y > polygon->vertices[index].y)
-                minimum->y = polygon->vertices[index].y;
-            else if (polygon->vertices[index].y > maximum->y)
-                maximum->y = polygon->vertices[index].y;
-        }
-        break;
-    }
-    case CQ_Circle: {
-        const CollisionCircle *circle = ((const CollisionCircle *)(shape));
-        minimum->x = circle->center.x - circle->radius;
-        minimum->y = circle->center.y - circle->radius;
-        maximum->x = circle->center.x + circle->radius;
-        maximum->y = circle->center.y + circle->radius;
-        break;
-    }
-    case CQ_Triangle: {
-        const Vector2 *triangle = ((const Vector2 *)(shape));
-        *maximum = triangle[0];
-        *minimum = triangle[0];
-        if (minimum->x > triangle[1].x)
-            minimum->x = triangle[1].x;
-        else if (triangle[1].x > maximum->x)
-            maximum->x = triangle[1].x;
-        if (minimum->y > triangle[1].y)
-            minimum->y = triangle[1].y;
-        else if (triangle[1].y > maximum->y)
-            maximum->y = triangle[1].y;
-        break;
-    }
-    case CQ_Parallelogram: {
-        const CollisionParallelogram *box = ((const CollisionParallelogram *)(shape));
-        int32_t index;
-        *maximum = box->origin;
-        *minimum = box->origin;
-        corners[0].x = box->origin.x + box->edgeA.x;
-        corners[0].y = box->origin.y + box->edgeA.y;
-        corners[1].x = box->origin.x + box->edgeB.x;
-        corners[1].y = box->origin.y + box->edgeB.y;
-        corners[2].x = corners[1].x + box->edgeA.x;
-        corners[2].y = corners[1].y + box->edgeA.y;
-        for (index = 0; index < 3; ++index) {
-            if (minimum->x > corners[index].x)
-                minimum->x = corners[index].x;
-            else if (corners[index].x > maximum->x)
-                maximum->x = corners[index].x;
-            if (minimum->y > corners[index].y)
-                minimum->y = corners[index].y;
-            else if (corners[index].y > maximum->y)
-                maximum->y = corners[index].y;
-        }
-        break;
-    }
-    case CQ_Capsule: {
-        const CollisionQueryLine *line = ((const CollisionQueryLine *)(shape));
-        if (line->start.x > line->end.x) {
-            minimum->x = line->end.x - line->width;
-            maximum->x = line->start.x + line->width;
-        } else {
-            minimum->x = line->start.x - line->width;
-            maximum->x = line->end.x + line->width;
-        }
-        if (line->start.y > line->end.y) {
-            minimum->y = line->end.y - line->width;
-            maximum->y = line->start.y + line->width;
-        } else {
-            minimum->y = line->start.y - line->width;
-            maximum->y = line->end.y + line->width;
-        }
-        break;
-    }
-    case CQ_Strip: {
-        const CollisionQueryLine *line = ((const CollisionQueryLine *)(shape));
-        COLS_BuildStripParallelogram(line, &strip);
-        COLS_GetParallelogramBounds(&strip, &bounds);
-        *minimum = bounds.minimum;
-        *maximum = bounds.maximum;
-        break;
-    }
-    case CQ_Unknown9: {
-        const CollisionRayQuery *ray = ((const CollisionRayQuery *)(shape));
-        if (0.0f > ray->direction.x) {
-            minimum->x = SHEN_FMA(ray->direction.x, 1.0f, ray->position.x);
-            maximum->x = ray->position.x;
-        } else {
-            minimum->x = ray->position.x;
-            maximum->x = SHEN_FMA(ray->direction.x, 1.0f, ray->position.x);
-        }
-        if (0.0f > ray->direction.y) {
-            minimum->y = SHEN_FMA(ray->direction.y, 1.0f, ray->position.y);
-            maximum->y = ray->position.y;
-        } else {
-            minimum->y = ray->position.y;
-            maximum->y = SHEN_FMA(ray->direction.y, 1.0f, ray->position.y);
-        }
-        break;
-    }
-    case CQ_Unknown10: {
-        const CollisionCircleSweepQuery *sweep = ((const CollisionCircleSweepQuery *)(shape));
-        if (0.0f > sweep->direction.x) {
-            minimum->x = SHEN_FMA(sweep->direction.x, 1.0f, sweep->position.x - sweep->width);
-            maximum->x = sweep->position.x + sweep->width;
-        } else {
-            minimum->x = sweep->position.x - sweep->width;
-            maximum->x = SHEN_FMA(sweep->direction.x, 1.0f, sweep->position.x + sweep->width);
-        }
-        if (0.0f > sweep->direction.y) {
-            minimum->y = SHEN_FMA(sweep->direction.y, 1.0f, sweep->position.y - sweep->width);
-            maximum->y = sweep->position.y + sweep->width;
-        } else {
-            minimum->y = sweep->position.y - sweep->width;
-            maximum->y = SHEN_FMA(sweep->direction.y, 1.0f, sweep->position.y + sweep->width);
-        }
-        break;
-    }
-    default:
-        break;
-    }
 }
 
 #endif

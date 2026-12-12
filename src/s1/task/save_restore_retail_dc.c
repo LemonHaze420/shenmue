@@ -7,6 +7,7 @@
 #include "s1/task/scen/retail_dc.h"
 #include "s1/task/time_dc.h"
 #include <string.h>
+void SAVE_SetGameCounter(int32_t index, uint32_t value);
 
 extern SHEN_ARRAY(uint32_t, 5, g_saveDataRelated);
 void SetNotebookPersistence(uint16_t page, uint16_t word);
@@ -108,8 +109,4 @@ void SAVE_RestoreSlot(const SaveSlotHeader *header, const SaveSlotPayload *paylo
     SCEN_SetCurrentScenarioStep(((int16_t)(header->scenarioStep)));
 }
 
-void SAVE_SetGameCounter(int32_t index, uint32_t value) {
-    if (index < 5)
-        g_saveDataRelated[index] = value;
-}
 #endif

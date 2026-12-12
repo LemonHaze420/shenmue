@@ -21,6 +21,7 @@ src/s1/telephone_dial_dc.c	pcv5r31	-macsave=0
 src/s1/weather_textures_retail_dc.c	pcv5r31	
 src/s1/telephone_book_dc.c	pcv5r31	-macsave=0
 src/common/matrix_stack_dc.c	pcv5r28	-nospeed
+src/common/matrix_project_dc.c	pcv5r28	-nospeed
 src/common/matrix_active_stack_dc.c	pcv5r28	-nospeed
 src/s1/debug_print_dc.c	pcv5r28	-align16
 src/platform/dc/audio_dc.c	pcv5r28	-optimize=0 -nospeed
@@ -63,6 +64,7 @@ src/s1/task/came_author_control_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_face_controls_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_look_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_shared_dc.c	pcv5r28	-macsave=0 -noinline
+src/s1/task/came_target_angles_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/came_collision_state_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/came_transform_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/conv_dc.c	pcv5r28	-macsave=0
@@ -95,6 +97,7 @@ src/s1/task/scen/flags_init_dc.c	pcv5r28	-macsave=0
 src/s1/task/scnt_dialogue_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/scrl_dc.c	pcv5r28	-macsave=0
 src/s1/task/scrl_state_retail_dc.c	pcv5r28	-macsave=0
+src/s1/task/scrl_offsets_dc.c	pcv5r28	-macsave=0
 src/s1/task/time_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/tmex_dc.c	pcv5r28	-macsave=0
 src/s1/task/updb_dc.c	pcv5r28	-macsave=0
@@ -118,7 +121,9 @@ src/s1/ui_item_popup_dc.c	pcv5r28	-macsave=0
 src/s1/ui_item_selection_dc.c	pcv5r28	-macsave=0
 src/s1/ui_state_retail_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/save_capture_retail_dc.c	pcv5r28	-macsave=0
+src/s1/task/save_home_snapshot_dc.c	pcv5r28	-macsave=0
 src/s1/task/save_restore_retail_dc.c	pcv5r28	-macsave=0 -noinline
+src/s1/task/save_game_counter_dc.c	pcv5r28	-macsave=0 -noinline
 src/platform/dc/aica_dc.c	pcv5r28	-optimize=0 -nospeed
 src/s1/task/effe_trwv_setup_dc.c	pcv5r28	-macsave=0
 src/s1/task/effe_trwv_shape_dc.c	pcv5r28	-macsave=0
@@ -160,6 +165,7 @@ src/s1/patrol_dc.c	pcv5r28	-noinline
 src/s1/task/effe_trwv_query_dc.c	pcv5r28	-nospeed
 src/s1/ui_inventory_dc.c	pcv5r28	-macsave=0
 src/s1/task/save_file_retail_dc.c	pcv5r28	-noinline
+src/s1/task/save_new_game_dc.c	pcv5r28	-noinline
 src/s1/task/weather_wind_utils_dc.c	pcv5r28	-noinline
 src/s1/task/weather_wind_attach_dc.c	pcv5r28	-noinline
 src/s1/line_walk_motion_dc.c	pcv5r28	-noinline

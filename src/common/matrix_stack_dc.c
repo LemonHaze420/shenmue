@@ -1,6 +1,5 @@
 #include "common/matrix_stack_dc.h"
 
-
 #define CX1_MATRIX_METHOD(name) Matrix4x4_##name
 void Matrix4x4_Multiply(const Matrix4x4 *matrix);
 #define SHEN_REF(type) type *
@@ -19,14 +18,9 @@ float g_projectionViewportHeight = 480.0f;
 float g_projectionViewportOriginY = 0.0f;
 float g_projectionViewportOriginX = 0.0f;
 
-
 float InnerProduct4(const Vector4 *first, const Vector4 *second) {
     return fipr((float *)&first->x, (float *)&second->x);
 }
-
-
-
-
 
 void CalcCameraTransform(const Vector4 *eye, const Vector4 *target, int16_t zAngle) {
     if ((uint16_t)(zAngle))
@@ -53,7 +47,6 @@ void CalcCameraTransform(const Vector4 *eye, const Vector4 *target, int16_t zAng
 }
 }
 
-
 void TransformPosition(const Vector3 *input, Vector4 *output) {
     float vector[4];
     vector[0] = input->x;
@@ -63,9 +56,6 @@ void TransformPosition(const Vector3 *input, Vector4 *output) {
     ftrv(vector, &output->x);
 }
 
-
-
-
 Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
@@ -73,26 +63,21 @@ Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
     return memory;
 }
 
-
 void GetPreviousMatrix(Matrix4x4 *memory) {
     njSetMatrix(memory, g_matrixStack.top.stack - 1);
 }
-
 
 void SaveWorkMatrix() {
     GetMatrix(&g_savedWorkMatrix);
 }
 
-
 void RestoreWorkMatrix() {
     LoadMatrix(&g_savedWorkMatrix);
 }
 
-
 void GetTranslation(Vector3 *position) {
     njGetTranslation(SHENMUE_MATRIX_NULL, position);
 }
-
 
 void LoadMatrix(const Matrix4x4 *memory) {
     if (!memory)
@@ -106,7 +91,6 @@ void LoadMatrixPairs(const Matrix4x4 *memory) {
     njSetMatrix(SHENMUE_MATRIX_NULL, memory);
 }
 
-
 bool Matrix4x4_Push(const Matrix4x4 *transform) {
     GetMatrix(SHENMUE_MATRIX_NULL);
     {
@@ -118,7 +102,6 @@ bool Matrix4x4_Push(const Matrix4x4 *transform) {
     return available;
 }
 }
-
 
 Matrix4x4 *MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memory, int32_t capacity) {
     const uintptr_t address = (uintptr_t)(memory);
@@ -136,7 +119,6 @@ Matrix4x4 *MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 
     return entry->base;
 }
 
-
 Matrix4x4 *MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, int32_t size) {
     MatrixStack_InitStackTableEntries(&g_matrixStack.entries[1], g_temporaryMatrixStacks.temporary1, 3);
     MatrixStack_InitStackTableEntries(&g_matrixStack.entries[2], g_temporaryMatrixStacks.temporary2, 3);
@@ -149,8 +131,6 @@ Matrix4x4 *MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, int32_t size)
 }
 }
 
-
-
 void SetupStack() {
     GetMatrix(SHENMUE_MATRIX_NULL);
     g_matrixStack.top.stack = g_matrixStack.top.base;
@@ -158,50 +138,17 @@ void SetupStack() {
     LoadMatrix(SHENMUE_MATRIX_NULL);
 }
 
-
 void UnitCurrentMatrix() {
     njUnitMatrix(SHENMUE_MATRIX_NULL);
 }
-
 
 void MultiplyPreviousMatrix() {
     CX1_MATRIX_METHOD(Multiply)(g_matrixStack.top.stack - 1);
 }
 
-
-
-void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {
-    Matrix4x4_Push(&g_worldToScreenMatrix);
-    {
-    Vector4 projected;
-    TransformPosition(input, &projected);
-    {
-    const float inverse = 1.0f / projected.w;
-    projected.x *= inverse;
-    projected.y *= inverse;
-    {
-    const float x = (projected.x + 1.0f) * g_projectionViewportWidth;
-    const float half = 0.5f;
-    float value = g_projectionViewportOriginX;
-    value = SHENMUE_MATRIX_FMA(half, x, value);
-    output->x = value;
-    {
-    const float y = (-projected.y + 1.0f) * g_projectionViewportHeight;
-    value = g_projectionViewportOriginY;
-    value = SHENMUE_MATRIX_FMA(half, y, value);
-    output->y = value;
-    CX1_MATRIX_METHOD(Pop)(1);
-}
-}
-}
-}
-}
-
-
 void CX1_MATRIX_METHOD(RotateAroundY)(float sine, float cosine) {
     RotateYSinCos(sine, cosine);
 }
-
 
 void CX1_MATRIX_METHOD(RotateAroundY_Wrapper)(int32_t angle) {
     Vector2 values;
@@ -209,13 +156,11 @@ void CX1_MATRIX_METHOD(RotateAroundY_Wrapper)(int32_t angle) {
     RotateYSinCos(values.x, values.y);
 }
 
-
 void CX1_MATRIX_METHOD(RotateAroundX_Wrapper)(int32_t angle) {
     Vector2 values;
     CalculateFixedSinCos(angle, &values);
     RotateXSinCos(values.x, values.y);
 }
-
 
 void CX1_MATRIX_METHOD(RotateAroundZ_Wrapper)(int32_t angle) {
     Vector2 values;
@@ -223,21 +168,17 @@ void CX1_MATRIX_METHOD(RotateAroundZ_Wrapper)(int32_t angle) {
     RotateZSinCos(values.x, values.y);
 }
 
-
 void CX1_MATRIX_METHOD(Multiply)(const Matrix4x4 *matrix) {
     njMultiMatrix(SHENMUE_MATRIX_NULL, matrix);
 }
-
 
 void CX1_MATRIX_METHOD(preTranslate)(float x, float y, float z) {
     njTranslate(SHENMUE_MATRIX_NULL, x, y, z);
 }
 
-
 void CX1_MATRIX_METHOD(Scale)(float x, float y, float z) {
     njScale(SHENMUE_MATRIX_NULL, x, y, z);
 }
-
 
 void CX1_MATRIX_METHOD(SetViewMatrixFromEuler)(int32_t rotationX, int32_t rotationY, int32_t rotationZ) {
     const uint32_t x = (uint16_t)(rotationX);
@@ -283,7 +224,6 @@ void CX1_MATRIX_METHOD(SetViewMatrixFromEuler)(int32_t rotationX, int32_t rotati
 }
 }
 }
-
 
 void CX1_MATRIX_METHOD(NormalizeAndSetTransformMatrix)() {
     Matrix4x4 matrix;
@@ -332,17 +272,13 @@ void CX1_MATRIX_METHOD(NormalizeAndSetTransformMatrix)() {
 }
 }
 
-
 void CX1_MATRIX_METHOD(TransformPoint)(const Vector3 *input, Vector3 *output) {
     njCalcPoint(SHENMUE_MATRIX_NULL, (Vector3 *)input, output);
 }
 
-
 void CX1_MATRIX_METHOD(Transform)(const Vector3 *input, Vector3 *output) {
     njCalcVector(SHENMUE_MATRIX_NULL, (Vector3 *)input, output);
 }
-
-
 
 void CX1_MATRIX_METHOD(Pop)(int32_t count) {
     if (count <= 0)
@@ -429,4 +365,3 @@ void RotateZSinCos(float sine, float cosine) {
 #undef CX1_MATRIX_METHOD
 #undef SHEN_REF
 #undef SHEN_ADDRESS
-

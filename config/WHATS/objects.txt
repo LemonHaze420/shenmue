@@ -1,5 +1,6 @@
 src/common/math_dc.c
 src/common/matrix_stack_dc.c
+src/common/matrix_project_dc.c
 src/common/matrix_active_stack_dc.c
 src/common/matrix_push_unit_dc.c
 src/common/matrix_translate_dc.c
@@ -68,6 +69,7 @@ src/s1/collision_height_dc.c
 src/s1/collision_mask_dc.c
 src/s1/collision_path_dc.c
 src/s1/collision_sweep_dc.c
+src/s1/collision_swept_polygon_dc.c
 src/s1/cuff_geometry_dc.c
 src/s1/cuff_draw_dc.c
 src/s1/cuff_dc.c
@@ -242,6 +244,7 @@ src/s1/player_stats_dc.c
 src/s1/projected_shadow_dc.c
 src/s1/projected_shadow_lighting_retail_dc.c
 src/s1/reference_board_dc.c
+src/s1/reference_board_state_dc.c
 src/s1/render_callbacks_dc.c
 src/s1/render_passes_dc.c
 src/s1/room_dc.c
@@ -258,6 +261,7 @@ src/s1/startup_dc.c
 src/s1/surface_dc.c
 src/s1/task/cach_retail_dc.c
 src/s1/task/came_shared_dc.c
+src/s1/task/came_target_angles_dc.c
 src/s1/task/came_collision_state_dc.c
 src/s1/task/scenario_movement_splines_dc.c
 src/s1/task/came_author_state_dc.c
@@ -367,6 +371,7 @@ src/s1/task/fork_shared_dc.c
 src/s1/task/fork_dc.c
 src/s1/task/fork_rider_dc.c
 src/s1/task/gull_dc.c
+src/s1/task/spline_hermite_dc.c
 src/s1/task/hplg_dc.c
 src/s1/task/kdan_dc.c
 src/s1/task/krep_dc.c
@@ -480,6 +485,7 @@ src/s1/task/vf_reaction_dc.c
 src/s1/task/vf_reaction_state_dc.c
 src/s1/task/vf_reaction_vm_dc.c
 src/s1/task/vf_setup_dc.c
+src/s1/task/vf_stage_setup_dc.c
 src/s1/task/vf_stage_dc.c
 src/s1/task/vf_stage_collision_dc.c
 src/s1/task/vf_stage_utils_dc.c

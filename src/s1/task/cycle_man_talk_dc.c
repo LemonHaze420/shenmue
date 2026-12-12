@@ -11,6 +11,7 @@
 #include "s1/motion_keyframes_dc.h"
 #include <mathf.h>
 #include <string.h>
+void charaSubmitAnimationMoveRequest(Character *character, const Vector3 *position, int32_t yaw, uint16_t animation, float radius);
 
 #if !MATCHING
 uint32_t ArcTan2Fixed(float y, float x);
@@ -474,12 +475,6 @@ int32_t TALK(Character *ryo) {
         MOTI_SetPlaybackRate(talk->mot, 1.0f);
     }
     return false;
-}
-
-void charaSubmitAnimationMoveRequest(Character *character, const Vector3 *position, int32_t yaw, uint16_t animation, float radius) {
-    uint32_t animations[24];
-    animations[0] = animation;
-    charaSubmitMoveRequest(character, position, yaw, 0, animations, radius, 3);
 }
 
 void UpdateTalkMoveAnimation(MobjCycle *cycle, int32_t rootMotion) {

@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdio.h>
+int32_t SCRL_ReadEntryOverride(const void *chunk);
 
 SHEN_ARRAY(SkyTextureRecord, 2, g_skyTextures) = SHEN_ZERO;
 SHEN_ARRAY(int32_t, 3, g_skySpriteLoaded) = SHEN_ZERO;
@@ -33,34 +34,6 @@ uint32_t g_skyCorner = 0;
 int32_t g_spriteVerticalOffset = 0;
 int32_t g_spriteHorizontalOffset = 0;
 int32_t g_sentSkyNumber = 0;
-
-int32_t SCRL_ReadEntryOverride(const void *chunk) {
-    const int32_t *entry;
-    if (!chunk)
-        return 0;
-    g_sentSkyNumber = -1;
-    entry = ((const int32_t *)(chunk)) + 2;
-    for (;;) {
-        if (*entry == ((int32_t)(g_entryPoint))) {
-            ++entry;
-            while (*entry != -1) {
-            }
-            ++entry;
-            g_sentSkyNumber = *entry;
-            return 1;
-        }
-        if (*entry == -1)
-            break;
-        ++entry;
-        if (*entry == -1) {
-            ++entry;
-            while (*entry != -1)
-                ++entry;
-            ++entry;
-        }
-    }
-    return 0;
-}
 
 #pragma inline(SCRL_ResetPacket)
 static void SCRL_ResetPacket(OriginalStrip *strip) {
@@ -127,22 +100,6 @@ void ReadSCRL(void *mapInfo) {
     } while (++segment < 4);
 }
 
-void SCRL_SetVerticalOffset(int16_t offset) {
-    g_spriteVerticalOffset = offset;
-}
-
-int32_t SCRL_GetVerticalOffset() {
-    return g_spriteVerticalOffset;
-}
-
-void SCRL_SetHorizontalOffset(int16_t offset) {
-    g_spriteHorizontalOffset = offset;
-}
-
-int32_t SCRL_GetHorizontalOffset() {
-    return g_spriteHorizontalOffset;
-}
-
 void SCRL_CopyCurrentTextureNames(const char *path, const char *file) {
     strcpy(g_skyTextures[0].path, path);
     strcpy(g_skyTextures[0].file, file);
@@ -198,33 +155,6 @@ void SCRL_ReadSpriteSlot(const char *directory, const char *file, int32_t slot) 
     }
 }
 
-void LoadSCR(void *data, const char *name, int32_t slot) {
-    if (slot < 3) {
-        char path[24];
-        char file[24];
-        if (g_skySpriteLoaded[slot] == 1)
-            HLib_FreeTaskDataDefault(g_skySpriteData[slot]);
-
-        strcpy(path, "sprite");
-        strcpy(file, name);
-        g_skySpriteData[slot] = ((TaskData *)(data));
-        g_skySpriteLoaded[slot] = 1;
-        SCRL_CopySpriteSlotNames(path, file, slot);
-    }
-}
-
-void LoadSCRL(void *data, const char *name) {
-    char path[24];
-    char file[24];
-    if (g_skyMode)
-        RefreshAndFreeCurrentSkyScroll();
-
-    strcpy(path, kSkySpriteDirectory);
-    strcpy(file, name);
-    SCRL_CopyCurrentTextureNames(path, file);
-    LoadSpriteTexture(data, 0);
-}
-
 void SCRL_SetCloudCornerColour(uint32_t colour, int32_t corner) {
     g_cloudXY[corner] = colour;
 }
@@ -260,18 +190,6 @@ uint32_t g_skyLuminanceEnabled = 0;
 uint16_t g_skyLuminanceHigh = 0;
 uint16_t g_skyLuminanceMiddle = 0;
 uint16_t g_skyLuminanceLow = 0;
-
-void SCRL_ResetPendingRead() {
-    int32_t index;
-    for (index = 0; index < 24; index++) {
-        g_scrollRequestPath[index] = 0;
-        g_scrollRequestFile[index] = 0;
-    }
-    g_scrollRequestFadeFrames = 0;
-    g_scrollFlag = 0;
-    g_scrollCurrentInfo = nullptr;
-    g_bShouldFreeActiveScroll = 1;
-}
 
 int32_t SCRL_IsBackgroundReadPending() {
     return g_scrollCurrentInfo && g_bShouldFreeActiveScroll ? 1 : 0;

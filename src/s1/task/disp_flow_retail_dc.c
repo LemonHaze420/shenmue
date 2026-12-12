@@ -17,28 +17,4 @@
 
 void Arcade_InitDefaultRankings();
 
-void shenResetNewGameState() {
-    ClearScenarioFlags();
-    ResetNotebookJingle();
-    shenInitDefaultSettings();
-    shenInitDefaultStats();
-    shenInitDefaultCassetteInventory();
-    ResetSceneClock();
-    Arcade_InitDefaultRankings();
-    ResetClock();
-    SAVE_SelectSlot(-1);
-}
-
-bool shenSetupPlayerDefaultsNewGame() {
-    const uint32_t settings = g_playerStats.settingsFlags;
-    shenResetNewGameState();
-    if (SAVE_AcceptNewGameBookkeeping(SAVE_LoadNewGameBookkeeping())) {
-        SAVE_SetPendingMapStartStateFlag(0);
-        g_playerStats.settingsFlags = settings;
-        return true;
-    }
-    g_playerStats.settingsFlags = settings;
-    return false;
-}
-
 #endif

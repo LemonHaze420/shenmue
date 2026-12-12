@@ -1,6 +1,7 @@
 src/common/math_dc.c
 src/common/matrix_inverse_dc.c
 src/common/matrix_stack_dc.c
+src/common/matrix_project_dc.c
 src/common/matrix_active_stack_dc.c
 src/common/matrix_push_unit_dc.c
 src/common/matrix_translate_dc.c
@@ -74,6 +75,7 @@ src/s1/char_visibility_dc.c
 src/s1/collision_character_dc.c
 src/s1/collision_dc.c
 src/s1/collision_grid_retail_dc.c
+src/s1/collision_query_bounds_dc.c
 src/s1/collision_height_dc.c
 src/s1/collision_mask_dc.c
 src/s1/collision_math_retail_dc.c
@@ -82,6 +84,7 @@ src/s1/collision_path_retail_dc.c
 src/s1/collision_queries_retail_dc.c
 src/s1/nav_character_collision_dc.c
 src/s1/collision_sweep_dc.c
+src/s1/collision_swept_polygon_dc.c
 src/s1/cuff_geometry_dc.c
 src/s1/cuff_draw_dc.c
 src/s1/cuff_dc.c
@@ -195,6 +198,7 @@ src/s1/motion_dispatch_dc.c
 src/s1/motion_dispatch_retail_dc.c
 src/s1/motion_evaluate_dc.c
 src/s1/motion_evaluate_retail_dc.c
+src/s1/motion_cubic_blend_dc.c
 src/s1/motion_events_dc.c
 src/s1/motion_fcv_dc.c
 src/s1/motion_fcv_retail_dc.c
@@ -306,6 +310,7 @@ src/s1/player_watch_retail_dc.c
 src/s1/projected_shadow_dc.c
 src/s1/projected_shadow_lighting_retail_dc.c
 src/s1/reference_board_dc.c
+src/s1/reference_board_state_dc.c
 src/s1/render_callbacks_dc.c
 src/s1/render_passes_dc.c
 src/s1/room_dc.c
@@ -330,6 +335,7 @@ src/s1/task/atck_lifecycle_retail_dc.c
 src/s1/task/btpk_dc.c
 src/s1/task/cach_retail_dc.c
 src/s1/task/came_shared_dc.c
+src/s1/task/came_target_angles_dc.c
 src/s1/task/came_collision_state_dc.c
 src/s1/task/scenario_movement_splines_dc.c
 src/s1/task/came_combat_dc.c
@@ -484,6 +490,7 @@ src/s1/task/fork_rider_dc.c
 src/s1/task/frontend_state_retail_dc.c
 src/s1/task/gcpn_retail_dc.c
 src/s1/task/gull_dc.c
+src/s1/task/spline_hermite_dc.c
 src/s1/task/hato_dc.c
 src/s1/task/hplg_dc.c
 src/s1/task/hplg_storage_retail_dc.c
@@ -531,9 +538,12 @@ src/s1/task/paus_dc.c
 src/s1/task/ppad_retail_dc.c
 src/s1/task/qte_dc.c
 src/s1/task/save_capture_retail_dc.c
+src/s1/task/save_home_snapshot_dc.c
 src/s1/task/save_draw_retail_dc.c
 src/s1/task/save_file_retail_dc.c
+src/s1/task/save_new_game_dc.c
 src/s1/task/save_restore_retail_dc.c
+src/s1/task/save_game_counter_dc.c
 src/s1/task/save_statistics_retail_dc.c
 src/s1/task/save_storage_retail_dc.c
 src/s1/task/save_task_retail_dc.c
@@ -555,6 +565,7 @@ src/s1/task/scen/dialogue_dc.c
 src/s1/task/scen/dispatch_retail_dc.c
 src/s1/task/scen/environment_dc.c
 src/s1/task/scen/flags_retail_dc.c
+src/s1/task/scen/flag_operands_dc.c
 src/s1/task/scen/general_dc.c
 src/s1/task/scen/general_debug_dc.c
 src/s1/task/scen/input_dc.c
@@ -594,6 +605,7 @@ src/s1/task/scnt_dialogue_dc.c
 src/s1/task/scnt_retail_dc.c
 src/s1/task/scrl_dc.c
 src/s1/task/scrl_state_retail_dc.c
+src/s1/task/scrl_offsets_dc.c
 src/s1/task/scrl_weather_dc.c
 src/s1/task/sond_bank_retail_dc.c
 src/s1/task/sond_config_dc.c
@@ -648,6 +660,7 @@ src/s1/task/vf_reaction_dc.c
 src/s1/task/vf_reaction_state_dc.c
 src/s1/task/vf_reaction_vm_dc.c
 src/s1/task/vf_setup_dc.c
+src/s1/task/vf_stage_setup_dc.c
 src/s1/task/vf_stage_dc.c
 src/s1/task/vf_stage_collision_dc.c
 src/s1/task/vf_stage_utils_dc.c

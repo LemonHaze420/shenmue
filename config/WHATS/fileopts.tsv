@@ -49,12 +49,14 @@ src/platform/dc/particle_effects_dc.c	pcv5r28	-macsave=0
 src/platform/dc/texture_dc.c	pcv5r28	-nospeed
 src/s1/player_control_script_dc.c	pcv5r28	-macsave=0
 src/s1/reference_board_dc.c	pcv5r28	-nospeed
+src/s1/reference_board_state_dc.c	pcv5r28	-nospeed
 src/s1/room_dc.c	pcv5r28	-macsave=0
 src/s1/shadow_volume_dc.c	pcv5r28	-nospeed
 src/s1/sky_texture_dc.c	pcv5r28	-macsave=0
 src/s1/surface_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_face_controls_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/task/came_shared_dc.c	pcv5r28	-macsave=0
+src/s1/task/came_target_angles_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_collision_state_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_transform_dc.c	pcv5r28	-macsave=0
 src/s1/task/char_draw_dc.c	pcv5r28	-nospeed
@@ -80,6 +82,7 @@ src/s1/task/film_colour_dc.c	pcv5r28	-nospeed
 src/s1/task/film_dc.c	pcv5r28	-nospeed
 src/s1/task/fog_dc.c	pcv5r28	-nospeed
 src/s1/task/gull_dc.c	pcv5r28	-nospeed -macsave=0
+src/s1/task/spline_hermite_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/task/krep_dc.c	pcv5r28	-nospeed
 src/s1/task/lcdm_dc.c	pcv5r28	-macsave=0
 src/s1/task/lght_dc.c	pcv5r28	-nospeed
@@ -103,6 +106,7 @@ src/s1/task/vf_collision_math_dc.c	pcv5r28	-nospeed
 src/s1/task/vf_ground_effect_dc.c	pcv5r28	-nospeed
 src/s1/task/vf_pair_dc.c	pcv5r28	-nospeed
 src/s1/task/vf_setup_dc.c	pcv5r28	-nospeed
+src/s1/task/vf_stage_setup_dc.c	pcv5r28	-nospeed
 src/s1/task/vf_stage_collision_dc.c	pcv5r28	-macsave=0
 src/s1/task/vf_stage_utils_dc.c	pcv5r28	-macsave=0
 src/s1/task/vfma_dc.c	pcv5r28	-nospeed

@@ -173,71 +173,8 @@ void SAVE_Restore70ManBattleStats(const PlayerStatsPages *source) {
     SAVE_Copy70ManBattleStats(&g_playerStats.pages, source);
 }
 
-bool SAVE_AcceptNewGameBookkeeping(int32_t status) {
-    if (status == -4 || status == -3 || status == -1)
-        SAVE_InitializeFile(g_activeSaveFile);
-    else if (status)
-        return false;
-    return true;
-}
-
 void SAVE_SetDataAvailable(int32_t available) {
     g_saveDataAvailable = available;
-}
-
-int32_t SAVE_LoadNewGameBookkeeping() {
-    int32_t status;
-    SaveFileData *const data = g_activeSaveFile;
-    BookkeepingStoredStats *const stats = &data->storedStats;
-    status = SAVE_WaitForStorage();
-    if (!status) {
-        status = SAVE_LoadSystemFile(data);
-        if (!status) {
-            status = SAVE_WaitForStorage();
-            if (!status) {
-                status = SAVE_ValidateBackupImage(data) ? 0 : -6;
-                if (!status) {
-                    status = SAVE_IsBookkeepingValid(stats) ? 0 : -6;
-                    if (!status)
-                        SAVE_RestoreBookkeeping(data);
-                }
-            }
-        }
-    }
-    SAVE_SetDataAvailable(status == 0);
-    return status;
-}
-
-int32_t LoadScene(int32_t slot) {
-    int32_t status;
-    const uint32_t settings = g_playerStats.settingsFlags;
-    if (slot <= 3) {
-        SaveFileData *data;
-        const SaveSlotHeader *header;
-        const SaveSlotPayload *payload;
-        const PlayerStatsPages *accumulated;
-        shenResetNewGameState();
-        data = g_activeSaveFile;
-        header = data->slots + slot;
-        payload = ((const SaveSlotPayload *)(((const SHEN_BYTE *)(data->slotData)) + ((int16_t)(slot * 0x1800))));
-        accumulated = &data->accumulatedStats;
-        status = SAVE_LoadNewGameBookkeeping();
-        if (!status) {
-            status = SAVE_ValidateSlot(header, payload) ? 0 : -6;
-            if (!status) {
-                SAVE_SelectSlot(slot);
-                SAVE_RestoreSlot(header, payload);
-                SAVE_Restore70ManBattleStats(accumulated);
-                if (!slot)
-                    RestoreCharacterInitializationState();
-                SAVE_SetPendingMapStartStateFlag(1);
-                g_playerStats.settingsFlags = settings;
-                return 1;
-            }
-        }
-        g_playerStats.settingsFlags = settings;
-    }
-    return 0;
 }
 
 #endif
