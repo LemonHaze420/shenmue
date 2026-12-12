@@ -1796,6 +1796,12 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     SOURCES s2/areas/area_wet0.cpp s2/areas/common/src/et_areabase.c
     DEFINES SHENMUE_AREA_BASE_CLOCK_NIGHT SHENMUE_AREA_BASE_REVISION=10)
 
+  shenmue_add_event_overlay(WESM_WSSF C OPTIONAL TYPE EV3
+    REFERENCE SCENE/01/WESM/ISIWARI.PKS/WSSF.EV3
+    SOURCES s2/areas/WSSF/src/et_wari.c ${_event_debug} ${_event_library} ${_event_library_tail} ${_event_utility_v1}
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM=1
+    RUNTIME strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
+
 endif()
 
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")

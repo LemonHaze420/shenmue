@@ -859,13 +859,12 @@ void Complete(WssfChildWork *work) {
         break;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case 1:
-        do {
-            int active = FTBL.EV_authSceneCtrl(-1);
-            if (active)
-                break;
-            work->timer = 30;
-            ++work->step;
-        } while (0);
+        if (FTBL.EV_authSceneCtrl(-1))
+            goto sceneActive;
+        work->timer = 30;
+        SHENMUE_EVENT_USE(work->timer);
+        SHENMUE_EVENT_USE(&work->step);
+        ++work->step;
         break;
     case 2:
         if (work->timer > 0)
@@ -939,6 +938,8 @@ void Complete(WssfChildWork *work) {
     default:
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.EventAssertNullsub("./src/et_wari.c", 1364);
+    sceneActive:
+        SHENMUE_EVENT_USE(work);
 #else
         FTBL.EventAssertNullsub("./src/et_wari.c", 1387);
 #endif
