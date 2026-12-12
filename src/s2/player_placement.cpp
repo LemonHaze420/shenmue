@@ -1249,8 +1249,8 @@ const Vector3 *plymGetPlacementFromHistory(const PlayerModelState &state, std::i
 }
 
 
-static const Vector3 plymRayRightStart = {0.34999999f, 0.0f, 0.0f};
-static const Vector3 plymRayLeftStart = {-0.34999999f, 0.0f, 0.0f};
+extern const Vector3 plymRayRightStart;
+extern const Vector3 plymRayLeftStart;
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)

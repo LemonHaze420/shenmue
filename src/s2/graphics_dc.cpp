@@ -66,7 +66,8 @@ void LoadCommonIconSprites(PakGlobalData *package) {
 }
 // @verified - d
 void LoadLoadScreenSpriteTexture(PakGlobalData *package) {
-    const TextureChunk *const texture = reinterpret_cast<const TextureChunk *>(FileLoader(package, "LD_nl.SPR", PACKAGE_BINARY_EXTENSION));
+    static const char loadScreenSpriteFile[] = "LD_nl.SPR";
+    const TextureChunk *const texture = reinterpret_cast<const TextureChunk *>(FileLoader(package, &loadScreenSpriteFile[0], PACKAGE_BINARY_EXTENSION));
     if (texture) {
         SetNamedTextureBank(2);
         g_loadScreenSpriteTexture = LoadAndFindTEXN_Wrapper(texture);

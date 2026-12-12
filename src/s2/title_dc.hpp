@@ -56,7 +56,9 @@ typedef char Ownertitle_dchppLayoutCheck8[(sizeof(TitleModuleWork) == 8) ? 1 : -
 #define TITLE_CONTROL_TASK SHEN_NAME(TCRL)
 #define TITLE_DISPLAY_TASK SHEN_NAME(DISP)
 #define TITLE_SOUND_DATA_TASK SHEN_NAME(TTSD)
-static const std::int16_t titleSequenceDurations[13] = {150, 60, 240, 60, 60, 60, 60, 60, 60, 90, 90, 90, 90};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const std::int16_t titleSequenceDurations[13];
+#endif
 
 struct TitleCallbackPair {
     HLib::TaskCallback control;
@@ -73,9 +75,11 @@ void SkipTitleWarning(void *data);
 void DebugTitleControl(void *data);
 void TitleMenuControl(void *data);
 void DrawTitleMenu(void *data);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const HLib::TaskCallback titleSequenceControlCallbacks[13] = {CheckTitleDebugInput, LoadTitleIntroArea, AcceptTitlePressStart, TitleControlNullsub,
     TitleControlNullsub, TitleControlNullsub, LoadTitleAttractArea, TitleControlNullsub, TitleControlNullsub, SkipTitleWarning, SkipTitleWarning,
     SkipTitleWarning, SkipTitleWarning};
+#endif
 
 void SetPressStart(void *data);
 void TitleDisplayNullsub(void *data);
@@ -88,11 +92,23 @@ void DrawTitleWarning41(void *data);
 void DrawTitleWarning40(void *data);
 void DrawTitleWarning1(void *data);
 void DrawTitleWarning43(void *data);
-static const HLib::TaskCallback titleDisplayCallbacks[13] = {SetPressStart, TitleDisplayNullsub, SetPressStart, DrawTitleAm2Logo, DrawTitleSegaLogo,
-    DrawTitleDisc, TitleDisplayNullsub, DrawTitleYsMark, DrawTitleAdditionalLogo, DrawTitleWarning41, DrawTitleWarning40, DrawTitleWarning1,
-    DrawTitleWarning43};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const HLib::TaskCallback titleDisplayCallbacks[13];
+#else
+struct TitleSequenceEntry {
+    std::int32_t duration;
+    TitleCallbackPair callbacks;
+};
+
+extern const TitleSequenceEntry titleSequence[12];
+#endif
 static const TitleCallbackPair titleSecondaryCallbacks[2] = {
-    {SHEN_FIELD(control) DebugTitleControl, SHEN_FIELD(display) SetPressStart}, {SHEN_FIELD(control) TitleMenuControl, SHEN_FIELD(display) DrawTitleMenu}};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || defined(SHENMUE_TARGET_S2_DC_US)
+    {SHEN_FIELD(control) DebugTitleControl, SHEN_FIELD(display) SetPressStart},
+#else
+    {SHEN_FIELD(control) TitleMenuControl, SHEN_FIELD(display) DrawTitleMenu},
+#endif
+    {SHEN_FIELD(control) TitleMenuControl, SHEN_FIELD(display) DrawTitleMenu}};
 
 extern HLib::Task *titleControlTask;
 extern std::uint32_t logoFlags;
@@ -134,6 +150,11 @@ void FreeTitleWarningResources();
 void InitShotsImages();
 void LoadAreaSpriteImages();
 void ResetTitleMenuSelection();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void LoadAreaSpriteImages();
+void RefreshTitleMenuSelection();
+void SetTitleMenuSelection(std::int32_t selection);
+#endif
 void TitleBackupCallback(void *data);
 void SM_Init_Enqueue(std::int32_t initializationMode);
 void QueueSoundProgramControl();
@@ -166,7 +187,7 @@ typedef char Ownertitle_dchppLayoutCheck12[(sizeof(TitleMenuDispatchEntry) == 0x
 typedef char Ownertitle_dchppLayoutCheck13[(offsetof(TitleMenuDispatchEntry, uiState) == 8) ? 1 : -1];
 typedef char Ownertitle_dchppLayoutCheck14[(sizeof(TitleMenuRequest) == 8) ? 1 : -1];
 
-extern const TitleDebugModule titleDebugModules[9];
+extern const TitleDebugModule titleDebugModules[];
 extern const TitleMenuDispatchEntry titleMenuDispatch[6];
 extern const TitleMenuRequest titleMenuRequests[5];
 extern const TitleMenuRequest *titlePendingMenuRequest;

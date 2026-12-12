@@ -16,9 +16,19 @@ struct TitleSaveSelectionSlot {
     BackupSlotMetadata *metadata;
 };
 struct TitleSaveSelectionPrefix {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int8_t phase, result, inherited, retained03, selectedSlot, availableCount;
     std::uint8_t retained06[2];
+#else
+    std::int8_t phase, result, inherited, selectedSlot, availableCount;
+#endif
     TitleSaveSelectionSlot slots[3];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    void *imageTask;
+    void *areaTask;
+    void *localAreaTask;
+    std::int32_t imageSprite, areaSprite, localAreaSprite, field38, field3c;
+#endif
 };
 struct TitleSaveStateRule {
     std::int8_t nextState, alternateState, connectedState, disconnectedState;
@@ -27,8 +37,16 @@ struct TitleSaveStateRule {
 typedef char TitleSaveStateRuleSizeCheck[sizeof(TitleSaveStateRule) == 6 ? 1 : -1];
 extern TitleSaveStateRule titleSaveTransitionRules[20];
 typedef char TitleSaveSelectionSlotSizeCheck[sizeof(TitleSaveSelectionSlot) == 8 ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char TitleSaveSelectionPrefixSizeCheck[sizeof(TitleSaveSelectionPrefix) == 0x20 ? 1 : -1];
+#else
+typedef char TitleSaveSelectionPrefixSizeCheck[sizeof(TitleSaveSelectionPrefix) == 0x40 ? 1 : -1];
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char TitleSaveSelectedSlotCheck[offsetof(TitleSaveSelectionPrefix, selectedSlot) == 4 ? 1 : -1];
+#else
+typedef char TitleSaveSelectedSlotCheck[offsetof(TitleSaveSelectionPrefix, selectedSlot) == 3 ? 1 : -1];
+#endif
 typedef char TitleSaveSlotArrayCheck[offsetof(TitleSaveSelectionPrefix, slots) == 8 ? 1 : -1];
 
 extern TitleSaveSelectionPrefix titleSaveSelection;

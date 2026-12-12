@@ -1,5 +1,4 @@
 namespace {
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 #if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 const char pawnConfirmText[] = "Sell";
 const char pawnBackText[] = "Cancel";
@@ -8,7 +7,6 @@ const char pawnConfirmText[] = "\xb7\xe8";
 const char pawnConfirmSuffix[] = "\xc4\xea";
 const char pawnBackText[] = "\xcc\xe1";
 const char pawnBackSuffix[] = "\xa4\xeb";
-#endif
 #endif
 
 inline HLib::Task *PawnWindowTextTask() {
@@ -251,6 +249,18 @@ void SetPawnEdgeUV(LegacySpritePacket *packet, std::int32_t kind) {
     packet->uv[2] = u1;
     packet->uv[3] = v1;
 }
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+const char pawnCollectionSet[] = "COLLECTION SET";
+const char pawnCollectionSingle[] = "SINGLE";
+const char pawnItemSet[] = "ITEM SET";
+const char pawnItemSingle[] = "SINGLE";
+#else
+const char pawnCollectionSet[] = "\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa1\xa1\xa5\xbb\xa5\xc3\xa5\xc8";
+const char pawnCollectionSingle[] = "\xc3\xb1\xc9\xca";
+const char pawnItemSet[] = "\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0\xa1\xa1\xa5\xbb\xa5\xc3\xa5\xc8";
+const char pawnItemSingle[] = "\xc3\xb1\xc9\xca";
+#endif
+
 // @verified - d
 void PawnPaneTitle(PawnLegacyDrawState *draw) {
     LegacySpritePacket packet;
@@ -263,6 +273,11 @@ void PawnPaneTitle(PawnLegacyDrawState *draw) {
     std::int32_t *modeLabel, *shopLabel;
     const char *mode;
     std::int32_t x, y, remaining, titleWidth, margin, row, i;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    const std::int32_t shopWidth = 256;
+#else
+    const std::int32_t shopWidth = 128;
+#endif
     while (draw) {
         item = draw->view & 1;
         set = draw->view & 2;
@@ -283,12 +298,11 @@ void PawnPaneTitle(PawnLegacyDrawState *draw) {
         packet.quad.flags |= 0x400U;
         if (*shopLabel == -1)
             *shopLabel = CreateCenteredWindowTextSurface(
-                static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, title, 128, 0xffff, 0xf000, 1);
+                static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, title, shopWidth, 0xffff, 0xf000, 1);
         if (set)
-            mode = item ? "\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0\xa1\xa1\xa5\xbb\xa5\xc3\xa5\xc8" :
-                          "\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa1\xa1\xa5\xbb\xa5\xc3\xa5\xc8";
+            mode = item ? pawnItemSet : pawnCollectionSet;
         else
-            mode = item ? "\xc3\xb1\xc9\xca\0" : "\xc3\xb1\xc9\xca";
+            mode = item ? pawnItemSingle : pawnCollectionSingle;
         for (i = 0; mode[i]; ++i)
             text[i] = mode[i];
         text[i] = 0;
@@ -296,8 +310,13 @@ void PawnPaneTitle(PawnLegacyDrawState *draw) {
             *modeLabel = CreateCenteredWindowTextSurface(
                 static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, text, 512, 0xffff, 0xf000, 1);
         titleWidth = 0;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        for (i = 0; title[i]; ++i)
+            titleWidth += 17;
+#else
         for (i = 0; title[i]; i += 2)
             titleWidth += 34;
+#endif
         margin = (width - titleWidth) / 128;
         y = titleOffset + 8 + top - scroll + 8;
         remaining = width / 64;
@@ -343,7 +362,11 @@ void PawnPaneTitle(PawnLegacyDrawState *draw) {
             sprite.flags = 0;
             sprite.rotation = 0;
             sprite.icon = static_cast<std::uint16_t>(*shopLabel);
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+            sprite.width = shopWidth;
+#else
             sprite.width = static_cast<std::int16_t>(titleWidth);
+#endif
             sprite.height = 34;
             sprite.alignment = 9;
             PrepareDrawTextureWithMode(sprite);
@@ -385,20 +408,13 @@ void PawnPaneBackground(PawnLegacyDrawState *draw, std::int32_t maskHeight) {
     AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, height - maskHeight + top, width, maskHeight);
     DrawLegacyColourPacket(packet, 2.0f);
 }
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const std::uint16_t pawnArrowEnds[2] = {1283, 1281};
 const std::uint16_t pawnArrowMiddles[2] = {1284, 1282};
-#endif
 void PawnArrows(std::int32_t x, std::int32_t y, std::uint32_t mode) {
     LegacyIconSprite sprite;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    const std::uint16_t ends[2] = {1283, 1281};
-    const std::uint16_t middles[2] = {1284, 1282};
-#else
     std::uint16_t ends[2], middles[2];
     memcpy(ends, pawnArrowEnds, sizeof(ends));
     memcpy(middles, pawnArrowMiddles, sizeof(middles));
-#endif
     if (mode > 1)
         return;
     InitializeLegacyIconSprite(sprite);
@@ -445,15 +461,6 @@ void PawnActionButtons(PawnLegacyDrawState *draw, std::uint32_t arrows) {
         draw->actionLabels[0] = SetupUIElement(textTask, pawnConfirmText, 256, 0xffff, 0xf000, 0);
     if (draw->actionLabels[2] == -1)
         draw->actionLabels[2] = SetupUIElement(textTask, pawnBackText, 256, 0xffff, 0xf000, 0);
-#elif SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (draw->actionLabels[0] == -1)
-        draw->actionLabels[0] = SetupUIElement(textTask, "\xb7\xe8", 256, 0xffff, 0xf000, 1);
-    if (draw->actionLabels[1] == -1)
-        draw->actionLabels[1] = SetupUIElement(textTask, "\xc4\xea", 256, 0xffff, 0xf000, 1);
-    if (draw->actionLabels[2] == -1)
-        draw->actionLabels[2] = SetupUIElement(textTask, "\xcc\xe1", 256, 0xffff, 0xf000, 1);
-    if (draw->actionLabels[3] == -1)
-        draw->actionLabels[3] = SetupUIElement(textTask, "\xa4\xeb", 256, 0xffff, 0xf000, 1);
 #else
     if (draw->actionLabels[0] == -1)
         draw->actionLabels[0] = SetupUIElement(textTask, pawnConfirmText, 256, 0xffff, 0xf000, 1);
@@ -507,12 +514,14 @@ void PawnActionButtons(PawnLegacyDrawState *draw, std::uint32_t arrows) {
         arrows >>= 1;
     }
 }
-#if SHENMUE_TARGET_S2_DC_JP_1001
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+const char pawnTotalText[] = "Total :";
+#else
 const char pawnTotalText[] = "\xb9\xe7\xb7\xd7\xa1\xa7";
 #endif
 void PawnSingleItemDetails(std::int32_t priceCount, const PawnItemPrice *prices, PawnLegacyDrawState *draw, const std::uint16_t *items,
     const std::int16_t *quantities, std::int32_t itemCount, std::int32_t cursor) {
-#if SHENMUE_TARGET_S2_DC_JP_1001
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int32_t panelOffset = 32;
     const std::uint32_t backgroundColour = 0xff000f3cU;
     const std::uint32_t borderColour = 0xff00134eU;
@@ -557,12 +566,12 @@ void PawnSingleItemDetails(std::int32_t priceCount, const PawnItemPrice *prices,
         if (draw->actionLabels[4] == -1)
             draw->actionLabels[4] = SetupUIElement(
                 static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
-#if SHENMUE_TARGET_S2_DC_JP_1001
-                pawnTotalText,
+                pawnTotalText, 256, 0xffff, 0xf000,
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+                0);
 #else
-                "\xb9\xe7\xb7\xd7\xa1\xa7",
+                1);
 #endif
-                256, 0xffff, 0xf000, 1);
         sprite.x = 126 + panelOffset;
         sprite.y = 408;
         sprite.width = 300;
@@ -574,7 +583,24 @@ void PawnSingleItemDetails(std::int32_t priceCount, const PawnItemPrice *prices,
         std::int32_t total = static_cast<std::int32_t>(CalculatePawnSelectedItemsPrice(priceCount, prices, items, quantities, itemCount));
         if (total < 0)
             total = 0;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        std::int32_t divisor = 10;
+        std::int32_t digits = 1;
+        if (total / divisor) {
+            digits = 2;
+            do {
+                divisor *= 10;
+                if (divisor > 1000000)
+                    break;
+                if (total / divisor == 0)
+                    break;
+                ++digits;
+            } while (true);
+        }
+        position.x = 332.0f + static_cast<float>(digits * 12);
+#else
         position.x = 254 + panelOffset;
+#endif
         position.y = 424;
         DrawMoneyAmount(&position, contentDepth, total, 2, 0xff656565U, 1.2f);
     } else {
@@ -583,7 +609,13 @@ void PawnSingleItemDetails(std::int32_t priceCount, const PawnItemPrice *prices,
         const std::int32_t remaining = static_cast<std::int32_t>(GetItemState(item)) - quantities[index];
         std::uint32_t colour;
         if (quantities[index] != -256) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+            position.x = 170;
+            const float priceScale = 1.0f;
+#else
             position.x = 126 + panelOffset * 3 / 2;
+            const float priceScale = 1.3f;
+#endif
             position.y = 424;
             std::int32_t price = 0;
             for (std::int32_t row = 0; row < priceCount; ++row)
@@ -591,14 +623,18 @@ void PawnSingleItemDetails(std::int32_t priceCount, const PawnItemPrice *prices,
                     price = prices[row].price;
                     break;
                 }
-            DrawMoneyAmount(&position, contentDepth, price, 2, 0xff656565U, 1.3f);
+            DrawMoneyAmount(&position, contentDepth, price, 2, 0xff656565U, priceScale);
             DrawLegacyItemQuantity(474.48f + panelOffset, 424, remaining, contentDepth);
             colour = 0x656565U;
         } else {
             PAWN_CLEAR_PACKET(packet);
             packet.colour = 0xffffffffU;
             packet.quad.flags |= 0x400U;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+            TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(5), 169, 424, 64, 28, 0.8f, 1, 0);
+#else
             TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(5), 150 + panelOffset, 424, 64, 28, 1, 1, 0);
+#endif
             packet.uv[0] = .5f;
             packet.uv[1] = .3359375f;
             packet.uv[2] = 1;

@@ -45,6 +45,7 @@ std::int16_t HandSignedAngle(std::uint16_t bits);
 
 extern const char handModelSuffixes[2][8];
 const char handModelSuffixes[2][8] = {"_TL.MT7", "_TR.MT7"};
+static const char handDirectModelSuffixes[2][8] = {"_UL.MT7", "_UR.MT7"};
 
 std::int32_t CompareCharacterTableTokens(const char *left, const char *right);
 
@@ -351,11 +352,11 @@ void AttachCharacterHandComponents(Character *character, const char *left, const
     } else if (names[0][0]) {
         std::uint8_t selector = 0;
         CharacterHandComponent *hand = 0;
-        if (!CompareCharacterTableTokens(names[0] + 3, "_UL.MT7")) {
+        if (!CompareCharacterTableTokens(names[0] + 3, handDirectModelSuffixes[0])) {
             selector = 3;
             hand = static_cast<CharacterHandComponent *>(AllocateModelComponent(character, CHARACTER_LEFT_HAND, sizeof(CharacterHandComponent), UpdateHand));
             SetModelComponentCleanup(character, CHARACTER_LEFT_HAND, CleanupHand);
-        } else if (!CompareCharacterTableTokens(names[0] + 3, "_UR.MT7")) {
+        } else if (!CompareCharacterTableTokens(names[0] + 3, handDirectModelSuffixes[1])) {
             selector = 4;
             hand = static_cast<CharacterHandComponent *>(AllocateModelComponent(character, CHARACTER_RIGHT_HAND, sizeof(CharacterHandComponent), UpdateHand));
             SetModelComponentCleanup(character, CHARACTER_RIGHT_HAND, CleanupHand);
@@ -773,10 +774,12 @@ void UpdateHandGripBounds(CharacterHandComponent *hand) {
     } else {
         BuildHandGripGeometry(hand, model);
         UpdateMeshHandGripBounds(hand);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         for (group = 0; group < 5; ++group) {
             SetDebugScreenTextPosition(30, group + 7);
             shenmue_s2_event_DebugLogToScreen("%0*.5f", 11, hand->pose.bounds[group]);
         }
+#endif
     }
     PopCurrentMatrix(1);
 }
@@ -1643,7 +1646,7 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
                 hand->primaryNode = hand->primaryNode->child;
         } else {
             char directory[32], filename[16];
-            std::sprintf(directory, "scene/%02ld/model/hand", g_actNumber);
+            std::sprintf(directory, "scene/%02d/model/hand", static_cast<int>(g_actNumber));
             std::strcpy(filename, hand->filename);
             MT7Model *model = QueryHandModelCacheNullsub(filename);
             if (!model) {

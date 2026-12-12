@@ -26,6 +26,8 @@
 #include "s2/help_icon_dc.hpp"
 #include "s2/inventory_dc.hpp"
 #include "s2/npc_data_dc.hpp"
+#include "s2/weather.hpp"
+#include "s2/frame_dc.hpp"
 #include "s2/pause.hpp"
 #include "s2/sound_program.hpp"
 #include "s2/ui_state_dc.hpp"
@@ -258,7 +260,9 @@ void ReleaseGaugeTextures();
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
  // namespace
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool OpenSelectedItemLook(std::int16_t item, std::int32_t mode);
+#endif
 bool OpenItemLook(std::int32_t item);
 void ICSU_CtrlItemLook_Callback(void *);
 static void icsuMoveRotateAdjustItemScale();
@@ -346,7 +350,11 @@ bool LoadGaugeTextures() {
  // namespace
 
 void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static MemoModelDrawContext itemLookDraw = {};
+#else
+static MemoMatrixDrawContext itemLookDraw = {};
+#endif
 std::uint8_t helpGetCurrentIconIdx(std::int32_t slot);
 void *SafeTryLoadFile(const char *directory, const char *filename, shen_name allocationName, std::uint32_t requiredHeapBytes);
 void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
@@ -368,6 +376,9 @@ void ICSU_InitItemLook_Callback(void *) {
     g_itemLookState.model = 0;
     g_itemLookState.lightYaw = 0;
     g_itemLookShortcutRequest = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_itemLookState.restoreNpcLoad = 0;
+#endif
     HLib::SetCurrentTaskTo(ICSU_CtrlItemLook_Callback);
 }
 
@@ -383,6 +394,10 @@ void UpdateSelectedItemStateFlag(std::int16_t item) {
 }
 
 
+static const char itemLookGFormat[] = "%sG.MT7";
+static const char itemLookIFormat[] = "%sI.MT7";
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool OpenSelectedItemLook(std::int16_t item, std::int32_t) {
     return OpenItemLook(item);
 }
@@ -390,20 +405,45 @@ bool OpenSelectedItemLook(std::int16_t item, std::int32_t) {
 
 // @verified - d
 bool OpenItemLook(std::int32_t item) {
+#else
+bool OpenItemLook(std::int32_t item) {
+    return OpenSelectedItemLook(item, 1);
+}
+
+bool OpenSelectedItemLook(std::int32_t item, std::int32_t mode) {
+#endif
     const char *const model = GetInventoryItemModel(static_cast<std::uint32_t>(item));
     Filepath_Gen(FilepathGenMode::ItemDirectory);
-    if (!model)
-        return false;
-    char filename[32];
-    if (hasItemRegistered(static_cast<std::uint32_t>(item)) & 0x20U)
-        ::sprintf(filename, "%sG.MT7", model);
-    else
-        ::sprintf(filename, "%sI.MT7", model);
-    g_itemLookState.selectedItem = static_cast<std::uint32_t>(item);
-    g_itemLookState.phase = 2;
-    g_itemLookState.itemFlags = hasItemRegistered(static_cast<std::uint32_t>(item));
-    icsToggleIconState(0, 1);
-    return true;
+    if (model) {
+        char filename[32];
+        if (hasItemRegistered(static_cast<std::uint32_t>(item)) & 0x20U)
+            ::sprintf(filename, itemLookGFormat, model);
+        else
+            ::sprintf(filename, itemLookIFormat, model);
+        g_itemLookState.selectedItem = static_cast<std::uint32_t>(item);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        g_itemLookState.phase = 2;
+#else
+        g_itemLookState.phase = 3;
+#endif
+        g_itemLookState.itemFlags = hasItemRegistered(static_cast<std::uint32_t>(item));
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        g_itemLookState.mode = mode;
+        g_itemLookState.npcLoadState = GetNpcNewLoadState();
+        EV_ResetFreeTalkFlags();
+        EV_NPC_NewLoadSw(0);
+        g_itemLookState.restoreNpcLoad = 1;
+#endif
+        icsToggleIconState(0, 1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (g_itemLookState.pad) {
+            if (!IsPadControlEntryBound(g_itemLookState.pad))
+                g_itemLookState.previousPad = BindPadControlEntry(g_itemLookState.pad);
+        }
+#endif
+        return true;
+    }
+    return false;
 }
 
 
@@ -422,10 +462,16 @@ static bool LoadItemModel(NativeItemLookState *look) {
     if (model) {
         char filename[32];
         if (look->itemFlags & 0x20U)
-            ::sprintf(filename, "%sG.MT7", model);
+            ::sprintf(filename, itemLookGFormat, model);
         else
-            ::sprintf(filename, "%sI.MT7", model);
+            ::sprintf(filename, itemLookIFormat, model);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         void *const file = SafeTryLoadFile(directory, filename, SHEN_NAME(ITEM), 0);
+#else
+        void *const file = shenLoadFile(directory, filename, SHEN_NAME(ITEM));
+        EV_NPC_NewLoadSw(look->npcLoadState);
+        g_itemLookState.restoreNpcLoad = 0;
+#endif
         if (!file)
             return false;
         look->model = InitializeMT7Model(file);
@@ -446,6 +492,20 @@ static void CalculateItemLookSinCos(std::int32_t angle, float *sine, float *cosi
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static std::int16_t itemInspectAngles[5][2] = {{0, 330}, {0, 0}, {350, 330}, {10, 330}, {0, 30}};
+
+static void SetItemInspectPosition(NativeItemLookState *look) {
+    Vector3 view;
+    UnprojectViewPointToWorld(0.0f, 0.0f, -0.14999999105930328f, &view);
+    look->eventPosition.x = view.x;
+    look->eventPosition.z = view.z;
+    look->eventPosition.y = view.y;
+    look->worldYaw = -camCtrlGetNextRotY();
+    look->lightYaw = 0;
+}
+#endif
+
 static void SetupItemInspectTransform(NativeItemLookState *look) {
     const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     Character *const player = control->ryo;
@@ -465,6 +525,7 @@ static void SetupItemInspectTransform(NativeItemLookState *look) {
     look->root->rotation.z &= 0xffff;
     g_itemLookRotation.x = g_itemLookRotation.y = g_itemLookRotation.z = 0;
     if (look->itemFlags & 8U) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         Vector3 view;
         UnprojectViewPointToWorld(0.0f, 0.0f, -viewOffset, &view);
         look->eventPosition.x = view.x;
@@ -472,14 +533,33 @@ static void SetupItemInspectTransform(NativeItemLookState *look) {
         look->eventPosition.y = view.y;
         look->worldYaw = -camCtrlGetNextRotY();
         look->lightYaw = 0;
+#else
+        SetItemInspectPosition(look);
+#endif
         g_itemLookRotation.x = 0xeaab;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         look->scale = 0.94f;
+#else
+        look->scale = look->maximumScale;
+#endif
         return;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(look->itemFlags & 4U)) {
         g_itemLookRotation.y = 0x1555;
         g_itemLookRotation.x = -3640;
     }
+#else
+    std::int32_t preset = (look->itemFlags >> 8U) & 7U;
+    if (preset > 4)
+        preset = 0;
+    g_itemLookRotation.x = static_cast<std::int32_t>((itemInspectAngles[preset][0] * 8192) / 45.0f) & 0xffff;
+    g_itemLookRotation.y = static_cast<std::int32_t>((itemInspectAngles[preset][1] * 8192) / 45.0f) & 0xffff;
+    if (look->mode == 1) {
+        SetItemInspectPosition(look);
+        return;
+    }
+#endif
     look->worldYaw = static_cast<std::uint16_t>(-yaw);
     look->eventPosition.y += 1.6f;
     float sine, cosine;
@@ -502,10 +582,20 @@ void ICSU_CtrlItemLook_Callback(void *) {
     switch (static_cast<std::int16_t>(g_itemLookState.phase)) {
     case 0:
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 3:
+        g_itemLookState.phase = 4;
+        break;
+    case 4:
+        g_itemLookState.phase = 2;
+        break;
+#endif
     case 2:
         if (LoadItemModel(&g_itemLookState)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (g_itemLookState.pad && !IsPadControlEntryBound(g_itemLookState.pad))
                 g_itemLookState.previousPad = BindPadControlEntry(g_itemLookState.pad);
+#endif
             g_itemLookState.phase = 1;
             camCtrlGetNextCamPos(&g_itemLookState.eye);
             camCtrlGetTargetPosition(&g_itemLookState.target);
@@ -532,6 +622,9 @@ void ICSU_CtrlItemLook_Callback(void *) {
                 SetHelpIconMenuFlags(helpFlags);
             else
                 AddHelpIconMenuFlags(helpFlags);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            g_itemLookState.weatherMode = SetWeatherLightManager(0);
+#endif
             SetupItemInspectTransform(&g_itemLookState);
             camCtrlSetTargetPosition(g_itemLookState.eventPosition);
         } else {
@@ -554,7 +647,7 @@ static void icsuMoveRotateAdjustItemScale() {
     std::int32_t item, step;
     std::uint32_t prompt, accept;
     std::int32_t *yaw;
-    float *rootY;
+    float *rootX;
     prompt = 0x200;
     accept = 0;
     item = static_cast<std::int16_t>(g_itemLookState.selectedItem);
@@ -563,7 +656,10 @@ static void icsuMoveRotateAdjustItemScale() {
     zoom *= 0.02f;
     yaw = &g_itemLookRotation.y;
     step = 256;
-    rootY = 0;
+    rootX = 0;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    float verticalStep = 0.01f;
+#endif
     std::uint16_t held = ctrlGetPadInputBuffer0(g_itemLookState.pad)->held;
     std::uint16_t pressed = ctrlGetPadInputBuffer0(g_itemLookState.pad)->pressedPriority;
     if (g_itemLook->itemFlags & 4U) {
@@ -573,11 +669,19 @@ static void icsuMoveRotateAdjustItemScale() {
         step = -256;
         held &= 0xcfffU;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_itemLook->itemFlags & 0x40U)
+        rootX = &g_itemLookState.root->position.x;
+#endif
     pressed |= GetItemSelectorTemporaryStatus(1);
     SetItemSelectorTemporaryStatus(1, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (g_itemLookShortcutRequest)
         prompt |= 0x400U;
     else if (GetItemStateFlags(static_cast<std::uint32_t>(item)) & 2U)
+#else
+    if (!g_itemLookShortcutRequest && (GetItemStateFlags(static_cast<std::uint32_t>(item)) & 2U))
+#endif
         accept |= 0x400U;
     RequestHelpIconSelection(prompt | accept);
     if (pressed & accept) {
@@ -586,6 +690,19 @@ static void icsuMoveRotateAdjustItemScale() {
         SetItemSelectorDelayedResult(2);
         return;
     }
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState >= 0) {
+        if (g_renderCallbackState) {
+            step = static_cast<std::int32_t>(step * 1.2f);
+            verticalStep *= 1.2f;
+            zoom *= 1.2f;
+        } else {
+            step = 0;
+            zoom = 0.0f;
+            verticalStep = 0.0f;
+        }
+    }
+#endif
     if (pressed & prompt) {
         if (g_itemLookShortcutRequest)
             ExecuteAicaCommand(0x100ab, 0, 0);
@@ -597,16 +714,29 @@ static void icsuMoveRotateAdjustItemScale() {
             g_itemLookRotation.x -= step;
         if (held & 0x2000U)
             g_itemLookRotation.x += step;
-        if (rootY) {
+        if (rootX) {
             if (held & 0x8000U) {
-                *rootY -= 0.01f;
-                if (!(*rootY > -0.14f))
-                    *rootY = -0.14f;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                *rootX -= verticalStep;
+#else
+                *rootX -= 0.01f;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                if (!(*rootX > -0.14f))
+                    *rootX = -0.14f;
+#else
+                if (!(*rootX > -0.21f))
+                    *rootX = -0.21f;
+#endif
             }
             if (held & 0x4000U) {
-                *rootY += 0.01f;
-                if (!(0.21f > *rootY))
-                    *rootY = 0.21f;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                *rootX += verticalStep;
+#else
+                *rootX += 0.01f;
+#endif
+                if (!(0.21f > *rootX))
+                    *rootX = 0.21f;
             }
         } else {
             if (held & 0x8000U)
@@ -615,11 +745,14 @@ static void icsuMoveRotateAdjustItemScale() {
                 *yaw -= step;
         }
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_itemLookState.root->rotation.x &= 0xffff;
     g_itemLookState.root->rotation.y &= 0xffff;
     g_itemLookState.root->rotation.z &= 0xffff;
+#endif
     if (held & 0x80U) {
         float limit = g_itemLookState.maximumScale;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const MT7MeshHeader *const mesh = static_cast<MT7MeshHeader *>(g_itemLookState.root->mesh);
         if (mesh) {
             const float radius = mesh->radius;
@@ -627,6 +760,7 @@ static void icsuMoveRotateAdjustItemScale() {
             if (!(fit > limit))
                 limit = fit;
         }
+#endif
         g_itemLookState.scale += zoom;
         if (!(limit > g_itemLookState.scale))
             g_itemLookState.scale = limit;
@@ -650,22 +784,42 @@ static void icsuRenderItem() {
     rotation.z = g_itemLookRotation.z;
     itemLookDraw.root = g_itemLookState.root;
     matrix_stack::Matrix4x4_Push(0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     matrix_stack::LoadMatrix(camCtrlGetViewMatrix(0));
+#else
+    Matrix4x4::SetActiveTransform(camCtrlGetViewMatrix(0));
+#endif
     Matrix4x4::preTranslate(0.0f, 0.0f, -0.2f);
     Matrix4x4::RotateAroundZ_Wrapper(rotation.z);
     Matrix4x4::RotateAroundY_Wrapper(rotation.y);
     Matrix4x4::RotateAroundX_Wrapper(rotation.x);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     matrix_stack::GetTranslation(&itemLookDraw.position);
     Matrix4x4 transform;
     matrix_stack::GetMatrix(&transform);
     PopCurrentMatrix(1);
     ExtractMatrixEulerAnglesFixed(&transform, &itemLookDraw.rotation);
+#else
+    Matrix4x4::Scale(g_itemLookState.scale, g_itemLookState.scale, g_itemLookState.scale);
+    matrix_stack::GetMatrix(&itemLookDraw.matrix);
+    PopCurrentMatrix(1);
+#endif
     itemLookDraw.scale = g_itemLookState.scale;
     itemLookDraw.style = g_itemLookState.lightYaw;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     itemLookDraw.colour.x = 2.0f;
+#else
+    itemLookDraw.colour.x = 1.0f;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     itemLookDraw.colour.y = 0.5f;
     itemLookDraw.colour.z = 0.5f;
     itemLookDraw.colour.w = 0.5f;
+#else
+    itemLookDraw.colour.y = 0.7f;
+    itemLookDraw.colour.z = 0.7f;
+    itemLookDraw.colour.w = 0.7f;
+#endif
     HLib::ExecuteCallbackNow(DrawReflectorBoardContext, &itemLookDraw);
 }
 
@@ -698,7 +852,15 @@ void CloseItemLook() {
     if (g_itemLookState.pad && IsPadControlEntryBound(g_itemLookState.pad))
         BindPadControlEntry(g_itemLookState.previousPad);
     g_itemLookState.phase = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetWeatherLightManager(g_itemLookState.weatherMode);
+#endif
     icsToggleIconState(0, 0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_itemLookState.restoreNpcLoad)
+        EV_NPC_NewLoadSw(g_itemLookState.npcLoadState);
+    g_itemLookState.restoreNpcLoad = 0;
+#endif
 }
 
 

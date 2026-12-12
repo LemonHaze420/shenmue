@@ -35,12 +35,10 @@ void ResetNpcColdState();
 
 NpcFileState g_npcFileState;
 
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const char npcDirectoryFormat[] = "scene/%02d/npc";
-#endif
 
 static const char *npcDefaultBinaryFilenames[5] = {"NPC.BIN", "NPC.BIN", "NPC.BIN", "NPC_YUAN.BIN", "NPC.BIN"};
-static const char *npcAreaBinaryFilenames[6] = {"NPC.BIN", "NPC.BIN", "NPC.BIN", "NPC_Q100.BIN", "NPC_KRN1.BIN", 0};
+static const char *npcAreaBinaryFilenames[5] = {"NPC.BIN", "NPC.BIN", "NPC.BIN", "NPC_Q100.BIN", "NPC_KRN1.BIN"};
 
 std::byte *npcHumanIndex = SHENMUE_NPC_NULL;
 
@@ -307,7 +305,9 @@ void NPC_Route_Control() {
 void EV_LoadNPCTable(const char *filename) {
     if (!npcPendingRegistryTask)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     EV_ResetFreeTalkFlags();
+#endif
     LoadCurrentNpcSchedule(filename, 0);
 }
 #endif
@@ -494,11 +494,7 @@ void LoadNpcMotionClipFile(const char *filename, std::int32_t slot, std::uint16_
 void LoadNpcMotionClipFile(const char *filename, std::int32_t slot) {
 #endif
     char directory[64];
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::sprintf(directory, "scene/%02d/npc", static_cast<int>(g_loadedActNumber));
-#else
     std::sprintf(directory, npcDirectoryFormat, static_cast<int>(g_loadedActNumber));
-#endif
     std::uint32_t *cursor = static_cast<std::uint32_t *>(ReadFile(directory, filename, shen_name(NPC_MOTION_CLIP_MEMORY)));
     if (!cursor)
         return;
@@ -520,7 +516,7 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
     NpcAreaProfile *profile = 0;
     std::int32_t selected = 0;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::sprintf(directory, "scene/%02d/npc", static_cast<int>(g_loadedActNumber));
+    std::sprintf(directory, npcDirectoryFormat, static_cast<int>(g_loadedActNumber));
 #endif
     std::byte *const storage = static_cast<std::byte *>(shenLoadFile("misc", "npcarea.bin", shen_name(NPC_AREA_PROFILE_MEMORY)));
     const std::int32_t version = *reinterpret_cast<const std::int32_t *>(storage);
@@ -688,17 +684,30 @@ void ClearNpcHumanSlots() {
 // @verified - d
 void AllocateNPCH() {
     char directory[32];
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::sprintf(directory, "scene/%02d/npc", g_loadedActNumber);
-#else
     std::sprintf(directory, npcDirectoryFormat, g_loadedActNumber);
-#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     npcHumanIndex = static_cast<std::byte *>(ReadFile(directory, "HUMANS.idx", NPC_HUMAN_INDEX_MEMORY));
     HLib::SetTaskDataMotionFlag(npcHumanIndex);
     npcHumanSlots = static_cast<NpcHumanPakSlot *>(
         HLib::AllocateStaticOrDynamicBlock(*reinterpret_cast<const std::uint32_t *>(npcHumanIndex) * sizeof(NpcHumanPakSlot), NPC_HUMAN_SLOT_MEMORY));
+#else
+    npcHumanIndex = static_cast<std::byte *>(shenLoadFile(directory, "HUMANS.idx", NPC_HUMAN_INDEX_MEMORY));
+    HLib::SetTaskDataMotionFlag(npcHumanIndex);
+    npcHumanSlots = static_cast<NpcHumanPakSlot *>(
+        HLib::AllocateTaskData(*reinterpret_cast<const std::uint32_t *>(npcHumanIndex) * sizeof(NpcHumanPakSlot), NPC_HUMAN_SLOT_MEMORY));
+#endif
     HLib::SetTaskDataMotionFlag(npcHumanSlots);
     ClearNpcHumanSlots();
+}
+
+// @verified - d
+void npcSetupHumans() {
+    char directory[32];
+    std::sprintf(directory, npcDirectoryFormat, static_cast<int>(g_loadedActNumber));
+    npcHumansAfs = MountPakAfs(directory, "HUMANS.afs");
+    SetupPakSpace(1024);
+    ClearNpcHumanSlots();
+    npcHumansReady = 1;
 }
 
 // @verified - d
@@ -719,11 +728,7 @@ void InitializeNpcEntryStorage() {
 // @verified - d
 bool npcInitDataInternal() {
     char directory[64];
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::sprintf(directory, "scene/%02d/npc", g_loadedActNumber);
-#else
     std::sprintf(directory, npcDirectoryFormat, g_loadedActNumber);
-#endif
     g_npcFileState.capacity = shenOpenFile(directory, npcDefaultBinaryFilenames[g_loadedActNumber]);
     g_npcFileState.binaryStorage = static_cast<std::byte *>(HLib::AllocateStaticOrDynamicBlock(g_npcFileState.capacity, NPC_BINARY_MEMORY));
     HLib::SetTaskDataMotionFlag(g_npcFileState.binaryStorage);

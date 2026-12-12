@@ -251,7 +251,11 @@ std::int32_t g_shadowRenderingEnabled = 1;
 float g_shadowDistanceFadeWidth = 1.0f;
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 ShadowShapeCacheEntry g_shadowShapeCache[8];
+#else
+ShadowShapeCacheEntry g_shadowShapeCache[4];
+#endif
 std::int32_t g_shadowShapeCacheCount;
 ShadowShapeNode *g_shadowChestShape;
 ShadowShapeNode *g_shadowArmShape;
@@ -353,6 +357,7 @@ std::int32_t g_shadowVolumesDisabled = 0;
 std::int32_t g_shadowStrengthLimit = 999;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t g_characterShadowStrength = -1;
+std::int32_t g_skipStrongestProjectedShadow = 0;
 #endif
 ShadowVolume *g_mapShadowVolumes[2] = {};
 ShadowModelCacheEntry g_shadowModelCache[10];
@@ -366,11 +371,15 @@ MT7Node *g_shadowSprite;
 void SetNaviTaskEnabled(std::int32_t enabled);
 #endif
 
+static const char chestShapeName[] = "SYD_MUNE";
+static const char shadowModelDirectory[] = "misc";
+
 // @verified - d
 void InitSYD() {
+    static const char armShapeName[] = "SYD_UDE0";
     g_shadowShapeCacheCount = 0;
-    g_shadowChestShape = LoadShadowShape("SYD_MUNE");
-    g_shadowArmShape = LoadShadowShape("SYD_UDE0");
+    g_shadowChestShape = LoadShadowShape(&chestShapeName[0]);
+    g_shadowArmShape = LoadShadowShape(&armShapeName[0]);
     std::byte *const memory = static_cast<std::byte *>(HLib::AllocateTaskData(97000, SHADOW_VERTEX_MEMORY));
     g_shadowDrawParameters.flags = 0;
     g_shadowDrawParameters.vertexCapacity = 1000;
@@ -574,8 +583,9 @@ void SetShadowPointLightMode(std::int32_t mode) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void MVTR_Reader() {
+    static const char volumeTag[] = "MVTR";
     MapInfoChunk *mapInfo = GetCurrentMapInfo();
-    std::int32_t *cursor = reinterpret_cast<std::int32_t *>(FindNativeChunk("MVTR", mapInfo));
+    std::int32_t *cursor = reinterpret_cast<std::int32_t *>(FindNativeChunk(&volumeTag[0], mapInfo));
     if (cursor)
         kmUseAnotherModifier(1);
     else
@@ -583,9 +593,11 @@ void MVTR_Reader() {
     SetShadowOpacityScale(0.5f);
     SetShadowPointLightMode(0);
     g_shadowParameter = 0.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t shapeCount = 0;
     std::int32_t placementCount = 0;
-    cursor = reinterpret_cast<std::int32_t *>(FindNativeChunk("MPMV", mapInfo));
+    static const char placementTag[] = "MPMV";
+    cursor = reinterpret_cast<std::int32_t *>(FindNativeChunk(&placementTag[0], mapInfo));
     if (cursor)
         cursor += 2;
     while (cursor) {
@@ -626,6 +638,11 @@ void MVTR_Reader() {
     while (g_mapShadowPlacements[placementCount++].shapeIndex >= 0)
         ;
     HLib::EnqueueTaskWithoutParameter(MapModifierVolumeTask_Callback, 10, 0, MAP_MODIFIER_VOLUME_TASK);
+#else
+    g_skipStrongestProjectedShadow = 1;
+    if (g_currentMap == SHEN_NAME4('Q', 'F', '4', '0') || g_currentMap == SHEN_NAME4('Q', 'F', '3', '9'))
+        g_skipStrongestProjectedShadow = 0;
+#endif
 }
 #else
 void MVTR_Reader() {
@@ -2088,22 +2105,26 @@ MT7Node *FindCachedShadowModel(const char *filename) {
 
 // @verified - d
 MT7Node *CreateShadowModel(const char *name) {
+    static const char sceneModelDirectory[] = "scene/%02d/model";
+    static const char mapModelDirectory[] = "scene/%02d/%c%c%c%c";
+    static const char characterModelDirectory[] = "/model/chara";
+    static const char modelFilename[] = "%s.MT7";
     char directory[64];
     char filename[16];
     std::int32_t skip;
     if (name[0] == '@') {
         skip = 1;
-        std::sprintf(directory, "scene/%02d/model", static_cast<int>(g_actNumber));
+        std::sprintf(directory, &sceneModelDirectory[0], static_cast<int>(g_actNumber));
     } else if (name[0] == '$') {
         skip = 1;
         const std::uint32_t map = static_cast<std::uint32_t>(g_currentMap);
-        std::sprintf(directory, "scene/%02d/%c%c%c%c", static_cast<int>(g_actNumber), static_cast<signed char>(map), static_cast<signed char>(map >> 8),
+        std::sprintf(directory, &mapModelDirectory[0], static_cast<int>(g_actNumber), static_cast<signed char>(map), static_cast<signed char>(map >> 8),
             static_cast<signed char>(static_cast<std::int32_t>(map << 8) >> 24), static_cast<signed char>(static_cast<std::int32_t>(map) >> 24));
     } else {
         skip = 0;
-        std::sprintf(directory, "/model/chara");
+        std::sprintf(directory, &characterModelDirectory[0]);
     }
-    std::sprintf(filename, "%s.MT7", name + skip);
+    std::sprintf(filename, &modelFilename[0], name + skip);
     MT7Node *model;
     if (GetPakLoadParams()) {
         model = LoadGameModel(pakLoadGetNext(), filename)->root;
@@ -2143,14 +2164,16 @@ void LoadShadowSprite() {
         for (std::int32_t character = 0; character < 16; ++character)
             entry->filename[character] = 0;
     }
-    void *const data = shenLoadFile("misc", "KAGE200G.MT7", SHADOW_SPRITE_MEMORY);
+    static const char shadowSpriteFile[] = "KAGE200G.MT7";
+    void *const data = shenLoadFile(&shadowModelDirectory[0], &shadowSpriteFile[0], SHADOW_SPRITE_MEMORY);
     g_shadowSprite = data ? ParseMT7ModelRoot(data, 0) : 0;
 }
 #endif
 
 // @verified - d
 void *LoadSYD() {
-    void *const source = shenLoadFile("misc", "SYD_S.MT7", SHARED_SHADOW_MEMORY);
+    static const char sharedShadowFile[] = "SYD_S.MT7";
+    void *const source = shenLoadFile(&shadowModelDirectory[0], &sharedShadowFile[0], SHARED_SHADOW_MEMORY);
     HLib::SetTaskDataMotionFlag(source);
     g_sydRoot = ParseMT7ModelRoot(source, 0);
     return source;
@@ -2172,8 +2195,10 @@ ShadowShapeNode *LoadShadowShape(const char *name) {
     ShadowShapeHeader *data = 0;
     char directory[16];
     char filename[16];
-    std::sprintf(directory, "misc");
-    std::sprintf(filename, "%s.MVS", name);
+    static const char shapeDirectory[] = "misc";
+    static const char shapeFilename[] = "%s.MVS";
+    std::sprintf(directory, &shapeDirectory[0]);
+    std::sprintf(filename, &shapeFilename[0], name);
     std::int32_t count = g_shadowShapeCacheCount;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (count > 8)
@@ -2191,7 +2216,7 @@ ShadowShapeNode *LoadShadowShape(const char *name) {
         const std::int32_t quotient = g_shadowShapeCacheCount / 10;
         const char tens = static_cast<char>(quotient + '0');
         const char ones = static_cast<char>(g_shadowShapeCacheCount + '0' - quotient * 10);
-        data = static_cast<ShadowShapeHeader *>(!std::strcmp(name, "SYD_MUNE") ?
+        data = static_cast<ShadowShapeHeader *>(!std::strcmp(name, &chestShapeName[0]) ?
                 CopyColdArchiveSection(
                     6, false, static_cast<std::uint32_t>(ones) << 24 | static_cast<std::uint32_t>(static_cast<std::uint8_t>(tens)) << 16 | 'V' << 8 | 'M') :
                 shenLoadFile(directory, filename,

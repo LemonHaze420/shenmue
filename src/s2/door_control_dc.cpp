@@ -3982,9 +3982,12 @@ void FinishDoorAuthorLeaf(shen_name subject) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const char doorDataDirectory[];
+
 // @verified - d
 static void LoadDoorNumberModels() {
-    MT7Model *const model = InitializeMT7Model(shenLoadFile("misc", "QRRNWA0G.MT7", shen_name(SHEN_NAME4('d', 'r', 'r', 'n'))));
+    static const char doorNumberFile[] = "QRRNWA0G.MT7";
+    MT7Model *const model = InitializeMT7Model(shenLoadFile(doorDataDirectory, &doorNumberFile[0], shen_name(SHEN_NAME4('d', 'r', 'r', 'n'))));
     MT7Node *node = model->root->child;
     for (std::int32_t index = 0; index < 10; ++index) {
         g_doorNumberModels[index] = node;

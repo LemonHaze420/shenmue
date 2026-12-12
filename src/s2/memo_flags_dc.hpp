@@ -22,6 +22,14 @@ typedef char Layout_memo_flags_dc_2[(offsetof(ConditionalMemoLine, ruby) == 16) 
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US)
 #ifdef __cplusplus
+struct MemoPageState {
+    std::int16_t selectedPage, latestPage, savedFlag;
+    std::uint16_t requestFlags;
+    std::int32_t category;
+    std::uint32_t categoryMask;
+};
+typedef char MemoPageStateSizeCheck[sizeof(MemoPageState) == 0x10 ? 1 : -1];
+extern MemoPageState *g_memoPageState;
 extern "C" {
 #endif
 extern const short memoLineFlags[135][10];

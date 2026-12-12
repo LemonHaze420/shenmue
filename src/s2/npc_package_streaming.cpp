@@ -634,7 +634,9 @@ void CoreNPCTask();
 std::int32_t ReleaseNpcScriptRouteSlot(shen_name name);
 std::int32_t CreateScriptNpcRouteSlot(shen_name name);
 void ResetNpcEntryToAreaPoint(NpcRouteLiveEntry *entry);
-void BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t GetNpcAreaPointAttachmentFlag(std::int32_t point);
+#endif
 std::int32_t MeasureNpcStreamCost(NpcRouteLiveEntry *entry);
 std::int32_t MeasureNpcReloadStreamCost(NpcRouteLiveEntry *entry);
 std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry);
@@ -4396,7 +4398,11 @@ void ResetNpcEntryToAreaPoint(NpcRouteLiveEntry *entry) {
     entry->localPosition = *GetNpcAreaPointPosition(entry->currentAreaPoint);
     entry->localPosition.x -= npcRouteOrigin.x;
     entry->localPosition.z -= npcRouteOrigin.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     entry->packedMoveFlags = (entry->packedMoveFlags & 0xff00U) | GetNpcAreaPointMoveFlags(entry->currentAreaPoint);
+#else
+    entry->packedMoveFlags = (entry->packedMoveFlags & 0x1ff00U) | GetNpcAreaPointMoveFlags(entry->currentAreaPoint);
+#endif
     if (entry->flags & 0xa000U)
         entry->localPosition.y = entry->forcedY;
     entry->worldPosition = entry->localPosition;
@@ -4404,6 +4410,11 @@ void ResetNpcEntryToAreaPoint(NpcRouteLiveEntry *entry) {
     entry->worldPosition.z += npcRouteOrigin.z;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     entry->previousPosition = entry->localPosition;
+#else
+    if (GetNpcAreaPointAttachmentFlag(entry->currentAreaPoint))
+        entry->flags |= 0x100000U;
+    else
+        entry->flags &= ~0x100000U;
 #endif
 }
 
@@ -4412,27 +4423,58 @@ void ResetNpcEntryToAreaPoint(NpcRouteLiveEntry *entry) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime) {
     ReplaceNpcStateCallback(entry, NpcAreaCompletionCallback);
     InitializeNpcAreaRoute(entry);
+#else
+std::int32_t BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime) {
+    std::int32_t count = 0;
+    if (!InitializeNpcAreaRoute(entry))
+        return 0;
+    ReplaceNpcStateCallback(entry, NpcAreaCompletionCallback);
+#endif
     entry->scheduleProgress = 3;
     entry->liveState = NpcLiveAreaRoute;
     if (GetNpcAreaPointRouteState(entry->currentAreaPoint)->flags & 8U)
         npcSlotFlags[entry->poolIndex] |= 4U;
     else
         npcSlotFlags[entry->poolIndex] &= ~4U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     while (InterpretNpcAreaCommand(entry, currentTime)) {
     }
+#else
+    while (InterpretNpcAreaCommand(entry, currentTime) && ++count != 64) {
+    }
+    return 1;
+#endif
 }
 
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern std::uint32_t npcColdResetMode;
+
+std::int32_t IsNpcGloballyBlocked(const NpcRouteLiveEntry *entry) {
+    if ((&entry->stateContext)->flags & 1U) {
+        if (((&entry->stateContext)->flags & 0x300U) || ((&entry->stateContext)->routeFlags & 0x10U))
+            return 0;
+        if (!(entry->flags & 0x4000000U))
+            return 1;
+    }
+    if (static_cast<std::uint8_t>(entry->scriptRecord[0x0b]) & 0x10U)
+        return 1;
+    return 0;
+}
+#endif
+
 // @verified - d
 std::int32_t MeasureNpcStreamCost(NpcRouteLiveEntry *entry) {
     if (entry->flags & 7U)
         return entry->streamCost;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (entry->flags & 0x28U)
         return 0;
     Vector3 position = entry->localPosition;
@@ -4441,13 +4483,20 @@ std::int32_t MeasureNpcStreamCost(NpcRouteLiveEntry *entry) {
             entry->localPosition.y = 0.0f;
         else if (entry->flags & 0x2000U)
             entry->localPosition.y = entry->forcedY;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         else if (!entry->attachedCharacter)
-#else
-        else if (!(entry->flags & 0x1000000U))
-#endif
             return 0;
     }
+#else
+    if (entry->flags & 0x20800028U)
+        return 0;
+    if (!npcColdResetMode && IsNpcGloballyBlocked(entry))
+        return 0;
+    Vector3 position = entry->localPosition;
+    if (entry->flags & 0x2000U)
+        entry->localPosition.y = entry->forcedY;
+    else if (!FindNpcIntersectionInScene(position, entry->packedMoveFlags) && !(entry->flags & 0x1000000U))
+        return 0;
+#endif
     return entry->streamCost;
 }
 
@@ -4457,6 +4506,7 @@ std::int32_t MeasureNpcStreamCost(NpcRouteLiveEntry *entry) {
 
 // @verified - d
 std::int32_t MeasureNpcReloadStreamCost(NpcRouteLiveEntry *entry) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (entry->flags & 7U)
         return entry->streamCost;
     if (entry->flags & 0x20000028U)
@@ -4467,15 +4517,31 @@ std::int32_t MeasureNpcReloadStreamCost(NpcRouteLiveEntry *entry) {
             entry->localPosition.y = 0.0f;
         else if (entry->flags & 0x2000U)
             entry->localPosition.y = entry->forcedY;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         else if (!entry->attachedCharacter)
-#else
-        else if (!(entry->flags & 0x1000000U))
-#endif
             return 0;
     }
+#else
+    if (entry->flags & 3U)
+        return entry->streamCost;
+    if (entry->flags & 0x20800028U)
+        return 0;
+    if (!npcColdResetMode && IsNpcGloballyBlocked(entry))
+        return 0;
+    Vector3 position = entry->localPosition;
+    if (entry->flags & 0x2000U)
+        entry->localPosition.y = entry->forcedY;
+    else if (!FindNpcIntersectionInScene(position, entry->packedMoveFlags) && !(entry->flags & 0x1000000U))
+        return 0;
+#endif
     if (((&entry->stateContext)->flags & 1U) && IsInsideNpcNoSpawnRadius(&entry->localPosition, 0.40000001f))
         return 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (*reinterpret_cast<std::int8_t *>(&entry->streamingCountdown)) {
+        if (--*reinterpret_cast<std::int8_t *>(&entry->streamingCountdown) > 0)
+            return 0;
+        *reinterpret_cast<std::int8_t *>(&entry->streamingCountdown) = 0;
+    }
+#endif
     entry->flags |= 0x1000U;
     RequestNpcStreamLoad(entry);
     return entry->streamCost;
@@ -5764,23 +5830,20 @@ static std::int32_t SetNpcStreamLifecycleState(NpcRouteLiveEntry *entry, std::in
 
 std::uint32_t npcColdResetMode = 1;
 
-std::uint32_t SetNpcColdResetMode(std::uint32_t mode) {
-    if (!mode && IsNpcRegistryTaskActive()) {
+std::int32_t ResetNpcColdStreams() {
+    if (IsNpcRegistryTaskActive()) {
         ReleaseNpcTransitionHumanPackages();
         NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
-        for (std::int32_t index = 0; index < npcAuthoredEntryCount; ++index, ++entry) {
-            if (entry->stateContext.flags & 1U) {
-                if ((entry->stateContext.flags & 0x300U) || (entry->stateContext.routeFlags & 0x10U))
-                    continue;
-                if (!(entry->flags & 0x4000000U)) {
-                    SetNpcStreamLifecycleState(entry, 1);
-                    continue;
-                }
-            }
-            if (static_cast<std::uint8_t>(entry->scriptRecord[0x0b]) & 0x10U)
+        for (std::int32_t index = 0; index < npcAuthoredEntryCount; ++index, ++entry)
+            if (IsNpcGloballyBlocked(entry))
                 SetNpcStreamLifecycleState(entry, 1);
-        }
     }
+    return 1;
+}
+
+std::uint32_t SetNpcColdResetMode(std::uint32_t mode) {
+    if (!mode)
+        ResetNpcColdStreams();
     npcColdResetMode = mode;
     return mode;
 }

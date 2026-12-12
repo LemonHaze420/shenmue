@@ -3278,7 +3278,9 @@ FieldDataRuntimePart *FindFieldDataPart(shen_name name) {
 
 std::int32_t ParseFieldData(void *data, shen_name name, std::int32_t relocate) {
     std::int32_t index = g_fieldPartCount;
-    if (!data || index >= 8 || FindFieldDataPart(name))
+    if (!data || index >= 8)
+        return -1;
+    if (FindFieldDataPart(name))
         return -1;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     FieldDataRoot *root;

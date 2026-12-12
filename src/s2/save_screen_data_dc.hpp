@@ -5,15 +5,36 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 namespace shenmue { namespace s2 {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 struct SaveScreenRow {
     std::uint32_t help;
     std::int8_t display, lcd, input, operation, accepted, cancelled, results[7], retained11, systemEnabled, retained13;
 };
 typedef char SaveScreenRowSizeCheck[sizeof(SaveScreenRow) == 20 ? 1 : -1];
 typedef char SaveScreenRowSystemOffsetCheck[offsetof(SaveScreenRow, systemEnabled) == 18 ? 1 : -1];
+#else
+struct SaveScreenRow {
+    std::int8_t display, descriptor, accepted, cancelled, results[7];
+};
+struct SaveTransitionDescriptor {
+    std::int8_t input, operation, blockSoftReset;
+};
+struct SaveTransitionTable {
+    const SaveScreenRow *rows;
+    std::int32_t count;
+};
+typedef char SaveScreenRowSizeCheck[sizeof(SaveScreenRow) == 11 ? 1 : -1];
+typedef char SaveTransitionDescriptorSizeCheck[sizeof(SaveTransitionDescriptor) == 3 ? 1 : -1];
+typedef char SaveTransitionTableSizeCheck[sizeof(SaveTransitionTable) == 8 ? 1 : -1];
+#endif
 static const std::int32_t saveScreenHelpFlags[7] = {4, 38, 2, 4, 0, 0, 0};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::int32_t saveScreenWarnings[19] = {0, 9, 14, 5, 11, 18, 4, 1, 10, 12, 13, 15, 16, 7, 19, 5, 3, 6, 17};
+#else
+static const std::int32_t saveScreenWarnings[23] = {0, 9, 14, 5, 11, 18, 4, 1, 8, 8, 10, 12, 13, 15, 16, 7, 20, 5, 3, 6, 17, 19, 2};
+#endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const SaveScreenRow saveDefaultRows[74] = {
     {38, 0, 0, 0, 1, -1, -1, {1, 3, -1, -1, -1, 16, 4}, 0, 0, 0},
     {38, 5, 0, 5, 0, 99, -1, {2, -1, -1, -1, -1, -1, -1}, 0, 1, 0},
@@ -245,6 +266,171 @@ static const SaveScreenRow saveLoadRows[76] = {
     {0, 17, 0, 5, 0, 75, -1, {-1, -1, -1, -1, -1, -1, -1}, 1, 1, 0},
     {0, 20, 0, 0, 0, -1, -1, {-1, -1, -1, -1, -1, -1, -1}, 0, 0, 0},
 };
+#else
+static const SaveTransitionDescriptor kSaveTransitionDescriptors[15] = {
+    {0, 0, 0},
+    {5, 0, 0},
+    {7, 0, 1},
+    {3, 0, 0},
+    {1, 0, 0},
+    {6, 0, 0},
+    {7, 3, 1},
+    {7, 4, 1},
+    {7, 7, 1},
+    {0, 9, 1},
+    {0, 8, 1},
+    {0, 10, 1},
+    {0, 1, 1},
+    {0, 6, 1},
+    {0, 5, 1},
+};
+
+static const SaveScreenRow kDefaultSaveScreen0Rows[1] = {
+    {0, 0, -3, -3, {-3, -3, -3, -3, -3, -3, -3}},
+};
+
+static const SaveScreenRow kLoadSaveScreen0Rows[1] = {
+    {21, 1, -3, -1, {-1, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveScreenRow kDefaultSaveScreen1Rows[3] = {
+    {0, 12, -1, -1, {-40, -35, -1, -1, -1, 1, -4}},
+    {0, 14, -1, -1, {-31, -1, -32, -1, -1, -5, 2}},
+    {11, 1, -6, -1, {-31, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveScreenRow kLoadSaveScreen1Rows[4] = {
+    {16, 3, 1, -36, {-1, -1, -1, -1, -1, -1, -1}},
+    {0, 12, -1, -1, {-40, -35, -1, -1, -1, 2, -4}},
+    {0, 14, -1, -1, {-31, -1, -32, -1, -1, -5, 3}},
+    {11, 1, -6, -1, {-31, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveScreenRow kSharedSaveScreen2Rows[12] = {
+    {15, 1, 1, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {0, 9, -1, -1, {-32, -1, -34, -1, -1, 2, -1}},
+    {1, 6, -1, -1, {-33, -1, -1, -1, 6, 3, -1}},
+    {1, 2, -1, -1, {-33, -1, -1, -1, 6, 4, -1}},
+    {1, 7, -1, -1, {-33, -1, -1, -1, 6, 5, -1}},
+    {1, 2, -1, -1, {-33, -1, -1, -1, 6, -9, -1}},
+    {10, 1, 7, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {20, 3, 8, 11, {-31, -1, -1, -1, -1, -1, -1}},
+    {0, 9, -1, -1, {9, 10, 10, -1, -1, 2, -1}},
+    {5, 1, 11, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {9, 1, 11, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {17, 3, -30, 7, {-31, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveScreenRow kSharedSaveScreen3Rows[15] = {
+    {0, 13, -1, -1, {-31, -35, -1, -1, -1, 1, 2}},
+    {23, 4, 3, -37, {-31, -1, -1, -1, -1, -1, -1}},
+    {13, 1, 4, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {2, 3, 5, 1, {-31, -1, -1, -1, -1, -1, -1}},
+    {14, 3, -7, -37, {-31, -1, -1, -1, -1, -1, -1}},
+    {1, 8, -1, -1, {-33, -35, 13, -1, 9, 6, 7}},
+    {1, 2, -1, -1, {-33, -35, 13, -1, 9, 7, -1}},
+    {1, 7, -1, -1, {-33, -35, 13, -1, 9, 8, -1}},
+    {1, 2, -1, -1, {-33, -35, 13, -1, 9, -9, -1}},
+    {10, 1, 10, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {20, 3, 11, 14, {12, -1, -1, -1, -1, -1, -1}},
+    {0, 11, -1, -1, {12, -1, 13, -1, -1, 5, -1}},
+    {5, 1, 14, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {9, 1, 14, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {17, 3, -30, 10, {-31, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveScreenRow kSharedSaveScreen4Rows[11] = {
+    {12, 3, 1, -5, {-31, -1, -1, -1, -1, -1, -1}},
+    {0, 10, -1, -1, {-31, -1, -38, -1, -1, 2, -1}},
+    {1, 6, -1, -1, {-33, -1, -1, -1, 5, 3, -1}},
+    {1, 2, -1, -1, {-33, -1, -1, -1, 5, 4, -1}},
+    {4, 1, -5, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {10, 1, 6, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {20, 3, 7, 10, {-31, -1, -1, -1, -1, -1, -1}},
+    {0, 14, -1, -1, {-31, -1, -1, -1, -1, 2, 9}},
+    {5, 1, 10, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {5, 1, 10, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {17, 3, -30, 6, {-31, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveScreenRow kSharedSaveScreen5Rows[10] = {
+    {1, 7, -1, -1, {-33, -35, 8, -1, 4, 1, -1}},
+    {1, 2, -1, -1, {-33, -1, -1, -1, 4, 2, -1}},
+    {1, 8, -1, -1, {-33, -1, -1, -1, 4, 3, -1}},
+    {1, 2, -1, -1, {-33, -1, -1, -1, 4, -9, -1}},
+    {10, 1, 5, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {20, 3, 6, 9, {-31, -1, -1, -1, -1, -1, -1}},
+    {0, 11, -1, -1, {7, -1, 8, -1, -1, 0, -1}},
+    {5, 1, 9, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {9, 1, 9, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {17, 3, -30, 5, {-31, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveScreenRow kSharedSaveScreen7Rows[1] = {
+    {4, 5, -36, -36, {-36, -36, -36, -36, -36, -36, -36}},
+};
+
+static const SaveScreenRow kDefaultSaveScreen6Rows[11] = {
+    {19, 1, -37, -1, {-1, -1, -1, -1, -1, -1, -1}},
+    {18, 1, -37, -1, {-1, -1, -1, -1, -1, -1, -1}},
+    {5, 1, -37, -1, {-1, -1, -1, -1, -1, -1, -1}},
+    {10, 1, -31, -1, {-1, -1, -1, -1, -1, -31, -1}},
+    {7, 1, -37, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {6, 1, -37, -1, {-31, -1, -1, -1, -1, -31, -1}},
+    {0, 0, 99, 99, {99, 99, 99, 99, 99, 99, 99}},
+    {0, 0, 99, 99, {99, 99, 99, 99, 99, 99, 99}},
+    {8, 1, -37, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {9, 1, -37, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {22, 1, -37, -1, {-1, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveScreenRow kLoadSaveScreen6Rows[11] = {
+    {19, 1, -37, -1, {-1, -1, -1, -1, -1, -1, -1}},
+    {18, 1, -37, -1, {-1, -1, -1, -1, -1, -1, -1}},
+    {5, 1, -37, -1, {-1, -1, -1, -1, -1, -1, -1}},
+    {10, 1, -31, -1, {-1, -1, -1, -1, -1, -1, -1}},
+    {7, 1, -37, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {6, 1, -37, -1, {-31, -1, -1, -1, -1, -31, -1}},
+    {0, 0, 99, 99, {99, 99, 99, 99, 99, 99, 99}},
+    {0, 0, -3, -3, {-3, -3, -3, -3, -3, -3, -3}},
+    {8, 1, -37, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {9, 1, -37, -1, {-31, -1, -1, -1, -1, -1, -1}},
+    {22, 1, -37, -1, {-1, -1, -1, -1, -1, -1, -1}},
+};
+
+static const SaveTransitionTable kDefaultSaveTables[8] = {
+    {kDefaultSaveScreen0Rows, 1},
+    {kDefaultSaveScreen1Rows, 3},
+    {kSharedSaveScreen2Rows, 12},
+    {kSharedSaveScreen3Rows, 15},
+    {kSharedSaveScreen4Rows, 11},
+    {kSharedSaveScreen5Rows, 10},
+    {kDefaultSaveScreen6Rows, 11},
+    {kSharedSaveScreen7Rows, 1},
+};
+
+static const SaveTransitionTable kLoadSaveTables[8] = {
+    {kLoadSaveScreen0Rows, 1},
+    {kLoadSaveScreen1Rows, 4},
+    {kSharedSaveScreen2Rows, 12},
+    {kSharedSaveScreen3Rows, 15},
+    {kSharedSaveScreen4Rows, 11},
+    {kSharedSaveScreen5Rows, 10},
+    {kLoadSaveScreen6Rows, 11},
+    {kSharedSaveScreen7Rows, 1},
+};
+
+static const SaveTransitionTable kStaffSaveTables[8] = {
+    {kDefaultSaveScreen0Rows, 1},
+    {kLoadSaveScreen1Rows, 4},
+    {kSharedSaveScreen2Rows, 12},
+    {kSharedSaveScreen3Rows, 15},
+    {kSharedSaveScreen4Rows, 11},
+    {kSharedSaveScreen5Rows, 10},
+    {kLoadSaveScreen6Rows, 11},
+    {kSharedSaveScreen7Rows, 1},
+};
+#endif
 
 } } // namespace shenmue::s2
 #endif

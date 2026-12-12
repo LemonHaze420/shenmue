@@ -8,6 +8,8 @@
 #include "s2/character_model_dc.hpp"
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/lighting_dc.hpp"
+#include "s2/lighting.hpp"
+#include "s2/model_render_dc.hpp"
 #include "s2/memo_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "platform/dc/matrix.hpp"
@@ -396,6 +398,7 @@ void DrawReflectorBoardModel(const MemoModelDrawContext &context) {
 }
 
 void DrawReflectorBoardContext(void *parameter) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const MemoModelDrawContext &context = *static_cast<const MemoModelDrawContext *>(static_cast<const void *>(parameter));
     Vector4 savedValues;
     savedValues.x = reflectorDefaultValues.x;
@@ -423,6 +426,33 @@ void DrawReflectorBoardContext(void *parameter) {
     reflectorDefaultValues.y = savedValues.y;
     reflectorDefaultValues.z = savedValues.z;
     reflectorDefaultValues.w = savedValues.w;
+#else
+    const MemoMatrixDrawContext &context = *static_cast<const MemoMatrixDrawContext *>(static_cast<const void *>(parameter));
+    Vector4 colour;
+    Vector3 camera, origin;
+    matrix_stack::Matrix4x4_Push(0);
+    Matrix4x4::SetActiveTransform(&context.matrix);
+    matrix_stack::GetTranslation(&origin);
+    PopCurrentMatrix(1);
+    colour.x = colour.y = colour.z = colour.w = 0.4f;
+    UpdateGlobalLighting(colour);
+    ResetSelectedLightEntry(0);
+    SetLightKind(0, 2);
+    EnableSelectedLight(0);
+    camCtrlGetNextCamPos(&camera);
+    shenAssignAttachedLightFor(origin, camera, context.style, 0);
+    shenSetLightColour(0, context.colour);
+    SetCurrentActiveLight(1);
+    PublishGlobalLighting();
+    matrix_stack::Matrix4x4_Push(0);
+    dc::sdk::PushGraphicsWorkspace();
+    Matrix4x4::MultiplyWithPrePassMatrix(&context.matrix);
+    SetModelDrawScale(context.scale);
+    DrawCharacterModelBranch(context.root);
+    PopCurrentMatrix(1);
+    dc::sdk::PopGraphicsWorkspace();
+    ImmediateLightWork(0);
+#endif
 }
 
 #else

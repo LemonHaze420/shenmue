@@ -873,7 +873,11 @@ static void UpdateLegacyCollectionInput() {
         if (actions & 0x400U) {
             collectionWork->flags &= ~1U;
             collectionWork->phase = 4;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             OpenItemLook(work->selectedItem);
+#else
+            OpenSelectedItemLook(work->selectedItem, 1);
+#endif
             ExecuteAicaCommand(0x500ab, 0, 0);
         }
     } else if (collectionWork->flags & 2U) {

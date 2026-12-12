@@ -24,6 +24,7 @@
 #include "s2/title_warning.hpp"
 #include "s2/ui_state_dc.hpp"
 #include "s2/scene_state_dc.hpp"
+#include "s2/scene_data.hpp"
 #include "s2/area_jump_dc.hpp"
 #include "s2/load_title_dc.hpp"
 #include "s2/system_modules.hpp"
@@ -2016,11 +2017,24 @@ void SaveScreenDiskComplete(void *);
 
 void SaveScreenRun(void *data);
 
+void SaveScreenInitialize(void *data);
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001
 std::int32_t MeasureSaveText(const std::uint8_t *text, std::int32_t font);
+#endif
 
 void DrawSaveText(std::int32_t x, std::int32_t y, const char *source, std::int32_t font);
 
 } // namespace
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static void InitGameSaveHeader(std::uint32_t *header);
+void CaptureCurrentGameSave();
+std::int32_t GetGameLanguage();
+std::int32_t ReadSystemSaveMetadata();
+void ClearLoadedSaveValues();
+void RestoreLoadedSaveValues();
+#endif
 
 std::int32_t BackupCompleteCallback(std::int32_t port, std::int32_t operation, std::int32_t result);
 
@@ -2500,12 +2514,23 @@ namespace {
 void SelectSaveScreenHelp(std::uint32_t flags) {
     if (saveTaskData->initializationMode != 0)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!flags && GetUiFlag(0))
         SetHelpIconMenuFlags(0);
     else if (!GetUiFlag(0))
         AddHelpIconMenuFlags(static_cast<std::uint16_t>(flags));
     else if (GetUiFlag(0) != flags)
         SetHelpIconMenuFlags(static_cast<std::uint16_t>(flags));
+#else
+    if (flags & 0x800)
+        CheckHelpIcon(0x800, 0, CheckHelpIconOp_FrameOverlay);
+    if (flags & 4)
+        RequestHelpIconSelection(0x400);
+    if (flags & 2)
+        RequestHelpIconSelection(0x200);
+    if (flags & 0x20)
+        CheckHelpIcon(0x20, 0, CheckHelpIconOp_FrameOverlay);
+#endif
 }
 
 } // namespace
@@ -2527,6 +2552,7 @@ void SetSaveScreenWarning(std::int32_t warning, std::int32_t value) {
         saveTaskData->previousWarning = warning;
     } else {
         WRN_SetWarning(warning, value);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         switch (warning) {
         case 2:
         case 3:
@@ -2535,6 +2561,7 @@ void SetSaveScreenWarning(std::int32_t warning, std::int32_t value) {
         case 14:
             saveTaskData->fadeTarget += 15;
         }
+#endif
     }
     saveTaskData->screenItem = warning;
 }
@@ -2647,10 +2674,56 @@ void SetSaveScreenSystemProcessing(std::int32_t enabled) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
+void SM_Init_Enqueue(std::int32_t initializationMode) {
+    saveTask = HLib::EnqueueTaskWithParameter(SaveTaskInitCallback, 14, 2, sizeof(SaveTaskData), SHEN_NAME(SAVE));
+    saveTaskData = static_cast<SaveTaskData *>(HLib::GetTaskParameter(saveTask));
+    if (saveTaskData) {
+        saveTaskData->initializationMode = initializationMode;
+        if (initializationMode) {
+            initlcdTask();
+            QueueWindowTask(2);
+            WRN_CtrlWarning_Enqueue();
+            QueueTitleWarningTask();
+        }
+        saveTaskData->updateCallback = SaveTaskIdle;
+        saveTaskData->preRenderCallback = SaveScreenInitialize;
+        *reinterpret_cast<std::uint16_t *>(saveTaskData->resumeData) = 0;
+    }
+    currentSaveState = 0;
+    SetSceneInfos(g_actNumber, g_currentMap, g_entryPoint);
+    EV_SetCanDoAreaJumpTo(1);
+    if (saveTaskData) {
+        for (std::int32_t index = 0; index < 16; ++index)
+            saveTaskData->textures[index] = -1;
+        void *resource;
+#if SHENMUE_TARGET_S2_DC_EU
+        resource = shenLoadFile(GetLocalizedSpriteDirectory(), "RESUME02.SPR", SHEN_NAME(RESU));
+#else
+        resource = shenLoadFile("sprite", "RESUME02.SPR", SHEN_NAME(RESU));
+#endif
+        if (resource) {
+            saveTaskData->textures[1] = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(resource));
+            HLib::FreeTaskData(resource);
+        }
+#if SHENMUE_TARGET_S2_DC_EU
+        resource = shenLoadFile(GetLocalizedSpriteDirectory(), "RESUME03.SPR", SHEN_NAME(RESU));
+#else
+        resource = shenLoadFile("sprite", "RESUME03.SPR", SHEN_NAME(RESU));
+#endif
+        if (resource) {
+            saveTaskData->textures[2] = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(resource));
+            HLib::FreeTaskData(resource);
+        }
+    }
+}
+
 namespace {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const char *saveSpriteDirectory = "sprite";
 char saveDiscChangeSprite[] = "DISCCHG?.SPR";
+#endif
 
 // @verified - d
 bool PrepareResumeData(std::int32_t mode) {
@@ -2665,6 +2738,7 @@ bool PrepareResumeData(std::int32_t mode) {
         shenLoadFile("misc", "RESUME.DAT", save->resumeData, 0x575);
     if (saveTaskData->textures[1] < 0 || saveTaskData->textures[2] < 0)
         return false;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     for (std::int32_t index = 0; index < 8; ++index)
         saveTaskData->discTextures[index] = -1;
     if (currentSaveState == 4) {
@@ -2675,6 +2749,7 @@ bool PrepareResumeData(std::int32_t mode) {
             HLib::FreeTaskData(resource);
         }
     }
+#endif
     return true;
 }
 
@@ -2712,8 +2787,17 @@ void SaveScreenInitialize(void *data) {
             return;
         }
         SelectSaveScreenHelp(4);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         save->screenRow = save->screenColour = save->previousWarning = 0;
+#else
+        save->screenColour = save->previousWarning = 0;
+        save->screenRow = 0;
+        save->frame = 0;
+#endif
         save->preRenderCallback = SaveScreenRun;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        save->screenTable = 0;
+#endif
         return;
     case 6:
         if (static_cast<std::int32_t>(g_completedGameCount) <= 254)
@@ -2723,8 +2807,16 @@ void SaveScreenInitialize(void *data) {
             save->preRenderCallback = SaveScreenComplete;
             return;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         save->screenRow = save->screenColour = save->previousWarning = 0;
+#else
+        save->screenColour = save->previousWarning = 0;
+        save->screenRow = 0;
+#endif
         save->preRenderCallback = SaveScreenRun;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        save->screenTable = 0;
+#endif
         SelectSaveScreenHelp(38);
         return;
     }
@@ -2796,22 +2888,32 @@ void SaveScreenComplete(void *data) {
     SaveTaskData *const save = static_cast<SaveTaskData *>(data);
     LcdmInit(0);
     if (!save->initializationMode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         FinishLoading();
+#else
+        if (currentSaveState != 4)
+            FinishLoading();
+#endif
         BindPadControlEntry(save->previousPadData);
     }
     if (currentSaveState == 2 || currentSaveState == 5)
         SetSleepActionIcon(0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (currentSaveState == 2)
         SelectSaveScreenHelp(3);
     else if (currentSaveState != 7)
         SelectSaveScreenHelp(save->previousHelpFlags);
     if (currentSaveState != 7) {
+#else
+    if (currentSaveState != 4) {
+#endif
         save->updateCallback = SaveTaskIdle;
         save->preRenderCallback = SaveScreenInitialize;
         currentSaveState = 0;
     } else {
         save->preRenderCallback = SaveScreenDiskFade;
         save->screenColour = 118;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (save->returnToGame) {
             save->updateCallback = SaveTaskIdle;
             save->preRenderCallback = SaveScreenInitialize;
@@ -2819,6 +2921,7 @@ void SaveScreenComplete(void *data) {
         } else {
             SetHelpIconMenuFlags(0);
         }
+#endif
     }
 }
 
@@ -2889,6 +2992,9 @@ void SaveScreenDiskFade(void *) {
         if (saveTaskData->screenColour > 254)
             saveTaskData->screenColour = 255;
     } else {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        CaptureCurrentGameSave();
+#endif
         saveTaskData->preRenderCallback = SaveScreenDiskComplete;
     }
 }
@@ -2920,7 +3026,8 @@ void SaveScreenDiskFade(void *taskData) {
 
 namespace {
 
-void SaveScreenDiskComplete(void *) {
+void SaveScreenDiskComplete(void *data) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t initialState = 0;
     LegacySpritePacket packet;
     saveTaskData->updateCallback = SaveTaskIdle;
@@ -2934,6 +3041,15 @@ void SaveScreenDiskComplete(void *) {
     dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
     if (!saveTaskData->returnToGame)
         ChangeSystemModule(SystemModule_Title, 0);
+#else
+    SaveTaskData *const save = static_cast<SaveTaskData *>(data);
+    save->updateCallback = SaveTaskIdle;
+    save->preRenderCallback = SaveScreenInitialize;
+    currentSaveState = 0;
+    dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
+    SetDiscChangeNumber(g_loadedActNumber + 1);
+    ChangeSystemModule(SystemModule_Null24, 0);
+#endif
 }
 
 } // namespace
@@ -3180,6 +3296,9 @@ namespace {
 
 // @verified - d
 void CacheSaveMetadata(std::int32_t slot, std::int32_t initializationMode) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    InitGameSaveHeader(reinterpret_cast<std::uint32_t *>(g_gameSaveData + 0x680));
+#endif
     if (slot != -1) {
         if (slot >= -1) {
             if (slot < 3) {
@@ -3188,7 +3307,11 @@ void CacheSaveMetadata(std::int32_t slot, std::int32_t initializationMode) {
                 std::byte *const metadata = save + 0x6a0;
                 CaptureSavedGamePayload(payload, metadata, initializationMode);
                 BackupSlotMetadata *slots = g_cachedBackupSlots;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 slots[slot] = *reinterpret_cast<BackupSlotMetadata *>(metadata);
+#else
+                slots[slot] = *reinterpret_cast<BackupSlotMetadata *>(g_gameSaveData + 0x6a0);
+#endif
             }
         }
     } else {
@@ -3290,7 +3413,7 @@ std::uint32_t IsSaveAllowed() noexcept {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001
 
 namespace {
 
@@ -3308,6 +3431,31 @@ void DrawCenteredSaveText(std::int32_t y, const char *text, std::int32_t font) {
 
 namespace {
 
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+const SaveGlyphRecord saveGlyphs[] = {
+    {0x0001, 0, 0, 250, 25}, {0x0001, 0, 25, 50, 25}, {0x0001, 50, 25, 200, 25},
+    {0x0001, 0, 50, 100, 25}, {0x0001, 100, 50, 150, 25}, {0x0001, 0, 75, 150, 25},
+    {0x0001, 150, 75, 106, 25}, {0x0001, 0, 100, 150, 25}, {0x0001, 150, 100, 100, 25},
+    {0x0001, 0, 125, 225, 25}, {0x0001, 0, 150, 225, 25}, {0x0001, 0, 175, 200, 25},
+    {0x0001, 200, 175, 50, 25}, {0x0001, 0, 200, 250, 25}, {0x0001, 0, 225, 255, 25},
+    {0x0001, 0, 0, 250, 25}, {0x0001, 0, 25, 50, 25}, {0x0001, 50, 25, 150, 25},
+    {0x0001, 0, 50, 250, 25}, {0x0001, 0, 75, 125, 25}, {0x444b, 150, 75, 100, 75},
+    {0x202f, 4, 100, 14, 22}, {0x203a, 29, 100, 14, 22}, {0x5354, 50, 100, 100, 25},
+    {0x434c, 0, 125, 150, 25}, {0x4559, 0, 150, 250, 25}, {0x2030, 4, 176, 14, 22},
+    {0x2031, 29, 176, 14, 22}, {0x2032, 54, 176, 14, 22}, {0x2033, 79, 176, 14, 22},
+    {0x2034, 104, 176, 14, 22}, {0x2035, 129, 176, 14, 22}, {0x2036, 154, 176, 14, 22},
+    {0x2037, 179, 176, 14, 22}, {0x2038, 204, 176, 14, 22}, {0x2039, 229, 176, 14, 22},
+    {0x6231, 10, 198, 34, 44}, {0x6232, 60, 198, 34, 44}, {0x6233, 110, 198, 34, 44},
+    {0x6266, 160, 198, 86, 44}, {0x2020, 200, 25, 6, 22}, {0x4943, 0, 0, 80, 80},
+    {0x4d31, 100, 100, 48, 25}, {0x4d32, 100, 125, 48, 25}, {0x4d33, 100, 150, 48, 25},
+    {0x4d34, 100, 175, 48, 25}, {0x4d35, 150, 100, 48, 25}, {0x4d36, 150, 125, 48, 25},
+    {0x4d37, 150, 150, 48, 25}, {0x4d38, 150, 175, 48, 25}, {0x4d39, 200, 100, 48, 25},
+    {0x4d41, 200, 125, 48, 25}, {0x4d42, 200, 150, 48, 25}, {0x4d43, 200, 175, 48, 25},
+    {0x2060, 104, 200, 14, 22}, {0x202c, 128, 200, 9, 22}, {0x202e, 154, 200, 9, 22},
+    {0x202d, 179, 200, 14, 22}, {0x0000, 0, 0, 1, 1},
+};
+#endif
+
 // @verified - d
 void DrawSaveScreenMessage(std::int32_t message) {
     std::int32_t japanese = GetSaveScreenLanguage() == 0;
@@ -3320,6 +3468,31 @@ void DrawSaveScreenMessage(std::int32_t message) {
         SetScreenQuadBounds(packet.quad, 64, 371, 576, 403);
         DrawLegacySpritePacket(packet, saveTaskData->textures[message == 6 ? japanese ? 5 : 6 : 7], 7.0f);
     } else if (message < 3) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        shenSubmitQuadsUI(320.0f, 330.0f, 0x3b00008cU, 0xff4040c0U, 548, 104, 6.9f);
+        saveTextScale = 1.3f;
+        switch (message) {
+        case 0:
+            DrawSaveGlyph(125, 287, &saveGlyphs[0], 0);
+            DrawSaveGlyph(450, 287, &saveGlyphs[1], 0);
+            DrawSaveGlyph(125, 315, &saveGlyphs[2], 0);
+            DrawSaveGlyph(366, 315, &saveGlyphs[3], 0);
+            DrawSaveGlyph(125, 344, &saveGlyphs[4], 0);
+            DrawSaveGlyph(297, 344, &saveGlyphs[5], 0);
+            break;
+        case 1:
+            DrawSaveGlyph(117, 287, &saveGlyphs[6], 0);
+            DrawSaveGlyph(261, 287, &saveGlyphs[7], 0);
+            DrawSaveGlyph(117, 315, &saveGlyphs[8], 0);
+            DrawSaveGlyph(243, 315, &saveGlyphs[9], 0);
+            DrawSaveGlyph(117, 344, &saveGlyphs[10], 0);
+            break;
+        case 2:
+            DrawSaveGlyph(154, 300, &saveGlyphs[11], 0);
+            DrawSaveGlyph(154, 329, &saveGlyphs[13], 0);
+            break;
+        }
+#else
         shenSubmitQuadsUI(320.0f, 330.0f, 0x3b00008cU, 0xff4040c0U, 623, 100, 6.9f);
         saveTextScale = 1.2f;
         switch (message) {
@@ -3338,9 +3511,20 @@ void DrawSaveScreenMessage(std::int32_t message) {
             DrawCenteredSaveText(325, reinterpret_cast<const char *>(saveTaskData->resumeData + 0x336 + (japanese ? 0xbf : 0x187)), 0);
             break;
         }
+#endif
         saveTextScale = 1.0f;
     } else {
         shenSubmitQuadsUI(320.0f, 380.0f, 0x3b00008cU, 0xff4040c0U, 422, 76, 6.9f);
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        if (message == 3) {
+            DrawSaveGlyph(169, 353, &saveGlyphs[15], 1);
+            DrawSaveGlyph(422, 353, &saveGlyphs[16], 1);
+            DrawSaveGlyph(169, 378, &saveGlyphs[17], 1);
+        } else {
+            DrawSaveGlyph(150, 368, &saveGlyphs[18], 1);
+            DrawSaveGlyph(382, 368, &saveGlyphs[19], 1);
+        }
+#else
         const std::byte *text;
         if (japanese) {
             if (message == 3) {
@@ -3358,6 +3542,7 @@ void DrawSaveScreenMessage(std::int32_t message) {
             text = saveTaskData->resumeData + (message == 4 ? 0x524 : 0x541);
         }
         DrawCenteredSaveText(369, reinterpret_cast<const char *>(text), 1);
+#endif
     }
 }
 
@@ -3391,8 +3576,25 @@ void DrawSaveSlotList(SaveTaskData *save) {
         shenSubmitQuadsUI(320.0f, static_cast<float>(y + 43), colour, edge, 480, 86, 6.9f);
         std::sprintf(text, "bfb%1d", slot + 1);
         DrawSaveText(107, static_cast<std::int32_t>(static_cast<float>(y) + 3.1999969482421875f), "IC", 2);
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        DrawSaveText(94, static_cast<std::int32_t>(static_cast<float>(y) + 21.1999969482421875f), "bf", 1);
+        DrawSaveText(168, static_cast<std::int32_t>(static_cast<float>(y) + 21.1999969482421875f), text + 2, 1);
+#else
         DrawSaveText(94, static_cast<std::int32_t>(static_cast<float>(y) + 21.1999969482421875f), text, 1);
+#endif
         if (*reinterpret_cast<const std::uint16_t *>(dates + 0x10)) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+            DrawSaveGlyph(textX, static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f - 3.0f), &saveGlyphs[20], 1);
+            DrawSaveGlyph(textX + 72, static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f - 2.0f), &saveGlyphs[26 + *reinterpret_cast<const std::int16_t *>(dates + 0x12)], 1);
+            std::sprintf(text, "  %2d%2d /%2d%2d / 1 9%2d%2d   %c%2d :%2d%2d", dates[10] / 10, dates[10] % 10, dates[11] / 10, dates[11] % 10, reinterpret_cast<const std::uint16_t *>(dates)[4] / 10, reinterpret_cast<const std::uint16_t *>(dates)[4] % 10,
+                dates[12] / 10 ? dates[12] / 10 + '0' : 'a', dates[12] % 10, dates[13] / 10, dates[13] % 10);
+            DrawSaveText(textX + 100, static_cast<std::int32_t>(static_cast<float>(y + 24) + 10.1999969482421875f), text, 1);
+            std::sprintf(text, "  %2d%2d /%2d%2d /%2d%2d%2d%2d   %c%2d :%2d%2d", dates[3] / 10, dates[3] % 10, dates[2] / 10, dates[2] % 10, reinterpret_cast<const std::uint16_t *>(dates)[0] / 1000,
+                (reinterpret_cast<const std::uint16_t *>(dates)[0] - reinterpret_cast<const std::uint16_t *>(dates)[0] / 1000 * 1000) / 100,
+                (reinterpret_cast<const std::uint16_t *>(dates)[0] - reinterpret_cast<const std::uint16_t *>(dates)[0] / 100 * 100) / 10, reinterpret_cast<const std::uint16_t *>(dates)[0] % 10, dates[4] / 10 ? dates[4] / 10 + '0' : 'a', dates[4] % 10,
+                dates[5] / 10, dates[5] % 10);
+            DrawSaveText(textX + 100, static_cast<std::int32_t>(static_cast<float>(y + 48) + 10.1999969482421875f), text, 1);
+#else
             std::sprintf(text, "DK%2d", *reinterpret_cast<const std::int16_t *>(dates + 0x12));
             DrawSaveText(textX, static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f - 2.0f), text, 1);
             std::sprintf(text, "GA%s   1 9%2d%2d /%2d%2d /%2d%2d   %c%2d :%2d%2d", !GetSaveScreenLanguage() ? "D0" : "  D1", reinterpret_cast<const std::uint16_t *>(dates)[4] / 10, reinterpret_cast<const std::uint16_t *>(dates)[4] % 10, dates[10] / 10,
@@ -3403,17 +3605,26 @@ void DrawSaveSlotList(SaveTaskData *save) {
                 (reinterpret_cast<const std::uint16_t *>(dates)[0] - reinterpret_cast<const std::uint16_t *>(dates)[0] / 100 * 100) / 10, reinterpret_cast<const std::uint16_t *>(dates)[0] % 10, dates[2] / 10, dates[2] % 10, dates[3] / 10, dates[3] % 10, dates[4] / 10 ? dates[4] / 10 + '0' : 'a', dates[4] % 10,
                 dates[5] / 10, dates[5] % 10);
             DrawSaveText(textX, static_cast<std::int32_t>(static_cast<float>(y + 44) + 10.1999969482421875f + 2.0f), text, 1);
+#endif
             if (dates[0x24] == 6) {
                 const std::int32_t stateY = static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f);
                 DrawSaveText(418, stateY, "CL", 1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001
                 DrawSaveText(474, stateY, "DT", 1);
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             } else if (dates[0x24] == 4) {
                 const std::int32_t stateY = static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f);
                 DrawSaveText(413, stateY, "ST", 1);
                 DrawSaveText(474, stateY, "DT", 1);
+#endif
             }
         } else {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+            DrawSaveText(textX + 32, static_cast<std::int32_t>(static_cast<float>(y) + 30.6999969482421875f + 1.0f), "EY", 1);
+#else
             DrawSaveText(textX + 32, static_cast<std::int32_t>(static_cast<float>(y) + 21.1999969482421875f), "EY", 1);
+#endif
         }
         y = static_cast<std::int32_t>(static_cast<float>(y) + 94.399993896484375f);
     }
@@ -3423,7 +3634,7 @@ void DrawSaveSlotList(SaveTaskData *save) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 namespace {
 
@@ -3482,23 +3693,81 @@ static void DrawSaveDiscChangeNoLanguage(SaveTaskData *save) {
 
 namespace {
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void UpdateSaveScreenLcd(SaveTaskData *save, std::int32_t screen) {
+#if SHENMUE_TARGET_S2_DC_EU
+    std::int32_t language = 0;
+    switch (GetGameLanguage()) {
+    case 2:
+        language = 1;
+        break;
+    case 1:
+        language = 2;
+        break;
+    case 3:
+        language = 3;
+        break;
+    }
+#endif
+    switch (screen) {
+    case 1:
+#if SHENMUE_TARGET_S2_DC_EU
+        LcdmInit(2 + language);
+#else
+        LcdmInit(5);
+#endif
+        break;
+    case 4:
+        if (save->frame <= 45) {
+#if SHENMUE_TARGET_S2_DC_EU
+            LcdmInit(6 + language);
+#else
+            LcdmInit(7);
+#endif
+            if (!saveTaskData->frame)
+                ExecuteAicaCommand(0x900ab, 0, 0);
+        } else {
+            LcdmInit(0);
+        }
+        break;
+    case 10:
+#if SHENMUE_TARGET_S2_DC_EU
+        LcdmInit(10 + language);
+#else
+        LcdmInit(9);
+#endif
+        break;
+    default:
+        LcdmInit(0);
+        break;
+    }
+}
+#endif
+
 // @verified - d
 void DrawSaveScreen(SaveTaskData *save, std::int32_t screen) {
     std::int32_t value = 0;
     switch (static_cast<std::uint32_t>(screen)) {
     case 2:
     case 3:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 10:
-    case 12:
-    case 14:
     case 15:
     case 18:
+#else
+    case 16:
+    case 17:
+    case 20:
+#endif
+    case 12:
+    case 14:
         value = !save->choice;
     case 0:
     case 1:
     case 4:
     case 5:
     case 6:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 7:
     case 8:
     case 9:
@@ -3517,6 +3786,32 @@ void DrawSaveScreen(SaveTaskData *save, std::int32_t screen) {
     case 20:
         DrawSaveDiscChangeNoLanguage(save);
         break;
+#else
+    case 10:
+    case 11:
+    case 13:
+    case 15:
+    case 18:
+    case 19:
+        SetSaveScreenWarning(saveScreenWarnings[screen], value);
+        break;
+    case 7:
+    case 22:
+        SetSaveScreenWarning(saveScreenWarnings[screen], 22);
+        break;
+    case 8:
+        SetSaveScreenWarning(saveScreenWarnings[screen], 4);
+        break;
+    case 9:
+        SetSaveScreenWarning(saveScreenWarnings[screen], 18);
+        break;
+    case 21:
+        SetSaveScreenWarning(saveScreenWarnings[screen], g_loadedActNumber);
+        break;
+    case 23:
+        DrawSaveSlotList(save);
+        break;
+#endif
     }
 }
 
@@ -3590,6 +3885,7 @@ namespace {
 // @verified - d
 std::int32_t CheckAllSaveFilesPresent() {
     std::int32_t result = GetBackupConnectionStatusPort0();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!result) {
         result = CheckSaveFileExistsByIndex(3);
         if (result) {
@@ -3602,6 +3898,16 @@ std::int32_t CheckAllSaveFilesPresent() {
                 result = -4;
         }
     }
+#else
+    if (result != -3 && result != -1) {
+        if (!ReadSystemSaveMetadata())
+            return 0;
+        for (std::int32_t slot = 0; slot < 3; ++slot)
+            if (GetCachedBackupSlot(slot)->saveKind)
+                return 0;
+        result = -4;
+    }
+#endif
     return result;
 }
 
@@ -3616,12 +3922,21 @@ namespace {
 // @verified - d
 std::int32_t CheckAllGameSaveFilesPresent() {
     std::int32_t result = GetBackupConnectionStatusPort0();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!result) {
         for (std::int32_t slot = 0; slot < 3; ++slot)
             if (!CheckSaveFileExistsByIndex(slot))
                 return 0;
         result = -4;
     }
+#else
+    if (result == -3 || result == -1)
+        return result;
+    for (std::int32_t slot = 0; slot < 3; ++slot)
+        if (GetCachedBackupSlot(slot)->saveKind)
+            return 0;
+    result = -4;
+#endif
     return result;
 }
 
@@ -3638,7 +3953,11 @@ std::int32_t CheckSystemSaveFilePresent() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const SaveScreenRow *const saveScreenRowTables[6] = {0, 0, saveDefaultRows, saveLoadRows, saveStaffRows, 0};
+#else
+std::int32_t GetSaveFileBlockCount(std::int32_t index);
+#endif
 
 namespace {
 
@@ -3655,16 +3974,29 @@ void SaveScreenRun(void *data) {
     case 9:
         return;
     case 4:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         row = saveScreenRowTables[3];
+#else
+        row = (kLoadSaveTables + save->screenTable)->rows;
+#endif
         break;
     case 6:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         row = saveScreenRowTables[4];
+#else
+        row = (kStaffSaveTables + save->screenTable)->rows;
+#endif
         break;
     default:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         row = saveScreenRowTables[2];
+#else
+        row = (kDefaultSaveTables + save->screenTable)->rows;
+#endif
         break;
     }
     row += save->screenRow;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetSaveScreenSystemProcessing(row->systemEnabled);
     switch (row->lcd) {
     case 0:
@@ -3695,6 +4027,17 @@ void SaveScreenRun(void *data) {
     SelectSaveScreenHelp(saveScreenHelpFlags[row->input]);
     DrawSaveScreen(screen, row->display);
     switch (row->input) {
+#else
+    const SaveTransitionDescriptor *const descriptor = &kSaveTransitionDescriptors[row->descriptor];
+    if (descriptor->blockSoftReset & 1)
+        SetSaveScreenSystemProcessing(0);
+    else
+        SetSaveScreenSystemProcessing(1);
+    SelectSaveScreenHelp(saveScreenHelpFlags[descriptor->input]);
+    DrawSaveScreen(screen, row->display);
+    UpdateSaveScreenLcd(save, row->display);
+    switch (descriptor->input) {
+#endif
     case 0:
         break;
     case 2:
@@ -3718,7 +4061,11 @@ void SaveScreenRun(void *data) {
         }
         break;
     case 5:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (save->inputBuffer->pressedPriority & 0x400) {
+#else
+        if (save->inputBuffer->pressedPriority & 0x600) {
+#endif
             ExecuteAicaCommand(0x500ab, 0, 0);
             next = row->accepted;
         }
@@ -3763,10 +4110,15 @@ void SaveScreenRun(void *data) {
         break;
     }
     std::int32_t result;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     switch (row->operation) {
+#else
+    switch (descriptor->operation) {
+#endif
     case 1:
         ReloadLocalSaveSlots();
         result = CheckAllSaveFilesPresent();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         break;
     case 2:
         result = GetBackupConnectionStatusPort0();
@@ -3812,10 +4164,52 @@ void SaveScreenRun(void *data) {
                 result = -5;
         }
         break;
+#else
+        save->selectedSlot = 0;
+        break;
+    case 5:
+        if (GetSaveFileBlockCount(3) == 4)
+            result = 0;
+        else
+            result = -4;
+        break;
+    case 8:
+        if (GetBackupFreeBlocksPort0() > 3)
+            result = 0;
+        else
+            result = -5;
+        break;
+    case 10:
+        result = 18;
+        if (GetSaveFileBlockCount(save->selectedSlot) > 17)
+            result = 0;
+        if (GetBackupFreeBlocksPort0() >= result)
+            result = 0;
+        else
+            result = -5;
+        break;
+    case 9:
+        result = 22;
+        if (GetSaveFileBlockCount(3) > 3)
+            result = 18;
+        if (GetSaveFileBlockCount(0) > 17)
+            result -= 18;
+        if (GetBackupFreeBlocksPort0() >= result)
+            result = 0;
+        else
+            result = -5;
+        break;
+#endif
     case 6:
         result = CheckAllGameSaveFilesPresent();
         break;
     case 3:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        result = ReadSaveDataSection(3);
+        ClearLoadedSaveValues();
+        if (!result)
+            RestoreLoadedSaveValues();
+#endif
         result = WriteSaveDataSection(3);
         if (!result) {
             SetLoadingDrawFlags(2);
@@ -3823,11 +4217,22 @@ void SaveScreenRun(void *data) {
         }
         break;
     case 7:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         result = CheckSaveFileExistsByIndex(3);
         if (result) {
             result = 0;
             break;
         }
+#else
+        if (GetSaveFileBlockCount(3) != 4) {
+            result = 0;
+            break;
+        }
+        result = ReadSaveDataSection(3);
+        ClearLoadedSaveValues();
+        if (!result)
+            RestoreLoadedSaveValues();
+#endif
         result = WriteSaveDataSection(3);
         if (!result) {
             SetLoadingDrawFlags(2);
@@ -3847,6 +4252,7 @@ void SaveScreenRun(void *data) {
         result = GetBackupConnectionStatusPort0();
         break;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     switch (result) {
     case -3:
         if (row->results[1] >= 0)
@@ -3873,11 +4279,67 @@ void SaveScreenRun(void *data) {
             next = row->results[2];
         break;
     }
+#else
+    switch (result) {
+    case -3:
+        if (row->results[1] != -1)
+            next = row->results[1];
+        break;
+    case -1:
+        if (row->results[0] != -1)
+            next = row->results[0];
+        break;
+    case -4:
+        if (row->results[6] != -1)
+            next = row->results[6];
+        break;
+    case -6:
+        if (row->results[4] != -1)
+            next = row->results[4];
+        break;
+    case 0:
+        if (row->results[5] != -1)
+            next = row->results[5];
+        break;
+    case -5:
+        if (row->results[2] != -1)
+            next = row->results[2];
+        break;
+    }
+#endif
     ++save->frame;
     if (save->screenRow != next) {
         save->choice = 0;
         save->screenRow = next;
         save->frame = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        switch (next) {
+        case -2:
+        case -3:
+        case -4:
+        case -5:
+        case -6:
+        case -7:
+        case -9:
+            save->screenTable = std::abs(next) - 2;
+            save->screenRow = 0;
+            break;
+        case -30:
+        case -31:
+        case -32:
+        case -33:
+        case -34:
+        case -35:
+        case -36:
+        case -37:
+        case -38:
+        case -39:
+        case -40:
+            save->screenTable = 6;
+            save->screenRow = std::abs(next) - 30;
+            break;
+        }
+#endif
         if (next == 98 || next == 99) {
             save->preRenderCallback = SaveScreenFadeOut;
             if (next == 99)
@@ -3915,44 +4377,7 @@ void SaveScreenRun(void *taskData) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void SM_Init_Enqueue(std::int32_t initializationMode) {
-    saveTask = HLib::EnqueueTaskWithParameter(SaveTaskInitCallback, 14, 2, sizeof(SaveTaskData), SHEN_NAME(SAVE));
-    saveTaskData = static_cast<SaveTaskData *>(HLib::GetTaskParameter(saveTask));
-    if (saveTaskData) {
-        saveTaskData->initializationMode = initializationMode;
-        if (initializationMode) {
-            initlcdTask();
-            QueueWindowTask(2);
-            WRN_CtrlWarning_Enqueue();
-            QueueTitleWarningTask();
-        }
-        saveTaskData->updateCallback = SaveTaskIdle;
-        saveTaskData->preRenderCallback = SaveScreenInitialize;
-        *reinterpret_cast<std::uint16_t *>(saveTaskData->resumeData) = 0;
-    }
-    currentSaveState = 0;
-    SetSceneInfos(g_actNumber, g_currentMap, g_entryPoint);
-    EV_SetCanDoAreaJumpTo(1);
-    if (saveTaskData) {
-        for (std::int32_t index = 0; index < 16; ++index)
-            saveTaskData->textures[index] = -1;
-        void *resource = shenLoadFile("sprite", "RESUME02.SPR", SHEN_NAME(RESU));
-        if (resource) {
-            saveTaskData->textures[1] = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(resource));
-            HLib::FreeTaskData(resource);
-        }
-        resource = shenLoadFile("sprite", "RESUME03.SPR", SHEN_NAME(RESU));
-        if (resource) {
-            saveTaskData->textures[2] = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(resource));
-            HLib::FreeTaskData(resource);
-        }
-    }
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 HLib::Task *SM_Init_Enqueue(std::int32_t initializationMode) {
     saveOperation = {};
@@ -4266,17 +4691,17 @@ std::int32_t ValidateSaveSlot(std::int32_t slot) {
 }
 
 std::int32_t LoadImportedSaveFile(void *image) {
-    std::int32_t result = CheckBackupFileExists(0, "SHENMUE1_000");
+    std::int32_t result = CheckBackupFileExists(0, kImportedSaveFilename);
     if (result)
         return result;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (buGetFileSize(0, "SHENMUE1_000") < 1)
+    if (buGetFileSize(0, kImportedSaveFilename) < 1)
 #else
-    if (buGetFileSize(0, "SHENMUE1_000") != 0x50)
+    if (buGetFileSize(0, kImportedSaveFilename) != 0x50)
 #endif
         return -6;
     g_backupResults[0] = -2;
-    return buLoadFile(0, "SHENMUE1_000", image, 0x50) == 0 ? 0 : -6;
+    return buLoadFile(0, kImportedSaveFilename, image, 0x50) == 0 ? 0 : -6;
 }
 
 void RestoreSaveGameTime(const std::byte *time) {
@@ -5752,6 +6177,15 @@ std::int32_t GetBackupFreeBlocksPort0() {
 }
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t GetSaveFileBlockCount(std::int32_t index) {
+    if (!CheckSaveFileExistsByIndex(index)) {
+        const std::int32_t blocks = buGetFileSize(0, kGameSaveFilenames[index]);
+        if (blocks >= 0)
+            return blocks;
+    }
+    return -4;
+}
+
 std::int32_t LoadBackupFile(std::int32_t index) {
     if (index == -1)
         return 0;
@@ -7601,7 +8035,7 @@ void ImportSelectedS1SaveData(const void *bank, std::int32_t slot) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001
 
 namespace {
 
@@ -7637,10 +8071,13 @@ void DrawSaveText(std::int32_t x, std::int32_t y, const char *source, std::int32
     while ((high = *reinterpret_cast<const std::uint8_t *>(source++)) != 0) {
         std::uint8_t low = *reinterpret_cast<const std::uint8_t *>(source++);
         std::int32_t advance = 14;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        const SaveGlyphRecord *glyph = saveGlyphs;
+#else
         const SaveGlyphRecord *glyph = saveTaskData->glyphTables[font];
-        std::uint32_t code = low + (high << 8);
+#endif
         for (; glyph->code; ++glyph) {
-            if (code == glyph->code) {
+            if (low + (high << 8) == glyph->code) {
                 DrawSaveGlyph(x, y, glyph, font);
                 advance = static_cast<std::int32_t>(static_cast<float>(glyph->width) * saveTextScale);
                 break;
@@ -8906,10 +9343,12 @@ void SaveScreenUpdate(void *taskData) {
     SaveTaskData *save = static_cast<SaveTaskData *>(taskData);
     if (save->initializationMode != 0) {
         save->inputBuffer = g_inputBuffer;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_US
     } else if (currentSaveState == 1) {
         const LegacyInputSlot *const input = ctrlGetPadInputBuffer0(save->padData);
         saveScreenInput.pressedPriority = input->pressedPriority | g_inputBuffer[3].pressedPriority;
         save->inputBuffer = &saveScreenInput;
+#endif
     } else {
         save->inputBuffer = ctrlGetPadInputBuffer0(save->padData);
     }

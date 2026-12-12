@@ -329,24 +329,34 @@ void CheckTitleDebugInput(void *data) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DebugTitleControl(void *) {
     const std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    const std::int32_t lastAct = 2, lastActLimit = 3, otherLimit = 5;
+#else
+    const std::int32_t lastAct = 3, lastActLimit = 8, otherLimit = 7;
+#endif
     if (buttons & 0xc0U) {
         titleCurrentCoreModule = buttons & 0x40U ? titleCurrentCoreModule - 1 : titleCurrentCoreModule + 1;
-        if (g_loadedActNumber == 3) {
+        if (g_loadedActNumber == lastAct) {
             if (titleCurrentCoreModule < 0)
-                titleCurrentCoreModule = 8;
-            else if (titleCurrentCoreModule > 8)
+                titleCurrentCoreModule = lastActLimit;
+            else if (titleCurrentCoreModule > lastActLimit)
                 titleCurrentCoreModule = 0;
         } else {
             if (titleCurrentCoreModule < 0)
-                titleCurrentCoreModule = 7;
-            else if (titleCurrentCoreModule > 7)
+                titleCurrentCoreModule = otherLimit;
+            else if (titleCurrentCoreModule > otherLimit)
                 titleCurrentCoreModule = 0;
         }
     }
     if (titleDebugModules[titleCurrentCoreModule].control)
         (*titleDebugModules[titleCurrentCoreModule].control)();
     SetDebugScreenTextPosition(14, 21);
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    static const char format[] = "%s";
+    shenmue_s2_event_DebugLogToScreen(&format[0], titleDebugModules[titleCurrentCoreModule].name);
+#else
     shenmue_s2_event_DebugLogToScreen("%s", titleDebugModules[titleCurrentCoreModule].name);
+#endif
     if ((buttons & 0x800U) && (*titleDebugModules[titleCurrentCoreModule].initialize)())
         BeginTitleModule(titleDebugModules[titleCurrentCoreModule].module, 1);
 }

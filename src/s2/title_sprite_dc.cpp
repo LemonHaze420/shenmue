@@ -95,13 +95,15 @@ bool BindTempSprite(std::int32_t index, std::int32_t texture, std::int32_t slot,
     return RegisterBorrowedLegacySpriteSlot(work.texture, work.width, work.height, slot, rectangles);
 }
 
+static const char titleSpriteArchive[] = "TITLE.GZ";
+
 // @verified - d
 void InitShotsImages() {
     InitializeTitleCommonTempSprites();
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    void *const allocation = shenLoadCompressedFile(GetLocalizedSpriteDirectory(), "TITLE.GZ", TITLE_SPRITE_FILE);
+    void *const allocation = shenLoadCompressedFile(GetLocalizedSpriteDirectory(), titleSpriteArchive, TITLE_SPRITE_FILE);
 #else
-    void *const allocation = shenLoadCompressedFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "TITLE.GZ", TITLE_SPRITE_FILE);
+    void *const allocation = shenLoadCompressedFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), titleSpriteArchive, TITLE_SPRITE_FILE);
 #endif
     const std::uint32_t size = static_cast<std::uint32_t>(HLib::GetTaskDataSize(allocation));
     if (allocation) {

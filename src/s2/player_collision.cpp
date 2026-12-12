@@ -59,10 +59,17 @@ void UpdatePlayerDeltaSpeedRatio(PlayerModelState &state);
 bool IsHeldTransitionReady(const PlayerModelState &state);
 
 static const Vector3 plymRayForward = {0.0f, 0.0f, -10.0f};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static const Vector3 plymRayRightEnd = {0.34999999f, 0.0f, -10.0f};
 static const Vector3 plymRayLeftEnd = {-0.34999999f, 0.0f, -10.0f};
-static const Vector3 plymRayRightStart = {0.34999999f, 0.0f, 0.0f};
-static const Vector3 plymRayLeftStart = {-0.34999999f, 0.0f, 0.0f};
+extern const Vector3 plymRayRightStart = {0.34999999f, 0.0f, 0.0f};
+extern const Vector3 plymRayLeftStart = {-0.34999999f, 0.0f, 0.0f};
+#else
+static const Vector3 plymRayRightEnd = {0.375f, 0.0f, -10.0f};
+static const Vector3 plymRayLeftEnd = {-0.375f, 0.0f, -10.0f};
+extern const Vector3 plymRayRightStart = {0.375f, 0.0f, 0.0f};
+extern const Vector3 plymRayLeftStart = {-0.375f, 0.0f, 0.0f};
+#endif
 
 static std::int16_t PlymAngleXZ(const Vector3 &vector) {
     return static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(-vector.x, -vector.z));

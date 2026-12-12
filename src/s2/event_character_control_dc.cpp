@@ -275,10 +275,11 @@ bool ExecMapEventSceneChange(MapEventTaskParameters *parameters, std::int32_t re
         for (; entry->eventId != -1; ++entry) {
             if (entry->eventId != region)
                 continue;
-            if (!ryoNotBusy())
-                return false;
-            entry->callback(entry->argument);
-            return true;
+            if (ryoNotBusy()) {
+                entry->callback(entry->argument);
+                return true;
+            }
+            return false;
         }
     }
     for (const AreaTableEntry *area = g_areaTableEntries; area->area != UINT32_MAX; ++area) {
@@ -287,31 +288,38 @@ bool ExecMapEventSceneChange(MapEventTaskParameters *parameters, std::int32_t re
         for (const MapEventTransition *transition = area->transitions; transition->eventId != -1; ++transition) {
             if (transition->eventId != region)
                 continue;
-            if (!ryoNotBusy())
-                return false;
-            if (!RetainQronMapEventDestination(transition->areaId, region))
+            if (ryoNotBusy()) {
+                if (!RetainQronMapEventDestination(transition->areaId, region))
+                    return true;
+                SetPlayerControlEnabled(0);
+                shenToggleAreaFlags(2);
+                const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                HLib::Task *const film = control->filmTask;
+                ScreenFilmColourRequest request;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                request.durationFrames = 20;
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+                request.durationFrames = 37;
+#else
+                request.durationFrames = 31;
+#endif
+                request.start[0] = 0;
+                request.start[1] = 0;
+                request.start[2] = 0;
+                request.start[3] = 0;
+                request.target[0] = 255;
+                request.target[1] = 0;
+                request.target[2] = 0;
+                request.target[3] = 0;
+                WaitForNextTask(film, request, 0);
+                HLib::EnqueueTaskWithoutParameter(Exec_MapEventSceneChange_Callback, 3, 2, static_cast<std::int32_t>(TASK_EVFO));
+                g_newAreaId = transition->areaId;
+                g_newEntryId = transition->entryId;
+                g_newScenarioFlags = transition->scenarioFlags;
+                spmFadeOut(0);
                 return true;
-            SetPlayerControlEnabled(0);
-            shenToggleAreaFlags(2);
-            const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-            HLib::Task *const film = control->filmTask;
-            ScreenFilmColourRequest request;
-            request.durationFrames = 20;
-            request.start[0] = 0;
-            request.start[1] = 0;
-            request.start[2] = 0;
-            request.start[3] = 0;
-            request.target[0] = 255;
-            request.target[1] = 0;
-            request.target[2] = 0;
-            request.target[3] = 0;
-            WaitForNextTask(film, request, 0);
-            HLib::EnqueueTaskWithoutParameter(Exec_MapEventSceneChange_Callback, 3, 2, static_cast<std::int32_t>(TASK_EVFO));
-            g_newAreaId = transition->areaId;
-            g_newEntryId = transition->entryId;
-            g_newScenarioFlags = transition->scenarioFlags;
-            spmFadeOut(0);
-            return true;
+            }
+            return false;
         }
     }
     return true;

@@ -453,7 +453,7 @@ MT7Node *GetAirPlanetModelRoot(std::int32_t index) {
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void LoadAirModels() {
-    MapInfoChunk *const source = static_cast<MapInfoChunk *>(shenLoadFile("misc", "DOOM.BIN", SHEN_NAME4('D', 'O', 'O', 'E')));
+    MapInfoChunk *const source = static_cast<MapInfoChunk *>(ReadFile("misc", "DOOM.BIN", SHEN_NAME4('D', 'O', 'O', 'E')));
     MapInfoChunk *const firstDome = FindNativeChunk("DOM0", source);
     MapInfoChunk *const secondDome = FindNativeChunk("DOM1", source);
     MapInfoChunk *const firstCloud = FindNativeChunk("AIR0", source);

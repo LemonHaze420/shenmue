@@ -118,8 +118,6 @@ std::uint32_t GetNpcAreaRouteStoreCount();
 
 void ResetNpcEntryToAreaPoint(NpcRouteLiveEntry *entry);
 
-void BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
-
 const Vector3 *GetNpcAreaPointPosition(std::int32_t point);
 
 std::uint32_t GetNpcAreaPointMoveFlags(std::int32_t point);
@@ -3586,7 +3584,11 @@ std::int32_t InitializeNpcAreaMovement(shen_name name, NpcRouteStateContextPrefi
 
 void SetNpcRouteFollowing(NpcRouteStateContextPrefix *context, shen_name name, shen_name other, float distance);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
+#else
+std::int32_t BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
+#endif
 
 void ApplyNpcCommandMotion(NpcRouteLiveEntry *entry, std::int32_t opcode);
 
@@ -3668,10 +3670,19 @@ void SimulateNpcMoveCommand(NpcRouteLiveEntry *entry, std::int32_t words) {
         entry->currentCommand += 16;
     }
     ResetNpcEntryToAreaPoint(entry);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (GetNpcAreaPointRouteState(entry->currentAreaPoint))
         BeginNpcAreaRoute(entry, npcSimulationTime);
     else
         PlaceNpcOutsideDoor(entry);
+#else
+    const std::uint32_t command = *reinterpret_cast<const std::uint32_t *>(entry->currentCommand);
+    if ((command != 4 && command != 18) || static_cast<std::int32_t>(dc::sdk::RandomFloat() * 5.0f) <= 1) {
+        if (!BeginNpcAreaRoute(entry, npcSimulationTime))
+            PlaceNpcOutsideDoor(entry);
+    } else
+        PlaceNpcOutsideDoor(entry);
+#endif
 }
 
 #endif

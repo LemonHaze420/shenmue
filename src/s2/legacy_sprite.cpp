@@ -79,6 +79,10 @@ std::int32_t buLoadFile(std::int32_t port, const char *filename, void *data, std
 namespace shenmue {
 namespace s2 {
 
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_EVENT_OVERLAY)
+const std::int32_t moneyIconIncrements[8] = {10000000, 1000000, 100000, 10000, 1000, 100, 10, 1};
+#endif
+
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::array<std::int32_t, 21> titleSpriteTextures{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
@@ -763,9 +767,10 @@ bool LoadLegacyCollectionSprites(shen_name owner) {
     }
     if (g_commonIconTextures[9] >= 0)
         return true;
-    void *const texture = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "COM_CL.SPR", SHEN_NAME(ICCL));
+    static const char collectionSpriteFile[] = "COM_CL.SPR";
+    void *const texture = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &collectionSpriteFile[0], SHEN_NAME(ICCL));
     if (texture) {
-        const std::uint32_t bytes = shenOpenFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "COM_CL.SPR");
+        const std::uint32_t bytes = shenOpenFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &collectionSpriteFile[0]);
         if (bytes) {
             ReadTitleSpriteTextures(texture, bytes, &g_commonIconTextures[9]);
             result = true;
@@ -2849,10 +2854,37 @@ float ConvertLegacyScreenDepth(float depth) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void LoadAreaSpriteImages() {
     if (AllocateTempSprites(2) == 1)
         BindTempSprite(2, 0, 37, titleFileSelectRectangles);
 }
+#else
+void LoadAreaSpriteImages() {
+    static const char imageFile[] = "T_IMG.SPR";
+    static const char areaFile[] = "T_AREA.SPR";
+    static const char localAreaFile[] = "T_LAREA.SPR";
+    titleActiveSaveSelection->imageTask = 0;
+    titleActiveSaveSelection->imageSprite = -1;
+    titleActiveSaveSelection->field38 = -1;
+    void *allocation = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &imageFile[0], SHEN_NAME(TTFL));
+    if (allocation) {
+        titleActiveSaveSelection->imageTask = allocation;
+        titleActiveSaveSelection->imageSprite = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(allocation));
+        titleActiveSaveSelection->field38 = -1;
+    }
+    allocation = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &areaFile[0], SHEN_NAME(NVTT));
+    if (allocation) {
+        titleActiveSaveSelection->areaTask = allocation;
+        titleActiveSaveSelection->areaSprite = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(allocation));
+    }
+    allocation = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &localAreaFile[0], SHEN_NAME(NVTX));
+    if (allocation) {
+        titleActiveSaveSelection->localAreaTask = allocation;
+        titleActiveSaveSelection->localAreaSprite = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(allocation));
+    }
+}
+#endif
 
 void DrawFileSelectFrame() {
     DrawTempSpriteSlot(0x25001bU, (160U << 16U) | 59U, 1.2f, 0);
@@ -2935,7 +2967,7 @@ void TitleSaveSelectionResetNoOp() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ShowTitleLoadConfirmation() {
     std::uint8_t parameters[7];
     parameters[0] = 1;
@@ -2956,7 +2988,11 @@ std::int32_t GetTitleSaveBackupPort() {
 std::int32_t TitleFileSelectCanUseSave(const BackupSlotMetadata *metadata) {
     if (!metadata->saveKind)
         return false;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (GetTitleMenuAction() == 2)
+#else
+    if (!titleActiveSaveSelection->phase)
+#endif
         return reinterpret_cast<const std::uint8_t *>(metadata)[0x24] == 6;
     return true;
 }
@@ -2967,11 +3003,19 @@ std::int32_t TitleFileSelectCanUseSave(const BackupSlotMetadata *metadata) {
 void InitializeTitleFileSelectState() {
     titleSaveSelection.availableCount = 0;
     titleSaveSelection.selectedSlot = -1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     titleSaveSelection.retained03 = 0;
     TitleSaveSelectionResetNoOp();
     titleSaveSelection.result = -1;
+#else
+    titleSaveSelection.inherited = 0;
+#endif
     BackupSlotMetadata *metadata;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (GetTitleMenuAction() == 2)
+#else
+    if (!titleActiveSaveSelection->phase)
+#endif
         metadata = titleSaveBackupData->imported;
     else
         metadata = titleSaveBackupData->saves;
@@ -2991,6 +3035,10 @@ void InitializeTitleFileSelectState() {
             }
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    titleActiveSaveSelection->field38 = -1;
+    titleActiveSaveSelection->field3c = -1;
+#endif
 }
 #endif
 
@@ -3125,21 +3173,34 @@ static void ImportTitleSaveData(std::int32_t inherited, const void *bank, std::i
 // @verified - d
 static std::int32_t ReadTitleInheritedSave(void *image) {
     const BackupFileHeader *const header = reinterpret_cast<const BackupFileHeader *>(static_cast<std::byte *>(image) + 0x680);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t result = WaitForBackupOperationPort0();
     if (!result)
         result = LoadImportedSaveFile(image);
+#else
+    std::int32_t result = LoadImportedSaveFile(image);
+#endif
     if (!result)
         result = WaitForBackupOperationPort0();
     if (!result && !ValidateBackupSaveImage(image))
         result = -6;
     if (!result && !ValidateImportedSaveHeader(header))
         result = -6;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetScenarioSaveRestoreState(result == 0);
+#endif
     return result;
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static void ClearTitleSaveWarning() {
+    SetTitleWarningLogo(0, 0);
+    titleSaveWarningParameters[1] = 0;
+}
+#endif
+
 // @verified - d
 static std::int32_t UpdateTitleSaveChoice(std::uint8_t *choice, std::uint16_t buttons) {
     const std::uint8_t previous = *choice;
@@ -3154,6 +3215,10 @@ static std::int32_t UpdateTitleSaveChoice(std::uint8_t *choice, std::uint16_t bu
         result = 1;
     else if (previous != *choice)
         TITLE_SAVE_AICA_COMMAND(0x200ab, 0, 0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (result != -1)
+        ClearTitleSaveWarning();
+#endif
     return result;
 }
 #endif
@@ -3240,8 +3305,13 @@ void ControlTitleFileSelect(void *data) {
         SetTitleWarningLogo(rule->warning, 0);
         if (buttons & 0x600U) {
             titleSaveState = rule->nextState;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             titleSaveWarningParameters[1] = 0;
             SetTitleWarningLogo(0, 0);
+#else
+            TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+            ClearTitleSaveWarning();
+#endif
         }
         break;
     case 14:
@@ -3250,15 +3320,23 @@ void ControlTitleFileSelect(void *data) {
     case 29:
         switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
         case 0:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleWarningLogo(0, 0);
             titleSaveState = rule->nextState;
             titleSaveWarningParameters[1] = 0;
+#else
+            titleSaveState = rule->nextState;
+#endif
             TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
             break;
         case 1:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleWarningLogo(0, 0);
             titleSaveState = rule->alternateState;
             titleSaveWarningParameters[1] = 0;
+#else
+            titleSaveState = rule->alternateState;
+#endif
             TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
             break;
         default:
@@ -3269,18 +3347,26 @@ void ControlTitleFileSelect(void *data) {
     case 15:
         switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
         case 0:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleWarningLogo(0, 0);
             titleSaveState = rule->nextState;
             titleSaveWarningParameters[1] = 0;
+#else
+            titleSaveState = rule->nextState;
+#endif
             TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
             break;
         case 1:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleWarningLogo(0, 0);
+#endif
             if ((buttons & 0x600U) == 0x200U)
                 titleSaveState = 4;
             else
                 titleSaveState = rule->alternateState;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             titleSaveWarningParameters[1] = 0;
+#endif
             break;
         default:
             SetTitleWarningLogo(rule->warning, titleSaveWarningParameters);

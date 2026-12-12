@@ -509,9 +509,17 @@ void camCtrlHandleStates(CameraRuntime &camera) {
         camera.flags |= 0x80U;
     switch (camera.state) {
     case 0:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        if (!g_renderCallbackState)
+            break;
+#endif
         camCtrlSwitchColiPhase(camera);
         break;
     case 27:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        if (!g_renderCallbackState)
+            break;
+#endif
         camCtrlSetCamSnapAngY(camera);
         break;
     case 6:
@@ -541,8 +549,14 @@ void camCtrlHandleStates(CameraRuntime &camera) {
         camCtrlHandleQueuedSpline();
         break;
     case 7:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        if (!g_renderCallbackState)
+            break;
+#endif
         UpdateConversationCamera();
-        SetConversationCameraEnabled(-1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        camCtrlHoldConversationShot(-1);
+#endif
         break;
     case 10:
         camera.flags |= 0x400U;

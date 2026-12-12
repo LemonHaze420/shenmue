@@ -76,7 +76,11 @@ typedef char Layout_shadow_dc_20[(offsetof(ShadowDrawParameters, lightDirection)
 #define SHADOW_VERTEX_MEMORY SHEN_NAME4('M', 'V', 'S', 'W')
 static const std::uint32_t shadowStripHeaderInitial[4] = {0x81000000U, 0, 0x81000040U, 0x20000000U};
 extern MT7Node *g_sydRoot;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern ShadowShapeCacheEntry g_shadowShapeCache[8];
+#else
+extern ShadowShapeCacheEntry g_shadowShapeCache[4];
+#endif
 extern std::int32_t g_shadowShapeCacheCount;
 extern ShadowModelCacheEntry g_shadowModelCache[10];
 extern std::int32_t g_shadowModelCacheCount;

@@ -2375,7 +2375,8 @@ std::int32_t OpenNaviWindow() {
         EV_NPC_NewLoadSw(0);
         EV_ResetFreeTalkFlags();
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        work->dummySpriteData = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "NV_DUMMY.SPR", SHEN_NAME(NVDY));
+        static const char dummySprite[] = "NV_DUMMY.SPR";
+        work->dummySpriteData = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &dummySprite[0], SHEN_NAME(NVDY));
         TextureChunk *const scratch = static_cast<TextureChunk *>(HLib::AllocateTaskData(0x482c, SHEN_NAME(NTMP)));
         if (scratch) {
             for (index = 0; index < 2; ++index) {
@@ -2718,7 +2719,8 @@ static std::int32_t DoesNaviTrailTextureMatch(const TextureChunk *texture) {
 
 // @verified - d
 static void LoadNaviBackground() {
-    TextureChunk *const data = static_cast<TextureChunk *>(shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "NVBACK.SPR", SHEN_NAME(HOKR)));
+    static const char backgroundSprite[] = "NVBACK.SPR";
+    TextureChunk *const data = static_cast<TextureChunk *>(shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &backgroundSprite[0], SHEN_NAME(HOKR)));
     if (data) {
         naviBackgroundTexture = LoadAndFindTEXN_Wrapper(data);
         HLib::FreeTaskData(data);
@@ -2755,10 +2757,12 @@ bool ConstructNaviMap(std::uint32_t configIndex) {
     if (configIndex < 32) {
         const char *const stem = nativeNaviMapConfigs[configIndex].spriteStem;
         if (stem) {
+            static const char naviMapSuffix[] = "NAV.SPR";
+            static const char naviSpriteDirectory[] = "sprite";
             char filename[32];
             std::strcpy(filename, stem);
-            std::strcat(filename, "NAV.SPR");
-            data = static_cast<TextureChunk *>(shenLoadFile("sprite", filename, SHEN_NAME(NAVI)));
+            std::strcat(filename, &naviMapSuffix[0]);
+            data = static_cast<TextureChunk *>(shenLoadFile(&naviSpriteDirectory[0], filename, SHEN_NAME(NAVI)));
         } else {
             LoadNaviBackground();
             if (naviRetainedMap && CanReuseNaviTrailTexture(naviRetainedMap, g_currentMap)) {

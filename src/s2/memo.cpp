@@ -27,6 +27,7 @@
 #include "s2/scene_data.hpp"
 #include "s2/sound_table_dc.hpp"
 #include "s2/ui_state_dc.hpp"
+#include "s2/weather.hpp"
 #include "s2/window.hpp"
 #include "platform/dc/matrix.hpp"
 #include "platform/dc/sdk.hpp"
@@ -434,6 +435,7 @@ struct {
 } memoPad;
 
 ConversationBuffer *memoAudio;
+const char memoAudioName[] = "MEMO";
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct ProvisionalMemoTextureState {
@@ -455,7 +457,7 @@ MemoTextureTaskData *memoTextureData;
 
 MemoTexture *memoTextures[2] = {0, 0};
 
-std::int32_t memoTextureHandles[4] = {-1, -1, -1, -1};
+std::int32_t memoTextureHandles[4];
 
 MemoTextureName memoTextureNames[2][16];
 
@@ -466,14 +468,22 @@ std::int32_t memoModelTextureCount = 0;
 
 struct MemoWork {
     std::int16_t position, thickness, motion;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     MemoModelDrawContext draw;
+#else
+    MemoMatrixDrawContext draw;
+#endif
     MT7Model *model;
     MT7Node *cover, *leftPages, *turningPage, *rightPages;
     float pageOffset, pageStep, motionFrame, motionStep;
     std::int32_t turnFrames, turnDelay, turnCounter, turnAngle;
     MemoCameraSave *savedCamera;
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char MemoWorkSizeCheck[sizeof(MemoWork) == 0x74 ? 1 : -1];
+#else
+typedef char MemoWorkSizeCheck[sizeof(MemoWork) == 0x9c ? 1 : -1];
+#endif
 
 MemoWork memo;
 
@@ -483,6 +493,9 @@ MemoCameraSave memoCamera;
 
 struct MemoStateWork {
     std::int32_t phase, mode, inputMode, repeat;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t draw;
+#endif
 };
 
 MemoStateWork memoState;
@@ -491,7 +504,14 @@ std::int16_t memoNextPage = 0;
 
 std::uint16_t memoPreviousTrigger = 0;
 
-float memoBaseX, memoBaseZ, memoTranslation;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+float memoBaseX, memoBaseZ;
+const std::int32_t memoLastPage = 201, memoPageCount = 212;
+#else
+const std::int32_t memoLastPage = 135, memoPageCount = 136;
+void DrawMemoNotebook(void *);
+#endif
+float memoTranslation;
 
 } // namespace
 
@@ -513,11 +533,15 @@ bool SetupMemoTextures();
 #endif
 bool LoadMemoModel();
 void ReleaseMemoResources();
-bool SetupMemoCamera();
+std::int32_t SetupMemoCamera();
 void RestoreMemoCamera();
 bool OpenMemoResources();
 void RefreshMemoFlagPage();
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+std::int32_t GetMemoOpeningPage();
+#else
 std::int16_t GetMemoOpeningPage();
+#endif
 void SetMemoOpeningPage(std::int16_t page);
 void BeginMemoPageTurn();
 bool StepMemoPageTurn();
@@ -663,13 +687,20 @@ bool RefreshPadTask(std::int32_t mode, std::int32_t enabled) {
         return opened;
     if (memoTask) {
         HLib::ResolveDeferredCallback(memoTask);
-        opened = true;
         memoState.phase = 1;
         memoState.mode = mode;
         memoState.inputMode = enabled;
         memoState.repeat = selectable;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        memoState.draw = selectable;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+        if (mode == 2)
+            g_memoPageState->requestFlags |= 2;
+#endif
         icsToggleIconState(5, 1);
         BindMemoPad(1);
+        opened = true;
     }
     if (!opened)
         MEMO_AICA_COMMAND(0x800ab, 0, 0);
@@ -805,8 +836,13 @@ void ResetMemoRuntime() {
     state->phase = 0;
     state->mode = 0;
     state->inputMode = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state->draw = 0;
+#endif
     MEMO_TEXTURE_DATA = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     RefreshMemoFlagPage();
+#endif
 }
 #else
 // @verified - d
@@ -860,6 +896,43 @@ void UpdateMemoHelp() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+namespace {
+
+struct MemoCategory {
+    std::int16_t flag, page;
+};
+
+const MemoCategory memoCategories[5] = {{-1, 1}, {138, 5}, {997, 65}, {424, 107}, {1348, 117}};
+
+std::int16_t PreviousMemoCategory(std::int16_t page) {
+    if (!g_memoPageState->categoryMask)
+        return 0;
+    std::int32_t category;
+    for (category = 4; category >= 0; --category)
+        if (page >= memoCategories[category].page)
+            break;
+    if (category < 0)
+        return 0;
+    if (page == memoCategories[category].page && --category < 0)
+        category = 4;
+    while (!(g_memoPageState->categoryMask & (1U << category)))
+        if (--category < 0)
+            category = 4;
+    return static_cast<std::int16_t>(category);
+}
+
+void UpdateMemoCategories() {
+    g_memoPageState->categoryMask = 0;
+    const MemoCategory *category = memoCategories;
+    for (std::int32_t index = 0; index < 5; ++index, ++category)
+        if (category->flag < 0 || GetInternalFlag(category->flag))
+            g_memoPageState->categoryMask |= 1U << index;
+}
+
+} // namespace
+#endif
+
 void MEMO_Callback(void *) {
     MemoStateWork *state = &memoState;
     std::uint16_t repeated = 0, pressed = 0;
@@ -868,9 +941,14 @@ void MEMO_Callback(void *) {
         repeated = ctrlGetPadInputBuffer0(memoPad.entry)->repeatedPresses;
         ctrlGetPadInputBuffer0(memoPad.entry);
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t draw = 0;
+#endif
     switch (state->phase) {
     case 0:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        state->draw = 0;
+#endif
         break;
     case 1:
         if (OpenMemoResources()) {
@@ -879,8 +957,13 @@ void MEMO_Callback(void *) {
             else
                 AddHelpIconMenuFlags(0x21);
             SetSoundPaused(1);
-            memoAudio = shenPlayAudioWithFlags("MEMO", 1);
+            memoAudio = shenPlayAudioWithFlags(memoAudioName, 1);
             SetConversationVolume(memoAudio, -75);
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+            SetMemoOpeningPage(GetMemoOpeningPage());
+            g_memoPageState->requestFlags &= 0xfffc;
+            UpdateMemoCategories();
+#else
             if (!state->inputMode) {
                 SetMemoOpeningPage(1);
             } else {
@@ -893,20 +976,31 @@ void MEMO_Callback(void *) {
             }
             if (state->mode != 2 && g_combatStatistics.memoOpenCount < 0xffff)
                 ++g_combatStatistics.memoOpenCount;
+#endif
             state->phase = 7;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             draw = 1;
+#else
+            state->draw = 1;
+#endif
         } else {
             MEMO_RefreshControllerInput();
             MEMO_AICA_COMMAND(0x800ab, 0, 0);
         }
         break;
     case 7:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         draw = 1;
+#endif
         if (pressed & 0x200U) {
             state->phase = 8;
         } else {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             memo.draw.position.x += CalculateFixedCosine(memo.draw.rotation.y) * 0.0018f;
             memo.draw.position.z += CalculateFixedSine(memo.draw.rotation.y) * -0.0018f;
+#else
+            memoTranslation += 0.0018f;
+#endif
             memo.turnAngle += 0x5b0;
             if (memo.turnAngle < 0x8000) {
                 memo.cover->rotation.z = memo.turnAngle + 0x38e;
@@ -916,18 +1010,20 @@ void MEMO_Callback(void *) {
                 memo.cover->rotation.z = 0x838e;
                 if (memo.position > 0)
                     memo.leftPages->rotation.z = 0x8000;
-                if (++memo.position > 201)
-                    memo.position = 202;
+                if (++memo.position > memoLastPage)
+                    memo.position = memoLastPage + 1;
                 state->phase = 2;
             }
         }
         break;
     case 2:
         if (!cvsHasValidConverseData(memoAudio)) {
-            memoAudio = shenPlayAudioWithFlags("MEMO", 1);
+            memoAudio = shenPlayAudioWithFlags(memoAudioName, 1);
             SetConversationVolume(memoAudio, -75);
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         draw = 1;
+#endif
         if (pressed & 0x200U) {
             state->phase = 8;
             repeated = 0;
@@ -940,7 +1036,7 @@ void MEMO_Callback(void *) {
                     state->repeat = 1;
             }
         } else if (repeated & 0x4000U) {
-            if (memo.position <= 201) {
+            if (memo.position <= memoLastPage) {
                 state->phase = 3;
                 if (memoPreviousTrigger != repeated)
                     state->repeat = 0;
@@ -948,13 +1044,22 @@ void MEMO_Callback(void *) {
                     state->repeat = 1;
             }
         } else if (pressed & 0x1000U) {
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+            SetMemoOpeningPage(g_memoPageState->latestPage);
+        } else if (pressed & 0x2000U) {
+            g_memoPageState->category = PreviousMemoCategory(static_cast<std::int16_t>(memoNextPage - 1));
+            SetMemoOpeningPage(memoCategories[g_memoPageState->category].page);
+#else
             SetMemoOpeningPage(1);
         } else if (pressed & 0x2000U) {
             SetMemoOpeningPage(GetMemoOpeningPage());
+#endif
         }
         break;
     case 5:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         draw = 1;
+#endif
         if (--memo.position < 1) {
             memo.position = 0;
             memo.leftPages->scale.x = 0.0f;
@@ -975,11 +1080,11 @@ void MEMO_Callback(void *) {
             memoMovingNode->scale.x = 1.0f;
             memoMovingNode->scale.z = 1.0f;
             memoMovingNode->scale.y = 1.0f;
-            memo.leftPages->scale.y = (218 - memo.thickness) * 0.0046999999f;
-            memo.pageOffset = (212 - memo.thickness) * 0.000039200000f;
+            memo.leftPages->scale.y = (memoPageCount + 6 - memo.thickness) * 0.0046999999f;
+            memo.pageOffset = (memoPageCount - memo.thickness) * 0.000039200000f;
             memoMovingNode->position.y = memo.pageOffset;
             BeginMemoPageTurn();
-            memo.pageStep = (0.0f - (212 - memo.thickness) * 0.0000027000001f - memo.pageOffset) / memo.turnFrames;
+            memo.pageStep = (0.0f - (memoPageCount - memo.thickness) * 0.0000027000001f - memo.pageOffset) / memo.turnFrames;
             if (memo.position == 1) {
                 memo.leftPages->scale.x = 0.0f;
                 memo.leftPages->scale.y = 0.0f;
@@ -990,18 +1095,20 @@ void MEMO_Callback(void *) {
         state->phase = 6;
         break;
     case 6:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         draw = 1;
+#endif
         if (StepMemoPageTurn()) {
             memoMovingNode->rotation.z = 0;
             if (memoMovingNode != memo.cover)
                 memo.cover->rotation.z = 0x838e;
-            if (++memo.thickness > 211)
-                memo.thickness = 212;
+            if (++memo.thickness >= memoPageCount)
+                memo.thickness = memoPageCount;
             memo.rightPages->scale.y = (memo.thickness + 2) * 0.0046999999f;
             if (memo.position == 1) {
                 memo.leftPages->rotation.z = 0;
                 memo.rightPages->scale.y = 1.0f;
-            } else if (memo.position == 201) {
+            } else if (memo.position == memoLastPage) {
                 memo.rightPages->rotation.z = 0;
                 memo.rightPages->scale.x = 1.0f;
                 memo.rightPages->scale.z = 1.0f;
@@ -1016,7 +1123,9 @@ void MEMO_Callback(void *) {
         }
         break;
     case 3:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         draw = 1;
+#endif
         PrepareMemoNextPage();
         ++memoNextPage;
         if (!memo.position) {
@@ -1038,7 +1147,7 @@ void MEMO_Callback(void *) {
             memoMovingNode->position.y = memo.pageOffset;
             BeginMemoPageTurn();
             memo.pageStep = (memo.position * 0.000032899999f - memo.pageOffset) / memo.turnFrames;
-            if (memo.position == 201) {
+            if (memo.position == memoLastPage) {
                 memo.rightPages->scale.x = 0.0f;
                 memo.rightPages->scale.y = 0.0f;
                 memo.rightPages->scale.z = 0.0f;
@@ -1048,18 +1157,20 @@ void MEMO_Callback(void *) {
         state->phase = 4;
         break;
     case 4:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         draw = 1;
+#endif
         if (StepMemoPageTurn()) {
             memoMovingNode->rotation.z = 0x8000;
             memo.cover->rotation.z = 0x838e;
-            memo.leftPages->scale.y = (219 - memo.thickness) * 0.0046999999f;
+            memo.leftPages->scale.y = (memoPageCount + 7 - memo.thickness) * 0.0046999999f;
             if (memo.position == 1) {
                 memo.leftPages->rotation.z = 0x8000;
                 memo.leftPages->scale.x = 1.0f;
                 memo.leftPages->scale.z = 1.0f;
             }
-            if (++memo.position > 201)
-                memo.position = 202;
+            if (++memo.position > memoLastPage)
+                memo.position = memoLastPage + 1;
             state->phase = 2;
             FinishMemoTexturePage(0);
         } else if (memoMovingNode == memo.cover) {
@@ -1070,24 +1181,59 @@ void MEMO_Callback(void *) {
         }
         break;
     case 8:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        state->draw = 0;
+#endif
         RestoreMemoCamera();
         state->phase = 9;
         break;
     case 9:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        state->draw = 0;
+#endif
         MEMO_RefreshControllerInput();
+#if !(SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US)
         g_memoPreviousFlag = g_memoFlag;
+#endif
         break;
     default:
         state->phase = 8;
         break;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (draw && memo.draw.root) {
         UpdateMemoHelp();
         RequestHelpIconSelection(0x200);
         HLib::ExecuteCallbackNow(DrawReflectorBoardContext, &memo.draw);
     }
+#else
+    if (state->draw) {
+        RequestHelpIconSelection(0x200);
+        HLib::ExecuteCallbackNow(DrawMemoNotebook, 0);
+    }
+#endif
     memoPreviousTrigger = repeated;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+namespace {
+
+void DrawMemoNotebook(void *) {
+    if (memo.draw.root && memoState.draw) {
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::SetActiveTransform(camCtrlGetViewMatrix(0));
+        Matrix4x4::preTranslate(memoTranslation, 0.005f, -0.2f);
+        Matrix4x4::RotateAroundX_Wrapper(0x31c7);
+        Matrix4x4::Scale(1.3f, 1.3f, 1.3f);
+        matrix_stack::GetMatrix(&memo.draw.matrix);
+        PopCurrentMatrix(1);
+        memo.draw.scale = 1.3f;
+        DrawReflectorBoardContext(&memo.draw);
+    }
+}
+
+}
+#endif
 
 #else
 
@@ -1822,23 +1968,36 @@ namespace {
 // @verified - d
 void SetMemoOpeningPage(std::int16_t page) {
     memo.pageOffset = 0.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     memo.draw.position.x = memoBaseX;
     memo.draw.position.z = memoBaseZ;
-    memo.thickness = static_cast<std::int16_t>(212 - page);
-    memoState.phase = 7;
+#else
+    memoTranslation = 0.0f;
+#endif
     memo.position = page;
-    memoNextPage = page;
+    memo.thickness = static_cast<std::int16_t>(memoPageCount - page);
+    memoNextPage = memo.position;
+    memoState.phase = 7;
     PrepareMemoNextPage();
     ++memoNextPage;
-    memo.pageStep = ((212 - memo.thickness) * 0.0000027000001f - memo.pageOffset) * 0.045454498f;
+    memo.pageStep = ((memoPageCount - memo.thickness) * 0.0000027000001f - memo.pageOffset) * 0.045454498f;
     memo.cover->rotation.z = 0;
-    memo.rightPages->scale.x = memo.rightPages->scale.z = 1.0f;
+    memo.rightPages->scale.x = 1.0f;
+    memo.rightPages->scale.z = 1.0f;
     memo.rightPages->scale.y = memo.thickness * 0.0046999999f;
-    memo.leftPages->rotation.z = 0;
-    memo.leftPages->scale.x = memo.leftPages->scale.z = memo.position < 1 ? 0.0f : 1.0f;
-    memo.leftPages->scale.y = memo.position < 1 ? 0.0f : (226 - memo.thickness) * 0.0046999999f;
+    if (memo.position > 0) {
+        memo.leftPages->rotation.z = 0;
+        memo.leftPages->scale.x = 1.0f;
+        memo.leftPages->scale.z = 1.0f;
+        memo.leftPages->scale.y = (memoPageCount + 14 - memo.thickness) * 0.0046999999f;
+    } else {
+        memo.leftPages->rotation.z = 0;
+        memo.leftPages->scale.x = 0.0f;
+        memo.leftPages->scale.y = 0.0f;
+        memo.leftPages->scale.z = 0.0f;
+    }
     FinishMemoTexturePage(0);
-    shenExecuteAICACommand(0xb00ab, 0, 0);
+    MEMO_AICA_COMMAND(0xb00ab, 0, 0);
 }
 
 } // namespace
@@ -1946,15 +2105,26 @@ bool StepMemoPageTurn() {
     bool result = false;
     if (memo.position < 1) {
         if (phase == 4) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             memo.draw.position.x += CalculateFixedCosine(memo.draw.rotation.y) * 0.0018f;
             memo.draw.position.z += CalculateFixedSine(memo.draw.rotation.y) * -0.0018f;
+#else
+            memoTranslation += 0.0018f;
+#endif
         } else if (phase == 6) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             memo.draw.position.x -= CalculateFixedCosine(memo.draw.rotation.y) * 0.0018f;
             memo.draw.position.z -= CalculateFixedSine(memo.draw.rotation.y) * -0.0018f;
+#else
+            memoTranslation -= 0.0018f;
+#endif
         }
     } else {
         ApplyNodeMotionFrame(
             reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(static_cast<std::uint16_t>(memo.motion))), memo.draw.root, memo.motionFrame);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        memo.rightPages->position.y = -0.0022460001f;
+#endif
         memo.motionFrame += memo.motionStep;
         if (!(memo.motionFrame < 26.0f) && memo.motionStep == 2.0f)
             memo.motionFrame = 29.0f;
@@ -1963,7 +2133,7 @@ bool StepMemoPageTurn() {
         ++memo.turnCounter;
         MT7Node *left = memo.leftPages;
         left->rotation.z = 0x8000;
-        left->scale.y = (218 - memo.thickness) * 0.0046999999f;
+        left->scale.y = (memoPageCount + 6 - memo.thickness) * 0.0046999999f;
         if (memo.position == 1) {
             left->scale.x = 0.0f;
             left->scale.y = 0.0f;
@@ -1971,7 +2141,7 @@ bool StepMemoPageTurn() {
         }
         MT7Node *right = memo.rightPages;
         right->scale.y = (memo.thickness + 2) * 0.0046999999f;
-        if (memo.position == 201) {
+        if (memo.position == memoLastPage) {
             right->scale.x = 0.0f;
             right->scale.y = 0.0f;
             right->scale.z = 0.0f;
@@ -2181,12 +2351,20 @@ void FinishMemoTexturePage(std::int32_t previous) {
 namespace {
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+std::int32_t GetMemoOpeningPage() {
+    if ((g_memoPageState->requestFlags & 3) == 1)
+        return g_memoPageState->selectedPage;
+    return g_memoPageState->latestPage;
+}
+#else
 std::int16_t GetMemoOpeningPage() {
     RefreshMemoFlagPage();
     if (static_cast<std::int16_t>(g_memoPage) < 1)
         g_memoPage = 1;
     return static_cast<std::uint8_t>(g_memoPage);
 }
+#endif
 
 } // namespace
 
@@ -2635,61 +2813,85 @@ void BindMemoPad(std::int32_t enabled) {
 namespace {
 
 // @verified - d
-bool SetupMemoCamera() {
+std::int32_t SetupMemoCamera() {
+    MemoCameraSave *saved = &memoCamera;
     std::int32_t result = 0;
     Character *const player = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo;
-    if (!player)
-        return result;
-    memoCamera.playerDisplay = IsOfThisVisibilityType(player, static_cast<CharaVisibilityMode>(3));
-    memoCamera.playerVisibility = IsCharacterCollisionCallbackEnabled(player);
-    memoCamera.state = camCtrlGetState();
-    memoCamera.perspective = camCtrlGetPerspectiveWrapper();
-    camCtrlGetNextCamPos(&memoCamera.position);
-    camCtrlGetTargetPosition(&memoCamera.target);
-    memoCamera.visibleHelp = static_cast<std::uint16_t>(GetUiFlag(0) & 0xfdffU);
-    memoCamera.selectedHelp = static_cast<std::uint8_t>(GetUiFlag(1));
-    memo.savedCamera = &memoCamera;
-    EV_SetCharDisplay(player, static_cast<CharaVisibilityMode>(3), 0);
-    charaSetVisibilityFlagTo(player, 0);
-    camCtrlSetState(9);
-    camCtrlSetPerspectiveWrapper(0x2666);
-    memoTranslation = 0.0f;
-    memo.leftPages->scale.x = 0.0f;
-    memo.leftPages->scale.z = 0.0f;
-    memo.leftPages->scale.y = 0.0f;
-    memo.turningPage->scale.x = 0.0f;
-    memo.turningPage->scale.z = 0.0f;
-    memo.turningPage->scale.y = 0.0f;
-    memo.rightPages->scale.x = 1.0f;
-    memo.rightPages->scale.z = 1.0f;
-    memo.rightPages->scale.y = 1.0f;
-    memo.draw.scale = 1.3f;
-    std::int32_t inverseYaw = -playerGetRotY();
-    memo.draw.rotation.x = 0x31c7;
-    memo.draw.rotation.y = -inverseYaw;
-    memo.draw.rotation.z = 0;
-    memo.draw.style = 0;
-    Vector3 camera;
-    camCtrlGetNextCamPos(&camera);
-    if (memoCamera.state == 24) {
-        camCtrlGetNextCamPos(&camera);
-        inverseYaw = -camCtrlGetNextRotY();
+    if (player) {
+        saved->playerDisplay = IsOfThisVisibilityType(player, static_cast<CharaVisibilityMode>(3));
+        saved->playerVisibility = IsCharacterCollisionCallbackEnabled(player);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        saved->playerAlpha = player->alpha;
+#endif
+        saved->state = camCtrlGetState();
+        saved->perspective = camCtrlGetPerspectiveWrapper();
+        camCtrlGetNextCamPos(&saved->position);
+        camCtrlGetTargetPosition(&saved->target);
+        saved->visibleHelp = static_cast<std::uint16_t>(GetUiFlag(0) & 0xfdffU);
+        saved->selectedHelp = GetUiFlag(1);
+        memo.savedCamera = saved;
+        EV_SetCharDisplay(player, static_cast<CharaVisibilityMode>(3), 0);
+        charaSetVisibilityFlagTo(player, 0);
+        camCtrlSetState(9);
+        camCtrlSetPerspectiveWrapper(0x2666);
+        memoTranslation = 0.0f;
+        memo.leftPages->scale.x = 0.0f;
+        memo.leftPages->scale.z = 0.0f;
+        memo.leftPages->scale.y = 0.0f;
+        memo.turningPage->scale.x = 0.0f;
+        memo.turningPage->scale.z = 0.0f;
+        memo.turningPage->scale.y = 0.0f;
+        memo.rightPages->scale.x = 1.0f;
+        memo.rightPages->scale.z = 1.0f;
+        memo.rightPages->scale.y = 1.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        memo.draw.scale = 1.3f;
+        std::int32_t inverseYaw = -playerGetRotY();
+        memo.draw.rotation.x = 0x31c7;
         memo.draw.rotation.y = -inverseYaw;
-    } else {
+        memo.draw.rotation.z = 0;
+        memo.turnAngle = 0;
+        Vector3 camera;
+        camCtrlGetNextCamPos(&camera);
+        if (saved->state == 24) {
+            camCtrlGetNextCamPos(&camera);
+            inverseYaw = -camCtrlGetNextRotY();
+            memo.draw.rotation.y = -inverseYaw;
+        } else {
+            GetCharacterWorldPosition(player, &camera);
+            camera.y += 1.6f;
+        }
+        camCtrlSetNextPosition(camera);
+        memo.draw.position.x = camera.x;
+        memo.draw.position.y = camera.y;
+        memo.draw.position.z = camera.z;
+        memo.draw.position.x += CalculateFixedSine(inverseYaw) * 0.2f;
+        memo.draw.position.z += CalculateFixedCosine(inverseYaw) * -0.2f;
+        camCtrlSetTargetPosition(memo.draw.position);
+        memo.draw.position.y += 0.005f;
+        memoBaseX = memo.draw.position.x;
+        memoBaseZ = memo.draw.position.z;
+#else
+        std::int32_t inverseYaw = -playerGetRotY();
+        memo.turnAngle = 0;
+        Vector3 camera, target;
+        camCtrlGetNextCamPos(&camera);
         GetCharacterWorldPosition(player, &camera);
         camera.y += 1.6f;
+        target = camera;
+        camera.x -= CalculateFixedSine(inverseYaw) * 0.2f;
+        camera.z -= CalculateFixedCosine(inverseYaw) * -0.2f;
+        camCtrlSetNextPosition(camera);
+        camCtrlSetTargetPosition(target);
+        memoTranslation = 0.0f;
+#endif
+        if (static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD)
+            wndSetFlag(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, 0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        saved->weatherMode = SetWeatherLightManager(0);
+#endif
+        result = 1;
     }
-    camCtrlSetNextPosition(camera);
-    memo.draw.position = camera;
-    memo.draw.position.x += CalculateFixedSine(inverseYaw) * 0.2f;
-    memo.draw.position.z += CalculateFixedCosine(inverseYaw) * -0.2f;
-    camCtrlSetTargetPosition(memo.draw.position);
-    memo.draw.position.y += 0.005f;
-    memoBaseX = memo.draw.position.x;
-    memoBaseZ = memo.draw.position.z;
-    if (static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD)
-        wndSetFlag(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, 0);
-    result = 1;
     return result;
 }
 
@@ -2753,19 +2955,32 @@ void RestoreMemoCamera() {
     Character *const player = map->ryo;
     if (!saved)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (player) {
         EV_SetCharDisplay(player, static_cast<CharaVisibilityMode>(3), saved->playerDisplay);
         charaSetVisibilityFlagTo(player, saved->playerVisibility);
     }
+#endif
     camCtrlSetState(saved->state);
     camCtrlSetPerspectiveWrapper(static_cast<std::int16_t>(saved->perspective));
     camCtrlSetNextPosition(saved->position);
     camCtrlSetTargetPosition(saved->target);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    camCtrlSetFovTransitionTo(1);
+    if (player) {
+        EV_SetCharDisplay(player, static_cast<CharaVisibilityMode>(3), saved->playerDisplay);
+        charaSetVisibilityFlagTo(player, saved->playerVisibility);
+        player->alpha = saved->playerAlpha;
+    }
+#endif
     if (static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD)
         wndSetFlag(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, 1);
     SetHelpIconMenuFlags(saved->visibleHelp, saved->selectedHelp);
     if (!saved->visibleHelp)
         ResetHelpIconsToItemPrompt();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetWeatherLightManager(saved->weatherMode);
+#endif
     memo.savedCamera = 0;
 }
 
@@ -2904,7 +3119,8 @@ std::uint8_t PrepareMemoTextLine(char *destination, const char *source, std::uin
     char text[32];
     std::int32_t index;
     std::int32_t result = 0;
-    sprintf(text, "%s", source);
+    static const char format[] = "%s";
+    sprintf(text, format, source);
     for (index = 0; index < 9; ++index)
         colours[index] = 0xb110;
     selection[0] = selection[1] = -1;

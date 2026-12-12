@@ -3,6 +3,7 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/conversation_dc.hpp"
+#include "s2/door_state_dc.hpp"
 #include "platform/dc/aica.hpp"
 #include "s2/camera_dc.hpp"
 #include "s2/field_event_dc.hpp"
@@ -160,7 +161,7 @@ const SoundSequenceHeader *FindSbt(const char *name);
 void ResetBankVolumeFades();
 void ConfigureSoundMap(const SoundMapRecord *record, std::int32_t act);
 const char *g_soundDefinitionProgramName = 0;
-std::int32_t g_soundDefinitionSceneIndex = -1;
+std::int32_t g_soundDefinitionSceneIndex = 0;
 std::int32_t cvsHasValidConverseData(const ConversationBuffer *buffer);
 char g_soundBankNames[8][16] = {};
 std::uint32_t g_soundBankAllocations[8] = {};
@@ -875,6 +876,9 @@ SampleProgramPool g_sampleProgramStorage[4] = {
     {SHEN_FIELD(records) sampleRecords + 25, SHEN_FIELD(capacity) 60, SHEN_FIELD(bank) - 1},
 };
 
+extern const char soundSequenceExtension[];
+extern const char soundSystemDirectory[];
+
 std::int32_t g_pendingSoundSceneIndex = -1;
 std::int32_t g_soundMusicCommandEnabled = 1;
 float GetWeatherPressure();
@@ -908,7 +912,7 @@ const char *FindSoundMapSequenceName(const char *name) {
     if (!record)
         return 0;
     for (std::int32_t bank = 0; bank < 8; ++bank) {
-        if (std::strstr(record->banks[bank].filename, ".sbt"))
+        if (std::strstr(record->banks[bank].filename, soundSequenceExtension))
             return record->banks[bank].filename;
     }
     return 0;
@@ -1080,7 +1084,10 @@ void SNDD_Reader(const MapInfoChunk *chunk, std::int32_t, std::int32_t entry) {
             g_soundDefinitionProgramName = name;
         } else if (operation == 5) {
             operation = *cursor++;
-            g_soundDefinitionSceneIndex = operation;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (!g_doorQueuedAuthor)
+#endif
+                g_soundDefinitionSceneIndex = operation;
         }
     next:
         operation = *cursor++;
@@ -1320,13 +1327,15 @@ void LoadSoundBankData(const char *directory, const char *filename, std::uint32_
         std::size_t totalFree;
         std::size_t largestBlock;
         std::size_t otherFree;
-        HLib::AnalyzeFreeHeap(&totalFree, &largestBlock, &otherFree);
-        const std::uint32_t bytes = shenOpenFile(directory, filename);
+        HLib::AnalyzeFreeList(&totalFree, &largestBlock, &otherFree);
+        std::uint32_t bytes = shenOpenFile(directory, filename);
         if (bytes <= largestBlock) {
             if (!LoadWholeSoundBank(directory, filename, static_cast<std::int32_t>(bank)))
                 g_soundBankLoadStates[bank] = -2;
-        } else if (!LoadStreamedSoundBank(directory, filename, static_cast<std::int32_t>(bank), largestBlock & 0xfffff800U)) {
-            g_soundBankLoadStates[bank] = -2;
+        } else {
+            bytes = largestBlock & 0xfffff800U;
+            if (!LoadStreamedSoundBank(directory, filename, static_cast<std::int32_t>(bank), bytes))
+                g_soundBankLoadStates[bank] = -2;
         }
         std::strcpy(g_soundBankNames[bank], filename);
     }
@@ -1512,7 +1521,8 @@ void InitAica() {
     for (index = 0; index < 8; ++index)
         SetSoundBankAllocation(index, kInitialAicaBankAllocations[index]);
     sndClearSceneState();
-    LoadSoundBankData("MISC", "system1.snd", 0);
+    static const char systemSoundBank[] = "system1.snd";
+    LoadSoundBankData(&soundSystemDirectory[0], &systemSoundBank[0], 0);
     ExecuteAicaCommand(0xa8, 0, 0);
     SetSystemAudioOutputMode(GetSystemAudioOutputMode());
 }
@@ -1528,7 +1538,8 @@ void FinishAica() {
 void SetSoundBankAllocation(std::int32_t bank, std::uint32_t bytes) {
     if (bytes) {
         SOND_UploadBank(kEmptyAicaBank, bank, bytes);
-        std::memcpy(g_soundBankNames[bank], ".", 2);
+        static const char emptyBankName[] = ".";
+        std::memcpy(g_soundBankNames[bank], &emptyBankName[0], 2);
     }
     g_soundBankAllocations[bank] = bytes;
 }
@@ -1536,7 +1547,8 @@ void SetSoundBankAllocation(std::int32_t bank, std::uint32_t bytes) {
 
 // @verified - d
 std::int32_t LoadAicaDriver() {
-    void *const driver = shenLoadFile("MISC", "AICADRV.BIN", AICA_DRIVER_STORAGE);
+    static const char aicaDriverName[] = "AICADRV.BIN";
+    void *const driver = shenLoadFile(&soundSystemDirectory[0], &aicaDriverName[0], AICA_DRIVER_STORAGE);
     const std::int16_t result = static_cast<std::int16_t>(SOND_InitializeAicaDriver(reinterpret_cast<const std::uint32_t *>(driver), 0));
     HLib::FreeTaskData(driver);
     return result;
@@ -3139,12 +3151,14 @@ void SoundProgramControl_Callback(void *) {
             g_soundDebugSelection += direction;
             if (g_soundDebugSelection < 0)
                 g_soundDebugSelection = 0;
-            SoundDebugDisplayNullsub(SelectSampleProgram(g_samplePrograms), "BGM AMB", &g_soundDebugSelection);
+            static const char musicDebugLabel[] = "BGM AMB";
+            SoundDebugDisplayNullsub(SelectSampleProgram(g_samplePrograms), &musicDebugLabel[0], &g_soundDebugSelection);
         } else if (g_soundDebugMode == 2) {
             g_soundDebugSecondarySelection += direction;
             if (g_soundDebugSecondarySelection < 0)
                 g_soundDebugSecondarySelection = 0;
-            SoundDebugDisplayNullsub(SelectSampleProgram(g_secondarySamplePrograms), "SE AMB", &g_soundDebugSecondarySelection);
+            static const char effectDebugLabel[] = "SE AMB";
+            SoundDebugDisplayNullsub(SelectSampleProgram(g_secondarySamplePrograms), &effectDebugLabel[0], &g_soundDebugSecondarySelection);
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)

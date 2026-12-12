@@ -137,7 +137,7 @@ struct FreeTalkCharacterState {
     union {
         std::uint16_t flags;
         struct {
-            std::uint16_t retained0 : 4, completed : 1, retained5 : 11;
+            std::uint16_t resetOffset : 1, active : 1, restart : 1, followPrompt : 1, completed : 1, resume : 1, retained6 : 10;
         } stateBits;
         struct {
             std::uint8_t retained08, completedCount, activationCount, retained0b;

@@ -676,7 +676,10 @@ void AdjustScreenAspectRatio(LegacyScreenQuad &quad, ScreenAlignment alignment, 
 void DrawLegacySpritePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth);
 std::int32_t RasterizeWindowTextLine4bpp(std::byte *destination, std::int32_t width, const char *text, std::int32_t mode, std::int32_t centered);
 ItemEffectPosition quickIconPosition;
-static const std::uint16_t quickIconDirectionalStatuses[16] = {0, 1, 16, 0, 64, 128, 32, 0, 4, 2, 8, 0, 0x504e, 0x2e43, 0x4942, 0x004e};
+static const std::uint16_t quickIconInputTable[20] = {
+    0x700, 0x701, 0x702, 0x703,
+    0, 1, 16, 0, 64, 128, 32, 0, 4, 2, 8, 0, 0x504e, 0x2e43, 0x4942, 0x004e,
+};
 static const std::uint32_t quickIconResultSounds[2][2] = {{0x900ab, 0xa00ab}, {0x15ab, 0x115ab}};
 static ItemEffectPosition moneyIconPosition = {}, moneyIconSelectorPosition = {};
 static LegacyIconSprite moneyIconSprite = {}, moneyIconDirections[4] = {}, moneyIconCurrencySprite = {};
@@ -719,7 +722,30 @@ static std::uint32_t helpIconHintAngle0 = 0, helpIconHintAngle1 = 0, helpIconHin
 static std::int16_t helpIconHintIds[4] = {};
 static HLib::Task *nowQteTask = 0;
 static const std::uint32_t helpButtonMasks[4] = {4, 2, 16, 8};
+enum HelpHintIndex {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    HelpHintBTIF = 16,
+#else
+    HelpHintBTAA = 16,
+    HelpHintBTIF,
+#endif
+    HelpHintBTNV,
+    HelpHintBTMK2,
+    HelpHintBTMK3,
+    HelpHintBTMK0,
+    HelpHintButton,
+    HelpHintBTSD,
+    HelpHintBTMR,
+    HelpHintBTMP,
+    HelpHintBTMM,
+    HelpHintDefault
+};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::int16_t helpHintIcons[28] = {43, 42, 56, 45, 45, 51, 44, 52, 46, 57, 55, 58, 48, 49, 47, 50, 58, 53, 61, 59, 60, 45, 783, 782, 62, 63, 38, 0};
+#else
+static std::uint32_t helpIconHintAngle = 0;
+static const std::int16_t helpHintIcons[28] = {43, 42, 56, 45, 45, 51, 44, 52, 46, 57, 55, 58, 48, 49, 47, 50, 54, 58, 53, 61, 59, 60, 45, 783, 782, 62, 63, 38};
+#endif
 MotionWork *g_activeMotionWork;
 std::uint8_t moneyIconPhase, moneyIconDrawMode = 0;
 std::int32_t moneyIconTarget;
@@ -2171,14 +2197,14 @@ void DrawItemSelectorInventory(std::int32_t columns, std::int32_t maximum, float
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void DrawItemSelectorLowerActions(const Vector2 &position, float depth) {
-    static const std::uint16_t icons[8] = {0, 1, 2, 8, 7, 6, 4, 9};
+    static const std::uint16_t actionIcons[8] = {0, 1, 2, 8, 7, 6, 4, 9};
     LegacyIconSprite sprite = itemEffectSprite;
     LegacyIconSprite *work = &sprite;
     work->depth = depth;
     work->x = position.x;
     work->y = position.y;
     for (std::int32_t index = 0; index < 8; ++index) {
-        work->icon = icons[index];
+        work->icon = actionIcons[index];
         PrepareDrawWithMode(*work);
         work->x += 40.0f;
     }
@@ -2218,7 +2244,9 @@ void CtrlItemSelectIcon_Callback(void *) {
             itemEffectPosition.x = -672.0f;
             itemEffectPosition.y = 55.0f;
             g_itemSelectorCamera.mode = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             camCtrlSetState(9);
+#endif
             PrepareItemSelectorCamera(&g_itemSelectorCamera);
             state.selectedItem = GetItemSelectorSelectedItem(1);
             state.selectedIndex = GetItemSelectorSelectedItem(0);
@@ -2458,6 +2486,10 @@ void InitItemSelectIcon_Callback(void *) {
     state.glowColour = 0;
     state.glowBrightening = 1;
     state.exitFlags = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state.context = 0;
+    state.selectedItem = -1;
+#endif
     itemEffectIconPhase = 0;
     SetItemSelectorTemporaryStatus(0, 0);
     SetItemSelectorTemporaryStatus(1, 0);
@@ -2549,7 +2581,11 @@ static std::int32_t CancelSelectorFullMap(std::int32_t) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static std::int32_t BeginSelectorItemLook() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return OpenItemLook(g_itemSelectorState.selectedItem);
+#else
+    return OpenSelectedItemLook(g_itemSelectorState.selectedItem, 1);
+#endif
 }
 #endif
 
@@ -2790,6 +2826,9 @@ static void PrepareItemSelectorCamera(NativeItemSelectorCamera *camera) {
     camCtrlGetNextCamPos(&camera->savedEye);
     camCtrlGetTargetPosition(&camera->savedTarget);
     g_itemSelectorCamera.savedAlpha = player->alpha;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    camCtrlSetState(9);
+#endif
     camera->eye.x = camera->savedEye.x;
     camera->eye.y = camera->savedEye.y;
     camera->eye.z = camera->savedEye.z;
@@ -3546,7 +3585,8 @@ static void UpdateQuickIconSingleButton() {
     std::uint16_t pressed = GetPadControlData(1);
     pressed &= 0xf6c6U;
     pressed &= g_quickIconButtonMask;
-    std::uint16_t status = quickIconDirectionalStatuses[static_cast<std::uint8_t>(pressed >> 12U)];
+    const std::uint16_t *directions = &quickIconInputTable[4];
+    std::uint16_t status = directions[static_cast<std::uint8_t>(pressed >> 12U)];
     std::int8_t faceButtons = 0;
     if ((pressed >> 10U) & 1U) {
         status |= 0x100;
@@ -3614,7 +3654,8 @@ static void UpdateQuickIconSingleButton() {
 static void UpdateQuickIconSplitDirections() {
     std::uint32_t pressed = GetPadControlData(1);
     pressed &= 0xf6c6U;
-    std::uint16_t status = quickIconDirectionalStatuses[static_cast<std::uint8_t>(pressed >> 12U)];
+    const std::uint16_t *directions = &quickIconInputTable[4];
+    std::uint16_t status = directions[static_cast<std::uint8_t>(pressed >> 12U)];
     if (g_quickIconState.requiredStatus & 0x40U) {
         status &= 0xeeU;
         if (pressed & 0x4000U)
@@ -4145,20 +4186,25 @@ void InitializeMoneyIconParameters() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void CtrlItemEffectIcon_Callback(void *) {
+    static const char itemJingle[] = "JINGURU01";
     switch (static_cast<std::int8_t>(itemEffectIconPhase)) {
     case 0:
         break;
     case 2:
         itemEffectIconPhase = 1;
         ExecuteAicaCommand(0x400ab, 0, 0);
-        itemEffectAudio = shenPlayAudioWithFlags("JINGURU01", 2);
+        itemEffectAudio = shenPlayAudioWithFlags(itemJingle, 2);
         break;
     case 1:
         if (AdvanceIconPosition(&itemEffectPosition, 50.0f))
             itemEffectIconPhase = 3;
         break;
     case 3:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (++itemEffectIconFrames > 29 && !cvsHasValidConverseData(itemEffectAudio)) {
+#else
+        if (++itemEffectIconFrames > 74) {
+#endif
             itemEffectIconPhase = 4;
             itemEffectIconFrames = 0;
         }
@@ -4201,6 +4247,10 @@ bool ToggleItemEffect(std::uint32_t item, std::int32_t amount) {
     const std::uint32_t length = static_cast<std::uint32_t>(PrepareLegacyInventoryItemLabel(&itemEffectLabelTexture, item));
     if (itemEffectLabelTexture >= 0) {
         itemEffectColumns = static_cast<std::uint8_t>(length * 14U / 40U + 1U);
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        if (length > 11)
+            ++itemEffectColumns;
+#endif
         if (length * 14U % 40U)
             itemEffectColumns = static_cast<std::uint8_t>(itemEffectColumns + 1U);
         if (itemEffectColumns < 6)
@@ -4309,9 +4359,23 @@ void RenderLegacyItemSelector(void *parameter) {
         cursor.x -= offset;
         if (state.selectedItem == 21) {
             Vector2 coin = cursor;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+            coin.x -= 36.0f;
+#else
             coin.x -= 72.0f;
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            const std::int32_t digits = GetSelectorNumberDigits(GetPlayerStats(8));
+            coin.y += 12.0f;
+            coin.x += 164.0f;
+            if (digits <= 0)
+                cursor.x -= 8.0f;
+            else
+                cursor.x -= static_cast<float>(digits) * 8.0f;
+#else
             coin.x += 164.0f;
             coin.y += 12.0f;
+#endif
             DrawMoneyAmount(&coin, 5.0f, GetPlayerStats(8), 0, 0, 1.0f);
         }
     }
@@ -4402,6 +4466,11 @@ static void DrawNativeMoneyAmount(const LegacyMoneyLayout *layout, std::int32_t 
     symbol.depth = layout->depth;
     if (!colour)
         colour = 0xff656565U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t limit = !currency ? 99999999 : 999999;
+    if (amount > limit)
+        amount = limit;
+#endif
     float digitX;
     std::int16_t width;
     if (currency) {
@@ -4424,6 +4493,9 @@ static void DrawNativeMoneyAmount(const LegacyMoneyLayout *layout, std::int32_t 
             symbol.x -= width;
         }
     } else {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        digitX = layout->position.x;
+#else
         float verticalOffset = 4.0f;
         digitX = layout->position.x;
         width = static_cast<std::int16_t>(layout->scale * 24.0f);
@@ -4432,6 +4504,7 @@ static void DrawNativeMoneyAmount(const LegacyMoneyLayout *layout, std::int32_t 
         symbol.x = (layout->scale * 8.0f + layout->position.x) + static_cast<float>(symbol.width >> 1);
         symbol.y = layout->position.y - layout->scale * verticalOffset;
         PrepareDrawSimple(symbol, colour);
+#endif
     }
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     DrawMoneyDigits(digitX, layout->position.y, layout->scale, layout->depth, amount, colour);
@@ -4705,7 +4778,7 @@ void SetShowQteFlag(std::uint16_t requiredStatus, std::int16_t maximumFrames, st
         for (bit = 0; bit < 4; ++bit)
             if (((g_quickIconState.requiredStatus >> 8) >> bit) & 1)
                 break;
-        g_quickIconSprite.icon = kQuickIconFaceIcons[bit];
+        g_quickIconSprite.icon = quickIconInputTable[bit];
         g_quickIconSprite.rotation = 0;
         g_quickIconSprite.scaleY = 1.0f;
     }
@@ -9417,7 +9490,7 @@ float GetCtrlSpeakChoiceWidth(const std::uint16_t *choice, std::int32_t form) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void DrawActionSelectorTextFrame(const Vector2 &position, float depth, std::int32_t width, std::int32_t height, std::uint32_t selected) {
     static const std::int32_t textFrameIcons[4] = {1284, 1283, 1282, 1281};
-    static const std::int32_t *textFramePair;
+    static const std::int32_t *textFramePair = 0;
     textFramePair = textFrameIcons + (selected & 1) * 2;
     LegacyIconSprite sprite;
     sprite.depth = depth;
@@ -9935,13 +10008,17 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
     case SHEN_NAME4('B', 'T', 'E', 'V'):
         return 4;
     case SHEN_NAME4('B', 'T', 'M', 'M'):
-        return 25;
+        return HelpHintBTMM;
     case SHEN_NAME4('B', 'T', 'L', 'D'):
         return 3;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case SHEN_NAME4('B', 'T', 'A', 'A'):
+        return HelpHintBTAA;
+#endif
     case SHEN_NAME4('B', 'T', 'I', 'F'):
-        return 16;
+        return HelpHintBTIF;
     case SHEN_NAME4('B', 'T', 'S', 'D'):
-        return 22;
+        return HelpHintBTSD;
     case SHEN_NAME4('B', 'T', 'K', 'K'):
         return 12;
     case SHEN_NAME4('B', 'T', 'A', 'D'):
@@ -9958,15 +10035,15 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
     case SHEN_NAME4('B', 'T', 'S', 'P'):
         return 10;
     case SHEN_NAME4('B', 'T', 'M', 'R'):
-        return 23;
+        return HelpHintBTMR;
     case SHEN_NAME4('B', 'T', 'B', 'T'):
         return 7;
     case SHEN_NAME4('B', 'T', 'M', 'P'):
-        return 24;
+        return HelpHintBTMP;
     case SHEN_NAME4('B', 'T', 'P', 'P'):
         return 14;
     case SHEN_NAME4('B', 'T', 'N', 'V'):
-        return 17;
+        return HelpHintBTNV;
     case SHEN_NAME4('B', 'T', 'T', 'T'):
         return 13;
     case SHEN_NAME4('B', 'T', 'S', 'W'):
@@ -9975,7 +10052,7 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
     case SHEN_NAME4('B', 'T', 'B', 'A'):
     case SHEN_NAME4('B', 'T', 'B', 'X'):
     case SHEN_NAME4('B', 'T', 'B', 'Y'):
-        return 21;
+        return HelpHintButton;
     case SHEN_NAME4('B', 'T', 'I', 'L'):
         if (!IsAnyItemSelectActive())
             return 9;
@@ -9995,11 +10072,11 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
     case SHEN_NAME4('B', 'T', 'M', 'K'):
         switch (static_cast<std::int32_t>(button)) {
         case 0:
-            return 20;
+            return HelpHintBTMK0;
         case 2:
-            return 18;
+            return HelpHintBTMK2;
         case 3:
-            return 19;
+            return HelpHintBTMK3;
         default:
             return 6;
         }
@@ -10030,6 +10107,10 @@ static void UpdateHelpIconHints() {
         helpIconHudDelay--;
     else
         helpIconHudDelay = 5;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    helpIconHintAngle += 0x666U;
+    helpIconHintAngle0 = helpIconHintAngle1 = helpIconHintAngle2 = helpIconHintAngle3 = helpIconHintAngle;
+#endif
     qteForcedHelp = 0;
     if (helpIconDrawVisible & 0x100000U)
         qteForcedHelp = forced = 1;
@@ -10037,13 +10118,16 @@ static void UpdateHelpIconHints() {
     if ((GetSleepActionIconFlags() & 3U) == 1 || (!IsCtrlSpeakIconInactive() && IsSpeakIconCancellable())) {
         helpIconDrawVisible |= 2U;
         helpIconDrawSelected &= ~2U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        qteForcedHelp = forced = 1;
+#endif
     }
     std::int32_t hint0 = ResolveFirstHelpHint();
     if (hint0 < 0) {
         if (helpIconDrawVisible & 4U)
-            hint0 = 26;
+            hint0 = HelpHintDefault;
         if (iconSelectFlags & 0x400U) {
-            hint0 = 21;
+            hint0 = HelpHintButton;
             helpIconDrawVisible |= 4U;
         }
     }
@@ -10056,15 +10140,15 @@ static void UpdateHelpIconHints() {
     std::int32_t hint2 = ResolveHelpHintForButton(2);
     if (hint2 < 0) {
         if (helpIconDrawVisible & 16U)
-            hint2 = 26;
+            hint2 = HelpHintDefault;
         if (iconSelectFlags & 4U) {
-            hint2 = 21;
+            hint2 = HelpHintButton;
             helpIconDrawVisible |= 16U;
         }
     }
     std::int32_t hint3 = ResolveHelpHintForButton(3);
     if (hint3 < 0 && (iconSelectFlags & 2U)) {
-        hint3 = 21;
+        hint3 = HelpHintButton;
         helpIconDrawVisible |= 8U;
     }
     if (helpIconHudDelay < 0) {
@@ -10081,28 +10165,36 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 4U) {
             if (hint0 >= 0) {
                 helpIconHintIds[0] = helpHintIcons[hint0];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle0 += 0x666U;
+#endif
             }
         } else
             helpIconHintAngle0 = 0;
         if (helpIconDrawVisible & 2U) {
             if (hint1 >= 0) {
                 helpIconHintIds[1] = helpHintIcons[hint1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle1 += 0x666U;
+#endif
             }
         } else
             helpIconHintAngle1 = 0;
         if (helpIconDrawVisible & 16U) {
             if (hint2 >= 0 && !UpdateSelectorMemo()) {
                 helpIconHintIds[2] = helpHintIcons[hint2];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle2 += 0x666U;
+#endif
             }
         } else
             helpIconHintAngle2 = 0;
         if (helpIconDrawVisible & 8U) {
             if (hint3 >= 0) {
                 helpIconHintIds[3] = helpHintIcons[hint3];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle3 += 0x666U;
+#endif
             }
         } else
             helpIconHintAngle3 = 0;
@@ -10112,7 +10204,9 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 4U) {
             if (hint0 >= 0) {
                 helpIconHintIds[0] = helpHintIcons[hint0];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle0 += 0x666U;
+#endif
                 forced = 1;
             }
         } else
@@ -10120,7 +10214,9 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 2U) {
             if (hint1 >= 0) {
                 helpIconHintIds[1] = helpHintIcons[hint1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle1 += 0x666U;
+#endif
                 forced = 1;
             }
         } else
@@ -10128,7 +10224,9 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 16U) {
             if (hint2 >= 0) {
                 helpIconHintIds[2] = helpHintIcons[hint2];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle2 += 0x666U;
+#endif
                 forced = 1;
             }
         } else
@@ -10136,7 +10234,9 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 8U) {
             if (hint3 >= 0) {
                 helpIconHintIds[3] = helpHintIcons[hint3];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle3 += 0x666U;
+#endif
                 forced = 1;
             }
         } else
@@ -10280,19 +10380,31 @@ static void DoQteDraw(void *) {
         helpIconRefreshDelay = 3;
     else
         helpIconRefreshDelay--;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(g_loadingFlag & 2U) && IsSaveAllowed()) {
         helpIconHintAngle0 += 0x666U;
         helpIconHintAngle1 += 0x666U;
     }
+#endif
     offset = 0.0f;
     pulse = helpIconPulseValue;
     hidden0 = hidden1 = hidden2 = hidden3 = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const float baseY = 457.0f;
     startX = IsFightHealthUIActive() ? 140.0f : 32.0f;
+#else
+    const float baseY = 445.0f;
+    startX = IsFightHealthUIActive() ? 160.0f : 52.0f;
+#endif
     index = IsSaveAllowed() != 0;
     if (!IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask))
         index |= 2;
     if (authGetLoaded() && !qteForcedHelp)
         index |= 4;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (IsWazamakiInactive())
+        index |= 16;
+#endif
     if (index) {
         helpIconDrawVisible = 0;
         hidden0 = hidden1 = hidden2 = hidden3 = 1;
@@ -10300,7 +10412,7 @@ static void DoQteDraw(void *) {
     sprite.rotation = 0;
     sprite.flags = 0;
     sprite.alignment = 9;
-    sprite.y = 457.0f;
+    sprite.y = baseY;
     label = sprite;
     label.width = label.height = 32;
     for (index = 0; index < 12; index++) {
@@ -10315,7 +10427,7 @@ static void DoQteDraw(void *) {
             continue;
         if (helpIconDrawSelected & (1U << index))
             show = helpIconBlinkVisible;
-        sprite.y = 457.0f;
+        sprite.y = baseY;
         sprite.width = sprite.height = 38;
         sprite.x = startX + offset;
         switch (index) {
@@ -10376,25 +10488,25 @@ static void DoQteDraw(void *) {
         sprite.alignment = 9;
         if (!hidden0) {
             sprite.x = 561.0f;
-            sprite.y = 457.0f;
+            sprite.y = baseY;
             sprite.icon = 0x600;
             PrepareDrawSimpleBlack(sprite, 0xa0000000U);
         }
         if (!hidden1) {
             sprite.x = 601.0f;
-            sprite.y = 441.0f;
+            sprite.y = baseY - 16.0f;
             sprite.icon = 0x602;
             PrepareDrawSimpleBlack(sprite, 0xa0000000U);
         }
         if (!hidden2) {
             sprite.x = 505.0f;
-            sprite.y = 441.0f;
+            sprite.y = baseY - 16.0f;
             sprite.icon = 0x604;
             PrepareDrawSimpleBlack(sprite, 0xa0000000U);
         }
         if (!hidden3) {
             sprite.x = 545.0f;
-            sprite.y = 425.0f;
+            sprite.y = baseY - 32.0f;
             sprite.icon = 0x606;
             PrepareDrawSimpleBlack(sprite, 0xa0000000U);
         }
@@ -10448,7 +10560,7 @@ static void NQ_CtrlButtonIcon(void *) {
         UpdateHelpIconHints();
     HLib::ExecuteCallbackNow(DoQteDraw, 0);
     helpIconPulseValue = static_cast<std::int16_t>(helpIconPulseValue + helpIconPulseStep);
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_EU
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int16_t pulseLimit = 127, pulseStep = 7;
 #else
     const std::int16_t pulseLimit = 63, pulseStep = 3;
@@ -10521,7 +10633,9 @@ static void MarkItemSelectorPlayerMoved() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void InitializeItemSelectorWindow() {
-    const std::int16_t edgeIcons[4] = {1025, 1026, 1027, 1028};
+    static const std::int16_t itemWindowEdgeIcons[4] = {1025, 1026, 1027, 1028};
+    std::int16_t edgeIcons[4];
+    ::memcpy(edgeIcons, itemWindowEdgeIcons, sizeof(edgeIcons));
     itemEffectPosition.x = -672.0f;
     itemEffectPosition.y = 55.0f;
     itemEffectPosition.velocity = 1.0f;

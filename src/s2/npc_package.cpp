@@ -135,18 +135,6 @@ std::int32_t GetNpcHumanTextureSize(std::int32_t index) {
 } // namespace
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-void npcSetupHumans() {
-    char directory[32];
-    std::sprintf(directory, "scene/%02d/npc", static_cast<int>(g_loadedActNumber));
-    npcHumansAfs = MountPakAfs(directory, "HUMANS.afs");
-    SetupPakSpace(1024);
-    ClearNpcHumanSlots();
-    npcHumansReady = 1;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 std::int32_t npcLoadHuman(shen_name packageName, shen_name characterName, std::uint32_t flags) {
     if (!npcHumansReady)
         return 0;

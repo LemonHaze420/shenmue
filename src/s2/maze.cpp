@@ -1958,6 +1958,13 @@ const ConditionalMemoLine conditionalMemoLines[14] = {
 };
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+namespace {
+MemoPageState memoPageState;
+}
+MemoPageState *g_memoPageState = &memoPageState;
+#endif
+
 std::uint16_t g_memoPage;
 std::int16_t g_memoFlag;
 std::int16_t g_memoPreviousFlag;
@@ -5556,7 +5563,16 @@ void MemoNullsub() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ResetMemoLatestPage() {
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+    g_memoPageState->savedFlag = -1;
+    g_memoPageState->category = 0;
+    g_memoPageState->selectedPage = 1;
+    g_memoPageState->latestPage = 1;
+    g_memoPageState->categoryMask = 0;
+    g_memoPageState->requestFlags = 0;
+#else
     g_memoLatestPage = -1;
+#endif
 }
 #endif
 
@@ -5571,13 +5587,14 @@ std::int32_t IsItemSelectable() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void LoadMemoData() {
+    static const char filename[] = "MEMODATA.BIN";
     g_memoData = 0;
     g_memoMasterTable = 0;
     g_memoRubyTable = 0;
-    const std::uint32_t size = shenOpenFile(Filepath_Gen(FilepathGenMode::MiscDirectory), "MEMODATA.BIN");
+    const std::uint32_t size = shenOpenFile(Filepath_Gen(FilepathGenMode::MiscDirectory), &filename[0]);
     std::byte *const data = static_cast<std::byte *>(HLib::AllocateTaskData(size, MEMO_WORK_STORAGE));
     if (data) {
-        if (shenLoadFile(Filepath_Gen(FilepathGenMode::MiscDirectory), "MEMODATA.BIN", data, size)) {
+        if (shenLoadFile(Filepath_Gen(FilepathGenMode::MiscDirectory), &filename[0], data, size)) {
             g_memoData = data;
             const MapInfoChunk &header = *reinterpret_cast<const MapInfoChunk *>(data);
             g_memoRecordCount = (header.nextByteOffset - 8U) / 40U;
@@ -5587,11 +5604,13 @@ void LoadMemoData() {
                 g_memoRubyTable = reinterpret_cast<std::byte *>(chunk + 1);
                 chunk = reinterpret_cast<MapInfoChunk *>(reinterpret_cast<std::byte *>(chunk) + next);
             }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (chunk->name == SHEN_NAME4('S', '1', 'M', 'M')) {
                 g_memoShenmue1RecordCount = (chunk->nextByteOffset - 8U) >> 6;
                 g_memoShenmue1Table = reinterpret_cast<std::byte *>(chunk + 1);
                 chunk = reinterpret_cast<MapInfoChunk *>(reinterpret_cast<std::byte *>(chunk) + chunk->nextByteOffset);
             }
+#endif
             if (chunk->name == SHEN_NAME4('M', 'S', 'T', 'R'))
                 g_memoMasterTable = reinterpret_cast<std::byte *>(chunk + 1);
             HLib::SetTaskDataMotionFlag(g_memoData);
@@ -5638,17 +5657,31 @@ bool LoadMemoData() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void InitializeMemoPageState(std::int16_t page, std::int16_t side) {
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+    g_memoPageState->latestPage = page;
+    g_memoPageState->selectedPage = page;
+    g_memoPageState->savedFlag = side;
+    g_memoPageState->categoryMask = 0;
+    g_memoPageState->requestFlags = 0;
+#else
     g_memoPage = page;
     g_memoFlag = side;
     g_memoPreviousFlag = -1;
+#endif
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int16_t GetMemoPageStateValue(std::uint8_t side) {
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+    if (side)
+        return g_memoPageState->savedFlag;
+    return g_memoPageState->latestPage;
+#else
     if (side)
         return g_memoFlag;
     return static_cast<std::int16_t>(g_memoPage);
+#endif
 }
 #endif
 
@@ -5678,22 +5711,67 @@ void SetMemoTextureName(std::byte *header, const char *name) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+static bool FindMemoFlagPages(std::int32_t flag, std::int16_t *latestPage, std::int16_t *selectedPage) {
+    std::int16_t first = -1;
+    std::int32_t latest = first;
+    const std::int16_t (*row)[10] = memoLineFlags;
+    for (std::int32_t page = 0; page < static_cast<std::int32_t>(g_memoRecordCount); ++page, ++row) {
+        for (std::int32_t line = 0; line < 10; ++line) {
+            std::int32_t matches = 0;
+            if ((*row)[line] < 0) {
+                for (std::int32_t choice = 0; choice < 2; ++choice) {
+                    if (conditionalMemoLines[((*row)[line] < 0 ? -(*row)[line] : (*row)[line]) - 1].flags[choice] == flag)
+                        matches = 1;
+                }
+            } else if ((*row)[line] && (*row)[line] == flag)
+                matches = 1;
+            if (matches == 1) {
+                if (first < 0)
+                    first = static_cast<std::int16_t>(page);
+                if (page < 117 && flag != 1426 && flag != 2184)
+                    latest = static_cast<std::int16_t>(page);
+            }
+        }
+    }
+    if (latest < 0 && first < 0)
+        return false;
+    if (latest >= 0)
+        *latestPage = static_cast<std::int16_t>(latest);
+    if (first >= 0)
+        *selectedPage = first;
+    return true;
+}
+
 bool NotifyMemoFlag(std::int32_t flag, bool selected) {
-    const std::int16_t *row = memoLineFlags[0];
+    const std::int32_t process = selected ? GetInternalFlag(flag) == 0 : 1;
+    if (!process)
+        return false;
+    if (FindMemoFlagPages(flag, &g_memoPageState->latestPage, &g_memoPageState->selectedPage)) {
+        if (g_memoPageState->savedFlag != flag)
+            g_memoPageState->requestFlags |= 1;
+        g_memoPageState->savedFlag = static_cast<std::int16_t>(flag);
+        return true;
+    }
+    return false;
+}
+#else
+bool NotifyMemoFlag(std::int32_t flag, bool selected) {
+    const std::int16_t (*row)[10] = memoLineFlags;
     std::int32_t latest = -1;
     std::int16_t first = static_cast<std::int16_t>(latest);
     const std::int32_t process = selected ? GetInternalFlag(flag) == 0 : 1;
     if (process) {
-        for (std::int32_t page = 0; page < static_cast<std::int32_t>(g_memoRecordCount); ++page, row += 10) {
+        for (std::int32_t page = 0; page < static_cast<std::int32_t>(g_memoRecordCount); ++page, ++row) {
             for (std::int32_t line = 0; line < 10; ++line) {
                 std::int32_t matches = 0;
-                if (row[line] < 0) {
+                if ((*row)[line] < 0) {
                     for (std::int32_t choice = 0; choice < 2; ++choice) {
                         if (static_cast<std::uint32_t>(flag) ==
-                            static_cast<std::uint32_t>(conditionalMemoLines[(row[line] < 0 ? -row[line] : row[line]) - 1].flags[choice]))
+                            static_cast<std::uint32_t>(conditionalMemoLines[((*row)[line] < 0 ? -(*row)[line] : (*row)[line]) - 1].flags[choice]))
                             matches = 1;
                     }
-                } else if (static_cast<std::uint32_t>(flag) == static_cast<std::uint32_t>(row[line]))
+                } else if (static_cast<std::uint32_t>(flag) == static_cast<std::uint32_t>((*row)[line]))
                     matches = 1;
                 if (matches == 1) {
                     if (first < 0)
@@ -5713,6 +5791,7 @@ bool NotifyMemoFlag(std::int32_t flag, bool selected) {
     g_memoFlag = static_cast<std::int16_t>(flag);
     return true;
 }
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !(SHENMUE_IS_DC && SHENMUE_IS_S2)

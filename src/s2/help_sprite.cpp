@@ -96,7 +96,8 @@ void LoadHDGMSprite(std::int16_t fadeIn, std::int16_t frames, std::int16_t index
         ReleaseHDGMTextures();
         g_hdgmLanguage = GetSaveScreenLanguage();
         const char *const filename = hdgmSpriteFiles[index * 2 + g_hdgmLanguage];
-        const char *const directory = "sprite";
+        static const char hdgmDirectory[] = "sprite";
+        const char *const directory = &hdgmDirectory[0];
         const std::uint32_t size = shenOpenFile(directory, filename);
         std::byte *const data = static_cast<std::byte *>(HLib::AllocateTaskData(size, SHEN_NAME(HDG0)));
         if (data) {

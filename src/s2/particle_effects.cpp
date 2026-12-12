@@ -1248,6 +1248,107 @@ void SetSmokeEffectSpread(std::uint32_t index, float falloff, float opacity) {
 }
 #endif
 
+namespace {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void SpreadingSmokeControlCallback(void *data) {
+    SmokeEffect *const effect = static_cast<SmokeEffect *>(data);
+    if (effect->flags & 1) {
+        float table[64];
+        const float falloff = g_inputBuffer[3].triggers[0];
+        const float fade = g_inputBuffer[3].triggers[1];
+        dc::sdk::SetFftEffectFalloff(g_smokeFftData[effect->texture->slot],
+            dc::sdk::ScaleFftFalloff(fade * 100.0f / 255.0f, dc::sdk::BuildFftFalloff(falloff * 10.0f / 255.0f - 2.0f, table)));
+        effect->expansion = g_smokeExpansion3 = falloff / 255.0f * 0.02f - 0.0039999997f;
+        effect->fadeFactor = g_smokeFadeFactor3 = fade / 255.0f + 0.7f;
+        if ((g_inputBuffer[2].held & 0x8000) && (g_inputBuffer[2].held & 1))
+            dc::sdk::SetFftEffectPhaseScale(g_smokeFftData[effect->texture->slot], (float(g_inputBuffer[2].rightStickY) - 128.0f) / 255.0f * 2.0f);
+        const std::int8_t red = g_inputBuffer[2].triggers[0];
+        const std::uint8_t green = g_inputBuffer[2].triggers[1];
+        const std::int8_t blue = g_inputBuffer[2].leftStickX;
+        dc::sdk::g_particleChannels[effect->slot].colour = (static_cast<std::uint8_t>(red) << 16) | (green << 8) | static_cast<std::uint8_t>(blue);
+        for (std::int32_t index = 0; index < effect->count; ++index) {
+            effect->particles[index].colour &= 0xff000000U;
+            effect->particles[index].colour |= dc::sdk::g_particleChannels[effect->slot].colour;
+        }
+        effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
+        effect->width = float(g_inputBuffer[2].rightStickX) / 255.0f * 10.0f;
+        dc::sdk::SetParticleChannelSize(effect->slot, effect->width, effect->height);
+        effect->velocity.x = (float(g_inputBuffer[3].leftStickX) - 127.0f) / 255.0f * 0.1f;
+        effect->velocity.y = (float(g_inputBuffer[3].leftStickY) - 127.0f) / 255.0f * 0.1f;
+        effect->velocity.z = (float(g_inputBuffer[3].rightStickX) - 127.0f) / 255.0f * 0.1f;
+        effect->velocityVariance.x = float(g_inputBuffer[1].triggers[0]) / 255.0f * 0.1f;
+        effect->velocityVariance.y = float(g_inputBuffer[1].triggers[1]) / 255.0f * 0.1f;
+        effect->velocityVariance.z = float(g_inputBuffer[1].leftStickX) / 255.0f * 0.1f;
+        dc::sdk::SetParticleChannelVelocityRange(effect->slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x,
+            effect->velocityVariance.y, effect->velocityVariance.z);
+        effect->initialScale = g_smokeInitialScale3 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
+        if (!(g_inputBuffer[1].held & 0x200)) {
+            effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
+            dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
+        }
+        if (g_inputBuffer[1].held & 0x8000) {
+            g_smokeAlphaStep3 = g_inputBuffer[1].rightStickX / 3;
+            g_smokeOpacityScale3 = float(g_inputBuffer[1].rightStickY) / 255.0f * 10.0f;
+        }
+        if (g_inputBuffer[1].held & 0x2000) {
+            g_smokeRadialVelocity3 = float(g_inputBuffer[1].rightStickX) / 255.0f;
+            g_smokeRadialDecay3 = float(g_inputBuffer[1].rightStickY) / 255.0f;
+        }
+    }
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void WideSmokeControlCallback(void *data) {
+    SmokeEffect *const effect = static_cast<SmokeEffect *>(data);
+    if (effect->flags & 1) {
+        float table[64];
+        const float falloff = g_inputBuffer[3].triggers[0];
+        const float fade = g_inputBuffer[3].triggers[1];
+        dc::sdk::SetFftEffectFalloff(g_smokeFftData[effect->texture->slot],
+            dc::sdk::ScaleFftFalloff(fade * 100.0f / 255.0f, dc::sdk::BuildFftFalloff(falloff * 10.0f / 255.0f - 2.0f, table)));
+        effect->expansion = g_smokeExpansion4 = falloff / 255.0f * 0.02f - 0.0039999997f;
+        effect->fadeFactor = g_smokeFadeFactor4 = fade / 255.0f + 0.7f;
+        if ((g_inputBuffer[2].held & 0x8000) && (g_inputBuffer[2].held & 1))
+            dc::sdk::SetFftEffectPhaseScale(g_smokeFftData[effect->texture->slot], (float(g_inputBuffer[2].rightStickY) - 128.0f) / 255.0f * 2.0f);
+        const std::int8_t red = g_inputBuffer[2].triggers[0];
+        const std::uint8_t green = g_inputBuffer[2].triggers[1];
+        const std::int8_t blue = g_inputBuffer[2].leftStickX;
+        dc::sdk::g_particleChannels[effect->slot].colour = (static_cast<std::uint8_t>(red) << 16) | (green << 8) | static_cast<std::uint8_t>(blue);
+        for (std::int32_t index = 0; index < effect->count; ++index) {
+            effect->particles[index].colour &= 0xff000000U;
+            effect->particles[index].colour |= dc::sdk::g_particleChannels[effect->slot].colour;
+        }
+        effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
+        effect->width = float(g_inputBuffer[2].rightStickX) / 255.0f * 10.0f;
+        dc::sdk::SetParticleChannelSize(effect->slot, effect->width, effect->height);
+        effect->velocity.x = (float(g_inputBuffer[3].leftStickX) - 127.0f) / 255.0f * 0.1f;
+        effect->velocity.y = (float(g_inputBuffer[3].leftStickY) - 127.0f) / 255.0f * 0.1f;
+        effect->velocity.z = (float(g_inputBuffer[3].rightStickX) - 127.0f) / 255.0f * 0.1f;
+        effect->velocityVariance.x = float(g_inputBuffer[1].triggers[0]) / 255.0f * 0.1f;
+        effect->velocityVariance.y = float(g_inputBuffer[1].triggers[1]) / 255.0f * 0.1f;
+        effect->velocityVariance.z = float(g_inputBuffer[1].leftStickX) / 255.0f * 0.1f;
+        dc::sdk::SetParticleChannelVelocityRange(effect->slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x,
+            effect->velocityVariance.y, effect->velocityVariance.z);
+        effect->initialScale = g_smokeInitialScale4 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
+        if (!(g_inputBuffer[1].held & 0x200)) {
+            effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
+            dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
+        }
+        if (g_inputBuffer[1].held & 0x8000) {
+            g_smokeAlphaStep4 = g_inputBuffer[1].rightStickX / 3;
+            g_smokeOpacityScale4 = float(g_inputBuffer[1].rightStickY) / 255.0f * 10.0f;
+        }
+        if (g_inputBuffer[1].held & 0x2000) {
+            g_smokeRadialVelocity4 = float(g_inputBuffer[1].rightStickX) / 255.0f;
+            g_smokeRadialDecay4 = float(g_inputBuffer[1].rightStickY) / 255.0f;
+        }
+    }
+}
+#endif
+
+} // namespace
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t CreateSmokeEffect(
     const Vector3 *position, const Vector3 *spawnVolume, std::int32_t count, float birthRate, std::uint32_t flags, std::int32_t profile) {
@@ -3241,104 +3342,6 @@ void RadialSmokeControlCallback(void *data) {
         effect->initialScale = g_smokeInitialScale2 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
         effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
         dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void SpreadingSmokeControlCallback(void *data) {
-    SmokeEffect *const effect = static_cast<SmokeEffect *>(data);
-    if (effect->flags & 1) {
-        float table[64];
-        const float falloff = g_inputBuffer[3].triggers[0];
-        const float fade = g_inputBuffer[3].triggers[1];
-        dc::sdk::SetFftEffectFalloff(g_smokeFftData[effect->texture->slot],
-            dc::sdk::ScaleFftFalloff(fade * 100.0f / 255.0f, dc::sdk::BuildFftFalloff(falloff * 10.0f / 255.0f - 2.0f, table)));
-        effect->expansion = g_smokeExpansion3 = falloff / 255.0f * 0.02f - 0.0039999997f;
-        effect->fadeFactor = g_smokeFadeFactor3 = fade / 255.0f + 0.7f;
-        if ((g_inputBuffer[2].held & 0x8000) && (g_inputBuffer[2].held & 1))
-            dc::sdk::SetFftEffectPhaseScale(g_smokeFftData[effect->texture->slot], (float(g_inputBuffer[2].rightStickY) - 128.0f) / 255.0f * 2.0f);
-        const std::int8_t red = g_inputBuffer[2].triggers[0];
-        const std::uint8_t green = g_inputBuffer[2].triggers[1];
-        const std::int8_t blue = g_inputBuffer[2].leftStickX;
-        dc::sdk::g_particleChannels[effect->slot].colour = (static_cast<std::uint8_t>(red) << 16) | (green << 8) | static_cast<std::uint8_t>(blue);
-        for (std::int32_t index = 0; index < effect->count; ++index) {
-            effect->particles[index].colour &= 0xff000000U;
-            effect->particles[index].colour |= dc::sdk::g_particleChannels[effect->slot].colour;
-        }
-        effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
-        effect->width = float(g_inputBuffer[2].rightStickX) / 255.0f * 10.0f;
-        dc::sdk::SetParticleChannelSize(effect->slot, effect->width, effect->height);
-        effect->velocity.x = (float(g_inputBuffer[3].leftStickX) - 127.0f) / 255.0f * 0.1f;
-        effect->velocity.y = (float(g_inputBuffer[3].leftStickY) - 127.0f) / 255.0f * 0.1f;
-        effect->velocity.z = (float(g_inputBuffer[3].rightStickX) - 127.0f) / 255.0f * 0.1f;
-        effect->velocityVariance.x = float(g_inputBuffer[1].triggers[0]) / 255.0f * 0.1f;
-        effect->velocityVariance.y = float(g_inputBuffer[1].triggers[1]) / 255.0f * 0.1f;
-        effect->velocityVariance.z = float(g_inputBuffer[1].leftStickX) / 255.0f * 0.1f;
-        dc::sdk::SetParticleChannelVelocityRange(effect->slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x,
-            effect->velocityVariance.y, effect->velocityVariance.z);
-        effect->initialScale = g_smokeInitialScale3 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
-        if (!(g_inputBuffer[1].held & 0x200)) {
-            effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
-            dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
-        }
-        if (g_inputBuffer[1].held & 0x8000) {
-            g_smokeAlphaStep3 = g_inputBuffer[1].rightStickX / 3;
-            g_smokeOpacityScale3 = float(g_inputBuffer[1].rightStickY) / 255.0f * 10.0f;
-        }
-        if (g_inputBuffer[1].held & 0x2000) {
-            g_smokeRadialVelocity3 = float(g_inputBuffer[1].rightStickX) / 255.0f;
-            g_smokeRadialDecay3 = float(g_inputBuffer[1].rightStickY) / 255.0f;
-        }
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void WideSmokeControlCallback(void *data) {
-    SmokeEffect *const effect = static_cast<SmokeEffect *>(data);
-    if (effect->flags & 1) {
-        float table[64];
-        const float falloff = g_inputBuffer[3].triggers[0];
-        const float fade = g_inputBuffer[3].triggers[1];
-        dc::sdk::SetFftEffectFalloff(g_smokeFftData[effect->texture->slot],
-            dc::sdk::ScaleFftFalloff(fade * 100.0f / 255.0f, dc::sdk::BuildFftFalloff(falloff * 10.0f / 255.0f - 2.0f, table)));
-        effect->expansion = g_smokeExpansion4 = falloff / 255.0f * 0.02f - 0.0039999997f;
-        effect->fadeFactor = g_smokeFadeFactor4 = fade / 255.0f + 0.7f;
-        if ((g_inputBuffer[2].held & 0x8000) && (g_inputBuffer[2].held & 1))
-            dc::sdk::SetFftEffectPhaseScale(g_smokeFftData[effect->texture->slot], (float(g_inputBuffer[2].rightStickY) - 128.0f) / 255.0f * 2.0f);
-        const std::int8_t red = g_inputBuffer[2].triggers[0];
-        const std::uint8_t green = g_inputBuffer[2].triggers[1];
-        const std::int8_t blue = g_inputBuffer[2].leftStickX;
-        dc::sdk::g_particleChannels[effect->slot].colour = (static_cast<std::uint8_t>(red) << 16) | (green << 8) | static_cast<std::uint8_t>(blue);
-        for (std::int32_t index = 0; index < effect->count; ++index) {
-            effect->particles[index].colour &= 0xff000000U;
-            effect->particles[index].colour |= dc::sdk::g_particleChannels[effect->slot].colour;
-        }
-        effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
-        effect->width = float(g_inputBuffer[2].rightStickX) / 255.0f * 10.0f;
-        dc::sdk::SetParticleChannelSize(effect->slot, effect->width, effect->height);
-        effect->velocity.x = (float(g_inputBuffer[3].leftStickX) - 127.0f) / 255.0f * 0.1f;
-        effect->velocity.y = (float(g_inputBuffer[3].leftStickY) - 127.0f) / 255.0f * 0.1f;
-        effect->velocity.z = (float(g_inputBuffer[3].rightStickX) - 127.0f) / 255.0f * 0.1f;
-        effect->velocityVariance.x = float(g_inputBuffer[1].triggers[0]) / 255.0f * 0.1f;
-        effect->velocityVariance.y = float(g_inputBuffer[1].triggers[1]) / 255.0f * 0.1f;
-        effect->velocityVariance.z = float(g_inputBuffer[1].leftStickX) / 255.0f * 0.1f;
-        dc::sdk::SetParticleChannelVelocityRange(effect->slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x,
-            effect->velocityVariance.y, effect->velocityVariance.z);
-        effect->initialScale = g_smokeInitialScale4 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
-        if (!(g_inputBuffer[1].held & 0x200)) {
-            effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
-            dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
-        }
-        if (g_inputBuffer[1].held & 0x8000) {
-            g_smokeAlphaStep4 = g_inputBuffer[1].rightStickX / 3;
-            g_smokeOpacityScale4 = float(g_inputBuffer[1].rightStickY) / 255.0f * 10.0f;
-        }
-        if (g_inputBuffer[1].held & 0x2000) {
-            g_smokeRadialVelocity4 = float(g_inputBuffer[1].rightStickX) / 255.0f;
-            g_smokeRadialDecay4 = float(g_inputBuffer[1].rightStickY) / 255.0f;
-        }
     }
 }
 #endif
@@ -7387,7 +7390,9 @@ void InitializeDropParticles() {
     g_dropEmitterSlots[4] = AllocateParticleEffectSlot(0, -1, 0, 0, TASK_DROP);
     if (g_dropEmitterSlots[4] < 0)
         return;
-    void *const image = shenLoadFile("MISC", "DROP.PVR", TASK_DROP);
+    static const char dropDirectory[] = "MISC";
+    static const char dropTexture[] = "DROP.PVR";
+    void *const image = shenLoadFile(&dropDirectory[0], &dropTexture[0], TASK_DROP);
     if (!image)
         return;
     std::int32_t slot = g_dropEmitterSlots[0];

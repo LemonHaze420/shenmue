@@ -85,6 +85,12 @@ extern "C" const std::uint8_t *kdGetDevice(std::uint32_t port);
 namespace shenmue {
 namespace s2 {
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern std::int32_t g_discChangeCompleted;
+extern std::int32_t g_titleMovieDiscRequested;
+void ResetLoadingDraw();
+#endif
+
 namespace {
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1274,6 +1280,12 @@ void ResetSceneRuntime() {
 void ProcessSoftReset() {
     if (g_gameSystemsInitialized && (g_inputBuffer[0].pressedPriority & 0x800U) && (g_inputBuffer[0].held & 0x606U) == 0x606U) {
         dc::sdk::njSetBackColor(0xff000000, 0xff000000, 0xff000000);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_discChangeCompleted = 0;
+        g_titleMovieDiscRequested = 0;
+        SetDiscTrayCheckDisabled(0);
+        ResetLoadingDraw();
+#endif
         if (g_gamePauseState) {
             ShutdownSystemLibrariesNullsub();
             WaitForBackupMemoryIdle();

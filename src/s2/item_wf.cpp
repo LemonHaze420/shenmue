@@ -1370,7 +1370,12 @@ void wf_MainControl_Callback(void *parameter) {
     std::uint16_t pressed, repeated;
     pressed = GetPadControlData(1);
     repeated = GetPadControlData(2);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t specialScroll = 9;
     std::uint16_t available = 0;
+#else
+    const std::int32_t specialScroll = 24;
+#endif
     switch (wf.state) {
     case -1:
         break;
@@ -1389,26 +1394,38 @@ void wf_MainControl_Callback(void *parameter) {
             wf.state = 2;
         break;
     case 2: {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         available |= 0x200;
+#endif
         const std::int32_t index = wf.row + wf.first;
         const std::uint32_t mask = 1U << index;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (wf.owned & mask)
             available |= 0x400;
+#endif
         if (pressed & 0x200U) {
             wf.state = 6;
             ExecuteAicaCommand(0x100ab, 0, 0);
         } else if (pressed & 0x400U) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (!(available & 0x400U)) {
+#else
+            if (!(wf.owned & mask)) {
+#endif
                 ExecuteAicaCommand(0x800ab, 0, 0);
-            } else if (index != 9 && !(wf.learned & mask)) {
+            } else if (index != specialScroll && !(wf.learned & mask)) {
                 wf.state = 4;
                 wf.flags &= ~1U;
                 wf.remaining = 90.0f;
             } else {
                 std::uint32_t item = static_cast<std::uint32_t>(3000 + wfScrollDefinitions[index].itemOffset);
-                if (index == 9)
+                if (index == specialScroll)
                     item = GetSpecialWfScroll();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (OpenItemLook(static_cast<std::int32_t>(item))) {
+#else
+                if (OpenSelectedItemLook(static_cast<std::int32_t>(item), 1)) {
+#endif
                     wf.state = 3;
                     wf.flags &= ~1U;
                     ExecuteAicaCommand(0x500ab, 0, 0);
@@ -1419,7 +1436,11 @@ void wf_MainControl_Callback(void *parameter) {
         } else if (MoveWfSelection(wf, repeated)) {
             RefreshWfText(wf);
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         RequestHelpIconSelection(available);
+#else
+        RequestHelpIconSelection(0x600);
+#endif
         break;
     }
     case 3:

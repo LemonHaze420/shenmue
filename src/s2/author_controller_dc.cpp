@@ -407,6 +407,11 @@ AuthSmokeState g_authorSmoke;
 
 AuthParticleState g_authorParticles;
 
+static const char emptyAuthorSubtitle[] = "";
+static const char shenLeafTexture[] = "SHENLEAF.pvr";
+static const char redLeafTexture[] = "REDLEAF.pvr";
+static const char greenLeafTexture[] = "GRENLEAF.pvr";
+
 std::int32_t g_authorSavedCharacterCount;
 
 AuthSavedCharacter g_authorSavedCharacters[AUTHOR_SAVED_CHARACTER_COUNT];
@@ -551,7 +556,7 @@ HLib::Task *ScenarioTaskEntry_Enqueue(std::int8_t nextFunctionIndex) {
     scenario->windowTextState.columnCount = 46;
     scenario->windowTextState.rowCount = 2;
     scenario->windowTextState.scenarioStateFlags = 2;
-    std::strcpy(scenario->subtitleText, "");
+    std::memcpy(scenario->subtitleText, emptyAuthorSubtitle, sizeof(emptyAuthorSubtitle));
     AttachWindowCallback(scenario->windowDialog, SCNF_Handler, &scenario->windowTextState);
     return task;
 }
@@ -961,7 +966,7 @@ void scenDestroySubtitles(HLib::Task *task) {
     ScenarioWindowTextState *const state = &scenario->windowTextState;
     state->scenarioStateFlags = SSF_InactiveMask;
     HideWindowSlot(dialog);
-    std::strcpy(reinterpret_cast<char *>(state + 1), "");
+    std::memcpy(reinterpret_cast<char *>(state + 1), emptyAuthorSubtitle, sizeof(emptyAuthorSubtitle));
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -2953,7 +2958,7 @@ const AuthDynamicCommand *AuthorDynamicFallingParticles(const AuthDynamicCommand
         case 1:
             particles->count = AUTH_VALUE(std::int16_t, command, 12);
             if (!particles->state) {
-                static const char *fallingLeafTextures[3] = {"GRENLEAF.pvr", "REDLEAF.pvr", "SHENLEAF.pvr"};
+                static const char *fallingLeafTextures[3] = {greenLeafTexture, redLeafTexture, shenLeafTexture};
                 particles->effect = CreateFallingParticleEffect(&particles->position, &particles->spawnVolume, particles->count, particles->birthRate, 0,
                     "misc", fallingLeafTextures[particles->texture], particles->floorHeight);
                 SetParticleEffectSize(3, particles->effect, particles->width, particles->height);
@@ -3406,7 +3411,11 @@ void RestoreAuthCharacterStates() {
                     enabled = 0;
                     if (state.flags & AuthRestoreRightHand)
                         enabled = 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     mhndSetPrimaryRotation(hand, 0, 0, 0);
+#else
+                    SetHandPrimaryRotation(hand, 0, 0, 0);
+#endif
                     SetCharacterHandRegionEnabled(hand, enabled, 0, 1);
                 }
                 hand = AllocateHNDL(character);
@@ -3414,7 +3423,11 @@ void RestoreAuthCharacterStates() {
                     enabled = 0;
                     if (state.flags & AuthRestoreLeftHand)
                         enabled = 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     mhndSetPrimaryRotation(hand, 0, 0, 0);
+#else
+                    SetHandPrimaryRotation(hand, 0, 0, 0);
+#endif
                     SetCharacterHandRegionEnabled(hand, enabled, 0, 1);
                 }
                 if (state.flags & AuthRestoreLowQualityHands)

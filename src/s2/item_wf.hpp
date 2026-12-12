@@ -41,9 +41,17 @@ struct NativeWfScrollDefinition {
 };
 typedef char NativeWfScrollDefinitionSizeCheck[(sizeof(NativeWfScrollDefinition) == 6) ? 1 : -1];
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const NativeWfScrollDefinition wfScrollDefinitions[25] = {{0, 1, 14, 0}, {1, 2, 18, 0}, {2, 1, 16, 0}, {3, 2, 17, 0}, {4, 2, 14, 0}, {5, 1, 13, 0},
     {6, 2, 15, 0}, {7, 3, 11, 0}, {8, 3, 10, 0}, {10, 3, -1, 2}, {11, 2, 22, 1}, {12, 3, 18, 1}, {13, 3, 16, 1}, {14, 1, 27, 1}, {15, 1, 26, 1}, {16, 1, 23, 1},
     {17, 2, 19, 1}, {18, 1, 25, 1}, {19, 1, 19, 1}, {20, 2, 21, 1}, {21, 2, 20, 1}, {22, 3, 19, 1}, {23, 3, 17, 1}, {24, 2, 4, 1}, {25, 3, 20, 2}};
+#else
+const NativeWfScrollDefinition wfScrollDefinitions[25] = {{11, 2, 22, 1}, {12, 3, 18, 1}, {13, 3, 16, 1}, {14, 1, 27, 1}, {15, 1, 26, 1},
+    {16, 1, 23, 1}, {17, 2, 19, 1}, {18, 1, 25, 1}, {19, 1, 19, 1}, {20, 2, 21, 1},
+    {21, 2, 20, 1}, {22, 3, 19, 1}, {23, 3, 17, 1}, {24, 2, 4, 1}, {25, 3, 20, 2},
+    {0, 1, 14, 0}, {1, 2, 18, 0}, {2, 1, 16, 0}, {3, 2, 17, 0}, {4, 2, 14, 0},
+    {5, 1, 13, 0}, {6, 2, 15, 0}, {7, 3, 11, 0}, {8, 3, 10, 0}, {10, 3, -1, 2}};
+#endif
 const NativeWfScrollDefinition wfSpecialScrollDefinitions[2] = {{10, 3, -1, 2}, {9, 3, -1, 2}};
 
 extern HLib::Task *wfMainControl;

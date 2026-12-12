@@ -96,6 +96,37 @@
 
 namespace shenmue {
 namespace s2 {
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+const std::int16_t titleSequenceDurations[13] = {150, 60, 240, 60, 60, 60, 60, 60, 60, 90, 90, 90, 90};
+const HLib::TaskCallback titleDisplayCallbacks[13] = {SetPressStart, TitleDisplayNullsub, SetPressStart, DrawTitleAm2Logo, DrawTitleSegaLogo,
+    DrawTitleDisc, TitleDisplayNullsub, DrawTitleYsMark, DrawTitleAdditionalLogo, DrawTitleWarning41, DrawTitleWarning40, DrawTitleWarning1,
+    DrawTitleWarning43};
+#else
+void SOND_PlayCdAudio(std::uint32_t command, std::int32_t repeatCount);
+void SOND_StopCdAudio();
+void ControlTitleLogo(void *data);
+
+const TitleSequenceEntry titleSequence[12] = {
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    {150, {CheckTitleDebugInput, SetPressStart}},
+#else
+    {240, {AcceptTitlePressStart, SetPressStart}},
+#endif
+    {60, {TitleControlNullsub, DrawTitleAm2Logo}},
+    {150, {ControlTitleLogo, DrawTitleYsMark}},
+    {90, {ControlTitleLogo, DrawTitleDisc}},
+    {60, {LoadTitleIntroArea, TitleDisplayNullsub}},
+    {240, {AcceptTitlePressStart, SetPressStart}},
+    {60, {LoadTitleAttractArea, TitleDisplayNullsub}},
+    {90, {ControlTitleLogo, DrawTitleSegaLogo}},
+    {60, {ControlTitleLogo, DrawTitleAdditionalLogo}},
+    {90, {SkipTitleWarning, DrawTitleWarning41}},
+    {90, {SkipTitleWarning, DrawTitleWarning40}},
+    {90, {SkipTitleWarning, DrawTitleWarning1}},
+};
+#endif
+
 #if defined(SHENMUE_TARGET_S2_DC_EU)
 std::int32_t GetGameLanguage();
 #endif
@@ -141,6 +172,17 @@ std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlaceme
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_US)
+const TitleDebugModule titleDebugModules[6] = {
+    {SHEN_FIELD(name) "             ", SHEN_FIELD(module) SystemModule_Game, SHEN_FIELD(control) ControlTitleDebugSceneSelector,
+        SHEN_FIELD(initialize) InitializeTitleDebugGame},
+    {SHEN_FIELD(name) " STAFF ROLL  ", SHEN_FIELD(module) SystemModule_Credits, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) "   OUTRUN    ", SHEN_FIELD(module) SystemModule_OutRun, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) "  HARRIER    ", SHEN_FIELD(module) SystemModule_SpaceHarrier, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) "   HANGON    ", SHEN_FIELD(module) SystemModule_HangOn, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) "AFTER BURNER ", SHEN_FIELD(module) SystemModule_AfterBurner, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+};
+#else
 const TitleDebugModule titleDebugModules[9] = {
     {SHEN_FIELD(name) "             ", SHEN_FIELD(module) SystemModule_Game, SHEN_FIELD(control) ControlTitleDebugSceneSelector,
         SHEN_FIELD(initialize) InitializeTitleDebugGame},
@@ -155,8 +197,12 @@ const TitleDebugModule titleDebugModules[9] = {
         SHEN_FIELD(initialize) InitializeTitleDebugGame},
 };
 #endif
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t g_titleMovieDiscRequested = 0;
+#endif
 const TitleMenuDispatchEntry titleMenuDispatch[6] = {
     {SHEN_FIELD(control) TitleMenuControl, SHEN_FIELD(display) DrawTitleMenu, SHEN_FIELD(uiState) 1, SHEN_FIELD(sound) 0},
     {SHEN_FIELD(control) ControlTitleOptions, SHEN_FIELD(display) DrawTitleOptions, SHEN_FIELD(uiState) 3, SHEN_FIELD(sound) 0},
@@ -249,6 +295,36 @@ bool BindTempSprite(std::int32_t index, std::int32_t texture, std::int32_t slot,
 void TitleControlNullsub(void *) {
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void ControlTitleLogo(void *data) {
+    TitleControlData &control = *static_cast<TitleControlData *>(data);
+    if (g_inputBuffer[0].pressedPriority & 0x800U) {
+        TitleDisplayData &display = *static_cast<TitleDisplayData *>(HLib::GetTaskParameter(control.titleSequenceTask));
+        if (g_loadedActNumber == 1) {
+            titleLoopSequence = 4;
+            logoFlags |= 0x80U;
+        } else {
+            titleLoopSequence = 5;
+        }
+        titleSequenceTime = titleSequence[titleLoopSequence].duration;
+        dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
+        display.currentStateFrame = 0.0f;
+        display.stateFrame = 0.062745102f;
+        logoFlags &= ~0x600U;
+        HLib::AssignCallbackForTask(control.titleSequenceTask, titleSequence[titleLoopSequence].callbacks.display);
+    } else {
+        if (logoFlags & 0x200U) {
+            SOND_PlayCdAudio(0xf0004, 0);
+            logoFlags &= ~0x600U;
+        }
+        if (logoFlags & 0x400U) {
+            SOND_PlayCdAudio(0xe0005, 0);
+            logoFlags &= ~0x600U;
+        }
+    }
+}
+#endif
+
 // @verified - d
 void TitleControl(void *data) {
 #if SHEN_AUTO_TEST_ENABLED
@@ -256,7 +332,16 @@ void TitleControl(void *data) {
         return;
 #endif
     TitleControlData &control = *static_cast<TitleControlData *>(data);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (titleLoopSequence == 3) {
+        titleLoopSequence = 4;
+        dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
+    }
+#endif
     TitleDisplayData &display = *static_cast<TitleDisplayData *>(HLib::GetTaskParameter(control.titleSequenceTask));
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const TitleCallbackPair *callbacks = &titleSequence[titleLoopSequence].callbacks;
+#endif
     if (control.state > 0) {
         HLib::SetCurrentTaskTo(titleSecondaryCallbacks[control.state - 1].control);
         HLib::AssignCallbackForTask(control.titleSequenceTask, titleSecondaryCallbacks[control.state - 1].display);
@@ -264,19 +349,38 @@ void TitleControl(void *data) {
         return;
     }
     display.frameCount = (display.frameCount + 1U) & 31U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((logoFlags & 0xc0U) == 0x40U) {
+#else
+    if ((logoFlags & 0x1c0U) == 0x140U) {
+#endif
         titleSequenceTime = static_cast<std::int32_t>(static_cast<std::uint32_t>(titleSequenceTime) - 1U);
         if (titleSequenceTime < 0) {
             SetTitleWarningLogo(0, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const std::uint32_t backup = GetBackupInfo(0) & 0x11U;
+#else
+            const std::uint32_t backup = GetBackupInfo(0);
+#endif
             switch (titleLoopSequence) {
             case 9:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 switch (backup) {
                 case 0x11:
+#else
+                switch (backup & 0x141U) {
+                case 0x41:
+                case 0x101:
+                case 0x141:
+#endif
                     titleLoopSequence = setPressStartPending;
                     break;
                 case 1:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     titleLoopSequence = 12;
+#else
+                    titleLoopSequence = 11;
+#endif
                     break;
                 default:
                     titleLoopSequence = 10;
@@ -289,22 +393,45 @@ void TitleControl(void *data) {
                 else
                     titleLoopSequence = 11;
                 break;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             case 11:
                 ++titleLoopSequence;
                 break;
+#endif
             default:
                 ++titleLoopSequence;
                 if (titleLoopSequence > needsTitleSequenceDraw)
                     titleLoopSequence = setPressStartPending;
                 break;
             }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (titleLoopSequence == 2)
                 LoadTitleSoundProgram_Wrapper(0);
             else
                 LoadTitleSoundProgram_Wrapper(-1);
             titleSequenceTime = titleSequenceDurations[titleLoopSequence];
+#else
+            if (titleLoopSequence == 5) {
+                SOND_StopCdAudio();
+                LoadTitleSoundProgram_Wrapper(0);
+            } else {
+                LoadTitleSoundProgram_Wrapper(-1);
+                if (titleLoopSequence == 7)
+                    logoFlags |= 0x200U;
+                else if (titleLoopSequence == 2)
+                    logoFlags |= 0x400U;
+                else
+                    SOND_StopCdAudio();
+            }
+            callbacks = &titleSequence[titleLoopSequence].callbacks;
+            titleSequenceTime = titleSequence[titleLoopSequence].duration;
+#endif
             dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             HLib::AssignCallbackForTask(control.titleSequenceTask, titleDisplayCallbacks[titleLoopSequence]);
+#else
+            HLib::AssignCallbackForTask(control.titleSequenceTask, callbacks->display);
+#endif
             display.currentStateFrame = 0.0f;
             display.stateFrame = 0.062745102f;
             logoFlags |= 0x80U;
@@ -318,27 +445,99 @@ void TitleControl(void *data) {
             logoFlags &= ~0x80U;
         }
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     titleSequenceControlCallbacks[titleLoopSequence](&control);
+#else
+    callbacks->control(&control);
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+struct TitleSaveSpriteSheet {
+    const TitleTextureRectangle *rectangles;
+    std::int32_t texture;
+};
+
+struct TitleSaveSprite {
+    std::int8_t sheet, rectangle;
+    Vector3 position;
+};
+
+static const TitleTextureRectangle titleSaveGlyphs[37] = {
+    {0, 875, 62, 1000}, {62, 875, 125, 1000}, {125, 875, 187, 1000}, {187, 875, 250, 1000}, {250, 875, 312, 1000},
+    {312, 875, 375, 1000}, {375, 875, 437, 1000}, {437, 875, 500, 1000}, {500, 875, 562, 1000}, {562, 875, 625, 1000},
+    {625, 875, 687, 1000}, {687, 875, 750, 1000}, {750, 875, 812, 1000}, {812, 875, 875, 1000}, {875, 875, 937, 1000},
+    {937, 875, 1000, 1000}, {625, 750, 1000, 875}, {0, 718, 250, 812}, {0, 625, 250, 718}, {0, 531, 250, 625},
+    {0, 437, 250, 531}, {0, 343, 250, 437}, {0, 250, 250, 343}, {250, 718, 500, 812}, {250, 625, 500, 718},
+    {250, 531, 500, 625}, {250, 437, 500, 531}, {250, 343, 500, 437}, {250, 250, 500, 343}, {500, 531, 1000, 625},
+    {500, 437, 1000, 531}, {500, 343, 750, 437}, {500, 250, 750, 343}, {750, 250, 1000, 343}, {750, 343, 1000, 437},
+    {0, 125, 1000, 250}, {0, 0, 1000, 125}};
+
+static const TitleTextureRectangle titleSavePanels[6] = {
+    {0, 796, 625, 1000}, {0, 593, 625, 796}, {0, 218, 750, 593}, {0, 0, 234, 218}, {234, 0, 468, 218},
+    {773, 132, 1000, 1000}};
+
+static const TitleSaveSpriteSheet titleSaveSpriteSheets[2] = {{titleSavePanels, 10}, {titleSaveGlyphs, 11}};
+static const TitleSaveSprite titleSaveHeadings[2] = {{0, 0, {160.0f, 59.0f, -1.8f}}, {0, 1, {480.0f, 59.0f, -1.8f}}};
+
+static void DrawTitleSaveSprite(std::int32_t sheet, std::int32_t rectangle, const Vector3 &position) {
+    if (sheet > 1)
+        return;
+    if (sheet == 0 && rectangle == 5)
+        DrawScaledTitleSprite(&titleSaveSpriteSheets[sheet].rectangles[rectangle], position, titleSaveSpriteSheets[sheet].texture, 1.25f);
+    else
+        DrawScaledTitleSprite(&titleSaveSpriteSheets[sheet].rectangles[rectangle], position, titleSaveSpriteSheets[sheet].texture, 1.0f);
+}
+
+static void DrawTitleSaveElement(const TitleSaveSprite *sprite) {
+    DrawTitleSaveSprite(sprite->sheet, sprite->rectangle, sprite->position);
+}
+#endif
+
 // @verified - d
 void DrawTitleSaveSelection(void *) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (titleActiveSaveSelection->result & 1) {
+        DrawTitleSaveElement(&titleSaveHeadings[0]);
+        DrawTitleSaveElement(&titleSaveHeadings[1]);
+    }
+#endif
     DrawTitleBackgroundAndButtons(1);
     HLib::SetCurrentTaskTo(DrawTitleFileSelect);
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void PrepareTitleLoadSelection() {
+    titleActiveSaveSelection->result = 9;
+    titleActiveSaveSelection->phase = 1;
+}
+
+void PrepareTitleNewGameSelection() {
+    titleActiveSaveSelection->result = 8;
+    titleActiveSaveSelection->phase = 0;
+}
+#endif
+
 // @verified - d
 void InitializeTitleNewGameSelection(void *) {
     titleSaveBackupListener = HPLG_RegisterCallback(TitleSaveHotplugCallback);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     titleSaveSelection.phase = 0;
     titleActiveSaveSelection->inherited = 0;
+#endif
     SetTitleWarningLogo(0, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     titleSaveTransitionTimer = 0;
     titleSaveState = 0;
     InitializeTitleFileSelectState();
+#else
+    InitializeTitleFileSelectState();
+    titleSaveState = 0;
+    titleActiveSaveSelection->result = 8;
+#endif
     HLib::SetCurrentTaskTo(ControlTitleFileSelect);
 }
 #endif
@@ -347,11 +546,20 @@ void InitializeTitleNewGameSelection(void *) {
 // @verified - d
 void InitializeTitleLoadSelection(void *) {
     titleSaveBackupListener = HPLG_RegisterCallback(TitleSaveHotplugCallback);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     titleSaveSelection.phase = 0;
+#endif
     SetTitleWarningLogo(0, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     titleSaveTransitionTimer = 0;
     titleSaveState = 6;
     InitializeTitleFileSelectState();
+#else
+    InitializeTitleFileSelectState();
+    titleSaveState = 6;
+    titleActiveSaveSelection->phase = 1;
+    titleActiveSaveSelection->result = 9;
+#endif
     HLib::SetCurrentTaskTo(ControlTitleFileSelect);
 }
 #endif
@@ -561,9 +769,16 @@ void RestoreTitleCallbacks(std::int32_t menu) {
         HLib::AssignCallbackForTask(titleControlTask, TitleMenuControl);
         HLib::AssignCallbackForTask(control.titleSequenceTask, DrawTitleMenu);
     } else {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         titleSequenceTime = titleSequenceDurations[titleLoopSequence];
         HLib::AssignCallbackForTask(titleControlTask, TitleControl);
         HLib::AssignCallbackForTask(control.titleSequenceTask, titleDisplayCallbacks[titleLoopSequence]);
+#else
+        const TitleCallbackPair *callbacks = &titleSequence[titleLoopSequence].callbacks;
+        titleSequenceTime = titleSequence[titleLoopSequence].duration;
+        HLib::AssignCallbackForTask(titleControlTask, TitleControl);
+        HLib::AssignCallbackForTask(control.titleSequenceTask, callbacks->display);
+#endif
     }
 }
 #endif
@@ -764,6 +979,12 @@ std::int32_t ExecuteTitleMenuCallback(TitleControlData *control, std::int32_t ca
         SetTitleMenuUIState(titleMenuDispatch[callback].uiState);
         ExecuteAicaCommand(0x900ab, 0, 0);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (callback == 2)
+        PrepareTitleLoadSelection();
+    else if (callback == 3)
+        PrepareTitleNewGameSelection();
+#endif
     HLib::SetCurrentTaskTo(titleMenuDispatch[callback].control);
     if (control->titleSequenceTask)
         HLib::AssignCallbackForTask(control->titleSequenceTask, titleMenuDispatch[callback].display);
@@ -891,12 +1112,17 @@ void DrawTitleMenuWheel() {
     const TitleTextureRectangle *orb;
     Vector3 position;
     float scale, orbitY, orbitX;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t count = 3, step = 0xaaa, rotation = 0x4aab, sector = 0x5555;
+#else
+    const std::int32_t count = 5, step = 0x666, rotation = 0x2ccd, sector = 0x3333;
+#endif
     if (titleWheelRotation > 0) {
-        titleWheelRotation -= 0xaaa;
+        titleWheelRotation -= step;
         if (titleWheelRotation < 255)
             titleWheelRotation = 0;
     } else if (titleWheelRotation < 0) {
-        titleWheelRotation += 0xaaa;
+        titleWheelRotation += step;
         if (titleWheelRotation > -255)
             titleWheelRotation = 0;
     }
@@ -904,30 +1130,49 @@ void DrawTitleMenuWheel() {
     if (titleWheelRotation == 0) {
         switch (selectionStep) {
         case -1:
-        case 2:
-            titleWheelRotation = 0x4aab;
+        case count - 1:
+            titleWheelRotation = rotation;
             break;
-        case -2:
+        case 1 - count:
         case 1:
-            titleWheelRotation = -0x4aab;
+            titleWheelRotation = -rotation;
             break;
         }
     }
-    for (item = 0; item < 3; ++item) {
+    for (item = 0; item < count; ++item) {
         orb = &titleMenuOrbRectangles[1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         position.z = 1.2f;
-        angle = static_cast<std::int32_t>(static_cast<float>((g_titleMenuSelection - item) * 0x5555)) + titleWheelRotation;
+#endif
+        angle = static_cast<std::int32_t>(static_cast<float>((g_titleMenuSelection - item) * sector)) + titleWheelRotation;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         orbitY = dc::sdk::njCos(angle);
         scale = orbitY + 2.5f;
         orbitY = orbitY * 70.0f + 200.0f;
         orbitX = dc::sdk::njSin(angle) * (scale * 70.0f) + 320.0f;
         scale = (scale * 0.2f + 0.2f) * 1.1111111640930176f;
+#else
+        float radius = dc::sdk::njCos(angle);
+        orbitY = radius;
+        radius = orbitY + 2.5f;
+        orbitY = orbitY * 70.0f + 200.0f;
+        orbitX = dc::sdk::njSin(angle) * (radius * 70.0f) + 320.0f;
+        scale = (radius * 0.2f + 0.2f) * 1.1111111640930176f;
+#endif
         if (item == g_titleMenuSelection)
             orb = &titleMenuOrbRectangles[0];
         position.x = scale * 10.0f + orbitX;
         position.y = scale * 15.0f + orbitY;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        float depth;
+        position.z = depth = -1.8f + scale * 0.001f;
+#endif
         DrawScaledTitleSprite(orb, position, 7, scale);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         position.z = 1.4000000953674316f;
+#else
+        position.z = depth + 0.001f;
+#endif
         DrawScaledTitleSprite(&titleMenuLabelRectangles[item], position, 7, scale);
     }
 }
@@ -938,16 +1183,44 @@ void DrawTitleMenuWheel() {
 void DrawTitleMenu(void *) {
     Vector3 position;
     position.x = 160.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     position.y = 59.0f;
     position.z = 1.2f;
+#else
+    position.y = 59.0f;
+    position.z = -1.8f;
+#endif
     DrawScaledTitleSprite(&titleMenuHeadingRectangles[0], position, 7, 1.0f);
     position.x = 480.0f;
     DrawScaledTitleSprite(&titleMenuHeadingRectangles[1], position, 7, 1.0f);
     DrawTitleMenuWheel();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (g_titleMenuSelection == 1 && !HasTitleContinueSave())
         DrawTitleInfoBar(3, -1);
     else
         DrawTitleInfoBar(g_titleMenuSelection, -1);
+#else
+    static const std::int32_t captions[5] = {0, 1, 13, 15, 2};
+    if (g_titleMenuSelection == 1 && !HasTitleContinueSave())
+        DrawTitleInfoBar(3, -1);
+    else {
+        switch (g_titleMenuSelection) {
+        case 2:
+            DrawTitleInfoBar(14, 13);
+            break;
+        case 3:
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+            DrawTitleInfoBar(16, 15);
+#else
+            DrawTitleInfoBar(15, -1);
+#endif
+            break;
+        default:
+            DrawTitleInfoBar(captions[g_titleMenuSelection], -1);
+            break;
+        }
+    }
+#endif
     DrawTitleBackgroundAndButtons(UINT32_MAX);
 }
 #endif

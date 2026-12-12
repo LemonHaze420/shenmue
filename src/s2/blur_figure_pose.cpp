@@ -855,13 +855,15 @@ void AttachObjectBlur(Character *character, const CharacterTableRecord *record) 
         figure->targetRootInstance = model;
         break;
     case 2: {
+        static const char blurPackageDirectory[] = "pack";
+        static const char blurSceneDirectory[] = "scene/%02d/%c%c%c%c";
         char directory[32];
         std::strcpy(figure->filename, record->arguments[1].value.string);
         PakGlobalData *const package = GetPakLoadTaskDataPointer();
         if (package) {
             if (FileLoader(package, figure->filename, MODEL_BLUR_PACKAGE_ENTRY)) {
                 figure->targetModelReader = LoadGameModel(package, figure->filename);
-                std::strcpy(directory, "pack");
+                std::memcpy(directory, blurPackageDirectory, sizeof(blurPackageDirectory));
             } else {
                 figure->targetModelReader = 0;
             }
@@ -872,7 +874,7 @@ void AttachObjectBlur(Character *character, const CharacterTableRecord *record) 
                 char text[4];
             } area;
             area.name = g_currentMap;
-            std::sprintf(directory, "scene/%02d/%c%c%c%c", static_cast<int>(g_actNumber), area.text[0], area.text[1], area.text[2], area.text[3]);
+            std::sprintf(directory, &blurSceneDirectory[0], static_cast<int>(g_actNumber), area.text[0], area.text[1], area.text[2], area.text[3]);
             figure->modelFile = shenLoadFile(directory, figure->filename, MEMORY_BLUR_MODEL_FILE);
             figure->targetModelReader = InitializeMT7Model(figure->modelFile);
             figure->targetRootInstance = CloneMT7ModelRoot(figure->targetModelReader);

@@ -212,7 +212,7 @@ std::int32_t g_battleSpriteTextures[13] = {};
 BattleQteSpriteDimensions battleQteSpriteDimensions[13] = {{64, 64, 1, 3}, {64, 64, 1, 3}, {64, 64, 1, 3}, {64, 64, 1, 3}, {64, 64, 1, 3}, {64, 64, 1, 4},
     {128, 128, 1, 1}, {16, 16, 1, 2.5f}, {16, 16, 1, 2}, {64, 128, 1, 1}, {16, 16, 1, 2}, {16, 16, 1, 2.5f}, {64, 64, 1, 2}};
 
-std::uint32_t battleQteSpriteColours[11] = {0x4040ffU, 0x10c010U, 0, 0xf01010U, 0xc0c0c0U, 0xd0d010U, 0x9050ffU, 0xff9000U, 0x70e0ffU, 0xff90ffU, 0x40200000U};
+std::uint32_t battleQteSpriteColours[10] = {0x4040ffU, 0x10c010U, 0, 0xf01010U, 0xc0c0c0U, 0xd0d010U, 0x9050ffU, 0xff9000U, 0x70e0ffU, 0xff90ffU};
 
 LegacyIconSprite battleEventSprite;
 

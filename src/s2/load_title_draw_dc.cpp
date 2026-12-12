@@ -82,7 +82,11 @@ void DrawFloorTitle(std::int16_t centreY) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 Vector2 g_loadFloorNumber = {320.0f, 238.0f};
+#else
+Vector2 g_loadFloorNumber;
+#endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void DrawFloorNumber(std::int32_t value, std::int32_t special) {

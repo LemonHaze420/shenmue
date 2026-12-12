@@ -112,7 +112,6 @@ UI_LAYOUT(offsetof(QuickIconState, maximumFrames) == 8);
 UI_LAYOUT(offsetof(QuickIconState, elapsedFrames) == 0x0c);
 UI_LAYOUT(offsetof(QuickIconState, currentStatus) == 0x10);
 UI_DATA std::uint16_t kQuickIconButtonTypes[11] UI_INIT{3, 7, 23, 11, 55, 67, 131, 135, 151, 769, 1047};
-UI_DATA std::uint16_t kQuickIconFaceIcons[5] UI_INIT{0x700, 0x701, 0x702, 0x703, 0};
 extern QuickIconState g_quickIconState;
 extern std::int8_t g_quickIconUnpressed;
 extern std::int8_t g_quickIconBlinkPhase;
@@ -167,15 +166,29 @@ struct NativeItemLookState {
     MT7Node *root;
     MT7Model *model;
     PadControlEntry *previousPad, *pad;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t weatherMode, mode;
+#endif
     std::uint32_t itemFlags;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t npcLoadState;
+    std::int32_t restoreNpcLoad;
+#endif
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 UI_LAYOUT(sizeof(NativeItemLookState) == 0x68);
+UI_LAYOUT(offsetof(NativeItemLookState, itemFlags) == 0x64);
+#else
+UI_LAYOUT(sizeof(NativeItemLookState) == 0x78);
+UI_LAYOUT(offsetof(NativeItemLookState, weatherMode) == 0x64);
+UI_LAYOUT(offsetof(NativeItemLookState, itemFlags) == 0x6c);
+UI_LAYOUT(offsetof(NativeItemLookState, restoreNpcLoad) == 0x74);
+#endif
 UI_LAYOUT(offsetof(NativeItemLookState, eventPosition) == 0x1c);
 UI_LAYOUT(offsetof(NativeItemLookState, lightYaw) == 0x28);
 UI_LAYOUT(offsetof(NativeItemLookState, eye) == 0x3c);
 UI_LAYOUT(offsetof(NativeItemLookState, root) == 0x54);
 UI_LAYOUT(offsetof(NativeItemLookState, pad) == 0x60);
-UI_LAYOUT(offsetof(NativeItemLookState, itemFlags) == 0x64);
 extern NativeItemSelectorState g_itemSelectorState;
 extern NativeItemLookState g_itemLookState, *g_itemLook;
 extern std::uint8_t g_itemLookShortcutRequest, g_itemLookHelpTopic, g_itemLookHelpMode;
@@ -208,6 +221,9 @@ void ICIT_UniqAction_Callback(void *data);
 void ICSU_InitItemLook_Callback(void *data);
 void ICSU_CtrlItemLook_Callback(void *data);
 bool OpenItemLook(std::int32_t item);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool OpenSelectedItemLook(std::int32_t item, std::int32_t mode);
+#endif
 void BeginItemSelector();
 std::int32_t RequestTitleMenu();
 void UpdateSelectedItemStateFlag(std::int16_t item);

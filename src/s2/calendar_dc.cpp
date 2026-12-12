@@ -610,7 +610,16 @@ void ToggleTimeFrozen() {
     g_timeHudUpdateSuppressed = (g_timeHudUpdateSuppressed + 1) & 1;
 }
 
-static const char *const calendarWeekdayNames[7] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+static const char calendarSunday[] = "SUN";
+static const char calendarMonday[] = "MON";
+static const char calendarTuesday[] = "TUE";
+static const char calendarWednesday[] = "WED";
+static const char calendarThursday[] = "THU";
+static const char calendarFriday[] = "FRI";
+static const char calendarSaturday[] = "SAT";
+static const char *const calendarWeekdayNames[7] = {
+    calendarSunday, calendarMonday, calendarTuesday, calendarWednesday, calendarThursday, calendarFriday, calendarSaturday
+};
 
 void DrawCalendarDebugDateTime(const DateTime *dateTime, std::uint16_t column) {
     if (!g_developerDisplayEnabled)

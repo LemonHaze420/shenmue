@@ -1214,13 +1214,13 @@ void DrawElevatorSingle(void *parameter) {
     Vector3 position;
     Vector4 saved, lit, dim;
     Vector3 camera;
-    offsets[0].x = 1.0f, offsets[0].y = 1.18f, offsets[0].z = 0.11f;
-    offsets[1].x = 0.0f, offsets[1].y = 2.47f, offsets[1].z = 0.1f;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    offsets[2].x = 0.0f, offsets[2].y = 2.23f, offsets[2].z = 0.12f;
+    offsets[0].x = 1.0f, offsets[0].y = 1.18f, offsets[0].z = 0.11f;
 #else
-    offsets[2].x = 0.0f, offsets[2].y = 2.23f, offsets[2].z = 0.11f;
+    offsets[0].x = 1.0f, offsets[0].y = 1.18f, offsets[0].z = 0.12f;
 #endif
+    offsets[1].x = 0.0f, offsets[1].y = 2.47f, offsets[1].z = 0.1f;
+    offsets[2].x = 0.0f, offsets[2].y = 2.23f, offsets[2].z = 0.12f;
     lit.x = 0.6f, lit.y = 0.6f, lit.z = 0.3f, lit.w = 0.3f;
     dim.x = 0.3f, dim.y = 0.3f, dim.z = 0.3f, dim.w = 0.3f;
     if (!g_worldDrawingEnabled)

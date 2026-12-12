@@ -216,7 +216,11 @@ const FlagTargetOffset flagTargetOffsets[13] = {
     {{0.0f, 0.55f, 0.0f}, 0.5f, -32768, 15928},
     {{0.0f, 0.95f, 0.0f}, 0.5f, -32768, 15928},
     {{0.0f, 7.6f, 0.0f}, 0.5f, -32768, 15928},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {{0.0f, 1.3f, 0.5f}, 0.5f, -32768, 15928},
+#else
+    {{0.0f, 1.3f, 0.0f}, 0.5f, -32768, 15928},
+#endif
 };
 
 } // namespace
@@ -423,8 +427,8 @@ std::int32_t IsCurrentTimeRange(std::uint32_t range) {
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static char flagFilenameTemplate[] = "FLAG0.BIN";
-static char flagEmptyName[] = "-empty-";
 #endif
+static char flagEmptyName[] = "-empty-";
 
 // @verified - d
 void AllocateFlagWork() {
@@ -505,6 +509,10 @@ std::int32_t stepEvaluateFlagStepRange(std::int32_t flag, std::uint32_t mode) {
             break;
         }
     } while (scanning);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (EV_GetPlayerFlag(PlayerFlagReadMode_Internal, 1013))
+        minimumStep = 100000;
+#endif
     switch (static_cast<std::int32_t>(mode)) {
     case StepRangeMode_Minimum:
         return minimumStep;
@@ -522,7 +530,7 @@ std::int32_t stepEvaluateFlagStepRange(std::int32_t flag, std::uint32_t mode) {
 const char *GetFlagName(std::uint32_t flag);
 void PrintFlagHundredths(std::int32_t value);
 
-static std::uint32_t flagPrintFrame;
+static std::uint32_t flagPrintFrame = 0;
 static std::int32_t flagPrintLine = 6;
 static std::int32_t flagPrintColumn = 0;
 
@@ -555,13 +563,21 @@ void PrintFlagDefinition(std::int32_t flag, std::uint32_t mode) {
             break;
         case StepRangeOp_SetInternalFlag:
             if (mode & 4) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 SetDebugScreenTextColour(EV_GetPlayerFlag(PlayerFlagReadMode_Internal, static_cast<std::int16_t>(operand)) ? 0xffffffffU : 0x9fffffffU);
+#else
+                SetDebugScreenTextColour(GetInternalFlag(static_cast<std::int16_t>(operand)) ? 0xffffffffU : 0x9fffffffU);
+#endif
                 shenmue_s2_event_DebugLogToScreen("FLAG %d ON\n", operand);
             }
             break;
         case StepRangeOp_ClearInternalFlag:
             if (mode & 4) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 SetDebugScreenTextColour(EV_GetPlayerFlag(PlayerFlagReadMode_Internal, static_cast<std::int16_t>(operand)) ? 0x9fffffffU : 0xffffffffU);
+#else
+                SetDebugScreenTextColour(GetInternalFlag(static_cast<std::int16_t>(operand)) ? 0x9fffffffU : 0xffffffffU);
+#endif
                 shenmue_s2_event_DebugLogToScreen("FLAG %d OFF\n", operand);
             }
             break;
@@ -657,18 +673,18 @@ std::uint32_t GetInitialFlagValue(std::uint32_t index) {
 const char *GetFlagName(std::uint32_t flag) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!reinterpret_cast<const FlagBinHeader *>(g_flagDescriptorData)->field14)
-        return "-empty-";
+        return flagEmptyName;
     if (!FindFlagDefinition(static_cast<std::int32_t>(flag)))
-        return "-empty-";
+        return flagEmptyName;
     if (reinterpret_cast<const std::uint8_t *>(FindFlagDefinition(static_cast<std::int32_t>(flag)))[7] & 0x20)
-        return "-empty-";
+        return flagEmptyName;
     if (flag >= reinterpret_cast<const FlagBinHeader *>(g_flagDescriptorData)->flagCount)
-        return "-empty-";
+        return flagEmptyName;
     const std::byte *const table = g_flagDescriptorData + reinterpret_cast<const FlagBinHeader *>(g_flagDescriptorData)->field14 * 4;
     const std::uint32_t offset = reinterpret_cast<const std::uint32_t *>(table)[flag];
     if (offset)
         return reinterpret_cast<const char *>(table + offset);
-    return "-empty-";
+    return flagEmptyName;
 #else
     return flagEmptyName;
 #endif
@@ -892,10 +908,6 @@ std::int32_t shenUpdateFlagTargets(SearchTarget *targets) {
     std::int32_t count = 0;
     for (; target->name; ++target, ++count) {
         switch (target->flags & 0xffff0000U) {
-        case 0x80030000U:
-            target->flags = 0;
-            target->field08 = 0;
-            break;
         case 0x80010000U: {
             const std::uint32_t name = target->field08;
             std::int16_t &yaw = target->yaw;
@@ -941,6 +953,10 @@ std::int32_t shenUpdateFlagTargets(SearchTarget *targets) {
                 target->flags = 2;
             break;
         }
+        case 0x80030000U:
+            target->flags = 0;
+            target->field08 = 0;
+            break;
         }
     }
     return count;
@@ -2573,7 +2589,11 @@ void ResetFlagWorkFromDescriptor() {
                     SwapFlagWords(&g_flagWork[other], destination);
         break;
     case 2:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         for (index = 0; index < count - 1; ++index, ++destination)
+#else
+        for (; index < count - 1; ++index, ++destination)
+#endif
             for (other = index + 1; other < count; ++other)
                 if (std::strcmp(GetFlagName(*destination), GetFlagName(g_flagWork[other])) > 0)
                     SwapFlagWords(&g_flagWork[other], destination);

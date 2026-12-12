@@ -119,7 +119,12 @@ static const std::int32_t titleInfoBarTexture = 15;
 #endif
 static const TitleTextureRectangle titleMenuHeadingRectangles[2] = {{0, 796, 625, 1000}, {0, 593, 625, 796}};
 static const TitleTextureRectangle titleMenuOrbRectangles[2] = {{0, 0, 296, 593}, {296, 0, 593, 593}};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const TitleTextureRectangle titleMenuLabelRectangles[3] = {{625, 843, 957, 1000}, {625, 687, 957, 843}, {625, 531, 957, 687}};
+#else
+static const TitleTextureRectangle titleMenuLabelRectangles[5] = {
+    {625, 843, 957, 1000}, {625, 687, 957, 843}, {625, 281, 957, 531}, {625, 31, 957, 281}, {625, 531, 957, 687}};
+#endif
 extern LegacySpritePacket titleSpritePacket;
 void DrawScaledTitleSprite(const TitleTextureRectangle *rectangle, const Vector3 &position, std::int32_t texture, float scale);
 void DrawTitleMenuBackground();

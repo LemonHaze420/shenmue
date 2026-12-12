@@ -11,6 +11,12 @@
 namespace shenmue {
 namespace s2 {
 
+static const char kSystemSaveFilename[] = "SHENMUE2_SYS";
+static const char kGameSaveFilename3[] = "SHENMUE2_003";
+static const char kGameSaveFilename2[] = "SHENMUE2_002";
+static const char kGameSaveFilename1[] = "SHENMUE2_001";
+const char *kGameSaveFilenames[4] = {kGameSaveFilename1, kGameSaveFilename2, kGameSaveFilename3, kSystemSaveFilename};
+const char kImportedSaveFilename[] = "SHENMUE1_000";
 GameSaveMetadataBuffer g_gameSaveMetadataBuffer = {};
 ImportedSaveMetadataBuffer g_importedSaveMetadataBuffer = {};
 SystemSaveMetadataBuffer g_systemSaveMetadataBuffer = {};
@@ -81,7 +87,7 @@ std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *m
     std::uint32_t flags = 0;
     std::int32_t result = WaitForBackupOperation(index);
     if (result == 0)
-        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, "SHENMUE1_000");
+        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, kImportedSaveFilename);
     if (result == 0)
         result = WaitForBackupOperation(index);
     if (result == 0 && !ValidateImportedSaveHeader(header))
@@ -103,7 +109,7 @@ std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *m
     std::uint32_t flags = 0;
     std::int32_t result = WaitForBackupOperation(index);
     if (result == 0)
-        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, "SHENMUE1_000");
+        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, kImportedSaveFilename);
     if (result == 0)
         result = WaitForBackupOperation(index);
     if (result == 0 && !ValidateImportedSaveHeader(header))

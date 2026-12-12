@@ -15,6 +15,7 @@
 
 namespace shenmue {
 namespace s2 {
+extern const char loadTitleSpriteDirectory[] = "sprite";
 std::int32_t g_loadScreenSpriteTexture = 0;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::int32_t kLoadingSpriteSlot = 34;
@@ -75,7 +76,7 @@ void TimeLimit_Callback(void *);
 void CreateTimeLimitTask(std::uint16_t hidden) {
     g_timeLimitHidden = hidden;
     if (!hidden) {
-        void *const data = shenLoadFile("sprite", "SWLDNUM.SPR", SHEN_NAME4('L', 'D', 'T', 'D'));
+        void *const data = shenLoadFile(&loadTitleSpriteDirectory[0], "SWLDNUM.SPR", SHEN_NAME4('L', 'D', 'T', 'D'));
         LoadTextureChunks(reinterpret_cast<const TextureChunk *>(data), g_timeLimitDigitTextures);
         HLib::FreeTaskData(data);
         g_timeLimitLabelTextures[0] = CreateCenteredWindowTextSurface(
@@ -198,7 +199,7 @@ void MemoriesTask_Callback(void *);
 void EnqueueMemoriesTask(std::int8_t timeOfDay, std::int16_t fadeFrames) {
     if (g_memoriesTask)
         return;
-    void *const data = shenLoadFile("sprite", "MEMORIES.SPR", SHEN_NAME4('S', 'N', 'E', 'F'));
+    void *const data = shenLoadFile(&loadTitleSpriteDirectory[0], "MEMORIES.SPR", SHEN_NAME4('S', 'N', 'E', 'F'));
     LoadTextureChunks(reinterpret_cast<const TextureChunk *>(data), g_memoryLoadingIconTextures);
     HLib::FreeTaskData(data);
     g_memoriesTask = HLib::EnqueueTaskWithoutParameter(MemoriesTask_Callback, 8, 0, SHEN_NAME4('M', 'I', 'T', 'K'));
@@ -332,7 +333,7 @@ void CreateEndingText() {
     if (g_ktdeTask)
         return;
     g_ktdeTask = HLib::EnqueueTaskWithoutParameter(EndingText_Callback, 8, 0, SHEN_NAME4('E', 'D', 'T', 'K'));
-    void *const data = shenLoadFile("sprite", "ENDMOJI0.SPR", SHEN_NAME4('E', 'D', 'M', 'J'));
+    void *const data = shenLoadFile(&loadTitleSpriteDirectory[0], "ENDMOJI0.SPR", SHEN_NAME4('E', 'D', 'M', 'J'));
     LoadTextureChunks(reinterpret_cast<const TextureChunk *>(data), g_endingTextTextures);
     HLib::FreeTaskData(data);
 }

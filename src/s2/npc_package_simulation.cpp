@@ -354,7 +354,13 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
 
 void mtwkSetEnvironmentEnabled(MotionWork *work, std::uint32_t enabled);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void RankNpcStreamEntry(NpcRouteLiveEntry *entry);
+#else
+Vector3 npcStreamCameraPosition;
+
+void RankNpcStreamEntry(NpcRouteLiveEntry *entry, std::uint8_t *slot);
+#endif
 
 extern std::int32_t npcScheduleSimulationActive, npcSimulationSinglePass, npcSimulationTime, npcSimulationStop;
 
@@ -374,7 +380,11 @@ std::int32_t TickNpcSpecialMotion(NpcRouteLiveEntry *entry);
 
 void UpdateNpcMotionAttachments(NpcRouteLiveEntry *entry);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
+#else
+std::int32_t BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
+#endif
 
 std::int32_t TickNpcAreaRouteState(NpcRouteLiveEntry *entry);
 
@@ -399,7 +409,6 @@ void TickNpcTimedMotion(NpcRouteLiveEntry *entry);
 std::int32_t UpdateNpcViewVisibility(NpcRouteLiveEntry *entry);
 void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTime);
 void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position);
-void RankNpcStreamEntry(NpcRouteLiveEntry *entry);
 void TickNpcRouteSlices(std::int32_t currentTime);
 #else
 namespace npc_package_detail {
@@ -572,6 +581,7 @@ void BuildRouteTimeWindow(std::int32_t startTick, std::int32_t endTick, std::int
 
 // @verified - d
 void TickNpcRouteSlices(std::int32_t currentTime) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
     for (std::int32_t index = 0; index < npcRouteEntryCount; ++index, ++entry) {
         if (entry->flags & 0x100000U)
@@ -584,6 +594,21 @@ void TickNpcRouteSlices(std::int32_t currentTime) {
         if (npcCrowdPhase == slice)
             RankNpcStreamEntry(entry);
     }
+#else
+    const std::int32_t count = npcRouteEntryCount;
+    NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
+    std::uint8_t *slot = npcSlotFlags;
+    camCtrlGetNextCamPos(&npcStreamCameraPosition);
+    npcStreamCameraPosition.y = 0.0f;
+    for (std::int32_t index = 0; index < count; ++index, ++entry, ++slot) {
+        const std::int32_t slice = index * 5 / count;
+        if (npcCrowdPhase == slice) {
+            InterpretNpcScheduleEntry(entry, currentTime);
+            RankNpcStreamEntry(entry, slot);
+        } else if (*slot)
+            InterpretNpcScheduleEntry(entry, currentTime);
+    }
+#endif
 }
 
 #endif
@@ -870,21 +895,28 @@ void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name nam
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
     *reinterpret_cast<float *>(entry->retained364) = entry->streamSortKey;
+#else
+void RankNpcStreamEntry(NpcRouteLiveEntry *entry, std::uint8_t *slot) {
 #endif
     Vector3 point;
     if (std::fabs(entry->localPosition.y) < FLT_EPSILON) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         camCtrlGetNextCamPos(&point);
         am2Vector3SubtractInPlace(&point, &entry->localPosition);
         point.y = 0.0f;
+#else
+        am2Vector3Subtract(&point, &npcStreamCameraPosition, &entry->localPosition);
+#endif
     } else
         Matrix4x4::TransformPoint(entry->localPosition, point);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     point.x += point.x;
 #endif
     point.z += 4.5f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     entry->streamSortKey = Vector3::CalcMagnitude(point);
     point.z += npcStreamThrottleWithBias;
     entry->streamSortKey += Vector3::CalcMagnitude(point);
@@ -892,7 +924,6 @@ void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
         npcSlotFlags[entry->poolIndex] |= 2U;
     else
         npcSlotFlags[entry->poolIndex] &= ~2U;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (*reinterpret_cast<float *>(entry->retained36c) > FLT_EPSILON) {
         entry->streamSortKey -= *reinterpret_cast<float *>(entry->retained36c);
         if (entry->streamSortKey < 0.0f)
@@ -904,13 +935,6 @@ void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
         if (entry->streamSortKey < 0.0f)
             entry->streamSortKey = 0.0f;
     }
-#else
-    if (entry->streamDistanceBias != 0.0f) {
-        entry->streamSortKey -= entry->streamDistanceBias;
-        if (entry->streamSortKey < 0.0f)
-            entry->streamSortKey = 0.0f;
-    }
-#endif
     if (entry->flags & 0x200U)
         entry->streamSortKey = 0.0f;
     else
@@ -935,6 +959,37 @@ void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
         while (insertion->next && insertion->next->streamSortKey < entry->streamSortKey)
             insertion = insertion->next;
     }
+#else
+    float sortKey = Vector3::CalcMagnitude(point);
+    point.z += npcStreamThrottleWithBias;
+    sortKey += Vector3::CalcMagnitude(point);
+    if (sortKey < 50.0f)
+        *slot |= 2U;
+    else
+        *slot &= ~2U;
+    if (entry->streamDistanceBias != 0.0f) {
+        sortKey -= entry->streamDistanceBias;
+        if (sortKey < 0.0f)
+            sortKey = 0.0f;
+    }
+    if (entry->flags & 0x200U)
+        sortKey = 0.0f;
+    else
+        sortKey += 0.0099999998f;
+    NpcRouteLiveEntry *insertion = entry;
+    NpcRouteLiveEntry *neighbor;
+    if (!entry->previous) {
+        while ((neighbor = insertion->next) && neighbor->streamSortKey < sortKey)
+            insertion = neighbor;
+    } else if (sortKey < entry->previous->streamSortKey || !entry->next) {
+        while ((neighbor = insertion->previous) && neighbor->streamSortKey > sortKey)
+            insertion = neighbor;
+    } else {
+        while ((neighbor = insertion->next) && neighbor->streamSortKey < sortKey)
+            insertion = neighbor;
+    }
+    entry->streamSortKey = sortKey;
+#endif
     if (insertion == entry || insertion->next == entry)
         return;
     if (entry->previous)

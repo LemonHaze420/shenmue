@@ -54,11 +54,9 @@ std::int32_t modelImageReadCount, modelImageReadStride;
 
 namespace {
 
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 const char modelCharacterDirectoryFormat[] = "scene/%02d/model/chara";
 const char modelSceneDirectoryFormat[] = "scene/%02d/%c%c%c%c";
 const char modelHandDirectoryFormat[] = "scene/%02d/model/hand";
-#endif
 
 inline void RemoveImageString(ModelManagerTaskData *manager, char *value) {
     const std::size_t bytes = std::strlen(value) + 1;
@@ -301,15 +299,9 @@ void AssignModelImageDefinition(HLib::Task *task, const CharacterTableArgument *
     std::int32_t threshold;
     std::int32_t map;
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    const char *const characterFormat = "scene/%02d/model/chara";
-    const char *const sceneFormat = "scene/%02d/%c%c%c%c";
-    const char *const handFormat = "scene/%02d/model/hand";
-#else
     const char *const characterFormat = modelCharacterDirectoryFormat;
     const char *const sceneFormat = modelSceneDirectoryFormat;
     const char *const handFormat = modelHandDirectoryFormat;
-#endif
 
     manager = static_cast<ModelManagerTaskData *>(HLib::GetTaskParameter(task));
     package = GetPakLoadParams() ? pakLoadGetNext() : 0;

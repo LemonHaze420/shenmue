@@ -750,16 +750,18 @@ void LoadAreaTable() {
     g_mapRenderProfiles = reinterpret_cast<const MapRenderProfile *>(tableHeader() + reinterpret_cast<std::uintptr_t>(table));
 }
 
+extern const char doorDataDirectory[] = "misc";
+
 // @verified - d
 void LoadDoorTable() {
     char tableName[] = "doortbl*.bin";
     char dataName[] = "doordat*.bin";
     tableName[7] = g_loadedActNumber == 2 ? '1' : static_cast<char>(g_loadedActNumber + '0');
-    g_doorData = static_cast<std::byte *>(shenLoadFile("misc", tableName, DOOR_TABLE_STORAGE));
+    g_doorData = static_cast<std::byte *>(shenLoadFile(&doorDataDirectory[0], tableName, DOOR_TABLE_STORAGE));
     g_doorDataCursor = g_doorData;
     InvalidateTableCode();
     dataName[7] = g_loadedActNumber == 2 ? '1' : static_cast<char>(g_loadedActNumber + '0');
-    g_doorTableData = static_cast<std::byte *>(shenLoadFile("misc", dataName, DOOR_TABLE_STORAGE));
+    g_doorTableData = static_cast<std::byte *>(shenLoadFile(&doorDataDirectory[0], dataName, DOOR_TABLE_STORAGE));
     g_doorTableCursor = g_doorTableData;
     InvalidateTableCode();
 }

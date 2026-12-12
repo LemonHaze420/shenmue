@@ -3,6 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 namespace shenmue {
 namespace s2 {
+extern const char loadTitleSpriteDirectory[];
 const std::int16_t SUBTITLE_STACK_Y[4] = SHENMUE_SUBTITLE_STACK_Y_VALUES;
 const std::int16_t SUBTITLE_STACK_HEIGHT[4] = SHENMUE_SUBTITLE_STACK_HEIGHT_VALUES;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -364,7 +365,7 @@ void LoadFloorTitle(std::uint32_t name, std::int32_t entry) {
     for (; floorTitleCursor->sprite; ++floorTitleCursor) {
         if (floorTitleCursor->area != name || floorTitleCursor->entry != entry)
             continue;
-        void *const source = shenLoadCompressedFile("sprite", floorTitleCursor->sprite, SHEN_NAME4('L', 'D', 'S', 'B'));
+        void *const source = shenLoadCompressedFile(loadTitleSpriteDirectory, floorTitleCursor->sprite, SHEN_NAME4('L', 'D', 'S', 'B'));
         if (!source)
             continue;
         g_loadFloorTexture = static_cast<std::int32_t>(LoadAndFindTEXN_Wrapper(reinterpret_cast<const TextureChunk *>(source)));
@@ -831,10 +832,11 @@ HLib::Task *Queue_ST_WaitSubTitle(const char *filename) {
 #endif
     work->stacked = 0;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-    void *const file = shenLoadFile("sprite", filename, SUBTITLE_SPRITE_FILE);
+    static const char stackedSubtitleFile[] = "SUBTITLE.SPR";
+    void *const file = shenLoadFile(loadTitleSpriteDirectory, filename, SUBTITLE_SPRITE_FILE);
     LoadTextureChunks(reinterpret_cast<const TextureChunk *>(file), work->textures);
     HLib::FreeTaskData(file);
-    if (CompareCharacterTableTokens(filename, "SUBTITLE.SPR") == 0)
+    if (CompareCharacterTableTokens(filename, &stackedSubtitleFile[0]) == 0)
         work->stacked = 1;
 #else
     if (CompareTokenIgnoreCase(filename, "SUBTITLE.SPR") == 0)
@@ -1071,13 +1073,13 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
         std::strcat(filename, key);
         std::strcat(filename, ".GZ");
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        void *const source = shenLoadCompressedFile("sprite", filename, SHEN_NAME(LDAR));
+        void *const source = shenLoadCompressedFile(loadTitleSpriteDirectory, filename, SHEN_NAME(LDAR));
         LoadTextureChunks(reinterpret_cast<const TextureChunk *>(source), &g_loadTitleTexture);
         g_loadTitleWidth = static_cast<std::int16_t>(reinterpret_cast<const TextureChunk *>(source)->width);
         HLib::FreeTaskData(source);
 #else
-        if (shenFileExists("sprite", filename)) {
-            void *const source = shenLoadCompressedFile("sprite", filename, SHEN_NAME(LDAR));
+        if (shenFileExists(loadTitleSpriteDirectory, filename)) {
+            void *const source = shenLoadCompressedFile(loadTitleSpriteDirectory, filename, SHEN_NAME(LDAR));
             if (source) {
                 g_loadTitleTexture = LoadAndFindTEXN_Wrapper(reinterpret_cast<const TextureChunk *>(source));
                 g_loadTitleWidth = static_cast<std::int16_t>(reinterpret_cast<const TextureChunk *>(source)->width);
@@ -1086,7 +1088,7 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
         }
 #endif
     }
-    void *const source = shenLoadCompressedFile("sprite", "LOADNUM.GZ", SHEN_NAME(LDTD));
+    void *const source = shenLoadCompressedFile(loadTitleSpriteDirectory, "LOADNUM.GZ", SHEN_NAME(LDTD));
     loadTitleDigitCount = LoadTextureChunks(reinterpret_cast<const TextureChunk *>(source), g_loadTitleDigitTextures);
     HLib::FreeTaskData(source);
     texSetMotionFlag(motion);

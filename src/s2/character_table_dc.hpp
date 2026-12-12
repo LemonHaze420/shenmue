@@ -27,7 +27,11 @@ enum CharacterComponentCommand {
     CC_CasetteTape, CC_Handcuffs, CC_Cloth, CC_TinyMot, CC_Tel, CC_Step, CC_Walk3D, CC_CommonMotionWork,
     CC_FootMark, CC_RefBoard, CC_Osage, CC_Knife, CC_TParty, CC_Trans, CC_Vehicle, CC_Bone,
     CC_DummyChara, CC_Bicycle, CC_Patrol, CC_Vender, CC_LowQuality, CC_DesignOK, CC_Clock, CC_ProjectionTrans,
-    CC_TailLamp, CC_TinyGame, CC_Calendar, CC_CutMvShadow, CC_ObjBlur, CC_ForceTrans
+    CC_TailLamp, CC_TinyGame, CC_Calendar, CC_CutMvShadow, CC_ObjBlur, CC_ForceTrans,
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    CC_ColiOn,
+#endif
+    CC_Count
 };
 enum CharacterNodeFields {
     CN_Position = 1, CN_Angle = 2, CN_Layer = 4, CN_Local = 8, CN_Collision = 0x10
@@ -77,7 +81,11 @@ SHENMUE_CHARACTER_TOKENS characterComponentTokens[] SHENMUE_CHARACTER_TOKEN_INIT
     "Range", "ColiOff", "LineWalk", "ForkLift", "MotClip", "Shadow", "ShadowOff", "Book", "KeysRing", "Fight", "Group", "MotOnly", "CasetteDeck", "CasetteTape",
     "Handcuffs", "Cloth", "TinyMot", "Tel", "Step", "Walk3D", "CommonMotionWork", "FootMark", "RefBoard", "Osage", "Knife", "TParty", "Trans", "Vehicle",
     "Bone", "DummyChara", "Bicycle", "Patrol", "Vender", "LowQuality", "DesignOK", "Clock", "ProjectionTrans", "TailLamp", "TinyGame", "Calendar",
-    "CutMvShadow", "ObjBlur", "ForceTrans", SHENMUE_CHARACTER_TOKEN_NULL};
+    "CutMvShadow", "ObjBlur", "ForceTrans",
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    "ColiOn",
+#endif
+    SHENMUE_CHARACTER_TOKEN_NULL};
 
 #undef SHENMUE_CHARACTER_TOKENS
 #undef SHENMUE_CHARACTER_TOKEN_INIT

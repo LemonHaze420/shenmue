@@ -817,6 +817,10 @@ void PawnShopRelease(void *) {
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const std::uintptr_t pawnDataBufferAddress = 0x8c011b60;
+#endif
+
 // @verified - d
 void CreatePAWNShops() {
     PawnShopRuntime *runtime = &pawnShop;
@@ -833,7 +837,12 @@ void CreatePAWNShops() {
     std::int16_t *quantities = 0;
     while (runtime && (main = HLib::EnqueueTaskWithoutParameter(PawnShopControl, 8, 0, SHEN_NAME4('P', 'A', 'W', 'N'))) &&
         (draw = HLib::EnqueueTaskWithoutParameter(PawnShopDraw, 15, 0, SHEN_NAME4('P', 'A', 'W', 'N')))) {
-        if ((release = HLib::EnqueueTaskWithoutParameter(PawnShopRelease, 15, 0, SHEN_NAME4('P', 'A', 'W', 'N'))) && (data = LoadPawnFile("PAWNDATA.BIN")) &&
+        if ((release = HLib::EnqueueTaskWithoutParameter(PawnShopRelease, 15, 0, SHEN_NAME4('P', 'A', 'W', 'N'))) &&
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            (data = LoadPawnFile("PAWNDATA.BIN")) &&
+#else
+            (data = reinterpret_cast<PawnDataHeader *>(pawnDataBufferAddress)) &&
+#endif
             data->signature == SHEN_NAME4('P', 'A', 'W', 'N') && data->version == SHEN_NAME4('0', '2', '0', '1')) {
             std::int32_t maxSets = 0, maxItems = 0;
             for (index = 0; index < data->shopCount; ++index) {
@@ -1964,7 +1973,7 @@ void CreatePawnWindowTextures(PawnWindowWork *window) {
 // @verified - d
 #if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 const char pawnUnknownShopText[] = "? ? ? ";
-#elif SHENMUE_TARGET_S2_DC_JP_1001
+#else
 const char pawnUnknownShopText[] = "\xa1\xa9\xa1\xa9\xa1\xa9";
 #endif
 void RefreshPawnWindowRows(PawnWindowWork *window) {
@@ -1974,19 +1983,9 @@ void RefreshPawnWindowRows(PawnWindowWork *window) {
         if ((1U << row) & window->available)
             text = GetPawnShopLabel(pawnWindowShops[row].shop);
         else
-            text =
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-                "\xa1\xa9\xa1\xa9\xa1\xa9";
-#else
-                pawnUnknownShopText;
-#endif
+            text = pawnUnknownShopText;
         if (!text)
-            text =
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-                "\xa1\xa9\xa1\xa9\xa1\xa9";
-#else
-                pawnUnknownShopText;
-#endif
+            text = pawnUnknownShopText;
         RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(window->ptx + 1), 256, text,
 #if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
             0,
@@ -2477,7 +2476,12 @@ PawnDataHeader *LoadPawnFile(const char *filename) {
     std::int32_t failed = 1;
     PawnDataHeader *data = 0;
     while (filename &&
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         (data = static_cast<PawnDataHeader *>(shenLoadFile(Filepath_Gen(FilepathGenMode::MiscDirectory), filename, SHEN_NAME4('P', 'A', 'W', 'N')))) != 0 &&
+#else
+        (data = shenLoadFile(Filepath_Gen(FilepathGenMode::MiscDirectory), filename, reinterpret_cast<void *>(pawnDataBufferAddress), 0xffffffffU) ?
+                reinterpret_cast<PawnDataHeader *>(pawnDataBufferAddress) : 0) != 0 &&
+#endif
         data->signature == SHEN_NAME4('P', 'A', 'W', 'N') && data->version == SHEN_NAME4('0', '2', '0', '1')) {
         std::int32_t ok = 1;
         for (std::int32_t index = 0; index < data->shopCount; ++index) {

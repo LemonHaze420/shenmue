@@ -234,7 +234,8 @@ struct NpcRouteStateContextPrefix {
     std::byte retained12c[4];
     MotionWork *motionWork;
 #else
-    std::uint16_t motion, stuckCounter, arrivalYaw, arrivalState;
+    std::uint16_t motion, stuckCounter;
+    std::int32_t arrivalYaw;
     Vector3 targetOrigin, sceneTarget, targetPosition;
 #endif
     float motionScale;
@@ -446,6 +447,7 @@ SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, routeFlags) == 0x7c);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, phase) == 0x84);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, routeConnections) == 0x21c);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, motionStep) == 0xcc);
+SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, arrivalYaw) == 0xf4);
 SHENMUE_NPC_LAYOUT(sizeof(NpcRouteLiveEntry) == 0x3b8);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, stateContext) == 0x20);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, flags) == 0x2d8);

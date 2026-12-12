@@ -2639,10 +2639,12 @@ namespace {
 
 // @verified - d
 bool LoadLegacyWazamakiTextures() {
+    static const char spriteDirectory[] = "sprite";
+    static const char spriteFile[] = "WAZAHYOU.SPR";
     for (std::int16_t index = 0; index < 8; ++index)
         wazamakiTextures[index] = -1;
-    const std::uint32_t bytes = shenOpenFile("sprite", "WAZAHYOU.SPR");
-    void *const file = SafeTryLoadFile("sprite", "WAZAHYOU.SPR", shen_name(SHEN_NAME4('W', 'A', 'Z', '1')), 0x20000);
+    const std::uint32_t bytes = shenOpenFile(spriteDirectory, spriteFile);
+    void *const file = SafeTryLoadFile(spriteDirectory, spriteFile, shen_name(SHEN_NAME4('W', 'A', 'Z', '1')), 0x20000);
     if (!file)
         return false;
     ReadTitleSpriteTextures(file, bytes, wazamakiTextures);
@@ -3470,12 +3472,13 @@ namespace {
 
 // @verified - d
 void UpdateWazamakiDescriptionText(NativeWazamakiDescription *description, const char *text) {
+    static const char lineSeparator[] = "#";
     std::int32_t line = 0, half = 0;
     const std::int32_t lengths[2] = {32, 8}, widths[2] = {512, 128};
     char part[36], buffer[256];
     strncpy(buffer, text, 256);
     ReleaseWazamakiDescription(description);
-    char *token = strtok(buffer, "#");
+    char *token = strtok(buffer, lineSeparator);
     if (token)
         while (line < description->rows) {
             const std::int32_t length = lengths[half];
@@ -3486,7 +3489,7 @@ void UpdateWazamakiDescriptionText(NativeWazamakiDescription *description, const
             if (static_cast<std::int32_t>(strlen(token)) <= length) {
                 ++line;
                 half = 0;
-                token = strtok(0, "#");
+                token = strtok(0, lineSeparator);
                 if (!token)
                     break;
             } else {
@@ -3665,6 +3668,7 @@ namespace {
 
 // @verified - d
 void RefreshWazamakiDescriptionAndMotion(NativeWazamakiDescription *description) {
+    static const char fullStop[] = "\241\243";
     NativeWazamakiGroupPosition position;
     const NativeWazamakiGroup *const group = FindWazamakiGroup(wazamakiSelectedRow, &position);
     const std::int32_t category = position.category;
@@ -3685,7 +3689,7 @@ void RefreshWazamakiDescriptionAndMotion(NativeWazamakiDescription *description)
             ++cursor;
         }
     }
-    memcpy(cursor, "\241\243", 3);
+    memcpy(cursor, fullStop, 3);
     cursor[2] = 0;
     UpdateWazamakiDescriptionText(description, buffer);
     RequestWazamakiPreviewMotion(category, move);
@@ -4004,14 +4008,19 @@ namespace {
 
 // @verified - d
 void LoadRyoSceneForMovesScreen() {
+    static const char modelDirectory[] = "scene/%02d/model/chara";
+    static const char ryoFile[] = "RYO_M.MT7";
+    static const char itemDirectory[] = "model/item";
+    static const char groundFile[] = "WAZ0508G.MT7";
+    static const char imageName[] = "WZMD";
     wazamakiPreview.ryoModel = 0;
     wazamakiPreview.ryoRoot = 0;
     wazamakiPreview.character = 0;
     wazamakiPreview.groundModel = 0;
     wazamakiPreview.groundRoot = 0;
     char directory[32];
-    sprintf(directory, "scene/%02d/model/chara", static_cast<int>(g_actNumber));
-    void *file = shenLoadFile(directory, "RYO_M.MT7", shen_name(SHEN_NAME4('W', 'Z', 'M', 'D')));
+    sprintf(directory, &modelDirectory[0], static_cast<int>(g_actNumber));
+    void *file = shenLoadFile(directory, &ryoFile[0], shen_name(SHEN_NAME4('W', 'Z', 'M', 'D')));
     if (!file)
         return;
     MT7Model *model = InitializeMT7Model(file);
@@ -4019,7 +4028,7 @@ void LoadRyoSceneForMovesScreen() {
         return;
     wazamakiPreview.ryoModel = model;
     wazamakiPreview.ryoRoot = model->root->child->child;
-    file = shenLoadFile("model/item", "WAZ0508G.MT7", shen_name(SHEN_NAME4('W', 'Z', 'M', 'Z')));
+    file = shenLoadFile(&itemDirectory[0], &groundFile[0], shen_name(SHEN_NAME4('W', 'Z', 'M', 'Z')));
     if (!file) {
         ReleaseWazamakiPreviewModels();
         return;
@@ -4040,10 +4049,10 @@ void LoadRyoSceneForMovesScreen() {
     MapControlData *map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     CreateScenarioCharacterId(map->scenarioTask, shen_name(SHEN_NAME4('M', 'M', 'J', 'L')), character);
     map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    AllocateModelImageLevel(map->modelManagerTask, "WZMD", directory, "RYO_M.MT7");
+    AllocateModelImageLevel(map->modelManagerTask, &imageName[0], directory, &ryoFile[0]);
     SetupImageModuleHandlers(character);
     map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    SetupImageModule(character, map->modelManagerTask, "WZMD");
+    SetupImageModule(character, map->modelManagerTask, &imageName[0]);
     mtAssignClothFlags(character, 0xff);
     mtwkCreateForChara(character, 0);
     AttachReflectorBoardComponent(character, 1);

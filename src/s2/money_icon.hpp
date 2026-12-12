@@ -21,7 +21,11 @@ using ::shenmue::shen_name;
 #else
 inline constexpr shen_name TASK_ICMO = SHEN_NAME(ICMo);
 #endif
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_EVENT_OVERLAY)
+extern const std::int32_t moneyIconIncrements[8];
+#else
 SHENMUE_MONEY_DATA SHENMUE_MONEY_ARRAY(std::int32_t, moneyIconIncrements, 8) { 10000000, 1000000, 100000, 10000, 1000, 100, 10, 1 };
+#endif
 SHENMUE_MONEY_DATA SHENMUE_MONEY_ARRAY(std::int32_t, MONEY_TEXT_OPTION_FLAGS, 2) { 2, 8 };
 #if SHENMUE_S2_GCC295
 static const char *const MONEY_TEXT_OPTION_NAMES[2] = {"Cancel", "MAX"};

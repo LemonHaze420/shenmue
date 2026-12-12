@@ -4,6 +4,8 @@
 
 #include "s2/map_control_dc.hpp"
 #include "s2/character_components_dc.hpp"
+#include "s2/character_state_flags_dc.hpp"
+#include "s2/blur_figure_pose_dc.hpp"
 #include "s2/motion_work_dc.hpp"
 #include "s2/scenario_dc.hpp"
 #include "s2/scene_data.hpp"
@@ -87,6 +89,7 @@ const std::uint32_t *ParseCharacterTableRecord(CharacterTableRecord *record, con
 
 std::int32_t CompareCharacterTableTokens(const char *left, const char *right);
 const std::uint32_t *ApplyCharacterTableNodeRecord(CharacterNode *node, std::uint32_t *fields, const std::uint32_t *source);
+void InitializeObject(MT7Node *root);
 void ReadMapBlockSize(const MapInfoChunk *chunk);
 void LoadPROPs(std::int32_t act, shen_name area);
 void ReadMapDisabledLayers(const MapInfoChunk *chunk);
@@ -135,25 +138,40 @@ bool ApplyCharacterEntryOverride(CharacterEntryOverride *state, const CharacterT
     return true;
 }
 
+static const char clothOff[] = "OFF";
+static const char leftHandModel[] = "RYO_TL.MT7";
+static const char rightHandModel[] = "RYO_TR.MT7";
+static const char noMotionClip[] = "NONE";
+static const char lowPriority[] = "LOW";
+static const char highPriority[] = "HIGH";
+static const char displayFlag[] = "DISP";
+static const char killFlag[] = "KILL";
+static const char mapEventFlag[] = "MAPEV";
+static const char noMapEventFlag[] = "NOMAPEV";
+static const char noClipperFlag[] = "NOCLIPPER";
+static const char noImageModuleFlag[] = "NOIMGMODULE";
+static const char sleepFlag[] = "SLEEP";
+static const char notMirroredFlag[] = "NOTMIRRORED";
+
 // @verified - d
 void ApplyCharacterTableFlags(Character *character, const CharacterTableArgument *arguments, std::int32_t count) {
     for (std::int32_t index = 0; index < count; ++index) {
-        if (!CompareCharacterTableTokens(arguments[index].value.string, "DISP")) {
+        if (!CompareCharacterTableTokens(arguments[index].value.string, displayFlag)) {
             EV_SetCharDisplay(character, CVM_DisplayEnabled, 1);
-        } else if (!CompareCharacterTableTokens(arguments[index].value.string, "KILL")) {
+        } else if (!CompareCharacterTableTokens(arguments[index].value.string, killFlag)) {
             MarkCharacterForCleanup(character, 1);
-        } else if (!CompareCharacterTableTokens(arguments[index].value.string, "MAPEV")) {
+        } else if (!CompareCharacterTableTokens(arguments[index].value.string, mapEventFlag)) {
             ParseMapEv(character, 1);
-        } else if (!CompareCharacterTableTokens(arguments[index].value.string, "NOMAPEV")) {
+        } else if (!CompareCharacterTableTokens(arguments[index].value.string, noMapEventFlag)) {
             SetFlagForToken(character, CHARACTER_MAP_EVENT, 0);
-        } else if (!CompareCharacterTableTokens(arguments[index].value.string, "NOCLIPPER")) {
+        } else if (!CompareCharacterTableTokens(arguments[index].value.string, noClipperFlag)) {
             SetFlagForToken(character, CHARACTER_CLIPPER, 0);
-        } else if (!CompareCharacterTableTokens(arguments[index].value.string, "NOIMGMODULE")) {
+        } else if (!CompareCharacterTableTokens(arguments[index].value.string, noImageModuleFlag)) {
             SetFlagForToken(character, CHARACTER_IMAGE, 0);
-        } else if (!CompareCharacterTableTokens(arguments[index].value.string, "SLEEP")) {
+        } else if (!CompareCharacterTableTokens(arguments[index].value.string, sleepFlag)) {
             SetCharacterActive(character, 0);
             HLib::SetupTimedTask(GetCharacterHandlerTask(character), 0);
-        } else if (!CompareCharacterTableTokens(arguments[index].value.string, "NOTMIRRORED")) {
+        } else if (!CompareCharacterTableTokens(arguments[index].value.string, notMirroredFlag)) {
             SetMirrored(character, 0);
         }
     }
@@ -162,7 +180,7 @@ void ApplyCharacterTableFlags(Character *character, const CharacterTableArgument
 // @verified - d
 void ApplyMapEventCharacterFlag(Character *character, const CharacterTableArgument *arguments, std::int32_t count) {
     for (std::int32_t index = 0; index < count; ++index) {
-        if (!CompareCharacterTableTokens(arguments[index].value.string, "MAPEV")) {
+        if (!CompareCharacterTableTokens(arguments[index].value.string, mapEventFlag)) {
             AllocateMapEventComponent(character);
             ParseMapEv(character, 1);
         }
@@ -210,8 +228,8 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
     CharacterTableRecord record;
     CharacterEntryOverride override;
     CharacterEntryOverride base;
-    CharacterTableRecord *const components = reinterpret_cast<CharacterTableRecord *>(allocateInGlobalHeap(54 * sizeof(CharacterTableRecord)));
-    for (std::int32_t index = 0; index < 54; ++index)
+    CharacterTableRecord *const components = reinterpret_cast<CharacterTableRecord *>(allocateInGlobalHeap(CC_Count * sizeof(CharacterTableRecord)));
+    for (std::int32_t index = 0; index < CC_Count; ++index)
         components[index].source = 0;
     base.fields = 0;
     base.flags.source = 0;
@@ -229,7 +247,7 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
             next = ParseCharacterTableRecord(&record, characterComponentTokens, cursor);
             if (record.tokenIndex == CC_Entry)
                 ApplyCharacterEntryOverride(&override, record.arguments, record.count, entry);
-            else if (static_cast<std::uint32_t>(record.tokenIndex) < 54)
+            else if (static_cast<std::uint32_t>(record.tokenIndex) < CC_Count)
                 components[record.tokenIndex] = record;
         }
         cursor = next;
@@ -252,6 +270,10 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
         if (entryOverride->group.source)
             components[CC_CommonMotionWork] = entryOverride->group;
     }
+    union {
+        std::uint32_t name;
+        char characters[4];
+    } name;
     if (override.fields & CN_Position)
         CopyCharacterNodePosition(node, &override.node);
     if (override.fields & CN_Angle)
@@ -282,13 +304,26 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
             scenCreateModel(character, components[CC_Shadow].arguments, components[CC_Shadow].count);
         if (!components[CC_Human].source && !components[CC_Hand].source && !components[CC_CutMvShadow].source && character->model)
             SetupModelForImageModule(character->model);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (components[CC_CutMvShadow].source && character->model)
+            InitializeObject(character->model);
+#endif
         if (components[CC_Human].source) {
             if (components[CC_Player].source)
                 AttachPlayerModel(character);
             mtwkCreateForChara(character, components[CC_CommonMotionWork].source != 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             InitializeHumanCharacterNullsub(character);
+#endif
             if (components[CC_Party].source)
                 AttachPartyCompanion(character);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            const MapControlData *const mapControl = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+            if (scenGetCharaName(mapControl->scenarioTask, character) == SHEN_NAME4('R', 'Y', 'O', '_')) {
+                static const char blurModel[] = "RYO_B.MT7";
+                SetBlurModel(character, blurModel, 1.0f);
+            } else
+#endif
             if (components[CC_Fight].source) {
                 mtSetupModelFigurePose(character);
                 ApplyFightCharacterDefinition(character, components[CC_Fight].arguments, components[CC_Fight].count);
@@ -318,6 +353,24 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
                 if (scenGetCharaName(control->scenarioTask, character) == CHARACTER_SHENHUA)
                     SetPluralControlFor(character, 0);
             }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            std::uint8_t *const controller = reinterpret_cast<std::uint8_t *>(GetControllerForNode(character));
+            if (controller) {
+                const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                switch (scenGetCharaName(control->scenarioTask, character)) {
+                case SHEN_NAME4('K', 'U', 'N', '_'):
+                case SHEN_NAME4('S', 'Y', 'E', '_'):
+                case SHEN_NAME4('R', 'E', 'N', '_'):
+                case CHARACTER_SHENHUA:
+                case SHEN_NAME4('W', 'O', 'N', '_'):
+                case SHEN_NAME4('R', 'Y', 'O', '_'):
+                case SHEN_NAME4('J', 'O', 'P', '_'):
+                case SHEN_NAME4('T', 'G', 'Y', '_'):
+                    *controller |= 0x10;
+                    break;
+                }
+            }
+#endif
             AllocateScenarioFreeTalkCharacter(character);
             character->flags |= CF_NpcLoggerTarget;
         } else if (components[CC_Object].source) {
@@ -343,7 +396,7 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
         mode = 0;
         if (components[CC_Cloth].source && components[CC_Cloth].count > 0) {
             mode = static_cast<std::uint8_t>(static_cast<std::int32_t>(components[CC_Cloth].arguments[0].value.floating));
-            if (!CompareCharacterTableTokens(components[CC_Cloth].arguments[0].value.string, "OFF"))
+            if (!CompareCharacterTableTokens(components[CC_Cloth].arguments[0].value.string, clothOff))
                 mode = -1;
         }
         if (mode >= 0)
@@ -356,20 +409,39 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
                 SetCharacterClockModeNullsub(character, 0);
         }
         if (!components[CC_ColiOff].source) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             AllocateCCM(character);
             ApplyCharacterTableCollisionFlags(character, &components[CC_Coli]);
+#else
+            if (components[CC_Human].source) {
+                AllocateCCM(character);
+                ApplyCharacterTableCollisionFlags(character, &components[CC_Coli]);
+            } else if (components[CC_ColiOn].source) {
+                AllocateCCM(character);
+                ApplyCharacterTableCollisionFlags(character, &components[CC_Coli]);
+                AssignCharacterControlFlags(character, 0x819);
+            }
+#endif
         }
         bool defaultHands = false;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        shen_name map;
+#endif
         if (components[CC_Human].source && components[CC_Player].source && !components[CC_Hand].source) {
             char leftHand[12], rightHand[12];
             char *const left = leftHand;
-            std::memcpy(left, "RYO_TL.MT7", 11);
+            std::memcpy(left, leftHandModel, 11);
             char *const right = rightHand;
-            std::memcpy(right, "RYO_TR.MT7", 11);
+            std::memcpy(right, rightHandModel, 11);
             AttachCharacterHandComponents(character, left, right, 0);
             SetLowQualityHands(character);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const shen_name map = g_currentMap;
             if (g_actNumber == 3 && static_cast<std::int8_t>(map) != 'Q') {
+#else
+            map = g_currentMap;
+            if (g_actNumber == 4 && *reinterpret_cast<const char *>(&map) == 'K') {
+#endif
                 SetCharacterHandRegionEnabled(AllocateHNDL(character), 1, 0, 1);
                 SetCharacterHandRegionEnabled(AllocateHNDR(character), 1, 0, 1);
             }
@@ -380,7 +452,11 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
             AttachCharacterHandComponents(character, components[CC_Hand].arguments[0].value.string, components[CC_Hand].arguments[1].value.string, flags);
             if (components[CC_Human].source && components[CC_Player].source) {
                 SetLowQualityHands(character);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (g_actNumber == 3) {
+#else
+                if (g_actNumber == 4 && *reinterpret_cast<const char *>(&map) == 'K') {
+#endif
                     SetCharacterHandRegionEnabled(AllocateHNDL(character), 1, 0, 1);
                     SetCharacterHandRegionEnabled(AllocateHNDR(character), 1, 0, 1);
                 }
@@ -393,11 +469,11 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
     }
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (components[CC_MotClip].source) {
-        if (!CompareCharacterTableTokens(components[CC_MotClip].arguments[0].value.string, "NONE"))
+        if (!CompareCharacterTableTokens(components[CC_MotClip].arguments[0].value.string, noMotionClip))
             SetCharacterMotionClipMode(character, MCM_None);
-        else if (!CompareCharacterTableTokens(components[CC_MotClip].arguments[0].value.string, "LOW"))
+        else if (!CompareCharacterTableTokens(components[CC_MotClip].arguments[0].value.string, lowPriority))
             SetCharacterMotionClipMode(character, MCM_Low);
-        else if (!CompareCharacterTableTokens(components[CC_MotClip].arguments[0].value.string, "HIGH"))
+        else if (!CompareCharacterTableTokens(components[CC_MotClip].arguments[0].value.string, highPriority))
             SetCharacterMotionClipMode(character, MCM_High);
         else
             SetCharacterMotionClipMode(character, MCM_Default);
@@ -420,10 +496,6 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
             SetCharacterModelName(character, shen_name(components[CC_Group].arguments[0].value.bits));
             break;
         case CharacterTableArgumentType_String: {
-            union {
-                std::uint32_t name;
-                char characters[4];
-            } name;
             const char *const text = components[CC_Group].arguments[0].value.string;
             name.characters[0] = text[0];
             name.characters[1] = text[1];
@@ -662,9 +734,9 @@ void InitializeScenarioCharacter(const CharacterTableArgument *arguments, std::i
             type = static_cast<std::int32_t>(arguments->value.floating);
             break;
         case CharacterTableArgumentType_String:
-            if (!CompareCharacterTableTokens(arguments->value.string, "HIGH"))
+            if (!CompareCharacterTableTokens(arguments->value.string, highPriority))
                 type = 1;
-            else if (!CompareCharacterTableTokens(arguments->value.string, "LOW"))
+            else if (!CompareCharacterTableTokens(arguments->value.string, lowPriority))
                 type = 3;
             break;
         case CharacterTableArgumentType_Records:
@@ -678,6 +750,11 @@ void InitializeScenarioCharacter(const CharacterTableArgument *arguments, std::i
                     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
                     CreateScenarioCharacterId(control->scenarioTask, name, character);
                 }
+            } else {
+                std::uint32_t existingName[2];
+                std::uint32_t *const words = existingName;
+                words[0] = name;
+                words[1] = 0;
             }
             ApplyCharacterDefinition(character, arguments->source + 1, arguments->value.integer, entry, allocationName);
             break;
@@ -751,18 +828,30 @@ void LoadCharacters(const void *data, std::int32_t entry, shen_name allocationNa
     }
 }
 
+static const char sceneMapDirectory[] = "scene/%02d/%c%c%c%c";
+static const char mapInfoFilename[] = "MAPINFO.BIN";
+static const char endChunkName[] = "END";
+static const char blocksChunkName[] = "BLKS";
+static const char disabledLayersChunkName[] = "MAPD";
+static const char dirtChunkName[] = "DIRT";
+static const char scenarioChunkName[] = "SCNF";
+static const char regionChunkName[] = "REGD";
+static const char eventCameraChunkName[] = "ECAM";
+static const char sceneExtensionChunkName[] = "SCEX";
+static const char collisionChunkName[] = "COLS";
+
 // @verified - d
 void *SceneMapinfoReader(std::int32_t actNumber, shen_name areaName) {
     char directory[64];
     FileState **file;
     do {
         const std::int32_t name = static_cast<std::int32_t>(areaName);
-        std::sprintf(directory, "scene/%02d/%c%c%c%c", actNumber, static_cast<std::int8_t>(name),
+        std::sprintf(directory, sceneMapDirectory, actNumber, static_cast<std::int8_t>(name),
             static_cast<std::int8_t>(static_cast<std::uint32_t>(name) >> 8), static_cast<std::int8_t>((name << 8) >> 24), static_cast<std::int8_t>(name >> 24));
         FileState *const nextFile = Archive_GetNextUnusedFileState();
         file = &g_mapInfoFile;
         *file = nextFile;
-        OpenFile(*file, directory, "MAPINFO.BIN");
+        OpenFile(*file, directory, mapInfoFilename);
     } while (0);
     const std::uint32_t size = GetFileSize(*file);
     void *const memory = HLib::AllocateTaskData(size, MAP_INFO_STORAGE);
@@ -774,31 +863,31 @@ void *SceneMapinfoReader(std::int32_t actNumber, shen_name areaName) {
 void MAPINFORead(void *mapInfo) {
     FileStatAndProcessIfExists(g_mapInfoFile);
     CloseFile(g_mapInfoFile);
-    FindNativeChunk("END", static_cast<MapInfoChunk *>(mapInfo))->nextByteOffset = 0;
+    FindNativeChunk(endChunkName, static_cast<MapInfoChunk *>(mapInfo))->nextByteOffset = 0;
 }
 
 // @verified - d
 void Mapinfo_MAP_Reader(std::int32_t act, shen_name area, void *mapInfo) {
     LoadPROPs(act, area);
     MapInfoChunk *const first = static_cast<MapInfoChunk *>(mapInfo);
-    ReadMapBlockSize(FindNativeChunk("BLKS", first));
+    ReadMapBlockSize(FindNativeChunk(blocksChunkName, first));
     LoadMap(act, area, first);
-    ReadMapDisabledLayers(FindNativeChunk("MAPD", first));
+    ReadMapDisabledLayers(FindNativeChunk(disabledLayersChunkName, first));
     InitializeAirPresentation(mapInfo);
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void EventBase_Wrapper(void *mapInfo) {
-    MapInfoChunk *chunk = FindNativeChunk("DIRT", static_cast<MapInfoChunk *>(mapInfo));
+    MapInfoChunk *chunk = FindNativeChunk(dirtChunkName, static_cast<MapInfoChunk *>(mapInfo));
     if (chunk) {
         const std::int32_t degrees = *reinterpret_cast<const std::int32_t *>(chunk + 1);
         const std::int32_t scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(degrees) * 8192U);
         SetDirtAngle(static_cast<std::uint16_t>(static_cast<std::int32_t>(static_cast<float>(scaled) / 45.0f)));
     }
-    SetNewScenarioTask(reinterpret_cast<const std::byte *>(FindNativeChunk("SCNF", static_cast<MapInfoChunk *>(mapInfo))));
+    SetNewScenarioTask(reinterpret_cast<const std::byte *>(FindNativeChunk(scenarioChunkName, static_cast<MapInfoChunk *>(mapInfo))));
     QueueAreaEventEntry();
-    chunk = FindNativeChunk("REGD", static_cast<MapInfoChunk *>(mapInfo));
+    chunk = FindNativeChunk(regionChunkName, static_cast<MapInfoChunk *>(mapInfo));
     if (chunk) {
         const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(mapInfo) - 8U;
         HLib::ShrinkTaskData(mapInfo, reinterpret_cast<std::uintptr_t>(chunk) - base);
@@ -855,7 +944,7 @@ const std::uint32_t *ParseCharacterTableRecord(CharacterTableRecord *record, con
 }
 
 MapInfoChunk *GetCurrentEventCameraChunk() {
-    return FindNativeChunk("ECAM", GetCurrentMapInfo());
+    return FindNativeChunk(eventCameraChunkName, GetCurrentMapInfo());
 }
 
 // @verified - d
@@ -870,11 +959,11 @@ const std::byte *dynaRead(const std::uint8_t name[4]) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 MapInfoChunk *GetCurrentSceneExtensionChunk() {
-    return FindNativeChunk("SCEX", GetCurrentMapInfo());
+    return FindNativeChunk(sceneExtensionChunkName, GetCurrentMapInfo());
 }
 
 MapInfoChunk *GetCurrentCollisionChunk() {
-    return FindNativeChunk("COLS", GetCurrentMapInfo());
+    return FindNativeChunk(collisionChunkName, GetCurrentMapInfo());
 }
 
 float RoundToTenUnitStep(float value, float unit) {
