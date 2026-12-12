@@ -3187,6 +3187,13 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
       s2/areas/maki_event_dc.c@SHENMUE_MAKI_PART=2 s2/event_queued_dc.c s2/event_library_tail_dc.c
       s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1 s2/areas/common/src/et_movesp.c s2/event_utility_dc.c
     RUNTIME memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+  shenmue_add_event_overlay(PACK_KSHT C OPTIONAL TYPE EV2 REFERENCE SCENE/04/KSH1/MPK00.PKF/KSHT.EV2
+    SOURCES s2/areas/ksht_entry_dc.c s2/areas/ksht_scene_dc.c s2/areas/ksht_cloud_dc.c s2/areas/ksht_drawing_dc.c
+      s2/areas/ksht_conversation_dc.c s2/areas/ksht_rabbit_dc.c s2/areas/ksht_departure_dc.c s2/areas/ksht_morning_dc.c
+      s2/areas/ksht_drop_dc.c s2/areas/ksht_control_dc.c s2/event_queued_dc.c s2/event_utility_dc.c
+    RUNTIME memcpy strcat strcpy
+    TAIL_SOURCES ${_event_area_loop_poses}
+    COMMON_ORDER scene:28 subtitleState:152 kshtAuthorMapLighting:8 kshtReserved:12 kshtAuthorController:24)
   shenmue_add_event_overlay(PACK_KESA C OPTIONAL TYPE EV2 REFERENCE SCENE/04/KES1/MPK00.PKF/KESA.EV2
     SOURCES s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=0 s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=1
       s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=2 s2/areas/kesa_event_dc.c@SHENMUE_KESA_PART=3
