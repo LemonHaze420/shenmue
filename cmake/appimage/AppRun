@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export SHENMUE_APPIMAGE_DIR=$(dirname -- "${APPIMAGE:-$root/AppRun}")
+exec "$root/usr/bin/game" "$@"

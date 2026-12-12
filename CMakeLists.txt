@@ -41,7 +41,9 @@ endif()
 
 project(shenmue_recovery LANGUAGES CXX)
 shenmue_check_platform()
-
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  cmake_language(DEFER CALL include cmake/AppImage.cmake)
+endif()
 
 set(SHENMUE_S1_GAME "S1" CACHE STRING "S1 runtime game: S1 or WHATS")
 set_property(CACHE SHENMUE_S1_GAME PROPERTY STRINGS S1 WHATS)

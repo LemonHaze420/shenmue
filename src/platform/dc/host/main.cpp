@@ -89,13 +89,16 @@ static bool ConfigureDirectories() {
     char *separator = std::strrchr(executable, '/');
     if (!separator)
         return false;
-    separator[1] = '\0';
+    *separator = '\0';
+    const char *directory = std::getenv("SHENMUE_APPIMAGE_DIR");
+    if (!directory || !*directory)
+        directory = executable;
     wchar_t path[PATH_MAX + 16];
-    if (std::swprintf(path, PATH_MAX + 16, L"%ssaves", executable) < 0)
+    if (std::swprintf(path, PATH_MAX + 16, L"%s/saves", directory) < 0)
         return false;
     dc_host_set_save_root(path);
 #if !SHENMUE_DC_HOST_S1
-    if (std::swprintf(path, PATH_MAX + 16, L"%sevents", executable) < 0)
+    if (std::swprintf(path, PATH_MAX + 16, L"%s/events", executable) < 0)
         return false;
     s2_host_events_set_directory(path);
 #endif

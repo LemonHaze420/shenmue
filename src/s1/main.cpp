@@ -26,6 +26,10 @@ bool GetExecutableDirectory(std::filesystem::path &directory) {
     directory = std::filesystem::path(executable).parent_path();
     return !directory.empty();
 #else
+    if (const char *path = std::getenv("SHENMUE_APPIMAGE_DIR"); path && *path) {
+        directory = path;
+        return true;
+    }
     std::error_code error;
     directory = std::filesystem::read_symlink("/proc/self/exe", error).parent_path();
     return !error && !directory.empty();

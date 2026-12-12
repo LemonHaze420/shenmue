@@ -69,6 +69,8 @@ fs::path executableDirectory() {
     const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
     return length != 0 && length < path.size() ? fs::path(path.data(), path.data() + length).parent_path() : fs::path{};
 #else
+    if (const char *directory = std::getenv("SHENMUE_APPIMAGE_DIR"); directory && *directory)
+        return directory;
     std::array<char, 4096> path{};
     const ssize_t length = readlink("/proc/self/exe", path.data(), path.size());
     return length > 0 && static_cast<std::size_t>(length) < path.size() ? fs::path(path.data(), path.data() + length).parent_path() : fs::path{};
