@@ -11381,7 +11381,7 @@ float CACH_GetReturnInputDelta(float value) {
 }
 
 void CACH_Init() {
-#if defined(SHENMUE_DC_HOST)
+#if SHENMUE_DC_HOST
     uint8_t index;
     for (index = 0; index < 8; ++index) {
         FaceModelCacheSlot *const slot = &g_faceModelCache[index];
