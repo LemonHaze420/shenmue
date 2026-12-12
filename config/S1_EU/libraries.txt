@@ -1,0 +1,17 @@
+r9	cri_adxn.lib	mw_rna
+r8	ninja.lib	fballoc_kamui_lib_
+r8	ninja.lib	kmtex_kamui_lib_
+r8	ninja.lib	dma_kamui_lib_
+r8	ninja.lib	kmvertex_kamui_lib_
+r8	ninja.lib	internal_kamui_lib_
+r8	ninja.lib	kmvtxbuf_kamui_lib_
+sdk	ninja.lib
+sdk	kamui2.lib
+sdk	shinobi.lib
+sdk	cri_adxs.lib
+sdk	cri_san.lib
+sdk	cri_fsel.lib
+r9	sg_mw2.lib
+sdk	sg_sd.lib
+compiler	sh4nlfzz.lib
+sdk	sg_mw.lib
