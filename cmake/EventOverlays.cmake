@@ -3100,6 +3100,16 @@ shenmue_add_event_overlay(WB00_KNW0 C OPTIONAL TYPE EV3 REFERENCE SCENE/01/WB00/
   DEFINES SHENMUE_EVENT_LIBRARY_REVISION=${_knw0_library_revision}
   OPTIONS -fno-math-errno
   RUNTIME ${_knw0_runtime})
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(BKW0_BKW0 C OPTIONAL TYPE EV3 REFERENCE SCENE/02/BKW0/BKW0.PKF/BKW0.EV3
+    SOURCES s2/areas/bkw0_authored.cpp@BKW0_AUTHOR=1 s2/areas/bkw0_main_dc.c s2/areas/bkw0_practice_dc.c
+      s2/areas/bkw0_bow.cpp s2/areas/bkw0_training_dc.c
+      ${_knw0_sources} s2/areas/common/src/et_thr.c@SHENMUE_ET_THR_REVISION=2
+      s2/areas/common/src/et_wdsub.c@SHENMUE_TRAINING_FIGHT=1 s2/areas/common/src/et_wdsub.c
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=${_knw0_library_revision}
+    OPTIONS -fno-math-errno
+    RUNTIME ${_knw0_runtime})
+endif()
 unset(_knw0_sources)
 unset(_knw0_library_revision)
 unset(_knw0_runtime)

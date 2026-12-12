@@ -378,31 +378,10 @@ void WB01ClosingExit(void *)
 void WB01Dummy(void) {}
 #endif
 #if defined(SHENMUE_EVENT_OVERLAY)
-void InitializeSmoke(void)
+#include "s2/areas/area_smoke_dc.h"
 #else
 void InitializeSmoke()
-#endif
 {
-#if defined(SHENMUE_EVENT_OVERLAY)
-    int i;
-    for (i = 0; i < 1; i++) {
-        Vector3 position = {333.1507873535156f, 127.98090362548828f, 247.7050018310547f};
-        Vector3 volume = {0.1f, 0.0f, 0.1f};
-        Vector3 variance = {0.0f, 0.0f, 0.0f};
-        Vector3 velocity = {0.0f, 0.016f, 0.0f};
-        position.x = smokePositions[i].x;
-        position.y = smokePositions[i].y;
-        position.z = smokePositions[i].z;
-        smokeIds[i] = FTBL.CreateSmokeEffect(&position, &volume, 70, 0.08f, 0, 0);
-        FTBL.SetSmokeEffectFadeFactor(smokeIds[i], 21);
-        FTBL.SetSmokeEffectFalloff(smokeIds[i], 110);
-        FTBL.SetParticleEffectColour(0, smokeIds[i], 0, 144, 144, 144);
-        FTBL.SetParticleEffectInitialScale(0, smokeIds[i], 0.329f);
-        FTBL.SetParticleEffectSize(0, smokeIds[i], 1.56f, 1.41f);
-        FTBL.SetParticleEffectBirthRate(0, smokeIds[i], 0.0078f);
-        FTBL.SetParticleEffectVelocity(0, smokeIds[i], &velocity, &variance);
-        FTBL.ResumeParticleEffect(0, smokeIds[i]);
-#else
     const Vector3 volume{0.1f, 0.0f, 0.1f};
     smokeIds[0] = static_cast<std::uint32_t>(CreateSmokeEffect(smokePositions[0], volume, 70, 0.08f, shen_name{}, 0));
     SetSmokeEffectFalloff(smokeIds[0], 21);
@@ -427,35 +406,9 @@ void InitializeSmoke()
         FTBL.SetParticleEffectBirthRate(0, smokeIds[index], 0.0235294122248888f);
         SetParticleEffectVelocity(0, smokeIds[index], smallVelocity, smallVariance);
         SuspendParticleEffect(0, smokeIds[index]);
-#endif
     }
-#if defined(SHENMUE_EVENT_OVERLAY)
-    for (i = 1; i < 15; i++) {
-        Vector3 position;
-        Vector3 volume = {0.0f, 0.0f, 0.0f};
-        Vector3 velocity;
-        Vector3 variance;
-        position.x = smokePositions[i].x;
-        position.y = smokePositions[i].y;
-        position.z = smokePositions[i].z;
-        velocity.x = 0.0f;
-        velocity.y = 0.0117647061124444f;
-        velocity.z = 0.0f;
-        variance.x = 0.0f;
-        variance.y = 0.005098039284348488f;
-        variance.z = 0.0f;
-        smokeIds[i] = FTBL.CreateSmokeEffect(&position, &volume, 40, 0.06f, 0, 0);
-        FTBL.SetSmokeEffectFadeFactor(smokeIds[i], 13);
-        FTBL.SetSmokeEffectFalloff(smokeIds[i], 188);
-        FTBL.SetParticleEffectColour(0, smokeIds[i], 0, 191, 194, 170);
-        FTBL.SetParticleEffectInitialScale(0, smokeIds[i], 0.027450980618596077f);
-        FTBL.SetParticleEffectSize(0, smokeIds[i], 0.6666666865348816f, 0.3921568691730499f);
-        FTBL.SetParticleEffectBirthRate(0, smokeIds[i], 0.0235294122248888f);
-        FTBL.SetParticleEffectVelocity(0, smokeIds[i], &velocity, &variance);
-        FTBL.ResumeParticleEffect(0, smokeIds[i]);
-    }
-#endif
 }
+#endif
 #if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 short GetWarehouseInput(short pad, short button);
 
