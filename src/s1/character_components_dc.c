@@ -13,6 +13,7 @@
 #include <string.h>
 
 #if SHENMUE_IS_DEMO
+#include "s1/task/fork_dc.h"
 
 float SPLN_GetLength(const void * unused) {
     return 0.0f;
@@ -21,43 +22,8 @@ float SPLN_GetLength(const void * unused) {
 void SPLN_EvaluatePosition(SplineWalkSample * unused, Vector3 * unused1) {
 }
 
-void SPLW_Callback(Character *character, void *payload) {
-    float speed;
-    Vector3 previous;
-    Vector3 position;
-    uint16_t yaw;
-    SplineWalkWork *const work = ((SplineWalkWork *)(payload));
-    speed = work->sample.speed;
-    if (work->sample.remaining != 0.0f) {
-        const float magnitude = speed < 0.0f ? -speed : speed;
-        const float remaining = work->sample.remaining - magnitude;
-        if (remaining < 0.0f) {
-            work->sample.remaining = 0.0f;
-            CHAR_SetComponentActive(character, COMPONENT_SPLW, 0);
-        } else {
-            work->sample.remaining = remaining;
-        }
-    }
-
-    CHAR_GetLocalPosition(character, &previous);
-
-    SPLN_EvaluatePosition(&work->sample, &position);
-    yaw = Shenmue_Atan2Fixed(position.x - previous.x, position.z - previous.z);
-    CHAR_SetWorldYaw(character, yaw);
-    CHAR_SetWorldPosition(character, &position);
-}
-
-void SPLW_Allocate(Character *character) {
-    SplineWalkWork *const work = ((SplineWalkWork *)(AllocateHeapMemoryMODL(character, COMPONENT_SPLW, sizeof(SplineWalkWork), SPLW_Callback)));
-    CHAR_SetComponentActive(character, COMPONENT_SPLW, 0);
-    work->owner = character;
-    work->sample.path = nullptr;
-    work->sample.frame = 0.0f;
-    work->sample.speed = 0.0f;
-    work->sample.remaining = 0.0f;
-}
-
-void FLMW_Allocate(Character * unused) {
+void FLMW_Allocate(Character *character) {
+    AllocFLMW(character);
 }
 
 #endif

@@ -823,7 +823,7 @@ int32_t CPCT_GetInputFacingYaw(PlayerControlWork *control, int32_t baseYaw) {
     const float epsilon = 0.001f;
     int32_t yaw;
     if (!(SHEN_FABS(forward) < epsilon) || !(SHEN_FABS(lateral) < epsilon))
-        yaw = atan2_fixed16(forward, lateral) + baseYaw + 0x4000;
+        yaw = ((int32_t)(ArcTan2Fixed(forward, lateral) + ((uint32_t)(baseYaw)) + 0x4000U));
     else
         yaw = baseYaw;
     return ((int16_t)(yaw));

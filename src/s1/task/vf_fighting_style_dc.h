@@ -76,11 +76,7 @@ struct FightingStyleWork {
     uint8_t pendingRyoDirty;
     uint8_t pendingOpponentDirty;
     SHEN_BYTE retained42[2];
-#if SHENMUE_IS_S1
     VFFightScriptResult *result;
-#else
-    FightingStyleResult *result;
-#endif
     uint16_t ryoCommand;
     uint16_t opponentCommand;
     uint32_t scriptTicks;
@@ -136,12 +132,9 @@ extern FightingStyleWork g_fightingStyleWork;
 extern FightCommandMatcher g_fightingStyleMatchers[2];
 #endif
 extern uint8_t g_fightingStyleAnimationDecisions[2];
-#if SHENMUE_IS_DEMO
-void VFMA_ReinitializeFightScriptState(ScenarioContext *context, void *rawParams);
-#else
 void VFMA_ReinitializeFightScriptState(int32_t ryoCharacterId, int32_t opponentCharacterId, uint16_t ryoCommand, uint16_t opponentCommand, VFFightScriptResult *result);
-#endif
 void VFMA_UpdateFightingStyle();
+void ReportFightCommandResult(const FightCommandMatcher *matcher);
 
 #if !(SHENMUE_IS_DEMO)
 void Script_fighting_style(ScenarioContext *context, void *rawParams);

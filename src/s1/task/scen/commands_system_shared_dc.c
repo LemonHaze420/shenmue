@@ -24,7 +24,9 @@
 #include "s1/task/scrl_dc.h"
 #include "s1/task/scnt_dc.h"
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#include "s1/boot_dc.h"
 #include "platform/dc/ninja_dc.h"
+#include "platform/dc/sdk_dc.h"
 #if SHENMUE_IS_DEMO
 #include "s1/ui_dc.h"
 #include "s1/fight_pose_dc.h"
@@ -476,9 +478,9 @@ void Script_UpdatePathConstraints(ScenarioContext *context, void *rawParams) {
     int32_t statusBits = 0;
     PathConstraintState state;
     Vector3 relative;
-    Vector2 curves[4] = {{1.551724f, -0.073883995f}, {1.1315789f, -0.029767f}, {0.56666696f, 0.008993999f}, {0.066667f, 0.030021999f}};
-    Vector3 spheres[4] = {{0.012999999f, 0.0f, 0.009199999f}, {0.012999999f, 0.0f, -0.009199999f}, {0.012999999f, 0.009199999f, 0.0f},
-        {0.012999999f, -0.009199999f, 0.0f}};
+    Vector2 curves[4] = {{1.551724f, -0.073884f}, {1.131579f, -0.029767f}, {0.566667f, 0.008994f}, {0.066667f, 0.030022f}};
+    Vector3 spheres[4] = {{0.013f, 0.0f, 0.0092f}, {0.013f, 0.0f, -0.0092f}, {0.013f, 0.0092f, 0.0f},
+        {0.013f, -0.0092f, 0.0f}};
     float cosine;
     float localZ;
     float sine;
@@ -493,17 +495,17 @@ void Script_UpdatePathConstraints(ScenarioContext *context, void *rawParams) {
     relative.x = position->x - origin->x;
     relative.y = position->y - origin->y;
     relative.z = position->z - origin->z;
-    sine = CalculateFixedSine(params[3]);
-    cosine = CalculateFixedCosine(params[3]);
+    sine = SinFixed(((int32_t)(params[3])));
+    cosine = CosFixed(((int32_t)(params[3])));
     state.position.x = __builtin_fmaf(cosine, relative.x, relative.z * sine);
     localZ = -(relative.x * sine);
     state.tangent.x = __builtin_fmaf(cosine, relative.z, localZ);
     state.position.y = relative.y;
     *(Vector3 *)&state.tangent.y = *velocity;
-    state.time = 0.03333333f;
-    if (CalculatePathHeight(&state, &curves[3]) < 0.0009999999f &&
-        state.tangent.y * state.tangent.y + state.velocity.x * state.velocity.x + state.velocity.y * state.velocity.y < 9.999999e-05f &&
-        state.position.x * state.position.x + state.tangent.x * state.tangent.x < 0.00033123995f) {
+    state.time = 1.0f / 30.0f;
+    if (CalculatePathHeight(&state, &curves[3]) < 0.001f &&
+        state.tangent.y * state.tangent.y + state.velocity.x * state.velocity.x + state.velocity.y * state.velocity.y < 0.01f * 0.01f &&
+        state.position.x * state.position.x + state.tangent.x * state.tangent.x < 0.0182f * 0.0182f) {
         state.velocity.y = 0.0f;
         state.velocity.x = 0.0f;
         state.tangent.y = 0.0f;
@@ -522,9 +524,9 @@ void Script_UpdatePathConstraints(ScenarioContext *context, void *rawParams) {
     position->x = relative.x + origin->x;
     position->y = relative.y + origin->y;
     position->z = relative.z + origin->z;
-    velocity->x = state.tangent.y * 0.97999996f;
-    velocity->y = state.velocity.x * 0.97999996f;
-    velocity->z = state.velocity.y * 0.97999996f;
+    velocity->x = state.tangent.y * 0.98f;
+    velocity->y = state.velocity.x * 0.98f;
+    velocity->z = state.velocity.y * 0.98f;
     SCEN_WriteAccumulatorWord(context, (((uint32_t)statusBits) << 8U) + quadrant);
 #endif
 }
@@ -558,15 +560,6 @@ CharacterNodePrefix *target = nullptr;
     CAME_AttachEyeNode(eye);
     CAME_AttachTargetNode(target);
 }
-#endif
-}
-
-void Script_RunAuthorAndSetState(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    const uint32_t *const parameters = ((const uint32_t *)(rawParams));
-    CAME_BuildScriptAuthorSequence(parameters);
-    SetNewAuthorGameState(14);
-    StartAnimatedCamera(&g_scriptAuthorSequence, SCEN_FindCharacterByFunctionId(context, parameters[8]), SCEN_FindCharacterByFunctionId(context, parameters[9]));
 #endif
 }
 
@@ -2789,7 +2782,7 @@ void Script_ASEQGlobalFloat(ScenarioContext *context, void *rawParams) {
 }
 
 void Script_GetEngineInfo(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
     uint32_t value;
     switch (*((const uint32_t *)(rawParams))) {
     case 0:
@@ -2799,13 +2792,13 @@ void Script_GetEngineInfo(ScenarioContext *context, void *rawParams) {
         value = g_frameCounter;
         break;
     case 2:
-        value = g_frameRateVblankInterval;
+        value = g_frameVblankInterval;
         break;
     case 3:
         value = Shenmue_nPauseState;
         break;
     case 4:
-        value = g_frameDebugTextEnabled;
+        value = g_bDebugLog;
         break;
     case 5:
         value = g_sceneId;
@@ -2816,35 +2809,13 @@ void Script_GetEngineInfo(ScenarioContext *context, void *rawParams) {
     case 7:
         value = g_entryPoint;
         break;
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    case 8:
+        value = g_framePresentationPermission;
+        break;
+#endif
     }
     SCEN_WriteAccumulatorWord(context, value);
-#elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
-    switch (*((const uint32_t *)(rawParams))) {
-    case 0:
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(g_vblankCounter)));
-        break;
-    case 1:
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(g_frameCounter)));
-        break;
-    case 2:
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(g_frameRateVblankInterval)));
-        break;
-    case 3:
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(Shenmue_nPauseState)));
-        break;
-    case 4:
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(g_frameDebugTextEnabled)));
-        break;
-    case 5:
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(g_sceneId)));
-        break;
-    case 6:
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(g_areaId)));
-        break;
-    case 7:
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(g_entryPoint)));
-        break;
-    }
 #endif
 }
 

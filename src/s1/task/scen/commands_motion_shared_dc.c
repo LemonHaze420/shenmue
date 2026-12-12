@@ -48,12 +48,6 @@ void Script_SetupClothData(ScenarioContext *context, void *rawParams) {
         CLMD_Setup(character, ((uint8_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
 }
 
-#if SHENMUE_IS_DEMO
-void Script_ReinitFightState(ScenarioContext *context, void *rawParams) {
-    VFMA_ReinitializeFightScriptState(context, rawParams);
-}
-#endif
-
 void Script_KaidanUtils(ScenarioContext *context, void *rawParams) {
     switch (*((const uint32_t *)(rawParams))) {
     case 0:

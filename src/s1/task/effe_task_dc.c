@@ -3,8 +3,8 @@
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/effe_weather_dc.h"
 #include "s1/task/time_dc.h"
-#if SHENMUE_IS_S1
 #include "s1/task/effe_air_dc.h"
+#if SHENMUE_IS_S1
 #include "s1/task/came_dc.h"
 #include "s1/game_display_dc.h"
 #endif
@@ -139,7 +139,6 @@ void EFFE_UpdateWeatherTask(TaskData *taskData) {
 #endif
 }
 
-#if SHENMUE_IS_S1
 WeatherDateSchedule *Weather_GetDateSchedule() {
     return g_weatherDateSchedule;
 }
@@ -156,6 +155,7 @@ WeatherAirData *Weather_GetActiveAir() {
     return g_weatherAir;
 }
 
+#if SHENMUE_IS_S1
 void Weather_SetFogEnabled(int32_t enabled) {
     g_weatherFogEnabled = enabled;
 }
@@ -171,6 +171,7 @@ void Weather_SetCloudEnabled(int32_t enabled) {
 int32_t Weather_GetCloudEnabled() {
     return g_weatherCloudEnabled;
 }
+#endif
 
 void Weather_SetLightingEnabled(int32_t enabled) {
     g_weatherLightingEnabled = enabled;
@@ -188,16 +189,11 @@ void Weather_SetFcasValue(float intensity) {
     Weather_ResetInterpolation(g_fcasGameData, intensity);
 }
 
-float WEXE_GetFcasIntensity() {
-    return Weather_GetInterpolationValue(g_fcasGameData);
-}
-
 void Weather_SetAirTableEntry(WeatherAirData *air, int32_t index, const WeatherSample *samples, int32_t count);
 
 void Weather_SetAirTable(int32_t index, const WeatherSample *samples, int32_t count) {
     if (g_weatherAir)
         Weather_SetAirTableEntry(g_weatherAir, index, samples, count);
 }
-#endif
 
 #endif

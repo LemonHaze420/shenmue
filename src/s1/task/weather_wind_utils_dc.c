@@ -107,7 +107,6 @@ void WIND_SetStrengthOverFrames(WeatherWindData *wind, float strength, int32_t f
     }
 }
 
-#if SHENMUE_IS_S1
 int32_t WIND_IsAttached(WeatherFixc *weather, WeatherWindData *wind);
 
 void AttachWind(WeatherFixc *weather, WeatherWindData *wind) {
@@ -138,46 +137,6 @@ int32_t WIND_IsAttached(WeatherFixc *weather, WeatherWindData *wind) {
         return 1;
     return 0;
 }
-#else
-void AttachWind(WeatherFixc *weather, WeatherWindData *wind) {
-    WeatherWindLink *tail;
-    WeatherWindLink *link;
-    if (!wind)
-        return;
-    tail = ((WeatherWindLink *)(weather->windLinks));
-    for (link = tail; link; link = link->next) {
-        if (link->wind == wind)
-            return;
-        tail = link;
-    }
-    {
-    WeatherWindLink *const added = ((WeatherWindLink *)(HLib_AllocHeapMemBlock(sizeof(WeatherWindLink), SHEN_NAME_VALUE(WEATHER_WIND_LINK))));
-    added->previous = tail;
-    added->next = nullptr;
-    added->type = 0;
-    added->wind = wind;
-    if (tail)
-        tail->next = added;
-    else
-        weather->windLinks = added;
-}
-}
-
-void EFFE_DetachWeatherWind(WeatherFixc *weather, WeatherWindData *wind) {
-    WeatherWindLink *link = ((WeatherWindLink *)(weather->windLinks));
-    while (link && link->wind != wind)
-        link = link->next;
-    if (!link)
-        return;
-    if (link->previous)
-        link->previous->next = link->next;
-    else
-        weather->windLinks = link->next;
-    if (link->next)
-        link->next->previous = link->previous;
-    HLib_FreeTaskDataDefault(((TaskData *)(link)));
-}
-#endif
 
 int32_t WIND_IsRegistered(WeatherWindData *wind) {
     if (DLST_FindValue(g_weatherWindLinks, wind))
@@ -218,10 +177,8 @@ void EFFE_AttachWindData(void *wind) {
 
 void EFFE_DetachWindData(void *wind) {
     ActiveWeatherNode *node;
-#if SHENMUE_IS_S1
     if (!wind)
         return;
-#endif
     for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node))
         EFFE_DetachWeatherWind(DLST_GetValue(node), ((WeatherWindData *)(wind)));
 }
@@ -245,63 +202,6 @@ void WIND_ReleaseWeatherData() {
         EFFE_FreeWind(g_weatherWindData);
         g_weatherWindData = nullptr;
     }
-}
-
-void Script_Weather_WindUtils(ScenarioContext *context, void *rawParams) {
-    const uint32_t *const params = ((const uint32_t *)(rawParams));
-    switch (params[0]) {
-    case 1:
-        WIND_EnsureWeatherData();
-        break;
-    case 2:
-        WIND_ReleaseWeatherData();
-        break;
-    case 3:
-        WIND_SetAngle(WIND_GetWeatherData(), ((int32_t)(params[1])));
-        break;
-    case 4:
-        WIND_SetStrength(WIND_GetWeatherData(), ((const float *)(params))[1]);
-        break;
-    case 5:
-        break;
-    case 6:
-        break;
-    case 7:
-        break;
-    case 8:
-        break;
-    case 9: {
-        WeatherWindData *const wind = EFFE_AllocateWind();
-        RegisterWind(wind);
-#if SHENMUE_IS_S1
-        SCEN_WriteAccumulatorWord(context, ((uint32_t)(wind)));
-#else
-        context->stack->accumulator = ((uint32_t)(wind));
-#endif
-        break;
-    }
-    case 10:
-        UnregisterWind(((WeatherWindData *)(params[1])));
-        EFFE_FreeWind(((WeatherWindData *)(params[1])));
-        break;
-    case 11:
-        break;
-    case 12:
-        WIND_SetAngle(((WeatherWindData *)(params[1])), ((int32_t)(params[2])));
-        break;
-    case 13:
-        WIND_SetStrength(((WeatherWindData *)(params[1])), ((const float *)(params))[2]);
-        break;
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-        break;
-    }
-}
-
-WeatherWindData *WIND_GetWeatherData() {
-    return g_weatherWindData;
 }
 
 #endif

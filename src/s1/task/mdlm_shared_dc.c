@@ -121,11 +121,8 @@ void MDLM_FinishModelPreload() {
                 OpenFile(file, buffer, bytes);
             }
         }
-        if (previousBuffer) {
-            PackModel *const model = PAKF_ReadStandalone(((PakChunkHeader *)(previousBuffer)));
-            PAKF_SetModelName(model);
-            *previousRequest->destination = model;
-        }
+        if (previousBuffer)
+            *previousRequest->destination = PAKF_ReadCharacterModel((PakChunkHeader *)previousBuffer, request->filename);
     }
     for (index = 0; index < g_modelReadCount; ++index) {
         request = ((MdlmModelRead *)(((SHEN_BYTE *)(request)) - g_modelReadStride));

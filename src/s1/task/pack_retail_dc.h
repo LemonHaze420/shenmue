@@ -63,7 +63,7 @@ void PACK_ReleaseTextures(PackSlot *slot);
 void PACK_FreeBuffers(PackSlot *slot);
 int32_t PACK_FindDirectoryEntry(PakDirectory *directory, uint32_t tag);
 int32_t PACK_ReadContents(PackTaskData *pack, PackSlot *slot);
-PackModel *PACK_ReadCharacterModel(PakChunkHeader *chunk, PackSlot *slot);
+PackModel *PACK_ReadCharacterModel(PakChunkHeader *chunk, const char *name, PackSlot *slot);
 PackModel *PACK_ReadMapModel(PackSlot *slot, PakChunkHeader *chunk, int32_t staticScene);
 void PACK_FreeMapModel(PackModel *model);
 void PACK_ReleaseContents(PackSlot *slot);

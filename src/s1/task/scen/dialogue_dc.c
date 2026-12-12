@@ -915,7 +915,7 @@ static int32_t ScntCanSkipLine(ScenRuntimeObject *object) {
 }
 
 static void ScntShowConfirmPrompt() {
-    if (!(g_scenarioFunctionWork->u.flagBytes[2] & 0x20U)) {
+    if (!g_scenarioFunctionWork->u.bits.bit21) {
         g_scenarioFunctionWork->u.flagBytes[2] |= 0x20U;
         UI_ICONRequestNotification(0x100, 0, 0, 1);
     }

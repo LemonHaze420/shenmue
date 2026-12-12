@@ -100,16 +100,14 @@ static int32_t FreeTalkAcos(float value) {
 static void ClearFreeTalkLook(uint32_t name) {
     Character *character;
     Vector3 zero;
-    zero.z = 0.0f;
-    zero.y = 0.0f;
-    zero.x = 0.0f;
+    zero.x = zero.y = zero.z = 0.0f;
     character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
     if (character) {
         MotionInformationWork *const motion = MOTN_getMOTM(character);
         if (motion)
             motion->motionControlLock = 0;
         SetCharaLookAtPosition(character, -13, nullptr, 0);
-        FACE_SetLookTarget(character, 0, &zero, 8);
+        FACE_SetLookTarget(character, &zero, 8, 0);
     }
 }
 
@@ -206,7 +204,7 @@ static void ReorientRyoTowardTarget(const Vector3 *target, int32_t crossed) {
         }
     }
     SetLookPointDetails(ryo, 13, target, 2);
-    FACE_SetLookTarget(ryo, 2, target, 8);
+    FACE_SetLookTarget(ryo, target, 8, 2);
     position.x += 0.0009999999f;
     if (motion)
         freeTalkConv_SetMoveAndFacingConstraint(ryo, &position, ((int32_t)(yaw)), ((int32_t)(((uint16_t)(MOTI_GetCurrentAnimationId(motion))) | 0x140000U)), 0.0f, 1.0f, 0.0f, 0);
@@ -294,7 +292,7 @@ static void UpdateFaceTargetBlend() {
             motion->motionControlLock = 0;
     }
     SetLookPointDetails(ryo, 13, &blended, 1);
-    FACE_SetLookTarget(ryo, 2, &blended, 1);
+    FACE_SetLookTarget(ryo, &blended, 1, 2);
 }
 
 static void StartFreeTalkLookMotion(uint32_t name);
@@ -670,7 +668,7 @@ static void SetupFreeTalkFacePair(int32_t pair) {
                     MotionInformationWork *const motion = MOTN_getMOTM(character);
                     if (motion)
                         motion->motionControlLock = 0;
-                    FACE_SetLookTarget(character, 2, &position, 8);
+                    FACE_SetLookTarget(character, &position, 8, 2);
                 }
                 g_freeTalkParticipantRestorePending[slot] = 1;
                 g_freeTalkPairSetupPending[pair] = 0;
@@ -679,7 +677,7 @@ static void SetupFreeTalkFacePair(int32_t pair) {
             position.x = 0.0f;
             position.y = 0.0f;
             position.z = 0.0f;
-            FACE_SetLookTarget(character, 0, &position, 1);
+            FACE_SetLookTarget(character, &position, 1, 0);
             g_freeTalkPairSetupPending[pair] = 0;
         }
     } else {
@@ -688,7 +686,7 @@ static void SetupFreeTalkFacePair(int32_t pair) {
             position.x = 0.0f;
             position.y = 0.0f;
             position.z = 0.0f;
-            FACE_SetLookTarget(character, 0, &position, 1);
+            FACE_SetLookTarget(character, &position, 1, 0);
             g_freeTalkPairSetupPending[pair] = 0;
             bRyoFacingDirectionFlag = 1;
             g_freeTalkFaceBlendUpdatePending[pair] = 1;
@@ -854,7 +852,7 @@ static void EvaluateTimeLimitAndFaceTarget(int32_t command, uint32_t name) {
             return;
         }
     }
-    FACE_SetLookTarget(character, 2, g_freeTalkTargetPoint, 8);
+    FACE_SetLookTarget(character, g_freeTalkTargetPoint, 8, 2);
     SetLookPointDetails(character, 13, g_freeTalkTargetPoint, 0);
     g_has_free_talk_time_limit = 1;
     g_freeTalkMotionResetPending = 1;
@@ -919,7 +917,7 @@ static void HandleFaceRecenterCommand(int32_t command, uint32_t name) {
         motion = MOTN_getMOTM(target);
         if (motion)
             motion->motionControlLock = 0;
-        FACE_SetLookTarget(target, 2, &position, 8);
+        FACE_SetLookTarget(target, &position, 8, 2);
         SetLookPointDetails(target, 13, &position, 2);
     }
     g_freetalk_timer_complete_flag = 0;
@@ -930,10 +928,9 @@ static void AimRyoAtCharacterHead(uint32_t name) {
         Character *const target = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
         if (target) {
             Vector3 head;
+            Character *ryo;
             MOTM_GetWorldNodePosition(target, 4, &head);
-            {
-            Character *const ryo =
-                CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
+            ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
             if (ryo) {
                 {
                     MotionInformationWork *const motion = MOTN_getMOTM(ryo);
@@ -941,9 +938,8 @@ static void AimRyoAtCharacterHead(uint32_t name) {
                         motion->motionControlLock = 0;
                 }
                 SetLookPointDetails(ryo, 13, &head, 2);
-                FACE_SetLookTarget(ryo, 2, &head, 8);
+                FACE_SetLookTarget(ryo, &head, 8, 2);
             }
-        }
         }
     }
 }

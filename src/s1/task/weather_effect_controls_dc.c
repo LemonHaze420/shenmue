@@ -4,6 +4,7 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/weather_utils_dc.h"
+#include "s1/task/effe_weather_dc.h"
 
 #if SHENMUE_IS_S1
 uint32_t g_rainEffectOffset = 0, g_rainUpdateOffset = 0;
@@ -16,18 +17,77 @@ void WEXE_ApplyCloudGameData(float intensity, int32_t steps) {
     Weather_ApplyWeatherEntry(g_cloudGameData, intensity, steps);
 }
 
+float WEXE_GetCloudIntensity() {
+    return Weather_GetInterpolationValue(g_cloudGameData);
+}
+
 void WEXE_ApplyFcasGameData(float intensity, int32_t steps) {
     Weather_ApplyWeatherEntry(g_fcasGameData, intensity, steps);
 }
 
+float WEXE_GetFcasIntensity() {
+    return Weather_GetInterpolationValue(g_fcasGameData);
+}
+
 void EFFE_UpdateWeatherWindLinks() {
-    WeatherWindData *wind;
-    uint8_t *node;
-    for (node = g_weatherWindLinks; node != (uint8_t *)0x0;
-            node = (uint8_t *)DLST_GetNext(node)) {
-        wind = DLST_GetValue(node);
-        Weather_Wind_UpdateFromWDAT(wind);
+    WeatherWindLink *node;
+    for (node = g_weatherWindLinks; node; node = DLST_GetNext(node))
+        Weather_Wind_UpdateFromWDAT(DLST_GetValue(node));
+}
+
+static int32_t IsWeatherActive(WeatherFixc *weather) {
+    if (DLST_FindValue(g_activeWeatherNodes, weather))
+        return 1;
+    return 0;
+}
+
+void EFFE_RestoreWeather(WeatherFixc *weather) {
+    void *added;
+    void *head;
+    if (IsWeatherActive(weather))
+        return;
+    added = DLST_Create(GetWeatherType(weather), weather);
+    head = g_activeWeatherNodes;
+    if (head)
+        DLST_Link(DLST_GetTail(head), added);
+    else
+        g_activeWeatherNodes = ((ActiveWeatherNode *)(added));
+    if (WeatherHasRain(weather)) {
+        EFFE_SetWeatherRainCount(weather, Weather_GetInterpolationValue(g_activeRainEntry));
+        if (IsWeatherEntryInterpolating(g_activeRainEntry))
+            EFFE_ApplyWeatherRainIntensity(weather, Weather_GetInterpolationTarget(g_activeRainEntry), Weather_GetInterpolationStepsRemaining(g_activeRainEntry));
+        EFFE_SetWeatherRainSeed(weather, g_rainEffectOffset);
+        EFFE_SetWeatherRainDimensions(weather, g_rainParticleWidth, g_rainParticleHeight);
+        EFFE_SetWeatherRainVectors(weather, &g_rainEffectVector0, &g_rainEffectVector1);
     }
+    if (WeatherHasSnow(weather)) {
+        EFFE_SetWeatherSnowCount(weather, Weather_GetInterpolationValue(g_activeSnowEntry));
+        if (IsWeatherEntryInterpolating(g_activeSnowEntry))
+            EFFE_ApplyWeatherSnowIntensity(weather, Weather_GetInterpolationTarget(g_activeSnowEntry), Weather_GetInterpolationStepsRemaining(g_activeSnowEntry));
+        EFFE_SetWeatherSnowSeed(weather, g_rainUpdateOffset);
+        EFFE_SetWeatherSnowSize(weather, g_snowParticleSize);
+        EFFE_SetWeatherSnowVectors(weather, &g_snowEffectVector0, &g_snowEffectVector1);
+    }
+    if (WeatherHasRipple(weather)) {
+        EFFE_SetWeatherRippleCount(weather, Weather_GetInterpolationValue(g_activeWindEntry));
+        if (IsWeatherEntryInterpolating(g_activeWindEntry))
+            EFFE_ApplyWeatherRippleIntensity(weather, Weather_GetInterpolationTarget(g_activeWindEntry), Weather_GetInterpolationStepsRemaining(g_activeWindEntry));
+        EFFE_SetWeatherRippleColour(weather, g_weatherColourRampValue);
+        EFFE_SetWeatherRippleSize(weather, g_rippleParticleSize);
+    }
+    if (g_weatherWindData)
+        AttachWind(weather, g_weatherWindData);
+}
+
+void EFFE_DetachWeather(WeatherFixc *weather) {
+    void *node = DLST_FindValue(g_activeWeatherNodes, weather);
+    if (node) {
+        if (g_activeWeatherNodes == node)
+            g_activeWeatherNodes = DLST_GetNext(node);
+        DLST_Unlink(node);
+        DLST_Destroy(node);
+    }
+    EFFE_DetachWeatherWind(weather, g_weatherWindData);
 }
 
 void EFFE_UpdateWeatherNodes() {
@@ -58,11 +118,7 @@ void Weather_SetForcedRainValue(float intensity) {
         weather = DLST_GetValue(node);
         EFFE_SetWeatherRainCount(weather, intensity);
     }
-#if SHENMUE_IS_S1
     Weather_ResetInterpolation(g_activeRainEntry, intensity);
-#else
-    Weather_ApplyWeatherEntry(g_activeRainEntry, intensity, -1);
-#endif
 }
 
 void WEXE_ApplyRainGameData(float intensity, int32_t steps) {
@@ -73,6 +129,10 @@ void WEXE_ApplyRainGameData(float intensity, int32_t steps) {
         EFFE_ApplyWeatherRainIntensity(weather, intensity, steps);
     }
     Weather_ApplyWeatherEntry(g_activeRainEntry, intensity, steps);
+}
+
+float WEXE_GetRainIntensity() {
+    return Weather_GetInterpolationValue(g_activeRainEntry);
 }
 
 void SetRainEffectOffset(uint32_t colour) {
@@ -127,11 +187,7 @@ void Weather_SetForcedSnowValue(float intensity) {
         weather = DLST_GetValue(node);
         EFFE_SetWeatherSnowCount(weather, intensity);
     }
-#if SHENMUE_IS_S1
     Weather_ResetInterpolation(g_activeSnowEntry, intensity);
-#else
-    Weather_ApplyWeatherEntry(g_activeSnowEntry, intensity, -1);
-#endif
 }
 
 void WEXE_ApplySnowGameData(float intensity, int32_t steps) {
@@ -142,6 +198,10 @@ void WEXE_ApplySnowGameData(float intensity, int32_t steps) {
         EFFE_ApplyWeatherSnowIntensity(weather, intensity, steps);
     }
     Weather_ApplyWeatherEntry(g_activeSnowEntry, intensity, steps);
+}
+
+float WEXE_GetSnowIntensity() {
+    return Weather_GetInterpolationValue(g_activeSnowEntry);
 }
 
 void Weather_UpdateRainOffset(uint32_t colour) {
@@ -191,6 +251,15 @@ void EFFE_FreeRippleRenderData() {
         EFFE_FreeRippleSystems(DLST_GetValue(node));
 }
 
+#if SHENMUE_IS_DEMO
+void Weather_SetForcedWindValue(float intensity) {
+    ActiveWeatherNode *node;
+    for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node))
+        EFFE_SetWeatherRippleCount(DLST_GetValue(node), intensity);
+    Weather_ResetInterpolation(g_activeWindEntry, intensity);
+}
+#endif
+
 void WEXE_ApplyWindGameData(float intensity, int32_t steps) {
     ActiveWeatherNode *node;
     WeatherFixc *weather;
@@ -199,6 +268,10 @@ void WEXE_ApplyWindGameData(float intensity, int32_t steps) {
         EFFE_ApplyWeatherRippleIntensity(weather, intensity, steps);
     }
     Weather_ApplyWeatherEntry(g_activeWindEntry, intensity, steps);
+}
+
+float WEXE_GetWindIntensity() {
+    return Weather_GetInterpolationValue(g_activeWindEntry);
 }
 
 void Weather_UpdateColourRamp(uint32_t colour) {
@@ -221,39 +294,18 @@ void EFFE_SetRippleParticleSize(float size) {
     g_rippleParticleSize = size;
 }
 
+#if SHENMUE_IS_DEMO
+void EFFE_AttachWeatherWindData() {
+    ActiveWeatherNode *node;
+    for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node))
+        AttachWind(DLST_GetValue(node), g_weatherWindData);
+}
+#endif
+
 void EFFE_DetachWeatherWindData() {
     ActiveWeatherNode *node;
     for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node))
         EFFE_DetachWeatherWind(DLST_GetValue(node), g_weatherWindData);
 }
-
-#if SHENMUE_IS_S1
-void EFFE_DetachWeather(WeatherFixc *weather) {
-    void *node = DLST_FindValue(g_activeWeatherNodes, weather);
-    if (node) {
-        if (g_activeWeatherNodes == node)
-            g_activeWeatherNodes = DLST_GetNext(node);
-        DLST_Unlink(node);
-        DLST_Destroy(node);
-    }
-    EFFE_DetachWeatherWind(weather, g_weatherWindData);
-}
-#else
-void EFFE_DetachWeather(WeatherFixc *weather) {
-    ActiveWeatherNode *link = g_activeWeatherNodes;
-    while (link && link->weather != weather)
-        link = link->next;
-    if (link) {
-        if (link->previous)
-            link->previous->next = link->next;
-        else
-            g_activeWeatherNodes = link->next;
-        if (link->next)
-            link->next->previous = link->previous;
-        HLib_FreeTaskDataDefault(((TaskData *)(link)));
-    }
-    EFFE_DetachWeatherWind(weather, g_weatherWindData);
-}
-#endif
 
 #endif

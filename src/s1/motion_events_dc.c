@@ -6,9 +6,31 @@
 #include <string.h>
 #if SHENMUE_IS_S1
 #include "platform/dc/sdk_dc.h"
+#else
+#include "s1/motion_registry_dc.h"
 #endif
 
 int8_t g_motionSoundMode = 0;
+
+#if SHENMUE_IS_DEMO
+const SHEN_BYTE *MOTN_GetMarkerData(uint16_t animationId) {
+    const MotnFileNode *file;
+    const SHEN_BYTE *data;
+    uint32_t index;
+    const uint32_t *table;
+    uint32_t offset;
+    uintptr_t result;
+    if (!(file = MOTN_FindFileForAnimId(animationId)))
+        return nullptr;
+    data = (const SHEN_BYTE *)file->data;
+    animationId--;
+    index = (uint32_t)animationId - file->firstAnimation;
+    table = (const uint32_t *)(data + *(const uint32_t *)data);
+    offset = table[index * 2U + 1];
+    result = (uintptr_t)data + offset;
+    return result ? (const SHEN_BYTE *)result : kEmptyMotionMarkerData;
+}
+#endif
 
 const SHEN_BYTE *MOTN_FindFrameEvent(int8_t eventType, uint16_t animationId, float firstFrame, float lastFrame, int32_t occurrence) {
     int32_t matched = 0;
@@ -70,14 +92,11 @@ uint32_t GetRandomSoundEffectForAnim(uint16_t animationId, float firstFrame, flo
 }
 #endif
 
-#if SHENMUE_IS_S1
-bool MOTN_FindFrameMarker(uint16_t animation, float first, float last, uint16_t *frame) {
-    const SHEN_BYTE *const event = MOTN_FindFrameEvent(1, animation, first, last, 1);
-    if (!event)
-        return false;
-    memcpy(&frame, event, sizeof((*frame)));
-    return true;
+const SHEN_BYTE *MOTN_FindFrameMarker(uint16_t animation, float first, float last, int32_t occurrence) {
+    const SHEN_BYTE *const event = MOTN_FindFrameEvent(18, animation, first, last, occurrence);
+    if (event)
+        return event;
+    return nullptr;
 }
-#endif
 
 #endif

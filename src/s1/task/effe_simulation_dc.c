@@ -54,8 +54,8 @@ static void UpdateClippedSnowParameters(WeatherNodeData *node, float intensity) 
 }
 
 static void UpdateClippedRainParameters(WeatherNodeData *node, float intensity, int32_t layer) {
-    const WeatherRainPreset *first = &(kWeatherRainPresets[0]);
-    const WeatherRainPreset *second = &(kWeatherRainPresets[1]);
+    const WeatherRainPreset *first = &(kWeatherRainPresets[1]);
+    const WeatherRainPreset *second = &(kWeatherRainPresets[0]);
     WeatherRainGroup *rain = &(node->rain);
     rain->width = first->width;
     rain->height = first->height;
@@ -793,10 +793,21 @@ void EFFE_UpdateWeatherOwner(WeatherFixc *weather) {
     }
 }
 
-#if SHENMUE_IS_S1
 void EFFE_SetSnowSphereClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
     if (!node)
         return;
+#if SHENMUE_IS_DEMO
+    ((WeatherClippedSnowSphere *)(node))->clip.cornerX[0] = c0->x;
+    ((WeatherClippedSnowSphere *)(node))->clip.cornerZ[0] = c0->y;
+    ((WeatherClippedSnowSphere *)(node))->clip.cornerX[1] = c1->x;
+    ((WeatherClippedSnowSphere *)(node))->clip.cornerZ[1] = c1->y;
+    ((WeatherClippedSnowSphere *)(node))->clip.cornerX[2] = c2->x;
+    ((WeatherClippedSnowSphere *)(node))->clip.cornerZ[2] = c2->y;
+    ((WeatherClippedSnowSphere *)(node))->clip.cornerX[3] = c3->x;
+    ((WeatherClippedSnowSphere *)(node))->clip.cornerZ[3] = c3->y;
+    ((WeatherClippedSnowSphere *)(node))->clip.minimumY = minimumY;
+    ((WeatherClippedSnowSphere *)(node))->clip.maximumY = maximumY;
+#else
     ((WeatherClippedSnowSphere *)(node))->clips[0].cornerX[0] = c0->x;
     ((WeatherClippedSnowSphere *)(node))->clips[0].cornerZ[0] = c0->y;
     ((WeatherClippedSnowSphere *)(node))->clips[0].cornerX[1] = c1->x;
@@ -815,8 +826,10 @@ void EFFE_SetSnowSphereClip(WeatherNodeData *node, const Vector2 *c0, const Vect
     ((WeatherClippedSnowSphere *)(node))->clips[0].edgePerpendicular[1].x = c2->y - c1->y;
     ((WeatherClippedSnowSphere *)(node))->clips[0].edgePerpendicular[2].x = c3->y - c2->y;
     ((WeatherClippedSnowSphere *)(node))->clips[0].edgePerpendicular[3].x = c0->y - c3->y;
+#endif
 }
 
+#if SHENMUE_IS_S1
 void EFFE_SetSnowSphereSecondaryClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
     if (!node)
         return;
@@ -857,7 +870,13 @@ const WeatherSnowPreset kWeatherSnowPresets[2] = {
     {0.08f, {0.0f, -0.095f, 0.0f}, {0.012999999f, 0.02f, 0.012999999f}, 0xe8cdc8d1U, 0.036999997f}};
 #endif
 
-#if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)) && (SHENMUE_IS_S1)
-const WeatherRainPreset kWeatherRainPresets[2] = {{0.0019999999f, 0.19999999f, {0.0f, -0.17999999f, 0.0f}, SHEN_ZERO, 0x15b7b9bbU, 0.06f},
-    {0.0034999999f, 0.14999999f, {0.0f, -0.27999997f, 0.0f}, SHEN_ZERO, 0x15b7b9bbU, 0.06f}};
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+const WeatherRainPreset kWeatherRainPresets[] = {
+#if SHENMUE_IS_S1
+    {0.0035f, 0.15f, {0.0f, -0.28f, 0.0f}, SHEN_ZERO, 0x15b7b9bbU, 0.06f},
+    {0.002f, 0.2f, {0.0f, -0.18f, 0.0f}, SHEN_ZERO, 0x15b7b9bbU, 0.06f}
+#else
+    {0.005087f, 0.235279f, {0.0f, -0.17f, 0.0f}, SHEN_ZERO, 0x15b7b9bbU, 0.06f}
+#endif
+};
 #endif

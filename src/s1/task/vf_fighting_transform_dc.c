@@ -32,7 +32,6 @@ void RestoreFightAnimationRotation(uint32_t id);
 void RequestFightAnimation(uint32_t id, uint32_t animation);
 void SetFightForcedFrameTime(uint32_t id, float frame);
 void SetFightScriptEndFrame(uint32_t id, float frame);
-void ApplyRelativeFightTransform(uint32_t target, uint32_t reference, const float *offset, int32_t yawOffset);
 void SetFightMotionActive(uint32_t id, int8_t active);
 void GetFightRotation(uint32_t id, Vector3i *rotation);
 void SetFightRotation(uint32_t id, const Vector3i *rotation);
@@ -55,28 +54,6 @@ void LookupFightComboWindow();
 int8_t SelectFightingStyleCommand();
 uint32_t FightReactionEnabled(uint32_t unused);
 uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResult *result);
-
-void ApplyRelativeFightTransform(uint32_t target, uint32_t reference, const float *offset, int32_t yawOffset) {
-    float sine;
-    Vector3 position;
-    Vector3 referencePosition;
-    Vector3i rotation;
-    GetFightPosition(reference, &referencePosition);
-    GetFightRotation(reference, &rotation);
-    rotation.y = ((uint16_t)(rotation.y + yawOffset));
-    SetFightRotation(target, &rotation);
-    sine = njSin(rotation.y);
-    position.x = sine * offset[2] + offset[0] * njCos(rotation.y);
-    position.z = offset[2] * njCos(rotation.y) - offset[0] * njSin(rotation.y);
-    position.x += referencePosition.x;
-    position.y = referencePosition.y;
-    position.z += referencePosition.z;
-    SetFightPosition(target, &position);
-}
-
-void ApplyRelativeFightTransformSelf(uint32_t id, const float *offset, int32_t yawOffset) {
-    ApplyRelativeFightTransform(id, id, offset, yawOffset);
-}
 
 void RestoreFightAnimationRotation(uint32_t id) {
     Vector3i rotation;

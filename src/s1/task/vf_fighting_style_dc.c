@@ -23,28 +23,6 @@
 FightingStyleRuntime g_fightingStyleRuntime = SHEN_ZERO;
 uint8_t g_fightingStyleAnimationDecisions[2] = {0};
 
-void VFMA_ReinitializeFightScriptState(ScenarioContext * unused, void *rawParams) {
-    FightingStyleWork *work;
-    const uint32_t *const parameters = ((const uint32_t *)(rawParams));
-    work = &(g_fightingStyleWork);
-    work->ryoCharacterId = ((int32_t)(parameters[1]));
-    work->opponentCharacterId = ((int32_t)(parameters[2]));
-    work->state = 0;
-    work->pendingRyoAnimation = 0;
-    work->pendingOpponentAnimation = 0;
-    work->resolvedRyoAnimation = 0;
-    work->resolvedOpponentAnimation = 0;
-    work->ryoCommand = ((uint16_t)(parameters[3]));
-    work->opponentCommand = ((uint16_t)(parameters[4]));
-    work->result = ((FightingStyleResult *)(parameters[5]));
-    work->result->phase = 0;
-    work->result->commandState = 0;
-    work->result->resultCode = 0;
-    work->result->inputIndex = -1;
-    work->result->classificationMask = 0;
-    ryoBlockControl();
-}
-
 void Script_fightingStyle(ScenarioContext * unused, void * unused1) {
     VFMA_UpdateFightingStyle();
 }
@@ -202,28 +180,7 @@ int32_t TurnFightCharacterToward(uint32_t id, const Vector3 *target, int32_t lim
     return clamped;
 }
 
-void ApplyRelativeFightTransform(uint32_t target, uint32_t reference, const float *offset, int32_t yawOffset) {
-    float sine;
-    float cosine;
-    Vector3 position;
-    float zCosine;
-    Vector3 referencePosition;
-    Vector3i rotation;
-    GetFightPosition(reference, &referencePosition);
-    GetFightRotation(reference, &rotation);
-    rotation.y = ((uint16_t)(((uint32_t)(rotation.y)) + ((uint32_t)(yawOffset))));
-    SetFightRotation(target, &rotation);
-    sine = njSin(rotation.y);
-    cosine = njCos(rotation.y);
-
-    position.x = __builtin_fmaf(sine, offset[2], cosine * offset[0]);
-    zCosine = njCos(rotation.y) * offset[2];
-    position.z = zCosine - njSin(rotation.y) * offset[0];
-    position.x += referencePosition.x;
-    position.y = referencePosition.y;
-    position.z += referencePosition.z;
-    SetFightPosition(target, &position);
-}
+void ApplyRelativeFightTransform(uint32_t target, uint32_t reference, const float *offset, int32_t yawOffset);
 
 bool ShouldMirrorFightingStyleInput() {
     float negativeSine;
@@ -1086,9 +1043,6 @@ opponent:
         (work->resolvedOpponentAnimation == 850 || work->resolvedOpponentAnimation == 188);
 }
 
-void ReportFightCommandResult(const FightingStyleMatcher * unused) {
-}
-
 void FightCommandFailed(FightingStyleMatcher *matcher) {
     ReportFightCommandResult(matcher);
 }
@@ -1274,6 +1228,7 @@ const float kFightingStyleSetupCoordinates[31] = {0.0f, 0.0f, 1.3f, 0.0f, 0.0f, 
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
+#include "s1/player_control_dc.h"
 #include "s1/task/scen/retail_dc.h"
 #include "s1/task/char_retail_dc.h"
 #include "s1/task/ctrl_dc.h"
@@ -2705,8 +2660,16 @@ opponent:
     return complete;
 }
 
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 void ReportFightCommandResult(const FightCommandMatcher *matcher) {
-    switch (((int8_t)(matcher->classifyCode)) ? ((int8_t)(matcher->classifyCode)) : ((int8_t)(matcher->resultCode))) {
+    int32_t code;
+    if (matcher->classifyCode)
+        code = ((int8_t)(matcher->classifyCode));
+    else
+        code = ((int8_t)(matcher->resultCode));
+    switch (code) {
     case 0:
     case 1:
     case 2:
@@ -2732,6 +2695,26 @@ void ReportFightCommandResult(const FightCommandMatcher *matcher) {
     case 22:
         break;
     }
+}
+
+void VFMA_ReinitializeFightScriptState(int32_t ryoCharacterId, int32_t opponentCharacterId, uint16_t ryoCommand, uint16_t opponentCommand, VFFightScriptResult *result) {
+    FightingStyleWork *work = &(g_fightingStyleWork);
+    work->ryoCharacterId = ryoCharacterId;
+    work->opponentCharacterId = opponentCharacterId;
+    work->state = 0;
+    work->pendingRyoAnimation = 0;
+    work->pendingOpponentAnimation = 0;
+    work->resolvedRyoAnimation = 0;
+    work->resolvedOpponentAnimation = 0;
+    work->ryoCommand = ryoCommand;
+    work->opponentCommand = opponentCommand;
+    work->result = result;
+    work->result->phase = 0;
+    work->result->commandState = 0;
+    work->result->resultCode = 0;
+    work->result->inputIndex = -1;
+    work->result->classificationMask = 0;
+    ryoBlockControl();
 }
 
 #endif

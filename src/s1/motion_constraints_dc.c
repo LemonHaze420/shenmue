@@ -440,11 +440,10 @@ void MOTN_ApplyNodeConstraintCorrections(MotionInformationWork *motion) {
         return;
     for (stateIndex = 0; stateIndex < 2; ++stateIndex) {
 #if SHENMUE_IS_S1
-        node = MOTN_FindNode(motion->nodeConstraints->states[stateIndex].nodeId, ((MotionNodeRuntime *)(motion->activeNodes)));
+        if ((node = MOTN_FindNode(motion->nodeConstraints->states[stateIndex].nodeId, ((MotionNodeRuntime *)(motion->activeNodes)))) != nullptr) {
 #else
-        node = MOTN_FindNode(motion->nodeConstraints->states[stateIndex].nodeId, motion->cachedNodes);
+        if ((node = MOTN_FindNode(motion->nodeConstraints->states[stateIndex].nodeId, motion->cachedNodes)) != nullptr) {
 #endif
-        if (node) {
             if (motion->nodeConstraints->states[stateIndex].flags & 1) {
                 node->effectorPosition.x = node->effectorPosition.x - motion->nodeConstraints->states[stateIndex].correction.x;
                 node->effectorPosition.y = node->effectorPosition.y - motion->nodeConstraints->states[stateIndex].correction.y;

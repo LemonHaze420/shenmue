@@ -6,12 +6,28 @@ float CHAR_GetCachedCullDistance(Character *character) {
     return character ? character->cachedCullDistance : 0.0f;
 }
 
+void CHAR_SetCachedCullDistance(Character *character, float distance) {
+    if (character)
+        character->cachedCullDistance = distance;
+}
+
 void CHAR_GetCachedViewPosition(Character *character, Vector3 *position) {
     if (character) {
-        *position = character->cachedViewPosition;
+        position->x = character->cachedViewPosition.x;
+        position->y = character->cachedViewPosition.y;
+        position->z = character->cachedViewPosition.z;
     } else {
-        Vector3 zero = {0.0f, 0.0f, 0.0f};
-        *position = zero;
+        position->x = 0.0f;
+        position->y = 0.0f;
+        position->z = 0.0f;
+    }
+}
+
+void CHAR_SetCachedViewPosition(Character *character, const Vector3 *position) {
+    if (character) {
+        character->cachedViewPosition.x = position->x;
+        character->cachedViewPosition.y = position->y;
+        character->cachedViewPosition.z = position->z;
     }
 }
 

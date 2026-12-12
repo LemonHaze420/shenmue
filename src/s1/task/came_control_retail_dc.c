@@ -400,7 +400,7 @@ void CAME_PublishView(void *unused0) {
     if (SHEN_FABS(g_cameState.target.z - g_cameState.eye.z) < 0.001f && SHEN_FABS(g_cameState.target.x - g_cameState.eye.x) < 0.001f)
         g_cameState.yaw = 0;
     else
-        g_cameState.yaw = ((int16_t)(atan2_fixed16(g_cameState.target.z - g_cameState.eye.z, g_cameState.target.x - g_cameState.eye.x) + 0x4000U));
+        g_cameState.yaw = ((int16_t)(ArcTan2Fixed(g_cameState.target.z - g_cameState.eye.z, g_cameState.target.x - g_cameState.eye.x) + 0x4000U));
 }
 
 void CAME_SetOverrideActive(int32_t active) {
@@ -535,20 +535,6 @@ float CAME_SetDistanceOffset(float distance) {
 }
 
 void CAME_ResetFollowCameraNullsub() {
-}
-
-void SetNewAuthorGameState(int32_t state) {
-    CameState *camera;
-    SRCH_ReleaseLockOnCamera();
-    camera = &g_cameState;
-    camera->previousAuthorState = state;
-    CAME_UpdateAuthorState(camera);
-}
-
-void ApplyPendingGameState(int32_t state) {
-    CameState *const camera = &g_cameState;
-    camera->pendingState = state;
-    CAME_UpdateAuthorState(camera);
 }
 
 int32_t CAME_GetPendingGameState() {

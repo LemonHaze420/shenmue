@@ -15,11 +15,11 @@
 #include "s1/ui_state_retail_dc.h"
 
 void WZOG_FreeHelpSurfaces(int8_t reset) {
-    uint32_t rangeIndex;
-    for (rangeIndex = 0; rangeIndex < sizeof(g_wzogHelpSurfaces) / sizeof((g_wzogHelpSurfaces)[0]); ++rangeIndex) {
-        if ((g_wzogHelpSurfaces)[rangeIndex] != -1)
-            ReleaseSpriteTexture((g_wzogHelpSurfaces)[rangeIndex]);
-        (g_wzogHelpSurfaces)[rangeIndex] = -1;
+    int32_t index;
+    for (index = 0; index < 7; ++index) {
+        if (g_wzogHelpSurfaces[index] != -1)
+            ReleaseSpriteTexture(g_wzogHelpSurfaces[index]);
+        g_wzogHelpSurfaces[index] = -1;
     }
     if (reset) {
         g_wzogTraining.helpPopupState = 0;
@@ -28,24 +28,8 @@ void WZOG_FreeHelpSurfaces(int8_t reset) {
     }
 }
 
-void WZOG_ClosePresentation() {
-    FreeMovesListSurfaces(0);
-    ApplyMoveUsageSkillProgression(CommitProgress);
-    g_wzogTransitionFlags = 0;
-    g_wzogPendingPopupMoveId = 0;
-    g_wzogPendingPopupAnimationSet = 0;
-    LoadFont("DC_KANJI.FON");
-    HUD_SetDefaultPromptsSuppressed(0);
-    if (!g_wzogTask) {
-        SICN_SetUiStateBits(0x27, 1);
-        SetLoadingEnabled(1);
-        navSetLoadHold(1);
-    }
-}
-
 void FreeMovesListSurfaces(int8_t initializeOnly) {
     int32_t index;
-    uint32_t rangeIndex;
     for (index = 0; index < 64; ++index) {
         if (!initializeOnly) {
             if (g_wzogMoveIds[index] != -1)
@@ -57,10 +41,10 @@ void FreeMovesListSurfaces(int8_t initializeOnly) {
         g_wzogMoveIndices[index] = -1;
         g_wzogMoveState[index] = 0;
     }
-    for (rangeIndex = 0; rangeIndex < sizeof(g_wzogSurfaces) / sizeof((g_wzogSurfaces)[0]); ++rangeIndex) {
-        if (!initializeOnly && (g_wzogSurfaces)[rangeIndex] != -1)
-            ReleaseSpriteTexture((g_wzogSurfaces)[rangeIndex]);
-        (g_wzogSurfaces)[rangeIndex] = -1;
+    for (index = 0; index < 23; ++index) {
+        if (!initializeOnly && g_wzogSurfaces[index] != -1)
+            ReleaseSpriteTexture(g_wzogSurfaces[index]);
+        g_wzogSurfaces[index] = -1;
     }
 }
 

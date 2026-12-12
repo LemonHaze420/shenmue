@@ -5,27 +5,6 @@
 #include "s1/task/came_dc.h"
 #include "s1/ui_state_retail_dc.h"
 
-int32_t HandleMovesScreenUi();
-
-void WZOG_Callback(TaskData *taskData) {
-    if (((uint8_t)(HandleMovesScreenUi()))) {
-        Task *task = g_wzogTask;
-        if (task) {
-            HLib_DestroyTask(task);
-            g_wzogTask = nullptr;
-            g_wzogRefreshState = 0;
-        }
-    }
-}
-
-void EnqueueWZOG() {
-    if (!g_wzogTask) {
-        g_wzogTask = HLib_EnqueueTaskWithoutParameter(WZOG_Callback, 15, 0);
-        g_wzogTraining.u.trainingSelections[0] = 0;
-        HandleMovesScreenUi();
-    }
-}
-
 void WZOG_RequestClose() {
     if (!(g_wzogTransitionFlags & 0x10U))
         return;

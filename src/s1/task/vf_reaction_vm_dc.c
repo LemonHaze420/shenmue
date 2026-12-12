@@ -394,10 +394,11 @@ VFReactResponse vfReactAdvance(VFActor *actor) {
 }
 
 VFReactResponse vfReactSelectScanStopSlot(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint8_t slot = instruction->index ? ((uint8_t)(actor->u9.slots.secondary)) : actor->u9.slots.primary;
-    actor->functionReactionSlotIndex = ((int16_t)((actor->functionReactionSlotIndex & 0xff00) | slot));
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
+    if (!actor->reactionVmProgramCounter->index)
+        *(uint8_t *)&actor->functionReactionSlotIndex = actor->u9.slots.primary;
+    else
+        *(uint8_t *)&actor->functionReactionSlotIndex = actor->u9.slots.secondary;
+    actor->reactionVmProgramCounter = (VFActionDescriptor *)actor->reactionVmProgramCounter->parameters;
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 

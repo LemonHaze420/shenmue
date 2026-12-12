@@ -90,14 +90,16 @@ bool GetFlag(int32_t rawFlag) {
 }
 
 int32_t CDTT_RecordLeavingArea() {
-    uint32_t id;
     char area[5];
-    const char *bytes = (const char *)&id;
-    *((uint32_t *)(bytes)) = g_areaId;
-    area[0] = bytes[0];
-    area[1] = bytes[1];
-    area[2] = bytes[2];
-    area[3] = bytes[3];
+    union {
+        uint32_t value;
+        char bytes[4];
+    } id;
+    id.value = g_areaId;
+    area[0] = id.bytes[0];
+    area[1] = id.bytes[1];
+    area[2] = id.bytes[2];
+    area[3] = id.bytes[3];
     area[4] = 0;
     g_cdttPresentation = 0;
     if (!SIMM_CompareNames(area, "JOMO"))

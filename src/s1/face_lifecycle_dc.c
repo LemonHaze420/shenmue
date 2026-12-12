@@ -191,28 +191,4 @@ void FACE_SetLcgState(Character *character, int32_t mode, int32_t interval, int3
 
 #endif
 
-void FACE_SetLookTarget(Character *character, int32_t mode, const Vector3 *target, int32_t frames) {
-    FaceWork *face;
-    if (!character)
-        return;
-    face = FACE_GetWork(character);
-    if (!face)
-        return;
-    face->lookFlags = ((uint8_t)(mode)) | 0x80U;
-    face->lookBlendFrames = ((int16_t)(frames));
-    face->lookBlendFrame = 0;
-    face->lookTarget = *target;
-    if (!((uint8_t)(mode))) {
-        face->lookFlags = 0x80;
-        face->lookTarget.x = 0.0f;
-        face->lookTarget.y = 0.0f;
-        face->lookTarget.z = 0.0f;
-        face->leftEyeTargetYaw = 0;
-        face->leftEyeTargetRoll = 0;
-        face->rightEyeTargetYaw = 0;
-        face->rightEyeTargetRoll = 0;
-    }
-    FACE_ComputeLookTarget(character, face);
-}
-
 #endif

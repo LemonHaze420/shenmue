@@ -2,27 +2,13 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/ctrl_dc.h"
+#include "s1/task/srch_dc.h"
 #include "s1/task/film_dc.h"
 #if SHENMUE_IS_S1
 #include "s1/task/scen/retail_dc.h"
 #else
 #include "s1/task/scen/scen_dc.h"
-#endif
-
-#if SHENMUE_IS_S1
-
-void CAME_EndScriptedCamera() {
-    Vector3 eye;
-    Vector3 target;
-    const MapControlData *control;
-    CAME_SetCameraMoveActive(0);
-
-    CAME_GetEyePosition(&eye);
-    CAME_GetTargetPosition(&target);
-    control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    if (control->ryo)
-        CHAR_SetMotionFlags(control->ryo, 3, 1);
-}
+#include "s1/player_control_dc.h"
 #endif
 
 bool CAME_IsProtectedAuthorState(int32_t state) {
@@ -50,13 +36,11 @@ bool CAME_IsProtectedAuthorState(int32_t state) {
     }
 }
 
+#if SHENMUE_IS_DEMO
 int32_t CAME_HasScriptedCameraControl() {
-    const MapControlData *control;
-    if (SCNC_GetCurrentActionType())
-        return 1;
-    control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    return ((int32_t)(FILM_GetExtent(control->filmTask))) != 0;
+    return SCNC_GetCurrentActionType() || ((int32_t)(FILM_GetExtent(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask)));
 }
+#endif
 
 #if SHENMUE_IS_S1
 void CAME_UpdateAuthorState(CameState *state) {
@@ -64,11 +48,22 @@ void CAME_UpdateAuthorState(CameState *state) {
 void CAME_UpdateAuthorState(CameTaskDataPrefix *state) {
 #endif
     int32_t selected;
-    if (!CAME_HasScriptedCameraControl() && !CAME_IsProtectedAuthorState(state->previousAuthorState) && state->pendingState) {
-        if (state->pendingState == 1)
-            selected = 17;
-    } else {
+#if SHENMUE_IS_S1
+    if (SCNC_GetCurrentActionType() || ((int32_t)(FILM_GetExtent(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask))) ||
+        CAME_IsProtectedAuthorState(state->previousAuthorState)) {
+#else
+    if (CAME_HasScriptedCameraControl() || CAME_IsProtectedAuthorState(state->previousAuthorState)) {
+#endif
         selected = state->previousAuthorState;
+    } else {
+        switch (state->pendingState) {
+        case 0:
+            selected = state->previousAuthorState;
+            break;
+        case 1:
+            selected = 17;
+            break;
+        }
     }
     if (state->authorState != selected) {
         if (state->authorState == 17) {
@@ -81,12 +76,50 @@ void CAME_UpdateAuthorState(CameTaskDataPrefix *state) {
         state->authorState = selected;
         state->flags |= 1U;
 #if SHENMUE_IS_S1
-        if (selected == 6 || selected == 8) {
-            const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-            control->ryo->renderOpacity = 1.0f;
+        switch (selected) {
+        case 6:
+        case 8:
+            ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo->renderOpacity = 1.0f;
+            break;
         }
 #endif
     }
 }
+
+#if SHENMUE_IS_S1
+void SetNewAuthorGameState(int32_t state) {
+    CameState *camera;
+    SRCH_ReleaseLockOnCamera();
+    camera = &g_cameState;
+    camera->previousAuthorState = state;
+    CAME_UpdateAuthorState(camera);
+}
+
+void ApplyPendingGameState(int32_t state) {
+    CameState *const camera = &g_cameState;
+    camera->pendingState = state;
+    CAME_UpdateAuthorState(camera);
+}
+#else
+void ApplyPendingGameState(int32_t value) {
+    CameTaskDataPrefix *const state = CAME_GetTaskData();
+    state->pendingState = value;
+    CAME_UpdateAuthorState(state);
+}
+
+void SetNewAuthorGameState(int32_t state) {
+    CameTaskDataPrefix *work;
+    SRCH_ReleaseLockOnCamera();
+    work = CAME_GetTaskData();
+    work->previousAuthorState = state;
+    CAME_UpdateAuthorState(work);
+    switch (state) {
+    case 6:
+    case 7:
+    case 9:
+        g_playerDiagonalWalkStartsEnabled = 0;
+    }
+}
+#endif
 
 #endif

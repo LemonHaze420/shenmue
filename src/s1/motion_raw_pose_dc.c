@@ -11,12 +11,30 @@
 #include "s1/motion_update_dc.h"
 #include <mathf.h>
 
+void MOTN_ResolveRawFrame(MotionInformationPrefix *motion, MotionRawFrameContext *context) {
+    context->fraction = motion->cameraPresetMetric - (float)(int32_t)motion->cameraPresetMetric;
+    context->referenceFraction = motion->previousMotionRate - (float)(int32_t)motion->previousMotionRate;
+    if (motion->secondaryNodeId)
+        context->secondaryNodeId = (uint8_t)motion->secondaryNodeId;
+    else
+        context->secondaryNodeId = 0xffU;
+    context->flags = 0;
+    context->headLookPrevious = motion->headLookAnglePrevious;
+    context->headLookBlendTimer = motion->headLookBlendTimer;
+    MOTN_ResolveRawWords(context, motion->currentAnimationId, (int32_t)motion->cameraPresetMetric, 0);
+    MOTN_ResolveRawWords(context, motion->secondaryAnimationId, (int32_t)motion->secondaryFrameTimer, 1);
+    MOTN_ResolveRawRecords(context, motion->currentAnimationId, (int32_t)motion->cameraPresetMetric);
+    MOTN_ResolveRawReferenceRecords(context, motion->currentAnimationId, (int32_t)motion->previousMotionRate);
+    MOTN_ResolveRawPreviousWords(context, motion->requestedAnimationId, (int32_t)motion->previousFrameTimer);
+    context->entityYaw = motion->rootRotation.y;
+}
+
 static int32_t EvaluateRawPose(MotionInformationPrefix *motion, MotionNodeRuntime *root, int8_t stage) {
     MotionRawFrameContext context;
     g_motnRawIKFlag = 0;
     g_motnMirror = (g_pMotion->motionFlags & 0x20000U) != 0;
 
-    MOTN_ResolveRawFrame(&context, motion, 0);
+    MOTN_ResolveRawFrame(motion, &context);
     MOTN_ReadRawRootPosition(motion, &context);
     context.rootPosition.x *= root->timeScale;
     context.rootPosition.y *= root->timeScale;
@@ -89,7 +107,7 @@ static int32_t EvaluateRawBlendPose(MotionInformationPrefix *motion, MotionNodeR
     g_motnRawIKFlag = 0;
     g_motnMirror = (g_pMotion->motionFlags & 0x20000U) != 0;
 
-    MOTN_ResolveRawFrame(&context, motion, 0);
+    MOTN_ResolveRawFrame(motion, &context);
     MOTN_ReadRawRootPosition(motion, &context);
     context.rootPosition.x *= active->timeScale;
     context.rootPosition.y *= active->timeScale;

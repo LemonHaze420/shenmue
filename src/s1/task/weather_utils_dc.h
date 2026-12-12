@@ -27,7 +27,8 @@ void Weather_UpdateColourRamp(uint32_t colour);
 void EFFE_SetRainParticleSize(float width, float height);
 void EFFE_SetRippleParticleSize(float size);
 void EFFE_SetRainEffectVectors(const Vector3 *velocity, const Vector3 *range);
-void EFFE_ApplyWccpClipQuad(uint32_t setIndex, uint32_t mask, const Vector2 *corners, float minimumY, float maximumY);
+void EFFE_AttachWeatherWindData();
+void Weather_SetForcedWindValue(float intensity);
 
 void EFFE_ScriptWeatherUtilsForFIXC(ScenarioContext *context, void *rawParams);
 void EFFE_FreeWeatherFixc(WeatherFixc *weather);
@@ -56,14 +57,17 @@ void EFFE_SetRippleParticleSize(float size);
 void EFFE_AttachWindData(void *wind);
 void EFFE_DetachWindData(void *wind);
 void EFFE_DetachWeatherWindData();
-void EFFE_SetRainClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetSnowClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetWindClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetSecondaryClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 
 void EFFE_SetRainEffectVectors(const Vector3 *velocity, const Vector3 *range);
 void EFFE_SetSnowVectors(const Vector3 *velocity, const Vector3 *range);
 
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+void EFFE_SetRainClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+void EFFE_SetSnowClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+void EFFE_SetWindClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 #endif
 
 #endif

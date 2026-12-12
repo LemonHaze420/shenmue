@@ -7,12 +7,16 @@ struct WeatherLightingSample {
     Vector3 direction;
     Vector4 colour;
     float ambient, intensity;
-    uint32_t particleColours[3];
+    struct {
+        uint32_t rain, snow, ripple;
+    } particleColours;
 };
 struct WeatherFogSample {
     Vector3 parameters;
     uint32_t colour;
-    uint32_t cloudColours[2];
+    struct {
+        uint32_t corners01, corners23;
+    } cloudColours;
 };
 struct WeatherSample {
     int32_t seconds;

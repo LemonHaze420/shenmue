@@ -3,6 +3,30 @@
 
 extern int32_t g_sceneId;
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#include "s1/task/cdtt_retail_dc.h"
+
+void ResetScenarioProgress();
+void ResetFrontendPublishedState();
+
+void InternalInit() {
+    CDTT_SetMode(TitleOrIntroDateSetup);
+    ResetSceneClock();
+}
+
+void ResetSceneClock() {
+    CDTT_SetMode(GameplayDateSetup);
+    TIME_ResetDateTime(0);
+    TIME_ResetDateTime(1);
+    TIME_ResetDateTime(2);
+    g_timeMultiplier = 2.0f;
+    g_newCycleTime = 0.0f;
+    g_cycleTimeMultiplier = 0.5f;
+    ResetScenarioProgress();
+    ResetFrontendPublishedState();
+}
+#endif
+
 #if SHENMUE_IS_DEMO || (SHENMUE_IS_DC && SHENMUE_IS_S1)
 void TIME_ResetDateTime(int8_t index) {
     (*(GameDateTime (*)[3])(&g_currentDateTime))[index].year = 86;
@@ -146,7 +170,22 @@ void IncrementDateTimeByDays(GameDateTime *dateTime, int16_t days) {
 }
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_DEMO)
+#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
+
+DateComparisonResult CompareDates(SHEN_CONST GameDateTime *first, SHEN_CONST GameDateTime *second) {
+    DateComparisonResult result = lessThan;
+    if (((int8_t)(first->year)) >= ((int8_t)(second->year)) && ((int8_t)(first->month)) >= ((int8_t)(second->month)) &&
+        ((int8_t)(first->day)) >= ((int8_t)(second->day)) && ((int8_t)(first->hours)) >= ((int8_t)(second->hours)) &&
+        ((int8_t)(first->minutes)) >= ((int8_t)(second->minutes))) {
+        if (first->seconds == second->seconds)
+            result = equal;
+        else if (((int8_t)(first->seconds)) > ((int8_t)(second->seconds)))
+            result = greaterThan;
+    }
+    return result;
+}
+
+#else
 
 DateComparisonResult CompareDates(SHEN_CONST GameDateTime *first, SHEN_CONST GameDateTime *second) {
     int32_t firstDate;
@@ -231,7 +270,7 @@ void TIME_ApplyDateRange(GameDateTime *current, const GameDateTime *maximum, uin
         g_shouldTimeAdvance = 1;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
 DateComparisonResult TIME_CompareWithCurrentDate(const GameDateTime *date) {
     GameDateTime *const temporary = &g_temporaryDateTime;

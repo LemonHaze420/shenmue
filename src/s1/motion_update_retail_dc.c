@@ -111,9 +111,7 @@ void MOTN_UpdateRootMotionDelta(MotionInformationWork *motion) {
     motion->rootWorldPosition.y = ((MotionNodeRuntime *)(motion->activeNodes))->transform->rows[3].y;
     motion->rootWorldPosition.z = ((MotionNodeRuntime *)(motion->activeNodes))->transform->rows[3].z;
     delta = &motion->rootMotionDelta;
-    delta->z = 0.0f;
-    delta->y = 0.0f;
-    delta->x = 0.0f;
+    delta->x = delta->y = delta->z = 0.0f;
     euler = &motion->entityEuler;
     if (!euler->x && !euler->z && !(motion->motionFlags & 0x1000000U)) {
         if (motion->motionFlags & 0x10U) {

@@ -16,27 +16,25 @@ float g_maxHandRotationBlend = 0.0f;
 #else
 #endif
 
-bool MOTN_IsAnimationUnavailable(uint16_t animationId) {
-    const MotnAnimationHeader *animation;
-    if (!animationId)
-        return false;
-    animation = MOTN_GetDataForAnimId(animationId);
-    return animation && animation->sourceRig == 0xffffU;
+#if SHENMUE_IS_S1
+void MOTN_FreeFileNode(BaseMotionFile *node) {
+    int32_t index;
+    for (index = 1; index < (int32_t)(sizeof(g_baseMotionFiles) / sizeof(g_baseMotionFiles[0])); ++index) {
+        if (node == &g_baseMotionFiles[(int16_t)index])
+            break;
+    }
+    if (index == (int32_t)(sizeof(g_baseMotionFiles) / sizeof(g_baseMotionFiles[0])))
+        return;
+    node = &g_baseMotionFiles[(int16_t)index];
+    node->handle = 0xffffffffU;
+    node->data = nullptr;
+    node->firstAnimation = 0;
+    node->endAnimation = 0;
+    node->previous = nullptr;
+    node->next = nullptr;
+    node->dataSize = 0;
 }
-
-void *UNFO_AllocateZeroedMemory(uint32_t size) {
-    uint32_t *words;
-    uint32_t index;
-    void *const memory = HLib_AllocMemBlock(size, SHEN_NAME_VALUE(TASK_UNFO));
-    words = ((uint32_t *)(memory));
-    for (index = 0; index < (size >> 2); ++index)
-        words[index] = 0;
-    return memory;
-}
-
-void UNFO_FreeMemory(void *memory) {
-    HLib_FreeTaskDataDefault(((TaskData *)(memory)));
-}
+#endif
 
 void MOTN_InitializeMapState() {
 #if SHENMUE_IS_S1
@@ -62,6 +60,14 @@ void MOTN_InitializeMapState() {
 #endif
 }
 
+bool MOTN_IsAnimationUnavailable(uint16_t animationId) {
+    const MotnAnimationHeader *animation;
+    if (!animationId)
+        return false;
+    animation = MOTN_GetDataForAnimId(animationId);
+    return animation && animation->sourceRig == 0xffffU;
+}
+
 int32_t MOTN_FindFileHandleForAnimId(uint16_t animationId) {
     MotnFileNode *node = g_baseMotionFile;
     do {
@@ -76,13 +82,7 @@ int32_t MOTN_FindFileHandleForAnimId(uint16_t animationId) {
 
 int32_t MOTN_ReadMOTNHeader(void *motionData) {
     MotnFileNode *tail = g_baseMotionFile;
-#if SHENMUE_IS_S1
     MotnFileNode *node;
-#endif
-#if SHENMUE_IS_S1
-#else
-    MotnFileNode *node;
-#endif
     while (tail->next)
         tail = tail->next;
 #if SHENMUE_IS_S1
@@ -119,25 +119,33 @@ int32_t MOTN_LoadFromDirectory(const char *directory, const char *filename) {
 
 int32_t ReallocateUNFO(int32_t handle) {
     MotnFileNode *node;
+    MotnFileNode *link;
     if (!handle)
         return 0;
     node = g_baseMotionFile;
     while (node->handle != ((uint32_t)(handle))) {
-        node = node->next;
-        if (!node)
+        if (!node->next)
             return 0;
+        node = node->next;
     }
 #if SHENMUE_IS_S1
     memset(node->data, 0, node->dataSize);
 #endif
     UNFO_FreeMemory(node->data);
-    if (node->next)
-        node->next->previous = node->previous;
-    if (node->previous)
-        node->previous->next = node->next;
+    link = node->next;
+    if (link)
+        link->previous = node->previous;
+    link = node->previous;
+    if (link)
+        link->next = node->next;
     g_registeredMotionFileBytes -= node->dataSize;
 #if SHENMUE_IS_S1
-    MOTF_RegisterInvalidatedRange(node->firstAnimation, node->endAnimation);
+    while (g_invalidatedMotionRange)
+        g_invalidatedMotionRange = g_invalidatedMotionRange->next;
+    g_invalidatedMotionRange = (InvalidatedMotionRange *)UNFO_AllocateZeroedMemory(sizeof(InvalidatedMotionRange));
+    g_invalidatedMotionRange->endAnimId = node->endAnimation;
+    g_invalidatedMotionRange->firstAnimId = node->firstAnimation;
+    g_invalidatedMotionRange->next = nullptr;
     MOTN_FreeFileNode(node);
 #else
     UNFO_FreeMemory(node);
@@ -147,24 +155,32 @@ int32_t ReallocateUNFO(int32_t handle) {
 
 int32_t AllocateUNFO_2(int32_t handle) {
     MotnFileNode *node;
+    MotnFileNode *link;
     if (!handle)
         return 0;
     node = g_baseMotionFile;
     while (node->handle != ((uint32_t)(handle))) {
-        node = node->next;
-        if (!node)
+        if (!node->next)
             return 0;
+        node = node->next;
     }
 #if SHENMUE_IS_S1
     memset(node->data, 0, node->dataSize);
 #endif
-    if (node->next)
-        node->next->previous = node->previous;
-    if (node->previous)
-        node->previous->next = node->next;
+    link = node->next;
+    if (link)
+        link->previous = node->previous;
+    link = node->previous;
+    if (link)
+        link->next = node->next;
     g_registeredMotionFileBytes -= node->dataSize;
 #if SHENMUE_IS_S1
-    MOTF_RegisterInvalidatedRange(node->firstAnimation, node->endAnimation);
+    while (g_invalidatedMotionRange)
+        g_invalidatedMotionRange = g_invalidatedMotionRange->next;
+    g_invalidatedMotionRange = (InvalidatedMotionRange *)UNFO_AllocateZeroedMemory(sizeof(InvalidatedMotionRange));
+    g_invalidatedMotionRange->endAnimId = node->endAnimation;
+    g_invalidatedMotionRange->firstAnimId = node->firstAnimation;
+    g_invalidatedMotionRange->next = nullptr;
     MOTN_FreeFileNode(node);
 #else
     UNFO_FreeMemory(node);

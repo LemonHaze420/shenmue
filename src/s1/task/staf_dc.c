@@ -4,6 +4,7 @@
 #include "s1/task/staf_dc.h"
 #include "s1/task/film_dc.h"
 #include "s1/boot_dc.h"
+#include "s1/initialization_dc.h"
 #include "s1/file_loader_dc.h"
 #include "s1/render_callbacks_dc.h"
 #include "s1/texture_loader_dc.h"
@@ -14,7 +15,6 @@
 void ReleaseSpriteTexture(int32_t texture);
 void SetAudioScene(uint32_t, uint32_t, const char *);
 int32_t shenExecuteAICACommand(uint32_t command, uint32_t argument, int32_t parameter);
-extern int32_t g_frameStatus;
 
 static void StaffInertCallback(TaskData * unused) {
 }
@@ -118,7 +118,7 @@ void Module_STAF(TaskData * unused) {
     Task *const film = FILM_Init(8);
     RegisterFadeForTask(film, &fade);
     njSetBackColor(0xff080820, 0xff080820, 0xff080820);
-    g_frameStatus = 0;
+    g_bDebugLog = 0;
     HLib_SetCurrentTaskMainCallback(StaffInertCallback);
     {
 Task *const task = HLib_EnqueueTaskWithParameter(StaffQueueSprite, 8, 0, sizeof(StaffTaskData));

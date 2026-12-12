@@ -12,6 +12,9 @@
 #include "platform/dc/sdk_dc.h"
 #include <string.h>
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+extern int32_t g_discTrayIdleFrames;
+#endif
 int32_t g_bDebugLog = 0;
 uint32_t g_bPauseGameTasks = 0;
 int32_t g_systemInitializationFlag = 0;
@@ -76,7 +79,12 @@ void Initialization() {
 #endif
     configureCache(0x105);
     InitializeFrameTiming();
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+    g_discTrayExitFrames = 0;
+    g_discTrayIdleFrames = 0;
+#else
     g_systemInitializationFlag = 0;
+#endif
     displayMode = 9;
     switch (syCblCheck()) {
     case 1:
@@ -122,7 +130,6 @@ void Initialization() {
 }
 
 void Reinit_Shenmue() {
-    uint32_t status;
     volatile uint8_t *const timerStart = ((volatile uint8_t *)(kTimerStartRegister));
     *timerStart = ((uint8_t)(*timerStart & 0xfeU));
     *((volatile uint32_t *)(kTimerConstantRegister)) = UINT32_MAX;
@@ -151,15 +158,11 @@ void Reinit_Shenmue() {
     njSetBackColor(0xff000000, 0xff000000, 0xff000000);
     InitializeLightState();
     SubmitFrame();
-    status = get_cr();
-    status = (status & ~0xf0U) | 0xf0U;
-    set_cr(status);
+    set_imask(15);
     RegisterInterruptCallback(FrameInterruptCallback);
     RegisterWeatherTaskCallback(WeatherTaskCallback);
     ConfigureCpuCache(0x105);
-    status = get_cr();
-    status &= ~0xf0U;
-    set_cr(status);
+    set_imask(0);
     InitializeInputSlots();
     InitializeAicaForNotebook();
     InitializeStreamedAudio();

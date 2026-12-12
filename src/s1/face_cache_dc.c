@@ -11,6 +11,7 @@
 #include "s1/task/pack_retail_dc.h"
 #else
 #include "s1/task/pack_base_dc.h"
+#include "s1/motion_registry_dc.h"
 #endif
 #include <string.h>
 int strcasecmp(const char *left, const char *right);
@@ -44,8 +45,10 @@ void FACE_ReleaseTableBindings(int32_t cacheIndex, uint8_t releaseAllocation) {
         if (releaseAllocation) {
 #if SHENMUE_IS_S1
             HLib_DisableTokenCheck(g_faceTableFiles[((uint8_t)(cacheIndex))]);
-#endif
             HLib_FreeTaskDataDefault(((TaskData *)(g_faceTableFiles[((uint8_t)(cacheIndex))])));
+#else
+            UNFO_FreeMemory(g_faceTableFiles[(uint8_t)cacheIndex]);
+#endif
         }
         g_faceTableFiles[((uint8_t)(cacheIndex))] = nullptr;
         bindings = ((uint32_t *)(((SHEN_BYTE *)(g_faceTableBindings)) + ((uint8_t)(((uint32_t)(cacheIndex)) * 20U))));

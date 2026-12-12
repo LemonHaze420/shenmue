@@ -138,7 +138,7 @@ extern const int32_t kSicnSpriteIds[7];
 extern const int16_t kSicnWidths[7];
 extern const int16_t kSicnHeights[7];
 extern const float kSicnScales[7];
-int32_t UI_SICNQuery(int8_t mode);
+int32_t UI_SICNQuery(uint8_t mode);
 void UI_SICNSetState(uint32_t state, int8_t policy);
 void UI_SICNEnqueue(uint32_t state, int8_t policy);
 void UI_SICNClearAll();

@@ -34,17 +34,17 @@ SHEN_INLINE constexpr ForkliftDriveProfile kPlayerForkliftDriveProfile = { 6553,
      109,
      0.0029f,
      0.18499999f,
-     -0.089999996f,
-     -0.007999999f,
-     -0.0039999997f,
-     0.48839998f,
-     0.39071998f,
+     -0.09f,
+     -0.008f,
+     -0.004f,
+     0.4884f,
+     0.39072f,
      1.28f};
 #else
 SHEN_INLINE constexpr ForkliftDriveProfile kPlayerForkliftDriveProfile = {
-    6553, 291, 163, 0.0048999996f, 0.30549997f, -0.13f, -0.009f, -0.0045f, 0.48839998f, 0.39071998f, 1.28f};
-extern const ForkliftDriveProfile kDefaultForkliftDriveProfile;
+    6553, 291, 163, 0.0048999996f, 0.3055f, -0.13f, -0.009f, -0.0045f, 0.4884f, 0.39072f, 1.28f};
 #endif
+extern const ForkliftDriveProfile kDefaultForkliftDriveProfile;
 #define COMPONENT_FLMW ((shen_name)(SHEN_NAME4('F', 'L', 'M', 'W')))
 #define FORKLIFT_LOAD_IDS ((shen_name)(SHEN_NAME4('F', 'O', 'K', 'N')))
 #define kForkliftPlayerId ((shen_name)(SHEN_NAME4('A', 'K', 'I', 'R')))
@@ -70,7 +70,7 @@ struct ForkliftWork {
     int8_t attachedLoadState;
     SHEN_BYTE retained35;
     int8_t forkHeightLerpDone;
-    uint8_t stopOnGoalArrival;
+    int8_t stopOnGoalArrival;
     uint8_t goalDriveMode;
     SHEN_BYTE retained39[3];
     float throttleDelta;
@@ -81,7 +81,8 @@ struct ForkliftWork {
     shen_name *followerLoadIds;
     shen_name pendingLoadCandidateId;
     uint8_t forkHeightMoveState;
-    SHEN_BYTE retained59[3];
+    SHEN_BYTE retained59;
+    int16_t retained5a;
     uint32_t inputMask;
     uint8_t loadActionBlockState;
     int8_t suppressHelperActors;
@@ -184,7 +185,7 @@ struct ForkliftWork {
     shen_name ownerCharacter;
     int8_t attachedLoadState;
     int8_t forkHeightLerpDone;
-    uint8_t stopOnGoalArrival;
+    int8_t stopOnGoalArrival;
     uint8_t goalDriveMode;
     uint8_t interactionProfile;
     uint8_t sideMode;
@@ -241,11 +242,9 @@ struct ForkliftWork {
 
 
 float MapProbe_UpdateIntersectionStateAtPoint(const Vector3 *position);
-void AllocFLMW(Character *character);
 ForkliftWork *FLMW_GetWork(Character *character);
-void FLMW_Callback(Character *character, void *work);
 void flmwProcessShadowCallback(Character *character);
-void flmwDetachChildChainPreserveWorldYaw(Character *character);
+void flmwDetachChildChainPreserveWorldYaw(Character *character, ForkliftWork *work);
 void flmwApplyOwnerPosRot(Character *character, ForkliftWork *work);
 extern uint8_t g_flmwPlayerDriveActive;
 extern uint8_t g_flmwForwardInputPressed;
@@ -289,6 +288,8 @@ void CAME_SetFieldOfView(int32_t fieldOfView);
 void CAME_ResetFollowCameraNullsub();
 void LGHT_SetSelectionCapacity(uint32_t count);
 #endif
+void AllocFLMW(Character *character);
+void FLMW_Callback(Character *character, void *work);
 void flmwRaiseForkHeightTowardTarget(ScenarioContext *context, ForkliftWork *work, float height);
 void flmwLowerForkHeightTowardTarget(ScenarioContext *context, ForkliftWork *work, float height);
 int32_t flmwDistanceToGoal(Character *character, ForkliftWork *work, float *distance);

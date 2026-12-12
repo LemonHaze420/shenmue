@@ -77,69 +77,74 @@ void MEMO_UpdateModelTextures(Mt5Object *model, NotebookTextureBinding *textures
 
 PackModel *MEMO_LoadModel(PakChunkHeader *file, NotebookTextureBinding *textures, int32_t *stripTextures) {
     Mt5Object *model = nullptr;
-#if SHENMUE_IS_S1
-    int32_t textureCount = 0;
-#else
     int32_t textureCount;
-#endif
-    const NotebookTextureBinding *textureList;
+    NotebookTextureBinding *textureList;
 #if SHENMUE_IS_S1
     int32_t surfaces[kStandaloneTextureIdCount];
 #else
-    int32_t surfaces[1537];
+    int32_t surfaces[1536];
 #endif
     PakChunkHeader *chunk = file;
-    SHEN_BYTE *const base = ((SHEN_BYTE *)(file));
+    PackModel *result;
+    uint32_t bytes;
     for (;;) {
-        const uint32_t value = ((const uint32_t *)(chunk))[2];
-        if (chunk->tag == MT5_TEXD) {
-            textureCount = ((int32_t)(value));
-        } else if (chunk->tag == MT5_PTRL) {
+        switch (chunk->tag) {
+        case MT5_HRCM:
+            model = (Mt5Object *)((SHEN_BYTE *)file + ((const uint32_t *)chunk)[2]);
+            break;
+        case MT5_TEXD:
+            textureCount = ((const int32_t *)chunk)[2];
+            break;
+        case MT5_TEXN: {
             int32_t index;
-            const uint32_t *const relocations = ((const uint32_t *)(chunk)) + 3;
-            for (index = 0; index < ((int32_t)(value)); ++index) {
-                uintptr_t *const field = ((uintptr_t *)(base + relocations[index]));
-                if (*field)
-                    *field += ((uintptr_t)(base));
+            PakChunkHeader *texture = chunk;
+            int32_t *surface = surfaces;
+            for (index = 0; index < textureCount; ++index) {
+                chunk = texture;
+                *surface++ = LoadTEXN(texture);
+                texture = (PakChunkHeader *)((SHEN_BYTE *)chunk + chunk->size);
             }
-        } else if (chunk->tag == MT5_TEXL) {
-            textureList = ((const NotebookTextureBinding *)(base + value));
-        } else if (chunk->tag == MT5_HRCM) {
-            model = ((Mt5Object *)(base + value));
-        } else if (chunk->tag == MT5_TEXN) {
+            break;
+        }
+        case MT5_TEXL:
+            textureList = (NotebookTextureBinding *)((SHEN_BYTE *)file + ((const uint32_t *)chunk)[2]);
+            break;
+        case MT5_PTRL: {
+            int32_t index;
+            const int32_t count = ((const int32_t *)chunk)[2];
+            const uint32_t *offset = (const uint32_t *)chunk + 3;
+            for (index = 0; index < count; ++index, ++offset) {
+                uintptr_t *const field = (uintptr_t *)((SHEN_BYTE *)file + *offset);
+                if (*field)
+                    *field += (uintptr_t)file;
+            }
+            break;
+        }
+        }
+        if (chunk->tag == MT5_PTRL) {
             int32_t index;
             for (index = 0; index < textureCount; ++index) {
-                surfaces[index] = LoadTEXN(chunk);
-                if (index + 1 < textureCount)
-                    chunk = ((PakChunkHeader *)(((SHEN_BYTE *)(chunk)) + chunk->size));
+                textures[index].texture = textureList[index].texture;
+                textures[index].idLow = textures[index].texture[0];
+                textures[index].idHigh = textures[index].texture[1];
             }
-        }
-        if (chunk->tag == MT5_PTRL)
+            if (textureCount) {
+                MEMO_CopyStripTextures(model, stripTextures, 0, 0);
+                MT5_InitializeModelBindings(model, textureList, textureCount);
+            }
             break;
-        chunk = ((PakChunkHeader *)(((SHEN_BYTE *)(chunk)) + chunk->size));
+        }
+        chunk = (PakChunkHeader *)((SHEN_BYTE *)chunk + chunk->size);
     }
-    {
-    int32_t index = 0;
-    for (; index < textureCount; ++index) {
-        textures[index].texture = textureList[index].texture;
-        textures[index].idLow = textures[index].texture[0];
-        textures[index].idHigh = textures[index].texture[1];
-    }
-    }
-    if (textureCount) {
-        MEMO_CopyStripTextures(model, stripTextures, 0, 0);
-        MT5_InitializeModelBindings(model, ((NotebookTextureBinding *)(textureList)), textureCount);
-    }
-    {
-    PackModel *const result = ((PackModel *)(HLib_AllocHeapMemBlock(((uint32_t)(textureCount * 4 + 16)), SHEN_NAME_VALUE(MT5_MAI))));
+    bytes = (uint32_t)textureCount * sizeof(int32_t);
+    result = (PackModel *)HLib_AllocHeapMemBlock(bytes + sizeof(PackModel), SHEN_NAME_VALUE(MT5_MAI));
     result->characterType = 0;
     result->pakf = file;
     result->model = model;
     result->textureCount = textureCount;
     if (textureCount)
-        memcpy(result + 1, surfaces, ((size_t)(textureCount)) * sizeof(int32_t));
+        memcpy(result + 1, surfaces, bytes);
     return result;
-}
 }
 
 #endif

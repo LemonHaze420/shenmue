@@ -7,8 +7,8 @@
 #include "s1/dynamic_map_dc.h"
 #include "s1/motion_fcv_dc.h"
 #include "s1/motion_manager_dc.h"
-#include "s1/motion_registry_dc.h"
 #include <mathf.h>
+#include "s1/motion_raw_records_dc.h"
 
 void MOTN_ReadRawRootPosition(MotionInformationWork *motion, MotionRawFrameContext *context) {
     Vector3 reference;
@@ -40,22 +40,6 @@ void MOTN_ReadRawRootPosition(MotionInformationWork *motion, MotionRawFrameConte
     }
 }
 
-void MOTN_ResolveRawFrame(MotionInformationWork *motion, MotionRawFrameContext *context) {
-    context->fraction = motion->frameTimer - ((float)(((int32_t)(motion->frameTimer))));
-    context->referenceFraction = motion->frameTimerRef - ((float)(((int32_t)(motion->frameTimerRef))));
-    if (motion->secondaryNodeId)
-        context->secondaryNodeId = ((uint8_t)(motion->secondaryNodeId));
-    else
-        context->secondaryNodeId = 0xffU;
-    context->flags = 0;
-    MOTN_ResolveRawWords(context, motion->currentAnimId, ((int32_t)(motion->frameTimer)), 0);
-    MOTN_ResolveRawWords(context, motion->secondaryAnimId, ((int32_t)(motion->secondaryFrameTimer)), 1);
-    MOTN_ResolveRawRecords(context, motion->currentAnimId, ((int32_t)(motion->frameTimer)));
-    MOTN_ResolveRawReferenceRecords(context, motion->currentAnimId, ((int32_t)(motion->frameTimerRef)));
-    MOTN_ResolveRawPreviousWords(context, motion->requestedAnimId, ((int32_t)(motion->previousFrameTimer)));
-    context->entityYaw = motion->entityEuler.y;
-}
-
 int32_t MOTN_TestRawRootVisibility(motion, context, stage)
 MotionInformationWork *motion;
 MotionRawFrameContext *context;
@@ -66,87 +50,13 @@ int8_t stage;
     position.y = motion->rootPreTranslate.y + context->rootPosition.y;
     position.z = motion->rootPreTranslate.z + context->rootPosition.z;
     context->visible = ((uint8_t)(MT5_TestPrimaryClipSphere(&position, g_motnClipAngle)));
-    if (context->visible)
-        context->flags &= ~2U;
-    else
+    if (!context->visible)
         context->flags |= 2U;
+    else
+        context->flags &= ~2U;
     if (!context->visible && stage >= 2)
         return -1;
     return 0;
-}
-
-void MOTN_ResolveRawSecondaryFrame(MotionInformationWork *motion, MotionRawFrameContext *context) {
-    context->fraction = motion->secondaryFrameTimer - ((float)(((int32_t)(motion->secondaryFrameTimer))));
-    context->referenceFraction = 0.0f;
-    context->flags = 0;
-    MOTN_ResolveRawWords(context, motion->secondaryAnimId, ((int32_t)(motion->secondaryFrameTimer)), 0);
-    MOTN_ResolveRawWords(context, motion->secondaryAnimId, ((int32_t)(motion->secondaryFrameTimer)), 1);
-    MOTN_ResolveRawRecords(context, motion->secondaryAnimId, ((int32_t)(motion->secondaryFrameTimer)));
-    MOTN_ResolveRawReferenceRecords(context, motion->secondaryAnimId, 0);
-    MOTN_ResolveRawPreviousWords(context, motion->secondaryAnimId, 0);
-    context->entityYaw = 0;
-}
-
-void MOTN_ResolveRawWords(MotionRawFrameContext *context, uint16_t animation, int32_t frame, int32_t slot) {
-    const MotnAnimationHeader *const header = MOTN_GetDataForAnimId(animation);
-    if (header) {
-        const SHEN_BYTE *const records = ((const SHEN_BYTE *)(header)) + 0x14;
-        const int32_t last = header->attribute - 1;
-        const int16_t stride = ((int16_t)(header->block2Offset));
-        if (frame >= header->attribute)
-            frame = last;
-        context->currentWords[slot] = ((const int16_t *)(records + stride * frame));
-        if (last > frame)
-            ++frame;
-        context->nextWords[slot] = ((const int16_t *)(records + stride * frame));
-    } else {
-        context->currentWords[slot] = nullptr;
-        context->nextWords[slot] = nullptr;
-    }
-}
-
-void MOTN_ResolveRawPreviousWords(MotionRawFrameContext *context, uint16_t animation, int32_t frame) {
-    const MotnAnimationHeader *const header = MOTN_GetDataForAnimId(animation);
-    if (header)
-        context->previousWords = ((const int16_t *)(((const SHEN_BYTE *)(header)) + 0x0e + ((int16_t)(header->block2Offset)) * frame)) + 3;
-    else
-        context->previousWords = nullptr;
-}
-
-void MOTN_ResolveRawRecords(MotionRawFrameContext *context, uint16_t animation, int32_t frame) {
-    const MotnAnimationHeader *const header = MOTN_GetDataForAnimId(animation);
-    if (header) {
-        const SHEN_BYTE *const records = ((const SHEN_BYTE *)(header)) + 0x0e;
-        const int32_t last = header->attribute - 1;
-        const int16_t stride = ((int16_t)(header->block2Offset));
-        if (frame >= header->attribute)
-            frame = last;
-        context->currentRecord = ((const int16_t *)(records + stride * frame));
-        if (last > frame)
-            ++frame;
-        context->nextRecord = ((const int16_t *)(records + stride * frame));
-    } else {
-        context->currentRecord = nullptr;
-        context->nextRecord = nullptr;
-    }
-}
-
-void MOTN_ResolveRawReferenceRecords(MotionRawFrameContext *context, uint16_t animation, int32_t frame) {
-    const MotnAnimationHeader *const header = MOTN_GetDataForAnimId(animation);
-    if (header) {
-        const SHEN_BYTE *const records = ((const SHEN_BYTE *)(header)) + 0x0e;
-        const int32_t last = header->attribute - 1;
-        const int16_t stride = ((int16_t)(header->block2Offset));
-        if (frame >= header->attribute)
-            frame = last;
-        context->referenceRecord = ((const int16_t *)(records + stride * frame));
-        if (last > frame)
-            ++frame;
-        context->referenceNextRecord = ((const int16_t *)(records + stride * frame));
-    } else {
-        context->referenceRecord = nullptr;
-        context->referenceNextRecord = nullptr;
-    }
 }
 
 void MOTN_ApplyRawRootTransform(MotionInformationWork *motion, SHEN_CONST MotionRawFrameContext *context, MotionNodeRuntime *node) {

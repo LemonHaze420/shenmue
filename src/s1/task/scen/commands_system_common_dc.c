@@ -159,17 +159,7 @@ void Script_CompareDates(ScenarioContext *context, void *params);
 void Script_IncrementDateTimeByNum(ScenarioContext *scenarioContext, void *params);
 
 #else
-void Script_CompareDates(ScenarioContext *context, void *params) {
-    const GameDateTime *const date = ((const GameDateTime *)(*((const uint32_t *)(params))));
-    g_temporaryDateTime.year = date->year;
-    g_temporaryDateTime.month = date->month;
-    g_temporaryDateTime.day = date->day;
-    g_temporaryDateTime.hours = date->hours;
-    g_temporaryDateTime.minutes = date->minutes;
-    g_temporaryDateTime.seconds = date->seconds;
-    RecalculateDayInTheWeek(&g_temporaryDateTime);
-    context->stack->accumulator = ((uint8_t)(CompareDates(&g_currentDateTime, &g_temporaryDateTime)));
-}
+DateComparisonResult TIME_CompareWithCurrentDate(const GameDateTime *date);
 
 void Script_IncrementDateTimeByNum(ScenarioContext *scenarioContext, void *params) {
     IncrementDateTimeByDays(&(g_currentDateTime), ((int16_t)(*((const uint32_t *)(params)))));
@@ -289,40 +279,39 @@ void Script_GetScriptedCameraState(ScenarioContext *context, void *unused) {
 #if SHENMUE_IS_S1
 void Script_SetCameraSettings(ScenarioContext *context, void *params) {
     float previous = 0.0f;
-    const float *const value = ((const float *)(params)) + 1;
     switch (*((const uint32_t *)(params))) {
     case 0:
-        if (*value < 0.0f) {
+        if (((const float *)(params))[1] < 0.0f) {
             previous = CAME_SetPlayerFollowDistance(0.0f);
             CAME_SetPlayerFollowDistance(previous);
         } else {
-            previous = CAME_SetPlayerFollowDistance(*value);
+            previous = CAME_SetPlayerFollowDistance(((const float *)(params))[1]);
         }
         break;
     case 1:
-        if (*value < 0.0f) {
+        if (((const float *)(params))[1] < 0.0f) {
             previous = CAME_SetPlayerFollowHeight(0.0f);
             CAME_SetPlayerFollowHeight(previous);
         } else {
-            previous = CAME_SetPlayerFollowHeight(*value);
+            previous = CAME_SetPlayerFollowHeight(((const float *)(params))[1]);
         }
         break;
     case 2:
-        if (*value < 0.0f) {
+        if (((const float *)(params))[1] < 0.0f) {
             previous = CAME_SetPlayerFollowAngle(0.0f);
             CAME_SetPlayerFollowAngle(previous);
         } else {
-            previous = CAME_SetPlayerFollowAngle(*value);
+            previous = CAME_SetPlayerFollowAngle(((const float *)(params))[1]);
         }
         break;
     case 3:
-        CAME_FollowDistanceNullsub(((float)(*((const int32_t *)(value)))) / 30.0f);
+        CAME_FollowDistanceNullsub(((float)(((const int32_t *)(params))[1])) / 30.0f);
         break;
     case 4:
-        CAME_FollowTargetNullsub(*((const int32_t *)(value)));
+        CAME_FollowTargetNullsub(((const int32_t *)(params))[1]);
         break;
     case 6:
-        CAME_SetFollowBlendRate(((float)(*((const int32_t *)(value)))) / 100.0f);
+        CAME_SetFollowBlendRate(((float)(((const int32_t *)(params))[1])) / 100.0f);
         break;
     }
     SCEN_WriteAccumulatorFloat(context, previous);
@@ -376,19 +365,18 @@ void Script_SetCameraSettings(ScenarioContext *context, void *params) {
 
 void Script_LODUtils(ScenarioContext *context, void *params) {
     float previous;
-    const uint32_t *const words = ((const uint32_t *)(params));
 
     switch (*((const uint32_t *)(params))) {
     case 0:
         previous = CAME_GetPrimaryLodDistance();
-        CAME_SetPrimaryLodDistance(*((const float *)(words) + 1));
+        CAME_SetPrimaryLodDistance(((const float *)(params))[1]);
         break;
     case 1:
         previous = CAME_GetPrimaryLodDistance();
         break;
     case 2:
         previous = CAME_GetSecondaryLodDistance();
-        CAME_SetSecondaryLodDistance(*((const float *)(words) + 1));
+        CAME_SetSecondaryLodDistance(((const float *)(params))[1]);
         break;
     case 3:
         previous = CAME_GetSecondaryLodDistance();
@@ -396,7 +384,7 @@ void Script_LODUtils(ScenarioContext *context, void *params) {
 #if SHENMUE_IS_S1
     case 4:
         previous = CAME_GetTertiaryLodDistance();
-        CAME_SetTertiaryLodDistance(*((const float *)(words) + 1));
+        CAME_SetTertiaryLodDistance(((const float *)(params))[1]);
         break;
     case 5:
         previous = CAME_GetTertiaryLodDistance();
@@ -690,7 +678,7 @@ void Script_GetCPCTFlags(ScenarioContext *context, void *params) {
 void Script_ryoSleepUtils(ScenarioContext *context, void *params) {
     switch (((const uint32_t *)(params))[0]) {
     case 0:
-        SCEN_WriteAccumulatorWord(context, g_characterControlFlags ? 0xffffffffU : 0U);
+        SCEN_WriteAccumulatorWord(context, GetCharacterInitializationFlags());
         break;
     case 1:
         SAVE_RestorePlayerHomePosition();
@@ -755,37 +743,11 @@ void Script_ConstructColourPair(ScenarioContext *context, void *params) {
 #endif
 
 void Script_set_val_to_1(ScenarioContext *scenarioContext, void *params) {
-#if SHENMUE_IS_S1
     if (((int32_t *)(params))[1] <= 1) {
         ((int32_t *)(params))[1] = 1;
         ((uint32_t *)(params))[0] += 2;
     }
     FILM_SetExtent(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask, ((int32_t *)(params))[0], ((int32_t *)(params))[1]);
-#else
-    const MapControlData *control;
-    Task *task;
-    uint32_t flags;
-    uint32_t *const words = ((uint32_t *)(params));
-    if (((int32_t)(words[1])) < 2) {
-        words[1] = 1;
-        words[0] += 2;
-    }
-    flags = words[0];
-    control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    task = control->filmTask;
-    {
-TrialFilmTaskData *const work = ((TrialFilmTaskData *)(HLib_GetTaskDataForTask(task)));
-    work->extentStep = 64.0f / ((float)(((int32_t)(words[1]))));
-    work->extentIncreasing = (flags & 1U) != 0;
-    if (flags & 2U)
-        work->extent = work->extentIncreasing ? 64.0f : 0.0f;
-    HLib_ResumeTask(task);
-#endif
-
-#if SHENMUE_IS_S1
-#else
-}
-#endif
 }
 
 #if SHENMUE_IS_S1
@@ -836,11 +798,13 @@ void Script_StartNozomiBikeSeq(ScenarioContext *scenarioContext, void *parameter
 #endif
 
 void Script_shenRequestGameModuleTransition(ScenarioContext *scenarioContext, void *params) {
+    SystemModule module;
     const uint32_t *const words = ((const uint32_t *)(params));
 #if SHENMUE_IS_S1
     CDTT_RecordLeavingArea();
 #endif
-    LoadGameModule(((const int32_t *)(words))[0] < 0 ? SYSTEM_MODULE_VALUE(Credits) : SYSTEM_MODULE_VALUE(Map), ((int32_t)(words[0])), words[1], words[2]);
+    module = ((const int32_t *)(words))[0] < 0 ? SYSTEM_MODULE_VALUE(Credits) : SYSTEM_MODULE_VALUE(Map);
+    LoadGameModule(module, ((int32_t)(words[0])), words[1], words[2]);
 }
 
 #if SHENMUE_IS_S1
@@ -886,23 +850,21 @@ void Script_saveDisplayUtils(ScenarioContext *context, void *params) {
 }
 
 void Script_UpdateForSaveData(ScenarioContext *context, void *params) {
-    int32_t index;
-    index = ((int32_t)(((const uint32_t *)(params))[1]));
     switch (*((const uint32_t *)(params))) {
     case 0:
-        MODU_SetActivityFlag(index);
+        MODU_SetActivityFlag(((const int32_t *)(params))[1]);
         break;
     case 1:
-        MODU_ClearActivityFlag(index);
+        MODU_ClearActivityFlag(((const int32_t *)(params))[1]);
         break;
     case 2:
-        SCEN_WriteAccumulatorWord(context, MODU_GetActivityFlag(index));
+        SCEN_WriteAccumulatorWord(context, MODU_GetActivityFlag(((const int32_t *)(params))[1]));
         break;
     case 3:
-        SAVE_SetGameCounter(index, ((const uint32_t *)(params))[2]);
+        SAVE_SetGameCounter(((const int32_t *)(params))[1], ((const uint32_t *)(params))[2]);
         break;
     case 4:
-        SCEN_WriteAccumulatorWord(context, SAVE_GetGameCounter(index));
+        SCEN_WriteAccumulatorWord(context, SAVE_GetGameCounter(((const int32_t *)(params))[1]));
         break;
     }
 }
@@ -918,14 +880,9 @@ void Script_SetNewDateTimeWrapper(ScenarioContext *scenarioContext, void *params
     TIME_ApplyDateRange(((GameDateTime *)(words[0])), ((const GameDateTime *)(words[1])), words[2]);
 }
 
-#if SHENMUE_IS_S1
-
-void Script_CompareDates(ScenarioContext *context, void *params) 
-{
+void Script_CompareDates(ScenarioContext *context, void *params) {
     SCEN_WriteAccumulatorWord(context, ((uint8_t)(TIME_CompareWithCurrentDate(*((GameDateTime **)(params))))));
 }
-
-#endif
 
 void Script_SetNewDateTime(ScenarioContext *scenarioContext, void *params) {
     SetNewDateTime(&(*((GameDateTime *)(*((const uint32_t *)(params))))));
@@ -1014,11 +971,13 @@ void Script_MathUtils(ScenarioContext *context, void *params) {
         SCEN_WriteAccumulatorFloat(context, RandomFloat() * *((const float *)(first)));
         break;
     case 17: {
-        const Vector3 *const origin = ((const Vector3 *)(*first));
-        Vector3 *const point = ((Vector3 *)(words[3]));
+        const Vector3 *origin;
+        Vector3 *point;
         PushUnitMatrix();
+        origin = ((const Vector3 *)(*first));
         Matrix4x4_preTranslate(origin->x, origin->y, origin->z);
         Matrix4x4_RotateAroundY_Wrapper(((int32_t)(*second)));
+        point = ((Vector3 *)(words[3]));
         Matrix4x4_TransformPoint(point, point);
         Matrix4x4_Pop(1);
         break;
@@ -1097,62 +1056,33 @@ void Script_MathUtils(ScenarioContext *context, void *params) {
 }
 
 void Script_FloatUtils(ScenarioContext *context, void *params) {
-#if SHENMUE_IS_S1
-    const float *const first = ((const float *)(params)) + 1;
-    const float *const second = ((const float *)(params)) + 2;
     switch (((const uint32_t *)(params))[0]) {
     case 0:
-        SCEN_WriteAccumulatorBoolean(context, *first > *second);
+        SCEN_WriteAccumulatorBoolean(context, ((const float *)(params))[1] > ((const float *)(params))[2]);
         break;
     case 1:
-        SCEN_WriteAccumulatorBoolean(context, *first < *second);
+        SCEN_WriteAccumulatorBoolean(context, ((const float *)(params))[1] < ((const float *)(params))[2]);
         break;
     case 2:
-        SCEN_WriteAccumulatorBoolean(context, !(*first < *second));
+        SCEN_WriteAccumulatorBoolean(context, !(((const float *)(params))[1] < ((const float *)(params))[2]));
         break;
     case 3:
-        SCEN_WriteAccumulatorBoolean(context, !(*first > *second));
+        SCEN_WriteAccumulatorBoolean(context, !(((const float *)(params))[1] > ((const float *)(params))[2]));
         break;
     case 4:
-        SCEN_WriteAccumulatorWord(context, ((int32_t)(*first)));
+        SCEN_WriteAccumulatorWord(context, ((int32_t)(((const float *)(params))[1])));
         break;
     case 5:
-        SCEN_WriteAccumulatorWord(context, Shenmue_Atan2Fixed(*first, *second));
-        break;
-    case 6:
-        SCEN_WriteAccumulatorWord(context, ((int32_t)(RandomFloat() * ((float)(*((const int32_t *)(first)))))));
-        break;
-    }
+#if SHENMUE_IS_S1
+        SCEN_WriteAccumulatorWord(context, Shenmue_Atan2NegatedFixed(((const float *)(params))[1], ((const float *)(params))[2]));
 #else
-    float first;
-    float second;
-    const uint32_t *const words = ((const uint32_t *)(params));
-    first = *((const float *)(params) + 1);
-    second = *((const float *)(params) + 2);
-    switch (words[0]) {
-    case 0:
-        SCEN_WriteAccumulatorBoolean(context, second < first);
-        break;
-    case 1:
-        SCEN_WriteAccumulatorBoolean(context, first < second);
-        break;
-    case 2:
-        SCEN_WriteAccumulatorBoolean(context, !(first < second));
-        break;
-    case 3:
-        SCEN_WriteAccumulatorBoolean(context, !(second < first));
-        break;
-    case 4:
-        SCEN_WriteAccumulatorWord(context, ((int32_t)(first)));
-        break;
-    case 5:
-        SCEN_WriteAccumulatorWord(context, Shenmue_Atan2Fixed(first, second));
+        SCEN_WriteAccumulatorWord(context, Shenmue_Atan2Fixed(((const float *)(params))[1], ((const float *)(params))[2]));
+#endif
         break;
     case 6:
-        SCEN_WriteAccumulatorWord(context, ((int32_t)(RandomFloat() * ((float)(((int32_t)(first)))))));
+        SCEN_WriteAccumulatorWord(context, ((int32_t)(RandomFloat() * ((float)(((const int32_t *)(params))[1])))));
         break;
     }
-#endif
 }
 
 #if SHENMUE_IS_S1

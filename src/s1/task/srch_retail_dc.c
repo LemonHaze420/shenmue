@@ -307,8 +307,7 @@ int32_t SRCH_GetScriptedFocusIdentifier() {
     case SHEN_NAME_VALUE(SEARCH_AREA_JABE):
     case SHEN_NAME_VALUE(SEARCH_AREA_DCBN):
     case SHEN_NAME_VALUE(SEARCH_AREA_MKYU):
-        identifier = GetScenarioFlagOrStat(15, 7);
-        if (!identifier)
+        if (!(identifier = GetScenarioFlagOrStat(15, 7)))
             identifier = -1;
         break;
     default:

@@ -64,20 +64,19 @@ void TELM_GetDialFollowPosition(TelephoneWork *work, Vector3 *output, const Vect
     Vector3i rotation;
     Vector3 position;
     uint32_t angle;
-    Mt5Object *const parent = shenGetNodeByChildIdx(work->hmdl, 1)->parent;
-    Matrix4x4_Push(nullptr);
-    njUnitMatrix(nullptr);
+    Mt5Object *parent = shenGetNodeByChildIdx(work->hmdl, 1);
+    parent = parent->parent;
+    PushUnitMatrix();
 
     MT5_GetNodeMatrix(&matrix, work->hmdl, parent);
-    njTranslate(nullptr, input->x, input->y, input->z);
-
+    Matrix4x4_preTranslate(input->x, input->y, input->z);
     GetTranslation(&position);
-    angle = ((uint32_t)(yaw + 0x4444));
-    position.x = SHEN_FMA(0.032999997f, njCos(((int32_t)(angle))), position.x);
-    position.z = SHEN_FMA(0.032999997f, njSin(((int32_t)(angle))), position.z);
+    angle = ((uint32_t)(yaw)) + 0x4444U;
+    position.x += CosFixed(((int32_t)(angle))) * 0.032999997f;
+    position.z += SinFixed(((int32_t)(angle))) * 0.032999997f;
 
     Matrix4x4_ExtractEulerAngles(&matrix, &rotation);
-    MATRIX_CALL(RotateAroundX_Wrapper)(((uint16_t)(rotation.x)));
+    MATRIX_CALL(RotateAroundX_Wrapper)(rotation.x);
     MATRIX_TRANSFORM_POINT(position, *output);
     MATRIX_CALL(Pop)(1);
 }

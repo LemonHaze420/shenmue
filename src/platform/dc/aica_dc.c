@@ -341,11 +341,7 @@ int32_t SOND_WriteStreamChunk(const uint32_t *data) {
 }
 
 int32_t SOND_PollBankUpload() {
-#if SHENMUE_IS_S1
     int32_t word;
-#else
-    uint32_t word;
-#endif
     uint32_t mode;
     switch ((uint8_t)g_aicaBankUploadState) {
     case 0:
@@ -378,11 +374,7 @@ int32_t SOND_PollBankUpload() {
         g_aicaBankUploadState++;
     case 4:
         if ((mode = g_aicaBankUploadState & 0xff00) == 0) {
-#if SHENMUE_IS_S1
             for (word = 0; word < (int32_t)g_aicaUploadWordsPerFrame; word++) {
-#else
-            for (word = 0; word < g_aicaUploadWordsPerFrame; word++) {
-#endif
                 *g_aicaUploadDestination++ = *g_aicaUploadSource++;
                 if ((g_aicaUploadRemaining -= 4) == 0) {
                     *(volatile uint32_t *)(0xa08000b0) = 1;

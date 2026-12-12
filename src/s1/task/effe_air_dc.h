@@ -49,11 +49,14 @@ struct WeatherAirData {
     WeatherDataEntry *ambient;
     WeatherDataEntry *intensity;
 #endif
-    WeatherColourInterpolation *particleColours[3];
+    WeatherColourInterpolation *rainColour;
+    WeatherColourInterpolation *snowColour;
+    WeatherColourInterpolation *rippleColour;
     WeatherDataEntry *fogNear;
     WeatherDataEntry *fogFar;
     WeatherColourInterpolation *fogColour;
-    WeatherColourInterpolation *cloudColours[2];
+    WeatherColourInterpolation *cloudColour01;
+    WeatherColourInterpolation *cloudColour23;
 };
 
 
@@ -72,15 +75,17 @@ struct WeatherAirData {
 extern const int32_t kWeatherAccumulatedMonthDays[12];
 extern const char kWeatherSkyNames[6][9];
 
-#if SHENMUE_IS_S1
-WeatherColourInterpolation *Weather_AllocateColourInterpolation();
+#if SHENMUE_IS_DEMO
+WeatherDirectionInterpolation *Weather_AllocateDirectionInterpolation();
+void Weather_FreeDirectionInterpolation(void *value);
 #endif
+WeatherColourInterpolation *Weather_AllocateColourInterpolation();
+void Weather_FreeColourInterpolation(void *value);
 WeatherAirData *Weather_AllocateAir(uint32_t lightIndex, const WeatherTableDescriptor *tables, int32_t count);
 void Weather_FreeAir(WeatherAirData *air);
-#if SHENMUE_IS_S1
 void Weather_SetAirDateTime(WeatherAirData *air, int32_t month, int32_t day, int32_t hour, int32_t minute, int32_t second);
-#endif
 #if SHENMUE_IS_DEMO
+Vector4 *Weather_GetInterpolationColour(WeatherColourInterpolation *entry, Vector4 *colour);
 void Weather_PublishAir(WeatherAirData *air);
 #endif
 void Weather_ApplyLightingAndFog(WeatherAirData *air);

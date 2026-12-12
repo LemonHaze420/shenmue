@@ -20,7 +20,7 @@ PadCaptureEntry *g_notebookPadEntry[2] = {nullptr, nullptr};
 int32_t g_notebookLinesHidden = 0;
 extern int8_t g_notebookSavedHelpToken;
 
-uint8_t UI_ICONSystemMenuAllowed();
+int32_t UI_ICONSystemMenuAllowed();
 
 void METK_Callback(TaskData *unused0) {
     if (g_notebookScriptSession && ((uint8_t)(ProcessNotebookStates())))

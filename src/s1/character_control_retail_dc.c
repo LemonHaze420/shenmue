@@ -18,4 +18,10 @@ void ResetCharacterInitializationState() {
     g_characterControlFlags = 0;
 }
 
+int32_t GetCharacterInitializationFlags() {
+    if (g_characterControlFlags)
+        return -1;
+    return 0;
+}
+
 #endif

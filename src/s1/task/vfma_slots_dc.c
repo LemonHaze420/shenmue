@@ -210,7 +210,7 @@ bool vfEnemySlotResetAndRestartCycle_s1(VFMAData *game, VFEnemySlot *slot) {
     case 3:
         if (!vfRestoreInactiveFormation(game, slot))
             return false;
-        --g_pFightStage->groupCounters[team];
+        --g_pFightStage->cooldownByTeam[team];
         slot->unknown0b0 = -1.0f;
         CHAR_SetRenderOpacity(slot->character, 1.0f);
         vfmaAssignHmdlReferences(game, slot);
@@ -252,7 +252,7 @@ uint32_t vfRegisterContactSlot_s1(VFMAData *game, VFEnemySlot *slot) {
     case 3:
         if (!vfRestoreInactiveFormation(game, slot))
             return 99;
-        --g_pFightStage->groupCounters[team];
+        --g_pFightStage->cooldownByTeam[team];
         break;
     default:
         break;
@@ -366,11 +366,11 @@ bool vfTransitionEnemySlotToCooldown(VFMAData *game, VFEnemySlot *slot) {
     slot->tickFrames = 0;
     slot->wave->state = 2;
     g_vfFightRegistry[slot->registryIndex].slot = 2;
-    slot->activityCounter = g_pFightStage->groupCounters[0] + g_pFightStage->groupCounters[1];
+    slot->activityCounter = g_pFightStage->cooldownByTeam[0] + g_pFightStage->cooldownByTeam[1];
     slot->unknown0b0 = 1.0f;
     ((MotionInformationWork *)(slot->motion))->motionFlags |= 8U;
     motion->previousAnimId = 0;
-    ++g_pFightStage->groupCounters[team];
+    ++g_pFightStage->cooldownByTeam[team];
     return true;
 }
 
@@ -390,7 +390,7 @@ bool vfTransitionEnemySlotToInactive_s1(VFMAData *game, VFEnemySlot *slot) {
         --g_pFightStage->activeFightersByTeam[team];
         break;
     case 3:
-        --g_pFightStage->groupCounters[team];
+        --g_pFightStage->cooldownByTeam[team];
         break;
     default:
         break;
@@ -403,7 +403,7 @@ bool vfTransitionEnemySlotToInactive_s1(VFMAData *game, VFEnemySlot *slot) {
     motion->motionFlags &= ~0x400U;
     slot->state = 4;
     slot->tickFrames = 0;
-    ++g_pFightStage->groupCounters[team + 2];
+    ++g_pFightStage->inactiveByTeam[team];
     return true;
 }
 
@@ -643,7 +643,7 @@ void vfUpdateDefeatAndRecycleSlotsOnDownedActors(VFMAData *game) {
 
 void vfUpdateRenderOpacityForAll(VFMAData *game) {
     uint8_t index;
-    if (((uint8_t)(g_pFightStage->groupCounters[0] + g_pFightStage->groupCounters[1])) != game->maxActiveEnemies)
+    if (((uint8_t)(g_pFightStage->cooldownByTeam[0] + g_pFightStage->cooldownByTeam[1])) != game->maxActiveEnemies)
         return;
     for (index = 0; index < g_pFightStage->maxEnemies; ++index) {
         VFEnemySlot *slot = &(g_pFightStage->enemySlots[index]);
@@ -666,7 +666,7 @@ void vfUpdateRenderOpacityForAll(VFMAData *game) {
 }
 
 void vfRecycleExcessDefeatedEnemySlots(VFMAData *game) {
-    if (((uint8_t)(g_pFightStage->groupCounters[0] + g_pFightStage->groupCounters[1])) > game->maxActiveEnemies)
+    if (((uint8_t)(g_pFightStage->cooldownByTeam[0] + g_pFightStage->cooldownByTeam[1])) > game->maxActiveEnemies)
         vfmaRecycleDefeatedEnemySlots(game);
 }
 

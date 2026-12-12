@@ -33,12 +33,16 @@ struct FilmColourInterpolation {
 
 #if SHENMUE_IS_DEMO
 #define TASK_SCFT ((shen_name)(SHEN_NAME4('S', 'C', 'F', 'T')))
-struct TrialFilmTaskData {
-    shen_name token;
-    FilmColourInterpolation interpolation;
+struct TrialFilmExtent {
     int32_t extentIncreasing;
     float extent;
     float extentStep;
+};
+
+struct TrialFilmTaskData {
+    shen_name token;
+    FilmColourInterpolation interpolation;
+    struct TrialFilmExtent transition;
 };
 
 

@@ -46,7 +46,7 @@ void HLTaskFunc_EnqueueMapControlTask(int16_t queue) {
     sprintf(path, "/scene/%02d/%s", ((int)(g_sceneId)), ((const char *)(areaName)));
     LookupDirectoryEntry(path, 0, 0);
     sprintf(path, "/scene/%02d/STREAM", ((int)(g_actNumber)));
-    SelectDiscDirectory(path, 1);
+    ReselectDiscDirectory(path);
     g_mapControlTask = HLib_EnqueueTaskWithParameter(HLTaskFunc_MapControlTask_Callback, queue, 2, sizeof(MapControlData));
     control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
     control->mapInfo = MAPINFO_Load(g_sceneId, g_areaId, g_entryPoint);

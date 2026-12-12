@@ -16,8 +16,9 @@ void UI_ICONSetSystemMenuInputEnabled(int32_t enabled) {
 
 void UI_ICONCaptureInput(int8_t mode) {
 #if SHENMUE_IS_S1
+    PadCaptureEntry *input;
     g_isPlayerGameStateActive = ((uint8_t)(mode));
-    if (g_iconInput && !PADC_IsEntryCaptured(g_iconInput))
+    if ((input = g_iconInput) && !PADC_IsEntryCaptured(input))
 #else
     g_uiInputMode = mode;
     if (!(g_iconInput->flags & 2U))
@@ -121,21 +122,35 @@ extern uint32_t g_iconMenuEnabled;
 int32_t g_iconSavedControlMode = 0;
 
 bool UI_ICONRequestSystemMenu() {
-    if (g_isPlayerGameStateActive == 7 && g_iconSystemMenuInputEnabled == 1) {
+    if (g_isPlayerGameStateActive == 7 && g_iconMenuEnabled == 1) {
         g_iconSavedControlMode = 0;
         UI_ICONCaptureInput(0);
         UI_ICISOpen();
         g_iconRootPhase = 3;
-        UI_ICONSetSubmenuMode(0);
+        *((uint8_t *)(&g_iconOverlayMode)) = 0;
         UI_ICONSetModalFlag(0, 1);
         return true;
     }
     return false;
 }
 
-uint8_t UI_ICONSystemMenuAllowed();
+int32_t UI_ICONSystemMenuAllowed();
 
 #endif
+
+void UI_ICONSetModalFlag(uint8_t index, uint8_t enabled) {
+    if (index == 15) {
+        if (enabled)
+            g_iconModalFlags = 0xffffffffU;
+        else
+            g_iconModalFlags = 0;
+    } else {
+        if (enabled)
+            g_iconModalFlags |= 1 << index;
+        else
+            g_iconModalFlags &= ~(1 << index);
+    }
+}
 
 void UI_ICONCallback(TaskData *unused) {
 #if SHENMUE_IS_S1
@@ -159,8 +174,8 @@ uint8_t UI_ICONCanOpenSystemMenu() {
     return (pressed & 2U) && UI_ICONSystemMenuAllowed() ? 1 : 0;
 }
 
-uint8_t UI_ICONSystemMenuAllowed() {
-    if (!g_iconMenuEnabled || !ShouldRun() || (g_pauseActiveState & 2U) || ((uint8_t)(UI_GetInputMode())) != 7 || !g_iconRootActive ||
+int32_t UI_ICONSystemMenuAllowed() {
+    if (!g_iconMenuEnabled || !ShouldRun() || (g_pauseActiveState & 2U) || shenGetPlayerGameState() != 7 || !g_iconRootActive ||
         SCNF_GetConversationBusyFlags() == 1 || g_bIsFighting || SRCH_ExecuteCommand(6) || !g_iconSystemMenuInputEnabled)
         return 0;
     return 1;
@@ -193,12 +208,14 @@ void UI_ICONMainCallback(TaskData *unused) {
             UI_ICISOpen();
             g_iconRootPhase = 3;
 #if SHENMUE_IS_S1
-            UI_ICONSetSubmenuMode(0);
+            *((uint8_t *)(&g_iconOverlayMode)) = 0;
 #else
             g_iconOverlayMode = 0;
 #endif
             UI_ICONSetModalFlag(0, 1);
         }
+        break;
+    case 3:
         break;
     case 5:
         UI_ICONRestoreInput();

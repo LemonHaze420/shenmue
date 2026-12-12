@@ -72,12 +72,12 @@ void SOND_LoadStreamedBank(const char *directory, const char *filename, int32_t 
     int32_t result;
     uint32_t *buffer;
     buffer = ((uint32_t *)(HLib_AllocHeapMemBlock(bufferBytes, SHEN_NAME_VALUE(TASK_SNDD))));
-    SelectDiscDirectory(directory, 1);
+    ReselectDiscDirectory(directory);
     sectors = ((int32_t)(bufferBytes)) / 0x800;
     file = ADXF_Open(((char *)(filename)), nullptr);
     if (!file) {
-        SelectDiscDirectory("/", 1);
-        SelectDiscDirectory(directory, 1);
+        ReselectDiscDirectory("/");
+        ReselectDiscDirectory(directory);
         file = ADXF_Open(((char *)(filename)), nullptr);
         if (!file)
             return;

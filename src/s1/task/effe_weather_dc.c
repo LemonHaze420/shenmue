@@ -3,6 +3,7 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/effe_weather_dc.h"
+#include "s1/task/effe_owner_dc.h"
 #include <string.h>
 #include <mathf.h>
 
@@ -16,14 +17,6 @@ WeatherNodeData *g_weatherNodeHead = nullptr;
 int32_t g_effePauseState = 0;
 #endif
 
-float WEXE_GetCloudIntensity() {
-#if SHENMUE_IS_S1
-    return Weather_GetInterpolationValue(g_cloudGameData);
-#else
-    return g_cloudGameData->intensity;
-#endif
-}
-
 void EFFE_SetRainCallbacksEnabled(WeatherNodeData *node, int32_t enabled) {
     if (node != (WeatherNodeData *)0x0) {
         if (enabled != 0) {
@@ -35,14 +28,160 @@ void EFFE_SetRainCallbacksEnabled(WeatherNodeData *node, int32_t enabled) {
     }
 }
 
+void EFFE_SetRainCountMode(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled)
+            node->rain.flags |= 1U;
+        else
+            node->rain.flags &= ~1U;
+    }
+}
+
 void EFFE_SetSnowCallbacksEnabled(WeatherNodeData *node, int32_t enabled) {
     if (node)
         node->snow.flags = enabled ? node->snow.flags & ~kWeatherCallbacksSuppressed : node->snow.flags | kWeatherCallbacksSuppressed;
 }
 
+void EFFE_SetSnowCountMode(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled)
+            node->snow.flags |= 1U;
+        else
+            node->snow.flags &= ~1U;
+    }
+}
+
 void EFFE_SetRippleCallbacksEnabled(WeatherNodeData *node, int32_t enabled) {
     if (node)
         node->ripple.flags = enabled ? node->ripple.flags & ~kWeatherCallbacksSuppressed : node->ripple.flags | kWeatherCallbacksSuppressed;
+}
+
+int32_t CaraHasRain(WeatherCaraData *cara) {
+    return NodeHasRain(cara->rainPrimary);
+}
+
+void CaraSetRainCount(WeatherCaraData *cara, float intensity) {
+    SetRainCount(cara->rainPrimary, intensity);
+    SetRainCount(cara->rainSecondary, intensity);
+}
+
+void CaraApplyRainIntensity(WeatherCaraData *cara, float intensity, int32_t steps) {
+    ApplyRainIntensity(cara->rainPrimary, intensity, steps);
+    ApplyRainIntensity(cara->rainSecondary, intensity, steps);
+}
+
+void CaraSetRainSeed(WeatherCaraData *cara, uint32_t seed) {
+    NodeSetRainSeed(cara->rainPrimary, seed);
+    NodeSetRainSeed(cara->rainSecondary, seed);
+}
+
+void CaraSetRainVectors(WeatherCaraData *cara, const Vector3 *velocity, const Vector3 *range) {
+    NodeSetRainVectors(cara->rainPrimary, velocity, range);
+    NodeSetRainVectors(cara->rainSecondary, velocity, range);
+}
+
+void CaraSetRainDimensions(WeatherCaraData *cara, float width, float height) {
+    NodeSetRainDimensions(cara->rainPrimary, width, height);
+    NodeSetRainDimensions(cara->rainSecondary, width, (height * 0.17f) / 0.152f);
+}
+
+int32_t CaraHasSnow(WeatherCaraData *cara) {
+    return NodeHasSnow(cara->snowPrimary);
+}
+
+void CaraSetSnowCount(WeatherCaraData *cara, float intensity) {
+    SetSphereSnowCount(cara->snowPrimary, intensity);
+    SetSphereSnowCount(cara->snowSecondary, intensity);
+}
+
+void CaraApplySnowIntensity(WeatherCaraData *cara, float intensity, int32_t steps) {
+    ApplySphereSnowIntensity(cara->snowPrimary, intensity, steps);
+    ApplySphereSnowIntensity(cara->snowSecondary, intensity, steps);
+}
+
+void CaraSetSnowSeed(WeatherCaraData *cara, uint32_t seed) {
+    NodeSetSnowSeed(cara->snowPrimary, seed);
+    NodeSetSnowSeed(cara->snowSecondary, seed);
+}
+
+void CaraSetSnowVectors(WeatherCaraData *cara, const Vector3 *velocity, const Vector3 *range) {
+    NodeSetSnowVectors(cara->snowPrimary, velocity, range);
+    NodeSetSnowVectors(cara->snowSecondary, velocity, range);
+}
+
+void CaraSetSnowSize(WeatherCaraData *cara, float size) {
+    NodeSetSnowSize(cara->snowPrimary, size);
+    NodeSetSnowSize(cara->snowSecondary, size);
+}
+
+int32_t CaraHasRipple(WeatherCaraData *cara) {
+    return NodeHasRipple(cara->windSystem);
+}
+
+void CaraSetRippleCount(WeatherCaraData *cara, float intensity) {
+    NodeSetRippleCount(cara->windSystem, intensity);
+}
+
+void CaraApplyRippleIntensity(WeatherCaraData *cara, float intensity, int32_t steps) {
+    NodeApplyRippleIntensity(cara->windSystem, intensity, steps);
+}
+
+void CaraSetRippleColour(WeatherCaraData *cara, uint32_t colour) {
+    EFFE_SetRippleColour(cara->windSystem, colour);
+}
+
+void CaraSetRippleSize(WeatherCaraData *cara, float size) {
+    NodeSetRippleSize(cara->windSystem, size);
+}
+
+void EFFE_InitializeRainSystems(WeatherFixc *weather, float intensity) {
+    switch (weather->type) {
+    case 0:
+        EFFE_InitializeCameraRain(weather->data, intensity);
+        break;
+    case 1:
+        EFFE_InitializeClippedCameraRain(weather->data, intensity);
+        break;
+#if SHENMUE_IS_DEMO
+    case 3:
+        EFFE_InitializePrismRain(weather->data, intensity);
+        break;
+#endif
+    case 6:
+        EFFE_InitializeVolumeRain(weather->data, intensity);
+        break;
+    case 2:
+#if SHENMUE_IS_S1
+    case 3:
+#endif
+    case 4:
+    case 5:
+        break;
+    }
+}
+
+void EFFE_FreeRainSystems(WeatherFixc *weather) {
+    switch (weather->type) {
+    case 0:
+    case 1:
+        EFFE_FreeCaraRain(weather->data);
+        break;
+#if SHENMUE_IS_DEMO
+    case 2:
+        break;
+    case 3:
+#endif
+    case 6:
+        EFFE_FreeRainPool(weather->data);
+        break;
+#if SHENMUE_IS_S1
+    case 2:
+    case 3:
+#endif
+    case 4:
+    case 5:
+        break;
+    }
 }
 
 void EFFE_SetPaused(int32_t paused) {

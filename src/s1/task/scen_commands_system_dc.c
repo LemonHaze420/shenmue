@@ -210,35 +210,70 @@ void Script_SetFrameClock(ScenarioContext * unused, void *params) {
     CAME_SetTwoCharacterParameterOffset(*((const float *)(params)));
 }
 
-void Script_splwSetPosition(ScenarioContext *context, void *params) {
-    float length;
-    float frame;
-    Vector3 position;
-    const uint32_t *const words = ((const uint32_t *)(params));
-    Character *const character = SCEN_FindCharacterByFunctionId(context, words[0]);
-    SplineWalkWork *const work = ((SplineWalkWork *)(GetHeapMemoryForMODL(character, COMPONENT_SPLW)));
-    const void *const path = ((const void *)(words[1]));
-    length = SPLN_GetLength(path);
-    frame = u32AsFloat((uint32_t)(words[2]));
-    if (frame < 0.0f || length < frame) {
-        context->stack->accumulator = 0;
-        return;
-    }
-    work->sample.path = path;
-    work->sample.frame = frame;
-    work->sample.speed = u32AsFloat((uint32_t)(words[3]));
-    work->sample.remaining = u32AsFloat((uint32_t)(words[4]));
+void SPLW_Allocate(Character *character) {
+    SplineWalkWork *const work = ((SplineWalkWork *)(AllocateHeapMemoryMODL(character, COMPONENT_SPLW, sizeof(SplineWalkWork), SPLW_Callback)));
+    CHAR_SetComponentActive(character, COMPONENT_SPLW, 0);
+    work->owner = character;
+    work->sample.path = nullptr;
+    work->sample.frame = 0.0f;
+    work->sample.speed = 0.0f;
+    work->sample.remaining = 0.0f;
+}
 
-    
-    SPLN_EvaluatePosition(&work->sample, &position);
-    CHAR_SetWorldPosition(character, &position);
-    CHAR_SetComponentActive(character, COMPONENT_SPLW, 1);
-    context->stack->accumulator = 0xffffffffU;
+void Script_splwSetPosition(ScenarioContext *context, void *params) {
+    Vector3 position;
+    Character *character;
+    SplineWalkWork *work;
+    const uint32_t *path;
+    const float *frame;
+    float length;
+    character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
+    work = ((SplineWalkWork *)(GetHeapMemoryForMODL(character, COMPONENT_SPLW)));
+    path = &((const uint32_t *)(params))[1];
+    length = SPLN_GetLength(((const void *)(*path)));
+    frame = &((const float *)(params))[2];
+    if (!(*frame < 0.0f || length < *frame)) {
+        work->sample.path = ((const void *)(*path));
+        work->sample.frame = *frame;
+        work->sample.speed = ((const float *)(params))[3];
+        work->sample.remaining = ((const float *)(params))[4];
+        SPLN_EvaluatePosition(&work->sample, &position);
+        CHAR_SetWorldPosition(character, &position);
+        CHAR_SetComponentActive(character, COMPONENT_SPLW, 1);
+        SCEN_WriteAccumulatorBoolean(context, 1);
+    } else {
+        SCEN_WriteAccumulatorBoolean(context, 0);
+    }
 }
 
 void Script_splwGetState(ScenarioContext *context, void *params) {
-    Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
-    context->stack->accumulator = CHAR_IsComponentActive(character, COMPONENT_SPLW) ? 0xffffffffU : 0U;
+    SCEN_WriteAccumulatorBoolean(context, CHAR_IsComponentActive(SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params))), COMPONENT_SPLW));
+}
+
+void SPLW_Callback(Character *character, void *payload) {
+    float speed;
+    Vector3 position;
+    Vector3 previous;
+    int32_t yaw;
+    SplineWalkWork *const work = ((SplineWalkWork *)(payload));
+    speed = work->sample.speed;
+    if (work->sample.remaining != 0.0f) {
+        const float magnitude = speed < 0.0f ? -speed : speed;
+        const float remaining = work->sample.remaining - magnitude;
+        if (remaining < 0.0f) {
+            work->sample.remaining = 0.0f;
+            CHAR_SetComponentActive(character, COMPONENT_SPLW, 0);
+        } else {
+            work->sample.remaining = remaining;
+        }
+    }
+
+    CHAR_GetPosition(character, &previous);
+
+    SPLN_EvaluatePosition(&work->sample, &position);
+    yaw = Shenmue_Atan2Fixed(position.x - previous.x, position.z - previous.z);
+    CHAR_SetWorldYaw(character, yaw);
+    CHAR_SetWorldPosition(character, &position);
 }
 
 void Script_mdlmRequestCommand(ScenarioContext * unused, void *params) {

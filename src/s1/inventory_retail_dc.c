@@ -257,8 +257,10 @@ uint8_t tapeId;
 static void CompactCassetteTapes() {
     CassetteTapeState *tapes = g_playerStats.cassetteTapes;
     int32_t input;
-    int32_t output = 0;
-    for (input = 0; input < 32; ++input) {
+    int32_t output;
+    input = 0;
+    output = 0;
+    for (; input < 32; ++input) {
         if (tapes[input].count > 0) {
             tapes[output] = tapes[input];
             ++output;

@@ -21,12 +21,22 @@ void MOTI_Initialize(MotionInformationPrefix *motion) {
     motion->sourceNodes = nullptr;
 }
 
+static void ClearRootPosition(Vector3 *position) {
+    position->x = position->y = position->z = 0.0f;
+}
+
+static void ClearRootRotation(Vector3i *rotation) {
+    rotation->x = rotation->y = rotation->z = 0;
+}
+
 void MOTI_InitializeBase(MotionInformationPrefix *motion) {
     int32_t index;
     motion->motionFlags = 0;
     motion->motionStateFlags = 0;
     motion->motionFlags |= 1U;
-    motion->motionFlags |= 0x4140U;
+    motion->motionFlags |= 0x100U;
+    motion->motionFlags |= 0x40U;
+    motion->motionFlags |= 0x4000U;
     motion->motionFlags |= 0x10000000U;
     motion->blendMode = 1;
     motion->requestedInterpolationMode = 1;
@@ -66,30 +76,16 @@ void MOTI_InitializeBase(MotionInformationPrefix *motion) {
     motion->startFrame = -1.0f;
     motion->interpolationAmount = 0.0f;
     motion->handRotationBlendAmount = 0.0f;
-    motion->rootReferencePosition.z = 0.0f;
-    motion->rootReferencePosition.y = 0.0f;
-    motion->rootReferencePosition.x = 0.0f;
-    motion->previousRootReferencePosition.z = 0.0f;
-    motion->previousRootReferencePosition.y = 0.0f;
-    motion->previousRootReferencePosition.x = 0.0f;
-    motion->rootBlendScratch.z = 0.0f;
-    motion->rootBlendScratch.y = 0.0f;
-    motion->rootBlendScratch.x = 0.0f;
-    motion->rootDisplacement.z = 0.0f;
-    motion->rootDisplacement.y = 0.0f;
-    motion->rootDisplacement.x = 0.0f;
-    motion->rootRotation.z = 0;
-    motion->rootRotation.y = 0;
-    motion->rootRotation.x = 0;
-    motion->nextRootRotation.z = 0;
-    motion->nextRootRotation.y = 0;
-    motion->nextRootRotation.x = 0;
+    ClearRootPosition(&motion->rootReferencePosition);
+    ClearRootPosition(&motion->previousRootReferencePosition);
+    ClearRootPosition(&motion->rootBlendScratch);
+    ClearRootPosition(&motion->rootDisplacement);
+    ClearRootRotation(&motion->rootRotation);
+    ClearRootRotation(&motion->nextRootRotation);
     for (index = 0; index < 10; ++index)
         motion->localTargets[index] = nullptr;
-    { int32_t index = 0;
-for (; index < 10; ++index)
+    for (index = 0; index < 10; ++index)
         motion->worldTargets[index] = nullptr;
-}
     motion->motionCallback = nullptr;
     motion->motionCallbackUser = nullptr;
     motion->footPlantingCallback = nullptr;
@@ -103,18 +99,16 @@ for (; index < 10; ++index)
     motion->lookAtState = 0;
     motion->rightHandTwistYaw = 0;
     motion->leftHandTwistYaw = 0;
-    motion->pendingTurnPitch = 0;
-    motion->pendingTurnYaw = 0;
-    { int32_t index = 0;
-for (; index < 10; ++index)
-        motion->turnEulerParameters[index] = 0;
-}
+    motion->pendingTurnPitch = motion->pendingTurnYaw = motion->turnEulerParameters[0] = 0;
+    motion->turnEulerParameters[1] = motion->turnEulerParameters[2] = motion->turnEulerParameters[3] = 0;
+    motion->turnEulerParameters[7] = motion->turnEulerParameters[8] = motion->turnEulerParameters[9] = 0;
+    motion->turnEulerParameters[4] = motion->turnEulerParameters[5] = motion->turnEulerParameters[6] = 0;
     motion->queuedSecondaryAnimationId = 0;
     motion->queuedSecondaryNodeId = 0;
     motion->queuedSecondaryStartFrame = 0.0f;
     motion->queuedSecondaryEndFrame = 0.0f;
     motion->queuedSecondaryFlags = 0;
-    motion->remainingTargetMotionCycles = 0;
+    motion->headLookModeOverride = 0;
     motion->activeBasePoseAnimationIndex = 0;
     motion->nextBasePoseAnimationIndex = 2;
     motion->headLookAngleCommand = 2048;
@@ -137,7 +131,7 @@ for (; index < 10; ++index)
     motion->headLookAnglePrevious = 0;
     motion->headLookBlendTimer = 0;
     motion->headLookFinalAngle = 0;
-    motion->headLookModeOverride = 0;
+    motion->remainingTargetMotionCycles = 0;
     motion->contactFlags = 0;
     motion->headLookScratch[0] = 0;
     motion->clothModelWork = nullptr;
@@ -287,11 +281,10 @@ void MOTI_TransferPrimaryNodes(MotionInformationPrefix *source, MotionInformatio
 }
 
 void AllocateMotionNodes(MotionNodeRuntime **nodes, void **cookie, Matrix4x4 **matrices) {
+    g_motionNodeAllocationBytes += 0x157c;
     if (matrices) {
-        g_motionNodeAllocationBytes += 0x20bc;
+        g_motionNodeAllocationBytes += 0xb40;
         *matrices = ((Matrix4x4 *)(UNFO_AllocateZeroedMemory(0xb40)));
-    } else {
-        g_motionNodeAllocationBytes += 0x157c;
     }
     (*nodes) = ((MotionNodeRuntime *)(UNFO_AllocateZeroedMemory(0x157c)));
     (*cookie) = ((SHEN_BYTE *)((*nodes))) + 0xbf8;
@@ -300,12 +293,12 @@ void AllocateMotionNodes(MotionNodeRuntime **nodes, void **cookie, Matrix4x4 **m
 void MOTN_FreeNodesAndMatrixPool(MotionNodeRuntime **nodes, void **cookie, Matrix4x4 **matrices) {
     if (matrices && *matrices) {
         g_motionNodeAllocationBytes -= 0xb40;
-        HLib_FreeTaskData(((TaskData *)(*matrices)), 1);
+        UNFO_FreeMemory(*matrices);
         *matrices = nullptr;
     }
     if ((*nodes)) {
         g_motionNodeAllocationBytes -= 0x157c;
-        HLib_FreeTaskData(((TaskData *)((*nodes))), 1);
+        UNFO_FreeMemory(*nodes);
     }
     (*nodes) = nullptr;
     (*cookie) = nullptr;

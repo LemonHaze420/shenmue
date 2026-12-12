@@ -5,25 +5,6 @@
 
 #include <string.h>
 
-CharacterPoseCallback CHAR_SetFigurePoseCallback(Character *character, CharacterPoseCallback callback) {
-    if (character) {
-        const CharacterPoseCallback previous = character->figurePoseCallback;
-        character->figurePoseCallback = callback;
-        return previous;
-    }
-    return nullptr;
-}
-
-CharacterPoseCallback CHAR_SetShadowCallback(Character *character, CharacterPoseCallback callback) {
-    CharacterPoseCallback previous;
-    if (character) {
-        previous = character->processShadowCallback;
-        character->processShadowCallback = callback;
-        return previous;
-    }
-    return nullptr;
-}
-
 void *AllocateHeapMemoryMODL(Character *character, uint32_t componentId, int32_t payloadSize, CharacterComponentCallback updateCallback) {
     CharacterComponentNode *component;
     uint32_t allocationSize;
@@ -64,26 +45,6 @@ void *AllocateHeapMemoryMODL(Character *character, uint32_t componentId, int32_t
         tail = &(*tail)->next;
     *tail = component;
     return component + 1;
-}
-
-CharacterDrawCallback CHAR_SetDrawCallback(Character *character, CharacterDrawCallback callback) {
-    CharacterDrawCallback previous;
-    if (character) {
-        previous = character->drawCallback;
-        character->drawCallback = callback;
-        return previous;
-    }
-    return nullptr;
-}
-
-CharacterDrawCallback CHAR_SetAlphaDrawCallback(Character *character, CharacterDrawCallback callback) {
-    CharacterDrawCallback previous;
-    if (character) {
-        previous = character->alphaDrawCallback;
-        character->alphaDrawCallback = callback;
-        return previous;
-    }
-    return nullptr;
 }
 
 void *GetHeapMemoryForMODL(Character *character, uint32_t componentId) {

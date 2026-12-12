@@ -144,6 +144,14 @@ struct WeatherClipSet {
 
 
 
+struct WeatherRainPreset {
+    float width, height;
+    Vector3 velocity, velocityRange;
+    uint32_t colour;
+    float damping;
+};
+extern const WeatherRainPreset kWeatherRainPresets[];
+
 #if SHENMUE_IS_S1
 extern WeatherClipSet g_weatherClipSets[2];
 struct WeatherSnowPreset {
@@ -153,14 +161,6 @@ struct WeatherSnowPreset {
     float damping;
 };
 extern const WeatherSnowPreset kWeatherSnowPresets[2];
-struct WeatherRainPreset {
-    float width, height;
-    Vector3 velocity, velocityRange;
-    uint32_t colour;
-    float damping;
-};
-extern const WeatherRainPreset kWeatherRainPresets[2];
-
 
 struct WeatherClipBounds {
     float maximumY, minimumY;
@@ -187,9 +187,7 @@ struct WeatherClippedVolume {
 
 
 #else
-extern int32_t g_weatherClipSetEnabled;
-extern int32_t g_weatherClipRecordCount;
-extern WeatherClipRecord *g_weatherClipRecords;
+extern WeatherClipSet g_weatherClipSet;
 #endif
 void EFFE_SetPaused(int32_t paused);
 void EFFE_InitializeSnowMaterial(WeatherNodeData *node, void (*spawn)(WeatherSnowParticle *, WeatherNodeData *));
@@ -199,24 +197,73 @@ void EFFE_UpdateSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node)
 void EFFE_UpdateClippedSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node);
 void EFFE_SpawnVolumeSnow(WeatherSnowParticle *particle, WeatherNodeData *node);
 void EFFE_UpdateVolumeSnow(WeatherSnowParticle *particle, WeatherNodeData *node);
-#if SHENMUE_IS_S1
+int32_t GetWeatherType(WeatherFixc *weather);
+int32_t WeatherHasRain(WeatherFixc *weather);
+int32_t WeatherHasSnow(WeatherFixc *weather);
+int32_t WeatherHasRipple(WeatherFixc *weather);
+void EFFE_InitializeCameraRain(WeatherCaraData *camera, float intensity);
+void EFFE_InitializeClippedCameraRain(WeatherCaraData *camera, float intensity);
+#if SHENMUE_IS_DEMO
+void EFFE_InitializePrismRain(WeatherNodeData *node, float intensity);
+#endif
+void EFFE_InitializeVolumeRain(WeatherNodeData *node, float intensity);
+void EFFE_SetRainCountMode(WeatherNodeData *node, int32_t enabled);
+void EFFE_SetRippleColour(WeatherNodeData *node, uint32_t colour);
+void EFFE_SetSnowCountMode(WeatherNodeData *node, int32_t enabled);
+void SetRainCount(WeatherNodeData *node, float intensity);
+void ApplyRainIntensity(WeatherNodeData *node, float intensity, int32_t steps);
+void SetSnowCount(WeatherNodeData *node, float intensity);
+void ApplySnowIntensity(WeatherNodeData *node, float intensity, int32_t steps);
+void SetSphereSnowCount(WeatherNodeData *node, float intensity);
+void ApplySphereSnowIntensity(WeatherNodeData *node, float intensity, int32_t steps);
+int32_t NodeHasRain(WeatherNodeData *node);
+void NodeSetRainSeed(WeatherNodeData *node, uint32_t seed);
+void NodeSetRainVectors(WeatherNodeData *node, const Vector3 *velocity, const Vector3 *range);
+void NodeSetRainDimensions(WeatherNodeData *node, float width, float height);
+int32_t NodeHasSnow(WeatherNodeData *node);
+void NodeSetSnowSeed(WeatherNodeData *node, uint32_t seed);
+void NodeSetSnowVectors(WeatherNodeData *node, const Vector3 *velocity, const Vector3 *range);
+void NodeSetSnowSize(WeatherNodeData *node, float size);
+int32_t NodeHasRipple(WeatherNodeData *node);
+void NodeSetRippleCount(WeatherNodeData *node, float intensity);
+void NodeApplyRippleIntensity(WeatherNodeData *node, float intensity, int32_t steps);
+void NodeSetRippleSize(WeatherNodeData *node, float size);
+int32_t CaraHasRain(WeatherCaraData *cara);
+void CaraSetRainCount(WeatherCaraData *cara, float intensity);
+void CaraApplyRainIntensity(WeatherCaraData *cara, float intensity, int32_t steps);
+void CaraSetRainSeed(WeatherCaraData *cara, uint32_t seed);
+void CaraSetRainVectors(WeatherCaraData *cara, const Vector3 *velocity, const Vector3 *range);
+void CaraSetRainDimensions(WeatherCaraData *cara, float width, float height);
+int32_t CaraHasSnow(WeatherCaraData *cara);
+void CaraSetSnowCount(WeatherCaraData *cara, float intensity);
+void CaraApplySnowIntensity(WeatherCaraData *cara, float intensity, int32_t steps);
+void CaraSetSnowSeed(WeatherCaraData *cara, uint32_t seed);
+void CaraSetSnowVectors(WeatherCaraData *cara, const Vector3 *velocity, const Vector3 *range);
+void CaraSetSnowSize(WeatherCaraData *cara, float size);
+int32_t CaraHasRipple(WeatherCaraData *cara);
+void CaraSetRippleCount(WeatherCaraData *cara, float intensity);
+void CaraApplyRippleIntensity(WeatherCaraData *cara, float intensity, int32_t steps);
+void CaraSetRippleColour(WeatherCaraData *cara, uint32_t colour);
+void CaraSetRippleSize(WeatherCaraData *cara, float size);
 void EFFE_FreeCaraRain(WeatherCaraData *camera);
+void EFFE_FreeCaraSnow(WeatherCaraData *camera);
 void EFFE_FreeCaraRipple(WeatherCaraData *camera);
 void EFFE_SetSnowSphereClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetSnowSphereSecondaryClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetVolumeClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetVolumeSecondaryClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetCaraRainClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetCaraRainSecondaryClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetCaraSnowClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetCaraSnowSecondaryClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetCaraWindClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetCaraWindSecondaryClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetWeatherRainClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetWeatherRainSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetWeatherSnowClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
-void EFFE_SetWeatherSnowSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetWeatherWindClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+#if SHENMUE_IS_S1
+void EFFE_SetSnowSphereSecondaryClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+void EFFE_SetVolumeSecondaryClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+void EFFE_SetCaraRainSecondaryClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+void EFFE_SetCaraSnowSecondaryClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+void EFFE_SetCaraWindSecondaryClip(WeatherCaraData *camera, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+void EFFE_SetWeatherRainSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
+void EFFE_SetWeatherSnowSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 void EFFE_SetWeatherWindSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY);
 #endif
 
@@ -286,7 +333,6 @@ void EFFE_LoadSnowTexture(WeatherNodeData *node, void *file);
 void EFFE_SpawnPrismSnow(WeatherSnowParticle *particle, WeatherNodeData *node);
 void EFFE_UpdatePrismSnow(WeatherSnowParticle *particle, WeatherNodeData *node);
 void EFFE_UpdateWeatherClipSelection();
-void EFFE_ApplyWeatherClip(const WeatherClipSource *clip);
 
 #endif
 

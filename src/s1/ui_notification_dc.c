@@ -62,7 +62,7 @@ char area[5] = {0};
 }
 }
 
-int32_t UI_SICNQuery(int8_t mode) {
+int32_t UI_SICNQuery(uint8_t mode) {
     if (mode == 0)
         return ((int8_t)(g_uiState));
     if (mode == 1)

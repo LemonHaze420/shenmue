@@ -11,7 +11,7 @@ float *g_sakuraKernel = nullptr;
 float *g_sakuraAngleWeights = nullptr;
 float *g_sakuraWindNoise = nullptr;
 float g_sakuraKernelTotalWeight = 0.0f;
-uint32_t g_sakuraWindNoiseIndex = 0;
+int32_t g_sakuraWindNoiseIndex = 0;
 
 void EFFE_ClearWords(int32_t *word, int32_t *last) {
     do
@@ -108,7 +108,8 @@ void WIND_InitializeSakuraWindState() {
 
 float WIND_NextSakuraNoise() {
     const float value = g_sakuraWindNoise[g_sakuraWindNoiseIndex];
-    if (++g_sakuraWindNoiseIndex >= 256)
+    ++g_sakuraWindNoiseIndex;
+    if (g_sakuraWindNoiseIndex >= 256)
         g_sakuraWindNoiseIndex = 0;
     return value;
 }

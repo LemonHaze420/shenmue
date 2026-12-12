@@ -8,8 +8,18 @@
 #include "s1/task/effe_owner_dc.h"
 #include "s1/task/scen/arguments_dc.h"
 
+WeatherFixc *EFFE_AllocateWeatherCara(int32_t fieldOfView) {
+    WeatherFixc *const weather = ((WeatherFixc *)(HLib_AllocHeapMemBlock(sizeof(WeatherFixc), SHEN_NAME_VALUE(WEATHER_FIXC))));
+    weather->type = 1;
+    weather->data = EFFE_AllocateCara(fieldOfView);
+    weather->windLinks = nullptr;
+    return weather;
+}
+
 #if SHENMUE_IS_S1
 void EFFE_FreeCaraData(WeatherCaraData *camera);
+void EFFE_FreeWeatherCara(WeatherCaraData *camera);
+void EFFE_FreeWeatherVolume(WeatherNodeData *node);
 
 WeatherFixc *EFFE_AllocateCaraFixc(int32_t fieldOfView) {
     WeatherFixc *const weather = ((WeatherFixc *)(HLib_AllocHeapMemBlock(sizeof(WeatherFixc), SHEN_NAME_VALUE(WEATHER_FIXC))));
@@ -35,7 +45,7 @@ void EFFE_FreeWeatherFixc(WeatherFixc *weather) {
         EFFE_FreeCaraData(((WeatherCaraData *)(weather->data)));
         break;
     case 1:
-        EFFE_FreeCaraData(((WeatherCaraData *)(weather->data)));
+        EFFE_FreeWeatherCara(((WeatherCaraData *)(weather->data)));
         break;
     case 2:
     case 3:
@@ -43,7 +53,7 @@ void EFFE_FreeWeatherFixc(WeatherFixc *weather) {
     case 5:
         break;
     case 6:
-        EFFE_FreeWeatherNode(((WeatherNodeData *)(weather->data)));
+        EFFE_FreeWeatherVolume(((WeatherNodeData *)(weather->data)));
         break;
     }
     HLib_FreeTaskDataDefault(((TaskData *)(weather)));

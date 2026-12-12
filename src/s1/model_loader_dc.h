@@ -77,9 +77,10 @@ struct ModelSecondaryClipParameters {
 extern ModelClipParameters g_modelClipParameters;
 extern ModelSecondaryClipParameters g_modelSecondaryClipParameters;
 void MT5_SetClipParameters(float primaryDistance, float secondaryDistance, float tertiaryDistance, float horizontalTangent, float verticalTangent);
-enum { kStandaloneTextureIdCount = 0x281 };
+enum { kStandaloneTextureIdCount = 0x280 };
 enum { kModelTextureBindingCount = 0x601 };
-void PAKF_SetModelName(PackModel *model);
+void PAKF_SetModelName(PackModel *model, const char *name);
+PackModel *PAKF_ReadCharacterModel(PakChunkHeader *data, const char *name);
 void MT5_InitializeModelBindings_int32_t(Mt5Object *node, const int32_t *textureIds, int32_t textureCount);
 void MT5_InitializeNodeBindings(Mt5Object *node, int32_t textureCount, const int32_t *textureIds);
 void MT5_InitializeModelBindings_int32_tPtr_int32_t(Mt5Object *node, void *textures, const int32_t *packageTextureIds, int32_t textureCount);

@@ -53,6 +53,12 @@ Mt5Object *MT5_CloneInstance(const Mt5Object *node) {
     return nullptr;
 }
 
+#if SHENMUE_IS_S1
+Mt5Object *PAKF_CloneModel(PackModel *model) {
+    return MT5_CloneInstance(((Mt5Object *)(model->model)));
+}
+#endif
+
 Mt5Object *MT5_FindPart(Mt5Object *node, int32_t kind, int32_t occurrence) {
     int32_t index;
     while (node->kind != kind) {

@@ -4,32 +4,13 @@
 #include "s1/task/effe_weather_dc.h"
 #include "s1/texture_loader_dc.h"
 
-static void UnlinkWeatherNode(WeatherNodeData *node) {
-    WeatherNodeData *const previous = node->previous;
-    WeatherNodeData *const next = node->next;
-    if (!previous)
-        g_weatherNodeHead = next;
-    if (previous)
-        previous->next = nullptr;
-    node->previous = nullptr;
-    node->next = nullptr;
-    if (next)
-        next->previous = nullptr;
-    if (previous)
-        previous->next = next;
-    if (next)
-        next->previous = previous;
-#if SHENMUE_IS_S1
-    g_effectsTaskState = ((int32_t)(((uint32_t)(g_effectsTaskState)) - 1U));
-#else
-    --g_effectsTaskState;
-#endif
-}
+void EFFE_UnlinkWeatherNode(WeatherNodeData *node);
+void Weather_FreeInterpolation(void *value);
 
 void EFFE_FreeRainPool(WeatherNodeData *node) {
     if (!node || !node->rain.pool.records)
         return;
-    HLib_FreeTaskDataDefault(((TaskData *)(node->rain.pool.fade)));
+    Weather_FreeInterpolation(node->rain.pool.fade);
     HLib_FreeTaskDataDefault(((TaskData *)(node->rain.pool.records)));
     node->rain.pool.records = nullptr;
     node->rain.flags = 0;
@@ -38,7 +19,7 @@ void EFFE_FreeRainPool(WeatherNodeData *node) {
 void EFFE_FreeSnowPool(WeatherNodeData *node) {
     if (!node || !node->snow.pool.records)
         return;
-    HLib_FreeTaskDataDefault(((TaskData *)(node->snow.pool.fade)));
+    Weather_FreeInterpolation(node->snow.pool.fade);
     HLib_FreeTaskDataDefault(((TaskData *)(node->snow.pool.records)));
     if (node->snow.textureReference) {
 #if SHENMUE_IS_DEMO
@@ -57,7 +38,7 @@ void EFFE_FreeRipplePool(WeatherNodeData *node) {
         HLib_FreeTaskDataDefault(((TaskData *)(node->ripple.colourRamp)));
     if (!node->ripple.pool.records)
         return;
-    HLib_FreeTaskDataDefault(((TaskData *)(node->ripple.pool.fade)));
+    Weather_FreeInterpolation(node->ripple.pool.fade);
     HLib_FreeTaskDataDefault(((TaskData *)(node->ripple.pool.records)));
     if (node->ripple.textureReference) {
 #if SHENMUE_IS_DEMO
@@ -69,12 +50,53 @@ void EFFE_FreeRipplePool(WeatherNodeData *node) {
     node->ripple.flags = 0;
 }
 
+static void SetVolumeDimensions(WeatherNodeData *node, float x, float y, float z) {
+    if (!node)
+        return;
+    node->u.bounds.dimensionX = x;
+    node->u.bounds.dimensionY = y;
+    node->u.bounds.dimensionZ = z;
+    node->volume = (x * y) * z;
+}
+
+static void SetVolumeCenter(WeatherNodeData *node, const Vector3 *center) {
+    node->u.bounds.maximumX = center->x + node->u.bounds.dimensionX / 2.0f;
+    node->u.bounds.minimumX = center->x - node->u.bounds.dimensionX / 2.0f;
+    node->u.bounds.maximumY = center->y + node->u.bounds.dimensionY / 2.0f;
+    node->u.bounds.minimumY = center->y - node->u.bounds.dimensionY / 2.0f;
+    node->u.bounds.maximumZ = center->z + node->u.bounds.dimensionZ / 2.0f;
+    node->u.bounds.minimumZ = center->z - node->u.bounds.dimensionZ / 2.0f;
+}
+
+WeatherNodeData *EFFE_AllocateWeatherVolume(const Vector3 *center, float x, float y, float z) {
+    WeatherNodeData *const node = ((WeatherNodeData *)(HLib_AllocHeapMemBlock(sizeof(WeatherNodeData), SHEN_NAME4('G', 'B', 'L', 'S'))));
+#if SHENMUE_IS_DEMO
+    if (!node)
+        return nullptr;
+#endif
+    EFFE_ClearWords(((int32_t *)(node)), ((int32_t *)(&node->ripple.textureReference)));
+    SetVolumeDimensions(node, x, y, z);
+    SetVolumeCenter(node, center);
+    EFFE_LinkWeatherNode(node);
+    return node;
+}
+
 #if SHENMUE_IS_S1
+
+void EFFE_FreeWeatherVolume(WeatherNodeData *node) {
+    if (!node)
+        return;
+    EFFE_UnlinkWeatherNode(node);
+    EFFE_FreeRainPool(node);
+    EFFE_FreeSnowPool(node);
+    EFFE_FreeRipplePool(node);
+    HLib_FreeTaskDataDefault(((TaskData *)(node)));
+}
 
 void EFFE_FreeSnowNode(WeatherNodeData *node) {
     if (!node)
         return;
-    UnlinkWeatherNode(node);
+    EFFE_UnlinkWeatherNode(node);
     EFFE_FreeSnowPool(node);
     HLib_FreeTaskDataDefault(((TaskData *)(node)));
 }
@@ -84,49 +106,9 @@ void EFFE_FreeSnowNode(WeatherNodeData *node) {
 void EFFE_FreeWeatherNode(WeatherNodeData *node) {
     if (!node)
         return;
-    UnlinkWeatherNode(node);
+    EFFE_UnlinkWeatherNode(node);
     EFFE_FreeSnowPool(node);
     HLib_FreeTaskDataDefault(((TaskData *)(node)));
 }
-
-#if SHENMUE_IS_DEMO
-void EFFE_FreeRainSystems(WeatherFixc *weather) {
-    if (weather->type == 0 || weather->type == 1) {
-        WeatherCaraData *const camera = ((WeatherCaraData *)(weather->data));
-        EFFE_FreeRainPool(camera->rainPrimary);
-        EFFE_FreeRainPool(camera->rainSecondary);
-    } else if ((SHENMUE_IS_DEMO && weather->type == 3) || weather->type == 6) {
-        EFFE_FreeRainPool(((WeatherNodeData *)(weather->data)));
-    }
-}
-#endif
-
-void EFFE_FreeSnowSystems(WeatherFixc *weather) {
-    if (weather->type == 0 || weather->type == 1) {
-        WeatherCaraData *const camera = ((WeatherCaraData *)(weather->data));
-        EFFE_FreeSnowPool(camera->snowPrimary);
-#if SHENMUE_IS_S1
-        camera->snowPrimary = nullptr;
-#endif
-        EFFE_FreeSnowPool(camera->snowSecondary);
-#if SHENMUE_IS_S1
-        camera->snowSecondary = nullptr;
-#endif
-    } else if ((SHENMUE_IS_DEMO && weather->type == 3) || weather->type == 6) {
-        EFFE_FreeSnowPool(((WeatherNodeData *)(weather->data)));
-    }
-}
-
-#if SHENMUE_IS_DEMO
-void EFFE_FreeRippleSystems(WeatherFixc *weather) {
-    if (weather->type == 0 || weather->type == 1) {
-        WeatherCaraData *const camera = ((WeatherCaraData *)(weather->data));
-        EFFE_FreeRipplePool(camera->windSystem);
-        camera->windSystem = nullptr;
-    } else if ((SHENMUE_IS_DEMO && weather->type == 3) || weather->type == 6) {
-        EFFE_FreeRipplePool(((WeatherNodeData *)(weather->data)));
-    }
-}
-#endif
 
 #endif

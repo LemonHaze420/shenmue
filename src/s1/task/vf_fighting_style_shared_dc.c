@@ -441,13 +441,12 @@ uint8_t ClassifyRecentFightInput(FightingStyleMatcher *matcher, FightingStyleRes
 }
 #endif
 
-#if !SHENMUE_IS_DC || SHENMUE_IS_S1
-
 void Script_ReinitFightState(ScenarioContext *context, void *rawParams) {
     const uint32_t *const params = ((const uint32_t *)(rawParams));
     VFMA_ReinitializeFightScriptState(params[1], params[2], params[3], params[4], ((VFFightScriptResult *)(params[5])));
 }
 
+#if !SHENMUE_IS_DC || SHENMUE_IS_S1
 void Script_fighting_style(ScenarioContext *context, void *unused1) {
     VFMA_UpdateFightingStyle();
 }
@@ -546,4 +545,33 @@ const FightingStyleProgram kFightingStylePrograms[75] = {
     { kFightingStyleNames + 1332,  0,  kFightingStyleCommands + 590,  0},
     { kFightingStyleNames + 1348,  0,  kFightingStyleCommands + 601,  0},
     { kFightingStyleNames + 1368,  0,  kFightingStyleCommands + 608,  0}};
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#include "platform/dc/sdk_dc.h"
+
+void GetFightRotation(uint32_t id, Vector3i *rotation);
+void SetFightRotation(uint32_t id, const Vector3i *rotation);
+void GetFightPosition(uint32_t id, Vector3 *position);
+void SetFightPosition(uint32_t id, const Vector3 *position);
+
+void ApplyRelativeFightTransform(uint32_t target, uint32_t reference, const float *offset, int32_t yawOffset) {
+    Vector3 position;
+    Vector3 referencePosition;
+    Vector3i rotation;
+    GetFightPosition(reference, &referencePosition);
+    GetFightRotation(reference, &rotation);
+    rotation.y = ((uint16_t)(((uint32_t)(rotation.y)) + ((uint32_t)(yawOffset))));
+    SetFightRotation(target, &rotation);
+    position.x = SinFixed(rotation.y) * offset[2] + CosFixed(rotation.y) * offset[0];
+    position.z = CosFixed(rotation.y) * offset[2] - SinFixed(rotation.y) * offset[0];
+    position.x += referencePosition.x;
+    position.y = referencePosition.y;
+    position.z += referencePosition.z;
+    SetFightPosition(target, &position);
+}
+
+void ApplyRelativeFightTransformSelf(uint32_t id, const float *offset, int32_t yawOffset) {
+    ApplyRelativeFightTransform(id, id, offset, yawOffset);
+}
 #endif

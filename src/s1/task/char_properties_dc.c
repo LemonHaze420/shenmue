@@ -19,6 +19,10 @@
 #include "s1/shadow_volume_dc.h"
 #endif
 
+float CHAR_GetOpacity(Character *character) {
+    return character ? character->renderOpacity : 0.0f;
+}
+
 #if SHENMUE_IS_DEMO
 int32_t CHAR_IsInvalid(Character *character) {
     return character && character->identifier == CHARACTER_ENTITY && (character->flags.value & 1U) ? 0 : 1;
@@ -63,31 +67,6 @@ uint32_t CHAR_GetFlags(Character *character) {
 void CHAR_SetLocalHeight(Character *character, float height) {
     if (character)
         character->localPosition.y = height;
-}
-
-void ApplyEulerAnglesToNode(CharacterNodePrefix *node, const Vector3i *rotation) {
-    Vector3 position;
-    Matrix4x4 matrix;
-    if (!node->transformLink) {
-        node->localRotation = *rotation;
-        return;
-    }
-    Matrix4x4_Push(nullptr);
-    UnitCurrentMatrix();
-    TransformCharacterHierarchyZYX(node->transformLink);
-    Matrix4x4_preTranslate(node->localPosition.x, node->localPosition.y, node->localPosition.z);
-    GetTranslation(&position);
-    njInvertMatrix(nullptr);
-    Matrix4x4_preTranslate(position.x, position.y, position.z);
-    CHAR_RotateHierarchyXYZ(rotation->x, rotation->y, rotation->z);
-    GetMatrix(&matrix);
-    Matrix4x4_Pop(1);
-    Matrix4x4_ExtractEulerAngles(&matrix, &node->localRotation);
-}
-
-void CHAR_SetWorldRotation(Character *character, const Vector3i *rotation) {
-    if (character)
-        ApplyEulerAnglesToNode(&(*CHAR_GetTransformNode(character)), rotation);
 }
 
 void CHAR_SetLocalPosition(Character *character, const Vector3 *position) {
@@ -163,59 +142,9 @@ int32_t CHAR_GetLayer(Character *character) {
     return character ? character->layer : 0;
 }
 
-void CHAR_SetScale(Character *character, const Vector3 *scale) {
-    if (character)
-        character->scale = *scale;
-}
-
 void CHAR_SetDisplacementHandled(Character *character, int32_t handled) {
     if (character)
         character->displacementHandled = handled;
-}
-
-void CHAR_SetShadowPosition(Character *character, const Vector3 *position) {
-    if (character)
-        character->shadowPosition = *position;
-}
-
-void CHAR_SetShadowScale(Character *character, const Vector3 *scale) {
-    if (character)
-        character->shadowScale = *scale;
-}
-
-void CHAR_SetShadowYaw(Character *character, int32_t yaw) {
-    if (character)
-        character->shadowParameter = yaw;
-}
-
-void CHAR_SetShadowMode(Character *character, int32_t mode) {
-    if (character)
-        character->shadowMode = mode;
-}
-
-void CHAR_SetShadowHeight(Character *character, float height) {
-    if (character)
-        character->shadowHeight = height;
-}
-
-void CHAR_SetStoredShadowHeightEnabled(Character *character, int32_t enabled) {
-    if (character) {
-        if (enabled)
-            character->flags.value |= 0x100U;
-        else
-            character->flags.value &= ~0x100U;
-    }
-}
-
-bool ccowHasAnyCharaFlags(Character *character, uint32_t flags) {
-    return CCOW_CheckStateFlags(character, flags) != 0;
-}
-
-void CHAR_SetAttachedControlFlags(Character *character, uint8_t flags, int32_t enable) {
-    if (character->attachmentControl && character->attachmentControl->flags) {
-        uint8_t *const state = character->attachmentControl->flags;
-        *state = enable ? ((uint8_t)(*state | flags)) : ((uint8_t)(*state & ~flags));
-    }
 }
 
 #endif
@@ -237,19 +166,6 @@ void CHAR_SetAttachedControlFlags(Character *character, uint8_t flags, int32_t e
 #include "s1/task/obje_dc.h"
 
 #include <string.h>
-
-typedef struct CharacterPropertyEntry {
-    int16_t greater;
-    int16_t less;
-    uint32_t key;
-    uint32_t value;
-} CharacterPropertyEntry;
-
-typedef struct CharacterPropertyBlock CharacterPropertyBlock;
-struct CharacterPropertyBlock {
-    CharacterPropertyBlock *next;
-    CharacterPropertyEntry entries[32];
-};
 
 void DrawProjectedCharacterShadow(CharacterDrawCallback draw, const Vector3 *position, const Vector3i *rotation, const Vector3 *scale, void *posedModel,
     void *shadowModel, Character *character, float groundHeight, float direction);
@@ -320,8 +236,8 @@ Character *HLTaskFunc_CharacterHandler_Enqueue(uint16_t taskIndex, Task **taskOu
     character->drawCallback = CharacterHandler_DrawSubmitAndScale;
     character->alphaDrawCallback = CharacterHandler_AlphaDraw;
     character->unknownAllocationBlocks = nullptr;
-    character->unknown_C4 = -1;
-    character->unknown_C6 = -1;
+    character->propertyRoot = -1;
+    character->firstFreeProperty = -1;
     character->clipAngle = 1.8f;
     character->allocatedSize = sizeof(Character);
     character->groupId = 0;
@@ -560,10 +476,6 @@ int32_t CHAR_GetLocalYaw(Character *character) {
     return character ? character->entity.node.rotation.y : 0;
 }
 
-float CHAR_GetOpacity(Character *character) {
-    return character ? character->renderOpacity : 0.0f;
-}
-
 void CHAR_SetRenderOpacity(Character *character, float opacity) {
     if (character)
         character->renderOpacity = opacity;
@@ -626,7 +538,7 @@ void CHAR_GetWorldRotation(Character *character, Vector3i *rotation) {
 
 void CHAR_SetWorldRotation(Character *character, const Vector3i *rotation) {
     if (character)
-        ApplyEulerAnglesToNode(&(*CHAR_GetTransformNode(character)), rotation);
+        ApplyEulerAnglesToNode(&character->entity.node, rotation);
 }
 
 int32_t charaGetWorldYaw(Character *character) {
@@ -700,6 +612,9 @@ void CHAR_SetDisplacementHandled(Character *character, int32_t handled) {
         character->skipRootMotionDelta = handled;
 }
 
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 void CHAR_SetScale(Character *character, const Vector3 *scale) {
     if (character)
         character->scale = *scale;
@@ -731,12 +646,21 @@ void CHAR_GetShadowScale(Character *character, Vector3 *scale) {
 }
 
 void CHAR_SetShadowYaw(Character *character, int32_t yaw) {
-    if (character)
+    if (character) {
+#if SHENMUE_IS_DEMO
+        character->shadowParameter = yaw;
+#else
         character->shadowYaw = ((uint32_t)(yaw));
+#endif
+    }
 }
 
 int32_t CHAR_GetShadowYaw(Character *character) {
+#if SHENMUE_IS_DEMO
+    return character ? character->shadowParameter : 0;
+#else
     return character ? ((int32_t)(character->shadowYaw)) : 0;
+#endif
 }
 
 void CHAR_SetShadowMode(Character *character, int32_t mode) {
@@ -756,7 +680,9 @@ void CHAR_SetShadowHeight(Character *character, float height) {
 float CHAR_GetShadowHeight(Character *character) {
     return character ? character->shadowHeight : 0.0f;
 }
+#endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
 void CHAR_SetMotionFlags(Character *character, int32_t index, int32_t enabled) {
     if (character && index < 7) {
         if (enabled)
@@ -807,7 +733,9 @@ int32_t CHAR_IsShadowVisible(Character *character) {
         return 1;
     return 0;
 }
+#endif
 
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 void CHAR_SetStoredShadowHeightEnabled(Character *character, int32_t enabled) {
     if (character) {
         if (enabled)
@@ -824,7 +752,9 @@ int32_t CHAR_IsStoredShadowHeightEnabled(Character *character) {
         return 1;
     return 0;
 }
+#endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
 void CHAR_SetWithinVisibleDistance(Character *character, int32_t enabled) {
     if (character) {
         if (enabled)
@@ -848,9 +778,13 @@ void CHAR_SetForcedVisibilityCheck(Character *character, int32_t enabled) {
 }
 
 int32_t CHAR_IsForcedVisibilityCheck(Character *character) {
-    return character && (character->flags.value & 0x200U) ? 1 : 0;
+    if (character && (character->flags.value & 0x200U))
+        return 1;
+    return 0;
 }
+#endif
 
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 CharacterPoseCallback CHAR_SetFigurePoseCallback(Character *character, CharacterPoseCallback callback) {
     CharacterPoseCallback previous;
     if (character) {
@@ -898,7 +832,22 @@ CharacterDrawCallback CHAR_GetDrawCallback(Character *character) {
 CharacterDrawCallback CHAR_GetAlphaDrawCallback(Character *character) {
     return character ? character->alphaDrawCallback : nullptr;
 }
+#endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
+bool ccowHasAnyCharaFlags(Character *character, uint32_t flags) {
+    return CCOW_CheckStateFlags(character, flags) != 0;
+}
+
+void CHAR_SetAttachedControlFlags(Character *character, uint8_t flags, int32_t enable) {
+    if (character->attachmentControl && character->attachmentControl->flags) {
+        uint8_t *const state = character->attachmentControl->flags;
+        *state = enable ? ((uint8_t)(*state | flags)) : ((uint8_t)(*state & ~flags));
+    }
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
 void CHAR_DrawFigure(Character *character) {
     if (CHAR_HasMotionFlags(character, 0))
         SubmitRenderCallback(((RenderCallback)(character->figurePoseCallback)), character);
@@ -1087,6 +1036,22 @@ void CHAR_ApplyTransformAndScale(Character *character) {
     }
 }
 
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+typedef struct CharacterPropertyEntry {
+    int16_t greater;
+    int16_t less;
+    uint32_t key;
+    uint32_t value;
+} CharacterPropertyEntry;
+
+typedef struct CharacterPropertyBlock CharacterPropertyBlock;
+struct CharacterPropertyBlock {
+    CharacterPropertyBlock *next;
+    CharacterPropertyEntry entries[32];
+};
+
 CharacterPropertyEntry *CHAR_GetPropertyEntry(Character *character, int32_t index) {
     CharacterPropertyBlock *block;
     if (!character || index == -1)
@@ -1114,8 +1079,8 @@ void CHAR_AllocatePropertyBlock(Character *character) {
     block->next = nullptr;
     for (index = 0; index < 31; ++index)
         block->entries[((int16_t)(index))].greater = ((int16_t)(++base));
-    block->entries[((int16_t)(index))].greater = character->unknown_C6;
-    character->unknown_C6 = ((int16_t)(base - 31));
+    block->entries[((int16_t)(index))].greater = character->firstFreeProperty;
+    character->firstFreeProperty = ((int16_t)(base - 31));
 }
 
 CharacterPropertyEntry *CHAR_FindProperty(Character *character, uint32_t key) {
@@ -1124,7 +1089,7 @@ CharacterPropertyEntry *CHAR_FindProperty(Character *character, uint32_t key) {
     int32_t index;
     if (!character)
         return nullptr;
-    link = &character->unknown_C4;
+    link = &character->propertyRoot;
     while (*link != -1) {
         entry = CHAR_GetPropertyEntry(character, *link);
         if (entry->key < key)
@@ -1134,11 +1099,11 @@ CharacterPropertyEntry *CHAR_FindProperty(Character *character, uint32_t key) {
         else
             return entry;
     }
-    if (character->unknown_C6 == -1)
+    if (character->firstFreeProperty == -1)
         CHAR_AllocatePropertyBlock(character);
-    index = character->unknown_C6;
+    index = character->firstFreeProperty;
     entry = CHAR_GetPropertyEntry(character, index);
-    character->unknown_C6 = entry->greater;
+    character->firstFreeProperty = entry->greater;
     entry->greater = entry->less = -1;
     entry->key = key;
     entry->value = 0;
@@ -1167,9 +1132,13 @@ void CHAR_SetFlagBit31(Character *character, int32_t enabled) {
 }
 
 int32_t CHAR_HasFlagBit31(Character *character) {
-    return character && (character->flags.value & 0x80000000U) ? 1 : 0;
+    if (character && (character->flags.value & 0x80000000U))
+        return 1;
+    return 0;
 }
+#endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
 void CHAR_SetClipAngle(Character *character, float angle) {
     if (character)
         character->clipAngle = angle;
@@ -1205,28 +1174,10 @@ void CHAR_SetMirrored(Character *character, int32_t mirrored) {
     }
 }
 
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 uint32_t CHAR_IsMirrored(Character *character) {
     return character ? (character->flags.value & 0x80U) : 0;
 }
-
-void ApplyEulerAnglesToNode(CharacterNode *node, const Vector3i *rotation) {
-    Vector3 position;
-    Matrix4x4 matrix;
-    if (!node->child) {
-        node->rotation = *rotation;
-        return;
-    }
-    Matrix4x4_Push(nullptr);
-    UnitCurrentMatrix();
-    TransformCharacterHierarchyZYX(node->child);
-    Matrix4x4_preTranslate(node->position.x, node->position.y, node->position.z);
-    GetTranslation(&position);
-    njInvertMatrix(nullptr);
-    Matrix4x4_preTranslate(position.x, position.y, position.z);
-    CHAR_RotateHierarchyXYZ(rotation->x, rotation->y, rotation->z);
-    GetMatrix(&matrix);
-    Matrix4x4_Pop(1);
-    Matrix4x4_ExtractEulerAngles(&matrix, &node->rotation);
-}
-
 #endif

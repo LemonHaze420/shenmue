@@ -97,17 +97,17 @@ void FACE_Callback(Character *character, void *payload) {
         } else if (face->dialogueSlot != g_activeDialogueSlot) {
             face->dialogueSlot = g_activeDialogueSlot;
             if (g_activeDialogueSlot != clip->characterSlot)
-                FACE_SetLookTarget(character, 1, &g_activeDialoguePosition, 8);
+                FACE_SetLookTarget(character, &g_activeDialoguePosition, 8, 1);
         } else {
-            FACE_ComputeLookTarget(character, face);
+            FACE_ComputeLookTarget(character, (struct FaceLookState *)&face->u);
         }
         break;
     case 2:
-        FACE_ComputeLookTarget(character, face);
+        FACE_ComputeLookTarget(character, (struct FaceLookState *)&face->u);
         break;
     }
     if (face->lookFlags & 0x80U)
-        FACE_AdvanceLookAtState(face);
+        FACE_AdvanceLookAtState((struct FaceLookState *)&face->u);
     switch (face->u.u.blinkState) {
     case 0:
         if (!face->u.u.blinkDirty) {

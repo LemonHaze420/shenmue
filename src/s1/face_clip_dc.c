@@ -220,6 +220,28 @@ static void FaceSetupClipDeltas(KutiScratchBank *bank, int16_t frameCount, const
     }
 }
 
+int32_t FaceUpdateDeltaXYZ(KutiScratchBank *bank) {
+    FaceVertexRecord *current;
+    const Vector3 *delta;
+    const Vector3 *target;
+    int32_t vertex;
+    bank->frame = ((int16_t)(((uint16_t)(bank->frame)) + 1U));
+    current = ((FaceVertexRecord *)(bank->pools[0]));
+    delta = ((const Vector3 *)(bank->pools[1]));
+    target = ((const Vector3 *)(bank->pools[2]));
+    if (bank->frame < bank->frameCount) {
+        for (vertex = 0; vertex < bank->vertexCount; ++vertex) {
+            current[vertex].position.x += delta[vertex].x;
+            current[vertex].position.y += delta[vertex].y;
+            current[vertex].position.z += delta[vertex].z;
+        }
+        return 0;
+    }
+    for (vertex = 0; vertex < bank->vertexCount; ++vertex)
+        current[vertex].position = target[vertex];
+    return 1;
+}
+
 Mt5Object *FindTaggedNode(Mt5Object *model, int16_t tag) {
     Mt5Object *found;
     if (!model)
@@ -289,28 +311,6 @@ void faceAdvanceSequence(FaceClipControllerState *clip) {
     }
 }
 
-int32_t FaceUpdateDeltaXYZ(KutiScratchBank *bank) {
-    FaceVertexRecord *current;
-    const Vector3 *delta;
-    const Vector3 *target;
-    int32_t vertex;
-    bank->frame = ((int16_t)(((uint16_t)(bank->frame)) + 1U));
-    current = ((FaceVertexRecord *)(bank->pools[0]));
-    delta = ((const Vector3 *)(bank->pools[1]));
-    target = ((const Vector3 *)(bank->pools[2]));
-    if (bank->frame < bank->frameCount) {
-        for (vertex = 0; vertex < bank->vertexCount; ++vertex) {
-            current[vertex].position.x += delta[vertex].x;
-            current[vertex].position.y += delta[vertex].y;
-            current[vertex].position.z += delta[vertex].z;
-        }
-        return 0;
-    }
-    for (vertex = 0; vertex < bank->vertexCount; ++vertex)
-        current[vertex].position = target[vertex];
-    return 1;
-}
-
 void faceBindNewPhoneme(FaceClipControllerState *clip) {
     FaceLipCue *const cues = clip->generatedLipCues;
     if (!cues)
@@ -320,7 +320,7 @@ void faceBindNewPhoneme(FaceClipControllerState *clip) {
         int16_t index;
         const FaceLipCue *cue;
 #if SHENMUE_IS_DEMO
-        if (g_frameDebugTextEnabled) {
+        if (g_bDebugLog) {
             set_debug_text_position(2, 26);
             DrawText_Debug("oOo");
         }
@@ -354,14 +354,6 @@ void faceBindNewPhoneme(FaceClipControllerState *clip) {
     clip->generatedLipCues = nullptr;
 }
 
-Mt5Object *FindTaggedSibling(Mt5Object *model, int16_t tag) {
-    if (!model)
-        return nullptr;
-    if (model->kind == tag)
-        return model;
-    return model->sibling ? FindTaggedSibling(model->sibling, tag) : nullptr;
-}
-
 Mt5Object *FaceFindMouthClip(Mt5Object *model, int16_t tag, int16_t siblingIndex, int16_t variantIndex) {
     Mt5Object *variant;
     int16_t index;
@@ -392,44 +384,12 @@ Mt5Object *FaceFindMouthClip(Mt5Object *model, int16_t tag, int16_t siblingIndex
     return nullptr;
 }
 
-void faceUpdateStateMachine(Mt5Object *model, FaceClipControllerState *clip) {
-    faceBindNewPhoneme(clip);
-    if (clip->activeLipCues && clip->halfDuration != -1)
-        faceAdvanceSequence(clip);
-    if (clip->startState == 0) {
-        if (!clip->automaticLipSync) {
-            if (clip->alternatingShape) {
-                clip->alternatingShape = 0;
-                clip->faceMorphPending = 1;
-                clip->blendDuration = 8;
-            }
-        } else if (!clip->faceMorphPending) {
-            clip->alternatingShape = (clip->alternatingShape + 1U) & 1U;
-            clip->faceMorphPending = 1;
-            clip->blendDuration = 4;
-        }
-    } else if (clip->startState == 1) {
-        clip->startState = 3;
-        clip->faceMorphPending = 1;
-        clip->alternatingShape = 0;
-    } else if (clip->startState == 2) {
-        clip->startState = 3;
-        clip->faceMorphPending = 1;
-        clip->alternatingShape = 1;
-    }
-}
-
-void CLIP_BeginRotationTween(FaceClipControllerState *clip, uint32_t target, int32_t duration) {
-    clip->targetRotationY = target;
-    clip->rotationStep = clip->targetRotationY - clip->rotationY;
-    clip->rotationStep = ((int32_t)(clip->rotationStep)) / duration;
-    clip->rotationFrame = 0;
-    clip->rotationFrames = ((int16_t)(duration));
-    clip->rotationState = 1;
-}
-
-void CLIP_StopRotationTween(FaceClipControllerState *clip) {
-    clip->rotationState = 0;
+Mt5Object *FindTaggedSibling(Mt5Object *model, int16_t tag) {
+    if (!model)
+        return nullptr;
+    if (model->kind == tag)
+        return model;
+    return model->sibling ? FindTaggedSibling(model->sibling, tag) : nullptr;
 }
 
 void FaceUpdate(Mt5Object *model, FaceClipControllerState *clip) {
@@ -496,11 +456,52 @@ void FaceUpdate(Mt5Object *model, FaceClipControllerState *clip) {
                     FacePrecomputeDeltas(clip, clip->blendDuration);
                     clip->morphComplete = 0;
                 }
-            } else if (clip->morphComplete && clip->channelIndex < 3) {
-                FaceAttach(clip, model);
+            } else if (clip->morphComplete) {
+                if (clip->channelIndex < 3)
+                    FaceAttach(clip, model);
             }
         }
     }
+}
+
+void faceUpdateStateMachine(Mt5Object *model, FaceClipControllerState *clip) {
+    faceBindNewPhoneme(clip);
+    if (clip->activeLipCues && clip->halfDuration != -1)
+        faceAdvanceSequence(clip);
+    if (clip->startState == 0) {
+        if (!clip->automaticLipSync) {
+            if (clip->alternatingShape) {
+                clip->alternatingShape = 0;
+                clip->faceMorphPending = 1;
+                clip->blendDuration = 8;
+            }
+        } else if (!clip->faceMorphPending) {
+            clip->alternatingShape = (clip->alternatingShape + 1U) & 1U;
+            clip->faceMorphPending = 1;
+            clip->blendDuration = 4;
+        }
+    } else if (clip->startState == 1) {
+        clip->startState = 3;
+        clip->faceMorphPending = 1;
+        clip->alternatingShape = 0;
+    } else if (clip->startState == 2) {
+        clip->startState = 3;
+        clip->faceMorphPending = 1;
+        clip->alternatingShape = 1;
+    }
+}
+
+void CLIP_BeginRotationTween(FaceClipControllerState *clip, uint32_t target, int32_t duration) {
+    clip->targetRotationY = target;
+    clip->rotationStep = clip->targetRotationY - clip->rotationY;
+    clip->rotationStep = ((int32_t)(clip->rotationStep)) / duration;
+    clip->rotationFrame = 0;
+    clip->rotationFrames = ((int16_t)(duration));
+    clip->rotationState = 1;
+}
+
+void CLIP_StopRotationTween(FaceClipControllerState *clip) {
+    clip->rotationState = 0;
 }
 
 #endif

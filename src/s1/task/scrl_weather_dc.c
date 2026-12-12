@@ -35,8 +35,8 @@ bool SCRL_LoadSprite(const char *path, const char *filename, int32_t fadeFrames)
     kmGetFreeTextureMem(&total, &largest);
     if (largest < 0x28000U)
         return false;
-    SelectDiscDirectory("/", 1);
-    SelectDiscDirectory(path, 1);
+    ReselectDiscDirectory("/");
+    ReselectDiscDirectory(path);
     file = ADXF_Open(((char *)(filename)), 0);
     g_scrollCurrentInfo = file;
     if (!file)

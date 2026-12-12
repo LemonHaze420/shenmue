@@ -234,14 +234,33 @@ void CHAR_SetAccumulatedDisplacement(Character *character, const Vector3 *displa
 }
 
 void CHAR_GetPosition(Character *character, Vector3 *position) {
-    if (character) {
-        const CharacterNodePrefix *const node = ((const CharacterNodePrefix *)(&character->transformLink));
-        GetPositionForEntity_Vector3(node, position);
-    } else {
+    if (character)
+        GetPositionForEntity_Vector3((const CharacterNodePrefix *)&character->transformLink, position);
+    else {
         position->x = 0.0f;
         position->y = 0.0f;
         position->z = 0.0f;
     }
+}
+
+void CHAR_SetWorldPosition(Character *character, const Vector3 *position) {
+    if (character)
+        SetPositionForEntity((CharacterNodePrefix *)&character->transformLink, position);
+}
+
+void CHAR_GetWorldRotation(Character *character, Vector3i *rotation) {
+    if (character)
+        GetEulerAnglesForEntity((const CharacterNodePrefix *)&character->transformLink, rotation);
+    else {
+        rotation->x = 0;
+        rotation->y = 0;
+        rotation->z = 0;
+    }
+}
+
+void CHAR_SetWorldRotation(Character *character, const Vector3i *rotation) {
+    if (character)
+        ApplyEulerAnglesToNode((CharacterNodePrefix *)&character->transformLink, rotation);
 }
 
 void CHAR_GetLocalPosition(Character *character, Vector3 *position) {
@@ -251,13 +270,6 @@ void CHAR_GetLocalPosition(Character *character, Vector3 *position) {
         position->x = 0.0f;
         position->y = 0.0f;
         position->z = 0.0f;
-    }
-}
-
-void CHAR_SetWorldPosition(Character *character, const Vector3 *position) {
-    if (character) {
-        CharacterNodePrefix *const node = ((CharacterNodePrefix *)(&character->transformLink));
-        SetPositionForEntity(node, position);
     }
 }
 

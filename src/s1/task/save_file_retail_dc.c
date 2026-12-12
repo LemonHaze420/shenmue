@@ -6,7 +6,12 @@
 #include "s1/character_control_dc.h"
 #include "s1/task/hplg_retail_dc.h"
 #include <string.h>
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+#include "s1/initialization_dc.h"
+int32_t buStat(int32_t drive);
+#endif
 
+int32_t buExit(void);
 int32_t buGetFileSize(int32_t drive, const char *filename);
 int32_t buLoadFile(int32_t drive, const char *filename, void *data, int32_t blocks);
 int32_t buAnalyzeBackupFileImage(void *information, void *data);
@@ -19,6 +24,31 @@ SaveFileData *g_activeSaveFile = &g_saveFileData;
 int32_t g_currentSlotIndex = 0;
 int32_t g_saveDataAvailable = 0;
 int32_t g_loadMenuJapaneseMode = 0;
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+int32_t IsBackupStorageBusy(void) {
+    int32_t busy = 0;
+    if (buStat(0))
+        busy = 1;
+    if (buStat(1))
+        busy = 1;
+    return busy;
+}
+#endif
+
+void ExitBackupStorage() {
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+    const uint32_t start = *(volatile uint32_t *)kTimerCounterRegister;
+    while (IsBackupStorageBusy()) {
+        if ((float)(start - *(volatile uint32_t *)kTimerCounterRegister) / 12.5f > 60000000.0f)
+            break;
+    }
+    buExit();
+#else
+    while (buExit()) {
+    }
+#endif
+}
 
 int32_t SAVE_LoadSystemFile(SaveFileData *data) {
     const int32_t status = SAVE_CheckExistingGameFile();

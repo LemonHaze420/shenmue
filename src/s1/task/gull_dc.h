@@ -16,8 +16,6 @@
 #define GULL_MEDIUM_MODEL SHEN_NAME4('G', 'U', 'L', 'M')
 #define GULL_HIGH_MODEL SHEN_NAME4('G', 'U', 'L', 'H')
 SHEN_INLINE constexpr char kGullModelDirectory[] = "model/object/gull";
-SHEN_INLINE SHEN_CONSTEXPR const char *kGullModelNames[3] = {"E160201P.MT3", "M160201P.MT3", "H160201P.MT3"};
-SHEN_INLINE constexpr shen_name kGullModelTokens[3] = {GULL_EASY_MODEL, GULL_MEDIUM_MODEL, GULL_HIGH_MODEL};
 struct GullActor {
     Vector3 position;
     Vector3 basePosition;

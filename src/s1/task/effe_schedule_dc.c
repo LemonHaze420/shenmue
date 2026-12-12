@@ -74,6 +74,24 @@ void Weather_ReadScheduleCursor(WeatherScheduleCursor *cursor, uint32_t dateTime
     cursor->intensity = Weather_InterpolateFloat(((float)(*current >> 24)) / 255.0f, ((float)(*next >> 24)) / 255.0f, cursor->fraction);
 }
 
+#if SHENMUE_IS_DEMO
+float Weather_ReadScheduleCloudIntensity(SHEN_CONST WeatherDateSchedule *schedule) {
+    return schedule->cloud->intensity;
+}
+
+float Weather_ReadScheduleRainIntensity(SHEN_CONST WeatherDateSchedule *schedule) {
+    return schedule->rain->intensity;
+}
+
+float Weather_ReadScheduleSnowIntensity(SHEN_CONST WeatherDateSchedule *schedule) {
+    return schedule->snow->intensity;
+}
+
+float Weather_ReadScheduleForecastIntensity(SHEN_CONST WeatherDateSchedule *schedule) {
+    return schedule->forecast->intensity;
+}
+#endif
+
 uint32_t Weather_ReadScheduleWindAngle(SHEN_CONST WeatherDateSchedule *schedule) {
     const WeatherWindYear *yearData;
     int32_t month;

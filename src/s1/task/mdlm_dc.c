@@ -335,7 +335,7 @@ MdlmImageSlot *MDLM_AcquireImageSlot(Task *task, const char *name) {
     MdlmImageSlot *slot;
     int32_t index;
     MdlmRecord *record;
-    char qualifiedName[260];
+    char qualifiedName[256];
     MdlmTaskData *work;
     if (PACK_IsCharacterParseActive()) {
         PackSlot *const pack = PACK_GetActiveReader();
@@ -579,10 +579,12 @@ void IMGM_Allocate(Character *character) {
 
 void IMGM_UpdateCharacterModel(Character *character, ImageModuleWork *work) {
     Vector3 position;
-    Vector3 *source = nullptr;
+    Vector3 *source;
     if (CHAR_HasMotionFlags(character, 0)) {
         CHAR_GetPosition(character, &position);
         source = &position;
+    } else {
+        source = nullptr;
     }
     character->model = IMGM_UpdateInstances(work, source);
 }
@@ -593,10 +595,11 @@ void IMGM_Callback(Character *character, void *data) {
     void *model;
     ImageModuleWork *const work = ((ImageModuleWork *)(data));
 
-    source = nullptr;
     if (CHAR_HasMotionFlags(character, 0)) {
         CHAR_GetPosition(character, &position);
         source = &position;
+    } else {
+        source = nullptr;
     }
     model = IMGM_UpdateInstances(work, source);
     if (work->previousImage != work->requestedImage)
@@ -608,10 +611,12 @@ void IMGM_Callback(Character *character, void *data) {
 
 void IMGM_Callback(Character *character, void *data) {
     Vector3 position;
-    const Vector3 *source = nullptr;
+    const Vector3 *source;
     if (CHAR_HasMotionFlags(character, 0)) {
         CHAR_GetPosition(character, &position);
         source = &position;
+    } else {
+        source = nullptr;
     }
     character->attachmentControl = ((CharacterAttachmentControl *)(IMGM_UpdateInstances(((ImageModuleWork *)(data)), source)));
 }
@@ -664,18 +669,21 @@ void IMGM_Release(Character *character) {
     IMGM_Cleanup(character, work);
 }
 
-#if SHENMUE_IS_S1
-
 void IMGM_Create(Character *character, Task *loader, const char *name, int32_t count) {
     ImageModuleWork *const work = ((ImageModuleWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_IMGM))));
     IMGM_CreateImages(work, loader, name, count);
+#if SHENMUE_IS_DEMO
+    IMGM_Callback(character, work);
+#else
     IMGM_UpdateCharacterModel(character, work);
+#endif
 }
 
 void IMGM_CreateSingle(Character *character, Task *loader, const char *name) {
     IMGM_Create(character, loader, name, 0);
 }
 
+#if SHENMUE_IS_S1
 void IMGM_SetRequestedImage(Character *character, int32_t image) {
     ImageModuleWork *work;
     int32_t requested;
@@ -683,37 +691,6 @@ void IMGM_SetRequestedImage(Character *character, int32_t image) {
     requested = image;
     work->requestedImage = ((uint8_t)(requested));
 }
-
-#else
-
-void IMGM_Create(Character *character, Task *loader, const char *name, int32_t count) {
-    Vector3 position;
-    Vector3 *source;
-    ImageModuleWork *const work = ((ImageModuleWork *)(GetHeapMemoryForMODL(character, COMPONENT_IMGM)));
-    IMGM_CreateImages(work, loader, name, count);
-
-    source = nullptr;
-    if (CHAR_HasMotionFlags(character, 0)) {
-        CHAR_GetPosition(character, &position);
-        source = &position;
-    }
-    character->attachmentControl = ((CharacterAttachmentControl *)(IMGM_UpdateInstances(work, source)));
-}
-
-void IMGM_CreateSingle(Character *character, Task *loader, const char *name) {
-    Vector3 position;
-    Vector3 *source;
-    ImageModuleWork *const work = ((ImageModuleWork *)(GetHeapMemoryForMODL(character, COMPONENT_IMGM)));
-    IMGM_CreateImages(work, loader, name, 0);
-
-    source = nullptr;
-    if (CHAR_HasMotionFlags(character, 0)) {
-        CHAR_GetPosition(character, &position);
-        source = &position;
-    }
-    character->attachmentControl = ((CharacterAttachmentControl *)(IMGM_UpdateInstances(work, source)));
-}
-
 #endif
 
 void IMGM_SetCycleParameters(Character *character, int32_t mode, int32_t repeats, int32_t delay) {

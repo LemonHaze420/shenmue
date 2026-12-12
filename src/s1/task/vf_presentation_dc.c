@@ -219,7 +219,7 @@ void vfUpdateBattleCamTargets(VFMADataPrefix *game) {
     game->secondaryCameraTarget = targetB;
     a = &(game->actors[first]->u1.position);
     b = &(game->actors[second]->u1.position);
-    angle = ((uint16_t)(atan2_fixed16(a->z - b->z, a->x - b->x) + ReturnCurrentFixed16Angle()));
+    angle = ((uint16_t)(ArcTan2Fixed(a->z - b->z, a->x - b->x) + ReturnCurrentFixed16Angle()));
     if (angle & 0x8000U)
         CAME_BindTwoCharacterSubjects(targetA, targetB);
     else
@@ -417,7 +417,11 @@ struct MFBTSurface {
     int32_t width;
     int32_t height;
 };
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+static MFBTSurface g_mfbtTextSurfaces[6] = SHEN_ZERO;
+#else
 static MFBTSurface g_mfbtTextSurfaces[14] = SHEN_ZERO;
+#endif
 static int32_t g_mfbtDigitSurfaces[24] = SHEN_ZERO;
 static uint32_t g_mfbtPreviousTime = 0xffffffffU;
 
@@ -706,20 +710,19 @@ void MFBT_ResetSurfaceIds() {
     }
 }
 void MFBT_CreateTextSurface(int32_t index, const char *text, int32_t width, int32_t height) {
-    MFBTSurface *surface = ((MFBTSurface *)(((uint8_t *)(g_mfbtTextSurfaces)) + ((uint8_t)(index * 12))));
-    surface->width = width;
-    surface->height = height;
-    if (surface->index != -1)
-        ReleaseSpriteTexture(surface->index);
-    surface->index = WIND_CreateCenteredTextSurface(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, text, width, 0xffff, -4096, 1);
+    g_mfbtTextSurfaces[index].width = width;
+    g_mfbtTextSurfaces[index].height = height;
+    if (g_mfbtTextSurfaces[index].index != -1)
+        ReleaseSpriteTexture(g_mfbtTextSurfaces[index].index);
+    g_mfbtTextSurfaces[index].index = WIND_CreateCenteredTextSurface(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, text, width, 0xffff, -4096, 1);
 }
 static void MFBT_DrawText(int32_t index, int32_t x, int32_t y, float depth) {
     OriginalStrip strip;
-    const MFBTSurface *surface;
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
     if (!g_framePresentationPermission)
         return;
-    surface = ((const MFBTSurface *)(((const uint8_t *)(g_mfbtTextSurfaces)) + ((uint8_t)(index * 12))));
-    if (surface->index == -1)
+#endif
+    if (g_mfbtTextSurfaces[index].index == -1)
         return;
 
     (&strip)->flags = 0;
@@ -730,9 +733,9 @@ static void MFBT_DrawText(int32_t index, int32_t x, int32_t y, float depth) {
     (&strip)->normalizedX3 = 1;
     (&strip)->normalizedY2 = 1;
     (&strip)->normalizedY3 = 0;
-    AdjustAspectRatioMatrix(&strip, 5, x, y, surface->width, surface->height, 0);
+    AdjustAspectRatioMatrix(&strip, 5, x, y, g_mfbtTextSurfaces[index].width, g_mfbtTextSurfaces[index].height, 0);
     strip.flags |= 0x400U;
-    SetRenderFlags_UnmapAndDraw_0(&strip, surface->index, depth);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtTextSurfaces[index].index, depth);
 }
 void MFBT_ReleaseTextSurfaces() {
     int32_t rangeIndex;
@@ -744,6 +747,11 @@ void MFBT_ReleaseTextSurfaces() {
     }
 }
 void MFBT_Init() {
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    char defeated[] = "\xbf\xcd\xc8\xb4\xa4\xad";
+    char colon[] = "\xa1\xa7";
+    char rank[] = "\xb0\xcc\xa4\xcb\xa5\xe9\xa5\xf3\xa5\xaf\xa5\xa4\xa5\xf3";
+#else
     char defeated[] = "Defeated";
     char colon[] = "\xa1\xa7";
     char rank[] = "\xa3\xd2\xa3\xe1\xa3\xee\xa3\xeb";
@@ -757,6 +765,7 @@ void MFBT_Init() {
     char did[] = "\xa3\xe4\xa3\xe9\xa3\xe4";
     char notText[] = "\xa3\xee\xa3\xef\xa3\xf4";
     char in[] = "\xa3\xe9\xa3\xee";
+#endif
     uint32_t defaults[5] = {18000, 36000, 54000, 72000, 90000};
     int32_t index;
     uint32_t size;
@@ -771,6 +780,11 @@ void MFBT_Init() {
         for (index = 0; index < 5; ++index)
             g_70mbBestTimesTicks[index] = ((const uint32_t *)(g_playerStats.pages.save70MBSamples))[index];
     }
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    MFBT_CreateTextSurface(1, defeated, 128, 32);
+    MFBT_CreateTextSurface(3, colon, 32, 32);
+    MFBT_CreateTextSurface(4, rank, 256, 32);
+#else
     MFBT_CreateTextSurface(0, defeated, 256, 32);
     MFBT_CreateTextSurface(1, colon, 32, 32);
     MFBT_CreateTextSurface(2, rank, 256, 32);
@@ -784,6 +798,7 @@ void MFBT_Init() {
     MFBT_CreateTextSurface(10, did, 128, 32);
     MFBT_CreateTextSurface(11, notText, 128, 32);
     MFBT_CreateTextSurface(12, in, 128, 32);
+#endif
     size = shenOpenFile("sprite", "LOADNUM.SPR");
     data = HLib_AllocHeapMemBlock(size, SHEN_NAME4('L', 'D', 'T', 'D'));
     shenLoadFile("sprite", "LOADNUM.SPR", data, ((int32_t)(size)));
@@ -798,8 +813,10 @@ void MFBT_DrawElapsedTime(uint32_t ticks) {
     int8_t digits[3];
     int32_t first;
     int32_t index;
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
     if (!g_framePresentationPermission)
         return;
+#endif
 
     (&strip)->flags = 0;
     (&strip)->corner0 = 0xffffffffU;
@@ -825,8 +842,13 @@ void MFBT_DrawElapsedTime(uint32_t ticks) {
         AdjustAspectRatioMatrix(&strip, 5, index * 32 + 120, 432, 32, 32, 0);
         SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[digits[index]], 1.0f);
     }
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    MFBT_DrawTime(ticks, 350, 432, 1.0f);
+    MFBT_DrawText(1, 244, 432, 1.0f);
+#else
     MFBT_DrawTime(ticks, 420, 432, 1.0f);
     MFBT_DrawText(0, 340, 432, 1.0f);
+#endif
 }
 int32_t MFBT_InsertTime(uint32_t ticks) {
     extern uint32_t g_mfbtCurrentDefeatedEnemies;
@@ -849,8 +871,14 @@ int32_t MFBT_InsertTime(uint32_t ticks) {
 }
 void MFBT_DrawRankResult() {
     OriginalStrip strip;
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
     int32_t suffix;
-    if (!g_framePresentationPermission || g_70mbLastRankIndex >= 5)
+#endif
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (!g_framePresentationPermission)
+        return;
+#endif
+    if ((uint32_t)g_70mbLastRankIndex >= 5U)
         return;
 
     (&strip)->flags = 0;
@@ -862,6 +890,11 @@ void MFBT_DrawRankResult() {
     (&strip)->normalizedY2 = 1;
     (&strip)->normalizedY3 = 0;
     strip.flags |= 0x400U;
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    AdjustAspectRatioMatrix(&strip, 5, 230, 300, 32, 32, 0);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[g_70mbLastRankIndex + 1], 1.0f);
+    MFBT_DrawText(4, 342, 300, 1.0f);
+#else
     AdjustAspectRatioMatrix(&strip, 5, 430, 300, 32, 32, 0);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[g_70mbLastRankIndex + 1], 1.0f);
     MFBT_DrawText(7, 196, 300, 1.0f);
@@ -869,7 +902,9 @@ void MFBT_DrawRankResult() {
     MFBT_DrawText(8, 426, 300, 1.0f);
     suffix = g_70mbLastRankIndex == 0 ? 3 : g_70mbLastRankIndex == 1 ? 4 : g_70mbLastRankIndex == 2 ? 5 : 6;
     MFBT_DrawText(suffix, 512, 300, 1.0f);
+#endif
 }
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void MFBT_DrawResult() {
     OriginalStrip strip;
     if (!g_framePresentationPermission)
@@ -880,23 +915,29 @@ void MFBT_DrawResult() {
     MFBT_DrawText(2, 506, 300, 1.0f);
     MFBT_DrawText(12, 558, 300, 1.0f);
 }
+#endif
 void MFBT_ReleaseResources() {
-    uint32_t rangeIndex;
-    for (rangeIndex = 0; rangeIndex < sizeof(g_mfbtDigitSurfaces) / sizeof((g_mfbtDigitSurfaces)[0]); ++rangeIndex) {
-        const int32_t surface = (g_mfbtDigitSurfaces)[rangeIndex];
-        ReleaseSpriteTexture(surface);
+    int32_t rangeIndex;
+    for (rangeIndex = 0; rangeIndex < (int32_t)(sizeof(g_mfbtDigitSurfaces) / sizeof(g_mfbtDigitSurfaces[0])); ++rangeIndex) {
+        ReleaseSpriteTexture(g_mfbtDigitSurfaces[rangeIndex]);
     }
 }
 void MFBT_DrawFightResultTransition(void *unused0) {
     extern uint32_t g_70mbBestTimesTicks[5];
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    char place[] = "\xb0\xcc";
+#else
     char first[] = "\xa3\xf3\xa3\xf4";
     char second[] = "\xa3\xee\xa3\xe4";
     char third[] = "\xa3\xf2\xa3\xe4";
     char other[] = "\xa3\xf4\xa3\xe8";
+#endif
     OriginalStrip strip;
     int32_t index;
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
     if (!g_framePresentationPermission)
         return;
+#endif
 
     (&strip)->flags = 0;
     (&strip)->corner0 = 0xffffffffU;
@@ -907,46 +948,38 @@ void MFBT_DrawFightResultTransition(void *unused0) {
     (&strip)->normalizedY2 = 1;
     (&strip)->normalizedY3 = 0;
     strip.flags |= 0x400U;
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    MFBT_CreateTextSurface(1, place, 32, 32);
+    for (index = 0; index < 5; ++index) {
+        AdjustAspectRatioMatrix(&strip, 5, 192, index * 32 + 192, 32, 32, 0);
+        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index + 1], 1.0f);
+        MFBT_DrawText(1, 224, index * 32 + 192, 1.0f);
+        MFBT_DrawTime(g_70mbBestTimesTicks[index], 320, index * 32 + 192, 1.0f);
+    }
+#else
     MFBT_CreateTextSurface(3, first, 64, 32);
     MFBT_CreateTextSurface(4, second, 64, 32);
     MFBT_CreateTextSurface(5, third, 64, 32);
     MFBT_CreateTextSurface(6, other, 64, 32);
-    index = 0;
-    UILayout_BuildQuad(&strip, 5, 176, index * 32 + 192, 32, 32, 1.0f, 1.0f, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index], 1.0f);
-    MFBT_DrawText(index == 4 ? index + 2 : index + 3, 224, index * 32 + 192, 1.0f);
-    MFBT_DrawTime(g_70mbBestTimesTicks[index], 304, index * 32 + 192, 1.0f);
-
-    ++index;
-    UILayout_BuildQuad(&strip, 5, 176, index * 32 + 192, 32, 32, 1.0f, 1.0f, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index], 1.0f);
-    MFBT_DrawText(index == 4 ? index + 2 : index + 3, 224, index * 32 + 192, 1.0f);
-    MFBT_DrawTime(g_70mbBestTimesTicks[index], 304, index * 32 + 192, 1.0f);
-
-    ++index;
-    UILayout_BuildQuad(&strip, 5, 176, index * 32 + 192, 32, 32, 1.0f, 1.0f, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index], 1.0f);
-    MFBT_DrawText(index == 4 ? index + 2 : index + 3, 224, index * 32 + 192, 1.0f);
-    MFBT_DrawTime(g_70mbBestTimesTicks[index], 304, index * 32 + 192, 1.0f);
-
-    ++index;
-    UILayout_BuildQuad(&strip, 5, 176, index * 32 + 192, 32, 32, 1.0f, 1.0f, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index], 1.0f);
-    MFBT_DrawText(index == 4 ? index + 2 : index + 3, 224, index * 32 + 192, 1.0f);
-    MFBT_DrawTime(g_70mbBestTimesTicks[index], 304, index * 32 + 192, 1.0f);
-
-    ++index;
-    UILayout_BuildQuad(&strip, 5, 176, index * 32 + 192, 32, 32, 1.0f, 1.0f, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index], 1.0f);
-    MFBT_DrawText(index == 4 ? index + 2 : index + 3, 224, index * 32 + 192, 1.0f);
-    MFBT_DrawTime(g_70mbBestTimesTicks[index], 304, index * 32 + 192, 1.0f);
+    for (index = 0; index < 5; ++index) {
+        AdjustAspectRatioMatrix(&strip, 5, 176, index * 32 + 192, 32, 32, 0);
+        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index + 1], 1.0f);
+        if (index == 4)
+            MFBT_DrawText(index + 2, 224, index * 32 + 192, 1.0f);
+        else
+            MFBT_DrawText(index + 3, 224, index * 32 + 192, 1.0f);
+        MFBT_DrawTime(g_70mbBestTimesTicks[index], 304, index * 32 + 192, 1.0f);
+    }
+#endif
 }
 static void MFBT_DrawTime(uint32_t ticks, int32_t x, int32_t y, float depth) {
     OriginalStrip strip;
     uint32_t remainder;
     uint8_t index;
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
     if (!g_framePresentationPermission)
         return;
+#endif
 
     (&strip)->flags = 0;
     (&strip)->corner0 = 0xffffffffU;
@@ -957,8 +990,13 @@ static void MFBT_DrawTime(uint32_t ticks, int32_t x, int32_t y, float depth) {
     (&strip)->normalizedY2 = 1;
     (&strip)->normalizedY3 = 0;
     strip.flags |= 0x400U;
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    MFBT_DrawText(3, x + 74, y, depth);
+    MFBT_DrawText(3, x + 162, y, depth);
+#else
     MFBT_DrawText(1, x + 74, y, depth);
     MFBT_DrawText(1, x + 162, y, depth);
+#endif
     remainder = (ticks > 108000U ? 108000U : ticks) * 100U;
     for (index = 0; index < 6; ++index) {
         const DigitPosition *position;

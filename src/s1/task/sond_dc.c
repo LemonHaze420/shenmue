@@ -68,14 +68,10 @@ void SOND_SetPaused(bool paused) {
 }
 
 void ResetEnvironmentAicaBanks() {
+    int32_t bank;
     shenExecuteAICACommand(0x400a0, 0, 0);
-    {
-    size_t arrayIndex0;
-    for (arrayIndex0 = 0; arrayIndex0 < sizeof(g_aicaNeedsBankCleanup) / sizeof(g_aicaNeedsBankCleanup[0]); ++arrayIndex0) {
-        uint8_t *flag = &g_aicaNeedsBankCleanup[arrayIndex0];
-(*flag) = 0;
-    }
-}
+    for (bank = 0; bank < 16; ++bank)
+        g_aicaNeedsBankCleanup[bank] = 0;
 }
 
 int32_t ReserveEnvironmentAicaBank(uint32_t sound) {
@@ -298,9 +294,13 @@ static int32_t g_soundBankReleaseCompleted = 0;
 #endif
 
 void SOND_SelectSceneDirectory() {
-    char directory[SHENMUE_IS_S1 ? 44 : 40];
+    char directory[40];
     sprintf(directory, "SCENE/%02d/SOUND", ((int)(g_sceneId)));
-    SelectDiscDirectory(directory, SHENMUE_IS_S1 ? 1 : 0);
+#if SHENMUE_IS_S1
+    ReselectDiscDirectory(directory);
+#else
+    SelectDiscDirectory(directory, 0);
+#endif
 }
 
 ADXT g_sharedVoiceStreamHandle = nullptr;
@@ -383,20 +383,17 @@ int32_t SOND_IsAuxiliaryReadPending(void *file) {
 }
 
 void SND_LoadSND(int32_t scene, const char *const *filenames) {
-#if SHENMUE_IS_S1
-    uint32_t index;
     int32_t bank;
+#if SHENMUE_IS_S1
     for (bank = 7; bank >= 0; --bank) {
         const char *const filename = filenames[bank];
         if (filename && !SOND_IsBankNameLoaded(filename, bank))
             SOND_ReleaseSceneBank(((uint32_t)(bank)));
     }
-#else
-    int32_t index;
 #endif
-    for (index = 0; index < kAicaBankCount; ++index) {
-        if (filenames[index])
-            SetAudioScene(((uint32_t)(scene)), index, filenames[index]);
+    for (bank = 0; bank < kAicaBankCount; ++bank) {
+        if (filenames[bank])
+            SetAudioScene(((uint32_t)(scene)), bank, filenames[bank]);
     }
 }
 

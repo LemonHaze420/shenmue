@@ -337,7 +337,7 @@ static MobjData ryoTalkProgram = {0, SHEN_NAME4('A', 'K', 'I', 'R'), SHEN_NAME4(
     {89, 95, 95, 95, 95, 95, 95, 593, 102, 641, 725, 665, 63, 97, 98, 99, 100, 603, 604, 605, 606, 57, 58, 620, 621, 89, 89, 89, 89, 89, 89, 89}};
 
 MobjCycle g_cyclTalkCycle = {
-    &ryoTalkProgram, CycleOpcode_InitTimedPath, 102, 0, SHEN_NAME4('A', 'K', 'I', 'R'), 1, 0, 1.0f, 5, 0, {0}, {0}, {0}, 0, 0, 0, 0, 0.041666664f, 1.0f};
+    &ryoTalkProgram, CycleOpcode_InitTimedPath, 102, 0, SHEN_NAME4('A', 'K', 'I', 'R'), 1, 0, 1.0f, 5, 0, {0}, {0}, {0}, 0, 0, 0, 0, 1.0f / 24.0f, 1.0f};
 
 static MobjCycle *FindTalkCycle(uint32_t identifier) {
     int32_t index;
@@ -569,10 +569,10 @@ float CalculateCycleRootMotionSpeed(MobjCycle *cycle) {
     const float frames = ((float)(MOTN_GetFrameCountFromAnimId(animation) - motnGetRootMotionEndMarker(animation)));
     Vector3 end;
     if (frames < 1)
-        return 0.041666664f;
+        return 1.0f / 24.0f;
     MOTN_ReadRootPositionAtFrame3D(animation, cycle->moveConfig->anchorGroupCode, frames, &end);
     if (SHEN_FABS(end.z) < 1.1920929e-07f)
-        return 0.041666664f;
+        return 1.0f / 24.0f;
     return -(end.z / frames);
 }
 

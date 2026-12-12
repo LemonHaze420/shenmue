@@ -33,6 +33,44 @@ int32_t LoadSpriteTextureList(void *data, uint32_t size, int32_t *surfaces);
 
 int16_t CreateMoveName(const MovesMenuEntry *entry, int16_t progress);
 
+int32_t HandleMovesScreenUi();
+
+void WZOG_Callback(TaskData *taskData);
+
+void EnqueueWZOG() {
+    if (!g_wzogTask) {
+        g_wzogTask = HLib_EnqueueTaskWithoutParameter(WZOG_Callback, 15, 0);
+        g_wzogTraining.u.trainingSelections[0] = 0;
+        HandleMovesScreenUi();
+    }
+}
+
+void WZOG_ClosePresentation() {
+    FreeMovesListSurfaces(0);
+    ApplyMoveUsageSkillProgression(CommitProgress);
+    g_wzogTransitionFlags = 0;
+    g_wzogPendingPopupMoveId = 0;
+    g_wzogPendingPopupAnimationSet = 0;
+    LoadFont("DC_KANJI.FON");
+    HUD_SetDefaultPromptsSuppressed(0);
+    if (!g_wzogTask) {
+        SICN_SetUiStateBits(0x27, 1);
+        SetLoadingEnabled(1);
+        navSetLoadHold(1);
+    }
+}
+
+void WZOG_Callback(TaskData *taskData) {
+    if (((uint8_t)(HandleMovesScreenUi()))) {
+        Task *task = g_wzogTask;
+        if (task) {
+            HLib_DestroyTask(task);
+            g_wzogTask = nullptr;
+            g_wzogRefreshState = 0;
+        }
+    }
+}
+
 static bool InitializeMovesList() {
     static const int16_t markerExtent[] = {0, 128, 170, 192, 240, 240, 240, 240, 240, 0};
     const MapControlData *control;

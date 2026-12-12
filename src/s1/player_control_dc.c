@@ -2419,10 +2419,10 @@ bool ryoUpdateTatehizaStateAndControlLock(Character *character, PlayerControlWor
 }
 
 void CPCT_SetWalkVolumeFlag(int32_t enabled) {
-    if (((int8_t)(enabled)))
-        g_pControlPadController->flags |= 2U;
-    else
+    if (!((uint8_t)(enabled)))
         g_pControlPadController->flags &= ~2U;
+    else
+        g_pControlPadController->flags |= 2U;
 }
 
 void CPCT_SetRunVolumeFlag(int32_t enabled) {

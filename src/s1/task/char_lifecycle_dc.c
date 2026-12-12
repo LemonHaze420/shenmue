@@ -159,8 +159,8 @@ Character *CHAR_EnqueueCharacterTask(int16_t queue, Task **task) {
     character->drawCallback = MT5_DrawOpaque;
     character->alphaDrawCallback = MT5_DrawTransparent;
     character->unknownAllocationBlocks = nullptr;
-    character->unknownA4 = -1;
-    character->unknownA6 = -1;
+    character->propertyRoot = -1;
+    character->firstFreeProperty = -1;
     character->clipAngle = 1.8f;
     character->allocatedSize = sizeof(Character);
     character->groupId = 0;

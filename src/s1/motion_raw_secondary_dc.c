@@ -6,12 +6,26 @@
 #include "s1/motion_fcv_dc.h"
 #include "s1/motion_secondary_pose_dc.h"
 
+static void MOTN_ResolveRawSecondaryFrame(MotionInformationPrefix *motion, MotionRawFrameContext *context) {
+    context->fraction = motion->secondaryFrameTimer - (float)(int32_t)motion->secondaryFrameTimer;
+    context->referenceFraction = 0.0f;
+    context->flags = 0;
+    context->headLookPrevious = motion->headLookAnglePrevious;
+    context->headLookBlendTimer = motion->headLookBlendTimer;
+    MOTN_ResolveRawWords(context, motion->secondaryAnimationId, (int32_t)motion->secondaryFrameTimer, 0);
+    MOTN_ResolveRawWords(context, motion->secondaryAnimationId, (int32_t)motion->secondaryFrameTimer, 1);
+    MOTN_ResolveRawRecords(context, motion->secondaryAnimationId, (int32_t)motion->secondaryFrameTimer);
+    MOTN_ResolveRawReferenceRecords(context, motion->secondaryAnimationId, 0);
+    MOTN_ResolveRawPreviousWords(context, motion->secondaryAnimationId, 0);
+    context->entityYaw = 0;
+}
+
 void MOTN_EvaluateRawSecondaryPose(MotionInformationPrefix *motion, MotionNodeRuntime *nodes) {
     MotionRawFrameContext context;
     uint8_t child;
     g_motnMirror = (g_pMotion->motionFlags & 0x100000U) != 0;
 
-    MOTN_ResolveRawFrame(&context, motion, 1);
+    MOTN_ResolveRawSecondaryFrame(motion, &context);
     MOTN_ReadRawRootPosition(motion, &context);
     nodes->effectorPosition = context.rootPosition;
     {

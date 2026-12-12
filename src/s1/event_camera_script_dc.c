@@ -3,6 +3,11 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/came_dc.h"
+#if SHENMUE_IS_S1
+#include "s1/task/scen/retail_dc.h"
+#else
+#include "s1/task/scen/scen_dc.h"
+#endif
 
 ScriptAuthorCameraSequence g_scriptAuthorSequence = SHEN_ZERO;
 
@@ -67,6 +72,13 @@ void CAME_BuildScriptAuthorSequence(const uint32_t *parameters) {
         channel->slopes[0] = 0.0f;
         channel->slopes[1] = 0.0f;
     }
+}
+
+void Script_RunAuthorAndSetState(ScenarioContext *context, void *rawParams) {
+    const uint32_t *const parameters = ((const uint32_t *)(rawParams));
+    CAME_BuildScriptAuthorSequence(parameters);
+    SetNewAuthorGameState(14);
+    StartAnimatedCamera(&g_scriptAuthorSequence, SCEN_FindCharacterByFunctionId(context, parameters[8]), SCEN_FindCharacterByFunctionId(context, parameters[9]));
 }
 
 #endif

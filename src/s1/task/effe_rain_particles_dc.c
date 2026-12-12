@@ -215,12 +215,26 @@ void EFFE_SpawnClippedCameraRain(WeatherSnowParticle *particle, WeatherNodeData 
     SpawnCameraRain(particle, node, true);
 }
 
-#if SHENMUE_IS_S1
 void EFFE_FreeCaraRain(WeatherCaraData *camera) {
     EFFE_FreeRainPool(camera->rainPrimary);
+#if SHENMUE_IS_S1
     camera->rainPrimary = nullptr;
+#endif
     EFFE_FreeRainPool(camera->rainSecondary);
+#if SHENMUE_IS_S1
     camera->rainSecondary = nullptr;
+#endif
+}
+
+void EFFE_FreeCaraSnow(WeatherCaraData *camera) {
+    EFFE_FreeSnowPool(camera->snowPrimary);
+#if SHENMUE_IS_S1
+    camera->snowPrimary = nullptr;
+#endif
+    EFFE_FreeSnowPool(camera->snowSecondary);
+#if SHENMUE_IS_S1
+    camera->snowSecondary = nullptr;
+#endif
 }
 
 void EFFE_FreeCaraRipple(camera)
@@ -237,12 +251,14 @@ WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2
     EFFE_SetVolumeClip(camera->rainSecondary, c0, c1, c2, c3, minimumY, maximumY);
 }
 
+#if SHENMUE_IS_S1
 void EFFE_SetCaraRainSecondaryClip(camera, c0, c1, c2, c3, minimumY, maximumY)
 WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2; const Vector2 *c3; float minimumY; float maximumY;
 {
     EFFE_SetVolumeSecondaryClip(camera->rainPrimary, c0, c1, c2, c3, minimumY, maximumY);
     EFFE_SetVolumeSecondaryClip(camera->rainSecondary, c0, c1, c2, c3, minimumY, maximumY);
 }
+#endif
 
 void EFFE_SetCaraSnowClip(camera, c0, c1, c2, c3, minimumY, maximumY)
 WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2; const Vector2 *c3; float minimumY; float maximumY;
@@ -251,12 +267,14 @@ WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2
     EFFE_SetSnowSphereClip(camera->snowSecondary, c0, c1, c2, c3, minimumY, maximumY);
 }
 
+#if SHENMUE_IS_S1
 void EFFE_SetCaraSnowSecondaryClip(camera, c0, c1, c2, c3, minimumY, maximumY)
 WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2; const Vector2 *c3; float minimumY; float maximumY;
 {
     EFFE_SetSnowSphereSecondaryClip(camera->snowPrimary, c0, c1, c2, c3, minimumY, maximumY);
     EFFE_SetSnowSphereSecondaryClip(camera->snowSecondary, c0, c1, c2, c3, minimumY, maximumY);
 }
+#endif
 
 void EFFE_SetCaraWindClip(camera, c0, c1, c2, c3, minimumY, maximumY)
 WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2; const Vector2 *c3; float minimumY; float maximumY;
@@ -265,6 +283,7 @@ WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2
     EFFE_SetVolumeClip(camera->windSecondary, c0, c1, c2, c3, minimumY, maximumY);
 }
 
+#if SHENMUE_IS_S1
 void EFFE_SetCaraWindSecondaryClip(camera, c0, c1, c2, c3, minimumY, maximumY)
 WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2; const Vector2 *c3; float minimumY; float maximumY;
 {

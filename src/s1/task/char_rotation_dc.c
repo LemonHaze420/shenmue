@@ -79,18 +79,4 @@ void GetEulerAnglesForEntity_Vector3i(const CharacterNode *node, Vector3i *rotat
     Matrix4x4_ExtractEulerAngles(&g_characterTransformScratch, rotation);
 }
 
-#if SHENMUE_IS_DEMO
-void CHAR_GetWorldRotation(Character *character, Vector3i *rotation) {
-    if (character)
-        GetEulerAnglesForEntity(((const CharacterNodePrefix *)(((const SHEN_BYTE *)(character)) + 4)), rotation);
-    else
-    {
-        rotation->x = 0;
-        rotation->y = 0;
-        rotation->z = 0;
-    }
-}
-
-#endif
-
 #endif

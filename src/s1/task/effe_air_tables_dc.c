@@ -12,9 +12,11 @@
 #include "s1/task/ctrl_dc.h"
 #include "common/math_dc.h"
 uint32_t Weather_GetInstructionFlags();
+#endif
+int32_t Weather_InterpolateInteger(int32_t first, int32_t second, float fraction);
+uint32_t Weather_InterpolateColour(uint32_t first, uint32_t second, float fraction);
 Vector3 *Weather_InterpolateVector3(const Vector3 *first, const Vector3 *second, Vector3 *output, float fraction);
 Vector4 *Weather_InterpolateVector4(const Vector4 *first, const Vector4 *second, Vector4 *output, float fraction);
-#endif
 
 #include <mathf.h>
 
@@ -24,17 +26,6 @@ void SetFogFarDistance(float distance);
 void SetFogIntensity(float intensity);
 void SetFogNearDistance(float distance);
 #endif
-
-static float InterpolateValue(float first, float second, float fraction) {
-#if SHENMUE_IS_S1
-    return Weather_InterpolateFloat(first, second, fraction);
-#else
-    float result = first;
-    const float difference = second - first;
-    result = __builtin_fmaf(fraction, difference, result);
-    return result;
-#endif
-}
 
 #pragma inline(AccumulateValue)
 static void AccumulateValue(float *output, float value, float weight) {
@@ -48,24 +39,6 @@ static void AccumulateValue(float *output, float value, float weight) {
 #else
     *output = __builtin_fmaf(weight, value, *output);
 #endif
-}
-
-static uint32_t InterpolateColour(uint32_t first, uint32_t second, float fraction) {
-    int32_t shift;
-    uint32_t result = 0;
-    for (shift = 24; shift >= 0; shift -= 8) {
-        int32_t step;
-        const int32_t current = ((int32_t)((first >> shift) & 255U));
-        const int32_t next = ((int32_t)((second >> shift) & 255U));
-        float scaled = ((float)(next - current)) * fraction;
-#if SHENMUE_IS_S1
-        if (SHEN_FABS(scaled) < 1.1920929e-07f)
-            scaled = 0.0f;
-#endif
-        step = ((int32_t)(scaled));
-        result |= ((uint32_t)(current + step)) << shift;
-    }
-    return result;
 }
 
 #if SHENMUE_IS_S1
@@ -88,7 +61,7 @@ static uint32_t AddColour(uint32_t current, uint32_t value) {
 #else
 static uint32_t AccumulateColour(uint32_t current, uint32_t next, float weight) {
     int32_t shift;
-    const uint32_t value = InterpolateColour(0, next, weight);
+    const uint32_t value = Weather_InterpolateColour(0, next, weight);
     uint32_t result = 0;
     for (shift = 24; shift >= 0; shift -= 8) {
         uint32_t sum = ((current >> shift) & 255U) + ((value >> shift) & 255U);
@@ -120,55 +93,32 @@ static void ClearLighting(WeatherLightingSample *output) {
     output->colour.x = output->colour.y = output->colour.z = output->colour.w = 0.0f;
 #endif
     output->ambient = output->intensity = 0.0f;
-    output->particleColours[0] = output->particleColours[1] = output->particleColours[2] = 0;
+    output->particleColours.rain = output->particleColours.snow = output->particleColours.ripple = 0;
 }
 
 static void InterpolateLighting(
     const WeatherLightingSample *first, const WeatherLightingSample *second, float fraction, WeatherLightingSample *output) {
-#if SHENMUE_IS_S1
     Weather_InterpolateVector3(&first->direction, &second->direction, &output->direction, fraction);
     Weather_InterpolateVector4(&first->colour, &second->colour, &output->colour, fraction);
     output->ambient = Weather_InterpolateFloat(first->ambient, second->ambient, fraction);
     output->intensity = Weather_InterpolateFloat(first->intensity, second->intensity, fraction);
-    output->particleColours[0] = InterpolateColour(first->particleColours[0], second->particleColours[0], fraction);
-    output->particleColours[1] = InterpolateColour(first->particleColours[1], second->particleColours[1], fraction);
-    output->particleColours[2] = InterpolateColour(first->particleColours[2], second->particleColours[2], fraction);
-#else
-    uint32_t index;
-    output->direction.x = InterpolateValue(first->direction.x, second->direction.x, fraction);
-    output->direction.y = InterpolateValue(first->direction.y, second->direction.y, fraction);
-    output->direction.z = InterpolateValue(first->direction.z, second->direction.z, fraction);
-    output->colour.x = InterpolateValue(first->colour.x, second->colour.x, fraction);
-    output->colour.y = InterpolateValue(first->colour.y, second->colour.y, fraction);
-    output->colour.z = InterpolateValue(first->colour.z, second->colour.z, fraction);
-    output->colour.w = InterpolateValue(first->colour.w, second->colour.w, fraction);
-    output->ambient = InterpolateValue(first->ambient, second->ambient, fraction);
-    output->intensity = InterpolateValue(first->intensity, second->intensity, fraction);
-    for (index = 0; index < 3; ++index)
-        output->particleColours[index] = InterpolateColour(first->particleColours[index], second->particleColours[index], fraction);
-#endif
+    output->particleColours.rain = Weather_InterpolateColour(first->particleColours.rain, second->particleColours.rain, fraction);
+    output->particleColours.snow = Weather_InterpolateColour(first->particleColours.snow, second->particleColours.snow, fraction);
+    output->particleColours.ripple = Weather_InterpolateColour(first->particleColours.ripple, second->particleColours.ripple, fraction);
 }
 
 static void ClearFog(WeatherFogSample *output) {
     output->parameters.x = output->parameters.y = output->parameters.z = 0.0f;
-    output->cloudColours[1] = 0;
-    output->cloudColours[0] = 0;
-    output->colour = 0;
+    output->colour = output->cloudColours.corners01 = output->cloudColours.corners23 = 0;
 }
 
 static void InterpolateFog(const WeatherFogSample *first, const WeatherFogSample *second, float fraction, WeatherFogSample *output) {
-#if SHENMUE_IS_S1
     output->parameters.x = Weather_InterpolateFloat(first->parameters.x, second->parameters.x, fraction);
     output->parameters.y = Weather_InterpolateFloat(first->parameters.y, second->parameters.y, fraction);
     output->parameters.z = Weather_InterpolateFloat(first->parameters.z, second->parameters.z, fraction);
-#else
-    output->parameters.x = InterpolateValue(first->parameters.x, second->parameters.x, fraction);
-    output->parameters.y = InterpolateValue(first->parameters.y, second->parameters.y, fraction);
-    output->parameters.z = InterpolateValue(first->parameters.z, second->parameters.z, fraction);
-#endif
-    output->colour = InterpolateColour(first->colour, second->colour, fraction);
-    output->cloudColours[0] = InterpolateColour(first->cloudColours[0], second->cloudColours[0], fraction);
-    output->cloudColours[1] = InterpolateColour(first->cloudColours[1], second->cloudColours[1], fraction);
+    output->colour = Weather_InterpolateColour(first->colour, second->colour, fraction);
+    output->cloudColours.corners01 = Weather_InterpolateColour(first->cloudColours.corners01, second->cloudColours.corners01, fraction);
+    output->cloudColours.corners23 = Weather_InterpolateColour(first->cloudColours.corners23, second->cloudColours.corners23, fraction);
 }
 
 static void ClearSample(WeatherSample *output) {
@@ -179,9 +129,6 @@ static void ClearSample(WeatherSample *output) {
 }
 
 static void AccumulateLighting(WeatherLightingSample *output, const WeatherLightingSample *input, float weight) {
-#if !SHENMUE_IS_S1
-    uint32_t index;
-#endif
     AccumulateValue(&output->direction.x, input->direction.x, weight);
     AccumulateValue(&output->direction.y, input->direction.y, weight);
     AccumulateValue(&output->direction.z, input->direction.z, weight);
@@ -192,12 +139,13 @@ static void AccumulateLighting(WeatherLightingSample *output, const WeatherLight
     AccumulateValue(&output->ambient, input->ambient, weight);
     AccumulateValue(&output->intensity, input->intensity, weight);
 #if SHENMUE_IS_S1
-    output->particleColours[0] = AddColour(output->particleColours[0], InterpolateColour(0, input->particleColours[0], weight));
-    output->particleColours[1] = AddColour(output->particleColours[1], InterpolateColour(0, input->particleColours[1], weight));
-    output->particleColours[2] = AddColour(output->particleColours[2], InterpolateColour(0, input->particleColours[2], weight));
+    output->particleColours.rain = AddColour(output->particleColours.rain, Weather_InterpolateColour(0, input->particleColours.rain, weight));
+    output->particleColours.snow = AddColour(output->particleColours.snow, Weather_InterpolateColour(0, input->particleColours.snow, weight));
+    output->particleColours.ripple = AddColour(output->particleColours.ripple, Weather_InterpolateColour(0, input->particleColours.ripple, weight));
 #else
-    for (index = 0; index < 3; ++index)
-        output->particleColours[index] = AccumulateColour(output->particleColours[index], input->particleColours[index], weight);
+    output->particleColours.rain = AccumulateColour(output->particleColours.rain, input->particleColours.rain, weight);
+    output->particleColours.snow = AccumulateColour(output->particleColours.snow, input->particleColours.snow, weight);
+    output->particleColours.ripple = AccumulateColour(output->particleColours.ripple, input->particleColours.ripple, weight);
 #endif
 }
 
@@ -206,19 +154,19 @@ static void AccumulateFog(WeatherFogSample *output, const WeatherFogSample *inpu
     AccumulateValue(&output->parameters.y, input->parameters.y, weight);
     AccumulateValue(&output->parameters.z, input->parameters.z, weight);
 #if SHENMUE_IS_S1
-    output->colour = AddColour(output->colour, InterpolateColour(0, input->colour, weight));
+    output->colour = AddColour(output->colour, Weather_InterpolateColour(0, input->colour, weight));
 #else
     output->colour = AccumulateColour(output->colour, input->colour, weight);
 #endif
 #if SHENMUE_IS_S1
-    output->cloudColours[0] = AddColour(output->cloudColours[0], InterpolateColour(0, input->cloudColours[0], weight));
+    output->cloudColours.corners01 = AddColour(output->cloudColours.corners01, Weather_InterpolateColour(0, input->cloudColours.corners01, weight));
 #else
-    output->cloudColours[0] = AccumulateColour(output->cloudColours[0], input->cloudColours[0], weight);
+    output->cloudColours.corners01 = AccumulateColour(output->cloudColours.corners01, input->cloudColours.corners01, weight);
 #endif
 #if SHENMUE_IS_S1
-    output->cloudColours[1] = AddColour(output->cloudColours[1], InterpolateColour(0, input->cloudColours[1], weight));
+    output->cloudColours.corners23 = AddColour(output->cloudColours.corners23, Weather_InterpolateColour(0, input->cloudColours.corners23, weight));
 #else
-    output->cloudColours[1] = AccumulateColour(output->cloudColours[1], input->cloudColours[1], weight);
+    output->cloudColours.corners23 = AccumulateColour(output->cloudColours.corners23, input->cloudColours.corners23, weight);
 #endif
 }
 
@@ -239,6 +187,7 @@ static void AccumulateSample(WeatherSample *output, const WeatherSample *input, 
 }
 
 static void InterpolateSample(const WeatherSample *first, const WeatherSample *second, WeatherSample *output, float fraction) {
+    output->seconds = Weather_InterpolateInteger(first->seconds, second->seconds, fraction);
     InterpolateLighting(&first->lighting, &second->lighting, fraction, &output->lighting);
     InterpolateFog(&first->fog, &second->fog, fraction, &output->fog);
     InterpolateFog(&first->forecastFog, &second->forecastFog, fraction, &output->forecastFog);
@@ -508,11 +457,11 @@ const uint32_t flags = air->instructionFlags;
     if (flags & 8U)
         SetLightIntensity(air->lightIndex, lightingSample->intensity);
     if (flags & 0x10U)
-        SetColour(air->particleColours[0], ExpandColour(lightingSample->particleColours[0], &lighting));
+        SetColour(air->rainColour, ExpandColour(lightingSample->particleColours.rain, &lighting));
     if (flags & 0x20U)
-        SetColour(air->particleColours[1], ExpandColour(lightingSample->particleColours[1], &lighting));
+        SetColour(air->snowColour, ExpandColour(lightingSample->particleColours.snow, &lighting));
     if (flags & 0x40U)
-        SetColour(air->particleColours[2], ExpandColour(lightingSample->particleColours[2], &lighting));
+        SetColour(air->rippleColour, ExpandColour(lightingSample->particleColours.ripple, &lighting));
     if (flags & 0x80U)
         SetFogNearDistance(fog.parameters.x);
     if (flags & 0x100U)
@@ -525,20 +474,20 @@ const uint32_t flags = air->instructionFlags;
         SetFogMode(1);
     if (flags & 0x800U) {
 #if SHENMUE_IS_S1
-        SCRL_SetCloudCornerColour(fog.cloudColours[0], 0);
-        SCRL_SetCloudCornerColour(fog.cloudColours[0], 1);
+        SCRL_SetCloudCornerColour(fog.cloudColours.corners01, 0);
+        SCRL_SetCloudCornerColour(fog.cloudColours.corners01, 1);
 #else
-        const uint32_t colour = fog.cloudColours[0];
+        const uint32_t colour = fog.cloudColours.corners01;
         g_cloudXY[0] = colour;
         g_cloudXY[1] = colour;
 #endif
     }
     if (flags & 0x1000U) {
 #if SHENMUE_IS_S1
-        SCRL_SetCloudCornerColour(fog.cloudColours[1], 2);
-        SCRL_SetCloudCornerColour(fog.cloudColours[1], 3);
+        SCRL_SetCloudCornerColour(fog.cloudColours.corners23, 2);
+        SCRL_SetCloudCornerColour(fog.cloudColours.corners23, 3);
 #else
-        const uint32_t colour = fog.cloudColours[1];
+        const uint32_t colour = fog.cloudColours.corners23;
         g_cloudXY[2] = colour;
         g_cloudXY[3] = colour;
 #endif
@@ -549,79 +498,6 @@ const uint32_t flags = air->instructionFlags;
 }
 #endif
 }
-
-#if SHENMUE_IS_S1
-Vector3 *Weather_InterpolateVector3(const Vector3 *first, const Vector3 *second, Vector3 *output, float fraction) {
-    float difference = second->x - first->x;
-    if (SHEN_FABS(difference) < 1.1920929e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= fraction;
-        if (SHEN_FABS(difference) < 1.1920929e-07f)
-            difference = 0.0f;
-    }
-    output->x = first->x + difference;
-    difference = second->y - first->y;
-    if (SHEN_FABS(difference) < 1.1920929e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= fraction;
-        if (SHEN_FABS(difference) < 1.1920929e-07f)
-            difference = 0.0f;
-    }
-    output->y = first->y + difference;
-    difference = second->z - first->z;
-    if (SHEN_FABS(difference) < 1.1920929e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= fraction;
-        if (SHEN_FABS(difference) < 1.1920929e-07f)
-            difference = 0.0f;
-    }
-    output->z = first->z + difference;
-    return output;
-}
-
-Vector4 *Weather_InterpolateVector4(const Vector4 *first, const Vector4 *second, Vector4 *output, float fraction) {
-    float difference = second->x - first->x;
-    if (SHEN_FABS(difference) < 1.1920929e-07f || SHEN_FABS(fraction) < 1.1920929e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= fraction;
-        if (SHEN_FABS(difference) < 1.1920929e-07f)
-            difference = 0.0f;
-    }
-    output->x = first->x + difference;
-    difference = second->y - first->y;
-    if (SHEN_FABS(difference) < 1.1920929e-07f || SHEN_FABS(fraction) < 1.1920929e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= fraction;
-        if (SHEN_FABS(difference) < 1.1920929e-07f)
-            difference = 0.0f;
-    }
-    output->y = first->y + difference;
-    difference = second->z - first->z;
-    if (SHEN_FABS(difference) < 1.1920929e-07f || SHEN_FABS(fraction) < 1.1920929e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= fraction;
-        if (SHEN_FABS(difference) < 1.1920929e-07f)
-            difference = 0.0f;
-    }
-    output->z = first->z + difference;
-    difference = second->w - first->w;
-    if (SHEN_FABS(difference) < 1.1920929e-07f || SHEN_FABS(fraction) < 1.1920929e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= fraction;
-        if (SHEN_FABS(difference) < 1.1920929e-07f)
-            difference = 0.0f;
-    }
-    output->w = first->w + difference;
-    return output;
-}
-#endif
 
 #endif
 

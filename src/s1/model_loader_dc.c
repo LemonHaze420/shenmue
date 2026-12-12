@@ -52,8 +52,8 @@ PackModel *PAKF_Mallocs(PakChunkHeader *chunk, int32_t *textureIds, int32_t shri
             int32_t index;
             const int32_t count = ((const int32_t *)(cursor))[2];
             const uint32_t *offset = ((const uint32_t *)(cursor)) + 3;
-            for (index = 0; index < count; ++index) {
-                uint32_t *const field = ((uint32_t *)(((SHEN_BYTE *)(chunk)) + *offset++));
+            for (index = 0; index < count; ++index, ++offset) {
+                uint32_t *const field = ((uint32_t *)(((SHEN_BYTE *)(chunk)) + *offset));
                 if (*field)
                     *field += ((uint32_t)(chunk));
             }
@@ -62,11 +62,12 @@ PackModel *PAKF_Mallocs(PakChunkHeader *chunk, int32_t *textureIds, int32_t shri
         case MT5_NAME:
             break;
         }
-        if (cursor->tag == MT5_PTRL)
+        if (cursor->tag == MT5_PTRL) {
+            MT5_InitializeModelBindings(node, textures, textureCount);
             break;
+        }
         cursor = ((PakChunkHeader *)(((SHEN_BYTE *)(cursor)) + cursor->size));
     }
-    MT5_InitializeModelBindings(node, textures, textureCount);
     if (shrink && textureData)
         HLib_ShrinkMemBlock(chunk, ((SHEN_BYTE *)(textureData)) - ((SHEN_BYTE *)(chunk)));
     if (textureIds) {
@@ -88,7 +89,7 @@ PackModel *PAKF_ReadStandalone(PakChunkHeader *chunk) {
     void *textures;
     Mt5Object *node = nullptr;
     PakChunkHeader *textureData;
-    int32_t textureIds[1537];
+    int32_t textureIds[1536];
     int32_t textureCount;
     PakChunkHeader *cursor = chunk;
     for (;;) {
@@ -102,10 +103,11 @@ PackModel *PAKF_ReadStandalone(PakChunkHeader *chunk) {
             break;
         case MT5_TEXN: {
             int32_t index;
+            int32_t *textureId = textureIds;
             PakChunkHeader *texture = cursor;
             for (index = 0; index < textureCount; ++index) {
                 cursor = texture;
-                textureIds[index] = LoadTEXN(texture);
+                *textureId++ = LoadTEXN(texture);
                 texture = ((PakChunkHeader *)(((SHEN_BYTE *)(cursor)) + cursor->size));
             }
             break;
@@ -117,32 +119,32 @@ PackModel *PAKF_ReadStandalone(PakChunkHeader *chunk) {
             int32_t index;
             const int32_t count = ((const int32_t *)(cursor))[2];
             const uint32_t *offset = ((const uint32_t *)(cursor)) + 3;
-            for (index = 0; index < count; ++index) {
-                uint32_t *const field = ((uint32_t *)(((SHEN_BYTE *)(chunk)) + *offset++));
+            for (index = 0; index < count; ++index, ++offset) {
+                uint32_t *const field = ((uint32_t *)(((SHEN_BYTE *)(chunk)) + *offset));
                 if (*field)
                     *field += ((uint32_t)(chunk));
             }
             break;
         }
         }
-        if (cursor->tag == MT5_PTRL)
+        if (cursor->tag == MT5_PTRL) {
+            MT5_InitializeModelBindings(node, textures, textureCount);
             break;
+        }
         cursor = ((PakChunkHeader *)(((SHEN_BYTE *)(cursor)) + cursor->size));
     }
-    MT5_InitializeModelBindings(node, textures, textureCount);
     if (textureData)
         HLib_ShrinkMemBlock(chunk, ((SHEN_BYTE *)(textureData)) - ((SHEN_BYTE *)(chunk)));
     {
-PackModel *const model = ((PackModel *)(HLib_AllocHeapMemBlock(textureCount * 4 + sizeof(PackModel), MT5_MAI)));
-    model->characterType = 0;
-    model->pakf = chunk;
-    model->model = node;
-    model->textureCount = textureCount;
-    if (textureCount)
-        memcpy(model + 1, textureIds, textureCount * 4);
-    return model;
-
-}
+        PackModel *const model = ((PackModel *)(HLib_AllocHeapMemBlock(textureCount * 4 + sizeof(PackModel), MT5_MAI)));
+        model->characterType = 0;
+        model->pakf = chunk;
+        model->model = node;
+        model->textureCount = textureCount;
+        if (textureCount)
+            memcpy(model + 1, textureIds, textureCount * 4);
+        return model;
+    }
 }
 
 Mt5Object *PAKF_CloneModelRoot(PackModel *model) {

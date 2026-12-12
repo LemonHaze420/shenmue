@@ -5,6 +5,24 @@
 #define VF_RUN_REACTION_STATE_MACHINE(actor) RunReactionStateMachine(actor)
 #include "enhancements/misc_mods_dc.h"
 
+#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
+#include "s1/task/vfma_dc.h"
+
+void vfResetReactionQueueSlots(FightingMotionWorkPrefix *actor) {
+    actor->reactionSlotPrimary = actor->reactionRingTail;
+    actor->reactionSlotSecondary = actor->reactionRingTail;
+    actor->reactionSlotCurrent = actor->reactionRingTail;
+}
+
+void vfResetActorReactionStateForContact(VFMADataPrefix *game, uint8_t index) {
+    vfInitActorFromBattleSlot(game, index);
+    vfResetActorReactionQueue(game->actors[index]);
+    vfResetActorCombatRuntimeState(game, index);
+    if (game->playerCharacter && game->characters[index] == game->playerCharacter)
+        game->playerSlot = ((int8_t)(index));
+}
+#endif
+
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 #include "s1/task/vf_internal_dc.h"
 #include "s1/task/moves_state_retail_dc.h"
@@ -590,12 +608,12 @@ VFStateMachineResult vfHandleSavedCharRootPosReaction(VFActor *actor) {
 
 VFStateMachineResult vfRunReactionFromPrimary(VFActor *actor) {
     actor->reactionResumeProgramCounter = nullptr;
-    actor->functionReactionSlotIndex = actor->u9.slots.primary;
+    *(uint8_t *)&actor->functionReactionSlotIndex = actor->u9.slots.primary;
     return VF_RUN_REACTION_STATE_MACHINE(actor);
 }
 
 VFStateMachineResult vfRunReactionFromSecondary(VFActor *actor) {
-    actor->functionReactionSlotIndex = actor->u9.slots.secondary;
+    *(uint8_t *)&actor->functionReactionSlotIndex = actor->u9.slots.secondary;
     actor->currentReactionFlagFilter = 0x01f0;
     actor->previousReactionFlagFilter = 0x00ff;
     return VF_RUN_REACTION_STATE_MACHINE(actor);
@@ -715,7 +733,7 @@ void vfUpdateMain(VFActor *actor) {
         }
         break;
     }
-    while ((selected = (int8_t)kVFAIBehaviours[*program].select(actor, slot)) == -1)
+    while ((selected = kVFAIBehaviours[*program].select(actor, slot)) == -1)
         ++program;
     slot->VFSRS_U4_U unknown5d[3] = selected;
     if (slot->VFSRS_U4_U currentUpdateIndex != selected) {

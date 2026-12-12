@@ -8,7 +8,6 @@
 #if SHENMUE_IS_S1
 #include "s1/initialization_dc.h"
 #endif
-#include <string.h>
 #include "s1/task/effe_weather_dc.h"
 
 #if SHENMUE_IS_S1
@@ -38,7 +37,6 @@ void WEXE_UpdateWeatherCameraPosition() {
     njUnitVector(&camera->direction);
 }
 
-#if SHENMUE_IS_S1
 void EFFE_SetVolumeClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
     if (!node)
         return;
@@ -52,6 +50,7 @@ void EFFE_SetVolumeClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 
     ((WeatherClippedVolume *)(node))->clipCornerZ[3] = c3->y;
     ((WeatherClippedVolume *)(node))->clipMinimumY = minimumY;
     node->u.bounds.dimensionZ = maximumY;
+#if SHENMUE_IS_S1
     ((WeatherClippedVolume *)(node))->clipEdgePerpendicular[0].y = c1->x - c0->x;
     ((WeatherClippedVolume *)(node))->clipEdgePerpendicular[1].y = c2->x - c1->x;
     ((WeatherClippedVolume *)(node))->clipEdgePerpendicular[2].y = c3->x - c2->x;
@@ -60,8 +59,10 @@ void EFFE_SetVolumeClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 
     ((WeatherClippedVolume *)(node))->clipEdgePerpendicular[1].x = c2->y - c1->y;
     ((WeatherClippedVolume *)(node))->clipEdgePerpendicular[2].x = c3->y - c2->y;
     ((WeatherClippedVolume *)(node))->clipEdgePerpendicular[3].x = c0->y - c3->y;
+#endif
 }
 
+#if SHENMUE_IS_S1
 void EFFE_SetVolumeSecondaryClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
     if (!node)
         return;
@@ -128,6 +129,28 @@ void EFFE_LinkWeatherNode(WeatherNodeData *node) {
 #endif
 }
 
+void EFFE_UnlinkWeatherNode(WeatherNodeData *node) {
+    WeatherNodeData *const previous = node->previous;
+    WeatherNodeData *const next = node->next;
+    if (!previous)
+        g_weatherNodeHead = next;
+    if (previous)
+        previous->next = nullptr;
+    node->previous = nullptr;
+    node->next = nullptr;
+    if (next)
+        next->previous = nullptr;
+    if (previous)
+        previous->next = next;
+    if (next)
+        next->previous = previous;
+#if SHENMUE_IS_S1
+    g_effectsTaskState = ((int32_t)(((uint32_t)(g_effectsTaskState)) - 1U));
+#else
+    --g_effectsTaskState;
+#endif
+}
+
 WeatherCaraData *EFFE_AllocateCara(int32_t fieldOfView) {
     WeatherCaraData *const data = ((WeatherCaraData *)(HLib_AllocHeapMemBlock(sizeof(WeatherCaraData), SHEN_NAME_VALUE(WEATHER_CARA))));
     EFFE_ClearWords(((int32_t *)(data)), ((int32_t *)(&data->windSecondary)));
@@ -136,12 +159,23 @@ WeatherCaraData *EFFE_AllocateCara(int32_t fieldOfView) {
 }
 
 #if SHENMUE_IS_S1
+void EFFE_FreeWeatherVolume(WeatherNodeData *node);
+
 void EFFE_FreeCaraData(WeatherCaraData *camera) {
-    EFFE_FreeWeatherNode(camera->rainPrimary);
-    EFFE_FreeWeatherNode(camera->rainSecondary);
+    EFFE_FreeWeatherVolume(camera->rainPrimary);
+    EFFE_FreeWeatherVolume(camera->rainSecondary);
     EFFE_FreeSnowNode(camera->snowPrimary);
     EFFE_FreeSnowNode(camera->snowSecondary);
-    EFFE_FreeWeatherNode(camera->windSystem);
+    EFFE_FreeWeatherVolume(camera->windSystem);
+    HLib_FreeTaskDataDefault(((TaskData *)(camera)));
+}
+
+void EFFE_FreeWeatherCara(WeatherCaraData *camera) {
+    EFFE_FreeWeatherVolume(camera->rainPrimary);
+    EFFE_FreeWeatherVolume(camera->rainSecondary);
+    EFFE_FreeWeatherNode(camera->snowPrimary);
+    EFFE_FreeWeatherNode(camera->snowSecondary);
+    EFFE_FreeWeatherVolume(camera->windSystem);
     HLib_FreeTaskDataDefault(((TaskData *)(camera)));
 }
 
@@ -153,35 +187,6 @@ int32_t Weather_GetBudgetEnabled() {
     return g_weatherBudgetEnabled;
 }
 #endif
-
-WeatherNodeData *EFFE_AllocateWeatherVolume(const Vector3 *center, float x, float y, float z) {
-    WeatherNodeData *const node = ((WeatherNodeData *)(HLib_AllocHeapMemBlock(sizeof(WeatherNodeData), SHEN_NAME4('G', 'B', 'L', 'S'))));
-#if SHENMUE_IS_DEMO
-    if (!node)
-        return nullptr;
-#endif
-    memset(node, 0, 0x14c);
-    node->u.bounds.dimensionX = x;
-    node->u.bounds.dimensionY = y;
-    node->u.bounds.dimensionZ = z;
-    node->volume = (x * y) * z;
-    node->u.bounds.maximumX = center->x + x / 2.0f;
-    node->u.bounds.minimumX = center->x - x / 2.0f;
-    node->u.bounds.maximumY = center->y + y / 2.0f;
-    node->u.bounds.minimumY = center->y - y / 2.0f;
-    node->u.bounds.maximumZ = center->z + z / 2.0f;
-    node->u.bounds.minimumZ = center->z - z / 2.0f;
-    EFFE_LinkWeatherNode(node);
-    return node;
-}
-
-WeatherFixc *EFFE_AllocateWeatherCara(int32_t fieldOfView) {
-    WeatherFixc *const weather = ((WeatherFixc *)(HLib_AllocHeapMemBlock(sizeof(WeatherFixc), SHEN_NAME_VALUE(WEATHER_FIXC))));
-    weather->type = 1;
-    weather->data = EFFE_AllocateCara(fieldOfView);
-    weather->windLinks = nullptr;
-    return weather;
-}
 
 WeatherCameraState *ICAR() {
     WeatherCameraState *const camera = ((WeatherCameraState *)(HLib_AllocHeapMemBlock(sizeof(WeatherCameraState), SHEN_NAME_VALUE(WEATHER_ICAR))));

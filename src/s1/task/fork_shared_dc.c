@@ -15,6 +15,47 @@
 #include "s1/task/char_dc.h"
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#include "common/math_dc.h"
+
+ForkliftWork *FLMW_GetWork(Character *character) {
+    ForkliftWork *work = ((ForkliftWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_FLMW))));
+    return work;
+}
+
+void flmwApplyMotionDeltaToActor(Character *character) {
+    Vector3 position;
+    const ForkliftWork *const work = FLMW_GetWork(character);
+    CHAR_SetLocalYaw(character, work->moveYaw);
+
+    CHAR_GetLocalPosition(character, &position);
+    position.x += work->moveDeltaX;
+    position.z += work->moveDeltaZ;
+    CHAR_SetLocalPosition(character, &position);
+}
+
+void flmwDetachChildChainPreserveWorldYaw(Character *character, ForkliftWork *work) {
+    CharacterNode *node;
+    int32_t yaw;
+    Vector3 position;
+    CHAR_GetPosition(character, &position);
+    yaw = charaGetWorldYaw(character);
+    node = CHAR_GetTransformNode(character);
+    node->child = nullptr;
+    CHAR_SetWorldPosition(character, &position);
+    CHAR_SetWorldYaw(character, yaw);
+}
+
+int32_t flmwDistanceToGoal(Character *character, ForkliftWork *work, float *distance) {
+    Vector3 position;
+    CHAR_GetLocalPosition(character, &position);
+    *distance = CalculatePlanarDistanceBetweenPoints(&position, &work->goalPosition);
+    if (!(*distance > 1.0f))
+        return 0;
+    return 1;
+}
+#endif
+
 void Script_vehiUtils(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     const uint32_t *const words = ((const uint32_t *)(rawParams));
@@ -199,7 +240,7 @@ void flmwFinalizeLoadDetach(ScenarioContext *context, void *rawParams) {
         if (CCOW_HasComponent(work->carriedLoad))
             ccowEnableCharaFlags(work->carriedLoad, 7);
         work->attachedLoadState = 0;
-        flmwDetachChildChainPreserveWorldYaw(work->carriedLoad);
+        flmwDetachChildChainPreserveWorldYaw(work->carriedLoad, work);
         SCEN_WriteAccumulatorBoolean(context, 1);
     } else {
         SCEN_WriteAccumulatorBoolean(context, 0);
@@ -356,7 +397,7 @@ void forkAttachLoadActor(ScenarioContext *context, void *rawParams) {
     } else if ((int8_t)work->goalDriveMode != 11) {
         work->driveSpeed = ((const float *)(words))[2];
     }
-    work->stopOnGoalArrival = ((uint8_t)(words[4]));
+    work->stopOnGoalArrival = ((int8_t)(words[4]));
     SCEN_WriteAccumulatorBoolean(context, flmwDistanceToGoal(character, work, &distance));
 #else
     Character *const character = SCEN_FindCharacterByFunctionId(context, (words ? words[0] : 0));
@@ -368,7 +409,7 @@ void forkAttachLoadActor(ScenarioContext *context, void *rawParams) {
     work->goalDriveSpeedStep = u32AsFloat(words ? words[2] : 0);
     if (work->goalDriveMode == 0)
         work->driveSpeed = u32AsFloat(words ? words[2] : 0);
-    work->stopOnGoalArrival = ((uint8_t)((words ? words[4] : 0)));
+    work->stopOnGoalArrival = ((int8_t)((words ? words[4] : 0)));
 
     if (context && context->stack)
         context->stack->accumulator = ((uint32_t)(flmwDistanceToGoal(character, work, &distance) ? ((uint32_t)(0xffffffffU)) : ((uint32_t)(0))));
@@ -383,7 +424,7 @@ void forkSetSoundBankDetails(ScenarioContext *context, void *rawParams) {
         return;
     if (CCOW_HasComponent(work->visualOwner))
         ccowEnableCharaFlags(work->visualOwner, 7);
-    flmwDetachChildChainPreserveWorldYaw(work->visualOwner);
+    flmwDetachChildChainPreserveWorldYaw(work->visualOwner, work);
     if (work->ownerCharacter == kForkliftPlayerId) {
         CHAR_GetTransformNode(SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId0)))->child = nullptr;
         CHAR_GetTransformNode(SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId1)))->child = nullptr;
@@ -517,7 +558,8 @@ void flmwFreeFollowerLoadIds(ScenarioContext *context, void *rawParams) {
 
 void flmwSetInputMask(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
-    ForkliftWork *const work = FLMW_GetWork(SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[0]));
+    Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)rawParams));
+    ForkliftWork *const work = FLMW_GetWork(character);
     work->inputMask = ~((const uint32_t *)(rawParams))[1];
 #else
     const uint32_t *const words = ((const uint32_t *)(rawParams));
@@ -1151,8 +1193,10 @@ const int32_t direction = Shenmue_Atan2Fixed(-relativeX, -relativeZ);
 #endif
 }
 
-void flmwHandleScriptInteractionState(ScenarioContext *context, void *rawParams) {
+#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
+void flmwHandleScriptInteractionState(ScenarioContext *context, void *rawParams);
+#endif
 
-    flmwHandleInteractionState(context, SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams))));
+void Script_flmwHandleInteractionState(ScenarioContext *context, void *rawParams) {
+    flmwHandleScriptInteractionState(context, rawParams);
 }
-

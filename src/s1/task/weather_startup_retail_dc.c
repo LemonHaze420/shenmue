@@ -71,19 +71,19 @@ void InitializeWeatherStartup() {
     AllocateWEDT();
 }
 
-uint8_t GetFCAS() {
+int32_t GetFCAS() {
     GameDateTime time;
-    int8_t year;
     const int32_t count = g_forecastCount;
+    const int32_t *entry = ((const int32_t *)(g_forecastNode));
 
     shenGetCurrentDateTime(&time);
-    year = ((int8_t)(((uint8_t)(time.year - 86U))));
-    if (year >= 0) {
+    time.year -= 86;
+    if (time.year >= 0) {
         int32_t index;
-        const uint32_t date = (((uint32_t)(year)) << 26U) | (((uint32_t)(((int8_t)(time.month)))) << 21U) | (((uint32_t)(((int8_t)(time.day)))) << 16U);
-        for (index = 0; index < count; ++index) {
-            if ((((const uint32_t *)(g_forecastNode))[index] & 0xbfff0000U) == date)
-                return ((uint8_t)((((const uint32_t *)(g_forecastNode))[index] & 0xff00U) >> 8U));
+        const uint32_t date = (((uint32_t)(time.year)) << 26U) | (((uint32_t)(time.month)) << 21U) | (((uint32_t)(time.day)) << 16U);
+        for (index = 0; index < count; ++index, ++entry) {
+            if ((*entry & 0xbfff0000U) == date)
+                return (*entry & 0xff00) >> 8;
         }
     }
     return 0;

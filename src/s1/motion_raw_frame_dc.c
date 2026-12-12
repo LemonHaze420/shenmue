@@ -7,53 +7,7 @@
 #include "s1/motion_fcv_dc.h"
 #include "s1/motion_pose_dc.h"
 #include <mathf.h>
-
-static void ResolveRecords(uint16_t animation, int32_t frame, const int16_t **current, const int16_t **next, int32_t offset) {
-    int32_t count;
-    int32_t stride;
-    const MotnAnimationHeader *const header = MOTN_GetDataForAnimId(animation);
-    if (!header) {
-        *current = nullptr;
-        *next = nullptr;
-        return;
-    }
-    count = header->attribute;
-    if (frame >= count)
-        frame = count - 1;
-    stride = ((int16_t)(header->block2Offset));
-    {
-const SHEN_BYTE *const bytes = ((const SHEN_BYTE *)(header));
-    *current = ((const int16_t *)(bytes + offset + stride * frame));
-    *next = ((const int16_t *)(bytes + offset + stride * (count - 1 <= frame ? frame : frame + 1)));
-
-}
-}
-
-void MOTN_ResolveRawFrame(MotionRawFrameContext *context, MotionInformationPrefix *motion, int32_t secondary) {
-    int32_t previousFrame;
-    const float frame = secondary ? motion->secondaryFrameTimer : motion->cameraPresetMetric;
-    const float reference = secondary ? 0.0f : motion->previousMotionRate;
-    const uint16_t animation = secondary ? motion->secondaryAnimationId : motion->currentAnimationId;
-    context->fraction = frame - ((float)(((int32_t)(frame))));
-    context->referenceFraction = secondary ? 0.0f : reference - ((float)(((int32_t)(reference))));
-    if (!secondary)
-        context->secondaryNodeId = motion->secondaryNodeId ? ((uint8_t)(motion->secondaryNodeId)) : 0xffU;
-    context->flags = 0;
-    context->headLookPrevious = motion->headLookAnglePrevious;
-    context->headLookBlendTimer = motion->headLookBlendTimer;
-    ResolveRecords(animation, ((int32_t)(frame)), &context->currentWords[0], &context->nextWords[0], 0x14);
-    ResolveRecords(motion->secondaryAnimationId, ((int32_t)(motion->secondaryFrameTimer)), &context->currentWords[1], &context->nextWords[1], 0x14);
-    ResolveRecords(animation, ((int32_t)(frame)), &context->currentRecord, &context->nextRecord, 0x0e);
-    ResolveRecords(animation, ((int32_t)(reference)), &context->referenceRecord, &context->referenceNextRecord, 0x0e);
-    {
-const MotnAnimationHeader *const previous = MOTN_GetDataForAnimId(secondary ? animation : motion->requestedAnimationId);
-    previousFrame = secondary ? 0 : ((int32_t)(motion->previousFrameTimer));
-    context->previousWords =
-        previous ? ((const int16_t *)(((const SHEN_BYTE *)(previous)) + 0x14 + ((int16_t)(previous->block2Offset)) * previousFrame)) : nullptr;
-    context->entityYaw = secondary ? 0 : motion->rootRotation.y;
-
-}
-}
+#include "s1/motion_raw_records_dc.h"
 
 void MOTN_ReadRawRootPosition(MotionInformationPrefix *motion, MotionRawFrameContext *context) {
     Vector3 reference;

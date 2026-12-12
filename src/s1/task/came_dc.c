@@ -1340,23 +1340,6 @@ const float planarRadius = (horizontalDistance / 2.0f) / TanFixed(((int16_t)(((i
 }
 }
 
-void CAME_UpdateTwoCharacterPreset() {
-    int16_t offset;
-    CameraParameterAssignment *entry;
-    if ((((&g_twoCharacterSubjectFlags)[0][0] & 5U) &&
-         (((&g_twoCharacterSubjectAuxiliaryFlags)[0][0] & 6U) || MOTI_GetCameraPresetMetric((&g_twoCharacterMotions)[0][0]) > -32.0f)) ||
-        (((&g_twoCharacterSubjectFlags)[0][1] & 6U) &&
-         (((&g_twoCharacterSubjectAuxiliaryFlags)[0][1] & 5U) || MOTI_GetCameraPresetMetric((&g_twoCharacterMotions)[0][1]) > -32.0f)) ||
-        !(((&g_twoCharacterSubjectFlags)[0][0] | (&g_twoCharacterSubjectFlags)[0][1]) & 5U))
-        g_twoCharacterTargetPreset = g_twoCharacterPreset;
-    else if (!g_twoCharacterTargetPreset)
-        g_twoCharacterTargetPreset = ((int32_t)(RandomFloat() * 3.0f));
-    offset = ((int16_t)(((uint32_t)(g_twoCharacterTargetPreset)) * 0x50U));
-    entry = ((CameraParameterAssignment *)(((SHEN_BYTE *)(g_twoCharacterParameterPresets)) + offset));
-    for (; entry->parameter; ++entry)
-        *entry->parameter += (entry->value - *entry->parameter) * g_twoCharacterParameters[8];
-}
-
 void CAME_UpdateTwoCharacterSubjects() {
 #if MATCHING
     CameraTrackedPointWork *volatile slot;
@@ -1376,6 +1359,11 @@ void CAME_UpdateTwoCharacterSubjects() {
     slot = point;
 #endif
     CHAR_GetPosition((&g_twoCharacterSubjects)[0][1], &point->requested);
+}
+
+void CAME_SmoothTwoCharacterSubjects() {
+    CAME_SmoothTrackedPoint(&g_twoCharacterSubjectPoints[0], 0);
+    CAME_SmoothTrackedPoint(&g_twoCharacterSubjectPoints[1], 0);
 }
 
 void CAME_SmoothTrackedPoint(CameraTrackedPointWork *work, int32_t collision) {
@@ -1512,9 +1500,21 @@ void CAME_SmoothTrackedPoint(CameraTrackedPointWork *work, int32_t collision) {
     work->velocity = velocity;
 }
 
-void CAME_SmoothTwoCharacterSubjects() {
-    CAME_SmoothTrackedPoint(&g_twoCharacterSubjectPoints[0], 0);
-    CAME_SmoothTrackedPoint(&g_twoCharacterSubjectPoints[1], 0);
+void CAME_UpdateTwoCharacterPreset() {
+    int16_t offset;
+    CameraParameterAssignment *entry;
+    if ((((&g_twoCharacterSubjectFlags)[0][0] & 5U) &&
+         (((&g_twoCharacterSubjectAuxiliaryFlags)[0][0] & 6U) || MOTI_GetCameraPresetMetric((&g_twoCharacterMotions)[0][0]) > -32.0f)) ||
+        (((&g_twoCharacterSubjectFlags)[0][1] & 6U) &&
+         (((&g_twoCharacterSubjectAuxiliaryFlags)[0][1] & 5U) || MOTI_GetCameraPresetMetric((&g_twoCharacterMotions)[0][1]) > -32.0f)) ||
+        !(((&g_twoCharacterSubjectFlags)[0][0] | (&g_twoCharacterSubjectFlags)[0][1]) & 5U))
+        g_twoCharacterTargetPreset = g_twoCharacterPreset;
+    else if (!g_twoCharacterTargetPreset)
+        g_twoCharacterTargetPreset = ((int32_t)(RandomFloat() * 3.0f));
+    offset = ((int16_t)(((uint32_t)(g_twoCharacterTargetPreset)) * 0x50U));
+    entry = ((CameraParameterAssignment *)(((SHEN_BYTE *)(g_twoCharacterParameterPresets)) + offset));
+    for (; entry->parameter; ++entry)
+        *entry->parameter += (entry->value - *entry->parameter) * g_twoCharacterParameters[8];
 }
 
 void CAME_SmoothTwoCharacterCameraPoints() {
@@ -1542,7 +1542,7 @@ void CAME_FinalizeTrackedPoint(CameraTrackedPointWork *work, int32_t collision) 
     candidate.x = movement.x - work->position.x;
     candidate.y = movement.y - work->position.y;
     candidate.z = movement.z - work->position.z;
-    blend = __builtin_fmaf(Vector3_CalcMagnitude(&candidate), work->finalBlendSlope, work->finalBlendBase);
+    blend = __builtin_fmaf(work->finalBlendSlope, Vector3_CalcMagnitude(&candidate), work->finalBlendBase);
     if (work->finalBlendMinimum > blend)
         blend = work->finalBlendMinimum;
     movement.x = candidate.x * blend;
@@ -2478,9 +2478,9 @@ int32_t CAME_ClampCameraSegment(const Vector3 *start, const Vector3 *end, Vector
 }
 
 void CAME_ClampCameraSegmentForPlayer(const Vector3 *start, const Vector3 *end, Vector3 *output, float radius) {
+    uint8_t temporary[32];
     uint8_t mask[32];
     if (!navHasTatehizaState()) {
-        uint8_t temporary[32];
         CopyAndClearCollisionMaskBit(temporary, MAPCTRL_GetCollisionMask(), 8);
         CopyAndClearCollisionMaskBit(mask, temporary, 9);
     } else {
@@ -2490,9 +2490,9 @@ void CAME_ClampCameraSegmentForPlayer(const Vector3 *start, const Vector3 *end, 
 }
 
 int32_t CAME_ClampCombatSegment(const Vector3 *start, const Vector3 *end, Vector3 *output, float radius) {
+    uint8_t temporary[32];
     uint8_t mask[32];
     if (!navHasTatehizaState()) {
-        uint8_t temporary[32];
         CopyAndClearCollisionMaskBit(temporary, MAPCTRL_GetCollisionMask(), 8);
         CopyAndClearCollisionMaskBit(mask, temporary, 9);
     } else {
@@ -4015,12 +4015,6 @@ int32_t CAME_GetPendingGameState() {
     return CAME_GetTaskData()->pendingState;
 }
 
-void ApplyPendingGameState(int32_t value) {
-    CameTaskDataPrefix *const state = CAME_GetTaskData();
-    state->pendingState = value;
-    CAME_UpdateAuthorState(state);
-}
-
 void CAME_SetRollAngle(int32_t mode) {
     if (!g_cameraStateWriteDisabled)
         CAME_GetTaskData()->rollAngle = mode;
@@ -4058,22 +4052,6 @@ const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskData
 
 void CAME_CopyViewMatrix(Matrix4x4 *matrix) {
     *matrix = CAME_GetTaskData()->view;
-}
-
-void SetNewAuthorGameState(int32_t state) {
-    SRCH_ReleaseLockOnCamera();
-    {
-CameTaskDataPrefix *const work = CAME_GetTaskData();
-    work->previousAuthorState = state;
-    CAME_UpdateAuthorState(work);
-    switch (state) {
-    case 6:
-    case 7:
-    case 9:
-        g_playerDiagonalWalkStartsEnabled = 0;
-    }
-
-}
 }
 
 int32_t CAME_SetFollowControlMode(int32_t mode) {

@@ -34,6 +34,10 @@ int32_t g_sequenceSoundAngleTimers[17] = SHEN_ZERO;
 int32_t g_sequenceCameraKeyCount = 0;
 const float *g_sequenceCameraKeyTimes = nullptr;
 
+int32_t SCNC_GetActiveFrameCount() {
+    return g_pSCNC && g_pSCNC->header.active == 1 ? g_pSCNC->frameCount : -1;
+}
+
 #endif
 
 #if SHENMUE_IS_S1
@@ -375,6 +379,10 @@ int32_t SCNC_GetFrameIndex() {
     return g_pSCNC && g_pSCNC->header.active == 1 ? g_pSCNC->frameIndex : -1;
 }
 
+Character *SCNC_GetActiveFrameStatus() {
+    return g_pSCNC && g_pSCNC->header.active == 1 ? g_sequenceDialogueCharacter : nullptr;
+}
+
 void *SCNC_GetMovementPayload() {
     return g_pSCNC->header.active == 1 ? g_SCNCTrackSlots[g_pSCNC->header.currentTrackIndex].movementPayload : nullptr;
 }
@@ -562,8 +570,8 @@ int32_t SCNC_AnimateCharacter(int32_t command, const int32_t *parameters, Scenar
 }
 
 int32_t ASEQ_CalculateAngle(uint32_t characterId) {
-    Vector3 eye;
     Vector3 position;
+    Vector3 eye;
     int32_t cameraYaw;
     uint32_t yaw;
     uint32_t folded;
@@ -575,12 +583,17 @@ int32_t ASEQ_CalculateAngle(uint32_t characterId) {
     CAME_GetEyePosition(&eye);
     CHAR_GetLocalPosition(character, &position);
     cameraYaw = -ReturnCurrentFixed16Angle();
+#if SHENMUE_IS_S1
+    yaw = Shenmue_Atan2NegatedFixed(position.x - eye.x, position.z - eye.z);
+#else
     yaw = Shenmue_Atan2Fixed(position.x - eye.x, position.z - eye.z);
+#endif
     folded = yaw - ((uint32_t)(cameraYaw)) + 0x4000U;
     if (((int16_t)(folded)) < 0)
         folded = ~folded;
     delta = ((int16_t)(folded - 0x4000U));
-    return -(delta * 63 / 0x4000);
+    delta = -(delta * 63 / 0x4000);
+    return delta;
 }
 
 void SCNC_UpdateFunctionSlots(ScenarioSequence *sequence) {
@@ -650,7 +663,7 @@ void SCNC_ClearFunctionSlots(ScenarioSequence *sequence) {
     int32_t index;
     ScenarioSequenceFunctionSlot *slot;
     ScenarioActorState *runtime;
-    uint32_t parameters[2];
+    uint32_t parameters[1];
     slot = sequence->functionSlots;
     for (index = 0; index < 70; ++index, ++slot) {
         if (slot->parameters) {

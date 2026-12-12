@@ -165,7 +165,7 @@ ScenRuntimeObject *FindScenRuntimeObject(uint32_t name) {
     ScenRuntimeObject *object;
     int32_t index;
     for (index = 0; index < g_scenarioFunctionWork->sequenceObjectCount; ++index) {
-        if (((ScenRuntimeObject *)(((SHEN_BYTE *)(g_scenarioFunctionWork->sequenceObjects)) + ((int16_t)(index * sizeof(ScenRuntimeObject)))))->name == name)
+        if (name == ((ScenRuntimeObject *)(((SHEN_BYTE *)(g_scenarioFunctionWork->sequenceObjects)) + ((int16_t)(index * sizeof(ScenRuntimeObject)))))->name)
             return ((ScenRuntimeObject *)(((SHEN_BYTE *)(g_scenarioFunctionWork->sequenceObjects)) + ((int16_t)(index * sizeof(ScenRuntimeObject)))));
     }
     object = g_scenRuntimeObjectBuckets[((int32_t)(name)) % 19];

@@ -128,8 +128,8 @@ struct Character {
     CharacterComponentNode *componentList;
     CharacterComponentNode *componentTree;
     void *unknownAllocationBlocks;
-    int16_t unknownA4;
-    int16_t unknownA6;
+    int16_t propertyRoot;
+    int16_t firstFreeProperty;
     void (*figurePoseCallback)(Character *);
     void (*processShadowCallback)(Character *);
     void (*drawCallback)(void *, float);
@@ -383,8 +383,8 @@ struct Character {
     CharacterComponentNode *componentList;
     CharacterComponentNode *componentTree;
     void *unknownAllocationBlocks;
-    int16_t unknown_C4;
-    int16_t unknown_C6;
+    int16_t propertyRoot;
+    int16_t firstFreeProperty;
     void (*figurePoseCallback)(Character *);
     void (*processShadowCallback)(Character *);
     void (*drawCallback)(void *, float);
@@ -707,7 +707,7 @@ void MOTI_GetCurrentRootPosition(MotionInformationWork *motion, Vector3 *positio
 void MOTI_SetRootReferencePosition(MotionInformationWork *motion, const Vector3 *position);
 void MOTI_SetRootRotation(MotionInformationWork *motion, const Vector3i *rotation);
 int32_t MOTI_GetCurrentAnimationId(MotionInformationWork *motion);
-void MOTI_SetPendingAnimation(MotionInformationWork *motion, uint16_t animation);
+void MOTI_SetPendingAnimation(MotionInformationWork *motion, int32_t animation);
 void MOTI_SetFlags(MotionInformationWork *motion, uint32_t flags);
 void MOTI_ClearFlags(MotionInformationWork *motion, uint32_t flags);
 uint32_t MOTI_IsAnimationComplete(MotionInformationWork *motion);

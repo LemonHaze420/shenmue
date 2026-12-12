@@ -3,107 +3,70 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 #include "s1/task/effe_weather_dc.h"
+#include "s1/task/weather_utils_dc.h"
+#include "s1/dlst_dc.h"
 #include "s1/task/came_dc.h"
 #include "s1/dynamic_map_dc.h"
 #include <mathf.h>
 
-int32_t g_weatherClipSetEnabled = 0;
-int32_t g_weatherClipRecordCount = 0;
-WeatherClipRecord *g_weatherClipRecords = nullptr;
-
-static void ApplyVolumeClip(WeatherNodeData *node, const WeatherClipSource *clip) {
-    int32_t index;
-    if (!node)
-        return;
-    {
-WeatherClippedVolume *const volume = ((WeatherClippedVolume *)(node));
-    node->u.bounds.dimensionZ = clip->maximumY;
-    volume->clipMinimumY = clip->minimumY;
-    for (index = 0; index < 4; ++index) {
-        volume->clipCornerX[index] = clip->corners[index].x;
-        volume->clipCornerZ[index] = clip->corners[index].y;
-    }
-
-}
-}
-
-static void ApplySnowClip(WeatherNodeData *node, const WeatherClipSource *clip) {
-    WeatherClipBounds *bounds;
-    int32_t index;
-    if (!node)
-        return;
-    bounds = &(((WeatherClippedSnowSphere *)(node))->clip);
-    bounds->maximumY = clip->maximumY;
-    bounds->minimumY = clip->minimumY;
-    for (index = 0; index < 4; ++index) {
-        bounds->cornerX[index] = clip->corners[index].x;
-        bounds->cornerZ[index] = clip->corners[index].y;
-    }
-}
-
-void EFFE_ApplyWeatherClip(const WeatherClipSource *clip) {
+void EFFE_SetRainClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
     ActiveWeatherNode *node;
-    for (node = g_activeWeatherNodes; node; node = node->next) {
-        if (node->weather->type != 1)
-            continue;
-        {
-WeatherCaraData *const camera = ((WeatherCaraData *)(node->weather->data));
-        ApplyVolumeClip(camera->rainPrimary, clip);
-        ApplyVolumeClip(camera->rainSecondary, clip);
-    
+    for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node))
+        EFFE_SetWeatherRainClip(DLST_GetValue(node), c0, c1, c2, c3, minimumY, maximumY);
 }
+
+void EFFE_SetSnowClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
+    ActiveWeatherNode *node;
+    for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node))
+        EFFE_SetWeatherSnowClip(DLST_GetValue(node), c0, c1, c2, c3, minimumY, maximumY);
 }
-    { ActiveWeatherNode *node = g_activeWeatherNodes;
-for (; node; node = node->next) {
-        if (node->weather->type != 1)
-            continue;
-        {
-WeatherCaraData *const camera = ((WeatherCaraData *)(node->weather->data));
-        ApplySnowClip(camera->snowPrimary, clip);
-        ApplySnowClip(camera->snowSecondary, clip);
-    
+
+void EFFE_SetWindClipQuad(const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
+    ActiveWeatherNode *node;
+    for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node))
+        EFFE_SetWeatherWindClip(DLST_GetValue(node), c0, c1, c2, c3, minimumY, maximumY);
 }
-}
-}
-    { ActiveWeatherNode *node = g_activeWeatherNodes;
-for (; node; node = node->next) {
-        if (node->weather->type == 1)
-            ApplyVolumeClip(((WeatherCaraData *)(node->weather->data))->windSystem, clip);
-    }
-}
+
+void Weather_ResetWCCPClipSet0() {
+    Vector2 zero;
+    zero.x = zero.y = 0.0f;
+    EFFE_SetRainClipQuad(&zero, &zero, &zero, &zero, 0.0f, 0.0f);
+    EFFE_SetSnowClipQuad(&zero, &zero, &zero, &zero, 0.0f, 0.0f);
+    EFFE_SetWindClipQuad(&zero, &zero, &zero, &zero, 0.0f, 0.0f);
 }
 
 void EFFE_UpdateWeatherClipSelection() {
     Vector3 eye;
+    WeatherClipRecord *record;
     WeatherClipSource *selected;
+    int32_t remaining;
     float nearest;
-    int32_t index;
-    if (!g_weatherClipRecords || !g_weatherClipSetEnabled)
+    if (!g_weatherClipSet.records || !g_weatherClipSet.enabled)
         return;
-
     CAME_GetEyePosition(&eye);
+    record = g_weatherClipSet.records;
+    remaining = g_weatherClipSet.count;
     selected = nullptr;
     nearest = 10000.0f;
-    for (index = 0; index < g_weatherClipRecordCount; ++index) {
-        float dx;
-        float dz;
-        float distance;
-        const WeatherClipRecord *record = &(g_weatherClipRecords[index]);
-        if (!record->active || !MT5_TestPrimaryClipSphere(&record->source.center, record->source.radius))
-            continue;
-        dx = record->source.center.x - eye.x;
-        dz = record->source.center.z - eye.z;
-        distance = SHEN_FMA(dx, dx, dz * dz);
-        if (nearest > distance) {
-            selected = &record->source;
-            nearest = distance;
+    while (remaining--) {
+        WeatherClipSource *const source = &record->source;
+        if (record->active && MT5_TestPrimaryClipSphere(&source->center, source->radius)) {
+            const float dx = source->center.x - eye.x;
+            const float dz = source->center.z - eye.z;
+            const float distance = SHEN_FMA(dx, dx, dz * dz);
+            if (nearest > distance) {
+                selected = source;
+                nearest = distance;
+            }
         }
+        ++record;
     }
     if (selected) {
-        EFFE_ApplyWeatherClip(selected);
+        EFFE_SetRainClipQuad(&selected->corners[0], &selected->corners[1], &selected->corners[2], &selected->corners[3], selected->minimumY, selected->maximumY);
+        EFFE_SetSnowClipQuad(&selected->corners[0], &selected->corners[1], &selected->corners[2], &selected->corners[3], selected->minimumY, selected->maximumY);
+        EFFE_SetWindClipQuad(&selected->corners[0], &selected->corners[1], &selected->corners[2], &selected->corners[3], selected->minimumY, selected->maximumY);
     } else {
-        const WeatherClipSource cleared = SHEN_ZERO;
-        EFFE_ApplyWeatherClip(&cleared);
+        Weather_ResetWCCPClipSet0();
     }
 }
 

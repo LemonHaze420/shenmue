@@ -14,6 +14,22 @@
 uint32_t g_motnRawIKFlag;
 uint32_t g_motnRawParentUnrotated;
 
+void MOTN_ResolveRawFrame(MotionInformationWork *motion, MotionRawFrameContext *context) {
+    context->fraction = motion->frameTimer - ((float)(((int32_t)(motion->frameTimer))));
+    context->referenceFraction = motion->frameTimerRef - ((float)(((int32_t)(motion->frameTimerRef))));
+    if (motion->secondaryNodeId)
+        context->secondaryNodeId = ((uint8_t)(motion->secondaryNodeId));
+    else
+        context->secondaryNodeId = 0xffU;
+    context->flags = 0;
+    MOTN_ResolveRawWords(context, motion->currentAnimId, ((int32_t)(motion->frameTimer)), 0);
+    MOTN_ResolveRawWords(context, motion->secondaryAnimId, ((int32_t)(motion->secondaryFrameTimer)), 1);
+    MOTN_ResolveRawRecords(context, motion->currentAnimId, ((int32_t)(motion->frameTimer)));
+    MOTN_ResolveRawReferenceRecords(context, motion->currentAnimId, ((int32_t)(motion->frameTimerRef)));
+    MOTN_ResolveRawPreviousWords(context, motion->requestedAnimId, ((int32_t)(motion->previousFrameTimer)));
+    context->entityYaw = motion->entityEuler.y;
+}
+
 int32_t MOTN_EvaluateRawPrimaryPose(motion, root, stage)
 MotionInformationWork *motion;
 MotionNodeRuntime *root;
@@ -129,6 +145,18 @@ int32_t stage;
         Matrix4x4_Pop(1);
     }
     return ((int8_t)(context.visible));
+}
+
+void MOTN_ResolveRawSecondaryFrame(MotionInformationWork *motion, MotionRawFrameContext *context) {
+    context->fraction = motion->secondaryFrameTimer - ((float)(((int32_t)(motion->secondaryFrameTimer))));
+    context->referenceFraction = 0.0f;
+    context->flags = 0;
+    MOTN_ResolveRawWords(context, motion->secondaryAnimId, ((int32_t)(motion->secondaryFrameTimer)), 0);
+    MOTN_ResolveRawWords(context, motion->secondaryAnimId, ((int32_t)(motion->secondaryFrameTimer)), 1);
+    MOTN_ResolveRawRecords(context, motion->secondaryAnimId, ((int32_t)(motion->secondaryFrameTimer)));
+    MOTN_ResolveRawReferenceRecords(context, motion->secondaryAnimId, 0);
+    MOTN_ResolveRawPreviousWords(context, motion->secondaryAnimId, 0);
+    context->entityYaw = 0;
 }
 
 void MOTN_EvaluateRawSecondaryPose(MotionInformationWork *motion, MotionNodeRuntime *nodes) {

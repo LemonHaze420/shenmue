@@ -715,7 +715,7 @@ void vfm_Callback_FightTaskEntry_Callback(VFMAData *game) {
             }
         }
         g_vfPostBtlWaitFrms = 0;
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
         if (game->battleType == 5) {
             if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3 && rank < 5)
                 g_b70MBState = 5;
@@ -732,7 +732,7 @@ void vfm_Callback_FightTaskEntry_Callback(VFMAData *game) {
     case 5:
         SubmitRenderCallback(((RenderCallback)(vfSetupRefb)), game);
         SubmitRenderCallback(((RenderCallback)(vfgwUpdateGauge_FightingMotionWork)), game->actors[game->playerSlot]);
-#if defined(SHENMUE_TARGET_S1_DC_JP)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
         if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
             MFBT_DrawElapsedTime(game->runtimeTicks);
             if (!(game->flags & 0x200U))
@@ -800,7 +800,7 @@ void vfm_Callback_FightTaskEntry_Callback(VFMAData *game) {
         g_vfPostBtlWaitFrms = 0;
         SubmitRenderCallback(((RenderCallback)(vfSetupRefb)), game);
         SubmitRenderCallback(((RenderCallback)(vfgwUpdateGauge_FightingMotionWork)), game->actors[game->playerSlot]);
-#if defined(SHENMUE_TARGET_S1_DC_JP)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
         if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
             MFBT_DrawElapsedTime(game->runtimeTicks);
             if (!(game->flags & 0x200U))
@@ -819,7 +819,7 @@ void vfm_Callback_FightTaskEntry_Callback(VFMAData *game) {
 #endif
         break;
     case 7:
-#if defined(SHENMUE_TARGET_S1_DC_JP)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
         if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
             MFBT_DrawElapsedTime(game->runtimeTicks);
             if (!(game->flags & 0x200U))
@@ -1116,13 +1116,13 @@ void vfmaWarpEntityToFormationAnchor(VFMAData *game, VFEnemySlot *slot, VFFormat
         return;
     resolved = vfStageResolveQuadrantForPointXZ(slot->position.x, slot->position.z, slot->quadrant);
     player = game->actors[game->playerSlot];
-    if (VFAreaCanReachQuadrant(((int8_t)(player->cachedQuadrant)), resolved) != 1)
+    if (((uint8_t)(VFAreaCanReachQuadrant(((int8_t)(player->cachedQuadrant)), resolved))) != 1)
         return;
     vfUpdateFormationSlotFromNearestAnchor(formation, player->position.x, player->position.z);
     CHAR_SetWorldPosition(formation->character, &formation->spawnPosition);
     slot->position.x = formation->spawnPosition.x;
     slot->position.z = formation->spawnPosition.z;
-    CHAR_SetWorldYaw(formation->character, atan2_fixed16(formation->spawnPosition.x - player->position.x, formation->spawnPosition.z - player->position.z));
+    CHAR_SetWorldYaw(formation->character, ArcTan2Fixed(formation->spawnPosition.x - player->position.x, formation->spawnPosition.z - player->position.z));
     slot->shouldSetPosition = 0;
     slot->unknown0b0 = 0.0f;
     CHAR_SetRenderOpacity(slot->character, slot->unknown0b0);

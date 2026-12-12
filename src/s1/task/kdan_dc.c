@@ -784,14 +784,14 @@ bool CameraStair_IsPointNearGuide(const Vector3 *position, const Vector3 *guide,
     float localZ;
     float localX;
     int32_t result = 0;
-    sine = njSin(yaw);
-    cosine = njCos(yaw);
+    sine = SinFixed(yaw);
+    cosine = CosFixed(yaw);
     delta.x = position->x - guide->x;
     delta.y = position->y;
     delta.z = position->z - guide->z;
-    localZ = SHEN_FMA(sine, delta.x, delta.z * cosine);
-    localX = delta.x * cosine - delta.z * sine;
-    if (halfWidth > localX && localX > -halfWidth && 0.59999997f > localZ && localZ > -0.59999997f)
+    localX = cosine * delta.x - sine * delta.z;
+    localZ = cosine * delta.z + sine * delta.x;
+    if (halfWidth > localX && localX > -halfWidth && 0.6f > localZ && localZ > -0.6f)
         result = 1;
     return result;
 }
@@ -828,18 +828,18 @@ float CameraStair_ApplyGuideFacingCorrection(ScenarioContext *context, uint32_t 
         return 0.0f;
     CHAR_GetPosition(character, &position);
     guides += guideIndex;
-    point.z = -(((float)(((uint32_t)(guides->stepCount)))) * 0.29999999f);
-    sine = njSin(((int32_t)(guides->yawAngle16)));
-    cosine = njCos(((int32_t)(guides->yawAngle16)));
-    point.x = SHEN_FMA(sine, point.z, guides->x);
-    point.z = SHEN_FMA(cosine, point.z, guides->z);
+    point.z = -(((float)(((uint32_t)(guides->stepCount)))) * 0.3f);
+    sine = SinFixed(((int32_t)(guides->yawAngle16)));
+    cosine = CosFixed(((int32_t)(guides->yawAngle16)));
+    point.x = guides->x + point.z * sine;
+    point.z = guides->z + point.z * cosine;
 #if SHENMUE_IS_S1
     directionAngle = Shenmue_Atan2NegatedFixed(point.x - position.x, point.z - position.z);
 #else
     directionAngle = ((uint16_t)(Shenmue_Atan2Fixed(point.x - position.x, point.z - position.z)));
 #endif
-    direction = ((float)(directionAngle)) / 182.04445f;
-    guideDegrees = ((float)(((int32_t)(guides->yawAngle16)))) / 182.04445f;
+    direction = ((float)(directionAngle)) / (65536.0f / 360.0f);
+    guideDegrees = ((float)(((int32_t)(guides->yawAngle16)))) / (65536.0f / 360.0f);
     difference = direction - guideDegrees;
     if (direction > guideDegrees) {
         if (difference > 180.0f)

@@ -3,6 +3,9 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/came_dc.h"
+#if SHENMUE_IS_S1
+#include "s1/task/ctrl_dc.h"
+#endif
 
 int32_t g_eventCameraFrame = 0;
 Vector3 g_tmp_seqdata_pos = SHEN_ZERO;
@@ -12,6 +15,22 @@ uint8_t g_animatedCameraCollisionCheck = 0;
 uint8_t g_eventCameraSequenceActive = 0;
 #else
 int32_t g_eventCameraSequenceActive = 0;
+#endif
+
+#if SHENMUE_IS_S1
+
+void CAME_EndScriptedCamera() {
+    Vector3 eye;
+    Vector3 target;
+    Character *ryo;
+    CAME_SetCameraMoveActive(0);
+
+    CAME_GetEyePosition(&eye);
+    CAME_GetTargetPosition(&target);
+    ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
+    if (ryo)
+        CHAR_SetMotionFlags(ryo, 3, 1);
+}
 #endif
 
 int32_t ASEQ_GetFrameIndex() {

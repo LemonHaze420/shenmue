@@ -50,13 +50,16 @@ void SOND_SetNotebookAudioMode(int32_t open) {
 
 bool SOND_CalculatePan(int32_t *pan, int32_t cameraYaw, const Vector3 *source, const Vector3 *listener) {
     int32_t centered;
-    const uint32_t direction = ArcTan2Fixed(source->x - listener->x, source->z - listener->z);
+    bool folded = false;
+    const uint32_t direction = Shenmue_Atan2Fixed(source->x - listener->x, source->z - listener->z);
     uint32_t relative = direction - ((uint32_t)(cameraYaw)) + 0x4000U;
-    const bool folded = ((int16_t)(relative)) < 0;
-    if (folded)
+    if (((int16_t)(relative)) < 0) {
         relative = ~relative;
+        folded = true;
+    }
     centered = ((int16_t)(relative - 0x4000U));
-    *pan = -(centered * 40 / 0x4000);
+    centered = -(centered * 40 / 0x4000);
+    *pan = centered;
     return folded;
 }
 

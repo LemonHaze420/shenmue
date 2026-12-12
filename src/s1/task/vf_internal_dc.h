@@ -257,7 +257,7 @@ bool vfStageCheckPointInQuadrantXZ(float x, float z, int8_t quadrant);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #else
-uint8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant);
+int8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant);
 #endif
 
 struct VFAIProfileBE {
@@ -290,9 +290,10 @@ struct VFAIProfileBE {
 };
 void vfResetSfxTimers(VFMAData *game);
 
+typedef int8_t (*VFAISelector)(VFActor *, VFSlotRuntimeState *);
 typedef uint8_t (*VFMainCallback)(VFActor *, VFSlotRuntimeState *);
 struct VFAIBehaviour {
-    VFMainCallback select;
+    VFAISelector select;
     VFMainCallback publish;
 };
 extern const VFAIBehaviour kVFAIBehaviours[58];

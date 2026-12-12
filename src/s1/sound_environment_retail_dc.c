@@ -68,7 +68,7 @@ bool SOND_CalculatePan(int32_t *pan, int32_t cameraYaw, const Vector3 *source, c
     int32_t centered;
     int32_t value;
     bool folded = false;
-    const uint16_t direction = Shenmue_Atan2Fixed(source->x - listener->x, source->z - listener->z);
+    const uint16_t direction = Shenmue_Atan2NegatedFixed(source->x - listener->x, source->z - listener->z);
     uint16_t relative = ((uint16_t)(direction - cameraYaw + 0x4000));
     if (((int16_t)(relative)) < 0) {
         relative = ((uint16_t)(~relative));

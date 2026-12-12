@@ -383,10 +383,6 @@ extern PackOwner *g_battle70Afs;
 uint16_t g_vfRunButtonId = 64;
 uint16_t g_vfConfirmButtonMask = 128;
 
-Mt5Object *PAKF_CloneModel(PackModel *model) {
-    return MT5_CloneInstance(((Mt5Object *)(model->model)));
-}
-
 VFMAData *VFMA_GetWork() {
     return ((VFMAData *)(VFMA_GetActiveTaskData()));
 }
@@ -659,8 +655,8 @@ void vfInitializeStage() {
     g_pFightStage->formationCount[0] = g_pFightStage->formationCount[1] = 0;
     g_pFightStage->readyEnemySlots[0] = g_pFightStage->readyEnemySlots[1] = 0;
     g_pFightStage->activeFightersByTeam[0] = g_pFightStage->activeFightersByTeam[1] = 0;
-    g_pFightStage->groupCounters[0] = g_pFightStage->groupCounters[1] = 0;
-    g_pFightStage->groupCounters[2] = g_pFightStage->groupCounters[3] = 0;
+    g_pFightStage->cooldownByTeam[0] = g_pFightStage->cooldownByTeam[1] = 0;
+    g_pFightStage->inactiveByTeam[0] = g_pFightStage->inactiveByTeam[1] = 0;
     g_pFightStage->teamRespawnTimer[0] = g_pFightStage->teamRespawnTimer[1] = 0;
     g_pFightStage->tail[0] = g_pFightStage->tail[1] = (SHEN_BYTE)0;
     g_pFightStage->useCenterBias = 0;

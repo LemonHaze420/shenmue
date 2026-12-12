@@ -81,11 +81,12 @@ PackModel *PAKF_Mallocs(PakChunkHeader *chunk, int32_t *textureIds, int32_t shri
         case SHEN_NAME_VALUE(MT5_NAME):
             break;
         }
-        if (cursor->tag == SHEN_NAME_VALUE(MT5_PTRL))
+        if (cursor->tag == SHEN_NAME_VALUE(MT5_PTRL)) {
+            MT5_InitializeModelBindings_int32_tPtr_int32_t(node, textures, textureIds, textureCount);
             break;
+        }
         cursor = ((PakChunkHeader *)(((SHEN_BYTE *)(cursor)) + cursor->size));
     }
-    MT5_InitializeModelBindings_int32_tPtr_int32_t(node, textures, textureIds, textureCount);
     if (shrink && textureData)
         HLib_ShrinkMemBlock(chunk, ((SHEN_BYTE *)(textureData)) - ((SHEN_BYTE *)(chunk)));
 
@@ -146,11 +147,12 @@ PackModel *PAKF_ReadStandalone(PakChunkHeader *chunk) {
         case SHEN_NAME_VALUE(MT5_TEXL):
             break;
         }
-        if (cursor->tag == SHEN_NAME_VALUE(MT5_PTRL))
+        if (cursor->tag == SHEN_NAME_VALUE(MT5_PTRL)) {
+            MT5_InitializeModelBindings_int32_t(node, ((const int32_t *)(textureIds)), textureCount);
             break;
+        }
         cursor = ((PakChunkHeader *)(((SHEN_BYTE *)(cursor)) + cursor->size));
     }
-    MT5_InitializeModelBindings_int32_t(node, ((const int32_t *)(textureIds)), textureCount);
     if (textureData)
         HLib_ShrinkMemBlock(chunk, ((SHEN_BYTE *)(textureData)) - ((SHEN_BYTE *)(chunk)));
     bytes = ((uint32_t)(textureCount)) * sizeof(int32_t);
@@ -164,7 +166,7 @@ PackModel *PAKF_ReadStandalone(PakChunkHeader *chunk) {
     return model;
 }
 
-void PAKF_SetModelName(PackModel *model) {
+void PAKF_SetModelName(PackModel *model, const char *unused) {
     int16_t *kind;
     if (model) {
         kind = ((int16_t *)(model->model));
@@ -173,6 +175,12 @@ void PAKF_SetModelName(PackModel *model) {
         else
             model->characterType = 0;
     }
+}
+
+PackModel *PAKF_ReadCharacterModel(PakChunkHeader *data, const char *name) {
+    PackModel *model = PAKF_ReadStandalone(data);
+    PAKF_SetModelName(model, name);
+    return model;
 }
 
 void FreePVR(void *modelPointer) {
@@ -191,11 +199,11 @@ void FreePVR(void *modelPointer) {
 PackModel *PAKF_LoadCharacterModel(const char *directory, const char *filename) {
     PackModel *model = FindBuiltInCharacterModel(filename);
     if (model) {
-        PAKF_SetModelName(model);
+        PAKF_SetModelName(model, filename);
         return model;
     }
     model = PAKF_ReadStandalone(((PakChunkHeader *)(ReadFile(directory, filename, SHEN_NAME_VALUE(MT5_MODEL)))));
-    PAKF_SetModelName(model);
+    PAKF_SetModelName(model, filename);
     return model;
 }
 

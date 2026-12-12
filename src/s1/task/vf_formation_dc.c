@@ -591,7 +591,7 @@ bool vfRestoreInactiveFormation(VFMADataPrefix *game, VFEnemySlot *slot) {
             if (SHEN_SQRT(dx * dx + dz * dz) < 10.0f)
                 vfUpdateFormationSlotFromNearestAnchor(formation, player.x, player.z);
         }
-        yaw = ((int16_t)(atan2_fixed16(formation->spawnPosition.x - player.x, formation->spawnPosition.z - player.z)));
+        yaw = ((int16_t)(ArcTan2Fixed(formation->spawnPosition.x - player.x, formation->spawnPosition.z - player.z)));
     }
     CHAR_SetWorldPosition(formation->character, &formation->spawnPosition);
     CHAR_SetWorldYaw(formation->character, yaw);
@@ -921,7 +921,7 @@ for (; candidate < 4; ++candidate) {
             continue;
         {
 const FightingMotionWorkPrefix *const other = game->actors[candidate];
-        angle = ((int16_t)(yaw - atan2_fixed16(x - other->u1.position.x, z - other->u1.position.z)));
+        angle = ((int16_t)(yaw - ArcTan2Fixed(x - other->u1.position.x, z - other->u1.position.z)));
         dx = x - other->u1.position.x;
         dz = z - other->u1.position.z;
         distance = SHEN_SQRT(dx * dx + dz * dz);
@@ -1189,8 +1189,7 @@ VFMAData *vfQueueStartGameMain();
 void vfMonitorDrawMode(VFMAData *game);
 void vfResetFightSound(VFMAData *game);
 
-static
-bool vfStageCheckPointInQuadrantXZ(float x, float z, int8_t quadrant) {
+static int8_t vfStageCheckPointInQuadrantXZ(float x, float z, int8_t quadrant) {
     float intersections[4] = SHEN_ZERO;
     VFAreaMask *area;
     uint8_t count;
@@ -1379,7 +1378,7 @@ void vfFreeAreaMasks() {
     g_pFightStage->areaMasks = nullptr;
 }
 
-uint8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant) {
+int8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant) {
     int8_t candidates[5];
     uint16_t index;
     if (((int8_t)(quadrant)) != -1) {
@@ -1397,7 +1396,7 @@ uint8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant) {
         if (vfStageCheckPointInQuadrantXZ(x, z, ((int8_t)(index))) == 1)
             return index;
     }
-    return 0xffU;
+    return -1;
 }
 
 void vfUpdateSoundTimers(VFMAData *game) {
@@ -1924,8 +1923,8 @@ void vfReleaseFightGroundEffects() {
 }
 
 void CLMD_RequestRebind(Character *character) {
-    ClothModelWork *const work = ((ClothModelWork *)(GetHeapMemoryForMODL(character, COMPONENT_CLMD)));
-    if (work) {
+    ClothModelWork *work;
+    if ((work = (ClothModelWork *)GetHeapMemoryForMODL(character, COMPONENT_CLMD)) != nullptr) {
         if (work->flags & 0x40U)
             work->flags &= ~0x40U;
         work->flags |= 0x20U;

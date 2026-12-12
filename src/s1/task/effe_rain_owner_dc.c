@@ -12,6 +12,129 @@ void EFFE_SpawnClippedCameraRain(WeatherSnowParticle *, WeatherNodeData *);
 void EFFE_SpawnVolumeRain(WeatherSnowParticle *, WeatherNodeData *);
 void EFFE_SpawnPrismRain(WeatherSnowParticle *, WeatherNodeData *);
 
+void SetRainCount(WeatherNodeData *node, float intensity) {
+    int32_t count;
+    if (!node || !node->rain.pool.records)
+        return;
+    count = ((int32_t)(((float)(node->rain.pool.capacity)) * intensity));
+    node->rain.fallHeight = node->u.bounds.maximumY - node->u.bounds.minimumY;
+    Weather_ResetInterpolation(node->rain.pool.fade, ((float)(count)));
+    EFFE_SetRainCountMode(node, 1);
+}
+
+void ApplyRainIntensity(WeatherNodeData *node, float intensity, int32_t steps) {
+    int32_t target;
+    if (!node || !node->rain.pool.records)
+        return;
+    target = ((int32_t)(-(((float)(node->rain.pool.capacity)) * intensity / (node->u.bounds.maximumY - node->u.bounds.minimumY) * node->rain.velocity.y)));
+    node->rain.fallHeight = -node->rain.velocity.y;
+    Weather_ApplyWeatherEntry(node->rain.pool.fade, ((float)(target)), steps);
+    EFFE_SetRainCountMode(node, 0);
+}
+
+void SetSnowCount(WeatherNodeData *node, float intensity) {
+    int32_t count;
+    if (!node || !node->snow.pool.records)
+        return;
+    count = ((int32_t)(((float)(node->snow.pool.capacity)) * intensity));
+    node->snow.fallHeight = node->u.bounds.maximumY - node->u.bounds.minimumY;
+    Weather_ResetInterpolation(node->snow.pool.fade, ((float)(count)));
+    EFFE_SetSnowCountMode(node, 1);
+}
+
+void ApplySnowIntensity(WeatherNodeData *node, float intensity, int32_t steps) {
+    int32_t target;
+    if (!node || !node->snow.pool.records)
+        return;
+    target = ((int32_t)(-(((float)(node->snow.pool.capacity)) * intensity / (node->u.bounds.maximumY - node->u.bounds.minimumY) * node->snow.velocity.y)));
+    node->snow.fallHeight = -node->snow.velocity.y;
+    Weather_ApplyWeatherEntry(node->snow.pool.fade, ((float)(target)), steps);
+    EFFE_SetSnowCountMode(node, 0);
+}
+
+void SetSphereSnowCount(WeatherNodeData *node, float intensity) {
+    if (node)
+        Weather_ResetInterpolation(node->snow.pool.fade, ((WeatherSnowSphere *)(node))->density * intensity);
+}
+
+void ApplySphereSnowIntensity(WeatherNodeData *node, float intensity, int32_t steps) {
+    if (node)
+        Weather_ApplyWeatherEntry(node->snow.pool.fade, ((WeatherSnowSphere *)(node))->density * intensity, steps);
+}
+
+int32_t NodeHasRain(WeatherNodeData *node) {
+    if (!node)
+        return 0;
+    return node->rain.flags;
+}
+
+void NodeSetRainSeed(WeatherNodeData *node, uint32_t seed) {
+    if (node)
+        node->rain.colour = seed;
+}
+
+void NodeSetRainVectors(WeatherNodeData *node, const Vector3 *velocity, const Vector3 *range) {
+    if (node) {
+        node->rain.velocity = *velocity;
+        node->rain.velocityRange = *range;
+    }
+}
+
+void NodeSetRainDimensions(WeatherNodeData *node, float width, float height) {
+    if (node) {
+        node->rain.width = width;
+        node->rain.height = height;
+    }
+}
+
+int32_t NodeHasSnow(WeatherNodeData *node) {
+    if (!node)
+        return 0;
+    return node->snow.flags;
+}
+
+void NodeSetSnowSeed(WeatherNodeData *node, uint32_t seed) {
+    if (node)
+        node->snow.colour = seed;
+}
+
+void NodeSetSnowVectors(WeatherNodeData *node, const Vector3 *velocity, const Vector3 *range) {
+    if (node) {
+        node->snow.velocity = *velocity;
+        node->snow.velocityRange = *range;
+    }
+}
+
+void NodeSetSnowSize(WeatherNodeData *node, float size) {
+    if (node)
+        node->snow.size = size;
+}
+
+int32_t NodeHasRipple(WeatherNodeData *node) {
+    if (!node)
+        return 0;
+    return node->ripple.flags;
+}
+
+void NodeSetRippleCount(WeatherNodeData *node, float intensity) {
+    if (node && node->ripple.pool.records) {
+        const int32_t count = ((int32_t)(((float)(node->ripple.pool.capacity)) * intensity));
+        Weather_ResetInterpolation(node->ripple.pool.fade, ((float)(count)));
+    }
+}
+
+void NodeApplyRippleIntensity(WeatherNodeData *node, float intensity, int32_t steps) {
+    if (node && node->ripple.pool.records) {
+        const int32_t count = ((int32_t)(((float)(node->ripple.pool.capacity)) * intensity));
+        Weather_ApplyWeatherEntry(node->ripple.pool.fade, ((float)(count)), steps);
+    }
+}
+
+void NodeSetRippleSize(WeatherNodeData *node, float size) {
+    if (node)
+        node->ripple.size = size;
+}
+
 static void InitializeRainPool(WeatherNodeData *node, float intensity, void (*spawn)(WeatherSnowParticle *, WeatherNodeData *)) {
     int32_t index;
     WeatherSnowParticle *particles;
@@ -29,26 +152,12 @@ static void InitializeRainPool(WeatherNodeData *node, float intensity, void (*sp
     node->rain.pool.renderCount = 0;
     node->rain.pool.fade = Weather_AllocateInterpolation();
     node->rain.pool.availableCount = 0;
-    node->rain.colour = 0x15b7b9bbU;
-#if SHENMUE_IS_S1
-    node->rain.width = 0.0034999999f;
-    node->rain.height = 0.14999999f;
-    node->rain.velocity.x = 0.0f;
-    node->rain.velocity.y = -0.27999997f;
-    node->rain.velocity.z = 0.0f;
-#else
-    node->rain.width = 0.005087f;
-    node->rain.height = 0.235279f;
-    node->rain.velocity.x = 0.0f;
-    node->rain.velocity.y = -0.16999999f;
-    node->rain.velocity.z = 0.0f;
-#endif
-    node->rain.velocityRange.x = 0.0f;
-    node->rain.velocityRange.y = 0.0f;
-    node->rain.velocityRange.z = 0.0f;
-    node->rain.fallHeight = node->u.bounds.maximumY - node->u.bounds.minimumY;
-    Weather_ApplyWeatherEntry(node->rain.pool.fade, 0.0f, -1);
-    node->rain.damping = 0.06f;
+    node->rain.colour = kWeatherRainPresets[0].colour;
+    node->rain.width = kWeatherRainPresets[0].width;
+    node->rain.height = kWeatherRainPresets[0].height;
+    NodeSetRainVectors(node, &kWeatherRainPresets[0].velocity, &kWeatherRainPresets[0].velocityRange);
+    SetRainCount(node, 0.0f);
+    node->rain.damping = kWeatherRainPresets[0].damping;
     node->rain.material.flags = 0x82000002U;
     node->rain.material.isp = 0x8a800000U;
     node->rain.material.tsp = 0x949000c0U;
@@ -122,54 +231,46 @@ WeatherSnowPrism *EFFE_AllocateWeatherPrism(const Vector2 *corners, float minimu
 }
 #endif
 
-void EFFE_InitializeRainSystems(WeatherFixc *weather, float intensity) {
-    if (weather->type == 0 || weather->type == 1)
-        InitializeCameraRain(((WeatherCaraData *)(weather->data)), intensity, weather->type == 1);
-#if SHENMUE_IS_DEMO
-    else if (weather->type == 3 || weather->type == 6)
-        InitializeRainPool(((WeatherNodeData *)(weather->data)), intensity, weather->type == 3 ? EFFE_SpawnPrismRain : EFFE_SpawnVolumeRain);
-#else
-    else if (weather->type == 6)
-        InitializeRainPool(((WeatherNodeData *)(weather->data)), intensity, EFFE_SpawnVolumeRain);
-#endif
+void EFFE_InitializeCameraRain(WeatherCaraData *camera, float intensity) {
+    InitializeCameraRain(camera, intensity, false);
 }
 
-#if SHENMUE_IS_S1
-void EFFE_FreeRainSystems(WeatherFixc *weather) {
+void EFFE_InitializeClippedCameraRain(WeatherCaraData *camera, float intensity) {
+    InitializeCameraRain(camera, intensity, true);
+}
+
+#if SHENMUE_IS_DEMO
+void EFFE_InitializePrismRain(WeatherNodeData *node, float intensity) {
+    InitializeRainPool(node, intensity, EFFE_SpawnPrismRain);
+}
+#endif
+
+void EFFE_InitializeVolumeRain(WeatherNodeData *node, float intensity) {
+    InitializeRainPool(node, intensity, EFFE_SpawnVolumeRain);
+}
+
+void EFFE_FreeSnowSystems(WeatherFixc *weather) {
     switch (weather->type) {
     case 0:
     case 1:
-        EFFE_FreeCaraRain(weather->data);
+        EFFE_FreeCaraSnow(weather->data);
         break;
+#if SHENMUE_IS_DEMO
+    case 2:
+        break;
+    case 3:
+#endif
     case 6:
-        EFFE_FreeRainPool(weather->data);
+        EFFE_FreeSnowPool(weather->data);
         break;
+#if SHENMUE_IS_S1
     case 2:
     case 3:
+#endif
     case 4:
     case 5:
         break;
     }
-}
-
-void EFFE_SetWeatherRainClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
-    if (weather->type == 1)
-        EFFE_SetCaraRainClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
-}
-
-void EFFE_SetWeatherRainSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
-    if (weather->type == 1)
-        EFFE_SetCaraRainSecondaryClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
-}
-
-void EFFE_SetWeatherSnowClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
-    if (weather->type == 1)
-        EFFE_SetCaraSnowClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
-}
-
-void EFFE_SetWeatherSnowSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
-    if (weather->type == 1)
-        EFFE_SetCaraSnowSecondaryClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
 }
 
 void EFFE_FreeRippleSystems(WeatherFixc *weather) {
@@ -179,7 +280,14 @@ void EFFE_FreeRippleSystems(WeatherFixc *weather) {
         EFFE_FreeCaraRipple(weather->data);
         break;
     case 2:
+#if SHENMUE_IS_DEMO
+        break;
     case 3:
+        EFFE_FreeRipplePool(weather->data);
+        break;
+#else
+    case 3:
+#endif
     case 4:
         break;
     case 6:
@@ -188,11 +296,36 @@ void EFFE_FreeRippleSystems(WeatherFixc *weather) {
     }
 }
 
+void EFFE_SetWeatherRainClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
+    if (weather->type == 1)
+        EFFE_SetCaraRainClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
+}
+
+#if SHENMUE_IS_S1
+void EFFE_SetWeatherRainSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
+    if (weather->type == 1)
+        EFFE_SetCaraRainSecondaryClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
+}
+#endif
+
+void EFFE_SetWeatherSnowClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
+    if (weather->type == 1)
+        EFFE_SetCaraSnowClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
+}
+
+#if SHENMUE_IS_S1
+void EFFE_SetWeatherSnowSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
+    if (weather->type == 1)
+        EFFE_SetCaraSnowSecondaryClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
+}
+#endif
+
 void EFFE_SetWeatherWindClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
     if (weather->type == 1)
         EFFE_SetCaraWindClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);
 }
 
+#if SHENMUE_IS_S1
 void EFFE_SetWeatherWindSecondaryClip(WeatherFixc *weather, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
     if (weather->type == 1)
         EFFE_SetCaraWindSecondaryClip(weather->data, c0, c1, c2, c3, minimumY, maximumY);

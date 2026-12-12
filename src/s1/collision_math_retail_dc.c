@@ -652,12 +652,6 @@ int32_t COLS_TestCapsulePolyline(const void *first, const void *second) {
     return COLS_TestStripPolylineScalar(first, second);
 }
 
-int32_t COLS_TestStripTriangle(const void *first, const void *second) {
-    CollisionParallelogram box;
-    COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
-    return COLS_TestParallelogramTriangle(&box, second);
-}
-
 int32_t COLS_TestCapsuleTriangle(const void *first, const void *second) {
     CollisionParallelogram box;
     const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
@@ -675,12 +669,6 @@ int32_t COLS_TestCapsuleTriangle(const void *first, const void *second) {
 
     COLS_BuildStripParallelogram(&(*capsule), &box);
     return COLS_TestParallelogramTriangle(&box, second);
-}
-
-int32_t COLS_TestStripParallelogram(const void *first, const void *second) {
-    CollisionParallelogram box;
-    COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
-    return COLS_TestParallelogramParallelogram(&box, second);
 }
 
 int32_t COLS_TestCapsuleParallelogram(const void *first, const void *second) {
@@ -876,6 +864,12 @@ int32_t COLS_TestParallelogramTriangle(const void *first, const void *second) {
 }
 }
 
+int32_t COLS_TestStripTriangle(const void *first, const void *second) {
+    CollisionParallelogram box;
+    COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
+    return COLS_TestParallelogramTriangle(&box, second);
+}
+
 int32_t COLS_TestParallelogramParallelogram(const void *first, const void *second) {
     int32_t axis;
     const CollisionParallelogram *a = ((const CollisionParallelogram *)(first));
@@ -923,6 +917,12 @@ int32_t COLS_TestParallelogramParallelogram(const void *first, const void *secon
     }
     }
     return 1;
+}
+
+int32_t COLS_TestStripParallelogram(const void *first, const void *second) {
+    CollisionParallelogram box;
+    COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
+    return COLS_TestParallelogramParallelogram(&box, second);
 }
 
 #endif

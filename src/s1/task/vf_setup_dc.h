@@ -80,7 +80,7 @@ VFSlotRuntimeState *vfAllocateSlotRuntime();
 uint32_t vfRegisterContactSlot_s1(VFMAData *game, VFEnemySlot *slot);
 bool vfRestoreInactiveFormation(VFMAData *game, VFEnemySlot *slot);
 void vfclResolveContactPoseConstraints(MotionInformationWork *motion, void *user);
-uint8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant);
+int8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant);
 void vfUpdateDefaultReactionAnim_s1(VFEnemySlot *slot, uint16_t animation);
 void vfmaAssignHmdlReferences(VFMAData *game, VFEnemySlot *slot);
 void vfSelectDefaultReactionAndGuardAnims_FightingMotionWork(FightingMotionWork *actor);

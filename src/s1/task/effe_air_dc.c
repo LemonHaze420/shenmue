@@ -11,7 +11,6 @@
 
 #include <stdio.h>
 #include <mathf.h>
-#include <string.h>
 
 #if SHENMUE_IS_DEMO
 static int32_t AdvanceDirection(WeatherDirectionInterpolation *value) {
@@ -47,6 +46,7 @@ static int32_t AdvanceColour(WeatherColourInterpolation *value) {
 
 static uint32_t PackColour(Vector4 *colour);
 
+#if SHENMUE_IS_S1
 static void ReadDateTime(WeatherAirData *air) {
     GameDateTime time;
     shenGetCurrentDateTime(&time);
@@ -59,38 +59,33 @@ static void ReadDateTime(WeatherAirData *air) {
 }
 
 static void ReadIntensities(WeatherAirData *air) {
-#if SHENMUE_IS_S1
     air->cloud = WEXE_GetCloudIntensity();
     air->rain = WEXE_GetRainIntensity();
     air->snow = WEXE_GetSnowIntensity();
     if (SHEN_FABS(g_fcasGameData->intensity) < kWeatherInterpolationEpsilon)
         g_fcasGameData->intensity = 0.0f;
     air->forecast = g_fcasGameData->intensity;
-#else
-    air->cloud = g_cloudGameData->intensity;
-    air->rain = g_activeRainEntry->intensity;
-    air->snow = g_activeSnowEntry->intensity;
-    air->forecast = g_fcasGameData->intensity;
-#endif
 }
 
 static void PublishParticleColours(WeatherAirData *air) {
     ActiveWeatherNode *node;
     uint32_t snow;
     uint32_t ripple;
-    const uint32_t rain = PackColour(&(air->particleColours[0]->current));
+    const uint32_t rain = PackColour(&(air->rainColour->current));
     for (node = g_activeWeatherNodes; node; node = node->next)
         EFFE_SetWeatherRainSeed(node->weather, rain);
     g_rainEffectOffset = rain;
-    snow = PackColour(&(air->particleColours[1]->current));
+    snow = PackColour(&(air->snowColour->current));
     for (node = g_activeWeatherNodes; node; node = node->next)
         EFFE_SetWeatherSnowSeed(node->weather, snow);
     g_rainUpdateOffset = snow;
-    ripple = PackColour(&(air->particleColours[2]->current));
+    ripple = PackColour(&(air->rippleColour->current));
     for (node = g_activeWeatherNodes; node; node = node->next)
         EFFE_SetWeatherRippleColour(node->weather, ripple);
     g_weatherColourRampValue = ripple;
 }
+
+#endif
 
 static WeatherSkyMode ClearSkyMode(int32_t hour, int32_t minute) {
     const int32_t minutes = hour * 60 + minute;
@@ -110,17 +105,12 @@ static WeatherSkyMode SkyMode(const WeatherAirData *air) {
 }
 
 WeatherAirData *Weather_AllocateAir(uint32_t lightIndex, const WeatherTableDescriptor *tables, int32_t count) {
-#if SHENMUE_IS_S1
     GameDateTime time;
-#else
-    uint32_t index;
-#endif
     WeatherAirData *const air = ((WeatherAirData *)(HLib_AllocHeapMemBlock(sizeof(WeatherAirData), SHEN_NAME_VALUE(WEATHER_WAIR))));
     air->lightIndex = lightIndex;
     air->tables = tables;
     air->tableCount = count;
     air->instructionFlags = 0x1fff;
-#if SHENMUE_IS_S1
     shenGetCurrentDateTime(&time);
     air->month = ((int8_t)(time.month));
     air->day = ((int8_t)(time.day));
@@ -128,82 +118,44 @@ WeatherAirData *Weather_AllocateAir(uint32_t lightIndex, const WeatherTableDescr
     air->minute = ((int8_t)(time.minutes));
     air->second = ((int8_t)(time.seconds));
     air->seconds = air->hour * 3600 + air->minute * 60 + air->second;
-#else
-    ReadDateTime(air);
-#endif
-    air->forecast = 0.0f;
-    air->snow = 0.0f;
-    air->rain = 0.0f;
-    air->cloud = 0.0f;
-    air->rainOrSnow = 0;
-    air->overcast = 0;
+    air->cloud = air->rain = air->snow = air->forecast = 0.0f;
+    air->overcast = air->rainOrSnow = 0;
     air->skyMode = ((WeatherSkyMode)(-1));
-#if SHENMUE_IS_S1
-    air->particleColours[0] = Weather_AllocateColourInterpolation();
-    air->particleColours[1] = Weather_AllocateColourInterpolation();
-    air->particleColours[2] = Weather_AllocateColourInterpolation();
+#if SHENMUE_IS_DEMO
+    air->direction = Weather_AllocateDirectionInterpolation();
+    air->colour = Weather_AllocateColourInterpolation();
+    air->ambient = Weather_AllocateInterpolation();
+    air->intensity = Weather_AllocateInterpolation();
+#endif
+    air->rainColour = Weather_AllocateColourInterpolation();
+    air->snowColour = Weather_AllocateColourInterpolation();
+    air->rippleColour = Weather_AllocateColourInterpolation();
     air->fogNear = Weather_AllocateInterpolation();
     air->fogFar = Weather_AllocateInterpolation();
     air->fogColour = Weather_AllocateColourInterpolation();
-    air->cloudColours[0] = Weather_AllocateColourInterpolation();
-    air->cloudColours[1] = Weather_AllocateColourInterpolation();
-#else
-    air->direction = ((WeatherDirectionInterpolation *)(HLib_AllocHeapMemBlock(sizeof(WeatherDirectionInterpolation), WEATHER_LINV)));
-    memset(air->direction, 0, sizeof(*air->direction));
-    air->colour = ((WeatherColourInterpolation *)(HLib_AllocHeapMemBlock(sizeof(WeatherColourInterpolation), WEATHER_LRGB)));
-    memset(air->colour, 0, sizeof(*air->colour));
-    air->ambient = Weather_AllocateInterpolation();
-    air->intensity = Weather_AllocateInterpolation();
-    for (index = 0; index < 3; ++index) {
-        air->particleColours[index] =
-            ((WeatherColourInterpolation *)(HLib_AllocHeapMemBlock(sizeof(WeatherColourInterpolation), SHEN_NAME_VALUE(WEATHER_LRGB))));
-        memset(air->particleColours[index], 0, sizeof(*air->particleColours[index]));
-    }
-    air->fogNear = Weather_AllocateInterpolation();
-    air->fogFar = Weather_AllocateInterpolation();
-    air->fogColour = ((WeatherColourInterpolation *)(HLib_AllocHeapMemBlock(sizeof(WeatherColourInterpolation), SHEN_NAME_VALUE(WEATHER_LRGB))));
-    memset(air->fogColour, 0, sizeof(*air->fogColour));
-    for (index = 0; index < 2; ++index) {
-        air->cloudColours[index] = ((WeatherColourInterpolation *)(HLib_AllocHeapMemBlock(sizeof(WeatherColourInterpolation), SHEN_NAME_VALUE(WEATHER_LRGB))));
-        memset(air->cloudColours[index], 0, sizeof(*air->cloudColours[index]));
-    }
-#endif
+    air->cloudColour01 = Weather_AllocateColourInterpolation();
+    air->cloudColour23 = Weather_AllocateColourInterpolation();
     return air;
 }
 
-#if SHENMUE_IS_S1
-void Weather_FreeColourInterpolation(void *value);
 void Weather_FreeInterpolation(void *value);
-#endif
 
 void Weather_FreeAir(WeatherAirData *air) {
-#if SHENMUE_IS_S1
-    Weather_FreeColourInterpolation(air->particleColours[0]);
-    Weather_FreeColourInterpolation(air->particleColours[1]);
-    Weather_FreeColourInterpolation(air->particleColours[2]);
+#if SHENMUE_IS_DEMO
+    Weather_FreeDirectionInterpolation(air->direction);
+    Weather_FreeColourInterpolation(air->colour);
+    Weather_FreeInterpolation(air->ambient);
+    Weather_FreeInterpolation(air->intensity);
+#endif
+    Weather_FreeColourInterpolation(air->rainColour);
+    Weather_FreeColourInterpolation(air->snowColour);
+    Weather_FreeColourInterpolation(air->rippleColour);
     Weather_FreeInterpolation(air->fogNear);
     Weather_FreeInterpolation(air->fogFar);
     Weather_FreeColourInterpolation(air->fogColour);
-    Weather_FreeColourInterpolation(air->cloudColours[0]);
-    Weather_FreeColourInterpolation(air->cloudColours[1]);
+    Weather_FreeColourInterpolation(air->cloudColour01);
+    Weather_FreeColourInterpolation(air->cloudColour23);
     HLib_FreeTaskDataDefault(((TaskData *)(air)));
-#else
-    uint32_t index;
-#if SHENMUE_IS_DEMO
-    HLib_FreeTaskData(((TaskData *)(air->direction)), WEATHER_LINV);
-    HLib_FreeTaskData(((TaskData *)(air->colour)), WEATHER_LRGB);
-    HLib_FreeTaskData(((TaskData *)(air->ambient)), TASK_LFLT);
-    HLib_FreeTaskData(((TaskData *)(air->intensity)), TASK_LFLT);
-#endif
-    for (index = 0; index < 3; ++index)
-        HLib_FreeTaskData(((TaskData *)(air->particleColours[index])), SHEN_NAME_VALUE(WEATHER_LRGB));
-    HLib_FreeTaskData(((TaskData *)(air->fogNear)), SHEN_NAME_VALUE(TASK_LFLT));
-    HLib_FreeTaskData(((TaskData *)(air->fogFar)), SHEN_NAME_VALUE(TASK_LFLT));
-    HLib_FreeTaskData(((TaskData *)(air->fogColour)), SHEN_NAME_VALUE(WEATHER_LRGB));
-    HLib_FreeTaskData(((TaskData *)(air->cloudColours[0])), SHEN_NAME_VALUE(WEATHER_LRGB));
-    HLib_FreeTaskData(((TaskData *)(air->cloudColours[1])), SHEN_NAME_VALUE(WEATHER_LRGB));
-    HLib_FreeTaskDataDefault(((TaskData *)(air)));
-#endif
 }
 
 #if SHENMUE_IS_DEMO
@@ -223,9 +175,9 @@ void Weather_PublishAir(WeatherAirData *air) {
     }
     if (Weather_AdvanceInterpolation(air->intensity))
         SetLightIntensity(air->lightIndex, air->intensity->intensity);
-    AdvanceColour(air->particleColours[0]);
-    AdvanceColour(air->particleColours[1]);
-    AdvanceColour(air->particleColours[2]);
+    AdvanceColour(air->rainColour);
+    AdvanceColour(air->snowColour);
+    AdvanceColour(air->rippleColour);
     if (Weather_AdvanceInterpolation(air->fogNear)) {
         g_fogR = air->fogNear->intensity;
         SetFogMode(1);
@@ -240,21 +192,19 @@ void Weather_PublishAir(WeatherAirData *air) {
         g_fogColour = (((uint32_t)(((int32_t)(colour->y)))) << 16U) | (((uint32_t)(((int32_t)(colour->z)))) << 8U) | ((uint32_t)(((int32_t)(colour->w))));
         SetFogMode(1);
     }
-    if (AdvanceColour(air->cloudColours[0])) {
-        const uint32_t colour = PackColour(&air->cloudColours[0]->current);
+    if (AdvanceColour(air->cloudColour01)) {
+        const uint32_t colour = PackColour(&air->cloudColour01->current);
         g_cloudXY[0] = colour;
         g_cloudXY[1] = colour;
     }
-    if (AdvanceColour(air->cloudColours[1])) {
-        const uint32_t colour = PackColour(&air->cloudColours[1]->current);
+    if (AdvanceColour(air->cloudColour23)) {
+        const uint32_t colour = PackColour(&air->cloudColour23->current);
         g_cloudXY[2] = colour;
         g_cloudXY[3] = colour;
     }
 }
 
 #endif
-
-#if SHENMUE_IS_S1
 
 void Weather_SetAirDateTime(WeatherAirData *air, int32_t month, int32_t day, int32_t hour, int32_t minute, int32_t second) {
     air->month = month;
@@ -265,6 +215,37 @@ void Weather_SetAirDateTime(WeatherAirData *air, int32_t month, int32_t day, int
     air->seconds = hour * 3600 + minute * 60 + second;
 }
 
+#if SHENMUE_IS_DEMO
+void Weather_SetAirCloud(WeatherAirData *air, float intensity) {
+    air->cloud = intensity;
+}
+
+void Weather_SetAirRain(WeatherAirData *air, float intensity) {
+    air->rain = intensity;
+}
+
+void Weather_SetAirSnow(WeatherAirData *air, float intensity) {
+    air->snow = intensity;
+}
+
+void Weather_SetAirForecast(WeatherAirData *air, float intensity) {
+    air->forecast = intensity;
+}
+
+uint32_t Weather_GetAirRainColour(WeatherAirData *air) {
+    Vector4 colour;
+    return PackColour(Weather_GetInterpolationColour(air->rainColour, &colour));
+}
+
+uint32_t Weather_GetAirSnowColour(WeatherAirData *air) {
+    Vector4 colour;
+    return PackColour(Weather_GetInterpolationColour(air->snowColour, &colour));
+}
+
+uint32_t Weather_GetAirRippleColour(WeatherAirData *air) {
+    Vector4 colour;
+    return PackColour(Weather_GetInterpolationColour(air->rippleColour, &colour));
+}
 #endif
 
 void Weather_LoadSky(WeatherAirData *air) {
@@ -377,60 +358,84 @@ static uint32_t PackColour(Vector4 *colour)
 
 void EFFE_InitializeAir() {
     if (!g_weatherAir) {
-#if SHENMUE_IS_S1
         GameDateTime time;
-#endif
         g_weatherAir = Weather_AllocateAir(0, g_defaultWeatherTables, 4);
 #if SHENMUE_IS_S1
         EFFE_EnsureTemporaryWeather();
 #endif
         g_weatherLightingEnabled = 1;
-#if SHENMUE_IS_S1
-
         shenGetCurrentDateTime(&time);
         Weather_SetAirDateTime(
             g_weatherAir, ((int8_t)(time.month)), ((int8_t)(time.day)), ((int8_t)(time.hours)), ((int8_t)(time.minutes)), ((int8_t)(time.seconds)));
+#if SHENMUE_IS_S1
         Weather_ReadScheduleDateTime(
             g_weatherDateSchedule, ((int8_t)(time.year)), ((int8_t)(time.month)), ((int8_t)(time.day)), ((int8_t)(time.hours)), ((int8_t)(time.minutes)));
         Weather_ApplyWeatherEntry(g_cloudGameData, Weather_ReadScheduleCloudIntensity(g_weatherDateSchedule), -1);
         Weather_ApplyWeatherEntry(g_fcasGameData, Weather_ReadScheduleForecastIntensity(g_weatherDateSchedule), -1);
         Weather_SetForcedRainValue(Weather_ReadScheduleRainIntensity(g_weatherDateSchedule));
         Weather_SetForcedSnowValue(Weather_ReadScheduleSnowIntensity(g_weatherDateSchedule));
-#else
-        ReadDateTime(g_weatherAir);
-#endif
         ReadIntensities(g_weatherAir);
+#else
+        Weather_SetAirCloud(g_weatherAir, Weather_GetInterpolationValue(g_cloudGameData));
+        Weather_SetAirRain(g_weatherAir, Weather_GetInterpolationValue(g_activeRainEntry));
+        Weather_SetAirSnow(g_weatherAir, Weather_GetInterpolationValue(g_activeSnowEntry));
+        Weather_SetAirForecast(g_weatherAir, Weather_GetInterpolationValue(g_fcasGameData));
+#endif
         if (g_weatherFogEnabled == 1)
             Weather_ApplyLightingAndFog(g_weatherAir);
         if (g_weatherCloudEnabled == 1)
             Weather_LoadSky(g_weatherAir);
 #if SHENMUE_IS_DEMO
         Weather_PublishAir(g_weatherAir);
-#endif
+        if (g_weatherLightingEnabled == 1) {
+            SetRainEffectOffset(Weather_GetAirRainColour(g_weatherAir));
+            Weather_UpdateRainOffset(Weather_GetAirSnowColour(g_weatherAir));
+            Weather_UpdateColourRamp(Weather_GetAirRippleColour(g_weatherAir));
+        }
+#else
         if (g_weatherLightingEnabled == 1)
             PublishParticleColours(g_weatherAir);
+#endif
     }
 }
 
 void EFFE_UpdateWeatherAir() {
+#if SHENMUE_IS_DEMO
+    GameDateTime time;
+#endif
     if (!g_weatherAir)
         return;
     Weather_AdvanceInterpolation(g_cloudGameData);
     Weather_AdvanceInterpolation(g_fcasGameData);
+#if SHENMUE_IS_DEMO
+    shenGetCurrentDateTime(&time);
+    Weather_SetAirDateTime(
+        g_weatherAir, ((int8_t)(time.month)), ((int8_t)(time.day)), ((int8_t)(time.hours)), ((int8_t)(time.minutes)), ((int8_t)(time.seconds)));
+    Weather_SetAirCloud(g_weatherAir, Weather_GetInterpolationValue(g_cloudGameData));
+    Weather_SetAirRain(g_weatherAir, Weather_GetInterpolationValue(g_activeRainEntry));
+    Weather_SetAirSnow(g_weatherAir, Weather_GetInterpolationValue(g_activeSnowEntry));
+    Weather_SetAirForecast(g_weatherAir, Weather_GetInterpolationValue(g_fcasGameData));
+#else
     ReadDateTime(g_weatherAir);
     ReadIntensities(g_weatherAir);
+#endif
     if (g_weatherFogEnabled == 1)
         Weather_ApplyLightingAndFog(g_weatherAir);
     if (g_weatherCloudEnabled == 1)
         Weather_UpdateSky(g_weatherAir, SHENMUE_IS_S1 ? 500 : 450);
 #if SHENMUE_IS_DEMO
     Weather_PublishAir(g_weatherAir);
-#endif
+    if (g_weatherLightingEnabled == 1) {
+        SetRainEffectOffset(Weather_GetAirRainColour(g_weatherAir));
+        Weather_UpdateRainOffset(Weather_GetAirSnowColour(g_weatherAir));
+        Weather_UpdateColourRamp(Weather_GetAirRippleColour(g_weatherAir));
+    }
+#else
     if (g_weatherLightingEnabled == 1)
         PublishParticleColours(g_weatherAir);
+#endif
 }
 
-#if SHENMUE_IS_S1
 void Weather_SetAirTableEntry(WeatherAirData *air, int32_t index, const WeatherSample *samples, int32_t count) {
 #if MATCHING
     WeatherTableDescriptor *table;
@@ -445,7 +450,6 @@ void Weather_SetAirTableEntry(WeatherAirData *air, int32_t index, const WeatherS
     table->count = count;
 #endif
 }
-#endif
 
 #endif
 

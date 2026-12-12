@@ -49,7 +49,7 @@ extern Matrix4x4 g_motnRawLookStart;
 extern Matrix4x4 g_motnRawLookEnd;
 extern Matrix4x4 g_motnRawLookBlend;
 #if SHENMUE_IS_DEMO
-void MOTN_ResolveRawFrame(MotionRawFrameContext *context, MotionInformationPrefix *motion, int32_t secondary);
+void MOTN_ResolveRawFrame(MotionInformationPrefix *motion, MotionRawFrameContext *context);
 void MOTN_ReadRawRootPosition(MotionInformationPrefix *motion, MotionRawFrameContext *context);
 int32_t MOTN_TestRawRootVisibility(MotionInformationPrefix *motion, MotionRawFrameContext *context, int8_t stage);
 void MOTN_ApplyRawRootTransform(MotionInformationPrefix *motion, SHEN_CONST MotionRawFrameContext *context, MotionNodeRuntime *node);
@@ -60,11 +60,11 @@ void MOTN_ReadRawRootPosition(MotionInformationWork *motion, MotionRawFrameConte
 int32_t MOTN_TestRawRootVisibility(MotionInformationWork *motion, MotionRawFrameContext *context, int8_t stage);
 void MOTN_ApplyRawRootTransform(MotionInformationWork *motion, SHEN_CONST MotionRawFrameContext *context, MotionNodeRuntime *node);
 void MOTN_ApplyRawBlendRoot(MotionInformationWork *motion, MotionNodeRuntime *source, MotionNodeRuntime *active, SHEN_CONST MotionRawFrameContext *context);
-void MOTN_ResolveRawWords(MotionRawFrameContext *context, uint16_t animation, int32_t frame, int32_t slot);
-void MOTN_ResolveRawPreviousWords(MotionRawFrameContext *context, uint16_t animation, int32_t frame);
-void MOTN_ResolveRawRecords(MotionRawFrameContext *context, uint16_t animation, int32_t frame);
-void MOTN_ResolveRawReferenceRecords(MotionRawFrameContext *context, uint16_t animation, int32_t frame);
 #endif
+void MOTN_ResolveRawWords(MotionRawFrameContext *context, uint32_t animation, int32_t frame, int32_t slot);
+void MOTN_ResolveRawPreviousWords(MotionRawFrameContext *context, uint32_t animation, int32_t frame);
+void MOTN_ResolveRawRecords(MotionRawFrameContext *context, uint32_t animation, int32_t frame);
+void MOTN_ResolveRawReferenceRecords(MotionRawFrameContext *context, uint32_t animation, int32_t frame);
 void MOTN_SampleRawEuler(MotionNodeRuntime *node, MotionRawFrameContext *context, const int16_t *current, const int16_t *next, int32_t channel, uint32_t mirror,
     int32_t *euler, int32_t secondary);
 int32_t MOTN_MirrorRawAxis(int32_t angle, uint8_t kind, int32_t axis);

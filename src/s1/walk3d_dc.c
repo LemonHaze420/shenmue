@@ -325,7 +325,7 @@ bool W3DW_Allocate(Character *character) {
 #if SHENMUE_IS_S1
 static uint32_t GetWalk3DPathEndMode(Walk3DWork *work, int32_t index) {
     const uint32_t marker = *(const uint32_t *)(&work->path[index]);
-    if (marker == W3D_Stop || marker == W3D_Loop || marker == W3D_Restart)
+    if (marker == W3D_Stop || marker == W3D_Restart || marker == W3D_Loop)
         return marker;
     return 0;
 }

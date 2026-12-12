@@ -45,12 +45,6 @@ static int32_t ReadStyleI32(const SHEN_BYTE *bytes) {
     return ((int32_t)(value));
 }
 
-void vfResetReactionQueueSlots(FightingMotionWorkPrefix *actor) {
-    actor->reactionSlotPrimary = actor->reactionRingTail;
-    actor->reactionSlotSecondary = actor->reactionRingTail;
-    actor->reactionSlotCurrent = actor->reactionRingTail;
-}
-
 void vfResetActorReactionQueue(FightingMotionWorkPrefix *actor) {
     actor->midFrameQueuedReactionActionWord = 0;
     actor->endFrameQueuedReactionActionWord = 0;
@@ -280,22 +274,16 @@ void vfDisableHitStageObject(FightingMotionWorkPrefix *actor) {
 }
 
 void vfPushHitStageObject(FightingMotionWorkPrefix *actor) {
-    float z;
-    float x;
     vfSetStageObjectHit(actor->stageHitObjectIndex, nullptr);
-    z = -(CalculateFixedCosine(((int16_t)(actor->hitDirectionAngle))) * 0.19999999f);
-    x = -(CalculateFixedSine(((int16_t)(actor->hitDirectionAngle))) * 0.19999999f);
-    vfSetStageObjectVelocity(actor->stageHitObjectIndex, x, 0.099999994f, z);
+    vfSetStageObjectVelocity(actor->stageHitObjectIndex, -(CalculateFixedSine(((int16_t)(actor->hitDirectionAngle))) * 0.2f), 0.1f,
+        -(CalculateFixedCosine(((int16_t)(actor->hitDirectionAngle))) * 0.2f));
 }
 
 void vfThrowStageObject(int16_t index, int32_t yaw) {
-    float z;
-    float x;
     VFStageObject *object = ((VFStageObject *)(((SHEN_BYTE *)(g_vfStageObjectPool)) + ((int16_t)(index * sizeof(VFStageObject)))));
     vfSetStageObjectHit(index, nullptr);
-    z = -(CalculateFixedCosine(((int16_t)(yaw))) * (0.5f - object->definition->launchResponse * 0.0166f));
-    x = -(CalculateFixedSine(((int16_t)(yaw))) * (0.5f - object->definition->launchResponse * 0.0166f));
-    vfSetStageObjectVelocity(index, x, 0.19999999f, z);
+    vfSetStageObjectVelocity(index, -(CalculateFixedSine(((uint32_t)(yaw))) * (0.5f - object->definition->launchResponse * 0.0166f)), 0.2f,
+        -(CalculateFixedCosine(((uint32_t)(yaw))) * (0.5f - object->definition->launchResponse * 0.0166f)));
     if (object->definition->flags & 0x380U)
         object->flags |= 2U;
 }
@@ -304,7 +292,7 @@ void vfRotateRootTranslation(int32_t yaw, const Vector3 *input, Vector3 *output)
     const int16_t angle = ((int16_t)(yaw));
     output->x = CalculateFixedCosine(angle) * input->x - CalculateFixedSine(angle) * input->z;
     output->y = input->y;
-    output->z = SHEN_FMA(input->x, CalculateFixedSine(angle), CalculateFixedCosine(angle) * input->z);
+    output->z = SHEN_FMA(CalculateFixedSine(angle), input->x, CalculateFixedCosine(angle) * input->z);
 }
 
 void vfclUpdatePairingFacing(FightingMotionWorkPrefix *actor) {
@@ -734,14 +722,6 @@ const VFFormationGroup *const formation = game->formations[index];
 }
 }
 
-void vfResetActorReactionStateForContact(VFMADataPrefix *game, uint8_t index) {
-    vfInitActorFromBattleSlot(game, index);
-    vfResetActorReactionQueue(game->actors[index]);
-    vfResetActorCombatRuntimeState(game, index);
-    if (game->playerCharacter && game->characters[index] == game->playerCharacter)
-        game->playerSlot = ((int8_t)(index));
-}
-
 int32_t vfGetGuardLevelDifference(FightingMotionWorkPrefix *actor) {
     return actor->guardLevel - actor->target->guardLevel;
 }
@@ -1097,7 +1077,7 @@ void vfInitMoveParamsFromFightStyle(FightingMotionWork *actor) {
     actor->temporaryHitFlags = 0;
     actor->temporaryHitStateFlags = 0;
     actor->reactionTimer = 0.0f;
-    actor->contactActionMask = 0;
+    actor->counterReactionFlags = 0;
     actor->rootReactionModeFlags = 0;
     actor->scheduledReactionYaw = 0;
     actor->u18.contactProfileState = 0;
@@ -1109,8 +1089,8 @@ void vfInitMoveParamsFromFightStyle(FightingMotionWork *actor) {
     actor->hitParameter = 0;
     actor->hitStateHoldTimer = 0;
     actor->inputFlags = 0;
+    actor->field340 = 0;
     actor->latchedPairContactPriority = 0;
-    actor->counterReactionFlags = 0;
     actor->pairContactPriority = 0;
     actor->u3.u.pairFollowupActionWord = 0;
     actor->u3.u.pairActionTriggerFrame = 0;

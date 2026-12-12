@@ -31,7 +31,11 @@ void MOTF_DrainInvalidatedRanges() {
     InvalidatedMotionRange *range = g_invalidatedMotionRange;
     while (range) {
         InvalidatedMotionRange *const next = range->next;
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+        UNFO_FreeMemory(range);
+#else
         HLib_FreeTaskDataDefault(((TaskData *)(range)));
+#endif
         range = next;
     }
     g_invalidatedMotionRange = nullptr;

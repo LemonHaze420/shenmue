@@ -15,6 +15,7 @@ void ResetCharacterInitializationState();
 extern uint8_t g_characterControlFlags;
 void ResetCharacterInitializationState();
 void RestoreCharacterInitializationState();
+int32_t GetCharacterInitializationFlags();
 #endif
 
 #endif

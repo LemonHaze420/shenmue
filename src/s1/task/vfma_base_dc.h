@@ -839,13 +839,13 @@ struct FightingMotionWork {
     uint32_t motionFlags;
     uint32_t temporaryHitFlags;
     int32_t temporaryHitStateFlags;
-    uint32_t latchedPairContactPriority;
+    uint32_t field340;
     uint32_t previousMotionFlags;
     int32_t groundContactFlags;
     uint32_t contactDecisionMask;
-    uint32_t field350;
-    uint32_t counterReactionFlags;
     uint32_t contactActionMask;
+    uint32_t latchedPairContactPriority;
+    uint32_t counterReactionFlags;
     int16_t currentHp;
     int16_t maximumHp;
     union {
@@ -1267,7 +1267,8 @@ struct VFFightStage {
     uint8_t readyEnemySlots[2];
     uint8_t activeFightersByTeam[2];
     uint8_t aliveByTeam[2];
-    uint8_t groupCounters[4];
+    uint8_t cooldownByTeam[2];
+    uint8_t inactiveByTeam[2];
     uint8_t teamRespawnTimer[2];
     SHEN_BYTE tail[4];
 };

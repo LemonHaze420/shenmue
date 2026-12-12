@@ -13,6 +13,8 @@
 #include <string.h>
 #include "s1/player_control_dc.h"
 #include "s1/ui_dc.h"
+#else
+#include "s1/motion_registry_dc.h"
 #endif
 
 #if !MATCHING
@@ -312,11 +314,11 @@ void TELM_Cleanup(TelephoneWork *work) {
         work->ownerSequence.coefficientPool = nullptr;
     }
 #else
-    HLib_FreeTaskDataDefault(((TaskData *)(work->cameraSequence.coefficientPool)));
-    HLib_FreeTaskDataDefault(((TaskData *)(work->ownerSequence.coefficientPool)));
+    UNFO_FreeMemory(work->cameraSequence.coefficientPool);
+    UNFO_FreeMemory(work->ownerSequence.coefficientPool);
 #endif
     SCNT_DisableSubtitles(work->scenarioTask);
-    UI_SetDefaultHelp(((int8_t)(work->savedHelpTokenId)), ((uint8_t)(work->savedButtonId)));
+    UI_SetDefaultHelp(work->savedHelpTokenId, work->savedButtonId);
 }
 
 #endif

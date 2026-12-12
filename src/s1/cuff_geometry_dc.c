@@ -22,8 +22,8 @@ void TEJO_CalculateCurve(float distance, TejoCurve *curve) {
         curve->height = -(curve->radius * CalculateFixedCosine(curve->angle / 2));
     } else {
         int32_t angle = 12743;
-        const float radius = distance / (njSin(6371) * 2.0f);
-        const float height = -(radius * njCos(6371));
+        const float radius = distance / (SinFixed(6371) * 2.0f);
+        const float height = -(radius * CosFixed(6371));
         curve->angle = angle;
         curve->radius = radius;
         curve->height = height;

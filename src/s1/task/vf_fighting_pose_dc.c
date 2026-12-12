@@ -23,9 +23,7 @@
 #if !MATCHING
 void InitializeFightingStyleMatcher();
 int32_t LoadFightMoveFromTable(FightingStyleMatcher *matcher);
-void ReportFightCommandResult(const FightingStyleMatcher *unused);
 int8_t UpdateFightCommandMatchers(FightingStyleMatcher *ryo, FightingStyleMatcher *opponent);
-void ryoBlockControl();
 #endif
 
 extern const float kFightingStyleSetupCoordinates[31];
@@ -299,26 +297,6 @@ void FightingStyleNoOpA() {
 }
 
 void FightingStyleNoOpB() {
-}
-
-void VFMA_ReinitializeFightScriptState(int32_t ryoCharacterId, int32_t opponentCharacterId, uint16_t ryoCommand, uint16_t opponentCommand, VFFightScriptResult *result) {
-    FightingStyleWork *work = &(g_fightingStyleWork);
-    work->ryoCharacterId = ryoCharacterId;
-    work->opponentCharacterId = opponentCharacterId;
-    work->state = 0;
-    work->pendingRyoAnimation = 0;
-    work->pendingOpponentAnimation = 0;
-    work->resolvedRyoAnimation = 0;
-    work->resolvedOpponentAnimation = 0;
-    work->ryoCommand = ryoCommand;
-    work->opponentCommand = opponentCommand;
-    work->result = result;
-    work->result->phase = 0;
-    work->result->commandState = 0;
-    work->result->resultCode = 0;
-    work->result->inputIndex = -1;
-    work->result->classificationMask = 0;
-    ryoBlockControl();
 }
 
 uint32_t UpdateFightingStyleRuntime() {

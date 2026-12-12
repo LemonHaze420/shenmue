@@ -17,12 +17,12 @@ extern Vector3 g_weatherEffectScratch;
 void EFFE_UpdateWeatherDrawBits(int32_t enabled);
 void Weather_UpdateWCCPClipSet0();
 void Weather_UpdateWCCPClipSet1();
+void Weather_SetScheduleOverride(int32_t channel, int32_t enabled, float value);
+#endif
 float Weather_ReadScheduleCloudIntensity(SHEN_CONST WeatherDateSchedule *schedule);
 float Weather_ReadScheduleRainIntensity(SHEN_CONST WeatherDateSchedule *schedule);
 float Weather_ReadScheduleSnowIntensity(SHEN_CONST WeatherDateSchedule *schedule);
 float Weather_ReadScheduleForecastIntensity(SHEN_CONST WeatherDateSchedule *schedule);
-void Weather_SetScheduleOverride(int32_t channel, int32_t enabled, float value);
-#endif
 void Weather_ReadScheduleDateTime(WeatherDateSchedule *schedule, int32_t year, int32_t month, int32_t day, int32_t hour, int32_t minute);
 void Weather_ReadScheduleCursor(WeatherScheduleCursor *cursor, uint32_t dateTime);
 uint32_t Weather_ReadScheduleWindAngle(SHEN_CONST WeatherDateSchedule *schedule);

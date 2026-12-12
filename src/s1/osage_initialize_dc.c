@@ -399,15 +399,11 @@ void CHAR_ResetAttachedSimulation(Character *character) {
 }
 
 void Script_osagUtil(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
     Character *character;
     OsageWork *osage;
-    character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
-    if (!character)
+    if (!(character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)))))
         return;
-    osage = ((OsageWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_OSAG))));
-#endif
-    if (osage)
+    if ((osage = (OsageWork *)GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_OSAG))) != nullptr)
         osage->deltaOverride = *((const float *)((const uint32_t *)(rawParams) + 1));
 }
 

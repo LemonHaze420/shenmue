@@ -703,7 +703,6 @@ void DeveloperCamera_SetScenarioHidden(int32_t hidden);
 void convCamInit();
 void CAME_UpdateAuthorState(CameState *state);
 bool CAME_IsProtectedAuthorState(int32_t state);
-int32_t CAME_HasScriptedCameraControl();
 void CAME_EndScriptedCamera();
 int32_t CAME_GetPendingGameState();
 void CAME_SetConversationInactive(int32_t inactive);

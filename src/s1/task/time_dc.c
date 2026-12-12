@@ -46,16 +46,6 @@ void TIME_InitializeTrialClock() {
     ResetScenarioProgress();
 }
 
-DateComparisonResult CompareDates(SHEN_CONST GameDateTime *first, SHEN_CONST GameDateTime *second) {
-    if (((int8_t)(first->year)) < ((int8_t)(second->year)) || ((int8_t)(first->month)) < ((int8_t)(second->month)) ||
-        ((int8_t)(first->day)) < ((int8_t)(second->day)) || ((int8_t)(first->hours)) < ((int8_t)(second->hours)) ||
-        ((int8_t)(first->minutes)) < ((int8_t)(second->minutes)))
-        return lessThan;
-    if (first->seconds == second->seconds)
-        return equal;
-    return ((int8_t)(first->seconds)) > ((int8_t)(second->seconds)) ? greaterThan : lessThan;
-}
-
 bool shenGetCanUpdate() {
     return ((int8_t)(GetTrialInventoryItemCount(14))) && !SCNC_GetCurrentActionType() && !UI_InventoryAllowsClock() && !g_disableClockAndActionSelector;
 }

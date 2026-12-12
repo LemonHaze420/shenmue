@@ -383,7 +383,8 @@ int32_t PACK_ReadContents(PackTaskData *pack, PackSlot *slot) {
         case SHEN_NAME4('C', 'H', 'R', 'M'):
             strncpy(g_packDirectoryName, ((PakDirectoryEntry *)(((SHEN_BYTE *)(directory)) + directory->entriesOffset))[index].name, 8);
             slot->pakfResults[modelIndex++] = PACK_ReadCharacterModel(
-                ((PakChunkHeader *)(((SHEN_BYTE *)(directory)) + ((PakDirectoryEntry *)(((SHEN_BYTE *)(directory)) + directory->entriesOffset))[index].dataOffset)), slot);
+                ((PakChunkHeader *)(((SHEN_BYTE *)(directory)) + ((PakDirectoryEntry *)(((SHEN_BYTE *)(directory)) + directory->entriesOffset))[index].dataOffset)),
+                g_packDirectoryName, slot);
             break;
         case SHEN_NAME4('M', 'A', 'P', 'M'):
             slot->pakfResults[modelIndex++] = PACK_ReadMapModel(
@@ -497,11 +498,11 @@ void PACK_FreeBuffers(PackSlot *slot) {
     slot->tag = 0;
 }
 
-PackModel *PACK_ReadCharacterModel(PakChunkHeader *chunk, PackSlot *slot) {
+PackModel *PACK_ReadCharacterModel(PakChunkHeader *chunk, const char *name, PackSlot *slot) {
     PackModel *const model = PAKF_Mallocs(chunk, slot->textureIds, 0);
     if (slot->specialAllocation)
         HLib_KeepMemBlockOnReset(model);
-    PAKF_SetModelName(model);
+    PAKF_SetModelName(model, name);
     return model;
 }
 

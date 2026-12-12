@@ -369,7 +369,7 @@ int32_t CHAR_SCNFApplyFacing(ScenarioContext *context, void *params);
 extern float g_maxHandRotationBlend;
 void MOTN_ReadVfRootPosition(MotionInformationWork *motion, float frame, Vector3 *position);
 void motCalcDeltaXZFromAnimTime(MotionInformationWork *motion, float frame, Vector3 *position);
-bool MOTN_FindFrameMarker(uint16_t animation, float first, float last, uint16_t *frame);
+const SHEN_BYTE *MOTN_FindFrameMarker(uint16_t animation, float first, float last, int32_t occurrence);
 void MOTI_ApplyPositionOffset(MotionInformationWork *motion, float x, float y, float z);
 uint16_t Shenmue_ArcTanFixed(float value);
 uint16_t Shenmue_Atan2DirectFixed(float first, float direction);

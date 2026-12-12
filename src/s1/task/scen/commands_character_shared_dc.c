@@ -327,13 +327,25 @@ HandModelWork *FindScenarioHand(ScenarioContext *context, shen_name characterId,
 #endif
 }
 
+void Script_ResetHandMotion(ScenarioContext *context, void *params) {
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(params)))), ((int32_t)(((const uint32_t *)(params))[2]))))) {
+        HND_ResetMotion(hand, ((int8_t)(((const uint32_t *)(params))[1])), ((int16_t)(((const uint32_t *)(params))[3])), 1);
+        HND_SetRootRotation(hand, 0, 0, 0);
+    }
+}
+
+void Script_SetNewHandMotion(ScenarioContext *context, void *params) {
+    const uint32_t *const words = ((const uint32_t *)(params));
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(words[0])), ((int32_t)(words[1])))))
+        HND_SetNewData(hand, ((int16_t)(words[2])), ((int16_t)(words[3])), ((int16_t)(words[4])), ((int16_t)(words[5])), ((uint8_t)(words[6])),
+            ((const float *)(words))[7], ((int16_t)(words[8])));
+}
+
 void Script_GetHandControlBit3(ScenarioContext *context, void *rawParams) {
-    shen_name characterId;
-    HandModelWork *volatile hand;
-    characterId = 0;
-    SHEN_NAME_VALUE(characterId) = *((const uint32_t *)(rawParams));
-    hand = FindScenarioHand(context, characterId, *((const int32_t *)((const uint32_t *)(rawParams) + 1)));
-    if (hand) {
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(rawParams)))), *((const int32_t *)((const uint32_t *)(rawParams) + 1))))) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(HND_IsPlaybackComplete(hand))));
 #else
@@ -342,28 +354,114 @@ void Script_GetHandControlBit3(ScenarioContext *context, void *rawParams) {
     }
 }
 
+void Script_ConfigHandMotionIK(ScenarioContext *context, void *params) {
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(params)))), ((int32_t)(((const uint32_t *)(params))[1]))))) {
+        const uint32_t *const value = &((const uint32_t *)(params))[3];
+        switch (((const uint32_t *)(params))[2]) {
+        case 0:
+            HND_SetControlFlags(hand, ((int16_t)(*value)), ((uint8_t)(((const uint32_t *)(params))[4])));
+            break;
+        case 1:
+            HND_SetFrameStep(hand, *((const float *)(value)));
+            break;
+        }
+    }
+}
+
 void Script_handSetFor(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    HandModelWork *volatile hand;
-#endif
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(rawParams)))), ((const int32_t *)(rawParams))[1])) != nullptr)
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(rawParams)))), ((const int32_t *)(rawParams))[1])))
         HND_GetRootRotation(hand, ((Vector3i *)(((const uint32_t *)(rawParams))[2])));
+}
+
+void Script_SetHandRootRotation(ScenarioContext *context, void *params) {
+    Vector3i rotation;
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(params)))), ((int32_t)(((const uint32_t *)(params))[1]))))) {
+        Vector3i *const r = &rotation;
+        HND_GetRootRotation(hand, r);
+        {
+        const uint32_t *const flags = &((const uint32_t *)(params))[2];
+        const Vector3i *const *const source = ((const Vector3i *const *)(&((const uint32_t *)(params))[3]));
+        if (*flags & 1U)
+            r->x = (*source)->x;
+        if (*flags & 4U)
+            r->y = (*source)->y;
+        if (*flags & 16U)
+            r->z = (*source)->z;
+        if (*flags & 2U)
+            r->x += (*source)->x;
+        if (*flags & 8U)
+            r->y += (*source)->y;
+        if (*flags & 32U)
+            r->z += (*source)->z;
+        HND_SetRootRotation(hand, r->x, r->y, r->z);
+        }
+    }
+}
+
+#if SHENMUE_IS_S1
+
+void Script_RotateAllAxisWrapper(ScenarioContext *context, void *params) {
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(params)))), ((int32_t)(((const uint32_t *)(params))[1])))))
+        HND_GetComposedRootRotation(hand, ((Vector3i *)(((const uint32_t *)(params))[2])));
+}
+
+void Script_SetHandEulerRotationMasked(ScenarioContext *context, void *params) {
+    Vector3i rotation;
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(params)))), ((int32_t)(((const uint32_t *)(params))[1]))))) {
+        Vector3i *const r = &rotation;
+        HND_GetComposedRootRotation(hand, r);
+        {
+        const uint32_t *const flags = &((const uint32_t *)(params))[2];
+        const Vector3i *const *const source = ((const Vector3i *const *)(&((const uint32_t *)(params))[3]));
+        if (*flags & 1U)
+            r->x = (*source)->x;
+        if (*flags & 4U)
+            r->y = (*source)->y;
+        if (*flags & 16U)
+            r->z = (*source)->z;
+        if (*flags & 2U)
+            r->x += (*source)->x;
+        if (*flags & 8U)
+            r->y += (*source)->y;
+        if (*flags & 32U)
+            r->z += (*source)->z;
+        HND_SetComposedRootRotation(hand, r->x, r->y, r->z);
+        }
+    }
+}
+
 #endif
+
+void Script_handGetNamed(ScenarioContext *context, void *params) {
+    HandModelWork *hand;
+    if (!(hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(params)))), ((int32_t)(((const uint32_t *)(params))[1])))))
+        return;
+    HND_GetJointPosition(hand, ((const uint32_t *)(params))[2], ((Vector3 *)(((const uint32_t *)(params))[3])));
+}
+
+void Script_handSetFloatsFor(ScenarioContext *context, void *params) {
+    HandModelWork *hand;
+    if (!(hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(params)))), ((int32_t)(((const uint32_t *)(params))[1])))))
+        return;
+    HND_SetJointAngles(hand, ((const Vector3i *)(((const uint32_t *)(params))[2])), ((int16_t)(((const uint32_t *)(params))[3])));
 }
 
 void Script_GetHandPosition(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    HandModelWork *volatile hand;
-#endif
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(rawParams)))), *((const int32_t *)((const uint32_t *)(rawParams) + 1)));
-#endif
-    if (hand) {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+    HandModelWork *hand;
+    if ((hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(rawParams)))), *((const int32_t *)((const uint32_t *)(rawParams) + 1)))))
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(HND_GetFrame(hand))));
-#endif
-    }
+}
+
+void Script_SetHandMotionTargetChara(ScenarioContext *context, void *params) {
+    HandModelWork *hand;
+    if (!(hand = FindScenarioHand(context, ((shen_name)(*((const uint32_t *)(params)))), ((int32_t)(((const uint32_t *)(params))[1])))))
+        return;
+    HND_SetGripTarget(hand, SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(params))[2]));
 }
 
 void Script_scenCharaGetMotAnimId(ScenarioContext *context, void *rawParams) {

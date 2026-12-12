@@ -248,10 +248,11 @@ uint8_t FACE_AccumulateOrFinalizeBlends(const FaceWork *face, const FaceClipCont
 
 void FACE_InitializeWork(FaceWork *face);
 void FACE_ApplyScriptMorph(Character *character, int16_t channel, int16_t morph, int32_t timing);
-void FACE_SetLookTarget(Character *character, int32_t mode, const Vector3 *target, int32_t frames);
+void FACE_SetLookTarget(Character *character, const Vector3 *target, int16_t frames, uint8_t mode);
 Mt5Object *FACE_FindModelNode(Mt5Object *node, int32_t kind);
-void FACE_ComputeLookTarget(Character *character, FaceWork *face);
-void FACE_AdvanceLookAtState(FaceWork *face);
+struct FaceLookState;
+void FACE_ComputeLookTarget(Character *character, struct FaceLookState *look);
+void FACE_AdvanceLookAtState(struct FaceLookState *look);
 void FACE_SetExpressionState(FaceWork *face, int32_t mode, int32_t pattern, int32_t frames);
 void FACE_SetBlinkState(FaceBlinkControl *blink, uint8_t mode, int16_t duration, uint8_t flags);
 void FACE_DrawGeometry(FaceWork *face, float opacity);

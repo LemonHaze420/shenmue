@@ -44,19 +44,44 @@ typedef struct FaceLookState {
     int16_t lookBlendFrame;
 } FaceLookState;
 
-void FACE_ComputeLookTarget(Character *character, FaceWork *face) {
+void FACE_SetLookTarget(Character *character, const Vector3 *target, int16_t frames, uint8_t mode) {
+    FaceWork *face;
     FaceLookState *look;
-    int32_t frames;
-#if SHENMUE_IS_S1
-    if (!character || !face)
+    if (!character)
         return;
-    look = (FaceLookState *)&face->u;
-    if (!GetTransformForFACE_ForSpecificChara(character, 5) || !look->leftEye)
-        return;
-#else
+    face = ((FaceWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_FACE))));
     if (!face)
         return;
     look = (FaceLookState *)&face->u;
+    look->lookFlags = mode | 0x80U;
+    look->lookBlendFrames = frames;
+    look->lookBlendFrame = 0;
+    look->lookTarget.x = target->x;
+    look->lookTarget.y = target->y;
+    look->lookTarget.z = target->z;
+    if (!mode) {
+        look->lookFlags = 0x80;
+        look->lookTarget.x = 0.0f;
+        look->lookTarget.y = 0.0f;
+        look->lookTarget.z = 0.0f;
+        look->leftEyeTargetYaw = 0;
+        look->leftEyeTargetRoll = 0;
+        look->rightEyeTargetYaw = 0;
+        look->rightEyeTargetRoll = 0;
+    }
+    FACE_ComputeLookTarget(character, look);
+}
+
+void FACE_ComputeLookTarget(Character *character, FaceLookState *look) {
+    int32_t frames;
+#if SHENMUE_IS_S1
+    if (!character || !look)
+        return;
+    if (!GetTransformForFACE_ForSpecificChara(character, 5) || !look->leftEye)
+        return;
+#else
+    if (!look)
+        return;
     if (!GetTransformForFACE_ForSpecificChara(character, 5))
         return;
 #endif
@@ -146,8 +171,7 @@ void FACE_ComputeLookTarget(Character *character, FaceWork *face) {
     look->rightEyeRollStep = (look->rightEyeTargetRoll - look->rightEyeRoll) / ((int16_t)(frames));
 }
 
-void FACE_AdvanceLookAtState(FaceWork *face) {
-    FaceLookState *look = (FaceLookState *)&face->u;
+void FACE_AdvanceLookAtState(FaceLookState *look) {
     if (++look->lookBlendFrame <= look->lookBlendFrames) {
         look->leftEyeYaw = ((int32_t)(((uint32_t)(look->leftEyeYaw)) + look->leftEyeYawStep));
         look->leftEyeRoll = ((int32_t)(((uint32_t)(look->leftEyeRoll)) + look->leftEyeRollStep));

@@ -52,17 +52,16 @@ float OSAG_GetMotionMagnitude(OsageSegment *segment) {
         segment->motionMagnitude = 0.0f;
         magnitude = 0.0f;
     } else {
-        float sine;
-        float cosine;
         float dx;
         float dy;
         float dz;
+        float sine;
+        float cosine;
         dx = segment->localEndpoint.x - segment->previousEndpoint.x;
         dy = segment->localEndpoint.y - segment->previousEndpoint.y;
         dz = segment->localEndpoint.z - segment->previousEndpoint.z;
-        sine = njSin(segment->baseRotation);
-
-        cosine = njCos(segment->baseRotation);
+        sine = SinFixed(segment->baseRotation);
+        cosine = CosFixed(segment->baseRotation);
         segment->motionAccumulator.x += dx * cosine - dz * sine;
         segment->motionAccumulator.y += dy;
         segment->motionAccumulator.z += SHEN_FMA(sine, dx, dz * cosine);
@@ -93,9 +92,9 @@ float OSAG_GetMotionMagnitude(OsageSegment *segment) {
 
 float OSAG_GetWindMagnitude(Vector3 *direction) {
     direction->y = 0.0f;
-    direction->x = njSin(g_WINDAngle) * g_fWINDIntensity;
-    direction->z = njCos(g_WINDAngle) * g_fWINDIntensity;
-    return SHEN_SQRT(SHEN_FMA(direction->z, direction->z, SHEN_FMA(direction->x, direction->x, direction->y * direction->y)));
+    direction->x = SinFixed(g_WINDAngle) * g_fWINDIntensity;
+    direction->z = CosFixed(g_WINDAngle) * g_fWINDIntensity;
+    return SHEN_SQRT(direction->x * direction->x + direction->y * direction->y + direction->z * direction->z);
 }
 
 void OSAG_ApproachWindPhases(OsageSegment *segment, float stepX, float stepZ, float targetX, float targetZ) {

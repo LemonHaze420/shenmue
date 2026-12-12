@@ -16,6 +16,46 @@ void SetCharacterRenderOpacity(Character *character, float opacity) {
 
 #endif
 
+#if SHENMUE_IS_DEMO
+void ApplyEulerAnglesToNode(CharacterNodePrefix *node, const Vector3i *rotation) {
+#else
+void ApplyEulerAnglesToNode(CharacterNode *node, const Vector3i *rotation) {
+#endif
+    Matrix4x4 matrix;
+    Vector3 position;
+#if SHENMUE_IS_DEMO
+    if (node->transformLink) {
+        PushUnitMatrix();
+        TransformCharacterHierarchyZYX(node->transformLink);
+        Matrix4x4_preTranslate(node->localPosition.x, node->localPosition.y, node->localPosition.z);
+#else
+    if (node->child) {
+        PushUnitMatrix();
+        TransformCharacterHierarchyZYX(node->child);
+        Matrix4x4_preTranslate(node->position.x, node->position.y, node->position.z);
+#endif
+        GetTranslation(&position);
+        njInvertMatrix(nullptr);
+        Matrix4x4_preTranslate(position.x, position.y, position.z);
+        Matrix4x4_SetViewMatrixFromEuler(rotation->x, rotation->y, rotation->z);
+        GetMatrix(&matrix);
+        Matrix4x4_Pop(1);
+#if SHENMUE_IS_DEMO
+        Matrix4x4_ExtractEulerAngles(&matrix, &node->localRotation);
+    } else {
+        node->localRotation.x = rotation->x;
+        node->localRotation.y = rotation->y;
+        node->localRotation.z = rotation->z;
+#else
+        Matrix4x4_ExtractEulerAngles(&matrix, &node->rotation);
+    } else {
+        node->rotation.x = rotation->x;
+        node->rotation.y = rotation->y;
+        node->rotation.z = rotation->z;
+#endif
+    }
+}
+
 void CalculateAttachmentRelativeTransform(const Matrix4x4 *source, Vector3 *position, Vector3i *rotation) {
     Matrix4x4 result;
     Matrix4x4_Push(nullptr);

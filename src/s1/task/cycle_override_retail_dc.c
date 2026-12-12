@@ -10,30 +10,42 @@
 #include <mathf.h>
 
 int32_t GetMnrBUseReadiness(MobjCycle *cycle, int32_t fallback) {
-    int16_t state;
-    if (!cycle)
-        return 0;
-    if (cycle->xmResumeState)
-        return 1;
-    state = ((int16_t)(cycle->morsCommandStatus >> 16U));
-    if (!state) {
-        MobjCycle *peer;
-        const MnrbUseCommand *const command = cycle->morsCommandArg;
-        peer = nullptr;
-        if (command) {
-            const MnrbRuntimeEntry *const entry = FindMnrbRuntimeEntry(command->owner);
-            if (entry && entry->line)
-                peer = FindConfiguredCycle(SHEN_NAME_VALUE(entry->line->ownerTokens[0]));
-        }
-        fallback = !peer || peer->currentOpcode != CycleOpcode_ScheduleMnrBEntry || ((int16_t)(peer->morsCommandStatus >> 16U)) != 0 ||
-                ((int16_t)(peer->morsCommandStatus)) != 3 || ((uint16_t)(cycle->morsCommandStatus)) > 12 ?
-            1 :
-            0;
-        if (!fallback && command->waitPolicy > 0)
-            fallback = GetMnrBProgress(peer, 1) > 0.5f ? 0 : 1;
-    } else if (state == 1 || state == 3) {
-        fallback = 1;
-    }
+    if (cycle) {
+        if (!cycle->xmResumeState) {
+            switch ((int16_t)(cycle->morsCommandStatus >> 16U)) {
+            case 0: {
+                MobjCycle *peer;
+                const MnrbUseCommand *const command = cycle->morsCommandArg;
+                if (command) {
+                    const MnrbRuntimeEntry *const entry = FindMnrbRuntimeEntry(command->owner);
+                    if (entry) {
+                        const MnrbLine *const line = entry->line;
+                        if (line)
+                            peer = FindConfiguredCycle(SHEN_NAME_VALUE(line->ownerTokens[0]));
+                        else
+                            peer = nullptr;
+                    } else
+                        peer = nullptr;
+                } else
+                    peer = nullptr;
+                if (peer && peer->currentOpcode == CycleOpcode_ScheduleMnrBEntry && !(int16_t)(peer->morsCommandStatus >> 16U) &&
+                    (uint16_t)peer->morsCommandStatus == 3 && (uint16_t)cycle->morsCommandStatus < 13)
+                    fallback = 0;
+                else
+                    fallback = 1;
+                if (!fallback && command->waitPolicy > 0)
+                    fallback = GetMnrBProgress(peer, 1) > 0.5f ? 0 : 1;
+                break;
+            }
+            case 1:
+            case 3:
+                fallback = 1;
+                break;
+            }
+        } else
+            fallback = 1;
+    } else
+        fallback = 0;
     return fallback;
 }
 

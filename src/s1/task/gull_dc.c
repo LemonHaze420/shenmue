@@ -17,44 +17,21 @@ GullWork *g_gullWork = nullptr;
 uint32_t g_gullEnabled = 1;
 
 int32_t GULL_FindRoute(const Vector3 *points) {
-    int32_t index = 0;
-    for (; index < g_gullWork->routeCount; ++index) {
-        if (g_gullWork->routes[index].points == points)
+    int32_t index;
+    int32_t count = g_gullWork->routeCount;
+    for (index = 0; index < count; ++index) {
+        if (points == g_gullWork->routes[index].points)
             return index;
     }
-    return index >= 10 ? -2 : -1;
-}
-
-uint32_t GULL_Enqueue() {
-    PakChunkHeader *chunks[3];
-    int32_t index;
-    int32_t model;
-    if (g_gullWork)
-        return 0;
-    g_gullWork = ((GullWork *)(HLib_AllocHeapMemBlock(sizeof(GullWork), GULL_RUNTIME)));
-
-    for (index = 0; index < 3; ++index)
-        chunks[index] = ((PakChunkHeader *)(ReadFile(kGullModelDirectory, kGullModelNames[index], kGullModelTokens[index])));
-    { int32_t index = 0;
-for (; index < 3; ++index)
-        g_gullWork->models[index] = PAKF_CreateModelFromChunk(chunks[index], nullptr);
-}
-    for (model = 0; model < 3; ++model) {
-        int32_t frame;
-        g_gullWork->frameNodes[model][0] = g_gullWork->models[model]->child;
-        for (frame = 1; frame < 17; ++frame)
-            g_gullWork->frameNodes[model][frame] = g_gullWork->frameNodes[model][frame - 1]->sibling;
-    }
-    g_gullWork->actorCount = 0;
-    g_gullWork->routeCount = 0;
-    g_gullEnabled = 1;
-    return 0xffffffffU;
+    if (index >= 10)
+        return -2;
+    return -1;
 }
 
 uint32_t GULL_Create(const Vector3 *position, const Vector3 *points, float speed) {
     int32_t actorIndex;
+    int32_t count = 0;
     int32_t routeIndex;
-    GullActor *actor;
     if (g_gullWork->actorCount >= 64)
         return 0;
     actorIndex = g_gullWork->actorCount++;
@@ -62,9 +39,7 @@ uint32_t GULL_Create(const Vector3 *position, const Vector3 *points, float speed
     if (routeIndex == -2)
         return 0;
     if (routeIndex == -1) {
-        int32_t count;
         routeIndex = g_gullWork->routeCount++;
-        count = 0;
         while (((uint32_t)floatAsU32(points[count].x)) != 0xffffffffU)
             ++count;
         g_gullWork->routes[routeIndex].count = count;
@@ -74,15 +49,14 @@ uint32_t GULL_Create(const Vector3 *position, const Vector3 *points, float speed
         g_gullWork->trailCursors[routeIndex].retained04 = 0;
         g_gullWork->routeStep[routeIndex] = (speed * 1000.0f) / 108000.0f;
     }
-    actor = &(g_gullWork->actors[actorIndex]);
-    actor->routeIndex = routeIndex;
-    actor->basePosition.x = position->x;
-    actor->basePosition.y = position->y;
-    actor->basePosition.z = position->z;
-    actor->wingFrame = 0;
-    actor->flapCooldown = ((int32_t)(RandomFloat() * 2.0f)) + 3;
-    actor->trailIndex = ((int32_t)(RandomFloat() * 192.0f));
-    actor->renderPending = 0;
+    g_gullWork->actors[actorIndex].routeIndex = routeIndex;
+    g_gullWork->actors[actorIndex].basePosition.x = position->x;
+    g_gullWork->actors[actorIndex].basePosition.y = position->y;
+    g_gullWork->actors[actorIndex].basePosition.z = position->z;
+    g_gullWork->actors[actorIndex].wingFrame = 0;
+    g_gullWork->actors[actorIndex].flapCooldown = ((int32_t)(RandomFloat() * 2.0f)) + 3;
+    g_gullWork->actors[actorIndex].trailIndex = ((int32_t)(RandomFloat() * 192.0f));
+    g_gullWork->actors[actorIndex].renderPending = 0;
     if (actorIndex == 0)
         g_gullWork->task = HLib_EnqueueTaskWithoutParameter(GULL_TaskCallback, 12, 0);
     return 0xffffffffU;
@@ -115,18 +89,25 @@ void GULL_TaskCallback(TaskData *taskData) {
         int32_t wingFrame;
         int32_t cooldown;
         GullActor *actor = &(g_gullWork->actors[index]);
-        const GullTrailPoint *sample = &(g_gullWork->trails[actor->routeIndex][actor->trailIndex]);
-        actor->position.x = actor->basePosition.x + sample->position.x;
-        y = actor->basePosition.y + sample->position.y;
-        sine = CalculateFixedSine(((uint32_t)(actor->bobAngle)));
-        bobScale = u32AsFloat((uint32_t)(((uint32_t)(0x3dcccccc))));
+        int32_t routeIndex = actor->routeIndex;
+        int32_t trailIndex = actor->trailIndex;
+        actor->position.x = actor->basePosition.x + g_gullWork->trails[routeIndex][trailIndex].position.x;
+        y = actor->basePosition.y + g_gullWork->trails[routeIndex][trailIndex].position.y;
+        sine = SinFixed(actor->bobAngle);
+        bobScale = 0.1f;
         y = __builtin_fmaf(bobScale, sine, y);
         actor->position.y = y;
-        actor->position.z = actor->basePosition.z + sample->position.z;
+        actor->position.z = actor->basePosition.z + g_gullWork->trails[routeIndex][trailIndex].position.z;
         distance = CalculateDistanceBetweenPoints(&eye, &actor->position);
-        actor->modelType = distance > 8.0f ? 0 : distance > 4.0f ? 1 : 2;
-        actor->trailIndex = ((int32_t)((((uint32_t)(actor->trailIndex)) + 1U) & 0xffU));
-        actor->yaw = g_gullWork->trails[actor->routeIndex][actor->trailIndex].yaw;
+        if (distance > 8.0f)
+            actor->modelType = 0;
+        else if (distance > 4.0f)
+            actor->modelType = 1;
+        else
+            actor->modelType = 2;
+        trailIndex = ((uint8_t)(((uint32_t)(trailIndex)) + 1U));
+        actor->trailIndex = trailIndex;
+        actor->yaw = g_gullWork->trails[routeIndex][trailIndex].yaw;
         actor->bobAngle = ((int32_t)(((uint32_t)(actor->bobAngle)) + 0x800U));
         wingFrame = actor->wingFrame;
         cooldown = actor->flapCooldown;
@@ -159,15 +140,18 @@ void GULL_TaskCallback(TaskData *taskData) {
 
 void GULL_Draw(void *param) {
     int32_t index;
-    for (index = 0; index < g_gullWork->actorCount; ++index) {
+    int32_t count = g_gullWork->actorCount;
+    for (index = 0; index < count; ++index) {
         GullActor *actor = &(g_gullWork->actors[index]);
-        if (actor->renderPending && MT5_TestPrimaryClipSphere(&actor->position, u32AsFloat(0x3f051eb8U))) {
-            SaveWorkMatrix();
-            Matrix4x4_preTranslate(actor->position.x, actor->position.y, actor->position.z);
-            Matrix4x4_Scale(1.0f, 1.0f, 1.0f);
-            Matrix4x4_RotateAroundY_Wrapper(((uint16_t)(actor->yaw)));
-            MT5_DrawLegacyOpaque(g_gullWork->frameNodes[actor->modelType][actor->wingFrame]);
-            RestoreWorkMatrix();
+        if (actor->renderPending) {
+            if (MT5_TestPrimaryClipSphere(&actor->position, 0.52f)) {
+                SaveWorkMatrix();
+                Matrix4x4_preTranslate(actor->position.x, actor->position.y, actor->position.z);
+                Matrix4x4_Scale(1.0f, 1.0f, 1.0f);
+                Matrix4x4_RotateAroundY_Wrapper(actor->yaw);
+                MT5_DrawOrdinaryOpaque(g_gullWork->frameNodes[actor->modelType][actor->wingFrame]);
+                RestoreWorkMatrix();
+            }
         }
         actor->renderPending = 0;
     }
@@ -184,6 +168,31 @@ void GULL_Destroy() {
     }
 }
 
+uint32_t GULL_Enqueue() {
+    PakChunkHeader *chunks[3];
+    int32_t model;
+    if (g_gullWork)
+        return 0;
+    g_gullWork = ((GullWork *)(HLib_AllocHeapMemBlock(sizeof(GullWork), GULL_RUNTIME)));
+
+    chunks[0] = ((PakChunkHeader *)(ReadFile(kGullModelDirectory, "E160201P.MT3", GULL_EASY_MODEL)));
+    chunks[1] = ((PakChunkHeader *)(ReadFile(kGullModelDirectory, "M160201P.MT3", GULL_MEDIUM_MODEL)));
+    chunks[2] = ((PakChunkHeader *)(ReadFile(kGullModelDirectory, "H160201P.MT3", GULL_HIGH_MODEL)));
+    g_gullWork->models[0] = PAKF_CreateModelFromChunk(chunks[0], nullptr);
+    g_gullWork->models[1] = PAKF_CreateModelFromChunk(chunks[1], nullptr);
+    g_gullWork->models[2] = PAKF_CreateModelFromChunk(chunks[2], nullptr);
+    for (model = 0; model < 3; ++model) {
+        int32_t frame;
+        g_gullWork->frameNodes[model][0] = g_gullWork->models[model]->child;
+        for (frame = 1; frame < 17; ++frame)
+            g_gullWork->frameNodes[model][frame] = g_gullWork->frameNodes[model][frame - 1]->sibling;
+    }
+    g_gullWork->actorCount = 0;
+    g_gullWork->routeCount = 0;
+    g_gullEnabled = 1;
+    return 0xffffffffU;
+}
+
 void GULL_ClearMapState() {
     g_gullWork = nullptr;
     g_gullEnabled = 1;
@@ -193,19 +202,6 @@ void GULL_ToggleEnabled() {
     g_gullEnabled = g_gullEnabled ? 0U : 1U;
 }
 
-void Script_GULLProgram_Utils(ScenarioContext *context, void *rawParams) {
-    switch (*((const uint32_t *)(rawParams))) {
-    case 0:
-        SCEN_WriteAccumulatorWord(context, GULL_Enqueue());
-        break;
-    case 1:
-        SCEN_WriteAccumulatorWord(context, GULL_Create(((const Vector3 *)(((const uint32_t *)(rawParams))[1])), ((const Vector3 *)(((const uint32_t *)(rawParams))[2])), ((const float *)(rawParams))[3]));
-        break;
-    case 2:
-        GULL_Destroy();
-        break;
-    }
-}
 #elif !SHENMUE_IS_DC || SHENMUE_IS_S1
 #include "s1/boot_dc.h"
 #include "s1/file_loader_dc.h"

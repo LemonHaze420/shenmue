@@ -2,15 +2,74 @@
 #include "s1/task/char_retail_dc.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
+#include "s1/motion_dc.h"
 #include "s1/motion_registry_dc.h"
 #include "s1/motion_update_dc.h"
 #include "s1/initialization_dc.h"
+#include "s1/boot_dc.h"
+#include <stddef.h>
 #include <string.h>
 
 int32_t g_motnNodeBytesInUse = SHEN_ZERO;
 
+void MOTI_InitAndAllocPrimaryBuffers(MotionInformationWork *motion) {
+    UNFO_Init(motion);
+    AllocateMotionNodes_void_intptr_t_void(&(motion->activeNodes), &(motion->activeNodesCookie), &motion->nodeMatrixPool);
+    ((MotionNodeRuntime *)(motion->activeNodes))->nodeId = 0xff;
+    AllocateMotionNodes_void_intptr_t_void(&(motion->blendTargetNodes), &(motion->blendTargetNodesCookie), nullptr);
+    ((MotionNodeRuntime *)(motion->blendTargetNodes))->nodeId = 0xff;
+    motion->secondaryNodes = nullptr;
+    motion->secondaryNodesCookie = 0;
+    motion->transitionNodesCookie = 0;
+    motion->transitionNodes = nullptr;
+    motion->previousNodes = nullptr;
+    motion->sourceNodes = nullptr;
+}
+
+void UNFO_Init(MotionInformationWork *motion) {
+    memset(motion, 0, offsetof(MotionInformationWork, targetPositions));
+    motion->motionFlags |= 1U;
+    motion->motionFlags |= 0x100U;
+    motion->motionFlags |= 0x40U;
+    motion->motionFlags |= 0x4000U;
+    motion->motionFlags |= 0x10000000U;
+    motion->rootAngleFlags &= ~0x400000U;
+    motion->rootAngleFlags &= ~0x800000U;
+    motion->rootAngleFlags &= ~0x1000000U;
+    motion->blendMode = 1;
+    motion->requestedInterpolationMode = 1;
+    motion->interpolationMode = 0;
+    motion->poseEvaluationStage = 1;
+    motion->blendFrameCount = 5;
+    motion->walkBlendAnimId = 724;
+    motion->secondaryBlendFrames = 8;
+    motion->secondaryBlendFramesPrevious = 8;
+    motion->playbackRate = (float)(int32_t)g_frameVblankInterval * 0.5f;
+    motion->previousPlaybackRate = (float)(int32_t)g_frameVblankInterval * 0.5f;
+    motion->smoothedFrameDelta = (float)(int32_t)g_frameVblankInterval * 0.5f;
+    motion->secondaryPlaybackRate = (float)(int32_t)g_frameVblankInterval * 0.5f;
+    motion->handRotationBlend = g_maxHandRotationBlend;
+    motion->scriptStartFrame = 0.0f;
+    motion->scriptEndFrame = 0.0f;
+    motion->forcedFrameTime = -1.0f;
+    motion->trackedNodeIndex = 10;
+    motion->nextBasePoseAnimIndex = 2;
+    motion->headLookAngleCommand = 2048;
+    motion->previousFootContactTargetIndex[0] = -1;
+    motion->previousFootContactTargetIndex[1] = -1;
+    motion->contactTargetRadiusBias = 0.02f;
+    motion->updateMode = 4;
+    motion->currentMotionScale = 1.0f;
+    motion->targetMotionScale = 1.0f;
+    motion->baseMotionScale = 1.0f;
+    motion->motionScaleFrames = 10;
+    motion->contactIKEnabled = 1;
+    motion->rootTransformBlend = 0.5f;
+    motion->pendingAnimId = 89;
+}
+
 void MOTI_InitializeCommon(MotionInformationWork *motion) {
-    UNFO_Init(&((*motion)));
+    UNFO_Init(motion);
     motion->motionFlags |= 0x20000000U;
     motion->previousNodes = nullptr;
     motion->activeNodes = nullptr;
@@ -24,19 +83,26 @@ void MOTI_InitializeCommon(MotionInformationWork *motion) {
     motion->secondaryNodesCookie = 0;
 }
 
+void MOTI_Cleanup(MotionInformationWork *motion) {
+    MOTN_FreeNodesAndMatrixPool(&(motion->activeNodes), &(motion->activeNodesCookie), &motion->nodeMatrixPool);
+    MOTN_FreeNodesAndMatrixPool(&(motion->blendTargetNodes), &(motion->blendTargetNodesCookie), nullptr);
+    MOTN_FreeNodesAndMatrixPool(&(motion->transitionNodes), &(motion->transitionNodesCookie), nullptr);
+    MOTN_FreeNodesAndMatrixPool(&(motion->secondaryNodes), &(motion->secondaryNodesCookie), nullptr);
+}
+
 void MOTI_Release(MotionInformationWork *motion) {
     if (motion->nodeConstraints)
-        HLib_FreeTaskDataDefault(((TaskData *)(motion->nodeConstraints)));
+        UNFO_FreeMemory(motion->nodeConstraints);
     if (motion->nodeOffsetPairCursor)
-        HLib_FreeTaskDataDefault(((TaskData *)(motion->nodeOffsetPairCursor)));
-    MOTI_Cleanup(&((*motion)));
+        UNFO_FreeMemory(motion->nodeOffsetPairCursor);
+    MOTI_Cleanup(motion);
 }
 
 void MOTI_Free(MotionInformationWork *motion) {
     if (motion->nodeConstraints)
-        HLib_FreeTaskDataDefault(((TaskData *)(motion->nodeConstraints)));
+        UNFO_FreeMemory(motion->nodeConstraints);
     if (motion->nodeOffsetPairCursor)
-        HLib_FreeTaskDataDefault(((TaskData *)(motion->nodeOffsetPairCursor)));
+        UNFO_FreeMemory(motion->nodeOffsetPairCursor);
     MOTN_FreeNodesAndMatrixPool(&(motion->activeNodes), &(motion->activeNodesCookie), &motion->nodeMatrixPool);
     MOTN_FreeNodesAndMatrixPool(&(motion->blendTargetNodes), &(motion->blendTargetNodesCookie), nullptr);
     MOTN_FreeNodesAndMatrixPool(&(motion->transitionNodes), &(motion->transitionNodesCookie), nullptr);
@@ -104,12 +170,12 @@ void AllocateMotionNodes_void_intptr_t_void(void **nodes, intptr_t *cookie, void
 void MOTN_FreeNodesAndMatrixPool(void **nodes, intptr_t *cookie, void **matrices) {
     if (matrices && *matrices) {
         g_motnNodeBytesInUse -= 0xb40;
-        HLib_FreeTaskDataDefault(((TaskData *)(*matrices)));
+        UNFO_FreeMemory(*matrices);
         *matrices = nullptr;
     }
     if ((*nodes)) {
         g_motnNodeBytesInUse -= 0x1630;
-        HLib_FreeTaskDataDefault(((TaskData *)((*nodes))));
+        UNFO_FreeMemory(*nodes);
     }
     (*nodes) = nullptr;
     (*cookie) = 0;

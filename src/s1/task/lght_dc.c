@@ -7,16 +7,29 @@ void LGHT_SetLightIntensityRadius(float radius) noexcept {
     g_lightSelectionRadius = radius;
 }
 
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/effe_air_dc.h"
-#include <string.h>
+#include "s1/task/effe_owner_dc.h"
+
+#if SHENMUE_IS_DEMO
+WeatherDirectionInterpolation *Weather_AllocateDirectionInterpolation() {
+    WeatherDirectionInterpolation *const direction = ((WeatherDirectionInterpolation *)(HLib_AllocHeapMemBlock(sizeof(WeatherDirectionInterpolation), SHEN_NAME_VALUE(WEATHER_LINV))));
+    EFFE_ClearWords(((int32_t *)(direction)), &direction->maxStepCount);
+    return direction;
+}
+
+void Weather_FreeDirectionInterpolation(void *value) {
+    HLib_FreeTaskDataDefault(((TaskData *)(value)));
+}
+#endif
 
 WeatherColourInterpolation *Weather_AllocateColourInterpolation() {
     WeatherColourInterpolation *const colour = ((WeatherColourInterpolation *)(HLib_AllocHeapMemBlock(sizeof(WeatherColourInterpolation), SHEN_NAME_VALUE(WEATHER_LRGB))));
-    memset(colour, 0, sizeof(*colour));
+    EFFE_ClearWords(((int32_t *)(colour)), &colour->maxStepCount);
     return colour;
+}
+
+void Weather_FreeColourInterpolation(void *value) {
+    HLib_FreeTaskDataDefault(((TaskData *)(value)));
 }
 #endif
 

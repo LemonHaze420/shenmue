@@ -104,10 +104,9 @@ SHEN_INLINE constexpr float kWeatherInterpolationEpsilon = 1.1920929e-07f;
 extern int32_t g_weatherBudgetEnabled;
 float Weather_GetInterpolationValue(WeatherDataEntry *entry);
 float Weather_InterpolateFloat(float first, float second, float amount);
-#if SHENMUE_IS_S1
 float Weather_GetInterpolationTarget(WeatherDataEntry *entry);
+int32_t IsWeatherEntryInterpolating(const WeatherDataEntry *entry);
 int32_t Weather_GetInterpolationStepsRemaining(const WeatherDataEntry *entry);
-#endif
 WeatherDataEntry *Weather_AllocateInterpolation();
 int32_t Weather_AdvanceInterpolation(WeatherDataEntry *entry);
 #endif
@@ -166,6 +165,11 @@ void WEXE_SetWccpClipSetEnabled(int32_t value, uint32_t setIndex);
 void WEXE_SetWccpClipRecordActive(int32_t recordIndex, int32_t value, uint32_t setIndex);
 WeatherClipRecord *WEXE_GetWccpClipRecords(uint32_t setIndex);
 int32_t WEXE_GetWccpClipSetEnabled(uint32_t setIndex);
+#elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
+void WEXE_LoadWccpClipSet(const void *sourceRecords, int32_t count);
+void WEXE_ReleaseWccpClipSet(void);
+void WEXE_SetWccpClipSetEnabled(int32_t value);
+void WEXE_SetWccpClipRecordActive(int32_t recordIndex, int32_t value);
 #else
 bool WEXE_LoadWccpClipSet(uint32_t setIndex, const void *sourceRecords, uint32_t count);
 void WEXE_ReleaseWccpClipSet(uint32_t setIndex);
@@ -195,8 +199,6 @@ enum { kWeatherOverrideDual = 8 };
 
 void WEXE_ReadDataForDateTime(uint32_t year, uint32_t month, uint32_t day, uint32_t hour, uint32_t minute);
 void WEXE_SetInterpolatedWeatherOverride(int32_t weatherType, int32_t allowOverrides, int32_t stepsRemain, float targetIntensity);
-void WEXE_WeatherTaskUtil(uint32_t mode, uint32_t operand, uint32_t value);
-bool WEXE_WeatherDataUtil(uint32_t mode, uint32_t year, uint32_t month, uint32_t day, uint32_t hour, uint32_t minute, int32_t intValue, uint32_t *result);
 void TaskUtil_InitStaticSize(intptr_t taskData);
 
 extern float g_fogR;
@@ -225,9 +227,7 @@ Task *WEXE_Init();
 void WEXE_Destroy();
 void Weather_Tick(TaskData *taskData);
 int32_t Weather_AdvanceWeatherEntry(WeatherDataEntry *entry);
-#if SHENMUE_IS_S1
 void Weather_ResetInterpolation(WeatherDataEntry *entry, float intensity);
-#endif
 void Weather_ApplyWeatherEntry(WeatherDataEntry *entry, float intensity, int32_t stepCount);
 void WEXE_ApplyCloudGameData(float intensity, int32_t stepCount);
 void WEXE_ApplyRainGameData(float intensity, int32_t stepCount);
@@ -245,7 +245,7 @@ void Fog_DoFogEffectsTask(intptr_t taskData);
 void Script_ProcessFogFromTable(ScenarioContext *context, void *rawParams);
 void AllocateWEDT();
 void Weather_ReadChunks(void *fileData);
-uint8_t GetFCAS();
+int32_t GetFCAS();
 
 void Fog_ApplySpecialSettings();
 

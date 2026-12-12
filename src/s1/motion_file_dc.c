@@ -1,6 +1,7 @@
 #include "shenmue_dc.h"
 #include "s1/motion_registry_dc.h"
 #include "s1/motion_dc.h"
+#include "s1/hlib_dc.h"
 
 float F16ToF32(int16_t value) {
     const uint32_t packed = ((uint16_t)(value));
@@ -26,6 +27,17 @@ MotionNodeRuntime *MOTN_FindNode(int32_t nodeId, MotionNodeRuntime *nodes) {
     return nullptr;
 }
 
+MotnFileNode *MOTN_FindFileForAnimId(uint16_t animationId) {
+    MotnFileNode *node = g_baseMotionFile;
+    do {
+        if ((uint32_t)animationId > (uint32_t)node->firstAnimation && (uint32_t)node->endAnimation > (uint32_t)animationId)
+            return node;
+        node = node->next;
+    } while (node);
+    return nullptr;
+}
+
+#if SHENMUE_IS_S1
 SHEN_CONST MotnAnimationHeader *MOTN_GetDataForAnimId(uint16_t animationId) {
     const SHEN_BYTE *data;
     uint32_t index;
@@ -48,16 +60,6 @@ found:
     dataOffset = *((const uint32_t *)(data + 8));
     offset = *((const uint32_t *)(data + tableOffset + index * 8U));
     return ((SHEN_CONST MotnAnimationHeader *)(data + offset + dataOffset));
-}
-
-MotnFileNode *MOTN_FindFileForAnimId(uint16_t animationId) {
-    MotnFileNode *node = g_baseMotionFile;
-    while (animationId <= node->firstAnimation || animationId >= node->endAnimation) {
-        node = node->next;
-        if (!node)
-            return 0;
-    }
-    return node;
 }
 
 const SHEN_BYTE *MOTN_GetMarkerData(uint16_t animationId) {
@@ -83,4 +85,18 @@ found:
     result = ((uintptr_t)(data)) + offset;
     return result ? ((const SHEN_BYTE *)(result)) : kEmptyMotionMarkerData;
 }
+#endif
 
+void *UNFO_AllocateZeroedMemory(uint32_t size) {
+    uint32_t *words;
+    uint32_t index;
+    void *const memory = HLib_AllocMemBlock(size, SHEN_NAME_VALUE(TASK_UNFO));
+    words = (uint32_t *)memory;
+    for (index = 0; index < (size >> 2); ++index)
+        *words++ = 0;
+    return memory;
+}
+
+void UNFO_FreeMemory(void *memory) {
+    HLib_FreeTaskDataDefault((TaskData *)memory);
+}

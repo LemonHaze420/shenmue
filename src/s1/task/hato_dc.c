@@ -396,9 +396,8 @@ int32_t HATO_Enqueue(int32_t radius, int32_t totalNum) {
     if (!TempHATO || totalNum == 0)
         return -1;
 
-    count = 0;
     index = 0;
-    for (; count < totalNum; ++count, ++index) {
+    for (count = 0; count < totalNum; ++count, ++index) {
         HatoEntity *entity;
         if (index >= 20)
             break;
@@ -539,24 +538,3 @@ HatoTaskData *HATO_GetTaskData() noexcept {
 bool HATO_IsEnabled() noexcept {
     return g_bHatoEnabled != 0;
 }
-
-void Script_HATO_Funcs(ScenarioContext *context, void *rawParams) {
-    switch (*((const uint32_t *)(rawParams))) {
-    case 0:
-        SCEN_WriteAccumulatorBoolean(context, HATO_Init());
-        break;
-    case 1:
-        SCEN_WriteAccumulatorBoolean(context, HATO_Setup(*((const Vector3 **)(((const uint32_t *)(rawParams)) + 1)), ((const float *)(rawParams))[2]));
-        break;
-    case 2:
-        SCEN_WriteAccumulatorWord(context, HATO_Enqueue(*(((const int32_t *)(rawParams)) + 1), *(((const int32_t *)(rawParams)) + 2)));
-        break;
-    case 3:
-        HATO_Stop();
-        break;
-    case 4:
-        HATO_Release();
-        break;
-    }
-}
-

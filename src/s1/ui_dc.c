@@ -39,17 +39,18 @@ void UI_ICSVSetScriptResult(int8_t result) {
 #endif
 }
 
-#if SHENMUE_IS_S1
 void UI_ICONRequestNotification(uint32_t mask, int16_t delay, int16_t frames, uint16_t state) {
-    int32_t secondary;
     int32_t buttons;
     ScreenSpaceParams *presentation;
+#if SHENMUE_IS_S1
     int32_t selection;
+#else
+    int8_t selection;
+#endif
     IconNotificationWork *work = &(g_iconNotificationWork);
     work->mode = state & 0x7fffU;
-    secondary = state & 0x8000U;
     if (work->mode == 2) {
-        if (secondary)
+        if (state & 0x8000U)
             work->owners &= 0xfffdU;
         else
             work->owners &= 0xfffeU;
@@ -59,7 +60,7 @@ void UI_ICONRequestNotification(uint32_t mask, int16_t delay, int16_t frames, ui
         }
         return;
     }
-    if (secondary)
+    if (state & 0x8000U)
         work->owners |= 2U;
     else
         work->owners |= 1U;
@@ -89,59 +90,17 @@ void UI_ICONRequestNotification(uint32_t mask, int16_t delay, int16_t frames, ui
                 break;
         }
         work->selection = selection;
+#if SHENMUE_IS_S1
         presentation->pvrSurfaceIndex = 271;
+#else
+        presentation->pvrSurfaceIndex = 26;
+#endif
         presentation->angle = selection << 13;
     }
     if (((int16_t)(work->owners)) <= 1)
         work->fadeCounter = 0;
     work->state = 2;
 }
-#else
-void UI_ICONRequestNotification(uint32_t mask, int16_t delay, int16_t frames, uint16_t state) {
-    bool secondary;
-    uint16_t buttons;
-    uint8_t selection;
-    IconNotificationWork *work = &(g_iconNotificationWork);
-    work->mode = state & 0x7fffU;
-    secondary = (state & 0x8000U) != 0;
-    if (work->mode == 2) {
-        work->owners &= secondary ? 0xfffdU : 0xfffeU;
-        if (!work->owners) {
-            work->owners = 0;
-            work->state = 4;
-        }
-        return;
-    }
-    work->owners |= secondary ? 2U : 1U;
-    work->delay = delay;
-    work->phase = 0;
-    work->timer = 0;
-    work->step = 3;
-    if (!frames)
-        frames = 1;
-    work->repeat = ((uint16_t)(SignedModulo(frames, 0xff)));
-    buttons = ((uint16_t)(mask));
-    selection = 0;
-    if (buttons & 0xff00U) {
-        work->kind = 1;
-        while (selection < 4 && !((1U << selection) & (buttons >> 8)))
-            ++selection;
-        work->selection = selection;
-        work->presentation.pvrSurfaceIndex = kNotificationSymbolSprites[work->selection];
-        work->presentation.angle = 0;
-    } else {
-        work->kind = 2;
-        while (selection < 8 && !((1U << selection) & (buttons & 0xffU)))
-            ++selection;
-        work->selection = selection;
-        work->presentation.pvrSurfaceIndex = 26;
-        work->presentation.angle = ((uint32_t)(((int8_t)(selection)))) << 13;
-    }
-    if (((int16_t)(work->owners)) <= 1)
-        work->fadeCounter = 0;
-    work->state = 2;
-}
-#endif
 
 int32_t UI_ICONNotificationIsFadingOut() {
     return g_iconNotificationWork.state == 5;
@@ -170,7 +129,7 @@ uint8_t g_helpButtonId = 0;
 uint16_t g_currentHelpIconState = 0;
 
 void UI_SetDefaultHelp(int8_t token, uint8_t button) {
-    if (token > 98)
+    if (token >= 99)
         token = 0;
     g_defaultHelpTokenId = ((uint8_t)(token));
     g_currentHelpTokenId = ((uint8_t)(token));
@@ -190,24 +149,9 @@ void UI_ICMoResetSelectorDefaults() {
     g_cashSelectorDefaults[2] = 50;
 }
 
-void UI_ICMoBeginSelector(int32_t unused, int32_t unused1, int32_t unused2, int32_t unused3) {
-    g_cashOverlayWork.selectorState = 2;
-    g_cashOverlayWork.state = 2;
-    UI_ICMoResetSelectorDefaults();
-}
-
-int32_t UI_ICMoSelectorIsIdle() {
-    return g_cashOverlayWork.selectorState == 0;
-}
-
-int32_t UI_ICMoGetSelectorResult() {
-    return g_cashOverlayWork.selectorResult;
-}
-
-void UI_ICMoRequest(int32_t value, int32_t useCash) {
+static void UI_ICMoSetTargetBalance(int32_t value) {
     uint32_t current;
-    g_cashOverlayUseCash = useCash != 0;
-    current = useCash ? ((uint32_t)(g_playerStats.cash)) : g_playerStats.segaCoins;
+    current = g_cashOverlayUseCash ? ((uint32_t)(g_playerStats.cash)) : g_playerStats.segaCoins;
     g_cashOverlayWork.targetBalance = ((int32_t)(current + ((uint32_t)(value))));
     if (g_cashOverlayWork.targetBalance > 99999)
         g_cashOverlayWork.targetBalance = 99999;
@@ -217,12 +161,35 @@ void UI_ICMoRequest(int32_t value, int32_t useCash) {
     g_cashOverlayWork.state = 2;
 }
 
+int32_t UI_ICMoGetSelectorResult() {
+    return g_cashOverlayWork.selectorResult;
+}
+
+void UI_ICMoBeginSelector(int32_t unused, int32_t unused1, int32_t unused2, int32_t unused3) {
+    g_cashOverlayWork.selectorState = 2;
+    g_cashOverlayWork.state = 2;
+    UI_ICMoResetSelectorDefaults();
+}
+
+int32_t UI_ICMoSelectorIsIdle() {
+    if (!g_cashOverlayWork.selectorState)
+        return true;
+    return false;
+}
+
+void UI_ICMoRequest(int32_t value, int32_t useCash) {
+    g_cashOverlayUseCash = useCash ? 1 : 0;
+    UI_ICMoSetTargetBalance(value);
+}
+
 void UI_ICMoShowCurrentBalance(bool show) {
     g_cashOverlayWork.state = show ? 2 : 4;
 }
 
 int32_t UI_ICMoIsIdle() {
-    return g_cashOverlayWork.state == 0;
+    if (!g_cashOverlayWork.state)
+        return true;
+    return false;
 }
 
 void UI_ICSpSetActionMenuMode(uint16_t mode) {
@@ -279,7 +246,9 @@ int32_t UI_ICSpRequest(int16_t first, int16_t second, int16_t third, int16_t fou
 }
 
 int32_t UI_ICSpIsIdle() {
-    return g_helpSelectorWork.state == 0;
+    if (!g_helpSelectorWork.state)
+        return true;
+    return false;
 }
 
 int32_t UI_ICSpBeginBinarySelector(int16_t unused, int16_t unused1, int16_t unused2, int16_t unused3, uint16_t unused4) {

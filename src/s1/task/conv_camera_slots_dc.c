@@ -43,7 +43,7 @@ void BuildEnabledConvCamCandidateList() {
     g_enabledPrimaryConvCamCandidateCount = 0;
     g_enabledSecondaryConvCamCandidateCount = 0;
     for (index = 0; index < kConvCandidateCount; ++index) {
-        if (g_convCamCandidates[index].enabled == 1) {
+        if (((int8_t)(g_convCamCandidates[index].enabled)) == 1) {
             g_enabledConvCamSlotCandidates[g_enabledConvCamCandidateCount].domain = g_convCamCandidates[index].domain;
             g_enabledConvCamSlotCandidates[g_enabledConvCamCandidateCount].index = g_convCamCandidates[index].index;
             g_enabledConvCamSlotCandidates[g_enabledConvCamCandidateCount].enabled = 1;
@@ -52,9 +52,9 @@ void BuildEnabledConvCamCandidateList() {
     }
     for (index = 0; index < g_enabledConvCamCandidateCount; ++index) {
         g_enabledConvCamSlotCandidates[index].reserved = g_enabledConvCamCandidateCount;
-        if (g_enabledConvCamSlotCandidates[index].domain == kConvDomainSameAxis)
+        if (((int8_t)(g_enabledConvCamSlotCandidates[index].domain)) == kConvDomainSameAxis)
             ++g_enabledPrimaryConvCamCandidateCount;
-        if (g_enabledConvCamSlotCandidates[index].domain == kConvDomainCrossAxis)
+        if (((int8_t)(g_enabledConvCamSlotCandidates[index].domain)) == kConvDomainCrossAxis)
             ++g_enabledSecondaryConvCamCandidateCount;
     }
 }

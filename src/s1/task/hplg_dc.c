@@ -11,6 +11,10 @@
 #include "s1/input_dc.h"
 
 #include <errno.h>
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+#include <smachine.h>
+int32_t IsBackupStorageBusy(void);
+#endif
 #if SHEN_AUTO_TEST_ENABLED && SHENMUE_DC_HOST && SHENMUE_IS_S1
 #include "s1/player_control_dc.h"
 #include "s1/task/came_dc.h"
@@ -41,6 +45,9 @@ int32_t g_palPresentationOverride = 0;
 int32_t g_softResetProcessing = 0;
 int32_t g_discTrayProcessing = 0;
 int32_t g_discTrayExitFrames = 0;
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+int32_t g_discTrayIdleFrames = 0;
+#endif
 #endif
 
 void UpdateSoundDriver() {
@@ -48,41 +55,21 @@ void UpdateSoundDriver() {
 }
 
 int32_t SetFrameRate(uint32_t rate) {
-    uint32_t interval;
     if (rate > 60)
         return 0;
-    interval = rate ? 60 / rate : 0;
-    if (!rate)
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_DC_HOST
+    if (!rate) {
         errno = 0x44e;
-    g_defaultVblankInterval = interval;
-    g_frameRateVblankInterval = interval;
-    g_frameVblankInterval = interval;
+        g_frameRateVblankInterval = 0;
+    } else
+#endif
+        g_frameRateVblankInterval = 60 / rate;
+    g_defaultVblankInterval = g_frameRateVblankInterval;
+    g_frameVblankInterval = g_defaultVblankInterval;
     return 1;
 }
 
-void InitializeFrameTiming() {
-    SetFrameRate(30);
-    g_frameActive = 1;
-    g_frameCounter = 0;
-    g_vblankCounter = 0;
-    Shenmue_nPauseState = 0;
-    g_frameDebugTextEnabled = 0;
-    g_frameStatus = 0;
-    g_softResetEnabled = 0;
 #if SHENMUE_IS_S1
-    g_bDebugLog = 0;
-    g_framePresentationPermission = -1;
-    g_softResetProcessing = 1;
-    g_discTrayProcessing = 1;
-#endif
-}
-
-#if SHENMUE_IS_S1
-
-void ExitBackupStorage() {
-    while (buExit()) {
-    }
-}
 
 void SetSoftResetProcessing(int32_t enabled) {
     g_softResetProcessing = enabled;
@@ -93,37 +80,76 @@ void SetDiscTrayProcessing(int32_t enabled) {
 }
 #endif
 
+void InitializeFrameTiming() {
+    SetFrameRate(30);
+#if SHENMUE_IS_DEMO
+    g_frameActive = 1;
+#endif
+    g_frameCounter = 0;
+    g_vblankCounter = 0;
+    Shenmue_nPauseState = 0;
+    g_bDebugLog = 0;
+    g_softResetEnabled = 0;
+#if SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_JP)
+    g_framePresentationPermission = -1;
+#endif
+    g_frameStatus = 0;
 #if SHENMUE_IS_S1
-
-typedef void (*BootExit)(int32_t mode);
-
-void CheckDiscTray() {
-    const int32_t driveStatus = gdFsGetDrvStat();
-    if (driveStatus != 6 && g_discTrayExitFrames <= 0)
-        return;
-    if (++g_discTrayExitFrames > 5) {
-        BootExit exit;
-        pdLcdExit();
-        pdLcdInit();
-        pdLcdExit();
-        ExitBackupStorage();
-        syRtcFinish();
-        gdFsFinish();
-        exit = *((BootExit volatile *)(kBootExitVector));
-        exit(1);
-    }
+    SetSoftResetProcessing(1);
+    SetDiscTrayProcessing(1);
+#endif
 }
 
-#else
-void CheckDiscTray() {
-    if (gdFsGetDrvStat() == 6) {
-        syBtExit();
-    }
+#if SHENMUE_IS_DEMO && !SHENMUE_DC_HOST
+void pdLcdExit(void);
+void gdFsFinish(void);
+#endif
+
+#if SHENMUE_IS_S1 || !SHENMUE_DC_HOST
+typedef void (*BootExit)(int32_t mode);
+
+static void ReturnToBootMenu() {
+    gdFsFinish();
+    (*(BootExit volatile *)kBootExitVector)(1);
 }
 #endif
 
+void CheckDiscTray() {
+#if SHENMUE_IS_S1
+    if (gdFsGetDrvStat() != 6 && g_discTrayExitFrames <= 0)
+        return;
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+    ++g_discTrayExitFrames;
+    if (!IsBackupStorageBusy())
+        ++g_discTrayIdleFrames;
+    if (g_discTrayIdleFrames > 5 || g_discTrayExitFrames > 1800) {
+#else
+    if (++g_discTrayExitFrames > 5) {
+#endif
+        pdLcdExit();
+        pdLcdInit();
+        pdLcdExit();
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+        if (!IsBackupStorageBusy())
+#endif
+            ExitBackupStorage();
+        syRtcFinish();
+        ReturnToBootMenu();
+    }
+#else
+    if (gdFsGetDrvStat() == 6) {
+#if SHENMUE_DC_HOST
+        syBtExit();
+#else
+        pdLcdExit();
+        ReturnToBootMenu();
+#endif
+    }
+#endif
+}
+
 void FrameInterruptCallback() {
-    g_vblankCounter = g_vblankCounter + 1;
+    ++g_vblankCounter;
 #if SHENMUE_IS_S1
     if (g_discTrayProcessing)
         CheckDiscTray();
@@ -133,11 +159,25 @@ void FrameInterruptCallback() {
 }
 
 void ProcessSoftReset() {
-    if (g_softResetEnabled && (g_inputState.slots[0].pressedPriority & 0x800) && (g_inputState.slots[0].held & 0x606) == 0x606) {
+    const InputSlot *input = &g_inputState.slots[0];
+    if (g_softResetEnabled && (input->pressedPriority & 0x800) && (input->held & 0x606) == 0x606) {
         njSetBackColor(0xff000000, 0xff000000, 0xff000000);
-        if (g_exitOnSoftReset)
+        if (g_exitOnSoftReset) {
+#if SHENMUE_DC_HOST
             syBtExit();
-        else
+#else
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+            set_imask(15);
+            (*(BootExit volatile *)kBootExitVector)(1);
+#endif
+            pdLcdExit();
+#if SHENMUE_IS_S1
+            ExitBackupStorage();
+            syRtcFinish();
+#endif
+            ReturnToBootMenu();
+#endif
+        } else
             HLib_UpdateTaskQueue(ENUM_VALUE(SystemModule, Audio), 0);
     }
 }

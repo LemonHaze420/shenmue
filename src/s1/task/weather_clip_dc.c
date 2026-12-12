@@ -10,65 +10,46 @@ WeatherClipSet g_weatherClipSets[2] = SHEN_ZERO;
 
 #include <string.h>
 
-bool WEXE_LoadWccpClipSet(uint32_t setIndex, const void *source, uint32_t sourceCount) {
-    int32_t *enabled;
-    int32_t *count;
-    WeatherClipRecord **records;
-    const WeatherClipSource *input;
+WeatherClipSet g_weatherClipSet = SHEN_ZERO;
+
+void WEXE_LoadWccpClipSet(const void *sourceRecords, int32_t count) {
+    const WeatherClipSource *source = sourceRecords;
+    WeatherClipRecord *record;
     int32_t index;
-    (void)setIndex;
-    enabled = &(g_weatherClipSetEnabled);
-    count = &(g_weatherClipRecordCount);
-    records = &(g_weatherClipRecords);
-
-    (*enabled) = 1;
-    (*count) = ((int32_t)(sourceCount));
-    (*records) = ((WeatherClipRecord *)(HLib_AllocHeapMemBlock(sourceCount * sizeof(WeatherClipRecord), SHEN_NAME_VALUE(WEATHER_CLIP_ALLOCATION))));
-    input = ((const WeatherClipSource *)(source));
-    for (index = 0; index < (*count); ++index) {
-        (*records)[index].active = 1;
-        memcpy(&(*records)[index].source, input + index, sizeof(WeatherClipSource));
-    }
-    return true;
-}
-
-void WEXE_ReleaseWccpClipSet(uint32_t setIndex) {
-    int32_t *enabled;
-    int32_t *count;
-    WeatherClipRecord **records;
-    (void)setIndex;
-    enabled = &(g_weatherClipSetEnabled);
-    count = &(g_weatherClipRecordCount);
-    records = &(g_weatherClipRecords);
-
-    if ((*records)) {
-        HLib_FreeTaskDataDefault(((TaskData *)((*records))));
-        (*enabled) = 0;
-        (*count) = 0;
-        (*records) = nullptr;
+    g_weatherClipSet.enabled = 1;
+    g_weatherClipSet.count = count;
+    record = ((WeatherClipRecord *)(HLib_AllocHeapMemBlock(count * sizeof(WeatherClipRecord), SHEN_NAME_VALUE(WEATHER_CLIP_ALLOCATION))));
+    g_weatherClipSet.records = record;
+    for (index = 0; index < count; ++index) {
+        record->active = 1;
+        memcpy(&record->source, source, sizeof(WeatherClipSource));
+        ++record;
+        ++source;
     }
 }
 
-void WEXE_SetWccpClipSetEnabled(uint32_t setIndex, uint32_t value) {
-    int32_t *enabled;
-    WeatherClipRecord **records;
-    (void)setIndex;
-    enabled = &(g_weatherClipSetEnabled);
-    records = &(g_weatherClipRecords);
-
-    if ((*records))
-        (*enabled) = ((int32_t)(value));
+void WEXE_ReleaseWccpClipSet(void) {
+    if (g_weatherClipSet.records) {
+        HLib_FreeTaskDataDefault(((TaskData *)(g_weatherClipSet.records)));
+        g_weatherClipSet.enabled = 0;
+        g_weatherClipSet.count = 0;
+        g_weatherClipSet.records = nullptr;
+    }
 }
 
-void WEXE_SetWccpClipRecordActive(uint32_t setIndex, int32_t index, uint32_t active) {
-    int32_t *count;
-    WeatherClipRecord **records;
-    (void)setIndex;
-    count = &(g_weatherClipRecordCount);
-    records = &(g_weatherClipRecords);
+void WEXE_SetWccpClipSetEnabled(int32_t value) {
+    if (g_weatherClipSet.records)
+        g_weatherClipSet.enabled = value;
+}
 
-    if ((*records) && index < (*count))
-        (*records)[index > 0 ? index : 0].active = ((int32_t)(active));
+void WEXE_SetWccpClipRecordActive(int32_t index, int32_t active) {
+    if (g_weatherClipSet.records && index < g_weatherClipSet.count) {
+        WeatherClipRecord *record = g_weatherClipSet.records;
+        int32_t i;
+        for (i = 0; i < index; ++i)
+            ++record;
+        record->active = active;
+    }
 }
 
 #endif
