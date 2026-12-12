@@ -528,7 +528,7 @@ function(shenmue_add_event_overlay name)
     endif()
   endif()
   if((SHENMUE_DC_EVENT_TARGET STREQUAL "S2_US" AND name MATCHES "^(PACK_QES1|PACK_QES2|PACK_QES3|QJBT_SFJF|Q100_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU)$")
-      OR (SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" AND name MATCHES "^(PACK_QES1|PACK_QES2|PACK_QES3|WB00_WB88|PACK_SFIZ|PACK_GAME|PACK_EXQT|PACK_KICK|QJBT_SFJF|Q100_SFKK|Q109_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU|WKKT|WT00_DUCK|OMAK_OMAK|AKS0_DART|S01_AR01_URNI|S01_AR02_ARMW)$"))
+      OR (SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" AND name MATCHES "^(PACK_QES1|PACK_QES2|PACK_QES3|WB00_WB88|PACK_SFIZ|PACK_GAME|PACK_EXQT|PACK_KICK|QJBT_SFJF|Q100_SFKK|Q109_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU|WKKT|WT00_DUCK|OMAK_OMAK|AKS0_DART|AK00_MFW0|S01_AR01_URNI|S01_AR02_ARMW)$"))
     set(runtime)
     foreach(member IN LISTS EVENT_RUNTIME)
       if(member STREQUAL "vsprintf")
@@ -3098,6 +3098,24 @@ shenmue_add_event_overlay(PACK_BOSY C OPTIONAL TYPE EV3
   RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
 unset(_bosy_reference)
 unset(_bosy_defines)
+
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_mfw0_runtime strcat strcpy vsprintf memchr memcpy strlen sdivsi3_i4 udivsi3_i4)
+  set(_mfw0_defines SHENMUE_EVENT_DEBUG_GAMEJAM=1 SHENMUE_EVENT_LIBRARY_REVISION=10)
+else()
+  set(_mfw0_runtime memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+  set(_mfw0_defines)
+endif()
+shenmue_add_event_overlay(AK00_MFW0 C OPTIONAL TYPE EV3 REFERENCE SCENE/01/AK00/MFW0.PKF/MFW0.EV3
+  SOURCES s2/areas/mfw0_author_dc.c s2/areas/mfw0_root_dc.c s2/areas/mfw0_practice_dc.c s2/areas/mfw0_lessons_dc.c
+    s2/event_debug_dc.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+    s2/areas/common/src/et_thr.c@SHENMUE_ET_THR_REVISION=2
+    s2/areas/common/src/et_wdsub.c@SHENMUE_TRAINING_FIGHT=1 s2/areas/common/src/et_wdsub.c
+  DEFINES ${_mfw0_defines}
+  OPTIONS -fno-math-errno
+  RUNTIME ${_mfw0_runtime})
+unset(_mfw0_runtime)
+unset(_mfw0_defines)
 
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
   shenmue_add_event_overlay(PACK_YCPA_SUB C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/YCPASUB.PKS/YCPA.EV3
