@@ -44,17 +44,31 @@ void CopySapCharacters(shen_name *destination, const shen_name *source) {
 
 #endif
 
+#if defined(SHENMUE_SAP_DIRECT_AUTHOR)
+void RunSapAuthor(shen_name author, HLibTaskCallback next, unsigned int flags);
+
+void SelectSapAuthor(const shen_name *authors, int count, HLibTaskCallback next, unsigned int flags) {
+    RunSapAuthor(authors[FTBL.shenGetRandomInt32(count)], next, flags);
+}
+
+void RunSapAuthor(shen_name author, HLibTaskCallback next, unsigned int flags) {
+#else
 void SelectSapAuthor(const shen_name *authors, int count, HLibTaskCallback next, unsigned int flags) {
     int author;
     EventDateTime date;
+#endif
     sapEventData.nextCallback = next;
     sapEventData.authorFlags = flags;
+#if defined(SHENMUE_SAP_DIRECT_AUTHOR)
+    FTBL.DebugLogToFileRemoved("Author:%c%c%c%c\n", author, author >> 8, author >> 16, author >> 24);
+#else
     author = authors[FTBL.shenGetRandomInt32(count)];
     if (FTBL.EVT_GetControllerInput(0, 0) & 4) {
         FTBL.GetCurrentDateTime((DateTime *)&date);
         author = authors[date.day % count];
     }
     FTBL.DebugLogToFileRemoved("Author:%c%c%c%c\n", author, author >> 8, (short)(author >> 16), (int)author >> 24);
+#endif
     if (sapEventData.authorFlags & 1)
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

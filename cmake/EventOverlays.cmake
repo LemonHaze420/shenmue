@@ -3109,6 +3109,15 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     RUNTIME strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
 endif()
 
+if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  shenmue_add_event_overlay(WBBK_WBBK C OPTIONAL TYPE EV3 REFERENCE SCENE/02/WBBK/MPK00.PKF/WBBK.EV3
+    SOURCES s2/areas/wbbk_entry_dc.c s2/areas/wbbk_main_dc.c s2/areas/wbbk_route_dc.c s2/areas/wbbk_voice_dc.c
+      s2/event_queued_dc.c s2/areas/area_wb00.cpp@SHENMUE_AREA_WB00_BOOKS=1
+      s2/areas/area_loop_dc.c@SHENMUE_AREA_LOOP_HAND_POSE_TABLE=1 s2/event_library_tail_dc.c s2/sap_event.cpp@SHENMUE_SAP_DIRECT_AUTHOR=1
+    DEFINES SHENMUE_EVENT_LIBRARY_REVISION=40
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+endif()
+
 if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
   set(_knw0_sources s2/areas/common/et_abort.c s2/event_queued_dc.c s2/event_library_tail_dc.c)
   set(_knw0_library_revision 10)
