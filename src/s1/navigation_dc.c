@@ -82,26 +82,23 @@ void navUpsertRegionTransform(uint32_t previousRegionId, uint32_t regionId, cons
 }
 
 void navUpdateRegionsFromControlPoints() {
-    NavRegion *region;
-    Vector3 player;
     const Vector3 origin = {0.0f, 0.0f, 0.0f};
-    const MapControlData *control;
+    NavCircle circle;
+    Vector3 player;
+    NavRegion *region;
 #if SHENMUE_IS_S1
     PushUnitMatrix();
 #else
     Matrix4x4_Push(nullptr);
     njUnitMatrix(nullptr);
 #endif
-    control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    CHAR_GetLocalPosition(control->ryo, &player);
+    CHAR_GetLocalPosition(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo, &player);
     for (region = g_navRegionListHead; region; region = region->next) {
         uint32_t id;
         uint32_t index;
-        const NavRegionControlPoint *const points = ((const NavRegionControlPoint *)(region->controlPoints.data));
+        const NavRegionControlPoint *point = ((const NavRegionControlPoint *)(region->controlPoints.data));
         id = region->id;
-        for (index = 0; index < ((uint32_t)(region->controlPoints.count)); ++index) {
-            const NavRegionControlPoint *point = &(points[index]);
-            NavCircle circle;
+        for (index = 0; index < ((uint32_t)(region->controlPoints.count)); ++index, ++point) {
             circle.center = point->position;
             circle.radius = point->radius;
             if (IsPointInsideTransformedNavCircle(&origin, 0, &circle, &player))

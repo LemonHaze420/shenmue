@@ -759,16 +759,22 @@ void MEMO_RenderPageText(uint16_t requested) {
     }
 }
 
+static const int16_t kNotebookLineWidths[2] = {17, 9};
+static const char *const kNotebookPadStrings[2] = {" ", "\xa1\xa1"};
+
 void Notebook_PadLine(char *text) {
     int32_t padding;
     int32_t index;
     const int32_t language = GetLoadedSubtitleLanguage();
-    int32_t length = ((int32_t)(strlen(text)));
+    const int32_t width = kNotebookLineWidths[language];
     if (language)
-        length >>= 1;
-    padding = (language ? 9 : 17) - length;
-    for (index = 0; index < padding; ++index)
-        strcat(text, language ? "\xa1\xa1" : " ");
+        padding = width - (strlen(text) >> 1);
+    else
+        padding = width - strlen(text);
+    if (padding) {
+        for (index = 0; index < padding; ++index)
+            strcat(text, kNotebookPadStrings[language]);
+    }
 }
 
 int32_t Notebook_FormatJapaneseLine(char *destination, const char *source) {
@@ -865,7 +871,12 @@ int32_t Notebook_FormatEnglishLine(char *destination, const char *source) {
 }
 
 const char *Notebook_GetLineText(int32_t index) {
-    return GetLoadedSubtitleLanguage() == 0 ? kNotebookEnglishText[index] : kNotebookJapaneseText[index];
+    const char *const *table;
+    if (GetLoadedSubtitleLanguage())
+        table = kNotebookJapaneseText;
+    else
+        table = kNotebookEnglishText;
+    return table[index];
 }
 
 const uint16_t *GetNotebookLineData(int32_t index) {

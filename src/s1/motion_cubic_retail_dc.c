@@ -964,13 +964,13 @@ float MOTN_EvaluateCubicSegment(float time, const MotionSequenceCurveKey *first,
 }
 
 int32_t MOTN_InterpolateTurnMatrices(float amount, Matrix4x4 *output, const Matrix4x4 *source, const Matrix4x4 *active) {
+    Vector3 start;
     Vector3 end;
-    float sine;
+    Vector3 cross;
+    Matrix4x4 unturned;
     float magnitude;
     float cosine;
     int32_t angle;
-    Matrix4x4 unturned;
-    Vector3 start;
     float length;
     start.x = source->rows[0].x;
     start.y = 0.0f;
@@ -988,8 +988,10 @@ int32_t MOTN_InterpolateTurnMatrices(float amount, Matrix4x4 *output, const Matr
         return 0;
     end.x /= length;
     end.z /= length;
-    sine = start.z * end.x - start.x * end.z;
-    magnitude = SHEN_FABS(sine);
+    cross.x = 0.0f;
+    cross.y = start.z * end.x - start.x * end.z;
+    cross.z = 0.0f;
+    magnitude = SHEN_FABS(cross.y);
     cosine = SHEN_FMA(end.x, start.x, start.z * end.z);
 
     if (SHEN_FABS(magnitude) > 1.1920929e-07f) {
@@ -998,26 +1000,26 @@ int32_t MOTN_InterpolateTurnMatrices(float amount, Matrix4x4 *output, const Matr
         angle = 0;
     } else {
         angle = 0x8000;
-        sine = 1.0f;
+        cross.y = 1.0f;
     }
     if (!g_motnNeedsEntityRotation) {
         g_motnCubicAngleDifference = angle;
-        g_motnCubicAngleSine = sine;
+        g_motnCubicAngleSine = cross.y;
     }
     if (angle > 0x4000 && source->rows[1].y * active->rows[1].y < 0.0f)
         angle -= 0x8000;
-    if (g_motnNeedsEntityRotation && g_motnCubicAngleDifference > 0x5000 && g_motnCubicAngleSine * sine < 0.0f)
-        angle -= 0x10000;
-    if (sine < 0.0f)
+    if (g_motnNeedsEntityRotation && g_motnCubicAngleDifference > 0x5000 && g_motnCubicAngleSine * cross.y < 0.0f)
+        angle += -0x10000;
+    if (cross.y < 0.0f)
         angle = -angle;
     Matrix4x4_Push(nullptr);
-    njUnitMatrix(nullptr);
+    UnitCurrentMatrix();
     Matrix4x4_SetViewMatrixFromEuler(0, -angle, 0);
     Matrix4x4_Multiply(source);
 
     GetMatrix(&unturned);
     MOTN_InterpolateMatrices(amount, output, &unturned, active);
-    njUnitMatrix(nullptr);
+    UnitCurrentMatrix();
     Matrix4x4_SetViewMatrixFromEuler(0, ((int32_t)((1.0f - amount) * ((float)(angle)))), 0);
     Matrix4x4_Multiply(output);
     GetMatrix(output);

@@ -349,7 +349,7 @@ void UI_ICSSMainCallback(TaskData *unused) {
         }
         break;
     case 1:
-        if (CollectionGrid_Tick()) {
+        if (((int8_t)(CollectionGrid_Tick()))) {
             g_iconSystemMenuState = 8;
             shenExecuteAICACommand(0x100ab, 0, 0);
         }

@@ -23,10 +23,9 @@ void navRebuildTransformFor(NavRegion *region) {
     const int32_t count = region->anchors.count;
     const NavAnchorPoint *source = ((const NavAnchorPoint *)(region->anchors.data));
     NavAnchorPoint *destination = region->transformedAnchors;
-    Matrix4x4_Push(nullptr);
-    njUnitMatrix(nullptr);
-    njTranslate(nullptr, region->origin.x, region->origin.y, region->origin.z);
-    MATRIX_CALL(RotateAroundY_Wrapper)(((uint16_t)(region->yaw)));
+    PushUnitMatrix();
+    MATRIX_CALL(preTranslate)(region->origin.x, region->origin.y, region->origin.z);
+    MATRIX_CALL(RotateAroundY_Wrapper)(region->yaw);
     for (index = 0; index < count; ++index, ++source, ++destination) {
         Matrix4x4_TransformPoint(((const Vector3 *)(source)), ((Vector3 *)(destination)));
         destination->radius = source->radius;

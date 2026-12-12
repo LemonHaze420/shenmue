@@ -129,7 +129,14 @@ void HND_Allocate(Character *character, const char *left, const char *right, int
     if (!g_handNodePoolPrimary || !g_handCollisionPool)
         return;
 
+#if SHENMUE_IS_S1
+    if (left || right) {
+        strncpy(leftName, left, 15);
+        strncpy(rightName, right, 15);
+    } else {
+#else
     if (!left && !right) {
+#endif
         int32_t tableIndex;
         int32_t index;
         const int32_t name = IMGM_GetSelectedModelName(character);
@@ -147,10 +154,14 @@ void HND_Allocate(Character *character, const char *left, const char *right, int
         strcat(leftName, kHandModelSuffixes[0]);
         strcpy(rightName, g_handMotionTable[tableIndex].name);
         strcat(rightName, kHandModelSuffixes[1]);
+#if SHENMUE_IS_S1
+    }
+#else
     } else {
         strncpy(leftName, left, 15);
         strncpy(rightName, right, 15);
     }
+#endif
     rightName[15] = 0;
     leftName[15] = 0;
     previous = nullptr;
@@ -237,15 +248,11 @@ void HND_Allocate(Character *character, const char *left, const char *right, int
 void HND_Callback(Character *character, void *payload) {
     Matrix4x4 root;
     HandModelWork *const hand = ((HandModelWork *)(payload));
-    if (hand->renderMode <= 0
+    if (hand->renderMode > 0
 #if SHENMUE_IS_S1
-        || hand->motionCacheIndex < 0
+        && hand->motionCacheIndex >= 0
 #endif
     ) {
-        hand->control |= 8U;
-        return;
-    }
-    {
     HandAnimationState *const animation = &hand->animation;
     hand->previousFrameIndex = hand->frameIndex;
     HND_UpdateFingers(hand->frameIndex, animation, ((Matrix4x4 *)(g_handNodePoolPrimary)));
@@ -362,7 +369,9 @@ void HND_Callback(Character *character, void *payload) {
     }
     if (animation->animationFlags && animation->blendFrames < 1)
         hand->control |= 8U;
-}
+    } else {
+        hand->control |= 8U;
+    }
 }
 
 void HND_Cleanup(Character *character, void *payload) {
@@ -695,16 +704,20 @@ void HND_GetJointPosition(HandModelWork *hand, int32_t joint, Vector3 *position)
 void HND_SetJointAngles(HandModelWork *hand, const Vector3i *angles, int16_t blendFrames) {
     HandAnimationState *const animation = &hand->animation;
     Vector3i *delta;
+    const int16_t *index;
     int32_t joint;
     animation->animationFlags = 1;
     delta = animation->targetAngleDeltas;
-    for (joint = 0; joint < 71; ++joint, ++delta) {
+    joint = 71;
+    do {
         delta->z = 0;
         delta->y = 0;
         delta->x = 0;
-    }
+        ++delta;
+    } while (--joint);
+    index = kHandPoseJointIndices;
     for (joint = 0; joint < 19; ++joint, ++angles) {
-        delta = &animation->targetAngleDeltas[kHandPoseJointIndices[joint]];
+        delta = &animation->targetAngleDeltas[*index++];
         delta->x = angles->x;
         delta->y = angles->y;
         delta->z = angles->z;

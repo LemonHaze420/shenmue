@@ -74,54 +74,73 @@ void MOTN_ReadNodePosition(float frame, MotionNodeRuntime *node) {
     float *output;
     const float *root;
     float time;
+    float scale;
     int32_t axis;
     MotnKeyframeChannel *channel = node->translationKeys;
-    if (!channel || !channel->present) {
-        node->effectorPosition.x = node->bindPosition->x;
-        node->effectorPosition.z = node->bindPosition->y;
-        node->effectorPosition.z = node->bindPosition->z;
-        return;
+    if (channel && channel->present) {
+        time = frame * kMotionFrameDuration;
+        axis = 0;
+        output = &node->effectorPosition.x;
+        scale = node->timeScale;
+        root = &g_RootMotionVector.x;
+        sample = g_motnReverse ? MOTN_ReadReverseKeyframe : MOTN_CalculateKeyframeForTime;
+        if (g_motnMirror) {
+            *output = *root - sample(channel, time) * scale;
+            ++axis;
+            ++output;
+            ++channel;
+        }
+        do {
+            *output = root[axis] + sample(channel, time) * scale;
+            ++output;
+            ++channel;
+        } while (++axis < 3);
+    } else {
+        const float *bind = &node->bindPosition->x;
+        output = &node->effectorPosition.x;
+        *output = *bind++;
+        output += 2;
+        *output = *bind++;
+        *output = *bind;
     }
-    time = frame * kMotionFrameDuration;
-    sample = g_motnReverse ? MOTN_ReadReverseKeyframe : MOTN_CalculateKeyframeForTime;
-    output = &node->effectorPosition.x;
-    root = &g_RootMotionVector.x;
-    axis = 0;
-    if (g_motnMirror) {
-        output[0] = root[0] - sample(channel++, time) * node->timeScale;
-        ++axis;
-    }
-    for (; axis < 3; ++axis, ++channel)
-        output[axis] = root[axis] + sample(channel, time) * node->timeScale;
 }
 
 void MOTN_ReadNodeRotation(float frame, MotionNodeRuntime *node) {
     float (*sample)(MotnKeyframeChannel *, float);
     int16_t *output;
     float time;
+    int32_t axis;
     MotnKeyframeChannel *channel = node->rotationKeys;
-    if (!channel) {
-        node->bindEuler.x = ((int16_t)(node->bindEulerSource->x));
-        node->bindEuler.y = ((int16_t)(node->bindEulerSource->y));
-        node->bindEuler.z = ((int16_t)(node->bindEulerSource->z));
-        return;
-    }
-    if (!channel->present)
-        return;
-    time = frame * kMotionFrameDuration;
-    sample = g_motnReverse ? MOTN_ReadReverseKeyframe : MOTN_CalculateKeyframeForTime;
-    output = &node->bindEuler.x;
-    if (g_motnMirror && node->nodeKind != 4) {
-        int32_t axis;
-        const float *const direction = kMotionMirrorDirections[node->nodeKind];
-        for (axis = 0; axis < 3; ++axis, ++channel) {
-            const float angle = sample(channel, time) * 65536.0f;
-            output[axis] = ((int16_t)(((int32_t)(angle * direction[axis] - direction[axis + 3] * 65536.0f))));
+    if (channel) {
+        if (channel->present) {
+            time = frame * kMotionFrameDuration;
+            axis = 0;
+            output = &node->bindEuler.x;
+            sample = g_motnReverse ? MOTN_ReadReverseKeyframe : MOTN_CalculateKeyframeForTime;
+            if (g_motnMirror && node->nodeKind != 4) {
+                const float *direction = kMotionMirrorDirections[node->nodeKind];
+                do {
+                    *output = (int16_t)(int32_t)(sample(channel, time) * 65536.0f * *direction - direction[3] * 65536.0f);
+                    ++output;
+                    ++direction;
+                    ++channel;
+                } while (++axis < 3);
+            } else {
+                do {
+                    *output = (int16_t)(int32_t)(sample(channel, time) * 65536.0f);
+                    ++output;
+                    ++channel;
+                } while (++axis < 3);
+            }
         }
     } else {
-        int32_t axis;
-        for (axis = 0; axis < 3; ++axis, ++channel)
-            output[axis] = ((int16_t)(((int32_t)(sample(channel, time) * 65536.0f))));
+        const int32_t *bind = &node->bindEulerSource->x;
+        output = &node->bindEuler.x;
+        *output = (int16_t)*bind++;
+        ++output;
+        *output = (int16_t)*bind++;
+        ++output;
+        *output = (int16_t)*bind;
     }
 }
 

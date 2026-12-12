@@ -80,9 +80,10 @@ int32_t InterpolatePresentedFcvKey(float *output, float time, int32_t count, con
         *output = values[0];
         return -1;
     }
-    index = 1;
-    while (index < count && !(times[index] > time))
-        ++index;
+    for (index = 1; index < count; ++index) {
+        if (times[index] > time)
+            break;
+    }
     if (index == count) {
         *output = values[count - 1];
         return 0;

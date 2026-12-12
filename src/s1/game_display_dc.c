@@ -79,16 +79,11 @@ void GAME_Callback(Character *character, void *payload) {
 }
 
 void GAME_Allocate(Character *character) {
-    Mt5Object *previous;
-    Mt5Object *node;
     GameDisplayWork *work;
-#if SHENMUE_IS_S1
     Mt5Object *root;
-#endif
-#if SHENMUE_IS_S1
-#else
-    Mt5Object *root;
-#endif
+    Mt5Object *node;
+    Mt5Object *found;
+    Mt5Object *previous;
     if (GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_GAME)))
         return;
     work = ((GameDisplayWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_GAME), sizeof(GameDisplayWork), GAME_Callback)));
@@ -103,19 +98,24 @@ void GAME_Allocate(Character *character) {
 #else
     root = ((Mt5Object *)(character->attachmentControl));
 #endif
+    found = nullptr;
     previous = nullptr;
-    node = root ? root->child : nullptr;
-    while (node && node->kind != 255) {
-        previous = node;
-        node = node->sibling;
+    if (root) {
+        for (node = root->child; node; node = node->sibling) {
+            if (node->kind == 255) {
+                found = node;
+                break;
+            }
+            previous = node;
+        }
     }
-    work->model = node;
-    if (node) {
+    work->model = found;
+    if (found) {
         if (previous)
-            previous->sibling = node->sibling;
+            previous->sibling = found->sibling;
         else
-            root->child = node->sibling;
-        node->sibling = nullptr;
+            root->child = found->sibling;
+        found->sibling = nullptr;
     }
 }
 

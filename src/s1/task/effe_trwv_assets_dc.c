@@ -13,7 +13,16 @@
 
 TrwvRippleList g_trwvRipples = SHEN_ZERO;
 
-static void RippleRest(TrwvRippleRecord *record);
+static void RippleRest(TrwvRippleRecord *record) {
+    record->alpha = 5;
+}
+
+static void RippleFall(TrwvRippleRecord *record);
+
+static void RippleFallHalfRate(TrwvRippleRecord *record) {
+    if (!(g_trwvRippleFrame & 1))
+        RippleFall(record);
+}
 
 static void RippleFall(TrwvRippleRecord *record) {
     const int32_t alpha = record->alpha - record->step;
@@ -23,11 +32,6 @@ static void RippleFall(TrwvRippleRecord *record) {
         record->alpha = 5;
         record->handler = RippleRest;
     }
-}
-
-static void RippleFallHalfRate(TrwvRippleRecord *record) {
-    if (!(g_trwvRippleFrame & 1))
-        RippleFall(record);
 }
 
 static void RippleSelectFall(TrwvRippleRecord *record) {
@@ -97,10 +101,6 @@ void TRWV_InitRippleRecords(TrwvRippleList *list, TrwvRippleRecord *records, flo
             records->handler = g_trwvActiveRipples->initialHandler;
         }
     }
-}
-
-static void RippleRest(TrwvRippleRecord *record) {
-    record->alpha = 5;
 }
 
 int32_t TRWV_LoadRippleModel(int32_t index, const char *textureDirectory, const char *textureFilename, const char *modelDirectory, const char *modelFilename) {

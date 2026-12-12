@@ -38,6 +38,37 @@ void Script_SetFogEnabled(ScenarioContext *context, void *params) {
     SetFogMode(enabled);
 }
 
+#if SHENMUE_IS_S1
+void Script_SetFogFlags(ScenarioContext *context, void *params) {
+    const uint32_t *words = ((const uint32_t *)(params));
+    switch (*words++) {
+    case 0:
+        SCRL_SetCloudCornerColour(((const uint32_t *)(*words))[0], 0);
+        SCRL_SetCloudCornerColour(((const uint32_t *)(*words))[1], 1);
+        SCRL_SetCloudCornerColour(((const uint32_t *)(*words))[2], 2);
+        SCRL_SetCloudCornerColour(((const uint32_t *)(*words))[3], 3);
+        break;
+    case 1:
+        ((uint32_t *)(*words))[0] = SCRL_GetCloudCornerColour(0);
+        ((uint32_t *)(*words))[1] = SCRL_GetCloudCornerColour(1);
+        ((uint32_t *)(*words))[2] = SCRL_GetCloudCornerColour(2);
+        ((uint32_t *)(*words))[3] = SCRL_GetCloudCornerColour(3);
+        break;
+    case 2:
+        SCRL_SetOverrideClearColour(*words);
+        break;
+    case 3:
+        SCEN_WriteAccumulatorWord(context, SCRL_GetOverrideClearColour());
+        break;
+    case 4:
+        SCRL_SetShouldOverrideClearColour(*words);
+        break;
+    case 5:
+        SCEN_WriteAccumulatorWord(context, SCRL_GetShouldOverrideClearColour());
+        break;
+    }
+}
+#else
 void Script_SetFogFlags(ScenarioContext *context, void *params) {
     const uint32_t *const words = ((const uint32_t *)(params));
     switch (words[0]) {
@@ -62,5 +93,6 @@ void Script_SetFogFlags(ScenarioContext *context, void *params) {
         break;
     }
 }
+#endif
 
 #endif

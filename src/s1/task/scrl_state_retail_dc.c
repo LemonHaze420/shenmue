@@ -62,6 +62,22 @@ int32_t SCRL_ReadEntryOverride(const void *chunk) {
     return 0;
 }
 
+#pragma inline(SCRL_ResetPacket)
+static void SCRL_ResetPacket(OriginalStrip *strip) {
+    float *uv;
+    strip->corner0 = 0xffffffffU;
+    strip->vertexCount = 0;
+    uv = &strip->normalizedY1;
+    uv[1] = 0.0f;
+    uv[0] = 0.0f;
+    uv = &strip->normalizedY2;
+    uv[1] = 1.0f;
+    uv[0] = 1.0f;
+    strip->normalizedY3 = 0.0f;
+    strip->flags |= 0x400U;
+    strip->flags |= 8U;
+}
+
 void ReadSCRL(void *mapInfo) {
     int32_t skyNumber;
     int32_t segment;
@@ -83,21 +99,23 @@ void ReadSCRL(void *mapInfo) {
         SCRL_ReadSprite(directory, filename);
     }
     g_bSkyEnabled = 1;
-    for (segment = 0; segment < 4; ++segment) {
+    segment = 0;
+    do {
         g_skyPackets[segment].flags = 0;
-        ResetSkyPacket(&(g_skyPackets[segment]));
+        SCRL_ResetPacket(&(g_skyPackets[segment]));
         g_skyIncomingPackets[segment].flags = 0;
-        ResetSkyPacket(&(g_skyIncomingPackets[segment]));
+        SCRL_ResetPacket(&(g_skyIncomingPackets[segment]));
         g_skyCloudPackets[segment].flags = 0;
-        ResetSkyPacket(&(g_skyCloudPackets[segment]));
+        SCRL_ResetPacket(&(g_skyCloudPackets[segment]));
         g_skyPackets[segment].normalizedX3 = 0.98999995f;
         g_skyIncomingPackets[segment].normalizedX3 = 0.98999995f;
-    }
-    for (segment = 0; segment < 4; ++segment) {
+    } while (++segment < 4);
+    segment = 0;
+    do {
         g_skyUpperPackets[segment].flags = 0;
-        ResetSkyPacket(&(g_skyUpperPackets[segment]));
+        SCRL_ResetPacket(&(g_skyUpperPackets[segment]));
         g_skyIncomingUpperPackets[segment].flags = 0;
-        ResetSkyPacket(&(g_skyIncomingUpperPackets[segment]));
+        SCRL_ResetPacket(&(g_skyIncomingUpperPackets[segment]));
         g_skyUpperPackets[segment].normalizedX3 = 0.0f;
         g_skyUpperPackets[segment].normalizedY1 = 0.0f;
         g_skyUpperPackets[segment].normalizedY2 = 1.0f;
@@ -106,15 +124,23 @@ void ReadSCRL(void *mapInfo) {
         g_skyIncomingUpperPackets[segment].normalizedY1 = 0.0f;
         g_skyIncomingUpperPackets[segment].normalizedY2 = 1.0f;
         g_skyIncomingUpperPackets[segment].normalizedX2 = 9.0f;
-    }
+    } while (++segment < 4);
 }
 
 void SCRL_SetVerticalOffset(int16_t offset) {
     g_spriteVerticalOffset = offset;
 }
 
+int32_t SCRL_GetVerticalOffset() {
+    return g_spriteVerticalOffset;
+}
+
 void SCRL_SetHorizontalOffset(int16_t offset) {
     g_spriteHorizontalOffset = offset;
+}
+
+int32_t SCRL_GetHorizontalOffset() {
+    return g_spriteHorizontalOffset;
 }
 
 void SCRL_CopyCurrentTextureNames(const char *path, const char *file) {
@@ -179,7 +205,7 @@ void LoadSCR(void *data, const char *name, int32_t slot) {
         if (g_skySpriteLoaded[slot] == 1)
             HLib_FreeTaskDataDefault(g_skySpriteData[slot]);
 
-        strcpy(path, kSkySpriteDirectory);
+        strcpy(path, "sprite");
         strcpy(file, name);
         g_skySpriteData[slot] = ((TaskData *)(data));
         g_skySpriteLoaded[slot] = 1;
@@ -201,6 +227,27 @@ void LoadSCRL(void *data, const char *name) {
 
 void SCRL_SetCloudCornerColour(uint32_t colour, int32_t corner) {
     g_cloudXY[corner] = colour;
+}
+
+uint32_t SCRL_GetCloudCornerColour(int32_t corner) {
+    return g_cloudXY[corner];
+}
+
+void SCRL_SetOverrideClearColour(uint32_t colour) {
+    g_shouldOverrideClearColour = 1;
+    g_overrideClearColour = colour;
+}
+
+uint32_t SCRL_GetOverrideClearColour() {
+    return g_overrideClearColour;
+}
+
+void SCRL_SetShouldOverrideClearColour(uint32_t enabled) {
+    g_shouldOverrideClearColour = enabled;
+}
+
+uint32_t SCRL_GetShouldOverrideClearColour() {
+    return g_shouldOverrideClearColour;
 }
 
 char g_scrollRequestPath[24] = SHEN_ZERO;

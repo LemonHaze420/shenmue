@@ -10,33 +10,37 @@ HandFingerProbe g_handFingerProbes[5];
 int16_t g_handGripProbeIndex;
 
 void HND_TransformJointOutputs(const Matrix4x4 *root, Vector3 *positions, Matrix4x4 *extraMatrices, const HandFingerNode *hierarchy) {
-    int32_t index;
+    int32_t count = 71;
+    const int8_t *joints = &hierarchy->jointIndex;
     const Matrix4x4 *matrix = ((const Matrix4x4 *)(g_handNodePoolPrimary));
-    for (index = 0; index < 71; ++index, ++positions, ++hierarchy, ++matrix) {
+    do {
         int32_t joint;
-        int32_t probeIndex;
+        int32_t index;
         MATRIX_CALL(preTranslate)(positions->x, positions->y, positions->z);
-        GetTranslation(positions);
+        GetTranslation(positions++);
         LoadMatrix(root);
-        joint = hierarchy->jointIndex;
+        joint = *joints++;
         MATRIX_CALL(Multiply)(matrix);
-        if (extraMatrices && kHandJointMatrixIndices[joint] >= 0)
-            GetMatrix(extraMatrices + kHandJointMatrixIndices[joint]);
-        probeIndex = kHandJointProbeIndices[joint];
-        if (probeIndex >= 0) {
-            const HandFingerProbe *const authored = &kHandFingerProbes[probeIndex];
-            HandFingerProbe *const probe = &g_handFingerProbes[probeIndex];
+        if (extraMatrices && (index = kHandJointMatrixIndices[joint]) >= 0)
+            GetMatrix(extraMatrices + index);
+        index = kHandJointProbeIndices[joint];
+        if (index >= 0) {
+            const HandProbePoint *authored = &kHandFingerProbes[index].start;
+            HandProbePoint *probe = &g_handFingerProbes[index].start;
             Matrix4x4_Push(nullptr);
-            MATRIX_CALL(preTranslate)(authored->start.position.x, authored->start.position.y, authored->start.position.z);
-            GetTranslation(&probe->start.position);
-            probe->start.radius = authored->start.radius;
+            MATRIX_CALL(preTranslate)(authored->position.x, authored->position.y, authored->position.z);
+            GetTranslation(&probe->position);
+            probe->radius = authored->radius;
+            ++authored;
+            ++probe;
             MATRIX_CALL(Pop)(1);
-            MATRIX_CALL(preTranslate)(authored->end.position.x, authored->end.position.y, authored->end.position.z);
-            GetTranslation(&probe->end.position);
-            probe->end.radius = authored->end.radius;
+            MATRIX_CALL(preTranslate)(authored->position.x, authored->position.y, authored->position.z);
+            GetTranslation(&probe->position);
+            probe->radius = authored->radius;
         }
         LoadMatrix(root);
-    }
+        ++matrix;
+    } while (--count);
 }
 
 void HND_CaptureRootTransform(Character *character, HandModelWork *hand) {

@@ -86,6 +86,11 @@ extern float g_skyScrollY;
 extern uint32_t g_cloudXY[4];
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 void SCRL_SetCloudCornerColour(uint32_t colour, int32_t corner);
+uint32_t SCRL_GetCloudCornerColour(int32_t corner);
+void SCRL_SetOverrideClearColour(uint32_t colour);
+uint32_t SCRL_GetOverrideClearColour();
+void SCRL_SetShouldOverrideClearColour(uint32_t enabled);
+uint32_t SCRL_GetShouldOverrideClearColour();
 #endif
 extern int32_t g_bSkyEnabled;
 

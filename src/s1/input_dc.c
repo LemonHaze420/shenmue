@@ -33,26 +33,37 @@ uint32_t g_peripheralPublishBegin = 0;
 uint32_t g_peripheralPublishEnd = 0;
 
 void ExecutePeripheralServer() {
-    size_t index;
+    const uint32_t *port;
+    int32_t index;
+    PackedPeripheralState *packed;
+    uint16_t *previous;
     ++g_peripheralServerCount;
     pdExecPeripheralServer();
     g_peripheralPublishBegin = *((volatile uint32_t *)(kPeripheralProfileCounterRegister));
-    for (index = 0; index < 4; ++index) {
-        PackedPeripheralState *packed;
-        const PDS_PERIPHERAL *peripheral = &(*pdGetPeripheral(g_peripheralControllerPorts[index]));
-        packed = &(g_packedPeripheralState[index]);
-        packed->previousHeld = g_previousPeripheralButtons[index];
-        packed->held = ((uint16_t)((peripheral->on << 8) | ((peripheral->on & 0xffffU) >> 8)));
-        packed->pressed = ((uint16_t)((peripheral->press << 8) | ((peripheral->press & 0xffffU) >> 8)));
-        packed->released = ((uint16_t)((peripheral->release << 8) | ((peripheral->release & 0xffffU) >> 8)));
+    packed = g_packedPeripheralState;
+    previous = g_previousPeripheralButtons;
+    port = g_peripheralControllerPorts;
+    index = 0;
+    do {
+        const PDS_PERIPHERAL *peripheral = pdGetPeripheral(*port++);
+        uint16_t value;
+        packed->previousHeld = *previous;
+        value = (uint16_t)(peripheral->on);
+        packed->held = (uint16_t)(((value << 8) & 0xff00) | ((value >> 8) & 0xff));
+        value = (uint16_t)(peripheral->press);
+        packed->pressed = (uint16_t)(((value << 8) & 0xff00) | ((value >> 8) & 0xff));
+        value = (uint16_t)(peripheral->release);
+        packed->released = (uint16_t)(((value << 8) & 0xff00) | ((value >> 8) & 0xff));
         packed->rightTrigger = ((uint8_t)(peripheral->r));
         packed->leftTrigger = ((uint8_t)(peripheral->l));
         packed->leftStickX = ((uint8_t)(peripheral->x1));
         packed->leftStickY = ((uint8_t)(peripheral->y1));
         packed->rightStickX = ((uint8_t)(peripheral->x2));
         packed->rightStickY = ((uint8_t)(peripheral->y2));
-        g_previousPeripheralButtons[index] = packed->held;
-    }
+        *previous = packed->held;
+        ++packed;
+        ++previous;
+    } while (++index < 4);
     g_peripheralPublishEnd = *((volatile uint32_t *)(kPeripheralProfileCounterRegister));
 }
 

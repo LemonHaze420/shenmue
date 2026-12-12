@@ -117,6 +117,24 @@ void shenInitDefaultCassetteInventory() {
     g_batteryLives[1] = 28800;
 }
 
+void SetSettingsFlagBit0(uint8_t enabled) {
+    if (!enabled)
+        g_playerStats.settingsFlags &= ~1U;
+    else
+        g_playerStats.settingsFlags |= 1U;
+}
+
+int32_t GetSettingsFlagBit0() {
+    return ((uint8_t *)(&g_playerStats.settingsFlags))[0] & 1;
+}
+
+void SetVoicePlaybackEnabled(uint8_t enabled) {
+    if (!enabled)
+        g_playerStats.settingsFlags &= ~2U;
+    else
+        g_playerStats.settingsFlags |= 2U;
+}
+
 uint32_t GetVoicePlaybackEnabled() {
     uint32_t enabled = (g_playerStats.settingsFlags & 2U) >> 1U;
     if (g_sceneId == 1 && g_areaId == SHEN_NAME_VALUE(AREA_OP02))
