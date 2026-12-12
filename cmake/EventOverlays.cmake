@@ -947,6 +947,21 @@ shenmue_add_event_overlay(QKBT_SFLU ${_event_c} TYPE EV3 REFERENCE SCENE/03/QKBT
   s2/areas/common/et_plural_control.c ${_event_area_loop_poses} s2/areas/common/et_street_debug.c@SHENMUE_STREET_FIGHT_PACKAGE=QKBT
   s2/areas/common/src/et_street.c@SHENMUE_STREET_FIGHT_PACKAGE=QKBT s2/areas/area_sflu.cpp@SHENMUE_EVENT_SFLU_TRAINING=1
   RUNTIME ${_event_library_runtime} vsprintf memchr strlen sdivsi3_i4 udivsi3_i4 OPTIONS -fno-math-errno)
+if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_wbss_defines SHENMUE_EVENT_DEBUG_GAMEJAM=1 SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_SAP_COPY_NAMES=1)
+  set(_wbss_common)
+  set(_wbss_runtime strcat strcpy vsprintf memchr memcpy strlen)
+else()
+  set(_wbss_defines SHENMUE_SAP_DIRECT_AUTHOR=1)
+  set(_wbss_common wbssAreaIndex:4)
+  set(_wbss_runtime memcpy strcat strcpy vsprintf memchr strlen)
+endif()
+shenmue_add_event_overlay(WB01_WBSS C OPTIONAL TYPE EV2 REFERENCE SCENE/01/WB01/SUS2.PKF/WBSS.EV2
+  SOURCES s2/areas/wbss_fire_dc.c s2/areas/wbss_event_dc.c s2/areas/wbss_lock_dc.c s2/event_debug_dc.c s2/event_queued_dc.c
+    s2/areas/common/src/et_bunbu.c ${_event_area_loop_poses} s2/areas/wbss_walls_dc.c s2/event_library_tail_dc.c s2/sap_event.cpp s2/sk_event_dc.c
+  COMMON_ORDER fireFrame:4 wbssSelection:8 ${_wbss_common} wbssPreviousSmoke:12 wbssSmoke:4
+  DEFINES ${_wbss_defines}
+  RUNTIME ${_wbss_runtime} fixunssfsi sdivsi3_i4 udivsi3_i4)
 shenmue_add_event_overlay(WB00_WBSR ${_event_c} TYPE EV2 REFERENCE SCENE/02/WB00/WBSR.EV2 ENTRY s2/areas/area_wbsr.cpp
   SOURCES s2/areas/area_wbsr.cpp ${_event_library} s2/areas/common/src/et_bunbu.c ${_event_library_tail}
   RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)

@@ -24,23 +24,7 @@ Vector3 smokePositions[] = {
     {336.04730224609375f, 129.49710083007812f, 238.885498046875f},
 #endif
 };
-struct WB01CharacterValue {
-    shen_name name;
-    float value;
-};
-struct WB01CharacterValue fieldCharacterValues[] = {
-    {SHEN_NAME4('F', 'R', '0', '0'), 2.0f}, {SHEN_NAME4('F', 'R', '0', '1'), 2.0f}, {SHEN_NAME4('F', 'R', '0', '2'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', '3'), 1.0f}, {SHEN_NAME4('F', 'R', '0', '4'), 1.0f}, {SHEN_NAME4('F', 'R', '0', '5'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', '6'), 1.0f}, {SHEN_NAME4('F', 'R', '0', '7'), 1.0f}, {SHEN_NAME4('F', 'R', '0', '8'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', '9'), 1.0f}, {SHEN_NAME4('F', 'R', '0', 'A'), 1.0f}, {SHEN_NAME4('F', 'R', '0', 'B'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', 'C'), 1.0f}, {SHEN_NAME4('F', 'R', '0', 'D'), 1.0f}, {SHEN_NAME4('F', 'R', '0', 'E'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', 'F'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '0'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '1'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', '2'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '3'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '4'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', '5'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '6'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '7'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', '8'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '9'), 1.0f}, {SHEN_NAME4('F', 'R', '1', 'A'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', 'B'), 1.0f}, {SHEN_NAME4('F', 'R', '1', 'C'), 1.0f}, {SHEN_NAME4('F', 'R', '1', 'D'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', 'E'), 1.0f}, {SHEN_NAME4('F', 'R', '1', 'F'), 1.0f}, {SHEN_NAME4('F', 'R', '2', '0'), 1.0f},
-    {SHEN_NAME4('F', 'R', '2', '1'), 1.0f}, {SHEN_NAME4('F', 'R', '2', '2'), 1.0f}, {0, 0.0f}};
+#include "wb01_fire_values.inc"
 #endif
 #else
 #include "s2/areas/area_wb01.hpp"
@@ -410,56 +394,7 @@ void InitializeSmoke()
 }
 #endif
 #if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-short GetWarehouseInput(short pad, short button);
-
-void WB01UpdateFire(void) {
-    Vector3i rotation;
-    int i;
-    float multiplier;
-    fireFrame = (fireFrame + 1) % 24;
-    rotation.x = 0;
-    rotation.z = 0;
-    for (i = 0; fieldCharacterValues[i].name; i++) {
-        float transparency = FTBL.GetRandomNumberInRange(0.5f) + 0.5f;
-        FTBL.SetScenarioCharacterTransparency(fieldCharacterValues[i].name, transparency);
-    }
-    if (GetWarehouseInput(1, 0)) {
-        multiplier = (float)GetWarehouseInput(1, 0) * 0.0078125f + 1.0f;
-        FTBL.SetDebugScreenTextPosition(1, 6);
-        FTBL.DebugLogToScreen("Scale:%4.2f", multiplier);
-        for (i = 0; fieldCharacterValues[i].name; i++) {
-            Vector3 scale;
-            scale.x = fieldCharacterValues[i].value * multiplier;
-            scale.y = scale.z = scale.x;
-            FTBL.mtwkSetMotionworkScale3(fieldCharacterValues[i].name, &scale);
-        }
-    }
-}
-
-void WB01ResetFire(void) {
-    int i;
-    Vector3 scale;
-    for (i = 0; fieldCharacterValues[i].name; i++) {
-        scale.x = fieldCharacterValues[i].value;
-        scale.z = scale.y = scale.x;
-        FTBL.mtwkSetMotionworkScale3(fieldCharacterValues[i].name, &scale);
-    }
-}
-
-void WB01ControllerDebug(void) {
-    int user;
-    if (FTBL.EVT_GetControllerInput(1, 0) == 1024) {
-        FTBL.SetDebugScreenTextPosition(0, 6);
-        for (user = 0; user < 3; user++) {
-            FTBL.DebugLogToScreen("R:%3d ", FTBL.EVT_GetControllerInput(user + 1, 3));
-            FTBL.DebugLogToScreen("L:%3d ", FTBL.EVT_GetControllerInput(user + 1, 4));
-            FTBL.DebugLogToScreen("H:%3d ", FTBL.EVT_GetControllerInput(user + 1, 5));
-            FTBL.DebugLogToScreen("V:%3d ", FTBL.EVT_GetControllerInput(user + 1, 6));
-            FTBL.DebugLogToScreen("X:%3d ", FTBL.EVT_GetControllerInput(user + 1, 8));
-            FTBL.DebugLogToScreen("Y:%3d \n", FTBL.EVT_GetControllerInput(user + 1, 9));
-        }
-    }
-}
+#include "wb01_fire.inc"
 #endif
 #if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace

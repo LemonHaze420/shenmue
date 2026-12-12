@@ -2,7 +2,7 @@
 #include "s2/sap_event.hpp"
 #if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/event_queued_dc.h"
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_SAP_BORROWED_NAMES)
 SapEventData sapEventData;
 #else
 SapEventData sapEventData = {0};
@@ -27,7 +27,7 @@ SapEventData sapEventData{};
 #endif
 
 #if defined(SHENMUE_EVENT_OVERLAY)
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !defined(SHENMUE_SAP_BORROWED_NAMES)
 void CopySapString(char *destination, const char *source) {
     if (source)
         while (*source)
@@ -71,7 +71,7 @@ void SelectSapAuthor(const shen_name *authors, int count, HLibTaskCallback next,
 #endif
     if (sapEventData.authorFlags & 1)
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !defined(SHENMUE_SAP_BORROWED_NAMES)
     if (sapEventData.authorFlags & 128)
         FTBL.EV_spmBeginSampleExecute(0);
 #endif
@@ -90,7 +90,7 @@ void SapAuthorWaitCallback(void *data) {
     if (frame == FTBL.EV_authSceneCtrl(-5) - 31) {
         if (sapEventData.authorFlags & 2)
             FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !defined(SHENMUE_SAP_BORROWED_NAMES)
         if (sapEventData.authorFlags & 256)
             FTBL.spmFadeOut(0);
 #endif
@@ -113,7 +113,7 @@ void SapAuthorWaitCallback(void *data) {
 void InitializeSapAuthorEvent(const char *authorBank, const char *package, const shen_name *characters, HLibTaskCallback next) {
 
     int i;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_SAP_BORROWED_NAMES)
     sapEventData.nextCallback = next;
     sapEventData.authorBank = authorBank;
     sapEventData.packageName = package;
@@ -139,7 +139,7 @@ void InitializeSapAuthorEvent(const char *authorBank, const char *package, const
         sapEventData.pendingMask |= 2U << i;
         FTBL.CheckWarmStartNpcRoute(sapEventData.characters[i]);
     }
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_SAP_BORROWED_NAMES)
     if (sapEventData.packageName) {
 #else
     if (sapEventData.packageName[0]) {
@@ -210,7 +210,7 @@ void SapPackageWaitCallback(void *taskData) {
     if ((sapEventData.pendingMask & 1) && !FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0))
         sapEventData.pendingMask &= ~1;
     for (i = 0; sapEventData.characters[i]; ++i) {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_SAP_BORROWED_NAMES)
         if ((sapEventData.pendingMask & (2U << i)) && FTBL.ForceLoadNpc(sapEventData.characters[i]))
             sapEventData.pendingMask &= ~(2U << i);
 #else
@@ -251,7 +251,7 @@ void SapPackageWaitCallback(void *taskData) {
 void ReleaseSapAuthorEvent(void) {
     int i;
     FTBL.DebugLogToFileRemoved("sap:PackRelease\n");
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_SAP_BORROWED_NAMES)
     if (sapEventData.packageName)
 #else
     if (sapEventData.packageName[0])
@@ -261,7 +261,7 @@ void ReleaseSapAuthorEvent(void) {
         FTBL.npcFree(sapEventData.characters[i]);
         FTBL.npcLockUnlock(sapEventData.characters[i]);
     }
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_SAP_BORROWED_NAMES)
     if (sapEventData.authorBank)
 #else
     if (sapEventData.authorBank[0])
@@ -306,7 +306,7 @@ void ResetSapAuthorCharacter(shen_name character) {
 }
 
 #if defined(SHENMUE_EVENT_OVERLAY)
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_EVENT_SAP_RESTORE_CHARACTER)
+#if !defined(SHENMUE_SAP_BORROWED_NAMES) || defined(SHENMUE_EVENT_SAP_RESTORE_CHARACTER)
 void RestoreSapAuthorCharacter(shen_name character) {
     FTBL.EV_SetCharaControllerFlags(character, 1, 1);
     FTBL.EV_SetCharacterAlphaEnabled(character, 1);
