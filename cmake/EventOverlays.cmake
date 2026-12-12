@@ -1426,6 +1426,19 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" OR SHENMUE_DC_EVENT_TARGET STREQUAL 
       s2/areas/common/et_setgamble.c
     RUNTIME atof memcpy memset sprintf strcat strcmp strcpy strlen strtod vsprintf infinity ctype_ ctype memchr movstr_i4 sdivsi3_i4 udivsi3_i4)
 
+  shenmue_add_event_overlay(PACK_Q100 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/Q100/MPK00.PKF/Q100.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/Q100/src/et_main.c s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/event_library_tail_dc.c
+      s2/areas/common/src/et_pati.c@SHENMUE_ET_PATI_PROPS=1 s2/areas/area_entities.cpp s2/areas/common/et_setgamble.c
+      s2/areas/common/src/et_street.c s2/areas/common/src/et_street_watch.c s2/areas/common/src/et_sfio.c
+    DEFINES SHENMUE_EVENT_SIZE_OPTIMIZED=1 SHENMUE_STREET_FIGHT_PACKAGE=QSFF SHENMUE_STREET_WATCH_AREA=STREET_WATCH_Q100
+      SHENMUE_STREET_WATCH_LIBRARY=2
+    OPTIONS -Os -fno-math-errno
+    COMMON_ORDER areaFlags:4 areaHeldItemRestorePending:4 streetWatchInitialized:4 streetWatchParented:4 streetWatchSelection:24
+      streetWatchRestart:4 errno:4 streetFightSkipWaitWork:24
+    RUNTIME atof memcpy memset sprintf strcat strcmp strcpy strlen strtod vsprintf infinity ctype_ ctype memchr movstr_i4 sdivsi3_i4 udivsi3_i4)
+
   shenmue_add_event_overlay(PACK_QA00 C OPTIONAL TYPE EV1
     REFERENCE SCENE/03/QA00/MPK00.PKF/QA00.EV1
     ENTRY s2/areas/common/src/et_areabase.c

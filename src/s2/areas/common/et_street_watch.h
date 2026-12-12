@@ -13,6 +13,7 @@
 #define STREET_WATCH_QJBT 8
 #define STREET_WATCH_QLBT 9
 #define STREET_WATCH_QSFF 10
+#define STREET_WATCH_Q100 11
 
 #if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFA
 #define WATCH_FIGHTER SHEN_NAME4('K', 'Z', 'N', '_')
@@ -217,7 +218,11 @@
 #define WATCH_ROOFTOP_CENTRE                                                                                                                                   \
     { 229.55f, 83.91f, 129.0f }
 #define WATCH_AREA "QLBT"
-#elif SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFF
+#elif SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFF || SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+#define WATCH_SECOND_FIGHTER SHEN_NAME4('K', 'Z', 'N', '_')
+#define WATCH_SECOND_PARTNER SHEN_NAME4('S', 'F', 'B', '_')
+#endif
 #define WATCH_FIGHTER SHEN_NAME4('O', 'X', 'O', '_')
 #define WATCH_PARTNER SHEN_NAME4('S', 'F', 'A', '_')
 #define WATCH_ANNOUNCER SHEN_NAME4('C', 'H', 'N', '_')

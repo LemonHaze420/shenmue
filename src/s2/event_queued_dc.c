@@ -70,8 +70,14 @@ void EVT_AT_SetCam(int camera, shen_name eye, shen_name target, int context, int
 #if !defined(SHENMUE_EVENT_LIBRARY_PATI)
 void EVT_AT_SetCamRot_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventSetCameraRotation *p __asm__("r8") = (EventSetCameraRotation *)data;
+    register float *x __asm__("r2") = &p->x;
+    FTBL.camCtrlSetRotationXYZ(*x, p->y, p->duration);
+#else
     EventSetCameraRotation *p = (EventSetCameraRotation *)data;
     FTBL.camCtrlSetRotationXYZ(p->x, p->y, p->duration);
+#endif
     if (p->cleanup)
         FTBL.HLib_DestroyCurrentTask();
 }
@@ -101,7 +107,11 @@ void EVT_AT_SetCamRot(float x, float y, float duration, int delay)
 
 void EVT_AT_SetMot_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventSetMotion *p __asm__("r10") = (EventSetMotion *)data;
+#else
     EventSetMotion *p = (EventSetMotion *)data;
+#endif
     if (!(p->flags & 0x80000000U)) {
         if (p->flags & 0x40000000U)
             FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(p->character), 71, 0, 0);
@@ -262,7 +272,11 @@ void EVT_AT_SetAng(shen_name character, shen_name parent, float x, float y, floa
 
 void EVT_AT_SetAngY_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventSetAngle *p __asm__("r9") = (EventSetAngle *)data;
+#else
     EventSetAngle *p = (EventSetAngle *)data;
+#endif
     Vector3i rotation;
     if (p->character == p->parent) {
         FTBL.GetScenarioCharacterEulerAngles(p->character, &rotation, 0);
@@ -305,6 +319,21 @@ void EVT_AT_SetAngY(shen_name character, shen_name parent, float degrees, int de
 
 void EVT_AT_SetPosAng_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventSetPositionAngle *p __asm__("r12") = (EventSetPositionAngle *)data;
+    Vector3 position;
+    Vector3i rotation;
+    shen_name character = p->character;
+    if (character == p->parent) {
+        register unsigned int world __asm__("r8") = 0x40000000;
+        FTBL.GetCharaPosition(p->character, 0xffffffffU, &position, world);
+        FTBL.GetScenarioCharacterEulerAngles(p->character, &rotation, world);
+        {
+            register Vector3 *positionOffset __asm__("r8") = &p->position;
+            FTBL.ApplyScenarioTranslationAndRotation(&position, &rotation, positionOffset);
+            FTBL.EV_AT_SetPos(p->character, 0x78000000, positionOffset);
+        }
+#else
     EventSetPositionAngle *p = (EventSetPositionAngle *)data;
     Vector3 position;
     Vector3i rotation;
@@ -313,6 +342,7 @@ void EVT_AT_SetPosAng_Callback(void *data)
         FTBL.GetScenarioCharacterEulerAngles(p->character, &rotation, 0x40000000);
         FTBL.ApplyScenarioTranslationAndRotation(&position, &rotation, &p->position);
         FTBL.EV_AT_SetPos(p->character, 0x78000000, &p->position);
+#endif
         FTBL.GetScenarioCharacterEulerAngles(p->character, &rotation, 0);
         rotation.y += (unsigned short)(p->degrees * 8192.0f / 45.0f);
         FTBL.EV_AT_SetAngY_0(p->character, 0x38000000, &rotation, 0);
@@ -321,10 +351,21 @@ void EVT_AT_SetPosAng_Callback(void *data)
         rotation.x = 0;
         rotation.y = (unsigned short)(p->degrees * 8192.0f / 45.0f);
         rotation.z = 0;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+        previous = FTBL.SCEN_FindChar_Wrapper(character);
+#else
         previous = FTBL.SCEN_FindChar_Wrapper(p->character);
+#endif
         FTBL.AT_SetLocalBaseChara(p->character, p->parent);
         FTBL.GetCharaPosition(p->character, 0xffffffffU, &position, 0);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+        {
+            register float *height __asm__("r2") = &position.y;
+            p->position.y = *height;
+        }
+#else
         p->position.y = position.y;
+#endif
         FTBL.EV_AT_SetPos(p->character, 0x38000000, &p->position);
         FTBL.EV_AT_SetAngY_0(p->character, 0x38000000, &rotation, 0);
         FTBL.AT_SetLocalBaseChara(p->character, previous);
@@ -449,7 +490,11 @@ void SetEventVoicePrefix(const char *prefix)
 
 void EventVoiceListCallback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventVoiceListWork *work __asm__("r8") = (EventVoiceListWork *)data;
+#else
     EventVoiceListWork *work = (EventVoiceListWork *)data;
+#endif
     if (!FTBL.cvsHasValidConverseData(0)) {
         if (work->voices[work->index][0]) {
             EVT_AT_SetVoice(work->voices[work->index], work->voiceDelayFrames);
@@ -457,8 +502,14 @@ void EventVoiceListCallback(void *data)
                 FTBL.HLib_SetupTaskDelay(work->voiceDelayFrames);
             work->index++;
         } else {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            HLibTask *parent = work->parent;
+            if (parent)
+                FTBL.HLib_ResolveDeferredCallback(parent);
+#else
             if (work->parent)
                 FTBL.HLib_ResolveDeferredCallback(work->parent);
+#endif
             FTBL.HLib_DestroyCurrentTask();
         }
     } else if (work->mode & 0x40000000U) {
@@ -499,6 +550,9 @@ void QueueEventVoiceList(HLibTask *parent, const char **voices, int voiceDelayFr
             do {
                 strcpy(work->voices[i], eventVoicePrefix);
             } while (0);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            SHENMUE_EVENT_USE(voices);
+#endif
             strcat(work->voices[i], *voices);
         } else {
             strcpy(work->voices[i], *voices);
@@ -583,7 +637,11 @@ void EVT_AT_SetSample(int sample, int fadeOut, int delay)
 
 void EVT_AT_KsIcon_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventChoiceIcon *p __asm__("r8") = (EventChoiceIcon *)data;
+#else
     EventChoiceIcon *p = (EventChoiceIcon *)data;
+#endif
     FTBL.SetupControlSpeakAndUI(p->choices, (short)p->timeout, p->defaultChoice, (unsigned short)p->mode);
     if (p->cleanup)
         FTBL.HLib_DestroyCurrentTask();
@@ -622,7 +680,11 @@ void EVT_AT_KsIcon_Enqueue(int first, int second, int third, int fourth, int tim
 #if !defined(SHENMUE_EVENT_LIBRARY_PATI)
 void EVT_AT_MoneyUI_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventMoneyUI *p __asm__("r8") = (EventMoneyUI *)data;
+#else
     EventMoneyUI *p = (EventMoneyUI *)data;
+#endif
     FTBL.SetMoneyRelatedUIElementAlternative(p->maximum, p->duration, p->step);
     if (p->cleanup)
         FTBL.HLib_DestroyCurrentTask();
@@ -702,16 +764,33 @@ void EVT_RepeatCallData_Callback(void *data)
 }
 #endif  
 
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+void EVT_RepeatCall(EventRepeatFunction functionArg, void *argument, int delay, int countArg)
+{
+    register EventRepeatFunction function __asm__("r13") = functionArg;
+    register int count __asm__("r12") = countArg;
+#else
 void EVT_RepeatCall(EventRepeatFunction function, void *argument, int delay, int count)
 {
+#endif
     HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(EVT_RepeatCall_Callback, 6, 11, sizeof(EventRepeatCall), TASK_EVNT);
     EventRepeatCall *p;
     if (delay > 0)
         FTBL.HLib_SetupTimedTask(task, delay);
     p = (EventRepeatCall *)FTBL.HLib_GetTaskParameter(task);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    {
+        void *parameter = argument;
+        SHENMUE_EVENT_USE(parameter);
+        p->function = function;
+        p->count = count;
+        p->argument = parameter;
+    }
+#else
     p->function = function;
     p->argument = argument;
     p->count = count;
+#endif
 }
 
 #if !defined(SHENMUE_EVENT_LIBRARY_PATI)
@@ -722,8 +801,17 @@ void *EVT_RepeatCallData(EventRepeatDataFunction function, int size, int delay, 
     if (delay > 0)
         FTBL.HLib_SetupTimedTask(task, delay);
     p = (EventRepeatDataCall *)FTBL.HLib_GetTaskParameter(task);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    {
+        EventRepeatDataFunction callback = function;
+        SHENMUE_EVENT_USE(callback);
+        p->count = count;
+        p->function = callback;
+    }
+#else
     p->function = function;
     p->count = count;
+#endif
     p->index = 0;
     p->size = size;
     if (size)
@@ -733,7 +821,11 @@ void *EVT_RepeatCallData(EventRepeatDataFunction function, int size, int delay, 
 
 void EVT_AT_MenCtrl_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventFilmControl *p __asm__("r8") = (EventFilmControl *)data;
+#else
     EventFilmControl *p = (EventFilmControl *)data;
+#endif
     FTBL.SetScreenFilmFade(p->frames, p->startRed, p->startGreen, p->startBlue, p->startAlpha, p->targetRed, p->targetGreen, p->targetBlue,
         p->targetAlpha);
     if (p->cleanup)
@@ -795,7 +887,11 @@ void EVT_IncrementQteFailureCount(void)
 #if !defined(SHENMUE_EVENT_LIBRARY_PATI)
 void EVT_AT_Qte_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventQtePrompt *p __asm__("r10") = (EventQtePrompt *)data;
+#else
     EventQtePrompt *p = (EventQtePrompt *)data;
+#endif
     if (p->displayState == 0) {
         FTBL.SetShowQteFlagForButtonType(p->requiredStatus, p->maximumFrames, 0);
     } else if (p->displayState == 1) {
@@ -850,7 +946,11 @@ void EVT_AT_QTE(unsigned short requiredStatus, short maximumFrames, int resultSt
 
 void EVT_AT_Cling(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventCling *p __asm__("r8") = (EventCling *)data;
+#else
     EventCling *p = (EventCling *)data;
+#endif
     switch (p->mode) {
     case 0:
         FTBL.AttachScenarioCharacter(p->target, p->character, p->bone, &p->position, &p->rotation);
@@ -969,7 +1069,17 @@ void EVT_AT_DispBlur_Callback(void *data)
     EventDisplayBlur *p = (EventDisplayBlur *)data;
     if (p->frames > 0) {
         FTBL.figpAssignModeFor(p->character, p->mode);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+
+        {
+            register unsigned char *scale __asm__("r1") = &p->scale;
+            unsigned char magnitude = *scale;
+            register unsigned char *direction __asm__("r1") = &p->direction;
+            FTBL.figpSetFlagsBlendForBlur(p->character, magnitude, *direction);
+        }
+#else
         FTBL.figpSetFlagsBlendForBlur(p->character, p->scale, p->direction);
+#endif
         if (p->flags < 0)
             FTBL.figpSetFlagModesFor(p->character, 0, 1);
         else
@@ -1040,7 +1150,11 @@ void Queue_EVT_AT_CtrlHandUp_1(shen_name character, int side, void *command, int
 
 void EVT_AT_SetFaceLooks_Callback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register EventFaceLooks *p __asm__("r8") = (EventFaceLooks *)data;
+#else
     EventFaceLooks *p = (EventFaceLooks *)data;
+#endif
     FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(p->character), p->expression, p->duration, p->intensity);
     if (p->cleanup)
         FTBL.HLib_DestroyCurrentTask();
@@ -1085,7 +1199,11 @@ void EVT_AT_SetPoint_Callback(void *data)
             FTBL.GetCharaPosition(parameter->target, 0xffffffff, &position, 0x40000000);
         else
             FTBL.GetCharaPosition(parameter->target, parameter->targetBone, &position, 0x40000000);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+        FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(parameter->character), &position, parameter->positionMode + (parameter->trackingMode << 8));
+#else
         FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(parameter->character), &position, (parameter->trackingMode << 8) + parameter->positionMode);
+#endif
         if (parameter->frame == 0 && (parameter->flags & 0x80000000))
             FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(parameter->character), 0, 3);
         if (parameter->flags & 0x20000000)
@@ -1116,7 +1234,11 @@ void EVT_AT_SetPoint_Callback(void *data)
         if (!(parameter->flags & 0x08000000)) {
             if (parameter->frame == 0 && (parameter->flags & 0x80000000))
                 FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(parameter->character), 0, 3);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(parameter->character), &position, parameter->positionMode + (parameter->trackingMode << 8));
+#else
             FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(parameter->character), &position, (parameter->trackingMode << 8) + parameter->positionMode);
+#endif
         }
         if (!(parameter->flags & 0x04000000))
             FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(parameter->character), &position, eyeFrames[parameter->trackingMode], 2);
@@ -1212,7 +1334,12 @@ void EVT_AT_PlayDynamix_Callback(void *data)
     EventPlayDynamics *parameter = (EventPlayDynamics *)data;
     Vector3 position;
     Vector3i rotation;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register float *end __asm__("r1") = &parameter->endFrame;
+    if (parameter->currentFrame < *end) {
+#else
     if (parameter->currentFrame < parameter->endFrame) {
+#endif
         if (parameter->trackCount == 0) {
             FTBL.dynaReadEvaluate(0, (int)parameter->currentFrame, &position, &rotation, parameter->resource);
             position.x *= 10.0f;
@@ -1233,7 +1360,15 @@ void EVT_AT_PlayDynamix_Callback(void *data)
                     FTBL.scenApplyPosOrRotToChildId(parameter->character, track + 152, &position, &rotation, 0);
             }
         }
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+        {
+            float *frame = &parameter->currentFrame;
+            register float *step __asm__("r2") = &parameter->frameStep;
+            *frame += *step;
+        }
+#else
         parameter->currentFrame += parameter->frameStep;
+#endif
     } else
         FTBL.HLib_DestroyCurrentTask();
 }
@@ -1364,10 +1499,69 @@ void EVT_AT_ReadChr_Callback(void *data)
         LoadOneNpcAndAdvance(work, *name);
 }
 
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+#define SHENMUE_EVENT_INTEGER_AFTER(value, input) __asm__ ("" : "+r" (value) : "r" (input))
+#endif
+
 int LoadOneNpcAndAdvance(EventReadCharactersWork *work, shen_name name)
 {
     int index = work->characterIndex;
     if (index < 30) {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+        unsigned int offset = index * sizeof(EventReadCharacterRecord);
+        EventReadCharacterRecord *record = (EventReadCharacterRecord *)((char *)work + offset);
+        char *owner;
+        unsigned char active;
+
+        if (record->state == 1)
+            goto stream;
+        active = 1;
+        SHENMUE_EVENT_OPAQUE(active);
+        if (record->state >= active) {
+            if (record->state == 2)
+                goto prepare;
+            return 1;
+        }
+        record->character = name;
+        if (FTBL.DoesScenarioCharacterExist(name)) {
+            int newlyLoaded = 0;
+            owner = (char *)work;
+            SHENMUE_EVENT_USE(owner);
+            record->newlyLoaded = newlyLoaded;
+            goto markLoaded;
+        }
+        FTBL.CheckWarmStartNpcRoute(name);
+        record->newlyLoaded = active;
+        record->state = active;
+        return 0;
+
+    stream:
+        {
+            unsigned int result = FTBL.npcStreamOrLoadHuman(name);
+            if (result > 1)
+                FTBL.DebugLogToFileRemoved("%c%c%c%c : %d\n", name & 0xff, name >> 8 & 0xff, name >> 16 & 0xff, name >> 24, result);
+            if (result != 1)
+                return 0;
+            owner = (char *)work;
+            SHENMUE_EVENT_OPAQUE(owner);
+        }
+
+    markLoaded:
+        {
+            unsigned int done;
+            register unsigned int delta __asm__("r2");
+            done = 2;
+            SHENMUE_EVENT_INTEGER_AFTER(done, offset);
+            delta = offset;
+            SHENMUE_EVENT_USE(delta);
+            ((EventReadCharacterRecord *)(owner + delta))->state = done;
+        }
+        return 0;
+
+    prepare:
+        record->restoreHeightGravity = active;
+        record->restoreGravity = active;
+#else
         EventReadCharacterRecord *record = &work->characters[index];
         switch (record->state) {
         case 0:
@@ -1392,17 +1586,29 @@ int LoadOneNpcAndAdvance(EventReadCharactersWork *work, shen_name name)
         case 2:
             record->restoreHeightGravity = 1;
             record->restoreGravity = 1;
+#endif
             record->motionRootMode = FTBL.GetMotionTrackedRootMode(FTBL.scenFindMotionwork(name));
             record->previousBase = FTBL.SCEN_FindChar_Wrapper(name);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            FTBL.SetRefBoardParamsForCharaById(name, active);
+#else
             FTBL.SetRefBoardParamsForCharaById(name, 1);
+#endif
             FTBL.EV_SetCharacterAlphaEnabled(name, 0);
             FTBL.EV_SetCharaControllerFlags(name, 2, 0);
             FTBL.EV_SetCharaControllerFlags(name, 3, 0);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            FTBL.EV_SetCharaControllerFlags(name, active, 0);
+            FTBL.AT_SetLocalBaseChara(name, EVENT_CHARACTER_INVALID);
+            FTBL.figpSetFlagsBlendForBlur(name, 2, active);
+            FTBL.EV_mtwkSetEnabled(FTBL.scenFindMotionwork(name), active);
+#else
             SHENMUE_EVENT_BOUNDARY();
             FTBL.EV_SetCharaControllerFlags(name, 1, 0);
             FTBL.AT_SetLocalBaseChara(name, EVENT_CHARACTER_INVALID);
             FTBL.figpSetFlagsBlendForBlur(name, 2, 1);
             FTBL.EV_mtwkSetEnabled(FTBL.scenFindMotionwork(name), 1);
+#endif
             FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(name), 0, 0);
             FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(name), 3, 2);
             FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(name), 3);
@@ -1413,9 +1619,11 @@ int LoadOneNpcAndAdvance(EventReadCharactersWork *work, shen_name name)
             work->characterIndex++;
             record->state = 3;
             return 1;
+#if !defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
         default:
             return 1;
         }
+#endif
     }
     return 0;
 }
@@ -1477,17 +1685,42 @@ int Queue_EVT_AT_ResultQTE(int *result, void *resultParameters, const EventQteDa
     EventQteResultTaskData *completion;
     if (result)
         *result = -1;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    if (beginSuccess) {
+        register const short *time __asm__("r1") = &qteData->callbackTimeA;
+        beginSuccess(resultParameters, delay + *time);
+    }
+    if (beginFailure) {
+        int start = delay;
+        register const short *time __asm__("r1") = &qteData->callbackTimeA;
+        int first = *time;
+        SHENMUE_EVENT_USE(time);
+        time = &qteData->callbackTimeB;
+        start = delay + first + *time;
+        time = &qteData->callbackTimeC;
+        start += *time;
+        beginFailure(resultParameters, start);
+    }
+#else
     if (beginSuccess)
         beginSuccess(resultParameters, delay + qteData->callbackTimeA);
     if (beginFailure)
         beginFailure(resultParameters, delay + qteData->callbackTimeA + qteData->callbackTimeB + qteData->callbackTimeC);
+#endif
 #if SHENMUE_EVENT_LIBRARY_REVISION >= EVENT_LIBRARY_REVISION_0337 || defined(SHENMUE_EVENT_LIBRARY_GAMEJAM_KEBI) || defined(SHENMUE_EVENT_LIBRARY_VEND)
     g_eventQteRetryFrames = qteData->retryReferenceFrames;
 #endif
 #if SHENMUE_EVENT_LIBRARY_REVISION < EVENT_LIBRARY_REVISION_4BTL
     EVT_AT_QTE(qteData->requiredQteStatus, qteData->maxTime, 0, delay + qteData->callbackTimeA + qteData->callbackTimeB, 0);
 #else
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    {
+        register const short *timeout __asm__("r1") = &qteData->maxTime;
+        EVT_AT_QTE(qteData->requiredQteStatus, *timeout, 0, delay + qteData->callbackTimeA + qteData->callbackTimeB, 3);
+    }
+#else
     EVT_AT_QTE(qteData->requiredQteStatus, qteData->maxTime, 0, delay + qteData->callbackTimeA + qteData->callbackTimeB, 3);
+#endif
 #endif
     if (qteData->callbackTimeC > qteData->retryReferenceFrames)
         delay += qteData->callbackTimeA + qteData->callbackTimeB + qteData->callbackTimeC;

@@ -189,7 +189,11 @@ void QueueStreetFightLook(shen_name character, shen_name target, int reserved08,
         if (flags & 0x100)
             FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(character), 0, 3);
     }
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    if (delay | frames) {
+#else
     if (frames | delay) {
+#endif
         HLibTask *task = FTBL.HLib_EnqueueTaskWithParameter(StreetFightLookCallback, 6, 11, sizeof(StreetFightLookWork), TASK_EVNT);
         StreetFightLookWork *p;
         if (delay > 0)
@@ -220,7 +224,11 @@ void ClearStreetFightLook(shen_name character, int mode)
 
 void StreetFightMotionSpeedCallback(void *data)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    register StreetFightMotionSpeed *p __asm__("r8") = (StreetFightMotionSpeed *)data;
+#else
     StreetFightMotionSpeed *p = (StreetFightMotionSpeed *)data;
+#endif
     FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(p->character), p->speed, 0);
     if (p->cleanup)
         FTBL.HLib_DestroyCurrentTask();
@@ -278,6 +286,25 @@ HLibTask *QueueStreetFightAudience(unsigned char count, unsigned int mode)
     case SHEN_NAME4('Q', 'S', 'F', 'B'):
         p->characterNames = streetFightQsfbAudience;
         break;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    case SHEN_NAME4('Q', 'S', 'F', 'A'):
+        p->characterNames = streetFightAb00Audience;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'C'):
+        p->characterNames = streetFightAb00Audience;
+        break;
+    case SHEN_NAME4('Q', 'S', 'F', 'D'):
+        p->characterNames = streetFightAb00Audience;
+        break;
+    case SHEN_NAME4('Q', '1', '0', '0'):
+        p->characterNames = streetFightAb00Audience;
+        break;
+#if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
+    case SHEN_NAME4('A', 'B', '0', '0'):
+        p->characterNames = streetFightAb00Audience + 1;
+        break;
+#endif
+#else
 #if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
     case SHEN_NAME4('A', 'B', '0', '0'):
         p->characterNames = streetFightAb00Audience + 1;
@@ -289,6 +316,7 @@ HLibTask *QueueStreetFightAudience(unsigned char count, unsigned int mode)
     case SHEN_NAME4('Q', 'S', 'F', 'D'):
         p->characterNames = streetFightAb00Audience;
         break;
+#endif
     default:
         p->characterNames = streetFightAb00Audience;
         break;
@@ -598,7 +626,11 @@ void StreetFightAudienceCallback(void *data)
 
 void PlayStreetFightAudienceBattleSounds(StreetFightAudienceWork *p)
 {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    unsigned int bank, actorFlags, moveFlags, frequency, sound;
+#else
     unsigned int bank, moveFlags, actorFlags, frequency, sound;
+#endif
     unsigned short i;
     short volume, change;
 #if !(defined(SHENMUE_STREET_CONVERSATION_GAMEJAM))
@@ -775,11 +807,27 @@ void ControlStreetFightAudiencePositions(StreetFightAudienceWork *p)
             direction.z = second.z;
         }
         if (distance < 1.47f) {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            void (*normalize)(Vector3 *);
+            register Vector3 *offset __asm__("r4");
+            direction.x = position.x - direction.x;
+            push = 1.2f;
+            direction.y = 0.0f;
+            direction.z = position.z - direction.z;
+            normalize = FTBL.Vector3_NormalizeInPlace;
+            SHENMUE_EVENT_CLOBBER("r4");
+            offset = &direction;
+            SHENMUE_EVENT_OPAQUE(offset);
+            SHENMUE_EVENT_CLOBBER("fr1");
+            push -= __builtin_sqrtf(distance);
+            normalize(offset);
+#else
             push = 1.2f - STREET_FIGHT_SQRT(distance);
             direction.x = position.x - direction.x;
             direction.y = 0.0f;
             direction.z = position.z - direction.z;
             FTBL.Vector3_NormalizeInPlace(&direction);
+#endif
             position.x += direction.x * push;
             position.z += direction.z * push;
             FTBL.EV_AT_SetPos(name, 0x78000000, &position);
@@ -797,12 +845,17 @@ void FindStreetFightAudienceSpace(StreetFightAudienceWork *p, int entity)
     do {
         if (attempts && attempts % 100 == 0)
             FTBL.DebugLogToFileRemoved("*** Warning. No.%d is replaced many times.\n", entity);
+#if !defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
         STREET_FIGHT_WEIGHTED(overlaps = 0);
+#endif
         angle = FTBL.shenGetRandomInt32(0xffff);
         radius = FTBL.GetRandomNumberInRange(p->radiusRange) + p->radius;
         position.x = FTBL.CalculateFixedSine(-angle) * radius + p->soundCentre.x;
         position.y = p->soundCentre.y;
         position.z = p->soundCentre.z - FTBL.CalculateFixedCosine(-angle) * radius;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+        overlaps = 0;
+#endif
         if (attempts > 3000)
             break;
         if (entity) {
@@ -816,7 +869,11 @@ void FindStreetFightAudienceSpace(StreetFightAudienceWork *p, int entity)
         }
         if (IsStreetFightAudienceCorridorBlocked(p, &position)) {
             attempts++;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            overlaps = 1;
+#else
             STREET_FIGHT_WEIGHTED(overlaps = 1);
+#endif
         }
     } while (overlaps);
     p->soundPositions[entity].x = position.x;
@@ -1681,6 +1738,16 @@ int GetStreetFightStageForArea(shen_name area)
     case SHEN_NAME4('Q', 'S', 'F', 'D'):
         stage = 10;
         break;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    case SHEN_NAME4('Q', 'J', 'B', 'T'):
+        stage = 1;
+        break;
+    case SHEN_NAME4('Q', 'K', 'B', 'T'):
+        stage = 4;
+        break;
+    case SHEN_NAME4('Q', 'G', 'B', 'T'):
+        stage = 12;
+#else
     case SHEN_NAME4('Q', 'G', 'B', 'T'):
         stage = 12;
         break;
@@ -1689,6 +1756,7 @@ int GetStreetFightStageForArea(shen_name area)
         break;
     case SHEN_NAME4('Q', 'K', 'B', 'T'):
         stage = 4;
+#endif
         break;
     case SHEN_NAME4('Q', 'L', 'B', 'T'):
         stage = 8;

@@ -2,8 +2,13 @@
 
 #include "s2/areas/common/et_street_watch.h"
 
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+static const shen_name withAnnouncer[] = {WATCH_ANNOUNCER, WATCH_FIGHTER, WATCH_PARTNER, WATCH_SECOND_FIGHTER, WATCH_SECOND_PARTNER, STREET_FIGHT_INVALID};
+static const shen_name withoutAnnouncer[] = {WATCH_FIGHTER, WATCH_PARTNER, WATCH_SECOND_FIGHTER, WATCH_SECOND_PARTNER, STREET_FIGHT_INVALID};
+#else
 static const shen_name withAnnouncer[] = {WATCH_ANNOUNCER, WATCH_FIGHTER, WATCH_PARTNER, STREET_FIGHT_INVALID};
 static const shen_name withoutAnnouncer[] = {WATCH_FIGHTER, WATCH_PARTNER, STREET_FIGHT_INVALID};
+#endif
 static int streetWatchSpeechStarted;
 static int streetWatchBattleCount;
 static int streetWatchIconPrepared;
@@ -17,6 +22,9 @@ int streetWatchParented;
 StreetFightStartParameters streetWatchSelection;
 int streetWatchRestart;
 Vector3 streetWatchCentre = WATCH_CENTRE;
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+Vector3 streetWatchSecondCentre = {174.4f, 100.0f, 233.5724f};
+#endif
 Vector3 streetWatchApproachCentre = WATCH_APPROACH_CENTRE;
 Vector3 streetWatchRooftopCentre = WATCH_ROOFTOP_CENTRE;
 int streetWatchBusy = 1;
@@ -171,6 +179,12 @@ void StreetWatchMainCallback(void *payload) {
         SetStreetFightCharacterVisible(WATCH_PARTNER, 1);
         EVT_AT_SetPos(WATCH_FIGHTER, STREET_FIGHT_INVALID, streetWatchCentre.x - 1.0f, streetWatchCentre.y + 0.5f, streetWatchCentre.z, 0);
         EVT_AT_SetPos(WATCH_PARTNER, STREET_FIGHT_INVALID, streetWatchCentre.x + 1.0f, streetWatchCentre.y + 0.5f, streetWatchCentre.z, 0);
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+        SetStreetFightCharacterVisible(WATCH_SECOND_FIGHTER, 1);
+        SetStreetFightCharacterVisible(WATCH_SECOND_PARTNER, 1);
+        EVT_AT_SetPos(WATCH_SECOND_FIGHTER, STREET_FIGHT_INVALID, streetWatchSecondCentre.x - 1.0f, streetWatchSecondCentre.y + 0.5f, streetWatchSecondCentre.z, 0);
+        EVT_AT_SetPos(WATCH_SECOND_PARTNER, STREET_FIGHT_INVALID, streetWatchSecondCentre.x + 1.0f, streetWatchSecondCentre.y + 0.5f, streetWatchSecondCentre.z, 0);
+#endif
         if (g_currentMap == SHEN_NAME4('Q', 'L', 'B', 'T')) {
             FTBL.SetScenarioCharacterType(WATCH_FIGHTER, 0);
             FTBL.SetScenarioCharacterType(WATCH_PARTNER, 0);
@@ -184,6 +198,14 @@ void StreetWatchMainCallback(void *payload) {
         FTBL.EV_SetCharacterAlphaEnabled(STREET_FIGHT_RYO, 1);
         FTBL.EV_SetCharacterAlphaEnabled(WATCH_FIGHTER, 0);
         FTBL.EV_SetCharacterAlphaEnabled(WATCH_PARTNER, 0);
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+        FTBL.SetScenarioCharacterType(WATCH_SECOND_FIGHTER, 4);
+        FTBL.SetScenarioCharacterType(WATCH_SECOND_PARTNER, 4);
+        FTBL.SetScenarioCharacterDrawControl(WATCH_SECOND_FIGHTER, 2, 1, 0.0f);
+        FTBL.SetScenarioCharacterDrawControl(WATCH_SECOND_PARTNER, 2, 1, 0.0f);
+        FTBL.EV_SetCharacterAlphaEnabled(WATCH_SECOND_FIGHTER, 0);
+        FTBL.EV_SetCharacterAlphaEnabled(WATCH_SECOND_PARTNER, 0);
+#endif
         switch (g_currentMap) {
         case SHEN_NAME4('Q', '1', '0', '0'):
             if (!FTBL.DoesScenarioCharacterExist(SHEN_NAME4('C', 'N', 'T', '2')))
@@ -208,10 +230,14 @@ void StreetWatchMainCallback(void *payload) {
         case SHEN_NAME4('A', 'B', '0', '0'):
             break;
         case SHEN_NAME4('Q', '1', '0', '0'):
+#if SHENMUE_STREET_WATCH_AREA != STREET_WATCH_Q100
             break;
+#endif
 #if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFF
         case SHEN_NAME4('Q', 'C', '0', '1'):
         case SHEN_NAME4('Q', 'D', '0', '1'):
+#endif
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100 || SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFF
             EVT_AT_SetPos(SHEN_NAME4('C', 'N', 'T', '1'), STREET_FIGHT_INVALID, 197.0f, 100.5f, 129.0f, 0);
             EVT_AT_SetAngY(SHEN_NAME4('C', 'N', 'T', '1'), STREET_FIGHT_INVALID, 0.0f, 0);
             EVT_AT_SetPos(WATCH_FIGHTER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0.0f, -0.29f, 0);
@@ -220,8 +246,19 @@ void StreetWatchMainCallback(void *payload) {
             EVT_AT_SetAngY(WATCH_PARTNER, SHEN_NAME4('C', 'N', 'T', '1'), 0.0f, 0);
             EVT_AT_SetMot(WATCH_FIGHTER, 0x1acd, 0.0f, 1.0f, 0x40000000, 0);
             EVT_AT_SetMot(WATCH_PARTNER, 0x1ac9, 0.0f, 1.0f, 0x40000000, 0);
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+            EVT_AT_SetPos(SHEN_NAME4('C', 'N', 'T', '2'), STREET_FIGHT_INVALID, 174.4f, 100.5f, 233.5724f, 0);
+            EVT_AT_SetAngY(SHEN_NAME4('C', 'N', 'T', '2'), STREET_FIGHT_INVALID, 0.0f, 0);
+            EVT_AT_SetPos(WATCH_SECOND_FIGHTER, SHEN_NAME4('C', 'N', 'T', '2'), 0.0046f, 0.0f, -1.415f, 0);
+            EVT_AT_SetPos(WATCH_SECOND_PARTNER, SHEN_NAME4('C', 'N', 'T', '2'), -0.4633f, 0.0f, -1.202f, 0);
+            EVT_AT_SetAngY(WATCH_SECOND_FIGHTER, SHEN_NAME4('C', 'N', 'T', '2'), 0.0f, 0);
+            EVT_AT_SetAngY(WATCH_SECOND_PARTNER, SHEN_NAME4('C', 'N', 'T', '2'), 0.0f, 0);
+            EVT_AT_SetMot(WATCH_SECOND_FIGHTER, 0x1acc, 0.0f, 1.0f, 0x40000000, 0);
+            EVT_AT_SetMot(WATCH_SECOND_PARTNER, 0x1ac8, 0.0f, 1.0f, 0x40000000, 0);
+#endif
             break;
-#else
+#endif
+#if SHENMUE_STREET_WATCH_AREA != STREET_WATCH_QSFF
         case SHEN_NAME4('Q', 'C', '0', '1'):
             break;
         case SHEN_NAME4('Q', 'D', '0', '1'):
@@ -264,8 +301,19 @@ void StreetWatchMainCallback(void *payload) {
         FTBL.j_vfUpdateFlagsFor(FTBL.ctrlGetCharaByName(WATCH_FIGHTER), 0, 0x10000, 0);
         FTBL.j_vfUpdateFlagsFor(FTBL.ctrlGetCharaByName(WATCH_PARTNER), 0, 0x10000, 0);
         FTBL.vfCopyPosFromEntity(0, 0, streetWatchCentre.x, streetWatchCentre.z, 2.75f);
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+        FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(WATCH_SECOND_FIGHTER), 0, 1, 0, 500, 27);
+        FTBL.shenInitFightData(FTBL.ctrlGetCharaByName(WATCH_SECOND_PARTNER), 0, 1, 1, 500, 2);
+        FTBL.j_vfUpdateFlagsFor(FTBL.ctrlGetCharaByName(WATCH_SECOND_FIGHTER), 0, 0x10000, 0);
+        FTBL.j_vfUpdateFlagsFor(FTBL.ctrlGetCharaByName(WATCH_SECOND_PARTNER), 0, 0x10000, 0);
+        FTBL.EV_vfBattleUtil(3, 0x400, 1);
+        FTBL.vfCopyPosFromEntity(0, 0, 174.4f, 233.5724f, 2.75f);
+        FTBL.EV_vfBattleUtil(3, 0x800, 1);
+        FTBL.vfmQueueFightStart(4, 99, 1.0f, 0, -1);
+#else
         FTBL.EV_vfBattleUtil(3, 0x800, 1);
         FTBL.vfmQueueFightStart(2, 99, 1.0f, 0, -1);
+#endif
         work->state = 4;
         break;
     case 4:
@@ -282,7 +330,12 @@ void StreetWatchMainCallback(void *payload) {
             if (!(FTBL.GetFightModeFlags() & 2)) {
                 FTBL.QueueImmediateNextFadeTask(work->task);
             } else {
-#if SHENMUE_STREET_WATCH_LIBRARY >= 2
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+                if (g_currentMap != SHEN_NAME4('Q', 'K', 'B', 'T'))
+                    FTBL.shenSetTimeSimulationTo(1);
+                FTBL.EV_setHoldStatesFlags(1);
+                FTBL.ST_LoadTitleFade();
+#elif SHENMUE_STREET_WATCH_LIBRARY >= 2
                 if (g_currentMap != SHEN_NAME4('Q', 'K', 'B', 'T')) {
                     FTBL.shenSetTimeSimulationTo(1);
                     FTBL.ST_LoadTitleFade();
@@ -312,7 +365,15 @@ void StreetWatchMainCallback(void *payload) {
             FTBL.SetPlayerControlEnabled(1);
         FTBL.SetFightModeFlags(128);
         FTBL.EV_SetPlayerFlag(12, 1233, 0);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+        {
+            int *initialized = &streetWatchInitialized;
+            SHENMUE_EVENT_OPAQUE(initialized);
+            *initialized = 1;
+        }
+#else
         streetWatchInitialized = 1;
+#endif
         work->state = 7;
         break;
     case 7: {
@@ -486,8 +547,15 @@ void StreetWatchMainCallback(void *payload) {
                             work->state = 17;
                             return;
                         }
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+                        work->state = 20;
+                    } else {
+                        work->state = 20;
+                    }
+#else
                     }
                     work->state = 20;
+#endif
                 } else
                     FTBL.GetBattleDataConfig(0, SHEN_NAME4('B', 'T', 'B', 'T'));
                 if (FTBL.GetBattleDataConfig(2, SHEN_NAME4('B', 'T', 'M', 'M')))
@@ -679,6 +747,10 @@ void StreetWatchMainCallback(void *payload) {
     }
 }
 
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+#define SHENMUE_EVENT_FLOAT_AFTER(value, input) __asm__ ("" : "+f" (value) : "f" (input))
+#endif
+
 #define WATCH_SQRT(value)                                                                                                                                      \
     ({                                                                                                                                                         \
         float root = (value);                                                                                                                                  \
@@ -686,6 +758,26 @@ void StreetWatchMainCallback(void *payload) {
         root;                                                                                                                                                  \
     })
 
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+void ComputeStreetWatchCameraPoints(const Vector3 *player, float distance, const Vector3 *centre, Vector3 *middle, Vector3 *firstPoint, Vector3 *second) {
+    Vector3 difference, scaled, rotated;
+    float length;
+    register float numerator __asm__("fr1");
+    register Vector3 *destination __asm__("r9");
+    Vector3 *first;
+    difference.x = centre->x - player->x;
+    difference.z = centre->z - player->z;
+    length = difference.x * difference.x + difference.z * difference.z;
+    numerator = difference.x * distance;
+    SHENMUE_EVENT_FLOAT_AFTER(length, numerator);
+    length = WATCH_SQRT(length);
+    scaled.x = numerator / length;
+    destination = firstPoint;
+    scaled.z = difference.z * distance / length;
+    rotated.x = scaled.x * FTBL.CalculateFixedCosine(0xc000) - scaled.z * FTBL.CalculateFixedSine(0xc000);
+    first = destination;
+    rotated.z = scaled.x * FTBL.CalculateFixedSine(0xc000) + scaled.z * FTBL.CalculateFixedCosine(0xc000);
+#else
 void ComputeStreetWatchCameraPoints(const Vector3 *player, float distance, const Vector3 *centre, Vector3 *middle, Vector3 *first, Vector3 *second) {
     Vector3 difference, scaled, rotated;
     float length;
@@ -696,11 +788,17 @@ void ComputeStreetWatchCameraPoints(const Vector3 *player, float distance, const
     scaled.z = distance * difference.z / length;
     rotated.x = FTBL.CalculateFixedCosine(0xc000) * scaled.x - FTBL.CalculateFixedSine(0xc000) * scaled.z;
     rotated.z = FTBL.CalculateFixedSine(0xc000) * scaled.x + FTBL.CalculateFixedCosine(0xc000) * scaled.z;
+#endif
     first->x = centre->x + rotated.x;
     first->z = centre->z + rotated.z;
     first->y = centre->y + 1.2f;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    rotated.x = scaled.x * FTBL.CalculateFixedCosine(0x4000) - scaled.z * FTBL.CalculateFixedSine(0x4000);
+    rotated.z = scaled.x * FTBL.CalculateFixedSine(0x4000) + scaled.z * FTBL.CalculateFixedCosine(0x4000);
+#else
     rotated.x = FTBL.CalculateFixedCosine(0x4000) * scaled.x - FTBL.CalculateFixedSine(0x4000) * scaled.z;
     rotated.z = FTBL.CalculateFixedSine(0x4000) * scaled.x + FTBL.CalculateFixedCosine(0x4000) * scaled.z;
+#endif
     second->x = centre->x + rotated.x;
     second->z = centre->z + rotated.z;
     second->y = centre->y + 1.2f;
@@ -726,6 +824,18 @@ int StreetWatchDirectionAngle(float x1, float z1, float x2, float z2) {
 }
 
 int StreetWatchAngleDifference(int first, int second) {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    int difference = first - second;
+    register int reverse __asm__("r0") = second - first;
+    int forward = difference & 0xffff;
+    reverse &= 0xffff;
+    if (forward < reverse) {
+        if (first > second)
+            return -difference;
+        return -forward;
+    }
+    return reverse;
+#else
     int reverse = second - first;
     int difference = first - second;
     if ((difference & 0xffff) < (reverse & 0xffff)) {
@@ -740,6 +850,7 @@ int StreetWatchAngleDifference(int first, int second) {
             difference = reverse & 0xffff;
     }
     return difference;
+#endif
 }
 
 #endif

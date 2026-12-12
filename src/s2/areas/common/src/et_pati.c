@@ -118,7 +118,11 @@ int ParsePatiNailFile(PatiNailData *data, const char *resource)
     int *source;
     int words, i;
     short x, y;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    {
+#else
     do {
+#endif
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.EV_ControlPackageResources(2, 2, "PATI", 0, 0);
         if (strlen(resource) < 8) {
@@ -129,7 +133,11 @@ int ParsePatiNailFile(PatiNailData *data, const char *resource)
             words = FTBL.GetCurrentPakBinarySize(resource) / 4;
         }
         destination = (int *)data;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    }
+#else
     } while (0);
+#endif
     if (!source) {
         FTBL.DebugLogToFileRemoved("Can't get PATI pak\n");
         FTBL.EventAssertNullsub(__FILE__, 302);
@@ -307,7 +315,11 @@ static char patiDigitModels[10][9] = {"PCKHMS0G", "PCKHMS1G", "PCKHMS2G", "PCKHM
 static char patiBoardModels[4][9] = {"PCKDMCAG", "PCKDMAAG", "PCKDMBAG", "PCKDMDAG"};
 void ResetPatiModelCache(PatiModelCache *cache);
 PatiPlacementNode *LoadPatiModel(const char *name, int expandedRadius);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+#define PATI_NAME(p) (((shen_name)(unsigned char)(p)[3] << 24) | ((unsigned char)(p)[2] << 16) | ((unsigned char)(p)[1] << 8) | (unsigned char)(p)[0])
+#else
 #define PATI_NAME(p) (((p)[3] << 24) | ((unsigned char)(p)[2] << 16) | ((unsigned char)(p)[1] << 8) | (unsigned char)(p)[0])
+#endif
 static __inline__ PatiPlacementNode *AllocatePatiNodes(unsigned int count, shen_name character) {
     unsigned int bytes = count * sizeof(PatiPlacementNode);
     return (PatiPlacementNode *)FTBL.HLib_AllocateTaskData(bytes, character);
@@ -322,6 +334,15 @@ void InitPati(void) {
     Vector3i zeroRotation, boardRotation, tableRotation, alternateRotation;
     PatiTableEntry *table;
     PatiBoardEntry *board;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    int tableIndex, boardIndex, divisor, leadingZero;
+    shen_name areaCharacter, tableCharacter, boardCharacter, surfaceCharacter;
+    int gameType, option, stakeValue, ratioValue, expandedRadius = 0;
+    PatiPlacementNode *root, *nodes, *model, *separator, *markerA, *markerB, *markerC;
+    unsigned int nodeCount, prizeCount, index, marker;
+    int digitIndex, digit, prize, payoutValue;
+#define PATI_HEADER_MODEL digitIndex
+#else
     int tableIndex, boardIndex, leadingZero;
     shen_name areaCharacter, tableCharacter, boardCharacter, surfaceCharacter;
     int option, ratioValue, expandedRadius = 0;
@@ -329,6 +350,8 @@ void InitPati(void) {
     PatiPlacementNode *root, *nodes, *model, *markerA, *markerB, *markerC, *separator;
     unsigned int nodeCount, prizeCount, index, marker;
     int headerModel, divisor, digitIndex, digit, prize, stakeValue, payoutValue;
+#define PATI_HEADER_MODEL headerModel
+#endif
     const char *boardModel;
     float stake, payout, ratio;
     FTBL.DebugLogToFileRemoved("PATI INIT START\n");
@@ -374,7 +397,11 @@ void InitPati(void) {
         areaCharacter = PATI_NAME(table->area);
         if (g_currentMap == areaCharacter) {
             tableCharacter = PATI_NAME(table->character);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            surfaceCharacter = (shen_name)(unsigned char)table->surface[3] << 24;
+#else
             surfaceCharacter = table->surface[3] << 24;
+#endif
             surfaceCharacter |= (unsigned char)table->surface[2] << 16;
             surfaceCharacter |= (unsigned char)table->surface[1] << 8;
             surfaceCharacter |= (unsigned char)table->surface[0];
@@ -470,11 +497,19 @@ void InitPati(void) {
                 FTBL.mtwkSetMotionworkScale3(boardCharacter, &boardScale);
                 FTBL.EV_EnableCharacterDisplay(boardCharacter);
                 prizeCount = strlen(board->prizes);
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+                nodeCount = prizeCount * 2 + 13;
+#else
                 nodeCount = PatiPrizeNodes(prizeCount);
+#endif
                 if (option == 8)
                     nodeCount += 12;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+                nodes = root = (PatiPlacementNode *)FTBL.HLib_AllocateTaskData(nodeCount * sizeof(PatiPlacementNode), boardCharacter);
+#else
                 root = AllocatePatiNodes(nodeCount, boardCharacter);
                 nodes = root;
+#endif
                 for (index = 0; index < nodeCount; index++)
                     InitializePatiPlacementNode(&nodes[index]);
                 nodes[0].parent = ((PatiCharacterRoot *)FTBL.ctrlGetCharaByName(boardCharacter))->root;
@@ -492,14 +527,18 @@ void InitPati(void) {
                 nodes[0].child = &nodes[1];
                 nodes[11].child = 0;
                 nodes[11].sibling = 0;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+                root[1].position.x = 0.46f;
+#else
                 nodes[0].position.x = 0.46f;
+#endif
                 stake = PatiAtof(table->stake);
                 payout = PatiAtof(table->payout);
                 if (payout > 0.0f && stake > 0.0f)
                     ratio = payout / stake;
                 else
                     ratio = 0.0f;
-                headerModel = 0;
+                PATI_HEADER_MODEL = 0;
                 switch (gameType) {
                 case 1:
                     model = LoadPatiModel("PCKHMA1G", expandedRadius);
@@ -536,7 +575,7 @@ void InitPati(void) {
                 case 1:
                 case 2:
                     if (!strcmp(board->character, table->selectedBoard)) {
-                        headerModel = 1;
+                        PATI_HEADER_MODEL = 1;
                         stake = 0.0f;
                         payout = 0.0f;
                         ratio = 0.0f;
@@ -550,10 +589,14 @@ void InitPati(void) {
                     break;
                 case 7:
                     model = LoadPatiModel("PCKHMF7G", expandedRadius);
-                    headerModel = 2;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+                    goto no_stake;
+#else
+                    PATI_HEADER_MODEL = 2;
                     payout = 0.0f;
                     ratio = 0.0f;
                     break;
+#endif
                 case 4:
                     switch ((int)payout) {
                     case 2:
@@ -570,10 +613,19 @@ void InitPati(void) {
                         break;
                     }
                     if (strcmp(board->character, table->selectedBoard)) {
-                        headerModel = 1;
+                        PATI_HEADER_MODEL = 1;
                         stake = 0.0f;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+                        payout = 0.0f;
+                        ratio = 0.0f;
+                        break;
+                    }
+                no_stake:
+                    PATI_HEADER_MODEL = 2;
+#else
                     } else
-                        headerModel = 2;
+                        PATI_HEADER_MODEL = 2;
+#endif
                     payout = 0.0f;
                     ratio = 0.0f;
                     break;
@@ -593,8 +645,8 @@ void InitPati(void) {
                 if (model)
                     nodes[2].mesh = model->mesh;
                 if (nodes[1].mesh && !nodes[2].mesh)
-                    headerModel = 3;
-                switch (headerModel) {
+                    PATI_HEADER_MODEL = 3;
+                switch (PATI_HEADER_MODEL) {
                 case 0:
                     for (prize = 1; prize < 7; prize++)
                         nodes[prize].position.y = 0.115f;
@@ -606,7 +658,7 @@ void InitPati(void) {
                         nodes[prize].position.y = 0.115f;
                     break;
                 }
-                model = LoadPatiModel(patiHeaderModels[headerModel], expandedRadius);
+                model = LoadPatiModel(patiHeaderModels[PATI_HEADER_MODEL], expandedRadius);
                 nodes[0].mesh = model->mesh;
                 stakeValue = (int)stake;
                 payoutValue = (int)payout;
@@ -742,7 +794,11 @@ void InitPati(void) {
                         }
                 }
                 nodeCount = 2;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+                nodes = (PatiPlacementNode *)FTBL.HLib_AllocateTaskData(nodeCount * sizeof(PatiPlacementNode), boardCharacter);
+#else
                 nodes = AllocatePatiNodes(nodeCount, boardCharacter);
+#endif
                 for (index = 0; index < nodeCount; index++)
                     InitializePatiPlacementNode(&nodes[index]);
                 nodes[0].parent = root;
@@ -759,6 +815,8 @@ void InitPati(void) {
     }
     FTBL.DebugLogToFileRemoved("PATI INIT END\n");
 }
+#undef PATI_HEADER_MODEL
+
 void ResetPatiModelCache(PatiModelCache *cache) {
     patiModelCache = cache;
     cache->count = 0;
