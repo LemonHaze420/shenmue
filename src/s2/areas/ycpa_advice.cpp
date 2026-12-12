@@ -1,7 +1,7 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #include "s2/author.hpp"
 #include "s2/camera.hpp"
@@ -21,27 +21,58 @@ namespace shenmue::s2::areas {
 namespace {
 constexpr float adviceDirections[24]{180, 165, 195, 150, 210, 135, 225, 120, 240, 105, 255, 90, 270, 75, 285, 60, 300, 45, 315, 30, 330, 15, 345, 0};
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void IdleAdviceActor(shen_name character) {
     EventSetMotion cue{.cleanup = 0, .character = character, .animation = 0xf002, .frame = 0, .speed = 1, .flags = YCPA_MOTION_NO_BLEND, .delay = 0};
     EVT_AT_SetMot_Callback(&cue);
     (void)GetMotionFrameCount(0xf002);
 }
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 
 } // namespace
 #endif
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 void YcpaPrepareAdvice(void) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.npcLockUnlock(YCPA_REN);
+#else
+    Vector3 position;
+    HLibTask *task;
+#endif
     FTBL.npcLockUnlock(YCPA_YUA);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_ControlPackageResources(2, 4, "YCPASUB", 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.HLib_EnqueueTaskWithoutParameter(YcpaAdviceCallback, 4, 11, YCPA_TASK);
+#else
+    FTBL.CheckWarmStartNpcRoute(YCPA_REN);
+    FTBL.ForceLoadNpc(YCPA_REN);
+    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_SetCharacterAlphaEnabled(YCPA_REN, 0);
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(YCPA_REN), 0, 3);
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(YCPA_REN), 0, 0);
+    FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(YCPA_REN), 3);
+    FTBL.SetMotionFrameTime(FTBL.scenFindMotionwork(YCPA_REN), 7, 0);
+    FTBL.SetRefBoardParamsForCharaById(YCPA_REN, 1);
+    FTBL.EV_SetCharaControllerFlags(YCPA_REN, 1, 1);
+    FTBL.EV_SetCharaControllerFlags(YCPA_REN, 0, 0);
+    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (unsigned int)"YCPAMAIN", 0);
+    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_ControlPackageResources(2, 4, "YCPA", 0, 0);
+    FTBL.EV_FreeAuthorPak(1, "0235");
+    FTBL.CreateEventCharacter(3, 0, YCPA_BASE);
+    FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('D', 'U', 'M', '_'));
+    FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('Y', 'U', 'A', 'B'));
+    FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('R', 'E', 'N', 'B'));
+    FTBL.GetCharaPosition(YCPA_RYO, 0xffffffff, &position, 0x40000000);
+    FTBL.npcSetAreaName(SHEN_NAME4('a', 'r', 'e', 'a'), &position, 5.0f, 1);
+    task = FTBL.HLib_EnqueueTaskWithoutParameter(YcpaAdviceCallback, 4, 11, YCPA_TASK);
+    FTBL.HLib_SetupTimedTask(task, 3);
+#endif
     EventDebugRegister(3, YcpaEndAdviceCallback, 0, 100000);
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 void YcpaPrepareAdvice() {
     EV_npcLockUnlock(YCPA_YUA);
     EV_CheckWarmStartNpcRoute(YCPA_REN);
@@ -71,16 +102,110 @@ void YcpaPrepareAdvice() {
 #endif
 
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 void YcpaAdviceCallback(void *unused) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (FTBL.EV_GetShenmueFlag(794))
         QueueEventMessage("おい、近づきすぎだ！", 0, 60);
     else
         QueueEventMessage("ばか、近づきすぎだ！＆何度も言わせるな。", 0, 60);
+#else
+    Vector3 player, companion, intersection;
+    Vector3i rotation;
+    int delay = 0, index;
+    FTBL.EV_ResetFreeTalkFlags();
+    FTBL.GetCharaPosition(YCPA_RYO, 0xffffffff, &player, 0x40000000);
+    FTBL.GetScenarioCharacterEulerAngles(YCPA_RYO, &rotation, 0x40000000);
+    FTBL.GetCharaPosition(YCPA_REN, 0xffffffff, &companion, 0x40000000);
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(YCPA_RYO), 0, 3);
+    FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(YCPA_RYO), 0, 0);
+    for (index = 0; index < 24; index++) {
+        float directions[24] = {180, 165, 195, 150, 210, 135, 225, 120, 240, 105, 255, 90, 270, 75, 285, 60, 300, 45, 315, 30, 330, 15, 345, 0};
+        float direction = directions[index];
+        Vector3 corrected;
+        Vector3 forward = {0, 0, 2};
+        Vector3 offset = forward;
+        rotation.x = 0;
+        rotation.y = (int)((direction * 8192.0f) / 45.0f) & 0xffff;
+        rotation.z = 0;
+        FTBL.ApplyScenarioTranslationAndRotation(&player, &rotation, &offset);
+        companion = offset;
+        if (!FTBL.FindNearestRayIntersection(&intersection, &player, &companion) && !FTBL.FindNearestRayIntersection(&intersection, &companion, &player) &&
+            !FTBL.RaycastInWorldGrid(&corrected, &companion, 0.5f))
+            break;
+    }
+    EVT_AT_SetPos(YCPA_REN, 0xffffffff, companion.x, companion.y, companion.z, 0);
+    EVT_AT_SetAngY(YCPA_REN, 0xffffffff, 0, 0);
+    EVT_AT_SetAngY(YCPA_REN, 0xffffffff, (float)FTBL.InverseFixedAtan2(player.x - companion.x, player.z - companion.z) / 182.04445f, 0);
+    YcpaSetCharacterMidpoint(YCPA_REN, YCPA_RYO);
+    EVT_AT_SetAngY(SHEN_NAME4('D', 'U', 'M', '_'), YCPA_REN, 0, 0);
+    EVT_AT_SetMot(YCPA_RYO, 0xf002, 0, 1, 0x40000000, 0);
+    EVT_AT_SetMot(YCPA_REN, 0xf002, 0, 1, 0x40000000, 0);
+    if (ycpaEvent == 30) {
+        FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+        EVT_AT_SetPos(YCPA_RENB, YCPA_REN, 0, 0, 0, 0);
+        EVT_AT_SetAngY(YCPA_RENB, YCPA_REN, 0, 0);
+        EVT_AT_SetPos(YCPA_BASE, YCPA_RYO, -4, 1.8f, -4, 0);
+        EVT_AT_SetAngY(YCPA_BASE, YCPA_RYO, 0, 0);
+        EVT_AT_SetPos(YCPA_YUAB, YCPA_RYO, 4, 1.8f, -4, 0);
+        EVT_AT_SetAngY(YCPA_YUAB, YCPA_RYO, 0, 0);
+        EVT_AT_SetPoint(YCPA_RYO, YCPA_BASE, -1, 1, 1, 1, 0, 0x20000000);
+        EVT_AT_SetPoint(YCPA_RYO, YCPA_YUAB, -1, 1, 1, 45, 0, 0x20000000);
+        EVT_AT_SetPoint(YCPA_RYO, YCPA_BASE, -1, 1, 1, 90, 0, 0x20000000);
+        EVT_AT_SetPoint(YCPA_RYO, 0, 0, 3, 0, 120, 0, 0x10000000);
+        EVT_AT_CharaDisp(YCPA_REN, 0, 1);
+        EVT_AT_CharaDisp(YCPA_REN, 120, 0);
+        EVT_AT_SetCam(9100, YCPA_RYO, YCPA_RYO, 0, 0, 1);
+        EVT_AT_SetCam(9101, YCPA_REN, YCPA_REN, 0, 0, 120);
+        EVT_AT_SetCam(9102, YCPA_RYO, YCPA_RYO, 0, 0, 240);
+        switch (FTBL.shenGetRandomInt32(3)) {
+        case 0:
+            EVT_AT_SetVoice("0235A021", 60);
+            EVT_AT_SetVoice("0235B034", 120);
+            EVT_AT_SetVoice("0235A022", 240);
+            delay = 320;
+            break;
+        case 1:
+            EVT_AT_SetVoice("0235A030", 0);
+            EVT_AT_SetVoice("0235A023", 60);
+            EVT_AT_SetVoice("0235B035", 120);
+            EVT_AT_SetVoice("0235A024", 240);
+            delay = 320;
+            break;
+        case 2:
+            EVT_AT_SetVoice("0235A025", 60);
+            EVT_AT_SetVoice("0235B036", 120);
+            EVT_AT_SetVoice("0235A026", 240);
+            delay = 320;
+            break;
+        }
+        EVT_AT_MenCtrl(60, 0, 0, 0, 0, 255, 0, 0, 0, delay - 60);
+        FTBL.HLib_SetCurrentTaskTo(YcpaChangeAreaAfterAdvice);
+    } else {
+        if (FTBL.EV_GetShenmueFlag(0x319)) {
+            EVT_AT_SetCam(9000, YCPA_REN, YCPA_REN, 0, 0, 1);
+            FTBL.EV_stepSetFlags(0x319, 0);
+            EVT_AT_SetVoice("0235B065", 0);
+            delay = 100;
+#endif
     FTBL.HLib_SetCurrentTaskTo(YcpaEndAdviceCallback);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.HLib_SetupTaskDelay(80);
+#else
+        } else {
+            EVT_AT_SetCam(9000, YCPA_REN, YCPA_REN, 0, 0, 1);
+            FTBL.EV_stepSetFlags(0x31a, 0);
+            EVT_AT_SetVoice("0235B066", 0);
+            delay = 100;
+            FTBL.HLib_SetCurrentTaskTo(YcpaEndAdviceCallback);
+#endif
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    }
+    FTBL.HLib_SetupTaskDelay(delay);
+}
+#endif
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 void YcpaAdviceCallback(void *) {
     EV_ResetFreeTalkFlags();
     Vector3 player, companion;
@@ -296,7 +421,7 @@ void YcpaAdviceCallback(void *) {
     HLib::SetupTaskDelay(100);
 }
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 
 } // namespace shenmue::s2::areas
 #endif

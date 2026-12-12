@@ -3068,6 +3068,12 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
       s2/areas/common/src/et_movesp.c s2/sk_event_dc.c
     DEFINES SHENMUE_EVENT_LIBRARY_REVISION=10 SHENMUE_EVENT_DEBUG_GAMEJAM=1
     RUNTIME strcat strcpy vsprintf memchr memcpy strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
+else()
+  shenmue_add_event_overlay(PACK_YCPA C OPTIONAL TYPE EV3 REFERENCE SCENE/01/PACK/YCPA.PKF/YCPA.EV3
+    SOURCES s2/areas/ycpa_dc.c s2/areas/ycpa_brief_dc.c
+      s2/event_debug_dc.c s2/event_queued_dc.c ${_event_area_loop_poses} s2/event_library_tail_dc.c
+      s2/areas/common/src/et_movesp.c s2/sk_event_dc.c
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen movstr_i4 sdivsi3_i4 udivsi3_i4)
 endif()
 
 if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")

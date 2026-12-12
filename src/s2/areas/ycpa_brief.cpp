@@ -35,11 +35,11 @@
         114.400002f, 300.0f, -1.0f, -1.0f, -1.0f, 0.0f, 292.5f, 100.0f, 82.8000031f, 0.0f, 291.700012f, 100.0f, 73.1999969f, 30.0f, -1.0f, -1.0f, -1.0f, 0.0f, \
         292.899994f, 114.400002f, 93.9000015f, 0.0f, 293.0f, 114.400002f, 80.4000015f, 0.0f, -1.0f, -1.0f, -1.0f, 0.0f,
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 typedef struct YcpaPose {Vector3 position;float yaw;} YcpaPose;
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #include "s2/camera.hpp"
 #include "s2/event_movement.hpp"
@@ -51,18 +51,18 @@ namespace {
 constexpr Vector4 actorPositions[14]{YCPA_BRIEF_ACTOR_VALUES};
 constexpr EventMovementWaypoint yuanRoute[21]{YCPA_BRIEF_ROUTE_VALUES};
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void IdleMotion(shen_name character, std::uint32_t animation) {
     EventSetMotion cue{.cleanup = 0, .character = character, .animation = animation, .frame = 0, .speed = 1, .flags = YCPA_MOTION_NO_BLEND, .delay = 0};
     EVT_AT_SetMot_Callback(&cue);
     (void)GetMotionFrameCount(static_cast<std::uint16_t>(animation));
 }
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 
 } // namespace
 #endif
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 int YcpaBriefConversation(int event) {
  YcpaPose actors[7][2]={YCPA_BRIEF_ACTOR_VALUES};
  YcpaPose route[21]={YCPA_BRIEF_ROUTE_VALUES};
@@ -91,6 +91,7 @@ int YcpaBriefConversation(int event) {
  EVT_AT_SetMot(YCPA_YUA,10048,0,1,0x40000000,0);
 #endif
  EVT_AT_SetCam(3000,YCPA_RENB,YCPA_YUAB,0,0,0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
  if(FTBL.shenGetRandomInt32(2)) {
   QueueEventMessage("あんなところにいやがる。行くぞ！",0,60);
   QueueEventMessage("●青ああ",60,60);
@@ -99,8 +100,25 @@ int YcpaBriefConversation(int event) {
   QueueEventMessage("●青ああ、行こう",60,60);
  }
  return 120;
+#else
+switch (FTBL.shenGetRandomInt32(3)) {
+case 0:
+    EVT_AT_SetVoice("0235B031", 20);
+    EVT_AT_SetVoice("0235A005", 100);
+    break;
+case 1:
+    EVT_AT_SetVoice("0235B032", 20);
+    EVT_AT_SetVoice("0235A019", 100);
+    break;
+case 2:
+    EVT_AT_SetVoice("0235B033", 0);
+    EVT_AT_SetVoice("0235A020", 100);
+    break;
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+return 140;
+#endif
+}
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t YcpaBriefConversation() {
     const std::int32_t index = ycpaEvent - 100;
     YcpaFilm(30, 255, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -138,7 +156,7 @@ std::int32_t YcpaBriefConversation() {
     return 140;
 }
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 
 } // namespace shenmue::s2::areas
 #endif
