@@ -89,11 +89,6 @@ bool IsForcedSleepTransitionPending() {
     return (g_shouldSleep & 0x10U) && !(g_shouldSleep & 2U);
 }
 
-void InitFlags() {
-    InitializeHomeSleepSchedule();
-    SCEN_ResetTimedTransitions();
-}
-
 void PackTimedTransitionConditions(const int32_t *input, uint16_t *output);
 bool HasMatchingTimedTransition(const TimedTransitionEntry *entry);
 

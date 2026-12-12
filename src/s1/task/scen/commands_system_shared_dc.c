@@ -127,16 +127,6 @@ void Script_SetClipperFlag(ScenarioContext *context, void *rawParams) {
 #endif
 }
 
-void Script_GetCycleManagerDeltaTime(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-    SCEN_WriteAccumulatorFloat(context, ((float)(*((volatile uint32_t *)(kTimerCounterRegister)))));
-#elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
-    uint32_t ticks;
-    ticks = *((volatile uint32_t *)(kTimerCounterRegister));
-    SCEN_WriteAccumulatorFloat(context, ((float)(ticks)));
-#endif
-}
-
 void Script_GetFrameTime(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     SCEN_WriteAccumulatorFloat(context, (*((float *)(rawParams)) - ((float)(*((volatile uint32_t *)(kTimerCounterRegister))))) * 0.08f);
@@ -780,6 +770,7 @@ void Script_SetPackTaskFlags(ScenarioContext *context, void *rawParams) {
 #endif
 }
 
+#if !SHENMUE_IS_S1
 void Script_scenUtils(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     ScenarioFunctionWork *work = g_scenarioFunctionWork;
@@ -971,6 +962,7 @@ void Script_scenUtils(ScenarioContext *context, void *rawParams) {
     }
 #endif
 }
+#endif
 
 void Script_EV_PAK_AFS_Utils(ScenarioContext *context, void *rawParams) {
     const EventPackAfsParameters *const params = ((const EventPackAfsParameters *)(rawParams));

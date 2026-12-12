@@ -100,32 +100,6 @@ SearchFocusAction *SRCH_FindFocusAction(int32_t characterId) {
     return nullptr;
 }
 
-void SRCH_InitEx(SHEN_CONST SearchEntry *entries) {
-    volatile uint8_t *const flags = ((volatile uint8_t *)(&g_searchLockOnFlags)) + 3;
-    *flags = ((uint8_t)(*flags & 0x7fU));
-    *flags = ((uint8_t)(*flags & 0xbfU));
-    *flags = ((uint8_t)(*flags & 0xdfU));
-    g_searchEntries = entries;
-    g_searchLockSelection.pendingSelectedIdentifier = -1;
-    g_searchCandidateId = -1;
-    g_searchCandidateYawConeWidth = 0x6aaa;
-    g_maxCharacterSearchExtent = 2.5f;
-    g_fallbackSearchExtent = 2.5f;
-    g_searchTargetDistance = 0.59999997f;
-    g_searchAnyInputPressedLatched = 0;
-    g_searchAPressedLatched = 0;
-    g_currentSearchState = 0;
-    g_searchCurrentIdentifier = -1;
-    g_searchEntrySelectorFilter = -1;
-    g_searchPendingExplicitMapInfoId = 0;
-    g_searchCameraTransitionActive = 0;
-    g_searchAccumulatedOffset = 0.0f;
-    g_searchTemporaryFocusedCharacter = 0;
-    g_searchFocusedAction = nullptr;
-    g_searchFocusPhase = 0;
-    SetScenarioFlagOrStat(15, 7, 0);
-}
-
 void SRCH_SetPendingSelectedIdentifier(int32_t identifier) {
     g_searchLockSelection.pendingSelectedIdentifier = identifier;
 }

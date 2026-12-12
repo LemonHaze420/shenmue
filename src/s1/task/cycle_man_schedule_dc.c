@@ -540,6 +540,23 @@ void Update(MobjEntry *entry) {
     entry->currentScheduleEntry = row;
 }
 
+MobjEntry *FindEntryByIdentifier(uint32_t token) {
+    MobjEntry *pMVar1;
+    int iVar2;
+    iVar2 = 0;
+    pMVar1 = (MobjEntry *)g_MOBJ_pData;
+    if (0 < g_MOBJ_num_entries) {
+        do {
+            if (pMVar1->ctx->moveConfig->obj_id == token) {
+                return pMVar1;
+            }
+            iVar2 = iVar2 + 1;
+            pMVar1 = pMVar1 + 1;
+        } while (iVar2 < g_MOBJ_num_entries);
+    }
+    return (MobjEntry *)0x0;
+}
+
 void WrapLinkedCycleEndTimes();
 
 void ProcessCycle(int32_t resetActive) {

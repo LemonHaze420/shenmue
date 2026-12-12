@@ -72,23 +72,6 @@ void RequestScenRuntimeObject(uint32_t name, int16_t selector) {
     }
 }
 
-void ResetScenScriptRuntimeState_s1() {
-    ScenRuntimeObject *object;
-    g_scenarioFunctionWork->u.flagBytes[3] &= 0x7fU;
-    g_scenarioFunctionWork->u.flagBytes[2] &= 0xbfU;
-    g_scenarioFunctionWork->activeObjectName = 0;
-    g_scenarioFunctionWork->u.flagBytes[1] &= 0xbfU;
-    object = g_scenarioFunctionWork->activeObject;
-    if (object) {
-        g_scenarioFunctionWork->activeObject = nullptr;
-        if (!ShouldRun())
-            SCNF_RestorePlayerControl();
-        SCNF_RestorePadContext();
-        FinalizeScenRuntimeObject_s1(object);
-        object->name = 0;
-    }
-}
-
 void BindScenSequenceDefinition(const ScenSequenceDefinitionRecord *record, ScenRuntimeObject *object) {
     int16_t offset;
     SHEN_BYTE *const base = ((SHEN_BYTE *)(((ScenSequenceDefinitionRecord *)(record))));

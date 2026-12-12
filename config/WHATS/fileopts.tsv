@@ -55,6 +55,7 @@ src/s1/sky_texture_dc.c	pcv5r28	-macsave=0
 src/s1/surface_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_face_controls_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/task/came_shared_dc.c	pcv5r28	-macsave=0
+src/s1/task/came_collision_state_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_transform_dc.c	pcv5r28	-macsave=0
 src/s1/task/char_draw_dc.c	pcv5r28	-nospeed
 src/s1/task/compass_dc.c	pcv5r28	-nospeed
@@ -84,8 +85,10 @@ src/s1/task/lcdm_dc.c	pcv5r28	-macsave=0
 src/s1/task/lght_dc.c	pcv5r28	-nospeed
 src/s1/task/scen/commands_system_common_dc.c	pcv5r28	-nospeed
 src/s1/task/scen/object_state_dc.c	pcv5r28	-macsave=0
+src/s1/task/scen/character_index_resolve_dc.c	pcv5r28	-macsave=0
 src/s1/task/scen/scen_dc.c	pcv5r28	-macsave=0
 src/s1/task/scen/vm_dc.c	pcv5r28	-macsave=0
+src/s1/task/scen/scnf_function_dc.c	pcv5r28	-macsave=0
 src/s1/task/scen_objects_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/task/scnt_dialogue_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/task/scnt_shared_dc.c	pcv5r28	-nospeed

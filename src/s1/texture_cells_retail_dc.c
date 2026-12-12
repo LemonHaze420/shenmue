@@ -103,18 +103,6 @@ void InitializePvrTextureSlotStorage() {
     InitializeTextureCacheBlocks(g_textureCacheBlocks, kTextureCacheBlockCount);
 }
 
-void FreeAllTextureResources() {
-    ReleaseNonPersistentTextureCells();
-    ReleaseParticleChannelTextures();
-    kmGarbageCollectTexture();
-    ReleaseCachedTextureSurfaces();
-    {
-        int32_t referencesIndex;
-        for (referencesIndex = 0; referencesIndex < kTextureCellCount; ++referencesIndex)
-            g_textureReferences[referencesIndex] = 0;
-    }
-}
-
 void SetSpriteTextureBank(int32_t bank) {
     g_spriteTextureBank = bank;
 }

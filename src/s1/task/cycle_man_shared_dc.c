@@ -1472,26 +1472,44 @@ void UpdateCharaCycles() {
 #include "s1/task/cycle_man_dc.h"
 
 
-MobjEntry *FindEntryByIdentifier(uint32_t token) {
-    MobjEntry *pMVar1;
-    int iVar2;
-    iVar2 = 0;
-    pMVar1 = (MobjEntry *)g_MOBJ_pData;
-    if (0 < g_MOBJ_num_entries) {
-        do {
-            if (pMVar1->ctx->moveConfig->obj_id == token) {
-                return pMVar1;
-            }
-            iVar2 = iVar2 + 1;
-            pMVar1 = pMVar1 + 1;
-        } while (iVar2 < g_MOBJ_num_entries);
-    }
-    return (MobjEntry *)0x0;
-}
-
 bool GetCycleFlagForSpecificChara(uint32_t token) {
     const MobjCycle *const cycle = FindCycleByIdentifier(token);
     return cycle && cycle->motnSteeringActive != 0;
 }
+
+MobjCycle *FindCycleByIdentifier(uint32_t identifier) {
+#if SHENMUE_IS_S1
+    MobjCycle *cycle = g_MOBJ_Cycles;
+    if (cycle) {
+        int32_t remaining = g_MOBJ_num_entries;
+        if (remaining) {
+            do {
+                if (SHEN_NAME_VALUE(cycle->moveConfig->obj_id) == identifier)
+                    return cycle;
+                ++cycle;
+            } while (--remaining);
+        }
+    }
+#else
+    { int32_t index = 0;
+for (; index < g_cycleArrayCount; ++index) {
+        MobjCycle *const cycle = &g_cycleArray[index];
+        if (cycle->moveConfig->identifier == identifier)
+            return cycle;
+    }
+}
+#endif
+    return nullptr;
+}
+
+#if !defined(SHENMUE_TARGET_WHATS_DC)
+uint32_t IsDoorOrDefaultMode(uint32_t identifier) {
+    const MobjCycle *cycle;
+    if (identifier == SHEN_NAME_VALUE(CYCLE_DOOR))
+        return 1;
+    cycle = FindCycleByIdentifier(identifier);
+    return cycle && cycle->modeValue == 2 ? 1U : 0U;
+}
+#endif
 
 #endif

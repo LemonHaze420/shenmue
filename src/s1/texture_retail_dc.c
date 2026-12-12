@@ -118,15 +118,6 @@ int32_t LoadSpriteTextureListSized(void *data, uint32_t size, int32_t *surfaces)
     return count;
 }
 
-void ReleaseSpriteTexture(int32_t handle) {
-    if (handle > 0 && handle < ((int32_t)(kTextureCellCount))) {
-        --g_textureReferences[handle];
-        if (g_textureReferences[handle] != 0xff && !g_textureReferences[handle]) {
-            FreeTextureCell(handle);
-        }
-    }
-}
-
 int32_t LoadTEXN(void *data) {
     uint32_t *payload;
     const PvrHeader *header;

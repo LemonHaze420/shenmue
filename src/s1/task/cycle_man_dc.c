@@ -116,15 +116,6 @@ void RenderCycleObjects(void *unused) {
 
 #if SHENMUE_IS_S1
 
-void UpdateMOTNSplines() {
-    MobjEntry *entry;
-    for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
-        MobjCycle *const cycle = entry->ctx;
-        if (cycle->modelState)
-            UpdateNpcSteeringFromMOTN(cycle, 1);
-    }
-}
-
 #endif
 
 static inline void MoveToNearQueue(MobjEntry *entry, MobjEntry **head) {

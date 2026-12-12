@@ -282,37 +282,6 @@ void vfUnlockFreeBattleMove(game, fighterId)
     CAME_SetLookAroundEnabled(0);
 }
 
-int16_t AccessMoveUsage(uint8_t animationSet, int16_t move, int16_t amount) {
-    int32_t index;
-    int16_t *usage;
-    const MoveSetRuntimeState *set = nullptr;
-    if (animationSet == 1) {
-        usage = ((int16_t *)(g_wzogUsageCounts[0]));
-        set = &g_playerStats.moveSets[0];
-    } else if (animationSet == 2) {
-        usage = ((int16_t *)(g_wzogUsageCounts[1]));
-        set = &g_playerStats.moveSets[1];
-    } else if (animationSet == 3) {
-        usage = ((int16_t *)(g_wzogUsageCounts[2]));
-        set = &g_playerStats.moveSets[2];
-    }
-    if (set) {
-        for (index = 0; index < ((int8_t)(set->count)); ++index) {
-            if (((int16_t)(set->moveValue[index])) == move) {
-                if (amount != 0) {
-                    usage[index] += amount;
-                } else {
-                    amount = ((int16_t)(set->learnValue[index]));
-                    if (usage[index] > 0)
-                        amount += usage[index];
-                }
-                break;
-            }
-        }
-    }
-    return amount;
-}
-
 int32_t CalculateMoveSkillProgression(uint8_t flags, int32_t increment, int32_t current) {
     const int32_t currentValue = ((int16_t)(current));
     if (flags & EaseProgress) {

@@ -10,20 +10,8 @@
 #include "s1/task/scen/scen_dc.h"
 #endif
 
+#if !SHENMUE_IS_S1
 MobjCycle *FindCycleByIdentifier(uint32_t identifier) {
-#if SHENMUE_IS_S1
-    MobjCycle *cycle = g_MOBJ_Cycles;
-    if (cycle) {
-        int32_t remaining = g_MOBJ_num_entries;
-        if (remaining) {
-            do {
-                if (SHEN_NAME_VALUE(cycle->moveConfig->obj_id) == identifier)
-                    return cycle;
-                ++cycle;
-            } while (--remaining);
-        }
-    }
-#else
     { int32_t index = 0;
 for (; index < g_cycleArrayCount; ++index) {
         MobjCycle *const cycle = &g_cycleArray[index];
@@ -31,9 +19,9 @@ for (; index < g_cycleArrayCount; ++index) {
             return cycle;
     }
 }
-#endif
     return nullptr;
 }
+#endif
 
 #if SHENMUE_IS_S1
 

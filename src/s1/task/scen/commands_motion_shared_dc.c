@@ -305,6 +305,13 @@ void Script_RotateNodeUtils(ScenarioContext *context, void *rawParams) {
     }
 }
 
+void Script_SetLookPointDetails(ScenarioContext *context, void *params) {
+    const uint32_t *const words = ((const uint32_t *)(params));
+    Character *const character = SCEN_FindCharacterByFunctionId(context, words[0]);
+    if (character)
+        SetLookPointDetails(character, ((int32_t)(words[1])), ((const Vector3 *)(words[2])), ((int32_t)(words[3])));
+}
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 
 void Script_motiLoad(ScenarioContext *context, void *params) {

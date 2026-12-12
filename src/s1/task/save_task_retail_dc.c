@@ -698,12 +698,6 @@ void SAVE_UpdateDisplayModuleStateMachine(SaveTaskData *data) {
     }
 }
 
-void SAVE_SetTemporarySceneInfo(int32_t scene, uint32_t area, uint32_t entry) {
-    g_temporarySaveSceneId = scene;
-    g_temporarySaveAreaId = area;
-    g_temporarySaveEntryPoint = entry;
-}
-
 int32_t SAVE_GetDisplayModuleState() {
     return g_saveDisplayModuleState;
 }

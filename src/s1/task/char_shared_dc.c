@@ -56,28 +56,6 @@ void ApplyEulerAnglesToNode(CharacterNode *node, const Vector3i *rotation) {
     }
 }
 
-void CalculateAttachmentRelativeTransform(const Matrix4x4 *source, Vector3 *position, Vector3i *rotation) {
-    Matrix4x4 result;
-    Matrix4x4_Push(nullptr);
-    LoadMatrix(source);
-    njInvertMatrix(nullptr);
-#if SHENMUE_IS_S1
-    Matrix4x4_preTranslate(position->x, position->y, position->z);
-#else
-    njTranslate(nullptr, position->x, position->y, position->z);
-#endif
-#if SHENMUE_IS_S1
-    CHAR_RotateHierarchyXYZ(rotation->x, rotation->y, rotation->z);
-#else
-    Matrix4x4_SetViewMatrixFromEuler(rotation->x, rotation->y, rotation->z);
-#endif
-
-    GetMatrix(&result);
-    GetTranslation(position);
-    Matrix4x4_Pop(1);
-    Matrix4x4_ExtractEulerAngles(&result, rotation);
-}
-
 void CaptureAttachmentRelativeTransform(Character *character, FixedObjectWork *work, const Matrix4x4 *source) {
     Matrix4x4 result;
     PushUnitMatrix();

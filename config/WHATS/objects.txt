@@ -1,5 +1,6 @@
 src/common/math_dc.c
 src/common/matrix_stack_dc.c
+src/common/matrix_active_stack_dc.c
 src/common/matrix_push_unit_dc.c
 src/common/matrix_translate_dc.c
 src/common/vector_ops_dc.c
@@ -75,6 +76,7 @@ src/s1/cuff_init_dc.c
 src/s1/cycle_stack_dc.c
 src/s1/debug_print_dc.c
 src/s1/dynamic_animation_dc.c
+src/s1/angle_interpolation_dc.c
 src/s1/dynamic_map_dc.c
 src/s1/event_camera_dc.c
 src/s1/event_camera_script_dc.c
@@ -239,7 +241,6 @@ src/s1/player_control_script_dc.c
 src/s1/player_stats_dc.c
 src/s1/projected_shadow_dc.c
 src/s1/projected_shadow_lighting_retail_dc.c
-src/s1/projected_shadow_retail_dc.c
 src/s1/reference_board_dc.c
 src/s1/render_callbacks_dc.c
 src/s1/render_passes_dc.c
@@ -257,15 +258,18 @@ src/s1/startup_dc.c
 src/s1/surface_dc.c
 src/s1/task/cach_retail_dc.c
 src/s1/task/came_shared_dc.c
+src/s1/task/came_collision_state_dc.c
 src/s1/task/scenario_movement_splines_dc.c
 src/s1/task/came_author_state_dc.c
 src/s1/task/came_collision_dc.c
+src/s1/task/came_follow_trace_dc.c
 src/s1/task/came_dc.c
 src/s1/task/came_face_controls_dc.c
 src/s1/task/came_terrain_geometry_dc.c
 src/s1/task/came_transform_dc.c
 src/s1/task/cdtt_dc.c
 src/s1/task/char_shared_dc.c
+src/s1/task/char_attachment_transform_dc.c
 src/s1/task/char_component_heap_dc.c
 src/s1/task/char_dc.c
 src/s1/task/char_draw_dc.c
@@ -358,6 +362,7 @@ src/s1/task/film_dc.c
 src/s1/task/film_colour_dc.c
 src/s1/task/fog_dc.c
 src/s1/task/fog_script_dc.c
+src/s1/task/fog_mode_dc.c
 src/s1/task/fork_shared_dc.c
 src/s1/task/fork_dc.c
 src/s1/task/fork_rider_dc.c
@@ -370,7 +375,6 @@ src/s1/task/lamp_dc.c
 src/s1/task/lcdm_dc.c
 src/s1/task/lght_shared_dc.c
 src/s1/task/lght_dc.c
-src/s1/task/lght_map_dc.c
 src/s1/task/lght_parameters_dc.c
 src/s1/task/lght_selection_retail_dc.c
 src/s1/task/light_script_dc.c
@@ -412,6 +416,7 @@ src/s1/task/scen/interaction_dc.c
 src/s1/task/scen/map_dc.c
 src/s1/task/scen/motion_target_dc.c
 src/s1/task/scen/object_state_dc.c
+src/s1/task/scen/character_index_resolve_dc.c
 src/s1/task/scen/relations_dc.c
 src/s1/task/scen/rotation_dc.c
 src/s1/task/scen/scen_dc.c
@@ -421,6 +426,7 @@ src/s1/task/scen/selection_transform_dc.c
 src/s1/task/scen/task_dc.c
 src/s1/task/scen/text_dc.c
 src/s1/task/scen/vm_dc.c
+src/s1/task/scen/scnf_function_dc.c
 src/s1/task/scen_commands_character_dc.c
 src/s1/task/scen_commands_system_dc.c
 src/s1/task/scen_objects_dc.c
@@ -497,6 +503,7 @@ src/s1/task/weather_script_dc.c
 src/s1/task/weather_tables_init_dc.c
 src/s1/task/weather_utils_dc.c
 src/s1/task/weather_wind_utils_dc.c
+src/s1/task/weather_wind_attach_dc.c
 src/s1/task/wind_shared_dc.c
 src/s1/task/wind_dc.c
 src/s1/task/wind_render_retail_dc.c

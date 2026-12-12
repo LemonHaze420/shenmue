@@ -86,23 +86,6 @@ void COLS_TransformCharacterParallelogram(Character *character, const CollisionQ
     output->shape.parallelogram.edgeB.y = transformedEndpoint.z - transformedOrigin.z;
 }
 
-int32_t navTestCharacterCollision(SHEN_CONST CollisionQuery *query, SHEN_CONST CollisionQuery **hit) {
-    Character *character;
-    const CollisionQuery *shape = COLS_BeginMovingCharacterCollisionShape(&character);
-    while (shape) {
-        if (COLS_TestShapeIntersection(shape, query) == 1) {
-            *hit = shape;
-            g_playerCollisionCache.shape = shape;
-            g_playerCollisionCache.source = 2;
-            g_playerCollisionCache.result = 0;
-            g_navigationHitCacheValid = 1;
-            return 1;
-        }
-        shape = COLS_NextMovingCharacterCollisionShape(&character);
-    }
-    return 0;
-}
-
 void COLS_CollectCharacterCollisionShapes() {
     Character *character;
     const CollisionQuery *source = COLS_BeginCharacterCollisionShape(&character);

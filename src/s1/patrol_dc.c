@@ -53,6 +53,7 @@
 uint32_t g_patrolFlags = 4;
 #endif
 
+#if !SHENMUE_IS_S1
 void PATW_RequestMotion(Character *character, PatrolControl *work, int32_t slot) {
 #if SHENMUE_IS_S1
     MotionInformationWork *const motion = MOTN_getMOTM(character);
@@ -75,16 +76,11 @@ void PATW_RequestMotion(Character *character, PatrolControl *work, int32_t slot)
         }
     }
 }
+#endif
 
 #if SHENMUE_IS_S1
-float PATW_GetDistance(const PatrolPoint *first, const PatrolPoint *second) {
-    PatrolPoint delta;
-    delta.x = first->x - second->x;
-    delta.z = first->z - second->z;
-    return SHEN_SQRT(SHEN_FMA(delta.x, delta.x, delta.z * delta.z));
-}
-
 #endif
+#if !SHENMUE_IS_S1
 int32_t PATW_Query(const PatrolPoint *start, const PatrolPoint *end, float radius) {
     PatrolCollisionQuery query;
     query.query.mode = CQ_Strip;
@@ -95,7 +91,9 @@ int32_t PATW_Query(const PatrolPoint *start, const PatrolPoint *end, float radiu
     query.radius = radius;
     return ExecuteMathFnWrapper(&query.query, MAPCTRL_GetCollisionMask());
 }
+#endif
 
+#if !SHENMUE_IS_S1
 void PATW_ProbeForward(Character *character, PatrolControl *work) {
     PatrolPoint owner;
     int32_t yaw;
@@ -134,7 +132,9 @@ void PATW_ProbeForward(Character *character, PatrolControl *work) {
         CHAR_SetLocalYaw(character, yaw + 4187);
     }
 }
+#endif
 
+#if !SHENMUE_IS_S1
 void PATW_QueueMove(Character *character, PatrolControl *work, const PatrolPoint *target) {
     Vector3 position;
     CHAR_GetLocalPosition(character, &position);
@@ -155,14 +155,18 @@ void PATW_QueueMove(Character *character, PatrolControl *work, const PatrolPoint
         }
     }
 }
+#endif
 
+#if !SHENMUE_IS_S1
 void PATW_EnterArc(Character *character, PatrolControl *work) {
     work->state = ENUM_VALUE(PatrolState, Arc);
     work->arcFacing = CHAR_GetLocalYaw(character);
     work->timer = 25;
     work->phase = 0;
 }
+#endif
 
+#if !SHENMUE_IS_S1
 void PATW_ForceLinger(Character *character, PatrolControl *work) {
 #if SHENMUE_IS_S1
     if (work->flags & PF_RejoinLock)
@@ -176,76 +180,9 @@ void PATW_ForceLinger(Character *character, PatrolControl *work) {
     work->recordedPointCount = 0;
     work->timer = 0;
 }
+#endif
 
 #if SHENMUE_IS_S1
-void PATW_Callback(Character *character, void *payload) {
-    Vector3 position;
-    Vector3 player;
-    PatrolPoint owner;
-    PatrolPoint target;
-    float x;
-    float z;
-    int32_t delta;
-    int32_t gate;
-    int32_t difference;
-    int32_t playerGate;
-    int32_t direction;
-    PatrolControl *const work = ((PatrolControl *)(payload));
-    CHAR_GetLocalPosition(character, &position);
-    navGetPlayerPosition(&player);
-    target.x = player.x;
-    target.z = player.z;
-    owner.x = position.x;
-    owner.z = position.z;
-    work->distanceToTarget = PATW_GetDistance(&target, &owner);
-    if (((int8_t)(work->recordedPointCount)) < 4)
-        work->recordedPoints[((int8_t)(work->recordedPointCount))] = target;
-    if (PATW_Query(&target, &owner, 0.29999998f) == 0) {
-        work->flags &= ~PF_TargetBlocked;
-        x = player.x - position.x;
-        z = player.z - position.z;
-        work->desiredFacing = Shenmue_Atan2NegatedFixed(x, z);
-        delta = work->desiredFacing - CHAR_GetLocalYaw(character);
-        if (delta < 0)
-            delta = -delta;
-        gate = ((uint16_t)(10012 + delta));
-        if (work->motionParameters->fallbackDistance > work->distanceToTarget && work->state != ENUM_VALUE(PatrolState, Linger)) {
-            if (work->distanceToTarget < 2.0f) {
-                if (work->state != ENUM_VALUE(PatrolState, ResolveTransition) && !(work->flags & PF_RejoinLock)) {
-                    work->pendingState = ENUM_VALUE(PatrolState, Linger);
-                    PATW_QueueMove(character, work, &target);
-                }
-            } else if (gate < 20024) {
-                PATW_ForceLinger(character, work);
-                work->timer = 20;
-            } else if ((work->flags & PF_AllowNearReposition) && work->distanceToTarget < 5.0f) {
-#if MATCHING
-                direction = ((int32_t (*)(float, float))Shenmue_Atan2NegatedFixed)(-x, -z);
-#else
-                direction = Shenmue_Atan2NegatedFixed(-x, -z);
-#endif
-                difference = direction - CHAR_GetLocalYaw(((Character *)(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo)));
-                if (difference < 0)
-                    difference = -difference;
-                playerGate = ((uint16_t)(difference + 5006));
-                if (playerGate < 10012 && (work->state != ENUM_VALUE(PatrolState, ResolveTransition) ||
-                    (work->state == ENUM_VALUE(PatrolState, ResolveTransition) && work->pendingState != ENUM_VALUE(PatrolState, Linger)))) {
-                    work->pendingState = ENUM_VALUE(PatrolState, Linger);
-                    PATW_QueueMove(character, work, &target);
-                    work->timer = 20;
-                }
-            }
-        }
-    } else {
-        work->flags |= PF_TargetBlocked;
-    }
-    {
-    typedef void (*Handler)(Character *, PatrolControl *);
-    static const Handler handlers[] = {PATW_CheckPathNode, PATW_Linger, PATW_MoveToPathNode, PATW_ResolveTransition, PATW_Arc, PATW_FollowPoints};
-    if (((uint8_t)(work->state)) < 6)
-        handlers[((uint8_t)(work->state))](character, work);
-}
-}
 #else
 void PATW_Callback(Character *character, void *payload) {
     PatrolPoint target;
@@ -316,6 +253,7 @@ void PATW_Callback(Character *character, void *payload) {
 }
 #endif
 
+#if !SHENMUE_IS_S1
 void PATW_Initialize(Character *character, PatrolControl *work, const int32_t *arguments) {
     int32_t yaw;
     const uint32_t *path;
@@ -344,60 +282,9 @@ void PATW_Initialize(Character *character, PatrolControl *work, const int32_t *a
     if (!(arguments[5] & 1))
         PATW_RequestMotion(character, work, 0);
 }
+#endif
 
 #if SHENMUE_IS_S1
-int32_t PATW_HandleCommand(Character *character, const int32_t *arguments) {
-    PatrolControl *work;
-    const int32_t *value;
-    const int32_t *command;
-#if MATCHING
-    volatile int32_t target;
-#endif
-    work = ((PatrolControl *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_PATW))));
-    if (!work) {
-#if MATCHING
-        target = arguments[0];
-#endif
-        return 255;
-    }
-    command = &arguments[1];
-    work->result = 0;
-    value = &arguments[2];
-    switch (*command) {
-    case 0:
-        PATW_Initialize(character, work, arguments);
-        break;
-    case 1:
-#if MATCHING
-        if (work->state == ENUM_VALUE(PatrolState, Count)) {
-        }
-#endif
-        PATW_Callback(character, work);
-        break;
-    case 2:
-        work->result = ((uint8_t)(work->state));
-        if (work->state == ENUM_VALUE(PatrolState, ResolveTransition) && work->pendingState == ENUM_VALUE(PatrolState, Linger))
-            work->result = 1;
-        break;
-    case 3:
-        if (*value)
-            work->flags |= PF_AllowNearReposition;
-        else
-            work->flags &= ~PF_AllowNearReposition;
-        return 0;
-    case 4:
-        if (*value) {
-            work->flags |= PF_RejoinOnObstruction;
-        } else {
-            work->flags &= ~PF_RejoinOnObstruction;
-            work->flags &= ~PF_RejoinLock;
-        }
-        return 0;
-    case 5:
-        return ((int8_t)(work->recordedPointCount)) - ((int8_t)(work->recordedPointCursor));
-    }
-    return ((int8_t)(work->result));
-}
 #else
 int32_t PATW_HandleCommand(Character *character, const int32_t *arguments) {
 PatrolControl *work;
@@ -427,12 +314,15 @@ PatrolControl *work;
 }
 #endif
 
+#if !SHENMUE_IS_S1
 void Script_patrolUtils(ScenarioContext *context, void *parameters) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(parameters)));
     if (character)
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(PATW_HandleCommand(character, ((const int32_t *)(parameters))))));
 }
+#endif
 
+#if !SHENMUE_IS_S1
 bool PATW_Allocate(Character *character) {
     PatrolControl *const work = ((PatrolControl *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_PATW), sizeof(PatrolControl), PATW_Callback)));
     if (!work) {
@@ -444,6 +334,7 @@ bool PATW_Allocate(Character *character) {
     work->state = ENUM_VALUE(PatrolState, Count);
     return true;
 }
+#endif
 
 void MOTM_DrawPlayerHuman(void *model, float opacity) {
     if (!model || opacity == 0.0f)

@@ -487,6 +487,11 @@ bool ProcessNotebookStates() {
     return work->open == 0;
 }
 
+void METK_Callback(TaskData *unused0) {
+    if (g_notebookScriptSession && ((uint8_t)(ProcessNotebookStates())))
+        shenEndNotebook();
+}
+
 void Notebook_RefreshOpenSpread() {
     const int16_t spread = g_notebookSpread > 0 ? ((int16_t)(g_notebookSpread - 1)) : 0;
     MEMO_RenderPageText(((uint16_t)(spread)));

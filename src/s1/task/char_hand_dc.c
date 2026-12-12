@@ -32,18 +32,6 @@ HandMotionEntry g_handMotionTable[42] = {{"YKA", nullptr}, {"YKB", nullptr}, {"Y
 
 #endif
 
-void HND_UpdateArmShadow(Character *character) {
-#if SHENMUE_IS_S1
-    if (!g_framePresentationPermission)
-        return;
-#endif
-    {
-    const HandModelWork *const hand = HND_GetRightWork(character);
-    if (hand && hand->primaryRoot && hand->renderMode > 0)
-        HND_DrawArmShadow(character, 2);
-}
-}
-
 void HMOT_UpdateFingerTransformsRecursive(int32_t frame, HandAnimationState *animation, int32_t useDeltas, const HandFingerNode **hierarchy,
     const HandBindTransform **bind, const HandFingerCurveSet **curves, Matrix4x4 **output) {
     int32_t child;

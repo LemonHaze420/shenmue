@@ -14,6 +14,7 @@ WeatherWindLink *g_weatherWindLinks = nullptr;
 ActiveWeatherNode *g_activeWeatherNodes = nullptr;
 #endif
 
+#if !SHENMUE_IS_S1
 WeatherWindData *EFFE_AllocateWind() {
     WeatherWindData *const wind = ((WeatherWindData *)(HLib_AllocHeapMemBlock(0x3c, SHEN_NAME_VALUE(WEATHER_WIND))));
     if (!wind)
@@ -22,6 +23,7 @@ WeatherWindData *EFFE_AllocateWind() {
     WIND_SetStrengthDivisor(wind, 55.651398f);
     return wind;
 }
+#endif
 
 void EFFE_FreeWind(WeatherWindData *wind) {
     if (wind)
@@ -122,16 +124,6 @@ void AttachWind(WeatherFixc *weather, WeatherWindData *wind) {
         DLST_Link(DLST_GetTail(weather->windLinks), node);
 }
 
-void EFFE_DetachWeatherWind(WeatherFixc *weather, WeatherWindData *wind) {
-    void *node = DLST_FindValue(weather->windLinks, wind);
-    if (node) {
-        if (weather->windLinks == node)
-            weather->windLinks = DLST_GetNext(node);
-        DLST_Unlink(node);
-        DLST_Destroy(node);
-    }
-}
-
 int32_t WIND_IsAttached(WeatherFixc *weather, WeatherWindData *wind) {
     if (DLST_FindValue(weather->windLinks, wind))
         return 1;
@@ -167,12 +159,6 @@ void UnregisterWind(WeatherWindData *wind) {
         DLST_Destroy(node);
         return;
     }
-}
-
-void EFFE_AttachWindData(void *wind) {
-    ActiveWeatherNode *node;
-    for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node))
-        AttachWind(DLST_GetValue(node), ((WeatherWindData *)(wind)));
 }
 
 void EFFE_DetachWindData(void *wind) {

@@ -482,27 +482,6 @@ void FightCommandFailed(const FightCommandMatcher *matcher) {
     ReportFightCommandResult(matcher);
 }
 
-int32_t SeparateFightCharacters(uint32_t first, uint32_t second) {
-    Vector3 secondPosition;
-    Vector3 firstPosition;
-    Vector3 push;
-    float distance;
-    uint32_t yaw;
-    GetFightPosition(first, &firstPosition);
-    GetFightPosition(second, &secondPosition);
-    distance = CalculatePlanarDistanceSquaredBetweenPoints(&secondPosition, &firstPosition);
-    if (distance < 0.9f) {
-        yaw = (ArcTan2Fixed(secondPosition.x - firstPosition.x, secondPosition.z - firstPosition.z) + 0x8000) & 0xffff;
-        push.x = FightingStyle_NegativeSine(yaw) * (0.9f - distance);
-        push.z = FightingStyle_NegativeCosine(yaw) * (0.9f - distance);
-        secondPosition.x += push.x;
-        secondPosition.z += push.z;
-        SetFightPosition(second, &secondPosition);
-        return 1;
-    }
-    return 0;
-}
-
 int32_t PushFightCharacterAway(uint32_t first, uint32_t second) {
     int32_t nodes[4] = {12, 18, 27, 34};
     Vector3 joints[4];

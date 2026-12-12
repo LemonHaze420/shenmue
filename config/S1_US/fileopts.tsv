@@ -9,6 +9,7 @@ src/s1/sound_environment_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/atck_lifecycle_retail_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/char_properties_dc.c	pcv5r31	
 src/s1/task/cycle_map_state_retail_dc.c	pcv5r28	-macsave=0
+src/s1/task/cycle_door_animation_dc.c	pcv5r28	-macsave=0
 src/s1/task/effe_air_dc.c	pcv5r28	-macsave=0
 src/s1/task/effe_trwv_bow_dc.c	pcv5r28	-macsave=0
 src/s1/task/fork_rider_dc.c	pcv5r28	
@@ -20,6 +21,7 @@ src/s1/telephone_dial_dc.c	pcv5r31	-macsave=0
 src/s1/weather_textures_retail_dc.c	pcv5r31	
 src/s1/telephone_book_dc.c	pcv5r31	-macsave=0
 src/common/matrix_stack_dc.c	pcv5r28	-nospeed
+src/common/matrix_active_stack_dc.c	pcv5r28	-nospeed
 src/s1/debug_print_dc.c	pcv5r28	-align16
 src/platform/dc/audio_dc.c	pcv5r28	-optimize=0 -nospeed
 src/platform/dc/shc_runtime_dc.c	pcv5r28	-optimize=0 -nospeed
@@ -28,10 +30,12 @@ src/s1/shadow_workspace_dc.c	pcv5r28	-align16
 src/s1/task/conv_retail_dc.c	pcv5r28	-nospeed
 src/s1/task/cycle_man_dc.c	pcv5r28	-macsave=0
 src/s1/texture_cells_retail_dc.c	pcv5r28	-noinline -align16
+src/s1/texture_release_dc.c	pcv5r28	-noinline -align16
 src/s1/cloth_grid_dc.c	pcv5r28	-macsave=0
 src/s1/cloth_lifecycle_retail_dc.c	pcv5r28	-macsave=0
 src/s1/cloth_seams_dc.c	pcv5r28	-macsave=0
 src/s1/collision_queries_retail_dc.c	pcv5r28	-macsave=0
+src/s1/nav_character_collision_dc.c	pcv5r28	-macsave=0
 src/s1/collision_shared_dc.c	pcv5r28	-macsave=0
 src/s1/control_point_dc.c	pcv5r28	-macsave=0
 src/s1/cuff_draw_dc.c	pcv5r28	-macsave=0
@@ -59,6 +63,7 @@ src/s1/task/came_author_control_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_face_controls_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_look_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_shared_dc.c	pcv5r28	-macsave=0 -noinline
+src/s1/task/came_collision_state_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/came_transform_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/conv_dc.c	pcv5r28	-macsave=0
 src/s1/task/cycle_initialize_retail_dc.c	pcv5r28	-macsave=0
@@ -82,8 +87,11 @@ src/s1/task/save_draw_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/save_statistics_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/scen/interaction_dc.c	pcv5r28	-macsave=0
 src/s1/task/scen/object_state_dc.c	pcv5r28	-macsave=0
+src/s1/task/scen/character_index_resolve_dc.c	pcv5r28	-macsave=0
 src/s1/task/scen/runtime_retail_dc.c	pcv5r28	-macsave=0
+src/s1/task/scen/runtime_reset_dc.c	pcv5r28	-macsave=0
 src/s1/task/scen/sleep_retail_dc.c	pcv5r28	-macsave=0
+src/s1/task/scen/flags_init_dc.c	pcv5r28	-macsave=0
 src/s1/task/scnt_dialogue_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/scrl_dc.c	pcv5r28	-macsave=0
 src/s1/task/scrl_state_retail_dc.c	pcv5r28	-macsave=0
@@ -131,6 +139,7 @@ src/s1/task/conv_camera_slots_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/vf_fighting_transform_dc.c	pcv5r28	-noinline
 src/s1/task/vf_fighting_style_dc.c	pcv5r28	-noinline
 src/s1/task/vf_fighting_pose_dc.c	pcv5r28	-noinline
+src/s1/task/vf_fight_separation_dc.c	pcv5r28	-noinline
 src/s1/task/vfma_slots_dc.c	pcv5r28	-macsave=0
 src/s1/matrix_xmtrx_dc.c	pcv5r28	-macsave=0
 src/s1/nav_steering_dc.c	pcv5r28	-macsave=0 -noinline
@@ -152,9 +161,11 @@ src/s1/task/effe_trwv_query_dc.c	pcv5r28	-nospeed
 src/s1/ui_inventory_dc.c	pcv5r28	-macsave=0
 src/s1/task/save_file_retail_dc.c	pcv5r28	-noinline
 src/s1/task/weather_wind_utils_dc.c	pcv5r28	-noinline
+src/s1/task/weather_wind_attach_dc.c	pcv5r28	-noinline
 src/s1/line_walk_motion_dc.c	pcv5r28	-noinline
 src/s1/walk3d_dc.c	pcv5r28	-macsave=0 -noinline
 src/platform/dc/particle_simulation_dc.c	pcv5r28	-size
 src/s1/task/effe_air_tables_dc.c	pcv5r28	-macsave=0
 src/s1/model_loader_retail_dc.c	pcv5r28	-noinline
 src/s1/task/save_task_retail_dc.c	pcv5r28	-noinline
+src/s1/task/save_scene_info_dc.c	pcv5r28	-noinline

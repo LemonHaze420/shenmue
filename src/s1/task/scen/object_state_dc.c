@@ -59,6 +59,200 @@ uint32_t StoreScenRuntimeObjectText(uint32_t name) {
     return (uint32_t)&g_scenRuntimeObjectTextScratch[0];
 }
 
+#if SHENMUE_IS_S1
+void Script_scenUtils(ScenarioContext *context, void *rawParams) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+    ScenarioFunctionWork *work = g_scenarioFunctionWork;
+    const uint32_t *p3 = (const uint32_t *)rawParams + 3;
+    const uint32_t *p2 = (const uint32_t *)rawParams + 2;
+    const uint32_t *p1 = (const uint32_t *)rawParams + 1;
+    uint32_t event[2];
+    switch (*(const uint32_t *)rawParams) {
+    case 0:
+        SCNT_InitWrapper_s1();
+        break;
+    case 1:
+        CreateScenSequenceCharacters_s1();
+        break;
+    case 2:
+        UpdateScenTaskTimer_s1();
+        break;
+    case 6:
+        if (*p1 == 1)
+            work->u.flagBytes[3] |= 1U;
+        if (!*p1)
+            g_scenarioFunctionWork->u.flagBytes[3] &= 0xfeU;
+        break;
+    case 7:
+        RequestScenRuntimeObject(*p1, *p2);
+        break;
+    case 8:
+        ResetScenScriptRuntimeState_s1();
+        break;
+    case 9:
+        SetScenRuntimeObjectRange(*p1, *p2, *p3, ((const uint32_t *)rawParams)[4]);
+        break;
+    case 10:
+        SetScenRuntimeObjectRadius(*p1, *(const float *)p2);
+        break;
+    case 11:
+    case 13:
+    case 15:
+        SCEN_WriteAccumulatorWord(context, GetScenarioFlagOrStat(*(const uint32_t *)rawParams, *p1));
+        break;
+    case 12:
+    case 14:
+    case 16:
+        SetScenarioFlagOrStat(*(const uint32_t *)rawParams, *p1, *p2);
+        break;
+    case 17:
+        SCEN_WriteAccumulatorWord(context, QueryScenRuntimeObject(0, *p1, 0));
+        break;
+    case 18:
+        SCEN_WriteAccumulatorWord(context, QueryScenRuntimeObject(*p1, *p2, 0));
+        break;
+    case 19:
+        SCEN_WriteAccumulatorWord(context, QueryScenRuntimeObject(*p1, *p2, *p3));
+        break;
+    case 20:
+        SCEN_WriteAccumulatorWord(context, SetScenRuntimeObjectUtilityState(*p1, *p2));
+        break;
+    case 21:
+        SCEN_WriteAccumulatorWord(context, (work->u.flags & 0x00800000U) != 0);
+        break;
+    case 22:
+        ResetScenRuntimeState_s1();
+        break;
+    case 23:
+        while (SCNF_DequeueRelationEvent(event)) {
+        }
+        break;
+    case 24:
+        SCEN_WriteAccumulatorWord(context, StoreScenRuntimeObjectText(*p1));
+        break;
+    case 25:
+        SCEN_WriteAccumulatorBoolean(context, 0);
+        break;
+    case 26:
+        SCEN_WriteAccumulatorBoolean(context, SCNF_GetConversationCueFlag());
+        break;
+    case 27:
+        SCEN_SetConversationRequestsEnabled(*p1);
+        break;
+    case 28:
+        SCEN_WriteAccumulatorBoolean(context, SCNF_HasFocusedInteraction());
+        break;
+    case 29:
+        g_scenFocusState = 0;
+        break;
+    case 30:
+        g_scenInteractionMode = *p1;
+        break;
+    }
+#elif SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+    SCRIPT_ARGS_DECLARE(arguments, context, rawParams);
+    uint32_t command;
+    SCRIPT_ARGS_INIT(arguments, context, rawParams);
+    command = SCRIPT_ARGS_WORD(arguments, 0);
+    switch (command) {
+    case 0:
+        g_scenarioFunctionWork->active = 0;
+        if (g_scenarioFunctionWork->activeObject && (g_scenarioFunctionWork->activeObject->u.runtimeFlagBytes[3] & 2U)) {
+            SCNT_DisableSubtitles(g_scenarioFunctionWork->scenarioTask);
+            g_scnfPausedCueTicks = *((volatile uint32_t *)(kTimerCounterRegister)) - g_scnfCueStartTicks;
+            g_scenarioFunctionWork->pendingDeltaReset = 1;
+        }
+        return;
+    case 1:
+        CreateScenSequenceCharacters();
+        return;
+    case 2:
+        g_scenarioFunctionWork->active = 1;
+        if (g_scenarioFunctionWork->pendingDeltaReset) {
+            g_scnfCueStartTicks = *((volatile uint32_t *)(kTimerCounterRegister)) - g_scnfPausedCueTicks;
+            g_scenarioFunctionWork->pendingDeltaReset = 0;
+        }
+        return;
+    case 6:
+        if (SCRIPT_ARGS_WORD(arguments, 1) == 1)
+            g_scenarioFunctionWork->u.flagBytes[3] |= 1U;
+        if (!SCRIPT_ARGS_WORD(arguments, 1))
+            g_scenarioFunctionWork->u.flagBytes[3] &= 0xfeU;
+        return;
+    case 7:
+        RequestScenRuntimeObject(SCRIPT_ARGS_WORD(arguments, 1), ((int16_t)(SCRIPT_ARGS_WORD(arguments, 2))));
+        return;
+    case 8:
+        ResetScenScriptRuntimeState();
+        return;
+    case 9:
+        SetScenRuntimeObjectRange(SCRIPT_ARGS_WORD(arguments, 1), SCRIPT_ARGS_SIGNED(arguments, 2),
+            SCRIPT_ARGS_SIGNED(arguments, 3), ((uint16_t)(SCRIPT_ARGS_WORD(arguments, 4))));
+        return;
+    case 10:
+        SetScenRuntimeObjectRadius(SCRIPT_ARGS_WORD(arguments, 1), SCRIPT_ARGS_SCALAR(arguments, 2));
+        return;
+    case 11:
+    case 13:
+    case 15: {
+        ScenExprValue expression = {0};
+    expression.type = ((int8_t)((command - 11) / 2 + 2));
+    expression.retained01 = 0;
+    expression.value = ((int16_t)(SCRIPT_ARGS_WORD(arguments, 1)));
+        SCEN_WriteAccumulatorWord(context, ResolveScenExprValue(&expression));
+        return;
+    }
+    case 12:
+    case 14:
+    case 16: {
+        ScenExprValue expression = {0};
+    expression.type = ((int8_t)((command - 12) / 2 + 2));
+    expression.retained01 = 0;
+    expression.value = ((int16_t)(SCRIPT_ARGS_WORD(arguments, 1)));
+        CommitScenExprValue(&expression, SCRIPT_ARGS_SIGNED(arguments, 2));
+        return;
+    }
+    case 17:
+        SCEN_WriteAccumulatorWord(context, QueryScenRuntimeObject(0, SCRIPT_ARGS_WORD(arguments, 1), 0));
+        return;
+    case 18:
+        SCEN_WriteAccumulatorWord(context, QueryScenRuntimeObject(SCRIPT_ARGS_WORD(arguments, 1), SCRIPT_ARGS_WORD(arguments, 2), 0));
+        return;
+    case 19:
+        SCEN_WriteAccumulatorWord(context, QueryScenRuntimeObject(SCRIPT_ARGS_WORD(arguments, 1), SCRIPT_ARGS_WORD(arguments, 2), SCRIPT_ARGS_SIGNED(arguments, 3)));
+        return;
+    case 20:
+        SCEN_WriteAccumulatorWord(context, SetScenRuntimeObjectUtilityState(SCRIPT_ARGS_WORD(arguments, 1), SCRIPT_ARGS_SIGNED(arguments, 2)));
+        return;
+    case 21:
+        SCEN_WriteAccumulatorWord(context, (g_scenarioFunctionWork->u.flagBytes[2] >> 7U) & 1U);
+        return;
+    case 22:
+        ResetScenRuntimeState();
+        return;
+    case 23: {
+        uint32_t event[2];
+        while (SCNF_DequeueRelationEvent(event)) {
+        }
+        return;
+    }
+    case 24:
+        SCEN_WriteAccumulatorWord(context, StoreScenRuntimeObjectText(SCRIPT_ARGS_WORD(arguments, 1)));
+        return;
+    case 25:
+        SCEN_WriteAccumulatorBoolean(context, ((int8_t)(g_scenInteractionInput.playerInputMode)));
+        return;
+    case 26:
+        SCEN_WriteAccumulatorBoolean(context, SCNF_GetConversationCueFlag());
+        return;
+    case 27:
+        SCEN_SetConversationRequestsEnabled(SCRIPT_ARGS_SIGNED(arguments, 1));
+        return;
+    }
+#endif
+}
+#endif
+
 uint32_t QueryScenRuntimeObject(uint32_t name, uint32_t query, int32_t auxiliary) {
     const ScenRuntimeObject *object;
     if (name)
@@ -279,36 +473,6 @@ uint32_t ResolveScenScriptSlot(const ScenRuntimeObject *object) {
 int32_t SCNF_GetConversationCueFlag() {
     const ScenRuntimeObject *const object = g_scenarioFunctionWork->activeObject;
     return object && (SHENMUE_IS_S1 ? object->u.bits.bit9 : object->u.bits.bit8) ? 1 : 0;
-}
-
-uint32_t ResolveScenCharacterIndex(uint32_t value, int32_t reverse) {
-    uint32_t index;
-#if SHENMUE_IS_S1
-    struct ScenCharacterNameTable {
-        uint32_t names[301];
-    } table;
-    table = *((const struct ScenCharacterNameTable *)(&kValidScenCharacterNames[0]));
-    if (reverse) {
-        if (value >= 301)
-            return 0;
-        return table.names[value];
-    }
-    for (index = 0; index < 301; ++index) {
-        if (table.names[index] == value)
-            return index;
-    }
-    return 0;
-#else
-    uint32_t names[301];
-    memcpy(names, (&kValidScenCharacterNames[0]), sizeof(names));
-    if (!reverse)
-        return names[value];
-    for (index = 0; index < 301; ++index) {
-        if (names[index] == value)
-            return index;
-    }
-    return 0;
-#endif
 }
 
 #endif

@@ -920,6 +920,14 @@ int32_t COLS_TestPolygonPolygon(const void *first, const void *second) {
     }
 }
 
+#if !defined(SHENMUE_TARGET_WHATS_DC)
+int32_t COLS_TestStripPolygon(const void *first, const void *second) {
+    CollisionParallelogram box;
+    COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
+    return COLS_TestPolygonParallelogram(second, &box);
+}
+#endif
+
 void COLS_OrderQueryBounds(Vector2 *minimum, Vector2 *maximum) {
     if (minimum->x > maximum->x) {
         const float saved = minimum->x;

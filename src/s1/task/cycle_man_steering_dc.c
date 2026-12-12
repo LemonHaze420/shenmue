@@ -1986,6 +1986,15 @@ static void SelectSteeringCollisionGrid(MobjCycle *cycle) {
     }
 }
 
+void UpdateMOTNSplines() {
+    MobjEntry *entry;
+    for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
+        MobjCycle *const cycle = entry->ctx;
+        if (cycle->modelState)
+            UpdateNpcSteeringFromMOTN(cycle, 1);
+    }
+}
+
 void SaveCycleFlags(MobjCycle *cycle) {
     cycle->previousFlags = cycle->flags;
     cycle->flags = 0xffffffffU;

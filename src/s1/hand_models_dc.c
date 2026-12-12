@@ -23,6 +23,7 @@
 #else
 #include "s1/task/pack_base_dc.h"
 #endif
+#include "s1/initialization_dc.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -455,6 +456,18 @@ HandModelWork *HND_GetLeftWork(Character *character) {
 
 HandModelWork *HND_GetRightWork(Character *character) {
     return ((HandModelWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_HNDR))));
+}
+
+void HND_UpdateArmShadow(Character *character) {
+#if SHENMUE_IS_S1
+    if (!g_framePresentationPermission)
+        return;
+#endif
+    {
+    const HandModelWork *const hand = HND_GetRightWork(character);
+    if (hand && hand->primaryRoot && hand->renderMode > 0)
+        HND_DrawArmShadow(character, 2);
+}
 }
 
 void HND_WalkGripGeometry(int8_t *limits, Mt5Object *node) {

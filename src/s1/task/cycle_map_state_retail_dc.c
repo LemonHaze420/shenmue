@@ -290,19 +290,6 @@ timeContextType_t ConstructTimeContext(TimeContext *time) {
     return type;
 }
 
-void FreeIfDoorOpeningAnim_MobjCycle(MobjCycle *cycle) {
-    if (cycle->mot) {
-        if (cycle->mot->secondaryAnimId == 0x60b)
-            MOTN_ClearSecondaryMotion(cycle->mot);
-        if (cycle->mot->mobjCallback == ((void *)(cyclUmbrellaHandCallback)))
-            cycle->mot->mobjCallback = nullptr;
-        if (cycle->mot->mobjCallbackUser == cycle)
-            cycle->mot->mobjCallbackUser = nullptr;
-    }
-    cycle->motnSteeringActive = 0;
-    RecomputeSteeringExtents(cycle);
-}
-
 void ClearAllMoveObjChairOccupancy() {
     int32_t group;
     if (!g_mcirCharacterGroups)

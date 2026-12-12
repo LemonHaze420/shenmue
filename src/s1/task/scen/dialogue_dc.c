@@ -1292,4 +1292,14 @@ void SCNT_Core(ScenRuntimeObject *object) {
         RunScenBytecode_ScenRuntimeObjectPtr(object);
 }
 
+void SCNF_EndPlayerConversation() {
+    if (g_scenarioFunctionWork->u.bits.bit15) {
+        if (CAME_GetAuthorGameState() && ((uint8_t)(UI_GetInputMode())) == 7 && !((uint8_t)(GetNotebookHelpOverrideActive())) && !((int8_t)(g_tmexValHigh)))
+            SetNewAuthorGameState(0);
+        ResetScenParticipantHandFaceState(SHEN_NAME4('A', 'K', 'I', 'R'), 0);
+        CONV_ClearCueStartCount();
+        g_scenarioFunctionWork->u.flagBytes[1] &= 0x7fU;
+    }
+}
+
 #endif

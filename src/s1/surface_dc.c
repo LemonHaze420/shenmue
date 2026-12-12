@@ -52,6 +52,15 @@ static void PurgeSurfacePixels(ShenmueSurfaceBuffer *surface) {
     PurgeDataCache(((void *)(address)), bytes / 32 + 1);
 }
 
+void ReleaseSpriteTexture(int32_t handle) {
+    if (handle > 0 && handle < ((int32_t)(kTextureCellCount))) {
+        --g_textureReferences[handle];
+        if (g_textureReferences[handle] != 0xff && !g_textureReferences[handle]) {
+            FreeTextureCell(handle);
+        }
+    }
+}
+
 static void UploadSurfaceTexture(int32_t texture, uint16_t *pixels);
 
 #endif

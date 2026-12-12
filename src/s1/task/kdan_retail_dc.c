@@ -57,39 +57,6 @@ void KDAN_AddOccupancy(int32_t guideEntryId, MobjCycle *cycle) {
     }
 }
 
-void KDAN_RemoveOccupancy(int32_t guideEntryId, shen_name characterId) {
-    KaidanOccupancyEntry *entry;
-    KaidanOccupancyEntry *other;
-    int32_t match;
-    for (entry = g_kaidanOccupancyHead; entry; entry = entry->activeNext) {
-        match = 0;
-        if (guideEntryId == -1) {
-            if (entry->charaId == characterId)
-                match = 1;
-        } else {
-            if (entry->charaId == characterId && entry->stairGuideEntryId == guideEntryId)
-                match = 1;
-        }
-        if (match) {
-            if (entry == g_kaidanOccupancyHead) {
-                other = entry->activeNext;
-                other->freeNext = nullptr;
-                g_kaidanOccupancyHead = other;
-                other = entry;
-                other->freeNext = g_kaidanFreeListHead;
-                g_kaidanFreeListHead = other;
-            } else {
-                other = entry->freeNext;
-                entry->activeNext->freeNext = other;
-                other->activeNext = entry->activeNext;
-                other = entry;
-                other->freeNext = g_kaidanFreeListHead;
-                g_kaidanFreeListHead = other;
-            }
-        }
-    }
-}
-
 KaidanOccupancyEntry *KDAN_BeginOccupancy() {
     g_kaidanIterator = g_kaidanOccupancyHead;
     if (g_kaidanOccupancyHead && g_kaidanOccupancyHead->stairGuideEntryId == -1)

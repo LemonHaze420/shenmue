@@ -161,19 +161,6 @@ void COLS_Free() {
 
 uint32_t g_collisionForecastFlag02 = 0;
 
-void COLS_SetQueryVector(const Vector4 *vector) {
-    if (vector) {
-        g_collisionQueryVectorEnabled = 1;
-        memcpy(&g_collisionQueryVector, vector, sizeof(g_collisionQueryVector));
-    } else {
-        g_collisionQueryVectorEnabled = 1;
-        g_collisionQueryVector.x = 0.0f;
-        g_collisionQueryVector.y = 0.0f;
-        g_collisionQueryVector.z = 0.0f;
-        g_collisionQueryVector.w = 0.0f;
-    }
-}
-
 void COLS_ReloadMapChunk() {
     COLS_Free();
     COLS_Process(MAPINFO_FindNativeChunk(&MAPINFO_COLS, ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->mapInfo));

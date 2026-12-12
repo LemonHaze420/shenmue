@@ -33,18 +33,6 @@ static const SHEN_BYTE *FindFogEntryChunk(shen_name wanted, const SHEN_BYTE *ent
 static const SHEN_BYTE *FindFogEntryChunk(const SHEN_BYTE *entry, shen_name wanted);
 #endif
 
-void SetFogMode(int32_t mode) {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    if (mode == 1) {
-        g_bFogEnabled = 1;
-        HLib_QueueWeatherCallback(Fog_DoFogEffectsTask, nullptr);
-    } else {
-        g_bFogEnabled = 0;
-        HLib_QueueWeatherCallback(TaskUtil_InitStaticSize, nullptr);
-    }
-#endif
-}
-
 void Weather_ProcessFogMode(const SHEN_BYTE *entry) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     int32_t corner;

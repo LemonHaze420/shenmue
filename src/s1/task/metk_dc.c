@@ -22,11 +22,6 @@ extern int8_t g_notebookSavedHelpToken;
 
 int32_t UI_ICONSystemMenuAllowed();
 
-void METK_Callback(TaskData *unused0) {
-    if (g_notebookScriptSession && ((uint8_t)(ProcessNotebookStates())))
-        shenEndNotebook();
-}
-
 void MMTK_Callback(TaskData *unused0) {
     g_notebookPadEntry[0] = AllocateClearedPADCEntry();
     g_notebookManualSession = 0;

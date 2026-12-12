@@ -690,12 +690,6 @@ int32_t COLS_TestCapsuleParallelogram(const void *first, const void *second) {
     return COLS_TestParallelogramParallelogram(&box, second);
 }
 
-int32_t COLS_TestStripPolygon(const void *first, const void *second) {
-    CollisionParallelogram box;
-    COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
-    return COLS_TestPolygonParallelogram(second, &box);
-}
-
 int32_t COLS_TestCapsulePolygon(const void *first, const void *second) {
     CollisionParallelogram box;
     const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));

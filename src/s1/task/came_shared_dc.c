@@ -46,10 +46,6 @@ void CAME_ResetLookAroundState() {
     g_playerCameraState.owner = nullptr;
 }
 
-int32_t CAME_IsCollisionEnabled() {
-    return g_CameraCollisionEnabled;
-}
-
 void CAME_ApplyPerspectiveTransitions() {
     Vector3 eye;
     Vector3 target;
@@ -1810,5 +1806,19 @@ void CAME_StartPerspectiveTracking() {
 uint32_t CAME_HasPerspectiveTransitions() {
     return ((uint32_t)(isScriptedCameraActive | isPerspectiveTransitionActive));
 }
+
+#if SHENMUE_IS_S1
+void CAME_GetAnalogLookOffset(Vector3 *output, float pressure) {
+    int32_t baseYaw;
+    int32_t yaw = 0;
+    int32_t pitch = 0;
+    camCtrlBlendCameraAngles(g_playerCameraAngles_0, g_playerCameraAngles_1, pressure, 1.0f, &yaw, &pitch);
+    CAME_GetPlayerFacingYaw();
+    baseYaw = CAME_GetFollowFacingYaw();
+    output->x = -(pressure * CosFixed((pitch * 0x271c) >> 15) * SinFixed(yaw + baseYaw) * 0.19999999f);
+    output->z = -(pressure * CosFixed((pitch * 0x271c) >> 15) * CosFixed(yaw + baseYaw) * 0.19999999f);
+    output->y = pressure * SinFixed(pitch) * pressure * 0.39999998f;
+}
+#endif
 
 #endif

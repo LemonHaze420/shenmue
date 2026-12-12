@@ -150,21 +150,6 @@ Matrix4x4 *MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, int32_t size)
 }
 
 
-void SetActiveStack(MatrixStackType type) {
-    GetMatrix(SHENMUE_MATRIX_NULL);
-    {
-    const uintptr_t table = (uintptr_t)(&g_matrixStack);
-    const int32_t previous = (int8_t)(g_CurrentMatrixStackIdx * sizeof(MatrixStackEntry));
-    *(MatrixStackEntry *)(table + previous) = g_matrixStack.top;
-    g_CurrentMatrixStackIdx = (uint8_t)(type);
-    {
-    const int32_t selected = (int8_t)(g_CurrentMatrixStackIdx * sizeof(MatrixStackEntry));
-    g_matrixStack.top = *(const MatrixStackEntry *)(table + selected);
-    LoadMatrix(g_matrixStack.top.stack);
-}
-}
-}
-
 
 void SetupStack() {
     GetMatrix(SHENMUE_MATRIX_NULL);
@@ -183,13 +168,6 @@ void MultiplyPreviousMatrix() {
     CX1_MATRIX_METHOD(Multiply)(g_matrixStack.top.stack - 1);
 }
 
-
-void UpdateWorldToScreenMatrix() {
-    Matrix4x4_Push(g_matrixStack.entries[2].stack);
-    MultiplyPreviousMatrix();
-    GetMatrix(&g_worldToScreenMatrix);
-    CX1_MATRIX_METHOD(Pop)(1);
-}
 
 
 void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {

@@ -162,17 +162,6 @@ void RelinkCycleProgram(MobjData *program, int32_t timeOffset) {
     }
 }
 
-int32_t MoveObj_FindEntry_MSCR(const char *directory, const char *filename) {
-    MoveObjectFile *const file = ReadCycleFile(directory, filename);
-    g_cycleFileBuffer = file;
-    HLib_KeepMemBlockOnReset(file);
-    g_cycleFileBufferBytes = HLib_GetAllocationSize(file);
-    strcpy(g_tmp_cm_path, directory);
-    g_cyclePrograms = ((ProgramTable *)(FindFileSection(nullptr, CYCLE_PROGRAMS)));
-    g_MOBJ_needs_new_update = 1;
-    return ((int32_t)(g_cyclePrograms->count));
-}
-
 int32_t ReadCyclemanForScene(const char *directory, const char *unused0) {
     int32_t count;
     ProgramTable *table;

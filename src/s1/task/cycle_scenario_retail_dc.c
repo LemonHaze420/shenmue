@@ -89,14 +89,6 @@ void ReleaseFukuChairForArea() {
         KDAN_RemoveOccupancy(-1, CYCLE_FUKU);
 }
 
-uint32_t IsDoorOrDefaultMode(uint32_t identifier) {
-    const MobjCycle *cycle;
-    if (identifier == SHEN_NAME_VALUE(CYCLE_DOOR))
-        return 1;
-    cycle = FindCycleByIdentifier(identifier);
-    return cycle && cycle->modeValue == 2 ? 1U : 0U;
-}
-
 uint32_t ArePointsWithinSquareRange(const Vector3 *first, const Vector3 *second, float squaredRange) {
     const float x = first->x - second->x;
     const float y = first->y - second->y;
@@ -183,6 +175,39 @@ float GetMnrBProgress(const MobjCycle *cycle, int32_t kind) {
     float progress = ((float)(kind == 1 ? cycle->u7.morsPrimaryProgress : cycle->morsSecondaryProgress));
     progress /= scale;
     return progress;
+}
+
+void KDAN_RemoveOccupancy(int32_t guideEntryId, shen_name characterId) {
+    KaidanOccupancyEntry *entry;
+    KaidanOccupancyEntry *other;
+    int32_t match;
+    for (entry = g_kaidanOccupancyHead; entry; entry = entry->activeNext) {
+        match = 0;
+        if (guideEntryId == -1) {
+            if (entry->charaId == characterId)
+                match = 1;
+        } else {
+            if (entry->charaId == characterId && entry->stairGuideEntryId == guideEntryId)
+                match = 1;
+        }
+        if (match) {
+            if (entry == g_kaidanOccupancyHead) {
+                other = entry->activeNext;
+                other->freeNext = nullptr;
+                g_kaidanOccupancyHead = other;
+                other = entry;
+                other->freeNext = g_kaidanFreeListHead;
+                g_kaidanFreeListHead = other;
+            } else {
+                other = entry->freeNext;
+                entry->activeNext->freeNext = other;
+                other->activeNext = entry->activeNext;
+                other = entry;
+                other->freeNext = g_kaidanFreeListHead;
+                g_kaidanFreeListHead = other;
+            }
+        }
+    }
 }
 
 int32_t CountCharactersInRadius(const Vector3 *position, float radius) {

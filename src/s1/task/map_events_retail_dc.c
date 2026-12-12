@@ -8,20 +8,6 @@
 #include "s1/player_control_dc.h"
 #include "s1/input_dc.h"
 
-ScenarioStack *scenParseMapEvent(ScenarioWindow *window, int32_t event, uint32_t actor) {
-    const SHEN_BYTE *entry;
-    ScenarioStack *stack;
-    uint32_t arguments[2];
-    if (event >= window->entryCount)
-        return nullptr;
-    arguments[0] = actor;
-    arguments[1] = ((uint32_t)(event));
-    entry = ((const SHEN_BYTE *)(window->activeInfo)) + window->entryOffsets[event];
-    stack = scenAllocateScntForScript(window, nullptr, entry, arguments, 2);
-    scenParseByPtr2Frames(window, stack);
-    return stack->status & 1U ? nullptr : stack;
-}
-
 void SCEN_InvokeMapEvent(Task *scenario, int32_t event, uint32_t actor) {
     ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
     scenParseMapEvent(work->scenarioWindow, event, actor);
