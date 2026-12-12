@@ -1394,6 +1394,18 @@ if(SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" OR SHENMUE_DC_EVENT_TARGET STREQUAL 
     COMMON_ORDER wb88NoVisible:4 wb88Misses:4 wb88VisibleState:4 wb88PreviousZoom:4 wb88ZoomPercent:4 wb88ZoomDelay:4 wb88Work:1636
     wb88DuckFallVelocity:4 wb88DuckFallAcceleration:4)
 
+  shenmue_add_event_overlay(PACK_QC01 C OPTIONAL TYPE EV1
+    REFERENCE SCENE/03/QC01/MPK00.PKF/QC01.EV1
+    ENTRY s2/areas/common/src/et_areabase.c
+    SOURCES s2/areas/QC01/src/et_main.c s2/areas/common/src/et_areabase.c s2/event_queued_dc.c s2/areas/QC01/src/et_search.c
+      s2/event_library_tail_dc.c s2/areas/common/src/et_street.c s2/areas/common/src/et_street_watch.c s2/areas/common/src/et_sfio.c
+    DEFINES SHENMUE_STREET_FIGHT_PACKAGE=QSFF SHENMUE_STREET_FIGHT_CHEN=NONE SHENMUE_STREET_WATCH_AREA=STREET_WATCH_QSFF SHENMUE_STREET_WATCH_LIBRARY=1
+    OPTIONS -fno-math-errno
+    PAD_SECTIONS s2/areas/common/src/et_street_watch.c
+    COMMON_ORDER areaFlags:4 areaHeldItemRestorePending:4 streetWatchInitialized:4 streetWatchParented:4
+      streetWatchSelection:24 streetWatchRestart:4 streetFightSkipWaitWork:24
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+
   shenmue_add_event_overlay(PACK_QD01 C OPTIONAL TYPE EV1
     REFERENCE SCENE/03/QD01/MPK00.PKF/QD01.EV1
     ENTRY s2/areas/common/src/et_areabase.c
