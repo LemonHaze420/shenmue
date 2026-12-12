@@ -41,7 +41,7 @@ static void *qesSoundHandle = 0;
 static float qesSoundIntensity;
 #endif
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_QES_CORE)
+#if defined(SHENMUE_EVENT_OVERLAY) && (defined(SHENMUE_EVENT_QES_CORE) || defined(SHENMUE_EVENT_QES2_ANGLE))
 void QesAngleCallback(void *data) {
     QesAngleWork *work = data;
     if (work->frames-- > 0)
@@ -62,7 +62,7 @@ void QesAngleCallback(void *data) {
 }
 #endif
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_QES_CORE)
+#if defined(SHENMUE_EVENT_OVERLAY) && (defined(SHENMUE_EVENT_QES_CORE) || defined(SHENMUE_EVENT_QES2_ANGLE))
 void QueueQesAngle(shen_name character, float degrees, int frames, int delay) {
     HLibTask *task;
     QesAngleWork *work;
@@ -86,7 +86,7 @@ QesAngleWork *QueueQesAngle(shen_name character, float degrees, std::int32_t fra
 }
 #endif
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_QES_CORE)
+#if defined(SHENMUE_EVENT_OVERLAY) && (defined(SHENMUE_EVENT_QES_CORE) || defined(SHENMUE_EVENT_QES2_RETRY))
 void QueueQesRetryFade(int delay) {
 #if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
     enum { fadeComponent = 255 };
@@ -573,6 +573,60 @@ std::int32_t QesPairCounterFailure() {
     EVT_AT_SetVoice("S2BVC013", 1, 0);
     EVT_AT_SetVoice("S2BVA012", 1, 30);
     return 60;
+}
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && (defined(SHENMUE_EVENT_QES_CORE) || defined(SHENMUE_EVENT_QES2_RETRY))
+#if defined(SHENMUE_EVENT_QES_CORE)
+int Qes1DefeatAudio(Qes1EventWork *work) {
+#else
+int Qes2DefeatAudio(Qes2EventWork *work) {
+#endif
+    int start = 0;
+    int wait = 0;
+    if (FTBL.GetRandomNumberInRange(100) < 50) {
+        EVT_AT_SetVoice("S2BVB010", start + 23);
+        EVT_AT_SetVoice("S2BVA010", start + 92);
+        EVT_AT_SetSound(653, start + 53);
+        EVT_AT_SetSound(651, start + 85);
+        EVT_AT_SetSound(652, start + 115);
+        EVT_AT_SetSound(652, start + 131);
+        EVT_AT_SetSound(650, start + 142);
+        EVT_AT_SetSound(649, start + 158);
+        EVT_AT_SetSound(628, start + 45);
+        EVT_AT_SetSound(629, start + 51);
+        EVT_AT_SetSound(649, start + 58);
+        EVT_AT_SetSound(650, start + 70);
+        EVT_AT_SetSound(653, start + 47);
+        wait += 225;
+    } else {
+        EVT_AT_SetVoice("S2BVC007", start + 21);
+        EVT_AT_SetVoice("S2BVC009", start + 57);
+        EVT_AT_SetVoice("S2BVA012", start + 105);
+        EVT_AT_SetSound(649, start + 62);
+        EVT_AT_SetSound(650, start + 76);
+        EVT_AT_SetSound(132, start + 87);
+        EVT_AT_SetSound(653, start + 98);
+        EVT_AT_SetSound(651, start + 114);
+        SHENMUE_EVENT_CLOBBER("r12");
+        EVT_AT_SetSound(652, 130);
+        EVT_AT_SetSound(649, 140);
+        EVT_AT_SetSound(628, 155);
+        EVT_AT_SetSound(652, 160);
+        EVT_AT_SetSound(650, 187);
+        EVT_AT_SetSound(628, start + 52);
+        EVT_AT_SetSound(629, start + 58);
+        EVT_AT_SetSound(653, start + 91);
+        EVT_AT_SetSound(132, start + 127);
+        EVT_AT_SetSound(133, 165);
+        EVT_AT_SetSound(649, 194);
+        EVT_AT_SetSound(653, start + 103);
+        EVT_AT_SetSound(628, 160);
+        EVT_AT_SetSound(629, 166);
+        wait += 260;
+    }
+    work->phase = 1;
+    return wait;
 }
 #endif
 

@@ -527,8 +527,8 @@ function(shenmue_add_event_overlay name)
       list(APPEND EVENT_DEFINES SHENMUE_EVENT_LIBRARY_REVISION=20)
     endif()
   endif()
-  if((SHENMUE_DC_EVENT_TARGET STREQUAL "S2_US" AND name MATCHES "^(PACK_QES1|PACK_QES3|QJBT_SFJF|Q100_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU)$")
-      OR (SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" AND name MATCHES "^(PACK_QES1|PACK_QES3|WB00_WB88|PACK_SFIZ|PACK_GAME|PACK_EXQT|PACK_KICK|QJBT_SFJF|Q100_SFKK|Q109_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU|WKKT|WT00_DUCK|OMAK_OMAK|AKS0_DART|S01_AR01_URNI|S01_AR02_ARMW)$"))
+  if((SHENMUE_DC_EVENT_TARGET STREQUAL "S2_US" AND name MATCHES "^(PACK_QES1|PACK_QES2|PACK_QES3|QJBT_SFJF|Q100_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU)$")
+      OR (SHENMUE_DC_EVENT_TARGET STREQUAL "S2_EU" AND name MATCHES "^(PACK_QES1|PACK_QES2|PACK_QES3|WB00_WB88|PACK_SFIZ|PACK_GAME|PACK_EXQT|PACK_KICK|QJBT_SFJF|Q100_SFKK|Q109_SFKK|AB00_SFBR|QSFC_SFKM|QSFD_SFTC|QSFB_SFS2|QTB1_SFTS|QSFA_SFM2|QGBT_SFWF|QLBT_SFSR|QKBT_SFLU|WKKT|WT00_DUCK|OMAK_OMAK|AKS0_DART|S01_AR01_URNI|S01_AR02_ARMW)$"))
     set(runtime)
     foreach(member IN LISTS EVENT_RUNTIME)
       if(member STREQUAL "vsprintf")
@@ -3118,6 +3118,11 @@ if(NOT SHENMUE_DC_EVENT_TARGET STREQUAL "S2_JP_GAMEJAM")
     RUNTIME sdivsi3_i4)
   shenmue_add_event_overlay(PACK_QES1 C OPTIONAL TYPE EV3 REFERENCE SCENE/03/QF00/QES1.PKF/QES1.EV3
     SOURCES s2/areas/area_qes1.cpp s2/areas/qes_event.cpp@SHENMUE_EVENT_QES_PAIRED=1
+      s2/areas/qes_event.cpp@SHENMUE_EVENT_QES_SOUND=1 ${_event_debug} ${_event_library} ${_event_library_tail}
+      s2/areas/common/src/et_movesp.c ${_event_sk} s2/event_smoke.cpp ${_event_utility}
+    RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
+  shenmue_add_event_overlay(PACK_QES2 C OPTIONAL TYPE EV3 REFERENCE SCENE/03/QF00/QES2.PKF/QES2.EV3
+    SOURCES s2/areas/QES2/src/et_event.c s2/areas/QES2/src/et_pair_first.c s2/areas/QES2/src/et_pair_second.c
       s2/areas/qes_event.cpp@SHENMUE_EVENT_QES_SOUND=1 ${_event_debug} ${_event_library} ${_event_library_tail}
       s2/areas/common/src/et_movesp.c ${_event_sk} s2/event_smoke.cpp ${_event_utility}
     RUNTIME memcpy strcat strcpy vsprintf memchr strlen sdivsi3_i4 udivsi3_i4)
