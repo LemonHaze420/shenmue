@@ -3010,7 +3010,11 @@ void ResolvePairedHit(FightActorRuntimePrefix *source, FightActorRuntimePrefix *
         source->moveFlags |= destination->moveFlags & 0x440U;
         source->hitStateFlags |= destination->hitStateFlags & 0x200000U;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((source->hitStateFlags & 0xc0000U) || (destination->activeMotionFlags & 0x100000U)) {
+#else
+    if (source->hitStateFlags & 0xc0000U) {
+#endif
         source->facingAngleDelta = destination->facingAngleDelta = 0;
         return;
     }
@@ -3105,15 +3109,24 @@ void ResolvePairedTeammate(FightActorRuntimePrefix *destination, FightActorRunti
     }
     if (!selected)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SHENMUE_REACTION_VALUE(std::uint32_t, selected, 0x318) = motion | 0x22000000U;
+#else
+    SHENMUE_REACTION_VALUE(std::uint32_t, selected, 0x320) = motion | 0x22000000U;
+    SHENMUE_REACTION_VALUE(std::uint32_t, selected, 0x324) = 0;
+#endif
     selected->targetPosition.x = destination->targetPosition.x;
     selected->targetPosition.y = destination->targetPosition.y;
     selected->targetPosition.z = destination->targetPosition.z;
     SHENMUE_REACTION_VALUE(std::uint16_t, selected, 0x64) = SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x64);
     selected->moveFlags = (selected->moveFlags | 0x10000000U) & 0xfffffbbfU;
     selected->hitStateFlags &= ~0x200000U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int8_t *const action = SHENMUE_REACTION_VALUE(const std::int8_t *, destination, 0x320);
     if (action[2] == 1) {
+#else
+    if (SHENMUE_REACTION_VALUE(std::int8_t, destination, 0x322) == 1) {
+#endif
         selected->moveFlags &= 0xfffffbbfU;
         selected->hitStateFlags &= ~0x200000U;
     } else {
@@ -3413,14 +3426,6 @@ inline bool AiChance(std::uint8_t chance, std::uint8_t random) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-static void AiRerollPhase(FightAiPhase *phase) {
-    phase->countdown = phase->choices[dc::sdk::RandomInt() & 15];
-    if (phase->countdown > 1)
-        --phase->countdown;
-    phase->selected = static_cast<std::int32_t>(dc::sdk::RandomInt()) % (phase->countdown + 1);
-}
-
 static void AiUpdatePhase(FightAiPhase *phase);
 
 // @verified - d
@@ -3444,7 +3449,7 @@ static void AiUpdatePhase(FightAiPhase *phase) {
         if (phase->countdown)
             --phase->countdown;
         else
-            AiRerollPhase(phase);
+            SelectFightPhase(reinterpret_cast<std::uint8_t *>(phase));
     }
 }
 

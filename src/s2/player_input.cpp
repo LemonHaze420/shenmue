@@ -496,8 +496,21 @@ std::int32_t plymIsLookAllowed(std::uint32_t modes) {
     if (!model)
         return 0;
     const PlayerMovementState *movement = model->movementState;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!movement)
+        return allowed;
+    if ((modes & 1U) && movement->stationaryFrames > 0 && !movement->turningFrames)
+        allowed |= 1;
+    if ((modes & 0x10U) && (model->padFlags & 0x400000U))
+        allowed |= 1;
+    if ((modes & 0x20U) && (movement->flags & 8U))
+        allowed |= 1;
+    if ((modes & 0x40U) && (movement->flags & 8U) && (ccmGetFlags(model->character) & 0x800U))
+        allowed |= 1;
+#else
     if ((modes & 1U) && movement->stationaryFrames > 0)
         allowed = 1;
+#endif
     return allowed;
 }
 
@@ -1141,6 +1154,10 @@ void plymUpdateCameraInput(PlayerModelState &state) {
     state.movementBlendLimit = 1.0f;
     state.activeMovementMode = 0;
     state.padFlags &= ~0x1000000U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!(state.flags & 2U) || state.activeFrameCount <= 1 || state.activeFrameCount <= 5)
+        return;
+#endif
     if (state.padFlags & 0x200U) {
         if (state.padFlags & 0x8000000U) {
             if (static_cast<std::uint32_t>(state.motionState - 1) <= 1U)
@@ -1205,7 +1222,11 @@ void plymUpdateCameraInput(PlayerModelState &state) {
     if (reinterpret_cast<const std::int8_t *>(&state.packedDirection)[1] == 127) {
         if (!reinterpret_cast<const std::int8_t *>(&state.packedDirection)[0]) {
             state.turnInput = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (state.buttonHoldFrames[1] > 4)
+#else
+            if (state.buttonHoldFrames[1] > 3)
+#endif
                 state.currentMovementMode = 6;
             return;
         }
@@ -1776,6 +1797,24 @@ void plymUpdateLookTarget(PlayerModelState &state) {
             mtwkUpdateWithPosition(state.motion, &state.lookAtPosition, 1);
         else
             mtwkUpdateWithPosition(state.motion, &state.lookAtPosition, 0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (state.lookTargetFlags & 8U) {
+            Vector3 head, headTarget;
+            mtwkGetBonePosition(state.motion, 5, &head);
+            mtwkGetBonePosition(state.motion, 7, &headTarget);
+            const std::int32_t boneYaw = CopyHeading(head, headTarget);
+            const std::int32_t targetYaw = CopyHeading(head, state.lookAtPosition);
+            const std::int16_t angle = static_cast<std::int16_t>(targetYaw - boneYaw >= 0 ? targetYaw - boneYaw : boneYaw - targetYaw);
+            mtwkGetConstraintAngle(state.motion);
+            std::int32_t step = 32;
+            if (angle < 2730) {
+                mtwkSetConstraintAngle(state.motion, step);
+            } else if (angle <= 5460) {
+                step = static_cast<std::int16_t>(static_cast<std::int32_t>((angle - 2730) / 2730.0f * 448.0f + 32.0f));
+                mtwkSetConstraintAngle(state.motion, step);
+            }
+        }
+#endif
         if (static_cast<std::int8_t>(state.lookTargetMode) == 10)
             mtwkSetPelvisYawStep(state.motion, 0x2000);
     } else if (requested == -1) {
@@ -1809,8 +1848,14 @@ void plymUpdateLookTarget(PlayerModelState &state) {
 #endif
         }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     } else if (mtwkSetExtraFlag(state.motion, 59, 1)) {
+        mtwkUpdateWithPosition(state.motion, 0, 0x504);
+        mtwkUpdateWithPosition(state.motion, 0, 0);
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    } else if (mtwkSetExtraFlag(state.motion, 59, 1) && !plymIsAuthorTargetActive()) {
         mtwkUpdateWithPosition(state.motion, 0, 0x504);
         mtwkUpdateWithPosition(state.motion, 0, 0);
 #endif

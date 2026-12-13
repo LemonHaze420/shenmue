@@ -451,6 +451,7 @@ std::int32_t dialoguePlayerFocus;
 
 namespace {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const InstructionCommand instructionCommands0[] = {{8, 8}, {7, 128}, {3, 362}, {6, 0}};
 
 const InstructionCommand instructionCommands1[] = {{8, 8}, {7, 64}, {3, 582}, {6, 0}};
@@ -477,6 +478,41 @@ const InstructionProgram instructionPrograms[] = {{"00:DUMMY", 0, instructionCom
     {"02:SYOUSUI", 0, instructionCommands2, 0}, {"03:SYOUKINDA", 0, instructionCommands3, 0}, {"04:NAGE", 0, instructionCommands4, 1},
     {"05:GAIMON", 0, instructionCommands5, 0}, {"06:GAIMON", 0, instructionCommands6, 0}, {"07:GAIMON", 3, instructionCommands7, 2},
     {"08:NAGE", 0, instructionCommands8, 1}, {"09:KENKA UPPER", 0, instructionCommands9, 0}, {"10:KENKA UPPER", 0, instructionCommands10, 0}};
+#else
+const std::int32_t instructionCommands0[] = {8, 8, 7, 128, 3, 362, 6};
+
+const std::int32_t instructionCommands1[] = {8, 8, 7, 64, 3, 582, 6};
+
+const std::int32_t instructionCommands2[] = {8, 8, 7, 67, 3, 329, 6};
+
+const std::int32_t instructionCommands3[] = {8, 8, 7, 3, 3, 1, 6};
+
+const std::int32_t instructionCommands4[] = {8, 53, 7, 8, 5, 134218140, 10, 1, 7, 496, 3, -1, 6};
+
+const std::int32_t instructionCommands5[] = {8, 6, 7, 128, 3, 652, 6};
+
+const std::int32_t instructionCommands6[] = {8, 6, 7, 128, 7, 3, 3, 281, 11, 10, 6};
+
+const std::int32_t instructionCommands7[] = {8, 6, 7, 128, 7, 3, 3, 134217799, 11, 10, 6};
+
+const std::int32_t instructionCommands8[] = {8, 53, 7, 8, 5, 134218140, 10, 1, 7, 496, 3, -1, 11, 20, 6};
+
+const std::int32_t instructionCommands9[] = {8, 8, 7, 128, 7, 128, 3, 583, 6};
+
+const std::int32_t instructionCommands10[] = {8, 8, 7, 128, 7, 129, 3, 56, 6};
+
+const InstructionProgram instructionPrograms[] = {{"00:DUMMY", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands0), 0},
+    {"01:SYOUSUI", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands1), 0},
+    {"02:SYOUSUI", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands2), 0},
+    {"03:SYOUKINDA", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands3), 0},
+    {"04:NAGE", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands4), 1},
+    {"05:GAIMON", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands5), 0},
+    {"06:GAIMON", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands6), 0},
+    {"07:GAIMON", 3, reinterpret_cast<const InstructionCommand *>(instructionCommands7), 2},
+    {"08:NAGE", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands8), 1},
+    {"09:KENKA UPPER", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands9), 0},
+    {"10:KENKA UPPER", 0, reinterpret_cast<const InstructionCommand *>(instructionCommands10), 0}};
+#endif
 
 #pragma pack(push, 1)
 

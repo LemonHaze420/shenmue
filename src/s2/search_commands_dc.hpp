@@ -18,7 +18,7 @@ static const SearchChoiceOptions searchChoiceOptions[2] = {
 extern ConversationBuffer *searchDialogue, *randomSearchDialogue;
 extern char randomSearchBank[32];
 typedef std::int32_t (*SearchCommand)(SearchTaskData &search);
-extern SearchCommand const searchCommands[26];
+extern SearchCommand searchCommands[26];
 bool srchLockTarget(SearchTaskData &search, shen_name name, bool faceTarget);
 void srchRequestRelease();
 void srchGetLookBase(Vector3 *base);

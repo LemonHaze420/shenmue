@@ -36,7 +36,8 @@ HLib::Task *Queue_vfc_VF_RobCollision(FightRuntimePrefix *game);
 void vfc_VF_RobCollision_Callback(void *parameter);
 
 struct FightStageObjectHitbox {
-    std::int16_t kind, state;
+    std::uint16_t kind;
+    std::int16_t state;
     Vector3 position;
     float radius;
     std::byte retained14[8];
@@ -123,7 +124,6 @@ typedef char Layout_fight_stage_14[(offsetof(VOBJ_t, next) == 0x16c) ? 1 : -1];
 struct FightStageObjectDefaults {
     ObjectMotionNode nodes[50];
     Vector3 positionOffsets[8];
-    std::uint32_t adjacentWords[3];
 };
 typedef char Layout_fight_stage_15[(offsetof(FightStageObjectDefaults, positionOffsets) == 0xc8) ? 1 : -1];
 static const FightStageObjectDefaults stageObjectDefaults = {
@@ -131,7 +131,7 @@ static const FightStageObjectDefaults stageObjectDefaults = {
         {167, 0}, {168, 0}, {169, 0}, {170, 0}, {171, 0}, {172, 0}, {173, 0}, {174, 0}, {175, 0}, {176, 0}, {177, 0}, {178, 0}, {179, 0}, {180, 0}, {181, 0},
         {182, 0}, {183, 0}, {184, 0}, {185, 0}, {186, 0}, {187, 0}, {188, 0}, {189, 0}, {190, 0}, {191, 0}, {192, 0}, {193, 0}, {194, 0}, {195, 0}, {196, 0},
         {197, 0}, {198, 0}, {199, 0}, {200, 0}, {201, 0}},
-    {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0.2f, 0}}, {2, 0x0006001eU, 0x1eU}};
+    {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0.2f, 0}}};
 
 struct FightEntry {
     Character *character;
@@ -173,6 +173,7 @@ void vfSetPairedActor(FightRuntimePrefix *game, std::uint8_t index, std::uint8_t
 void vfSetTargetActor(FightRuntimePrefix *game, std::uint8_t index, std::uint8_t target);
 void vfResolvePairInteraction(FightActorRuntimePrefix *actor);
 void vfInitializeSlotPhaseConfigurations(FightActorRuntimePrefix *actor);
+void SelectFightPhase(std::uint8_t *phase);
 static const char *const fightStyleNames[49] = {"RYOU", "DEKU", "ZAKO1", "ZAKO2", "ZAKO3", "ZAKO4", "ZAKO5", "REN", "TOGYU", "KENMN", "YUAN", "SAM", "RALY",
     "MASTR", "BEAR", "SYUEI", "DNJYU", "PUNK", "FOUT", "SYOUK", "CHOU", "KOU1", "ENOKI", "JEFRY", "WOLF", "SARAH", "LAU", "MSUMO", "MNKEY", "RUGGR", "IHAND",
     "ODEYE", "RINKN", "KANKI", "SFZ01", "SFZ02", "SFZ03", "SFZ04", "SFZ05", "SFZ06", "SFZ07", "SFZ08", "SFZ09", "SFZ10", "GUY", "LAU2", "DNJ2", "VSMNK",

@@ -2121,27 +2121,19 @@ void UpdatePartyCharacterState(PartyCompanion &party) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t UpdatePartyCameraVisibility(PartyCompanion &party) {
     std::int32_t visible = 0;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Vector3 retained0, retained1;
-#endif
     Vector3 projected;
     float width;
     party.flags &= ~0x100U;
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::LoadMatrix(camCtrlGetProjectionMatrix(0));
     Matrix4x4::TransformPoint(party.position, projected);
-    Matrix4x4::Pop(1);
+    PopCurrentMatrix(1);
     if (projected.z < 0.0f) {
         width = -projected.z * camCtrlGetHalfVerticalFovTangent();
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        width = (width < 0.0f ? -width : width) + 0.44999999f;
-        if (width > (projected.x < 0.0f ? -projected.x : projected.x))
-            visible = 1;
-#else
         const float limit = (width < 0.0f ? -width : width) + 0.44999999f;
         if ((projected.x < 0.0f ? -projected.x : projected.x) < limit)
             visible = 1;
-#endif
     }
     if (visible)
         party.flags |= 0x100U;
@@ -3105,16 +3097,10 @@ static std::int32_t RelocatePartyAlongTrail(PartyCompanion &party) {
         Matrix4x4::TransformPoint(sample, local);
         PopCurrentMatrix(1);
         if (local.z < 0.0f) {
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             width = -local.z * camCtrlGetHalfVerticalFovTangent();
             const float limit = (width < 0.0f ? -width : width) + 0.44999999f;
             if ((local.x < 0.0f ? -local.x : local.x) < limit)
                 continue;
-#else
-            width = -local.z * camCtrlGetHalfVerticalFovTangent();
-            if ((width < 0.0f ? -width : width) + 0.44999999f > (local.x < 0.0f ? -local.x : local.x))
-                continue;
-#endif
         }
         relocated = 1;
         break;

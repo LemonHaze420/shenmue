@@ -92,6 +92,9 @@ void SetMirroredModelDrawMode(std::int32_t enabled);
 #include "s2/motion_node_dc.hpp"
 #include "s2/prop_dc.hpp"
 #include "s2/motion_yaw_dc.hpp"
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/frame_dc.hpp"
+#endif
 namespace shenmue {
 namespace s2 {
 
@@ -455,9 +458,11 @@ void ReadMotiCompressed(const char *directory, const char *filename) {
     RegisterMotionBank(shenLoadFile(directory, filename, MOTION_FILE_STORAGE));
 }
 
+static const char motiSceneDirectory[] = "scene/%02d/%c%c%c%c";
+
 void ReadMotiFromDirectoryUncompressed(std::int32_t act, shen_name area, const char *filename) {
     char directory[64];
-    std::sprintf(directory, "scene/%02d/%c%c%c%c", act, static_cast<std::int8_t>(area), static_cast<std::int8_t>(area >> 8),
+    std::sprintf(directory, motiSceneDirectory, act, static_cast<std::int8_t>(area), static_cast<std::int8_t>(area >> 8),
         static_cast<std::int8_t>(static_cast<std::int32_t>(area << 8) >> 24), static_cast<std::int8_t>(static_cast<std::int32_t>(area) >> 24));
     RegisterMotionBank(ReadFile(directory, filename, MOTION_FILE_STORAGE));
 }
@@ -1714,6 +1719,9 @@ void MotionWorkUpdate(Character *character, void *payload) {
     Vector3i rotation;
     std::int32_t shapes[2], frames[2];
     work = static_cast<MotionWork *>(payload);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState) {
+#endif
     if (work->drawOverrideData || charIsMotionworkCulled(character))
         return;
     mtwkSetActive(work);
@@ -1793,6 +1801,10 @@ void MotionWorkUpdate(Character *character, void *payload) {
         character->drawDistance = distance;
     GetSearchHandWristAngles(*work, g_characterHandWristAngles);
     mtwkSetActive(SHENMUE_MOTION_NULL);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    } else if (!IsMotionAnimationValid(work->currentMotionId[0]))
+        work->regionFlags[0] |= 0x80U;
+#endif
 }
 #endif
 
@@ -4328,12 +4340,15 @@ void CopyReleaseLook(MotionWork &work) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void CopyAdvanceScale(MotionWork &work) {
-    MotionWork &state = work;
-    --state.copyScaleCountdown;
-    const float scale = state.insideRectangleScale + (1.0f - state.insideRectangleScale) * (static_cast<float>(state.copyScaleCountdown) * 0.125f);
+    --work.copyScaleCountdown;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState >= 0 && work.copyScaleCountdown % 6 == 4)
+        --work.copyScaleCountdown;
+#endif
+    const float scale = work.insideRectangleScale + (1.0f - work.insideRectangleScale) * (static_cast<float>(work.copyScaleCountdown) * 0.125f);
     if (scale < 1.0f) {
         mtwkSetRigScale(&work, scale);
-        mtwkSetSpeed(&work, (1.4f - scale * 0.40000001f) * state.motionScale, LowerBody);
+        mtwkSetSpeed(&work, (1.4f - scale * 0.40000001f) * work.motionScale, LowerBody);
     }
 }
 #endif
@@ -4370,6 +4385,12 @@ bool CopyReachedStepWindow(MotionWork &work, std::uint16_t motion) {
         } else {
             frame = mtwkGetFrame(&work, LowerBody);
             speed = mtwkGetSpeed(&work, LowerBody);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (g_renderCallbackState > 0)
+                speed *= 1.2f;
+            else if (g_renderCallbackState == 0)
+                speed = 0.0f;
+#endif
             window = static_cast<float>(CopyStepWindowFrames(work, motion, 0));
             end = static_cast<float>(static_cast<std::int32_t>(GetMotionFrameCount(motion)));
             end -= 1.0f;
@@ -4535,6 +4556,10 @@ int CopyUpdateLook(std::uint8_t pending) {
         }
         if (SHENMUE_COPY_STATE.copyDelayFrames) {
             --SHENMUE_COPY_STATE.copyDelayFrames;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (g_renderCallbackState >= 0 && SHENMUE_COPY_STATE.copyDelayFrames % 6 == 4)
+                --SHENMUE_COPY_STATE.copyDelayFrames;
+#endif
             return false;
         }
         return true;
@@ -4987,6 +5012,10 @@ int CopyFinishStep(std::uint8_t continueWalking) {
     default:
         if (SHENMUE_COPY_TYPED.copyDelayFrames) {
             --SHENMUE_COPY_TYPED.copyDelayFrames;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyDelayFrames % 6 == 4)
+                --SHENMUE_COPY_TYPED.copyDelayFrames;
+#endif
             break;
         }
         SHENMUE_COPY_TYPED.copyStepState = 0;
@@ -5067,6 +5096,10 @@ int CopyFinishStep(std::uint8_t continueWalking) {
     case 2:
         if (SHENMUE_COPY_TYPED.copyDelayFrames) {
             --SHENMUE_COPY_TYPED.copyDelayFrames;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyDelayFrames % 6 == 4)
+                --SHENMUE_COPY_TYPED.copyDelayFrames;
+#endif
             break;
         }
         GetCharacterWorldPosition(g_transitionCharacter, &position);
@@ -5179,6 +5212,10 @@ int CopyTurnStep(std::uint8_t towardPosition) {
                 rotation.y += static_cast<std::int16_t>(SHENMUE_COPY_STATE.copyTravelYaw - rotation.y) / SHENMUE_COPY_STATE.copyDelayFrames;
                 charaSetWorldRot(g_transitionCharacter, rotation);
                 --SHENMUE_COPY_STATE.copyDelayFrames;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                if (g_renderCallbackState >= 0 && SHENMUE_COPY_STATE.copyDelayFrames % 6 == 4)
+                    --SHENMUE_COPY_STATE.copyDelayFrames;
+#endif
             } else {
                 *g_copyTransitionState = 5;
                 SHENMUE_COPY_STATE.copyPhase = 1;
@@ -5282,9 +5319,13 @@ int CopyTurnStep(std::uint8_t towardPosition) {
             loop = 0;
             break;
         case 4:
-            if (SHENMUE_COPY_STATE.copyDelayFrames)
+            if (SHENMUE_COPY_STATE.copyDelayFrames) {
                 --SHENMUE_COPY_STATE.copyDelayFrames;
-            else {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                if (g_renderCallbackState >= 0 && SHENMUE_COPY_STATE.copyDelayFrames % 6 == 4)
+                    --SHENMUE_COPY_STATE.copyDelayFrames;
+#endif
+            } else {
                 CopyToggleLeadFoot(*g_transitionWork);
                 GetCharacterWorldPosition(g_transitionCharacter, &position);
                 GetCharacterWorldRotation(g_transitionCharacter, &rotation);
@@ -5321,9 +5362,13 @@ int CopyTurnStep(std::uint8_t towardPosition) {
             loop = 0;
             break;
         case 5:
-            if (SHENMUE_COPY_STATE.copyDelayFrames)
+            if (SHENMUE_COPY_STATE.copyDelayFrames) {
                 --SHENMUE_COPY_STATE.copyDelayFrames;
-            else {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                if (g_renderCallbackState >= 0 && SHENMUE_COPY_STATE.copyDelayFrames % 6 == 4)
+                    --SHENMUE_COPY_STATE.copyDelayFrames;
+#endif
+            } else {
                 CopyToggleLeadFoot(*g_transitionWork);
                 GetCharacterWorldPosition(g_transitionCharacter, &position);
                 GetCharacterWorldRotation(g_transitionCharacter, &rotation);
@@ -5466,6 +5511,10 @@ std::int32_t CopyTranslateStep() {
     case 2:
         if (SHENMUE_COPY_TYPED.copyDelayFrames) {
             --SHENMUE_COPY_TYPED.copyDelayFrames;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyDelayFrames % 6 == 4)
+                --SHENMUE_COPY_TYPED.copyDelayFrames;
+#endif
             break;
         }
         GetCharacterWorldPosition(g_transitionCharacter, &position);
@@ -5496,6 +5545,10 @@ std::int32_t CopyTranslateStep() {
     case 3:
         if (SHENMUE_COPY_TYPED.copyDelayFrames) {
             --SHENMUE_COPY_TYPED.copyDelayFrames;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyDelayFrames % 6 == 4)
+                --SHENMUE_COPY_TYPED.copyDelayFrames;
+#endif
             break;
         }
         GetCharacterWorldPosition(g_transitionCharacter, &position);
@@ -5601,10 +5654,22 @@ int CopyContinueStep(std::uint8_t stopAtYaw, std::uint8_t recheck) {
             offset.z = SHENMUE_COPY_TYPED.copySplinePosition.z - position.z;
             CopyLocalOffset(rotation.y, offset, delta);
             if (delta.z > 0.050000001f) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                if (SHENMUE_COPY_TYPED.copyFlags & MCF_Running) {
+                    SHENMUE_COPY_TYPED.copySplineFrame += 4;
+                    if (g_renderCallbackState == 2 || g_renderCallbackState == 4)
+                        SHENMUE_COPY_TYPED.copySplineFrame += 2;
+                } else {
+                    SHENMUE_COPY_TYPED.copySplineFrame += 2;
+                    if (g_renderCallbackState == 3)
+                        SHENMUE_COPY_TYPED.copySplineFrame += 2;
+                }
+#else
                 if (SHENMUE_COPY_TYPED.copyFlags & MCF_Running)
                     SHENMUE_COPY_TYPED.copySplineFrame += 4;
                 else
                     SHENMUE_COPY_TYPED.copySplineFrame += 2;
+#endif
                 if (SHENMUE_COPY_TYPED.copySplineFrame > 123) {
                     SHENMUE_COPY_TYPED.copyFlags &= ~MCF_ExtraStepRequested;
                     SHENMUE_COPY_TYPED.copyPhase = 2;
@@ -5659,8 +5724,13 @@ int CopyContinueStep(std::uint8_t stopAtYaw, std::uint8_t recheck) {
             }
             if (!SHENMUE_COPY_TYPED.copyStepState)
                 CopyAdjustStride(*g_transitionWork, position, rotation.y, g_transitionWork->currentMotionId[0], stride);
-            else if (SHENMUE_COPY_TYPED.copyStepsRemaining && !(g_transitionWork->regionFlags[0] & MRF_Transition))
+            else if (SHENMUE_COPY_TYPED.copyStepsRemaining && !(g_transitionWork->regionFlags[0] & MRF_Transition)) {
                 --SHENMUE_COPY_TYPED.copyStepsRemaining;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyStepsRemaining % 6 == 4)
+                    --SHENMUE_COPY_TYPED.copyStepsRemaining;
+#endif
+            }
             if ((SHENMUE_COPY_TYPED.copyFlags & (MCF_ExtraStepRequested | MCF_ExtraStepComplete)) == (MCF_ExtraStepRequested | MCF_ExtraStepComplete)) {
                 loop = 0;
                 break;

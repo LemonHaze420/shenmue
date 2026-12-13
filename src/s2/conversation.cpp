@@ -11986,6 +11986,9 @@ void AllocateConversationStreamBuffers();
 void ReleaseConversationPacket(void *request);
 
 ConversationTaskData *g_conversationTaskData = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+ConversationTaskData g_conversationTaskStorage;
+#endif
 
 ConversationResource *g_conversationResources;
 
@@ -12020,6 +12023,7 @@ std::uint16_t GetConversationIndexEntryCount(const std::uint32_t *index);
 AudioPartition *MountConversationArchive(const char *name, std::int32_t scene, std::int32_t entryCount, void *providedInfo);
 ConversationBuffer *EV_PlayDialogue(const char *code);
 void QueueConversationFadeOut(ConversationBuffer &buffer, std::int32_t frames);
+std::int32_t GetConversationStreamVolume(ConversationStream &stream);
 std::int32_t GetConversationStreamPauseState(const ConversationStream *stream);
 std::int32_t GetConversationCameraCode();
 bool EV_FreeAuthorPak(std::int32_t operation, const char *name);
@@ -12577,7 +12581,11 @@ void SOND_StopCdAudio() {
 // @verified - d
 void CVS_CtrlConversTask_Enqueue(std::int32_t loadSceneBanks) {
     HLib::EnqueueTaskWithoutParameter(CVS_CtrlConversTask_Callback, 2, 3, CONVERSATION_TASK);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_conversationTaskData = static_cast<ConversationTaskData *>(HLib::AllocateTaskData(sizeof(ConversationTaskData), CONVERSATION_WORK_STORAGE));
+#else
+    g_conversationTaskData = &g_conversationTaskStorage;
+#endif
     std::memset(g_conversationTaskData, 0, sizeof(ConversationTaskData));
     ConversationBuffer *buffer = g_conversationTaskData->buffers;
     for (std::int32_t count = sizeof(g_conversationTaskData->buffers) / sizeof(g_conversationTaskData->buffers[0]); count != 0; --count, ++buffer) {
@@ -12595,7 +12603,9 @@ void CVS_CtrlConversTask_Enqueue(std::int32_t loadSceneBanks) {
     g_currentDialogue = 0;
     ResetConversationSpeakerAliases();
     RegisterConversationSpeakerAlias(CONVERSATION_SYP, CONVERSATION_SYE, 1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     RegisterConversationSpeakerAlias(CONVERSATION_SYX, CONVERSATION_SYE, 1);
+#endif
     RegisterConversationSpeakerAlias(CONVERSATION_JOP, CONVERSATION_JOY, 1);
     RegisterConversationSpeakerAlias(CONVERSATION_GAI2, CONVERSATION_GAI, 1);
     if (!loadSceneBanks)
@@ -13491,7 +13501,11 @@ void hsFadeVoice(ConversationBuffer *buffer, std::int32_t frames) {
 // @verified - d
 void QueueConversationFadeOut(ConversationBuffer &buffer, std::int32_t frames) {
     buffer.fadeStep = CONVERSATION_FADE_RANGE / frames;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     buffer.fadeVolume = 0;
+#else
+    buffer.fadeVolume = GetConversationStreamVolume(buffer.stream);
+#endif
     buffer.callback = ConversationFadeOutCallback;
 }
 

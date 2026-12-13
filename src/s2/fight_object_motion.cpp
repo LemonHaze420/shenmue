@@ -865,7 +865,11 @@ void vfRotateStageObjectAboutOffset(VOBJ_t *owner, const Vector3 &offset) {
     owner->object.contactPosition.y += translation.y;
     owner->object.contactPosition.z += translation.z;
     matrix_stack::GetMatrix(&matrix);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     ExtractMatrixEulerAnglesFixed(&matrix, &owner->object.rotation);
+#else
+    ExtractObjectPlanarEuler(matrix, owner->object.rotation);
+#endif
 }
 
 #else

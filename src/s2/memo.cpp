@@ -1221,7 +1221,7 @@ namespace {
 void DrawMemoNotebook(void *) {
     if (memo.draw.root && memoState.draw) {
         matrix_stack::Matrix4x4_Push(0);
-        Matrix4x4::SetActiveTransform(camCtrlGetViewMatrix(0));
+        matrix_stack::LoadMatrix(camCtrlGetViewMatrix(0));
         Matrix4x4::preTranslate(memoTranslation, 0.005f, -0.2f);
         Matrix4x4::RotateAroundX_Wrapper(0x31c7);
         Matrix4x4::Scale(1.3f, 1.3f, 1.3f);

@@ -2312,17 +2312,19 @@ void SuspendFight() {
     FightRuntimePrefix *game;
     if (!task || !(game = static_cast<FightRuntimePrefix *>(HLib::GetTaskParameter(task))))
         return;
-    for (std::int32_t index = 0; index < 6; ++index)
+    std::int32_t index;
+    FCMG_t *slot;
+    for (index = 0; index < 6; ++index)
         if (game->characters[index] && game->actors[index])
             mtwkRemoveCallback(game->actors[index]->motion);
-    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        FCMG_t &slot = g_pFightStage->enemySlots[index];
-        if (slot.character && slot.group && slot.state == 3)
-            mtwkRemoveCallback(slot.motion);
+    for (index = 0; index < g_pFightStage->enemyCount; ++index) {
+        slot = &g_pFightStage->enemySlots[index];
+        if (slot->character && slot->group && slot->state == 3)
+            mtwkRemoveCallback(slot->motion);
     }
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        FCMG_t *const slot = &g_pFightStage->enemySlots[index];
+    for (index = 0; index < g_pFightStage->enemyCount; ++index) {
+        slot = &g_pFightStage->enemySlots[index];
         if (!slot)
             continue;
         if (shenCheckCharaHasAlphaManager(slot->character))
@@ -2352,20 +2354,22 @@ void SetFightFrame(std::int32_t restartActors) {
     FightRuntimePrefix *game;
     if (!task || !(game = static_cast<FightRuntimePrefix *>(HLib::GetTaskParameter(task))))
         return;
+    std::int32_t index;
+    FCMG_t *slot;
     HLib::ResolveDeferredCallback(game->task);
     HLib::ResolveDeferredCallback(game->collisionTask);
     HLib::ResolveDeferredCallback(game->gameInfoTask);
-    for (std::int32_t index = 0; index < 6; ++index)
+    for (index = 0; index < 6; ++index)
         if (game->characters[index] && game->actors[index])
             mtwkRegisterGroundTargetCallbacks(game->actors[index]->motion, game->actors[index]);
-    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        FCMG_t &slot = g_pFightStage->enemySlots[index];
-        if (slot.character && slot.group && slot.state == 3)
-            mtwkRegisterCooldownTargetCallbacks(slot.motion, &slot);
+    for (index = 0; index < g_pFightStage->enemyCount; ++index) {
+        slot = &g_pFightStage->enemySlots[index];
+        if (slot->character && slot->group && slot->state == 3)
+            mtwkRegisterCooldownTargetCallbacks(slot->motion, slot);
     }
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        FCMG_t *const slot = &g_pFightStage->enemySlots[index];
+    for (index = 0; index < g_pFightStage->enemyCount; ++index) {
+        slot = &g_pFightStage->enemySlots[index];
         if (!slot)
             continue;
         if (slot->savedControlFlags & 0x80000000U)
@@ -2543,6 +2547,11 @@ std::uint32_t EV_vfBattleUtil(std::uint8_t operation, shen_name name, std::int32
         case 10:
             result = actor->moveFlags;
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case 11:
+            result = actor->stateFlags;
+            break;
+#endif
         case 12:
             result = actor->groundContactFlags;
             break;
@@ -2596,6 +2605,34 @@ std::uint32_t EV_vfBattleUtil(std::uint8_t operation, shen_name name, std::int32
     case 7:
         result = vfCheckSkillFlag(name);
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 8: {
+        Character *const character = ctrlGetScenarioChara(name);
+        if (!character)
+            break;
+        if (value > 0) {
+            for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
+                if (g_pFightStage->enemySlots[index].character == character) {
+                    g_pFightStage->enemySlots[index].retained21 |= 2U;
+                    break;
+                }
+            }
+        } else if (!value) {
+            SetCharacterUnknownFlag(character, 0);
+        }
+        break;
+    }
+    case 9:
+        actor = btlGetActorByScenarioName(game, name);
+        if (actor) {
+            result = actor->moveFlags & 0x40000U;
+            if (value > 0)
+                actor->moveFlags |= 0x40000U;
+            else if (!value)
+                actor->moveFlags &= ~0x40000U;
+        }
+        break;
+#endif
     }
     return result;
 }

@@ -2079,8 +2079,19 @@ void mtwkProcessLayers(MotionWork *work) {
                     flags |= motionInitTranslation;
                 }
             }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (work->overrideBlendTime > 0.0f)
                 SetOverrideBlendTime(work->overrideBlendTime);
+#else
+            if (work->overrideBlendTime > 0.0f) {
+                if (region != 0) {
+                    if ((work->regionFlags[region] & MRF_FollowLowerBody) && !(work->regionFlags[region] & MRF_Independent))
+                        SetOverrideBlendTime(work->overrideBlendTime);
+                } else {
+                    SetOverrideBlendTime(work->overrideBlendTime);
+                }
+            }
+#endif
             if (rootMode == 2) {
                 Rig_SetupMotionGraph(reinterpret_cast<MotionWorkBindings *>(work)->rig, &context, localTime, flags, region,
                     reinterpret_cast<MotionWorkBindings *>(work)->targets, reinterpret_cast<MotionWorkBindings *>(work)->rotations);

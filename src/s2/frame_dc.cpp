@@ -1303,7 +1303,11 @@ void ProcessSoftReset() {
 
 // @verified - d
 void ProcessDiscTrayState() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if ((dc::sdk::gdFsGetDrvStat() == 6 || g_discTrayFrames > 0) && ++g_discTrayFrames > 5) {
+#else
+    if ((GetDiscDriveStatus() == 6 || g_discTrayFrames > 0) && ++g_discTrayFrames > 5) {
+#endif
         ShutdownSystemLibrariesNullsub();
         InitializeSystemLibrariesNullsub();
         ShutdownSystemLibrariesNullsub();

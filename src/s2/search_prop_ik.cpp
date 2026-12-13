@@ -237,7 +237,7 @@ ConversationBuffer *searchDialogue = 0, *randomSearchDialogue = 0;
 
 __attribute__((aligned(4))) char randomSearchBank[32] = {};
 
-SearchCommand const searchCommands[26] = {SearchCommandEnd, SearchCommandItem, SearchCommandFlagRestore, SearchCommandFlagWait, SearchCommandChangeArea, 0,
+SearchCommand searchCommands[26] = {SearchCommandEnd, SearchCommandItem, SearchCommandFlagRestore, SearchCommandFlagWait, SearchCommandChangeArea, 0,
     SearchCommandFilm, 0, SearchCommandIfStoryFlag, SearchCommandMessage, SearchCommandLight, SearchCommandSetInternalFlag, SearchCommandRandomMessage,
     SearchCommandDialogue, SearchCommandRandomDialogue, SearchCommandWaitProp, SearchCommandButtons, SearchCommandBindProp, SearchCommandReturnProp,
     SearchCommandRestart, SearchCommandChoices, SearchCommandDisableExamine, SearchCommandStepFlag, SearchCommandIfInternalFlag, SearchCommandIfCash,
@@ -479,8 +479,22 @@ static std::int32_t SearchCommandMessage(SearchTaskData &search) {
     if (!reinterpret_cast<std::int16_t *>(command)[2])
         reinterpret_cast<std::int16_t *>(command)[3] = 1;
     if (search.context->strings) {
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+        const char *text =
+            reinterpret_cast<const char *>(*reinterpret_cast<const std::uint32_t *>(command + 8) + reinterpret_cast<std::uint32_t>(search.context->strings));
+        if (text[0] == '\\' && text[1] == 'b') {
+            text += 2;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            shenPrepareDialogue(srchMapControl()->scenarioTask, 1, text, 3);
+#else
+            shenPrepareDialogue(srchMapControl()->scenarioTask, 1, text, 1);
+#endif
+        } else
+            shenPrepareDialogue(srchMapControl()->scenarioTask, 1, text, 2);
+#else
         SCEN_ShowEventMessage(srchMapControl()->scenarioTask, 1,
             reinterpret_cast<const char *>(*reinterpret_cast<const std::uint32_t *>(command + 8) + reinterpret_cast<std::uint32_t>(search.context->strings)));
+#endif
         search.context->flags |= 4U;
         if (SetPlayerControlEnabled(0))
             search.context->flags |= 0x10U;
@@ -850,11 +864,11 @@ static std::int32_t SearchCommandDisableExamine(SearchTaskData &search) {
 
 // @verified - d
 static std::int32_t SearchCommandStepFlag(SearchTaskData &search) {
-    std::byte *const command = search.context->cursor;
+    std::byte *command = search.context->cursor;
     if (camCtrlIsTransitionActive())
         return srchIsPropIKActive() ? 1 : 3;
-    EV_stepSetFlags(static_cast<std::uint8_t>(*reinterpret_cast<const std::uint32_t *>(command + 4)), *reinterpret_cast<const std::int16_t *>(command + 2));
-    search.context->cursor = command + 8;
+    EV_stepSetFlags(*reinterpret_cast<const std::int16_t *>(command + 2), *reinterpret_cast<const std::uint32_t *>(command + 4));
+    search.context->cursor = command += 8;
     return 2;
 }
 
@@ -1160,8 +1174,12 @@ void srchReadSelectionSounds(const std::byte *configuration) {
         searchPropIKSelection[index].modifier = 0;
     }
     if (configuration) {
-        for (index = 0; index < 3; ++index)
-            std::memcpy(&searchPropIKSelection[index], configuration + index * 6 + 0x10, 6);
+        const std::byte *source = configuration;
+        for (index = 0; index < 3; ++index) {
+            SearchPropIKSelection *target = &searchPropIKSelection[index];
+            const std::int32_t offset = index * 6;
+            std::memcpy(target, source + offset + 0x10, 6);
+        }
     }
 }
 
@@ -2305,7 +2323,21 @@ void BuildPropTransforms(SearchPropIKSlot &slot) {
     GetCurrentMatrixBasis(slot.transformData);
     if (slot.leftSide == 2) {
         matrix_stack::GetTranslation(&translation);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        matrix_stack::PushUnitMatrix();
+        am2LoadXmtrxPairs(slot.transformData);
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(translation, translation);
+        translation.x = 0.0f;
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(translation, translation);
+        PopCurrentMatrix(1);
+        slot.transformData->rows[3].x = translation.x;
+#endif
         slot.transformData->rows[3].y = translation.y;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        slot.transformData->rows[3].z = translation.z;
+#endif
     }
     matrix_stack::Matrix4x4_Push(slot.transformData);
     matrix_stack::InvertMatrix(0);
@@ -3427,7 +3459,11 @@ std::int32_t srchUpdatePropIK(SearchTaskData &search) {
                 } else
                     CheckHelpIcon(2, 0, CheckHelpIconOp_FrameOverlay);
             }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (srchGetPropIKLookup(search.currentTarget->name) != -1 && !(search.state & 8)) {
+#else
+            if (!progressed && srchGetPropIKLookup(search.currentTarget->name) != -1 && !(search.state & 8)) {
+#endif
                 if (btnCheck(examineButton)) {
                     srchBindPropIK(search);
                     progressed = true;
@@ -3704,7 +3740,13 @@ std::int32_t srchUpdatePropIK(SearchTaskData &search) {
         break;
     case 5: {
         switch (searchPropIKLookup[slot->lookupIndex]) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case 3:
+            ApplyStagePose(*slot, 3);
+            break;
+#else
+        case 3:
+#endif
         case 4:
         case 14:
             if (slot->leftSide != 1)

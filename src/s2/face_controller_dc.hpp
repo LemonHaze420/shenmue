@@ -42,7 +42,7 @@ void ReleaseCachedFacialModel(const char *name, std::uint8_t index);
 void ResetCachedFacialModels();
 
 extern const std::int8_t clipMouthExpressions[16];
-static const std::int16_t defaultFacialClip[6] = {-1, -1, 0, 0, 0, 0};
+static const std::int16_t defaultFacialClip[2] = {-1, -1};
 
 struct FacialMorphVertex {
     Vector3 neutral, start, target;

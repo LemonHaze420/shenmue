@@ -5848,7 +5848,11 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
         camera.yawBase = static_cast<std::int16_t>(plymGetAngY());
         camera.nextRotation.x = static_cast<std::int16_t>(camera.pitchBase + camera.lookPitchDelta);
         camera.nextRotation.y = static_cast<std::int16_t>(camera.yawBase + camera.lookYawDelta);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (CAMERA_ABS(camera.lookPitchDelta) < 64 && CAMERA_ABS(camera.lookYawDelta) < 64) {
+#else
+        if ((CAMERA_ABS(camera.lookPitchDelta) < 64 && CAMERA_ABS(camera.lookYawDelta) < 64) || !plymIsLookAllowed(1)) {
+#endif
             camera.lookPitchDelta = 0;
             camera.lookYawDelta = 0;
             camCtrlSetState(0);
@@ -5972,8 +5976,15 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
     if (camera.contextMode == 10)
         weight = 0.0f;
     ctrlSetLookOverlayWeight(weight);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (restorePrevious)
         camCtrlSetInterpolationMode(1);
+#else
+    if (restorePrevious) {
+        camCtrlSetInterpolationMode(7);
+        camCtrlSetInterpolationSpeed(0.15f);
+    }
+#endif
 }
 #endif
 

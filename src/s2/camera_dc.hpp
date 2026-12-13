@@ -195,7 +195,7 @@ SHENMUE_CAMERA_LAYOUT(sizeof(FieldDepthSavedScale) == 0x0c);
 
 extern CameraRuntime g_cameraStorage;
 extern CameraRuntime *g_cameraControl;
-extern CameraPreset g_cameraCachedPresets[3];
+extern CameraPreset g_cameraCachedPresets[2];
 extern FieldDepthScale fieldDepthScale;
 extern FieldDepthSavedScale fieldDepthSavedScale;
 void camCtrlInitialize(CameraRuntime &camera);

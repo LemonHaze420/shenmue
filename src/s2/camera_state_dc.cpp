@@ -179,9 +179,9 @@ std::uint32_t g_combatCameraFlags;
 CameraRuntime g_cameraStorage;
 CameraRuntime *g_cameraControl = &g_cameraStorage;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-CameraPreset g_cameraCachedPresets[3];
+CameraPreset g_cameraCachedPresets[2];
 #else
-CameraPreset g_cameraCachedPresets[3] = {};
+CameraPreset g_cameraCachedPresets[2] = {};
 #endif
 FieldDepthScale fieldDepthScale = {};
 FieldDepthSavedScale fieldDepthSavedScale = {};

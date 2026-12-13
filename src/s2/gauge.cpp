@@ -784,11 +784,7 @@ static void icsuRenderItem() {
     rotation.z = g_itemLookRotation.z;
     itemLookDraw.root = g_itemLookState.root;
     matrix_stack::Matrix4x4_Push(0);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     matrix_stack::LoadMatrix(camCtrlGetViewMatrix(0));
-#else
-    Matrix4x4::SetActiveTransform(camCtrlGetViewMatrix(0));
-#endif
     Matrix4x4::preTranslate(0.0f, 0.0f, -0.2f);
     Matrix4x4::RotateAroundZ_Wrapper(rotation.z);
     Matrix4x4::RotateAroundY_Wrapper(rotation.y);

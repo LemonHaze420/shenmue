@@ -65,6 +65,11 @@ float FindBestFollowCandidate();
 void DetectTargetFromView();
 void SwitchDetectedTarget();
 shen_name GetSearchCharacterName();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool npcExists(shen_name name);
+std::int32_t npcGetFlagFor(shen_name name);
+std::int32_t shenGetMinutesUntilNextFrameMinute();
+#endif
 
 void srchReadSelectionSounds(const std::byte *configuration);
 bool srchGetEulerAngles(const SearchTarget *target, Vector3 *position, std::uint32_t *yaw);
@@ -74,6 +79,9 @@ Vector3 *g_publishedSearchPosition = 0;
 SearchSavedState savedPlayerState;
 Vector3 selectedSearchPosition;
 shen_name selectedSearchName;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t searchLightConfigPending;
+#endif
 shen_name focusObject;
 const SearchConfiguration *activeSearchConfig = 0;
 std::uint8_t inputHistory[16], lastInputX = 0, lastInputY = 0;
@@ -143,6 +151,9 @@ void srchInitialize(SearchTaskData &search) {
     savedPlayerState.used = 0;
     activeSearchConfig = 0;
     selectedSearchName = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    searchLightConfigPending = 0;
+#endif
     lastInputX = lastInputY = 0;
     lastDirectionInput = 0;
     for (index = 0; index < 16; ++index)
@@ -288,9 +299,13 @@ bool srchSavePlayerState(SearchTaskData &search) {
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     Character *const player = control->ryo;
     if (player && !search.savedState) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const std::uint32_t flags = plymGetCurrentFlags();
         saved.playerFlags = flags;
         plymSetFlags(flags & ~0x20U);
+#else
+        saved.playerFlags = plymGetCurrentFlags();
+#endif
         saved.characterDisplay = IsOfThisVisibilityType(player, CVM_DisplayEnabled);
         EV_SetCharDisplay(player, CVM_DisplayEnabled, 0);
         saved.characterFlags = IsCharacterCollisionCallbackEnabled(player);
@@ -566,15 +581,51 @@ void srchUpdate(SearchTaskData &search) {
     search.fovStyle = 1;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t npcGetFlagFor(shen_name name) {
+    if (!name)
+        return 0;
+    if (!npcExists(name))
+        return 0;
+    if (IsNpcRouteLoadedOrVisible(name))
+        return 0;
+    if (QueryNpcRouteLiveState(name) == 10 || npcGetCanInteract(name))
+        return 1;
+    switch (static_cast<std::int32_t>(name)) {
+    case SHEN_NAME4('R', 'E', 'N', '_'):
+        return EV_GetShenmueFlag(0x305) || EV_GetShenmueFlag(0x342);
+    case SHEN_NAME4('W', 'O', 'N', '_'):
+        return EV_GetShenmueFlag(0x2de);
+    case SHEN_NAME4('S', 'Y', 'E', '_'):
+        return EV_GetShenmueFlag(0x105);
+    case SHEN_NAME4('S', 'A', 'M', '_'):
+        return EV_GetShenmueFlag(0x375);
+    case SHEN_NAME4('L', 'L', 'Y', '_'):
+        return EV_GetShenmueFlag(0x377);
+    case SHEN_NAME4('Y', 'U', 'A', '_'):
+        return EV_GetShenmueFlag(0x115);
+    }
+    return 0;
+}
+#endif
+
 // @verified - d
 void srchUpdateLockOn(SearchTaskData &search) {
     if (g_searchCharacterFallback) {
         srchComputeLockOn(search);
         if (plymIsSearchable() && !plymIsSearchBlocked() && !HasScenarioCharacterControl())
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             scenarioFollowCharacter = g_searchCharacterFallback && npcGetCanInteract(g_searchCharacterFallback) ? g_searchCharacterFallback : shen_name();
+#else
+            scenarioFollowCharacter = npcGetFlagFor(g_searchCharacterFallback) ? g_searchCharacterFallback : shen_name();
+#endif
         scenarioFollowGraceFrames = 90;
         return;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!shenGetMinutesUntilNextFrameMinute())
+        searchExitRequested = 1;
+#endif
     if (search.idleTicks > 10800U)
         searchExitRequested = 1;
     if (search.state & 2U) {
@@ -1130,7 +1181,13 @@ void srchReset() {
     srchRestoreRyoNpcStates(*searchControl);
     searchTemporaryAlphaStep = -0.1f;
     g_searchCharacterFallback = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetupLightConfig();
+#else
+    if (searchLightConfigPending)
+        SetupLightConfig();
+    searchLightConfigPending = 0;
+#endif
 }
 #endif
 
@@ -1410,7 +1467,11 @@ void DetectTargetFromView() {
         else
             cone = 6;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((!name || name == anchorCharacter || !npcGetCanInteract(name)) && lastSearchCone != cone && cone >= 0) {
+#else
+    if ((name == anchorCharacter || !npcGetFlagFor(name)) && lastSearchCone != cone && cone >= 0) {
+#endif
         const shen_name *names = GetScenarioCharacterAdmissionNames();
         const Vector3 *positions = srchGetScenarioAdmissionPositions();
         const float *config = &searchCones[cone].x;
@@ -1475,7 +1536,11 @@ void SwitchDetectedTarget() {
     std::int32_t style;
     if (g_searchCharacterFallback == anchorCharacter)
         style = 3;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     else if (npcGetCanInteract(g_searchCharacterFallback))
+#else
+    else if (npcGetFlagFor(g_searchCharacterFallback))
+#endif
         style = 5;
     else
         style = GetScenarioFollowEligibility(g_searchCharacterFallback) ? 3 : 4;
