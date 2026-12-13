@@ -50,6 +50,7 @@ extern "C" void s2_host_wait_vblank();
 #include "s2/calendar_dc.hpp"
 #include "s2/arcade_rankings_dc.hpp"
 #include "s2/texture_dc.hpp"
+#include "s2/weather_data_dc.hpp"
 #include "platform/dc/weather_texture.hpp"
 #include "s2/scene_data.hpp"
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1184,7 +1185,6 @@ void SuspendMagicRoom(std::int32_t suspend) {
 }
 #endif
 
-// @verified - d
 void SetSceneFolders() {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     enum { StreamFiles = 240, MiscFiles = 35, SpriteFiles = 160, ItemFiles = 20,
@@ -1233,6 +1233,9 @@ void SetSceneFolders() {
     ColdArchiveInitializationNullsub();
     ColdMapInitializationNullsub();
     AllocateARMM();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ReadWeatherConditionData();
+#endif
     InitializeSceneSoundBanks();
     AllocateFlagWork();
     LoadMemoData();
