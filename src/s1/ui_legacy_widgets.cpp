@@ -1,6 +1,6 @@
 #include "s1/ui_internal.hpp"
 #include "s1/steam.hpp"
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 #include "platform/host.hpp"
 #endif
 
@@ -532,7 +532,7 @@ bool FormatVirtualKeyString(std::int32_t key, std::array<char, 64> &name) {
         return false;
     std::snprintf(name.data(), name.size(), "%s", text.data());
     return true;
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
     return host::KeyName(key, name.data(), name.size());
 #else
     return false;

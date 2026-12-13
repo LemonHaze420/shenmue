@@ -1773,7 +1773,7 @@ void RenderMemoNotebookPages() {
             std::array<std::byte, 0x84> targets{};
             std::memcpy(targets.data(), &memoPages.targets[bank][index], sizeof(std::uint32_t));
             d3t::SetRenderTargets(context, targets);
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE) || defined(SHENMUE_NULL_LIBRARY)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX) || defined(SHENMUE_NULL_LIBRARY)
             constexpr std::array<float, 4> transparent{};
             d3t::UnmapAndClearViews(context, memoPages.targets[bank][index], 0, transparent.data());
 #endif

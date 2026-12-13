@@ -15,10 +15,14 @@
 #include <mutex>
 #include <vector>
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 #define WIN32_LEAN_AND_MEAN
+#if defined(SHENMUE_GFX_OPENGL)
+#include "platform/gl/device.hpp"
+#else
 #include <d3d11.h>
 #include <dxgiformat.h>
+#endif
 #endif
 
 namespace shenmue::d3t {
@@ -207,7 +211,7 @@ std::uint32_t DecodeS1LegacyTextureFormat(std::uint16_t format) {
 
 namespace {
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 #if SHENMUE_DC_HOST_RENDERER
 const std::array<DXGI_FORMAT, 52> kSupportedTextureFormats{
 #else
@@ -280,7 +284,7 @@ TextureResource *GetTextureResource(std::uint32_t handle) {
 }
 
 void ReleaseTextureObjects(TextureResource &resource) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     if (resource.texture) {
         static_cast<ID3D11Texture2D *>(resource.texture)->Release();
         resource.texture = nullptr;
@@ -297,7 +301,7 @@ void ReleaseTextureObjects(TextureResource &resource) {
         static_cast<ID3D11ShaderResourceView *>(resource.secondaryShaderResourceView)->Release();
         resource.secondaryShaderResourceView = nullptr;
     }
-    if ((resource.bindFlags & 8U) == 0 && (resource.bindFlags & 4U) != 0 && resource.arraySize > 1) {
+    if ((resource.bindFlags & 0x2cU) == 4U && (resource.arraySize > 1 || resource.mipLevels > 1)) {
         auto **const views = static_cast<ID3D11View **>(resource.view);
         if (views) {
             for (std::int32_t arrayIndex = 0; arrayIndex < resource.arraySize; ++arrayIndex) {
@@ -309,6 +313,8 @@ void ReleaseTextureObjects(TextureResource &resource) {
                     }
                 }
             }
+            std::free(views);
+            resource.view = nullptr;
         }
     } else if (resource.view) {
         static_cast<ID3D11View *>(resource.view)->Release();
@@ -326,7 +332,7 @@ void ReleaseTextureObjects(TextureResource &resource) {
     }
 }
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 DXGI_FORMAT NativeTextureFormat(std::uint32_t format) {
     return format < kSupportedTextureFormats.size() ? kSupportedTextureFormats[format] : DXGI_FORMAT_UNKNOWN;
 }
@@ -811,7 +817,7 @@ bool GetTexture2DBackendView(std::uint32_t textureHandle, D3TTextureBackendView 
 }
 
 std::uint32_t GetD3TNativeTextureFormat(std::uint32_t format) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     return static_cast<std::uint32_t>(NativeTextureFormat(format));
 #else
     static_cast<void>(format);
@@ -846,7 +852,7 @@ std::int64_t GetStride(std::int32_t width, std::int32_t height, std::uint32_t fo
     }
 }
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 bool ReplaceTexture2DNativeResource(std::uint32_t textureHandle, std::uint32_t width, std::uint32_t height, std::uint32_t arraySize, std::uint32_t mipLevels,
     std::uint32_t nativeFormat, void *texture, void *shaderResourceView) {
     const TextureLock lock;
@@ -970,7 +976,7 @@ void UnmapGpu(std::uint32_t textureHandle) {
 } // namespace Texture2D
 #endif
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 bool UploadTexture2DSubresource(std::uint32_t textureHandle, std::uint32_t mip, std::uint32_t layer, const void *data, std::uint32_t size, std::uint32_t rowPitch) {
     const TextureLock lock;
     TextureResource *const resource = GetTextureResource(textureHandle);
@@ -1003,7 +1009,7 @@ void CreateMipmappedScaledTexture(
         height = 1;
     }
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     D3D11_SUBRESOURCE_DATA *const subresources = static_cast<D3D11_SUBRESOURCE_DATA *>(AllocateMemoryFromGlobalPool(8ULL * (mipLevels - firstMip)));
     const auto releaseScratch = [subresources] {
         if (subresources)
@@ -1014,7 +1020,7 @@ void CreateMipmappedScaledTexture(
     for (std::uint32_t mip = firstMip; mip < mipLevels; ++mip) {
         const std::uint32_t rowPitch = TextureStride(static_cast<std::int32_t>(width), 1, resource->format);
         const std::uint32_t mipSize = TextureStride(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), resource->format);
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
         D3D11_SUBRESOURCE_DATA &subresource = subresources[mip - firstMip];
         subresource.pSysMem = cursor;
         subresource.SysMemPitch = rowPitch;
@@ -1033,14 +1039,14 @@ void CreateMipmappedScaledTexture(
     }
 
     if (static_cast<std::uint64_t>(cursor - static_cast<const std::byte *>(pixels)) > pixelDataSize) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
         releaseScratch();
 #endif
         return;
     }
 
     void *sourceTexture = nullptr;
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     D3D11_TEXTURE2D_DESC description{};
     description.Width = static_cast<UINT>(std::max<std::int32_t>(1, resource->width / static_cast<std::int32_t>(divisor)));
     description.Height = static_cast<UINT>(std::max<std::int32_t>(1, resource->height / static_cast<std::int32_t>(divisor)));
@@ -1066,7 +1072,7 @@ void CreateMipmappedScaledTexture(
         mipLevels,
         0,
     });
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     releaseScratch();
 #endif
 }
@@ -1077,7 +1083,7 @@ void GenerateMipsAndUpdateResourcesForDirectX() {
     {
         const std::lock_guard<std::mutex> mipsLock(g_generateMipsMutex);
         const TextureLock textureLock;
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
         for (const std::uint32_t texture : g_generateMipsTextures) {
             TextureResource *const resource = GetTextureResource(texture);
             if (resource)
@@ -1093,7 +1099,7 @@ void GenerateMipsAndUpdateResourcesForDirectX() {
         if (!resource) {
             continue;
         }
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
         ID3D11DeviceContext *const context = g_immediateContext;
         auto *const source = static_cast<ID3D11Texture2D *>(copy.sourceTexture);
         auto *const destination = static_cast<ID3D11Texture2D *>(resource->texture);

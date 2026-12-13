@@ -8,11 +8,11 @@
 #include <dxgi.h>
 #endif
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 struct IDXGISwapChain;
 #endif
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 namespace shenmue::host { struct InputSnapshot; }
 #endif
 
@@ -24,13 +24,13 @@ extern bool g_hasPresentedGameFrame;
 extern std::int32_t g_isInputEnabled;
 extern std::int32_t g_pendingClientRectUpdate;
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 void HandleHostWindowInput(const host::InputSnapshot &input);
 void ResetWindow();
 void CreateSMWindow();
 #endif
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 extern void *g_windowHandle;
 extern IDXGISwapChain *g_swapChain;
 #endif

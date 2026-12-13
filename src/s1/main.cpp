@@ -111,7 +111,7 @@ int main(int argc, char **argv) {
 #else
     shenmue::s1::g_trialLaunchOptions = {.gameDirectory = gameDirectory, .hostDirectory = executableDirectory, .discImage = discImage};
 #endif
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     return shenmue::s1::Shenmue_Main(0, nullptr) ? EXIT_SUCCESS : EXIT_FAILURE;
 #else
     return shenmue::s1::Shenmue_Main(0, nullptr);

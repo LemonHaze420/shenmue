@@ -61,7 +61,7 @@ void BindModelSceneLights(d3t::D3TDeviceContext * context) {
             state.shaderResourceDirtyMasks[stage] |= 1U;
             state.bindings.bufferHandles[stage][0] = g_sdLightBuffer;
         }
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     SDLightConstants *const constants = static_cast<SDLightConstants *>(d3t::MapTempConstantBufferForWriteDiscard(context, 3, 6, 2164));
     if (constants) {
         std::memcpy(constants, &g_sdLightConstants, 2164);

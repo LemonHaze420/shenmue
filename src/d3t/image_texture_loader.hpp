@@ -5,7 +5,7 @@
 
 namespace shenmue::d3t {
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 struct DdsPixelFormat {
     std::uint32_t size, flags, fourCC, bitsPerPixel;
     std::uint32_t redMask, greenMask, blueMask, alphaMask;

@@ -800,7 +800,7 @@ void MovesScreen_RenderScene() {
 }
 
 void InitMovesScreenPipelineContext() {
-#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     AcquireScenePipelineContext();
     g_movesScreenContext = DX11::g_ppD3DDeviceContext;
     if (!g_movesScreenContext || !g_movesScreen.sceneTextureBound)
@@ -825,7 +825,7 @@ void InitMovesScreenPipelineContext() {
 }
 
 void RenderMovesScreenSceneToTexture() {
-#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     if (!g_movesScreenContext)
         return;
     uint32_t sceneWidthPixels = 0;

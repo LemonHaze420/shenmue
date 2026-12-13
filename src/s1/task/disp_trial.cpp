@@ -15,7 +15,7 @@
 #include "s1/task/cdtt.hpp"
 #include "s1/task/sond.hpp"
 #include "s1/task/krep.hpp"
-#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
 #include "s1/timing.hpp"
 #endif
 
@@ -201,7 +201,7 @@ void TrialTitle_ResetGame() {
     shenInitDefaultCassetteInventory();
     CDTT_SetMode(CDTTMode::GameplayDateSetup);
     TIME_ResetTrialClock();
-#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
     if (auto_test::SceneIs("ws-face-ryo") || auto_test::NewGameScene()) {
         g_EnvPrngSeed = 1;
         g_bEnableFrameTimeSmoothing = 0;
@@ -266,7 +266,7 @@ void TrialTitle_PressStart(HLib::TaskData *taskData) {
         TrialTitle_DrawPressStart();
         return;
     }
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     g_inputState.slots[0].pressedPriority = (auto_test::SceneIs("ws-face-ryo") || auto_test::NewGameScene()) && !g_trialTitleInputDelay ? 0x800U : 0;
 #else
     g_inputState.slots[0].pressedPriority = 0;
@@ -292,7 +292,7 @@ void TrialTitle_PressStart(HLib::TaskData *taskData) {
 #if SHEN_AUTO_TEST_ENABLED
     const TrialTitleWork &captureWork = *reinterpret_cast<TrialTitleWork *>(reinterpret_cast<ModuleTaskData *>(taskData)->data);
     auto_test::LatchTitleFrame(
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
         !auto_test::SceneIs("ws-face-ryo") &&
 #endif
         !g_trialTitleInputDelay && captureWork.attractDelay > 0 && g_trialTitlePromptAlpha == 255);
@@ -315,7 +315,7 @@ void TrialTitle_EnterMenu(HLib::TaskData *) {
 }
 
 void TrialTitle_Menu(HLib::TaskData *taskData) {
-#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
     if (auto_test::SceneIs("ws-face-ryo") || auto_test::NewGameScene()) {
         g_trialTitleSelection = auto_test::NewGameScene() ? 2 : 1;
         g_trialTitleAreaSelection = 0;

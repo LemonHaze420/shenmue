@@ -31,7 +31,7 @@
 #include "s1/scene_memory.hpp"
 #include "s1/texture_cache.hpp"
 #include "s1/window.hpp"
-#if defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
 #include "platform/host.hpp"
 #endif
 
@@ -248,7 +248,7 @@ bool IsMainRenderHandleBusy() {
 
 int Initialization(int, char **) {
 
-#if defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     if (!host::Initialize())
         return 0;
 #endif
@@ -265,7 +265,7 @@ int Initialization(int, char **) {
     std::memset(MainMemory.data(), 0, MainMemory.size());
     HLib_Malloc();
     Initialization_2();
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     return d3t::g_D3DDevice != nullptr;
 #else
     return 1;
@@ -319,7 +319,7 @@ std::int64_t InitShenmue(GameConfig *config) {
     config->display.width = 640;
     config->display.height = 480;
     DX11_D3D11CreateDeviceAndSwapChain(screenResolution);
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
     if (!host::Initialize())
         return -1;
 #if SHEN_AUTO_TEST_ENABLED
@@ -374,14 +374,14 @@ std::int64_t InitShenmue(GameConfig *config) {
     const UINT message = RegisterWindowMessageA("SHENMUE_LOADED");
     PostMessageA(HWND_BROADCAST, message, 0x1234, 0x5678);
     SetupImmutableDXTex2D();
-#elif defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     SetupImmutableDXTex2D();
 #endif
     GenerateMipsAndUpdateResourcesForDirectX();
     g_dxPipelineLock = 0;
 #if defined(_WIN32)
     DX11::g_ppD3DDeviceContext = d3t_DXGetPipelineContext(0);
-#elif defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     DX11::g_ppD3DDeviceContext = d3t::DXGetPipelineContext(0);
 #endif
     InitGeneralTextureResources();
@@ -399,7 +399,7 @@ std::int64_t ShenmueInit(GameConfig *config) {
         g_globalMemorySize = kGlobalMemorySize;
     }
 
-#if !defined(__EMSCRIPTEN__) && !defined(SHENMUE_GFX_DXVK_NATIVE)
+#if !defined(__EMSCRIPTEN__) && !defined(SHENMUE_D3T_LINUX)
     d3t::SetupAchievements();
     d3t::InitializeSteamAPI();
 #endif
@@ -458,7 +458,7 @@ std::int64_t ShenmueInit(GameConfig *config) {
         g_steamCallbackFunction(0, nullptr);
     }
 
-#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     EnumerateDisplays();
 #endif
     InitializeD3TSettings();
@@ -467,7 +467,7 @@ std::int64_t ShenmueInit(GameConfig *config) {
     g_ClearColour = 0xff000000;
     g_initializationTemporaryClearColour = 0;
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     if (InitShenmue(config) != 0)
         return 0;
 #else
@@ -491,7 +491,7 @@ std::int64_t ShenmueInit(GameConfig *config) {
     g_postInitVectorA = {-0.5f, -0.5f, -0.5f, 0.5f};
     g_ClearColour = 0;
     g_postInitVectorB = {0.5f, 0.5f, 0.5f, -0.5f};
-#if !defined(__EMSCRIPTEN__) && !defined(SHENMUE_GFX_DXVK_NATIVE)
+#if !defined(__EMSCRIPTEN__) && !defined(SHENMUE_D3T_LINUX)
     g_platformInterface->RefreshContext();
 #endif
     g_hasDirectXInitialized |= 1;

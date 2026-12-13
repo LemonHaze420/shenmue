@@ -1,4 +1,4 @@
-if(SHENMUE_GFX_DXVK_NATIVE)
+if(SHENMUE_GFX_DXVK_NATIVE OR SHENMUE_GFX_OPENGL)
   find_path(SHENMUE_VKD3D_SHADER_INCLUDE_DIR vkd3d_shader.h PATH_SUFFIXES vkd3d REQUIRED)
   find_library(SHENMUE_VKD3D_SHADER_LIBRARY NAMES vkd3d-shader REQUIRED)
   add_executable(shenmue_shader_compiler tools/gfx/compile-shader.c)
@@ -41,7 +41,7 @@ foreach(source IN LISTS shader_sources)
     set(path "/shaders/${name}")
   endif()
   set(header "${shader_output_directory}/${identifier}.h")
-  if(SHENMUE_GFX_DXVK_NATIVE)
+  if(SHENMUE_GFX_DXVK_NATIVE OR SHENMUE_GFX_OPENGL)
     add_custom_command(OUTPUT "${header}"
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${shader_output_directory}"
       COMMAND shenmue_shader_compiler "${source}" "${header}" "${identifier}" "${profile}" "${shader_directory}"

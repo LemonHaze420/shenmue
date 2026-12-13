@@ -519,7 +519,7 @@ std::optional<fs::path> looseFilePath(const char *path) {
             return candidate;
         }
     }
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     fs::path resolved = g_shenRoot;
     for (const fs::path &component : fs::path(relative)) {
         const auto child = childPathCaseInsensitive(resolved, component.string());

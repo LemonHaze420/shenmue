@@ -29,7 +29,7 @@
 #if defined(_WIN32)
 #include <dxgi.h>
 #include <windows.h>
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
 #include "platform/host.hpp"
 #endif
 
@@ -804,7 +804,7 @@ std::int32_t EnumerateDisplays() {
     }
     return static_cast<std::int32_t>(factory->Release());
 }
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
 std::int32_t EnumerateDisplays() {
     host::InputSnapshot input;
     host::PollInput(input, false);

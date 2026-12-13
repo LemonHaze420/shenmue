@@ -542,7 +542,7 @@ void HLib_mainModule(HLib::TaskData *) {
         SetNewAuthorGameState(0);
     }
     CAME_HandleRootAuthorTransition(GetCurrentInputType() == InputMode::Vehicle);
-#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
     const bool captured =
         auto_test::NewGameScene() ?
             auto_test::ControlledFrame(g_isInGame && g_playerCharacter && (Shenmue_nPauseState & 2) == 0 &&
@@ -562,7 +562,7 @@ void HLib_mainModule(HLib::TaskData *) {
         b60fps = 1;
 #endif
     PresentLatestFrame();
-#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
     if (captured)
         Shutdown();
 #endif

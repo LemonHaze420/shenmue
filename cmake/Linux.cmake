@@ -1,3 +1,6 @@
+if(NOT SHENMUE_GFX_OPENGL OR NOT SHENMUE_BUILD_DC_HOST)
+  add_compile_definitions(SHENMUE_D3T_LINUX=1)
+endif()
 find_package(SDL2 REQUIRED CONFIG)
 find_package(FAudio REQUIRED CONFIG)
 find_package(PkgConfig REQUIRED)

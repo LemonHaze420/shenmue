@@ -49,9 +49,13 @@
 #include <dxgi.h>
 #include <d3d11.h>
 #include <dwmapi.h>
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
+#if defined(SHENMUE_GFX_OPENGL)
+#include "platform/gl/device.hpp"
+#else
 #include <dxgi.h>
 #include <d3d11.h>
+#endif
 #include "platform/host.hpp"
 #endif
 
@@ -73,7 +77,7 @@ namespace {
 
 // @verified - p
 void CopyOrResolveTexture(d3t::D3TDeviceContext *context, std::uint32_t sourceTexture, std::uint32_t destinationTexture) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     d3t::D3TTextureBackendView source{};
     d3t::D3TTextureBackendView destination{};
     d3t::Texture2DDescription sourceDescription{};
@@ -117,7 +121,7 @@ bool ReleaseTexture2DHandle(const std::uint32_t *texture) {
 
 // @verified - p
 void CaptureBackbuffer_SetupImmutableDXTex2D() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     d3t::Texture2DDescription backBuffer{};
     if (!d3t::GetTexture2DDescription(d3t::CreateNewTexture2D(), &backBuffer))
         return;
@@ -131,7 +135,7 @@ void CaptureBackbuffer_SetupImmutableDXTex2D() {
 
 // @verified - p
 void AllocateAndCopyTexture() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     CopyOrResolveTexture(d3t::DX11::g_ppD3DDeviceContext, d3t::CreateNewTexture2D(), g_backBufferCaptureTexture2D);
 #endif
 }
@@ -489,7 +493,7 @@ LRESULT CALLBACK WindowProcedure(HWND window, UINT message, WPARAM wParam, LPARA
 void RequestGameQuit() { shouldQuit = true; }
 #endif
 
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
 namespace {
 
 void *windowHandle = nullptr;
@@ -678,7 +682,7 @@ std::int32_t CreateDXTextureForNuklearBufferForScreen() {
         g_uiWindowWidth = static_cast<float>(rectangle.right - rectangle.left);
         g_uiWindowHeight = static_cast<float>(result);
     }
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
     g_uiClientWidth = g_uiWindowWidth = static_cast<float>(hostInput.width);
     g_uiClientHeight = g_uiWindowHeight = static_cast<float>(hostInput.height);
     result = hostInput.height;
@@ -691,7 +695,7 @@ std::int32_t CreateDXTextureForNuklearBufferForScreen() {
 }
 
 bool IsD3TWindowInputEnabled() noexcept {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     return inputEnabled;
 #else
 
@@ -704,7 +708,7 @@ bool InitializeD3TRenderer(std::uint32_t width, std::uint32_t height, bool hidde
     InitializeInputBindings();
     ReadRendererUserSettings();
     SnapshotUserConfiguration();
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     static_cast<void>(hidden);
     InitializeWindowInput(width, height);
     if (!host::Initialize())
@@ -776,7 +780,7 @@ bool InitializeD3TRenderer(std::uint32_t width, std::uint32_t height, bool hidde
 }
 
 bool BeginD3TRenderPass(bool clearTargets) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 
 
     d3t::DX11::g_ppD3DDeviceContext = d3t::DXGetPipelineContext(0);
@@ -794,7 +798,7 @@ bool BeginD3TRenderPass(bool clearTargets) {
 }
 
 void ExecuteCurrentCommandList() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     auto *&context = d3t::DX11::g_ppD3DDeviceContext;
     if (context) {
         d3t::DX11::WaitForCommandListFinish(context);
@@ -805,11 +809,11 @@ void ExecuteCurrentCommandList() {
 
 bool ProcessD3TMessages() {
     PublishS2AudioOutputAcknowledgement();
-#if !defined(_WIN32) && !defined(SHENMUE_GFX_DXVK_NATIVE)
+#if !defined(_WIN32) && !defined(SHENMUE_D3T_LINUX)
     g_frameGlareIntensity = g_configuredGlareIntensity;
     return false;
 #else
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     UpdateMouseForNuklear();
     const bool wasFocused = inputEnabled;
     host::PollInput(hostInput);
@@ -907,7 +911,7 @@ void PresentD3TFrame(std::int32_t renderMode) {
         renderMode = 2;
         presentAt60Hz = false;
     }
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     shen_render_present(renderMode);
     if (resetWindowPending)
         ResetS2Window();
@@ -927,7 +931,7 @@ void ShutdownD3TRenderer() {
         windowHandle = nullptr;
         inputEnabled = false;
     }
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
     ExecuteCurrentCommandList();
     shen_render_close();
     windowHandle = nullptr;

@@ -9,7 +9,7 @@
 #include "s1/ui_runtime.hpp"
 #include "d3t/dx11_renderer.hpp"
 #include "d3t/ui_nuklear.hpp"
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 #include "platform/host.hpp"
 #endif
 
@@ -483,7 +483,7 @@ void CreateSMWindow() {
     ResetWindow();
     g_shouldResetWindow = false;
 }
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
 extern std::int32_t g_NuklearInitialized;
 void *g_windowHandle = nullptr;
 IDXGISwapChain *g_swapChain = nullptr;

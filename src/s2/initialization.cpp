@@ -207,7 +207,7 @@ void RootShadowLightingCallback(void *) {
 }
 
 void RootTask_Callback(void *) {
-#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
     bool captured = false;
 #endif
 #if defined(SHENMUE_STEAM)
@@ -303,7 +303,7 @@ void RootTask_Callback(void *) {
             d3t::DX11::g_ppD3DDeviceContext = previousContext;
         }
 #endif
-#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
         if (auto_test::NewGameScene()) {
             static bool mainMenuRequested = false;
             static bool newGameRequested = false;
@@ -346,7 +346,7 @@ void RootTask_Callback(void *) {
     runtimeActive = ProcessD3TMessages();
     HandleSceneTransitionForModule();
     IncrementGlobalCounter();
-#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE))
+#if SHEN_AUTO_TEST_ENABLED && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
     if (captured)
         runtimeActive = false;
 #endif
@@ -362,7 +362,7 @@ void RootTask(void *) {
     ExecuteSystemModule(SystemModule::Cold, 0);
     ExecuteCurrentCommandList();
     frameOpen = BeginD3TRenderPass(true);
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     if (frameOpen && !InitializeLegacyStripBuffers(4000, 4000)) {
         runtimeActive = false;
         return;
@@ -571,7 +571,7 @@ int Shenmue2_Main(int argc, char **argv) {
             return 1;
         }
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     while (runtimeActive) {
         HLib::MainLoop();
     }

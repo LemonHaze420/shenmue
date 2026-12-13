@@ -35,8 +35,11 @@
 #if defined(_WIN32)
 #include <Windows.h>
 #include <Xinput.h>
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
-#include <windows.h>
+#elif defined(SHENMUE_D3T_LINUX)
+using DWORD = std::uint32_t;
+using WORD = std::uint16_t;
+using BYTE = std::uint8_t;
+using SHORT = std::int16_t;
 #include <chrono>
 #endif
 
@@ -131,7 +134,7 @@ std::array<PhysicalControllerState, 4> physicalControllers{};
 constexpr std::size_t CONTROLLER_INPUT_DATA_STRIDE = 0x820;
 alignas(32) std::array<std::byte, 6 * CONTROLLER_INPUT_DATA_STRIDE> controllerInputData{};
 std::array<std::byte *, 6> controllerInputPointers{};
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 constexpr DWORD ERROR_SUCCESS = 0;
 constexpr DWORD ERROR_DEVICE_NOT_CONNECTED = 1167;
 struct XINPUT_GAMEPAD {
@@ -497,7 +500,7 @@ void btnButtonMediationCtrl_Callback(void *) {
     doublePressRequested = 0;
 }
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 void HandleControllerInput(std::uint32_t controllerIndex) {
     if (keyboardActive != 1)
         return;
@@ -1143,7 +1146,7 @@ void HandleWindowInputMessage(void *window, std::uint32_t message, std::uint64_t
     }
 }
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 void HandleHostWindowInput(const host::InputSnapshot &input) {
     const host::InputSnapshot previous = hostInput;
     hostInput = input;
@@ -1299,7 +1302,7 @@ std::uint32_t GetControllerUserIndex() {
 
 // @verified - p
 void RefreshTriggerInputs() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     XINPUT_STATE state;
     for (std::uint32_t index = 0; index < 4; ++index) {
         if (XInputGetState(index, &state) != ERROR_SUCCESS ||
@@ -1376,7 +1379,7 @@ std::uint32_t GetSteamButtons(const ::shenmue::d3t::SteamControllerInput &input)
 
 void HandleInputs() {
     LegacyInputSlot &input = g_inputBuffer[0];
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     XINPUT_STATE state{};
     const std::int32_t selectedController = static_cast<std::int32_t>(GetControllerUserIndex());
     const std::uint32_t controllerIndex = selectedController < 0 ? 0U : static_cast<std::uint32_t>(selectedController);

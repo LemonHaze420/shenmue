@@ -12,7 +12,7 @@
 #include <cstring>
 #include <cstdio>
 #include <limits>
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 #include "common/types.hpp"
 #include <algorithm>
 #include <bit>
@@ -42,7 +42,7 @@ struct ImageLoadRequest {
 std::array<ImageLoadRequest, 8192> g_imageLoadRequests{};
 std::atomic<std::uint16_t> g_imageLoadRequestIndex{0};
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 std::uint32_t DdsLegacyFormat(const DdsPixelFormat &format) {
     if (format.flags & DDS_PIXEL_FOURCC) {
         switch (format.fourCC) {
@@ -293,7 +293,7 @@ bool ReplaceDecodedImage(std::uint32_t textureHandle, const void *loadedData, st
     }
     const auto *const bytes = static_cast<const std::uint8_t *>(loadedData);
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     if (loadedSize >= 4 && std::memcmp(bytes, "DDS ", 4) == 0)
         return ReplaceDdsImage(textureHandle, bytes, static_cast<std::size_t>(loadedSize), linearColour);
 #endif

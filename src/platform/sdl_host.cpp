@@ -119,6 +119,21 @@ void SampleController(std::size_t index) {
 }
 } // namespace
 
+void Shutdown() {
+    if (!initialized)
+        return;
+    for (SDL_GameController *&controller : controllers) {
+        if (controller)
+            SDL_GameControllerClose(controller);
+        controller = nullptr;
+    }
+    if (window)
+        SDL_DestroyWindow(window);
+    window = nullptr;
+    SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER);
+    initialized = false;
+}
+
 bool Initialize() {
     if (initialized)
         return true;
@@ -127,14 +142,7 @@ bool Initialize() {
         return false;
     }
     initialized = true;
-    std::atexit([] {
-        for (SDL_GameController *controller : controllers)
-            if (controller)
-                SDL_GameControllerClose(controller);
-        if (window)
-            SDL_DestroyWindow(window);
-        SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER);
-    });
+    std::atexit(Shutdown);
 #if !defined(SHENMUE_GFX_OPENGL)
     SDL_setenv("DXVK_WSI_DRIVER", "SDL2", 0);
 #endif
@@ -146,7 +154,17 @@ void *CreateWindow(std::int32_t width, std::int32_t height, const char *title) {
     if (!Initialize())
         return nullptr;
 #if defined(SHENMUE_GFX_OPENGL)
+#if defined(SHENMUE_D3T_LINUX)
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+#endif
+#if SHEN_AUTO_TEST_ENABLED
+    constexpr auto graphics = SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN;
+#else
     constexpr auto graphics = SDL_WINDOW_OPENGL;
+#endif
 #else
     constexpr auto graphics = SDL_WINDOW_VULKAN;
 #endif

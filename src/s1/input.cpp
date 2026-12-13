@@ -21,7 +21,7 @@
 #include "s1/ui_runtime.hpp"
 #include "s1/steam.hpp"
 #include "s1/window.hpp"
-#if defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
 #include "platform/host.hpp"
 #if SHENMUE_IS_DEMO
 #include "s1/task/disp.hpp"
@@ -91,7 +91,7 @@ static_assert(sizeof(WindowInputStorage) == 0x1084);
 
 WindowInputStorage g_windowInputStorage{};
 std::int32_t g_startButtonSuppressionFrames = 0;
-#if defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
 host::InputSnapshot hostInput;
 #endif
 
@@ -247,7 +247,7 @@ std::uint16_t PrioritizePressedInput(std::uint16_t state) {
     return retained;
 }
 
-#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
 float NormalizeAxis(std::int16_t value) {
     const float normalized = (static_cast<float>(value) + 0.5F) / 32767.5F;
     return std::fabs(normalized) < 0.25F ? 0.0F : normalized;
@@ -419,7 +419,7 @@ void RefreshTriggerInputs() {
             return;
         }
     }
-#elif defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     for (std::size_t user = 0; user < hostInput.controllers.size(); ++user) {
         const host::Controller &state = hostInput.controllers[user];
         if (state.connected && (state.buttons || state.leftTrigger || state.rightTrigger)) {
@@ -700,7 +700,7 @@ void UpdateControllerState(std::uint32_t userIndex) {
         controller.active = 0;
         g_controllerUserIndex = -1;
     }
-#elif defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     const host::Controller &state = hostInput.controllers[userIndex];
     if (state.connected) {
         controller.buttons = state.buttons;
@@ -760,7 +760,7 @@ bool ConsumeCrouchInput() {
 #endif
 
 void UpdateInputsFromInputDevices() {
-#if defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     host::PollInput(hostInput);
     HandleHostWindowInput(hostInput);
     for (std::size_t key = 0; key < hostInput.keys.size(); ++key) {
@@ -1041,7 +1041,7 @@ std::uint32_t ExtendedMapVirtualKey(std::uint32_t virtualKeyCode, void *inputLoc
 
 #endif
 
-#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
 void SetKeyPressedState(std::uint32_t keyCode) {
 #if defined(_WIN32)
     const auto key = ExtendedMapVirtualKey(keyCode, GetKeyboardLayout(0), reinterpret_cast<void *>(0x08090809));

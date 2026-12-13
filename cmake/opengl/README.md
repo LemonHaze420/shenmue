@@ -21,3 +21,12 @@ cmake -S . -B build/native-gl-helper -DVERSION=S2_DC_GAMEJAM -DPLATFORM=LINUX \
 cmake --build build/native-gl-helper --parallel 4
 GALLIUM_DRIVER=d3d12 build/native-gl-helper/gamejam-native "/path/to/disc.gdi"
 ```
+
+## D3T
+
+```sh
+for preset in linux-s1 linux-s2 linux-ws; do
+  cmake --preset "$preset" -B "build/$preset-gl" -DSHENMUE_GFX_OPENGL=ON
+  cmake --build "build/$preset-gl" --parallel 4
+done
+```
