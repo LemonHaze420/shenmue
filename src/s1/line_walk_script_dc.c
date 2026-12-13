@@ -253,7 +253,7 @@ static void LineWalkYawBase(ScenarioContext *context, const uint32_t *words) {
         volatile uint32_t missingWork = words[0];
         return;
     }
-    if (!work->state) {
+    if (work->state == 0) {
         volatile uint32_t idle = words[0];
         return;
     }

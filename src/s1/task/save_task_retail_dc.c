@@ -298,6 +298,30 @@ void SAVE_FadeOutDisplayModule(SaveTaskData *data) {
     data->fadeAlphaTarget = 0;
 }
 
+#if SHENMUE_IS_S1
+void SAVE_SetDataAvailable2(int32_t value) {
+    g_saveDataAvailable = value;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t SAVE_GetDataAvailable() {
+    return g_saveDataAvailable;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_SetDataAvailable3(int32_t value) {
+    g_saveDataAvailable = value;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t SAVE_GetDataAvailable2() {
+    return g_saveDataAvailable;
+}
+#endif
+
 int32_t SAVE_UpdateConfirmation(int32_t showPrompt) {
     SAVE_SetOrEnqueueUiStateBits(38);
     if (showPrompt) {
@@ -363,6 +387,12 @@ void SAVE_Init(int32_t mode) {
     SAVE_SetTemporarySceneInfo(g_sceneId, g_areaId, g_entryPoint);
     SAVE_SetScreenFlag(0);
 }
+
+#if SHENMUE_IS_S1
+int32_t SAVE_DestroyTaskForSaveTask() {
+    return HLib_DestroyTask(g_saveTask);
+}
+#endif
 
 int32_t SAVE_OpenDisplayModule(int32_t mode) {
     if (g_saveDisplayModuleState)

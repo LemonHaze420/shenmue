@@ -212,6 +212,16 @@ uint32_t ArcTan2Fixed(float y, float x) {
     return x == 0.0f ? 0U : ArcTanFixed(y / x);
 }
 
+#if SHENMUE_IS_DEMO
+void SDK_NoOp_4() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void SDK_NoOp_5() {
+}
+#endif
+
 uint32_t ArcSinFixed(float value) {
     float magnitude = value;
     magnitude = fabsf(magnitude);
@@ -256,10 +266,25 @@ int32_t StartVibration(uint32_t port, const uint8_t *packet) {
 }
 }
 
+#if SHENMUE_IS_S1
+void SDK_NoOp_0() {
+}
+#endif
+
 void PurgeDataCache(void *memory, uint32_t blocks) {
     uintptr_t address = (uintptr_t)(memory);
     { uint32_t block; for (block = 0; block < blocks; ++block, address += 32)
         syCacheOCBP((void *)(address), 1); }
+}
+
+int32_t SDK_ReturnZero_0() {
+    return 0;
+}
+
+void SDK_NoOp_1() {
+}
+
+void SDK_NoOp_2() {
 }
 
 #if !SHENMUE_IS_S1
@@ -390,6 +415,9 @@ void SetVertexBufferSizes(
 void SetBorderColour(uint32_t colour) {
     colour |= 0xff000000U;
     njSetBorderColor(colour);
+}
+
+void SDK_NoOp_3() {
 }
 
 void InitializePrint(void *texture) {

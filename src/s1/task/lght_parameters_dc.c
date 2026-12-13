@@ -29,10 +29,20 @@ void UpdateEffectLightsForCamera() {
 void LGHT_TrialColourModeNullsub(uint32_t unused, uint32_t unused1) {
 }
 
+void LGHT_NoOp_0() {
+}
+
 void LGHT_TrialIntensityModeNullsub(uint32_t unused, uint32_t unused1) {
 }
 
+void LGHT_NoOp_1() {
+}
+
 void LGHT_TrialDirectionModeNullsub(uint32_t unused, uint32_t unused1) {
+}
+
+int32_t LGHT_ReturnZero_0() {
+    return 0;
 }
 
 void SetLightSpecialFlag(uint32_t index, uint32_t enabled) {
@@ -137,6 +147,16 @@ void SetLightTypeOrFlagsByIndex(uint32_t index, uint32_t mode) {
         }
     }
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void LGHT_NoOp_2() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void LGHT_NoOp_3() {
+}
+#endif
 
 void SetLightBaseType(uint32_t index, uint32_t mode) {
     int32_t special;
@@ -283,6 +303,12 @@ int32_t LGHT_GetMode() {
     return g_lightStateMode;
 }
 
+#if SHENMUE_IS_S1
+int32_t LGHT_GetPrevCachedGlobalLightingAdjustFlag() {
+    return g_prevCachedGlobalLightingAdjustFlag;
+}
+#endif
+
 void lightEnableDefaultSlot(uint32_t index) {
     lightResetSlotToDefaults(index);
     SetLightBaseType(index, 1);
@@ -342,6 +368,12 @@ void LGHT_ApplyLightRecord(uint32_t index, ShenmueLightSlot *record) {
     SetLightAngleByIndex(index, record->coneAngle);
     lightSetSlotEnabled(index, ((uint32_t)(record->enabled)));
 }
+
+#if !SHENMUE_IS_S1
+float LGHT_GetLightSelectionRadius() {
+    return g_lightSelectionRadius;
+}
+#endif
 
 void lightSetGlobalSceneLighting(const Vector4 *colour) {
     g_sceneLightingBaseColour.x = colour->x;
@@ -458,6 +490,16 @@ void GetLightColour(uint32_t lightIndex, Vector4 *colour) {
     }
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void LGHT_NoOp_4() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void LGHT_NoOp_5() {
+}
+#endif
+
 void SetLightIntensity(uint32_t lightIndex, float intensity) {
     if (lightIndex < 128) {
         g_lightSlots[lightIndex].intensity = intensity;
@@ -556,6 +598,12 @@ float g_lightSelectionRadius = 60.0f;
 uint32_t g_lightSelectionCapacity = 16;
 
 #if SHENMUE_IS_S1
+
+#if SHENMUE_IS_S1
+uint32_t LGHT_GetLightSelectionCapacity() {
+    return g_lightSelectionCapacity;
+}
+#endif
 
 void LGHT_SetSelectionCapacity(uint32_t capacity) {
     if (capacity <= 28)

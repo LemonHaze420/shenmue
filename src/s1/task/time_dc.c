@@ -162,7 +162,7 @@ void EnqueueTIME() {
 #endif
 
 void TIME_SetUpdateEnabled(uint8_t state) {
-    if (g_timeValue)
+    if (g_timeValue != 0)
         g_shouldTimeAdvance = state;
 }
 

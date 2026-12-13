@@ -181,6 +181,11 @@ void MOTN_FreeNodesAndMatrixPool(void **nodes, intptr_t *cookie, void **matrices
     (*cookie) = 0;
 }
 
+#if SHENMUE_IS_S1
+void MOTN_NoOp_1(void) {
+}
+#endif
+
 float MOTI_GetTransitionFrame(MotionInformationWork *motion) {
     float ratio;
     if (!motion->lookupAnimId)

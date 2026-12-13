@@ -67,6 +67,91 @@ void ExecutePeripheralServer() {
     g_peripheralPublishEnd = *((volatile uint32_t *)(kPeripheralProfileCounterRegister));
 }
 
+#if SHENMUE_IS_DEMO
+void INPUT_NoOp_16() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void INPUT_NoOp_0() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_2() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_4() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_5() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_6() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_7() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_8() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_9() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_10() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_11() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_12() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_13() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_14() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void INPUT_NoOp_15() {
+}
+#endif
+
 void UpdateInputsFromInputDevices() {
 #if SHENMUE_IS_DEMO
     { size_t index = 0;

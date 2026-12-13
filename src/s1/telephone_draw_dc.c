@@ -10,6 +10,11 @@
 #include "s1/initialization_dc.h"
 #endif
 
+#if SHENMUE_IS_DEMO
+void TELM_NoOp_5(void) {
+}
+#endif
+
 void TELM_DrawCord(Character *character, TelephoneWork *work) {
     Vector3 receiver;
     Vector3 position;

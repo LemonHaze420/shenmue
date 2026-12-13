@@ -354,6 +354,12 @@ int32_t ClassifySegmentRadius(const Vector3 *first, const Vector3 *second, const
     return 3;
 }
 
+#if SHENMUE_IS_DEMO
+int32_t CYCLE_ReturnOne_11(void) {
+    return 1;
+}
+#endif
+
 uint32_t BeginTurnMotion(MobjCycle *cycle, int32_t yaw) {
     int16_t currentYaw;
     uint32_t difference;
@@ -494,7 +500,7 @@ int32_t RestoreUmbrellaOverlay(MobjCycle *cycle) {
 void ClearAuxiliaryMotion(MobjCycle *cycle) {
     if (cycle->currentAnimToken && cycle->animHandleActive) {
         cycle->currentAnimToken = 0;
-        if (!cycle->motnSteeringActive) {
+        if (cycle->motnSteeringActive == 0) {
             if (cycle->mot)
                 MOTN_RequestSecondaryMotionStop(cycle->mot);
         } else {
@@ -524,6 +530,11 @@ void ApplyAuxiliaryMotionCommand(MobjCycle *cycle, const uint32_t *command) {
         cycle->animHandleActive = 1;
     }
 }
+
+#if SHENMUE_IS_S1
+void CYCLE_NoOp_2(void) {
+}
+#endif
 
 uint16_t SelectRandomMotionToken(MobjCycle *cycle) {
     const uint32_t choice = RandomInt() % 4U;
@@ -577,6 +588,11 @@ void ApplyAnimationStateCommand(MobjCycle *cycle, const uint32_t *command) {
     cycle->activeCommandRecord = command;
     cycle->animStateMode = command[3];
 }
+
+#if SHENMUE_IS_S1
+void CYCLE_NoOp_3(void) {
+}
+#endif
 
 uint32_t RestoreTimedPath(MobjCycle *cycle, const uint32_t *command, int32_t time, int32_t *commandState) {
     float scaledSpeed;

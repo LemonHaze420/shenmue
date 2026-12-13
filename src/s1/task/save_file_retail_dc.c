@@ -34,6 +34,58 @@ int32_t IsBackupStorageBusy(void) {
         busy = 1;
     return busy;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_NoOp_2() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t SAVE_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t SAVE_ReturnZero_1() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_NoOp_4() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_NoOp_5() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_NoOp_6() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_NoOp_7() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SAVE_NoOp_8() {
+}
+#endif
 #endif
 
 void ExitBackupStorage() {
@@ -119,6 +171,11 @@ int32_t SAVE_WaitForStorage() {
     return g_backupStorageStatus;
 }
 
+#if SHENMUE_IS_S1
+void SAVE_NoOp_0() {
+}
+#endif
+
 uint32_t SAVE_CalculateChecksum(const void *data, int32_t size) {
     int32_t index;
     const uint8_t *bytes = ((const uint8_t *)(data));
@@ -147,6 +204,12 @@ void SAVE_InitializeFile(SaveFileData *data) {
 void SAVE_SelectSlot(int32_t slot) {
     g_currentSlotIndex = slot;
 }
+
+#if SHENMUE_IS_S1
+int32_t SAVE_GetCurrentSlotIndex() {
+    return g_currentSlotIndex;
+}
+#endif
 
 void SAVE_RestoreBookkeeping(const SaveFileData *data) {
     g_currentSaveProgress = data->storedStats.progress;

@@ -737,6 +737,11 @@ float CONV_GetParticipantSide(const Vector3 *point) {
     return 0.0f > line - point->z ? -1.0f : 1.0f;
 }
 
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_11() {
+}
+#endif
+
 int32_t CONV_IsDynamicEyeClear(const Vector3 *eye, const Vector3 * unused) {
     Vector3 first;
     Vector3 second;
@@ -1339,6 +1344,73 @@ void CONV_GetCameraParameter(int32_t *parameter, int32_t unused) {
     *parameter = g_conversationCameraMode;
 }
 
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_0() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t CONV_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_1() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t CONV_ReturnZero_1() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_2() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_3() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_4() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_5() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_6() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_7() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_8() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_9() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CONV_NoOp_10() {
+}
+#endif
+
 void CONV_SetCameraTarget(int32_t unused, const Vector3 *point) {
     g_conversationRequestedTarget = *point;
     g_conversationDynamicTargetReady = 1;
@@ -1720,8 +1792,8 @@ static void IncrementCamCounter() {
 }
 
 static float convAnchorDistanceXZ(const Vector3 *b, const Vector3 *a) {
-    const float dz = b->z - a->z;
     const float dx = b->x - a->x;
+    const float dz = b->z - a->z;
     return SHEN_SQRT(SHEN_FMA(dx, dx, dz * dz));
 }
 
@@ -1937,7 +2009,7 @@ float ComputeConversationTransitionEase() {
     span = ((int16_t)(conv->totalConversationDurationFrames30Hz - conv->conversationDeltaFrameCounter));
     if (span >= 60)
         span = 60;
-    if (!conv->doorInteractionTransitionArmed) {
+    if (conv->doorInteractionTransitionArmed == 0) {
         if (conv->conversationFrameCounter <= span)
             ++conv->conversationFrameCounter;
     } else {
@@ -2269,8 +2341,8 @@ void RecordConvCamSelectionHistory() {
 }
 
 void shenCalcTargetForEntityAB_Neck() {
-    Vector3 anchorB;
     Vector3 anchorA;
+    Vector3 anchorB;
     mtwkGetCharaBonePosition(g_Conv.anchorEntityB, 4, &g_Conv.smoothedAnchorB);
     mtwkGetCharaBonePosition(g_Conv.anchorEntityA, 4, &g_Conv.smoothedAnchorA);
     CHAR_GetPosition(g_Conv.anchorEntityB, &anchorB);

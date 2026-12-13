@@ -178,7 +178,7 @@ void ApplyConvCamCyclePolicyCandidateFilters() {
         DisableConvCamCandidatesByFilterId(13);
         return;
     }
-    DisableConvCamCandidatesByFilterId(g_Conv.anchorCharaIdB == g_Conv.selectedOtherCharaId && DoesCycleEntryHaveFlagsSet(g_Conv.selectedOtherCharaId) == 1 ? 14 : 13);
+    DisableConvCamCandidatesByFilterId(g_Conv.selectedOtherCharaId == g_Conv.anchorCharaIdB && DoesCycleEntryHaveFlagsSet(g_Conv.selectedOtherCharaId) == 1 ? 14 : 13);
 }
 
 void ApplyCurrentCycleConvCamCandidateFilter() {

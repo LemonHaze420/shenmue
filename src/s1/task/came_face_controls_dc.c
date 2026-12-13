@@ -436,4 +436,19 @@ Vector3 target;
 #endif
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CAME_NoOp_4() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CAME_NoOp_5() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CAME_NoOp_6() {
+}
+#endif
+
 #endif

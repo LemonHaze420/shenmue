@@ -154,6 +154,33 @@ int32_t UpdateWatchEligibility(TimeWatchTransform *watch) {
     return watch->enabled;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t TIME_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void TIME_NoOp_0() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void TIME_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t TIME_ReturnZero_1() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void TIME_NoOp_2() {
+}
+#endif
+
 void TIME_DrawClock(void *param) {
     int32_t difference;
     int32_t update;

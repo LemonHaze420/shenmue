@@ -496,6 +496,11 @@ void ryoSetCrouchInputEnabled(int32_t enabled) {
         g_pControlPadController->flags |= 0x800U;
 }
 
+#if SHENMUE_IS_DEMO
+void RYO_NoOp_1() {
+}
+#endif
+
 int32_t cpctGetOperandEnabled() {
     return ((int8_t)(g_cpctOperandEnabled));
 }
@@ -956,9 +961,33 @@ void ryoBeginNavigationControl() {
     ryoResetTurnMode();
 }
 
+#if SHENMUE_IS_S1
+void ryoGetNavigationPosition(Vector3 *position) {
+    *position = g_playerNavigationPosition;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t ryoGetWorldYaw() {
+    return charaGetWorldYaw(g_playerCharacter);
+}
+#endif
+
 int32_t ryoIsIdleRootVariant() {
     return g_navigationAnimationState == 6 ? 1 : 0;
 }
+
+#if SHENMUE_IS_DEMO
+int32_t ryoGetNavigationMovementYawOffset() {
+    return g_navigationMovementYawOffset;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+float ryoGetNavigationLateralDistance() {
+    return g_navigationLateralDistance;
+}
+#endif
 
 int32_t navGetCameraControlMode() {
     return ((int8_t)(g_playerCameraControlMode));
@@ -1671,6 +1700,24 @@ int32_t CPCT_ControlScheduledRuntimeObject(int32_t mode, int32_t index) {
     }
     return 0;
 }
+
+#if SHENMUE_IS_DEMO
+void CPCT_SetScheduledOperandEnabled() {
+    g_cpctScheduledOperandEnabled = 1;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CPCT_ClearScheduledOperandEnabled() {
+    g_cpctScheduledOperandEnabled = 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int8_t CPCT_GetScheduledOperandEnabled() {
+    return (int8_t)g_cpctScheduledOperandEnabled;
+}
+#endif
 
 void CPCT_ClearCameraHeightFlag() {
     const uint32_t flags = GetPlayerSimpleStat(1);
@@ -3098,6 +3145,11 @@ float CPCT_GetMotionMetadataRate(int32_t index) {
     return ((const PlayerMotionMetadata *)(((const SHEN_BYTE *)(g_pControlPadController->motionMetadata)) + offset))->playbackRate;
 }
 
+#if SHENMUE_IS_DEMO
+void CPCT_NoOp_0() {
+}
+#endif
+
 void ryoUpdatePlayerControllerFrame(Character *character, PlayerControlWork *control, InputSlot *input) {
     if (ryoUpdateTatehizaStateAndControlLock(character, control, input))
         return;
@@ -4129,6 +4181,12 @@ int32_t navSelectIdleAnimation(int32_t *blendOut) {
         return UpdateRyoIdleAnimationWithRootMotion(control->ryo, g_pControlPadController, blendOut);
     return 89;
 }
+
+#if SHENMUE_IS_DEMO
+void navSetPlayerLookRunSwapMode(uint8_t value) {
+    g_playerLookRunSwapMode = value;
+}
+#endif
 
 uint32_t cpctGetRequestedAnimationId(MotionInformationPrefix *motion) {
     uint32_t animation;

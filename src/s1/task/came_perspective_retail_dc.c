@@ -64,6 +64,12 @@ void CAME_StartMovingPerspective(int32_t fieldOfView, int32_t frames) {
     viewHeightIncrementPerStep = (horizontalCamDistance * (startTangent + endTangent) - totalViewHeightWorld) / ((float)(cameraInterpStepsRemaining));
 }
 
+#if SHENMUE_IS_S1
+int32_t CAME_IsPerspectiveTransitionActive() {
+    return isPerspectiveTransitionActive;
+}
+#endif
+
 void camCtrlStartPerspective(int32_t fieldOfView, int32_t frames) {
     Vector3 eye;
     int32_t halfFieldOfView;

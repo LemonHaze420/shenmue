@@ -56,6 +56,29 @@ void TransformPosition(const Vector3 *input, Vector4 *output) {
     ftrv(vector, &output->x);
 }
 
+#if SHENMUE_IS_DEMO
+void CX1_NoOp_4() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void CX1_NoOp_5() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CX1_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CX1_NoOp_2() {
+}
+#endif
+
+
+
+
 Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
@@ -85,6 +108,19 @@ void LoadMatrix(const Matrix4x4 *memory) {
     ld_ext((float (*)[4])memory);
 }
 
+#if SHENMUE_IS_DEMO
+void CX1_NoOp_6() {
+}
+#endif
+
+void CX1_NoOp_0() {
+}
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CX1_NoOp_3() {
+}
+#endif
+
 void LoadMatrixPairs(const Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
@@ -102,6 +138,17 @@ bool Matrix4x4_Push(const Matrix4x4 *transform) {
     return available;
 }
 }
+
+#if SHENMUE_IS_DEMO
+void Matrix4x4_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void Matrix4x4_NoOp_2() {
+}
+#endif
+
 
 Matrix4x4 *MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memory, int32_t capacity) {
     const uintptr_t address = (uintptr_t)(memory);

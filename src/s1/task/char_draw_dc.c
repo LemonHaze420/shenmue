@@ -181,6 +181,12 @@ void CHAR_UpdateAttachedModelPose(Character *character) {
     }
 }
 
+#if SHENMUE_IS_DEMO
+Character * DRWP_GetCEWP_Ptr_0() {
+    return g_CEWP_Ptr_0;
+}
+#endif
+
 int32_t DRWP_DispatchCharacter(Character *character, int32_t unused) {
     g_CEWP_Ptr_0 = character;
     CHAR_DrawComponentCallbacks(character);

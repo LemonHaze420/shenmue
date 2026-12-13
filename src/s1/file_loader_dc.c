@@ -439,10 +439,31 @@ uint32_t shenOpenFile(const char *directory, const char *filename) {
     return entry ? entry->fsize : 0;
 }
 
+#if SHENMUE_IS_DEMO
+void SHEN_NoOp_2() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void SHEN_NoOp_3() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void SHEN_NoOp_4() {
+}
+#endif
+
 #if SHENMUE_IS_S1
 void *FileLoader_LookupResidentFile(int32_t mode, int32_t index, const char *directory, const char *filename, uint32_t tag) {
     return nullptr;
 }
+
+#if SHENMUE_IS_S1
+int32_t FileLoader_ReturnZero_0() {
+    return 0;
+}
+#endif
 
 #endif
 int32_t shenLoadFile(const char *directory, const char *filename, void *destination, int32_t size) {
@@ -714,6 +735,43 @@ void SIMM_LoadStartupData() {
 
 void SCEN_PrepareCharacterArgumentNullsub(const uint32_t *unused) {
 }
+
+#if SHENMUE_IS_S1
+void SCEN_NoOp_0() {
+}
+#endif
+
+int32_t SCEN_ReturnZero_0() {
+    return 0;
+}
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t SCEN_ReturnZero_1() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t SCEN_ReturnZero_2() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t SCEN_ReturnZero_3() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_2() {
+}
+#endif
 #endif
 
 #if (SHENMUE_IS_DEMO || (SHENMUE_IS_DC && SHENMUE_IS_S1)) && (SHENMUE_IS_S1)

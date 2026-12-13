@@ -872,6 +872,18 @@ void navSetMovementEnabled(int32_t enabled) {
     g_navigationMovementEnabled = enabled;
 }
 
+#if SHENMUE_IS_DEMO
+int32_t navGetNavigationMovementEnabled() {
+    return g_navigationMovementEnabled;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+float navGetNavigationInputSpeed() {
+    return g_navigationInputSpeed;
+}
+#endif
+
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
@@ -1896,6 +1908,18 @@ bool navIsProbeHeightAllowed(float height) {
     return false;
 }
 
+#if SHENMUE_IS_DEMO
+void navSetStrafeBlocked(uint8_t value) {
+    g_navStrafeBlocked = value;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t navGetCurrentPlayerYaw() {
+    return g_currentPlayerYaw;
+}
+#endif
+
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
@@ -1953,6 +1977,18 @@ void ryoUpdateTurnModeEx() {
     ryoUpdateTurnMode(ryo);
     g_navigationTurnEnabled = 0;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+int32_t ryoGetNavigationPreviousHitSource() {
+    return g_navigationPreviousHitSource;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+int32_t ryoGetNavigationPreviousHitSource() {
+    return g_navigationPreviousHitSource;
+}
+#endif
 
 #endif
 

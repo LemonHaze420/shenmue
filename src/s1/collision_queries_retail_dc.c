@@ -198,6 +198,11 @@ void COLS_CollectIntersectionCollisionShapes() {
     }
 }
 
+#if SHENMUE_IS_S1
+void COLS_NoOp_7() {
+}
+#endif
+
 int32_t navTestAuxiliaryCollision(SHEN_CONST CollisionQuery *query, SHEN_CONST CollisionQuery **hit) {
     const CollisionQuery *shape;
     g_auxiliaryCollisionIndex = 0;

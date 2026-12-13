@@ -175,6 +175,11 @@ void AnimateObjects() {
         MOTM_ApplySequenceNodeConstraints(payload);
 }
 
+#if SHENMUE_IS_S1
+void MOTI_NoOp_0() {
+}
+#endif
+
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))

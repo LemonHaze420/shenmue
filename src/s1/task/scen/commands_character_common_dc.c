@@ -1531,6 +1531,11 @@ void Script_scenCharaSubmitMoveTargetRequest(ScenarioContext *context, void *raw
 #endif
 }
 
+#if SHENMUE_IS_DEMO
+void SCEN_NoOp_7(void) {
+}
+#endif
+
 #if SHENMUE_IS_S1
 
 void Script_charaSubmitMoveRequestEx(ScenarioContext *context, void *params) {

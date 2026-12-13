@@ -2216,6 +2216,11 @@ uint32_t TickCycleShutterCommand(MobjCycle *cycle) {
     return ((uint32_t)(ControlShopShutter(((shen_name)(mors[7])), mors[10], 0)));
 }
 
+#if SHENMUE_IS_S1
+void CYCLE_NoOp_1() {
+}
+#endif
+
 static uint32_t IsDoorApproachBlocked(const Vector3 *position, const Vector3 *target, uint32_t objId, const Vector3 *player, float range) {
     MobjEntry *entry;
     float x;
@@ -2254,6 +2259,12 @@ void AddDynamicTurnVolume(const Vector3 *position, uint32_t yaw, float halfWidth
     volume->halfDepth = halfDepth;
     volume->yawOffset = yawOffset;
 }
+
+#if SHENMUE_IS_S1
+uint32_t HLib_FreeTaskDataDefaultForCycleCollisionObjects() {
+    return HLib_FreeTaskDataDefault(g_cycleCollisionObjects);
+}
+#endif
 
 uint32_t TickWaitOutsideRadius_MobjCycle_Vector3(MobjCycle *cycle, const Vector3 *player) {
     uint32_t result;

@@ -130,6 +130,12 @@ VoiceIndexRecord *CVRS_FindVoiceInIndexList(SHEN_BYTE *const *indexes, int32_t c
     return nullptr;
 }
 
+#if SHENMUE_IS_DEMO
+int32_t CVRS_ReturnZero_0() {
+    return 0;
+}
+#endif
+
 int32_t CVWK_TryReuseAuxiliaryBlock(void *buffer, const char *bank, int32_t entry, int32_t sector) {
     int32_t index;
     SHEN_BYTE *const bytes = ((SHEN_BYTE *)(buffer));
@@ -147,6 +153,11 @@ int32_t CVWK_TryReuseAuxiliaryBlock(void *buffer, const char *bank, int32_t entr
     }
     return 0;
 }
+
+#if SHENMUE_IS_DEMO
+void CVWK_NoOp_1() {
+}
+#endif
 
 CVWKRuntimeSlot *CVWK_OpenVoice(const char *identifier, uint32_t participant, uint32_t flags) {
     int32_t index;

@@ -320,6 +320,27 @@ void HarrierModule(TaskData *parameter) {
     HLib_UpdateTaskQueue(module->previousModule, 0);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+extern uint16_t g_iconDeferredAction;
+void SetIconDeferredAction(uint16_t value) {
+    g_iconDeferredAction = value;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+extern uint16_t g_iconDeferredAction;
+int16_t GetIconDeferredAction(void) {
+    return (int16_t)g_iconDeferredAction;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+extern uint8_t g_iconItemMenuPhase;
+void SetIconItemMenuPhase(uint8_t value) {
+    g_iconItemMenuPhase = value;
+}
+#endif
+
 
 
 

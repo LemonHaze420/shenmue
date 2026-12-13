@@ -454,6 +454,11 @@ void Script_ExitCharaSelector(ScenarioContext *context, void *param) {
 #endif
 }
 
+void Script_LineWalkUtils(ScenarioContext *context, void *parameters);
+void Script_LineWalkUtils_Wrapper(ScenarioContext *context, void *parameters) {
+    Script_LineWalkUtils(context, parameters);
+}
+
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))

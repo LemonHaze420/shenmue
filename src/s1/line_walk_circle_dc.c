@@ -108,6 +108,11 @@ int32_t LNWK_CircleHeading(const LineWalkCircleConstraint *constraint, const Vec
     angle -= (int32_t)(ArcTan2Fixed(radialError, (((float)(constraint->angleEnd - angle)) * distance) * 9.5873795e-05f));
     return 0x4000 + angle;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void LNWK_NoOp_1(void) {
+}
+#endif
 #else
 int32_t LNWK_CircleHeading(const LineWalkCircleConstraint *constraint, const Vector2 *from, const Vector2 *to) {
     float x;

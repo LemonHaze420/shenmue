@@ -265,7 +265,7 @@ int32_t CACH_SelectAutomaticTargetCallback(Character *character, int32_t paramet
         ProjectWorldPointToScreen(&position, &screen);
         screen.x -= 320.0f;
         screen.y -= 240.0f;
-        if (screen.x > -40.0f && 40.0f > screen.x && screen.y > -30.0f && 30.0f > screen.y)
+        if (screen.x > -40.0f && screen.x < 40.0f && screen.y > -30.0f && screen.y < 30.0f)
             distance = SHEN_FMA(screen.x, screen.x, screen.y * screen.y);
         else
             distance = g_cachTargetNearestDistance + 1.0f;
@@ -6093,7 +6093,7 @@ void FitHeldExaminationViewCurves() {
     CachQuadraticCurve *end;
 
 #if SHENMUE_IS_S1
-    if (0.19999999f > depth)
+    if (depth < 0.19999999f)
         depth += context->halfExtents.z + -0.19999999f;
     depth -= (context->eyePosition.y - context->targetPosition.y) * 0.049999997f;
 #endif

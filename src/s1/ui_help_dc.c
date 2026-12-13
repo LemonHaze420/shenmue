@@ -589,6 +589,16 @@ static void DrawHelpMarker(float x, float y, int8_t line) {
     AdjustScreenSpaceWithRenderFlags(&marker, 0);
 }
 
+#if SHENMUE_IS_S1
+void UI_NoOp_0() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void UI_NoOp_8() {
+}
+#endif
+
 static void DrawHelpPageFrames(uint8_t page) {
     switch (page) {
     case 0:

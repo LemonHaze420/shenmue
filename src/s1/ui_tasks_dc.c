@@ -111,4 +111,7 @@ int16_t item;
 #endif
 }
 
+void UI_NoOp_2() {
+}
+
 #endif

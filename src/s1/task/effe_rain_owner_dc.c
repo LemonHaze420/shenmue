@@ -130,6 +130,9 @@ void NodeApplyRippleIntensity(WeatherNodeData *node, float intensity, int32_t st
     }
 }
 
+void EFFE_NoOp_0(void) {
+}
+
 void NodeSetRippleSize(WeatherNodeData *node, float size) {
     if (node)
         node->ripple.size = size;

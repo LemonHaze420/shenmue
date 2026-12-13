@@ -436,7 +436,11 @@ void DISP_BeginLoadMenu(TaskData *unused) {
         return;
     g_displayInputDelay = 0;
     shenExecuteAICACommand(0x900ab, 0, 0);
-    g_is70ManBattleLoad = g_mainMenuSelection == 1 ? 0 : 1;
+    if (g_mainMenuSelection == 1) {
+        g_is70ManBattleLoad = 0;
+    } else {
+        g_is70ManBattleLoad = 1;
+    }
     g_loadMenuJapaneseMode = g_displayCapturedLanguageSettings[0] == 0;
     g_displayInputDelay = 4;
     HLib_SetCurrentTaskMainCallback(DISP_InitializeLoadMenu);

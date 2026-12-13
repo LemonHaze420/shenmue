@@ -29,6 +29,16 @@ void Script_Return0(ScenarioContext *context, void *unused) {
     SCEN_WriteAccumulatorFloat(context, 0.0f);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_8(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_9(void) {
+}
+#endif
+
 void Script_NoOp_133(ScenarioContext *context, void *rawParams) {
     (void)context;
     (void)rawParams;

@@ -180,7 +180,7 @@ Vector3 *Weather_InterpolateVector3(const Vector3 *first, const Vector3 *second,
         if (SHEN_FABS(difference) < 1.1920929e-07f)
             difference = 0.0f;
     }
-    output->x = first->x + difference;
+    output->x = difference + first->x;
     difference = second->y - first->y;
     if (SHEN_FABS(difference) < 1.1920929e-07f) {
         difference = 0.0f;
@@ -189,7 +189,7 @@ Vector3 *Weather_InterpolateVector3(const Vector3 *first, const Vector3 *second,
         if (SHEN_FABS(difference) < 1.1920929e-07f)
             difference = 0.0f;
     }
-    output->y = first->y + difference;
+    output->y = difference + first->y;
     difference = second->z - first->z;
     if (SHEN_FABS(difference) < 1.1920929e-07f) {
         difference = 0.0f;
@@ -198,7 +198,7 @@ Vector3 *Weather_InterpolateVector3(const Vector3 *first, const Vector3 *second,
         if (SHEN_FABS(difference) < 1.1920929e-07f)
             difference = 0.0f;
     }
-    output->z = first->z + difference;
+    output->z = difference + first->z;
     return output;
 }
 
@@ -211,7 +211,7 @@ Vector4 *Weather_InterpolateVector4(const Vector4 *first, const Vector4 *second,
         if (SHEN_FABS(difference) < 1.1920929e-07f)
             difference = 0.0f;
     }
-    output->x = first->x + difference;
+    output->x = difference + first->x;
     difference = second->y - first->y;
     if (SHEN_FABS(difference) < 1.1920929e-07f || SHEN_FABS(fraction) < 1.1920929e-07f) {
         difference = 0.0f;
@@ -220,7 +220,7 @@ Vector4 *Weather_InterpolateVector4(const Vector4 *first, const Vector4 *second,
         if (SHEN_FABS(difference) < 1.1920929e-07f)
             difference = 0.0f;
     }
-    output->y = first->y + difference;
+    output->y = difference + first->y;
     difference = second->z - first->z;
     if (SHEN_FABS(difference) < 1.1920929e-07f || SHEN_FABS(fraction) < 1.1920929e-07f) {
         difference = 0.0f;
@@ -229,7 +229,7 @@ Vector4 *Weather_InterpolateVector4(const Vector4 *first, const Vector4 *second,
         if (SHEN_FABS(difference) < 1.1920929e-07f)
             difference = 0.0f;
     }
-    output->z = first->z + difference;
+    output->z = difference + first->z;
     difference = second->w - first->w;
     if (SHEN_FABS(difference) < 1.1920929e-07f || SHEN_FABS(fraction) < 1.1920929e-07f) {
         difference = 0.0f;
@@ -238,7 +238,7 @@ Vector4 *Weather_InterpolateVector4(const Vector4 *first, const Vector4 *second,
         if (SHEN_FABS(difference) < 1.1920929e-07f)
             difference = 0.0f;
     }
-    output->w = first->w + difference;
+    output->w = difference + first->w;
     return output;
 }
 #else

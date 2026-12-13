@@ -24,6 +24,11 @@ static void IntroFinish(TaskData * unused) {
     HLib_UpdateTaskQueue(Display, 0);
 }
 
+#if SHENMUE_IS_DEMO
+void INTRO_NoOp_0(void) {
+}
+#endif
+
 static void IntroAdvanceImage(TaskData *parameter) {
     IntroModuleState *const work = ((IntroModuleState *)(((ModuleTaskData *)(parameter))->data));
     work->image = *work->script++;

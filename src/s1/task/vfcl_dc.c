@@ -194,7 +194,11 @@ void GetTransformAndTransformVector3(VFActor *actor) {
 }
 
 void vfclResetContactProfileState(VFActor *actor) {
-    actor->u18.contactProfileState = actor->hitStateFlags2 & 0x1000U ? 0 : 0x9000;
+    if (actor->hitStateFlags2 & 0x1000U) {
+        actor->u18.contactProfileState = 0;
+    } else {
+        actor->u18.contactProfileState = 0x9000;
+    }
 }
 
 void check_radius_intersections() {

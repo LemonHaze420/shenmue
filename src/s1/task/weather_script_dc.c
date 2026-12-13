@@ -754,3 +754,6 @@ void Script_WeatherUtils(ScenarioContext *unused0, void *rawParams) {
     }
 }
 
+void WEATHER_NoOp_0() {
+}
+

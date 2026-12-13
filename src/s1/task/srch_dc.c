@@ -694,6 +694,12 @@ void SRCH_InitEx(SHEN_CONST SearchEntry *entries) {
     g_searchCurrentIdentifier = -1;
 }
 
+#if SHENMUE_IS_DEMO
+void SRCH_SetSearchTargetDistance(float value) {
+    g_searchTargetDistance = value;
+}
+#endif
+
 #endif
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)

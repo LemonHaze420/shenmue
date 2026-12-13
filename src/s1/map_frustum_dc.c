@@ -19,6 +19,38 @@ int32_t COLS_GetMapOccluderCount() {
     return g_mapOccluderCount;
 }
 
+#if SHENMUE_IS_DEMO
+int32_t COLS_ReturnZero_3() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_14() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t COLS_ReturnOne_2() {
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_15() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_16() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_17() {
+}
+#endif
+
 int32_t COLS_TestWorldOcclusionSphere(const Vector3 *position, float radius) {
     float depth;
     int32_t first;
@@ -85,6 +117,12 @@ int32_t COLS_TestViewOcclusionSphere(const Vector3 *position, float radius) {
     }
     return 0;
 }
+
+#if SHENMUE_IS_DEMO
+void COLS_SetMapOccluderCount(int32_t value) {
+    g_mapOccluderCount = value;
+}
+#endif
 
 void COLS_WriteMapOccluder(float x, float depth, float radius, int32_t owner) {
     float inverseDepth;

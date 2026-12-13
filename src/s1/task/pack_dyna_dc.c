@@ -15,4 +15,9 @@ const SHEN_BYTE *PACK_GetCurrentDYNAChunk() {
     return MAPINFO_FindNativeChunk(&PACK_DYNA, MAPCTRL_GetMapInfo());
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void PACK_NoOp_0() {
+}
+#endif
+
 #endif

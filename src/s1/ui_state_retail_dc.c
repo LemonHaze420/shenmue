@@ -825,6 +825,49 @@ void InitializePlayerGameState() {
 void UI_RequestActionMenuClose() {
 }
 
+#if SHENMUE_IS_S1
+int32_t UI_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_S1
+void UI_NoOp_3() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void UI_NoOp_4() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void UI_NoOp_5() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t UI_ReturnOne_0() {
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+void UI_NoOp_6() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void UI_NoOp_7() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t UI_ReturnOne_1() {
+    return 1;
+}
+#endif
+
 void UI_CloseConversationUIAndReturnToFreeRoam() {
     const MapControlData *control;
     if (((uint8_t)(UI_GetInputMode())))

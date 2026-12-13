@@ -130,6 +130,18 @@ void LoadSpriteTexture(void *data, int32_t index) {
     g_bShowSkyTexture = 1;
 }
 
+#if SHENMUE_IS_DEMO
+int32_t GetSpriteVerticalOffset() {
+    return g_spriteVerticalOffset;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t SCRL_ReturnZero_0() {
+    return 0;
+}
+#endif
+
 #if SHENMUE_IS_S1
 static void ClearSkyTextureRecordNames(int32_t index) {
     const uint32_t displacement = ((uint32_t)(index * sizeof(SkyTextureRecord))) & 0xffU;

@@ -6,6 +6,11 @@
 #include "s1/player_control_dc.h"
 #include <string.h>
 
+#if SHENMUE_IS_DEMO
+void CAME_NoOp_9(void) {
+}
+#endif
+
 void CAME_TraceFollowMap(CollisionQuery *query, int32_t *hitKind) {
     CAME_QueryFollowCollision(query, MAPCTRL_GetCollisionMask());
     *hitKind = query->shape.extended9.CRQ_U1 result.flags.result;

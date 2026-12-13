@@ -1931,6 +1931,21 @@ void vfUpdateAlternateHitReaction(FightingMotionWorkPrefix *actor) {
     }
 }
 
+#if SHENMUE_IS_DEMO
+void VF_NoOp_44() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_45() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_46() {
+}
+#endif
+
 void vfUpdateTrackingSlide(FightingMotionWorkPrefix *actor) {
     uint8_t phase;
     FightingMotionWorkPrefix *const target = actor->target;
@@ -4314,8 +4329,8 @@ void vfUpdateMotionTargetPointAndParams(VFActor *actor) {
     Vector3 position;
     int32_t publish;
     const uint32_t state = actor->hitStateFlags2;
-    const uint32_t flags = actor->motionFlags;
     int32_t angle = 2048;
+    const uint32_t flags = actor->motionFlags;
     if ((CAME_ShouldApplyDamping() && ((int8_t)(actor->slotIndex)) == ((int8_t)(actor->game->playerSlot))) || actor->FMW_U1 targetActor->fightStyleIndex == 0x15U ||
         (actor->moveFlags & 0x800000U) != 0 || actor->FMW_U6 contactPoints[actor->targetSlotIndex] > 4.0f || (actor->motionFlags & 0xc00U) != 0 ||
         (state & 0x000fc010U) != 0)
@@ -5560,6 +5575,80 @@ void vfRecalculateKnockbackFallFrames(VFActor *actor) {
 int32_t vfGetGuardLevelDifference(VFActor *actor) {
     int32_t targetLevel = actor->FMW_U1 targetActor->guardLevel;
     return actor->guardLevel - targetLevel;
+}
+
+int32_t VF_ReturnZero_1() {
+    return 0;
+}
+
+bool vfFrameSkip04(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip10(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 16;
+    return false;
+}
+
+bool vfFrameSkip12(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip16(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 4;
+    return false;
+}
+
+bool vfFrameSkip18(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip21(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 4;
+    return false;
+}
+
+bool vfFrameSkip24(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip26(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 12;
+    return false;
+}
+
+bool vfFrameSkip27(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 28;
+    return false;
+}
+
+bool vfFrameSkip28(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 4;
+    return false;
+}
+
+bool vfFrameSkip31(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 4;
+    return false;
+}
+
+bool vfFrameSkip33(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip34(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip35(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
 }
 
 #endif

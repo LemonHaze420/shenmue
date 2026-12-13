@@ -17,6 +17,11 @@ Task *FILM_Init(uint16_t queue) {
     return task;
 }
 
+#if SHENMUE_IS_DEMO
+void FILM_NoOp_0(void) {
+}
+#endif
+
 int32_t FILM_IsColourFadeActive(Task *task) {
     const FilmColourInterpolation *const interpolation = &(((const TrialFilmTaskData *)(HLib_GetTaskDataForTask(task)))->interpolation);
     if (!interpolation->remainingFrames)

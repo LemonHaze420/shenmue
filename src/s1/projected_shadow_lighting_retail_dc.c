@@ -220,6 +220,24 @@ uint32_t ComputeShadowFadeAndActiveLights(
     return mask;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void * GetShadowMeshData2(void) {
+    return g_shadowMeshData;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+void * GetShadowMeshData3(void) {
+    return g_shadowMeshData;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+void * GetShadowMeshData3(void) {
+    return g_shadowMeshData;
+}
+#endif
+
 #endif
 
 #include "s1/shadow_volume_dc.h"

@@ -302,6 +302,11 @@ int32_t navEvaluateCubicPath(Vector3 *output, float distance, float offset) {
     return 0;
 }
 
+#if SHENMUE_IS_DEMO
+void NAV_NoOp_16() {
+}
+#endif
+
 void navInitializeSteeringProbes() {
     int32_t index;
     for (index = 0; index < 3; ++index)

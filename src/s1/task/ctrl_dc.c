@@ -225,4 +225,9 @@ void MapControlTask_Init(TaskData * unused) {
     HLib_SetCurrentTaskMainCallback(MODU_Callback);
 }
 
+#if SHENMUE_IS_DEMO
+void MapControlTask_NoOp_1() {
+}
+#endif
+
 #endif

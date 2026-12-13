@@ -86,6 +86,11 @@ void MOTN_SolveSecondaryFCVBoneChain(float frame, MotionNodeRuntime *node) {
     }
 }
 
+#if SHENMUE_IS_DEMO
+void MOTN_NoOp_9(void) {
+}
+#endif
+
 void MOTN_EvaluateSecondaryFCVHierarchy(float frame, MotionNodeRuntime *node, int32_t publish) {
     int32_t firstChild;
     int32_t child;

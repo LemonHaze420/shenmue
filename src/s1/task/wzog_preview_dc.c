@@ -213,4 +213,9 @@ void WZOG_UpdatePreview() {
     PopGraphicsWorkspace();
 }
 
+#if SHENMUE_IS_S1
+void WZOG_NoOp_0() {
+}
+#endif
+
 #endif

@@ -1009,6 +1009,13 @@ static void MFBT_DrawTime(uint32_t ticks, int32_t x, int32_t y, float depth) {
         SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[digit], depth);
     }
 }
+
+#if SHENMUE_IS_S1
+extern uint32_t g_mfbtCurrentDefeatedEnemies;
+uint32_t MFBT_GetCurrentDefeatedEnemies() {
+    return g_mfbtCurrentDefeatedEnemies;
+}
+#endif
 void vfInitReactTable(VFMAData *game) {
     uint8_t index;
     VFReact *table;

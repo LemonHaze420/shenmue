@@ -78,6 +78,16 @@ int32_t telmIsAnyActive() {
     ForEachCewpEntityApplyCallback(0, telmGetIsActive, 0);
     return g_telmIsActive;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void TELM_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void TELM_NoOp_4() {
+}
+#endif
 #endif
 
 #endif

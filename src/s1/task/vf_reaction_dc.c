@@ -398,11 +398,21 @@ void vfDispatchQueuedReactionEvent(FightingMotionWorkPrefix *actor) {
     }
 }
 
+#if SHENMUE_IS_DEMO
+void VF_NoOp_43(void) {
+}
+#endif
+
 void vfPreUpdateAction(FightingMotionWorkPrefix *actor) {
     actor->queuedActionWord = vfActionBits(actor->nextAction);
     if (actor->queuedActionWord)
         kVfPreActionHandlers[((int8_t)(actor->nextAction.state))](actor);
 }
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_42(void) {
+}
+#endif
 
 #endif
 

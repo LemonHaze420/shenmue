@@ -251,6 +251,18 @@ int32_t UI_ICSpIsIdle() {
     return false;
 }
 
+#if SHENMUE_IS_DEMO
+int32_t UI_ReturnOne_2() {
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t UI_ReturnOne_3() {
+    return 1;
+}
+#endif
+
 int32_t UI_ICSpBeginBinarySelector(int16_t unused, int16_t unused1, int16_t unused2, int16_t unused3, uint16_t unused4) {
     return 1;
 }

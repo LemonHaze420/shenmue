@@ -68,6 +68,36 @@ void vfResetActorReactionQueue(FightingMotionWorkPrefix *actor) {
     vfResetReactionQueueSlots(actor);
 }
 
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnConst_4() {
+    return 6;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnConst_5() {
+    return 3;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnConst_6() {
+    return 3;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnConst_7() {
+    return 3;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnConst_8() {
+    return 3;
+}
+#endif
+
 void vfInitMoveParamsFromFightStyle(FightingMotionWorkPrefix *actor) {
     float rate;
     uint8_t quadrant;

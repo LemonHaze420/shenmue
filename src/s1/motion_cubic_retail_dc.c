@@ -804,6 +804,16 @@ void MOTN_RecursiveCubicBlend(MotionNodeRuntime *templateNode, MotionNodeRuntime
         Matrix4x4_Pop(1);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void MOTN_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void MOTN_NoOp_4() {
+}
+#endif
+
 void MOTN_InitializeSequenceLiftCurve() {
     g_motnSequenceLiftCurve.present = 5;
     g_motnSequenceLiftCurve.block5Begin = kMotionSequenceLiftValues;

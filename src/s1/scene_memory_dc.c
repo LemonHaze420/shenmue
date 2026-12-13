@@ -36,4 +36,9 @@ void ReleaseSceneTransient(void *data) {
     }
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCENE_NoOp_0() {
+}
+#endif
+
 #endif

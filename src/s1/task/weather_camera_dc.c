@@ -98,6 +98,59 @@ void EFFE_UpdateWeatherGeometry(TaskData *unused) {
             g_weatherNodeHead);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void EFFE_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void EFFE_NoOp_2() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t EFFE_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void EFFE_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void EFFE_NoOp_4() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void EFFE_NoOp_5() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t EFFE_ReturnOne_0() {
+    return 1;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void EFFE_NoOp_6() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void EFFE_NoOp_7() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t EFFE_ReturnOne_1() {
+    return 1;
+}
+#endif
+
 void EFFE_InitializeWeatherCamera(float nearRange, float farRange, float height, float step) {
     g_weatherCameraState = ICAR();
     g_weatherFrameStep = step;

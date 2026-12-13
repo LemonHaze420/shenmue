@@ -21,6 +21,11 @@ void TitleCharacter_InitializeWork(TitleCharacterWork *work) {
     work->moveListState = 0;
 }
 
+#if SHENMUE_IS_S1
+void TitleCharacter_NoOp_0() {
+}
+#endif
+
 void TitleCharacter_Cleanup(Character *unused, void *unused1) {
 }
 
@@ -132,6 +137,21 @@ void TitleCharacter_Callback(Character *character, void *data) {
         work->moveListState = 0;
     }
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void TitleCharacter_NoOp_2() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void TitleCharacter_NoOp_3() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void TitleCharacter_NoOp_1() {
+}
+#endif
 
 #endif
 

@@ -141,6 +141,12 @@ int32_t flmwGetVehicleAlphaSteps() {
     return g_ryoVehicleAlphaSteps;
 }
 
+#if SHENMUE_IS_S1
+void flmwSetPlayerDriveActive() {
+    g_flmwPlayerDriveActive = 1;
+}
+#endif
+
 int32_t FLMW_IsWatchInteractionActive() {
     return ((int8_t)(g_flmwPlayerDriveActive));
 }
@@ -1943,8 +1949,8 @@ int32_t flmwGetSideClearance(Character *character) {
 }
 
 static float ForkliftClearance(const Vector3 *position, int32_t yaw, int32_t *hitYaw, float radius) {
-    Vector3 direction;
     NavigationSweepRequest request;
+    Vector3 direction;
     PushUnitMatrix();
     Matrix4x4_RotateAroundY_Wrapper(yaw);
     direction.x = 0.0f;
@@ -2171,8 +2177,8 @@ float flmwDistanceToPointListSquared(Character *character, const Vector2 *points
     CHAR_GetLocalPosition(character, &position);
     closest = 1000000.0f;
     for (; points->x < 10000.0f; ++points) {
-        const float x = points->x - position.x;
         const float z = points->y - position.z;
+        const float x = points->x - position.x;
         const float distance = SHEN_FMA(x, x, z * z);
         if (distance < closest)
             closest = distance;

@@ -675,7 +675,7 @@ void vfmaRecycleDefeatedEnemySlots(VFMAData *game) {
     for (index = 0; index < g_pFightStage->maxEnemies; ++index) {
         VFEnemySlot *slot = &(g_pFightStage->enemySlots[index]);
         if (slot->character && slot->state == 3) {
-            if (!slot->activityCounter) {
+            if (slot->activityCounter == 0) {
                 if (!(slot->triggerFlags & 0x80U)) {
                     if (g_areaId == SHEN_NAME4('M', 'F', 'B', 'T')) {
                         if (slot->unknown0b0 < 1.0f) {

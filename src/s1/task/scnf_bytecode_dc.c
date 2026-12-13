@@ -822,6 +822,12 @@ SHEN_BYTE *DecodeScenExpression(SHEN_BYTE *instruction, ScenRuntimeObject *objec
 }
 #endif
 
+#if SHENMUE_IS_S1
+int32_t GetScnfForceStateDecode() {
+    return g_scnfForceStateDecode;
+}
+#endif
+
 SHEN_BYTE *ScanScenConditionalFlow(ScenRuntimeObject *object) {
     SHEN_BYTE *instruction = object->scriptStart;
     uint32_t offset;

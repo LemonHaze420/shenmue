@@ -97,6 +97,49 @@ void CalculateMatrixRotationFromParamsHelper(Character *target, Character *sourc
     CaptureAttachmentRelativeTransform(target, work, &matrix);
 }
 
+void CHAR_NoOp_0(void) {
+}
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CHAR_NoOp_1(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CHAR_NoOp_2(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CHAR_NoOp_3(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CHAR_NoOp_4(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CHAR_NoOp_5(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CHAR_NoOp_6(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CHAR_NoOp_7(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CHAR_NoOp_8(void) {
+}
+#endif
+
 #endif
 
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1

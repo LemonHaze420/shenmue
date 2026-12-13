@@ -731,6 +731,16 @@ void Script_SetMotnFlag_0(ScenarioContext *context, void *rawParams) {
 #endif
 }
 
+#if SHENMUE_IS_DEMO
+void SCEN_NoOp_5(void) {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void SCEN_NoOp_6(void) {
+}
+#endif
+
 void Script_faceSetGeneratedLipCues(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #if SHENMUE_IS_S1

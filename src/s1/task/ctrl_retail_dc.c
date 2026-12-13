@@ -56,6 +56,11 @@ void MapControlTask_Init(TaskData *data) {
     HLib_SetCurrentTaskMainCallback(MODU_Callback);
 }
 
+#if SHENMUE_IS_S1
+void MapControlTask_NoOp_0() {
+}
+#endif
+
 #endif
 
 const AreaIdleStatsProfile kAreaIdleStatsProfiles[] = {{SHEN_NAME4('D', '0', '0', '0'), 99}, {SHEN_NAME4('J', 'D', '0', '0'), 19},

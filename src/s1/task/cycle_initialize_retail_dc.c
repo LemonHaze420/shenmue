@@ -330,6 +330,18 @@ int32_t EnsureHeapSpace() {
     return 1;
 }
 
+#if SHENMUE_IS_S1
+int32_t MOBJ_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t MOBJ_ReturnZero_1() {
+    return 0;
+}
+#endif
+
 uint32_t SetTimeFlag(uint32_t unused0, const int16_t *flag) {
     g_pCycleManagerTimeFlag = flag;
     return 1;

@@ -331,5 +331,10 @@ void MOTN_SolveBlendedBoneHierarchy(float amount, MotionNodeRuntime *templateNod
     }
 }
 
+#if SHENMUE_IS_DEMO
+void MOTN_NoOp_6(void) {
+}
+#endif
+
 
 #endif

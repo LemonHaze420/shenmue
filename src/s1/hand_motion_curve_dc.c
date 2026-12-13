@@ -7,4 +7,9 @@ void HND_SetTargetFrame(int32_t frame, HandAnimationState *animation) {
     HND_ComputeTargetDeltas(frame, animation);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void HND_NoOp_0(void) {
+}
+#endif
+
 #endif

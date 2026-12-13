@@ -80,4 +80,11 @@ void FOG_InitFog() {
     HLib_QueueWeatherCallback(Fog_DoFogEffectsTask, nullptr);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+extern float g_configuredMapBlockScale;
+void FOG_SetConfiguredMapBlockScale(float value) {
+    g_configuredMapBlockScale = value;
+}
+#endif
+
 #endif

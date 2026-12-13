@@ -56,6 +56,11 @@ void UI_InitializeItemNameSprite() {
     g_itemPopupName.depthOrScale = 3.0f;
 }
 
+#if SHENMUE_IS_DEMO
+void UI_NoOp_10() {
+}
+#endif
+
 #endif
 
 int32_t UI_IconSlideIn(IconMenuPosition *position, float target) {

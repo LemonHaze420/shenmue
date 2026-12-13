@@ -15,4 +15,14 @@ Mt5Object *shenGetNodeByChildIdx(Mt5Object *node, int32_t kind) {
     return node->sibling ? shenGetNodeByChildIdx(node->sibling, kind) : nullptr;
 }
 
+#if SHENMUE_IS_S1
+void SHEN_NoOp_0(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void SHEN_NoOp_1(void) {
+}
+#endif
+
 #endif

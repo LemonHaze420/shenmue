@@ -621,6 +621,11 @@ void Script_InitINSHForScene(ScenarioContext *context, void *params) {
     SCEN_WriteAccumulatorWord(context, result);
 }
 
+#if SHENMUE_IS_S1
+void SCEN_NoOp_4(void) {
+}
+#endif
+
 #endif
 
 void Script_SetHomeArea(ScenarioContext *scenarioContext, void *params) {
@@ -706,6 +711,12 @@ void Script_ryoSleepUtils(ScenarioContext *context, void *params) {
         break;
     }
 }
+
+#if SHENMUE_IS_S1
+int32_t SCEN_ReturnZero_4(void) {
+    return 0;
+}
+#endif
 
 #endif
 
@@ -803,7 +814,11 @@ void Script_shenRequestGameModuleTransition(ScenarioContext *scenarioContext, vo
 #if SHENMUE_IS_S1
     CDTT_RecordLeavingArea();
 #endif
-    module = ((const int32_t *)(words))[0] < 0 ? SYSTEM_MODULE_VALUE(Credits) : SYSTEM_MODULE_VALUE(Map);
+    if (((const int32_t *)(words))[0] < 0) {
+        module = SYSTEM_MODULE_VALUE(Credits);
+    } else {
+        module = SYSTEM_MODULE_VALUE(Map);
+    }
     LoadGameModule(module, ((int32_t)(words[0])), words[1], words[2]);
 }
 
@@ -874,6 +889,31 @@ void Script_UpdateForSaveData(ScenarioContext *context, void *params) {
 void Script_LoadVoiceFile(ScenarioContext *context, void *params) {
     SCEN_WriteAccumulatorBoolean(context, CVRS_BankUtility(*((const int32_t *)(params)), *((const char **)((const uint32_t *)(params) + 1))));
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_10(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_11(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_12(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_13(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_14(void) {
+}
+#endif
 
 void Script_SetNewDateTimeWrapper(ScenarioContext *scenarioContext, void *params) {
     const uint32_t *const words = ((const uint32_t *)(params));

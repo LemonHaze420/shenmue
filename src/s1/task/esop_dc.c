@@ -590,8 +590,8 @@ static void DrawOptionFrame(const Vector2 *position, float width, float height, 
         fill = (((uint32_t)(g_easyOptionState.pulse)) << 16) | 0xbf000000U;
         border = 0xff650000U;
     } else {
-        fill = 0xbf000020U;
         border = 0xff000065U;
+        fill = 0xbf000020U;
     }
     DrawBorderedRectangle(position->x, position->y, 3.0f, fill, border, ((int32_t)(width)), ((int32_t)(height)));
 }

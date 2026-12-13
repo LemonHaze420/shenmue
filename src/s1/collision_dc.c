@@ -313,6 +313,12 @@ int32_t COLS_TestParallelogramPoint(const void *first, const void *second) {
     return !(firstSide < 0.0f || firstSide > area || secondSide < 0.0f || secondSide > area);
 }
 
+#if SHENMUE_IS_DEMO
+int32_t COLS_ReturnOne_1() {
+    return 1;
+}
+#endif
+
 int32_t COLS_TestLineLine(const void *first, const void *second) {
     float fourthCross;
     const CollisionQueryLine *a = ((const CollisionQueryLine *)(first));
@@ -513,6 +519,12 @@ int32_t COLS_TestPolygonCircle(const void *first, const void *second) {
 }
     return COLS_TestCircleLine(second, &edge);
 }
+
+#if SHENMUE_IS_DEMO
+int32_t COLS_ReturnZero_2() {
+    return 0;
+}
+#endif
 
 void COLS_BuildStripParallelogram(const CollisionQueryLine *line, CollisionParallelogram *box) {
     const float dx = line->start.x - line->end.x;
@@ -951,6 +963,21 @@ int32_t COLS_TestShapeIntersection(const void *first, const void *second) {
     index = lower * 8U + ((uint32_t)(high)) - triangular;
     return kCollisionIntersections[index](a, b);
 }
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_11() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_12() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_13() {
+}
+#endif
 
 void COLS_ApplyParentQueryTransform(SHEN_CONST CharacterNodePrefix *node) {
     if (!node)
@@ -1505,6 +1532,38 @@ void COLS_SetQueryVector(const Vector4 *vector) {
 }
 }
 
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_18() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t COLS_ReturnZero_4() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t COLS_ReturnZero_5() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_19() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_20() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void COLS_NoOp_21() {
+}
+#endif
+
 void COLS_ResetQueryState() {
     g_activeMapQuerySet = nullptr;
     g_selectedCollisionFunction = nullptr;
@@ -1516,6 +1575,12 @@ void InitializeCharacterGroundDropLimit() {
     g_characterGroundDropLimit = kDefaultCharacterGroundDropLimit;
     g_characterCollisionHead = nullptr;
 }
+
+#if SHENMUE_IS_DEMO
+uint32_t GetCollisionSelectionFlags() {
+    return g_collisionSelectionFlags;
+}
+#endif
 
 MapQuerySet *COLS_CreateMapQuerySet(MapInfoSubchunk *subchunk) {
     MapQuerySet *const query = ((MapQuerySet *)(HLib_AllocHeapMemBlock(sizeof(MapQuerySet), TASK_MRGN)));

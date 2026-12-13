@@ -342,4 +342,15 @@ int32_t ReservePersistentTextureMemory(uint32_t bytes) {
     return status;
 }
 
+#if SHENMUE_IS_S1
+uint32_t GetTextureUploadCount() {
+    return g_textureUploadCount;
+}
+#endif
+
+#if SHENMUE_IS_S1
+void TEXTURE_NoOp_0() {
+}
+#endif
+
 #endif

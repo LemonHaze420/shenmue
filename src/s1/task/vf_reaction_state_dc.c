@@ -638,6 +638,24 @@ void vfSyncReactionSlotsToTail(VFActor *actor) {
     actor->reactionSlotCurrent = ((uint8_t)(actor->reactionRingTail));
 }
 
+#if SHENMUE_IS_S1
+int32_t VF_ReturnConst_0(void) {
+    return 3;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t VF_ReturnConst_1(void) {
+    return 3;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t VF_ReturnConst_2(void) {
+    return 6;
+}
+#endif
+
 int32_t vfGetMaskCameraYawOffset(VFActor *actor, uint16_t mask) {
     if (actor->FMW_U6 contactPoints[actor->targetSlotIndex] < 3.0f && (actor->groundContactFlags & 1) == 0 && (actor->FMW_U1 targetActor->moveFlags & 0x20U) == 0)
         return vfGetMaskCameraYaw(mask) - ReturnCurrentFixed16Angle() - ((int16_t)(actor->contactAngles[actor->targetSlotIndex]));
@@ -803,5 +821,26 @@ int32_t vfGetMaskCameraYaw(uint16_t mask) {
 int32_t vfGetFacingCameraSector(int16_t yaw) {
     return 7 & (((int16_t)(ReturnCurrentFixed16Angle() + yaw + 0x1000)) >> 13);
 }
+
+uint16_t vfRotateCameraSectorFlags(const VFActor *actor, uint16_t value) {
+    if (value & 0xf0)
+        value = (value & 0xff0f) | g_vfCameraSectors[(int8_t)(vfGetFacingCameraSector(actor->facingYaw) + vfFindCameraSectorIndex(value & 0xf0)) & 7];
+    return value;
+}
+
+#if SHENMUE_IS_S1
+void VF_NoOp_27(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void VF_NoOp_28(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void VF_NoOp_29(void) {
+}
+#endif
 
 #endif

@@ -226,6 +226,12 @@ int32_t ASEQ_GetPlayer(Character **character) {
     return *character ? 1 : 0;
 }
 
+#if SHENMUE_IS_DEMO
+void authClearMapControlTask() {
+    g_mapControlTask = 0;
+}
+#endif
+
 void authUpdate(int32_t index, Character *eyeOwner, Character *targetOwner) {
     Character *player;
     g_eventCameraSequenceId = index;

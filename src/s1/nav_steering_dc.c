@@ -955,6 +955,11 @@ int32_t navAdvancePath(Vector3 *position, int32_t *yaw, int32_t *pitch, float sp
     return 0;
 }
 
+#if SHENMUE_IS_S1
+void NAV_NoOp_2() {
+}
+#endif
+
 int32_t navGetPathState() {
     return g_navigationPathState;
 }
@@ -987,6 +992,23 @@ int32_t navFindLegalFacing(const Vector3 *position, int32_t yaw, int32_t mode) {
 int32_t navGetPathTurnYaw() {
     return g_navigationPathTurnYaw;
 }
+
+#if SHENMUE_IS_S1
+void NAV_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+float navGetNavigationPathDistance() {
+    return g_navigationPathDistance;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+float navGetNavigationPathDistance() {
+    return g_navigationPathDistance;
+}
+#endif
 
 #endif
 

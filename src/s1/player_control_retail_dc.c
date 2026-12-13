@@ -994,6 +994,11 @@ void ryoSetContextActionsEnabled(int32_t enabled) {
     }
 }
 
+#if SHENMUE_IS_S1
+void RYO_NoOp_0() {
+}
+#endif
+
 void navSetControlMode(int8_t mode) {
     Character *const ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     if (((uint8_t)(mode)) == 0)
@@ -1494,6 +1499,12 @@ void navSynchronizeRootPosition(Character *character, MotionInformationWork *mot
     position.y = height;
     CHAR_SetWorldPosition(character, &position);
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+int32_t navGetPlayerMovementState() {
+    return g_playerMovementState;
+}
+#endif
 
 int32_t ComputeLateralClearanceYaw(PlayerControlWork *control, float maxSpeed, int32_t yaw) {
     float width;
@@ -2186,9 +2197,27 @@ int32_t navSelectIdleAnimation(int32_t *blendOut) {
     return animation;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void navSetPlayerLookRunSwapMode(uint8_t value) {
+    g_playerLookRunSwapMode = value;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+uint8_t navGetPlayerLookRunSwapMode() {
+    return g_playerLookRunSwapMode;
+}
+#endif
+
 int32_t ryoGetStateFlags() {
     return (int8_t)g_pControlPadController->stateFlags;
 }
+
+#if SHENMUE_IS_S1
+void ryoGetPosition(Character *character, Vector3 *position) {
+    CHAR_GetPosition(character, position);
+}
+#endif
 
 void ryoSetScriptState(int32_t state) {
     g_pControlPadController->scriptState = ((int8_t)(state));
@@ -2317,6 +2346,24 @@ void cpctDisableOperand() {
     g_cpctOperandEnabled = 0;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+int8_t cpctGetOperandEnabled4() {
+    return (int8_t)g_cpctOperandEnabled;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+int8_t cpctGetOperandEnabled4() {
+    return (int8_t)g_cpctOperandEnabled;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int8_t cpctGetOperandEnabled3() {
+    return (int8_t)g_cpctOperandEnabled;
+}
+#endif
+
 void CPCT_SetLastOperand(uint32_t operand) {
     g_cpctLastOperand = operand;
 }
@@ -2368,6 +2415,24 @@ int32_t CPCT_ControlScheduledRuntimeObject(int32_t mode, int32_t index) {
     }
     return result;
 }
+
+#if SHENMUE_IS_S1
+void CPCT_SetScheduledOperandEnabled() {
+    g_cpctScheduledOperandEnabled = 1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+void CPCT_ClearScheduledOperandEnabled() {
+    g_cpctScheduledOperandEnabled = 0;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int8_t CPCT_GetScheduledOperandEnabled() {
+    return (int8_t)g_cpctScheduledOperandEnabled;
+}
+#endif
 
 uint32_t CPCT_IsDirectionInput(int32_t direction) {
     uint32_t result = 0;

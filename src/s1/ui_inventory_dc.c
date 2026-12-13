@@ -71,6 +71,11 @@ void DrawObjectForUI(void *data) {
         SetLightProcessingMode(mode);
     g_refBoardDefaultColour = savedColour;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void UI_NoOp_9() {
+}
+#endif
 #include "s1/ui_collection_dc.h"
 #include "s1/ui_state_retail_dc.h"
 #include "s1/item_catalog_dc.h"

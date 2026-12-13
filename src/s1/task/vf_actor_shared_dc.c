@@ -627,4 +627,104 @@ void vfActorUpdateState_FightingMotionWork_FightingMotionWork(FightingMotionWork
     vfActorUpdateState(VF_ACTOR_REF_ARG(*actor), target);
 }
 
+bool vfFrameSkip36(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip37(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 12;
+    return false;
+}
+
+bool vfFrameSkip38(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip39(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 12;
+    return false;
+}
+
+bool vfFrameSkip40(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip41(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip42(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 4;
+    return false;
+}
+
+bool vfFrameSkip43(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+bool vfFrameSkip44(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 8;
+    return false;
+}
+
+void vfStageObjectResetHit(VFActor *actor);
+bool vfFrameDisableStageObject(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = ((SHEN_BYTE *)(actor->reactionProgramCounter)) + 4;
+    vfStageObjectResetHit(actor);
+    return false;
+}
+
+void VF_NoOp_11(void) {
+}
+
+void VF_NoOp_12(void) {
+}
+
+void VF_NoOp_13(void) {
+}
+
+void VF_NoOp_14(void) {
+}
+
+void VF_NoOp_15(void) {
+}
+
+void VF_NoOp_16(void) {
+}
+
+void VF_NoOp_17(void) {
+}
+
+void VF_NoOp_18(void) {
+}
+
+void VF_NoOp_19(void) {
+}
+
+void VF_NoOp_20(void) {
+}
+
+void VF_NoOp_21(void) {
+}
+
+void VF_NoOp_22(void) {
+}
+
+void VF_NoOp_23(void) {
+}
+
+void VF_NoOp_24(void) {
+}
+
+void VF_NoOp_25(void) {
+}
+
+void VF_NoOp_26(void) {
+}
+
 #endif

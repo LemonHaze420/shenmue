@@ -35,4 +35,14 @@ void WIND_SelectTextFont(Task *task, int32_t mode) {
     work->tailWord = mode;
 }
 
+#if SHENMUE_IS_S1
+void WIND_NoOp_0(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void WIND_NoOp_1(void) {
+}
+#endif
+
 #endif

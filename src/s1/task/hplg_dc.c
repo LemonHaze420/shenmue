@@ -69,6 +69,23 @@ int32_t SetFrameRate(uint32_t rate) {
     return 1;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void HLib_NoOp_2() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SetVideoMode(char value) {
+    g_videoMode = value;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+char GetVideoMode2() {
+    return g_videoMode;
+}
+#endif
+
 #if SHENMUE_IS_S1
 
 void SetSoftResetProcessing(int32_t enabled) {

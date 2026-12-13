@@ -30,6 +30,11 @@ const SimmEntry *SIMM_ResolveFile(const SHEN_BYTE *root, const char *directory, 
     return (const SimmEntry *)(entry);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SIMM_NoOp_0(void) {
+}
+#endif
+
 int32_t SIMM_UppercaseAscii(int32_t value) {
     if (value >= 'a' && value <= 'z')
         value -= 'a' - 'A';

@@ -545,6 +545,12 @@ void Wave_UpdateTest(TaskData * unused) {
     SubmitRenderCallback(WaveDrawTest, nullptr);
 }
 
+#if SHENMUE_IS_DEMO
+int32_t Wave_GetTerrainCameraAdjustmentEnabled() {
+    return g_terrainCameraAdjustmentEnabled;
+}
+#endif
+
 static float WaveEdgeSide(const Vector3 *a, const Vector3 *b, const Vector3 *point) {
     const float first = (b->x - a->x) * (point->z - a->z);
     const float second = (b->z - a->z) * (point->x - a->x);

@@ -1751,4 +1751,10 @@ int32_t ryoGetResolvedAnimationYaw() {
     return g_resolvedAnimationYaw;
 }
 
+#if SHENMUE_IS_S1
+void ryoSetLocomotionTrackedNode(int32_t value) {
+    g_locomotionTrackedNode = value;
+}
+#endif
+
 #endif

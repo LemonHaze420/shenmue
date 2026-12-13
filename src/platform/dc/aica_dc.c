@@ -1212,6 +1212,46 @@ void nlsndStreamSetDirectControl(int16_t stream, int16_t first, int16_t second) 
     SOND_ExecuteRawAicaCommand(command);
     return;
 }
+
+#if SHENMUE_IS_DEMO
+void NLSND_NoOp_0() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void NLSND_NoOp_1() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void NLSND_NoOp_2() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void NLSND_NoOp_3() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void NLSND_NoOp_4() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void NLSND_NoOp_5() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void NLSND_NoOp_6() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void NLSND_NoOp_7() {
+}
+#endif
 #endif
 
 uint32_t ReadAicaWord(const volatile uint32_t *source) {

@@ -583,6 +583,12 @@ int32_t mhndGetPoseStatus(Character *character, int32_t hand) {
     return -2;
 }
 
+#if SHENMUE_IS_S1
+void mhndApplyCharaHandPoseDefault(Character *character) {
+    mhndApplyCharaHandPose(character, 2, 8, 4);
+}
+#endif
+
 void AutomaticHandCommand(Character *character, HandCommandState *command, HandPoseBlendState *blend) {
     if (blend->hand == 0) {
         int32_t pose;

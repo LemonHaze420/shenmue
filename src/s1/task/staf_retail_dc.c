@@ -65,6 +65,18 @@ static void StaffTitleSpriteCallback(TaskData *parameter) {
         SubmitRenderCallback(DrawStaffSprite, work);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+int32_t HLib_UpdateTaskQueueDefault(void) {
+    return HLib_UpdateTaskQueue(4, 0);
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+int32_t HLib_UpdateTaskQueueDefault(void) {
+    return HLib_UpdateTaskQueue(4, 0);
+}
+#endif
+
 void StaffEndingSpriteCallback(TaskData *parameter) {
     StaffSpriteTaskData *const work = ((StaffSpriteTaskData *)(parameter));
     const StaffTaskData *const parent = ((const StaffTaskData *)(HLib_GetTaskDataForTask(CurrentTask->parent)));
@@ -87,6 +99,11 @@ void StaffBeginEndFade(TaskData *parameter) {
     HLib_SetCurrentTaskMainCallback(StaffBeginTitleCard);
     HLib_DelayCurrentTask(0x20);
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void STAF_NoOp_0(void) {
+}
+#endif
 
 void StaffQueueSprite(TaskData *parameter) {
     StaffTaskData *const work = ((StaffTaskData *)(parameter));

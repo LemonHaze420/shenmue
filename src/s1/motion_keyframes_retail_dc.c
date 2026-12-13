@@ -274,6 +274,23 @@ void MOTN_ReadRootPosition(uint16_t animationId, int32_t rig, float frame, Vecto
     position->z = MOTN_CalculateKeyframeForTime(&channel, frame) * scale;
 }
 
+#if SHENMUE_IS_S1
+void MOTN_NoOp_0(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+uint32_t MOTN_FreeTaskDataDefault(TaskData *taskData) {
+    return HLib_FreeTaskDataDefault(taskData);
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+uint32_t MOTN_FreeTaskDataDefault(TaskData *taskData) {
+    return HLib_FreeTaskDataDefault(taskData);
+}
+#endif
+
 void MOTN_ReadRootPositionAtStart(uint16_t animationId, int32_t rig, Vector3 *position) {
     g_motnHasYValue = 0;
     MOTN_ReadRootPosition(animationId, rig, 0.0f, position);

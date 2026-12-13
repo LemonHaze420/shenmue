@@ -196,6 +196,10 @@ void Weather_SetAirTable(int32_t index, const WeatherSample *samples, int32_t co
         Weather_SetAirTableEntry(g_weatherAir, index, samples, count);
 }
 
+uint32_t Weather_GetRainEffectOffset() {
+    return g_rainEffectOffset;
+}
+
 #endif
 
 #if SHENMUE_IS_S1

@@ -241,8 +241,8 @@ bool TimedTransitionConditionsMatch(const TimedTransitionEntry *entry) {
         return false;
     condition = (const TimedTransitionCondition *)entry->conditionWords;
     result = false;
-    count = 0;
     matched = 0;
+    count = 0;
     while (condition->flag != 1025) {
         ++count;
         if (GetScenarioGlobalFlag(condition->flag) == condition->expected)

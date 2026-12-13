@@ -59,6 +59,11 @@ int32_t GetCurrentTime() {
     return seconds;
 }
 
+#if SHENMUE_IS_DEMO
+void NPC_NoOp_0() {
+}
+#endif
+
 #if SHENMUE_IS_S1
 
 void CoreCallback(TaskData *unused) {

@@ -316,6 +316,9 @@ int32_t ExecuteSCNFScriptFn_int32_t_void(ScenarioContext *context, int32_t index
     return result;
 }
 
+void SCEN_NoOp_3() {
+}
+
 #if SHENMUE_IS_S1
 ScenarioHeader *SCEN_GetStartedScenarioInfo() {
     return g_startedScenarioInfo;

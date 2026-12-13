@@ -37,6 +37,11 @@ MotnFileNode *MOTN_FindFileForAnimId(uint16_t animationId) {
     return nullptr;
 }
 
+#if SHENMUE_IS_DEMO
+void MOTN_NoOp_5(void) {
+}
+#endif
+
 #if SHENMUE_IS_S1
 SHEN_CONST MotnAnimationHeader *MOTN_GetDataForAnimId(uint16_t animationId) {
     const SHEN_BYTE *data;

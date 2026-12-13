@@ -200,4 +200,10 @@ void TMNM_Callback(Character *character, void *payload) {
 #endif
 }
 
+#if SHENMUE_IS_S1
+uint32_t TMNM_FreeTaskDataDefault(TaskData *taskData) {
+    return HLib_FreeTaskDataDefault(taskData);
+}
+#endif
+
 #endif

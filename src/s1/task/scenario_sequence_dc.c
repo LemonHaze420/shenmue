@@ -569,6 +569,12 @@ int32_t SCNC_AnimateCharacter(int32_t command, const int32_t *parameters, Scenar
     return 0;
 }
 
+#if SHENMUE_IS_DEMO
+int32_t SCNC_ReturnZero_0() {
+    return 0;
+}
+#endif
+
 int32_t ASEQ_CalculateAngle(uint32_t characterId) {
     Vector3 position;
     Vector3 eye;

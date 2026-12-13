@@ -7,6 +7,14 @@
 #define VF_CAMERA_MIN(a, b) ((b) < (a) ? (b) : (a))
 #define VF_CAMERA_MAX(a, b) ((a) < (b) ? (b) : (a))
 
+uint8_t vfSelectAICommand(VFActor *actor, uint8_t phase, int16_t waitFrames);
+void vfResetActorAICommandSlot(VFActor *actor);
+
+uint8_t vfSelectRandomAICommandFromPool(VFActor *self, const uint8_t *pool, uint8_t count, int16_t waitFrames) {
+    if ((int8_t)count > 0)
+        return vfSelectAICommand(self, pool[(uint8_t)(int32_t)(RandomFloat() * count)], waitFrames);
+}
+
 uint8_t vfSelectAICommand(VFActor *actor, uint8_t phase, int16_t waitFrames) {
     uint32_t aiFlags;
     VFSlotRuntimeState *slot;
@@ -52,29 +60,12 @@ uint8_t vfSelectAICommand(VFActor *actor, uint8_t phase, int16_t waitFrames) {
     return selected[3];
 }
 
+uint16_t vfRotateCameraSectorFlags(const VFActor *actor, uint16_t value);
+
 uint16_t RotateVFCameraSector(const VFActor *actor, uint16_t value) {
-    uint16_t sector;
-    int16_t accumulatedYaw;
-    uint8_t cameraSector;
-    int16_t cameraYaw;
-    uint8_t sectorIndex;
-    if (actor->slotIndex != ((uint8_t)(g_pFightMain->playerSlot))) {
-        return value;
-    }
-    sector = value & 0xf0U;
-    if (sector == 0 || sector == 0xf0U)
-        return value;
-    accumulatedYaw = ((int16_t)(VFReactionCameraYaw()));
-    cameraYaw = ((int16_t)(accumulatedYaw + ((int16_t)(actor->facingYaw)) + 4096));
-    cameraSector = ((uint8_t)((cameraYaw >> 13) & 7));
-    sectorIndex = 0;
-    while (g_vfCameraSectors[sectorIndex] != sector) {
-        if (++sectorIndex >= 8) {
-            sectorIndex = 0xffU;
-            break;
-        }
-    }
-    return ((uint16_t)((value & 0xff0fU) | g_vfCameraSectors[(cameraSector + sectorIndex) & 7U]));
+    if ((int8_t)actor->slotIndex == g_pFightMain->playerSlot && (value & 0xf0) != 0xf0)
+        return vfRotateCameraSectorFlags(actor, value);
+    return value;
 }
 
 bool vfUpdateAIInput(VFActor *actor);
@@ -433,34 +424,24 @@ int8_t vfCallbackReject(VFActor *unused, VFSlotRuntimeState *unused2) {
 }
 
 uint8_t vfRefreshRandomPhaseRoll(VFActor *unused, VFSlotRuntimeState *slot_runtime) {
-    if (!slot_runtime)
-        return 0;
-    if ((slot_runtime->VFSRS_U4_U previousUpdateIndex & 0xF) == 0) {
-        const uint8_t seed = ((uint8_t)(NextVFFrameEventRandomWord()));
+    if (!(*(uint16_t *)&slot_runtime->VFSRS_U4_U previousUpdateIndex & 0xf)) {
+        slot_runtime->field50 = RandomInt();
         ++slot_runtime->VFSRS_U4_U fieldb6;
-        slot_runtime->field50 = seed;
-        return seed;
     }
-    return slot_runtime->field50;
 }
 
 int8_t vfEvalRandomPhaseGate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    uint32_t blocked;
+    VFActor *const target = self->FMW_U1 targetActor;
     uint8_t phase;
-    VFActor *target = (self ? self->FMW_U1 targetActor : nullptr);
-    if (!self || !slot_runtime || !target)
+    if ((self->groundContactFlags & 1) || (self->hitStateFlags2 & 0xdd010) || (target->hitStateFlags2 & 0xdd010) ||
+        self->FMW_U6 contactPoints[self->targetSlotIndex] > 3.0f)
         return -1;
-    if ((self->groundContactFlags & 1) != 0)
-        return -1;
-    blocked = 0x1000 | 0x4000 | 0x8000 | 0x10000 | 0x80000 | 0x10 | 0x40000;
-    if ((self->hitStateFlags2 & blocked) != 0 || (target->hitStateFlags2 & blocked) != 0)
-        return -1;
-    if (self->FMW_U6 contactPoints[((uint8_t)(self->targetSlotIndex)) & 7u] > 3.0f)
-        return -1;
-    phase = (target->hitStateFlags2 & 0x8) != 0 ? slot_runtime->phaseConfig[1] : slot_runtime->phaseConfig[0];
-    if (self->fightStyleIndex == 0x1D && target->FMW_U6 contactPoints[self->game ? ((uint8_t)(self->game->playerSlot)) & 7u : 0] < 4.0f)
+    phase = (target->hitStateFlags2 & 8) ? slot_runtime->phaseConfig[1] : slot_runtime->phaseConfig[0];
+    if (self->fightStyleIndex == 0x1d && target->FMW_U6 contactPoints[g_pFightMain->playerSlot] < 4.0f)
         phase >>= 2;
-    return vfPhaseGatePasses(slot_runtime, phase) ? 1 : -1;
+    if (!phase || phase < slot_runtime->field50)
+        return -1;
+    return 1;
 }
 
 uint8_t vfSelectRandomAICommand(VFActor *self, VFSlotRuntimeState *slot_runtime) {
@@ -526,25 +507,26 @@ int8_t vfEvalState03GroundedNoPairContact(VFActor *self, VFSlotRuntimeState *unu
 }
 
 uint8_t vfResetAndSelectRandomAICommandFromMovePool54OrFallback(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    const VFAIProfileBE *style = self ? ((const VFAIProfileBE *)(self->aiProfile)) : nullptr;
-    if (!self || !slot_runtime || !style)
-        return 0;
-    if (self->FMW_U6 contactPoints[((uint8_t)(self->targetSlotIndex)) & 7u] < 2.0f && slot_runtime->phaseConfig[0] != 0 &&
-        slot_runtime->phaseConfig[0] >= ((uint8_t)(slot_runtime->reserved51[0])))
-        return vfSelectAICommand(self, style->phase_select_pool_54[NextVFScaledRandomIndex(4)], 0);
-    return vfSelectAICommand(self, kVFMainFallbackPhases[NextVFScaledRandomIndex(4)], 0);
+    const uint8_t *pool;
+    if (self->FMW_U6 contactPoints[self->targetSlotIndex] < 2.0f && slot_runtime->phaseConfig[0] &&
+        slot_runtime->phaseConfig[0] >= (uint8_t)slot_runtime->reserved51[0])
+        pool = ((const VFAIProfileBE *)(self->aiProfile))->phase_select_pool_54;
+    else
+        pool = kVFMainFallbackPhases;
+    return vfSelectRandomAICommandFromPool(self, pool, 4, 0);
 }
 
 int8_t vfEvalState04PhaseCfg10Gate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    VFActor *target;
-    if (!self || !slot_runtime)
+    VFActor *target = self->FMW_U1 targetActor;
+    uint8_t phase;
+    if (slot_runtime->VFSRS_U4_U byteb9 || slot_runtime->VFSRS_U4_U fielda2 > 90)
+        return 4;
+    if (!slot_runtime->VFSRS_U4_U fielda2 || target->pairContactPriority)
         return -1;
-    if (slot_runtime->VFSRS_U4_U byteb9 || slot_runtime->VFSRS_U4_U fielda2 > 90u)
-        return 4;
-    target = (self ? self->FMW_U1 targetActor : nullptr);
-    if (slot_runtime->VFSRS_U4_U fielda2 && target && !target->pairContactPriority && vfPhaseGatePasses(slot_runtime, slot_runtime->phaseConfig[10]))
-        return 4;
-    return -1;
+    phase = slot_runtime->phaseConfig[10];
+    if (!phase || phase < slot_runtime->field50)
+        return -1;
+    return 4;
 }
 
 uint8_t vfSetCamCtrlFlagsByFrameParity(VFActor *self, VFSlotRuntimeState *unused) {
@@ -556,19 +538,18 @@ uint8_t vfSetCamCtrlFlagsByFrameParity(VFActor *self, VFSlotRuntimeState *unused
 
 uint8_t vfCheckGuardStateFor(VFActor *self, VFSlotRuntimeState *slot_runtime);
 
+int8_t vfEvalState05ContactWindowGate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
+    VFActor *const target = self->FMW_U1 targetActor;
+    if (!(target->hitStateFlags2 & 0x100) || (target->hitStateFlags2 & 4) || (self->hitStateFlags2 & 0x1000) || (slot_runtime->aiFlags & 0x2000) ||
+        self->FMW_U6 contactPoints[self->targetSlotIndex] > 2.5f)
+        return -1;
+    return 5;
+}
+
 int8_t vfEvalState05GuardOrMoveParamGate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    int8_t targetSlot;
-    const VFAIProfileBE *style = self ? ((const VFAIProfileBE *)(self->aiProfile)) : nullptr;
-    VFActor *target = self ? self->FMW_U1 targetActor : nullptr;
-    if (!self || !slot_runtime || !target || !style)
+    if (vfEvalState05ContactWindowGate(self, slot_runtime) == -1)
         return -1;
-    targetSlot = self->targetSlotIndex;
-    if (targetSlot < 0 || ((size_t)(targetSlot)) >= VF_CAMERA_COUNT(self->FMW_U6 contactPoints))
-        return -1;
-    if ((target->hitStateFlags2 & (0x100 | 0x4)) != 0x100 || (self->hitStateFlags2 & 0x1000) != 0 || (slot_runtime->aiFlags & 0x2000) != 0 ||
-        self->FMW_U6 contactPoints[((size_t)(targetSlot))] > 2.5f)
-        return -1;
-    if ((style->style_flags & 2) == 0 && vfCheckGuardStateFor(self, slot_runtime) == 0xffU)
+    if (!(((const VFAIProfileBE *)(self->aiProfile))->style_flags & 2) && (int8_t)vfCheckGuardStateFor(self, slot_runtime) == -1)
         return -1;
     return 5;
 }
@@ -608,6 +589,26 @@ uint8_t vfResetCameraStateAndSetCamCtrlByOpponentState(VFActor *self, VFSlotRunt
     return ((uint8_t)(self->inputFlags));
 }
 
+#if SHENMUE_IS_S1
+void VF_NoOp_1(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void VF_NoOp_2(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void VF_NoOp_3(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void VF_NoOp_4(void) {
+}
+#endif
+
 int8_t vfEvalState06AirbornePairContactGate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
     VFActor *const target = self->FMW_U1 targetActor;
     if (!(self->contactDecisionMask & 1) || (self->hitStateFlags2 & 0x1d110) || (target->hitStateFlags2 & 0x1d118))
@@ -622,14 +623,11 @@ int8_t vfEvalState06AirbornePairContactGate(VFActor *self, VFSlotRuntimeState *s
 }
 
 uint8_t vfResetAndSelectRandomAICommandFromMovePool58Or5C(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    const uint8_t *pool;
-    const VFAIProfileBE *style = self ? ((const VFAIProfileBE *)(self->aiProfile)) : nullptr;
-    if (!self || !style)
-        return 0;
-    pool = (self->fightStyleIndex == 0x1B && slot_runtime && ((int8_t)(slot_runtime->VFSRS_U4_U currentHpRegenerationPhase)) >= 2) ?
-        style->phase_select_pool_5c :
-        style->phase_select_pool_58;
-    return vfSelectAICommand(self, pool[NextVFScaledRandomIndex(4)], slot_runtime ? slot_runtime->phaseArgumentInitial : 0);
+    const VFAIProfileBE *style = (const VFAIProfileBE *)(self->aiProfile);
+    const uint8_t *pool = style->phase_select_pool_58;
+    if (self->fightStyleIndex == 0x1b && (int8_t)slot_runtime->VFSRS_U4_U currentHpRegenerationPhase >= 2)
+        pool = style->phase_select_pool_5c;
+    return vfSelectRandomAICommandFromPool(self, pool, 4, slot_runtime->phaseArgumentInitial);
 }
 
 int8_t vfEvalState11ContactDecisionBit8Gate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
@@ -668,43 +666,31 @@ int8_t vfEvalState12LowTargetHpAirContact(VFActor *self, VFSlotRuntimeState *unu
 }
 
 uint8_t vfSelectRandomAttackWindowEndPhaseChoice(VFActor *self, VFSlotRuntimeState *unused) {
-    const VFAIProfileBE *style = self ? ((const VFAIProfileBE *)(self->aiProfile)) : nullptr;
-    VFActor *target = (self ? self->FMW_U1 targetActor : nullptr);
-    if (!self || !style || !target)
-        return 0;
-    if (((int16_t)(target->attackWindowEndFrame)) - ((int16_t)(target->currentAnimationEndFrame)) >= 5)
-        return 0;
-
-    (void)NextVFFrameEventRandomWord();
-    return vfSelectAICommand(self, style->phase_select_pool_6e, 0);
+    if ((int16_t)g_pFightMain->actors[self->targetSlotIndex]->attackWindowEndFrame - (int16_t)g_pFightMain->actors[self->targetSlotIndex]->currentAnimationEndFrame < 5)
+        return vfSelectRandomAICommandFromPool(self, &((const VFAIProfileBE *)(self->aiProfile))->phase_select_pool_6e, 1, 0);
 }
 
 int8_t vfEvalState13AssistAngleGate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    uint8_t actIdx;
-    VFActor *target = (self ? self->FMW_U1 targetActor : nullptr);
-    if (!self || !target || !slot_runtime)
+    VFActor *const target = self->FMW_U1 targetActor;
+    if (!(target->motionFlags & 4) && (!(target->hitFlags & 0x100) || !(target->hitStateFlags2 & 4) || (target->hitStateFlags2 & 0x1d010)))
         return -1;
-    if ((target->motionFlags & 0x4) == 0 &&
-        (((target->hitFlags & 0x100) == 0) || (target->hitStateFlags2 & (0x1000 | 0x4000 | 0x8000 | 0x10000 | 0x10 | 0x4)) != 0x4))
+    if (self->FMW_U6 contactPoints[self->targetSlotIndex] > 2.25f ||
+        slot_runtime->VFSRS_U4_U facingAngleDifferences[self->targetSlotIndex] > (uint16_t)slot_runtime->assistAngleLimit)
         return -1;
-    actIdx = ((uint8_t)(self->targetSlotIndex)) & 7u;
-    if (self->FMW_U6 contactPoints[actIdx] > 2.25f)
+    if (!slot_runtime->phaseConfig[7] || slot_runtime->phaseConfig[7] < slot_runtime->field50)
         return -1;
-    if (slot_runtime->VFSRS_U4_U facingAngleDifferences[actIdx] > ((uint16_t)(slot_runtime->assistAngleLimit))) {
-        return -1;
-    }
-    return vfPhaseGatePasses(slot_runtime, slot_runtime->phaseConfig[7]) ? 13 : -1;
+    return 13;
 }
 
 uint8_t vfSelectRandomReactState02EndPhaseChoice(VFActor *self, VFSlotRuntimeState *unused) {
     const uint8_t *pool;
-    const VFAIProfileBE *style = ((const VFAIProfileBE *)(self->aiProfile));
-    const VFActor *const target = self->game->actors[self->targetSlotIndex];
-    if (((int16_t)(target->reactionState02EndFrame)) - ((int16_t)(target->currentAnimationEndFrame)) < 4)
-        return 0;
-    pool =
-        self->FMW_U6 contactPoints[((uint8_t)(self->targetSlotIndex)) & 7u] < 2.2f ? style->react_state02_end_pool_near : style->react_state02_end_pool_far;
-    return vfSelectAICommand(self, pool[NextVFScaledRandomIndex(2)], 0);
+    if ((int16_t)g_pFightMain->actors[self->targetSlotIndex]->reactionState02EndFrame -
+            (int16_t)g_pFightMain->actors[self->targetSlotIndex]->currentAnimationEndFrame >= 4) {
+        pool = ((const VFAIProfileBE *)(self->aiProfile))->react_state02_end_pool_near;
+        if (self->FMW_U6 contactPoints[self->targetSlotIndex] > 2.2f)
+            pool = ((const VFAIProfileBE *)(self->aiProfile))->react_state02_end_pool_far;
+        return vfSelectRandomAICommandFromPool(self, pool, 2, 0);
+    }
 }
 
 int8_t vfEvalState01GroundedTargetAssistGate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
@@ -732,13 +718,19 @@ int8_t vfEvalState15AirbornePairContactThreshold(VFActor *self, VFSlotRuntimeSta
 }
 
 uint8_t vfResetCameraStateAndSetCamCtrlFlag4(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    if (slot_runtime)
-        vfResetAIInputState(slot_runtime);
-    if (self) {
-        const uint16_t activeTimer = slot_runtime ? ReadPackedU16(&slot_runtime->VFSRS_U4_U byteaa) : 0;
-        self->inputFlags = (activeTimer == 1u || activeTimer == 2u) ? 4u : 0u;
+    vfResetActorAICommandSlot(self);
+    switch (*(int16_t *)&slot_runtime->VFSRS_U4_U byteaa) {
+    case 0:
+        self->inputFlags = 0;
+        break;
+    case 1:
+    case 2:
+        self->inputFlags = 4;
+        break;
+    default:
+        self->inputFlags = 0;
+        break;
     }
-    return self ? ((uint8_t)(self->inputFlags)) : 0;
 }
 
 uint8_t vfSelectAICommandFromAnimSetOrRandomFallback(VFActor *self, VFSlotRuntimeState *slot_runtime) {
@@ -794,42 +786,20 @@ uint8_t vfHandleHpRegenPhasePostUpdate(VFActor *self, VFSlotRuntimeState *slot_r
 }
 
 int8_t vfEvalState05GuardWindowGateA(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    int8_t targetSlot;
-    size_t targetIndex;
-    bool sameAnimBypass;
-    VFActor *target = self ? self->FMW_U1 targetActor : nullptr;
-    if (!self || !slot_runtime || !target || !self->game)
+    VFActor *const target = g_pFightMain->actors[self->targetSlotIndex];
+    if (vfEvalState05ContactWindowGate(self, slot_runtime) == -1)
         return -1;
-    targetSlot = self->targetSlotIndex;
-
-    targetIndex = ((size_t)(targetSlot));
-    if ((target->hitStateFlags2 & (0x100 | 0x4)) != 0x100 || (self->hitStateFlags2 & 0x1000) != 0 || (slot_runtime->aiFlags & 0x2000u) != 0 ||
-        self->FMW_U6 contactPoints[targetIndex] > 2.5f) {
-        return -1;
-    }
-
-    sameAnimBypass = (slot_runtime->aiFlags & 0x400u) != 0 &&
-        (self->game->actors[targetIndex]->currentReactionAnimation & 0x0fffU) == slot_runtime->VFSRS_U4_U repeatedReactionAnimation;
-    if (!sameAnimBypass && vfCheckGuardStateFor(self, slot_runtime) == 0xffU)
+    if ((!(slot_runtime->aiFlags & 0x400) || (target->currentReactionAnimation & 0xfff) != slot_runtime->VFSRS_U4_U repeatedReactionAnimation) &&
+        (int8_t)vfCheckGuardStateFor(self, slot_runtime) == -1)
         return -1;
     return 5;
 }
 
 int8_t vfEvalState05GuardWindowGateB(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    int8_t targetSlot;
-    VFActor *target = self ? self->FMW_U1 targetActor : nullptr;
-    if (!self || !slot_runtime || !target)
+    if (vfEvalState05ContactWindowGate(self, slot_runtime) == -1)
         return -1;
-    targetSlot = self->targetSlotIndex;
-    if (targetSlot < 0 || ((size_t)(targetSlot)) >= VF_CAMERA_COUNT(self->FMW_U6 contactPoints))
+    if (self->FMW_U1 targetActor->hitDamage < 0x20 && (int8_t)vfCheckGuardStateFor(self, slot_runtime) == -1)
         return -1;
-    if ((target->hitStateFlags2 & (0x100 | 0x4)) != 0x100 || (self->hitStateFlags2 & 0x1000) != 0 || (slot_runtime->aiFlags & 0x2000u) != 0 ||
-        self->FMW_U6 contactPoints[((size_t)(targetSlot))] > 2.5f) {
-        return -1;
-    }
-    if (target->hitDamage < 0x20u && vfCheckGuardStateFor(self, slot_runtime) == 0xffU) {
-        return -1;
-    }
     return 5;
 }
 
@@ -925,6 +895,16 @@ uint8_t vfSelectAICommand207IfMoveFlagSet(VFActor *self, VFSlotRuntimeState *slo
     }
     return 0;
 }
+
+#if SHENMUE_IS_S1
+void VF_NoOp_5(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void VF_NoOp_6(void) {
+}
+#endif
 
 int8_t vfEvalState25ContactDecisionBit4Gate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
     if (!(self->contactDecisionMask & 4))
@@ -1074,15 +1054,10 @@ uint8_t vfSelectRandomAICommandByClearance(VFActor *self, VFSlotRuntimeState *un
 }
 
 int8_t vfEvalState31UpdateCamContactGate(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    uint8_t actIdx;
-    int16_t angle;
-    VFActor *target = (self ? self->FMW_U1 targetActor : nullptr);
-    if (!self || !slot_runtime || !target || (slot_runtime->aiFlags & 1u) == 0)
-        return -1;
-    actIdx = ((uint8_t)(self->targetSlotIndex)) & 7u;
-    angle = ((int16_t)(slot_runtime->VFSRS_U4_U facingAngleDifferences[actIdx]));
-    if (((uint16_t)(angle)) < ((uint16_t)(slot_runtime->VFSRS_U word22)) || angle > 24576 || target->pairContactPriority ||
-        (self->hitStateFlags2 & 0xDC000u) != 0 || ((target->hitStateFlags2 & 0x100) != 0 && self->FMW_U6 contactPoints[actIdx] < 2.7f))
+    if (!(slot_runtime->aiFlags & 1) || slot_runtime->VFSRS_U4_U facingAngleDifferences[self->targetSlotIndex] < slot_runtime->VFSRS_U word16 ||
+        (int16_t)slot_runtime->VFSRS_U4_U facingAngleDifferences[self->targetSlotIndex] > 0x6000 || self->FMW_U1 targetActor->pairContactPriority ||
+        (self->hitStateFlags2 & 0xdc000) ||
+        ((self->FMW_U1 targetActor->hitStateFlags2 & 0x100) && self->FMW_U6 contactPoints[self->targetSlotIndex] < 2.7f))
         return -1;
     return 31;
 }
@@ -1105,6 +1080,18 @@ int8_t vfEvalState32ProbeDistanceGate(VFActor *self, VFSlotRuntimeState *slot_ru
     return 32;
 }
 
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_4(void) {
+    return -1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_5(void) {
+    return -1;
+}
+#endif
+
 uint8_t vfResetAndSelectRandomAICommandFromStylePool6A(VFActor *self, VFSlotRuntimeState *unused) {
     const VFAIProfileBE *style = self ? ((const VFAIProfileBE *)(self->aiProfile)) : nullptr;
     if (!self || !style || !self->slot)
@@ -1121,6 +1108,12 @@ uint8_t vfSetAICommand(VFActor *actor, uint8_t phase, int16_t waitFrames) {
     slot->VFSRS_U4_U aiInputWait = 0;
     return slot->field50 = ((uint8_t)(NextVFFrameEventRandomWord()));
 }
+
+#if SHENMUE_IS_S1
+int32_t VF_ReturnZero_0(void) {
+    return 0;
+}
+#endif
 
 void vfResetActorAICommandSlot(VFActor *actor);
 
@@ -1249,6 +1242,30 @@ int8_t vfEvalState17Slot174FrontContactGate(VFActor *self, VFSlotRuntimeState *s
     return 17;
 }
 
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_0(void) {
+    return -1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_1(void) {
+    return -1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_2(void) {
+    return -1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_3(void) {
+    return -1;
+}
+#endif
+
 int8_t vfCheckConfirmInputForFrontContact(VFActor *self, VFSlotRuntimeState *unused) {
     if (!(g_inputState.slots[0].pressedPriority & g_vfConfirmButtonMask))
         return -1;
@@ -1296,6 +1313,12 @@ int8_t vfValidateFacingQuadrantForContextAction(VFActor *self, VFSlotRuntimeStat
     self->facingQuadrantStep = saved;
     return 44;
 }
+
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_6(void) {
+    return -1;
+}
+#endif
 
 uint8_t vfUpdateFollowupHitTargetPosition(VFActor *self, VFSlotRuntimeState *slot_runtime) {
     int8_t step;
@@ -1386,6 +1409,11 @@ void vfSetAllSfxSlotsTo(VFMAData *game, uint8_t state) {
             game->soundSlotState[i] = state;
     }
 }
+
+#if SHENMUE_IS_S1
+void VF_NoOp_7(void) {
+}
+#endif
 
 void vfResetSfxTimers(VFMAData *game) {
     size_t i;
@@ -1503,45 +1531,23 @@ int8_t vfEvalState48CloseContactPointGate(VFActor *self, VFSlotRuntimeState *slo
     return self->FMW_U6 contactPoints[(int8_t)slot_runtime->slotIndex] > 5.0f ? -1 : 48;
 }
 
-uint8_t vfUpdateFollowupProbePointAndCheckQuadrant(VFActor *self, VFSlotRuntimeState *unused) {
-    VFMAData *game;
-    VFActor *cameraActor;
-    int16_t contactAngle;
-    uint8_t angleIndex;
-    bool insideArea;
-    const VFFightStage *stage;
-    if (!self || !self->game)
-        return 0;
-    game = self->game;
-    cameraActor = game->actorIndex < VF_CAMERA_COUNT(game->actors) ? game->actors[game->actorIndex] : nullptr;
-    if (!cameraActor || self->slotIndex >= VF_CAMERA_COUNT(cameraActor->contactAngles))
-        return 0;
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t VF_ReturnConst_3(void) {
+    return 49;
+}
+#endif
 
-    contactAngle = cameraActor->contactAngles[self->slotIndex];
-    angleIndex = ((uint8_t)((((uint8_t)(((int16_t)(contactAngle)) >> 13)) + 1u) & 7u));
+uint8_t vfUpdateFollowupProbePointAndCheckQuadrant(VFActor *self, VFSlotRuntimeState *unused) {
+    VFActor *const cameraActor = g_pFightMain->actors[g_pFightMain->actorIndex];
+    int32_t angleIndex = (((int16_t)cameraActor->contactAngles[self->slotIndex] >> 13) + 1 & 7);
     self->followTargetPosition.x = cameraActor->FMWP_U2 contactCurrentPosition.x + kVFMainQuadrantOffsets[angleIndex].x;
     self->followTargetPosition.z = cameraActor->FMWP_U2 contactCurrentPosition.z + kVFMainQuadrantOffsets[angleIndex].y;
-
-    insideArea = false;
-    stage = g_pFightStage;
-    if (stage) {
-        uint8_t quadrant;
-        for (quadrant = 0; quadrant < stage->areaMaskCount; ++quadrant) {
-            if (vfStageCheckPointInQuadrantXZ(self->followTargetPosition.x, self->followTargetPosition.z, ((int8_t)(quadrant)))) {
-                insideArea = true;
-                break;
-            }
-        }
+    if ((uint8_t)vfStageResolveQuadrantForPointXZ(self->followTargetPosition.x, self->followTargetPosition.z, 0xff) == 0xff) {
+        g_pFightMain->soundSlots[self->slotIndex] |= 0x10;
+    } else {
+        self->inputFlags = 0x2000;
+        self->followupState = 2;
     }
-
-    if (!insideArea) {
-        if (self->slotIndex < VF_CAMERA_COUNT(game->soundSlots))
-            game->soundSlots[self->slotIndex] |= 0x10;
-        return self->slotIndex;
-    }
-    self->followupState = 0x2;
-    self->inputFlags = 0x2000U;
-    return 0;
 }
 
 int8_t vfReturnState49(VFActor *unused, VFSlotRuntimeState *unused2) {
@@ -1549,16 +1555,10 @@ int8_t vfReturnState49(VFActor *unused, VFSlotRuntimeState *unused2) {
 }
 
 uint8_t VFActor_UpdateCameraAndContactPosition(VFActor *self, VFSlotRuntimeState *unused) {
-    VFActor *target;
-    if (!self || !self->game)
-        return 0;
-    target = self->game->actorIndex < VF_CAMERA_COUNT(self->game->actors) ? self->game->actors[self->game->actorIndex] : nullptr;
-    if (!target)
-        return 0;
-    self->inputFlags = 0x2002u;
+    VFActor *const target = g_pFightMain->actors[g_pFightMain->actorIndex];
+    self->inputFlags = 0x2002;
     self->followTargetPosition.x = target->FMWP_U2 contactCurrentPosition.x;
     self->followTargetPosition.z = target->FMWP_U2 contactCurrentPosition.z;
-    return ((uint8_t)(self->inputFlags));
 }
 
 int8_t vfFindStageHitObjectForGuardAngleResponse(VFActor *self, VFSlotRuntimeState *slot_runtime) {
@@ -1646,6 +1646,12 @@ int8_t vfEvalState51HitState800000Gate(VFActor *self, VFSlotRuntimeState *unused
     return 51;
 }
 
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_7(void) {
+    return -1;
+}
+#endif
+
 uint8_t vfUpdateCameraRelatedBasedOnContactAngles(VFActor *self, VFSlotRuntimeState *slot_runtime) {
     int8_t targetSlot;
     size_t targetIndex;
@@ -1680,6 +1686,11 @@ uint8_t vfUpdateCameraRelatedBasedOnContactAngles(VFActor *self, VFSlotRuntimeSt
     return 0;
 }
 
+#if SHENMUE_IS_S1
+void VF_NoOp_8(void) {
+}
+#endif
+
 int8_t vfEvalMultiEnemyAirAssistWindow(VFActor *self, VFSlotRuntimeState *slot_runtime) {
     double distance;
     double assist;
@@ -1697,6 +1708,12 @@ int8_t vfEvalMultiEnemyAirAssistWindow(VFActor *self, VFSlotRuntimeState *slot_r
         return -1;
     return assist - 0.8 > distance ? -1 : 53;
 }
+
+#if SHENMUE_IS_S1
+int32_t VF_ReturnMinusOne_8(void) {
+    return -1;
+}
+#endif
 
 uint8_t vfSetCamCtrlFlagsFromSfxSlotOrder(VFActor *self, VFSlotRuntimeState *slot_runtime) {
     const uint8_t order = self->game->soundSlotOrder[self->slotIndex];
@@ -1733,21 +1750,17 @@ int8_t vfCheckEnemyAttackPressureGate(VFActor *self, VFSlotRuntimeState *slot_ru
 }
 
 int8_t vfEvalState56PlayerContactPointGate(VFActor *self, VFSlotRuntimeState *unused) {
-    if (!self || !self->game || self->game->playerSlot == -1)
+    int8_t slot = g_pFightMain->playerSlot;
+    if (slot == -1 || self->FMW_U6 contactPoints[slot] < 6.0f)
         return -1;
-    return 6.0f > self->FMW_U6 contactPoints[((uint8_t)(self->game->playerSlot)) & 7u] ? -1 : 56;
+    return 56;
 }
 
 uint8_t VFActor_SetActorTableIndexTemporarily(VFActor *self, VFSlotRuntimeState *slot_runtime) {
-    uint8_t saved;
-    uint8_t result;
-    if (!self || !self->game || !slot_runtime)
-        return 0;
-    saved = slot_runtime->slotIndex;
-    slot_runtime->slotIndex = ((uint8_t)(self->game->playerSlot));
-    result = vfUpdateFollowupHitTargetPosition(self, slot_runtime);
+    uint8_t saved = slot_runtime->slotIndex;
+    slot_runtime->slotIndex = g_pFightMain->playerSlot;
+    vfUpdateFollowupHitTargetPosition(self, slot_runtime);
     slot_runtime->slotIndex = saved;
-    return result;
 }
 
 int8_t vfEvalState57ContactVsSlotThreshold(VFActor *self, VFSlotRuntimeState *slot_runtime) {

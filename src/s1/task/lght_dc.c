@@ -3,6 +3,12 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
+#if SHENMUE_IS_S1
+float LGHT_GetLightSelectionRadius() {
+    return g_lightSelectionRadius;
+}
+#endif
+
 void LGHT_SetLightIntensityRadius(float radius) noexcept {
     g_lightSelectionRadius = radius;
 }
@@ -22,6 +28,10 @@ void Weather_FreeDirectionInterpolation(void *value) {
 }
 #endif
 
+uint32_t Weather_FreeTaskDataDefault(TaskData *taskData) {
+    return HLib_FreeTaskDataDefault(taskData);
+}
+
 WeatherColourInterpolation *Weather_AllocateColourInterpolation() {
     WeatherColourInterpolation *const colour = ((WeatherColourInterpolation *)(HLib_AllocHeapMemBlock(sizeof(WeatherColourInterpolation), SHEN_NAME_VALUE(WEATHER_LRGB))));
     EFFE_ClearWords(((int32_t *)(colour)), &colour->maxStepCount);
@@ -31,6 +41,12 @@ WeatherColourInterpolation *Weather_AllocateColourInterpolation() {
 void Weather_FreeColourInterpolation(void *value) {
     HLib_FreeTaskDataDefault(((TaskData *)(value)));
 }
+
+#if SHENMUE_IS_S1
+uint32_t Weather_FreeTaskDataDefault2(TaskData *taskData) {
+    return HLib_FreeTaskDataDefault(taskData);
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO

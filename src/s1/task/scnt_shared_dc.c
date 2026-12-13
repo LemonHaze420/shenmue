@@ -253,8 +253,8 @@ void SCNT_DisableSubtitles(Task *scenario) {
     ScntDialogueWork *dialogue;
     ScenarioTaskData *work;
     work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    dialogue = &(work->dialogue);
     window = work->dialogueWindow;
+    dialogue = &(work->dialogue);
     dialogue->reader.flags &= ~0x80U;
     dialogue->reader.flags = 0x12;
     WIND_ClearAdvanceRequest(window);
@@ -272,8 +272,8 @@ void SCNT_AdvanceSubtitlePage(Task *scenario) {
     ScntDialogueWork *dialogue;
     ScenarioTaskData *work;
     work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    dialogue = &(work->dialogue);
     window = work->dialogueWindow;
+    dialogue = &(work->dialogue);
     if (dialogue->reader.flags & 0x10U)
         return;
     if (dialogue->reader.flags & 2U)
@@ -403,6 +403,83 @@ void Script_ProcessDialogueData(ScenarioContext *context, void *rawParams) {
     }
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_0() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_2() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_4() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t SCNT_ReturnOne_0() {
+    return 1;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_5() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_6() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_7() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_8() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_9() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_10() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_11() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t SCNT_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCNT_NoOp_12() {
+}
+#endif
+
 #endif
 
 void SCNT_InitializeScenarioDialogue(ScenarioTaskData *data, Task *windTask) {
@@ -433,6 +510,13 @@ void SCNT_InitializeScenarioDialogue(ScenarioTaskData *data, Task *windTask) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
+
+#if SHENMUE_IS_S1
+extern uint8_t g_debugAnimationFlag;
+void navSetDebugAnimationFlag(uint8_t value) {
+    g_debugAnimationFlag = value;
+}
+#endif
 
 bool SCNT_IsTimeLimitComplete() {
     return g_freetalk_timer_complete_flag;

@@ -40,6 +40,11 @@ uint32_t COLS_UpdateTaskCollisionCache(int32_t slot, int32_t onlyIfChanged, cons
     return result;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void COLS_NoOp_10() {
+}
+#endif
+
 void COLS_Process(void *chunk) {
     MapInfoSubchunk *section;
     MapInfoSubchunk *cursor;
@@ -109,5 +114,10 @@ void COLS_ReloadMapChunk() {
     COLS_Free();
     COLS_Process(MAPINFO_FindNativeChunk(&MAPINFO_COLS, ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->mapInfo));
 }
+
+#if SHENMUE_IS_S1
+void COLS_NoOp_8() {
+}
+#endif
 
 #endif

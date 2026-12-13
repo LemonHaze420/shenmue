@@ -135,6 +135,16 @@ void CAME_InitializeTwoCharacterCamera() {
     }
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CAME_NoOp_7() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CAME_NoOp_8() {
+}
+#endif
+
 void CAME_SmoothFollowPoint(const Vector3 *desired, Vector3 *current, Vector3 *velocity, const Vector3 *acceleration) {
     float length;
     float projection;
@@ -679,6 +689,11 @@ float CAME_UpdateFollowBlendRate() {
     return g_cameraDeltaTimeRampStep * (float)g_numFramesActive + 0.06999999284744263;
 }
 
+#if SHENMUE_IS_S1
+void CAME_NoOp_2() {
+}
+#endif
+
 float CAME_TraceFollowCollision(const CameraCollisionProbe *probe) {
     float radius;
     int32_t hitKind;
@@ -720,6 +735,11 @@ float CAME_TraceFollowCollision(const CameraCollisionProbe *probe) {
     }
     return fraction;
 }
+
+#if SHENMUE_IS_S1
+void CAME_NoOp_3() {
+}
+#endif
 
 void CAME_UpdateCam1Region(const Vector3 *position) {
     if (CheckIsPointIntersectWith(position, nullptr, SHEN_NAME_VALUE(CAMERA_REVERSE_BLEND_REGION))) {

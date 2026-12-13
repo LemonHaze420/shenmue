@@ -1262,6 +1262,11 @@ uint8_t vfGetActiveHpRegenProfile() {
     return g_activeHpRegenProfile;
 }
 
+#if SHENMUE_IS_S1
+void VF_NoOp_10() {
+}
+#endif
+
 #endif
 
 void SCN_GetIsFighting(ScenarioContext *context, void *unused1) {

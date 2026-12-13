@@ -72,6 +72,9 @@ static float EvaluateQuadratic(float squared, float linear, float constant, floa
     return SHEN_FMA(t, SHEN_FMA(t, squared, linear), constant);
 }
 
+void LNWK_NoOp_0(void) {
+}
+
 static void EvaluateLinearObstacle(Character *character, LineWalkControl *work, const Vector3 *owner, const Vector3 *obstacle, float radius) {
     Vector2 delta;
     Vector2 segment;

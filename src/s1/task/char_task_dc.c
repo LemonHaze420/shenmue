@@ -69,6 +69,11 @@ void KEYR_Allocate(Character *character) {
 void CAST_Allocate(Character *character) {
 }
 
+#if SHENMUE_IS_S1
+void CAST_NoOp_0(void) {
+}
+#endif
+
 #if SHENMUE_IS_DEMO
 void CHAR_DrawFigure(Character *character) {
     uint32_t before;

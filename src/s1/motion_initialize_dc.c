@@ -69,6 +69,9 @@ int32_t MOTN_GetSignedCurrentAnimationId(MotionInformationState *motion) {
 #endif
 }
 
+void MOTN_NoOp_2(void) {
+}
+
 MotionCompletionFlag MOTI_IsAnimationComplete(MotionInformationState *motion) {
     return motion->motionFlags & 2U;
 }

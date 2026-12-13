@@ -684,6 +684,26 @@ const OsageProfilePoint *OSAG_SelectCollisionProfile(uint32_t name) {
 #endif
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void OSAG_NoOp_2(void) {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void OSAG_NoOp_3(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+void OSAG_NoOp_1(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+void OSAG_NoOp_0(void) {
+}
+#endif
+
 #if SHENMUE_IS_S1
 void OSAG_Callback(Character *unused, void *unused1) {
 }

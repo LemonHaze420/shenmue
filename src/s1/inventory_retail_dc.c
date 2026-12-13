@@ -363,8 +363,8 @@ void DecodeInventoryMoveId(int32_t move, uint16_t *result) {
             base = 0x20;
         }
         else {
-            base = 0x40;
             set = 3;
+            base = 0x40;
         }
         value = move - base;
         *result = set;

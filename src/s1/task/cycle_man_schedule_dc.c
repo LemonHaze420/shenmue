@@ -407,6 +407,28 @@ int32_t IsMnrBScenarioReady(MobjCycle *cycle) {
     return ready;
 }
 
+#if SHENMUE_IS_S1
+void CYCLE_NoOp_0() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t CYCLE_ReturnOne_0() {
+    return 1;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CYCLE_NoOp_4() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t CYCLE_ReturnOne_5() {
+    return 1;
+}
+#endif
+
 void ResetShutterDispatchTimes() {
     if (g_shutterCount) {
         int32_t index;

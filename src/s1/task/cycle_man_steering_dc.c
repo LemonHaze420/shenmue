@@ -2753,8 +2753,8 @@ float SteeringTurnDistance(float travel, int32_t angle) {
 }
 
 bool IsTurnInPlaceSteeringActor(const MobjCycle *cycle) {
-    bool result = false;
     const uint32_t type = cycle->moveConfig->cycleClassCode;
+    bool result = false;
     if (type == 2 || type == 3)
         result = true;
     return result;

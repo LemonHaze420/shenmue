@@ -49,6 +49,16 @@ void TELM_Callback(Character *character, void *payload) {
 #endif
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void TELM_NoOp_2(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+void TELM_NoOp_0(void) {
+}
+#endif
+
 #if SHENMUE_IS_S1
 
 static void TELM_UpdatePauseCountdown(void *data) {
@@ -60,6 +70,11 @@ static void TELM_UpdatePauseCountdown(void *data) {
             phone->pauseCountdown = 11;
     }
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+void TELM_NoOp_1(void) {
+}
+#endif
 
 #endif
 

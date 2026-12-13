@@ -24,6 +24,11 @@ void SetToDisplayModule(TaskData *taskData) {
     HLib_UpdateTaskQueue(MODULE_ID(Display), 0);
 }
 
+#if SHENMUE_IS_S1
+void SCRL_NoOp_0() {
+}
+#endif
+
 void HLib_InertTaskCallback(TaskData *taskData) {
     (void)taskData;
 }
@@ -31,6 +36,11 @@ void HLib_InertTaskCallback(TaskData *taskData) {
 void NullModule2(TaskData *taskData) {
     (void)taskData;
 }
+
+#if SHENMUE_IS_S1
+void SCRL_NoOp_1() {
+}
+#endif
 
 void NullTaskCallback(TaskData *taskData) {
     (void)taskData;

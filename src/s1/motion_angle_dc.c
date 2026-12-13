@@ -55,6 +55,16 @@ int32_t Shenmue_Atan2Fixed(float first, float direction) {
     return Shenmue_Atan2DirectFixed(-first, -direction);
 }
 
+#if SHENMUE_IS_DEMO
+void Shenmue_NoOp_0(void) {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void Shenmue_NoOp_1(void) {
+}
+#endif
+
 uint16_t Shenmue_Atan2DirectFixed(float first, float direction) {
     const uint32_t quadrant = (first > direction ? 2U : 0U) | (-first > direction ? 1U : 0U);
     switch (quadrant) {

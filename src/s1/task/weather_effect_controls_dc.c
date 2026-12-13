@@ -284,6 +284,12 @@ void Weather_UpdateColourRamp(uint32_t colour) {
     g_weatherColourRampValue = colour;
 }
 
+#if SHENMUE_IS_DEMO
+uint32_t Weather_GetColourRampValue() {
+    return g_weatherColourRampValue;
+}
+#endif
+
 void EFFE_SetRippleParticleSize(float size) {
     ActiveWeatherNode *node;
     WeatherFixc *weather;

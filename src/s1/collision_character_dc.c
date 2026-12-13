@@ -1726,8 +1726,8 @@ int32_t CCOW_ControlCandidateObjects(Character *character, int32_t mode, uint32_
         int32_t slot;
         uint32_t *candidate;
         work->candidateObjectCount = 0;
-        candidate = work->candidateObjects;
         slot = 0;
+        candidate = work->candidateObjects;
         do {
             *candidate++ = 0;
             slot += 2;

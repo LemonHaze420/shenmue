@@ -153,6 +153,12 @@ void shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t value) {
     }
 }
 
+#if SHENMUE_IS_S1
+int32_t shenExecuteAicaCommand2Ch(uint32_t bank, uint32_t channel, uint32_t command, int32_t volume) {
+    return ExecuteAicaCommand2Ch(bank, channel, command, volume);
+}
+#endif
+
 void ResetAICA(CassetteSoundState *sound, uint32_t bank) {
     int32_t channel;
     int32_t playing;
@@ -304,6 +310,11 @@ int32_t CountCewpSoundCharacter(Character *character, int32_t unused0) {
     return 1;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SOND_NoOp_2() {
+}
+#endif
+
 int32_t SOND_ConsumeAicaEvent() {
     return SOND_ConsumeDriverEvent();
 }
@@ -331,5 +342,15 @@ void ResumeCassetteAmbientBank() {
     if (g_cewpSoundState)
         SOND_ResetCewpChannels();
 }
+
+#if SHENMUE_IS_S1
+void SOND_NoOp_0() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void SOND_NoOp_1() {
+}
+#endif
 
 #endif

@@ -176,6 +176,12 @@ const uint32_t result = InitializeMnrBRectangle(cycle, nullptr, cycle->u11.mnrBA
     }
 }
 
+#if SHENMUE_IS_DEMO
+float CYCLE_ReturnZero_0() {
+    return 0.0f;
+}
+#endif
+
 uint32_t TickMnrBQueue(MobjCycle *cycle, int32_t active, int32_t time) {
     const MnrBLineDefinition *const line = cycle->u6.mnrBEntry->line;
     MnrBReservation *node;
@@ -2365,8 +2371,8 @@ void ClampPointToMnrbSegment(float *x, float *z, float x0, float z0, float x1, f
         rz = z0;
     } else {
         const float inverse = 1.0f / length;
-        const float ax = dx * inverse;
         const float az = dz * inverse;
+        const float ax = dx * inverse;
         float px = *x - x0;
         float pz = *z - z0;
         float projection;
@@ -2979,6 +2985,11 @@ uint32_t TickEntryStateAnimPool(MobjCycle *cycle, int32_t active, int32_t time) 
     return result;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CYCLE_NoOp_5() {
+}
+#endif
+
 static MnrbReservation *AllocateMnrbReservation() {
     MnrbReservation *reservation = g_mnrbReservations;
     int32_t index;
@@ -3011,6 +3022,12 @@ void PruneMnrbReservations(MnrbRuntimeEntry *entry) {
         reservation = next;
     }
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t CYCLE_ReturnConst_0() {
+    return 56;
+}
+#endif
 
 uint32_t BeginUseMnrbEntry(MobjCycle *cycle, const MnrbUseCommand *command, int32_t active, int32_t time) {
     uint32_t skipped = 1;
@@ -3162,7 +3179,7 @@ int32_t GetShutterStateByName(shen_name name) {
     if (!g_shutterCount)
         return -1;
     for (n = 0; n < g_shutterCount; ++n)
-        if (g_shutterStates[n].name == name)
+        if (name == g_shutterStates[n].name)
             return ((int8_t)(g_shutterStates[n].state));
     return -1;
 }
@@ -3365,9 +3382,63 @@ done:
     return result;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t CYCLE_ReturnOne_6() {
+    return 1;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t CYCLE_ReturnOne_7() {
+    return 1;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t CYCLE_ReturnOne_8() {
+    return 1;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t CYCLE_ReturnOne_9() {
+    return 1;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t CYCLE_ReturnOne_10() {
+    return 1;
+}
+#endif
+
 uint32_t CanOccupyMcirPosition(uint32_t variant, uint32_t chairWord) {
     return 1;
 }
+
+#if SHENMUE_IS_S1
+int32_t CYCLE_ReturnOne_1() {
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t CYCLE_ReturnOne_2() {
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t CYCLE_ReturnOne_3() {
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t CYCLE_ReturnOne_4() {
+    return 1;
+}
+#endif
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)

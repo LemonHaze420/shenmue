@@ -304,4 +304,9 @@ void MOTN_FreeNodesAndMatrixPool(MotionNodeRuntime **nodes, void **cookie, Matri
     (*cookie) = nullptr;
 }
 
+#if SHENMUE_IS_DEMO
+void MOTN_NoOp_8(void) {
+}
+#endif
+
 #endif

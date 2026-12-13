@@ -59,7 +59,7 @@ int32_t DYNM_InsertUniqueClipCell(int16_t x, int16_t z, int16_t (*cells)[2]) {
         cell->x = kMapClipCellEnd;
     } else {
         do {
-            if (cell->x == x && cell->y == z)
+            if (x == cell->x && cell->y == z)
                 return 0;
             ++cell;
             entry = cell - 1;
@@ -332,6 +332,11 @@ int32_t DYNM_GetClipDistanceTier(float distance) {
 int32_t DYNM_GetDirectionalClipCount(int16_t direction, int32_t distanceTier) {
     return kMapDirectionalClipSectors[direction].counts[distanceTier];
 }
+
+#if SHENMUE_IS_S1
+void DYNM_NoOp_0() {
+}
+#endif
 
 void DYNM_GetClipCellCoordinates(const Vector3 *position, Vector2s *cell) {
     float x = position->x * g_mapBlockScale;

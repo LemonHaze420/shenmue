@@ -241,4 +241,9 @@ void UILayout_BuildQuad(OriginalStrip *strip, int32_t alignmentType, int32_t hal
     }
 }
 
+#if SHENMUE_IS_DEMO
+void UILayout_NoOp_0(void) {
+}
+#endif
+
 #endif

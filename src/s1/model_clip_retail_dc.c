@@ -56,6 +56,16 @@ int32_t MT5_IsSphereWithinDistance(const Vector3 *position, float radius, float 
     return !(view.y > vertical) && view.y > -vertical;
 }
 
+#if SHENMUE_IS_S1
+void MT5_NoOp_3(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void MT5_NoOp_4(void) {
+}
+#endif
+
 void COLS_ProjectMapOccluder(const DynamicMapClipCell *cell, float eyeHeight, int32_t owner) {
     float depth;
     float radius;

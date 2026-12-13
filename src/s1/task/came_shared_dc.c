@@ -1687,6 +1687,11 @@ void DeveloperCamera_PreviousCharacter() {
     g_developerCameraCharacterIterator = previous;
 }
 
+#if SHENMUE_IS_DEMO
+void DeveloperCamera_NoOp_0() {
+}
+#endif
+
 const char *DeveloperCamera_GetCharacterName(const CharacterIterator *iterator) {
     uint32_t name;
     Character *current = iterator->current;
@@ -1742,6 +1747,30 @@ void DeveloperCamera_SetEnabled(int32_t enabled) {
     g_dCameraState = 0;
     g_developerCameraCapturePending = 1;
 }
+
+#if SHENMUE_IS_S1
+void DeveloperCamera_GetSavedEye(Vector3 *eye) {
+    *eye = g_developerCameraSavedView.eye;
+}
+#endif
+
+#if SHENMUE_IS_S1
+void DeveloperCamera_GetSavedTarget(Vector3 *target) {
+    *target = g_developerCameraSavedView.target;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t DeveloperCamera_GetSavedRoll() {
+    return g_developerCameraSavedView.roll;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t DeveloperCamera_GetSavedFieldOfView() {
+    return g_developerCameraSavedView.fieldOfView;
+}
+#endif
 
 #endif
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
@@ -1807,6 +1836,12 @@ void CAME_StartPerspectiveTracking() {
 uint32_t CAME_HasPerspectiveTransitions() {
     return ((uint32_t)(isScriptedCameraActive | isPerspectiveTransitionActive));
 }
+
+#if SHENMUE_IS_DEMO
+int32_t CAME_GetIsPerspectiveTransitionActive() {
+    return isPerspectiveTransitionActive;
+}
+#endif
 
 #if SHENMUE_IS_S1
 void CAME_GetAnalogLookOffset(Vector3 *output, float pressure) {

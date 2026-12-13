@@ -50,6 +50,11 @@ void EFFE_FreeRipplePool(WeatherNodeData *node) {
     node->ripple.flags = 0;
 }
 
+#if SHENMUE_IS_DEMO
+void EFFE_NoOp_8(void) {
+}
+#endif
+
 static void SetVolumeDimensions(WeatherNodeData *node, float x, float y, float z) {
     if (!node)
         return;

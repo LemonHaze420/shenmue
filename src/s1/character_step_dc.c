@@ -73,4 +73,14 @@ void STEP_Allocate(Character *character, const char *surface, int32_t mode) {
     work->enabled = 1;
 }
 
+#if SHENMUE_IS_DEMO
+void STEP_NoOp_1(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void STEP_NoOp_0(void) {
+}
+#endif
+
 #endif

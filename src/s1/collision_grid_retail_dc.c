@@ -81,6 +81,24 @@ MapQuerySet *COLS_CreateMapQuerySet(MapInfoSubchunk *subchunk) {
     }
     return query;
 }
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+uint32_t COLS_GetCollisionSelectionFlags3(void) {
+    return g_collisionSelectionFlags;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+uint32_t COLS_GetCollisionSelectionFlags3(void) {
+    return g_collisionSelectionFlags;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+uint32_t COLS_GetCollisionSelectionFlags2(void) {
+    return g_collisionSelectionFlags;
+}
+#endif
+
 void COLS_ApplyParentQueryTransform(SHEN_CONST CharacterNode *node) {
     if (!node)
         return;

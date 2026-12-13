@@ -475,4 +475,16 @@ int32_t SCNF_GetConversationCueFlag() {
     return object && (SHENMUE_IS_S1 ? object->u.bits.bit9 : object->u.bits.bit8) ? 1 : 0;
 }
 
+#if SHENMUE_IS_S1
+int16_t SCNF_GetDebugTalkStatus() {
+    return g_debug_talk_status;
+}
+#endif
+
+#if SHENMUE_IS_S1
+void SCNF_SetDebugTalkStatus(int16_t value) {
+    g_debug_talk_status = value;
+}
+#endif
+
 #endif

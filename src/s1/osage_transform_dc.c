@@ -30,6 +30,10 @@ void OSAG_ApplyEulerTransform(Mt5Object *model, OsageSegment *segment) {
     GetMatrix(transform);
 }
 
+int32_t OSAG_DestroyTaskForWindTask(void) {
+    return HLib_DestroyTask(g_windTask);
+}
+
 void OSAG_ApplyTransform(Mt5Object *model, OsageSegment *segment) {
     njUnitMatrix(nullptr);
     njTranslate(nullptr, segment->localEndpoint.x, segment->localEndpoint.y, segment->localEndpoint.z);

@@ -177,6 +177,32 @@ void FACE_SetBlinkState(FaceBlinkControl *blink, uint8_t mode, int16_t duration,
         blink->duration = 3;
 }
 
+void FACE_NoOp_0(void) {
+}
+
+int32_t FACE_ReturnZero_0(void) {
+    return 0;
+}
+
+void FACE_NoOp_1(void) {
+}
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void FACE_NoOp_2(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t FACE_ReturnZero_1(void) {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void FACE_NoOp_3(void) {
+}
+#endif
+
 #if SHENMUE_IS_DEMO
 void FACE_UpdateExpression(Character *character, int32_t mode, int32_t pattern, int32_t frames) {
     FaceWork *const face = FACE_GetWork(character);

@@ -35,6 +35,16 @@ void MOTM_DrawNodeNullsub(Mt5Object *node, float opacity) {
     (void)opacity;
 }
 
+#if SHENMUE_IS_DEMO
+void MOTM_NoOp_4(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void MOTM_NoOp_2(void) {
+}
+#endif
+
 void MOTM_DrawNodeTree(Mt5Object *node) {
     uint32_t flags;
     if (node->sibling) {
@@ -67,6 +77,14 @@ void MOTM_DrawNodeTree(Mt5Object *node) {
             MOTM_DrawNodeTree(node->sibling);
     }
 }
+
+void MOTM_NoOp_0(void) {
+}
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void MOTM_NoOp_3(void) {
+}
+#endif
 
 void MOTM_DrawNodeTreeAlpha(Mt5Object *node, float opacity) {
     uint32_t flags;

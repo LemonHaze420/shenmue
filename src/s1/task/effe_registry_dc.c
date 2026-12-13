@@ -273,6 +273,10 @@ void EFFE_SetScriptPaused(int32_t paused) {
     }
 }
 
+int32_t EFFE_GetScriptPaused() {
+    return g_effeScriptPaused;
+}
+
 int32_t EFFE_SetEmitterTransform(int32_t index, const Vector3 *position, const Vector3 *offset, int32_t yaw) {
     const int16_t displacement = ((int16_t)(index * sizeof(EffeEmitterTransform)));
     EffeEmitterTransform *transform = ((EffeEmitterTransform *)(((SHEN_BYTE *)(g_effeEmitterTransforms)) + displacement));

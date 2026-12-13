@@ -266,7 +266,7 @@ void TIME_ApplyDateRange(GameDateTime *current, const GameDateTime *maximum, uin
     g_maximumDateTime.minutes = maximum->minutes;
     g_maximumDateTime.seconds = maximum->seconds;
     RecalculateDayInTheWeek(&g_maximumDateTime);
-    if (g_timeValue)
+    if (g_timeValue != 0)
         g_shouldTimeAdvance = 1;
 }
 
@@ -324,5 +324,9 @@ void TIME_WriteUpdateHistory(uint8_t *output) {
     output[2] = g_hasIncrementedDay;
     output[4] = g_hasIncrementedMinutes;
     output[5] = g_hasIncrementedSeconds;
+}
+
+uint32_t TIME_FreeTaskDataDefault(TaskData *taskData) {
+    return HLib_FreeTaskDataDefault(taskData);
 }
 

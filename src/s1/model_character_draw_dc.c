@@ -260,6 +260,16 @@ void MT5_DrawAnimatedSingleOpaque(Mt5Object *node) {
     PopGraphicsWorkspace();
 }
 
+#if SHENMUE_IS_S1
+void MT5_NoOp_1(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void MT5_NoOp_2(void) {
+}
+#endif
+
 void MT5_DrawAnimatedOpaque(void *model, float unused1) {
 #if defined(SHENMUE_TARGET_S1_DC_JP)
     if (!model)

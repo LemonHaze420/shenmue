@@ -177,6 +177,11 @@ int16_t GetScenarioStepUniqueItemCount() {
     return g_playerStats.scenarioStepUniqueItemCount;
 }
 
+#if SHENMUE_IS_S1
+void PLAYER_NoOp_0() {
+}
+#endif
+
 int32_t GetWeatherMode() {
     return ((int32_t)((g_playerStats.settingsFlags & 0x80U) >> 7U));
 }

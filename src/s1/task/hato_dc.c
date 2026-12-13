@@ -352,6 +352,12 @@ static void ReleaseModels() {
 
 static const Vector3 kHatoShadowScale = {0.19999999f, 0.19999999f, 0.19999999f};
 
+#if SHENMUE_IS_S1
+void HATO_ClearTempHATO() {
+    TempHATO = 0;
+}
+#endif
+
 int32_t HATO_Init() {
     const char *sceneRoot;
     void *modelFiles[4];

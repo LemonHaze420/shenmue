@@ -59,4 +59,21 @@ void ASEQ_GetBaseTransform(Vector3 *position, Vector3i *rotation) {
     *rotation = g_tmp_seqdata_rot;
 }
 
+#if SHENMUE_IS_DEMO
+void ASEQ_SetDo_coli_check(int32_t value) {
+    g_aseq_do_coli_check = value;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t ASEQ_GetDo_coli_check() {
+    return g_aseq_do_coli_check;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void ASEQ_NoOp_0() {
+}
+#endif
+
 #endif

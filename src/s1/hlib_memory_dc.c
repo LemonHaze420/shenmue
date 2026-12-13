@@ -86,6 +86,11 @@ void HLib_FreeUseSpaces() {
 #endif
 }
 
+#if SHENMUE_IS_S1
+void HLib_NoOp_0() {
+}
+#endif
+
 void *HLib_AllocHeapMemBlock(uint32_t requestedSize, int32_t name) {
     TaskData *block;
     const uint32_t size = (requestedSize + 0x3fU) & ~0x1fU;
@@ -499,6 +504,11 @@ void *UpdateTaskData_0() {
     g_pLastTaskData = next;
     return payload;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void HLib_NoOp_3() {
+}
+#endif
 
 void HLib_ResetArena() {
     TaskData *block;

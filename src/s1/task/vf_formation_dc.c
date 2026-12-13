@@ -1038,6 +1038,80 @@ VFSlotRuntimeState *vfAllocateSlotRuntime(Character *character) {
     return slot;
 }
 
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnZero_2() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_32() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_33() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_34() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_35() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_36() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnZero_3() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnZero_4() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_37() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+int32_t VF_ReturnZero_5() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_38() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_39() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_40() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void VF_NoOp_41() {
+}
+#endif
+
 uint32_t vfRegisterContactSlot(VFMADataPrefix *game, VFEnemySlot *slot) {
     uint8_t index;
     uint8_t team;
@@ -1377,6 +1451,11 @@ void vfFreeAreaMasks() {
     HLib_FreeTaskDataDefault(((TaskData *)(g_pFightStage->areaMasks)));
     g_pFightStage->areaMasks = nullptr;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void VF_NoOp_30() {
+}
+#endif
 
 int8_t vfStageResolveQuadrantForPointXZ(float x, float z, uint8_t quadrant) {
     int8_t candidates[5];
@@ -1828,6 +1907,11 @@ void vfDeactivateEnemySlots(VFMAData *game) {
     }
 }
 
+#if SHENMUE_IS_S1
+void VF_NoOp_9() {
+}
+#endif
+
 uint8_t vfFindCharacterSlot(VFMAData *game, Character *character) {
     uint8_t index;
     for (index = 0; index < 6; ++index) {
@@ -1941,6 +2025,43 @@ Matrix4x4 *IMGM_SetSelectedModelTransform(Character *character, Matrix4x4 *trans
     }
     return nullptr;
 }
+
+#if SHENMUE_IS_S1
+void IMGM_NoOp_0() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void IMGM_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t IMGM_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t IMGM_ReturnOne_0() {
+    return 1;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void IMGM_NoOp_2() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void IMGM_NoOp_3() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void IMGM_NoOp_4() {
+}
+#endif
 
 void EnablePalPresentationOverride() {
     if (!g_palPresentationOverride)

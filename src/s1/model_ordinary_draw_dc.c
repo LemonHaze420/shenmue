@@ -64,6 +64,11 @@ void MT5_DrawOrdinaryTransparent(Mt5Object *node, float opacity) {
     PopGraphicsWorkspace();
 }
 
+#if SHENMUE_IS_S1
+void MT5_NoOp_0(void) {
+}
+#endif
+
 void MT5_DrawOrdinaryNodeTree(Mt5Object *node) {
     if (node->sibling) {
         PushGraphicsWorkspace();

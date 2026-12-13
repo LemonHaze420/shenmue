@@ -128,6 +128,11 @@ void MDLM_UnloadPackImages(Task *task, PackSlot *pack) {
     }
 }
 
+#if SHENMUE_IS_S1
+void MDLM_NoOp_0(void) {
+}
+#endif
+
 #else
 
 MdlmRecord *MDLM_GetRecord(Task *task, const char *name) {
@@ -739,5 +744,39 @@ void BONE_Allocate(Character *character, const char *name) {
     if (index < sizeof(kCharacterBoneTypes) / sizeof(kCharacterBoneTypes[0]))
         model->characterType = index;
 }
+
+#if SHENMUE_IS_DEMO
+extern int8_t g_inventorySelectedItem;
+int8_t BONE_GetInventorySelectedItem(void) {
+    return g_inventorySelectedItem;
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+extern uint16_t g_iconCollectionAction;
+int16_t BONE_GetIconCollectionAction(void) {
+    return (int16_t)g_iconCollectionAction;
+}
+#endif
+
+void BONE_NoOp_0(void) {
+}
+
+extern uint16_t g_iconDeferredAction;
+void BONE_SetIconDeferredAction(uint16_t value) {
+    g_iconDeferredAction = value;
+}
+
+extern uint16_t g_iconDeferredAction;
+int16_t BONE_GetIconDeferredAction(void) {
+    return (int16_t)g_iconDeferredAction;
+}
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+extern uint8_t g_iconItemMenuPhase;
+void BONE_SetIconItemMenuPhase(uint8_t value) {
+    g_iconItemMenuPhase = value;
+}
+#endif
 
 #endif

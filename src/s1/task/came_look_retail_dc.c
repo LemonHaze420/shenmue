@@ -236,6 +236,17 @@ int32_t CAME_GetDampingMode() {
     return 2;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC)
+void CAME_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC)
+int32_t CAME_GetLookAroundAuthorActive() {
+    return g_lookAroundAuthorActive;
+}
+#endif
+
 void CAME_SetCameraFlags(int32_t value) {
     g_lookAroundAuthorEnabled = value < 0 ? 1 : 0;
 }
@@ -267,6 +278,12 @@ uint8_t GetLookingAroundFactor() {
     return ((uint8_t)(input->triggers[GetDefaultTriggerLayout() != 0] - 10));
 }
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC)
+float CAME_UpdateAnalogPressure_Wrapper(int32_t mode) {
+    return CAME_UpdateAnalogPressure(mode);
+}
+#endif
 
 void CAME_InitializeLookAround() {
     CAME_ResetLookAroundState();

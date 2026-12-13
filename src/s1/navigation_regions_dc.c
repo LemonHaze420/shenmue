@@ -50,6 +50,28 @@ void navEnableRegionFilterBypass() {
     g_skipNavRegionFiltering = 1;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void navClearSkipNavRegionFiltering() {
+    g_skipNavRegionFiltering = 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t navGetSkipNavRegionFiltering() {
+    return g_skipNavRegionFiltering;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_14() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_15() {
+}
+#endif
+
 static SHEN_ARRAY(char *, 12, sNavSectionNameStrings) = {"PCCP", "PCCN", "PCPP", "PCTG", "PCMR", "PCMC", "PCNR", "PCNC", "PCCC", "PCWC", "PCWR", nullptr};
 
 int32_t navBindRegionSectionsById(NavRegion *region, uint32_t regionId) {
@@ -145,14 +167,128 @@ void navInitializeRegions(void *mapInfo) {
     g_navigationRegionsReady = 1;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_4() {
+}
+#endif
+
 void navDisableRegionFilterBypass() {
     g_skipNavRegionFiltering = 0;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+int32_t navGetSkipNavRegionFiltering() {
+    return g_skipNavRegionFiltering;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+int32_t navGetSkipNavRegionFiltering() {
+    return g_skipNavRegionFiltering;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_5() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_6() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_7() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_8() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_9() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_10() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_11() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t NAV_ReturnZero_1() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t NAV_ReturnZero_2() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t NAV_ReturnZero_3() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t NAV_ReturnZero_4() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t NAV_ReturnZero_5() {
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_12() {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NAV_NoOp_13() {
+}
+#endif
 #if SHENMUE_IS_S1
 
 int32_t navGetRegionFilterBypass() {
     return g_skipNavRegionFiltering;
 }
+
+#if SHENMUE_IS_S1
+int32_t NAV_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_S1
+int32_t NAV_ReturnOne_0() {
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_S1
+void NAV_NoOp_0() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void NAV_NoOp_1() {
+}
+#endif
 #endif
 
 #endif

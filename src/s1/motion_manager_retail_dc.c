@@ -242,4 +242,9 @@ void SetupTransformMatrixForMotionTask(
     }
 }
 
+#if SHENMUE_IS_S1
+void MOTM_NoOp_1(void) {
+}
+#endif
+
 #endif

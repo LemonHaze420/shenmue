@@ -115,4 +115,9 @@ void bupHotPlugTaskStart() {
     }
 }
 
+#if SHENMUE_IS_S1
+void BUP_NoOp_0() {
+}
+#endif
+
 #endif

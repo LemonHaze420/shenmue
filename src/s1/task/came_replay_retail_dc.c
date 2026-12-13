@@ -136,6 +136,11 @@ static void CAME_UpdateTwoCharacterReplay() {
     CAME_SetTargetPosition(&g_twoCharacterReplayTarget);
 }
 
+#if SHENMUE_IS_S1
+void CAME_NoOp_0() {
+}
+#endif
+
 void CAME_ReservedParameter(float unused) {
 }
 

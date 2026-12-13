@@ -53,6 +53,11 @@ int32_t MOTN_TestRawRootVisibility(MotionInformationPrefix *motion, MotionRawFra
     return 0;
 }
 
+#if SHENMUE_IS_DEMO
+void MOTN_NoOp_7(void) {
+}
+#endif
+
 void MOTN_ApplyRawRootTransform(MotionInformationPrefix *motion, SHEN_CONST MotionRawFrameContext *context, MotionNodeRuntime *node) {
     njUnitMatrix(nullptr);
     njTranslate(nullptr, motion->rootReferencePosition.x, motion->rootReferencePosition.y, motion->rootReferencePosition.z);

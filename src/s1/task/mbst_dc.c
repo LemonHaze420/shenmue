@@ -9,6 +9,13 @@
 #include "s1/task/char_dc.h"
 #include <mathf.h>
 
+#if SHENMUE_IS_S1
+void MOTF_DrainInvalidatedRanges(void);
+void MBST_DrainInvalidatedRanges(void) {
+    MOTF_DrainInvalidatedRanges();
+}
+#endif
+
 Task *MBST_Init(int16_t queue) {
     int16_t level = queue;
 #if MATCHING

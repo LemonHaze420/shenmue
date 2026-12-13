@@ -21,6 +21,16 @@ void MEMO_CommitNextPage() {
     MEMO_UpdateModelTextures(g_notebookModelWork.draw.model, g_notebookModelTextures, g_notebookTextureCount, g_notebookStripTextures);
 }
 
+#if SHENMUE_IS_DEMO
+void MEMO_NoOp_0() {
+}
+#endif
+
+#if SHENMUE_IS_DEMO
+void MEMO_NoOp_1() {
+}
+#endif
+
 void MEMO_PreparePreviousPage() {
     const int32_t previous = ((int16_t)(g_notebookPageTurnCount)) - 1;
     MEMO_RenderPageText(((uint16_t)(previous < 0 ? 0 : previous)));

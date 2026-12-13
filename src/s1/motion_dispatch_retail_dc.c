@@ -393,7 +393,7 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
 
 static void MOTI_ApplyMoveRequestRate(MotionInformationWork *motion, CharacterMoveRequestWork *work) {
     motion->rootAngleFlags |= 0x800000U;
-    if (work->playbackRate < 0.099999995f || work->playbackRate > 10.0f)
+    if (0.099999995f > work->playbackRate || work->playbackRate > 10.0f)
         work->playbackRate = 1.0f;
     motion->playbackRate = work->playbackRate;
 }
@@ -734,6 +734,12 @@ void SetupAnimationSequence(Character *character, MotionSequenceWork *sequence) 
     motion->rootTransformBlend = 0.5f;
 }
 
+#if SHENMUE_IS_S1
+void MOTN_RequestSecondaryMotionStop_Wrapper(MotionInformationPrefix *motion) {
+    MOTN_RequestSecondaryMotionStop(motion);
+}
+#endif
+
 void ManageMotionAnimations(Character *character) {
     MotionSequenceWork *sequence;
     CharacterMoveRequestWork *work;
@@ -832,6 +838,12 @@ bool charaIsActiveMode(Character *character, int32_t mode) {
     return 1;
 }
 
+#if SHENMUE_IS_S1
+bool charaIsActiveModeDefault(Character *character) {
+    return charaIsActiveMode(character, 0);
+}
+#endif
+
 void MotionSequence_NoOp(Character *unused0, void *unused1) {
 }
 
@@ -884,6 +896,11 @@ bool WMPT_IsActive(Character *character) {
         active = false;
     return active;
 }
+
+#if SHENMUE_IS_S1
+void WMPT_NoOp_0(void) {
+}
+#endif
 
 void freeTalkConv_SetMoveAndFacingConstraint(Character *character, const Vector3 *target, int32_t yaw, int32_t animationFlags, float startFrame,
     float playbackRate, float distance, int32_t forceAnimation) {

@@ -511,3 +511,8 @@ void HLib_UnpauseTaskEnqueue() {
     g_TaskInfo.pCurrentNextInQueue->next = g_TaskInfo.pCurrentNextInQueueNextTask;
 }
 
+#if SHENMUE_IS_S1
+void HLib_NoOp_1() {
+}
+#endif
+

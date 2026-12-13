@@ -69,4 +69,9 @@ void vfSetStageObjectVelocity(int32_t index, float x, float y, float z) {
     g_vfStageObjectsByIndex[index]->u8.velocity.z = z;
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void VF_NoOp_31() {
+}
+#endif
+
 #endif

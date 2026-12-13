@@ -190,4 +190,9 @@ void GAME_StageCharacterNode(Character *character, int32_t kind, const Vector3 *
         GAME_StageNode(work, kind, position, opacity, scale);
 }
 
+extern uint32_t g_qtePrngSeed;
+void GAME_SetQtePrngSeed(uint32_t value) {
+    g_qtePrngSeed = value;
+}
+
 #endif

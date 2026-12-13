@@ -889,6 +889,17 @@ const uint16_t *GetNotebookLineData(int32_t index) {
     return flags + index * kNotebookFlagRecordWords;
 }
 
+#if SHENMUE_IS_S1
+int32_t GetLoadedSubtitleLanguage_Wrapper() {
+    return GetLoadedSubtitleLanguage();
+}
+#endif
+
+#if SHENMUE_IS_S1
+void CVWK_NoOp_0() {
+}
+#endif
+
 void Notebook_DrawTextLine(SHEN_BYTE *destination, const char *text, int16_t width, uint16_t colour, int32_t language) {
     SHEN_CONST WindFontStorage *font;
     const uint8_t *cursor;

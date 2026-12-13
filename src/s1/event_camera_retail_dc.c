@@ -573,4 +573,9 @@ uint32_t EventCam_Spline_ReadFCVKey(int32_t index, Character *eyeOwner, Characte
     return result;
 }
 
+#if SHENMUE_IS_S1
+void EventCam_NoOp_0() {
+}
+#endif
+
 #endif

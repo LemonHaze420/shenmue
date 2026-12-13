@@ -1622,4 +1622,9 @@ void vfPlayActorSound(uint32_t command, VFActor *actor) {
         SNDWrapper(command, 5U, actor->character);
 }
 
+#if SHENMUE_IS_S1
+void VF_NoOp_0() {
+}
+#endif
+
 #endif

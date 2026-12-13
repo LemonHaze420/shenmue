@@ -6,6 +6,12 @@
 #include <mathf.h>
 #include <private.h>
 
+#if SHENMUE_IS_S1
+int32_t COLS_ReturnZero_0(void) {
+    return 0;
+}
+#endif
+
 void COLS_BuildStripParallelogram(const CollisionQueryLine *line, CollisionParallelogram *box) {
     const float *in = &line->end.x;
     float *out = (float *)(box + 1);
@@ -259,6 +265,21 @@ int32_t COLS_TestParallelogramPoint(const void *first, const void *second) {
     }
     return !(firstSide < 0.0f || firstSide > area || secondSide < 0.0f || secondSide > area);
 }
+
+#if SHENMUE_IS_S1
+void COLS_NoOp_0(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void COLS_NoOp_1(void) {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void COLS_NoOp_2(void) {
+}
+#endif
 
 int32_t COLS_TestPolygonLine(const void *first, const void *second) {
     const CollisionQueryLine *line;

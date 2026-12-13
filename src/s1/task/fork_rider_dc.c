@@ -695,6 +695,12 @@ void VEHI_UpdateRollPhase(Mt5Object *model, int32_t *phase, float diameter, floa
 
 #if SHENMUE_IS_S1
 
+#if SHENMUE_IS_S1
+void VEHI_SetVehicleStayMountedOnStop(int32_t value) {
+    g_vehicleStayMountedOnStop = value;
+}
+#endif
+
 int32_t FBGG_GetCameraFollowAngle() {
     return g_motnCameraFollowAngle;
 }
@@ -1399,6 +1405,11 @@ int32_t vehiGetShadowTransform(Character *character, Vector3 *position, Vector3i
     }
     return 0;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void VEHI_NoOp_0() {
+}
+#endif
 
 #endif
 

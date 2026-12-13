@@ -177,6 +177,11 @@ float GetMnrBProgress(const MobjCycle *cycle, int32_t kind) {
     return progress;
 }
 
+#if SHENMUE_IS_S1
+void KDAN_NoOp_0() {
+}
+#endif
+
 void KDAN_RemoveOccupancy(int32_t guideEntryId, shen_name characterId) {
     KaidanOccupancyEntry *entry;
     KaidanOccupancyEntry *other;

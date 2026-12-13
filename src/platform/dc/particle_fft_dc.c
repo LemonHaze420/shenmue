@@ -51,6 +51,11 @@ void FftReverse16(Vector2 *values) {
     }
 }
 
+#if SHENMUE_IS_DEMO
+void PARTICLE_NoOp_0(void) {
+}
+#endif
+
 void FftInverseHalves(Vector2 *values, int32_t logSize) {
     const int16_t quarter = (int16_t)((int16_t)(1 << logSize) >> 2);
     int16_t index = 0;

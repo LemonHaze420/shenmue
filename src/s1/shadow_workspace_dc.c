@@ -58,12 +58,27 @@ void SetupShadowVB(void *scratch, const MoveShadowSettings *settings) {
     InitializeShadowVolumeStripContexts();
 }
 
+#if SHENMUE_IS_DEMO
+void SHADOW_NoOp_2(void) {
+}
+#endif
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SHADOW_NoOp_0(void) {
+}
+#endif
+
 void InitializeShadowVolumeStripContexts(void) {
     g_shadowVolumeStripContext[0] = 0x81000000;
     g_shadowVolumeStripContext[1] = 0;
     g_shadowVolumeLastStripContext[0] = 0x81000040;
     g_shadowVolumeLastStripContext[1] = 0x20000000;
 }
+
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SHADOW_NoOp_1(void) {
+}
+#endif
 
 void RelocateShadowCasters(ShadowCaster *caster, SHEN_BYTE *base) {
     for (;;) {

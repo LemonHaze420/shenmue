@@ -477,6 +477,21 @@ uint32_t TMEXUtilities(uint32_t mode) {
     return 1;
 }
 
+#if SHENMUE_IS_S1
+void TMEX_NoOp_0() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void TMEX_NoOp_1() {
+}
+#endif
+
+#if SHENMUE_IS_S1
+void TMEX_NoOp_2() {
+}
+#endif
+
 int32_t TMEX_GetResult() {
     return ((int8_t)(g_tmex_val));
 }

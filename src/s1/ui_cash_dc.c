@@ -450,6 +450,11 @@ static void DrawCashSelector(void *param) {
         AdjustScreenSpaceWithParams_0(&g_cashCancelLabel, 0);
 }
 
+#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC)
+void UI_NoOp_1() {
+}
+#endif
+
 void UI_ICMoCallback(TaskData *taskData) {
     RefreshBatteryLifeForCassettes();
     switch (g_cashOverlayState) {

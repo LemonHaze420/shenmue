@@ -30,6 +30,11 @@ void DSWK_GetSettingsFlags(ScenarioContext *context, void *param) {
     SCEN_WriteAccumulatorWord(context, GetAreaJumpEnabled());
 }
 
+#if SHENMUE_IS_S1
+void DSWK_NoOp_0() {
+}
+#endif
+
 int32_t DSWK_RequestDoor(DSWK_t *work, uint32_t actorId, int32_t door, int32_t variant, int32_t *candidate) {
     *candidate = -1;
     if (door >= 0) {
@@ -651,6 +656,12 @@ void DSWK_ComputeApproachForMetric(const MapObjectRecord *record, const DoorReso
     output->z = SHEN_FMA(side, CosFixed(yaw), output->z);
 }
 
+#if SHENMUE_IS_S1
+void DSWK_ResetCandidates_Wrapper(DSWK_t *work) {
+    DSWK_ResetCandidates(work);
+}
+#endif
+
 void DSWK_PublishCandidates(DSWK_t *work) {
     int32_t index;
     int32_t assigned;
@@ -925,17 +936,17 @@ int32_t DSWK_BeginNearestDoorRequest(uint32_t actorId, const Vector3 *position, 
 int32_t DSWK_FindNearestDoorEntry(const DSWK_t *work, const Vector3 *position) {
     int32_t index;
     int32_t selected = -1;
-    float nearest = 99999.0f;
     const MapObjectRecord *records = work->map_object_records;
+    float nearest = 99999.0f;
     const int32_t count = work->numEntries;
     const DSWKDoorEntry *entry = work->doorEntries;
     for (index = 0; index < count; ++index, ++entry) {
         if (entry->slot != -1) {
             const int32_t mapIndex = DSWK_FindMapObject(work, index, 2);
             const float distance = CalculateDistanceSquaredBetweenPoints(&records[mapIndex].pos, position);
-            if (distance < nearest) {
-                selected = index;
+            if (nearest > distance) {
                 nearest = distance;
+                selected = index;
             }
         }
     }
