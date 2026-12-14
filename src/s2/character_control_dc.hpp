@@ -11,7 +11,7 @@ using ::shenmue::shen_name;
 #define CHARACTER_CONTROL shen_name(SHEN_NAME4('C', 'C', 'M', '_'))
 #define MODEL_FIGURE_POSE shen_name(SHEN_NAME4('F', 'I', 'G', 'P'))
 static const std::uint32_t figurePoseDataSize = 0x38;
-static const char *const characterCollisionTokens[] = {"Level", "Adjust", "Contact", "Size", "Weight", 0};
+extern "C" const char *characterCollisionTokens[6];
 typedef std::uint32_t CharacterControlModelFlags;
 enum {
     CCMF_UpdateHeight = 1,

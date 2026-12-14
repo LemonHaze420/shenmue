@@ -82,6 +82,9 @@ typedef char AdviceLayoutCheck3[(offsetof(AdviceButton, line) == 3) ? 1 : -1];
 static const std::uint16_t adviceButtonIcons[10] = {768, 774, 772, 773, 776, 777, 778, 779, 2049, 0};
 static const std::uint32_t adviceButtonColours[10] = {0xff0f0f0fU, 0xff0f0f0fU, 0xbf000000U, 0xbf000000U, 0xff3f0000U,
     0xff00003fU, 0xff3f3f00U, 0xff003f00U, 0xff0f0f0fU, 0xff0f0f0fU};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001
+extern "C" const char *adviceMessages[];
+#else
 static const char *const adviceMessages[19] = {
     "\xa1\xda\xc5\xb4\xba\xbd\xbe\xb8\xa4\xce\xc3\xa3\xbf\xcd\xa1\xdb\x09\x33\x5e\x53\xcc\xe1\xa4\xeb\x30\x30\xa5\xd0"
     "\xa5\xc8\xa5\xeb\xc3\xe6\xa4\xcb\xa1\xa2\xa3\xd1\xa3\xd4\xa3\xc5\xa4\xac\xc8\xaf\xc0\xb8\xa4\xb7\xa4\xde\xa4\xb9"
@@ -211,6 +214,7 @@ static const char *const adviceMessages[19] = {
     "\xa4\xaf\xc6\xc9\xa4\xdf\xbc\xe8\xa4\xc3\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3\x30\x30\xa1\xa1\x5e\x43"
     "\xca\xfd\xb8\xfe\xa1\xa1\xa1\xa1\xa5\xd1\xa5\xf3\xa5\xc1\x5e\x58\x30",
 };
+#endif
 void Queue_ADV_CtrlAdvice();
 void AssignAdviceControlMode(AdviceControlMode mode);
 void QueueFightAdviceControl(std::uint8_t mode);

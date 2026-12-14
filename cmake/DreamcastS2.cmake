@@ -172,9 +172,7 @@ add_library(shenmue2_dc_core STATIC
   src/s2/motion_registry_dc.cpp src/s1/motion_file_dc.cpp src/s2/map_chunk.cpp src/s2/npc_data_dc.cpp src/s2/lighting.cpp src/s2/aica_dma_dc.cpp src/s2/legacy_sprite.cpp src/s2/load_title_dc.cpp src/s2/load_title_draw_dc.cpp src/s2/legacy_sprite_slot.cpp src/s2/conversation.cpp src/platform/dc/audio.cpp src/platform/dc/aica.cpp src/platform/dc/aica_stream.cpp src/platform/dc/runtime_arithmetic.cpp
   src/s2/load_title.cpp
   src/platform/dc/sdk.cpp src/platform/dc/cache.cpp src/platform/dc/matrix.S src/platform/dc/package.cpp src/platform/dc/screen.cpp src/common/matrix_stack.cpp src/common/math.cpp)
-if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
-  target_sources(shenmue2_dc_core PRIVATE src/s2/load_title_data_dc.c)
-endif()
+target_sources(shenmue2_dc_core PRIVATE src/s2/load_title_data_dc.c)
 if(SHENMUE_DC_TARGET STREQUAL "S2_JP_1001" OR SHENMUE_DC_TARGET STREQUAL "S2_US")
   target_sources(shenmue2_dc_core PRIVATE src/s2/memo_data_dc.c)
 endif()
@@ -196,13 +194,17 @@ endif()
 target_sources(shenmue2_dc_core PRIVATE
   src/platform/dc/particles.cpp src/platform/dc/particle_simulation.cpp src/s2/navi.cpp src/s2/fight_dialogue.cpp
   src/s2/battle_qte_sprites.cpp src/s2/battle_qte.cpp src/s2/extra_telop.cpp src/s2/fight_object_motion.cpp src/s2/fight_main.cpp src/s2/fight_motion.cpp src/s2/fight_collision.cpp src/s2/help.cpp src/s2/player_input.cpp src/s2/maze.cpp
-  src/s2/help_labels_dc.c src/s2/help_text_dc.c src/s2/fight_dialogue_data_dc.c src/s2/inventory_items_dc.c
+  src/s2/help_labels_dc.c src/s2/help_text_dc.c src/s2/fight_dialogue_data_dc.c src/s2/inventory_items_dc.c src/s2/model_image_tokens_dc.c src/s2/advice_messages_dc.c src/s2/moves_scroll_data_dc.c src/s2/warning_messages_dc.c src/s2/fight_style_names_dc.c src/s2/title_sprite_data_dc.c src/s2/memo_dictionary_dc.c src/s2/easy_option_data_dc.c src/s2/character_tokens_dc.c src/s2/extra_telop_data_dc.c src/s2/shadow_model_tokens_dc.c src/s2/character_control_tokens_dc.c src/s2/character_node_tokens_dc.c src/s2/elevator_sources_dc.c src/s2/hdgm_sprite_files_dc.c src/s2/fight_instructions_dc.c
   src/s2/npc_package.cpp src/s2/npc_package_schedule.cpp src/s2/npc_package_simulation.cpp src/s2/npc_package_transition.cpp
   src/s2/player_companions.cpp src/s2/player_movement.cpp src/s2/player_held.cpp src/s2/player_placement.cpp src/s2/player_collision.cpp
   src/s2/title_save_draw_dc.cpp src/s2/date_time.cpp src/s2/memo.cpp src/s2/navigation.cpp src/s2/pawn.cpp src/s2/pawn_shop.cpp
   src/s2/moves_scroll.cpp src/s2/item_wf.cpp src/s1/task/effe_draw_packets_dc.cpp
   src/platform/dc/particle_fft.cpp src/platform/dc/particle_effects.cpp
   src/platform/dc/particle_renderer.cpp src/platform/dc/particle_packets.cpp)
+set_property(SOURCE src/s2/model_image_tokens_dc.c src/s2/moves_scroll_data_dc.c src/s2/easy_option_data_dc.c src/s2/fight_instructions_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
+if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+    set_property(SOURCE src/s2/character_tokens_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
+endif()
 
 target_include_directories(shenmue2_dc_core PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_include_directories(shenmue2_dc_core PRIVATE "${_dc_zlib_dir}")

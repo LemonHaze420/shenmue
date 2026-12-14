@@ -21,6 +21,9 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 std::int32_t GetSaveScreenLanguage();
 void DrawMainIconOverlay(std::uint32_t colour, float depth);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" const char *hdgmSpriteFiles[18];
+#else
 static const char *const hdgmSpriteFiles[18] = {
     "TNPUSH_A.SPR",
     "TNPUSH_A.SPR",
@@ -41,6 +44,7 @@ static const char *const hdgmSpriteFiles[18] = {
     "TNCNGBYE.SPR",
     "TNCNGBYE.SPR",
 };
+#endif
 
 std::int32_t g_hdgmTextures[4];
 std::int32_t g_hdgmActive;

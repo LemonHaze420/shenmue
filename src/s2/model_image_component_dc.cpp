@@ -54,10 +54,6 @@ std::int32_t modelImageReadCount, modelImageReadStride;
 
 namespace {
 
-const char modelCharacterDirectoryFormat[] = "scene/%02d/model/chara";
-const char modelSceneDirectoryFormat[] = "scene/%02d/%c%c%c%c";
-const char modelHandDirectoryFormat[] = "scene/%02d/model/hand";
-
 inline void RemoveImageString(ModelManagerTaskData *manager, char *value) {
     const std::size_t bytes = std::strlen(value) + 1;
     char *const next = value + bytes;
@@ -781,9 +777,9 @@ void AssignCharacterTableImage(Character *character, HLib::Task *manager, const 
                     step = 1.0f;
                 break;
             case 3:
-                if (!CompareCharacterTableTokens(record.arguments[0].value.string, "NONE"))
+                if (!CompareCharacterTableTokens(record.arguments[0].value.string, modelImageModeNone))
                     mode = 0;
-                else if (!CompareCharacterTableTokens(record.arguments[0].value.string, "REPEAT"))
+                else if (!CompareCharacterTableTokens(record.arguments[0].value.string, modelImageModeRepeat))
                     mode = 1;
                 else
                     mode = 2;

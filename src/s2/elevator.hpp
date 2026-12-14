@@ -79,7 +79,7 @@ void DrawElevatorNode(MT7Node *root, std::int32_t id);
 void DrawElevator(void *parameter);
 std::int32_t UpdateElevatorDoor(ElevatorTaskPayload *payload);
 void ElevatorTaskCallback(void *parameter);
-extern ElevatorModelSource g_elevatorModelSources[3];
+extern "C" ElevatorModelSource g_elevatorModelSources[3];
 extern ElevatorTaskPayload *g_elevatorRegistry[8];
 void PublishElevatorTransforms(ElevatorTaskPayload *payload);
 void UpdateAllElevatorTransforms();

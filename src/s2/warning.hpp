@@ -17,6 +17,9 @@ static const char WARNING_DIGITS[10] = {'0', '1', '2', '3', '4', '5', '6', '7', 
 #else
 static const char WARNING_DIGITS[8] = {'\xa3', '\xb0', '\xa3', '\xb1', '\xa3', '\xb2', '\xa3', '\xb3'};
 #endif
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
+extern "C" const char *WARNING_MESSAGES[];
+#else
 static const char *const WARNING_MESSAGES[19] = {
     "\x30\x30\x31\xa1\xda\xa5\xb7\xa5\xa7\xa5\xf3\xa5\xe0\xa1\xbc\xad\xb6\xa1\xdb\xa4\xc7\xcd\xb7\xa4\xf3\xa4\xc7\xc4"
     "\xba\xa4\xaf\xa4\xbf\xa4\xe1\xa4\xcb\xa4\xcf\xa1\xa2\x30\xba\xc7\xc4\xe3\xa1\xd6\xa1\xa1\xa1\xa1\xa5\xd6\xa5\xed"
@@ -93,6 +96,7 @@ static const char *const WARNING_MESSAGES[19] = {
     "\xaa\xce\xbb\xa4\xb7\xa4\xde\xa4\xb7\xa4\xbf\xa1\xa3\x30\xa5\xbb\xa1\xbc\xa5\xd6\xa4\xb7\xa4\xde\xa4\xb9\xa4\xab"
     "\xa1\xa9\x32\x30",
 };
+#endif
 void WRN_CtrlWarning_Enqueue();
 void WRN_SetWarning(std::int32_t warning, std::int32_t value);
 static const std::size_t WARNING_TEXT_SLOTS = 21;

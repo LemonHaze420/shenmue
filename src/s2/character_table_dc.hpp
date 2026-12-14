@@ -73,19 +73,12 @@ SHENMUE_CHARACTER_TABLE_LAYOUT(offsetof(CharacterEntryOverride, node) == 0x190);
 #define SHENMUE_CHARACTER_TOKEN_INIT =
 #define SHENMUE_CHARACTER_TOKEN_NULL 0
 
-SHENMUE_CHARACTER_TOKENS characterTableTokens[] SHENMUE_CHARACTER_TOKEN_INIT {"Character", "DefImage", "LocalPos", "PreLoad", SHENMUE_CHARACTER_TOKEN_NULL};
-SHENMUE_CHARACTER_TOKENS characterNodeTokens[] SHENMUE_CHARACTER_TOKEN_INIT {"Position", "Angle", "Layer", "Local", "HasColi", SHENMUE_CHARACTER_TOKEN_NULL};
-SHENMUE_CHARACTER_TOKENS characterEntryTokens[] SHENMUE_CHARACTER_TOKEN_INIT {"Flags", "Image", "Group", SHENMUE_CHARACTER_TOKEN_NULL};
-SHENMUE_CHARACTER_TOKENS characterComponentTokens[] SHENMUE_CHARACTER_TOKEN_INIT {
-    "Player", "Image", "Entry", "Flags", "Coli", "Human", "Object", "Party", "Face", "Hand", "Item",
-    "Range", "ColiOff", "LineWalk", "ForkLift", "MotClip", "Shadow", "ShadowOff", "Book", "KeysRing", "Fight", "Group", "MotOnly", "CasetteDeck", "CasetteTape",
-    "Handcuffs", "Cloth", "TinyMot", "Tel", "Step", "Walk3D", "CommonMotionWork", "FootMark", "RefBoard", "Osage", "Knife", "TParty", "Trans", "Vehicle",
-    "Bone", "DummyChara", "Bicycle", "Patrol", "Vender", "LowQuality", "DesignOK", "Clock", "ProjectionTrans", "TailLamp", "TinyGame", "Calendar",
-    "CutMvShadow", "ObjBlur", "ForceTrans",
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    "ColiOn",
-#endif
-    SHENMUE_CHARACTER_TOKEN_NULL};
+extern "C" {
+extern const char *characterNodeTokens[6];
+extern const char *characterEntryTokens[4];
+extern const char *characterComponentTokens[];
+extern const char *characterTableTokens[5];
+}
 
 #undef SHENMUE_CHARACTER_TOKENS
 #undef SHENMUE_CHARACTER_TOKEN_INIT

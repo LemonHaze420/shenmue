@@ -98,6 +98,8 @@ void DrawCharacterShadowShape(MT7Node *model, ShadowShapeNode *shape);
 static const char *shadowModelTokens[] = {
 #include "s2/shadow_model_tokens.inc"
 };
+#else
+extern "C" const char *shadowModelTokens[7];
 #endif
 extern ShadowShapeNode *g_shadowChestShape, *g_shadowArmShape;
 extern ShadowDrawParameters g_shadowDrawParameters;

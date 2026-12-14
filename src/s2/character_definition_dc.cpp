@@ -138,20 +138,15 @@ bool ApplyCharacterEntryOverride(CharacterEntryOverride *state, const CharacterT
     return true;
 }
 
-static const char clothOff[] = "OFF";
-static const char leftHandModel[] = "RYO_TL.MT7";
-static const char rightHandModel[] = "RYO_TR.MT7";
-static const char noMotionClip[] = "NONE";
-static const char lowPriority[] = "LOW";
-static const char highPriority[] = "HIGH";
-static const char displayFlag[] = "DISP";
-static const char killFlag[] = "KILL";
-static const char mapEventFlag[] = "MAPEV";
-static const char noMapEventFlag[] = "NOMAPEV";
-static const char noClipperFlag[] = "NOCLIPPER";
-static const char noImageModuleFlag[] = "NOIMGMODULE";
-static const char sleepFlag[] = "SLEEP";
-static const char notMirroredFlag[] = "NOTMIRRORED";
+extern "C" {
+extern const char clothOff[4], leftHandModel[11], rightHandModel[11], lowPriority[4], highPriority[5];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const char noMotionClip[5];
+#else
+extern const char characterBlurModel[10];
+#endif
+extern const char displayFlag[5], killFlag[5], mapEventFlag[6], noMapEventFlag[8], noClipperFlag[10], noImageModuleFlag[12], sleepFlag[6], notMirroredFlag[12];
+}
 
 // @verified - d
 void ApplyCharacterTableFlags(Character *character, const CharacterTableArgument *arguments, std::int32_t count) {
@@ -320,8 +315,7 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const MapControlData *const mapControl = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
             if (scenGetCharaName(mapControl->scenarioTask, character) == SHEN_NAME4('R', 'Y', 'O', '_')) {
-                static const char blurModel[] = "RYO_B.MT7";
-                SetBlurModel(character, blurModel, 1.0f);
+                SetBlurModel(character, characterBlurModel, 1.0f);
             } else
 #endif
             if (components[CC_Fight].source) {

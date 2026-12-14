@@ -88,11 +88,7 @@ constexpr
 
 // g_stLoadTitleTable (area plus optional entry digits to title label) and
 // g_SCENMapRegions (sub-area rectangles, circles and height bands).
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-const LoadTitleEntry loadTitleEntries[280] = {
-#include "s2/load_title_entries.inl"
-};
-#elif !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 constexpr std::array<LoadTitleEntry, 297> loadTitleEntries{{
 #include "s2/load_title_entries.inl"
 }};

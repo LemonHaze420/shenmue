@@ -18,39 +18,7 @@ struct TempTextureDefinition {
 typedef char TitleSpriteLayoutCheck1[(sizeof(TempTextureDefinition) == 8) ? 1 : -1];
 #define TITLE_COMMON_TEMP_TASK SHEN_NAME(TEMP)
 #define TITLE_SPRITE_FILE SHEN_NAME(TSSS)
-static const TempTextureDefinition tempTextureDefinitions[38] = {
-    {"TCOMMON.GZ", 2},
-    {"VM_T.GZ", 2},
-    {"TFSEL.GZ", 2},
-    {"ABG01", 2},
-    {"ABG02", 2},
-    {"A01", 2},
-    {"A02", 2},
-    {"A03", 2},
-    {"A04", 2},
-    {"A05", 2},
-    {"A06", 2},
-    {"A07", 2},
-    {"A08", 2},
-    {"A09", 2},
-    {"A10", 2},
-    {"A11", 2},
-    {"A12", 2},
-    {"A26", 2},
-    {"A27", 2},
-    {"A28", 2},
-    {"A30", 2},
-    {"A31", 2},
-    {"A32", 2},
-    {"A33", 2},
-    {"A34", 2},
-    {"A35", 2},
-    {"A36", 2},
-    {"A38", 2},
-    {"A39", 2},
-    {"A40", 2},
-    {"A41", 2},
-};
+extern "C" const TempTextureDefinition tempTextureDefinitions[38];
 static const std::uint16_t titleCommonTempRectangles[8] = {0, 0, 255, 128, 0, 128, 255, 128};
 static const std::uint16_t titleFileSelectRectangles[160] = {112, 176, 16, 32, 128, 176, 16, 32, 144, 176, 16, 32, 160, 176, 16, 32, 176, 176, 16, 32, 192, 176,
     16, 32, 208, 176, 16, 32, 224, 176, 16, 32, 240, 176, 16, 32, 256, 176, 16, 32, 272, 176, 16, 32, 288, 176, 16, 32, 304, 176, 16, 32, 112, 208, 50, 25, 162,

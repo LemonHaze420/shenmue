@@ -19,9 +19,6 @@ namespace s2 {
 
 #define MEMORY_HIMG (::shenmue::shen_name(SHEN_NAME4('H', 'I', 'M', 'G')))
 enum ModelImageEntryFlag { MIEF_InUse = 1, MIEF_SelectionDirty = 2 };
-SHENMUE_IMAGE_COMPONENT_STRINGS modelImageAnimationTokens[] SHENMUE_IMAGE_COMPONENT_INITIALIZER{"Num", "Loop", "Wait", "Kind", SHENMUE_IMAGE_COMPONENT_NULL};
-SHENMUE_IMAGE_COMPONENT_STRINGS modelRigNames[] SHENMUE_IMAGE_COMPONENT_INITIALIZER{
-    "AKI", "BIG", "CHA", "DEB", "KKO", "GEN", "IWA", "JIJ", "KOD", "KOK", "OHS", "REN", "SYP", "YKI", "YUA", "SIN", "CAT", "YAG", "DOG", "PNW", "KCT"};
 struct ImageModuleComponent {
     HLib::Task *manager;
     ModelManagerEntry **entries;

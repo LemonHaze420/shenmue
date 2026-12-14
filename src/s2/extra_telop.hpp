@@ -15,6 +15,7 @@ struct ExtraTelopDefinition {
     const char *text, *spriteName;
     std::int16_t glyphSize;
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const ExtraTelopDefinition extraTelopDefinitions[7] = {
     {"\263\260\314\347\304\272\311\252", "GAIMON.SPR", 128},
     {"\304\260\322\246", "CHOUKEI.SPR", 128},
@@ -22,6 +23,9 @@ static const ExtraTelopDefinition extraTelopDefinitions[7] = {
     {"\265\301", "BTK_GI.SPR", 256}, {"\262\374", "BTK_KAI.SPR", 256},
     {"\270\371", "BTK_KOU.SPR", 256}, {"\303\300", "BTK_TAN.SPR", 256}
 };
+#else
+extern "C" ExtraTelopDefinition extraTelopDefinitions[13];
+#endif
 struct ExtraTelopGlyph {
     std::uint32_t retained00;
     float x, y, scaleX, scaleY;

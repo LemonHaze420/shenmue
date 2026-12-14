@@ -337,9 +337,6 @@ void CaptureElevatorPersistentState(std::int8_t *output) {
 }
 #endif
 
-ElevatorModelSource g_elevatorModelSources[3] = {{0, "ELVTTOUG.MT7", {1.0f, 1.1799999475479126f, 0.10999999940395355f}, -32768, 0, 0x4445, 0.5f, 31857.0f},
-    {0, "ELVTTUEG.MT7", {0.0f, 2.4700000286102295f, 0.10000000149011612f}, -32768, 0, 0, 0.0f, 0.0f},
-    {0, "ELVTMKNG.MT7", {0.0f, 2.2300000190734863f, 0.11999999731779099f}, -32768, 0, 0x5545, 1.0f, 31857.0f}};
 
 #endif
 

@@ -174,10 +174,7 @@ void vfSetTargetActor(FightRuntimePrefix *game, std::uint8_t index, std::uint8_t
 void vfResolvePairInteraction(FightActorRuntimePrefix *actor);
 void vfInitializeSlotPhaseConfigurations(FightActorRuntimePrefix *actor);
 void SelectFightPhase(std::uint8_t *phase);
-static const char *const fightStyleNames[49] = {"RYOU", "DEKU", "ZAKO1", "ZAKO2", "ZAKO3", "ZAKO4", "ZAKO5", "REN", "TOGYU", "KENMN", "YUAN", "SAM", "RALY",
-    "MASTR", "BEAR", "SYUEI", "DNJYU", "PUNK", "FOUT", "SYOUK", "CHOU", "KOU1", "ENOKI", "JEFRY", "WOLF", "SARAH", "LAU", "MSUMO", "MNKEY", "RUGGR", "IHAND",
-    "ODEYE", "RINKN", "KANKI", "SFZ01", "SFZ02", "SFZ03", "SFZ04", "SFZ05", "SFZ06", "SFZ07", "SFZ08", "SFZ09", "SFZ10", "GUY", "LAU2", "DNJ2", "VSMNK",
-    "ZAKO6"};
+extern "C" const char *fightStyleNames[];
 std::int32_t GetBtlStatus(Character *character);
 std::int32_t ReadFightCharacterValue(std::uint8_t operation, Character *character);
 void EnsureLoadedFightStyle(std::uint8_t style, std::uint8_t slot);

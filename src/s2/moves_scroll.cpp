@@ -718,6 +718,15 @@ static std::int8_t initialMoveProficiency3[14] = {84, 64, 60, 64, 38, 60, 38, 54
 #endif
 static std::int8_t *initialMoveProficiencies[4] = {0, initialMoveProficiency1, initialMoveProficiency2, initialMoveProficiency3};
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
+extern "C" {
+extern NativeMoveName moveNames1[28], moveNames2[23], moveNames3[22];
+extern NativeMoveRecord moveRecords1[28], moveRecords2[23], moveRecords3[22];
+extern std::uint8_t wazamakiGroupCommands1[19][7], wazamakiGroupCommands2[17][7], wazamakiGroupCommands3[17][7];
+extern const char *moveDescriptionPhrases[32];
+extern const char *moveDescriptions1[28], *moveDescriptions2[23], *moveDescriptions3[22];
+}
+#else
 static const NativeMoveName moveNames1[28] = {
     {"\353\247\303\255", "\245\310\245\351\245\323\245\267", 0},
     {"\323\367\353\265\341\376\361\243", "\245\263\245\260\245\353\245\336\245\246\245\301", 1},
@@ -1043,6 +1052,7 @@ static const char *const moveDescriptions3[22] = {
     "\263\262\363\306\315\244\257\265\273\244\307\241\242\266\262\244\355\244\267\244\244\273\246\275\375\316\317\244\362\273\375\244\304",
     "\314\334\244\300\244\261\244\307\244\312\244\257\241\242\301\264\277\310\244\362\273\310\244\303\244\30601\265\244\307\333\244\362#\264\266\244\270"
     "\244\353\271\342\305\331\244\312\265\273\275\321"};
+#endif
 
 } // namespace
 

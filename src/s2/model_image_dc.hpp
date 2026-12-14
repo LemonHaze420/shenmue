@@ -6,6 +6,7 @@
 
 #include "s2/hlib.hpp"
 #include "s2/model_dc.hpp"
+#include "s2/model_image_tokens_dc.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -85,8 +86,6 @@ enum {
     ModelImageDefinitionCommand_Dynamic = 3,
     ModelImageDefinitionCommand_AvailExt = 4
 };
-SHENMUE_MODEL_IMAGE_STRINGS modelImageDefinitionTokens[] SHENMUE_MODEL_IMAGE_INITIALIZER{
-    "Image", "Avail", "NotAvail", "Dynamic", "Avail_Ext", SHENMUE_MODEL_IMAGE_NULL};
 MT7Model *FindPreloadedCharacterImageNullsub(const char *filename);
 void BeginModelImageFileReads();
 void QueueModelImageFileRead(MT7Model **destination, const char *directory, const char *filename);

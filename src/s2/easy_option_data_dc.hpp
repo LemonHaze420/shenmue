@@ -12,6 +12,12 @@ struct EasyOptionCaption {
 };
 typedef char EasyOptionCaptionSizeCheck[sizeof(EasyOptionCaption) == 12 ? 1 : -1];
 struct EasyOptionLabel { const char *text; std::int8_t width; };
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US)
+extern "C" {
+extern EasyOptionLabel easyOptionLabels[18];
+extern const char *easyOptionDescriptions[];
+}
+#else
 static const EasyOptionLabel easyOptionLabels[18] = {
     {"\xc0\xbc\xa4\xc8\xbb\xfa\xcb\xeb", 2},
     {"\xa5\xb5\xa5\xa6\xa5\xf3\xa5\xc9", 2},
@@ -44,6 +50,7 @@ static const char *const easyOptionDescriptions[10] = {
     "\xc1\xf6\xa4\xea\xa5\xdc\xa5\xbf\xa5\xf3\xa4\xc8\xa5\xba\xa1\xbc\xa5\xe0\xa5\xdc\xa5\xbf\xa5\xf3\xa4\xce",
     "\xb5\xa1\xc7\xbd\xa4\xf2\xc6\xfe\xa4\xec\xa4\xab\xa4\xa8\xa4\xde\xa4\xb9\xa1\xa3",
 };
+#endif
 static const EasyOptionCaption easyOptionInitialCaptions[2] = {
     {8, -1, 2, 300, 0, 0, 0},
     {0, -1, 0, 184, 280, 1, 0},

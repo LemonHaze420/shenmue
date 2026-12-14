@@ -16,12 +16,14 @@ src/s2/math.cpp
 src/s2/model_transform_dc.cpp
 src/s2/camera_state_dc.cpp
 src/s2/character_dc.cpp
+src/s2/shadow_model_tokens_dc.c
 src/s2/event_overlay.cpp
 src/s2/character_pose_dc.cpp
 src/s2/hlib.cpp
 src/s2/collision_primitives.cpp
 src/s2/hand_skin_dc.cpp
 src/s2/advice.cpp
+src/s2/advice_messages_dc.c
 src/s2/air_state_dc.cpp
 src/s2/scene_text_heap.cpp
 src/s2/map_render_profile.cpp
@@ -42,6 +44,7 @@ src/s2/cloth.cpp
 src/s2/character_control_constructor_dc.cpp
 src/s2/character_control_update_dc.cpp
 src/s2/character_control.cpp
+src/s2/character_control_tokens_dc.c
 src/s2/field_collision.cpp
 src/s2/field_depth_dc.cpp
 src/s2/legacy_hud_text.cpp
@@ -53,6 +56,7 @@ src/s2/particle_effects.cpp
 src/s2/hiki.cpp
 src/s2/hiki_model.cpp
 src/s2/elevator.cpp
+src/s2/elevator_sources_dc.c
 src/s2/event_vector_dc.cpp
 src/s2/event_character_transform_dc.cpp
 src/s2/event_character_control_dc.cpp
@@ -65,9 +69,11 @@ src/s2/lighting_geometry_dc.cpp
 src/s2/fog.cpp
 src/s2/map_load_dc.cpp
 src/s2/fight_dialogue.cpp
+src/s2/fight_instructions_dc.c
 src/s2/fight_dialogue_data_dc.c
 src/s2/weather_clip_dc.cpp
 src/s2/easy_option_state_dc.cpp
+src/s2/easy_option_data_dc.c
 src/s2/conversation.cpp
 src/s2/face_controller_dc.cpp
 src/s2/face_eyes_dc.cpp
@@ -88,6 +94,7 @@ src/s2/help.cpp
 src/s2/help_labels_dc.c
 src/s2/help_text_dc.c
 src/s2/ui_legacy_icons.cpp
+src/s2/model_image_tokens_dc.c
 src/s2/inventory_items_dc.c
 src/s2/ui_state_dc.cpp
 src/s2/legacy_collection.cpp
@@ -108,15 +115,18 @@ src/s2/lrgb_dc.cpp
 src/s2/lflt_dc.cpp
 src/s2/weather_table_dc.cpp
 src/s2/character_table_dc.cpp
+src/s2/character_node_tokens_dc.c
 src/s2/texture_dc.cpp
 src/s2/graphics_dc.cpp
 src/s2/frame_dc.cpp
 src/s2/map_characters_dc.cpp
 src/s2/map_event_character_dc.cpp
 src/s2/character_definition_dc.cpp
+src/s2/character_tokens_dc.c
 src/s2/map_chunk.cpp
 src/s2/maze.cpp
 src/s2/memo.cpp
+src/s2/memo_dictionary_dc.c
 src/s2/object_light_dc.cpp
 src/s2/telephone_cord.cpp
 src/s2/cold_archive.cpp
@@ -177,6 +187,7 @@ src/s2/area_jump_state_dc.cpp
 src/s2/debug.cpp
 src/s2/arcade_rankings_dc.cpp
 src/s2/help_sprite.cpp
+src/s2/hdgm_sprite_files_dc.c
 src/s2/system_modules_dc.cpp
 src/s2/player_config_dc.cpp
 src/s2/scenario_character_query_dc.cpp
@@ -194,6 +205,7 @@ src/s2/load_title_data_dc.c
 src/s2/load_title_draw_dc.cpp
 src/s2/colour_bar_dc.cpp
 src/s2/title_sprite_dc.cpp
+src/s2/title_sprite_data_dc.c
 src/s2/texture_cache_dc.cpp
 src/s2/texture_motion.cpp
 src/s2/calendar_dc.cpp
@@ -208,6 +220,7 @@ src/s2/screen_film.cpp
 src/s2/fight_collision.cpp
 src/s2/fight_stage.cpp
 src/s2/fight.cpp
+src/s2/fight_style_names_dc.c
 src/s2/fight_main.cpp
 src/s2/fight_motion.cpp
 src/s2/battle_qte_sprites.cpp
@@ -215,7 +228,9 @@ src/s2/fight_object_motion.cpp
 src/s2/battle_qte.cpp
 src/s2/fight_reaction.cpp
 src/s2/moves_scroll.cpp
+src/s2/moves_scroll_data_dc.c
 src/s2/extra_telop.cpp
+src/s2/extra_telop_data_dc.c
 src/s2/weather.cpp
 src/s2/weather_execution_dc.cpp
 src/s2/weather_wind_dc.cpp
@@ -334,6 +349,7 @@ src/s2/ui_credits.cpp
 src/s2/save.cpp
 src/s2/title_save_import.cpp
 src/s2/warning.cpp
+src/s2/warning_messages_dc.c
 src/s2/tree.cpp
 src/platform/dc/particles.cpp
 src/platform/dc/particle_simulation.cpp

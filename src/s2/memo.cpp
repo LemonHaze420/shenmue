@@ -1668,6 +1668,9 @@ const MT7Model *GetNullMemoPresentation(const MemoPageRenderer **pages, float *t
 
 namespace {
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
+extern "C" const char *memoTextDictionary[];
+#else
 // @verified - d
 static const char *const memoTextDictionary[] = {
     "\245\323\245\320\245\352\241\274\245\322\245\353\245\272",
@@ -1741,6 +1744,7 @@ static const char *const memoTextDictionary[] = {
     0,
     0,
 };
+#endif
 
 } // namespace
 

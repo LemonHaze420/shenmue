@@ -9228,3 +9228,6 @@ __Q37shenmue2s244_GLOBAL_.N.src_s2_particle_effects.cppstable.dropLightIndices =
 __Q27shenmue2s2.fightMotionSelectors = 0x0c256058; // type:data size:0x1c
 __Q27shenmue2s2.kAuthorDynamicTags = 0x0c2500b4; // type:data size:0x68
 __Q27shenmue2s2.inventoryItemCounts = 0x0c222bfc; // type:data size:0x18
+_WARNING_MESSAGES = 0x0c257914; // type:data size:0x4c
+_memoTextDictionary = 0x0c246200; // type:data size:0xf0
+_characterCollisionTokens = 0x0c23c884; // type:data size:0x18
