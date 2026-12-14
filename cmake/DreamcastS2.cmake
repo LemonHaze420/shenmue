@@ -196,6 +196,7 @@ endif()
 target_sources(shenmue2_dc_core PRIVATE
   src/platform/dc/particles.cpp src/platform/dc/particle_simulation.cpp src/s2/navi.cpp src/s2/fight_dialogue.cpp
   src/s2/battle_qte_sprites.cpp src/s2/battle_qte.cpp src/s2/extra_telop.cpp src/s2/fight_object_motion.cpp src/s2/fight_main.cpp src/s2/fight_motion.cpp src/s2/fight_collision.cpp src/s2/help.cpp src/s2/player_input.cpp src/s2/maze.cpp
+  src/s2/help_labels_dc.c src/s2/help_text_dc.c src/s2/fight_dialogue_data_dc.c src/s2/inventory_items_dc.c
   src/s2/npc_package.cpp src/s2/npc_package_schedule.cpp src/s2/npc_package_simulation.cpp src/s2/npc_package_transition.cpp
   src/s2/player_companions.cpp src/s2/player_movement.cpp src/s2/player_held.cpp src/s2/player_placement.cpp src/s2/player_collision.cpp
   src/s2/title_save_draw_dc.cpp src/s2/date_time.cpp src/s2/memo.cpp src/s2/navigation.cpp src/s2/pawn.cpp src/s2/pawn_shop.cpp

@@ -64,6 +64,7 @@ src/s2/lighting_geometry_dc.cpp
 src/s2/fog.cpp
 src/s2/map_load_dc.cpp
 src/s2/fight_dialogue.cpp
+src/s2/fight_dialogue_data_dc.c
 src/s2/weather_clip_dc.cpp
 src/s2/easy_option_state_dc.cpp
 src/s2/conversation.cpp
@@ -83,7 +84,10 @@ src/s2/hand_pose.cpp
 src/s2/handcuffs.cpp
 src/s2/hand_staging_dc.cpp
 src/s2/help.cpp
+src/s2/help_labels_dc.c
+src/s2/help_text_dc.c
 src/s2/ui_legacy_icons.cpp
+src/s2/inventory_items_dc.c
 src/s2/ui_state_dc.cpp
 src/s2/legacy_collection.cpp
 src/s2/gauge.cpp

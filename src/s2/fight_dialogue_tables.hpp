@@ -14,7 +14,7 @@ struct FightDialogueRecord {
 };
 typedef char FightDialogueRecordSizeCheck[sizeof(FightDialogueRecord) == 0x10 ? 1 : -1];
 typedef char FightDialogueRecordVoiceCheck[offsetof(FightDialogueRecord, voice) == 8 ? 1 : -1];
-extern FightDialogueRecord dialogueRecords[253];
+extern "C" FightDialogueRecord dialogueRecords[253];
 extern FightDialogueRecord *const dialogueBanks[4];
 struct FightDialogueCamera {
     std::uint16_t camera;

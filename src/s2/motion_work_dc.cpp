@@ -269,13 +269,13 @@ const std::uint16_t defaultMotionIds[17][6] = {
     {0xf0eaU, 0xf0f6U, 0xf001U, 0xf001U, 0xf006U, 0xf0eaU},
 };
 
-#include "s2/motion_rig_constants.inc"
+#include "s2/motion_rig_constants_dc.inc"
 
 static const char motionRigNames[17][4] = {
     "ARI", "JOY", "MEI", "BBY", "SEI", "WON", "KMN", "SAM", "RYO", "LLY", "HGN", "TGY", "CHA", "SIN", "SYE", "YUA", "ZBA"};
-static const std::uint32_t *const motionRigDefaultRecords[17] = {motionRigDefaults[0], motionRigDefaults[1], motionRigDefaults[2], motionRigDefaults[3],
-    motionRigDefaults[4], motionRigDefaults[5], motionRigDefaults[6], motionRigDefaults[7], motionRigDefaults[8], motionRigDefaults[9], motionRigDefaults[10],
-    motionRigDefaults[11], motionRigDefaults[12], motionRigDefaults[13], motionRigDefaults[14], motionRigDefaults[15], motionRigDefaults[16]};
+static const std::uint32_t *const motionRigDefaultRecords[17] = {motionRigDefaults[1], motionRigDefaults[5], motionRigDefaults[8], motionRigDefaults[2],
+    motionRigDefaults[11], motionRigDefaults[15], motionRigDefaults[6], motionRigDefaults[10], motionRigDefaults[9], motionRigDefaults[7], motionRigDefaults[4],
+    motionRigDefaults[14], motionRigDefaults[3], motionRigDefaults[12], motionRigDefaults[13], motionRigDefaults[16], motionRigDefaults[0]};
 MotionRigConstantTables g_motionConstData = {motionRigNames, motionRigDefaultRecords, motionRigDimensionTable};
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

@@ -752,6 +752,7 @@ std::int32_t moneyIconTarget;
 const std::int32_t inventoryItemCounts[6] = {42, 275, 18, 26, 26, 12};
 const std::int32_t itemTypeByThousands[10] = {0, 0, 6, 4, 1, 6, 3, 6, 2, 5};
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const InventoryItemDefinition keyItems[] = {
     {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 20, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1200, SHEN_FIELD(model) INV_NULL,
         SHEN_FIELD(label) "\301\264\302\316\245\336\245\303\245\327", SHEN_FIELD(flags) 0x2U},
@@ -1567,6 +1568,7 @@ const InventoryItemDefinition pawnItems[] = {
     {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9011, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
         SHEN_FIELD(label) "\260\302\270\253\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
 };
+#endif
 
 const InventoryItemDefinition *const itemBanks[6] = {keyItems, capsuleToys, photos, mapItems, moveItems, pawnItems};
 const std::uint16_t initialItems[] = {0, 2, 5, 1, 6, 8006, 4, 8005, 3, 20, 21, UINT16_MAX};

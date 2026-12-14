@@ -2,7 +2,7 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/help_icon_dc.hpp"
-#include "s2/help_data_dc.hpp"
+#include "s2/help_data_dc.h"
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/ui_state_dc.hpp"
 #include "s2/warning.hpp"
@@ -1742,9 +1742,9 @@ static void FormatNativeHelpText(const char *text) {
         } else if (value >= '1' && value <= '8') {
             *helpLineCursor++ = static_cast<char>(value - '0');
         } else if (value >= 'A' && value <= 'Z') {
-            FormatNativeHelpText(helpStrings[value - 'A']);
+            FormatNativeHelpText(helpMacroStrings[value - 'A']);
         } else if (value >= 'a' && value <= 'z') {
-            FormatNativeHelpText(helpStrings[value - 'a' + 26]);
+            FormatNativeHelpText(helpMacroStrings[value - 'a' + 26]);
         } else {
             *helpLineCursor++ = static_cast<char>(value);
             *helpLineCursor++ = *text++;
@@ -2036,7 +2036,7 @@ static void HelpPanelCallback(void *) {
         helpFormatColumn = 0;
         helpFormatMode = 0;
 #endif
-        const char *const *topics = helpStrings + 26;
+        const char *const *topics = helpTopicStrings;
         FormatNativeHelpText(topics[helpStringIndex]);
         while (helpLegacyRow < 20) {
             WRN_UploadWarningLine(helpLegacyRow, "");
