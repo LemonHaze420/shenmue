@@ -1,4 +1,5 @@
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -84,6 +85,13 @@ def package(args):
             "Icon=shenmue\nCategories=Game;\nTerminal=false\n", encoding="utf-8")
         shutil.copyfile(PROJECT / "LICENSE.md", appdir / "LICENSE.md")
         shutil.copyfile(PROJECT / "libs/ShenmueDK/LICENSE", appdir / "ShenmueDK-LICENSE")
+
+        if os.environ.get("CI"):
+            for path in (appdir / "usr").rglob("*"):
+                if path.is_file() and not path.is_symlink():
+                    data = path.read_bytes()
+                    if b"/home/" in data or b"/mnt/c/Users/" in data:
+                        raise ValueError(f"User profile path in {path.name}")
 
         image = Path(temp) / args.output.name
         subprocess.run(["mksquashfs", appdir, image, "-offset", str(args.runtime.stat().st_size),

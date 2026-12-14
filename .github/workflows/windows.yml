@@ -181,6 +181,70 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'PC artifact download failed' }
           ./.github/scripts/release-pc.ps1 -InputDirectory dist/pc -OutputDirectory dist -Commit $env:GITHUB_SHA -Publish
 
+  build-packages:
+    name: Build ${{ matrix.family }}
+    needs: data
+    runs-on: [self-hosted, Windows, X64, shenmue-data]
+    timeout-minutes: 120
+    env:
+      PACKAGE_DIR: release-${{ matrix.family }}-${{ github.run_id }}-${{ github.run_attempt }}
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [linux-d3t]
+    steps:
+      - name: Checkout Shenmue
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+          clean: false
+      - name: Build packages
+        shell: powershell
+        run: |
+          ./.github/scripts/build-distribution.ps1 -Family '${{ matrix.family }}' -OutputDirectory "$env:RUNNER_TEMP/$env:PACKAGE_DIR"
+      - name: Upload unsigned packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-${{ matrix.family }}
+          path: ${{ runner.temp }}/${{ env.PACKAGE_DIR }}
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  publish-packages:
+    name: Publish ${{ matrix.family }}
+    needs: build-packages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [linux-d3t]
+    concurrency:
+      group: release-${{ matrix.family }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout Shenmue
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Publish changed packages
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAMILY: ${{ matrix.family }}
+        run: |
+          gh run download $env:GITHUB_RUN_ID --name "release-$env:FAMILY" --dir dist/packages
+          if ($LASTEXITCODE) { throw 'Package download failed' }
+          ./.github/scripts/release-pc.ps1 -Family $env:FAMILY -InputDirectory dist/packages -Commit $env:GITHUB_SHA -Publish
+
   data:
     name: Tests
     needs: hangon

@@ -74,6 +74,23 @@
       }
     },
     {
+      "name": "linux-appimage",
+      "inherits": "linux-base",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "environment": {
+        "PKG_CONFIG_PATH": "$env{SHENMUE_LINUX_DEPS}/lib/pkgconfig:$env{SHENMUE_LINUX_DEPS}/share/pkgconfig"
+      },
+      "cacheVariables": {
+        "CMAKE_EXE_LINKER_FLAGS": "-s",
+        "SHEN_AUTO_TEST_ENABLED": "OFF",
+        "SHENMUE_APPIMAGE_RUNTIME": "$env{SHENMUE_LINUX_DEPS}/bin/runtime-x86_64",
+        "SHENMUE_STB_INCLUDE_DIR": "$env{SHENMUE_LINUX_DEPS}/stb",
+        "FETCHCONTENT_SOURCE_DIR_JSONCPP": "$env{SHENMUE_LINUX_DEPS}/jsoncpp",
+        "CMAKE_DISABLE_FIND_PACKAGE_jsoncpp": "ON",
+        "FETCHCONTENT_FULLY_DISCONNECTED": "ON"
+      }
+    },
+    {
       "name": "linux-s1",
       "inherits": "linux-base",
       "displayName": "Shenmue I D3T (Linux, DXVK native)",

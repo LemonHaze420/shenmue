@@ -1,4 +1,5 @@
 param(
+  [string]$Family = 'pc',
   [string]$InputDirectory = 'dist/pc',
   [string]$OutputDirectory = 'dist',
 
@@ -12,62 +13,81 @@ param(
 $ErrorActionPreference = 'Stop'
 $templates = Join-Path $PSScriptRoot '../release'
 $config = Get-Content (Join-Path $templates 'pc-packages.json') -Raw | ConvertFrom-Json
-$expected = @($config.packages.files.source)
+$titles = @{
+  'pc' = 'Shenmue PC'
+  'linux-d3t' = 'Shenmue Linux (D3T)'
+}
+if (!$titles.ContainsKey($Family)) { throw "Unknown release: $Family" }
+
+$archives = @()
+$pathsToSign = @()
+$packages = @()
+$notes = @()
+if ($Family -eq 'pc') {
+  $expected = @($config.packages.files.source)
+  $artifacts = $expected | ForEach-Object { $_.Split('/')[0] } | Select-Object -Unique
+} else {
+  $artifacts = @('.')
+  $versions = $config.versions.($Family.Split('-')[1])
+  $expected = foreach ($version in $versions) {
+    $name = $version.ToLowerInvariant()
+    $archives += Join-Path $InputDirectory "$name.AppImage"
+    "$name.AppImage"
+  }
+}
+
 $binaries = @{}
-foreach ($artifact in @(
-  $expected | ForEach-Object {
-    $_.Split('/')[0]
-  } | Select-Object -Unique
-)) {
+foreach ($artifact in $artifacts) {
   $manifest = Get-Content (Join-Path $InputDirectory "$artifact/binary-hashes.json") -Raw | ConvertFrom-Json
   if ($manifest.schema -ne 1 -or $manifest.commit -ne $Commit -or $manifest.comparisonCommit -ne '0000000') {
-    throw "Incompatible PC build manifest: $artifact"
+    throw "Incompatible build manifest: $artifact"
   }
 
   foreach ($binary in $manifest.binaries) {
     if ($binary.source -notin $expected -or
-        !$binary.source.StartsWith("$artifact/", [StringComparison]::Ordinal) -or
+        ($Family -eq 'pc' -and !$binary.source.StartsWith("$artifact/", [StringComparison]::Ordinal)) -or
         $binaries.ContainsKey($binary.source)) {
-      throw "Unexpected PC binary: $($binary.source)"
+      throw "Unexpected binary: $($binary.source)"
     }
 
     foreach ($value in $binary.comparisonSha256, $binary.unsignedSha256) {
       if (!$value -or $value.Length -ne 64 -or $value.Trim('0123456789abcdef'.ToCharArray()).Length) {
-        throw 'Invalid PC SHA-256'
+        throw 'Invalid SHA-256'
       }
     }
     $binaries.Add($binary.source, $binary)
   }
 }
 if ($binaries.Count -ne $expected.Count) {
-  throw 'Incomplete PC build manifests'
+  throw 'Incomplete build manifests'
 }
 
-& (Join-Path $PSScriptRoot 'package-pc.ps1') `
-  -InputDirectory $InputDirectory -OutputDirectory $OutputDirectory -Commit $Commit -StageOnly
-
 $files = [Collections.Generic.SortedDictionary[string, string]]::new([StringComparer]::Ordinal)
-foreach ($package in $config.packages) {
-  $directory = Join-Path $OutputDirectory "packages/$($package.name)"
-  foreach ($file in Get-ChildItem -LiteralPath $directory -File) {
-    $files.Add(
-      "$($package.name)/$($file.Name)",
-      (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-    )
-  }
-
-  foreach ($file in $package.files) {
-    $key = "$($package.name)/$($file.name)"
-    if ($files[$key] -ne $binaries[$file.source].unsignedSha256) {
-      throw "Unsigned PC binary checksum mismatch: $($file.source)"
+if ($Family -eq 'pc') {
+  & (Join-Path $PSScriptRoot 'package-pc.ps1') `
+    -InputDirectory $InputDirectory -OutputDirectory $OutputDirectory -Commit $Commit -StageOnly
+  $notes = @('--notes-file', (Join-Path $OutputDirectory 'release-notes.txt'))
+  foreach ($package in $config.packages) {
+    $directory = Get-Item -LiteralPath "$OutputDirectory/packages/$($package.name)"
+    $packages += $directory
+    foreach ($file in Get-ChildItem -LiteralPath $directory.FullName -File) {
+      $files.Add("$($package.name)/$($file.Name)", (Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant())
     }
-    $files[$key] = $binaries[$file.source].comparisonSha256
+    foreach ($file in $package.files) {
+      $key = "$($package.name)/$($file.name)"
+      if ($files[$key] -ne $binaries[$file.source].unsignedSha256) { throw "Checksum mismatch: $key" }
+      $files[$key] = $binaries[$file.source].comparisonSha256
+      $pathsToSign += Join-Path $directory.FullName $file.name
+    }
+    $readme = Join-Path $templates "README-$($package.name).txt"
+    $files["$($package.name)/README.txt"] = (Get-FileHash -LiteralPath $readme).Hash.ToLowerInvariant()
   }
-
-  # Hash the template so a different release commit does not change its identity.
-  $files["$($package.name)/README.txt"] = (
-    Get-FileHash -LiteralPath (Join-Path $templates "README-$($package.name).txt") -Algorithm SHA256
-  ).Hash.ToLowerInvariant()
+} else {
+  foreach ($key in $expected) {
+    $hash = (Get-FileHash -LiteralPath (Join-Path $InputDirectory $key)).Hash
+    if ($hash -ne $binaries[$key].unsignedSha256) { throw "Checksum mismatch: $key" }
+    $files.Add($key, $binaries[$key].comparisonSha256)
+  }
 }
 
 $text = [Text.StringBuilder]::new()
@@ -84,43 +104,31 @@ try {
   $sha.Dispose()
 }
 
-$tag = "pc-$hash"
+$tag = "$Family-$hash"
 $tags = @(gh api "repos/$Repository/releases?per_page=100" --paginate --jq '.[].tag_name')
 if ($LASTEXITCODE -ne 0) {
-  throw 'Cannot read PC releases'
+  throw 'Cannot read releases'
 }
 
 if ($tag -in $tags) {
-  Write-Host 'Identical PC distribution already released.'
+  Write-Host "Already released: $tag"
   return
 }
 
 if (!$Publish) {
-  Write-Host "New PC release: $tag (publication disabled)."
+  Write-Host "New release: $tag (publication disabled)."
   return
 }
 
-$pathsToSign = @(
-  foreach ($package in $config.packages) {
-    foreach ($file in $package.files) {
-      Join-Path $OutputDirectory "packages/$($package.name)/$($file.name)"
-    }
-  }
-)
-& (Join-Path $PSScriptRoot 'sign-executables.ps1') -Files $pathsToSign
-
-$archives = @(
-  foreach ($package in $config.packages) {
-    $directory = Join-Path $OutputDirectory "packages/$($package.name)"
-    $paths = @(Get-ChildItem -LiteralPath $directory -File).FullName
-    $archive = Join-Path $OutputDirectory "$($package.name).zip"
-    Compress-Archive -LiteralPath $paths -DestinationPath $archive -Force
-    $archive
-  }
-)
-
-gh release create $tag @archives --repo $Repository --title "Shenmue PC ($($Commit.Substring(0, 7)))" `
-  --notes-file (Join-Path $OutputDirectory 'release-notes.txt') --target $Commit --latest=false
-if ($LASTEXITCODE -ne 0) {
-  throw 'PC release failed'
+if ($pathsToSign.Count) {
+  & (Join-Path $PSScriptRoot 'sign-executables.ps1') -Files $pathsToSign
 }
+foreach ($directory in $packages) {
+  $archive = Join-Path $OutputDirectory "$($directory.Name).zip"
+  Compress-Archive -Path "$($directory.FullName)/*" -DestinationPath $archive -Force
+  $archives += $archive
+}
+
+gh release create $tag @archives --repo $Repository --title "$($titles[$Family]) ($($Commit.Substring(0, 7)))" `
+  @notes --target $Commit --latest=false
+if ($LASTEXITCODE) { throw "Release failed: $Family" }

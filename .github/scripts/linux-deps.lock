@@ -1,0 +1,15 @@
+runtime 617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46 https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641
+stb 9a955b1b49a4410088a2e0ee2a9c057c3c907d0c1d75454144cb980aca0ba515 https://codeload.github.com/nothings/stb/tar.gz/2c980bb59875b0d32144a71867fbdebb2f77cd20
+jsoncpp f93b6dd7ce796b13d02c108bc9f79812245a82e577581c4c9aabe57075c90ea2 https://codeload.github.com/open-source-parsers/jsoncpp/tar.gz/refs/tags/1.9.6
+SDL 03f9d7c191a837525c9cda6406af2f2e48be02b5e7eb03d949cc9f1e9ca41c8b https://codeload.github.com/libsdl-org/SDL/tar.gz/refs/tags/release-2.32.10
+FAudio 34686965d6bcf0199c96bff25a17b00513bb032d6340aaf9b81d74f12e4f14dc https://codeload.github.com/FNA-XNA/FAudio/tar.gz/refs/tags/26.12
+FFmpeg 05ee0b03119b45c0bdb4df654b96802e909e0a752f72e4fe3794f487229e5a41 https://ffmpeg.org/releases/ffmpeg-8.0.1.tar.xz
+vkd3d 6f8cdbfc52e36eb74ab6aff42b1e958c3d9af912ab8f23d16d63711f2bab051b https://dl.winehq.org/vkd3d/source/vkd3d-2.2.tar.xz
+meson 1cd0b5b013b4208ab450f5aca93b592b707f3fb2afe96b101dc710e6e5a8245c https://codeload.github.com/mesonbuild/meson/tar.gz/refs/tags/1.8.5
+glslang 9c09b901149c729df745057dafa815278aaa101b84d2b6e14f16a42de52f97f2 https://codeload.github.com/KhronosGroup/glslang/tar.gz/refs/tags/16.6.0
+dxvk 1e159583c12351a0bc584ce7540ea257e27d501f4ba793d3faa3930fcde78770 https://codeload.github.com/doitsujin/dxvk/tar.gz/refs/tags/v2.6.2
+directx 9c1b8bbfd2d6c758fac4d93c2808a46bc1eee429fe656b4f21b29e02615aa8aa https://codeload.github.com/Joshua-Ashton/mingw-directx-headers/tar.gz/9df86f2341616ef1888ae59919feaa6d4fad693d
+spirv cfeed5f9a97d12a9761a26e7f5bd10fedb1a8ce92033075151ae3bc7206fc229 https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/8b246ff75c6615ba4532fe4fde20f1be090c3764
+vulkan b5dc57fc79fade0a2bc563bdbacf4f0902d0144c5ba85e9e162ab2995f9ac2ea https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/234c4b7370a8ea3239a214c9e871e4b17c89f4ab
+display c83c3e600f90a3ac98932e9259de62ad8ad3a65dd5efb1d2abcb1e4d1c8f494a https://codeload.github.com/doitsujin/libdisplay-info/tar.gz/275e6459c7ab1ddd4b125f28d0440716e4888078
+perl-json df8b5143d9a7de99c47b55f1a170bd1f69f711935c186a6dc0ab56dd05758e35 https://cpan.metacpan.org/authors/id/I/IS/ISHIGAKI/JSON-4.10.tar.gz

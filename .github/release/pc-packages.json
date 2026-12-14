@@ -1,4 +1,7 @@
 {
+  "versions": {
+    "d3t": ["S1_D3T", "S2_D3T", "WS_D3T"]
+  },
   "loader": {
     "repository": "ThirteenAG/Ultimate-ASI-Loader",
     "tag": "v10.0.2",
