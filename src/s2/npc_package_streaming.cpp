@@ -564,7 +564,7 @@ std::int32_t IsNpcRegistryTaskActive() SHENMUE_NPC_NOEXCEPT;
 std::uint32_t GetNpcNewLoadState() SHENMUE_NPC_NOEXCEPT;
 CharacterDrawCallback mtwkAssignDrawCallback(Character *character, CharacterDrawCallback callback);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-static std::int32_t SetNpcStreamLifecycleState(NpcRouteLiveEntry *entry, std::int32_t mode);
+std::int32_t SetNpcStreamLifecycleState(NpcRouteLiveEntry *entry, std::int32_t mode);
 #endif
 std::int32_t ReplaceNpcStateCallback(NpcRouteLiveEntry *entry, std::int32_t (*callback)(NpcRouteLiveEntry *));
 bool npcExists(shen_name name);
@@ -5796,7 +5796,7 @@ std::uint16_t SelectNpcRecliningProfileMotion(Character *character, std::int32_t
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-static std::int32_t SetNpcStreamLifecycleState(NpcRouteLiveEntry *entry, std::int32_t mode) {
+std::int32_t SetNpcStreamLifecycleState(NpcRouteLiveEntry *entry, std::int32_t mode) {
     std::int32_t result = 1;
     if (entry->loadHumanResult < 0)
         entry->loadHumanResult = 8;
