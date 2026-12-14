@@ -111,6 +111,26 @@
       }
     },
     {
+      "name": "windows-dc",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "cacheVariables": {
+        "PLATFORM": "WINDOWS",
+        "CMAKE_C_COMPILER": "clang-cl",
+        "CMAKE_CXX_COMPILER": "clang-cl",
+        "CMAKE_C_COMPILER_TARGET": "i686-pc-windows-msvc",
+        "CMAKE_CXX_COMPILER_TARGET": "i686-pc-windows-msvc",
+        "CMAKE_LINKER": "lld-link",
+        "CMAKE_EXE_LINKER_FLAGS": "/Brepro /PDBALTPATH:%_PDB%",
+        "CMAKE_DISABLE_FIND_PACKAGE_xaudio2redist": "ON",
+        "SHEN_AUTO_TEST_ENABLED": "OFF",
+        "SHENMUE_DC_SDK_INCLUDE": "$env{SHENMUE_DC_SDK_INCLUDE}",
+        "SHENMUE_DC_HOST_DISC_ASSETS": "ON",
+        "ZLIB_ROOT": { "type": "PATH", "value": "$env{VCPKG_ROOT}/installed/x86-windows" }
+      }
+    },
+    {
       "name": "linux-s1",
       "inherits": "linux-base",
       "displayName": "Shenmue I D3T (Linux, DXVK native)",

@@ -518,8 +518,8 @@ def build_module(module, manifest, options, imports):
         return module["name"]
     arguments = [options.clang, "-target", "i686-pc-windows-msvc", "-shared", "-fuse-ld=lld", "-fms-runtime-lib=static"]
     arguments += [compiler_path(path) for path in objects + [driver_object, imports]]
-    arguments += ["-Xlinker", "/BASE:" + module["base"], "-Xlinker", "/DYNAMICBASE:NO", "-Xlinker", "legacy_stdio_definitions.lib",
-                  "-o", compiler_path(destination)]
+    arguments += ["-Xlinker", "/Brepro", "-Xlinker", "/BASE:" + module["base"], "-Xlinker", "/DYNAMICBASE:NO",
+                  "-Xlinker", "legacy_stdio_definitions.lib", "-o", compiler_path(destination)]
     run(arguments, directory / "link.log")
     cache_file.write_text(json.dumps({"fingerprint": fingerprint,
                                     "dll_sha256": hashlib.sha256(destination.read_bytes()).hexdigest()}, indent=2) + "\n", encoding="utf-8")

@@ -17,6 +17,7 @@ $titles = @{
   'pc' = 'Shenmue PC'
   'linux-d3t' = 'Shenmue Linux (D3T)'
   'linux-dc' = 'Shenmue Linux (Dreamcast)'
+  'windows-dc' = 'Shenmue Windows (Dreamcast)'
 }
 if (!$titles.ContainsKey($Family)) { throw "Unknown release: $Family" }
 
@@ -32,8 +33,19 @@ if ($Family -eq 'pc') {
   $versions = $config.versions.($Family.Split('-')[1])
   $expected = foreach ($version in $versions) {
     $name = $version.ToLowerInvariant()
-    $archives += Join-Path $InputDirectory "$name.AppImage"
-    "$name.AppImage"
+    if ($Family -eq 'windows-dc') {
+      $directory = Get-Item -LiteralPath "$InputDirectory/$name"
+      $packages += $directory
+      $hosts = @(Get-ChildItem -LiteralPath $directory.FullName -File -Filter '*-native.exe')
+      if ($hosts.Count -ne 1) { throw "Expected one host executable for $version" }
+      $pathsToSign += $hosts[0].FullName
+      foreach ($file in Get-ChildItem -LiteralPath $directory.FullName -File -Recurse) {
+        "$name/" + $file.FullName.Substring($directory.FullName.Length + 1).Replace('\', '/')
+      }
+    } else {
+      $archives += Join-Path $InputDirectory "$name.AppImage"
+      "$name.AppImage"
+    }
   }
 }
 
