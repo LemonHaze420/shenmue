@@ -14,6 +14,9 @@
 #include <cstdlib>
 #include <cwchar>
 
+#if defined(SHENMUE_DC_HOST_ASSET_OFFSET)
+extern "C" bool dc_host_load_disc_assets();
+#endif
 extern "C" int shenmue_dc_entry();
 extern "C" void dc_host_set_disc_root(const wchar_t *path);
 extern "C" void dc_host_set_save_root(const wchar_t *path);
@@ -131,6 +134,12 @@ int main(int argc, char **narrow) {
 #endif
     if (argc == 2)
         dc_host_set_disc_root(argv[1]);
+#if defined(SHENMUE_DC_HOST_ASSET_OFFSET)
+    if (!dc_host_load_disc_assets()) {
+        std::fputs("Pass the matching disc.gdi or extracted disc directory as the first argument.\n", stderr);
+        return 1;
+    }
+#endif
     s2_host_initialize_memory();
     if (reinterpret_cast<std::uintptr_t>(s2_host_map_texture_memory(0x800000)) != 0x04000000)
         return 1;

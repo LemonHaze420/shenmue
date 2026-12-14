@@ -1,6 +1,7 @@
 {
   "versions": {
-    "d3t": ["S1_D3T", "S2_D3T", "WS_D3T"]
+    "d3t": ["S1_D3T", "S2_D3T", "WS_D3T"],
+    "dc": ["S1_DC_US_SHENMUE", "S1_DC_US", "S2_DC_GAMEJAM", "S2_DC_JP_1001", "S2_DC_US", "S2_DC_EU"]
   },
   "loader": {
     "repository": "ThirteenAG/Ultimate-ASI-Loader",

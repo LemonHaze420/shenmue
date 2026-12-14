@@ -91,6 +91,26 @@
       }
     },
     {
+      "name": "linux-dc-appimage",
+      "inherits": "linux-appimage",
+      "environment": { "PKG_CONFIG_LIBDIR": "/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig" },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-17",
+        "CMAKE_CXX_COMPILER": "clang++-17",
+        "CMAKE_C_COMPILER_TARGET": "i686-linux-gnu",
+        "CMAKE_CXX_COMPILER_TARGET": "i686-linux-gnu",
+        "SHENMUE_DXVK_ROOT": null,
+        "CMAKE_IGNORE_PATH": "/usr/lib/x86_64-linux-gnu;/lib/x86_64-linux-gnu",
+        "ZLIB_INCLUDE_DIR": "/usr/include",
+        "OPENSSL_INCLUDE_DIR": "$env{SHENMUE_LINUX_DEPS}/ssl/include",
+        "OPENSSL_CRYPTO_LIBRARY": "/usr/lib/i386-linux-gnu/libcrypto.so.3",
+        "SHENMUE_DC_SDK_INCLUDE": "$env{SHENMUE_DC_SDK_INCLUDE}",
+        "SHENMUE_DC_HOST_DISC_ASSETS": "ON",
+        "SHENMUE_GFX_OPENGL": "ON",
+        "SHENMUE_GFX_OPENGL_HELPER": "OFF"
+      }
+    },
+    {
       "name": "linux-s1",
       "inherits": "linux-base",
       "displayName": "Shenmue I D3T (Linux, DXVK native)",

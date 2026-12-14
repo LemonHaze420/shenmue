@@ -13,7 +13,7 @@ def write_changed(path, data):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--sdk', type=Path, required=True)
-    parser.add_argument('--font', type=Path, required=True)
+    parser.add_argument('--font', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--platform', choices=['windows', 'linux'], default='windows')
     args = parser.parse_args()
@@ -25,16 +25,15 @@ def main():
                 data, count = re.subn(rb'(?m)^(typedef (?:un)?signed )long( +[SU]int32;)', rb'\1int \2', data)
                 if count != 2:
                     raise SystemExit('Unsupported external SDK header version: ' + str(source))
-            write_changed(args.output / source.relative_to(args.sdk), data)
-    if args.platform == 'linux':
-        for header in args.output.rglob('*'):
-            if header.is_file() and header.suffix.lower() in ('.h', '.hpp', '.inc'):
-                data = header.read_bytes()
+            if args.platform == 'linux':
                 lines = data.split(b'\n')
                 for index, line in enumerate(lines):
                     if not re.search(rb'typedef\s+unsigned\s+long\s+size_t\b', line):
                         lines[index] = re.sub(rb'(?<!long )(?<!long\t)\blong\b(?!\s+(long|double)\b)', b'int', line)
-                write_changed(header, b'\n'.join(lines))
+                data = b'\n'.join(lines)
+            write_changed(args.output / source.relative_to(args.sdk), data)
+    if not args.font:
+        return
     font = args.font.read_bytes()
     if len(font) != 8192 * 2:
         raise SystemExit('The external debug font must contain 8192 16-bit pixels')

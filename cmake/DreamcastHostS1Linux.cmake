@@ -1,17 +1,4 @@
 find_program(SHENMUE_HOST_CLANG NAMES clang-17 clang REQUIRED)
-set(SHENMUE_DC_SDK_INCLUDE "" CACHE PATH "External Katana SDK headers")
-set(SHENMUE_DC_DEBUG_FONT_SOURCE "" CACHE FILEPATH "External Dreamcast debug font binary")
-if(NOT EXISTS "${SHENMUE_DC_SDK_INCLUDE}/ninjastr.h")
-  message(FATAL_ERROR "Set SHENMUE_DC_SDK_INCLUDE to the external Katana Include directory")
-endif()
-if(NOT EXISTS "${SHENMUE_DC_DEBUG_FONT_SOURCE}")
-  message(FATAL_ERROR "Set SHENMUE_DC_DEBUG_FONT_SOURCE to the external Dreamcast debug font binary")
-endif()
-set(SHENMUE_DC_SAVE_ICON_SOURCE "" CACHE FILEPATH "VMU icon C data extracted from the selected game's assets")
-if(NOT EXISTS "${SHENMUE_DC_SAVE_ICON_SOURCE}")
-  message(FATAL_ERROR "Set SHENMUE_DC_SAVE_ICON_SOURCE to the generated VMU palette and icon C source")
-endif()
-
 set(_host_tools "${CMAKE_CURRENT_SOURCE_DIR}/cmake/host")
 set(_host_source "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/dc/host")
 set(_host_list "${_host_config}/objects.txt")
@@ -22,7 +9,7 @@ set(SHENMUE_DC_HOST_BUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/${_host_cache}" CACHE
 set(_host_build "${SHENMUE_DC_HOST_BUILD_DIR}")
 set(_host_sdk "${_host_build}/sdk")
 execute_process(COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/prepare.py"
-  --sdk "${SHENMUE_DC_SDK_INCLUDE}" --font "${SHENMUE_DC_DEBUG_FONT_SOURCE}" --output "${_host_sdk}" --platform linux
+  --sdk "${SHENMUE_DC_SDK_INCLUDE}" ${_host_font_args} --output "${_host_sdk}" --platform linux
   COMMAND_ERROR_IS_FATAL ANY)
 
 if(NOT SHENMUE_GFX_OPENGL)
@@ -35,7 +22,7 @@ add_custom_target(${_host_name}_shaders DEPENDS "${_host_present_header}")
 
 endif()
 
-set(_host_defines)
+set(_host_defines ${_host_asset_defines})
 if(SHENMUE_GFX_OPENGL)
   list(APPEND _host_defines --define SHENMUE_GFX_OPENGL=1)
 else()
@@ -93,7 +80,9 @@ endforeach()
 foreach(source IN ITEMS s1_runtime.c s1_ninja.c s1_scenario_sh4.c)
   shenmue_host_object("src/platform/dc/host/${source}" resident)
 endforeach()
-shenmue_host_object("${SHENMUE_DC_SAVE_ICON_SOURCE}" resident)
+if(NOT SHENMUE_DC_HOST_DISC_ASSETS)
+  shenmue_host_object("${SHENMUE_DC_SAVE_ICON_SOURCE}" resident)
+endif()
 foreach(source IN ITEMS system.cpp render/sdk.cpp)
   shenmue_host_object("src/platform/dc/host/${source}" resident)
 endforeach()

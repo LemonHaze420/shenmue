@@ -16,6 +16,7 @@ $config = Get-Content (Join-Path $templates 'pc-packages.json') -Raw | ConvertFr
 $titles = @{
   'pc' = 'Shenmue PC'
   'linux-d3t' = 'Shenmue Linux (D3T)'
+  'linux-dc' = 'Shenmue Linux (Dreamcast)'
 }
 if (!$titles.ContainsKey($Family)) { throw "Unknown release: $Family" }
 

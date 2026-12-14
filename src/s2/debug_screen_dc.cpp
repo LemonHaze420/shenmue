@@ -13,7 +13,11 @@
 
 namespace shenmue {
 namespace s2 {
+#if defined(SHENMUE_DC_HOST_ASSET_OFFSET)
+const std::uint16_t *g_debugScreenFontPixels;
+#else
 const std::uint16_t *g_debugScreenFontPixels = shenmue_s2_debug_screen_font;
+#endif
 DebugScreenPrintHeader g_debugScreenPrintHeader;
 KMSURFACEDESC g_debugScreenFontSurface;
 std::uint16_t g_debugScreenFontGlyphSize;

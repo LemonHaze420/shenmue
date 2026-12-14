@@ -35,7 +35,28 @@ def download(cache, checksum, url):
     return path
 
 
-def build(cache, prefix, work, jobs):
+def openssl_headers(prefix):
+    lib = Path("/usr/lib/i386-linux-gnu/libcrypto.so.3")
+    if not lib.is_file():
+        raise SystemExit("Missing libssl3:i386")
+    include = prefix / "ssl/include"
+    if include.is_dir():
+        return
+    include.parent.mkdir(exist_ok=True)
+    if Path("/usr/include/i386-linux-gnu/openssl/opensslconf.h").is_file():
+        include.symlink_to("/usr/include")
+        return
+    with TemporaryDirectory(dir=prefix) as temp:
+        root = Path(temp)
+        run("apt-get", "download", "libssl-dev:i386", cwd=root)
+        package, = root.glob("*.deb")
+        run("dpkg-deb", "-x", package, root)
+        headers = root / "usr/include"
+        shutil.copytree(headers / "i386-linux-gnu/openssl", headers / "openssl", dirs_exist_ok=True)
+        headers.rename(include)
+
+
+def build(cache, prefix, work, jobs, native):
     sources = {}
     for line in SOURCES.read_text().splitlines():
         name, checksum, url = line.split()
@@ -61,15 +82,24 @@ def build(cache, prefix, work, jobs):
     unpack("stb", prefix / "stb")
     unpack("jsoncpp", prefix / "jsoncpp")
     flags = f"-ffile-prefix-map={work}=."
-    cmake("SDL", "-DSDL_SHARED=ON", "-DSDL_STATIC=OFF", "-DSDL_TEST=OFF", "-DSDL_TESTS=OFF",
+    target = []
+    ffmpeg = []
+    if native:
+        target = ["-DCMAKE_C_COMPILER=clang-17", "-DCMAKE_CXX_COMPILER=clang++-17",
+                  "-DCMAKE_C_COMPILER_TARGET=i686-linux-gnu", "-DCMAKE_CXX_COMPILER_TARGET=i686-linux-gnu"]
+        ffmpeg = ["--arch=x86", "--cc=clang-17 -m32", "--extra-cflags=-msse2"]
+    cmake("SDL", *target, "-DSDL_SHARED=ON", "-DSDL_STATIC=OFF", "-DSDL_TEST=OFF", "-DSDL_TESTS=OFF",
           f"-DCMAKE_C_FLAGS={flags}")
-    cmake("FAudio", "-DBUILD_SDL3=OFF", "-DBUILD_SHARED_LIBS=ON", f"-DCMAKE_C_FLAGS={flags}")
+    cmake("FAudio", *target, "-DBUILD_SDL3=OFF", "-DBUILD_SHARED_LIBS=ON", f"-DCMAKE_C_FLAGS={flags}")
     audio = unpack("FFmpeg")
     run("./configure", f"--prefix={prefix}", "--enable-pic", "--disable-programs", "--disable-doc",
         "--disable-everything", "--disable-avdevice", "--disable-avformat", "--disable-swscale",
         "--disable-swresample", "--disable-avfilter", "--disable-network", "--disable-x86asm",
-        "--disable-autodetect", "--enable-decoder=wmav1,wmav2,wmapro", cwd=audio)
+        "--disable-autodetect", "--enable-decoder=wmav1,wmav2,wmapro", *ffmpeg, cwd=audio)
     run("make", "-j", jobs, "install", cwd=audio)
+    if native:
+        openssl_headers(prefix)
+        return
 
     cmake("glslang", "-DENABLE_OPT=OFF", "-DGLSLANG_TESTS=OFF")
     dxvk = unpack("dxvk")
@@ -99,19 +129,22 @@ def prepare(family, jobs):
     prefix.mkdir(parents=True, exist_ok=True)
     os.environ["PATH"] = os.pathsep.join([str(prefix / "bin"), os.environ["PATH"]])
     os.environ["PKG_CONFIG_PATH"] = f"{prefix}/lib/pkgconfig:{prefix}/share/pkgconfig"
+    native = family == "linux-dc"
+    if native:
+        os.environ["PKG_CONFIG_LIBDIR"] = "/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig"
     with (prefix / "lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         ready = prefix / "ready"
         if not ready.exists():
             with TemporaryDirectory(dir=cache) as work:
-                build(cache, prefix, Path(work), jobs)
+                build(cache, prefix, Path(work), jobs, native)
             ready.touch()
     return prefix
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("family", choices=["linux-d3t"])
+    parser.add_argument("family", choices=["linux-d3t", "linux-dc"])
     parser.add_argument("--jobs", default="4")
     args = parser.parse_args()
     print(prepare(args.family, args.jobs))

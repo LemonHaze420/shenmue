@@ -191,7 +191,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [linux-d3t]
+        family: [linux-d3t, linux-dc]
     steps:
       - name: Checkout Shenmue
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -222,7 +222,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [linux-d3t]
+        family: [linux-d3t, linux-dc]
     concurrency:
       group: release-${{ matrix.family }}
       cancel-in-progress: false

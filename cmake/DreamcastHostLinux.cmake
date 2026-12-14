@@ -11,15 +11,6 @@ foreach(_host_library shenmue_common shenmue_d3t shenmue_gfx_standalone)
     target_compile_options(${_host_library} PRIVATE -msse2 -mfpmath=sse)
   endif()
 endforeach()
-set(SHENMUE_DC_SDK_INCLUDE "" CACHE PATH "External Katana SDK headers")
-set(SHENMUE_DC_DEBUG_FONT_SOURCE "" CACHE FILEPATH "External Dreamcast debug font binary")
-if(NOT EXISTS "${SHENMUE_DC_SDK_INCLUDE}/ninjastr.h")
-  message(FATAL_ERROR "Set SHENMUE_DC_SDK_INCLUDE to the external Katana Include directory")
-endif()
-if(NOT EXISTS "${SHENMUE_DC_DEBUG_FONT_SOURCE}")
-  message(FATAL_ERROR "Set SHENMUE_DC_DEBUG_FONT_SOURCE to the external Dreamcast debug font binary")
-endif()
-
 set(_host_tools "${CMAKE_CURRENT_SOURCE_DIR}/cmake/host")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   "${_host_tools}/prepare.py" "${_host_tools}/sources.json" "${SHENMUE_DC_HOST_EVENT_MANIFEST}")
@@ -29,7 +20,7 @@ set(SHENMUE_DC_HOST_EVENT_JOBS 4 CACHE STRING "Concurrent native event compilati
 set(_host_build "${SHENMUE_DC_HOST_BUILD_DIR}")
 set(_host_sdk "${_host_build}/sdk")
 execute_process(COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/prepare.py"
-  --sdk "${SHENMUE_DC_SDK_INCLUDE}" --font "${SHENMUE_DC_DEBUG_FONT_SOURCE}" --output "${_host_sdk}" --platform linux
+  --sdk "${SHENMUE_DC_SDK_INCLUDE}" ${_host_font_args} --output "${_host_sdk}" --platform linux
   COMMAND_ERROR_IS_FATAL ANY)
 set(_host_event_options --source-dir "${CMAKE_CURRENT_SOURCE_DIR}" --build-dir "${_host_build}" --clang "${SHENMUE_HOST_CLANG}"
   --manifest "${SHENMUE_DC_HOST_EVENT_MANIFEST}" --platform linux
@@ -46,7 +37,7 @@ add_custom_target(gamejam_native_shaders DEPENDS "${_host_present_header}")
 
 endif()
 
-set(_host_defines)
+set(_host_defines ${_host_asset_defines})
 if(SHENMUE_GFX_OPENGL)
   list(APPEND _host_defines --define SHENMUE_GFX_OPENGL=1)
 else()
@@ -145,7 +136,10 @@ add_custom_command(OUTPUT "${_host_aliases}"
   VERBATIM)
 add_custom_target(gamejam_native_aliases DEPENDS "${_host_aliases}")
 
-add_executable(${_host_name} ${_host_objects} ${_host_event_objects} "${_host_sdk}/font.cpp")
+add_executable(${_host_name} ${_host_objects} ${_host_event_objects})
+if(NOT SHENMUE_DC_HOST_DISC_ASSETS)
+  target_sources(${_host_name} PRIVATE "${_host_sdk}/font.cpp")
+endif()
 set_target_properties(${_host_name} PROPERTIES LINKER_LANGUAGE CXX POSITION_INDEPENDENT_CODE OFF)
 target_link_libraries(${_host_name} PRIVATE shenmue_common shenmue_d3t ZLIB::ZLIB Threads::Threads FAudio::FAudio OpenSSL::Crypto)
 if(SHENMUE_GFX_OPENGL)

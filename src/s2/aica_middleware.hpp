@@ -273,12 +273,17 @@ constexpr std::array<float, 64> kAicaFilterMilliseconds{kAicaInfiniteEnvelopeMil
     22000.0f, 17600.0f, 14800.0f, 12800.0f, 11200.0f, 8800.0f, 7200.0f, 6400.0f, 5600.0f, 4400.0f, 3680.0f, 3160.0f, 2760.0f, 2200.0f, 1840.0f, 1560.0f,
     1360.0f, 1080.0f, 920.0f, 800.0f, 680.0f, 560.0f, 440.0f, 392.0f, 340.0f, 272.0f, 228.0f, 196.0f, 172.0f, 154.0f, 136.0f, 100.0f, 88.0f, 72.0f, 56.0f,
     48.0f, 44.0f, 34.0f, 28.0f, 24.0f, 22.0f, 17.0f, 14.0f, 12.0f};
+#if defined(SHENMUE_DC_HOST_ASSET_OFFSET)
+alignas(16) inline std::array<std::uint8_t, 8600> kAicaResidentPcm{};
+alignas(16) inline std::array<std::uint8_t, 32768> kAicaResidentNoisePcm{};
+#else
 constexpr std::array<std::uint8_t, 8600> kAicaResidentPcm{
 #include "s1/aica_resident_samples.inc"
 };
 alignas(16) inline constexpr std::array<std::uint8_t, 32768> kAicaResidentNoisePcm{
 #include "s1/aica_resident_noise_samples.inc"
 };
+#endif
 constexpr std::array<float, 32> kAicaFilterQ{1.5f, 1.4f, 1.31f, 1.12f, 1.0f, 0.9f, 0.95f, 0.8f, 0.75f, 0.7f, 0.65f, 0.6f, 0.55f, 0.5f, 0.45f, 0.4f, 0.35f, 0.3f,
     0.25f, 0.2f, 0.18f, 0.16f, 0.15f, 0.145f, 0.142f, 0.139f, 0.133f, 0.129f, 0.125f, 0.12f, 0.115f, 0.1f};
 

@@ -153,8 +153,13 @@ struct SaveBackupImageDescriptor {
 SHEN_INLINE constexpr char kVmuSaveShortDescription[18] = "US SHENMUE1 ";
 SHEN_INLINE constexpr char kVmuSaveLongDescription[34] = "US SHENMUE";
 extern const uint8_t kVmuSaveApplicationId[16];
+#if defined(SHENMUE_DC_HOST_ASSET_OFFSET)
+extern uint16_t g_vmuSavePalette[16];
+extern SHEN_BYTE g_vmuSaveIconFrames[0x600];
+#else
 extern const uint16_t g_vmuSavePalette[16];
 extern const SHEN_BYTE g_vmuSaveIconFrames[0x600];
+#endif
 
 struct BookkeepingStoredStats {
     shen_name name;
