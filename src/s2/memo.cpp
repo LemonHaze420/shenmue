@@ -778,6 +778,9 @@ void MEMO_RefreshControllerInput() {
     HLib::SetupTimedTask(memoTask, 0);
     ReleaseMemoResources();
     memoState.phase = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    memoState.draw = 0;
+#endif
     icsToggleIconState(5, 0);
     StopConversationBuffers(0);
     SetSoundPaused(0);

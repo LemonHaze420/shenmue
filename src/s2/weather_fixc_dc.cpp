@@ -61,7 +61,11 @@ void SetRainOwnerDrift(WeatherRainOwner *owner, const Vector3 *drift, const Vect
 void FreeWeatherRainOwnerMode1(WeatherRainOwner *owner);
 void UpdateWeatherRainOwnerMode1(
     WeatherRainOwner *owner, const Vector3 *position, const Vector3 *target, const Vector3 *backwards, const Vector3 *previousBackwards, const Vector3 *wind);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainOwnerMode1(WeatherRainOwner *owner, float scale);
+#else
+void EnsureWeatherRainOwnerMode1(WeatherRainOwner *owner, float scale, float nearDistance, float farDistance);
+#endif
 void FreeWeatherRainOwnerRainMode1(WeatherRainOwner *owner);
 void EnsureWeatherRippleOwnerMode1(WeatherRainOwner *owner, float scale);
 void FreeWeatherRainOwnerRipplesMode1(WeatherRainOwner *owner);
@@ -284,13 +288,21 @@ std::uint32_t GetWeatherFixcType(const WeatherFixcOwner *owner) {
 }
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale) {
+#else
+void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale, float nearDistance, float farDistance) {
+#endif
     switch (owner->mode) {
     case 0:
         EnsureWeatherRainOwnerMode0(static_cast<WeatherRainOwner *>(owner->cara), scale);
         break;
     case 1:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         EnsureWeatherRainOwnerMode1(static_cast<WeatherRainOwner *>(owner->cara), scale);
+#else
+        EnsureWeatherRainOwnerMode1(static_cast<WeatherRainOwner *>(owner->cara), scale, nearDistance, farDistance);
+#endif
         break;
     case 2:
     case 3:
@@ -971,6 +983,7 @@ void UpdateWeatherRainOwnerMode1(
     AdjustWeatherDrawBudget(owner, 1);
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainOwnerMode1(WeatherRainOwner *owner, float scale) {
     Vector3 center;
     center.x = 0.0f;
@@ -987,6 +1000,28 @@ void EnsureWeatherRainOwnerMode1(WeatherRainOwner *owner, float scale) {
     EnsureWeatherRainMode1(owner->rain1, scale * 0.47265625f);
     SetWeatherGroupFrustumDistance(owner->rain1, 6.0f);
 }
+#else
+void EnsureWeatherRainOwnerMode1(WeatherRainOwner *owner, float scale, float nearDistance, float farDistance) {
+    Vector3 center;
+    center.x = 0.0f;
+    center.y = 0.0f;
+    center.z = 0.0f;
+    if (nearDistance < 0.0f)
+        nearDistance = 2.8f;
+    if (farDistance < 0.0f)
+        farDistance = 6.0f;
+    float span = WeatherFrustumSpan(nearDistance, owner->frustumFov);
+    if (!owner->rain0)
+        owner->rain0 = AllocateWeatherClipParticleGroup(&center, span, span, span);
+    EnsureWeatherRainMode1(owner->rain0, scale);
+    SetWeatherGroupFrustumDistance(owner->rain0, nearDistance);
+    span = WeatherFrustumSpan(farDistance, owner->frustumFov);
+    if (!owner->rain1)
+        owner->rain1 = AllocateWeatherClipParticleGroup(&center, span, span, span);
+    EnsureWeatherRainMode1(owner->rain1, scale * 0.47265625f);
+    SetWeatherGroupFrustumDistance(owner->rain1, farDistance);
+}
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
@@ -1135,9 +1170,16 @@ float GetRainOwnerMotionDamping(WeatherRainOwner *owner) {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern "C" void __attribute__((renesas)) shenmue_s2_event_EV_WeatherEffectUtil_Impl(std::uint32_t fov, float rainScale, float unused, float rippleScale) {
     shenmue::s2::EV_WeatherEffectUtil_Impl(fov, rainScale, unused, rippleScale);
 }
+#else
+extern "C" void __attribute__((renesas)) shenmue_s2_event_EV_WeatherEffectUtil_Impl(
+    std::uint32_t fov, float rainScale, float unused, float rippleScale, float nearDistance, float farDistance) {
+    shenmue::s2::EV_WeatherEffectUtil_Impl(fov, rainScale, unused, rippleScale, nearDistance, farDistance);
+}
+#endif
 extern "C" void __attribute__((renesas)) shenmue_s2_event_Weather_FreeActiveFIXC() {
     shenmue::s2::Weather_FreeActiveFIXC();
 }

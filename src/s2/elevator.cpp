@@ -1107,18 +1107,30 @@ void StepElevatorFloor(ElevatorTaskPayload *payload) {
     if (flags & 1)
         return;
     if (flags & 8)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         duration = 10;
+#else
+        duration = 20;
+#endif
     switch (payload->direction) {
     case 1:
         if (++payload->floorStepTicks > duration) {
             payload->floorStepTicks = 0;
             ++payload->currentFloor;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            payload->resource->currentFloor = payload->currentFloor;
+#endif
         }
         break;
     case 2:
         if (++payload->floorStepTicks > duration) {
             payload->floorStepTicks = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             --payload->currentFloor;
+#else
+            --payload->currentFloor;
+            payload->resource->currentFloor = payload->currentFloor;
+#endif
         }
         break;
     }

@@ -2896,10 +2896,17 @@ void DrawFileSelectFrame() {
 
 std::int32_t TitleSaveLoadAction(std::uint32_t flags) {
     std::int32_t action;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((flags & 1U) == 0)
         action = 12;
     else
         action = flags & 0x90U ? 15 : 13;
+#else
+    if ((flags & 1U) == 0)
+        action = 11;
+    else
+        action = flags & 0x90U ? 14 : 12;
+#endif
     return action;
 }
 

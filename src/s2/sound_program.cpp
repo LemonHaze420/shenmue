@@ -1220,6 +1220,11 @@ std::int32_t ExecuteAicaBankCommand(std::uint32_t command, std::uint32_t bank, s
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_BeginPrimarySampleExecution(std::uint32_t disabled);
+extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_BeginSecondarySampleExecution(std::uint32_t disabled);
+#endif
+
 // @verified - d
 void EV_spmBeginSampleExecute(std::int32_t) {
     const SoundMapExtendedRecord *const extended = reinterpret_cast<const SoundMapExtendedRecord *>(FindSoundRecord(SOUND_MAP_RECORD, GetCurrentBgm()));
@@ -1236,6 +1241,10 @@ void EV_spmBeginSampleExecute(std::int32_t) {
             g_soundBankFades[bank].step = 0.0f;
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    shenmue_s2_event_BeginPrimarySampleExecution(0);
+    shenmue_s2_event_BeginSecondarySampleExecution(0);
+#endif
 }
 
 

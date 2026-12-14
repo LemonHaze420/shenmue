@@ -1318,7 +1318,7 @@ void DrawTitleInfoLine(std::int32_t line, float y) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[11], 1.4000000953674316f);
 #else
-    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[page + 14], 1.4000000953674316f);
+    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[page + 14], -1.5999999046325684f);
 #endif
 }
 #endif

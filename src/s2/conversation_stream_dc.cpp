@@ -373,9 +373,19 @@ AudioPartition *MountAudioPartition(const char *directory, const char *filename,
 std::int32_t LoadAudioPartition(const char *directory, const char *filename, void *info, std::int32_t slot) {
     const std::int32_t result = ADXF_LoadPartitionNw(slot, filename, GetCachedDiscDirectory(directory), info);
     if (result == 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         do
             CheckDiscTray();
         while (ADXF_GetPtStat(slot) != 3);
+#else
+        std::int32_t status;
+        do {
+            CheckDiscTray();
+            status = ADXF_GetPtStat(slot);
+            if (status == 3)
+                break;
+        } while (status != 4);
+#endif
     }
     return result;
 }

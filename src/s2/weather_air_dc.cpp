@@ -11,6 +11,9 @@ namespace s2 {
 
 void LoadAirTextures(std::int32_t texture, float scale, std::int32_t slot);
 std::int32_t IsAirTextureTransitionActive();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t GetPendingAirTexture();
+#endif
 void CancelAirTextureTransition();
 std::int32_t BeginAirTextureTransition(std::int32_t texture, std::int32_t frames, std::int32_t fadePrevious, float scale);
 
@@ -213,7 +216,11 @@ void UpdateWeatherClouds(WeatherAir *air, std::int32_t frames) {
     }
     if (air->mode == mode)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (IsAirTextureTransitionActive())
+#else
+    if (IsAirTextureTransitionActive() && GetPendingAirTexture() != weatherAirTextureIds[mode])
+#endif
         CancelAirTextureTransition();
     DateTime time;
     shenGetCurrentDateTime(time);

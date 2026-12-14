@@ -5648,7 +5648,11 @@ void ResumeNpcScheduleMotion(NpcRouteLiveEntry *entry) {
     PopCurrentMatrix(1);
     SetCharacterWorldPosition(entry->node, &track);
     charaSetWorldRot(entry->node, entry->rotation);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     AssignCharacterControlFlags(entry->node, ccmGetFlags(entry->node) & ~6U);
+#else
+    ccmClearFlags(entry->node, 6);
+#endif
 }
 
 #else
@@ -8968,7 +8972,7 @@ std::int32_t RequestNpcSceneRoute(shen_name name, shen_name area) {
         }
 #else
         if (npcSceneRouteOwner && npcSceneRouteOwner != entry)
-            ReleaseNpcScriptRouteOwner();
+            reinterpret_cast<void (*)(std::int32_t)>(ReleaseNpcScriptRouteOwner)(0);
 #endif
         npcSceneRouteOwner = entry;
         SetNpcScheduleSeedName(entry->name, shen_name(), 0);

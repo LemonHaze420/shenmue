@@ -3098,7 +3098,11 @@ static void BuildScenarioLipSequence(ScenarioFreeTalkCharacter *record) {
     if (duration != 0.0f)
         count = static_cast<std::int32_t>(duration * 60.0f * 0.125f);
     else
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         count = std::strlen(reinterpret_cast<const char *>(record->source) + *reinterpret_cast<const std::int32_t *>(record->dialogue.firstLine)) >> 2;
+#else
+        count = std::strlen(reinterpret_cast<const char *>(record->source) + *reinterpret_cast<const std::int32_t *>(record->dialogue.firstLine)) / 2 + 1;
+#endif
     if (count > 37)
         count = 37;
     SCENARIO_LIP_CLIP[0] = 0;
@@ -4358,7 +4362,11 @@ static const std::byte *scenExecuteStreamOpcode(ScenarioFreeTalkCharacter *recor
 // @verified - d
 static bool SettleScenarioPromptFacing(ScenarioFreeTalkCharacter *record) {
     bool requested = false;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!g_scenarioSuppressPlayerFacing && !g_scenarioPlayerFacingIssued) {
+#else
+    if (!record->localState.requestedRoot && !g_scenarioSuppressPlayerFacing && !g_scenarioPlayerFacingIssued) {
+#endif
         QueueScenarioRecordAction(record, 140);
         requested = true;
     }
@@ -4367,7 +4375,11 @@ static bool SettleScenarioPromptFacing(ScenarioFreeTalkCharacter *record) {
         requested = true;
     }
     if (g_scenarioFaceForwardMode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         QueueScenarioRecordAction(record, 16);
+#else
+        QueueScenarioRecordAction(record, -16);
+#endif
         requested = true;
     }
     if (requested) {

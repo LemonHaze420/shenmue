@@ -171,19 +171,16 @@ void InitializePlayerModelState(PlayerModelState &state) {
     reinterpret_cast<std::byte *>(&state)[offsetof(PlayerModelState, specialModeCounter)] = static_cast<std::byte>(0);
     state.specialModeTargetId = 0;
     *reinterpret_cast<std::uint16_t *>(&state.specialModeOrbitPhase) = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     float *minimum = &state.specialModeOrbitMinimum;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     float orbitMaximum = 0.5f;
-#else
-    float orbitMaximum = 0.75f;
-#endif
     float *maximum = &state.specialModeOrbitMaximum;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     *minimum = 0.0f;
-#else
-    *minimum = 0.25f;
-#endif
     *maximum = orbitMaximum;
+#else
+    state.specialModeOrbitMinimum = 0.25f;
+    state.specialModeOrbitMaximum = 0.75f;
+#endif
     state.searchRegionKey = 0;
     state.regionInteractionState = 0;
     state.turnaroundFrames = 0;

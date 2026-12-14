@@ -451,7 +451,7 @@ void DrawReflectorBoardContext(void *parameter) {
     DrawCharacterModelBranch(context.root);
     PopCurrentMatrix(1);
     dc::sdk::PopGraphicsWorkspace();
-    ImmediateLightWork(0);
+    reinterpret_cast<void (*)()>(ImmediateLightWork)();
 #endif
 }
 

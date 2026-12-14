@@ -2278,6 +2278,10 @@ namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawMazeTreeEffects(const MazeRoad *road) {
     float centerX, centerY;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (road->flags & 0x10000000U)
+        return;
+#endif
     if (!GetMazeRoadStyle(road)) {
         centerX = 5.0f;
         centerY = 5.0f;
@@ -2510,7 +2514,9 @@ void InitializeMazeAuxiliaryModels() {
     LoadMazeTreeModels();
     InitializeMazeFishPath();
     AssignMazeMarkerDecorationRoads();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetMazeSearchTargets();
+#endif
     InitializeMazeHourAnimation();
     FindMazeHangingUnitModels();
 }
@@ -3407,6 +3413,9 @@ void FindMazeHangingUnitModels() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void SetMazeRoadFlags(MazeRoad *road, std::int32_t record, std::int32_t sample) {
     std::int32_t type, next, previous, metadata;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    road->flags = 0;
+#endif
     type = GetAuthoredWord(road->block, record);
     next = GetAuthoredWord(road->block, record + 1);
     previous = GetAuthoredWord(road->block, record - 1);

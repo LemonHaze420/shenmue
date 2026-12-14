@@ -4411,7 +4411,11 @@ static void SetupMoneyIconForRendering(void *) {
     visible[2] = 0;
     visible[3] = 0;
     float x = moneyIconPosition.x + 43.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const float y = moneyIconSelectorPosition.y + -14.6875f;
+#else
+    const float y = moneyIconSelectorPosition.y + -2.6875f;
+#endif
     LegacyIconSprite *sprite = moneyIconDirections;
     if (moneyIconFlags & 2U)
         visible[2] = 1;
