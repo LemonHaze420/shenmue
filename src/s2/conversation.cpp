@@ -12175,14 +12175,6 @@ void QueueScenarioRecordAction(ScenarioFreeTalkRecord &record, std::int32_t acti
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-void ScenarioSoundNullsub() {
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
 void ReleaseConversationVoice(ConversationStream &stream);
 
 // @verified - d

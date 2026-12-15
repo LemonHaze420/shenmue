@@ -15,7 +15,19 @@
 namespace shenmue {
 namespace s2 {
 
+Vector3 g_facialFocusTarget = {};
+
+std::uint16_t g_facialFocusId = 0;
+
 const std::int8_t clipMouthExpressions[16] = {0, 3, 2, 5, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+// @verified - d
+void ColdArchiveInitializationNullsub() {
+}
+
+// @verified - d
+void ScenarioSoundNullsub() {
+}
 
 // @verified - d
 const char *GetCharacterFaceNameNullsub(const Character *) {
@@ -41,6 +53,10 @@ std::uint32_t facialRandomSeed;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void FacialModelCacheReleaseNullsub(std::uint8_t, std::int32_t) {
+}
+
 void FacialControllerNullsub() {
 }
 

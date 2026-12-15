@@ -1417,6 +1417,32 @@ std::int32_t SetMT7NodeTransformOverrideById(MT7Node *node, std::int16_t id, con
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+MT7Node *DetachHandcuffsChainLink(MT7Node *node) {
+    if (!node)
+        return 0;
+    MT7Node *previous = node;
+    for (;;) {
+        MT7Node *next;
+        if (node->sibling)
+            next = node->sibling;
+        else if (node->child)
+            next = node->child;
+        else
+            break;
+        previous = node;
+        node = next;
+    }
+    if (node == previous->child)
+        previous->child = 0;
+    else
+        previous->sibling = 0;
+    return node;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
 // @verified - d
 void PrepareCharacterModelNodes(const MT7Node *node, const Matrix4x4 *parentMatrix) {
     if (node->sibling)

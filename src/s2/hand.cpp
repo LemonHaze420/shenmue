@@ -162,31 +162,13 @@ static Vector3 g_searchHandDefaultTargetOffset = {0.09f, 0, 0};
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 namespace {
 
-Vector3 HandMatrixRow(const Matrix4x4 &matrix, std::int32_t row) {
-    Vector3 result;
-    switch (row) {
-    case 0:
-        result.x = matrix.rows[0].x;
-        result.y = matrix.rows[0].y;
-        result.z = matrix.rows[0].z;
-        break;
-    case 1:
-        result.x = matrix.rows[1].x;
-        result.y = matrix.rows[1].y;
-        result.z = matrix.rows[1].z;
-        break;
-    case 2:
-        result.x = matrix.rows[2].x;
-        result.y = matrix.rows[2].y;
-        result.z = matrix.rows[2].z;
-        break;
-    }
-    return result;
-}
+void SolveHand(HandIKConfig &config, std::uint8_t side);
+void EvaluateArm(MotionWork &work, std::uint8_t side, std::uint32_t interpolationMode);
+Matrix4x4 ChestOverrideMatrix();
 
 } // namespace
 
@@ -194,814 +176,12 @@ Vector3 HandMatrixRow(const Matrix4x4 &matrix, std::int32_t row) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-bool mtwkIsSearchHandActive(const MotionWork *work) {
-    if (work == g_searchHandMotionWork) {
-        if ((work->sequenceFlags & MSF_SearchHand) == 0)
-            return false;
-        return true;
-    }
-    return false;
-}
-
-// @verified - d
-bool mtwkClearSearchHandRequests(MotionWork *work) {
-    if (!mtwkIsSearchHandActive(work))
-        return false;
-    for (std::int32_t region = 0; region < 5; ++region) {
-        work->queuedMotionId[region] = 0;
-        work->pendingLayerStartFrame[region] = -1.0f;
-        work->layerLoopStartTime[region] = -1.0f;
-        work->layerEndFrame[region] = -1.0f;
-        work->parentBoneSelector = 9;
-        work->requestedRootYawOffset = 0;
-        work->overrideBlendTime = -1.0f;
-    }
-    for (std::int32_t target = 0; target < 9; ++target) {
-        work->activeConstraintTarget[target] = 0;
-        work->latchedConstraintTarget[target] = 0;
-    }
-    return true;
-}
-
-// @verified - d
-void mtwkAssignCallbacks(MotionWork *work) {
-    if (mtwkIsSearchHandActive(work))
-        SetCustomMotionOverride(&g_searchHandMotionOverride);
-    g_searchHandPreviousSolveStatus = g_searchHandSolveStatus;
-    g_searchHandSolveStatus = 0;
-}
-
-// @verified - d
-std::int32_t mtwkGetCustomOverrideFlags(const MotionWork *work) {
-    if (!work || !g_searchHandMotionWork || !mtwkIsSearchHandActive(work) || !g_searchHandOverrideEnabled)
-        return 0;
-    return g_searchHandMotionOverride.flags;
-}
-
-// @verified - d
-void GetSearchHandWristAngles(MotionWork &work, std::int16_t (&angles)[4]) {
-    g_motionInterpolationType = (work.sequenceFlags >> 24U) & MI_Linear;
-    if (mtwkIsSearchHandActive(&work)) {
-        if (g_searchHandMotionOverride.flags & 1U) {
-            angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[0].jointAngles[7] * 57.29578f * 182.04443f));
-            angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[0].jointAngles[6] * 57.29578f * 182.04443f));
-        } else {
-            g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.current.ticksTime * 0.033333335f;
-            g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.authored.maxTime * 0.033333335f;
-            angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
-            angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
-        }
-        if (g_searchHandMotionOverride.flags & 2U) {
-            angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[1].jointAngles[7] * 57.29578f * 182.04443f));
-            angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[1].jointAngles[6] * 57.29578f * 182.04443f));
-        } else {
-            g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.current.ticksTime * 0.033333335f;
-            g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.authored.maxTime * 0.033333335f;
-            angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
-            angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
-        }
-    } else {
-        g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.current.ticksTime * 0.033333335f;
-        g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.authored.maxTime * 0.033333335f;
-        angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
-        angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
-        g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.current.ticksTime * 0.033333335f;
-        g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.authored.maxTime * 0.033333335f;
-        angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
-        angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
-    }
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
 namespace {
 
-// @verified - d
-float HandPathLength(const MotionRigAxis *path, float limit) {
-    float step = 0.01f;
-    float length = 0.0f;
-    float time;
-    for (std::int32_t sample = 0; sample < 100 && (time = static_cast<float>(sample) / 100.0f) <= limit; ++sample) {
-        Vector3 velocity;
-        velocity.x = EvaluateCurveSlopeCubic(&path[0].channel.current, &path[0].channel.next, time);
-        velocity.y = EvaluateCurveSlopeCubic(&path[1].channel.current, &path[1].channel.next, time);
-        velocity.z = EvaluateCurveSlopeCubic(&path[2].channel.current, &path[2].channel.next, time);
-        length += Vector3::CalcMagnitude(velocity) * step;
-    }
-    return length;
-}
+Vector3 HandMatrixRow(const Matrix4x4 &matrix, std::int32_t row);
+float HandPathLength(const MotionRigAxis *path, float limit);
 
 } // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool mtwkApplyHand(std::uint8_t mode, std::uint8_t side) {
-    if (!g_searchHandMotionWork)
-        return false;
-    switch (mode) {
-    case HandIK_Disabled:
-    case HandIK_HoldTransform:
-    case HandIK_DeltaVector:
-        g_searchHandMotionWork->lowerBodyClock.playbackSpeed = 1.0f;
-        g_searchHandMotionWork->chestClock.playbackSpeed = 1.0f;
-        g_searchHandMotionWork->headClock.playbackSpeed = 1.0f;
-        g_searchHandMotionWork->rightArmClock.playbackSpeed = 1.0f;
-        g_searchHandMotionWork->leftArmClock.playbackSpeed = 1.0f;
-        g_searchHandConfigurations[side].mode = mode;
-        break;
-    case HandIK_Unblended:
-        g_searchHandMotionWork->lowerBodyClock.playbackSpeed = 0.0f;
-        g_searchHandMotionWork->chestClock.playbackSpeed = 0.0f;
-        g_searchHandMotionWork->headClock.playbackSpeed = 0.0f;
-        g_searchHandMotionWork->rightArmClock.playbackSpeed = 0.0f;
-        g_searchHandMotionWork->leftArmClock.playbackSpeed = 0.0f;
-        g_searchHandConfigurations[side].mode = mode;
-        break;
-    case HandIK_PathFollow:
-        if ((side + g_searchHandConfigurations)->flags & HandIKPathActive) {
-            g_searchHandConfigurations[side].pendingMode = g_searchHandConfigurations[side].mode;
-            g_searchHandConfigurations[side].mode = mode;
-        }
-        break;
-    case HandIK_HandPose:
-        if (g_searchHandConfigurations[side].mode != HandIK_PathFollow)
-            g_searchHandConfigurations[side].pendingMode = g_searchHandConfigurations[side].mode;
-        (side + g_searchHandConfigurations)->flags &= ~HandIKPathActive;
-        g_searchHandConfigurations[side].mode = mode;
-        g_searchHandConfigurations[side].ticksRemaining = g_searchHandConfigurations[side].totalTicks;
-        break;
-    }
-    return true;
-}
-
-#else
-
-bool mtwkApplyHand(HandIKMode mode, std::uint8_t side) {
-    if (!handWork || side >= 2)
-        return false;
-    auto &config = configurations[side];
-    switch (mode) {
-    case HandIKMode::Disabled:
-    case HandIKMode::HoldTransform:
-    case HandIKMode::DeltaVector:
-        SetBlend(1);
-        config.mode = mode;
-        break;
-    case HandIKMode::Unblended:
-        SetBlend(0);
-        config.mode = mode;
-        break;
-    case HandIKMode::PathFollow:
-        if (config.flags & HandIKPathActive) {
-            config.pendingMode = config.mode;
-            config.mode = mode;
-        }
-        break;
-    case HandIKMode::HandPose:
-        if (config.mode != HandIKMode::PathFollow)
-            config.pendingMode = config.mode;
-        config.flags &= static_cast<std::uint8_t>(~HandIKPathActive);
-        config.ticksRemaining = config.totalTicks;
-        config.mode = mode;
-        break;
-    default:
-        break;
-    }
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void mtwkResetBlends() {
-    if (g_searchHandMotionWork) {
-        MotionWork &work = *g_searchHandMotionWork;
-        work.sequenceFlags &= ~MSF_SearchHand;
-        work.lowerBodyClock.playbackSpeed = 1.0f;
-        work.chestClock.playbackSpeed = 1.0f;
-        work.headClock.playbackSpeed = 1.0f;
-        work.rightArmClock.playbackSpeed = 1.0f;
-        work.leftArmClock.playbackSpeed = 1.0f;
-    }
-    if (g_searchHandCharacter) {
-        if (g_searchHandMotionOverride.flags & 1U) {
-            if (CharacterHandComponent *const hand = AllocateHNDR(g_searchHandCharacter))
-                SetCharacterHandRegionEnabled(hand, 0, 0, 1);
-        }
-        if (g_searchHandMotionOverride.flags & 2U) {
-            if (CharacterHandComponent *const hand = AllocateHNDL(g_searchHandCharacter))
-                SetCharacterHandRegionEnabled(hand, 0, 0, 1);
-        }
-    }
-    g_searchHandCharacter = 0;
-    g_searchHandMotionWork = 0;
-    g_searchHandOverrideEnabled = 0;
-    g_searchHandChestOverrideEnabled = 0;
-}
-
-// @verified - d
-void ResetSearchHandState() {
-    g_searchHandCharacter = 0;
-    g_searchHandMotionWork = 0;
-    g_searchHandOverrideEnabled = 0;
-    g_searchHandChestOverrideEnabled = 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-bool srchSetTargetsWithParams(std::int32_t side, const Matrix4x4 *transform, const Vector3 *tangentOrigin, const Vector3 *pathOrigin, std::uint8_t ticks) {
-    Vector3 outgoing, incoming, start, blend, tangent, destination;
-    const std::uint8_t hand = static_cast<std::uint8_t>(side);
-    if (!g_searchHandMotionWork || !transform)
-        return false;
-    const Vector3 axisX = HandMatrixRow(*transform, 0);
-    HandIKConfig *configs = g_searchHandConfigurations;
-    configs[hand].destinationAxisX = axisX;
-    const Vector3 axisZ = HandMatrixRow(*transform, 2);
-    {
-        HandIKConfig *const config = &g_searchHandConfigurations[hand];
-        config->destinationAxisZ = axisZ;
-    }
-    destination.x = transform->rows[3].x;
-    destination.y = transform->rows[3].y;
-    destination.z = transform->rows[3].z;
-    g_searchHandConfigurations[hand].totalTicks = g_searchHandConfigurations[hand].ticksRemaining = ticks;
-    (hand + g_searchHandConfigurations)->flags |= HandIKPathActive;
-    if (pathOrigin) {
-        incoming = destination;
-        if (tangentOrigin) {
-            incoming.x -= tangentOrigin->x;
-            incoming.y -= tangentOrigin->y;
-            incoming.z -= tangentOrigin->z;
-        } else {
-            incoming.x -= pathOrigin->x;
-            incoming.y -= pathOrigin->y;
-            incoming.z -= pathOrigin->z;
-        }
-        outgoing = *pathOrigin;
-        outgoing.x -= g_searchHandConfigurations[hand].currentTarget.x;
-        outgoing.y -= g_searchHandConfigurations[hand].currentTarget.y;
-        outgoing.z -= g_searchHandConfigurations[hand].currentTarget.z;
-        start = *pathOrigin;
-        blend = outgoing;
-        tangent = incoming;
-        (hand + g_searchHandConfigurations)->flags |= HandIKBlendToPath;
-    } else {
-        incoming = destination;
-        if (tangentOrigin) {
-            incoming.x -= tangentOrigin->x;
-            incoming.y -= tangentOrigin->y;
-            incoming.z -= tangentOrigin->z;
-        } else {
-            incoming.x -= g_searchHandConfigurations[hand].currentTarget.x;
-            incoming.y -= g_searchHandConfigurations[hand].currentTarget.y;
-            incoming.z -= g_searchHandConfigurations[hand].currentTarget.z;
-        }
-        outgoing = destination;
-        outgoing.x -= g_searchHandConfigurations[hand].currentTarget.x;
-        outgoing.y -= g_searchHandConfigurations[hand].currentTarget.y;
-        outgoing.z -= g_searchHandConfigurations[hand].currentTarget.z;
-        tangent = incoming;
-        const HandIKConfig *const config = &g_searchHandConfigurations[hand];
-        start = config->currentTarget;
-        (hand + g_searchHandConfigurations)->flags &= ~HandIKBlendToPath;
-    }
-    const float tangentLength = Vector3::CalcMagnitude(tangent);
-    float scale = Vector3::CalcMagnitude(outgoing);
-    if (scale > 0.00000011920929f)
-        scale = tangentLength * 2.5f / scale;
-    else
-        scale = 0.0f;
-    outgoing.x *= scale;
-    outgoing.y *= scale;
-    outgoing.z *= scale;
-    scale = Vector3::CalcMagnitude(incoming);
-    if (scale > 0.00000011920929f)
-        scale = tangentLength * 2.5f / scale;
-    else
-        scale = 0.0f;
-    incoming.x *= scale;
-    incoming.y *= scale;
-    incoming.z *= scale;
-    {
-        Vector3 *const target = &g_searchHandConfigurations[hand].destination;
-        *target = destination;
-    }
-    for (std::int32_t axis = 0; axis < 3; ++axis) {
-        g_searchHandConfigurations[hand].path[axis].channel.current.timeSeconds = 0.0f;
-        g_searchHandConfigurations[hand].path[axis].channel.current.tangentIn = 0.0f;
-        g_searchHandConfigurations[hand].path[axis].channel.current.tangentOut = (&outgoing.x)[axis];
-        g_searchHandConfigurations[hand].path[axis].channel.current.value = (&start.x)[axis];
-        g_searchHandConfigurations[hand].path[axis].channel.next.timeSeconds = 1.0f;
-        g_searchHandConfigurations[hand].path[axis].channel.next.tangentIn = (&incoming.x)[axis];
-        g_searchHandConfigurations[hand].path[axis].channel.next.tangentOut = 0.0f;
-        g_searchHandConfigurations[hand].path[axis].channel.next.value = (&destination.x)[axis];
-        g_searchHandConfigurations[hand].path[axis].channel.inverseDuration = 1.0f / g_searchHandConfigurations[hand].path[axis].channel.next.timeSeconds;
-        g_searchHandConfigurations[hand].path[axis].channel.keysRemaining = 0;
-        g_searchHandConfigurations[hand].path[axis].channel.frameCursor = 0;
-    }
-    g_searchHandConfigurations[hand].pathLength = HandPathLength(g_searchHandConfigurations[hand].path, 1.0f);
-    const float pathLength = g_searchHandConfigurations[hand].pathLength;
-    if (g_searchHandConfigurations[hand].flags & HandIKBlendToPath) {
-        const float blendLength = Vector3::CalcMagnitude(blend);
-        const float total = pathLength + blendLength;
-        if (total > 0.00000011920929f) {
-            g_searchHandConfigurations[hand].blendTotalTicks = static_cast<std::uint8_t>(static_cast<float>(ticks) * (blendLength / total));
-            g_searchHandConfigurations[hand].blendTicksRemaining = g_searchHandConfigurations[hand].blendTotalTicks;
-        } else {
-            g_searchHandConfigurations[hand].blendTotalTicks = 0;
-            g_searchHandConfigurations[hand].blendTicksRemaining = 0;
-        }
-    } else {
-        g_searchHandConfigurations[hand].blendTotalTicks = 0;
-        g_searchHandConfigurations[hand].blendTicksRemaining = 0;
-    }
-    g_searchHandConfigurations[hand].commandDelay = 0;
-    g_searchHandConfigurations[hand].beginPoseCommand = 0;
-    g_searchHandConfigurations[hand].endPoseCommand = 0;
-    (hand + g_searchHandConfigurations)->flags &= ~HandIKFastCommandTiming;
-    (hand + g_searchHandConfigurations)->flags &= ~HandIKRotatingTarget;
-    return true;
-}
-
-#else
-
-bool srchSetTargetsWithParams(std::int32_t side, const Matrix4x4 *transform, const Vector3 *tangentOrigin, const Vector3 *pathOrigin, std::uint8_t ticks) {
-    if (!handWork || !transform || static_cast<unsigned>(side) >= 2)
-        return false;
-    auto &config = configurations[side];
-    config.destinationAxisX = Row(*transform, 0);
-    config.destinationAxisZ = Row(*transform, 2);
-    config.destination = Row(*transform, 3);
-    config.totalTicks = config.ticksRemaining = ticks;
-    config.flags |= HandIKPathActive;
-    const auto start = pathOrigin ? *pathOrigin : config.currentTarget;
-    auto incoming = Vector3::Subtract(config.destination, tangentOrigin ? *tangentOrigin : start);
-    auto outgoing = Vector3::Subtract(pathOrigin ? *pathOrigin : config.destination, config.currentTarget);
-    const float tangentLength = Vector3::CalcMagnitude(incoming);
-    const float outgoingLength = Vector3::CalcMagnitude(outgoing);
-    outgoing = Vector3::Scale(outgoing, outgoingLength > epsilon ? tangentLength * 2.5f / outgoingLength : 0);
-    incoming = Vector3::Scale(incoming, tangentLength > epsilon ? tangentLength * 2.5f / tangentLength : 0);
-    for (std::size_t axis = 0; axis < 3; ++axis) {
-        config.path[axis] = {};
-        MotionRigChannel &channel = config.path[axis].channel;
-        channel.current = {0, 0, outgoing[axis], start[axis]};
-        channel.next = {1, incoming[axis], 0, config.destination[axis]};
-        channel.inverseDuration = 1;
-    }
-    config.pathLength = PathLength(config);
-    if (pathOrigin)
-        config.flags |= HandIKBlendToPath;
-    else
-        config.flags &= static_cast<std::uint8_t>(~HandIKBlendToPath);
-    const float blendLength = pathOrigin ? Vector3::CalcMagnitude(Vector3::Subtract(*pathOrigin, config.currentTarget)) : 0;
-    config.blendTotalTicks = config.blendTicksRemaining =
-        static_cast<std::uint8_t>(pathOrigin && config.pathLength + blendLength > epsilon ? blendLength / (config.pathLength + blendLength) * ticks : 0);
-    config.flags &= static_cast<std::uint8_t>(~(HandIKFastCommandTiming | HandIKRotatingTarget));
-    config.commandDelay = 0;
-    config.beginPoseCommand = config.endPoseCommand = nullptr;
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool srchSetSearchJointAngles(std::uint8_t side, std::byte *beginCommand, std::byte *endCommand, std::int32_t fastTiming) {
-    if (!g_searchHandMotionWork || !beginCommand || !g_searchHandConfigurations[side].ticksRemaining)
-        return false;
-    if (fastTiming) {
-        g_searchHandConfigurations[side].commandDelay = 5;
-        (side + g_searchHandConfigurations)->flags |= HandIKFastCommandTiming;
-    } else {
-        g_searchHandConfigurations[side].commandDelay = 0;
-        (side + g_searchHandConfigurations)->flags &= ~HandIKFastCommandTiming;
-    }
-    g_searchHandConfigurations[side].beginPoseCommand = beginCommand;
-    g_searchHandConfigurations[side].endPoseCommand = endCommand;
-    return true;
-}
-
-#else
-
-bool srchSetSearchJointAngles(std::uint8_t side, std::byte *beginCommand, std::byte *endCommand, std::int32_t fastTiming) {
-    if (!handWork || side >= 2 || !beginCommand || !configurations[side].ticksRemaining)
-        return false;
-    auto &config = configurations[side];
-    if (fastTiming)
-        config.flags |= HandIKFastCommandTiming;
-    else
-        config.flags &= static_cast<std::uint8_t>(~HandIKFastCommandTiming);
-    config.commandDelay = fastTiming ? 5U : 0U;
-    config.beginPoseCommand = beginCommand;
-    config.endPoseCommand = endCommand;
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-const Matrix4x4 *mtwkGetSearchArmTransform(std::uint8_t side) {
-    if (!g_searchHandMotionWork)
-        return 0;
-    return mtwkGetBoneTransform(g_searchHandMotionWork, side ? 21 : 14);
-}
-
-#else
-
-Matrix4x4 *mtwkGetSearchArmTransform(std::uint8_t side) {
-    return handWork && side < 2 ? &Arm(*handWork, side).handWorld : nullptr;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool SetSearchHandRotatingTarget(
-    std::uint8_t side, const Matrix4x4 *transform, const Matrix4x4 *rotationTransform, std::uint8_t axis, std::int32_t angle, std::uint8_t ticks) {
-    if (!g_searchHandMotionWork || !transform || !rotationTransform)
-        return false;
-    const Vector3 axisX = HandMatrixRow(*transform, 0);
-    HandIKConfig *configs = g_searchHandConfigurations;
-    configs[side].destinationAxisX = axisX;
-    const Vector3 axisZ = HandMatrixRow(*transform, 2);
-    configs[side].destinationAxisZ = axisZ;
-    configs[side].totalTicks = configs[side].ticksRemaining = ticks;
-    configs[side].rotationAngle = angle;
-    configs[side].rotationAxis = axis;
-    configs[side].rotationTransform = *rotationTransform;
-    configs[side].flags |= HandIKPathActive;
-    matrix_stack::Matrix4x4_Push(mtwkGetSearchArmTransform(side));
-    Matrix4x4::preTranslate(g_searchHandConfigurations[side].localTargetOffset.x, g_searchHandConfigurations[side].localTargetOffset.y,
-        g_searchHandConfigurations[side].localTargetOffset.z);
-    matrix_stack::GetTranslation(&g_searchHandConfigurations[side].rotationOrigin);
-    matrix_stack::LoadMatrix(&g_searchHandConfigurations[side].rotationTransform);
-    matrix_stack::InvertMatrix(0);
-    Matrix4x4::TransformPoint(g_searchHandConfigurations[side].rotationOrigin, g_searchHandConfigurations[side].rotationOrigin);
-    PopCurrentMatrix(1);
-    configs[side].commandDelay = 0;
-    g_searchHandConfigurations[side].beginPoseCommand = 0;
-    g_searchHandConfigurations[side].endPoseCommand = 0;
-    configs[side].flags &= ~HandIKFastCommandTiming;
-    configs[side].flags &= ~HandIKBlendToPath;
-    configs[side].flags |= HandIKRotatingTarget;
-    return true;
-}
-
-#else
-
-bool SetSearchHandRotatingTarget(
-    std::uint8_t side, const Matrix4x4 *transform, const Matrix4x4 *rotationTransform, std::uint8_t axis, std::uint16_t angle, std::uint8_t ticks) {
-    if (!handWork || side >= 2 || !transform || !rotationTransform)
-        return false;
-    auto &config = configurations[side];
-    config.destinationAxisX = Row(*transform, 0);
-    config.destinationAxisZ = Row(*transform, 2);
-    config.totalTicks = config.ticksRemaining = ticks;
-    config.rotationAngle = angle;
-    config.rotationAxis = axis;
-    config.rotationTransform = *rotationTransform;
-    auto inverse = *rotationTransform;
-    Matrix4x4::InvertInPlace(&inverse);
-    config.rotationOrigin = TransformPoint(inverse, TransformPoint(Arm(*handWork, side).handWorld, config.localTargetOffset));
-    config.flags = static_cast<std::uint8_t>((config.flags & ~(HandIKBlendToPath | HandIKFastCommandTiming)) | HandIKPathActive | HandIKRotatingTarget);
-    config.commandDelay = 0;
-    config.beginPoseCommand = config.endPoseCommand = nullptr;
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-float srchSetPathBiasFor(std::uint8_t side, float bias) {
-    if (!g_searchHandMotionWork)
-        return -1.0f;
-    const float previous = g_searchHandConfigurations[side].pathBias;
-    g_searchHandConfigurations[side].pathBias = bias;
-    return previous;
-}
-
-float srchGetPathBiasFor(std::uint8_t side) {
-    if (!g_searchHandMotionWork)
-        return -1.0f;
-    return g_searchHandConfigurations[side].pathBias;
-}
-
-// @verified - d
-std::uint8_t srchSetJointTable(std::uint8_t table, std::uint8_t side) {
-    if (!g_searchHandMotionWork)
-        return 4;
-    const std::uint8_t previous = g_searchHandConfigurations[side].jointTable;
-    if (table < 4)
-        g_searchHandConfigurations[side].jointTable = table;
-    return previous;
-}
-
-std::uint8_t srchGetJointTable(std::uint8_t side) {
-    if (!g_searchHandMotionWork)
-        return 4;
-    return g_searchHandConfigurations[side].jointTable;
-}
-
-#else
-
-std::uint8_t srchSetJointTable(std::uint8_t table, std::uint8_t side) {
-    if (!handWork || side >= 2)
-        return 4;
-    const auto old = configurations[side].jointTable;
-    if (table < 4)
-        configurations[side].jointTable = table;
-    return old;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-HandIKMode getSearchHandConfigModeFor(std::uint8_t side) {
-    return g_searchHandMotionWork ? static_cast<HandIKMode>(g_searchHandConfigurations[side].mode) : HandIK_Unavailable;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool srchSetXformFor(const Vector3 *targetOffset, std::uint8_t side) {
-    if (!g_searchHandMotionWork)
-        return false;
-    if (!targetOffset) {
-        Vector3 *const offset = &g_searchHandConfigurations[side].localTargetOffset;
-        *offset = g_searchHandDefaultTargetOffset;
-    } else {
-        Vector3 *const offset = &g_searchHandConfigurations[side].localTargetOffset;
-        *offset = *targetOffset;
-    }
-    return true;
-}
-
-#else
-
-bool srchSetXformFor(const Vector3 *targetOffset, std::uint8_t side) {
-    if (!handWork || side >= 2)
-        return false;
-    configurations[side].localTargetOffset = targetOffset ? *targetOffset : defaultOffset;
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool get_x_from_target(Vector3 *targetOffset, std::uint8_t side) {
-    if (!g_searchHandMotionWork || !targetOffset)
-        return false;
-    const Vector3 *const offset = &g_searchHandConfigurations[side].localTargetOffset;
-    *targetOffset = *offset;
-    return true;
-}
-
-#else
-
-bool get_x_from_target(Vector3 *targetOffset, std::uint8_t side) {
-    if (!handWork || !targetOffset || side >= 2)
-        return false;
-    *targetOffset = configurations[side].localTargetOffset;
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool SetSearchHandCurrentTransform(const Matrix4x4 *transform, std::uint8_t side) {
-    if (!g_searchHandMotionWork)
-        return false;
-    HandIKConfig *configs = g_searchHandConfigurations;
-    g_searchHandConfigurations[side].currentTarget.x = transform->rows[3].x;
-    g_searchHandConfigurations[side].currentTarget.y = transform->rows[3].y;
-    g_searchHandConfigurations[side].currentTarget.z = transform->rows[3].z;
-    const Vector3 axisX = HandMatrixRow(*transform, 0);
-    configs[side].currentAxisX = axisX;
-    const Vector3 axisZ = HandMatrixRow(*transform, 2);
-    configs[side].currentAxisZ = axisZ;
-    return true;
-}
-
-#else
-
-bool SetSearchHandCurrentTransform(const Matrix4x4 *transform, std::uint8_t side) {
-    if (!handWork || side >= 2 || !transform)
-        return false;
-    auto &config = configurations[side];
-    config.currentTarget = Row(*transform, 3);
-    config.currentAxisX = Row(*transform, 0);
-    config.currentAxisZ = Row(*transform, 2);
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool srchSetNewTicksTimeFor(std::int32_t ticks, std::uint8_t side) {
-    if (!g_searchHandMotionWork)
-        return false;
-    if (g_searchHandConfigurations[side].mode != HandIK_PathFollow && g_searchHandConfigurations[side].mode != HandIK_HandPose)
-        g_searchHandConfigurations[side].pendingMode = g_searchHandConfigurations[side].mode;
-    (side + g_searchHandConfigurations)->flags &= ~HandIKPathActive;
-    g_searchHandConfigurations[side].mode = HandIK_HandPose;
-    g_searchHandConfigurations[side].ticksRemaining = ticks;
-    g_searchHandConfigurations[side].totalTicks = ticks;
-    return true;
-}
-
-#else
-
-bool srchSetNewTicksTimeFor(std::uint8_t ticks, std::uint8_t side) {
-    if (!handWork || side >= 2)
-        return false;
-    auto &config = configurations[side];
-    if (config.mode != HandIKMode::PathFollow && config.mode != HandIKMode::HandPose)
-        config.pendingMode = config.mode;
-    config.flags &= static_cast<std::uint8_t>(~HandIKPathActive);
-    config.mode = HandIKMode::HandPose;
-    config.totalTicks = config.ticksRemaining = ticks;
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t srchGetTicksDifference(std::uint8_t side) {
-    if (g_searchHandMotionWork) {
-        if (g_searchHandConfigurations[side].mode == HandIK_PathFollow || g_searchHandConfigurations[side].mode == HandIK_HandPose)
-            return g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].ticksRemaining;
-    }
-    return 0;
-}
-
-#else
-
-std::int32_t srchGetTicksDifference(std::uint8_t side) {
-    if (!handWork || side >= 2)
-        return 0;
-    const auto &config = configurations[side];
-    return config.mode == HandIKMode::PathFollow || config.mode == HandIKMode::HandPose ? config.totalTicks - config.ticksRemaining : 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t srchGetCurrentTotalTicks(std::uint8_t side) {
-    if (g_searchHandMotionWork) {
-        if (g_searchHandConfigurations[side].mode == HandIK_PathFollow || g_searchHandConfigurations[side].mode == HandIK_HandPose)
-            return g_searchHandConfigurations[side].totalTicks;
-    }
-    return 0;
-}
-
-#else
-
-std::int32_t srchGetCurrentTotalTicks(std::uint8_t side) {
-    if (!handWork || side >= 2)
-        return 0;
-    const auto &config = configurations[side];
-    return config.mode == HandIKMode::PathFollow || config.mode == HandIKMode::HandPose ? config.totalTicks : 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool SearchIK_SetTarget(const Matrix4x4 *transform) {
-    if (g_searchHandMotionWork && transform && (g_searchHandConfigurations[0].flags & HandIKEnabled) &&
-        ((g_searchHandConfigurations + 1)->flags & HandIKEnabled)) {
-        g_searchHandPairTransform = *transform;
-        g_searchHandPairedTarget = true;
-        return true;
-    }
-    return false;
-}
-
-std::int8_t srchGetSolveStatus() {
-    if (!g_searchHandMotionWork)
-        return -1;
-    return static_cast<std::int8_t>(g_searchHandSolveStatus);
-}
-
-#else
-
-void SearchIK_SetTarget(const Matrix4x4 *transform) {
-    if (handWork && transform && (configurations[0].flags & HandIKEnabled) && (configurations[1].flags & HandIKEnabled)) {
-        pairedTarget = true;
-        pairTransform = *transform;
-    }
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void SetSearchHandOverrideEnabled(std::uint8_t enabled) {
-    if (g_searchHandMotionWork) {
-        if (enabled)
-            g_searchHandOverrideEnabled = 1;
-        else
-            g_searchHandOverrideEnabled = 0;
-    }
-}
-
-#else
-
-bool SetSearchHandOverrideEnabled(bool enabled) {
-    if (!handWork)
-        return false;
-    overrideEnabled = enabled;
-    return enabled;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-bool IsSearchHandOverrideEnabled() {
-    if (!g_searchHandMotionWork)
-        return false;
-    if (g_searchHandOverrideEnabled)
-        return true;
-    return false;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void GetSearchHandJointRotation(std::uint8_t side, Vector3i *rotation) {
-    if (!g_searchHandMotionWork)
-        return;
-    const float fixedRadians = 10430.3779296875f;
-    rotation->x = static_cast<std::int32_t>(g_searchHandConfigurations[side].jointAngles[5] * fixedRadians) & 0xffff;
-    rotation->y = static_cast<std::int32_t>(g_searchHandConfigurations[side].jointAngles[7] * fixedRadians) & 0xffff;
-    rotation->z = static_cast<std::int32_t>(g_searchHandConfigurations[side].jointAngles[6] * fixedRadians) & 0xffff;
-}
-
-#else
-
-void GetSearchHandJointRotation(std::uint8_t side, Vector3i *rotation) {
-    if (!handWork || side >= 2 || !rotation)
-        return;
-    const auto &angles = configurations[side].jointAngles;
-    *rotation = {Angle(angles[5]), Angle(angles[7]), Angle(angles[6])};
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-void SetSearchHandJointRotation(std::uint8_t side, const Vector3i *rotation) {
-    if (!g_searchHandMotionWork)
-        return;
-    const float fixedRadians = 10430.3779296875f;
-    g_searchHandConfigurations[side].jointAngles[5] = rotation->x / fixedRadians;
-    g_searchHandConfigurations[side].jointAngles[7] = rotation->y / fixedRadians;
-    g_searchHandConfigurations[side].jointAngles[6] = rotation->z / fixedRadians;
-}
 
 #endif
 
@@ -1354,33 +534,6 @@ void CaptureTarget(HandIKConfig &config, const Matrix4x4 &transform) {
 
 namespace {
 
-float Ease(float time, float bias) {
-    if (time < 0.0f)
-        time = 0.0f;
-    else if (time > 1.0f)
-        time = 1.0f;
-    return time < 0.5f ? (1.0f - bias) * 2.0f * time * time + bias * time : (1.0f - bias) * -2.0f * time * time + (4.0f - bias * 3.0f) * time + (bias - 1.0f);
-}
-
-} // namespace
-
-#else
-
-namespace {
-
-float Ease(float time, float bias) {
-    time = std::clamp(time, 0.0f, 1.0f);
-    return time < 0.5f ? ((1.0f - bias) * 2.0f * time) * time + time * bias : (4.0f - 3.0f * bias) * time + ((1.0f - bias) * -2.0f * time) * time + bias - 1.0f;
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
 float Derivative(const MotionRigChannel &channel, float time) {
     const MotionRigKey &a = channel.current, &b = channel.next;
     time -= a.timeSeconds;
@@ -1447,97 +600,6 @@ float PathLength(const HandIKConfig &config) {
     float result = 0;
     for (int i = 0; i < 100; ++i)
         result += PathSpeed(config, static_cast<float>(i) / 100.0f) * 0.01f;
-    return result;
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
-float FindSearchHandPathTime(const MotionRigAxis *path, float target) {
-    float sampleInterval = 0.01f;
-    float length = 0, time = 0;
-    for (int i = 0; i <= 100; ++i) {
-        time = static_cast<float>(i) / 100.0f;
-        Vector3 velocity;
-        velocity.x = EvaluateCurveSlopeCubic(&path[0].channel.current, &path[0].channel.next, time);
-        velocity.y = EvaluateCurveSlopeCubic(&path[1].channel.current, &path[1].channel.next, time);
-        velocity.z = EvaluateCurveSlopeCubic(&path[2].channel.current, &path[2].channel.next, time);
-        const float step = Vector3::CalcMagnitude(velocity) * sampleInterval;
-        length += step;
-        if (length > target) {
-            if (step > epsilon)
-                time += (target - (length - step)) * sampleInterval / step;
-            break;
-        }
-    }
-    return time;
-}
-
-void SamplePath(Vector3 *result, float fraction, std::uint8_t side) {
-    const float time = FindSearchHandPathTime(g_searchHandConfigurations[side].path, g_searchHandConfigurations[side].pathLength * fraction);
-    result->x =
-        EvaluateCurveSegmentCubic(&g_searchHandConfigurations[side].path[0].channel.current, &g_searchHandConfigurations[side].path[0].channel.next, time);
-    result->y =
-        EvaluateCurveSegmentCubic(&g_searchHandConfigurations[side].path[1].channel.current, &g_searchHandConfigurations[side].path[1].channel.next, time);
-    result->z =
-        EvaluateCurveSegmentCubic(&g_searchHandConfigurations[side].path[2].channel.current, &g_searchHandConfigurations[side].path[2].channel.next, time);
-}
-
-void LerpSearchHandPath(Vector3 *result, float blend, std::uint8_t side) {
-    const float inverse = 1.0f - blend;
-    result->x = inverse * g_searchHandConfigurations[side].currentTarget.x + blend * g_searchHandConfigurations[side].path[0].channel.current.value;
-    result->y = inverse * g_searchHandConfigurations[side].currentTarget.y + blend * g_searchHandConfigurations[side].path[1].channel.current.value;
-    result->z = inverse * g_searchHandConfigurations[side].currentTarget.z + blend * g_searchHandConfigurations[side].path[2].channel.current.value;
-}
-
-void RotateTransformSearchHandPoint(Vector3 *result, float time, std::uint8_t side) {
-    matrix_stack::Matrix4x4_Push(&g_searchHandConfigurations[side].rotationTransform);
-    switch (g_searchHandConfigurations[side].rotationAxis) {
-    case 0:
-        Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(static_cast<std::int16_t>(g_searchHandConfigurations[side].rotationAngle) * time));
-        break;
-    case 1:
-        Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(static_cast<std::int16_t>(g_searchHandConfigurations[side].rotationAngle) * time));
-        break;
-    case 2:
-        Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(static_cast<std::int16_t>(g_searchHandConfigurations[side].rotationAngle) * time));
-        break;
-    }
-    Matrix4x4::TransformPoint(g_searchHandConfigurations[side].rotationOrigin, *result);
-    PopCurrentMatrix(1);
-}
-
-} // namespace
-
-#else
-
-namespace {
-
-Vector3 SamplePath(const HandIKConfig &config, float fraction) {
-    const float target = config.pathLength * fraction;
-    float length = 0, time = 0;
-    for (int i = 0; i <= 100; ++i) {
-        time = static_cast<float>(i) / 100.0f;
-        const float step = PathSpeed(config, time) * 0.01f;
-        length += step;
-        if (length > target) {
-            if (step > epsilon)
-                time += (target - (length - step)) * 0.01f / step;
-            break;
-        }
-    }
-    Vector3 result{};
-    for (std::size_t axis = 0; axis < 3; ++axis) {
-        const auto &a = config.path[axis].channel.current;
-        const auto &b = config.path[axis].channel.next;
-        result[axis] = ((2 * time - 3) * time * time + 1) * a.value + ((time - 2) * time + 1) * time * a.tangentOut + (-2 * time + 3) * time * time * b.value +
-            (time - 1) * time * time * b.tangentIn;
-    }
     return result;
 }
 
@@ -1629,6 +691,1446 @@ void ApplyMotionRotationBasis(Matrix4x4 &transform, const MotionRotationBasis &b
 
 #endif
 
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+namespace {
+
+void SubmitBeginPose(HandIKConfig &config, std::uint8_t side) {
+    if (!config.beginPoseCommand)
+        return;
+    const std::uint16_t ticks =
+        static_cast<std::uint16_t>((config.flags & HandIKFastCommandTiming) ? (config.ticksRemaining + config.commandDelay) / 4U : config.ticksRemaining);
+    ApplyCharacterHandPoseCommand(handCharacter, side, config.beginPoseCommand, static_cast<std::int16_t>(ticks));
+    config.beginPoseCommand = nullptr;
+}
+
+} // namespace
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+namespace {
+
+void SubmitEndPose(HandIKConfig &config, std::uint8_t side) {
+    const unsigned threshold = (config.totalTicks >> 2U) * ((config.flags & HandIKFastCommandTiming) ? 3U : 1U);
+    if (config.endPoseCommand && config.ticksRemaining < threshold) {
+        ApplyCharacterHandPoseCommand(handCharacter, side, config.endPoseCommand, config.ticksRemaining);
+        config.endPoseCommand = nullptr;
+    }
+}
+
+} // namespace
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+namespace {
+
+void TickPose(HandIKConfig &config, std::uint8_t side) {
+    if (!config.ticksRemaining) {
+        CaptureTarget(config, Arm(*handWork, side).handWorld);
+        config.mode = config.pendingMode;
+        return;
+    }
+    SubmitBeginPose(config, side);
+    if (config.commandDelay) {
+        --config.commandDelay;
+        return;
+    }
+    SubmitEndPose(config, side);
+    const float weight = static_cast<float>(config.ticksRemaining - 1U) / config.ticksRemaining;
+    for (std::size_t joint = 0; joint < 8; ++joint) {
+        const float target = jointTables[config.jointTable][side][joint];
+        config.jointAngles[joint] = (config.jointAngles[joint] - target) * weight + target;
+    }
+    --config.ticksRemaining;
+}
+
+} // namespace
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+namespace {
+
+Vector3 RotateVectorAroundAxis(Vector3 value, Vector3 axis, float radians) {
+    const float length = Vector3::CalcMagnitude(axis);
+    if (length <= epsilon)
+        return value;
+    axis = Vector3::Scale(axis, 1 / length);
+    const auto angle = Angle(radians);
+    const float sine = sin_fixed16(static_cast<std::int16_t>(angle));
+    const float cosine = sin_fixed16(static_cast<std::int16_t>(fixed16_cosine_angle(angle)));
+    return Vector3::Add(Vector3::Add(Vector3::Scale(value, cosine), Vector3::Scale(Vector3::Cross(axis, value), sine)),
+        Vector3::Scale(axis, Vector3::Dot(axis, value) * (1 - cosine)));
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+Vector3 HandMatrixRow(const Matrix4x4 &matrix, std::int32_t row) {
+    Vector3 result;
+    switch (row) {
+    case 0:
+        result.x = matrix.rows[0].x;
+        result.y = matrix.rows[0].y;
+        result.z = matrix.rows[0].z;
+        break;
+    case 1:
+        result.x = matrix.rows[1].x;
+        result.y = matrix.rows[1].y;
+        result.z = matrix.rows[1].z;
+        break;
+    case 2:
+        result.x = matrix.rows[2].x;
+        result.y = matrix.rows[2].y;
+        result.z = matrix.rows[2].z;
+        break;
+    }
+    return result;
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool mtwkIsSearchHandActive(const MotionWork *work) {
+    if (work == g_searchHandMotionWork) {
+        if ((work->sequenceFlags & MSF_SearchHand) == 0)
+            return false;
+        return true;
+    }
+    return false;
+}
+
+// @verified - d
+bool mtwkClearSearchHandRequests(MotionWork *work) {
+    if (!mtwkIsSearchHandActive(work))
+        return false;
+    for (std::int32_t region = 0; region < 5; ++region) {
+        work->queuedMotionId[region] = 0;
+        work->pendingLayerStartFrame[region] = -1.0f;
+        work->layerLoopStartTime[region] = -1.0f;
+        work->layerEndFrame[region] = -1.0f;
+        work->parentBoneSelector = 9;
+        work->requestedRootYawOffset = 0;
+        work->overrideBlendTime = -1.0f;
+    }
+    for (std::int32_t target = 0; target < 9; ++target) {
+        work->activeConstraintTarget[target] = 0;
+        work->latchedConstraintTarget[target] = 0;
+    }
+    return true;
+}
+
+// @verified - d
+void mtwkAssignCallbacks(MotionWork *work) {
+    if (mtwkIsSearchHandActive(work))
+        SetCustomMotionOverride(&g_searchHandMotionOverride);
+    g_searchHandPreviousSolveStatus = g_searchHandSolveStatus;
+    g_searchHandSolveStatus = 0;
+}
+
+// @verified - d
+std::int32_t mtwkGetCustomOverrideFlags(const MotionWork *work) {
+    if (!work || !g_searchHandMotionWork || !mtwkIsSearchHandActive(work) || !g_searchHandOverrideEnabled)
+        return 0;
+    return g_searchHandMotionOverride.flags;
+}
+
+// @verified - d
+void GetSearchHandWristAngles(MotionWork &work, std::int16_t (&angles)[4]) {
+    g_motionInterpolationType = (work.sequenceFlags >> 24U) & MI_Linear;
+    if (mtwkIsSearchHandActive(&work)) {
+        if (g_searchHandMotionOverride.flags & 1U) {
+            angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[0].jointAngles[7] * 57.29578f * 182.04443f));
+            angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[0].jointAngles[6] * 57.29578f * 182.04443f));
+        } else {
+            g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.current.ticksTime * 0.033333335f;
+            g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.authored.maxTime * 0.033333335f;
+            angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
+            angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
+        }
+        if (g_searchHandMotionOverride.flags & 2U) {
+            angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[1].jointAngles[7] * 57.29578f * 182.04443f));
+            angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[1].jointAngles[6] * 57.29578f * 182.04443f));
+        } else {
+            g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.current.ticksTime * 0.033333335f;
+            g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.authored.maxTime * 0.033333335f;
+            angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
+            angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
+        }
+    } else {
+        g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.current.ticksTime * 0.033333335f;
+        g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.authored.maxTime * 0.033333335f;
+        angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
+        angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
+        g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.current.ticksTime * 0.033333335f;
+        g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.authored.maxTime * 0.033333335f;
+        angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
+        angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
+    }
+}
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+bool mtwkClearSearchHandRequests(MotionWork *work) {
+    if (!work || work != handWork || !(work->runtime.seqFlags & MSF_SearchHand))
+        return false;
+    auto &state = work->runtime;
+    for (std::size_t region = 0; region < 5; ++region) {
+        state.queuedMotionId[region] = 0;
+        state.pendingLayerStartFrame[region] = -1;
+        state.layerLoopStartTime[region] = -1;
+        state.layerEndFrame[region] = -1;
+    }
+    state.channelFlags = 9;
+    state.requestedRootYawOffset = 0;
+    state.overrideBlendTime = -1;
+    std::fill(std::begin(state.activeConstraintTarget), std::end(state.activeConstraintTarget), nullptr);
+    std::fill(std::begin(state.latchedConstraintTarget), std::end(state.latchedConstraintTarget), nullptr);
+    return true;
+}
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+// @verified - p
+void mtwkAssignCallbacks(MotionWork *work) {
+    if (work == handWork && (work->runtime.seqFlags & MSF_SearchHand))
+        SetCustomMotionOverride(&g_searchHandMotionOverride);
+    previousSolveStatus = currentSolveStatus;
+    currentSolveStatus = 0;
+}
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+std::uint32_t mtwkGetCustomOverrideFlags(const MotionWork *work) {
+    return work && work == handWork && (work->runtime.seqFlags & MSF_SearchHand) && overrideEnabled ? g_searchHandMotionOverride.flags : 0;
+}
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+// @verified - p
+void GetSearchHandWristAngles(MotionWork &work, std::int16_t (&angles)[4]) {
+    g_motionInterpolationType = (work.runtime.seqFlags >> motionSequenceInterpolationShift) & MI_Linear;
+    const std::uint32_t flags = mtwkGetCustomOverrideFlags(&work);
+    for (std::uint8_t side = 0; side < 2; ++side) {
+        MotionArmRig &arm = Arm(work, side);
+        float yaw, roll;
+        if (flags & (1U << side)) {
+            yaw = configurations[side].jointAngles[7];
+            roll = configurations[side].jointAngles[6];
+        } else {
+            g_motionCurrentAnimTime = arm.clock.current.ticksTime * 0.033333335f;
+            g_motionMaximumAnimTime = arm.clock.authored.maxTime * 0.033333335f;
+            yaw = SampleMotionRigChannelAdvance(arm.wristRotation[2].channel);
+            roll = SampleMotionRigChannelAdvance(arm.wristRotation[1].channel);
+        }
+        angles[side * 2] = std::bit_cast<std::int16_t>(FloatToShort((yaw * 57.29578f) * 182.04443f));
+        angles[side * 2 + 1] = std::bit_cast<std::int16_t>(FloatToShort((roll * 57.29578f) * 182.04443f));
+    }
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+bool BeginSearchHand(Character *character, std::int32_t handSelection, std::uint32_t jointTable) {
+    if (!character)
+        return false;
+    g_searchHandCharacter = character;
+    g_searchHandMotionWork = charFindMotionwork(character);
+    if (!g_searchHandMotionWork) {
+        g_searchHandCharacter = 0;
+        return false;
+    }
+    if (g_searchHandMotionWork->sequenceFlags & MSF_SearchHand)
+        return true;
+    for (std::int32_t region = 0; region < 5; ++region)
+        if (g_searchHandMotionWork->regionFlags[region] & 0x10)
+            return false;
+    if (jointTable > 3)
+        jointTable = 0;
+    g_searchHandMotionWork->sequenceFlags |= MSF_SearchHand;
+    g_searchHandMotionOverride.flags = static_cast<std::uint32_t>(handSelection + 1);
+    g_searchHandMotionOverride.evaluate = MotionCommonCallback;
+    std::memset(&g_searchHandConfigurations[0], 0, sizeof(HandIKConfig));
+    std::memset(&g_searchHandConfigurations[1], 0, sizeof(HandIKConfig));
+    g_searchHandConfigurations[0].mode = HandIK_HoldTransform;
+    g_searchHandConfigurations[1].mode = HandIK_HoldTransform;
+    HandIKConfig *configs = g_searchHandConfigurations;
+    configs[0].localTargetOffset = g_searchHandDefaultTargetOffset;
+    configs[1].localTargetOffset = g_searchHandDefaultTargetOffset;
+    g_searchHandConfigurations[0].jointTable = static_cast<std::uint8_t>(jointTable);
+    g_searchHandConfigurations[1].jointTable = static_cast<std::uint8_t>(jointTable);
+    g_searchHandConfigurations[0].pathBias = 0;
+    g_searchHandConfigurations[1].pathBias = 0;
+    for (std::int32_t joint = 0; joint < 8; ++joint) {
+        g_searchHandConfigurations[0].jointAngles[joint] = searchHandJointTables[g_searchHandConfigurations[0].jointTable][0][joint];
+        g_searchHandConfigurations[1].jointAngles[joint] = searchHandJointTables[g_searchHandConfigurations[1].jointTable][1][joint];
+    }
+    UpdateAnimRate(g_searchHandConfigurations[0].path[0].channel, 1.0f, 0.0f);
+    UpdateAnimRate(g_searchHandConfigurations[0].path[1].channel, 1.0f, 0.0f);
+    UpdateAnimRate(g_searchHandConfigurations[0].path[2].channel, 1.0f, 0.0f);
+    UpdateAnimRate(g_searchHandConfigurations[1].path[0].channel, 1.0f, 0.0f);
+    UpdateAnimRate(g_searchHandConfigurations[1].path[1].channel, 1.0f, 0.0f);
+    UpdateAnimRate(g_searchHandConfigurations[1].path[2].channel, 1.0f, 0.0f);
+    const std::uint32_t models = SetLowQualityHands(g_searchHandCharacter);
+    if (g_searchHandMotionOverride.flags & 1) {
+        searchHandSide = 0;
+        matrix_stack::Matrix4x4_Push(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.chest.upperChestWorld);
+        srchArmEvaluate(
+            reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
+        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
+        Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 0);
+        HandIKConfig *const configX = &g_searchHandConfigurations[searchHandSide];
+        configX->currentAxisX = axisX;
+        Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 2);
+        HandIKConfig *const configZ = &g_searchHandConfigurations[searchHandSide];
+        configZ->currentAxisZ = axisZ;
+        PopCurrentMatrix(1);
+        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
+        if (models) {
+            CharacterHandComponent *hand = AllocateHNDR(g_searchHandCharacter);
+            if (hand)
+                SetCharacterHandRegionEnabled(hand, 1, 0, 1);
+        }
+        g_searchHandConfigurations[searchHandSide].commandDelay = 0;
+        g_searchHandConfigurations[searchHandSide].beginPoseCommand = 0;
+        g_searchHandConfigurations[searchHandSide].endPoseCommand = 0;
+        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKFastCommandTiming;
+    }
+    if (g_searchHandMotionOverride.flags & 2) {
+        searchHandSide = 1;
+        matrix_stack::Matrix4x4_Push(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.chest.upperChestWorld);
+        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
+        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
+        Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 0);
+        HandIKConfig *const configX = &g_searchHandConfigurations[searchHandSide];
+        configX->currentAxisX = axisX;
+        Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 2);
+        HandIKConfig *const configZ = &g_searchHandConfigurations[searchHandSide];
+        configZ->currentAxisZ = axisZ;
+        PopCurrentMatrix(1);
+        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
+        if (models) {
+            CharacterHandComponent *hand = AllocateHNDL(g_searchHandCharacter);
+            if (hand)
+                SetCharacterHandRegionEnabled(hand, 1, 0, 1);
+        }
+        g_searchHandConfigurations[searchHandSide].commandDelay = 0;
+        g_searchHandConfigurations[searchHandSide].beginPoseCommand = 0;
+        g_searchHandConfigurations[searchHandSide].endPoseCommand = 0;
+        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKFastCommandTiming;
+    }
+    g_searchHandSolveStatus = 0;
+    g_searchHandPreviousSolveStatus = 0;
+    setSearchIKFlag(1.0f);
+    return true;
+}
+
+#else
+
+bool BeginSearchHand(Character *character, std::int32_t handSelection, std::uint32_t jointTable) {
+    if (!character)
+        return false;
+    handCharacter = character;
+    handWork =
+#if SHENMUE_IS_DC
+charFindMotionwork
+#else
+FindMotionWork
+#endif
+(character);
+    if (!handWork) {
+        handCharacter = nullptr;
+        return false;
+    }
+    if (handWork->runtime.seqFlags & MSF_SearchHand)
+        return true;
+    for (auto flags : handWork->runtime.regionFlags)
+        if (flags & 0x10U)
+            return false;
+    if (jointTable > 3)
+        jointTable = 0;
+    handWork->runtime.seqFlags |= MSF_SearchHand;
+    g_searchHandMotionOverride = {.flags = static_cast<std::uint32_t>(handSelection + 1), .reserved04 = 0, .evaluate = MotionCommonCallback};
+    std::memset(configurations, 0, sizeof(configurations));
+    const bool models = SetLowQualityHands(character) != 0;
+    for (std::uint8_t side = 0; side < 2; ++side) {
+        auto &config = configurations[side];
+        config.localTargetOffset = defaultOffset;
+        config.mode = HandIKMode::HoldTransform;
+        config.jointTable = static_cast<std::uint8_t>(jointTable);
+        std::copy(std::begin(jointTables[jointTable][side]), std::end(jointTables[jointTable][side]), config.jointAngles);
+        for (MotionRigAxis &axis : config.path) {
+            axis.channel.next.timeSeconds = 1;
+            axis.channel.inverseDuration = 1;
+        }
+        if (!(g_searchHandMotionOverride.flags & (1U << side)))
+            continue;
+        Matrix4x4_Push(&handWork->rig.chest.upperChestWorld);
+        EvaluateArm(*handWork, side, MI_HermiteAuto);
+        CaptureTarget(config, Arm(*handWork, side).handWorld);
+        Matrix4x4::Pop(1);
+        config.flags |= HandIKEnabled;
+        if (models)
+            SetCharacterHandRegionEnabled(character, side, true, 1);
+    }
+    currentSolveStatus = previousSolveStatus = 0;
+    setSearchIKFlag(1);
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+void mtwkResetBlends() {
+    if (g_searchHandMotionWork) {
+        MotionWork &work = *g_searchHandMotionWork;
+        work.sequenceFlags &= ~MSF_SearchHand;
+        work.lowerBodyClock.playbackSpeed = 1.0f;
+        work.chestClock.playbackSpeed = 1.0f;
+        work.headClock.playbackSpeed = 1.0f;
+        work.rightArmClock.playbackSpeed = 1.0f;
+        work.leftArmClock.playbackSpeed = 1.0f;
+    }
+    if (g_searchHandCharacter) {
+        if (g_searchHandMotionOverride.flags & 1U) {
+            if (CharacterHandComponent *const hand = AllocateHNDR(g_searchHandCharacter))
+                SetCharacterHandRegionEnabled(hand, 0, 0, 1);
+        }
+        if (g_searchHandMotionOverride.flags & 2U) {
+            if (CharacterHandComponent *const hand = AllocateHNDL(g_searchHandCharacter))
+                SetCharacterHandRegionEnabled(hand, 0, 0, 1);
+        }
+    }
+    g_searchHandCharacter = 0;
+    g_searchHandMotionWork = 0;
+    g_searchHandOverrideEnabled = 0;
+    g_searchHandChestOverrideEnabled = 0;
+}
+
+// @verified - d
+void ResetSearchHandState() {
+    g_searchHandCharacter = 0;
+    g_searchHandMotionWork = 0;
+    g_searchHandOverrideEnabled = 0;
+    g_searchHandChestOverrideEnabled = 0;
+}
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+void mtwkResetBlends() {
+    if (handWork) {
+        handWork->runtime.seqFlags &= ~MSF_SearchHand;
+        SetBlend(1);
+    }
+    if (handCharacter)
+        for (std::uint8_t side = 0; side < 2; ++side)
+            if (g_searchHandMotionOverride.flags & (1U << side))
+                SetCharacterHandRegionEnabled(handCharacter, side, false, 1);
+    ResetSearchHandState();
+}
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+void ResetSearchHandState() {
+    handCharacter = nullptr;
+    handWork = nullptr;
+    overrideEnabled = false;
+    chestOverride = false;
+    pairedTarget = false;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+bool srchSetTargetsWithParams(std::int32_t side, const Matrix4x4 *transform, const Vector3 *tangentOrigin, const Vector3 *pathOrigin, std::uint8_t ticks) {
+    Vector3 outgoing, incoming, start, blend, tangent, destination;
+    const std::uint8_t hand = static_cast<std::uint8_t>(side);
+    if (!g_searchHandMotionWork || !transform)
+        return false;
+    const Vector3 axisX = HandMatrixRow(*transform, 0);
+    HandIKConfig *configs = g_searchHandConfigurations;
+    configs[hand].destinationAxisX = axisX;
+    const Vector3 axisZ = HandMatrixRow(*transform, 2);
+    {
+        HandIKConfig *const config = &g_searchHandConfigurations[hand];
+        config->destinationAxisZ = axisZ;
+    }
+    destination.x = transform->rows[3].x;
+    destination.y = transform->rows[3].y;
+    destination.z = transform->rows[3].z;
+    g_searchHandConfigurations[hand].totalTicks = g_searchHandConfigurations[hand].ticksRemaining = ticks;
+    (hand + g_searchHandConfigurations)->flags |= HandIKPathActive;
+    if (pathOrigin) {
+        incoming = destination;
+        if (tangentOrigin) {
+            incoming.x -= tangentOrigin->x;
+            incoming.y -= tangentOrigin->y;
+            incoming.z -= tangentOrigin->z;
+        } else {
+            incoming.x -= pathOrigin->x;
+            incoming.y -= pathOrigin->y;
+            incoming.z -= pathOrigin->z;
+        }
+        outgoing = *pathOrigin;
+        outgoing.x -= g_searchHandConfigurations[hand].currentTarget.x;
+        outgoing.y -= g_searchHandConfigurations[hand].currentTarget.y;
+        outgoing.z -= g_searchHandConfigurations[hand].currentTarget.z;
+        start = *pathOrigin;
+        blend = outgoing;
+        tangent = incoming;
+        (hand + g_searchHandConfigurations)->flags |= HandIKBlendToPath;
+    } else {
+        incoming = destination;
+        if (tangentOrigin) {
+            incoming.x -= tangentOrigin->x;
+            incoming.y -= tangentOrigin->y;
+            incoming.z -= tangentOrigin->z;
+        } else {
+            incoming.x -= g_searchHandConfigurations[hand].currentTarget.x;
+            incoming.y -= g_searchHandConfigurations[hand].currentTarget.y;
+            incoming.z -= g_searchHandConfigurations[hand].currentTarget.z;
+        }
+        outgoing = destination;
+        outgoing.x -= g_searchHandConfigurations[hand].currentTarget.x;
+        outgoing.y -= g_searchHandConfigurations[hand].currentTarget.y;
+        outgoing.z -= g_searchHandConfigurations[hand].currentTarget.z;
+        tangent = incoming;
+        const HandIKConfig *const config = &g_searchHandConfigurations[hand];
+        start = config->currentTarget;
+        (hand + g_searchHandConfigurations)->flags &= ~HandIKBlendToPath;
+    }
+    const float tangentLength = Vector3::CalcMagnitude(tangent);
+    float scale = Vector3::CalcMagnitude(outgoing);
+    if (scale > 0.00000011920929f)
+        scale = tangentLength * 2.5f / scale;
+    else
+        scale = 0.0f;
+    outgoing.x *= scale;
+    outgoing.y *= scale;
+    outgoing.z *= scale;
+    scale = Vector3::CalcMagnitude(incoming);
+    if (scale > 0.00000011920929f)
+        scale = tangentLength * 2.5f / scale;
+    else
+        scale = 0.0f;
+    incoming.x *= scale;
+    incoming.y *= scale;
+    incoming.z *= scale;
+    {
+        Vector3 *const target = &g_searchHandConfigurations[hand].destination;
+        *target = destination;
+    }
+    for (std::int32_t axis = 0; axis < 3; ++axis) {
+        g_searchHandConfigurations[hand].path[axis].channel.current.timeSeconds = 0.0f;
+        g_searchHandConfigurations[hand].path[axis].channel.current.tangentIn = 0.0f;
+        g_searchHandConfigurations[hand].path[axis].channel.current.tangentOut = (&outgoing.x)[axis];
+        g_searchHandConfigurations[hand].path[axis].channel.current.value = (&start.x)[axis];
+        g_searchHandConfigurations[hand].path[axis].channel.next.timeSeconds = 1.0f;
+        g_searchHandConfigurations[hand].path[axis].channel.next.tangentIn = (&incoming.x)[axis];
+        g_searchHandConfigurations[hand].path[axis].channel.next.tangentOut = 0.0f;
+        g_searchHandConfigurations[hand].path[axis].channel.next.value = (&destination.x)[axis];
+        g_searchHandConfigurations[hand].path[axis].channel.inverseDuration = 1.0f / g_searchHandConfigurations[hand].path[axis].channel.next.timeSeconds;
+        g_searchHandConfigurations[hand].path[axis].channel.keysRemaining = 0;
+        g_searchHandConfigurations[hand].path[axis].channel.frameCursor = 0;
+    }
+    g_searchHandConfigurations[hand].pathLength = HandPathLength(g_searchHandConfigurations[hand].path, 1.0f);
+    const float pathLength = g_searchHandConfigurations[hand].pathLength;
+    if (g_searchHandConfigurations[hand].flags & HandIKBlendToPath) {
+        const float blendLength = Vector3::CalcMagnitude(blend);
+        const float total = pathLength + blendLength;
+        if (total > 0.00000011920929f) {
+            g_searchHandConfigurations[hand].blendTotalTicks = static_cast<std::uint8_t>(static_cast<float>(ticks) * (blendLength / total));
+            g_searchHandConfigurations[hand].blendTicksRemaining = g_searchHandConfigurations[hand].blendTotalTicks;
+        } else {
+            g_searchHandConfigurations[hand].blendTotalTicks = 0;
+            g_searchHandConfigurations[hand].blendTicksRemaining = 0;
+        }
+    } else {
+        g_searchHandConfigurations[hand].blendTotalTicks = 0;
+        g_searchHandConfigurations[hand].blendTicksRemaining = 0;
+    }
+    g_searchHandConfigurations[hand].commandDelay = 0;
+    g_searchHandConfigurations[hand].beginPoseCommand = 0;
+    g_searchHandConfigurations[hand].endPoseCommand = 0;
+    (hand + g_searchHandConfigurations)->flags &= ~HandIKFastCommandTiming;
+    (hand + g_searchHandConfigurations)->flags &= ~HandIKRotatingTarget;
+    return true;
+}
+
+#else
+
+bool srchSetTargetsWithParams(std::int32_t side, const Matrix4x4 *transform, const Vector3 *tangentOrigin, const Vector3 *pathOrigin, std::uint8_t ticks) {
+    if (!handWork || !transform || static_cast<unsigned>(side) >= 2)
+        return false;
+    auto &config = configurations[side];
+    config.destinationAxisX = Row(*transform, 0);
+    config.destinationAxisZ = Row(*transform, 2);
+    config.destination = Row(*transform, 3);
+    config.totalTicks = config.ticksRemaining = ticks;
+    config.flags |= HandIKPathActive;
+    const auto start = pathOrigin ? *pathOrigin : config.currentTarget;
+    auto incoming = Vector3::Subtract(config.destination, tangentOrigin ? *tangentOrigin : start);
+    auto outgoing = Vector3::Subtract(pathOrigin ? *pathOrigin : config.destination, config.currentTarget);
+    const float tangentLength = Vector3::CalcMagnitude(incoming);
+    const float outgoingLength = Vector3::CalcMagnitude(outgoing);
+    outgoing = Vector3::Scale(outgoing, outgoingLength > epsilon ? tangentLength * 2.5f / outgoingLength : 0);
+    incoming = Vector3::Scale(incoming, tangentLength > epsilon ? tangentLength * 2.5f / tangentLength : 0);
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        config.path[axis] = {};
+        MotionRigChannel &channel = config.path[axis].channel;
+        channel.current = {0, 0, outgoing[axis], start[axis]};
+        channel.next = {1, incoming[axis], 0, config.destination[axis]};
+        channel.inverseDuration = 1;
+    }
+    config.pathLength = PathLength(config);
+    if (pathOrigin)
+        config.flags |= HandIKBlendToPath;
+    else
+        config.flags &= static_cast<std::uint8_t>(~HandIKBlendToPath);
+    const float blendLength = pathOrigin ? Vector3::CalcMagnitude(Vector3::Subtract(*pathOrigin, config.currentTarget)) : 0;
+    config.blendTotalTicks = config.blendTicksRemaining =
+        static_cast<std::uint8_t>(pathOrigin && config.pathLength + blendLength > epsilon ? blendLength / (config.pathLength + blendLength) * ticks : 0);
+    config.flags &= static_cast<std::uint8_t>(~(HandIKFastCommandTiming | HandIKRotatingTarget));
+    config.commandDelay = 0;
+    config.beginPoseCommand = config.endPoseCommand = nullptr;
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool SetSearchHandRotatingTarget(
+    std::uint8_t side, const Matrix4x4 *transform, const Matrix4x4 *rotationTransform, std::uint8_t axis, std::int32_t angle, std::uint8_t ticks) {
+    if (!g_searchHandMotionWork || !transform || !rotationTransform)
+        return false;
+    const Vector3 axisX = HandMatrixRow(*transform, 0);
+    HandIKConfig *configs = g_searchHandConfigurations;
+    configs[side].destinationAxisX = axisX;
+    const Vector3 axisZ = HandMatrixRow(*transform, 2);
+    configs[side].destinationAxisZ = axisZ;
+    configs[side].totalTicks = configs[side].ticksRemaining = ticks;
+    configs[side].rotationAngle = angle;
+    configs[side].rotationAxis = axis;
+    configs[side].rotationTransform = *rotationTransform;
+    configs[side].flags |= HandIKPathActive;
+    matrix_stack::Matrix4x4_Push(mtwkGetSearchArmTransform(side));
+    Matrix4x4::preTranslate(g_searchHandConfigurations[side].localTargetOffset.x, g_searchHandConfigurations[side].localTargetOffset.y,
+        g_searchHandConfigurations[side].localTargetOffset.z);
+    matrix_stack::GetTranslation(&g_searchHandConfigurations[side].rotationOrigin);
+    matrix_stack::LoadMatrix(&g_searchHandConfigurations[side].rotationTransform);
+    matrix_stack::InvertMatrix(0);
+    Matrix4x4::TransformPoint(g_searchHandConfigurations[side].rotationOrigin, g_searchHandConfigurations[side].rotationOrigin);
+    PopCurrentMatrix(1);
+    configs[side].commandDelay = 0;
+    g_searchHandConfigurations[side].beginPoseCommand = 0;
+    g_searchHandConfigurations[side].endPoseCommand = 0;
+    configs[side].flags &= ~HandIKFastCommandTiming;
+    configs[side].flags &= ~HandIKBlendToPath;
+    configs[side].flags |= HandIKRotatingTarget;
+    return true;
+}
+
+#else
+
+bool SetSearchHandRotatingTarget(
+    std::uint8_t side, const Matrix4x4 *transform, const Matrix4x4 *rotationTransform, std::uint8_t axis, std::uint16_t angle, std::uint8_t ticks) {
+    if (!handWork || side >= 2 || !transform || !rotationTransform)
+        return false;
+    auto &config = configurations[side];
+    config.destinationAxisX = Row(*transform, 0);
+    config.destinationAxisZ = Row(*transform, 2);
+    config.totalTicks = config.ticksRemaining = ticks;
+    config.rotationAngle = angle;
+    config.rotationAxis = axis;
+    config.rotationTransform = *rotationTransform;
+    auto inverse = *rotationTransform;
+    Matrix4x4::InvertInPlace(&inverse);
+    config.rotationOrigin = TransformPoint(inverse, TransformPoint(Arm(*handWork, side).handWorld, config.localTargetOffset));
+    config.flags = static_cast<std::uint8_t>((config.flags & ~(HandIKBlendToPath | HandIKFastCommandTiming)) | HandIKPathActive | HandIKRotatingTarget);
+    config.commandDelay = 0;
+    config.beginPoseCommand = config.endPoseCommand = nullptr;
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool srchSetSearchJointAngles(std::uint8_t side, std::byte *beginCommand, std::byte *endCommand, std::int32_t fastTiming) {
+    if (!g_searchHandMotionWork || !beginCommand || !g_searchHandConfigurations[side].ticksRemaining)
+        return false;
+    if (fastTiming) {
+        g_searchHandConfigurations[side].commandDelay = 5;
+        (side + g_searchHandConfigurations)->flags |= HandIKFastCommandTiming;
+    } else {
+        g_searchHandConfigurations[side].commandDelay = 0;
+        (side + g_searchHandConfigurations)->flags &= ~HandIKFastCommandTiming;
+    }
+    g_searchHandConfigurations[side].beginPoseCommand = beginCommand;
+    g_searchHandConfigurations[side].endPoseCommand = endCommand;
+    return true;
+}
+
+#else
+
+bool srchSetSearchJointAngles(std::uint8_t side, std::byte *beginCommand, std::byte *endCommand, std::int32_t fastTiming) {
+    if (!handWork || side >= 2 || !beginCommand || !configurations[side].ticksRemaining)
+        return false;
+    auto &config = configurations[side];
+    if (fastTiming)
+        config.flags |= HandIKFastCommandTiming;
+    else
+        config.flags &= static_cast<std::uint8_t>(~HandIKFastCommandTiming);
+    config.commandDelay = fastTiming ? 5U : 0U;
+    config.beginPoseCommand = beginCommand;
+    config.endPoseCommand = endCommand;
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool mtwkApplyHand(std::uint8_t mode, std::uint8_t side) {
+    if (!g_searchHandMotionWork)
+        return false;
+    switch (mode) {
+    case HandIK_Disabled:
+    case HandIK_HoldTransform:
+    case HandIK_DeltaVector:
+        g_searchHandMotionWork->lowerBodyClock.playbackSpeed = 1.0f;
+        g_searchHandMotionWork->chestClock.playbackSpeed = 1.0f;
+        g_searchHandMotionWork->headClock.playbackSpeed = 1.0f;
+        g_searchHandMotionWork->rightArmClock.playbackSpeed = 1.0f;
+        g_searchHandMotionWork->leftArmClock.playbackSpeed = 1.0f;
+        g_searchHandConfigurations[side].mode = mode;
+        break;
+    case HandIK_Unblended:
+        g_searchHandMotionWork->lowerBodyClock.playbackSpeed = 0.0f;
+        g_searchHandMotionWork->chestClock.playbackSpeed = 0.0f;
+        g_searchHandMotionWork->headClock.playbackSpeed = 0.0f;
+        g_searchHandMotionWork->rightArmClock.playbackSpeed = 0.0f;
+        g_searchHandMotionWork->leftArmClock.playbackSpeed = 0.0f;
+        g_searchHandConfigurations[side].mode = mode;
+        break;
+    case HandIK_PathFollow:
+        if ((side + g_searchHandConfigurations)->flags & HandIKPathActive) {
+            g_searchHandConfigurations[side].pendingMode = g_searchHandConfigurations[side].mode;
+            g_searchHandConfigurations[side].mode = mode;
+        }
+        break;
+    case HandIK_HandPose:
+        if (g_searchHandConfigurations[side].mode != HandIK_PathFollow)
+            g_searchHandConfigurations[side].pendingMode = g_searchHandConfigurations[side].mode;
+        (side + g_searchHandConfigurations)->flags &= ~HandIKPathActive;
+        g_searchHandConfigurations[side].mode = mode;
+        g_searchHandConfigurations[side].ticksRemaining = g_searchHandConfigurations[side].totalTicks;
+        break;
+    }
+    return true;
+}
+
+#else
+
+bool mtwkApplyHand(HandIKMode mode, std::uint8_t side) {
+    if (!handWork || side >= 2)
+        return false;
+    auto &config = configurations[side];
+    switch (mode) {
+    case HandIKMode::Disabled:
+    case HandIKMode::HoldTransform:
+    case HandIKMode::DeltaVector:
+        SetBlend(1);
+        config.mode = mode;
+        break;
+    case HandIKMode::Unblended:
+        SetBlend(0);
+        config.mode = mode;
+        break;
+    case HandIKMode::PathFollow:
+        if (config.flags & HandIKPathActive) {
+            config.pendingMode = config.mode;
+            config.mode = mode;
+        }
+        break;
+    case HandIKMode::HandPose:
+        if (config.mode != HandIKMode::PathFollow)
+            config.pendingMode = config.mode;
+        config.flags &= static_cast<std::uint8_t>(~HandIKPathActive);
+        config.ticksRemaining = config.totalTicks;
+        config.mode = mode;
+        break;
+    default:
+        break;
+    }
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+HandIKMode getSearchHandConfigModeFor(std::uint8_t side) {
+    return g_searchHandMotionWork ? static_cast<HandIKMode>(g_searchHandConfigurations[side].mode) : HandIK_Unavailable;
+}
+
+#endif
+
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+
+HandIKMode getSearchHandConfigModeFor(std::uint8_t side) {
+    return handWork && side < 2 ? configurations[side].mode : HandIKMode::Unavailable;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool srchSetXformFor(const Vector3 *targetOffset, std::uint8_t side) {
+    if (!g_searchHandMotionWork)
+        return false;
+    if (!targetOffset) {
+        Vector3 *const offset = &g_searchHandConfigurations[side].localTargetOffset;
+        *offset = g_searchHandDefaultTargetOffset;
+    } else {
+        Vector3 *const offset = &g_searchHandConfigurations[side].localTargetOffset;
+        *offset = *targetOffset;
+    }
+    return true;
+}
+
+#else
+
+bool srchSetXformFor(const Vector3 *targetOffset, std::uint8_t side) {
+    if (!handWork || side >= 2)
+        return false;
+    configurations[side].localTargetOffset = targetOffset ? *targetOffset : defaultOffset;
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool get_x_from_target(Vector3 *targetOffset, std::uint8_t side) {
+    if (!g_searchHandMotionWork || !targetOffset)
+        return false;
+    const Vector3 *const offset = &g_searchHandConfigurations[side].localTargetOffset;
+    *targetOffset = *offset;
+    return true;
+}
+
+#else
+
+bool get_x_from_target(Vector3 *targetOffset, std::uint8_t side) {
+    if (!handWork || !targetOffset || side >= 2)
+        return false;
+    *targetOffset = configurations[side].localTargetOffset;
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool SetSearchHandCurrentTransform(const Matrix4x4 *transform, std::uint8_t side) {
+    if (!g_searchHandMotionWork)
+        return false;
+    HandIKConfig *configs = g_searchHandConfigurations;
+    g_searchHandConfigurations[side].currentTarget.x = transform->rows[3].x;
+    g_searchHandConfigurations[side].currentTarget.y = transform->rows[3].y;
+    g_searchHandConfigurations[side].currentTarget.z = transform->rows[3].z;
+    const Vector3 axisX = HandMatrixRow(*transform, 0);
+    configs[side].currentAxisX = axisX;
+    const Vector3 axisZ = HandMatrixRow(*transform, 2);
+    configs[side].currentAxisZ = axisZ;
+    return true;
+}
+
+#else
+
+bool SetSearchHandCurrentTransform(const Matrix4x4 *transform, std::uint8_t side) {
+    if (!handWork || side >= 2 || !transform)
+        return false;
+    auto &config = configurations[side];
+    config.currentTarget = Row(*transform, 3);
+    config.currentAxisX = Row(*transform, 0);
+    config.currentAxisZ = Row(*transform, 2);
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+const Matrix4x4 *mtwkGetSearchArmTransform(std::uint8_t side) {
+    if (!g_searchHandMotionWork)
+        return 0;
+    return mtwkGetBoneTransform(g_searchHandMotionWork, side ? 21 : 14);
+}
+
+#else
+
+Matrix4x4 *mtwkGetSearchArmTransform(std::uint8_t side) {
+    return handWork && side < 2 ? &Arm(*handWork, side).handWorld : nullptr;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+void GetSearchHandJointRotation(std::uint8_t side, Vector3i *rotation) {
+    if (!g_searchHandMotionWork)
+        return;
+    const float fixedRadians = 10430.3779296875f;
+    rotation->x = static_cast<std::int32_t>(g_searchHandConfigurations[side].jointAngles[5] * fixedRadians) & 0xffff;
+    rotation->y = static_cast<std::int32_t>(g_searchHandConfigurations[side].jointAngles[7] * fixedRadians) & 0xffff;
+    rotation->z = static_cast<std::int32_t>(g_searchHandConfigurations[side].jointAngles[6] * fixedRadians) & 0xffff;
+}
+
+#else
+
+void GetSearchHandJointRotation(std::uint8_t side, Vector3i *rotation) {
+    if (!handWork || side >= 2 || !rotation)
+        return;
+    const auto &angles = configurations[side].jointAngles;
+    *rotation = {Angle(angles[5]), Angle(angles[7]), Angle(angles[6])};
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+void SetSearchHandJointRotation(std::uint8_t side, const Vector3i *rotation) {
+    if (!g_searchHandMotionWork)
+        return;
+    const float fixedRadians = 10430.3779296875f;
+    g_searchHandConfigurations[side].jointAngles[5] = rotation->x / fixedRadians;
+    g_searchHandConfigurations[side].jointAngles[7] = rotation->y / fixedRadians;
+    g_searchHandConfigurations[side].jointAngles[6] = rotation->z / fixedRadians;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+void SetSearchHandOverrideEnabled(std::uint8_t enabled) {
+    if (g_searchHandMotionWork) {
+        if (enabled)
+            g_searchHandOverrideEnabled = 1;
+        else
+            g_searchHandOverrideEnabled = 0;
+    }
+}
+
+#else
+
+bool SetSearchHandOverrideEnabled(bool enabled) {
+    if (!handWork)
+        return false;
+    overrideEnabled = enabled;
+    return enabled;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool IsSearchHandOverrideEnabled() {
+    if (!g_searchHandMotionWork)
+        return false;
+    if (g_searchHandOverrideEnabled)
+        return true;
+    return false;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+void SetSearchHandChestTransform(const Vector3 *position, const Vector3i *rotation) {
+    if (!g_searchHandMotionWork)
+        return;
+    searchHandChestPosition = *position;
+    searchHandChestRotation = *rotation;
+    IKRig &rig = reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig;
+    matrix_stack::Matrix4x4_Push(&rig.chest.upperChestWorld);
+    if (!g_searchHandChestOverrideEnabled) {
+        matrix_stack::GetMatrix(&searchHandChestPrevious);
+        matrix_stack::GetMatrix(&searchHandChestReference);
+    }
+    matrix_stack::LoadMatrix(&searchHandChestReference);
+    matrix_stack::InvertMatrix(0);
+    Matrix4x4::MultiplyWithPrePassMatrix(&searchHandChestPrevious);
+    Matrix4x4 relative;
+    matrix_stack::GetMatrix(&relative);
+    matrix_stack::UnitCurrentMatrix();
+    Matrix4x4::preTranslate(searchHandChestPosition.x, searchHandChestPosition.y, searchHandChestPosition.z);
+    Matrix4x4::RotateAroundY_Wrapper(searchHandChestRotation.y);
+    Matrix4x4::RotateAroundX_Wrapper(searchHandChestRotation.x);
+    Matrix4x4::RotateAroundX_Wrapper(0x4000);
+    Matrix4x4::RotateAroundY_Wrapper(0x4000);
+    Matrix4x4::MultiplyWithPrePassMatrix(&relative);
+    if (g_searchHandMotionOverride.flags & 1) {
+        searchHandSide = 0;
+        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKEnabled;
+        matrix_stack::Matrix4x4_Push(0);
+        srchArmEvaluate(
+            reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
+        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
+        const Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 0);
+        HandIKConfig *configX = &g_searchHandConfigurations[searchHandSide];
+        configX->currentAxisX = axisX;
+        const Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 2);
+        HandIKConfig *configZ = &g_searchHandConfigurations[searchHandSide];
+        configZ->currentAxisZ = axisZ;
+        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
+        PopCurrentMatrix(1);
+    }
+    if (g_searchHandMotionOverride.flags & 2) {
+        searchHandSide = 1;
+        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKEnabled;
+        matrix_stack::Matrix4x4_Push(0);
+        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
+        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
+        const Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 0);
+        HandIKConfig *configX = &g_searchHandConfigurations[searchHandSide];
+        configX->currentAxisX = axisX;
+        HandIKConfig *configZ = &g_searchHandConfigurations[searchHandSide];
+        const Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 2);
+        configZ->currentAxisZ = axisZ;
+        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
+        PopCurrentMatrix(1);
+    }
+    PopCurrentMatrix(1);
+    g_searchHandChestOverrideEnabled = 1;
+}
+
+std::int32_t GetSearchHandChestTransform(Vector3 *position, Vector3i *rotation) {
+    std::int32_t result;
+    if (!g_searchHandMotionWork)
+        return 0;
+    const std::int32_t enabled = g_searchHandChestOverrideEnabled;
+    if (!enabled) {
+        mtwkGetBonePosition(g_searchHandMotionWork, 3, position);
+        rotation->y = g_searchHandMotionWork->entityYaw;
+        rotation->z = 0;
+        rotation->x = 0;
+        result = 0;
+    } else {
+        *position = searchHandChestPosition;
+        *rotation = searchHandChestRotation;
+        result = 1;
+    }
+    return result;
+}
+
+void ClearSearchHandChestTransform() {
+    if (!g_searchHandMotionWork)
+        return;
+    g_searchHandChestOverrideEnabled = 0;
+    if (g_searchHandMotionOverride.flags & 1) {
+        searchHandSide = 0;
+        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKEnabled;
+        matrix_stack::Matrix4x4_Push(&searchHandChestPrevious);
+        srchArmEvaluate(
+            reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
+        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
+        const Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 0);
+        g_searchHandConfigurations[searchHandSide].currentAxisX = axisX;
+        const Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 2);
+        g_searchHandConfigurations[searchHandSide].currentAxisZ = axisZ;
+        PopCurrentMatrix(1);
+        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
+    }
+    if (g_searchHandMotionOverride.flags & 2) {
+        searchHandSide = 1;
+        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKEnabled;
+        matrix_stack::Matrix4x4_Push(&searchHandChestPrevious);
+        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
+        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
+        const Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 0);
+        g_searchHandConfigurations[searchHandSide].currentAxisX = axisX;
+        const Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 2);
+        g_searchHandConfigurations[searchHandSide].currentAxisZ = axisZ;
+        PopCurrentMatrix(1);
+        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
+    }
+}
+
+#else
+
+void SetSearchHandChestTransform(const Vector3 *position, const Vector3i *rotation) {
+    if (!handWork || !position || !rotation)
+        return;
+    chestPosition = *position;
+    chestRotation = *rotation;
+    if (!chestOverride)
+        chestReference = chestPrevious = handWork->rig.chest.upperChestWorld;
+    const auto chest = ChestOverrideMatrix();
+    for (std::uint8_t side = 0; side < 2; ++side)
+        if (g_searchHandMotionOverride.flags & (1U << side)) {
+            configurations[side].flags &= static_cast<std::uint8_t>(~HandIKEnabled);
+            Matrix4x4_Push(&chest);
+            EvaluateArm(*handWork, side, MI_HermiteAuto);
+            CaptureTarget(configurations[side], Arm(*handWork, side).handWorld);
+            configurations[side].flags |= HandIKEnabled;
+            Matrix4x4::Pop(1);
+        }
+    chestOverride = true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+float srchSetPathBiasFor(std::uint8_t side, float bias) {
+    if (!g_searchHandMotionWork)
+        return -1.0f;
+    const float previous = g_searchHandConfigurations[side].pathBias;
+    g_searchHandConfigurations[side].pathBias = bias;
+    return previous;
+}
+
+float srchGetPathBiasFor(std::uint8_t side) {
+    if (!g_searchHandMotionWork)
+        return -1.0f;
+    return g_searchHandConfigurations[side].pathBias;
+}
+
+// @verified - d
+std::uint8_t srchSetJointTable(std::uint8_t table, std::uint8_t side) {
+    if (!g_searchHandMotionWork)
+        return 4;
+    const std::uint8_t previous = g_searchHandConfigurations[side].jointTable;
+    if (table < 4)
+        g_searchHandConfigurations[side].jointTable = table;
+    return previous;
+}
+
+std::uint8_t srchGetJointTable(std::uint8_t side) {
+    if (!g_searchHandMotionWork)
+        return 4;
+    return g_searchHandConfigurations[side].jointTable;
+}
+
+#else
+
+std::uint8_t srchSetJointTable(std::uint8_t table, std::uint8_t side) {
+    if (!handWork || side >= 2)
+        return 4;
+    const auto old = configurations[side].jointTable;
+    if (table < 4)
+        configurations[side].jointTable = table;
+    return old;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool srchSetNewTicksTimeFor(std::int32_t ticks, std::uint8_t side) {
+    if (!g_searchHandMotionWork)
+        return false;
+    if (g_searchHandConfigurations[side].mode != HandIK_PathFollow && g_searchHandConfigurations[side].mode != HandIK_HandPose)
+        g_searchHandConfigurations[side].pendingMode = g_searchHandConfigurations[side].mode;
+    (side + g_searchHandConfigurations)->flags &= ~HandIKPathActive;
+    g_searchHandConfigurations[side].mode = HandIK_HandPose;
+    g_searchHandConfigurations[side].ticksRemaining = ticks;
+    g_searchHandConfigurations[side].totalTicks = ticks;
+    return true;
+}
+
+#else
+
+bool srchSetNewTicksTimeFor(std::uint8_t ticks, std::uint8_t side) {
+    if (!handWork || side >= 2)
+        return false;
+    auto &config = configurations[side];
+    if (config.mode != HandIKMode::PathFollow && config.mode != HandIKMode::HandPose)
+        config.pendingMode = config.mode;
+    config.flags &= static_cast<std::uint8_t>(~HandIKPathActive);
+    config.mode = HandIKMode::HandPose;
+    config.totalTicks = config.ticksRemaining = ticks;
+    return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+std::int32_t srchGetTicksDifference(std::uint8_t side) {
+    if (g_searchHandMotionWork) {
+        if (g_searchHandConfigurations[side].mode == HandIK_PathFollow || g_searchHandConfigurations[side].mode == HandIK_HandPose)
+            return g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].ticksRemaining;
+    }
+    return 0;
+}
+
+#else
+
+std::int32_t srchGetTicksDifference(std::uint8_t side) {
+    if (!handWork || side >= 2)
+        return 0;
+    const auto &config = configurations[side];
+    return config.mode == HandIKMode::PathFollow || config.mode == HandIKMode::HandPose ? config.totalTicks - config.ticksRemaining : 0;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+std::int32_t srchGetCurrentTotalTicks(std::uint8_t side) {
+    if (g_searchHandMotionWork) {
+        if (g_searchHandConfigurations[side].mode == HandIK_PathFollow || g_searchHandConfigurations[side].mode == HandIK_HandPose)
+            return g_searchHandConfigurations[side].totalTicks;
+    }
+    return 0;
+}
+
+#else
+
+std::int32_t srchGetCurrentTotalTicks(std::uint8_t side) {
+    if (!handWork || side >= 2)
+        return 0;
+    const auto &config = configurations[side];
+    return config.mode == HandIKMode::PathFollow || config.mode == HandIKMode::HandPose ? config.totalTicks : 0;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool SearchIK_SetTarget(const Matrix4x4 *transform) {
+    if (g_searchHandMotionWork && transform && (g_searchHandConfigurations[0].flags & HandIKEnabled) &&
+        ((g_searchHandConfigurations + 1)->flags & HandIKEnabled)) {
+        g_searchHandPairTransform = *transform;
+        g_searchHandPairedTarget = true;
+        return true;
+    }
+    return false;
+}
+
+std::int8_t srchGetSolveStatus() {
+    if (!g_searchHandMotionWork)
+        return -1;
+    return static_cast<std::int8_t>(g_searchHandSolveStatus);
+}
+
+#else
+
+void SearchIK_SetTarget(const Matrix4x4 *transform) {
+    if (handWork && transform && (configurations[0].flags & HandIKEnabled) && (configurations[1].flags & HandIKEnabled)) {
+        pairedTarget = true;
+        pairTransform = *transform;
+    }
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+// @verified - d
+float HandPathLength(const MotionRigAxis *path, float limit) {
+    float step = 0.01f;
+    float length = 0.0f;
+    float time;
+    for (std::int32_t sample = 0; sample < 100 && (time = static_cast<float>(sample) / 100.0f) <= limit; ++sample) {
+        Vector3 velocity;
+        velocity.x = EvaluateCurveSlopeCubic(&path[0].channel.current, &path[0].channel.next, time);
+        velocity.y = EvaluateCurveSlopeCubic(&path[1].channel.current, &path[1].channel.next, time);
+        velocity.z = EvaluateCurveSlopeCubic(&path[2].channel.current, &path[2].channel.next, time);
+        length += Vector3::CalcMagnitude(velocity) * step;
+    }
+    return length;
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+float FindSearchHandPathTime(const MotionRigAxis *path, float target) {
+    float sampleInterval = 0.01f;
+    float length = 0, time = 0;
+    for (int i = 0; i <= 100; ++i) {
+        time = static_cast<float>(i) / 100.0f;
+        Vector3 velocity;
+        velocity.x = EvaluateCurveSlopeCubic(&path[0].channel.current, &path[0].channel.next, time);
+        velocity.y = EvaluateCurveSlopeCubic(&path[1].channel.current, &path[1].channel.next, time);
+        velocity.z = EvaluateCurveSlopeCubic(&path[2].channel.current, &path[2].channel.next, time);
+        const float step = Vector3::CalcMagnitude(velocity) * sampleInterval;
+        length += step;
+        if (length > target) {
+            if (step > epsilon)
+                time += (target - (length - step)) * sampleInterval / step;
+            break;
+        }
+    }
+    return time;
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+float Ease(float time, float bias) {
+    if (time < 0.0f)
+        time = 0.0f;
+    else if (time > 1.0f)
+        time = 1.0f;
+    return time < 0.5f ? (1.0f - bias) * 2.0f * time * time + bias * time : (1.0f - bias) * -2.0f * time * time + (4.0f - bias * 3.0f) * time + (bias - 1.0f);
+}
+
+} // namespace
+
+#else
+
+namespace {
+
+float Ease(float time, float bias) {
+    time = std::clamp(time, 0.0f, 1.0f);
+    return time < 0.5f ? ((1.0f - bias) * 2.0f * time) * time + time * bias : (4.0f - 3.0f * bias) * time + ((1.0f - bias) * -2.0f * time) * time + bias - 1.0f;
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+void SamplePath(Vector3 *result, float fraction, std::uint8_t side) {
+    const float time = FindSearchHandPathTime(g_searchHandConfigurations[side].path, g_searchHandConfigurations[side].pathLength * fraction);
+    result->x =
+        EvaluateCurveSegmentCubic(&g_searchHandConfigurations[side].path[0].channel.current, &g_searchHandConfigurations[side].path[0].channel.next, time);
+    result->y =
+        EvaluateCurveSegmentCubic(&g_searchHandConfigurations[side].path[1].channel.current, &g_searchHandConfigurations[side].path[1].channel.next, time);
+    result->z =
+        EvaluateCurveSegmentCubic(&g_searchHandConfigurations[side].path[2].channel.current, &g_searchHandConfigurations[side].path[2].channel.next, time);
+}
+
+void LerpSearchHandPath(Vector3 *result, float blend, std::uint8_t side) {
+    const float inverse = 1.0f - blend;
+    result->x = inverse * g_searchHandConfigurations[side].currentTarget.x + blend * g_searchHandConfigurations[side].path[0].channel.current.value;
+    result->y = inverse * g_searchHandConfigurations[side].currentTarget.y + blend * g_searchHandConfigurations[side].path[1].channel.current.value;
+    result->z = inverse * g_searchHandConfigurations[side].currentTarget.z + blend * g_searchHandConfigurations[side].path[2].channel.current.value;
+}
+
+void RotateTransformSearchHandPoint(Vector3 *result, float time, std::uint8_t side) {
+    matrix_stack::Matrix4x4_Push(&g_searchHandConfigurations[side].rotationTransform);
+    switch (g_searchHandConfigurations[side].rotationAxis) {
+    case 0:
+        Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(static_cast<std::int16_t>(g_searchHandConfigurations[side].rotationAngle) * time));
+        break;
+    case 1:
+        Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(static_cast<std::int16_t>(g_searchHandConfigurations[side].rotationAngle) * time));
+        break;
+    case 2:
+        Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(static_cast<std::int16_t>(g_searchHandConfigurations[side].rotationAngle) * time));
+        break;
+    }
+    Matrix4x4::TransformPoint(g_searchHandConfigurations[side].rotationOrigin, *result);
+    PopCurrentMatrix(1);
+}
+
+} // namespace
+
+#else
+
+namespace {
+
+Vector3 SamplePath(const HandIKConfig &config, float fraction) {
+    const float target = config.pathLength * fraction;
+    float length = 0, time = 0;
+    for (int i = 0; i <= 100; ++i) {
+        time = static_cast<float>(i) / 100.0f;
+        const float step = PathSpeed(config, time) * 0.01f;
+        length += step;
+        if (length > target) {
+            if (step > epsilon)
+                time += (target - (length - step)) * 0.01f / step;
+            break;
+        }
+    }
+    Vector3 result{};
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        const auto &a = config.path[axis].channel.current;
+        const auto &b = config.path[axis].channel.next;
+        result[axis] = ((2 * time - 3) * time * time + 1) * a.value + ((time - 2) * time + 1) * time * a.tangentOut + (-2 * time + 3) * time * time * b.value +
+            (time - 1) * time * time * b.tangentIn;
+    }
+    return result;
+}
+
+} // namespace
+
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 namespace {
@@ -1673,39 +2175,6 @@ Matrix4x4 SampleBasis(const HandIKConfig &config, float time) {
     Matrix4x4 result = Identity();
     ApplyMotionRotationBasis(result, basis, time);
     return result;
-}
-
-} // namespace
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-namespace {
-
-void SubmitBeginPose(HandIKConfig &config, std::uint8_t side) {
-    if (!config.beginPoseCommand)
-        return;
-    const std::uint16_t ticks =
-        static_cast<std::uint16_t>((config.flags & HandIKFastCommandTiming) ? (config.ticksRemaining + config.commandDelay) / 4U : config.ticksRemaining);
-    ApplyCharacterHandPoseCommand(handCharacter, side, config.beginPoseCommand, static_cast<std::int16_t>(ticks));
-    config.beginPoseCommand = nullptr;
-}
-
-} // namespace
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-namespace {
-
-void SubmitEndPose(HandIKConfig &config, std::uint8_t side) {
-    const unsigned threshold = (config.totalTicks >> 2U) * ((config.flags & HandIKFastCommandTiming) ? 3U : 1U);
-    if (config.endPoseCommand && config.ticksRemaining < threshold) {
-        ApplyCharacterHandPoseCommand(handCharacter, side, config.endPoseCommand, config.ticksRemaining);
-        config.endPoseCommand = nullptr;
-    }
 }
 
 } // namespace
@@ -1839,328 +2308,6 @@ bool AdvancePath(HandIKConfig &config, std::uint8_t side, Matrix4x4 &target) {
         return false;
     --config.ticksRemaining;
     return true;
-}
-
-} // namespace
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-namespace {
-
-void TickPose(HandIKConfig &config, std::uint8_t side) {
-    if (!config.ticksRemaining) {
-        CaptureTarget(config, Arm(*handWork, side).handWorld);
-        config.mode = config.pendingMode;
-        return;
-    }
-    SubmitBeginPose(config, side);
-    if (config.commandDelay) {
-        --config.commandDelay;
-        return;
-    }
-    SubmitEndPose(config, side);
-    const float weight = static_cast<float>(config.ticksRemaining - 1U) / config.ticksRemaining;
-    for (std::size_t joint = 0; joint < 8; ++joint) {
-        const float target = jointTables[config.jointTable][side][joint];
-        config.jointAngles[joint] = (config.jointAngles[joint] - target) * weight + target;
-    }
-    --config.ticksRemaining;
-}
-
-} // namespace
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-namespace {
-
-Vector3 RotateVectorAroundAxis(Vector3 value, Vector3 axis, float radians) {
-    const float length = Vector3::CalcMagnitude(axis);
-    if (length <= epsilon)
-        return value;
-    axis = Vector3::Scale(axis, 1 / length);
-    const auto angle = Angle(radians);
-    const float sine = sin_fixed16(static_cast<std::int16_t>(angle));
-    const float cosine = sin_fixed16(static_cast<std::int16_t>(fixed16_cosine_angle(angle)));
-    return Vector3::Add(Vector3::Add(Vector3::Scale(value, cosine), Vector3::Scale(Vector3::Cross(axis, value), sine)),
-        Vector3::Scale(axis, Vector3::Dot(axis, value) * (1 - cosine)));
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
-void TickSearchHandPose() {
-    Matrix4x4 matrix;
-    if (!g_searchHandConfigurations[searchHandSide].ticksRemaining) {
-        matrix_stack::Matrix4x4_Push(0);
-        if (searchHandSide)
-            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld);
-        else
-            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld);
-        Matrix4x4::preTranslate(g_searchHandConfigurations[searchHandSide].localTargetOffset.x, g_searchHandConfigurations[searchHandSide].localTargetOffset.y,
-            g_searchHandConfigurations[searchHandSide].localTargetOffset.z);
-        matrix_stack::GetMatrix(&matrix);
-        PopCurrentMatrix(1);
-        const Vector3 axisX = HandMatrixRow(matrix, 0);
-        HandIKConfig *const configX = &g_searchHandConfigurations[searchHandSide];
-        configX->currentAxisX = axisX;
-        const Vector3 axisZ = HandMatrixRow(matrix, 2);
-        HandIKConfig *const configZ = &g_searchHandConfigurations[searchHandSide];
-        configZ->currentAxisZ = axisZ;
-        g_searchHandConfigurations[searchHandSide].currentTarget.x = matrix.rows[3].x;
-        g_searchHandConfigurations[searchHandSide].currentTarget.y = matrix.rows[3].y;
-        g_searchHandConfigurations[searchHandSide].currentTarget.z = matrix.rows[3].z;
-        g_searchHandConfigurations[searchHandSide].mode = g_searchHandConfigurations[searchHandSide].pendingMode;
-        return;
-    }
-    if (g_searchHandConfigurations[searchHandSide].beginPoseCommand) {
-        CharacterHandComponent *hand = GetCharacterHand(g_searchHandCharacter, searchHandSide);
-        int ticks = g_searchHandConfigurations[searchHandSide].ticksRemaining;
-        if (g_searchHandConfigurations[searchHandSide].flags & HandIKFastCommandTiming)
-            ticks = (ticks + g_searchHandConfigurations[searchHandSide].commandDelay) / 4;
-        if (hand)
-            ParseHandPoseCommand(*hand, g_searchHandConfigurations[searchHandSide].beginPoseCommand, ticks);
-        g_searchHandConfigurations[searchHandSide].beginPoseCommand = 0;
-    }
-    if (g_searchHandConfigurations[searchHandSide].commandDelay) {
-        --g_searchHandConfigurations[searchHandSide].commandDelay;
-        return;
-    }
-    if (g_searchHandConfigurations[searchHandSide].endPoseCommand) {
-        int threshold = g_searchHandConfigurations[searchHandSide].totalTicks >> 2;
-        if (g_searchHandConfigurations[searchHandSide].flags & HandIKFastCommandTiming)
-            threshold *= 3;
-        if (g_searchHandConfigurations[searchHandSide].ticksRemaining < threshold) {
-            CharacterHandComponent *hand = GetCharacterHand(g_searchHandCharacter, searchHandSide);
-            if (hand)
-                ParseHandPoseCommand(
-                    *hand, g_searchHandConfigurations[searchHandSide].endPoseCommand, g_searchHandConfigurations[searchHandSide].ticksRemaining);
-            g_searchHandConfigurations[searchHandSide].endPoseCommand = 0;
-        }
-    }
-    float weight = static_cast<float>(g_searchHandConfigurations[searchHandSide].ticksRemaining - 1);
-    weight /= static_cast<float>(g_searchHandConfigurations[searchHandSide].ticksRemaining);
-    for (int joint = 0; joint < 8; ++joint) {
-        const float delta = g_searchHandConfigurations[searchHandSide].jointAngles[joint] -
-            searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][joint];
-        g_searchHandConfigurations[searchHandSide].jointAngles[joint] =
-            delta * weight + searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][joint];
-    }
-    --g_searchHandConfigurations[searchHandSide].ticksRemaining;
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
-void BuildError(float (&error)[6], const Matrix4x4 &current, const Matrix4x4 &target) {
-    error[0] = target.rows[3].x - current.rows[3].x;
-    error[1] = target.rows[3].y - current.rows[3].y;
-    error[2] = target.rows[3].z - current.rows[3].z;
-    Vector3 currentAxisX = HandMatrixRow(current, 0);
-    Vector3 targetAxisX = HandMatrixRow(target, 0);
-    Vector3 axis;
-    am2Vector3Cross(&currentAxisX, &targetAxisX, &axis);
-    float magnitude = Vector3::CalcMagnitude(axis);
-    Matrix4x4 rotated;
-    Vector3 currentAxisZ = magnitude > epsilon ?
-        (matrix_stack::PushUnitMatrix(),
-            Matrix4x4_ApplyAngleRotationToVector(axis, static_cast<std::uint16_t>(static_cast<std::int32_t>(magnitude * 10430.3779296875f))),
-            Matrix4x4::MultiplyWithPrePassMatrix(&current), matrix_stack::GetMatrix(&rotated), PopCurrentMatrix(1), HandMatrixRow(rotated, 2)) :
-        HandMatrixRow(current, 2);
-    Vector3 targetAxisZ = HandMatrixRow(target, 2);
-    Vector3 axisZ;
-    am2Vector3Cross(&currentAxisZ, &targetAxisZ, &axisZ);
-    error[3] = axis.x + axisZ.x;
-    error[4] = axis.y + axisZ.y;
-    error[5] = axis.z + axisZ.z;
-}
-
-} // namespace
-
-#else
-
-namespace {
-
-void BuildError(const Matrix4x4 &current, const Matrix4x4 &target, float (&error)[6]) {
-    const auto position = Vector3::Subtract(Row(target, 3), Row(current, 3));
-    const auto axis = Vector3::Cross(Row(current, 0), Row(target, 0));
-    const float magnitude = Vector3::CalcMagnitude(axis);
-    const auto z = magnitude > epsilon ? RotateVectorAroundAxis(Row(current, 2), axis, magnitude) : Row(current, 2);
-    const auto rotation = Vector3::Add(axis, Vector3::Cross(z, Row(target, 2)));
-    for (std::size_t i = 0; i < 3; ++i) {
-        error[i] = position[i];
-        error[i + 3] = rotation[i];
-    }
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
-void BuildTargetError(float (&error)[6]) {
-    Matrix4x4 current;
-    Matrix4x4 target;
-    Matrix4x4 *matrix;
-    Vector3 tangent;
-    Vector3 position;
-    if (g_searchHandConfigurations[searchHandSide].mode) {
-        matrix_stack::Matrix4x4_Push(0);
-        if (searchHandSide)
-            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld);
-        else
-            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld);
-        Matrix4x4::preTranslate(g_searchHandConfigurations[searchHandSide].localTargetOffset.x, g_searchHandConfigurations[searchHandSide].localTargetOffset.y,
-            g_searchHandConfigurations[searchHandSide].localTargetOffset.z);
-        matrix_stack::GetMatrix(&current);
-        PopCurrentMatrix(1);
-        if (g_searchHandPairedTarget && searchHandSide == 1) {
-            matrix_stack::Matrix4x4_Push(0);
-            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld);
-            Matrix4x4::preTranslate(g_searchHandConfigurations[0].localTargetOffset.x, g_searchHandConfigurations[0].localTargetOffset.y,
-                g_searchHandConfigurations[0].localTargetOffset.z);
-            Matrix4x4::MultiplyWithPrePassMatrix(&g_searchHandPairTransform);
-            matrix_stack::GetMatrix(&target);
-            PopCurrentMatrix(1);
-            BuildError(error, current, target);
-            g_searchHandConfigurations[searchHandSide].currentTarget.x = target.rows[3].x;
-            g_searchHandConfigurations[searchHandSide].currentTarget.y = target.rows[3].y;
-            g_searchHandConfigurations[searchHandSide].currentTarget.z = target.rows[3].z;
-            const Vector3 axisX = HandMatrixRow(target, 0);
-            HandIKConfig *const configX = &g_searchHandConfigurations[searchHandSide];
-            configX->currentAxisX = axisX;
-            const Vector3 axisZ = HandMatrixRow(target, 2);
-            HandIKConfig *const configZ = &g_searchHandConfigurations[searchHandSide];
-            configZ->currentAxisZ = axisZ;
-        } else {
-            switch (g_searchHandConfigurations[searchHandSide].mode) {
-            case HandIK_PathFollow:
-                if (AdvancePath(&position, &target, searchHandSide)) {
-                    target.rows[3].x = position.x;
-                    target.rows[3].y = position.y;
-                    target.rows[3].z = position.z;
-                    BuildError(error, current, target);
-                    break;
-                }
-                {
-                    HandIKConfig *configurations = g_searchHandConfigurations;
-                    const std::uint8_t side = searchHandSide;
-                    Vector3 *const currentTarget = &configurations[side].currentTarget;
-                    *currentTarget = configurations[side].destination;
-                    Vector3 *const currentAxisX = &configurations[side].currentAxisX;
-                    *currentAxisX = configurations[side].destinationAxisX;
-                    Vector3 *const currentAxisZ = &configurations[side].currentAxisZ;
-                    *currentAxisZ = configurations[side].destinationAxisZ;
-                    std::uint8_t *const mode = &configurations[side].mode;
-                    *mode = configurations[side].pendingMode;
-                    configurations[side].flags &= ~HandIKPathActive;
-                }
-            case HandIK_HoldTransform:
-            case HandIK_Unblended:
-            default:
-                matrix = &target;
-                matrix->rows[0].w = matrix->rows[1].w = matrix->rows[2].w = 0;
-                matrix->rows[3].x = g_searchHandConfigurations[searchHandSide].currentTarget.x;
-                matrix->rows[3].y = g_searchHandConfigurations[searchHandSide].currentTarget.y;
-                matrix->rows[3].z = g_searchHandConfigurations[searchHandSide].currentTarget.z;
-                matrix->rows[3].w = 1;
-                matrix->rows[0].x = g_searchHandConfigurations[searchHandSide].currentAxisX.x;
-                matrix->rows[0].y = g_searchHandConfigurations[searchHandSide].currentAxisX.y;
-                matrix->rows[0].z = g_searchHandConfigurations[searchHandSide].currentAxisX.z;
-                am2Vector3Cross(&g_searchHandConfigurations[searchHandSide].currentAxisZ, &g_searchHandConfigurations[searchHandSide].currentAxisX, &tangent);
-                matrix->rows[1].x = tangent.x;
-                matrix->rows[1].y = tangent.y;
-                matrix->rows[1].z = tangent.z;
-                matrix->rows[2].x = g_searchHandConfigurations[searchHandSide].currentAxisZ.x;
-                matrix->rows[2].y = g_searchHandConfigurations[searchHandSide].currentAxisZ.y;
-                matrix->rows[2].z = g_searchHandConfigurations[searchHandSide].currentAxisZ.z;
-                BuildError(error, current, *matrix);
-                break;
-            case HandIK_DeltaVector:
-                error[0] = g_searchHandConfigurations[searchHandSide].currentTarget.x - current.rows[3].x;
-                error[1] = g_searchHandConfigurations[searchHandSide].currentTarget.y - current.rows[3].y;
-                error[2] = g_searchHandConfigurations[searchHandSide].currentTarget.z - current.rows[3].z;
-                break;
-            }
-        }
-    }
-    float magnitude = Vector3::CalcMagnitude(*reinterpret_cast<Vector3 *>(&error[0]));
-    if (magnitude > 0.03f) {
-        magnitude = 0.03f / magnitude;
-        error[0] *= magnitude;
-        error[1] *= magnitude;
-        error[2] *= magnitude;
-    }
-    magnitude = Vector3::CalcMagnitude(*reinterpret_cast<Vector3 *>(&error[3]));
-    if (magnitude > 0.17453294f) {
-        magnitude = 0.17453294f / magnitude;
-        error[3] *= magnitude;
-        error[4] *= magnitude;
-        error[5] *= magnitude;
-    }
-}
-
-} // namespace
-
-#else
-
-namespace {
-
-void BuildTargetError(HandIKConfig &config, std::uint8_t side, float (&error)[6]) {
-    if (config.mode != HandIKMode::Disabled) {
-        auto current = Arm(*handWork, side).handWorld;
-        Translate(current, config.localTargetOffset);
-        if (pairedTarget && side == 1) {
-            auto right = handWork->rig.rightArm.handWorld;
-            Translate(right, configurations[0].localTargetOffset);
-            const auto target = Multiply(pairTransform, right);
-            BuildError(current, target, error);
-            config.currentTarget = Row(target, 3);
-            config.currentAxisX = Row(target, 0);
-            config.currentAxisZ = Row(target, 2);
-        } else if (config.mode == HandIKMode::DeltaVector) {
-            const auto delta = Vector3::Subtract(config.currentTarget, Row(current, 3));
-            for (std::size_t i = 0; i < 3; ++i)
-                error[i] = delta[i];
-        } else {
-            Matrix4x4 target{};
-            const bool path = config.mode == HandIKMode::PathFollow;
-            if (!path || !AdvancePath(config, side, target)) {
-                if (path) {
-                    config.currentTarget = config.destination;
-                    config.currentAxisX = config.destinationAxisX;
-                    config.currentAxisZ = config.destinationAxisZ;
-                    config.mode = config.pendingMode;
-                    config.flags &= static_cast<std::uint8_t>(~HandIKPathActive);
-                }
-                target = Basis(config.currentAxisX, config.currentAxisZ, config.currentTarget);
-            }
-            BuildError(current, target, error);
-        }
-    }
-    for (std::size_t half = 0; half < 2; ++half) {
-        const float magnitude = Vector3::CalcMagnitude({error[half * 3], error[half * 3 + 1], error[half * 3 + 2]});
-        const float limit = half ? 0.17453294f : 0.03f;
-        if (magnitude > limit)
-            for (std::size_t i = 0; i < 3; ++i)
-                error[half * 3 + i] *= limit / magnitude;
-    }
 }
 
 } // namespace
@@ -2546,6 +2693,464 @@ float SolveWeighted(const float (&jacobian)[6][8], const float (&weights)[8], co
 
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+void BuildError(float (&error)[6], const Matrix4x4 &current, const Matrix4x4 &target) {
+    error[0] = target.rows[3].x - current.rows[3].x;
+    error[1] = target.rows[3].y - current.rows[3].y;
+    error[2] = target.rows[3].z - current.rows[3].z;
+    Vector3 currentAxisX = HandMatrixRow(current, 0);
+    Vector3 targetAxisX = HandMatrixRow(target, 0);
+    Vector3 axis;
+    am2Vector3Cross(&currentAxisX, &targetAxisX, &axis);
+    float magnitude = Vector3::CalcMagnitude(axis);
+    Matrix4x4 rotated;
+    Vector3 currentAxisZ = magnitude > epsilon ?
+        (matrix_stack::PushUnitMatrix(),
+            Matrix4x4_ApplyAngleRotationToVector(axis, static_cast<std::uint16_t>(static_cast<std::int32_t>(magnitude * 10430.3779296875f))),
+            Matrix4x4::MultiplyWithPrePassMatrix(&current), matrix_stack::GetMatrix(&rotated), PopCurrentMatrix(1), HandMatrixRow(rotated, 2)) :
+        HandMatrixRow(current, 2);
+    Vector3 targetAxisZ = HandMatrixRow(target, 2);
+    Vector3 axisZ;
+    am2Vector3Cross(&currentAxisZ, &targetAxisZ, &axisZ);
+    error[3] = axis.x + axisZ.x;
+    error[4] = axis.y + axisZ.y;
+    error[5] = axis.z + axisZ.z;
+}
+
+} // namespace
+
+#else
+
+namespace {
+
+void BuildError(const Matrix4x4 &current, const Matrix4x4 &target, float (&error)[6]) {
+    const auto position = Vector3::Subtract(Row(target, 3), Row(current, 3));
+    const auto axis = Vector3::Cross(Row(current, 0), Row(target, 0));
+    const float magnitude = Vector3::CalcMagnitude(axis);
+    const auto z = magnitude > epsilon ? RotateVectorAroundAxis(Row(current, 2), axis, magnitude) : Row(current, 2);
+    const auto rotation = Vector3::Add(axis, Vector3::Cross(z, Row(target, 2)));
+    for (std::size_t i = 0; i < 3; ++i) {
+        error[i] = position[i];
+        error[i + 3] = rotation[i];
+    }
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+void BuildTargetError(float (&error)[6]) {
+    Matrix4x4 current;
+    Matrix4x4 target;
+    Matrix4x4 *matrix;
+    Vector3 tangent;
+    Vector3 position;
+    if (g_searchHandConfigurations[searchHandSide].mode) {
+        matrix_stack::Matrix4x4_Push(0);
+        if (searchHandSide)
+            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld);
+        else
+            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld);
+        Matrix4x4::preTranslate(g_searchHandConfigurations[searchHandSide].localTargetOffset.x, g_searchHandConfigurations[searchHandSide].localTargetOffset.y,
+            g_searchHandConfigurations[searchHandSide].localTargetOffset.z);
+        matrix_stack::GetMatrix(&current);
+        PopCurrentMatrix(1);
+        if (g_searchHandPairedTarget && searchHandSide == 1) {
+            matrix_stack::Matrix4x4_Push(0);
+            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld);
+            Matrix4x4::preTranslate(g_searchHandConfigurations[0].localTargetOffset.x, g_searchHandConfigurations[0].localTargetOffset.y,
+                g_searchHandConfigurations[0].localTargetOffset.z);
+            Matrix4x4::MultiplyWithPrePassMatrix(&g_searchHandPairTransform);
+            matrix_stack::GetMatrix(&target);
+            PopCurrentMatrix(1);
+            BuildError(error, current, target);
+            g_searchHandConfigurations[searchHandSide].currentTarget.x = target.rows[3].x;
+            g_searchHandConfigurations[searchHandSide].currentTarget.y = target.rows[3].y;
+            g_searchHandConfigurations[searchHandSide].currentTarget.z = target.rows[3].z;
+            const Vector3 axisX = HandMatrixRow(target, 0);
+            HandIKConfig *const configX = &g_searchHandConfigurations[searchHandSide];
+            configX->currentAxisX = axisX;
+            const Vector3 axisZ = HandMatrixRow(target, 2);
+            HandIKConfig *const configZ = &g_searchHandConfigurations[searchHandSide];
+            configZ->currentAxisZ = axisZ;
+        } else {
+            switch (g_searchHandConfigurations[searchHandSide].mode) {
+            case HandIK_PathFollow:
+                if (AdvancePath(&position, &target, searchHandSide)) {
+                    target.rows[3].x = position.x;
+                    target.rows[3].y = position.y;
+                    target.rows[3].z = position.z;
+                    BuildError(error, current, target);
+                    break;
+                }
+                {
+                    HandIKConfig *configurations = g_searchHandConfigurations;
+                    const std::uint8_t side = searchHandSide;
+                    Vector3 *const currentTarget = &configurations[side].currentTarget;
+                    *currentTarget = configurations[side].destination;
+                    Vector3 *const currentAxisX = &configurations[side].currentAxisX;
+                    *currentAxisX = configurations[side].destinationAxisX;
+                    Vector3 *const currentAxisZ = &configurations[side].currentAxisZ;
+                    *currentAxisZ = configurations[side].destinationAxisZ;
+                    std::uint8_t *const mode = &configurations[side].mode;
+                    *mode = configurations[side].pendingMode;
+                    configurations[side].flags &= ~HandIKPathActive;
+                }
+            case HandIK_HoldTransform:
+            case HandIK_Unblended:
+            default:
+                matrix = &target;
+                matrix->rows[0].w = matrix->rows[1].w = matrix->rows[2].w = 0;
+                matrix->rows[3].x = g_searchHandConfigurations[searchHandSide].currentTarget.x;
+                matrix->rows[3].y = g_searchHandConfigurations[searchHandSide].currentTarget.y;
+                matrix->rows[3].z = g_searchHandConfigurations[searchHandSide].currentTarget.z;
+                matrix->rows[3].w = 1;
+                matrix->rows[0].x = g_searchHandConfigurations[searchHandSide].currentAxisX.x;
+                matrix->rows[0].y = g_searchHandConfigurations[searchHandSide].currentAxisX.y;
+                matrix->rows[0].z = g_searchHandConfigurations[searchHandSide].currentAxisX.z;
+                am2Vector3Cross(&g_searchHandConfigurations[searchHandSide].currentAxisZ, &g_searchHandConfigurations[searchHandSide].currentAxisX, &tangent);
+                matrix->rows[1].x = tangent.x;
+                matrix->rows[1].y = tangent.y;
+                matrix->rows[1].z = tangent.z;
+                matrix->rows[2].x = g_searchHandConfigurations[searchHandSide].currentAxisZ.x;
+                matrix->rows[2].y = g_searchHandConfigurations[searchHandSide].currentAxisZ.y;
+                matrix->rows[2].z = g_searchHandConfigurations[searchHandSide].currentAxisZ.z;
+                BuildError(error, current, *matrix);
+                break;
+            case HandIK_DeltaVector:
+                error[0] = g_searchHandConfigurations[searchHandSide].currentTarget.x - current.rows[3].x;
+                error[1] = g_searchHandConfigurations[searchHandSide].currentTarget.y - current.rows[3].y;
+                error[2] = g_searchHandConfigurations[searchHandSide].currentTarget.z - current.rows[3].z;
+                break;
+            }
+        }
+    }
+    float magnitude = Vector3::CalcMagnitude(*reinterpret_cast<Vector3 *>(&error[0]));
+    if (magnitude > 0.03f) {
+        magnitude = 0.03f / magnitude;
+        error[0] *= magnitude;
+        error[1] *= magnitude;
+        error[2] *= magnitude;
+    }
+    magnitude = Vector3::CalcMagnitude(*reinterpret_cast<Vector3 *>(&error[3]));
+    if (magnitude > 0.17453294f) {
+        magnitude = 0.17453294f / magnitude;
+        error[3] *= magnitude;
+        error[4] *= magnitude;
+        error[5] *= magnitude;
+    }
+}
+
+} // namespace
+
+#else
+
+namespace {
+
+void BuildTargetError(HandIKConfig &config, std::uint8_t side, float (&error)[6]) {
+    if (config.mode != HandIKMode::Disabled) {
+        auto current = Arm(*handWork, side).handWorld;
+        Translate(current, config.localTargetOffset);
+        if (pairedTarget && side == 1) {
+            auto right = handWork->rig.rightArm.handWorld;
+            Translate(right, configurations[0].localTargetOffset);
+            const auto target = Multiply(pairTransform, right);
+            BuildError(current, target, error);
+            config.currentTarget = Row(target, 3);
+            config.currentAxisX = Row(target, 0);
+            config.currentAxisZ = Row(target, 2);
+        } else if (config.mode == HandIKMode::DeltaVector) {
+            const auto delta = Vector3::Subtract(config.currentTarget, Row(current, 3));
+            for (std::size_t i = 0; i < 3; ++i)
+                error[i] = delta[i];
+        } else {
+            Matrix4x4 target{};
+            const bool path = config.mode == HandIKMode::PathFollow;
+            if (!path || !AdvancePath(config, side, target)) {
+                if (path) {
+                    config.currentTarget = config.destination;
+                    config.currentAxisX = config.destinationAxisX;
+                    config.currentAxisZ = config.destinationAxisZ;
+                    config.mode = config.pendingMode;
+                    config.flags &= static_cast<std::uint8_t>(~HandIKPathActive);
+                }
+                target = Basis(config.currentAxisX, config.currentAxisZ, config.currentTarget);
+            }
+            BuildError(current, target, error);
+        }
+    }
+    for (std::size_t half = 0; half < 2; ++half) {
+        const float magnitude = Vector3::CalcMagnitude({error[half * 3], error[half * 3 + 1], error[half * 3 + 2]});
+        const float limit = half ? 0.17453294f : 0.03f;
+        if (magnitude > limit)
+            for (std::size_t i = 0; i < 3; ++i)
+                error[half * 3 + i] *= limit / magnitude;
+    }
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+float g_searchHandSingularDeterminant = 0.5f;
+float g_searchHandWeakDeterminant = 1.5f;
+
+namespace {
+
+void SolveSearchHand() {
+    float jacobian[6][8];
+    float weights[8];
+    float delta[8];
+    float error[6] = {0, 0, 0, 0, 0, 0};
+    std::int32_t i;
+    BuildTargetError(error);
+    float magnitude = 0;
+    for (i = 0; i < 6; ++i)
+        magnitude += error[i] * error[i];
+    if (magnitude < epsilon) {
+        g_searchHandSolveStatus = g_searchHandPreviousSolveStatus;
+        return;
+    }
+    BuildJacobian(jacobian);
+    for (i = 0; i < 8; ++i) {
+        weights[i] = searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] -
+            g_searchHandConfigurations[searchHandSide].jointAngles[i];
+        if (weights[i] > 0)
+            weights[i] = ::fabsf(weights[i]) /
+                (searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] - searchHandJointLimits[searchHandSide][i][0]);
+        else
+            weights[i] = ::fabsf(weights[i]) /
+                (searchHandJointLimits[searchHandSide][i][1] - searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i]);
+        weights[i] = weights[i] * 0.9f + 0.1f;
+        delta[i] = 0;
+    }
+    const float determinant = ::fabsf(SolveWeighted(jacobian, weights, delta, error, 1));
+    if (determinant < g_searchHandWeakDeterminant) {
+        if (determinant < g_searchHandSingularDeterminant)
+            g_searchHandSolveStatus = 2;
+        else if (!g_searchHandSolveStatus)
+            g_searchHandSolveStatus = 1;
+    }
+    for (i = 0; i < 8; ++i) {
+        weights[i] = searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] -
+            g_searchHandConfigurations[searchHandSide].jointAngles[i];
+        if (delta[i] * weights[i] < 0) {
+            if (weights[i] > 0)
+                weights[i] = ::fabsf(weights[i]) /
+                    (searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] -
+                        searchHandJointLimits[searchHandSide][i][0]);
+            else
+                weights[i] = ::fabsf(weights[i]) /
+                    (searchHandJointLimits[searchHandSide][i][1] -
+                        searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i]);
+            weights[i] = weights[i] * 0.45f + 0.55f;
+        } else {
+            if (weights[i] > 0)
+                weights[i] = ::fabsf(weights[i]) /
+                    (searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] -
+                        searchHandJointLimits[searchHandSide][i][0]);
+            else
+                weights[i] = ::fabsf(weights[i]) /
+                    (searchHandJointLimits[searchHandSide][i][1] -
+                        searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i]);
+            weights[i] = 0.55f - weights[i] * 0.45f;
+        }
+        delta[i] = 0;
+    }
+    if (::fabsf(SolveWeighted(jacobian, weights, delta, error, 1)) > 0.01f) {
+        for (i = 0; i < 8; ++i) {
+            g_searchHandConfigurations[searchHandSide].jointAngles[i] += delta[i];
+            if (g_searchHandConfigurations[searchHandSide].jointAngles[i] < searchHandJointLimits[searchHandSide][i][0])
+                g_searchHandConfigurations[searchHandSide].jointAngles[i] = searchHandJointLimits[searchHandSide][i][0];
+            else if (g_searchHandConfigurations[searchHandSide].jointAngles[i] > searchHandJointLimits[searchHandSide][i][1])
+                g_searchHandConfigurations[searchHandSide].jointAngles[i] = searchHandJointLimits[searchHandSide][i][1];
+        }
+    }
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+void TickSearchHandPose() {
+    Matrix4x4 matrix;
+    if (!g_searchHandConfigurations[searchHandSide].ticksRemaining) {
+        matrix_stack::Matrix4x4_Push(0);
+        if (searchHandSide)
+            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld);
+        else
+            matrix_stack::LoadMatrix(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld);
+        Matrix4x4::preTranslate(g_searchHandConfigurations[searchHandSide].localTargetOffset.x, g_searchHandConfigurations[searchHandSide].localTargetOffset.y,
+            g_searchHandConfigurations[searchHandSide].localTargetOffset.z);
+        matrix_stack::GetMatrix(&matrix);
+        PopCurrentMatrix(1);
+        const Vector3 axisX = HandMatrixRow(matrix, 0);
+        HandIKConfig *const configX = &g_searchHandConfigurations[searchHandSide];
+        configX->currentAxisX = axisX;
+        const Vector3 axisZ = HandMatrixRow(matrix, 2);
+        HandIKConfig *const configZ = &g_searchHandConfigurations[searchHandSide];
+        configZ->currentAxisZ = axisZ;
+        g_searchHandConfigurations[searchHandSide].currentTarget.x = matrix.rows[3].x;
+        g_searchHandConfigurations[searchHandSide].currentTarget.y = matrix.rows[3].y;
+        g_searchHandConfigurations[searchHandSide].currentTarget.z = matrix.rows[3].z;
+        g_searchHandConfigurations[searchHandSide].mode = g_searchHandConfigurations[searchHandSide].pendingMode;
+        return;
+    }
+    if (g_searchHandConfigurations[searchHandSide].beginPoseCommand) {
+        CharacterHandComponent *hand = GetCharacterHand(g_searchHandCharacter, searchHandSide);
+        int ticks = g_searchHandConfigurations[searchHandSide].ticksRemaining;
+        if (g_searchHandConfigurations[searchHandSide].flags & HandIKFastCommandTiming)
+            ticks = (ticks + g_searchHandConfigurations[searchHandSide].commandDelay) / 4;
+        if (hand)
+            ParseHandPoseCommand(*hand, g_searchHandConfigurations[searchHandSide].beginPoseCommand, ticks);
+        g_searchHandConfigurations[searchHandSide].beginPoseCommand = 0;
+    }
+    if (g_searchHandConfigurations[searchHandSide].commandDelay) {
+        --g_searchHandConfigurations[searchHandSide].commandDelay;
+        return;
+    }
+    if (g_searchHandConfigurations[searchHandSide].endPoseCommand) {
+        int threshold = g_searchHandConfigurations[searchHandSide].totalTicks >> 2;
+        if (g_searchHandConfigurations[searchHandSide].flags & HandIKFastCommandTiming)
+            threshold *= 3;
+        if (g_searchHandConfigurations[searchHandSide].ticksRemaining < threshold) {
+            CharacterHandComponent *hand = GetCharacterHand(g_searchHandCharacter, searchHandSide);
+            if (hand)
+                ParseHandPoseCommand(
+                    *hand, g_searchHandConfigurations[searchHandSide].endPoseCommand, g_searchHandConfigurations[searchHandSide].ticksRemaining);
+            g_searchHandConfigurations[searchHandSide].endPoseCommand = 0;
+        }
+    }
+    float weight = static_cast<float>(g_searchHandConfigurations[searchHandSide].ticksRemaining - 1);
+    weight /= static_cast<float>(g_searchHandConfigurations[searchHandSide].ticksRemaining);
+    for (int joint = 0; joint < 8; ++joint) {
+        const float delta = g_searchHandConfigurations[searchHandSide].jointAngles[joint] -
+            searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][joint];
+        g_searchHandConfigurations[searchHandSide].jointAngles[joint] =
+            delta * weight + searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][joint];
+    }
+    --g_searchHandConfigurations[searchHandSide].ticksRemaining;
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+namespace {
+
+inline void ApplySearchChestTransform() {
+    matrix_stack::LoadMatrix(&searchHandChestReference);
+    matrix_stack::InvertMatrix(0);
+    Matrix4x4::MultiplyWithPrePassMatrix(&searchHandChestPrevious);
+    Matrix4x4 relative;
+    matrix_stack::GetMatrix(&relative);
+    matrix_stack::UnitCurrentMatrix();
+    Matrix4x4::preTranslate(searchHandChestPosition.x, searchHandChestPosition.y, searchHandChestPosition.z);
+    Matrix4x4::RotateAroundY_Wrapper(searchHandChestRotation.y);
+    Matrix4x4::RotateAroundX_Wrapper(searchHandChestRotation.x);
+    Matrix4x4::RotateAroundX_Wrapper(0x4000);
+    Matrix4x4::RotateAroundY_Wrapper(0x4000);
+    Matrix4x4::MultiplyWithPrePassMatrix(&relative);
+}
+
+} // namespace
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+void srchArmEvaluate(MotionArmRig &arm, std::uint32_t interpolationMode, const float *angles) {
+    const float (*dimensions)[6] = g_motionConstData.dimensions;
+    Vector3 axis;
+    g_motionInterpolationType = interpolationMode;
+    g_motionCurrentAnimTime = arm.clock.current.ticksTime * 0.033333335f;
+    g_motionMaximumAnimTime = arm.clock.authored.maxTime * 0.033333335f;
+    if (arm.poseMode == MP_FromAxisAngle)
+        g_motionMaximumAnimTime = arm.clock.current.maxTime * 0.033333335f;
+    Matrix4x4::preTranslate(arm.shoulder.axes[0].dimensions[0], 0, arm.shoulder.axes[2].dimensions[0]);
+    if ((g_searchHandConfigurations + searchHandSide)->flags & HandIKEnabled) {
+        if ((g_searchHandConfigurations + searchHandSide)->mode == HandIK_HandPose)
+            TickSearchHandPose();
+        else
+            SolveSearchHand();
+    }
+    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[0] * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&arm.shoulderWorld);
+    Matrix4x4::preTranslate(0, 0, arm.elbow.axes[2].dimensions[0]);
+    Matrix4x4::RotateAroundZ_Wrapper(0xc000);
+    axis.y = -dimensions[g_searchHandMotionWork->rigBoneId][3];
+    axis.z = 0;
+    axis.x = 0;
+    AlignFrameToTarget_Vector(axis);
+    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[1] * 57.29578f * 182.04443f));
+    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(angles[2] * 57.29578f * 182.04443f));
+    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[3] * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&arm.upperArmWorld);
+    Matrix4x4::preTranslate(arm.target.axes[1].dimensions[0], 0, 0);
+    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[4] * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&arm.forearmWorld);
+    Matrix4x4::preTranslate(arm.wristRotation[1].dimensions[0], 0, 0);
+    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[5] * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&arm.wristWorld);
+    Matrix4x4::preTranslate(arm.wristRotation[0].dimensions[0], 0, 0);
+    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[6] * 57.29578f * 182.04443f));
+    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(angles[7] * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&arm.handWorld);
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+void MotionCommonCallback(std::int32_t mode, std::int32_t interpolationMode) {
+    searchHandSide = static_cast<std::uint8_t>(mode - 1);
+    if (g_searchHandChestOverrideEnabled) {
+        matrix_stack::GetMatrix(&searchHandChestPrevious);
+        ApplySearchChestTransform();
+        IKRig &rig = reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig;
+        matrix_stack::GetMatrix(&rig.chest.upperChestWorld);
+    }
+    if (mode & 1)
+        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm, interpolationMode,
+            g_searchHandConfigurations[searchHandSide].jointAngles);
+    if (mode & 2) {
+        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm, interpolationMode,
+            g_searchHandConfigurations[searchHandSide].jointAngles);
+        g_searchHandPairedTarget = false;
+    }
+}
+
+#else
+
+// MotionCommonCallback: the search-hand arm solver IK_BuildAndSolve runs in place of an
+// arm's two-bone solve; the mode bits select the right (1) and left (2) arms.
+void MotionCommonCallback(std::int64_t mode, std::int32_t interpolationMode) {
+    if (!handWork)
+        return;
+    if (mode & 1)
+        EvaluateSearchHandArm(*handWork, 0, static_cast<std::uint32_t>(interpolationMode));
+    if (mode & 2)
+        EvaluateSearchHandArm(*handWork, 1, static_cast<std::uint32_t>(interpolationMode));
+}
+
+#endif
+
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 namespace {
@@ -2672,265 +3277,6 @@ float SearchIK_GetMaxBlend() {
 
 void setSearchIKFlag(float blend) {
     handBlend = blend;
-}
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-HandIKMode getSearchHandConfigModeFor(std::uint8_t side) {
-    return handWork && side < 2 ? configurations[side].mode : HandIKMode::Unavailable;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-float g_searchHandSingularDeterminant = 0.5f;
-float g_searchHandWeakDeterminant = 1.5f;
-
-namespace {
-
-void SolveSearchHand() {
-    float jacobian[6][8];
-    float weights[8];
-    float delta[8];
-    float error[6] = {0, 0, 0, 0, 0, 0};
-    std::int32_t i;
-    BuildTargetError(error);
-    float magnitude = 0;
-    for (i = 0; i < 6; ++i)
-        magnitude += error[i] * error[i];
-    if (magnitude < epsilon) {
-        g_searchHandSolveStatus = g_searchHandPreviousSolveStatus;
-        return;
-    }
-    BuildJacobian(jacobian);
-    for (i = 0; i < 8; ++i) {
-        weights[i] = searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] -
-            g_searchHandConfigurations[searchHandSide].jointAngles[i];
-        if (weights[i] > 0)
-            weights[i] = ::fabsf(weights[i]) /
-                (searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] - searchHandJointLimits[searchHandSide][i][0]);
-        else
-            weights[i] = ::fabsf(weights[i]) /
-                (searchHandJointLimits[searchHandSide][i][1] - searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i]);
-        weights[i] = weights[i] * 0.9f + 0.1f;
-        delta[i] = 0;
-    }
-    const float determinant = ::fabsf(SolveWeighted(jacobian, weights, delta, error, 1));
-    if (determinant < g_searchHandWeakDeterminant) {
-        if (determinant < g_searchHandSingularDeterminant)
-            g_searchHandSolveStatus = 2;
-        else if (!g_searchHandSolveStatus)
-            g_searchHandSolveStatus = 1;
-    }
-    for (i = 0; i < 8; ++i) {
-        weights[i] = searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] -
-            g_searchHandConfigurations[searchHandSide].jointAngles[i];
-        if (delta[i] * weights[i] < 0) {
-            if (weights[i] > 0)
-                weights[i] = ::fabsf(weights[i]) /
-                    (searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] -
-                        searchHandJointLimits[searchHandSide][i][0]);
-            else
-                weights[i] = ::fabsf(weights[i]) /
-                    (searchHandJointLimits[searchHandSide][i][1] -
-                        searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i]);
-            weights[i] = weights[i] * 0.45f + 0.55f;
-        } else {
-            if (weights[i] > 0)
-                weights[i] = ::fabsf(weights[i]) /
-                    (searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i] -
-                        searchHandJointLimits[searchHandSide][i][0]);
-            else
-                weights[i] = ::fabsf(weights[i]) /
-                    (searchHandJointLimits[searchHandSide][i][1] -
-                        searchHandJointTables[g_searchHandConfigurations[searchHandSide].jointTable][searchHandSide][i]);
-            weights[i] = 0.55f - weights[i] * 0.45f;
-        }
-        delta[i] = 0;
-    }
-    if (::fabsf(SolveWeighted(jacobian, weights, delta, error, 1)) > 0.01f) {
-        for (i = 0; i < 8; ++i) {
-            g_searchHandConfigurations[searchHandSide].jointAngles[i] += delta[i];
-            if (g_searchHandConfigurations[searchHandSide].jointAngles[i] < searchHandJointLimits[searchHandSide][i][0])
-                g_searchHandConfigurations[searchHandSide].jointAngles[i] = searchHandJointLimits[searchHandSide][i][0];
-            else if (g_searchHandConfigurations[searchHandSide].jointAngles[i] > searchHandJointLimits[searchHandSide][i][1])
-                g_searchHandConfigurations[searchHandSide].jointAngles[i] = searchHandJointLimits[searchHandSide][i][1];
-        }
-    }
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
-inline void ApplySearchChestTransform() {
-    matrix_stack::LoadMatrix(&searchHandChestReference);
-    matrix_stack::InvertMatrix(0);
-    Matrix4x4::MultiplyWithPrePassMatrix(&searchHandChestPrevious);
-    Matrix4x4 relative;
-    matrix_stack::GetMatrix(&relative);
-    matrix_stack::UnitCurrentMatrix();
-    Matrix4x4::preTranslate(searchHandChestPosition.x, searchHandChestPosition.y, searchHandChestPosition.z);
-    Matrix4x4::RotateAroundY_Wrapper(searchHandChestRotation.y);
-    Matrix4x4::RotateAroundX_Wrapper(searchHandChestRotation.x);
-    Matrix4x4::RotateAroundX_Wrapper(0x4000);
-    Matrix4x4::RotateAroundY_Wrapper(0x4000);
-    Matrix4x4::MultiplyWithPrePassMatrix(&relative);
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-void srchArmEvaluate(MotionArmRig &arm, std::uint32_t interpolationMode, const float *angles) {
-    const float (*dimensions)[6] = g_motionConstData.dimensions;
-    Vector3 axis;
-    g_motionInterpolationType = interpolationMode;
-    g_motionCurrentAnimTime = arm.clock.current.ticksTime * 0.033333335f;
-    g_motionMaximumAnimTime = arm.clock.authored.maxTime * 0.033333335f;
-    if (arm.poseMode == MP_FromAxisAngle)
-        g_motionMaximumAnimTime = arm.clock.current.maxTime * 0.033333335f;
-    Matrix4x4::preTranslate(arm.shoulder.axes[0].dimensions[0], 0, arm.shoulder.axes[2].dimensions[0]);
-    if ((g_searchHandConfigurations + searchHandSide)->flags & HandIKEnabled) {
-        if ((g_searchHandConfigurations + searchHandSide)->mode == HandIK_HandPose)
-            TickSearchHandPose();
-        else
-            SolveSearchHand();
-    }
-    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[0] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.shoulderWorld);
-    Matrix4x4::preTranslate(0, 0, arm.elbow.axes[2].dimensions[0]);
-    Matrix4x4::RotateAroundZ_Wrapper(0xc000);
-    axis.y = -dimensions[g_searchHandMotionWork->rigBoneId][3];
-    axis.z = 0;
-    axis.x = 0;
-    AlignFrameToTarget_Vector(axis);
-    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[1] * 57.29578f * 182.04443f));
-    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(angles[2] * 57.29578f * 182.04443f));
-    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[3] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.upperArmWorld);
-    Matrix4x4::preTranslate(arm.target.axes[1].dimensions[0], 0, 0);
-    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[4] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.forearmWorld);
-    Matrix4x4::preTranslate(arm.wristRotation[1].dimensions[0], 0, 0);
-    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[5] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.wristWorld);
-    Matrix4x4::preTranslate(arm.wristRotation[0].dimensions[0], 0, 0);
-    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[6] * 57.29578f * 182.04443f));
-    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(angles[7] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.handWorld);
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void MotionCommonCallback(std::int32_t mode, std::int32_t interpolationMode) {
-    searchHandSide = static_cast<std::uint8_t>(mode - 1);
-    if (g_searchHandChestOverrideEnabled) {
-        matrix_stack::GetMatrix(&searchHandChestPrevious);
-        ApplySearchChestTransform();
-        IKRig &rig = reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig;
-        matrix_stack::GetMatrix(&rig.chest.upperChestWorld);
-    }
-    if (mode & 1)
-        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm, interpolationMode,
-            g_searchHandConfigurations[searchHandSide].jointAngles);
-    if (mode & 2) {
-        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm, interpolationMode,
-            g_searchHandConfigurations[searchHandSide].jointAngles);
-        g_searchHandPairedTarget = false;
-    }
-}
-
-#else
-
-// MotionCommonCallback: the search-hand arm solver IK_BuildAndSolve runs in place of an
-// arm's two-bone solve; the mode bits select the right (1) and left (2) arms.
-void MotionCommonCallback(std::int64_t mode, std::int32_t interpolationMode) {
-    if (!handWork)
-        return;
-    if (mode & 1)
-        EvaluateSearchHandArm(*handWork, 0, static_cast<std::uint32_t>(interpolationMode));
-    if (mode & 2)
-        EvaluateSearchHandArm(*handWork, 1, static_cast<std::uint32_t>(interpolationMode));
-}
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-// @verified - p
-void mtwkAssignCallbacks(MotionWork *work) {
-    if (work == handWork && (work->runtime.seqFlags & MSF_SearchHand))
-        SetCustomMotionOverride(&g_searchHandMotionOverride);
-    previousSolveStatus = currentSolveStatus;
-    currentSolveStatus = 0;
-}
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-std::uint32_t mtwkGetCustomOverrideFlags(const MotionWork *work) {
-    return work && work == handWork && (work->runtime.seqFlags & MSF_SearchHand) && overrideEnabled ? g_searchHandMotionOverride.flags : 0;
-}
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-bool mtwkClearSearchHandRequests(MotionWork *work) {
-    if (!work || work != handWork || !(work->runtime.seqFlags & MSF_SearchHand))
-        return false;
-    auto &state = work->runtime;
-    for (std::size_t region = 0; region < 5; ++region) {
-        state.queuedMotionId[region] = 0;
-        state.pendingLayerStartFrame[region] = -1;
-        state.layerLoopStartTime[region] = -1;
-        state.layerEndFrame[region] = -1;
-    }
-    state.channelFlags = 9;
-    state.requestedRootYawOffset = 0;
-    state.overrideBlendTime = -1;
-    std::fill(std::begin(state.activeConstraintTarget), std::end(state.activeConstraintTarget), nullptr);
-    std::fill(std::begin(state.latchedConstraintTarget), std::end(state.latchedConstraintTarget), nullptr);
-    return true;
-}
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-// @verified - p
-void GetSearchHandWristAngles(MotionWork &work, std::int16_t (&angles)[4]) {
-    g_motionInterpolationType = (work.runtime.seqFlags >> motionSequenceInterpolationShift) & MI_Linear;
-    const std::uint32_t flags = mtwkGetCustomOverrideFlags(&work);
-    for (std::uint8_t side = 0; side < 2; ++side) {
-        MotionArmRig &arm = Arm(work, side);
-        float yaw, roll;
-        if (flags & (1U << side)) {
-            yaw = configurations[side].jointAngles[7];
-            roll = configurations[side].jointAngles[6];
-        } else {
-            g_motionCurrentAnimTime = arm.clock.current.ticksTime * 0.033333335f;
-            g_motionMaximumAnimTime = arm.clock.authored.maxTime * 0.033333335f;
-            yaw = SampleMotionRigChannelAdvance(arm.wristRotation[2].channel);
-            roll = SampleMotionRigChannelAdvance(arm.wristRotation[1].channel);
-        }
-        angles[side * 2] = std::bit_cast<std::int16_t>(FloatToShort((yaw * 57.29578f) * 182.04443f));
-        angles[side * 2 + 1] = std::bit_cast<std::int16_t>(FloatToShort((roll * 57.29578f) * 182.04443f));
-    }
 }
 
 #endif
@@ -3208,321 +3554,6 @@ std::int8_t AdvanceHandDrawState(HandParams &hand) {
         hand.previousRegionState = 0;
     }
     return hand.previousRegionState;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-bool BeginSearchHand(Character *character, std::int32_t handSelection, std::uint32_t jointTable) {
-    if (!character)
-        return false;
-    g_searchHandCharacter = character;
-    g_searchHandMotionWork = charFindMotionwork(character);
-    if (!g_searchHandMotionWork) {
-        g_searchHandCharacter = 0;
-        return false;
-    }
-    if (g_searchHandMotionWork->sequenceFlags & MSF_SearchHand)
-        return true;
-    for (std::int32_t region = 0; region < 5; ++region)
-        if (g_searchHandMotionWork->regionFlags[region] & 0x10)
-            return false;
-    if (jointTable > 3)
-        jointTable = 0;
-    g_searchHandMotionWork->sequenceFlags |= MSF_SearchHand;
-    g_searchHandMotionOverride.flags = static_cast<std::uint32_t>(handSelection + 1);
-    g_searchHandMotionOverride.evaluate = MotionCommonCallback;
-    std::memset(&g_searchHandConfigurations[0], 0, sizeof(HandIKConfig));
-    std::memset(&g_searchHandConfigurations[1], 0, sizeof(HandIKConfig));
-    g_searchHandConfigurations[0].mode = HandIK_HoldTransform;
-    g_searchHandConfigurations[1].mode = HandIK_HoldTransform;
-    HandIKConfig *configs = g_searchHandConfigurations;
-    configs[0].localTargetOffset = g_searchHandDefaultTargetOffset;
-    configs[1].localTargetOffset = g_searchHandDefaultTargetOffset;
-    g_searchHandConfigurations[0].jointTable = static_cast<std::uint8_t>(jointTable);
-    g_searchHandConfigurations[1].jointTable = static_cast<std::uint8_t>(jointTable);
-    g_searchHandConfigurations[0].pathBias = 0;
-    g_searchHandConfigurations[1].pathBias = 0;
-    for (std::int32_t joint = 0; joint < 8; ++joint) {
-        g_searchHandConfigurations[0].jointAngles[joint] = searchHandJointTables[g_searchHandConfigurations[0].jointTable][0][joint];
-        g_searchHandConfigurations[1].jointAngles[joint] = searchHandJointTables[g_searchHandConfigurations[1].jointTable][1][joint];
-    }
-    UpdateAnimRate(g_searchHandConfigurations[0].path[0].channel, 1.0f, 0.0f);
-    UpdateAnimRate(g_searchHandConfigurations[0].path[1].channel, 1.0f, 0.0f);
-    UpdateAnimRate(g_searchHandConfigurations[0].path[2].channel, 1.0f, 0.0f);
-    UpdateAnimRate(g_searchHandConfigurations[1].path[0].channel, 1.0f, 0.0f);
-    UpdateAnimRate(g_searchHandConfigurations[1].path[1].channel, 1.0f, 0.0f);
-    UpdateAnimRate(g_searchHandConfigurations[1].path[2].channel, 1.0f, 0.0f);
-    const std::uint32_t models = SetLowQualityHands(g_searchHandCharacter);
-    if (g_searchHandMotionOverride.flags & 1) {
-        searchHandSide = 0;
-        matrix_stack::Matrix4x4_Push(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.chest.upperChestWorld);
-        srchArmEvaluate(
-            reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
-        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
-        Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 0);
-        HandIKConfig *const configX = &g_searchHandConfigurations[searchHandSide];
-        configX->currentAxisX = axisX;
-        Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 2);
-        HandIKConfig *const configZ = &g_searchHandConfigurations[searchHandSide];
-        configZ->currentAxisZ = axisZ;
-        PopCurrentMatrix(1);
-        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
-        if (models) {
-            CharacterHandComponent *hand = AllocateHNDR(g_searchHandCharacter);
-            if (hand)
-                SetCharacterHandRegionEnabled(hand, 1, 0, 1);
-        }
-        g_searchHandConfigurations[searchHandSide].commandDelay = 0;
-        g_searchHandConfigurations[searchHandSide].beginPoseCommand = 0;
-        g_searchHandConfigurations[searchHandSide].endPoseCommand = 0;
-        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKFastCommandTiming;
-    }
-    if (g_searchHandMotionOverride.flags & 2) {
-        searchHandSide = 1;
-        matrix_stack::Matrix4x4_Push(&reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.chest.upperChestWorld);
-        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
-        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
-        Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 0);
-        HandIKConfig *const configX = &g_searchHandConfigurations[searchHandSide];
-        configX->currentAxisX = axisX;
-        Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 2);
-        HandIKConfig *const configZ = &g_searchHandConfigurations[searchHandSide];
-        configZ->currentAxisZ = axisZ;
-        PopCurrentMatrix(1);
-        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
-        if (models) {
-            CharacterHandComponent *hand = AllocateHNDL(g_searchHandCharacter);
-            if (hand)
-                SetCharacterHandRegionEnabled(hand, 1, 0, 1);
-        }
-        g_searchHandConfigurations[searchHandSide].commandDelay = 0;
-        g_searchHandConfigurations[searchHandSide].beginPoseCommand = 0;
-        g_searchHandConfigurations[searchHandSide].endPoseCommand = 0;
-        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKFastCommandTiming;
-    }
-    g_searchHandSolveStatus = 0;
-    g_searchHandPreviousSolveStatus = 0;
-    setSearchIKFlag(1.0f);
-    return true;
-}
-
-#else
-
-bool BeginSearchHand(Character *character, std::int32_t handSelection, std::uint32_t jointTable) {
-    if (!character)
-        return false;
-    handCharacter = character;
-    handWork =
-#if SHENMUE_IS_DC
-charFindMotionwork
-#else
-FindMotionWork
-#endif
-(character);
-    if (!handWork) {
-        handCharacter = nullptr;
-        return false;
-    }
-    if (handWork->runtime.seqFlags & MSF_SearchHand)
-        return true;
-    for (auto flags : handWork->runtime.regionFlags)
-        if (flags & 0x10U)
-            return false;
-    if (jointTable > 3)
-        jointTable = 0;
-    handWork->runtime.seqFlags |= MSF_SearchHand;
-    g_searchHandMotionOverride = {.flags = static_cast<std::uint32_t>(handSelection + 1), .reserved04 = 0, .evaluate = MotionCommonCallback};
-    std::memset(configurations, 0, sizeof(configurations));
-    const bool models = SetLowQualityHands(character) != 0;
-    for (std::uint8_t side = 0; side < 2; ++side) {
-        auto &config = configurations[side];
-        config.localTargetOffset = defaultOffset;
-        config.mode = HandIKMode::HoldTransform;
-        config.jointTable = static_cast<std::uint8_t>(jointTable);
-        std::copy(std::begin(jointTables[jointTable][side]), std::end(jointTables[jointTable][side]), config.jointAngles);
-        for (MotionRigAxis &axis : config.path) {
-            axis.channel.next.timeSeconds = 1;
-            axis.channel.inverseDuration = 1;
-        }
-        if (!(g_searchHandMotionOverride.flags & (1U << side)))
-            continue;
-        Matrix4x4_Push(&handWork->rig.chest.upperChestWorld);
-        EvaluateArm(*handWork, side, MI_HermiteAuto);
-        CaptureTarget(config, Arm(*handWork, side).handWorld);
-        Matrix4x4::Pop(1);
-        config.flags |= HandIKEnabled;
-        if (models)
-            SetCharacterHandRegionEnabled(character, side, true, 1);
-    }
-    currentSolveStatus = previousSolveStatus = 0;
-    setSearchIKFlag(1);
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-void SetSearchHandChestTransform(const Vector3 *position, const Vector3i *rotation) {
-    if (!g_searchHandMotionWork)
-        return;
-    searchHandChestPosition = *position;
-    searchHandChestRotation = *rotation;
-    IKRig &rig = reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig;
-    matrix_stack::Matrix4x4_Push(&rig.chest.upperChestWorld);
-    if (!g_searchHandChestOverrideEnabled) {
-        matrix_stack::GetMatrix(&searchHandChestPrevious);
-        matrix_stack::GetMatrix(&searchHandChestReference);
-    }
-    matrix_stack::LoadMatrix(&searchHandChestReference);
-    matrix_stack::InvertMatrix(0);
-    Matrix4x4::MultiplyWithPrePassMatrix(&searchHandChestPrevious);
-    Matrix4x4 relative;
-    matrix_stack::GetMatrix(&relative);
-    matrix_stack::UnitCurrentMatrix();
-    Matrix4x4::preTranslate(searchHandChestPosition.x, searchHandChestPosition.y, searchHandChestPosition.z);
-    Matrix4x4::RotateAroundY_Wrapper(searchHandChestRotation.y);
-    Matrix4x4::RotateAroundX_Wrapper(searchHandChestRotation.x);
-    Matrix4x4::RotateAroundX_Wrapper(0x4000);
-    Matrix4x4::RotateAroundY_Wrapper(0x4000);
-    Matrix4x4::MultiplyWithPrePassMatrix(&relative);
-    if (g_searchHandMotionOverride.flags & 1) {
-        searchHandSide = 0;
-        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKEnabled;
-        matrix_stack::Matrix4x4_Push(0);
-        srchArmEvaluate(
-            reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
-        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
-        const Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 0);
-        HandIKConfig *configX = &g_searchHandConfigurations[searchHandSide];
-        configX->currentAxisX = axisX;
-        const Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 2);
-        HandIKConfig *configZ = &g_searchHandConfigurations[searchHandSide];
-        configZ->currentAxisZ = axisZ;
-        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
-        PopCurrentMatrix(1);
-    }
-    if (g_searchHandMotionOverride.flags & 2) {
-        searchHandSide = 1;
-        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKEnabled;
-        matrix_stack::Matrix4x4_Push(0);
-        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
-        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
-        const Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 0);
-        HandIKConfig *configX = &g_searchHandConfigurations[searchHandSide];
-        configX->currentAxisX = axisX;
-        HandIKConfig *configZ = &g_searchHandConfigurations[searchHandSide];
-        const Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 2);
-        configZ->currentAxisZ = axisZ;
-        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
-        PopCurrentMatrix(1);
-    }
-    PopCurrentMatrix(1);
-    g_searchHandChestOverrideEnabled = 1;
-}
-
-std::int32_t GetSearchHandChestTransform(Vector3 *position, Vector3i *rotation) {
-    std::int32_t result;
-    if (!g_searchHandMotionWork)
-        return 0;
-    const std::int32_t enabled = g_searchHandChestOverrideEnabled;
-    if (!enabled) {
-        mtwkGetBonePosition(g_searchHandMotionWork, 3, position);
-        rotation->y = g_searchHandMotionWork->entityYaw;
-        rotation->z = 0;
-        rotation->x = 0;
-        result = 0;
-    } else {
-        *position = searchHandChestPosition;
-        *rotation = searchHandChestRotation;
-        result = 1;
-    }
-    return result;
-}
-
-void ClearSearchHandChestTransform() {
-    if (!g_searchHandMotionWork)
-        return;
-    g_searchHandChestOverrideEnabled = 0;
-    if (g_searchHandMotionOverride.flags & 1) {
-        searchHandSide = 0;
-        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKEnabled;
-        matrix_stack::Matrix4x4_Push(&searchHandChestPrevious);
-        srchArmEvaluate(
-            reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
-        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
-        const Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 0);
-        g_searchHandConfigurations[searchHandSide].currentAxisX = axisX;
-        const Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.rightArm.handWorld, 2);
-        g_searchHandConfigurations[searchHandSide].currentAxisZ = axisZ;
-        PopCurrentMatrix(1);
-        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
-    }
-    if (g_searchHandMotionOverride.flags & 2) {
-        searchHandSide = 1;
-        g_searchHandConfigurations[searchHandSide].flags &= ~HandIKEnabled;
-        matrix_stack::Matrix4x4_Push(&searchHandChestPrevious);
-        srchArmEvaluate(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm, 0, g_searchHandConfigurations[searchHandSide].jointAngles);
-        Matrix4x4::TransformPoint(g_searchHandConfigurations[searchHandSide].localTargetOffset, g_searchHandConfigurations[searchHandSide].currentTarget);
-        const Vector3 axisX = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 0);
-        g_searchHandConfigurations[searchHandSide].currentAxisX = axisX;
-        const Vector3 axisZ = HandMatrixRow(reinterpret_cast<MotionWorkBindings *>(g_searchHandMotionWork)->rig.leftArm.handWorld, 2);
-        g_searchHandConfigurations[searchHandSide].currentAxisZ = axisZ;
-        PopCurrentMatrix(1);
-        g_searchHandConfigurations[searchHandSide].flags |= HandIKEnabled;
-    }
-}
-
-#else
-
-void SetSearchHandChestTransform(const Vector3 *position, const Vector3i *rotation) {
-    if (!handWork || !position || !rotation)
-        return;
-    chestPosition = *position;
-    chestRotation = *rotation;
-    if (!chestOverride)
-        chestReference = chestPrevious = handWork->rig.chest.upperChestWorld;
-    const auto chest = ChestOverrideMatrix();
-    for (std::uint8_t side = 0; side < 2; ++side)
-        if (g_searchHandMotionOverride.flags & (1U << side)) {
-            configurations[side].flags &= static_cast<std::uint8_t>(~HandIKEnabled);
-            Matrix4x4_Push(&chest);
-            EvaluateArm(*handWork, side, MI_HermiteAuto);
-            CaptureTarget(configurations[side], Arm(*handWork, side).handWorld);
-            configurations[side].flags |= HandIKEnabled;
-            Matrix4x4::Pop(1);
-        }
-    chestOverride = true;
-}
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-void mtwkResetBlends() {
-    if (handWork) {
-        handWork->runtime.seqFlags &= ~MSF_SearchHand;
-        SetBlend(1);
-    }
-    if (handCharacter)
-        for (std::uint8_t side = 0; side < 2; ++side)
-            if (g_searchHandMotionOverride.flags & (1U << side))
-                SetCharacterHandRegionEnabled(handCharacter, side, false, 1);
-    ResetSearchHandState();
-}
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-void ResetSearchHandState() {
-    handCharacter = nullptr;
-    handWork = nullptr;
-    overrideEnabled = false;
-    chestOverride = false;
-    pairedTarget = false;
 }
 
 #endif

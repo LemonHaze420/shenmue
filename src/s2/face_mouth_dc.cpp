@@ -315,6 +315,16 @@ void SetOuterEyelidWeights(FacialModelData &face, float duration, float first, f
         PrepareOuterEyelids(face, duration, first, second);
 }
 
+// @verified - d
+void SetFacialEyelidPitch(FacialModelData &face, float pitch) {
+    face.shapeCoefficients[29] = pitch * 0.7f;
+    if (face.eyelid0Mode) {
+        const float duration = face.eyelidDuration == 0 ? 0.0f : static_cast<float>(face.eyelidDuration);
+        if (!(face.flags & 0x600U))
+            PrepareOuterEyelids(face, duration, face.eyelid0OuterWeight, face.eyelid1OuterWeight);
+    }
+}
+
 void SetInnerEyelidWeights(FacialModelData &face, float duration, float first, float second) {
     if (first == 0.0f && second == 0.0f)
         face.eyelid1Mode = 1;

@@ -2111,7 +2111,7 @@ _DrawEasyOptionDescriptionText__Q27shenmue2s2RCQ37shenmue2s217EasyOptionCaptionR
 _DrawEasyOptionCaption__Q27shenmue2s2RCQ37shenmue2s217EasyOptionCaptionRCQ27shenmuet8Vector2T1Zf = 0x0c095860; // type:func size:0xe0
 _DrawEasyOptionFrame__Q27shenmue2s2RCQ27shenmuet8Vector2T1ZfRCQ37shenmue2s217EasyOptionCaption = 0x0c095940; // type:func size:0xa0
 _DrawEasyOptionTextSprite__Q27shenmue2s2RCQ37shenmue2s216LegacyIconSprite = 0x0c0959e0; // type:func size:0x40
-_ColdArchiveInitializationNullsub__Q37shenmue2s236_GLOBAL_.N.src_s2_frame_dc.cppstablev = 0x0c095a20; // type:func size:0x20
+_ColdArchiveInitializationNullsub__Q27shenmue2s2v = 0x0c095a20; // type:func size:0x20
 _ScenarioSoundNullsub__Q27shenmue2s2v = 0x0c095a40; // type:func size:0x20
 _GetCharacterFaceNameNullsub__Q27shenmue2s2PCQ37shenmue2s29Character = 0x0c095a60; // type:func size:0x20
 _GetCharacterFaceIndexNullsub__Q27shenmue2s2PCc = 0x0c095a80; // type:func size:0x20
@@ -3359,7 +3359,7 @@ _ClearShadowNodeTransforms__Q27shenmue2s2PQ37shenmue2s27MT7Node = 0x0c0d3ec0; //
 _BindShadowNodeTransforms__Q27shenmue2s2PQ37shenmue2s27MT7NodeT1 = 0x0c0d3f00; // type:func size:0x60
 _PublishSharedShadowNodeTransforms__Q27shenmue2s2PQ37shenmue2s27MT7NodeT1 = 0x0c0d3f60; // type:func size:0x40
 _SetMT7NodeTransformOverrideById__Q27shenmue2s2PQ37shenmue2s27MT7NodesPCQ27shenmue9Matrix4x4 = 0x0c0d3fa0; // type:func size:0x60
-_DetachHandcuffsChainLink__Q37shenmue2s237_GLOBAL_.N.src_s2_handcuffs.cppstablePQ37shenmue2s27MT7Node = 0x0c0d4000; // type:func size:0x40
+_DetachHandcuffsChainLink__Q27shenmue2s2PQ37shenmue2s27MT7Node = 0x0c0d4000; // type:func size:0x40
 _PrepareCharacterModelNodes__Q27shenmue2s2PCQ37shenmue2s27MT7NodePCQ27shenmue9Matrix4x4 = 0x0c0d4040; // type:func size:0x120
 _DrawCharacterModelNodes__Q27shenmue2s2PCQ37shenmue2s27MT7Node = 0x0c0d4160; // type:func size:0x160
 _DrawAlphaCharacterModelNodes__Q27shenmue2s2PCQ37shenmue2s27MT7Nodef = 0x0c0d42c0; // type:func size:0x1e0

@@ -53,7 +53,6 @@ add_library(shenmue2_dc_core STATIC
   src/s2/face_controller_dc.cpp
   src/s2/face_morph_dc.cpp
   src/s2/face_eyelids_dc.cpp
-  src/s2/face_eyes_dc.cpp
   src/s2/footstep.cpp
   src/s2/game_display.cpp
   src/s2/game_system_dc.cpp
@@ -191,7 +190,7 @@ if(SHENMUE_DC_TARGET MATCHES "^S2_")
     src/s2/npc_package_streaming.cpp
     src/s2/npc_package_routes.cpp
     src/s2/npc_area_route.cpp
-    src/s2/motion.cpp src/s2/motion_frame.cpp src/s2/motion_rig.cpp)
+    src/s2/motion_frame.cpp src/s2/motion_rig.cpp)
   if(NOT SHENMUE_DC_GCC2952)
     set_property(SOURCE src/s2/world_render.cpp src/s2/lens_flare_dc.cpp src/s2/math.cpp src/s2/motion_rig.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-math-errno)
   endif()

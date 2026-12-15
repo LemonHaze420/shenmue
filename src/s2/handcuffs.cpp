@@ -118,11 +118,7 @@ void Handcuffs_Enqueue();
 void resetHandcuffTask();
 void FreeHandcuffsTaskStorage();
 
-namespace {
-
 MT7Node *DetachHandcuffsChainLink(MT7Node *node);
-
-} // namespace
 #else
 namespace {
 
@@ -601,35 +597,7 @@ void Handcuffs_Enqueue() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
-MT7Node *DetachHandcuffsChainLink(MT7Node *node) {
-    if (!node)
-        return 0;
-    MT7Node *previous = node;
-    for (;;) {
-        MT7Node *next;
-        if (node->sibling)
-            next = node->sibling;
-        else if (node->child)
-            next = node->child;
-        else
-            break;
-        previous = node;
-        node = next;
-    }
-    if (node == previous->child)
-        previous->child = 0;
-    else
-        previous->sibling = 0;
-    return node;
-}
-
-} // namespace
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 namespace {
 

@@ -1128,11 +1128,9 @@ std::int32_t SelectRoomDescriptor(Vector3 *position, std::uint32_t *yaw, Vector3
 }
 #endif
 
-namespace {
+void ColdArchiveInitializationNullsub();
 
-// @verified - d
-void ColdArchiveInitializationNullsub() {
-}
+namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d

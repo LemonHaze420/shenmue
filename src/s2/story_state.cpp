@@ -213,14 +213,6 @@ std::uint32_t GetStepElapsedFrames() noexcept;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-void FacialModelCacheReleaseNullsub(std::uint8_t, std::int32_t) {
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
 std::int32_t RetainCachedFacialModelNullsub(const MT7Model *) {
     return 0;
 }

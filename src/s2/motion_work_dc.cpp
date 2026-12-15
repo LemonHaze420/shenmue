@@ -1237,6 +1237,24 @@ std::uint32_t ReleaseMotionSnapshot(std::uint32_t index) {
     return 1;
 }
 
+// @verified - d
+std::uint32_t InitializeUNFO() {
+    const std::uint32_t previous = g_motionSnapshotState;
+    g_motionSnapshotState = 0;
+    std::memset(g_motionSnapshots, 0, kMotionSnapshotBytes);
+    for (std::int32_t index = 0; index < static_cast<std::int32_t>(kMotionSnapshotSlots); ++index) {
+        g_motionSnapshots[index].slot = -1;
+        g_motionSnapshots[index].character = EMPTY_MOTION_SNAPSHOT_CHARACTER;
+    }
+    return previous;
+}
+
+shen_name GetMotionSnapshotCharacter(std::uint32_t index) {
+    if (index > 16)
+        return SHEN_NAME4('!', '?', '?', '?');
+    return g_motionSnapshots[index].character;
+}
+
 struct MotionFootstepAttribute {
     std::uint32_t primary, secondary;
 };
@@ -1398,6 +1416,15 @@ void charUpdateMotionDisplay(Character *character) {
 // @verified - d
 MotionWork *charFindMotionwork(const Character *character) {
     return static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
+}
+
+// @verified - d
+MotionWork *scenFindMotionwork(shen_name name) {
+    const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    Character *const character = scenFindChara(control->scenarioTask, name);
+    if (character)
+        return static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
+    return 0;
 }
 
 // @verified - d
@@ -1820,6 +1847,110 @@ void MotionWorkUpdate(Character *character, void *payload) {
     } else if (!IsMotionAnimationValid(work->currentMotionId[0]))
         work->regionFlags[0] |= 0x80U;
 #endif
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void DrawMotionParts(Character *character, MotionWork *work) {
+    const std::uint16_t *track;
+    std::int32_t region, entry, count, window;
+    const MotionPropDescriptor *descriptor;
+    std::uint16_t bone;
+    const std::uint16_t *windows;
+    float time, alpha;
+    const Matrix4x4 *matrix;
+    MT7Node *model;
+    const float opacity = character->alpha;
+    for (region = 0; region < 5; ++region) {
+        if (work->regionFlags[region] & 0x40U)
+            continue;
+        if (work->regionTrack[region]) {
+            track = work->regionTrack[region];
+            count = track[0];
+            for (entry = 0; entry < count; ++entry) {
+                descriptor = reinterpret_cast<const MotionPropDescriptor *>(reinterpret_cast<const std::byte *>(track) + track[entry + 1]);
+                if ((descriptor->bone & 0xffU) == 44)
+                    continue;
+                bone = descriptor->bone;
+                if (static_cast<std::uint16_t>(region) != (bone >> 8))
+                    continue;
+                windows = reinterpret_cast<const std::uint16_t *>(descriptor + 1);
+                for (window = 0; window < static_cast<std::int32_t>(descriptor->windowCount) - 1; ++window) {
+                    if (!(windows[window] & 0x8000U))
+                        continue;
+                    if (work->regionFlags[region] & 0x10U) {
+                        alpha = mtwkGetFrame(work, static_cast<MotionRegion>(region)) / static_cast<float>(work->blendTotalFrames[region]);
+                        time = 0.0f > work->layerSampleFrame[region] ? 0.0f : work->layerSampleFrame[region];
+                    } else {
+                        time = mtwkGetFrame(work, static_cast<MotionRegion>(region));
+                        alpha = 1.0f;
+                    }
+                    if (window && static_cast<float>(windows[window] & 0x7fffU) > time)
+                        break;
+                    if (time > static_cast<float>(windows[window + 1] & 0x7fffU))
+                        continue;
+                    matrix = mtwkGetBoneTransform(work, bone & 0xffU);
+                    model = FindMotionProp(descriptor->prop, -1);
+                    if (!matrix || !model)
+                        continue;
+                    matrix_stack::Matrix4x4_Push(0);
+                    Matrix4x4::MultiplyWithPrePassMatrix(matrix);
+                    model->position.x = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[0]));
+                    model->position.y = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[1]));
+                    model->position.z = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[2]));
+                    model->rotation.x = descriptor->rotation[0];
+                    model->rotation.y = descriptor->rotation[1];
+                    model->rotation.z = descriptor->rotation[2];
+                    charaPrepareNodesForDraw(model, opacity * alpha);
+                    PopCurrentMatrix(1);
+                }
+            }
+        }
+        if (work->previousRegionTrack[region] && (work->regionFlags[region] & 0x10U)) {
+            track = work->previousRegionTrack[region];
+            count = track[0];
+            for (entry = 0; entry < count; ++entry) {
+                descriptor = reinterpret_cast<const MotionPropDescriptor *>(reinterpret_cast<const std::byte *>(track) + track[entry + 1]);
+                if ((descriptor->bone & 0xffU) == 44)
+                    continue;
+                bone = descriptor->bone;
+                if (static_cast<std::uint16_t>(region) != (bone >> 8))
+                    continue;
+                windows = reinterpret_cast<const std::uint16_t *>(descriptor + 1);
+                for (window = 0; window < static_cast<std::int32_t>(descriptor->windowCount) - 1; ++window) {
+                    if (!(windows[window] & 0x8000U))
+                        continue;
+                    alpha = 1.0f - mtwkGetFrame(work, static_cast<MotionRegion>(region)) / static_cast<float>(work->blendTotalFrames[region]);
+                    time = work->previousLayerSampleFrame[region];
+                    if (window && static_cast<float>(windows[window] & 0x7fffU) > time)
+                        break;
+                    if (time > static_cast<float>(windows[window + 1] & 0x7fffU))
+                        continue;
+                    matrix = mtwkGetBoneTransform(work, bone & 0xffU);
+                    model = FindMotionProp(descriptor->prop, -1);
+                    if (!matrix || !model)
+                        continue;
+                    matrix_stack::Matrix4x4_Push(0);
+                    Matrix4x4::MultiplyWithPrePassMatrix(matrix);
+                    model->position.x = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[0]));
+                    model->position.y = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[1]));
+                    model->position.z = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[2]));
+                    model->rotation.x = descriptor->rotation[0];
+                    model->rotation.y = descriptor->rotation[1];
+                    model->rotation.z = descriptor->rotation[2];
+                    charaPrepareNodesForDraw(model, opacity * alpha);
+                    PopCurrentMatrix(1);
+                }
+            }
+        }
+    }
+}
+
+// @verified - d
+void AllocateAndSetUNFOFlag() {
+    g_motionSnapshots = reinterpret_cast<MotionSnapshot *>(AllocateStaticMotionFileData(kMotionSnapshotBytes));
+    HLib::SetTaskDataMotionFlag(g_motionSnapshots);
 }
 #endif
 

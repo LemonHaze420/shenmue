@@ -74,7 +74,6 @@ src/s2/easy_option_state_dc.cpp
 src/s2/easy_option_data_dc.c
 src/s2/conversation.cpp
 src/s2/face_controller_dc.cpp
-src/s2/face_eyes_dc.cpp
 src/s2/file_loader_dc.cpp
 src/platform/dc/disc.cpp
 src/s2/scene_path.cpp
@@ -139,7 +138,6 @@ src/s2/motion_target_facing_dc.cpp
 src/s2/motion_region_dc.cpp
 src/s2/hand.cpp
 src/s2/motion_registry_dc.cpp
-src/s2/motion.cpp
 src/s2/motion_bone_query_dc.cpp
 src/s2/shadow_dc.cpp
 src/s2/shadow_cast_dc.c
