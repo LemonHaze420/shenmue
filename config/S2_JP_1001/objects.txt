@@ -254,6 +254,7 @@ src/s2/motion_channel_dc.cpp
 src/s2/motion_frame.cpp
 src/s2/motion_rig.cpp
 src/s2/event_matrix_dc.cpp
+lib/sysrof_naomi.a/memcpy32.obj
 src/common/matrix_stack.cpp
 src/platform/dc/mt7_matrix.S
 src/platform/dc/am2_vector.S
@@ -491,13 +492,13 @@ lib/libshinobi.a/vmsutil_.obj.elf
 lib/libshinobi.a/vms_rw_.obj.elf
 lib/libshinobi.a/fm_.obj.elf
 lib/libshinobi.a/gdctl_.obj.elf
-lib/libshinobi.a/gdc_lib_.obj.elf
+src/platform/dc/gdc_lib.S
 lib/libshinobi.a/gdDec_.obj.elf
 lib/libshinobi.a/gdfsdir_.obj.elf
-lib/libshinobi.a/kcfg_.obj.elf
+src/platform/dc/kcfg.S
 lib/libshinobi.a/mpasm_.obj.elf
 lib/libshinobi.a/rfiber_.obj.elf
-lib/libshinobi.a/sybtfl_.obj.elf
+src/platform/dc/sybtfl.S
 lib/libshinobi.a/syIntChkDump_.obj.elf
 lib/libshinobi.a/syIntChkScif_.obj.elf
 lib/libshinobi.a/syMmu_.obj.elf
@@ -525,7 +526,7 @@ lib/libcri_adxs.a/lsc_svr.obj.elf
 lib/libcri_adxs.a/adx_bsc.obj.elf
 lib/libcri_adxs.a/adx_bwav.obj.elf
 lib/libcri_adxs.a/adx_crs.obj.elf
-lib/libcri_adxs.a/adx_dcd.obj.elf
+lib/sysrof_cri_adxn593.a/adx_dcd.obj
 lib/libcri_adxs.a/adx_errs.obj.elf
 lib/libcri_adxs.a/adx_fcch.obj.elf
 lib/libcri_adxs.a/adx_baif.obj.elf

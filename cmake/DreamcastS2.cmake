@@ -269,4 +269,37 @@ add_custom_command(TARGET shenmue2_dc POST_BUILD
   BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
   VERBATIM)
 
+target_sources(shenmue2_dc_core PRIVATE src/platform/dc/gdc_lib.S src/platform/dc/kcfg.S src/platform/dc/sybtfl.S)
+set(SHENMUE_DC_SYSROF_LIBRARIES "$ENV{SHENMUE_DC_SYSROF_LIBRARIES}" CACHE STRING "External Hitachi SYSROF libraries as <name>=<path> entries")
+file(STRINGS "${_s2_config_dir}/objects.txt" _s2_sysrof_objects REGEX "^lib/sysrof_[A-Za-z0-9_]+\\.a/")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_s2_config_dir}/objects.txt")
+set(_s2_sysrof_archives)
+foreach(_s2_sysrof_object IN LISTS _s2_sysrof_objects)
+  string(REGEX REPLACE "^lib/sysrof_([A-Za-z0-9_]+)\\.a/.*$" "\\1" _s2_sysrof_name "${_s2_sysrof_object}")
+  set(_s2_sysrof_archive "${CMAKE_CURRENT_BINARY_DIR}/sdk-runtime/sysrof_${_s2_sysrof_name}.a")
+  if(_s2_sysrof_archive IN_LIST _s2_sysrof_archives)
+    continue()
+  endif()
+  set(_s2_sysrof_source)
+  foreach(_s2_sysrof_entry IN LISTS SHENMUE_DC_SYSROF_LIBRARIES)
+    if(_s2_sysrof_entry MATCHES "^${_s2_sysrof_name}=(.+)$")
+      set(_s2_sysrof_source "${CMAKE_MATCH_1}")
+    endif()
+  endforeach()
+  if(NOT _s2_sysrof_source OR NOT EXISTS "${_s2_sysrof_source}")
+    message(FATAL_ERROR "Set SHENMUE_DC_SYSROF_LIBRARIES to include ${_s2_sysrof_name}=<external SYSROF library>")
+  endif()
+  add_custom_command(OUTPUT "${_s2_sysrof_archive}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/sysrof_to_elf.py" "${_s2_sysrof_source}" "${_s2_sysrof_archive}"
+    COMMAND "${CMAKE_RANLIB}" "${_s2_sysrof_archive}"
+    DEPENDS "${_s2_sysrof_source}" "${PROJECT_SOURCE_DIR}/tools/dc/sysrof_to_elf.py"
+    VERBATIM)
+  list(APPEND _s2_sysrof_archives "${_s2_sysrof_archive}")
+endforeach()
+if(_s2_sysrof_archives)
+  add_custom_target(shenmue2_dc_sysrof DEPENDS ${_s2_sysrof_archives})
+  add_dependencies(shenmue2_dc shenmue2_dc_sysrof)
+  set_property(TARGET shenmue2_dc APPEND PROPERTY LINK_DEPENDS ${_s2_sysrof_archives})
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/EventOverlays.cmake")
