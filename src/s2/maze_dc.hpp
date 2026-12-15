@@ -100,4 +100,10 @@ void InitializeMazeNavigationTrail();
 std::int32_t InitializeMazeObjectTransforms(const Vector3 *camera, float *nearestDistance);
 struct MT7Node;
 void DrawMazeFish(const Vector3 *boxMin, const Vector3 *boxMax, std::int32_t count, std::int32_t seed, const MT7Node *fish);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+struct Character;
+void StartMazeFishTask();
+void UpdateMazeFishTask(void *data);
+void SetMazeFish(const Vector3 *boxMin, const Vector3 *boxMax, std::int32_t count, std::int32_t seed, Character *fish);
+#endif
 } } // namespace shenmue::s2

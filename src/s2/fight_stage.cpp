@@ -15,6 +15,7 @@
 #include "s2/file_loader_dc.hpp"
 #include "s2/pak_dc.hpp"
 #include "s2/map_control_dc.hpp"
+#include "s2/event_character_control_dc.hpp"
 #include "s2/scene_state_dc.hpp"
 #include "s2/field_query_dc.hpp"
 #include "s2/field_collision_dc.hpp"
@@ -4829,6 +4830,43 @@ void vfPrepareEnemySlotMotion(FCMG_t *slot) {
     }
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void vfRestoreEnemySlotMotion(FCMG_t *slot) {
+    Character *const character = slot->character;
+    MotionWork *const motion = slot->motion;
+    const std::uint32_t flags = slot->savedControlFlags;
+    if (flags & 4U) {
+        SetCharacterCollisionEnabled(character, 1);
+        if (g_pFightStage->battleFlags & 0x8000U)
+            EV_SetCharaControllerFlags(
+                scenGetCharaName(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, character), 3, 0);
+    }
+    if (!(flags & 8U))
+        SetCharacterMotionEnabled(character, 0);
+    if (!(flags & 0x20U))
+        mtwkSetExtraFlag(motion, 6, 2);
+    if (flags & 0x80U)
+        cpamSetFlag(character, 1);
+    else
+        cpamSetFlag(character, 0);
+    mtwkSetSpeed(motion, slot->savedMotionScale, static_cast<MotionRegion>(0));
+    if (slot->retained21 & 2U)
+        SetCharacterUnknownFlag(character, 1);
+    mtwkSetRequestedRootMode(motion, slot->savedRootMode);
+    mtwkSetConstraintAngle(motion, slot->savedConstraintAngle);
+    mtwkSetProjectionAngle(motion, slot->savedProjectionAngle, 0);
+    if (*reinterpret_cast<const std::uint32_t *>(&slot->retained2c[0xc]))
+        mtwkSetExtraFlag(motion, 55, 0);
+    else
+        mtwkSetExtraFlag(motion, 55, 2);
+    for (std::int32_t index = 0; index < 7; ++index) {
+        const std::int32_t selector = fightMotionSelectors[index];
+        mtwkAssignTargetCallback(motion, slot->savedMotionCallbacks[index], selector);
+        mtwkAssignTargetParameter(motion, slot->savedMotionParameters[index], selector);
+    }
+    mtwkSetExtraFlag(motion, 1, 2);
+}
+#else
 void vfRestoreEnemySlotMotion(FCMG_t *slot) {
     Character *const character = slot->character;
     MotionWork *const motion = slot->motion;
@@ -4856,6 +4894,7 @@ void vfRestoreEnemySlotMotion(FCMG_t *slot) {
         mtwkAssignTargetParameter(motion, slot->savedMotionParameters[index], selector);
     }
 }
+#endif
 
 namespace {
 // @verified - d

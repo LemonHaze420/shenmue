@@ -3,7 +3,9 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/hlib.hpp"
 #include "s2/legacy_sprite_dc.hpp"
+struct _adx_fs;
 namespace shenmue { namespace s2 {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 struct StaffRollState {
     std::byte *begin, *cursor, *initial, *end;
     std::int32_t phase, finished;
@@ -20,6 +22,35 @@ struct StaffRollPage {
 };
 typedef char StaffRollStateSizeCheck[sizeof(StaffRollState) == 0x28 ? 1 : -1];
 typedef char StaffRollPageSizeCheck[sizeof(StaffRollPage) == 0x74 ? 1 : -1];
+#else
+struct StaffRollState {
+    std::byte *data, *signatureData, *reserved08, *reserved0c, *cursor, *background, *backgroundData;
+    std::int32_t phase, finished, backgroundReady, lastPageReleased, reserved2c;
+    HLib::Task *film;
+    std::int32_t killPages, reserved38, signatureTexture, pageCount, pagesInFile, backgroundIndex, pageSectors, backgroundSectors;
+    _adx_fs *pageFile, *backgroundFile;
+};
+struct StaffRollPage {
+    std::int32_t texture, x, y, width, height;
+    LegacySpritePacket packet;
+    float alpha;
+    std::int32_t remaining, index;
+};
+struct StaffRollBackground {
+    std::int32_t texture;
+    LegacySpritePacket packet;
+    float alpha;
+    std::int32_t frame, index, duration;
+};
+typedef char StaffRollStateSizeCheck[sizeof(StaffRollState) == 0x5c ? 1 : -1];
+typedef char StaffRollPageSizeCheck[sizeof(StaffRollPage) == 0x78 ? 1 : -1];
+typedef char StaffRollBackgroundSizeCheck[sizeof(StaffRollBackground) == 0x6c ? 1 : -1];
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+const std::int32_t STAFF_ROLL_LAST_PAGE = 38, STAFF_ROLL_PAGE_FILE_END = 9;
+#else
+const std::int32_t STAFF_ROLL_LAST_PAGE = 42, STAFF_ROLL_PAGE_FILE_END = 10;
+#endif
+#endif
 void StaffRoll(void *data);
 } }
 #else

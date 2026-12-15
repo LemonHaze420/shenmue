@@ -19,6 +19,9 @@ std::int32_t g_characterSearchMeshSuppressed = 0;
 std::uint32_t g_motionDrawOverrideFlags = 0;
 float g_characterTransparencyAlpha, g_searchHandBlend = 0.0f;
 CharacterTransparencyMeshCallback g_characterTransparencyMeshCallback, g_characterHandMeshCallback = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" void ApplyMT7BlendedVerticesAsm(const MT7Node *node, const void *table);
+#endif
 
 // @verified - d
 float SearchIK_GetMaxBlend() {
@@ -72,7 +75,11 @@ void DrawCharacterHandHierarchy(const MT7Node *node) {
                     destination[word] |= 1U;
                 }
                 if (g_characterVertexBlendEnabled && *reinterpret_cast<const std::int32_t *>(link))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     ApplyMT7BlendedVertices(node, link);
+#else
+                    ApplyMT7BlendedVerticesAsm(node, link);
+#endif
                 PopCurrentMatrix(1);
             }
         }

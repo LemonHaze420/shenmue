@@ -299,6 +299,10 @@ struct MazeRoadDecoration {
     Vector3 position;
     std::int32_t yaw, kind;
 };
+struct MazeAuxiliaryModel {
+    shen_name area;
+    const char *name;
+};
 
 struct MazeSearchTargets {
     shen_name area;
@@ -1644,6 +1648,19 @@ Vector3 *mazeFishControlPoints, *mazeFishPathSamples = 0;
 std::int32_t mazeFishControlCount = 0, mazeFishPathLength = 0, mazeFishPathCursor = 0;
 std::uint32_t mazeFishLastReferenceCount = 0;
 std::int32_t mazeUnitModelUsed[64], mazeMediumModelUsed[35];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+HLib::Task *mazeFishTask = 0;
+std::int32_t mazeFishYawOverride = 0;
+std::uint32_t mazeFishYaw = 0;
+float mazeFishScale = 0.0f;
+Vector3 mazeFishBoxMin = {0.0f, 0.0f, 0.0f};
+Vector3 mazeFishBoxMax = {0.0f, 0.0f, 0.0f};
+std::int32_t mazeFishCount = 0;
+std::int32_t mazeFishSeed = 0;
+const MT7Node *mazeFishModel = 0;
+std::int32_t mazeFishActive = 0;
+const char mazeResourceNameFormat[] = "%s";
+#endif
 #endif
 
 } // namespace
@@ -2585,7 +2602,44 @@ void DrawMazeRoadDecoration(const MazeRoad *road) {
 }
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void DrawMazeRoadFixedDecoration(const MazeRoad *road) {
+    static MazeRoadDecoration mazeFixedDecorations[] = {{SHEN_NAME4('K', 'M', 'Z', '4'), 0, 1, 88, {-9.0f, 0.0f, 0.0f}, 0, 25},
+        {SHEN_NAME4('K', 'M', 'Z', '4'), 0, 1, 122, {9.0f, 0.0f, 0.0f}, 0x8000, 25}, {SHEN_NAME4('K', 'M', 'Z', '4'), 0, 4, 3, {-9.0f, 0.0f, 0.0f}, 0, 25},
+        {0, 0, 0, 0, {0.0f, 0.0f, 0.0f}, 0, 0}};
+    for (std::int32_t index = 0; mazeFixedDecorations[index].area; ++index) {
+        if (g_currentMap == mazeFixedDecorations[index].area && mazeFixedDecorations[index].block == road->block &&
+            mazeFixedDecorations[index].index == road->index && g_mazeMediumModels[mazeFixedDecorations[index].kind]) {
+            matrix_stack::Matrix4x4_Push();
+            Matrix4x4::preTranslate(mazeFixedDecorations[index].position.x, mazeFixedDecorations[index].position.y, mazeFixedDecorations[index].position.z);
+            Matrix4x4::RotateAroundY_Wrapper(mazeFixedDecorations[index].yaw);
+            g_mazeMediumModels[mazeFixedDecorations[index].kind]->root->rotation.y = 0;
+            DrawCharacterModelTree(g_mazeMediumModels[mazeFixedDecorations[index].kind]->root);
+            PopCurrentMatrix(1);
+        }
+    }
+}
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void LoadMazeAuxiliaryModels() {
+    static MazeAuxiliaryModel mazeAuxiliaryModelTable[] = {{SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOB1G"}, {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOB2G"},
+        {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOB3G"}, {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOP3G"}, {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOP1G"},
+        {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOP2G"}, {SHEN_NAME4('K', 'M', 'Z', '1'), "KANSOT2G"}, {SHEN_NAME4('K', 'M', 'Z', 'A'), "KANSRB1G"},
+        {SHEN_NAME4('K', 'M', 'Z', '4'), "KANIRB1G"}, {SHEN_NAME4('K', 'M', 'Z', '3'), "ZIZHIY4G"}, {SHEN_NAME4('K', 'M', 'Z', '4'), "KOMHIY4G"},
+        {SHEN_NAME4('K', 'M', 'Z', 'A'), "IWAR001G"}, {0, ""}};
+    std::int32_t index;
+    for (index = 0; index < 12; ++index)
+        g_mazeAuxiliaryModels[index] = 0;
+    for (index = 0; mazeAuxiliaryModelTable[index].area; ++index) {
+        if (mazeAuxiliaryModelTable[index].area == SHEN_NAME4('K', 'M', 'Z', 'A') || mazeAuxiliaryModelTable[index].area == g_currentMap) {
+            ::sprintf(mazeModelFilename, mazeResourceNameFormat, mazeAuxiliaryModelTable[index].name);
+            g_mazeAuxiliaryModels[index] = LoadGameModel(mazePackage, mazeModelFilename);
+        }
+    }
+}
+#else
 void LoadMazeAuxiliaryModels() {
     static const char *auxiliaryModelNames[] = {
         "MAZHOB1G", "MAZHOB2G", "MAZHOB3G", "MAZHOP3G", "MAZHOP1G", "MAZHOP2G", "KANSOT2G", "KANSRB1G", "KANIRB1G", "ZIZHIY4G", "KOMHIY4G", "USAG200T", "end"};
@@ -2598,12 +2652,17 @@ void LoadMazeAuxiliaryModels() {
     }
 }
 #endif
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void LoadMazeAuthoredObjectModels() {
     for (MazeAuthoredObject *object = g_mazeAuthoredObjects; static_cast<std::int32_t>(object->flags) >= 0; ++object) {
         if (HasMazeUnitAuthoredName(object->name)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             ::sprintf(mazeModelFilename, "%s", object->resource);
+#else
+            ::sprintf(mazeModelFilename, mazeResourceNameFormat, object->resource);
+#endif
             object->model = LoadGameModel(mazePackage, mazeModelFilename);
         }
     }
@@ -2613,8 +2672,15 @@ void LoadMazeAuthoredObjectModels() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void LoadMazeTreeModels() {
     static const char *treeNames[] = {"EFFHIS1G", "EFFHIM1G", "EFFHIL1G", "EFFPISSG", "EFFPIS1G", "EFFPIM1G", "EFFPIL1G", "MON02L4P", "MONY2L4P"};
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    static const char mazeTreeFileFormat[] = "%s.MT7";
+#endif
     for (std::int32_t index = 0; index < 9; ++index) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         ::sprintf(mazeModelFilename, "%s.MT7", treeNames[index]);
+#else
+        ::sprintf(mazeModelFilename, mazeTreeFileFormat, treeNames[index]);
+#endif
         g_mazeTreeModels[index] = LoadGameModel(mazePackage, mazeModelFilename);
     }
 }
@@ -2985,7 +3051,9 @@ void *AllocateMaze(std::size_t bytes, std::uint32_t name) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawMazeRoad(MazeRoad *road) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::uint32_t flags = road->flags;
+#endif
     if (!GetMazeRoadDrawEnabled())
         return;
     matrix_stack::Matrix4x4_Push();
@@ -2993,7 +3061,12 @@ void DrawMazeRoad(MazeRoad *road) {
     Matrix4x4::RotateAroundY_Wrapper(road->yaw);
     ApplyMazeRoadJoins(road);
     DrawCharacterModelTree(GetMazeRoadModel(road)->root);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(flags & 0x20000000U)) {
+#else
+    DrawMazeRoadFixedDecoration(road);
+    if (!(road->flags & 0x20000000U)) {
+#endif
         DrawMazeRoadProps(road);
         DrawMazeRoadDecoration(road);
     }
@@ -3320,14 +3393,38 @@ void InitializeMazeFishPath() {
     cursor[index].z = 1000.0f;
     mazeFishPathLength = (count - 3) * 64 + 15;
     mazeFishPathSamples = samples;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    mazeFishYawOverride = 0;
+    mazeFishYaw = 0;
+    mazeFishScale = 1.0f;
+    StartMazeFishTask();
+#endif
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void StartMazeFishTask() {
+    if (g_currentMap == SHEN_NAME4('K', 'W', 'M', '1'))
+        mazeFishTask = HLib::EnqueueTaskWithParameter(UpdateMazeFishTask, 13, 5, 0, SHEN_NAME4('F', 'I', 'S', 'H'));
+    mazeFishActive = 0;
+}
+
+void UpdateMazeFishTask(void *) {
+    if (mazeFishActive)
+        DrawMazeFish(&mazeFishBoxMin, &mazeFishBoxMax, mazeFishCount, mazeFishSeed, mazeFishModel);
+}
+#endif
 #endif
 
 namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawMazeAuthoredFish(const MazeAuthoredObject *object, const MazeRoad *road) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     static const Vector3 boxes[] = {{-3.5f, -1.6f, -4.5f}, {-1.0f, -1.6f, -0.1f}, {-1.0f, -1.6f, -4.5f}, {3.8f, -1.6f, -5.5f}, {-2.8f, -1.1f, 6.33f},
         {-6.55f, -1.1f, 0.17f}, {-6.55f, -1.1f, 0.17f}, {-0.53f, -1.1f, -9.8f}};
+#else
+    static Vector3 mazeAuthoredFishBoxes[] = {{-3.5f, -1.6f, -4.5f}, {-1.0f, -1.6f, -0.1f}, {-1.0f, -1.6f, -4.5f}, {3.8f, -1.6f, -5.5f},
+        {-2.8f, -1.1f, 6.33f}, {-6.55f, -1.1f, 0.17f}, {-6.55f, -1.1f, 0.17f}, {-0.53f, -1.1f, -9.8f}};
+#endif
     const std::int32_t box = object->name == SHEN_NAME4('H', 'I', 'Y', '1') ? 0 : 4;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const MT7Node *root = object->model->root;
@@ -3337,14 +3434,23 @@ void DrawMazeAuthoredFish(const MazeAuthoredObject *object, const MazeRoad *road
     const MT7Node *const root = fish ? fish->model : object->model->root;
 #endif
     const std::int32_t seed = road->block * 0x80 + road->unit;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     DrawMazeFish(boxes + box, boxes + box + 1, 9, seed, root);
     DrawMazeFish(boxes + box + 2, boxes + box + 3, 9, seed, root);
+#else
+    DrawMazeFish(mazeAuthoredFishBoxes + box, mazeAuthoredFishBoxes + box + 1, 9, seed, root);
+    DrawMazeFish(mazeAuthoredFishBoxes + box + 2, mazeAuthoredFishBoxes + box + 3, 9, seed, root);
+#endif
 }
 #endif
 
 } // namespace
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawMazeFish(const Vector3 *boxMin, const Vector3 *boxMax, std::int32_t count, std::int32_t seed, const MT7Node *fish) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!g_worldDrawingEnabled)
+        return;
+#endif
     dc::sdk::SeedRandom(seed);
     if (mazeFishLastReferenceCount != mazeGetCurrentRefCount()) {
         mazeFishLastReferenceCount = mazeGetCurrentRefCount();
@@ -3365,12 +3471,28 @@ void DrawMazeFish(const Vector3 *boxMin, const Vector3 *boxMax, std::int32_t cou
         position.x = fraction * (boxMax->x - boxMin->x) + boxMin->x;
         position.y = fraction * (boxMax->y - boxMin->y) + boxMin->y;
         position.z = boxMin->z + fraction * (boxMax->z - boxMin->z);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const float jitter = dc::sdk::RandomFloat() * 0.60000002f - 0.30000001f;
         const std::uint32_t yaw = dc::sdk::ArcTan2Fixed(point->x - next->x, point->z - next->z);
+#else
+        float jitter = dc::sdk::RandomFloat() * 0.60000002f;
+        jitter -= 0.30000001f;
+        std::uint32_t yaw;
+        if (mazeFishYawOverride)
+            yaw = mazeFishYaw;
+        else
+            yaw = dc::sdk::ArcTan2Fixed(point->x - next->x, point->z - next->z);
+#endif
         matrix_stack::Matrix4x4_Push();
         Matrix4x4::preTranslate(position.x + point->x, position.y + jitter, position.z + point->z);
         Matrix4x4::RotateAroundY_Wrapper(yaw);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         DrawCharacterModelTree(fish);
+#else
+        const float scale = mazeFishScale;
+        Matrix4x4::Scale(scale, scale, scale);
+        charaApplyScale(fish);
+#endif
         PopCurrentMatrix(1);
     }
 }
@@ -3378,6 +3500,23 @@ void DrawMazeFish(const Vector3 *boxMin, const Vector3 *boxMax, std::int32_t cou
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void MazeFishNullsub() {
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void SetMazeFish(const Vector3 *boxMin, const Vector3 *boxMax, std::int32_t count, std::int32_t seed, Character *fish) {
+    if (g_worldDrawingEnabled) {
+        const MT7Node *const model = fish->model;
+        mazeFishBoxMin = *boxMin;
+        mazeFishBoxMax = *boxMax;
+        mazeFishCount = count;
+        mazeFishSeed = seed;
+        mazeFishModel = model;
+        mazeFishActive = 1;
+        mazeFishYawOverride = 1;
+        mazeFishYaw = dc::sdk::ArcTan2Fixed(boxMin->x - boxMax->x, boxMin->z - boxMax->z);
+        mazeFishScale = 3.0f;
+    }
 }
 #endif
 
@@ -3435,6 +3574,7 @@ void FindMazeHangingUnitModels() {
     std::int32_t model = 0;
     mazeHangingUnitModels[0] = 0;
     mazeHangingUnitModels[1] = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     for (; ::strcmp(authoredUnits[model].model, "end"); ++model) {
         if (mazeUnitModelUsed[model]) {
             if (!::strcmp(authoredUnits[model].model, "UNTHOA0"))
@@ -3443,6 +3583,19 @@ void FindMazeHangingUnitModels() {
                 mazeHangingUnitModels[1] = model;
         }
     }
+#else
+    static const char mazeHangingUnitEndName[] = "end";
+    static const char mazeHangingUnitArchName[] = "UNTHOA0";
+    static const char mazeHangingUnitStoneName[] = "UNTHOS0";
+    for (; ::strcmp(authoredUnits[model].model, mazeHangingUnitEndName); ++model) {
+        if (mazeUnitModelUsed[model]) {
+            if (!::strcmp(authoredUnits[model].model, mazeHangingUnitArchName))
+                mazeHangingUnitModels[0] = model;
+            if (!::strcmp(authoredUnits[model].model, mazeHangingUnitStoneName))
+                mazeHangingUnitModels[1] = model;
+        }
+    }
+#endif
 }
 #endif
 
@@ -5883,10 +6036,23 @@ bool NotifyMemoFlag(std::int32_t flag, bool selected) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AppendCentringSpaces(char *text, std::int16_t width) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t count = width - static_cast<std::int32_t>(::strlen(text) >> 1);
     if (count >= 0)
         for (; count; --count)
             ::strcat(text, "\241\241");
+#else
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    static const char appendCentringSpace[] = "\241\241";
+    std::int32_t count = width - static_cast<std::int32_t>(::strlen(text) >> 1);
+#else
+    static const char appendCentringSpace[] = " ";
+    std::int32_t count = width - static_cast<std::int32_t>(::strlen(text));
+#endif
+    if (count >= 0)
+        for (; count; --count)
+            ::strcat(text, appendCentringSpace);
+#endif
 }
 #endif
 
@@ -5924,7 +6090,12 @@ void InitializeMazePostLoadNullsub() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 const char *GetMazeDirectory() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return g_actNumber == 4 ? "/scene/04/MAZE/" : reinterpret_cast<const char *>(g_actNumber);
+#else
+    static const char mazeSceneDirectory[] = "/scene/04/MAZE/";
+    return g_actNumber == 4 ? mazeSceneDirectory : reinterpret_cast<const char *>(g_actNumber);
+#endif
 }
 #endif
 
@@ -6002,13 +6173,25 @@ char mazeLoadFilename[32];
 void LoadMazeRoadModels() {
     static const char *roadNames[] = {"SRZ1", "SRZ2", "SRZ3", "SRZ4", "IRZ1", "IRZ2", "IRZ3", "IRZ4", "KRZ1", "KRZ2", "KRZ3", "KRZ4", "NULL04", "NULL05",
         "NULL06", "NULL07", "NULL00", "NULL01", "NULL02", "NULL03", "NULL00", "NULL01", "NULL02", "NULL03"};
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    static const char mazeRoadAliasPrefix[] = "NULL";
+    static const char mazeRoadFileFormat[] = "MAZ%sG";
+#endif
     for (std::int32_t index = 0; index < 24; ++index) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (!::strncmp(roadNames[index], "NULL", 4)) {
+#else
+        if (!::strncmp(roadNames[index], mazeRoadAliasPrefix, 4)) {
+#endif
             std::int32_t source = roadNames[index][4] - '0';
             source += roadNames[index][5] - '0';
             g_mazeRoadModels[index] = g_mazeRoadModels[source];
         } else {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             ::sprintf(mazeLoadFilename, "MAZ%sG", roadNames[index]);
+#else
+            ::sprintf(mazeLoadFilename, mazeRoadFileFormat, roadNames[index]);
+#endif
             g_mazeRoadModels[index] = LoadGameModel(mazePackage, mazeLoadFilename);
         }
     }
@@ -6313,9 +6496,17 @@ void InitMazeJoinVector(Vector3 *vector) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void LoadMazeMarkers() {
     static const char *markerNames[] = {"DMY", "kmz1", "kmz2", "kmz3", "kmz4", "end"};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_mazeMarkerCount = 0;
     if (::strcmp(markerNames[GetMazeAuxiliaryWord()], "DMY")) {
         ::sprintf(mazeLoadFilename, "%sev", markerNames[GetMazeAuxiliaryWord()]);
+#else
+    static const char mazeMarkerDummyName[] = "DMY";
+    static const char mazeMarkerFileFormat[] = "%sev";
+    g_mazeMarkerCount = 0;
+    if (::strcmp(markerNames[GetMazeAuxiliaryWord()], mazeMarkerDummyName)) {
+        ::sprintf(mazeLoadFilename, mazeMarkerFileFormat, markerNames[GetMazeAuxiliaryWord()]);
+#endif
         g_mazeMarkers = static_cast<MazeMarker *>(FileLoader(mazePackage, mazeLoadFilename, PACKAGE_BINARY_EXTENSION));
         while (g_mazeMarkers[g_mazeMarkerCount].id >= 0)
             ++g_mazeMarkerCount;

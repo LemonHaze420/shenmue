@@ -172,10 +172,22 @@ bool EV_SetCharaControllerFlags(shen_name name, std::uint32_t selector, std::int
         break;
     case 2:
         mask = CCMF_EvaluateMotion;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (operation == 1)
+            mask |= 0xc0U;
+#endif
         break;
     case 3:
         mask = CCMF_VoxelSweep;
         break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 12:
+        mask = 0x1000U;
+        break;
+    case 17:
+        mask = 0x20000U;
+        break;
+#endif
     }
     switch (operation) {
     case 0:

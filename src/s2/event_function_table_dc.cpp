@@ -157,6 +157,7 @@ void AssignHikiYaw(std::int32_t yaw, std::int32_t reserved);
 void mazeSetCurrentRefCount(std::uint32_t count);
 std::uint32_t mazeGetCurrentRefCount();
 void Queue_OP_StaffRoll();
+void ReleaseNamedTexture_Wrapper(std::int32_t index);
 std::uint32_t SetNpcColdResetMode(std::uint32_t mode);
 std::uint32_t GetLoadingPhaseFlags();
 void SetLoadingPhaseFlags(std::uint32_t flags);
@@ -1568,9 +1569,15 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::IsModeBitActive),
     reinterpret_cast<std::uintptr_t>(&Event_SetPlanetLayerOffset),
     reinterpret_cast<std::uintptr_t>(&Event_ResetPlanetLayerOffset),
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<std::uintptr_t>(&ReleaseNamedTexture),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::InitializeMazeFishPath),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::DrawMazeFish),
+#else
+    reinterpret_cast<std::uintptr_t>(&ReleaseNamedTexture_Wrapper),
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::InitializeMazeFishPath),
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetMazeFish),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::omakeSelection),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetMGOTOSIDAMA),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetMGOTOSIDAMA),

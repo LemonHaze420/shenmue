@@ -2506,6 +2506,7 @@ before src/common/math.cpp
 .text.AssignMazeMarkerDecorationRoads__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.SetMazeSearchTargets__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.DrawMazeRoadDecoration__Q37shenmue2s*_GLOBAL_.N.*cpp??????PCQ37shenmue2s28MazeRoad
+.text.DrawMazeRoadFixedDecoration__Q37shenmue2s*_GLOBAL_.N.*cpp??????PCQ37shenmue2s28MazeRoad
 .text.LoadMazeAuxiliaryModels__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.LoadMazeAuthoredObjectModels__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.LoadMazeTreeModels__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
@@ -2526,7 +2527,10 @@ before src/common/math.cpp
 .text.DrawMazeButterflyEffectsSeeded__Q37shenmue2s*_GLOBAL_.N.*cpp??????PCQ37shenmue2s28MazeRoad
 .text.DrawMazeButterflyEffects__Q37shenmue2s*_GLOBAL_.N.*cpp??????PCQ37shenmue2s28MazeRoad
 .text.InitializeMazeFishPath__Q27shenmue2s2v
+.text.StartMazeFishTask__Q27shenmue2s2v
+.text.UpdateMazeFishTask__Q27shenmue2s2Pv
 .text.DrawMazeAuthoredFish__Q37shenmue2s*_GLOBAL_.N.*cpp??????PCQ37shenmue2s218MazeAuthoredObjectPCQ37shenmue2s28MazeRoad
+.text.SetMazeFish__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfT1llPQ37shenmue2s29Character
 .text.DrawMazeFish__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfT1llPCQ37shenmue2s27MT7Node
 .text.MazeFishNullsub__Q27shenmue2s2v
 .text.ApplyMazeMediumChildWiggle__Q27shenmue2s2v
@@ -5161,6 +5165,9 @@ before src/common/math.cpp
 .text.ConvertLegacyScreenDepth__Q27shenmue2s2f
 .text.DrawStaffRollPage__Q27shenmue2s2Pv
 .text.UpdateStaffRollPage__Q27shenmue2s2Pv
+.text.DrawStaffRollBackground__Q27shenmue2s2Pv
+.text.UpdateStaffRollBackground__Q27shenmue2s2Pv
+.text.WaitForStaffRollBackground__Q27shenmue2s2Pv
 .text.UpdateStaffRollSignature__Q27shenmue2s2Pv
 .text.FinishStaffRoll__Q27shenmue2s2Pv
 .text.WaitForStaffRollSave__Q27shenmue2s2Pv

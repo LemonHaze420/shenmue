@@ -1570,8 +1570,9 @@ std::int32_t SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t request
             MapControlData *map;
             if (category == 3 && move == 21) {
                 map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                static const char moveLearnedSpecialCategory[] = "\321\267\360\355\355\267";
                 moveLearnedTextures[0] =
-                    static_cast<std::int16_t>(CreateVerticalWindowTextSurface(map->retainedTaskD, "\321\267\360\355\355\267", 256, 0xffff, 0xb000));
+                    static_cast<std::int16_t>(CreateVerticalWindowTextSurface(map->retainedTaskD, moveLearnedSpecialCategory, 256, 0xffff, 0xb000));
             } else {
                 map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
                 moveLearnedTextures[0] =
@@ -1579,15 +1580,18 @@ std::int32_t SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t request
             }
             char name[16];
             const NativeMoveName *const record = moveNames[category] + move;
+            static const char moveLearnedSpecialName[] = "\335\323\340\375\363\370\363\341\363\374\332\270";
+            static const char moveLearnedNameFormat[] = "%s";
             if (category == 1 && move == 20)
-                strcpy(name, "\335\323\340\375\363\370\363\341\363\374\332\270");
+                memcpy(name, moveLearnedSpecialName, sizeof(moveLearnedSpecialName));
             else
-                sprintf(name, "%s", record->name);
+                sprintf(name, moveLearnedNameFormat, record->name);
             AppendCentringSpaces(name, 6);
             map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
             moveLearnedTextures[1] = static_cast<std::int16_t>(CreateVerticalWindowTextSurface(map->retainedTaskD, name, 256, 0xffff, 0xb000));
-            const char *const result =
-                operation == 2 ? "\363\342\323\366\363\305\362\351\361\351\357\323\362\255" : "\363\342\363\302\340\246\357\323\361\351\357\323\362\255";
+            static const char moveLearnedTaughtText[] = "\363\342\323\366\363\305\362\351\361\351\357\323\362\255";
+            static const char moveLearnedMasteredText[] = "\363\342\363\302\344\336\357\323\361\351\357\323\362\255";
+            const char *const result = operation == 2 ? moveLearnedTaughtText : moveLearnedMasteredText;
             map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
             moveLearnedTextures[2] = static_cast<std::int16_t>(CreateVerticalWindowTextSurface(map->retainedTaskD, result, 256, 0xffff, 0xb000));
             if (moveLearnedTextures[0] == -1 || moveLearnedTextures[1] == -1 || moveLearnedTextures[2] == -1) {
