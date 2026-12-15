@@ -3013,6 +3013,7 @@ before src/common/math.cpp
 .text.ReadMotiFromDirectory__Q27shenmue2s2lUlPCc
 .text.ReadMoti__Q27shenmue2s2PCcT1
 .text.ReadMotiFromDirectoryUncompressed__Q27shenmue2s2lUlPCc
+.text.DeleteMotionInternal__Q27shenmue2s2ll
 .text.DeleteMotion__Q27shenmue2s2l
 .text.ReleaseMotionBank__Q27shenmue2s2Ul
 .text.IsMotionAnimationValid__Q27shenmue2s2Us

@@ -1142,8 +1142,12 @@ void ReadMotiFromDirectoryUncompressed(std::int32_t act, shen_name area, const c
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::uint32_t DeleteMotion(std::int32_t handle) {
+#else
+std::uint32_t DeleteMotionInternal(std::int32_t handle, std::int32_t releaseStorage) {
+#endif
     if (static_cast<std::uint8_t>(g_motionBankCount) > handle)
         return 0;
     MotionRegistryEntry *bank = &SHENMUE_MOTION_DATA(g_motionRegistry)[static_cast<std::uint8_t>(g_motionBankCount) - 1];
@@ -1153,7 +1157,12 @@ std::uint32_t DeleteMotion(std::int32_t handle) {
         bank = bank->next;
     }
     std::memset(bank->data, 0, bank->dataSize);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FreeMotionFileData(bank->data);
+#else
+    if (releaseStorage)
+        FreeMotionFileData(bank->data);
+#endif
     if (bank->next)
         bank->next->previous = bank->previous;
     if (bank->previous)
@@ -1167,6 +1176,16 @@ std::uint32_t DeleteMotion(std::int32_t handle) {
     ResetMotionBankEntry(bank);
     return 1;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t DeleteMotion(std::int32_t handle) {
+    return DeleteMotionInternal(handle, 1);
+}
+
+std::uint32_t ReleaseMotionBank(std::uint32_t handle) {
+    return DeleteMotionInternal(handle, 0);
+}
+#endif
 
 #else
 

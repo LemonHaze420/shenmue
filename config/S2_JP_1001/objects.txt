@@ -252,6 +252,7 @@ src/platform/dc/mt7_settings.cpp
 src/platform/dc/mt7_geometry.cpp
 src/s2/motion_channel_dc.cpp
 src/s2/motion_frame.cpp
+src/s2/motion_layers_dc.cpp
 src/s2/motion_rig.cpp
 src/s2/event_matrix_dc.cpp
 lib/sysrof_naomi.a/memcpy32.obj

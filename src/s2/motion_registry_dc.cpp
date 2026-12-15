@@ -182,6 +182,7 @@ std::intptr_t FreeMotionFileData(void *data) {
 }
 #endif
 
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint32_t ReleaseMotionBank(std::uint32_t handle) {
@@ -233,6 +234,7 @@ void ReleaseMotionBank(std::uint32_t handle) {
     }
 #endif
 }
+#endif
 // @verified - d
 bool IsMotionAnimationValid(std::uint16_t animation) {
     const RetiredMotionRange *range = SHENMUE_MOTION_BANK_DATA(g_retiredMotionRanges);
@@ -415,7 +417,7 @@ void AllocateMotionBanks(std::int32_t, std::uint32_t) {
     for (const MotionRegistryEntry *bank = g_motionData; bank; bank = bank->next)
         g_registeredMotionBytes += bank->dataSize;
     ResetSearchHandState();
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
     mtwkSetOverridesEnabled(1);
 #endif
 }
