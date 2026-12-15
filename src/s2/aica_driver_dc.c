@@ -6,16 +6,19 @@
 AicaBankRegion g_aicaBankRegions[8];
 AicaStreamSlot g_aicaStreamSlots[8];
 long g_aicaStreamBufferBytes;
-static volatile long g_aicaCommandBusy;
-static volatile unsigned long *volatile g_aicaCommandWritePointer;
-static volatile unsigned long *g_aicaDriverWork;
-static unsigned long g_aicaBankDataBegin;
-static volatile unsigned long *g_aicaMemoryTable;
-static unsigned long g_aicaRamSize;
-static unsigned long g_aicaBankBytesLoaded;
-static unsigned long g_aicaDriverVersion;
-static AicaBankUploadWork bankUploadWork;
-static AicaBankUploadWork *g_aicaUploadWork;
+static volatile long g_aicaCommandBusy = 0;
+static volatile unsigned long *volatile g_aicaCommandWritePointer = 0;
+static volatile unsigned long *g_aicaDriverWork = 0;
+static unsigned long g_aicaBankDataBegin = 0;
+static volatile unsigned long *g_aicaMemoryTable = 0;
+static unsigned long g_aicaRamSize = 0;
+static unsigned long g_aicaBankBytesLoaded = 0;
+static unsigned long g_aicaDriverVersion = 0;
+static AicaBankUploadWork bankUploadWork = {0};
+static AicaBankUploadWork *g_aicaUploadWork = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+long g_aicaRawCommandResult;
+#endif
 static const signed char g_aicaPanTable[32] = {0,  4,  8,   12,  16,  20,  24,  28,  32,  36,  40,  44,  48,  52,  56,  60,
                                                0, -4, -8, -12, -16, -20, -24, -28, -32, -36, -40, -44, -48, -52, -56, -60};
 static const unsigned long g_aicaEmptyBank[25] = {0x4b505444, 0xffff, 0x64, 0, 0xffff00, 0x15500, 0x200000, 0, 0x60};
@@ -775,21 +778,39 @@ long ExecuteCdAicaCommand(unsigned long command, unsigned long volume) {
     }
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 long SOND_ExecuteRawAicaCommand(unsigned long command) {
+#else
+long SOND_ExecuteRawAicaCommand(unsigned long command) {
+    register long result = 0;
+    char mask;
+    mask = get_imask();
+    set_imask(14);
+    result = SOND_IssueRawAicaCommand(command);
+    g_aicaRawCommandResult = result;
+    set_imask(mask);
+    return result;
+}
+
+long SOND_IssueRawAicaCommand(unsigned long command) {
+#endif
     register long result = 0;
     if (g_aicaCommandBusy != 0)
         return -3;
     g_aicaCommandBusy = -1;
-    if ((command & 0x80) == 0)
+    if ((command & 0x80) == 0) {
         result = -2;
-    else if (ReadAicaWord(g_aicaCommandWritePointer) != 0)
-        result = -1;
-    else {
-        WriteAicaWord(command, g_aicaCommandWritePointer);
-        g_aicaCommandWritePointer++;
-        if (g_aicaCommandWritePointer == (volatile unsigned long *)0xa0800500)
-            g_aicaCommandWritePointer = (volatile unsigned long *)0xa0800400;
+        goto finished;
     }
+    if (ReadAicaWord(g_aicaCommandWritePointer) != 0) {
+        result = -1;
+        goto finished;
+    }
+    WriteAicaWord(command, g_aicaCommandWritePointer);
+    g_aicaCommandWritePointer++;
+    if (g_aicaCommandWritePointer == (volatile unsigned long *)0xa0800500)
+        g_aicaCommandWritePointer = (volatile unsigned long *)0xa0800400;
+finished:
     g_aicaCommandBusy = 0;
     return result;
 }
@@ -951,5 +972,20 @@ long SOND_ConfigureStreamSlots(short mono, short stereo, short mode) {
     SOND_ExecuteRawAicaCommand(0xa1);
     return 0;
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void set_imask(register int mask) {
+    int sr;
+    __asm__ volatile("stc sr,%0" : "=r"(sr));
+    sr = (sr & ~0xf0) | ((mask & 15) << 4);
+    __asm__ volatile("ldc %0,sr" : : "r"(sr));
+}
+
+unsigned int get_imask(void) {
+    unsigned int sr;
+    __asm__ volatile("stc sr,%0" : "=r"(sr));
+    return (sr & 0xf0) >> 4;
+}
+#endif
 
 #endif

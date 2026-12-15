@@ -82,6 +82,11 @@ long nlsndExecuteEnvironmentAicaCommand(unsigned long bank, long command, long v
     __asm__("_nlsndExecuteEnvironmentAicaCommand__Q27shenmue2s2UlUll");
 long ExecuteCdAicaCommand(unsigned long command, unsigned long volume) __asm__("_ExecuteCdAicaCommand__Q27shenmue2s2UlUl");
 long SOND_ExecuteRawAicaCommand(unsigned long command) __asm__("_SOND_ExecuteRawAicaCommand__Q27shenmue2s2Ul");
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+long SOND_IssueRawAicaCommand(unsigned long command) __asm__("_SOND_IssueRawAicaCommand__Q27shenmue2s2Ul");
+void set_imask(register int mask);
+unsigned int get_imask(void);
+#endif
 long SOND_QueryBankLevel(unsigned long bank, long command) __asm__("_SOND_QueryBankLevel__Q27shenmue2s2UlUl");
 long SOND_QueryChannelLevel(unsigned long bank, long channel, long command) __asm__("_SOND_QueryChannelLevel__Q27shenmue2s2Ulll");
 long SOND_ConsumeDriverEvent(void) __asm__("_SOND_ConsumeDriverEvent__Q27shenmue2s2v");

@@ -122,3 +122,17 @@
 .rodata._Q37shenmue2dc3sdk.kSuspendedLightColour	8c2644b4
 .data._Q37shenmue2dc3sdk.g_graphicsWorkspaceBackStack	8c307b14
 .data._Q37shenmue2dc3sdk.g_graphicsWorkspaceFrontStack	8c307c48
+.data.g_aicaCommandBusy	8c2bcb28
+.data.g_aicaCommandWritePointer	8c2bcb2c
+.data.g_aicaDriverWork	8c2bcb30
+.data.g_aicaBankDataBegin	8c2bcb34
+.data.g_aicaMemoryTable	8c2bcb38
+.data.g_aicaRamSize	8c2bcb3c
+.data.g_aicaBankBytesLoaded	8c2bcb40
+.data.g_aicaStreamBufferBytes	8c2bcb44
+.data.g_aicaDriverVersion	8c2bcb50
+.data.bankUploadWork	8c2bcb54
+.data.g_aicaUploadWork	8c2bcb74
+.data.g_aicaStreamSlots	8c30c2c8
+.data.g_aicaBankRegions	8c2bcb78
+.data.g_aicaRawCommandResult	8c30c3a8
