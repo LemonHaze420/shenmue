@@ -1,15 +1,9 @@
-before lib/libcri_adxs.a/adx_fs.obj.elf
+before lib/sysrof_nlobj.a/nlobjcem.obj
+.text.shenmue_dc_model_strip_punchthrough
 .text.ParticleChannelCallbackNullsub__Q37shenmue2dc3sdkv
-.text.TruncateToInt32__7shenmuef
-.text.SpawnInterpolatedParticle__Q37shenmue2dc3sdkPQ47shenmue2dc3sdk8ParticlePQ47shenmue2dc3sdk15ParticleChannel
-.text.atan2_fixed16__7shenmueff
-.text.SpawnInactiveParticle__Q37shenmue2dc3sdkPQ47shenmue2dc3sdk8ParticlePQ47shenmue2dc3sdk15ParticleChannel
-.text.fast_ldexpf__7shenmuefl
-.text.UpdateMT7MeshTextureCoordinates__Q27shenmue2s2Pv
-.text.dc_mt7_float_lights
-.data._Q37shenmue2dc3sdk.g_mt7FloatingLightWorkspace
-.text.dc_mt7_packed_lights
-.data._Q37shenmue2dc3sdk.g_mt7PackedLightWorkspace
+before lib/libcri_adxs.a/adx_fini.obj.elf
+.text.shenmue_dc_mt7_select_float_lights
+.text.shenmue_dc_mt7_select_packed_lights
 .text.am2Vector3DistanceSquared
 before src/common/math.cpp
 .text.collPointEqual3__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfT1

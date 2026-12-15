@@ -175,6 +175,7 @@ wordc = Counter(int.from_bytes(img[i:i + 4], "little") for i in range(0, len(img
 placed = {"text": [], "init": [], "bss": []}
 EVICT = os.environ.get("GJ_EVICT", "0") == "1"
 stat = Counter()
+slot_owners = set()
 for k in items:
     seq = sorted(items[k], key=lambda it: (it[0], -wordc[it[5]], -votes.get((it[2], it[3]), 0), it[1:5]))
     seqo = [it[0] for it in seq]
@@ -183,6 +184,8 @@ for k in items:
         o, sz = it[0], it[1]
         if o in taken:
             overflow[k].append([it[2], it[3], it[4], sz, "collides"])
+            if it[2].startswith(".text.") and orig.get(norm("_" + it[2][6:]), (None,))[0] == o:
+                slot_owners.add((it[2], it[3]))
             continue
         taken.add(o)
         j = bisect.bisect_right(seqo, o)
@@ -631,6 +634,7 @@ if os.path.exists(surv_path) and not os.environ.get("GJ_PASS1"):
     surv = set(tuple(l.rstrip("\n").split("\t")[:2]) for l in open(surv_path) if l.strip())
     for k in overflow:
         overflow[k] = [o for o in overflow[k] if o[4] in ("useorig", "extra") or (o[0], o[1]) in surv or (o[0], o[1]) in stubbed
+                       or (o[0], o[1]) in slot_owners
                        or (o[0], "libshenmue2_dc_core.a(%s)" % o[1].split("/")[-1]) in surv]
 pass1 = bool(os.environ.get("GJ_PASS1"))
 packed = Counter()
@@ -655,7 +659,7 @@ with open(OUT + "/overflow_all.tsv", "w") as f_:
             f_.write(chr(9).join([k_] + [("%08x" % x) if isinstance(x, int) and x > 0xffffff else str(x) for x in o_]) + chr(10))
 for k in ("bss", "text", "init"):
     keep = []
-    for o in sorted(overflow[k], key=lambda o: -o[3]):
+    for o in sorted(overflow[k], key=lambda o: ((o[0], o[1]) in slot_owners, -o[3])):
         uo_dead = o[4] == "useorig" and (o[0], o[1]) not in surv and (o[0], "libshenmue2_dc_core.a(%s)" % o[1].split("/")[-1]) not in surv
         if uo_dead or pass1:
             keep.append(o)
