@@ -194,6 +194,97 @@ Vector3 HandMatrixRow(const Matrix4x4 &matrix, std::int32_t row) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
+bool mtwkIsSearchHandActive(const MotionWork *work) {
+    if (work == g_searchHandMotionWork) {
+        if ((work->sequenceFlags & MSF_SearchHand) == 0)
+            return false;
+        return true;
+    }
+    return false;
+}
+
+// @verified - d
+bool mtwkClearSearchHandRequests(MotionWork *work) {
+    if (!mtwkIsSearchHandActive(work))
+        return false;
+    for (std::int32_t region = 0; region < 5; ++region) {
+        work->queuedMotionId[region] = 0;
+        work->pendingLayerStartFrame[region] = -1.0f;
+        work->layerLoopStartTime[region] = -1.0f;
+        work->layerEndFrame[region] = -1.0f;
+        work->parentBoneSelector = 9;
+        work->requestedRootYawOffset = 0;
+        work->overrideBlendTime = -1.0f;
+    }
+    for (std::int32_t target = 0; target < 9; ++target) {
+        work->activeConstraintTarget[target] = 0;
+        work->latchedConstraintTarget[target] = 0;
+    }
+    return true;
+}
+
+// @verified - d
+void mtwkAssignCallbacks(MotionWork *work) {
+    if (mtwkIsSearchHandActive(work))
+        SetCustomMotionOverride(&g_searchHandMotionOverride);
+    g_searchHandPreviousSolveStatus = g_searchHandSolveStatus;
+    g_searchHandSolveStatus = 0;
+}
+
+// @verified - d
+std::int32_t mtwkGetCustomOverrideFlags(const MotionWork *work) {
+    if (!work || !g_searchHandMotionWork || !mtwkIsSearchHandActive(work) || !g_searchHandOverrideEnabled)
+        return 0;
+    return g_searchHandMotionOverride.flags;
+}
+
+// @verified - d
+void GetSearchHandWristAngles(MotionWork &work, std::int16_t (&angles)[4]) {
+    g_motionInterpolationType = (work.sequenceFlags >> 24U) & MI_Linear;
+    if (mtwkIsSearchHandActive(&work)) {
+        if (g_searchHandMotionOverride.flags & 1U) {
+            angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[0].jointAngles[7] * 57.29578f * 182.04443f));
+            angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[0].jointAngles[6] * 57.29578f * 182.04443f));
+        } else {
+            g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.current.ticksTime * 0.033333335f;
+            g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.authored.maxTime * 0.033333335f;
+            angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
+            angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
+        }
+        if (g_searchHandMotionOverride.flags & 2U) {
+            angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[1].jointAngles[7] * 57.29578f * 182.04443f));
+            angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[1].jointAngles[6] * 57.29578f * 182.04443f));
+        } else {
+            g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.current.ticksTime * 0.033333335f;
+            g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.authored.maxTime * 0.033333335f;
+            angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
+            angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
+        }
+    } else {
+        g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.current.ticksTime * 0.033333335f;
+        g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.authored.maxTime * 0.033333335f;
+        angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
+        angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
+        g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.current.ticksTime * 0.033333335f;
+        g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.authored.maxTime * 0.033333335f;
+        angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
+        angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(
+            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
+    }
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
 namespace {
 
 // @verified - d
@@ -291,6 +382,45 @@ bool mtwkApplyHand(HandIKMode mode, std::uint8_t side) {
         break;
     }
     return true;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+void mtwkResetBlends() {
+    if (g_searchHandMotionWork) {
+        MotionWork &work = *g_searchHandMotionWork;
+        work.sequenceFlags &= ~MSF_SearchHand;
+        work.lowerBodyClock.playbackSpeed = 1.0f;
+        work.chestClock.playbackSpeed = 1.0f;
+        work.headClock.playbackSpeed = 1.0f;
+        work.rightArmClock.playbackSpeed = 1.0f;
+        work.leftArmClock.playbackSpeed = 1.0f;
+    }
+    if (g_searchHandCharacter) {
+        if (g_searchHandMotionOverride.flags & 1U) {
+            if (CharacterHandComponent *const hand = AllocateHNDR(g_searchHandCharacter))
+                SetCharacterHandRegionEnabled(hand, 0, 0, 1);
+        }
+        if (g_searchHandMotionOverride.flags & 2U) {
+            if (CharacterHandComponent *const hand = AllocateHNDL(g_searchHandCharacter))
+                SetCharacterHandRegionEnabled(hand, 0, 0, 1);
+        }
+    }
+    g_searchHandCharacter = 0;
+    g_searchHandMotionWork = 0;
+    g_searchHandOverrideEnabled = 0;
+    g_searchHandChestOverrideEnabled = 0;
+}
+
+// @verified - d
+void ResetSearchHandState() {
+    g_searchHandCharacter = 0;
+    g_searchHandMotionWork = 0;
+    g_searchHandOverrideEnabled = 0;
+    g_searchHandChestOverrideEnabled = 0;
 }
 
 #endif
@@ -605,6 +735,15 @@ std::uint8_t srchSetJointTable(std::uint8_t table, std::uint8_t side) {
     if (table < 4)
         configurations[side].jointTable = table;
     return old;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+HandIKMode getSearchHandConfigModeFor(std::uint8_t side) {
+    return g_searchHandMotionWork ? static_cast<HandIKMode>(g_searchHandConfigurations[side].mode) : HandIK_Unavailable;
 }
 
 #endif
@@ -2455,7 +2594,6 @@ void SolveHand(HandIKConfig &config, std::uint8_t side) {
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 namespace {
-
 
 void EvaluateArm(MotionWork &work, std::uint8_t side, std::uint32_t interpolationMode) {
     auto &arm = Arm(work, side);

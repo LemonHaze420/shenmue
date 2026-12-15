@@ -170,6 +170,82 @@ void MHND_Callback(Character *character, void *payload);
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+void InitializeHandPoseNullsub() {
+}
+
+std::int32_t HandStateUnusedNullsubA() {
+    return 0;
+}
+
+std::int32_t HandStateUnusedNullsubB() {
+    return 0;
+}
+
+// @verified - d
+std::int32_t PlayerBusyCheckNullsub() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubA() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubB() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubC() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubD() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubE() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubF() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubG() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubH() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubI() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubJ() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubK() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubL() {
+    return -1;
+}
+
+std::int32_t HandModelUnusedNullsubM() {
+    return -1;
+}
+
+void HandModelUnusedNullsubN() {
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void mhndSetPrimaryRotation(CharacterHandComponent *hand, std::int32_t x, std::int32_t y, std::int32_t z) {
     if (hand->primaryNode) {

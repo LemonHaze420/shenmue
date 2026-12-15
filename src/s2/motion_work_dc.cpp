@@ -378,38 +378,6 @@ void GetCharacterLocalPosition(const Character *character, Vector3 *position);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-void mtwkTransformWithoutIKEnabled(MotionWork *work, Vector3 *foot, Vector3 *pelvis) {
-    IKRig &rig = reinterpret_cast<MotionWorkBindings *>(work)->rig;
-    g_ikEnabled = 0;
-    static_cast<MotionTargetParameters *>(rig.lowerBody.rightFoot.callback.parameters)->output = foot;
-    rig.lowerBody.rightFoot.callback.evaluate(rig.lowerBody.rightFoot.callback.parameters);
-    Matrix4x4::TransformPoint(*foot, *foot);
-    static_cast<MotionTargetParameters *>(rig.lowerBody.pelvisPositionCallback.parameters)->output = pelvis;
-    rig.lowerBody.pelvisPositionCallback.evaluate(rig.lowerBody.pelvisPositionCallback.parameters);
-    Matrix4x4::TransformPoint(*pelvis, *pelvis);
-    g_ikEnabled = 1;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-bool MOTN_HasHoldCommand(std::uint16_t animation) {
-    if (MOTN_FindAnimationExtraRecord(animation, 24))
-        return true;
-    return false;
-}
-
-std::int32_t MOTN_IsEndlessMotion(std::uint16_t animation) {
-    if (!animation)
-        return 0;
-    const MotnAnimationHeader *const header = MOTN_GetDataForAnimId(animation);
-    if (!header || reinterpret_cast<const std::uint16_t *>(header)[1] != 0xFFFFU)
-        return 0;
-    return 1;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 const std::byte *mtwkFindFrameEvent(const MotionWork *work, std::int32_t eventType, std::int32_t occurrence) {
     return MOTN_FindFrameEvent(static_cast<std::int8_t>(eventType), work->currentMotionId[0],
         work->lowerBodyClock.ticksTime - work->lowerBodyClock.playbackSpeed, work->lowerBodyClock.ticksTime, occurrence);
@@ -1006,18 +974,6 @@ void InitializeMotionRig(IKRig *rig, MotionOverrideRig *overrides, std::uint32_t
 #endif
 
 // @verified - d
-bool mtwkRequestMotion(MotionWork *work, std::int32_t motion, MotionRegion region) {
-    const std::uint32_t index = static_cast<std::uint32_t>(region);
-    if (work && index < 5) {
-        work->queuedMotionId[index] = motion;
-        if (index && (work->regionFlags[index] & 0x800U))
-            work->regionFlags[index] &= 0xf7ffU;
-        return true;
-    }
-    return false;
-}
-
-// @verified - d
 void mtwkRequestRegionDetach(MotionWork *work, MotionRegion region) {
     if (!work)
         return;
@@ -1513,6 +1469,81 @@ void mtwkSetEntityRotation(MotionWork *work, const Vector3i *rotation) {
     work->entityRotationZ = rotation->z;
 }
 
+namespace {
+
+void TranslateMatrix(Matrix4x4 &matrix, float x, float y, float z) {
+    matrix.rows[3].x = x + matrix.rows[3].x;
+    matrix.rows[3].y = y + matrix.rows[3].y;
+    matrix.rows[3].z = z + matrix.rows[3].z;
+}
+
+} // namespace
+
+// @verified - d
+void mtwkAdvanceInterpolated(MotionWork *work, float x, float y, float z) {
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.hipsWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftThighWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftShinWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftAnkleWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightThighWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightShinWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightAnkleWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.upperChestWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.neckWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.headWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.shoulderWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.upperArmWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.forearmWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.handWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.shoulderWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.upperArmWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.forearmWorld, x, y, z);
+    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.handWorld, x, y, z);
+    if (!reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride) {
+        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.chestWorld, x, y, z);
+        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.wristWorld, x, y, z);
+        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.wristWorld, x, y, z);
+        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftFootWorld, x, y, z);
+        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightFootWorld, x, y, z);
+    } else {
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftHipWorld, x, y, z);
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightHipWorld, x, y, z);
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe1World, x, y, z);
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe2World, x, y, z);
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe3World, x, y, z);
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.head.aimSourceWorld, x, y, z);
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeAWorld, x, y, z);
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeBWorld, x, y, z);
+        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeCWorld, x, y, z);
+    }
+}
+
+namespace {
+
+void TranslateTarget(Vector3 *output, float x, float y, float z) {
+    output->x = x + output->x;
+    output->y = y + output->y;
+    output->z = z + output->z;
+}
+
+} // namespace
+
+// @verified - d
+void mtwkCopyInterpolated(MotionWork *work, float x, float y, float z) {
+    IKRig &rig = reinterpret_cast<MotionWorkBindings *>(work)->rig;
+    TranslateTarget(reinterpret_cast<Vector3 *>(rig.chest.target.axes[2].dimensions), x, y, z);
+    TranslateTarget(reinterpret_cast<Vector3 *>(rig.head.target.axes[2].dimensions), x, y, z);
+    TranslateTarget(reinterpret_cast<Vector3 *>(rig.rightArm.target.axes[2].dimensions), x, y, z);
+    TranslateTarget(reinterpret_cast<Vector3 *>(rig.leftArm.target.axes[2].dimensions), x, y, z);
+    TranslateTarget(reinterpret_cast<Vector3 *>(rig.lowerBody.leftFoot.axes[2].dimensions), x, y, z);
+    TranslateTarget(reinterpret_cast<Vector3 *>(rig.lowerBody.rightFoot.axes[2].dimensions), x, y, z);
+    if (rig.useOverride) {
+        TranslateTarget(reinterpret_cast<Vector3 *>(rig.lowerBody.overridePelvisTarget->axes[2].dimensions), x, y, z);
+        TranslateTarget(reinterpret_cast<Vector3 *>(rig.head.aimTargetNode->axes[2].dimensions), x, y, z);
+    }
+}
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void mtwkTranslateRigInterpolated(MotionWork *work, float x, float y, float z) {
     if (!work)
@@ -1792,23 +1823,6 @@ void MotionWorkUpdate(Character *character, void *payload) {
 }
 #endif
 
-namespace {
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void RebaseSolvedMatrix(Matrix4x4 *matrix, const Matrix4x4 *root) {
-    matrix_stack::Matrix4x4_Push();
-    Matrix4x4::MultiplyWithPrePassMatrix(matrix);
-    matrix_stack::GetMatrix(matrix);
-    matrix_stack::LoadMatrix(root);
-    Matrix4x4::MultiplyWithPrePassMatrix(matrix);
-    matrix_stack::GetMatrix(matrix);
-    PopCurrentMatrix(1);
-}
-#endif
-
-} // namespace
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float ClampMotionTimePair(MotionTimePair *pair, float split, float ticks, float maximum) {
     if (!(0.0f > maximum) && pair->maxTime > maximum)
@@ -1826,92 +1840,6 @@ float ClampMotionTimePair(MotionTimePair *pair, float split, float ticks, float 
     return pair->ticksTime;
 }
 #endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void mtwkRebaseSolvedMatrices(MotionWork *work) {
-    matrix_stack::PushUnitMatrix();
-    Vector3 origin;
-    origin.x = work->transformStart->rows[3].x;
-    origin.y = work->transformStart->rows[3].y;
-    origin.z = work->transformStart->rows[3].z;
-    Matrix4x4::preTranslate(origin.x, origin.y, origin.z);
-    matrix_stack::InvertMatrix(SHENMUE_MOTION_NULL);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.hipsWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftThighWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftShinWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftAnkleWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightThighWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightShinWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightAnkleWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.upperChestWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.head.neckWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.head.headWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.shoulderWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.upperArmWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.forearmWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.handWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.shoulderWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.upperArmWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.forearmWorld, work->transformStart);
-    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.handWorld, work->transformStart);
-    if (!reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride) {
-        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.chestWorld, work->transformStart);
-        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.wristWorld, work->transformStart);
-        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.wristWorld, work->transformStart);
-        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftFootWorld, work->transformStart);
-        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightFootWorld, work->transformStart);
-    } else {
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftHipWorld, work->transformStart);
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightHipWorld, work->transformStart);
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe1World, work->transformStart);
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe2World, work->transformStart);
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe3World, work->transformStart);
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.aimSourceWorld, work->transformStart);
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeAWorld, work->transformStart);
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeBWorld, work->transformStart);
-        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeCWorld, work->transformStart);
-    }
-    PopCurrentMatrix(1);
-}
-#endif
-
-// @verified - d
-std::uint32_t mtwkGetRigBoneId(const MotionWork *work) {
-    if (!work)
-        return UINT32_MAX;
-    return work->rigBoneId;
-}
-
-// @verified - d
-std::uint16_t mtwkGetAnimationId(const MotionWork *work, MotionRegion region) {
-    const std::uint32_t index = static_cast<std::uint32_t>(region);
-    return work && index <= 5 ? work->currentMotionId[index] : 0;
-}
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::uint16_t mtwkGetPreviousAnimationId(const MotionWork *work, MotionRegion region) {
-    const std::uint32_t index = static_cast<std::uint32_t>(region);
-    return work && index <= 5 ? work->previousMotionId[index] : 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::uint16_t mtwkGetQueuedAnimationId(const MotionWork *work, MotionRegion region) {
-    return work && static_cast<std::uint32_t>(region) <= 5U ? work->queuedMotionId[region] : 0;
-}
-#endif
-
-// @verified - d
-bool mtwkIsMotionNonLooping(const MotionWork *work, std::uint32_t region) {
-    if (!work || region > 5U)
-        return false;
-    if (MOTN_GetLoopFrame(work->currentMotionId[region]) == 0xffffU)
-        return true;
-    return false;
-}
 
 // @verified - d
 void MotFileManageTaskEntry_Callback(void *) {
@@ -1996,13 +1924,6 @@ void mtwkSetEnabled(MotionWork *work, std::int32_t enabled) {
             work->executionFlags &= ~1U;
     }
 }
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void mtwkSetActive(MotionWork *work) {
-    g_activeMotionWork = work;
-}
-#endif
 
 // @verified - d
 std::uint32_t mtwkIsEnabled(const MotionWork *work) {
@@ -6305,7 +6226,6 @@ void UpdateCopyLookTransition(MotionWork *work) {
 #undef SHENMUE_LOOK_FLAGS
 }
 #endif
-
 
 } // namespace
 

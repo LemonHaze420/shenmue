@@ -64,7 +64,6 @@ src/s2/event_character_state_dc.cpp
 src/s2/player_readiness_dc.cpp
 src/s2/input_dc.cpp
 src/s2/world_render.cpp
-src/s2/hand_state_dc.cpp
 src/s2/lighting_geometry_dc.cpp
 src/s2/fog.cpp
 src/s2/map_load_dc.cpp
@@ -90,6 +89,7 @@ src/s2/hand_model.cpp
 src/s2/hand_pose.cpp
 src/s2/handcuffs.cpp
 src/s2/hand_staging_dc.cpp
+src/s2/hand_state_dc.cpp
 src/s2/help.cpp
 src/s2/help_labels_dc.c
 src/s2/help_text_dc.c
@@ -251,8 +251,10 @@ src/platform/dc/mt7_materials.cpp
 src/platform/dc/mt7_settings.cpp
 src/platform/dc/mt7_geometry.cpp
 src/s2/motion_channel_dc.cpp
+src/s2/motion_records_dc.cpp
 src/s2/motion_frame.cpp
 src/s2/motion_layers_dc.cpp
+src/s2/motion_request_dc.cpp
 src/s2/motion_rig.cpp
 src/s2/event_matrix_dc.cpp
 lib/sysrof_naomi.a/memcpy32.obj
@@ -302,7 +304,6 @@ src/platform/dc/simm.cpp
 src/s2/directory_cache.cpp
 src/s2/face_mouth_shapes_dc.cpp
 src/s2/hand_matrix_dc.S
-src/s2/handcuffs_render_dc.cpp
 src/platform/dc/mt7_vertex_colours.S
 src/s2/button_mediation_dc.cpp
 src/s2/flag.cpp

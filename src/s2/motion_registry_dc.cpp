@@ -50,18 +50,6 @@ std::uint32_t *AllocateMotionFileData(std::uint32_t size) {
 }
 
 // @verified - d
-std::int32_t MOTN_GetFootstepAttributes(std::uint16_t animationId, std::uint8_t *attributes) {
-    const std::byte *record = MOTN_FindAnimationExtraRecord(animationId, 20);
-    if (!record)
-        return -1;
-    ++record;
-    attributes[0] = static_cast<std::uint8_t>(*record++);
-    attributes[1] = static_cast<std::uint8_t>(*record++);
-    attributes[2] = static_cast<std::uint8_t>(*record);
-    return 0;
-}
-
-// @verified - d
 const std::byte *MOTN_FindFrameEvent(std::int8_t eventType, std::uint16_t animationId, float firstFrame, float lastFrame, std::int32_t occurrence) {
     std::int32_t matched = 0;
     const std::byte *record = MOTN_GetMarkerData(animationId);
@@ -93,47 +81,6 @@ MotionWork *scenFindMotionwork(shen_name name) {
     if (character)
         return static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
     return SHENMUE_MOTION_BANK_NULL;
-}
-
-// @verified - d
-const std::byte *MOTN_FindAnimationExtraRecord(std::uint16_t animationId, std::uint32_t tag) {
-    const std::byte *record = MOTN_GetMarkerData(animationId);
-    if (!record)
-        return SHENMUE_MOTION_BANK_NULL;
-    record += 12;
-    while (static_cast<std::uint8_t>(*record) != tag) {
-        const std::uint8_t type = static_cast<std::uint8_t>(*record);
-        if (!type || type == 8)
-            return SHENMUE_MOTION_BANK_NULL;
-        record += motionCommandWidths[static_cast<std::uint8_t>(*record)];
-    }
-    return record;
-}
-
-// @verified - d
-std::uint32_t MOTN_GetLeadFootFlag(std::uint16_t animationId) {
-    if (MOTN_FindAnimationExtraRecord(animationId, 19))
-        return 0x20U;
-    return 0U;
-}
-
-// @verified - d
-std::uint16_t MOTN_GetLoopFrame(std::uint16_t animation) {
-    const std::byte *record = MOTN_FindAnimationExtraRecord(animation, 1);
-    if (!record)
-        return 0;
-    record += 2;
-    return *reinterpret_cast<const std::uint16_t *>(record);
-}
-
-// @verified - d
-std::int32_t GetMotionFrameCount(std::uint16_t animation) {
-    if (!animation)
-        return 0;
-    const MotnAnimationHeader *const data = MOTN_GetDataForAnimId(animation);
-    if (!data)
-        return 0;
-    return data->frameCount;
 }
 
 SHENMUE_MOTION_BANK_ARRAY(RetiredMotionRange, g_retiredMotionRanges, 32) SHENMUE_MOTION_BANK_INITIALIZER{};

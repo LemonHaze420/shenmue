@@ -23,88 +23,6 @@
 namespace shenmue {
 namespace s2 {
 
-// @verified - d
-void mtwkApplyRootPos(MotionWork *work) {
-    Matrix4x4::preTranslate(work->cachedRootPosition.x, work->cachedRootPosition.y, work->cachedRootPosition.z);
-    if (work->entityRotationZ)
-        Matrix4x4::RotateAroundZ_Wrapper(work->entityRotationZ);
-    if (work->entityYaw)
-        Matrix4x4::RotateAroundY_Wrapper(work->entityYaw);
-    if (work->entityRotationX)
-        Matrix4x4::RotateAroundX_Wrapper(work->entityRotationX);
-}
-
-namespace {
-
-void TranslateMatrix(Matrix4x4 &matrix, float x, float y, float z) {
-    matrix.rows[3].x = x + matrix.rows[3].x;
-    matrix.rows[3].y = y + matrix.rows[3].y;
-    matrix.rows[3].z = z + matrix.rows[3].z;
-}
-
-void TranslateTarget(Vector3 *output, float x, float y, float z) {
-    output->x = x + output->x;
-    output->y = y + output->y;
-    output->z = z + output->z;
-}
-
-} // namespace
-
-// @verified - d
-void mtwkAdvanceInterpolated(MotionWork *work, float x, float y, float z) {
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.hipsWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftThighWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftShinWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftAnkleWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightThighWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightShinWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightAnkleWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.upperChestWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.neckWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.headWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.shoulderWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.upperArmWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.forearmWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.handWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.shoulderWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.upperArmWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.forearmWorld, x, y, z);
-    TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.handWorld, x, y, z);
-    if (!reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride) {
-        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.chestWorld, x, y, z);
-        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.wristWorld, x, y, z);
-        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.wristWorld, x, y, z);
-        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftFootWorld, x, y, z);
-        TranslateMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightFootWorld, x, y, z);
-    } else {
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftHipWorld, x, y, z);
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightHipWorld, x, y, z);
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe1World, x, y, z);
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe2World, x, y, z);
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe3World, x, y, z);
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.head.aimSourceWorld, x, y, z);
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeAWorld, x, y, z);
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeBWorld, x, y, z);
-        TranslateMatrix(*reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeCWorld, x, y, z);
-    }
-}
-
-// @verified - d
-void mtwkCopyInterpolated(MotionWork *work, float x, float y, float z) {
-    IKRig &rig = reinterpret_cast<MotionWorkBindings *>(work)->rig;
-    TranslateTarget(reinterpret_cast<Vector3 *>(rig.chest.target.axes[2].dimensions), x, y, z);
-    TranslateTarget(reinterpret_cast<Vector3 *>(rig.head.target.axes[2].dimensions), x, y, z);
-    TranslateTarget(reinterpret_cast<Vector3 *>(rig.rightArm.target.axes[2].dimensions), x, y, z);
-    TranslateTarget(reinterpret_cast<Vector3 *>(rig.leftArm.target.axes[2].dimensions), x, y, z);
-    TranslateTarget(reinterpret_cast<Vector3 *>(rig.lowerBody.leftFoot.axes[2].dimensions), x, y, z);
-    TranslateTarget(reinterpret_cast<Vector3 *>(rig.lowerBody.rightFoot.axes[2].dimensions), x, y, z);
-    if (rig.useOverride) {
-        TranslateTarget(reinterpret_cast<Vector3 *>(rig.lowerBody.overridePelvisTarget->axes[2].dimensions), x, y, z);
-        TranslateTarget(reinterpret_cast<Vector3 *>(rig.head.aimTargetNode->axes[2].dimensions), x, y, z);
-    }
-}
-
 namespace {
 inline IKRig &FrameRig(MotionWork *work) {
     return reinterpret_cast<MotionWorkBindings *>(work)->rig;
@@ -143,828 +61,16 @@ MotionRigClock *g_motionRegionClocks[5] = {};
 std::uint8_t g_motionLayerEvaluated[8] = {};
 std::int32_t g_ikEnabled = 0;
 
-void cbEvaluateTargetRotOverride(void *parameters) {
-    MotionRotationParameters &rotation = *static_cast<MotionRotationParameters *>(parameters);
-    float blend = *rotation.blendAlpha;
-    MotionRotationBasis &basis = *rotation.basis;
-    Matrix4x4 transform;
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    matrix_stack::PushUnitMatrix();
-    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[0]) * 57.29578f * 182.04443f));
-    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[1]) * 57.29578f * 182.04443f));
-    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[2]) * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&transform);
-    PopCurrentMatrix(1);
-    basis.targetAxis.x = transform.rows[0].x;
-    basis.targetAxis.y = transform.rows[1].x;
-    basis.targetAxis.z = transform.rows[2].x;
-    basis.targetTangent.x = transform.rows[0].y;
-    basis.targetTangent.y = transform.rows[1].y;
-    basis.targetTangent.z = transform.rows[2].y;
-    const float saved = g_motionCurrentAnimTime;
-    g_motionCurrentAnimTime = g_motionMaximumAnimTime * blend;
-    AxisAngleToBasisSlerp(basis);
-    g_motionCurrentAnimTime = saved;
-}
-
-void cbEvaluateTwoJointRotationOverride(void *parameters) {
-    MotionRotationParameters &rotation = *static_cast<MotionRotationParameters *>(parameters);
-    float blend = *rotation.blendAlpha;
-    MotionRotationBasis &basis = *rotation.basis;
-    Matrix4x4 transform;
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    matrix_stack::PushUnitMatrix();
-    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[0]) * 57.29578f * 182.04443f));
-    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[1]) * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&transform);
-    PopCurrentMatrix(1);
-    basis.targetAxis.x = transform.rows[0].x;
-    basis.targetAxis.y = transform.rows[1].x;
-    basis.targetAxis.z = transform.rows[2].x;
-    basis.targetTangent.x = transform.rows[0].y;
-    basis.targetTangent.y = transform.rows[1].y;
-    basis.targetTangent.z = transform.rows[2].y;
-    const float saved = g_motionCurrentAnimTime;
-    g_motionCurrentAnimTime = g_motionMaximumAnimTime * blend;
-    AxisAngleToBasisSlerp(basis);
-    g_motionCurrentAnimTime = saved;
-}
-
-void cbEvaluateXRotationOverride(void *parameters) {
-    MotionRotationParameters &rotation = *static_cast<MotionRotationParameters *>(parameters);
-    float blend = *rotation.blendAlpha;
-    MotionRotationBasis &basis = *rotation.basis;
-    Matrix4x4 transform;
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    matrix_stack::PushUnitMatrix();
-    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[0]) * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&transform);
-    PopCurrentMatrix(1);
-    basis.targetAxis.x = transform.rows[0].x;
-    basis.targetAxis.y = transform.rows[1].x;
-    basis.targetAxis.z = transform.rows[2].x;
-    basis.targetTangent.x = transform.rows[0].y;
-    basis.targetTangent.y = transform.rows[1].y;
-    basis.targetTangent.z = transform.rows[2].y;
-    const float saved = g_motionCurrentAnimTime;
-    g_motionCurrentAnimTime = g_motionMaximumAnimTime * blend;
-    AxisAngleToBasisSlerp(basis);
-    g_motionCurrentAnimTime = saved;
-}
-
-void cbEvaluateZYRotationOverride(void *parameters) {
-    MotionRotationParameters &rotation = *static_cast<MotionRotationParameters *>(parameters);
-    float blend = *rotation.blendAlpha;
-    MotionRotationBasis &basis = *rotation.basis;
-    Matrix4x4 transform;
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    matrix_stack::PushUnitMatrix();
-    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[1]) * 57.29578f * 182.04443f));
-    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[2]) * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&transform);
-    PopCurrentMatrix(1);
-    basis.targetAxis.x = transform.rows[0].x;
-    basis.targetAxis.y = transform.rows[1].x;
-    basis.targetAxis.z = transform.rows[2].x;
-    basis.targetTangent.x = transform.rows[0].y;
-    basis.targetTangent.y = transform.rows[1].y;
-    basis.targetTangent.z = transform.rows[2].y;
-    const float saved = g_motionCurrentAnimTime;
-    g_motionCurrentAnimTime = g_motionMaximumAnimTime * blend;
-    AxisAngleToBasisSlerp(basis);
-    g_motionCurrentAnimTime = saved;
-}
-
-void ApplyRotY_ThenCopyOrRotZYX(void *parameters) {
-    MotionRotationParameters *rotation = static_cast<MotionRotationParameters *>(parameters);
-    MotionWork *work = g_activeMotionWork;
-    float blend = *rotation->blendAlpha;
-    MotionRotationBasis *basis = rotation->basis;
-    std::uint32_t poseMode;
-    if (g_ikEnabled)
-        poseMode = FrameRig(work).lowerBody.poseMode;
-    else
-        poseMode = g_motionPoseMode;
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    if (g_ikEnabled && work->pelvisYawCurrent != 0)
-        Matrix4x4::RotateAroundY_Wrapper(work->pelvisYawHalf);
-    if (std::fabs(blend - 1.0f) > 0.00000011920929f) {
-        cbEvaluateTargetRotOverride(rotation);
-    } else {
-        switch (poseMode) {
-        case MP_FromChannels:
-            Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[0]) * 57.29578f * 182.04443f));
-            Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[1]) * 57.29578f * 182.04443f));
-            Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[2]) * 57.29578f * 182.04443f));
-            break;
-        case MP_FromAxisAngle:
-            AxisAngleToBasisSlerp(*basis);
-            break;
-        }
-    }
-}
-
-void ApplyChannelRotZYX_WithIKXBias(void *parameters) {
-    MotionRotationParameters *rotation = static_cast<MotionRotationParameters *>(parameters);
-    MotionWork *work = g_activeMotionWork;
-    float blend = *rotation->blendAlpha;
-    MotionRotationBasis *basis = rotation->basis;
-    std::uint32_t poseMode;
-    if (g_ikEnabled)
-        poseMode = FrameRig(work).chest.poseMode;
-    else
-        poseMode = g_motionPoseMode;
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    if (std::fabs(blend - 1.0f) > 0.00000011920929f) {
-        cbEvaluateTargetRotOverride(rotation);
-    } else {
-        switch (poseMode) {
-        case MP_FromChannels:
-            Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[0]) * 57.29578f * 182.04443f));
-            Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[1]) * 57.29578f * 182.04443f));
-            Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[2]) * 57.29578f * 182.04443f));
-            break;
-        case MP_FromAxisAngle:
-            AxisAngleToBasisSlerp(*basis);
-            break;
-        }
-    }
-    if (g_ikEnabled && work->pelvisYawCurrent != 0)
-        Matrix4x4::RotateAroundX_Wrapper(work->pelvisYawCurrent - work->pelvisYawHalf);
-}
-
-void cbEvaluateChestOverride(void *parameters) {
-    MotionRotationParameters *rotation = static_cast<MotionRotationParameters *>(parameters);
-    MotionWork *work = g_activeMotionWork;
-    float blend = *rotation->blendAlpha;
-    MotionRotationBasis *basis = rotation->basis;
-    std::uint32_t poseMode;
-    if (g_ikEnabled)
-        poseMode = FrameRig(work).chest.poseMode;
-    else
-        poseMode = g_motionPoseMode;
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    const float chestBlend = work->chestBlendScale;
-    if (g_ikEnabled && chestBlend > 0.0f) {
-        Matrix4x4 root;
-        Matrix4x4 pelvis;
-        Vector3 rootAxis;
-        Vector3 pelvisAxis;
-        Vector3 axis;
-        matrix_stack::GetMatrix(&root);
-        PopCurrentMatrix(1);
-        matrix_stack::GetMatrix(&pelvis);
-        rootAxis.x = root.rows[1].x;
-        rootAxis.y = root.rows[1].y;
-        rootAxis.z = root.rows[1].z;
-        pelvisAxis.x = pelvis.rows[1].x;
-        pelvisAxis.y = pelvis.rows[1].y;
-        pelvisAxis.z = pelvis.rows[1].z;
-        const float crossLength = am2Vector3CrossLength(&rootAxis, &pelvisAxis);
-        const float dot = am2Vector3Dot(&rootAxis, &pelvisAxis);
-        am2Vector3Cross(&rootAxis, &pelvisAxis, &axis);
-        std::int32_t angle;
-        if (0.00000011920929f > Vector3::CalcMagnitude(axis))
-            angle = 0;
-        else
-            angle = static_cast<std::int32_t>(static_cast<float>(static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(crossLength, dot))) * chestBlend);
-        if (angle) {
-            matrix_stack::LoadMatrix(&root);
-            matrix_stack::InvertMatrix(0);
-            Matrix4x4::Transform(axis, axis);
-        }
-        matrix_stack::Matrix4x4_Push(&root);
-        if (angle)
-            Matrix4x4_ApplyAngleRotationToVector(axis, angle);
-    }
-    if (std::fabs(blend - 1.0f) > 0.00000011920929f) {
-        cbEvaluateTargetRotOverride(rotation);
-    } else {
-        switch (poseMode) {
-        case MP_FromChannels:
-            Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[0]) * 57.29578f * 182.04443f));
-            Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[1]) * 57.29578f * 182.04443f));
-            Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[2]) * 57.29578f * 182.04443f));
-            break;
-        case MP_FromAxisAngle:
-            AxisAngleToBasisSlerp(*basis);
-            break;
-        }
-    }
-}
-
-void ApplyChannelRotZYX_WithIKBlend(void *parameters) {
-    MotionRotationParameters *rotation = static_cast<MotionRotationParameters *>(parameters);
-    MotionWork *work = g_activeMotionWork;
-    float blend = *rotation->blendAlpha;
-    MotionRotationBasis *rotationBasis = rotation->basis;
-    std::uint32_t poseMode;
-    if (g_ikEnabled)
-        poseMode = FrameRig(work).head.poseMode;
-    else
-        poseMode = g_motionPoseMode;
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    const float lookBlend = work->lookAtBlendTime;
-    if (g_ikEnabled && lookBlend > 0.0f)
-        matrix_stack::PushUnitMatrix();
-    if (std::fabs(blend - 1.0f) > 0.00000011920929f) {
-        cbEvaluateTargetRotOverride(rotation);
-    } else {
-        switch (poseMode) {
-        case MP_FromChannels:
-            Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[0]) * 57.29578f * 182.04443f));
-            Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[1]) * 57.29578f * 182.04443f));
-            Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[2]) * 57.29578f * 182.04443f));
-            break;
-        case MP_FromAxisAngle:
-            AxisAngleToBasisSlerp(*rotationBasis);
-            break;
-        }
-    }
-    if (g_ikEnabled && lookBlend > 0.0f) {
-        Matrix4x4 transform;
-        MotionRotationBasis basis;
-        matrix_stack::GetMatrix(&transform);
-        PopCurrentMatrix(1);
-        basis.sourceAxis.x = transform.rows[0].x;
-        basis.sourceAxis.y = transform.rows[1].x;
-        basis.sourceAxis.z = transform.rows[2].x;
-        basis.sourceTangent.x = transform.rows[0].y;
-        basis.sourceTangent.y = transform.rows[1].y;
-        basis.sourceTangent.z = transform.rows[2].y;
-        if (FrameRig(work).useOverride == 0) {
-            basis.targetAxis.x = 0.0f;
-            basis.targetAxis.y = 0.0f;
-            basis.targetAxis.z = 1.0f;
-            basis.targetTangent.x = 0.0f;
-            basis.targetTangent.y = -1.0f;
-            basis.targetTangent.z = 0.0f;
-        } else {
-            basis.targetAxis.x = 0.0f;
-            basis.targetAxis.y = 0.70710677f;
-            basis.targetAxis.z = 0.70710677f;
-            basis.targetTangent.x = 0.0f;
-            basis.targetTangent.y = -0.70710677f;
-            basis.targetTangent.z = 0.70710677f;
-        }
-        const float saved = g_motionCurrentAnimTime;
-        g_motionCurrentAnimTime = g_motionMaximumAnimTime * lookBlend;
-        AxisAngleToBasisSlerp(basis);
-        g_motionCurrentAnimTime = saved;
-    }
-}
-
-void ApplyConstraint(MotionWork &work, Vector3 *position, std::uint32_t controller) {
-    Vector3 bone;
-    Vector3 delta;
-    Vector3 source = {};
-    Vector3 *blendSource = &work.constraintBlendSource[controller];
-    float step = work.constraintStepLimit[controller];
-    std::uint16_t mode = 6U & (work.constraintStateBits >> (3U * controller));
-    matrix_stack::Matrix4x4_Push();
-    matrix_stack::InvertMatrix(0);
-    Matrix4x4::TransformPoint(*blendSource, source);
-    if (mode == 2U) {
-        if (work.sequenceFlags & MSF_LimitConstraintStep) {
-            mtwkGetControllerTargetPosition(&work, controller, bone);
-            Matrix4x4::TransformPoint(bone, bone);
-            delta.x = source.x - bone.x;
-            delta.y = source.y - bone.y;
-            delta.z = source.z - bone.z;
-            float distance = Vector3::CalcMagnitude(delta);
-            if (step > distance) {
-                position->x = source.x;
-                position->y = source.y;
-                position->z = source.z;
-            } else {
-                float fraction = step / distance;
-                position->x = bone.x + fraction * delta.x;
-                position->y = bone.y + fraction * delta.y;
-                position->z = bone.z + fraction * delta.z;
-            }
-        } else {
-            position->x = source.x;
-            position->y = source.y;
-            position->z = source.z;
-        }
-        work.constraintBlendTotalFrames[controller] = 0;
-    } else if (mode == 4U) {
-        if (work.sequenceFlags & MSF_LimitConstraintStep) {
-            if (work.constraintBlendTotalFrames[controller] == 0) {
-                mtwkGetControllerTargetPosition(&work, controller, bone);
-                blendSource->x = bone.x;
-                blendSource->y = bone.y;
-                blendSource->z = bone.z;
-                Matrix4x4::TransformPoint(*blendSource, source);
-                Matrix4x4::TransformPoint(bone, bone);
-                delta.x = position->x - bone.x;
-                delta.y = position->y - bone.y;
-                delta.z = position->z - bone.z;
-                work.constraintBlendRemainingFrames[controller] = work.constraintBlendTotalFrames[controller] =
-                    static_cast<std::uint32_t>(Vector3::CalcMagnitude(delta) / step) + 1U;
-            }
-            if (--work.constraintBlendRemainingFrames[controller] == 0) {
-                work.constraintStateBits &= ~(6U << (3U * controller));
-                work.constraintBlendTotalFrames[controller] = 0;
-            } else {
-                float amount =
-                    static_cast<float>(work.constraintBlendRemainingFrames[controller]) / static_cast<float>(work.constraintBlendTotalFrames[controller]);
-                position->x = (1.0f - amount) * position->x + amount * source.x;
-                position->y = (1.0f - amount) * position->y + amount * source.y;
-                position->z = (1.0f - amount) * position->z + amount * source.z;
-            }
-        } else {
-            work.constraintStateBits &= ~(6U << (3U * controller));
-            work.constraintBlendTotalFrames[controller] = 0;
-        }
-    }
-    PopCurrentMatrix(1);
-}
-
 static std::uint32_t ComputeSignedVectorAngle(const Vector3 *first, const Vector3 *second, Vector3 *axis);
 static std::uint32_t ComputeSignedVectorAngleVariant(const Vector3 *first, const Vector3 *second, Vector3 *axis);
 
-void EvaluateHeadLookAt(MotionWork &work, Vector3 *target, std::uint32_t controller) {
-    Vector3 look;
-    Vector3 local = {0.0f, 0.0f, 0.0f};
-    Matrix4x4 current;
-    Vector3 axis;
-    matrix_stack::GetMatrix(&current);
-    std::uint16_t mode;
-    std::uint16_t limit;
-    std::uint16_t step;
-    Vector3 *source = &work.constraintBlendSource[controller];
-    limit = static_cast<std::uint16_t>(work.constraintStepLimit[controller] * 10430.378f);
-    step = static_cast<std::uint16_t>(work.constraintStepRate[controller] * 10430.378f);
-    mode = (work.constraintStateBits >> (controller * 3)) & 6U;
-    const float ramp = work.pelvisYawRamp;
-    matrix_stack::Matrix4x4_Push();
-    matrix_stack::InvertMatrix(0);
-    Matrix4x4::TransformPoint(*source, local);
-    look.x = FrameRig(&work).head.lookTarget.x;
-    look.y = FrameRig(&work).head.lookTarget.y;
-    look.z = FrameRig(&work).head.lookTarget.z;
-    if (work.motionFlags & 0x40U) {
-        work.extraMotionMask = 0;
-        if (local.x > 0.0f) {
-            if (local.y < work.retainedCollisionValues[0] * local.x) {
-                work.lookAtYawStep = dc::sdk::ArcTan2Fixed(-local.x, local.y);
-                work.lookAtYawStep += dc::sdk::ArcTanFixed(work.retainedCollisionValues[0]);
-                local.y = work.retainedCollisionValues[0] * local.x;
-                work.extraMotionMask |= 2U;
-            } else if (local.y < work.extraMotionPosition.x * local.x) {
-                work.extraMotionMask |= 1U;
-            }
-        } else {
-            if (local.y < -(work.retainedCollisionValues[0] * local.x)) {
-                work.lookAtYawStep = dc::sdk::ArcTan2Fixed(-local.x, local.y);
-                work.lookAtYawStep -= dc::sdk::ArcTanFixed(work.retainedCollisionValues[0]);
-                local.y = -work.retainedCollisionValues[0] * local.x;
-                work.extraMotionMask |= 8U;
-            } else if (local.y < -(work.extraMotionPosition.x * local.x)) {
-                work.extraMotionMask |= 4U;
-            }
-        }
-        float planar;
-        planar = shenmue::NativeSqrt(local.x * local.x + local.y * local.y);
-        if (local.z > 0.0f) {
-            if (local.z * work.retainedCollisionValues[1] > planar) {
-                if (work.retainedCollisionValues[1] > 0.0f)
-                    local.z = planar / work.retainedCollisionValues[1];
-                work.extraMotionMask |= 0x20U;
-            } else if (work.extraMotionPosition.y * local.z > planar) {
-                work.extraMotionMask |= 0x10U;
-            }
-        } else {
-            if (work.retainedCollisionValues[2] * local.z > planar) {
-                if (0.0f > work.retainedCollisionValues[2])
-                    local.z = planar / work.retainedCollisionValues[2];
-                work.extraMotionMask |= 0x80U;
-            } else if (work.extraMotionPosition.z * local.z > planar) {
-                work.extraMotionMask |= 0x40U;
-            }
-        }
-        if (0.2f > planar) {
-            if (planar > 0.00000011920929f) {
-                Vector3 *scaled = &local;
-                const float scale = 0.2f / planar;
-                scaled->x *= scale;
-                scaled->y *= scale;
-            } else {
-                local.x = 0.0f;
-                local.y = 0.2f;
-            }
-            work.extraMotionMask |= 0x200U;
-        } else {
-            work.extraMotionMask &= 0xfcffU;
-        }
-    }
-    if (work.sequenceFlags & MSF_LimitConstraintStep) {
-        std::uint16_t angle;
-        step = limit / 5U + step;
-        if (step > limit)
-            step = limit;
-        if (mode == 2U) {
-            const float targetZ = target->z;
-            float targetPlanar;
-            targetPlanar = shenmue::NativeSqrt(target->x * target->x + target->y * target->y);
-            if (work.motionFlags & 0x40000U)
-                angle = ComputeSignedVectorAngleVariant(&look, &local, &axis);
-            else
-                angle = ComputeSignedVectorAngle(&look, &local, &axis);
-            if (angle < step) {
-                if (0.00000011920929f > ramp)
-                    step = 0;
-                target->x = local.x;
-                target->y = local.y;
-                if (work.motionFlags & 0x40000U)
-                    target->z = shenmue::NativeSqrt(local.x * local.x + local.y * local.y) / targetPlanar * target->z;
-                else
-                    target->z = local.z;
-            } else {
-                matrix_stack::PushUnitMatrix();
-                Matrix4x4_ApplyAngleRotationToVector(axis, step);
-                Matrix4x4::Transform(look, *target);
-                PopCurrentMatrix(1);
-                if (work.motionFlags & 0x40000U)
-                    target->z = targetZ / targetPlanar * shenmue::NativeSqrt(target->x * target->x + target->y * target->y);
-            }
-        } else if (mode == 4U) {
-            angle = ComputeSignedVectorAngle(&look, target, &axis);
-            if (angle < step) {
-                if (0.00000011920929f > ramp)
-                    step = 0;
-                work.constraintStateBits &= ~(6U << (controller * 3));
-            } else {
-                matrix_stack::PushUnitMatrix();
-                Matrix4x4_ApplyAngleRotationToVector(axis, step);
-                Matrix4x4::Transform(look, *target);
-                PopCurrentMatrix(1);
-            }
-        }
-        work.constraintStepRate[controller] = static_cast<std::int32_t>(step) / 10430.378f;
-    } else {
-        work.constraintStepRate[controller] = 0.0f;
-        if (mode == 2U) {
-            target->x = local.x;
-            target->y = local.y;
-            target->z = local.z;
-        } else if (mode == 4U) {
-            work.constraintStateBits &= ~(6U << (controller * 3));
-        }
-    }
-    PopCurrentMatrix(1);
-}
-
-void cbEvaluateTargetPosOverride(void *parameters) {
-    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
-    Vector3 *output = target->output;
-    Vector4 *pva = target->pva;
-    MotionWork *work = g_activeMotionWork;
-    std::int32_t controller = *target->controller;
-    float blend = work->layerBlendAlpha[0];
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    float root[3], blended[3], difference[3], rest[3];
-    MotionRigChannel **rootChannels = reinterpret_cast<MotionWorkBindings *>(work)->targets[0].channels;
-    std::int32_t axis = 0;
-    root[axis] = blended[axis] = SampleMotionRigChannelAdvance(*rootChannels[axis]);
-    root[1] = blended[1] = 0.0f;
-    root[2] = blended[2] = SampleMotionRigChannelAdvance(*rootChannels[2]);
-    if (work->motionFlags & 2U) {
-        rest[0] = FrameRig(work).lowerBody.pelvisPva[0].w;
-        blended[0] = (1.0f - blend) * rest[0] + root[0] * blend;
-        rest[2] = FrameRig(work).lowerBody.pelvisPva[2].w;
-        blended[2] = (1.0f - blend) * rest[2] + root[2] * blend;
-    }
-    for (axis = 0; axis < 3; ++axis) {
-        difference[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]) - root[axis];
-        rest[axis] = pva[axis].w;
-        output->data()[axis] = (1.0f - blend) * rest[axis] + blend * difference[axis] + blended[axis];
-    }
-    if (!g_ikEnabled)
-        return;
-    if ((work->constraintStateBits >> (controller * 3)) & 7U)
-        ApplyConstraint(*work, output, controller);
-    if (target->callback) {
-        matrix_stack::Matrix4x4_Push();
-        Matrix4x4::TransformPoint(*output, *output);
-        target->callback(controller, output, work, target->user);
-        matrix_stack::InvertMatrix(0);
-        Matrix4x4::TransformPoint(*output, *output);
-        PopCurrentMatrix(1);
-    }
-}
-
-void Motionwork_PelvisOverride(void *parameters) {
-    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
-    Vector3 *output = target->output;
-    Vector4 *pva = target->pva;
-    MotionWork *work = g_activeMotionWork;
-    std::int32_t controller = *target->controller;
-    float sampled[3];
-    float rest[3];
-    float blend = work->layerBlendAlpha[0];
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    if (work->motionFlags & 2U) {
-        for (std::int32_t axis = 0; axis < 3; ++axis) {
-            sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
-            rest[axis] = pva[axis].w;
-            output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
-        }
-    } else {
-        output->x = SampleMotionRigChannelAdvance(*target->channels[0]);
-        sampled[1] = SampleMotionRigChannelAdvance(*target->channels[1]);
-        rest[1] = pva[1].w;
-        output->y = rest[1] * (1.0f - blend) + sampled[1] * blend;
-        output->z = SampleMotionRigChannelAdvance(*target->channels[2]);
-    }
-    if (!g_ikEnabled)
-        return;
-    if ((work->constraintStateBits >> (controller * 3)) & 7U)
-        ApplyConstraint(*work, output, controller);
-    if (target->callback) {
-        matrix_stack::Matrix4x4_Push();
-        Matrix4x4::TransformPoint(*output, *output);
-        target->callback(controller, output, work, target->user);
-        matrix_stack::InvertMatrix(0);
-        Matrix4x4::TransformPoint(*output, *output);
-        PopCurrentMatrix(1);
-    }
-}
-
-void cbEvaluateLookAtOverride(void *parameters) {
-    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
-    Vector3 *output = target->output;
-    Vector4 *pva = target->pva;
-    MotionWork *work = g_activeMotionWork;
-    std::int32_t controller = *target->controller;
-    float sampled[3];
-    float rest[3];
-    float blend;
-    if (controller > 4)
-        blend = work->layerBlendAlpha[0];
-    else
-        blend = work->layerBlendAlpha[controller];
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    for (std::int32_t axis = 0; axis < 3; ++axis) {
-        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
-        rest[axis] = pva[axis].w;
-        output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
-    }
-    if (!g_ikEnabled)
-        return;
-    if ((work->constraintStateBits >> (controller * 3)) & 7U)
-        EvaluateHeadLookAt(*work, output, controller);
-    if (target->callback) {
-        matrix_stack::Matrix4x4_Push();
-        Matrix4x4::TransformPoint(*output, *output);
-        target->callback(controller, output, work, target->user);
-        matrix_stack::InvertMatrix(0);
-        Matrix4x4::TransformPoint(*output, *output);
-        PopCurrentMatrix(1);
-    }
-}
-
-void Arm_TargetEffectorOverride(void *parameters) {
-    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
-    Vector3 *output = target->output;
-    Vector4 *pva = target->pva;
-    MotionWork *work = g_activeMotionWork;
-    std::int32_t controller = *target->controller;
-    float sampled[3];
-    float rest[3];
-    Vector3 world;
-    float blend;
-    if (controller > 4)
-        blend = work->layerBlendAlpha[0];
-    else
-        blend = work->layerBlendAlpha[controller];
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    for (std::int32_t axis = 0; axis < 3; ++axis) {
-        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
-        rest[axis] = pva[axis].w;
-        output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
-    }
-    if (!g_ikEnabled)
-        return;
-    if ((work->constraintStateBits >> (controller * 3)) & 7U) {
-        if (work->sequenceFlags & MSF_LookAt) {
-            if (controller == 3 && (*reinterpret_cast<const std::uint32_t *>(&work->locomotionMotionSet) & 0xa0U)) {
-                Matrix4x4::TransformPoint(*output, world);
-                if (work->locomotionMotionSet & 0x80U) {
-                    work->constraintBlendSource[controller].x = (world.x + work->constraintBlendSource[controller].x) * 0.5f;
-                    work->constraintBlendSource[controller].y = (world.y + work->constraintBlendSource[controller].y) * 0.5f;
-                    work->constraintBlendSource[controller].z = (world.z + work->constraintBlendSource[controller].z) * 0.5f;
-                }
-            }
-            if (controller == 4 && (*reinterpret_cast<const std::uint32_t *>(&work->locomotionMotionSet) & 0x140U)) {
-                Matrix4x4::TransformPoint(*output, world);
-                if (work->locomotionMotionSet & 0x100U) {
-                    work->constraintBlendSource[controller].x = (world.x + work->constraintBlendSource[controller].x) * 0.5f;
-                    work->constraintBlendSource[controller].y = (world.y + work->constraintBlendSource[controller].y) * 0.5f;
-                    work->constraintBlendSource[controller].z = (world.z + work->constraintBlendSource[controller].z) * 0.5f;
-                }
-            }
-        }
-        ApplyConstraint(*work, output, controller);
-    }
-    if (target->callback) {
-        matrix_stack::Matrix4x4_Push();
-        Matrix4x4::TransformPoint(*output, *output);
-        target->callback(controller, output, work, target->user);
-        matrix_stack::InvertMatrix(0);
-        Matrix4x4::TransformPoint(*output, *output);
-        PopCurrentMatrix(1);
-    }
-}
-
-void Motionwork_ChestIKEffectorOverride(void *parameters) {
-    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
-    Vector3 *output = target->output;
-    Vector4 *pva = target->pva;
-    MotionWork *work = g_activeMotionWork;
-    std::int32_t controller = *target->controller;
-    float sampled[3];
-    float rest[3];
-    Vector3 anchor;
-    Vector3 effector;
-    Vector3 local;
-    float blend;
-    if (controller > 4)
-        blend = work->layerBlendAlpha[0];
-    else
-        blend = work->layerBlendAlpha[controller];
-    if (g_motionInitFlags & motionInitBaking)
-        blend = 1.0f;
-    for (std::int32_t axis = 0; axis < 3; ++axis) {
-        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
-        rest[axis] = pva[axis].w;
-        output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
-    }
-    if (!g_ikEnabled)
-        return;
-    if ((work->constraintStateBits >> (controller * 3)) & 7U) {
-        ApplyConstraint(*work, output, controller);
-    } else if (work->sequenceFlags & MSF_LookAt) {
-        Matrix4x4::Transform(*output, effector);
-        const float length = Vector3::CalcMagnitude(effector);
-        if (0.0f > output->x) {
-            anchor.x = output->x;
-            anchor.y = length;
-            anchor.z = 0.0f;
-        } else {
-            anchor.x = 0.0f;
-            anchor.y = length;
-            anchor.z = 0.0f;
-        }
-        Matrix4x4::Transform(anchor, anchor);
-        float scale = work->extraBlendScale;
-        if ((work->locomotionMotionSet & 8U) && work->transitionState != 3U) {
-            Matrix4x4::TransformPoint(*output, local);
-            if (*reinterpret_cast<const std::uint32_t *>(&work->locomotionMotionSet) & 0x2a0000U) {
-                if (work->extraBlendTime > 0.69999999f)
-                    scale = scale * 0.30000001f + scale * 0.69999999f * (1.0f - work->extraBlendTime) / 0.30000001f;
-                work->extraBlendTime = work->extraBlendTime + scale;
-            } else if (!(*reinterpret_cast<const std::uint32_t *>(&work->locomotionMotionSet) & 0x3f0000U)) {
-                if (0.30000001f > work->extraBlendTime)
-                    scale = scale * 0.69999999f * work->extraBlendTime / 0.30000001f + scale * 0.30000001f;
-                work->extraBlendTime = work->extraBlendTime - scale;
-            }
-        } else {
-            if (0.30000001f > work->extraBlendTime)
-                scale = scale * 0.69999999f * work->extraBlendTime / 0.30000001f + scale * 0.30000001f;
-            work->extraBlendTime = work->extraBlendTime - scale;
-        }
-        if (work->extraBlendTime > 1.0f)
-            work->extraBlendTime = 1.0f;
-        else if (0.0f > work->extraBlendTime)
-            work->extraBlendTime = 0.0f;
-        const float time = work->extraBlendTime;
-        effector.x = time * anchor.x + (1.0f - time) * effector.x;
-        effector.y = time * anchor.y + (1.0f - time) * effector.y;
-        effector.z = time * anchor.z + (1.0f - time) * effector.z;
-        matrix_stack::Matrix4x4_Push();
-        matrix_stack::InvertMatrix(0);
-        Matrix4x4::Transform(effector, *output);
-        PopCurrentMatrix(1);
-    }
-    if (target->callback) {
-        matrix_stack::Matrix4x4_Push();
-        Matrix4x4::TransformPoint(*output, *output);
-        target->callback(controller, output, work, target->user);
-        matrix_stack::InvertMatrix(0);
-        Matrix4x4::TransformPoint(*output, *output);
-        PopCurrentMatrix(1);
-    }
-}
-
-void mtwkCopyRigFlags(
-    MotionWork *work, MotionRigClock **lowerBody, MotionRigClock **chest, MotionRigClock **head, MotionRigClock **rightArm, MotionRigClock **leftArm) {
-    if (lowerBody)
-        *lowerBody = &FrameRig(work).lowerBody.clock;
-    if (chest)
-        *chest = &FrameRig(work).chest.clock;
-    if (head)
-        *head = &FrameRig(work).head.clock;
-    if (rightArm)
-        *rightArm = &FrameRig(work).rightArm.clock;
-    if (leftArm)
-        *leftArm = &FrameRig(work).leftArm.clock;
-}
-
 float ClampMotionTimePair(MotionTimePair *pair, float split, float ticks, float maximum);
 
-float mtwkTimePairClampAndPropagate(MotionWork *work, float split, float ticks, float maximum, MotionRegion region) {
-    const float current = ClampMotionTimePair(&g_motionRegionClocks[region]->current, split, ticks, maximum);
-    switch (region) {
-    case 0:
-        if (split >= 0.0f)
-            FrameRig(work).lowerBody.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).lowerBody.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    case 1:
-        if (split >= 0.0f)
-            FrameRig(work).chest.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).chest.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    case 2:
-        if (split >= 0.0f)
-            FrameRig(work).head.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).head.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    case 3:
-        if (split >= 0.0f)
-            FrameRig(work).rightArm.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).rightArm.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    case 4:
-        if (split >= 0.0f)
-            FrameRig(work).leftArm.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).leftArm.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    }
-    return current;
-}
+std::int32_t MOTN_IsEndlessMotion(std::uint16_t animation);
 
-void mtwkAssignStaticDataForBodyRegion(MotionWork *work, float split, float ticks, float maximum, MotionRegion region) {
-    if (split > 0.0f)
-        g_motionRegionClocks[region]->current.splitTimeFrames = 0.0f;
-    if (ticks > 0.0f)
-        g_motionRegionClocks[region]->current.ticksTime = 0.0f;
-    if (maximum > 0.0f) {
-        g_motionRegionClocks[region]->current.maxTime = static_cast<float>(static_cast<std::int32_t>(GetMotionFrameCount(work->currentMotionId[region]) - 1));
-        if (work->regionFlags[region] & MRF_ExcludeEndFrame)
-            g_motionRegionClocks[region]->current.maxTime -= 0.001f;
-    }
-    switch (region) {
-    case 0:
-        if (split >= 0.0f)
-            FrameRig(work).lowerBody.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).lowerBody.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    case 1:
-        if (split >= 0.0f)
-            FrameRig(work).chest.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).chest.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    case 2:
-        if (split >= 0.0f)
-            FrameRig(work).head.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).head.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    case 3:
-        if (split >= 0.0f)
-            FrameRig(work).rightArm.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).rightArm.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    case 4:
-        if (split >= 0.0f)
-            FrameRig(work).leftArm.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
-        if (maximum >= 0.0f)
-            FrameRig(work).leftArm.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
-        break;
-    }
+// @verified - d
+void mtwkSetActive(MotionWork *work) {
+    g_activeMotionWork = work;
 }
 
 bool Rig_SetupMotionGraph(IKRig &rig, const MotionStreamContext *context, float time, std::uint32_t flags, std::uint32_t region,
@@ -1155,46 +261,741 @@ static std::uint32_t ComputeSignedVectorAngleVariant(const Vector3 *first, const
     return dc::sdk::ArcTan2Fixed(crossLength / (fromLength * toLength), dot / (fromLength * toLength));
 }
 
-void mtwkRigRunOverrideBlendPass(MotionWork *work) {
-    std::int32_t region;
-    for (region = 0; region < 5; ++region) {
-        if ((work->regionFlags[region] & MRF_Transition) && work->currentRootMode != 0 && work->currentRootMode != 2) {
-            work->overrideBlendTime = -1.0f;
-            return;
+// @verified - d
+void mtwkTransformWithoutIKEnabled(MotionWork *work, Vector3 *foot, Vector3 *pelvis) {
+    IKRig &rig = reinterpret_cast<MotionWorkBindings *>(work)->rig;
+    g_ikEnabled = 0;
+    static_cast<MotionTargetParameters *>(rig.lowerBody.rightFoot.callback.parameters)->output = foot;
+    rig.lowerBody.rightFoot.callback.evaluate(rig.lowerBody.rightFoot.callback.parameters);
+    Matrix4x4::TransformPoint(*foot, *foot);
+    static_cast<MotionTargetParameters *>(rig.lowerBody.pelvisPositionCallback.parameters)->output = pelvis;
+    rig.lowerBody.pelvisPositionCallback.evaluate(rig.lowerBody.pelvisPositionCallback.parameters);
+    Matrix4x4::TransformPoint(*pelvis, *pelvis);
+    g_ikEnabled = 1;
+}
+
+void ApplyConstraint(MotionWork &work, Vector3 *position, std::uint32_t controller) {
+    Vector3 bone;
+    Vector3 delta;
+    Vector3 source = {};
+    Vector3 *blendSource = &work.constraintBlendSource[controller];
+    float step = work.constraintStepLimit[controller];
+    std::uint16_t mode = 6U & (work.constraintStateBits >> (3U * controller));
+    matrix_stack::Matrix4x4_Push();
+    matrix_stack::InvertMatrix(0);
+    Matrix4x4::TransformPoint(*blendSource, source);
+    if (mode == 2U) {
+        if (work.sequenceFlags & MSF_LimitConstraintStep) {
+            mtwkGetControllerTargetPosition(&work, controller, bone);
+            Matrix4x4::TransformPoint(bone, bone);
+            delta.x = source.x - bone.x;
+            delta.y = source.y - bone.y;
+            delta.z = source.z - bone.z;
+            float distance = Vector3::CalcMagnitude(delta);
+            if (step > distance) {
+                position->x = source.x;
+                position->y = source.y;
+                position->z = source.z;
+            } else {
+                float fraction = step / distance;
+                position->x = bone.x + fraction * delta.x;
+                position->y = bone.y + fraction * delta.y;
+                position->z = bone.z + fraction * delta.z;
+            }
+        } else {
+            position->x = source.x;
+            position->y = source.y;
+            position->z = source.z;
+        }
+        work.constraintBlendTotalFrames[controller] = 0;
+    } else if (mode == 4U) {
+        if (work.sequenceFlags & MSF_LimitConstraintStep) {
+            if (work.constraintBlendTotalFrames[controller] == 0) {
+                mtwkGetControllerTargetPosition(&work, controller, bone);
+                blendSource->x = bone.x;
+                blendSource->y = bone.y;
+                blendSource->z = bone.z;
+                Matrix4x4::TransformPoint(*blendSource, source);
+                Matrix4x4::TransformPoint(bone, bone);
+                delta.x = position->x - bone.x;
+                delta.y = position->y - bone.y;
+                delta.z = position->z - bone.z;
+                work.constraintBlendRemainingFrames[controller] = work.constraintBlendTotalFrames[controller] =
+                    static_cast<std::uint32_t>(Vector3::CalcMagnitude(delta) / step) + 1U;
+            }
+            if (--work.constraintBlendRemainingFrames[controller] == 0) {
+                work.constraintStateBits &= ~(6U << (3U * controller));
+                work.constraintBlendTotalFrames[controller] = 0;
+            } else {
+                float amount =
+                    static_cast<float>(work.constraintBlendRemainingFrames[controller]) / static_cast<float>(work.constraintBlendTotalFrames[controller]);
+                position->x = (1.0f - amount) * position->x + amount * source.x;
+                position->y = (1.0f - amount) * position->y + amount * source.y;
+                position->z = (1.0f - amount) * position->z + amount * source.z;
+            }
+        } else {
+            work.constraintStateBits &= ~(6U << (3U * controller));
+            work.constraintBlendTotalFrames[controller] = 0;
         }
     }
-    for (region = 0; region < 5; ++region) {
-        if (work->regionFlags[region] & MRF_Independent)
-            continue;
-        const std::int32_t sourceRig = static_cast<std::int8_t>(MOTN_GetDataForAnimId(work->currentMotionId[region])->flags);
-        const float scale = mtwkGetScaleFactorFor(FrameRig(work).boneId, sourceRig, region > 3 ? 3 : region);
-        if (work->regionFlags[region] & MRF_Mirrored)
-            g_motionInitFlags = motionInitMirror;
+    PopCurrentMatrix(1);
+}
+
+void Arm_TargetEffectorOverride(void *parameters) {
+    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
+    Vector3 *output = target->output;
+    Vector4 *pva = target->pva;
+    MotionWork *work = g_activeMotionWork;
+    std::int32_t controller = *target->controller;
+    float sampled[3];
+    float rest[3];
+    Vector3 world;
+    float blend;
+    if (controller > 4)
+        blend = work->layerBlendAlpha[0];
+    else
+        blend = work->layerBlendAlpha[controller];
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    for (std::int32_t axis = 0; axis < 3; ++axis) {
+        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+        rest[axis] = pva[axis].w;
+        output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
+    }
+    if (!g_ikEnabled)
+        return;
+    if ((work->constraintStateBits >> (controller * 3)) & 7U) {
+        if (work->sequenceFlags & MSF_LookAt) {
+            if (controller == 3 && (*reinterpret_cast<const std::uint32_t *>(&work->locomotionMotionSet) & 0xa0U)) {
+                Matrix4x4::TransformPoint(*output, world);
+                if (work->locomotionMotionSet & 0x80U) {
+                    work->constraintBlendSource[controller].x = (world.x + work->constraintBlendSource[controller].x) * 0.5f;
+                    work->constraintBlendSource[controller].y = (world.y + work->constraintBlendSource[controller].y) * 0.5f;
+                    work->constraintBlendSource[controller].z = (world.z + work->constraintBlendSource[controller].z) * 0.5f;
+                }
+            }
+            if (controller == 4 && (*reinterpret_cast<const std::uint32_t *>(&work->locomotionMotionSet) & 0x140U)) {
+                Matrix4x4::TransformPoint(*output, world);
+                if (work->locomotionMotionSet & 0x100U) {
+                    work->constraintBlendSource[controller].x = (world.x + work->constraintBlendSource[controller].x) * 0.5f;
+                    work->constraintBlendSource[controller].y = (world.y + work->constraintBlendSource[controller].y) * 0.5f;
+                    work->constraintBlendSource[controller].z = (world.z + work->constraintBlendSource[controller].z) * 0.5f;
+                }
+            }
+        }
+        ApplyConstraint(*work, output, controller);
+    }
+    if (target->callback) {
+        matrix_stack::Matrix4x4_Push();
+        Matrix4x4::TransformPoint(*output, *output);
+        target->callback(controller, output, work, target->user);
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(*output, *output);
+        PopCurrentMatrix(1);
+    }
+}
+
+void Motionwork_PelvisOverride(void *parameters) {
+    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
+    Vector3 *output = target->output;
+    Vector4 *pva = target->pva;
+    MotionWork *work = g_activeMotionWork;
+    std::int32_t controller = *target->controller;
+    float sampled[3];
+    float rest[3];
+    float blend = work->layerBlendAlpha[0];
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    if (work->motionFlags & 2U) {
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
+            sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+            rest[axis] = pva[axis].w;
+            output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
+        }
+    } else {
+        output->x = SampleMotionRigChannelAdvance(*target->channels[0]);
+        sampled[1] = SampleMotionRigChannelAdvance(*target->channels[1]);
+        rest[1] = pva[1].w;
+        output->y = rest[1] * (1.0f - blend) + sampled[1] * blend;
+        output->z = SampleMotionRigChannelAdvance(*target->channels[2]);
+    }
+    if (!g_ikEnabled)
+        return;
+    if ((work->constraintStateBits >> (controller * 3)) & 7U)
+        ApplyConstraint(*work, output, controller);
+    if (target->callback) {
+        matrix_stack::Matrix4x4_Push();
+        Matrix4x4::TransformPoint(*output, *output);
+        target->callback(controller, output, work, target->user);
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(*output, *output);
+        PopCurrentMatrix(1);
+    }
+}
+
+void cbEvaluateTargetPosOverride(void *parameters) {
+    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
+    Vector3 *output = target->output;
+    Vector4 *pva = target->pva;
+    MotionWork *work = g_activeMotionWork;
+    std::int32_t controller = *target->controller;
+    float blend = work->layerBlendAlpha[0];
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    float root[3], blended[3], difference[3], rest[3];
+    MotionRigChannel **rootChannels = reinterpret_cast<MotionWorkBindings *>(work)->targets[0].channels;
+    std::int32_t axis = 0;
+    root[axis] = blended[axis] = SampleMotionRigChannelAdvance(*rootChannels[axis]);
+    root[1] = blended[1] = 0.0f;
+    root[2] = blended[2] = SampleMotionRigChannelAdvance(*rootChannels[2]);
+    if (work->motionFlags & 2U) {
+        rest[0] = FrameRig(work).lowerBody.pelvisPva[0].w;
+        blended[0] = (1.0f - blend) * rest[0] + root[0] * blend;
+        rest[2] = FrameRig(work).lowerBody.pelvisPva[2].w;
+        blended[2] = (1.0f - blend) * rest[2] + root[2] * blend;
+    }
+    for (axis = 0; axis < 3; ++axis) {
+        difference[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]) - root[axis];
+        rest[axis] = pva[axis].w;
+        output->data()[axis] = (1.0f - blend) * rest[axis] + blend * difference[axis] + blended[axis];
+    }
+    if (!g_ikEnabled)
+        return;
+    if ((work->constraintStateBits >> (controller * 3)) & 7U)
+        ApplyConstraint(*work, output, controller);
+    if (target->callback) {
+        matrix_stack::Matrix4x4_Push();
+        Matrix4x4::TransformPoint(*output, *output);
+        target->callback(controller, output, work, target->user);
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(*output, *output);
+        PopCurrentMatrix(1);
+    }
+}
+
+void EvaluateHeadLookAt(MotionWork &work, Vector3 *target, std::uint32_t controller) {
+    Vector3 look;
+    Vector3 local = {0.0f, 0.0f, 0.0f};
+    Matrix4x4 current;
+    Vector3 axis;
+    matrix_stack::GetMatrix(&current);
+    std::uint16_t mode;
+    std::uint16_t limit;
+    std::uint16_t step;
+    Vector3 *source = &work.constraintBlendSource[controller];
+    limit = static_cast<std::uint16_t>(work.constraintStepLimit[controller] * 10430.378f);
+    step = static_cast<std::uint16_t>(work.constraintStepRate[controller] * 10430.378f);
+    mode = (work.constraintStateBits >> (controller * 3)) & 6U;
+    const float ramp = work.pelvisYawRamp;
+    matrix_stack::Matrix4x4_Push();
+    matrix_stack::InvertMatrix(0);
+    Matrix4x4::TransformPoint(*source, local);
+    look.x = FrameRig(&work).head.lookTarget.x;
+    look.y = FrameRig(&work).head.lookTarget.y;
+    look.z = FrameRig(&work).head.lookTarget.z;
+    if (work.motionFlags & 0x40U) {
+        work.extraMotionMask = 0;
+        if (local.x > 0.0f) {
+            if (local.y < work.retainedCollisionValues[0] * local.x) {
+                work.lookAtYawStep = dc::sdk::ArcTan2Fixed(-local.x, local.y);
+                work.lookAtYawStep += dc::sdk::ArcTanFixed(work.retainedCollisionValues[0]);
+                local.y = work.retainedCollisionValues[0] * local.x;
+                work.extraMotionMask |= 2U;
+            } else if (local.y < work.extraMotionPosition.x * local.x) {
+                work.extraMotionMask |= 1U;
+            }
+        } else {
+            if (local.y < -(work.retainedCollisionValues[0] * local.x)) {
+                work.lookAtYawStep = dc::sdk::ArcTan2Fixed(-local.x, local.y);
+                work.lookAtYawStep -= dc::sdk::ArcTanFixed(work.retainedCollisionValues[0]);
+                local.y = -work.retainedCollisionValues[0] * local.x;
+                work.extraMotionMask |= 8U;
+            } else if (local.y < -(work.extraMotionPosition.x * local.x)) {
+                work.extraMotionMask |= 4U;
+            }
+        }
+        float planar;
+        planar = shenmue::NativeSqrt(local.x * local.x + local.y * local.y);
+        if (local.z > 0.0f) {
+            if (local.z * work.retainedCollisionValues[1] > planar) {
+                if (work.retainedCollisionValues[1] > 0.0f)
+                    local.z = planar / work.retainedCollisionValues[1];
+                work.extraMotionMask |= 0x20U;
+            } else if (work.extraMotionPosition.y * local.z > planar) {
+                work.extraMotionMask |= 0x10U;
+            }
+        } else {
+            if (work.retainedCollisionValues[2] * local.z > planar) {
+                if (0.0f > work.retainedCollisionValues[2])
+                    local.z = planar / work.retainedCollisionValues[2];
+                work.extraMotionMask |= 0x80U;
+            } else if (work.extraMotionPosition.z * local.z > planar) {
+                work.extraMotionMask |= 0x40U;
+            }
+        }
+        if (0.2f > planar) {
+            if (planar > 0.00000011920929f) {
+                Vector3 *scaled = &local;
+                const float scale = 0.2f / planar;
+                scaled->x *= scale;
+                scaled->y *= scale;
+            } else {
+                local.x = 0.0f;
+                local.y = 0.2f;
+            }
+            work.extraMotionMask |= 0x200U;
+        } else {
+            work.extraMotionMask &= 0xfcffU;
+        }
+    }
+    if (work.sequenceFlags & MSF_LimitConstraintStep) {
+        std::uint16_t angle;
+        step = limit / 5U + step;
+        if (step > limit)
+            step = limit;
+        if (mode == 2U) {
+            const float targetZ = target->z;
+            float targetPlanar;
+            targetPlanar = shenmue::NativeSqrt(target->x * target->x + target->y * target->y);
+            if (work.motionFlags & 0x40000U)
+                angle = ComputeSignedVectorAngleVariant(&look, &local, &axis);
+            else
+                angle = ComputeSignedVectorAngle(&look, &local, &axis);
+            if (angle < step) {
+                if (0.00000011920929f > ramp)
+                    step = 0;
+                target->x = local.x;
+                target->y = local.y;
+                if (work.motionFlags & 0x40000U)
+                    target->z = shenmue::NativeSqrt(local.x * local.x + local.y * local.y) / targetPlanar * target->z;
+                else
+                    target->z = local.z;
+            } else {
+                matrix_stack::PushUnitMatrix();
+                Matrix4x4_ApplyAngleRotationToVector(axis, step);
+                Matrix4x4::Transform(look, *target);
+                PopCurrentMatrix(1);
+                if (work.motionFlags & 0x40000U)
+                    target->z = targetZ / targetPlanar * shenmue::NativeSqrt(target->x * target->x + target->y * target->y);
+            }
+        } else if (mode == 4U) {
+            angle = ComputeSignedVectorAngle(&look, target, &axis);
+            if (angle < step) {
+                if (0.00000011920929f > ramp)
+                    step = 0;
+                work.constraintStateBits &= ~(6U << (controller * 3));
+            } else {
+                matrix_stack::PushUnitMatrix();
+                Matrix4x4_ApplyAngleRotationToVector(axis, step);
+                Matrix4x4::Transform(look, *target);
+                PopCurrentMatrix(1);
+            }
+        }
+        work.constraintStepRate[controller] = static_cast<std::int32_t>(step) / 10430.378f;
+    } else {
+        work.constraintStepRate[controller] = 0.0f;
+        if (mode == 2U) {
+            target->x = local.x;
+            target->y = local.y;
+            target->z = local.z;
+        } else if (mode == 4U) {
+            work.constraintStateBits &= ~(6U << (controller * 3));
+        }
+    }
+    PopCurrentMatrix(1);
+}
+
+void cbEvaluateLookAtOverride(void *parameters) {
+    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
+    Vector3 *output = target->output;
+    Vector4 *pva = target->pva;
+    MotionWork *work = g_activeMotionWork;
+    std::int32_t controller = *target->controller;
+    float sampled[3];
+    float rest[3];
+    float blend;
+    if (controller > 4)
+        blend = work->layerBlendAlpha[0];
+    else
+        blend = work->layerBlendAlpha[controller];
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    for (std::int32_t axis = 0; axis < 3; ++axis) {
+        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+        rest[axis] = pva[axis].w;
+        output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
+    }
+    if (!g_ikEnabled)
+        return;
+    if ((work->constraintStateBits >> (controller * 3)) & 7U)
+        EvaluateHeadLookAt(*work, output, controller);
+    if (target->callback) {
+        matrix_stack::Matrix4x4_Push();
+        Matrix4x4::TransformPoint(*output, *output);
+        target->callback(controller, output, work, target->user);
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(*output, *output);
+        PopCurrentMatrix(1);
+    }
+}
+
+void Motionwork_ChestIKEffectorOverride(void *parameters) {
+    MotionTargetParameters *target = static_cast<MotionTargetParameters *>(parameters);
+    Vector3 *output = target->output;
+    Vector4 *pva = target->pva;
+    MotionWork *work = g_activeMotionWork;
+    std::int32_t controller = *target->controller;
+    float sampled[3];
+    float rest[3];
+    Vector3 anchor;
+    Vector3 effector;
+    Vector3 local;
+    float blend;
+    if (controller > 4)
+        blend = work->layerBlendAlpha[0];
+    else
+        blend = work->layerBlendAlpha[controller];
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    for (std::int32_t axis = 0; axis < 3; ++axis) {
+        sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+        rest[axis] = pva[axis].w;
+        output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
+    }
+    if (!g_ikEnabled)
+        return;
+    if ((work->constraintStateBits >> (controller * 3)) & 7U) {
+        ApplyConstraint(*work, output, controller);
+    } else if (work->sequenceFlags & MSF_LookAt) {
+        Matrix4x4::Transform(*output, effector);
+        const float length = Vector3::CalcMagnitude(effector);
+        if (0.0f > output->x) {
+            anchor.x = output->x;
+            anchor.y = length;
+            anchor.z = 0.0f;
+        } else {
+            anchor.x = 0.0f;
+            anchor.y = length;
+            anchor.z = 0.0f;
+        }
+        Matrix4x4::Transform(anchor, anchor);
+        float scale = work->extraBlendScale;
+        if ((work->locomotionMotionSet & 8U) && work->transitionState != 3U) {
+            Matrix4x4::TransformPoint(*output, local);
+            if (*reinterpret_cast<const std::uint32_t *>(&work->locomotionMotionSet) & 0x2a0000U) {
+                if (work->extraBlendTime > 0.69999999f)
+                    scale = scale * 0.30000001f + scale * 0.69999999f * (1.0f - work->extraBlendTime) / 0.30000001f;
+                work->extraBlendTime = work->extraBlendTime + scale;
+            } else if (!(*reinterpret_cast<const std::uint32_t *>(&work->locomotionMotionSet) & 0x3f0000U)) {
+                if (0.30000001f > work->extraBlendTime)
+                    scale = scale * 0.69999999f * work->extraBlendTime / 0.30000001f + scale * 0.30000001f;
+                work->extraBlendTime = work->extraBlendTime - scale;
+            }
+        } else {
+            if (0.30000001f > work->extraBlendTime)
+                scale = scale * 0.69999999f * work->extraBlendTime / 0.30000001f + scale * 0.30000001f;
+            work->extraBlendTime = work->extraBlendTime - scale;
+        }
+        if (work->extraBlendTime > 1.0f)
+            work->extraBlendTime = 1.0f;
+        else if (0.0f > work->extraBlendTime)
+            work->extraBlendTime = 0.0f;
+        const float time = work->extraBlendTime;
+        effector.x = time * anchor.x + (1.0f - time) * effector.x;
+        effector.y = time * anchor.y + (1.0f - time) * effector.y;
+        effector.z = time * anchor.z + (1.0f - time) * effector.z;
+        matrix_stack::Matrix4x4_Push();
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::Transform(effector, *output);
+        PopCurrentMatrix(1);
+    }
+    if (target->callback) {
+        matrix_stack::Matrix4x4_Push();
+        Matrix4x4::TransformPoint(*output, *output);
+        target->callback(controller, output, work, target->user);
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(*output, *output);
+        PopCurrentMatrix(1);
+    }
+}
+
+void ApplyChannelRotZYX_WithIKBlend(void *parameters) {
+    MotionRotationParameters *rotation = static_cast<MotionRotationParameters *>(parameters);
+    MotionWork *work = g_activeMotionWork;
+    float blend = *rotation->blendAlpha;
+    MotionRotationBasis *rotationBasis = rotation->basis;
+    std::uint32_t poseMode;
+    if (g_ikEnabled)
+        poseMode = FrameRig(work).head.poseMode;
+    else
+        poseMode = g_motionPoseMode;
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    const float lookBlend = work->lookAtBlendTime;
+    if (g_ikEnabled && lookBlend > 0.0f)
+        matrix_stack::PushUnitMatrix();
+    if (std::fabs(blend - 1.0f) > 0.00000011920929f) {
+        cbEvaluateTargetRotOverride(rotation);
+    } else {
+        switch (poseMode) {
+        case MP_FromChannels:
+            Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[0]) * 57.29578f * 182.04443f));
+            Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[1]) * 57.29578f * 182.04443f));
+            Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[2]) * 57.29578f * 182.04443f));
+            break;
+        case MP_FromAxisAngle:
+            AxisAngleToBasisSlerp(*rotationBasis);
+            break;
+        }
+    }
+    if (g_ikEnabled && lookBlend > 0.0f) {
+        Matrix4x4 transform;
+        MotionRotationBasis basis;
+        matrix_stack::GetMatrix(&transform);
+        PopCurrentMatrix(1);
+        basis.sourceAxis.x = transform.rows[0].x;
+        basis.sourceAxis.y = transform.rows[1].x;
+        basis.sourceAxis.z = transform.rows[2].x;
+        basis.sourceTangent.x = transform.rows[0].y;
+        basis.sourceTangent.y = transform.rows[1].y;
+        basis.sourceTangent.z = transform.rows[2].y;
+        if (FrameRig(work).useOverride == 0) {
+            basis.targetAxis.x = 0.0f;
+            basis.targetAxis.y = 0.0f;
+            basis.targetAxis.z = 1.0f;
+            basis.targetTangent.x = 0.0f;
+            basis.targetTangent.y = -1.0f;
+            basis.targetTangent.z = 0.0f;
+        } else {
+            basis.targetAxis.x = 0.0f;
+            basis.targetAxis.y = 0.70710677f;
+            basis.targetAxis.z = 0.70710677f;
+            basis.targetTangent.x = 0.0f;
+            basis.targetTangent.y = -0.70710677f;
+            basis.targetTangent.z = 0.70710677f;
+        }
+        const float saved = g_motionCurrentAnimTime;
+        g_motionCurrentAnimTime = g_motionMaximumAnimTime * lookBlend;
+        AxisAngleToBasisSlerp(basis);
+        g_motionCurrentAnimTime = saved;
+    }
+}
+
+void cbEvaluateChestOverride(void *parameters) {
+    MotionRotationParameters *rotation = static_cast<MotionRotationParameters *>(parameters);
+    MotionWork *work = g_activeMotionWork;
+    float blend = *rotation->blendAlpha;
+    MotionRotationBasis *basis = rotation->basis;
+    std::uint32_t poseMode;
+    if (g_ikEnabled)
+        poseMode = FrameRig(work).chest.poseMode;
+    else
+        poseMode = g_motionPoseMode;
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    const float chestBlend = work->chestBlendScale;
+    if (g_ikEnabled && chestBlend > 0.0f) {
+        Matrix4x4 root;
+        Matrix4x4 pelvis;
+        Vector3 rootAxis;
+        Vector3 pelvisAxis;
+        Vector3 axis;
+        matrix_stack::GetMatrix(&root);
+        PopCurrentMatrix(1);
+        matrix_stack::GetMatrix(&pelvis);
+        rootAxis.x = root.rows[1].x;
+        rootAxis.y = root.rows[1].y;
+        rootAxis.z = root.rows[1].z;
+        pelvisAxis.x = pelvis.rows[1].x;
+        pelvisAxis.y = pelvis.rows[1].y;
+        pelvisAxis.z = pelvis.rows[1].z;
+        const float crossLength = am2Vector3CrossLength(&rootAxis, &pelvisAxis);
+        const float dot = am2Vector3Dot(&rootAxis, &pelvisAxis);
+        am2Vector3Cross(&rootAxis, &pelvisAxis, &axis);
+        std::int32_t angle;
+        if (0.00000011920929f > Vector3::CalcMagnitude(axis))
+            angle = 0;
         else
-            g_motionInitFlags = 0;
-        char evaluated = 0;
-        switch (region) {
-        case 0:
-            evaluated = EvaluateBase(FrameRig(work).lowerBody, sourceRig, scale, work->overrideBlendTime);
+            angle = static_cast<std::int32_t>(static_cast<float>(static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(crossLength, dot))) * chestBlend);
+        if (angle) {
+            matrix_stack::LoadMatrix(&root);
+            matrix_stack::InvertMatrix(0);
+            Matrix4x4::Transform(axis, axis);
+        }
+        matrix_stack::Matrix4x4_Push(&root);
+        if (angle)
+            Matrix4x4_ApplyAngleRotationToVector(axis, angle);
+    }
+    if (std::fabs(blend - 1.0f) > 0.00000011920929f) {
+        cbEvaluateTargetRotOverride(rotation);
+    } else {
+        switch (poseMode) {
+        case MP_FromChannels:
+            Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[0]) * 57.29578f * 182.04443f));
+            Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[1]) * 57.29578f * 182.04443f));
+            Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[2]) * 57.29578f * 182.04443f));
             break;
-        case 1:
-            evaluated = EvaluateChestBlend(FrameRig(work).chest, sourceRig, scale, work->overrideBlendTime);
-            break;
-        case 2:
-            evaluated = EvaluateHead(FrameRig(work).head, sourceRig, scale, work->overrideBlendTime);
-            break;
-        case 3:
-            evaluated = EvaluateArm(FrameRig(work).rightArm, sourceRig, scale, work->overrideBlendTime);
-            break;
-        case 4:
-            evaluated = EvaluateArm(FrameRig(work).leftArm, sourceRig, scale, work->overrideBlendTime);
+        case MP_FromAxisAngle:
+            AxisAngleToBasisSlerp(*basis);
             break;
         }
-        if (evaluated)
-            mtwkRigEvaluateControllers(work, 0, 0.0f, 0.0f, motionInitChannels, static_cast<MotionRegion>(region));
     }
-    TranslatePelvisFromChannels(FrameRig(work).lowerBody, MI_Hermite);
-    work->overrideBlendTime = -1.0f;
+}
+
+void ApplyRotY_ThenCopyOrRotZYX(void *parameters) {
+    MotionRotationParameters *rotation = static_cast<MotionRotationParameters *>(parameters);
+    MotionWork *work = g_activeMotionWork;
+    float blend = *rotation->blendAlpha;
+    MotionRotationBasis *basis = rotation->basis;
+    std::uint32_t poseMode;
+    if (g_ikEnabled)
+        poseMode = FrameRig(work).lowerBody.poseMode;
+    else
+        poseMode = g_motionPoseMode;
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    if (g_ikEnabled && work->pelvisYawCurrent != 0)
+        Matrix4x4::RotateAroundY_Wrapper(work->pelvisYawHalf);
+    if (std::fabs(blend - 1.0f) > 0.00000011920929f) {
+        cbEvaluateTargetRotOverride(rotation);
+    } else {
+        switch (poseMode) {
+        case MP_FromChannels:
+            Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[0]) * 57.29578f * 182.04443f));
+            Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[1]) * 57.29578f * 182.04443f));
+            Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[2]) * 57.29578f * 182.04443f));
+            break;
+        case MP_FromAxisAngle:
+            AxisAngleToBasisSlerp(*basis);
+            break;
+        }
+    }
+}
+
+void ApplyChannelRotZYX_WithIKXBias(void *parameters) {
+    MotionRotationParameters *rotation = static_cast<MotionRotationParameters *>(parameters);
+    MotionWork *work = g_activeMotionWork;
+    float blend = *rotation->blendAlpha;
+    MotionRotationBasis *basis = rotation->basis;
+    std::uint32_t poseMode;
+    if (g_ikEnabled)
+        poseMode = FrameRig(work).chest.poseMode;
+    else
+        poseMode = g_motionPoseMode;
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    if (std::fabs(blend - 1.0f) > 0.00000011920929f) {
+        cbEvaluateTargetRotOverride(rotation);
+    } else {
+        switch (poseMode) {
+        case MP_FromChannels:
+            Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[0]) * 57.29578f * 182.04443f));
+            Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[1]) * 57.29578f * 182.04443f));
+            Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation->channels[2]) * 57.29578f * 182.04443f));
+            break;
+        case MP_FromAxisAngle:
+            AxisAngleToBasisSlerp(*basis);
+            break;
+        }
+    }
+    if (g_ikEnabled && work->pelvisYawCurrent != 0)
+        Matrix4x4::RotateAroundX_Wrapper(work->pelvisYawCurrent - work->pelvisYawHalf);
+}
+
+void cbEvaluateTwoJointRotationOverride(void *parameters) {
+    MotionRotationParameters &rotation = *static_cast<MotionRotationParameters *>(parameters);
+    float blend = *rotation.blendAlpha;
+    MotionRotationBasis &basis = *rotation.basis;
+    Matrix4x4 transform;
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[0]) * 57.29578f * 182.04443f));
+    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[1]) * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&transform);
+    PopCurrentMatrix(1);
+    basis.targetAxis.x = transform.rows[0].x;
+    basis.targetAxis.y = transform.rows[1].x;
+    basis.targetAxis.z = transform.rows[2].x;
+    basis.targetTangent.x = transform.rows[0].y;
+    basis.targetTangent.y = transform.rows[1].y;
+    basis.targetTangent.z = transform.rows[2].y;
+    const float saved = g_motionCurrentAnimTime;
+    g_motionCurrentAnimTime = g_motionMaximumAnimTime * blend;
+    AxisAngleToBasisSlerp(basis);
+    g_motionCurrentAnimTime = saved;
+}
+
+void cbEvaluateXRotationOverride(void *parameters) {
+    MotionRotationParameters &rotation = *static_cast<MotionRotationParameters *>(parameters);
+    float blend = *rotation.blendAlpha;
+    MotionRotationBasis &basis = *rotation.basis;
+    Matrix4x4 transform;
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[0]) * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&transform);
+    PopCurrentMatrix(1);
+    basis.targetAxis.x = transform.rows[0].x;
+    basis.targetAxis.y = transform.rows[1].x;
+    basis.targetAxis.z = transform.rows[2].x;
+    basis.targetTangent.x = transform.rows[0].y;
+    basis.targetTangent.y = transform.rows[1].y;
+    basis.targetTangent.z = transform.rows[2].y;
+    const float saved = g_motionCurrentAnimTime;
+    g_motionCurrentAnimTime = g_motionMaximumAnimTime * blend;
+    AxisAngleToBasisSlerp(basis);
+    g_motionCurrentAnimTime = saved;
+}
+
+void cbEvaluateZYRotationOverride(void *parameters) {
+    MotionRotationParameters &rotation = *static_cast<MotionRotationParameters *>(parameters);
+    float blend = *rotation.blendAlpha;
+    MotionRotationBasis &basis = *rotation.basis;
+    Matrix4x4 transform;
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[1]) * 57.29578f * 182.04443f));
+    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[2]) * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&transform);
+    PopCurrentMatrix(1);
+    basis.targetAxis.x = transform.rows[0].x;
+    basis.targetAxis.y = transform.rows[1].x;
+    basis.targetAxis.z = transform.rows[2].x;
+    basis.targetTangent.x = transform.rows[0].y;
+    basis.targetTangent.y = transform.rows[1].y;
+    basis.targetTangent.z = transform.rows[2].y;
+    const float saved = g_motionCurrentAnimTime;
+    g_motionCurrentAnimTime = g_motionMaximumAnimTime * blend;
+    AxisAngleToBasisSlerp(basis);
+    g_motionCurrentAnimTime = saved;
+}
+
+void cbEvaluateTargetRotOverride(void *parameters) {
+    MotionRotationParameters &rotation = *static_cast<MotionRotationParameters *>(parameters);
+    float blend = *rotation.blendAlpha;
+    MotionRotationBasis &basis = *rotation.basis;
+    Matrix4x4 transform;
+    if (g_motionInitFlags & motionInitBaking)
+        blend = 1.0f;
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[0]) * 57.29578f * 182.04443f));
+    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[1]) * 57.29578f * 182.04443f));
+    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(SampleMotionRigChannelAdvance(*rotation.channels[2]) * 57.29578f * 182.04443f));
+    matrix_stack::GetMatrix(&transform);
+    PopCurrentMatrix(1);
+    basis.targetAxis.x = transform.rows[0].x;
+    basis.targetAxis.y = transform.rows[1].x;
+    basis.targetAxis.z = transform.rows[2].x;
+    basis.targetTangent.x = transform.rows[0].y;
+    basis.targetTangent.y = transform.rows[1].y;
+    basis.targetTangent.z = transform.rows[2].y;
+    const float saved = g_motionCurrentAnimTime;
+    g_motionCurrentAnimTime = g_motionMaximumAnimTime * blend;
+    AxisAngleToBasisSlerp(basis);
+    g_motionCurrentAnimTime = saved;
 }
 
 bool mtwkClearOverrideCallbacksForBodyRegion(MotionWork *work, MotionRegion region) {
@@ -1292,7 +1093,191 @@ bool mtwkClearOverrideCallbacksForBodyRegion(MotionWork *work, MotionRegion regi
     return true;
 }
 
-std::int32_t MOTN_IsEndlessMotion(std::uint16_t animation);
+void mtwkUpdateBoneForTime(MotionWork *work, std::uint16_t motion, float begin, float end) {
+    const std::byte *const command = MOTN_FindFrameEvent(4, motion, begin, end, 1);
+    if (command) {
+        work->materialFlags = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(command[3])));
+        work->pendingFootstepCue = reinterpret_cast<const std::uint32_t *>(command)[1];
+    } else
+        work->pendingFootstepCue = 0;
+}
+
+void mtwkSelectRandomFootstepCue(MotionWork *work, std::uint16_t motion, float begin, float end) {
+    const std::byte *const command = MOTN_FindFrameEvent(49, motion, begin, end, 1);
+    if (command) {
+        work->materialFlags = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(command[3])));
+        work->pendingFootstepCue = reinterpret_cast<const std::uint32_t *>(command)[1 + static_cast<std::int32_t>(dc::sdk::RandomFloat() * 3.0f)];
+    } else
+        work->pendingFootstepCue = 0;
+}
+
+void mtwkResolveAnimId(MotionWork *work, std::uint16_t motion, std::uint16_t remap, float begin, float end) {
+    const std::int32_t walkFrames = static_cast<std::int32_t>(GetMotionFrameCount(0xf005U));
+    const std::int32_t frames = static_cast<std::int32_t>(GetMotionFrameCount(motion));
+    const float ratio = static_cast<float>(walkFrames - 1) / static_cast<float>(frames - 1);
+    begin *= ratio;
+    end *= ratio;
+    const std::byte *const command = MOTN_FindFrameEvent(4, 0xf005U, begin, end, 1);
+    if (command) {
+        work->materialFlags = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(command[3])));
+        work->pendingFootstepCue = *reinterpret_cast<const std::uint32_t *>(command + 4);
+        if (remap) {
+            if (work->pendingFootstepCue == 0x800001U)
+                work->pendingFootstepCue = 0x800004U;
+            else if (work->pendingFootstepCue == 0x800000U)
+                work->pendingFootstepCue = 0x800003U;
+        }
+    } else
+        work->pendingFootstepCue = 0;
+}
+
+const std::byte *MOTN_FindHandPoseEvent(std::uint16_t animationId, float begin, float end, std::int32_t occurrence) {
+    const std::byte *const event = MOTN_FindFrameEvent(18, animationId, begin, end, occurrence);
+    if (event)
+        return event;
+    return 0;
+}
+
+std::uint32_t MOTN_GetFrameEvent52Parameter(std::uint16_t animationId, float begin, float end) {
+    const std::byte *const event = MOTN_FindFrameEvent(52, animationId, begin, end, 1);
+    if (event)
+        return *reinterpret_cast<const std::uint32_t *>(event + 4);
+    return 0;
+}
+
+void mtwkAssignStaticDataForBodyRegion(MotionWork *work, float split, float ticks, float maximum, MotionRegion region) {
+    if (split > 0.0f)
+        g_motionRegionClocks[region]->current.splitTimeFrames = 0.0f;
+    if (ticks > 0.0f)
+        g_motionRegionClocks[region]->current.ticksTime = 0.0f;
+    if (maximum > 0.0f) {
+        g_motionRegionClocks[region]->current.maxTime = static_cast<float>(static_cast<std::int32_t>(GetMotionFrameCount(work->currentMotionId[region]) - 1));
+        if (work->regionFlags[region] & MRF_ExcludeEndFrame)
+            g_motionRegionClocks[region]->current.maxTime -= 0.001f;
+    }
+    switch (region) {
+    case 0:
+        if (split >= 0.0f)
+            FrameRig(work).lowerBody.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).lowerBody.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    case 1:
+        if (split >= 0.0f)
+            FrameRig(work).chest.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).chest.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    case 2:
+        if (split >= 0.0f)
+            FrameRig(work).head.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).head.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    case 3:
+        if (split >= 0.0f)
+            FrameRig(work).rightArm.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).rightArm.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    case 4:
+        if (split >= 0.0f)
+            FrameRig(work).leftArm.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).leftArm.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    }
+}
+
+float mtwkTimePairClampAndPropagate(MotionWork *work, float split, float ticks, float maximum, MotionRegion region) {
+    const float current = ClampMotionTimePair(&g_motionRegionClocks[region]->current, split, ticks, maximum);
+    switch (region) {
+    case 0:
+        if (split >= 0.0f)
+            FrameRig(work).lowerBody.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).lowerBody.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    case 1:
+        if (split >= 0.0f)
+            FrameRig(work).chest.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).chest.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    case 2:
+        if (split >= 0.0f)
+            FrameRig(work).head.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).head.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    case 3:
+        if (split >= 0.0f)
+            FrameRig(work).rightArm.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).rightArm.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    case 4:
+        if (split >= 0.0f)
+            FrameRig(work).leftArm.clock.authored.splitTimeFrames = g_motionRegionClocks[region]->current.splitTimeFrames;
+        if (maximum >= 0.0f)
+            FrameRig(work).leftArm.clock.authored.ticksTime = g_motionRegionClocks[region]->current.maxTime;
+        break;
+    }
+    return current;
+}
+
+// @verified - d
+void mtwkApplyRootPos(MotionWork *work) {
+    Matrix4x4::preTranslate(work->cachedRootPosition.x, work->cachedRootPosition.y, work->cachedRootPosition.z);
+    if (work->entityRotationZ)
+        Matrix4x4::RotateAroundZ_Wrapper(work->entityRotationZ);
+    if (work->entityYaw)
+        Matrix4x4::RotateAroundY_Wrapper(work->entityYaw);
+    if (work->entityRotationX)
+        Matrix4x4::RotateAroundX_Wrapper(work->entityRotationX);
+}
+
+void mtwkRigRunOverrideBlendPass(MotionWork *work) {
+    std::int32_t region;
+    for (region = 0; region < 5; ++region) {
+        if ((work->regionFlags[region] & MRF_Transition) && work->currentRootMode != 0 && work->currentRootMode != 2) {
+            work->overrideBlendTime = -1.0f;
+            return;
+        }
+    }
+    for (region = 0; region < 5; ++region) {
+        if (work->regionFlags[region] & MRF_Independent)
+            continue;
+        const std::int32_t sourceRig = static_cast<std::int8_t>(MOTN_GetDataForAnimId(work->currentMotionId[region])->flags);
+        const float scale = mtwkGetScaleFactorFor(FrameRig(work).boneId, sourceRig, region > 3 ? 3 : region);
+        if (work->regionFlags[region] & MRF_Mirrored)
+            g_motionInitFlags = motionInitMirror;
+        else
+            g_motionInitFlags = 0;
+        char evaluated = 0;
+        switch (region) {
+        case 0:
+            evaluated = EvaluateBase(FrameRig(work).lowerBody, sourceRig, scale, work->overrideBlendTime);
+            break;
+        case 1:
+            evaluated = EvaluateChestBlend(FrameRig(work).chest, sourceRig, scale, work->overrideBlendTime);
+            break;
+        case 2:
+            evaluated = EvaluateHead(FrameRig(work).head, sourceRig, scale, work->overrideBlendTime);
+            break;
+        case 3:
+            evaluated = EvaluateArm(FrameRig(work).rightArm, sourceRig, scale, work->overrideBlendTime);
+            break;
+        case 4:
+            evaluated = EvaluateArm(FrameRig(work).leftArm, sourceRig, scale, work->overrideBlendTime);
+            break;
+        }
+        if (evaluated)
+            mtwkRigEvaluateControllers(work, 0, 0.0f, 0.0f, motionInitChannels, static_cast<MotionRegion>(region));
+    }
+    TranslatePelvisFromChannels(FrameRig(work).lowerBody, MI_Hermite);
+    work->overrideBlendTime = -1.0f;
+}
 
 void mtwkApplyRootTranslation(MotionWork *work) {
     std::int32_t region, retired, mode;
@@ -1455,59 +1440,19 @@ void mtwkApplyRootTranslation(MotionWork *work) {
     }
 }
 
-void mtwkResolveAnimId(MotionWork *work, std::uint16_t motion, std::uint16_t remap, float begin, float end) {
-    const std::int32_t walkFrames = static_cast<std::int32_t>(GetMotionFrameCount(0xf005U));
-    const std::int32_t frames = static_cast<std::int32_t>(GetMotionFrameCount(motion));
-    const float ratio = static_cast<float>(walkFrames - 1) / static_cast<float>(frames - 1);
-    begin *= ratio;
-    end *= ratio;
-    const std::byte *const command = MOTN_FindFrameEvent(4, 0xf005U, begin, end, 1);
-    if (command) {
-        work->materialFlags = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(command[3])));
-        work->pendingFootstepCue = *reinterpret_cast<const std::uint32_t *>(command + 4);
-        if (remap) {
-            if (work->pendingFootstepCue == 0x800001U)
-                work->pendingFootstepCue = 0x800004U;
-            else if (work->pendingFootstepCue == 0x800000U)
-                work->pendingFootstepCue = 0x800003U;
-        }
-    } else
-        work->pendingFootstepCue = 0;
+void mtwkCopyRigFlags(
+    MotionWork *work, MotionRigClock **lowerBody, MotionRigClock **chest, MotionRigClock **head, MotionRigClock **rightArm, MotionRigClock **leftArm) {
+    if (lowerBody)
+        *lowerBody = &FrameRig(work).lowerBody.clock;
+    if (chest)
+        *chest = &FrameRig(work).chest.clock;
+    if (head)
+        *head = &FrameRig(work).head.clock;
+    if (rightArm)
+        *rightArm = &FrameRig(work).rightArm.clock;
+    if (leftArm)
+        *leftArm = &FrameRig(work).leftArm.clock;
 }
-
-void mtwkUpdateBoneForTime(MotionWork *work, std::uint16_t motion, float begin, float end) {
-    const std::byte *const command = MOTN_FindFrameEvent(4, motion, begin, end, 1);
-    if (command) {
-        work->materialFlags = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(command[3])));
-        work->pendingFootstepCue = reinterpret_cast<const std::uint32_t *>(command)[1];
-    } else
-        work->pendingFootstepCue = 0;
-}
-
-void mtwkSelectRandomFootstepCue(MotionWork *work, std::uint16_t motion, float begin, float end) {
-    const std::byte *const command = MOTN_FindFrameEvent(49, motion, begin, end, 1);
-    if (command) {
-        work->materialFlags = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(command[3])));
-        work->pendingFootstepCue = reinterpret_cast<const std::uint32_t *>(command)[1 + static_cast<std::int32_t>(dc::sdk::RandomFloat() * 3.0f)];
-    } else
-        work->pendingFootstepCue = 0;
-}
-
-const std::byte *MOTN_FindHandPoseEvent(std::uint16_t animationId, float begin, float end, std::int32_t occurrence) {
-    const std::byte *const event = MOTN_FindFrameEvent(18, animationId, begin, end, occurrence);
-    if (event)
-        return event;
-    return 0;
-}
-
-std::uint32_t MOTN_GetFrameEvent52Parameter(std::uint16_t animationId, float begin, float end) {
-    const std::byte *const event = MOTN_FindFrameEvent(52, animationId, begin, end, 1);
-    if (event)
-        return *reinterpret_cast<const std::uint32_t *>(event + 4);
-    return 0;
-}
-
-std::int32_t MOTN_IsEndlessMotion(std::uint16_t animation);
 
 } // namespace s2
 } // namespace shenmue

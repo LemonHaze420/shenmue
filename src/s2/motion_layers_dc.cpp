@@ -1066,6 +1066,69 @@ std::int32_t mtwkApplyInterpolatedTransforms(MotionWork *work) {
     return 1;
 }
 
+namespace {
+
+// @verified - d
+void RebaseSolvedMatrix(Matrix4x4 *matrix, const Matrix4x4 *root) {
+    matrix_stack::Matrix4x4_Push();
+    Matrix4x4::MultiplyWithPrePassMatrix(matrix);
+    matrix_stack::GetMatrix(matrix);
+    matrix_stack::LoadMatrix(root);
+    Matrix4x4::MultiplyWithPrePassMatrix(matrix);
+    matrix_stack::GetMatrix(matrix);
+    PopCurrentMatrix(1);
+}
+
+} // namespace
+
+// @verified - d
+void mtwkRebaseSolvedMatrices(MotionWork *work) {
+    matrix_stack::PushUnitMatrix();
+    Vector3 origin;
+    origin.x = work->transformStart->rows[3].x;
+    origin.y = work->transformStart->rows[3].y;
+    origin.z = work->transformStart->rows[3].z;
+    Matrix4x4::preTranslate(origin.x, origin.y, origin.z);
+    matrix_stack::InvertMatrix(0);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.hipsWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftThighWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftShinWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftAnkleWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightThighWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightShinWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightAnkleWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.upperChestWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.head.neckWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.head.headWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.shoulderWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.upperArmWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.forearmWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.handWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.shoulderWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.upperArmWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.forearmWorld, work->transformStart);
+    RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.handWorld, work->transformStart);
+    if (!reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride) {
+        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.chestWorld, work->transformStart);
+        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.wristWorld, work->transformStart);
+        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.wristWorld, work->transformStart);
+        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftFootWorld, work->transformStart);
+        RebaseSolvedMatrix(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightFootWorld, work->transformStart);
+    } else {
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftHipWorld, work->transformStart);
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightHipWorld, work->transformStart);
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe1World, work->transformStart);
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe2World, work->transformStart);
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe3World, work->transformStart);
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.aimSourceWorld, work->transformStart);
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeAWorld, work->transformStart);
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeBWorld, work->transformStart);
+        RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeCWorld, work->transformStart);
+    }
+    PopCurrentMatrix(1);
+}
+
 Matrix4x4 mtwkBuildArmRebaseTransform(MotionWork *work) {
     Vector3 axis;
     Vector3 direction;
@@ -1226,6 +1289,38 @@ std::int32_t GetMotionBankRange(std::int32_t index, void **data, std::uint16_t *
 
 std::int32_t MOTN_IsEndlessAnimationId(std::uint16_t animation) {
     return MOTN_IsEndlessMotion(animation);
+}
+
+// @verified - d
+std::uint32_t mtwkGetRigBoneId(const MotionWork *work) {
+    if (!work)
+        return UINT32_MAX;
+    return work->rigBoneId;
+}
+
+// @verified - d
+std::uint16_t mtwkGetAnimationId(const MotionWork *work, MotionRegion region) {
+    const std::uint32_t index = static_cast<std::uint32_t>(region);
+    return work && index <= 5 ? work->currentMotionId[index] : 0;
+}
+
+std::uint16_t mtwkGetPreviousAnimationId(const MotionWork *work, MotionRegion region) {
+    const std::uint32_t index = static_cast<std::uint32_t>(region);
+    return work && index <= 5 ? work->previousMotionId[index] : 0;
+}
+
+// @verified - d
+std::uint16_t mtwkGetQueuedAnimationId(const MotionWork *work, MotionRegion region) {
+    return work && static_cast<std::uint32_t>(region) <= 5U ? work->queuedMotionId[region] : 0;
+}
+
+// @verified - d
+bool mtwkIsMotionNonLooping(const MotionWork *work, std::uint32_t region) {
+    if (!work || region > 5U)
+        return false;
+    if (MOTN_GetLoopFrame(work->currentMotionId[region]) == 0xffffU)
+        return true;
+    return false;
 }
 
 } // namespace s2

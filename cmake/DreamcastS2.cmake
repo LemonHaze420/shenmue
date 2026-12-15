@@ -12,7 +12,7 @@ add_library(shenmue2_dc_core STATIC
   src/s2/hand_staging_dc.cpp
   src/s2/hand_matrix_dc.S
   src/s2/hand_skin_dc.S
-  src/s2/handcuffs.cpp src/s2/handcuffs_render_dc.cpp src/s2/telephone_cord.cpp
+  src/s2/handcuffs.cpp src/s2/telephone_cord.cpp
   src/s2/character_transparency_dc.cpp
   src/platform/dc/mt7_vertex_colours.S
  src/s2/button_mediation_dc.cpp
@@ -160,7 +160,8 @@ add_library(shenmue2_dc_core STATIC
   src/s2/map_event_character_dc.cpp
  src/s2/player_readiness_dc.cpp
   src/s2/qron_transition_dc.cpp
-  src/s2/motion_work_dc.cpp src/s2/motion_target_facing_dc.cpp src/s2/motion_layers_dc.cpp src/s2/motion_bone_query_dc.cpp
+  src/s2/motion_work_dc.cpp src/s2/motion_target_facing_dc.cpp src/s2/motion_layers_dc.cpp src/s2/motion_records_dc.cpp
+  src/s2/motion_request_dc.cpp src/s2/motion_bone_query_dc.cpp
   src/s2/motion_region_dc.cpp
   src/s2/motion_stream_dc.cpp
   src/s2/motion_channel_dc.cpp
