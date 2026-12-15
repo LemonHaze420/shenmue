@@ -21,3 +21,5 @@
 .data._Q37shenmue2s238_GLOBAL_.N.src_s2_battle_qte.cppstable.firstInputFrame	0c2a1bd0
 .data._Q27shenmue2s2.g_extraTelopText	0c2a229c
 .rodata._Q27shenmue2s2.windowGlyphShadowKernel	0c22b0ac
+.data._Q37shenmue2dc3sdk.g_suspendedLightEnabled	0c2f909c
+.rodata._Q37shenmue2dc3sdk.kSuspendedLightColour	0c25a654

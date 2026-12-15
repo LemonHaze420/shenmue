@@ -138,6 +138,7 @@ add_library(shenmue2_dc_core STATIC
   src/platform/dc/mt7_draw.cpp
   src/platform/dc/mt7_projection.cpp
   src/platform/dc/mt7_materials.cpp
+  src/platform/dc/mt7_settings.cpp
   src/platform/dc/mt7_prepare.cpp
   src/platform/dc/mt7_matrix.S
   src/platform/dc/mt7_packets.S
@@ -201,6 +202,7 @@ target_sources(shenmue2_dc_core PRIVATE
   src/s2/moves_scroll.cpp src/s2/item_wf.cpp src/s1/task/effe_draw_packets_dc.cpp
   src/platform/dc/particle_fft.cpp src/platform/dc/particle_effects.cpp
   src/platform/dc/particle_renderer.cpp src/platform/dc/particle_packets.cpp)
+set_property(SOURCE src/platform/dc/mt7_settings.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
 set_property(SOURCE src/s2/model_image_tokens_dc.c src/s2/moves_scroll_data_dc.c src/s2/easy_option_data_dc.c src/s2/fight_instructions_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
 if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
     set_property(SOURCE src/s2/character_tokens_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)

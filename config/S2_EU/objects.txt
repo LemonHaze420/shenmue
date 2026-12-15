@@ -245,6 +245,7 @@ src/s2/effect_fft.cpp
 src/platform/dc/fft_parameters.cpp
 src/s2/model_texture_coordinates_dc.cpp
 src/platform/dc/mt7_materials.cpp
+src/platform/dc/mt7_settings.cpp
 src/platform/dc/mt7_geometry.cpp
 src/s2/motion_channel_dc.cpp
 src/s2/motion_frame.cpp

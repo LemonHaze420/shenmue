@@ -180,12 +180,6 @@ void InitializeMT7Materials() {
 }
 
 // @verified - d
-void SetMT7AmbientIntensity(float value) {
-    g_mt7AmbientIntensity = value;
-    g_mt7LightingParameters.ambient = value;
-}
-
-// @verified - d
 void SetMT7AlphaBlendMode(std::uint32_t source, std::uint32_t destination) {
     g_mt7AlphaBlendMask = ((~source & 7U) << 5U) + ((~destination & 7U) << 2U);
 }
@@ -200,16 +194,6 @@ std::int32_t GetMT7VertexColourType() {
     else if (g_mt7VertexColourCallback == ProcessMT7PackedVertexColours)
         type = 2;
     return type;
-}
-
-// @verified - d
-void SetMT7VertexColourType(std::int32_t type) {
-    if (!type)
-        g_mt7VertexColourCallback = 0;
-    else if (type == 1)
-        g_mt7VertexColourCallback = ProcessMT7FloatVertexColours;
-    else if (type == 2)
-        g_mt7VertexColourCallback = ProcessMT7PackedVertexColours;
 }
 
 // @verified - d

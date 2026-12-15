@@ -103,3 +103,5 @@
 .rodata._Q37shenmue2s240_GLOBAL_.N.src_s2_flag_wind_dc.cppstable.windBindCallbacks	8c24e2fc
 .data._Q27shenmue2s2.g_mapVertexCacheEnabled	8c245334
 .data._Q27shenmue2s2.g_conversationTaskStorage	8c305104
+.data._Q37shenmue2dc3sdk.g_suspendedLightEnabled	8c31145c
+.rodata._Q37shenmue2dc3sdk.kSuspendedLightColour	8c261094

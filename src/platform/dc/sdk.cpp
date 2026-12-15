@@ -263,6 +263,11 @@ std::uint32_t g_lightMaskByMode[2] = {};
 std::uint32_t g_enabledLightMask = 0;
 std::uint32_t g_lightProcessingEnabled = 0;
 Vector4 g_ambientLight = {};
+#if SHENMUE_IS_S2
+std::int32_t g_suspendedLightEnabled[kLightCount];
+Vector4 g_suspendedLightColours[kLightCount];
+const Vector4 kSuspendedLightColour = {};
+#endif
 float g_modelScale;
 float g_inverseModelScale = 0.0f;
 std::uint32_t g_reflectedLightingEnabled = 0;
@@ -487,16 +492,17 @@ void SetLightType(std::uint32_t index, std::uint32_t type) {
 #endif
 }
 
-// @verified - d
 void SetLightEnabled(std::uint32_t index, std::int32_t enabled) {
+#if SHENMUE_IS_S2
+    *reinterpret_cast<std::int16_t *>(g_lightRecords[index]) = enabled;
+    index = 1U << index;
+    g_enabledLightMask |= index;
+    if (!enabled)
+        g_enabledLightMask ^= index;
+#else
     std::uint32_t &word = g_lightRecords[index][0];
     const std::uint32_t bit = 1U << (index & 31U);
     word = (word & 0xffff0000U) | static_cast<std::uint16_t>(enabled);
-#if SHENMUE_IS_S2
-    g_enabledLightMask |= bit;
-    if (!enabled)
-        g_enabledLightMask ^= bit;
-#else
     g_lightMaskByMode[0] &= ~bit;
     const std::uint32_t mode = (word >> 19) & 1U;
     g_lightMaskByMode[1] &= ~bit;
@@ -505,6 +511,52 @@ void SetLightEnabled(std::uint32_t index, std::int32_t enabled) {
     g_enabledLightMask = g_lightMaskByMode[0] | g_lightMaskByMode[1];
 #endif
 }
+
+#if SHENMUE_IS_S2
+void SuspendLights() {
+    for (std::int32_t index = 0; index <= 15; ++index) {
+        g_suspendedLightEnabled[index] = *reinterpret_cast<std::int16_t *>(g_lightRecords[index]);
+        g_suspendedLightColours[index].x = reinterpret_cast<float *>(g_lightRecords[index])[0x14 / 4];
+        g_suspendedLightColours[index].y = reinterpret_cast<float *>(g_lightRecords[index])[0x18 / 4];
+        g_suspendedLightColours[index].z = reinterpret_cast<float *>(g_lightRecords[index])[0x1c / 4];
+        g_suspendedLightColours[index].w = reinterpret_cast<float *>(g_lightRecords[index])[0x20 / 4];
+        SetLightModelColour(index, &kSuspendedLightColour);
+        *reinterpret_cast<std::int16_t *>(g_lightRecords[index]) = 0;
+    }
+    g_enabledLightMask = 0;
+}
+
+void ResumeLights() {
+    g_enabledLightMask = 0;
+    std::uint32_t bit = 1;
+    for (std::int32_t index = 0; index <= 15; ++index) {
+        reinterpret_cast<float *>(g_lightRecords[index])[0x14 / 4] = g_suspendedLightColours[index].x;
+        reinterpret_cast<float *>(g_lightRecords[index])[0x18 / 4] = g_suspendedLightColours[index].y;
+        reinterpret_cast<float *>(g_lightRecords[index])[0x1c / 4] = g_suspendedLightColours[index].z;
+        reinterpret_cast<float *>(g_lightRecords[index])[0x20 / 4] = g_suspendedLightColours[index].w;
+        *reinterpret_cast<std::int16_t *>(g_lightRecords[index]) = g_suspendedLightEnabled[index];
+        if (*reinterpret_cast<std::int16_t *>(g_lightRecords[index]) == 1)
+            g_enabledLightMask |= bit;
+        bit += bit;
+    }
+}
+
+void GetAmbientLight(Vector4 *colour) {
+    float *channels = &colour->x;
+    *channels++ = g_ambientLight.x;
+    *channels++ = g_ambientLight.y;
+    *channels++ = g_ambientLight.z;
+    *channels = g_ambientLight.w;
+}
+
+void SetAmbientLightValue(const Vector4 *colour) {
+    const float *channels = &colour->x;
+    g_ambientLight.x = *channels++;
+    g_ambientLight.y = *channels++;
+    g_ambientLight.z = *channels++;
+    g_ambientLight.w = *channels;
+}
+#endif
 
 // @verified - d
 void SetLightPosition(std::uint32_t index, float x, float y, float z) {

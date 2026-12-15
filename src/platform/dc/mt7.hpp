@@ -157,6 +157,8 @@ void SetMT7ReflectedDirection(const Vector3 *direction);
 void SetMT7AlphaBlendMode(std::uint32_t source, std::uint32_t destination);
 std::int32_t GetMT7VertexColourType() asm("_shenmue_dc_mt7_get_vertex_colour_type");
 void SetMT7VertexColourType(std::int32_t type);
+void SnapshotMT7VertexBufferPointers();
+void GetMT7VertexBufferUsage(std::uint32_t *opaque, std::uint32_t *opaqueModifier, std::uint32_t *translucent, std::uint32_t *translucentModifier);
 void ProcessMT7FloatVertexColours() asm("_shenmue_dc_mt7_float_vertex_colours");
 void ProcessMT7PackedVertexColours() asm("_shenmue_dc_mt7_packed_vertex_colours");
 void ResetMT7GeometryLightMesh(void *mesh);

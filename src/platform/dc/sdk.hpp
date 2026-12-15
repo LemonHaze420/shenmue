@@ -185,6 +185,11 @@ extern std::uint32_t g_lightProcessingEnabled;
 enum ModelLightingMode { Single, Multiple };
 extern ModelLightingMode g_modelLightingMode;
 extern Vector4 g_ambientLight;
+#if SHENMUE_IS_S2
+extern std::int32_t g_suspendedLightEnabled[kLightCount];
+extern Vector4 g_suspendedLightColours[kLightCount];
+extern const Vector4 kSuspendedLightColour;
+#endif
 extern float g_modelScale;
 extern float g_inverseModelScale;
 extern std::uint32_t g_reflectedLightingEnabled;
@@ -254,6 +259,12 @@ void SetLightIntensity(std::uint32_t index, float intensity);
 void SetLightProcessingEnabled(std::uint32_t enabled);
 void SetLightType(std::uint32_t index, std::uint32_t type);
 void SetLightEnabled(std::uint32_t index, std::int32_t enabled);
+#if SHENMUE_IS_S2
+void SuspendLights();
+void ResumeLights();
+void GetAmbientLight(Vector4 *colour);
+void SetAmbientLightValue(const Vector4 *colour);
+#endif
 void SetLightPosition(std::uint32_t index, float x, float y, float z);
 void SetLightDirection(std::uint32_t index, float x, float y, float z);
 void SetLightRange(std::uint32_t index, float range);

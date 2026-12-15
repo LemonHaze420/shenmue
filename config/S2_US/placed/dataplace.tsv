@@ -118,3 +118,5 @@
 .rodata._Q27shenmue2s2.wfSpecialScrollDefinitions	8c24ef9a
 .data._Q27shenmue2s2.g_mapVertexCacheEnabled	8c247cc4
 .data._Q27shenmue2s2.g_conversationTaskStorage	8c2ffad4
+.data._Q37shenmue2dc3sdk.g_suspendedLightEnabled	8c30be2c
+.rodata._Q37shenmue2dc3sdk.kSuspendedLightColour	8c2644b4
