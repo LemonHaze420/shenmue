@@ -20,6 +20,21 @@ Vector3 *g_mt7ReflectedDirection = 0;
 std::int32_t g_mt7AlternateLighting = 0;
 
 // @verified - d
+void SetMT7ViewAxis(float x, float y, float z) {
+    g_mt7ViewDirection.x = g_mt7SingleLightDirection.x + x;
+    g_mt7ViewDirection.y = g_mt7SingleLightDirection.y + y;
+    g_mt7ViewDirection.z = g_mt7SingleLightDirection.z + z;
+    g_mt7ViewAxis.x = x;
+    g_mt7ViewAxis.y = y;
+    g_mt7ViewAxis.z = z;
+}
+
+// @verified - d
+void SetMT7ViewAxis(const Vector3 *axis) {
+    SetMT7ViewAxis(axis->x, axis->y, axis->z);
+}
+
+// @verified - d
 void SetMT7SingleLightDirection(float x, float y, float z) {
     g_mt7SingleLightDirection.x = x;
     g_mt7SingleLightDirection.y = y;
@@ -33,6 +48,14 @@ void SetMT7SingleLightDirection(float x, float y, float z) {
 // @verified - d
 void SetMT7SingleLightDirection(const Vector3 *direction) {
     SetMT7SingleLightDirection(direction->x, direction->y, direction->z);
+}
+
+// @verified - d
+void SetMT7MaterialChannels(float red, float green, float blue) {
+    g_mt7DiffuseChannels.x = red;
+    g_mt7DiffuseChannels.y = green;
+    g_mt7DiffuseChannels.z = blue;
+    reinterpret_cast<Vector3 &>(g_mt7SpecularChannels) = reinterpret_cast<const Vector3 &>(g_mt7DiffuseChannels);
 }
 
 // @verified - d
@@ -95,6 +118,23 @@ void PrepareMT7SingleLight() {
 }
 
 // @verified - d
+void PrepareMT7PrePassSingleLight() {
+    matrix_stack::SetActiveStack(matrix_stack::Temporary1);
+    Matrix4x4::AffineProjectionSwap();
+    Matrix4x4::Transform(g_mt7ViewAxis, g_mt7LightingParameters.viewDirection);
+    Matrix4x4::AffineProjectionSwap();
+    matrix_stack::SetActiveStack(matrix_stack::Primary);
+    Matrix4x4::AffineProjectionSwap();
+    Matrix4x4::Transform(reinterpret_cast<const Vector3 &>(g_mt7SingleLightDirection), g_mt7LightingParameters.lightDirection);
+    g_mt7LightingParameters.viewDirection.x += g_mt7SingleLightDirection.x;
+    g_mt7LightingParameters.viewDirection.y += g_mt7SingleLightDirection.y;
+    g_mt7LightingParameters.viewDirection.z += g_mt7SingleLightDirection.z;
+    Matrix4x4::Transform(g_mt7LightingParameters.viewDirection, g_mt7LightingParameters.viewDirection);
+    SetVectorLength(&g_mt7LightingParameters.viewDirection, &g_mt7LightingParameters.viewDirection, kMT7ViewDirectionLength);
+    Matrix4x4::AffineProjectionSwap();
+}
+
+// @verified - d
 void PrepareMT7Projection() {
     matrix_stack::Matrix4x4_Push(0);
     MultiplyMT7WorkMatrix(&g_mt7ScreenTransform);
@@ -109,18 +149,12 @@ void PrepareMT7PrePassProjection() {
 
 // @verified - d
 void SubmitSingleLightMT7Mesh(void *mesh) {
-    const s2::MT7MeshHeader *const header = reinterpret_cast<const s2::MT7MeshHeader *>(mesh);
-    if (header->state == 0 || header->state == 1)
-        ExecuteSingleLightMT7Packets(mesh, &g_mt7LightingParameters);
-    Matrix4x4::Pop(1);
+    ExecuteSingleLightMT7Mesh(mesh);
 }
 
 // @verified - d
 void SubmitSingleLightMT7MeshAlpha(void *mesh, float alpha) {
-    const s2::MT7MeshHeader *const header = reinterpret_cast<const s2::MT7MeshHeader *>(mesh);
-    if (header->state == 0 || header->state == 1)
-        ExecuteSingleLightMT7PacketsAlpha(mesh, &g_mt7LightingParameters, alpha);
-    Matrix4x4::Pop(1);
+    ExecuteSingleLightMT7MeshAlpha(mesh, alpha);
 }
 
 // @verified - d
@@ -165,6 +199,14 @@ void DrawSingleLightMT7Mesh(void *mesh) {
     SubmitSingleLightMT7Mesh(mesh);
 }
 
+// @verified - d
+void DrawSingleLightMT7PrePassMesh(void *mesh) {
+    if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
+        PrepareMT7PrePassSingleLight();
+    PrepareMT7PrePassProjection();
+    SubmitSingleLightMT7Mesh(mesh);
+}
+
 void DrawSingleLightMT7MeshAlpha(void *mesh, float alpha) {
     if (g_mt7ReflectedDirection) {
         matrix_stack::Matrix4x4_Push(0);
@@ -184,11 +226,28 @@ void DrawSingleLightMT7MeshAlpha(void *mesh, float alpha) {
 }
 
 // @verified - d
+void DrawSingleLightMT7PrePassMeshAlpha(void *mesh, float alpha) {
+    if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
+        PrepareMT7PrePassSingleLight();
+    PrepareMT7PrePassProjection();
+    SubmitSingleLightMT7MeshAlpha(mesh, alpha);
+}
+
+// @verified - d
 void DrawLitMT7Mesh(void *mesh) {
     if (reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 0x10U)
         PrepareMT7SingleLight();
     TransformLightRecords();
     PrepareMT7Projection();
+    SubmitLitMT7Mesh(mesh);
+}
+
+// @verified - d
+void DrawLitMT7PrePassMesh(void *mesh) {
+    if (reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 0x10U)
+        PrepareMT7PrePassSingleLight();
+    TransformLightRecords();
+    PrepareMT7PrePassProjection();
     SubmitLitMT7Mesh(mesh);
 }
 

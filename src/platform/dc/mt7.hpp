@@ -150,8 +150,11 @@ extern Vector2 g_fftBackwardTwiddles[32];
 
 void InitializeMT7Materials();
 void SetMT7AmbientIntensity(float value);
+void SetMT7ViewAxis(float x, float y, float z);
+void SetMT7ViewAxis(const Vector3 *axis);
 void SetMT7SingleLightDirection(float x, float y, float z);
 void SetMT7SingleLightDirection(const Vector3 *direction);
+void SetMT7MaterialChannels(float red, float green, float blue);
 void SetMT7ReflectedDirection(const Vector3 *direction);
 void SetMT7AlphaBlendMode(std::uint32_t source, std::uint32_t destination);
 std::int32_t GetMT7VertexColourType() asm("_shenmue_dc_mt7_get_vertex_colour_type");
@@ -169,6 +172,7 @@ void SetMT7UserClipMode(std::uint32_t mode);
 std::uint32_t PrepareMT7Mesh(void *mesh, const void *textures);
 std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint32_t *material, std::uint32_t **next, std::int32_t remap);
 void PrepareMT7SingleLight();
+void PrepareMT7PrePassSingleLight();
 void PrepareMT7Projection();
 void PrepareMT7PrePassProjection();
 void BuildMT7ViewportTransform(Matrix4x4 *matrix);
@@ -184,6 +188,9 @@ void SetMT7ReversedPerspective(std::int32_t angle, float aspectScale, float near
 void SetMT7ReversedHorizontalPerspective(std::int32_t angle, float aspectScale, float nearClip, float farClip);
 void SubmitSingleLightMT7Mesh(void *mesh);
 void SubmitSingleLightMT7MeshAlpha(void *mesh, float alpha);
+void DrawSingleLightMT7PrePassMesh(void *mesh);
+void DrawSingleLightMT7PrePassMeshAlpha(void *mesh, float alpha);
+void DrawLitMT7PrePassMesh(void *mesh);
 void SubmitLitMT7Mesh(void *mesh);
 void SubmitLitMT7MeshAlpha(void *mesh, float alpha);
 void DrawMT7ModifierVolume(void *mesh);
@@ -194,6 +201,8 @@ void SubmitMT7ModifierVolume(void *mesh, std::int32_t volumeFlag);
 void ExecuteSingleLightMT7Packets(void *mesh, MT7LightingParameters *lighting) asm("_shenmue_dc_mt7_single_packets");
 void ExecuteSingleLightMT7PacketsAlpha(void *mesh, MT7LightingParameters *lighting, float alpha) asm("_shenmue_dc_mt7_single_packets_alpha")
     __attribute__((renesas));
+void ExecuteSingleLightMT7Mesh(void *mesh) asm("_shenmue_dc_mt7_single_light_mesh");
+void ExecuteSingleLightMT7MeshAlpha(void *mesh, float alpha) asm("_shenmue_dc_mt7_single_light_mesh_alpha");
 void ExecuteLitMT7Packets(void *mesh, MT7LightingParameters *lighting) asm("_shenmue_dc_mt7_lit_packets");
 void ExecuteMT7ModifierVolumePackets(void *mesh, MT7LightingParameters *lighting, std::int32_t volumeFlag, std::int32_t listControl)
     asm("_shenmue_dc_mt7_modifier_volume_packets");

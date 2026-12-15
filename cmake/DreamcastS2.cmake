@@ -197,7 +197,8 @@ if(SHENMUE_DC_TARGET MATCHES "^S2_")
   endif()
 endif()
 target_sources(shenmue2_dc_core PRIVATE
-  src/platform/dc/particles.cpp src/platform/dc/particle_simulation.cpp src/platform/dc/particle_spawn.S src/s2/navi.cpp src/s2/fight_dialogue.cpp
+  src/platform/dc/particles.cpp src/platform/dc/particle_simulation.cpp src/platform/dc/model_strips.S
+  src/platform/dc/particle_spawn.S src/s2/navi.cpp src/s2/fight_dialogue.cpp
   src/s2/battle_qte_sprites.cpp src/s2/battle_qte.cpp src/s2/extra_telop.cpp src/s2/fight_object_motion.cpp src/s2/fight_main.cpp src/s2/fight_motion.cpp src/s2/fight_collision.cpp src/s2/help.cpp src/s2/player_input.cpp src/s2/maze.cpp
   src/s2/help_labels_dc.c src/s2/help_text_dc.c src/s2/fight_dialogue_data_dc.c src/s2/inventory_items_dc.c src/s2/model_image_tokens_dc.c src/s2/advice_messages_dc.c src/s2/moves_scroll_data_dc.c src/s2/warning_messages_dc.c src/s2/fight_style_names_dc.c src/s2/title_sprite_data_dc.c src/s2/memo_dictionary_dc.c src/s2/easy_option_data_dc.c src/s2/character_tokens_dc.c src/s2/extra_telop_data_dc.c src/s2/shadow_model_tokens_dc.c src/s2/character_control_tokens_dc.c src/s2/character_node_tokens_dc.c src/s2/elevator_sources_dc.c src/s2/hdgm_sprite_files_dc.c src/s2/fight_instructions_dc.c
   src/s2/npc_package.cpp src/s2/npc_package_schedule.cpp src/s2/npc_package_simulation.cpp src/s2/npc_package_transition.cpp
