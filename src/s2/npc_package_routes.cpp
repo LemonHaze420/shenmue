@@ -353,7 +353,11 @@ void TickNpcRouteMovement();
 
 void UpdateNpcAmbientLook();
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t UpdateNpcRouteAvoidance();
+#else
+std::int32_t UpdateNpcRouteAvoidance(NpcRouteStateContextPrefix *context);
+#endif
 
 std::int32_t SampleNpcRouteWindow(NpcRouteStateContextPrefix *context, Vector3 *position, std::int32_t advance);
 
@@ -7359,6 +7363,8 @@ std::uint16_t SelectNpcStairAlternateMotion(Character *character);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
 std::int32_t TickNpcRouteStair(Character *character, NpcRouteStateContextPrefix *context) {
     Vector3 origin;
     Vector3 point;
@@ -7589,6 +7595,251 @@ std::int32_t TickNpcRouteStair(Character *character, NpcRouteStateContextPrefix 
     }
     return static_cast<std::int8_t>(context->avoidancePhase);
 }
+
+#else
+
+std::int32_t DetectNpcRouteStair(Character *character, NpcRouteStateContextPrefix *context) {
+    Vector3 origin;
+    Vector3 point;
+    Vector3i rotation;
+    Matrix4x4 frame;
+    std::uint32_t flags;
+    std::int32_t result = 0;
+    if (!(context->routeFlags & 4U) || !character)
+        return 0;
+    if (!context->avoidancePhase) {
+        if (!context->stairFlags) {
+            if (context->flags & 0x200000U) {
+                flags = ccmGetFlags(character);
+                if (npcScheduleFloor == -1000 || !(static_cast<std::int16_t>(context->owner->packedMoveFlags) & ~0xff))
+                    flags |= 2U;
+                flags |= 4U;
+                if (context->owner->flags & 0x8000000U)
+                    flags |= 0x800U;
+                else
+                    flags &= ~0x800U;
+                AssignCharacterControlFlags(character, flags);
+                context->flags &= ~0x200000U;
+            }
+            context->flags &= ~0x410000U;
+        } else {
+            if (context->routeFlags & 0x4040U) {
+                context->localPosition.x -= npcRouteOrigin.x;
+                context->localPosition.z -= npcRouteOrigin.z;
+                FindNpcIntersectionInScene(context->localPosition, context->moveFlags);
+                context->scenePosition = context->localPosition;
+                context->localPosition.x += npcRouteOrigin.x;
+                context->localPosition.z += npcRouteOrigin.z;
+                context->routeFlags &= ~0x4040U;
+            }
+            point = context->localPosition;
+            point.y -= 0.22499999f;
+            point.x -= npcRouteOrigin.x;
+            point.z -= npcRouteOrigin.z;
+            const std::int32_t count = flddQueryStairOrigin(&point, &origin, &rotation.y);
+            if (!count) {
+                if (context->flags & 0x200000U) {
+                    flags = ccmGetFlags(character);
+                    if (npcScheduleFloor == -1000 || !(static_cast<std::int16_t>(context->owner->packedMoveFlags) & ~0xff))
+                        flags |= 2U;
+                    flags |= 4U;
+                    if (context->owner->flags & 0x8000000U)
+                        flags |= 0x800U;
+                    else
+                        flags &= ~0x800U;
+                    AssignCharacterControlFlags(character, flags);
+                    context->flags &= ~0x200000U;
+                }
+                context->flags &= ~0x410000U;
+            } else if (!(context->flags & 0x10000U)) {
+                point = context->localPosition;
+                point.x -= npcRouteOrigin.x;
+                point.z -= npcRouteOrigin.z;
+                std::int32_t yaw = context->tangentYaw;
+                rotation.x = rotation.z = 0;
+                BuildNpcRoutePointFrame(&origin, &rotation, &frame, &point);
+                yaw = static_cast<std::int16_t>(yaw - static_cast<std::int16_t>(rotation.y));
+                context->stairCount = static_cast<std::uint16_t>(count);
+                context->stairTarget.x = context->stairTarget.y = 0.0f;
+                if (std::fabs(static_cast<float>(yaw)) < 16384.0f) {
+                    context->stairRemaining = static_cast<std::int8_t>(-(point.z / 0.30000001f));
+                    context->stairRemaining = context->stairRemaining < 0 ? 0 : context->stairRemaining;
+                    if (point.z < 0.0f)
+                        ++context->stairRemaining;
+                    if (context->stairRemaining >= count) {
+                        context->flags |= 0x10000U;
+                        return result;
+                    }
+                    point.y = static_cast<float>(context->stairRemaining) * 0.22499999f;
+                    point.z = static_cast<float>(context->stairRemaining - 1) * -0.30000001f - 0.1f;
+                    context->stairTarget.z = static_cast<float>(count - 1) * -0.30000001f - 0.1f;
+                    context->stairRemaining = static_cast<std::int8_t>(count - context->stairRemaining);
+                    context->motion = SelectNpcStairAscendingMotion(character);
+                    context->flags |= 0x800U;
+                } else {
+                    if (point.z > 0.0f) {
+                        context->flags |= 0x10000U;
+                        return result;
+                    }
+                    context->stairRemaining = static_cast<std::int8_t>(-(point.z / 0.30000001f) + 1.0f);
+                    context->stairRemaining = context->stairRemaining > count ? count : context->stairRemaining;
+                    point.y = static_cast<float>(context->stairRemaining) * 0.22499999f;
+                    point.z = static_cast<float>(context->stairRemaining) * -0.30000001f + 0.1f;
+                    rotation.y += 0x8000;
+                    context->stairTarget.z = 0.1f;
+                    context->motion = SelectNpcStairDescendingMotion(character);
+                    context->flags &= ~0x800U;
+                }
+                matrix_stack::Matrix4x4_Push();
+                matrix_stack::LoadMatrix(&frame);
+                Matrix4x4::TransformPoint(point, point);
+                context->doorPosition = point;
+                Matrix4x4::TransformPoint(context->stairTarget, context->stairTarget);
+                PopCurrentMatrix(1);
+                context->savedEuler.y = static_cast<std::int16_t>(rotation.y);
+                context->stairYaw = static_cast<std::int16_t>(rotation.y);
+                context->flags |= 0x400U;
+                result = 1;
+            }
+        }
+    } else
+        result = 2;
+    return result;
+}
+
+std::int32_t TickNpcRouteStair(Character *character, NpcRouteStateContextPrefix *context) {
+    Vector3 point;
+    if (!(context->routeFlags & 4U) || !character)
+        return 0;
+    switch (static_cast<std::int8_t>(context->avoidancePhase)) {
+    case 0:
+        if (!(context->flags & 0x400U))
+            break;
+        if ((context->flags & 0x1000U) || (context->routeFlags & 0x800U)) {
+            context->flags |= 0x1000U;
+            context->routeFlags &= ~0x800U;
+            context->motion = GetNpcRestingMotion(character);
+            context->avoidancePhase = 3;
+        } else {
+            context->stairTarget.x += npcRouteOrigin.x;
+            context->stairTarget.z += npcRouteOrigin.z;
+            context->stairMotionFrames = static_cast<float>(static_cast<std::int32_t>(GetMotionFrameCount(context->motion)));
+            if (context->stairRemaining == 1)
+                context->avoidancePhase = 2;
+            else
+                context->avoidancePhase = 1;
+        }
+        mtwkRequestMotion(context->motionWork, context->motion, LowerBody);
+        mtwkSetRequestedRootMode(context->motionWork, 1);
+        mtwkSetFrameTime(context->motionWork, 10, LowerBody);
+        if (context->flags & 0x1000U)
+            mtwkSetSpeed(context->motionWork, context->motionScale, LowerBody);
+        else {
+            mtwkSetSpeed(context->motionWork, context->motionScale * 1.1f, LowerBody);
+            if (mtwkIsRightFootLower(context->motionWork))
+                mtwkSetRegionFlag(context->motionWork, 0x45, 0, LowerBody);
+            else
+                mtwkSetRegionFlag(context->motionWork, 0x45, 2, LowerBody);
+        }
+        SetCharacterWorldPosition(character, &context->doorPosition);
+        charaSetWorldRot(character, context->savedEuler);
+        AssignCharacterControlFlags(character, (ccmGetFlags(character) & ~6U) | 0x800U);
+        context->flags |= 0x200000U;
+        break;
+    case 3:
+        if (context->routeFlags & 0x800U) {
+            context->routeFlags &= ~0x800U;
+            context->flags |= 0x1000U;
+        }
+        if (!(context->flags & 0x101000U))
+            context->avoidancePhase = 0;
+        break;
+    case 1:
+        if (mtwkSetRegionFlag(context->motionWork, 0x41, 1, LowerBody)) {
+            point = context->localPosition;
+            point.x -= npcRouteOrigin.x;
+            point.z -= npcRouteOrigin.z;
+            if (context->flags & 0x800U)
+                point.y += 0.44999999f;
+            else
+                point.y -= 0.44999999f;
+            context->stairRemaining = context->stairRemaining - 2 < 0 ? 0 : context->stairRemaining - 2;
+            if (context->stairRemaining == 1)
+                context->avoidancePhase = 2;
+            else if (!context->stairRemaining)
+                context->avoidancePhase = 4;
+            SetCharacterWorldPosition(character, &point);
+            if (!(context->routeFlags & 0x800U) || !context->stairRemaining)
+                break;
+            context->avoidancePhase = 3;
+            context->flags |= 0x1000U;
+            context->routeFlags &= ~0x800U;
+            mtwkCopyTransition(context->motionWork, 0, context->savedEuler.y, 13, 0);
+        } else {
+            if (!(context->routeFlags & 0x800U))
+                break;
+            float middleDistance = mtwkGetFrame(context->motionWork, LowerBody) - context->stairMotionFrames * 0.5f;
+            middleDistance = std::fabs(middleDistance);
+            if (!(middleDistance < context->motionScale * 1.1f) && !mtwkSetRegionFlag(context->motionWork, 0x44, 1, LowerBody))
+                break;
+            if (middleDistance < context->motionScale * 1.1f) {
+                point = context->localPosition;
+                point.x -= npcRouteOrigin.x;
+                point.z -= npcRouteOrigin.z;
+                if (context->flags & 0x800U)
+                    point.y += 0.22499999f;
+                else
+                    point.y -= 0.22499999f;
+                SetCharacterWorldPosition(character, &point);
+            }
+            context->avoidancePhase = 3;
+            context->flags |= 0x1000U;
+            context->routeFlags &= ~0x800U;
+            mtwkCopyTransition(context->motionWork, 0, context->savedEuler.y, 13, 0);
+        }
+        break;
+    case 2:
+        point = context->localPosition;
+        TransformNpcPointToYawFrame(&context->stairTarget, context->stairYaw, &point);
+        if (point.z > 0.0f)
+            break;
+        context->stairRemaining = 0;
+        point = context->localPosition;
+        point.x -= npcRouteOrigin.x;
+        point.z -= npcRouteOrigin.z;
+        if (context->flags & 0x800U)
+            point.y += 0.22499999f;
+        else
+            point.y -= 0.22499999f;
+        SetCharacterWorldPosition(character, &point);
+    case 4:
+        if (context->lateralPosition < context->laneLow || context->laneHigh < context->lateralPosition)
+            context->routeFlags |= 0x800000U;
+        if (context->routeFlags & 0x800U) {
+            context->flags |= 0x1000U;
+            context->routeFlags &= ~0x800U;
+            mtwkCopyTransition(context->motionWork, 0, context->savedEuler.y, 13, 0);
+        } else {
+            mtwkSetSpeed(context->motionWork, context->motionScale, LowerBody);
+            if (context->flags & 0x10U)
+                mtwkRequestMotion(context->motionWork, context->motion = SelectNpcRunningMotion(character), LowerBody);
+            else
+                mtwkRequestMotion(context->motionWork, context->motion = SelectNpcWalkingMotion(character), LowerBody);
+            if (!mtwkIsRightFootLower(context->motionWork))
+                mtwkSetRegionFlag(context->motionWork, 0x45, 0, LowerBody);
+            else
+                mtwkSetRegionFlag(context->motionWork, 0x45, 2, LowerBody);
+            mtwkSetRequestedRootMode(context->motionWork, 1);
+            mtwkSetFrameTime(context->motionWork, 6, LowerBody);
+        }
+        context->avoidancePhase = 0;
+        context->flags = (context->flags & ~0x400U) | 0x10000U;
+        break;
+    }
+    return static_cast<std::int8_t>(context->avoidancePhase);
+}
+
+#endif
 
 #endif
 
@@ -8397,6 +8648,7 @@ void TickNpcRouteTraversal() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void TickNpcRouteMovement() {
     std::int32_t direction = 0;
@@ -8592,6 +8844,235 @@ void TickNpcRouteMovement() {
     npcActiveRouteContext->savedEuler.y = (direction * npcActiveRouteContext->retainedf8 + npcActiveRouteContext->savedEuler.y) & 0xffff;
     charaSetWorldRot(npcRouteCharacter, npcActiveRouteContext->savedEuler);
 }
+#else
+void TickNpcRouteMovement() {
+    Vector3 offset, local;
+    if (!npcRouteCharacter) {
+        if (AdvanceUnstreamedNpcRoute() == 1) {
+            npcActiveRouteContext->moveState = 2;
+            npcActiveRouteContext->savedEuler.y = npcActiveRouteContext->tangentYaw;
+        }
+        return;
+    }
+    if ((npcActiveRouteContext->flags & 0x41000U) == 0x41000U)
+        return;
+    offset = npcActiveRouteContext->moveTarget;
+    TransformNpcPointToYawFrame(&npcActiveRouteContext->localPosition, npcActiveRouteContext->tangentYaw, &offset);
+    npcActiveRouteContext->lateralPosition = npcActiveRouteContext->laneOffset - offset.x;
+    npcActiveRouteContext->laneStep = offset.x;
+    npcActiveRouteContext->movementProgress = offset.z;
+    if (offset.z > -npcActiveRouteContext->motionStep) {
+        if (npcActiveRouteContext->flags & 0x80000U) {
+            npcActiveRouteContext->flags &= ~0x80000U;
+            npcActiveRouteContext->laneOffset = npcActiveRouteContext->savedLaneOffset;
+            npcActiveRouteContext->position = npcActiveRouteContext->savedSplinePosition;
+            npcActiveRouteContext->moveTarget = npcActiveRouteContext->savedMoveTarget;
+            offset = npcActiveRouteContext->moveTarget;
+            TransformNpcPointToYawFrame(&npcActiveRouteContext->localPosition, npcActiveRouteContext->tangentYaw, &offset);
+            npcActiveRouteContext->lateralPosition = npcActiveRouteContext->laneOffset - offset.x;
+            npcActiveRouteContext->laneStep = offset.x;
+            npcActiveRouteContext->movementProgress = offset.z;
+        } else {
+            if (offset.z > npcActiveRouteContext->motionStep)
+                npcActiveRouteContext->extraStride =
+                    static_cast<std::int16_t>(static_cast<std::int32_t>(64.0f * offset.z / npcActiveRouteContext->segmentLength));
+            else
+                npcActiveRouteContext->extraStride = 0;
+            npcActiveRouteContext->moveState = 2;
+        }
+    }
+    if (npcRouteOwner->flags & 0x40U) {
+        npcActiveRouteContext->savedEuler.y = npcActiveRouteContext->tangentYaw;
+        charaSetWorldRot(npcRouteCharacter, npcActiveRouteContext->savedEuler);
+        return;
+    }
+    DetectNpcRouteStair(npcRouteCharacter, npcActiveRouteContext);
+    std::int32_t laneLimited = 0;
+    if (!(npcActiveRouteContext->flags & 0x400U)) {
+        float fromHigh;
+        const float fromLow = npcActiveRouteContext->interpolatedLaneLow - npcActiveRouteContext->lateralPosition;
+        fromHigh = -(npcActiveRouteContext->interpolatedLaneHigh - npcActiveRouteContext->lateralPosition);
+        if (fromLow > 0.0f || fromHigh > 0.0f) {
+            if ((npcActiveRouteContext->routeFlags & 0x800080U) != 0x800000U) {
+                if (fromLow > 0.0f) {
+                    offset.x -= fromLow;
+                    npcActiveRouteContext->lateralPosition = npcActiveRouteContext->interpolatedLaneLow;
+                } else {
+                    offset.x += fromHigh;
+                    npcActiveRouteContext->lateralPosition = npcActiveRouteContext->interpolatedLaneHigh;
+                }
+                npcActiveRouteContext->laneStep = offset.x;
+                offset.x *= -1.0f;
+                offset.z *= -1.0f;
+                offset.y *= -1.0f;
+                matrix_stack::PushUnitMatrix();
+                matrix_stack::TranslateVector(&npcActiveRouteContext->moveTarget);
+                Matrix4x4::SetViewMatrixFromEuler(0, npcActiveRouteContext->tangentYaw, 0);
+                Matrix4x4::TransformPoint(offset, local);
+                PopCurrentMatrix(1);
+                if (!(npcActiveRouteContext->routeFlags & 0x80U) && (fromLow > 0.1f || fromHigh > 0.1f)) {
+                    npcActiveRouteContext->routeFlags |= 0x800000U;
+                    laneLimited = 1;
+                } else {
+                    npcActiveRouteContext->routeFlags = (npcActiveRouteContext->routeFlags & ~0x800000U) | 0x80000U;
+                    npcActiveRouteContext->localPosition = local;
+                    if (npcActiveRouteContext->interpolatedLaneHigh - npcActiveRouteContext->interpolatedLaneLow > 0.2f) {
+                        if (++npcActiveRouteContext->laneCorrectionFrames > 0x80)
+                            RequestNpcRouteTurn(npcActiveRouteContext, 0, npcActiveRouteContext->tangentYaw, 2);
+                    } else
+                        npcActiveRouteContext->laneCorrectionFrames = 0;
+                }
+            } else if ((npcActiveRouteContext->routeFlags & 0x800000U) && npcActiveRouteContext->movementProgress < 0.0f &&
+                npcActiveRouteContext->interpolatedLaneHigh - npcActiveRouteContext->interpolatedLaneLow < 0.3f)
+                npcActiveRouteContext->routeFlags &= ~0x800000U;
+        } else if (npcActiveRouteContext->movementProgress < 0.0f) {
+            npcActiveRouteContext->routeFlags &= ~0x800000U;
+            npcActiveRouteContext->laneCorrectionFrames = 0;
+        }
+    }
+    const std::int16_t yawDifference = static_cast<std::int16_t>(npcActiveRouteContext->tangentYaw - npcActiveRouteContext->savedEuler.y);
+    if ((npcActiveRouteContext->routeFlags & 2U) && !(npcRouteOwner->flags & 0x10U) && !(npcActiveRouteContext->flags & 0x40000U)) {
+        if (!UpdateNpcRouteAvoidance(npcActiveRouteContext)) {
+            if (npcActiveRouteContext->flags & 0x100000U) {
+                npcActiveRouteContext->flags &= ~0x100000U;
+                SetNpcRouteMotionState(npcActiveRouteContext, 0, 3);
+            }
+            if (npcActiveRouteContext->avoidanceFlags & 2U) {
+                npcActiveRouteContext->avoidanceFlags &= ~2U;
+                RequestNpcRouteTurn(npcActiveRouteContext, 0, npcActiveRouteContext->tangentYaw, 2);
+            }
+            npcActiveRouteContext->avoidanceWaitFrames = 0;
+            if (npcActiveRouteContext->routeFlags & 0x200U)
+                UpdateNpcAmbientLook();
+        } else if ((npcActiveRouteContext->flags & 0x1000U) && !(npcRouteOwner->flags & 0x10000U) && !(npcActiveRouteContext->routeFlags & 0x10U) &&
+            ++npcActiveRouteContext->avoidanceWaitFrames > 90) {
+            npcActiveRouteContext->avoidanceWaitFrames = 0;
+            if (npcActiveRouteContext->routeFlags & 0x1000000U) {
+                reinterpret_cast<NpcRouteStreamCountdown *>(npcRouteOwner)->countdown = 10;
+                BeginNpcRouteStreamOut(npcRouteOwner, 2);
+                return;
+            }
+            const std::uint32_t areaRestart = npcActiveRouteContext->routeFlags & 0x4000000U;
+            const std::uint32_t areaHold = npcActiveRouteContext->flags & 0x400000U;
+            const std::uint32_t running = npcActiveRouteContext->flags & 0x10U;
+            const std::uint32_t groundControl = npcActiveRouteContext->flags & 0x200000U;
+            InitializeNpcAreaMovement(npcActiveRouteContext->scriptOwner, npcActiveRouteContext,
+                static_cast<std::int16_t>(npcActiveRouteContext->pendingAreaPoint), static_cast<std::int16_t>(npcActiveRouteContext->currentAreaPoint));
+            SetNpcLocomotionScale(npcActiveRouteContext, 0, npcRouteOwner->motionSpeed);
+            if (running)
+                SetNpcRouteMotionState(npcActiveRouteContext, 0, 1);
+            if (!areaRestart)
+                npcActiveRouteContext->routeFlags |= 0x4000000U;
+            if (areaHold)
+                npcActiveRouteContext->flags |= 0x400000U;
+            if (groundControl && npcRouteCharacter) {
+                Character *const character = npcRouteCharacter;
+                AssignCharacterControlFlags(character, (ccmGetFlags(character) & ~6U) | 0x800U);
+                npcActiveRouteContext->flags |= 0x200000U;
+            }
+            return;
+        }
+    }
+    if (!TickNpcRouteStair(npcRouteCharacter, npcActiveRouteContext) && (npcActiveRouteContext->routeFlags & 0x800U)) {
+        mtwkCopyTransition(npcActiveRouteContext->motionWork, 0, npcActiveRouteContext->tangentYaw, 13, 0);
+        mtwkCopyTransition(npcActiveRouteContext->motionWork, 0, 0, 2, 0);
+        npcActiveRouteContext->flags |= 0x1000U;
+        npcActiveRouteContext->routeFlags &= ~0x800U;
+        return;
+    }
+    if (npcActiveRouteContext->flags & 0x400U) {
+        if (npcActiveRouteContext->flags & 0x20U) {
+            npcActiveRouteContext->flags &= ~0x20U;
+            mtwkUpdateWithPosition(npcRouteMotionWork, 0, 0);
+        }
+        return;
+    }
+    if (mtwkSetExtraFlag(npcRouteMotionWork, 0x3a, 1)) {
+        if (npcActiveRouteContext->flags & 0x20U) {
+            npcActiveRouteContext->flags &= ~0x20U;
+            mtwkUpdateWithPosition(npcRouteMotionWork, 0, 0);
+        }
+        npcActiveRouteContext->savedEuler.y = mtwkGetEntityYaw(npcRouteMotionWork);
+        npcActiveRouteContext->avoidanceFlags |= 1U;
+        if (mtwkCopyTransition(npcRouteMotionWork, 0, 0, 3, 0))
+            RequestNpcRouteMotion(npcRouteCharacter, npcActiveRouteContext, 1);
+    } else if (npcActiveRouteContext->avoidanceFlags & 1U) {
+        npcActiveRouteContext->retainedf8 = 0;
+        GetCharacterWorldRotation(npcRouteCharacter, &npcActiveRouteContext->savedEuler);
+        npcActiveRouteContext->avoidanceFlags &= 0xf8U;
+        if (static_cast<std::int8_t>(npcActiveRouteContext->moveState) == 2)
+            return;
+        npcActiveRouteContext->laneOffset = npcActiveRouteContext->lateralPosition;
+        if (npcActiveRouteContext->laneOffset > npcActiveRouteContext->laneHigh)
+            npcActiveRouteContext->laneOffset = npcActiveRouteContext->laneHigh;
+        else if (npcActiveRouteContext->laneOffset < npcActiveRouteContext->laneLow)
+            npcActiveRouteContext->laneOffset = npcActiveRouteContext->laneLow;
+        npcActiveRouteContext->laneStep = npcActiveRouteContext->laneOffset - npcActiveRouteContext->lateralPosition;
+        OffsetNpcRoutePosition(
+            &npcActiveRouteContext->position, &npcActiveRouteContext->moveTarget, npcActiveRouteContext->tangentYaw, npcActiveRouteContext->laneOffset);
+    }
+    const std::int8_t avoidance = static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult);
+    if (avoidance == 6 || avoidance == 3 || (npcActiveRouteContext->flags & 0x100000U))
+        return;
+    if (avoidance == 5) {
+        offset.x = npcActiveRouteContext->moveTarget.x - npcActiveRouteContext->localPosition.x;
+        offset.z = npcActiveRouteContext->moveTarget.z - npcActiveRouteContext->localPosition.z;
+        RequestNpcRouteTurn(npcActiveRouteContext, 0, InverseFixedAtan2(offset.x, offset.z), 2);
+        return;
+    }
+    const float laneDistance = std::fabs(npcActiveRouteContext->laneStep);
+    std::int32_t limit;
+    if (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult) == 2)
+        limit = npcActiveRouteContext->retainedfc;
+    else {
+        limit = static_cast<std::int32_t>(laneLimited == 1 ? 16384.0f * laneDistance * 3.0f : 16384.0f * laneDistance);
+        if (limit > 0x4000)
+            limit = 0x4000;
+    }
+    if (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult))
+        npcActiveRouteContext->avoidanceFlags |= 0x10U;
+    else if (npcActiveRouteContext->avoidanceFlags & 0x10U) {
+        npcActiveRouteContext->retainedf8 = 0;
+        npcActiveRouteContext->avoidanceFlags &= ~0x10U;
+    }
+    std::int32_t side;
+    if (npcActiveRouteContext->laneStep < 0.0f)
+        side = -1;
+    else
+        side = npcActiveRouteContext->laneStep > 0.0f;
+    const std::int32_t targetYaw = static_cast<std::int16_t>(yawDifference - side * limit);
+    std::int32_t step = targetYaw;
+    if (static_cast<std::int32_t>(side * yawDifference) < 0 && !laneLimited)
+        step = yawDifference;
+    if (std::fabs(static_cast<float>(step)) > 10922.0f &&
+        (!static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult) || (npcActiveRouteContext->avoidanceFlags & 0x20U))) {
+        if (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult) == 2)
+            RequestNpcRouteTurn(npcActiveRouteContext, 0, targetYaw + npcActiveRouteContext->savedEuler.y, 2);
+        else
+            RequestNpcRouteTurn(npcActiveRouteContext, 0, step + npcActiveRouteContext->savedEuler.y, 2);
+        return;
+    }
+    if (targetYaw >= 0)
+        side = targetYaw > 0;
+    else
+        side = -1;
+    npcActiveRouteContext->retainedf8 = static_cast<std::int32_t>(
+        static_cast<float>(static_cast<std::int32_t>(npcActiveRouteContext->retainedf8)) + npcActiveRouteContext->motionStep * 1000.0f);
+    if (std::fabs(static_cast<float>(step)) < static_cast<float>(static_cast<std::int32_t>(npcActiveRouteContext->retainedf8)))
+        npcActiveRouteContext->retainedf8 = static_cast<std::int32_t>(std::fabs(static_cast<float>(step)));
+    if (static_cast<std::int32_t>(npcActiveRouteContext->retainedf8) > npcActiveRouteContext->maximumYawStep)
+        npcActiveRouteContext->retainedf8 = npcActiveRouteContext->maximumYawStep;
+    if (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult) == 2 && mtwkSetExtraFlag(npcRouteMotionWork, 0x3a, 1) &&
+        static_cast<std::int32_t>(npcActiveRouteContext->retainedf8) == npcActiveRouteContext->maximumYawStep) {
+        RequestNpcRouteTurn(npcActiveRouteContext, 0, targetYaw + npcActiveRouteContext->savedEuler.y, 2);
+        return;
+    }
+    if (mtwkSetExtraFlag(npcRouteMotionWork, 0x3a, 1))
+        return;
+    npcActiveRouteContext->savedEuler.y = (side * npcActiveRouteContext->retainedf8 + npcActiveRouteContext->savedEuler.y) & 0xffff;
+    charaSetWorldRot(npcRouteCharacter, npcActiveRouteContext->savedEuler);
+}
+#endif
 
 #endif
 
@@ -8772,8 +9253,18 @@ NpcRouteAvoidanceCandidate *InsertNpcRouteAvoidanceCandidate(float distance, std
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#define npcAvoidanceContext npcActiveRouteContext
+#define npcAvoidanceMotionWork npcRouteMotionWork
+#define npcAvoidanceOwner npcRouteOwner
 // @verified - d
 std::int32_t UpdateNpcRouteAvoidance() {
+#else
+#define npcAvoidanceContext context
+#define npcAvoidanceMotionWork (context->motionWork)
+#define npcAvoidanceOwner (context->owner)
+std::int32_t UpdateNpcRouteAvoidance(NpcRouteStateContextPrefix *context) {
+#endif
     Vector3 position, center, headingFrame, routeFrame, future;
     void *other;
     std::int8_t previousResult;
@@ -8781,22 +9272,22 @@ std::int32_t UpdateNpcRouteAvoidance() {
     NpcRouteAvoidanceCandidate *candidate;
     float centerX, centerZ, ownRadius, distance, x, z;
     float extent = 0.0f, combinedRadius = 0.0f;
-    other = npcActiveRouteContext->other;
-    npcActiveRouteContext->other = 0;
-    previousResult = static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult);
-    npcActiveRouteContext->avoidanceResult = 0;
-    if (npcActiveRouteContext->avoidancePhase)
+    other = npcAvoidanceContext->other;
+    npcAvoidanceContext->other = 0;
+    previousResult = static_cast<std::int8_t>(npcAvoidanceContext->avoidanceResult);
+    npcAvoidanceContext->avoidanceResult = 0;
+    if (npcAvoidanceContext->avoidancePhase)
         return 5;
-    heading = npcActiveRouteContext->savedEuler.y;
-    centerX = npcRouteOwner->streamCenter.x;
-    centerZ = npcRouteOwner->streamCenter.z;
-    ownRadius = npcRouteOwner->streamRadius;
+    heading = npcAvoidanceContext->savedEuler.y;
+    centerX = npcAvoidanceOwner->streamCenter.x;
+    centerZ = npcAvoidanceOwner->streamCenter.z;
+    ownRadius = npcAvoidanceOwner->streamRadius;
     ResetNpcRouteAvoidanceCandidates();
     distance = 10.0f;
     if (npcAreaRestrictionCount) {
         NpcAreaRestriction *area = npcAreaRestrictions;
         for (std::int32_t index = 0; index < 8; ++index, ++area) {
-            if (!area->name || std::abs(area->center.y - npcActiveRouteContext->scenePosition.y) > 1.8f)
+            if (!area->name || std::abs(area->center.y - npcAvoidanceContext->scenePosition.y) > 1.8f)
                 continue;
             x = area->center.x - centerX;
             z = area->center.z - centerZ;
@@ -8815,7 +9306,7 @@ std::int32_t UpdateNpcRouteAvoidance() {
         }
     }
     distance = npcRouteAvoidanceLast->distance;
-    if (npcRouteTableReady && !(std::abs(npcPlayerPosition.y - (&npcActiveRouteContext->scenePosition)->y) > 1.8f))
+    if (npcRouteTableReady && !(std::abs(npcPlayerPosition.y - (&npcAvoidanceContext->scenePosition)->y) > 1.8f))
         do {
             x = npcPlayerPosition.x - centerX;
             z = npcPlayerPosition.z - centerZ;
@@ -8834,8 +9325,8 @@ std::int32_t UpdateNpcRouteAvoidance() {
         } while (0);
     distance = npcRouteAvoidanceLast->distance;
     for (NpcRouteLiveEntry *entry = npcCrowdHead; entry != npcCrowdBookmark && entry; entry = entry->next) {
-        if (!entry->node || entry->name == npcActiveRouteContext->scriptOwner || (entry->flags & 0x40U) ||
-            std::abs(entry->localPosition.y - npcActiveRouteContext->scenePosition.y) > 1.8f)
+        if (!entry->node || entry->name == npcAvoidanceContext->scriptOwner || (entry->flags & 0x40U) ||
+            std::abs(entry->localPosition.y - npcAvoidanceContext->scenePosition.y) > 1.8f)
             continue;
         x = entry->streamCenter.x - centerX;
         z = entry->streamCenter.z - centerZ;
@@ -8846,8 +9337,8 @@ std::int32_t UpdateNpcRouteAvoidance() {
         angle = static_cast<std::int32_t>(std::abs(static_cast<float>(static_cast<std::int16_t>(yaw - heading))));
         if (angle > 0x4000 && other != entry)
             continue;
-        if (entry->stateContext.other == npcRouteOwner) {
-            if (!(entry->stateContext.motionStep < npcActiveRouteContext->motionStep))
+        if (entry->stateContext.other == npcAvoidanceOwner) {
+            if (!(entry->stateContext.motionStep < npcAvoidanceContext->motionStep))
                 continue;
             entry->stateContext.avoidanceResult = 0;
         }
@@ -8867,17 +9358,17 @@ std::int32_t UpdateNpcRouteAvoidance() {
         break;
     case 1:
         position = npcPlayerCenter;
-        extent = (npcActiveRouteContext->motionStep > npcPlayerDisplacement ? npcActiveRouteContext->motionStep : npcPlayerDisplacement) * 30.0f + 3.0f;
+        extent = (npcAvoidanceContext->motionStep > npcPlayerDisplacement ? npcAvoidanceContext->motionStep : npcPlayerDisplacement) * 30.0f + 3.0f;
         combinedRadius = npcPlayerRadius + 0.05f;
         break;
     case 2:
         position = static_cast<NpcAreaRestriction *>(other)->center;
-        extent = npcActiveRouteContext->motionStep * 30.0f + 3.0f;
+        extent = npcAvoidanceContext->motionStep * 30.0f + 3.0f;
         combinedRadius = static_cast<NpcAreaRestriction *>(other)->radius + 0.05f;
         break;
     case 3:
         position = static_cast<NpcRouteLiveEntry *>(other)->streamCenter;
-        extent = npcActiveRouteContext->motionStep * 30.0f + 3.0f;
+        extent = npcAvoidanceContext->motionStep * 30.0f + 3.0f;
         combinedRadius = static_cast<NpcRouteLiveEntry *>(other)->streamRadius + 0.05f;
         break;
     }
@@ -8885,170 +9376,173 @@ std::int32_t UpdateNpcRouteAvoidance() {
         return 0;
     combinedRadius += ownRadius + 0.05f;
     NpcRouteLiveEntry *owner;
-    center = (owner = npcRouteOwner)->streamCenter;
+    center = (owner = npcAvoidanceOwner)->streamCenter;
     routeFrame = position;
-    TransformNpcPointToYawFrame(&center, npcActiveRouteContext->tangentYaw, &routeFrame);
+    TransformNpcPointToYawFrame(&center, npcAvoidanceContext->tangentYaw, &routeFrame);
     if (routeFrame.z > 0.0f)
         return 0;
     headingFrame = position;
     TransformNpcPointToYawFrame(&center, heading, &headingFrame);
-    float lateralBase = npcActiveRouteContext->laneOffset - npcActiveRouteContext->laneStep;
+    float lateralBase = npcAvoidanceContext->laneOffset - npcAvoidanceContext->laneStep;
     float obstacleLane = lateralBase + routeFrame.x;
-    if (previousResult < 3 && !(npcActiveRouteContext->avoidanceFlags & 8U)) {
-        const std::int8_t oldSide = npcActiveRouteContext->avoidanceAuxiliary;
+    if (previousResult < 3 && !(npcAvoidanceContext->avoidanceFlags & 8U)) {
+        const std::int8_t oldSide = npcAvoidanceContext->avoidanceAuxiliary;
         if (headingFrame.x < 0.0f)
-            npcActiveRouteContext->avoidanceAuxiliary = 1;
+            npcAvoidanceContext->avoidanceAuxiliary = 1;
         else
-            npcActiveRouteContext->avoidanceAuxiliary = -1;
-        if (previousResult == 2 && oldSide == npcActiveRouteContext->avoidanceAuxiliary)
-            npcActiveRouteContext->avoidanceAuxiliary = -oldSide;
+            npcAvoidanceContext->avoidanceAuxiliary = -1;
+        if (previousResult == 2 && oldSide == npcAvoidanceContext->avoidanceAuxiliary)
+            npcAvoidanceContext->avoidanceAuxiliary = -oldSide;
     }
-    npcActiveRouteContext->retained88 = static_cast<std::uint8_t>(kind);
+    npcAvoidanceContext->retained88 = static_cast<std::uint8_t>(kind);
     float maximumLane;
-    if (npcActiveRouteContext->avoidanceAuxiliary == -1) {
+    if (npcAvoidanceContext->avoidanceAuxiliary == -1) {
         routeFrame.x *= -1.0f;
         lateralBase *= -1.0f;
         obstacleLane *= -1.0f;
-        maximumLane = -npcActiveRouteContext->laneLow;
+        maximumLane = -npcAvoidanceContext->laneLow;
         kind = 5;
     } else {
-        maximumLane = npcActiveRouteContext->laneHigh;
+        maximumLane = npcAvoidanceContext->laneHigh;
         kind = 4;
     }
     float targetLane = obstacleLane + combinedRadius + 0.15f;
     if (routeFrame.x < -combinedRadius)
-        npcActiveRouteContext->avoidanceResult = 0;
+        npcAvoidanceContext->avoidanceResult = 0;
     else if (lateralBase < obstacleLane - combinedRadius || targetLane > maximumLane || (routeFrame.x > 0.0f && combinedRadius > std::abs(routeFrame.z))) {
         if (routeFrame.x < 0.0f && combinedRadius > std::abs(routeFrame.z))
-            npcActiveRouteContext->avoidanceResult = 2;
+            npcAvoidanceContext->avoidanceResult = 2;
         else {
-            npcActiveRouteContext->avoidanceAuxiliary = -npcActiveRouteContext->avoidanceAuxiliary;
-            npcActiveRouteContext->avoidanceResult = 4;
+            npcAvoidanceContext->avoidanceAuxiliary = -npcAvoidanceContext->avoidanceAuxiliary;
+            npcAvoidanceContext->avoidanceResult = 4;
         }
     } else if (-routeFrame.z < combinedRadius + 0.6f) {
         const float difference = targetLane - lateralBase;
         if (difference < 0.4f) {
             if (difference < 0.2f)
-                npcActiveRouteContext->avoidanceResult = 6;
-            else if (std::abs(static_cast<float>(static_cast<std::int32_t>(npcActiveRouteContext->retainedfc))) < 2730.0f)
-                npcActiveRouteContext->avoidanceResult = 8;
+                npcAvoidanceContext->avoidanceResult = 6;
+            else if (std::abs(static_cast<float>(static_cast<std::int32_t>(npcAvoidanceContext->retainedfc))) < 2730.0f)
+                npcAvoidanceContext->avoidanceResult = 8;
             else
-                npcActiveRouteContext->avoidanceResult = 7;
+                npcAvoidanceContext->avoidanceResult = 7;
         } else
-            npcActiveRouteContext->avoidanceResult = 7;
+            npcAvoidanceContext->avoidanceResult = 7;
     } else if (-routeFrame.z < combinedRadius + 1.6f)
-        npcActiveRouteContext->avoidanceResult = 6;
+        npcAvoidanceContext->avoidanceResult = 6;
     else
-        npcActiveRouteContext->avoidanceResult = 3;
-    npcActiveRouteContext->other = static_cast<NpcRouteLiveEntry *>(other);
+        npcAvoidanceContext->avoidanceResult = 3;
+    npcAvoidanceContext->other = static_cast<NpcRouteLiveEntry *>(other);
     if (kind == 5) {
         lateralBase *= -1.0f;
         targetLane *= -1.0f;
     }
-    if (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult) == 3 && -routeFrame.z > combinedRadius + 3.0f) {
+    if (static_cast<std::int8_t>(npcAvoidanceContext->avoidanceResult) == 3 && -routeFrame.z > combinedRadius + 3.0f) {
         if (lateralBase > 0.0f)
-            npcActiveRouteContext->avoidanceAuxiliary = -1;
+            npcAvoidanceContext->avoidanceAuxiliary = -1;
         else
-            npcActiveRouteContext->avoidanceAuxiliary = 1;
+            npcAvoidanceContext->avoidanceAuxiliary = 1;
     }
-    if (npcActiveRouteContext->avoidanceResult == 2 && distance > combinedRadius) {
-        const std::int16_t savedParameter = npcActiveRouteContext->routeParameter;
-        npcActiveRouteContext->routeParameter = static_cast<std::int16_t>(AdvanceNpcRouteByDistance(shen_name(), npcActiveRouteContext, distance + distance));
-        SampleNpcRouteWindow(npcActiveRouteContext, &future, 0);
-        npcActiveRouteContext->routeParameter = savedParameter;
+    if (npcAvoidanceContext->avoidanceResult == 2 && distance > combinedRadius) {
+        const std::int16_t savedParameter = npcAvoidanceContext->routeParameter;
+        npcAvoidanceContext->routeParameter = static_cast<std::int16_t>(AdvanceNpcRouteByDistance(shen_name(), npcAvoidanceContext, distance + distance));
+        SampleNpcRouteWindow(npcAvoidanceContext, &future, 0);
+        npcAvoidanceContext->routeParameter = savedParameter;
         future.x -= npcRouteOrigin.x;
         future.z -= npcRouteOrigin.z;
         heading = static_cast<std::int16_t>(obstacleYaw - heading);
         TransformNpcPointToYawFrame(&center, heading, &future);
         if (future.z > headingFrame.z)
-            npcActiveRouteContext->avoidanceResult = 0;
+            npcAvoidanceContext->avoidanceResult = 0;
     }
-    if (npcActiveRouteContext->avoidanceResult == 2 && distance > combinedRadius) {
-        const std::int16_t savedParameter = npcActiveRouteContext->routeParameter;
-        npcActiveRouteContext->routeParameter = static_cast<std::int16_t>(AdvanceNpcRouteByDistance(shen_name(), npcActiveRouteContext, distance + distance));
-        SampleNpcRouteWindow(npcActiveRouteContext, &future, 0);
-        npcActiveRouteContext->routeParameter = savedParameter;
+    if (npcAvoidanceContext->avoidanceResult == 2 && distance > combinedRadius) {
+        const std::int16_t savedParameter = npcAvoidanceContext->routeParameter;
+        npcAvoidanceContext->routeParameter = static_cast<std::int16_t>(AdvanceNpcRouteByDistance(shen_name(), npcAvoidanceContext, distance + distance));
+        SampleNpcRouteWindow(npcAvoidanceContext, &future, 0);
+        npcAvoidanceContext->routeParameter = savedParameter;
         future.x -= npcRouteOrigin.x;
         future.z -= npcRouteOrigin.z;
         heading = static_cast<std::int16_t>(obstacleYaw - heading);
         TransformNpcPointToYawFrame(&center, heading, &future);
         if (future.z > headingFrame.z)
-            npcActiveRouteContext->avoidanceResult = 0;
+            npcAvoidanceContext->avoidanceResult = 0;
     }
-    angle = npcActiveRouteContext->tangentYaw;
-    if (npcActiveRouteContext->avoidancePhase) {
-        switch (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult)) {
+    angle = npcAvoidanceContext->tangentYaw;
+    if (npcAvoidanceContext->avoidancePhase) {
+        switch (static_cast<std::int8_t>(npcAvoidanceContext->avoidanceResult)) {
         case 3:
         case 6:
         case 7:
         case 8:
-            if (!(npcActiveRouteContext->flags & 0x1000U)) {
-                npcActiveRouteContext->routeFlags |= 0x800U;
-                return static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult);
+            if (!(npcAvoidanceContext->flags & 0x1000U)) {
+                npcAvoidanceContext->routeFlags |= 0x800U;
+                return static_cast<std::int8_t>(npcAvoidanceContext->avoidanceResult);
             }
-            npcActiveRouteContext->avoidanceResult = 8;
-            angle = npcActiveRouteContext->stairYaw;
+            npcAvoidanceContext->avoidanceResult = 8;
+            angle = npcAvoidanceContext->stairYaw;
             break;
         }
     }
-    switch (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult)) {
+    switch (static_cast<std::int8_t>(npcAvoidanceContext->avoidanceResult)) {
     case 0:
-        npcActiveRouteContext->other = 0;
+        npcAvoidanceContext->other = 0;
         break;
     case 2:
-        npcActiveRouteContext->other = 0;
-        if ((npcActiveRouteContext->avoidanceFlags & 1U) == 0) {
-            if (npcActiveRouteContext->flags & 0x400U)
-                npcActiveRouteContext->routeFlags |= 0x800U;
+        npcAvoidanceContext->other = 0;
+        if ((npcAvoidanceContext->avoidanceFlags & 1U) == 0) {
+            if (npcAvoidanceContext->flags & 0x400U)
+                npcAvoidanceContext->routeFlags |= 0x800U;
             else
-                mtwkCopyTransition(npcActiveRouteContext->motionWork, 0, npcActiveRouteContext->savedEuler.y, 13, 0);
-            npcActiveRouteContext->avoidanceFlags |= 1U;
+                mtwkCopyTransition(npcAvoidanceContext->motionWork, 0, npcAvoidanceContext->savedEuler.y, 13, 0);
+            npcAvoidanceContext->avoidanceFlags |= 1U;
         }
         break;
     case 3:
     case 6:
-        if (npcActiveRouteContext->avoidanceFlags & 1U) {
-            npcActiveRouteContext->avoidanceFlags &= ~1U;
-            SetNpcRouteMotionState(npcActiveRouteContext, shen_name(), 3);
+        if (npcAvoidanceContext->avoidanceFlags & 1U) {
+            npcAvoidanceContext->avoidanceFlags &= ~1U;
+            SetNpcRouteMotionState(npcAvoidanceContext, shen_name(), 3);
         }
-        npcActiveRouteContext->laneStep = targetLane - npcActiveRouteContext->lateralPosition;
-        npcActiveRouteContext->laneOffset = targetLane;
-        OffsetNpcRoutePosition(&npcActiveRouteContext->position, &npcActiveRouteContext->moveTarget, npcActiveRouteContext->tangentYaw, targetLane);
+        npcAvoidanceContext->laneStep = targetLane - npcAvoidanceContext->lateralPosition;
+        npcAvoidanceContext->laneOffset = targetLane;
+        OffsetNpcRoutePosition(&npcAvoidanceContext->position, &npcAvoidanceContext->moveTarget, npcAvoidanceContext->tangentYaw, targetLane);
         break;
     case 7:
     case 8:
-        if (npcActiveRouteContext->avoidanceFlags & 1U) {
-            npcActiveRouteContext->avoidanceFlags &= ~1U;
-            SetNpcRouteMotionState(npcActiveRouteContext, shen_name(), 3);
+        if (npcAvoidanceContext->avoidanceFlags & 1U) {
+            npcAvoidanceContext->avoidanceFlags &= ~1U;
+            SetNpcRouteMotionState(npcAvoidanceContext, shen_name(), 3);
         }
-        if (npcActiveRouteContext->movementProgress > 0.0f)
-            OffsetNpcRoutePosition(&npcActiveRouteContext->position, &npcActiveRouteContext->moveTarget, angle, targetLane);
+        if (npcAvoidanceContext->movementProgress > 0.0f)
+            OffsetNpcRoutePosition(&npcAvoidanceContext->position, &npcAvoidanceContext->moveTarget, angle, targetLane);
         else {
-            if (!(npcActiveRouteContext->flags & 0x80000U)) {
-                npcActiveRouteContext->flags |= 0x80000U;
-                npcActiveRouteContext->savedSplinePosition = npcActiveRouteContext->position;
-                npcActiveRouteContext->savedMoveTarget = npcActiveRouteContext->moveTarget;
-                npcActiveRouteContext->savedLaneOffset = npcActiveRouteContext->laneOffset;
+            if (!(npcAvoidanceContext->flags & 0x80000U)) {
+                npcAvoidanceContext->flags |= 0x80000U;
+                npcAvoidanceContext->savedSplinePosition = npcAvoidanceContext->position;
+                npcAvoidanceContext->savedMoveTarget = npcAvoidanceContext->moveTarget;
+                npcAvoidanceContext->savedLaneOffset = npcAvoidanceContext->laneOffset;
             }
-            OffsetNpcRoutePosition(&npcActiveRouteContext->localPosition, &npcActiveRouteContext->position, angle, -lateralBase);
-            OffsetNpcRoutePosition(&npcActiveRouteContext->localPosition, &npcActiveRouteContext->moveTarget, angle, targetLane - lateralBase);
+            OffsetNpcRoutePosition(&npcAvoidanceContext->localPosition, &npcAvoidanceContext->position, angle, -lateralBase);
+            OffsetNpcRoutePosition(&npcAvoidanceContext->localPosition, &npcAvoidanceContext->moveTarget, angle, targetLane - lateralBase);
         }
-        npcActiveRouteContext->laneOffset = targetLane;
-        position = npcActiveRouteContext->moveTarget;
+        npcAvoidanceContext->laneOffset = targetLane;
+        position = npcAvoidanceContext->moveTarget;
         position.x -= npcRouteOrigin.x;
         position.z -= npcRouteOrigin.z;
-        mtwkSetSpeed(npcActiveRouteContext->motionWork, npcActiveRouteContext->motionScale, LowerBody);
-        if (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult) == 7) {
-            npcActiveRouteContext->avoidanceFlags |= 8U;
-            mtwkCopyTransition(npcRouteMotionWork, &position, npcActiveRouteContext->tangentYaw, 5, 3);
+        mtwkSetSpeed(npcAvoidanceContext->motionWork, npcAvoidanceContext->motionScale, LowerBody);
+        if (static_cast<std::int8_t>(npcAvoidanceContext->avoidanceResult) == 7) {
+            npcAvoidanceContext->avoidanceFlags |= 8U;
+            mtwkCopyTransition(npcAvoidanceMotionWork, &position, npcAvoidanceContext->tangentYaw, 5, 3);
         } else
-            mtwkCopyTransition(npcRouteMotionWork, &position, 0, 7, 1);
-        if (npcActiveRouteContext->flags & 0x10U)
-            mtwkCopyTransition(npcActiveRouteContext->motionWork, 0, 0, 8, 0);
+            mtwkCopyTransition(npcAvoidanceMotionWork, &position, 0, 7, 1);
+        if (npcAvoidanceContext->flags & 0x10U)
+            mtwkCopyTransition(npcAvoidanceContext->motionWork, 0, 0, 8, 0);
         break;
     }
-    return static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult);
+    return static_cast<std::int8_t>(npcAvoidanceContext->avoidanceResult);
 }
+#undef npcAvoidanceContext
+#undef npcAvoidanceMotionWork
+#undef npcAvoidanceOwner
 
 #endif
 
@@ -9128,6 +9622,7 @@ std::int32_t SampleNpcRouteWindow(NpcRouteStateContextPrefix *context, Vector3 *
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 bool RequestNpcRouteMotion(Character *character, NpcRouteStateContextPrefix *context, std::int32_t explicitRequest) {
     bool result = false;
@@ -9232,6 +9727,112 @@ bool RequestNpcRouteMotion(Character *character, NpcRouteStateContextPrefix *con
     }
     return result;
 }
+#else
+bool RequestNpcRouteMotion(Character *character, NpcRouteStateContextPrefix *context, std::int32_t explicitRequest) {
+    bool result = false;
+    if (!character || !(context->flags & 3U))
+        return false;
+    mtwkSetSpeed(context->motionWork, context->motionScale, LowerBody);
+    if (context->flags & 0x1000U) {
+        mtwkCopyTransition(context->motionWork, 0, context->savedEuler.y, 13, 0);
+        return true;
+    }
+    switch (static_cast<std::int8_t>(context->phase)) {
+    case 5: {
+        std::uint32_t flags = ccmGetFlags(character);
+        flags |= 0x800U;
+        switch (static_cast<std::int8_t>(context->moveState)) {
+        case 0:
+            if (!explicitRequest)
+                break;
+        case 1:
+            mtwkCopyTransition(context->motionWork, &context->sceneTarget, context->targetYaw, 0, 0);
+            mtwkCopyTransition(context->motionWork, 0, 0, 2, 0);
+            mtwkSetTimeRelated(context->motionWork, 1, 5, static_cast<std::uint16_t>(context->doorMotion));
+            mtwkSetRegionEvalTime(context->motionWork, 14.0f, LowerBody);
+            flags &= ~4U;
+            break;
+        case 3:
+            mtwkCopyTransition(context->motionWork, 0, context->targetYaw, 13, 0);
+            mtwkSetTimeRelated(context->motionWork, 1, 5, 0);
+            break;
+        }
+        AssignCharacterControlFlags(character, flags);
+        break;
+    }
+    case 7: {
+        if (!explicitRequest)
+            result = true;
+        const std::int32_t stair = DetectNpcRouteStair(character, context);
+        if (stair) {
+            if (stair == 1 && !explicitRequest) {
+                UpdateNpcRouteAvoidance(context);
+                TickNpcRouteStair(character, context);
+            }
+            break;
+        }
+        mtwkCopyTransition(context->motionWork, 0, context->savedEuler.y, 5, 2);
+        mtwkCopyTransition(context->motionWork, 0, 0, 2, 0);
+        if (context->flags & 0x10U)
+            mtwkCopyTransition(context->motionWork, 0, 0, 8, 0);
+        break;
+    }
+    case 6:
+        switch (static_cast<std::int8_t>(context->moveState)) {
+        case 0:
+            if (!explicitRequest)
+                break;
+        case 1:
+            mtwkCopyTransition(context->motionWork, &context->sceneTarget, context->targetYaw, 5, 0);
+            mtwkCopyTransition(context->motionWork, 0, 0, 2, 0);
+            if (context->flags & 0x10U)
+                mtwkCopyTransition(context->motionWork, 0, 0, 8, 0);
+            break;
+        }
+        break;
+    case 8:
+        switch (static_cast<std::int8_t>(context->moveState)) {
+        case 0:
+            if (!explicitRequest)
+                break;
+        case 1: {
+            Vector3 target = context->sceneTarget;
+            if (context->otherName) {
+                context->doorMotion = GetNpcDoorAnimation(static_cast<std::int32_t>(context->otherName), character, &context->scenePosition);
+                if (context->otherName != g_doorIngress.selectedDoor) {
+                    context->doorMotion = 0;
+                    context->otherName = 0;
+                } else if (context->doorMotion) {
+                    Vector3 track;
+                    SampleNativeMotionRoot(static_cast<std::uint16_t>(context->doorMotion), charGetMotionRigType(character), 15.0f, &track);
+                    matrix_stack::PushUnitMatrix();
+                    Matrix4x4::SetViewMatrixFromEuler(0, context->targetYaw, 0);
+                    Matrix4x4::TransformPoint(track, track);
+                    PopCurrentMatrix(1);
+                    target.x += track.x;
+                    target.z += track.z;
+                }
+            }
+            mtwkCopyTransition(context->motionWork, &target, context->targetYaw, 6, 0);
+            mtwkCopyTransition(context->motionWork, 0, 0, 2, 0);
+            if (context->flags & 0x10U)
+                mtwkCopyTransition(context->motionWork, 0, 0, 8, 0);
+            if (context->otherName && context->doorMotion) {
+                mtwkSetTimeRelated(context->motionWork, 1, 5, static_cast<std::uint16_t>(context->doorMotion));
+                mtwkSetRegionEvalTime(context->motionWork, 14.0f, LowerBody);
+            }
+            break;
+        }
+        case 3:
+            mtwkCopyTransition(context->motionWork, 0, context->targetYaw, 13, 0);
+            mtwkSetTimeRelated(context->motionWork, 1, 5, 0);
+            break;
+        }
+        break;
+    }
+    return result;
+}
+#endif
 
 #endif
 
