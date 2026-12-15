@@ -152,7 +152,16 @@ static const float facialEyelidWeights[21][4] = {{0, 0, 0, 0}, {0.25f, 0.25f, 0,
     {-0.5f, -0.5f, -0.2f, -0.2f}, {0.2f, 0.2f, 0.1f, 0.1f}, {0.8f, 0.25f, 0.6f, 0.2f}, {0.2f, 0.2f, 0.1f, 0.1f}, {1, 1, 0, 0}, {0.5f, 0.5f, 0.2f, 0.2f},
     {0.1f, 0.1f, 0.5f, 0.5f}, {1.1f, 1.1f, 1.1f, 1.1f}, {-0.2f, -0.2f, 0, 0}, {-0.1f, -0.1f, 0.1f, 0.1f}, {0.25f, 0.25f, 0.8f, 0.8f},
     {0.056f, 0.056f, 0.56f, 0.56f}, {-0.2f, -1, 1, 0.2f}, {-1, -0.2f, 0.2f, 1}, {-1, -1, 0.8f, 0.8f}, {0.1f, 0.1f, 0.5f, 0.5f}, {1.1f, 1.1f, 1.1f, 1.1f}};
-static const std::uint32_t facialMouthInnerDirty = 0x80U;
+struct FacialModelFlagBits {
+    std::uint32_t retained0 : 3;
+    std::uint32_t cheekDirty : 1;
+    std::uint32_t retained4 : 3;
+    std::uint32_t mouthInnerDirty : 1;
+    std::uint32_t retained8 : 3;
+    std::uint32_t mouthOuterDirty : 1;
+    std::uint32_t retained12 : 20;
+};
+typedef char Layout_face_controller_dc_flags[(sizeof(FacialModelFlagBits) == 4) ? 1 : -1];
 std::int32_t BeginNeutralFacialGroup(FacialMorphVertex *vertices, std::int32_t count, float duration);
 void PrepareFacialMouth(FacialModelData &face, std::int32_t expression, std::int32_t duration, float scale);
 void PrepareMouthClosed(FacialModelData &face, std::int32_t duration);
