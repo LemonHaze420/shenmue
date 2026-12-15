@@ -275,6 +275,8 @@ _am2Vector3Dot:
     .section .text.am2Vector3Distance,"ax",@progbits
     .align 1
     .global _am2Vector3Distance
+    .global _nlLength
+    .set _nlLength,_am2Vector3Distance
 _am2Vector3Distance:
     fmov	@r4+,fr0
     fmov	@r5+,fr4

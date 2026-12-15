@@ -271,6 +271,13 @@ std::uint32_t g_enabledLightMask = 0;
 std::uint32_t g_lightProcessingEnabled = 0;
 Vector4 g_ambientLight = {};
 #if SHENMUE_IS_S2
+asm(".global _nl_global_ambient\n.set _nl_global_ambient,__Q37shenmue2dc3sdk.g_ambientLight\n"
+    ".global _nl_light\n.set _nl_light,__Q37shenmue2dc3sdk.g_lightRecords\n"
+    ".global _nl_lightOn\n.set _nl_lightOn,__Q37shenmue2dc3sdk.g_enabledLightMask\n"
+    ".global _nl_vertex_ptr\n.set _nl_vertex_ptr,__Q37shenmue2dc3sdk.g_graphicsState+0x2c\n"
+    ".global _nl_vertex_end_ptr\n.set _nl_vertex_end_ptr,__Q37shenmue2dc3sdk.g_graphicsState+0x30\n"
+    ".global _nl_lit_ptr\n.set _nl_lit_ptr,__Q37shenmue2dc3sdk.g_graphicsState+0x38\n"
+    ".global _nl_lit_end_ptr\n.set _nl_lit_end_ptr,__Q37shenmue2dc3sdk.g_graphicsState+0x3c");
 std::int32_t g_suspendedLightEnabled[kLightCount];
 Vector4 g_suspendedLightColours[kLightCount];
 const Vector4 kSuspendedLightColour = {};

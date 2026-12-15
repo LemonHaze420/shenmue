@@ -246,6 +246,7 @@ src/s2/weather_noise_dc.cpp
 src/s2/effect_fft.cpp
 src/platform/dc/fft_parameters.cpp
 src/s2/model_texture_coordinates_dc.cpp
+lib/sysrof_nlobj.a/nlobjcem.obj
 src/platform/dc/mt7_materials.cpp
 src/platform/dc/mt7_settings.cpp
 src/platform/dc/mt7_geometry.cpp
@@ -259,7 +260,9 @@ src/common/matrix_stack.cpp
 src/platform/dc/mt7_matrix.S
 src/platform/dc/am2_vector.S
 src/platform/dc/graphics_state.S
-src/platform/dc/light_vertices.S
+lib/sysrof_naomi.a/nlltcalc2.obj
+lib/sysrof_naomi.a/nlltchke.obj
+lib/sysrof_naomi.a/nlmsta.obj
 src/platform/dc/sdk.cpp
 src/s2/palette_dc.cpp
 src/platform/dc/screen.cpp
@@ -464,9 +467,10 @@ lib/libshinobi.a/mpsmp_.obj.elf
 lib/libshinobi.a/pdvib_.obj.elf
 lib/libshinobi.a/sg_syBrd.obj.elf
 lib/libshinobi.a/sg_syCbl.obj.elf
-lib/libshinobi.a/sh4tmr_.obj.elf
+src/platform/dc/sh4tmr.c
 lib/libshinobi.a/sybtcfg_.obj.elf
-lib/libshinobi.a/syCache_.obj.elf
+src/platform/dc/sycache.c
+src/platform/dc/sycache_s.S
 lib/libshinobi.a/syChain_.obj.elf
 lib/libshinobi.a/syhw_.obj.elf
 lib/libshinobi.a/syIntCtrl_.obj.elf

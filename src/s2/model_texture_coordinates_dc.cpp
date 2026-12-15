@@ -83,64 +83,6 @@ void UpdateModelTextureCoordinates(MT7ModelChunk *model) {
         RecursiveApplyTexAnimUVs(model->root);
 }
 
-// @verified - d
-void UpdateMT7MeshTextureCoordinates(void *mesh) {
-    MT7MeshHeader *const header = static_cast<MT7MeshHeader *>(mesh);
-    if (header->state < 0)
-        return;
-    MT7MeshMaterialCommand *material = reinterpret_cast<MT7MeshMaterialCommand *>(header + 1);
-    for (;;) {
-        bool packedNormal = material->vertexFormat < -2;
-        std::byte *cursor = reinterpret_cast<std::byte *>(material + 1);
-        std::int32_t primitive = *reinterpret_cast<const std::int32_t *>(cursor);
-        cursor += sizeof(primitive);
-        bool processPrimitive = true;
-        if (material->vertexFormat == -2 || !(primitive & MT7PrimitiveEnvironmentMapped)) {
-            cursor = reinterpret_cast<std::byte *>(material + 1) + material->vertexBytes;
-            primitive = *reinterpret_cast<const std::int32_t *>(cursor);
-            cursor += sizeof(primitive);
-            packedNormal = false;
-            processPrimitive = primitive > 0;
-        }
-        if (processPrimitive) {
-            do {
-                std::uint32_t count = *reinterpret_cast<const std::uint32_t *>(cursor);
-                cursor += sizeof(count);
-                if (primitive & MT7PrimitiveTriangleList)
-                    count *= 3U;
-                do {
-                    if (*reinterpret_cast<const std::uint32_t *>(cursor) & 1U) {
-                        MT7PacketVertex *const vertex = reinterpret_cast<MT7PacketVertex *>(cursor);
-                        const Vector3 normal = packedNormal ?
-                            (Vector3){SHEN_FIELD(x) static_cast<float>(vertex->normal.packed.x), SHEN_FIELD(y) static_cast<float>(vertex->normal.packed.y),
-                                SHEN_FIELD(z) static_cast<float>(vertex->normal.packed.z)} :
-                            vertex->normal.floating;
-                        const std::uint32_t retainedVBit = floatAsU32(vertex->v) & 1U;
-                        Vector3 transformed;
-                        Matrix4x4::Transform(normal, transformed);
-                        const float scale = packedNormal ? 0.00390625f : 0.5f;
-                        float u = 0.5f, v = 0.5f;
-                        asm volatile("fmov %2,fr0\n\tfmac fr0,%3,%0\n\tfmac fr0,%4,%1"
-                            : "+&f"(u), "+&f"(v)
-                            : "f"(scale), "f"(transformed.x), "f"(transformed.y)
-                            : "fr0");
-                        vertex->u = u;
-                        vertex->v = u32AsFloat((floatAsU32(v) & ~1U) | retainedVBit);
-                        cursor += sizeof(MT7PacketVertex);
-                    } else {
-                        cursor += 8;
-                    }
-                } while (--count);
-                primitive = *reinterpret_cast<const std::int32_t *>(cursor);
-                cursor += sizeof(primitive);
-            } while (primitive > 0);
-        }
-        if (!primitive)
-            return;
-        material = reinterpret_cast<MT7MeshMaterialCommand *>(cursor - sizeof(primitive));
-    }
-}
-
 } // namespace s2
 } // namespace shenmue
 

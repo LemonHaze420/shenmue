@@ -64,3 +64,6 @@ _njTranslate	0c1d7190
 _syG2Write	0c1f1860
 __nj_vertex_buffer_	0c2f4e98
 _kmiCurrentVertexBuff	0c303b28
+_cos	0c218040
+_copysign	NONE
+_scalbn	NONE

@@ -69,6 +69,9 @@ add_library(shenmue_dc_newlib_support OBJECT
   "${SHENMUE_DC_NEWLIB_SOURCE}/reent/impure.c"
   "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/sf_isnan.c"
   "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/sf_isinf.c")
+foreach(_member sf_cos kf_cos kf_sin ef_rem_pio2 kf_rem_pio2 sf_scalbn sf_copysign)
+  target_sources(shenmue_dc_newlib_support PRIVATE "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/${_member}.c")
+endforeach()
 foreach(_member sprintf vsprintf printf vprintf fprintf vfprintf findfp stdio fflush fwalk fvwrite wsetup makebuf)
   target_sources(shenmue_dc_newlib_support PRIVATE "${SHENMUE_DC_NEWLIB_SOURCE}/stdio/${_member}.c")
 endforeach()

@@ -92,7 +92,8 @@ set(_sdk_runtime_aliases)
 foreach(_runtime_function printf fprintf sprintf snprintf vprintf vfprintf vsprintf vsnprintf scanf fscanf sscanf vscanf vfscanf vsscanf
     acos acosf asin asinf atan atanf atan2 atan2f ceil ceilf cos cosf cosh coshf exp expf fabs fabsf floor floorf fmod fmodf
     frexp frexpf ldexp ldexpf log logf log10 log10f modf modff pow powf sin sinf sinh sinhf sqrt sqrtf tan tanf tanh tanhf)
-  if(NOT SHENMUE_DC_GCC2952 OR _runtime_function MATCHES "^(v?(f|s)?printf|snprintf|vsnprintf|v?(f|s)?scanf)$")
+  if(NOT SHENMUE_DC_GCC2952 OR _runtime_function MATCHES "^(v?(f|s)?printf|snprintf|vsnprintf|v?(f|s)?scanf)$"
+      OR (SHENMUE_DC_TARGET MATCHES "^S2_" AND _runtime_function MATCHES "^cosf?$"))
     list(APPEND _sdk_runtime_aliases --redefine-sym "_${_runtime_function}=_shenmue_sdk_${_runtime_function}")
   endif()
 endforeach()

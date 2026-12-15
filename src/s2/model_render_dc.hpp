@@ -27,7 +27,7 @@ struct Character;
 extern std::uint32_t g_characterModelDrawFlags;
 extern std::int32_t g_characterClothDrawDisabled;
 void ResetModelDrawState();
-void UpdateMT7MeshTextureCoordinates(void *mesh);
+void UpdateMT7MeshTextureCoordinates(void *mesh) asm("_nlObjPutCheapEnvMap");
 void nlSetTexanimUV(float u, float v);
 void ApplyTexAnimUVs(void *mesh);
 void RecursiveApplyTexAnimUVs(MT7Node *node);

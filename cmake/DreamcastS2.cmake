@@ -145,7 +145,6 @@ add_library(shenmue2_dc_core STATIC
   src/platform/dc/mt7_packed_lights.S
   src/platform/dc/am2_vector.S
   src/platform/dc/graphics_state.S
-  src/platform/dc/light_vertices.S
   src/s2/model_texture_coordinates_dc.cpp
   src/s2/palette_dc.cpp
   src/s2/model_vertex_links_dc.cpp
@@ -270,7 +269,14 @@ add_custom_command(TARGET shenmue2_dc POST_BUILD
   BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
   VERBATIM)
 
-target_sources(shenmue2_dc_core PRIVATE src/platform/dc/gdc_lib.S src/platform/dc/kcfg.S src/platform/dc/sybtfl.S)
+target_sources(shenmue2_dc_core PRIVATE src/platform/dc/gdc_lib.S src/platform/dc/kcfg.S src/platform/dc/sybtfl.S
+  src/platform/dc/sh4tmr.c src/platform/dc/sycache.c src/platform/dc/sycache_s.S)
+set_property(SOURCE src/platform/dc/sh4tmr.c src/platform/dc/sycache.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+set_property(SOURCE src/platform/dc/sh4tmr.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -fno-data-sections)
+foreach(_s2_shinobi_symbol sygTmrBuild syCacheFinish_P2_ syCacheGetForm_P2_ syCacheSetForm_P2_ syCacheICI_P2_ syCacheOCI_P2_ syCacheOCBI
+    syCacheOCBP syCacheOCWB syCachePREF syCachePREF_s syCacheMOVCAL syCacheAllocCacheRAM syCacheFreeCacheRAM sygCacheBuild sygCacheVer)
+  target_link_options(shenmue2_dc PRIVATE "-Wl,-u,_${_s2_shinobi_symbol}")
+endforeach()
 set(SHENMUE_DC_SYSROF_LIBRARIES "$ENV{SHENMUE_DC_SYSROF_LIBRARIES}" CACHE STRING "External Hitachi SYSROF libraries as <name>=<path> entries")
 file(STRINGS "${_s2_config_dir}/objects.txt" _s2_sysrof_objects REGEX "^lib/sysrof_[A-Za-z0-9_]+\\.a/")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_s2_config_dir}/objects.txt")
