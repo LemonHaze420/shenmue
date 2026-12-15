@@ -43,6 +43,26 @@
 #include <cstdio>
 #endif
 #include "s2/door_control_dc.hpp"
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/date_time.hpp"
+#include "s2/easy_option_state_dc.hpp"
+#include "s2/item_selection_queries_dc.hpp"
+#include "s2/magic_room_dc.hpp"
+#include "s2/map_region_dc.hpp"
+#include "s2/moves_scroll.hpp"
+#include "s2/qron_dc.hpp"
+#include "s2/scenario_control_dc.hpp"
+#include "s2/search_dc.hpp"
+#include "s2/search_state_dc.hpp"
+#include "s2/time_hud_dc.hpp"
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+namespace shenmue {
+namespace s2 {
+void SetQronEntryFloorOverride(std::int32_t floor);
+}
+}
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -57,10 +77,12 @@ std::int32_t IsAreaJumpEnabled();
 shen_name drGetCurrentAuthorId();
 SavedAreaJumpLocation g_areaJumpPersistentLocation;
 std::byte g_areaJumpPersistentPlacement[0x20];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 shen_name g_areaJumpPersistentSceneAreaId;
 std::int16_t g_areaJumpPersistentSceneEntryId;
 shen_name g_areaJumpPersistentAuthorId;
 std::uint16_t g_areaJumpWarpEnabled = 0;
+#endif
 
 std::int32_t EV_CanDoAreaJump();
 std::int32_t g_areaJumpState, g_areaJumpSelectedDestination = 0;
@@ -71,6 +93,7 @@ Vector3 g_areaJumpCurrentPosition, g_areaJumpPreviousPosition;
 std::int32_t SetupControlSpeakAndUI_Internal(std::int16_t *choices, std::int32_t timeout, std::uint16_t defaultChoice, std::uint16_t mode, std::int32_t style);
 static const AreaJumpScheduleEntry pendingAreaJumpSchedule[] = {{{7, 23, 25, 20}, 0}};
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void CaptureCurrentAreaJumpState() {
     if (EV_CanDoAreaJump()) {
@@ -83,7 +106,25 @@ void CaptureCurrentAreaJumpState() {
         g_areaJumpWarpEnabled = 0;
     }
 }
+#else
+AreaJumpSceneState g_areaJumpSceneState;
 
+void CaptureCurrentAreaJumpState() {
+    CaptureCurrentPlayerState(&g_areaJumpPersistentLocation, g_areaJumpPersistentPlacement);
+    GetSceneInfos(&g_areaJumpSceneState.sceneActId, &g_areaJumpSceneState.sceneAreaId, &g_areaJumpSceneState.sceneEntryId);
+    g_areaJumpSceneState.authorId = drGetCurrentAuthorId();
+    g_areaJumpSceneState.qronFloor = GetQronNextStream();
+    g_areaJumpSceneState.magicRoomFlag = GetMagicRoomActiveFlag();
+    g_areaJumpSceneState.warpEnabled = EV_CanDoAreaJump() != 0;
+    DateTime day;
+    shenGetCurrentDateTime(day);
+    if (day.hour < 7)
+        shenGetDayInMonth(day, day);
+    g_areaJumpSceneState.capturedDay = day.day;
+}
+#endif
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t GetAreaJumpSpeakIconFlag(std::int32_t index) {
     const AreaJumpDestinationEntry &destination = areaJumpDestinations[index];
@@ -91,6 +132,62 @@ std::int32_t GetAreaJumpSpeakIconFlag(std::int32_t index) {
         return -1;
     return destination.speakIconFlag;
 }
+#else
+std::int32_t AreaJumpWarpCompatible() {
+    std::int32_t result = 1;
+    const shen_name region = scenFindMapRegionName(&g_areaJumpPersistentLocation.position);
+    switch (g_currentMap) {
+    case AREA_WTA0:
+        if (region == AREA_WTA0)
+            result = 0;
+        break;
+    case AREA_WSY0:
+        if (region == AREA_WSY0)
+            result = 0;
+        break;
+    case AREA_AR01:
+        if (region == AREA_ARK0)
+            result = 0;
+        break;
+    case AREA_AB00:
+        if (region == AREA_AB20)
+            result = 0;
+        break;
+    case AREA_QR00:
+        if (region == AREA_QRR0)
+            result = 0;
+        break;
+    }
+    DateTime now;
+    shenGetCurrentDateTime(now);
+    if (now.hour < 7)
+        shenGetDayInMonth(now, now);
+    shenGetDayInMonth(now, now);
+    if (g_areaJumpSceneState.capturedDay != now.day)
+        result = 0;
+    return result;
+}
+
+std::int32_t GetAreaJumpSpeakIconFlag(std::int32_t index) {
+    if (areaJumpDestinations[index].destinationEntryId < 0) {
+        index = areaJumpDestinations[index].speakIconFlag;
+    } else {
+        switch (areaJumpDestinations[index].destination.specialMode) {
+        case 1:
+        case 2:
+            if (g_areaJumpSceneState.warpEnabled && AreaJumpWarpCompatible())
+                index = areaJumpDestinations[index].speakIconFlag;
+            else
+                index = -1;
+            break;
+        default:
+            index = areaJumpDestinations[index].speakIconFlag;
+            break;
+        }
+    }
+    return index;
+}
+#endif
 
 // @verified - d
 bool FindMapEventEntryLocation(shen_name areaId, std::int32_t entryId, Vector3 *position) {
@@ -118,6 +215,35 @@ void AdvanceTimeForDistance(const Vector3 *position) {
     asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(integer) : "f"(minutes) : "fpul");
     shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(integer));
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void AdvanceAreaJumpTimeForDestination(shen_name areaId, std::int32_t entryId) {
+    bool found = false;
+    Vector3 position;
+    if (FindMapEventEntryLocation(areaId, entryId, &position))
+        found = true;
+    else {
+        for (std::int32_t index = 0; areaEntryLocations[index].areaId; ++index) {
+            if (areaEntryLocations[index].areaId == areaId && areaEntryLocations[index].entryId == entryId) {
+                position.x = areaEntryLocations[index].x;
+                position.z = areaEntryLocations[index].z;
+                found = true;
+                break;
+            }
+        }
+    }
+    if (found) {
+        const float x = position.x - g_areaJumpPersistentLocation.position.x;
+        const float z = position.z - g_areaJumpPersistentLocation.position.z;
+        float distance = ((x) * (x) + (z * z));
+        asm("fsqrt %0" : "+f"(distance));
+        const float minutes = distance * 0.22222222f;
+        std::int32_t integer;
+        asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(integer) : "f"(minutes) : "fpul");
+        shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(integer));
+    }
+}
+#endif
 
 // @verified - d
 std::int32_t CheckLineSegmentXZIntersection(float firstX, float firstZ, float secondX, float secondZ, float targetY) {
@@ -158,6 +284,41 @@ done:
     return result;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t CheckCircleBoundaryXZCrossing(float centerX, float centerZ, float radius, float targetY) {
+    float farDistance = 0.0f;
+    float nearDistance = farDistance;
+    const float previousX = centerX - g_areaJumpPreviousPosition.x;
+    const float previousZ = centerZ - g_areaJumpPreviousPosition.z;
+    const float currentX = centerX - g_areaJumpCurrentPosition.x;
+    const float currentZ = centerZ - g_areaJumpCurrentPosition.z;
+    targetY -= g_areaJumpCurrentPosition.y;
+    radius *= radius;
+    if (0.0f > targetY) {
+        if (1.0f > -targetY)
+            goto checkDistance;
+    } else if (1.0f > targetY) {
+        goto checkDistance;
+    }
+    goto done;
+checkDistance:
+    if (previousZ > 0.0f && currentZ > 0.0f) {
+        nearDistance = previousX * previousX + previousZ * previousZ;
+        farDistance = currentX * currentX + currentZ * currentZ;
+        if (nearDistance > farDistance) {
+            targetY = nearDistance;
+            nearDistance = farDistance;
+            farDistance = targetY;
+        }
+    }
+done:
+    std::int32_t result = 0;
+    if (radius > nearDistance && !(radius > farDistance))
+        result = 1;
+    return result;
+}
+#endif
+
 void CtrlAreaJump_Callback(void *) {
     std::uint32_t icon;
     std::int16_t choices[4];
@@ -177,12 +338,20 @@ void CtrlAreaJump_Callback(void *) {
             g_areaJumpState = 9;
         break;
     case 1: {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (!IsAreaJumpEnabled() || !plymIsSearchable() || plymIsSearchBlocked())
             break;
+#endif
         const CtrlAreaJumpEntry *const entry = g_activeAreaJumpEntry;
         if (entry->requiredAuthorId) {
             if (entry->requiredAuthorId == drGetCurrentAuthorId())
                 g_areaJumpState = 2;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        } else if (g_activeAreaJumpEntry->secondZ > 999.0f) {
+            if (CheckCircleBoundaryXZCrossing(g_activeAreaJumpEntry->firstX, g_activeAreaJumpEntry->firstZ, g_activeAreaJumpEntry->secondX,
+                    g_activeAreaJumpEntry->targetY))
+                g_areaJumpState = 2;
+#endif
         } else if (CheckLineSegmentXZIntersection(g_activeAreaJumpEntry->firstX, g_activeAreaJumpEntry->firstZ, g_activeAreaJumpEntry->secondX,
                        g_activeAreaJumpEntry->secondZ, g_activeAreaJumpEntry->targetY)) {
             g_areaJumpState = 2;
@@ -190,16 +359,24 @@ void CtrlAreaJump_Callback(void *) {
         break;
     }
     case 2: {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (!IsAreaJumpEnabled()) {
             g_areaJumpState = 1;
             break;
         }
         if (!plymIsSearchable() || plymIsSearchBlocked())
             break;
+#endif
         const CtrlAreaJumpEntry *const entry = g_activeAreaJumpEntry;
         if (entry->requiredAuthorId) {
             if (entry->requiredAuthorId != drGetCurrentAuthorId())
                 g_areaJumpState = 3;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        } else if (g_activeAreaJumpEntry->endSecondZ > 999.0f) {
+            if (CheckCircleBoundaryXZCrossing(g_activeAreaJumpEntry->endFirstX, g_activeAreaJumpEntry->endFirstZ, g_activeAreaJumpEntry->endSecondX,
+                    g_activeAreaJumpEntry->targetY))
+                g_areaJumpState = 3;
+#endif
         } else if (CheckLineSegmentXZIntersection(g_activeAreaJumpEntry->endFirstX, g_activeAreaJumpEntry->endFirstZ, g_activeAreaJumpEntry->endSecondX,
                        g_activeAreaJumpEntry->endSecondZ, g_activeAreaJumpEntry->targetY)) {
             g_areaJumpState = 3;
@@ -207,6 +384,19 @@ void CtrlAreaJump_Callback(void *) {
         break;
     }
     case 3:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        g_areaJumpState = 3;
+        if (authGetLoaded())
+            break;
+        g_areaJumpState = 8;
+        if (srchHasActiveLockonTarget() || GetSearchCharacterName() || IsScenarioBusy())
+            break;
+        g_areaJumpState = 3;
+        if (!plymIsSearchable() || plymIsSearchBlocked() || !GetParentMenu() || UpdateSelectorMemo() || !IsCtrlSpeakIconInactive() || IsSaveAllowed() ||
+            IsEasyOptionActive() || IsAnyItemSelectActive() || IsWristwatchOpenable() || IsWazamakiInactive() ||
+            !IsScreenFilmNotShowing(reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask))
+            break;
+#endif
         g_initialAreaJumpSchedule = g_activeAreaJumpEntry->scheduleData;
 
     case 4:
@@ -225,10 +415,20 @@ void CtrlAreaJump_Callback(void *) {
             g_areaJumpState = 8;
             break;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (SetupControlSpeakAndUI_Internal(choices, 10800, 0xffff, 2, 4))
             g_areaJumpState = 5;
         else
             g_areaJumpState = 8;
+#else
+        if (SetupControlSpeakAndUI_Internal(choices, 10800, 0xffff, 2, 4)) {
+            SetPlayerControlEnabled(0);
+            shenToggleAreaFlags(1);
+            g_areaJumpState = 5;
+        } else {
+            g_areaJumpState = 8;
+        }
+#endif
         break;
     case 5: {
         if (!IsCtrlSpeakIconInactive())
@@ -288,17 +488,27 @@ void CtrlAreaJump_Callback(void *) {
             scenSetTaskFlags(0);
             AdvanceTimeForDistance(&g_areaJumpPersistentLocation.position);
             shenGetCurrentDateTime(g_areaJumpPersistentLocation.capturedTime);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetDoorQueuedAuthor(g_areaJumpPersistentAuthorId);
-#else
-            SetTemporaryAreaJumpAuthor(g_areaJumpPersistentAuthorId);
-#endif
             RestoreSavedAreaJumpLocation(&g_areaJumpPersistentLocation, g_areaJumpPersistentPlacement);
             ActivateSavedAreaJumpLocation();
             shenQueueChangeModuleAndScene(SystemModule_Game, g_actNumber, g_areaJumpPersistentSceneAreaId, g_areaJumpPersistentSceneEntryId);
             g_areaJumpState = 9;
             if (g_areaJumpWarpEnabled)
                 g_areaJumpWarpEnabled = 0;
+#else
+            SetDoorQueuedAuthor(g_areaJumpSceneState.authorId);
+            SetTemporaryAreaJumpAuthor(g_areaJumpSceneState.authorId);
+            SetQronEntryFloorOverride(g_areaJumpSceneState.qronFloor);
+            SetMagicRoomActiveFlag(g_areaJumpSceneState.magicRoomFlag);
+            RestoreSavedAreaJumpLocation(&g_areaJumpPersistentLocation, g_areaJumpPersistentPlacement);
+            ActivateSavedAreaJumpLocation();
+            shenQueueChangeModuleAndScene(SystemModule_Game, g_areaJumpSceneState.sceneActId, g_areaJumpSceneState.sceneAreaId,
+                g_areaJumpSceneState.sceneEntryId);
+            g_areaJumpState = 9;
+            if (g_areaJumpSceneState.warpEnabled)
+                g_areaJumpSceneState.warpEnabled = 0;
+#endif
             break;
         default:
             scenSetTaskFlags(0);
@@ -308,12 +518,23 @@ void CtrlAreaJump_Callback(void *) {
             shenQueueChangeModuleAndScene(SystemModule_Game, g_actNumber, areaJumpDestinations[g_areaJumpSelectedDestination].destination.areaId,
                 areaJumpDestinations[g_areaJumpSelectedDestination].destinationEntryId);
             g_areaJumpState = 9;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (g_areaJumpWarpEnabled)
                 g_areaJumpWarpEnabled = 0;
+#else
+            if (g_areaJumpSceneState.warpEnabled)
+                g_areaJumpSceneState.warpEnabled = 0;
+#endif
             break;
         }
         break;
     case 8:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (!plymIsSearchable()) {
+            shenToggleAreaFlags(0);
+            SetPlayerControlEnabled(1);
+        }
+#endif
         if (!g_activeAreaJumpEntry->sourceAreaId || g_currentMap == AREA_QR00)
             g_areaJumpState = 9;
         else
@@ -331,7 +552,11 @@ void initCtrlAreaJump() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ResetAreaJumpWarp() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_areaJumpWarpEnabled = 0;
+#else
+    g_areaJumpSceneState.warpEnabled = 0;
+#endif
 }
 #endif
 

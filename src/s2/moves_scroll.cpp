@@ -4603,7 +4603,11 @@ void DrawWazamakiRows() {
             if (moveRecords[category][move].parameters[1]) {
 #endif
                 const std::int32_t frame = static_cast<std::int32_t>(wazamaki.frameCount) / 3 % 3;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 wazamakiCriticalSprite.icon = wazamakiCriticalFrames[frame];
+#else
+                wazamakiCriticalSprite.icon = wazamakiCriticalFrames[static_cast<std::uint8_t>(frame)];
+#endif
                 wazamakiCriticalSprite.x = wazamakiInputSprite.x;
                 wazamakiCriticalSprite.y = wazamakiInputSprite.y;
                 wazamakiCriticalSprite.scaleY = scale;

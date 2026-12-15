@@ -1139,7 +1139,11 @@ void HelpUnusedNullsub() {
 
 static void DrawNativeHelpPanel(void *) {
     std::int32_t index, row;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    DrawMainIconOverlay(0xaf000000U, 13.0f);
+#else
     DrawMainIconOverlay(0x9f000000U, 13.0f);
+#endif
     const std::int16_t *const textures = WRN_GetWarningTextures();
     index = 0;
     do {
@@ -1171,7 +1175,608 @@ static void DrawNativeHelpPanel(void *) {
     button.scaleX = 1.1f;
     button.scaleY = 1.1f;
     button.rotation = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    std::int32_t shift = 0;
+#endif
     DrawHelpButton(0, 8, 503.0f);
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    switch (helpStringIndex) {
+    case 0:
+    case 30:
+    case 38:
+    case 43:
+        DrawHelpFrame(0, 0, 1, 3, 1, 2);
+        DrawHelpFrame(0, 2, 2, 3, 1, 2);
+        DrawHelpFrame(0, 1, 1, 7, 1, 2);
+        if (helpStringIndex == 38 || helpStringIndex == 43)
+            DrawHelpFrame(0, 3, 2, 7, 1, 2);
+        else
+            DrawHelpFrame(1, 3, 2, 7, 1, 3);
+        if (GetNormalTriggerMapping()) {
+            DrawHelpButton(6, 6, 60.0f);
+            DrawHelpButton(2, 7, 60.0f);
+        } else {
+            DrawHelpButton(6, 7, 60.0f);
+            DrawHelpButton(2, 6, 60.0f);
+        }
+        DrawHelpButton(2, 2, 375.5f);
+        DrawHelpButton(3, 0, 60.0f);
+        DrawHelpButton(3, 3, 375.5f);
+        DrawHelpButton(4, 3, 60.0f);
+        DrawHelpButton(6, 4, 375.5f);
+        DrawHelpButton(8, 1, 60.0f);
+        DrawHelpButton(8, 5, 375.5f);
+        break;
+    case 1:
+        DrawHelpFrame(1, 2, 1, 3, 1, 1);
+        DrawHelpFrame(0, 1, 2, 4, 1, 2);
+        DrawHelpButton(3, 4, 60.0f);
+        DrawHelpButton(3, GetNormalTriggerMapping() ? 6 : 7, 375.5f);
+        DrawHelpButton(4, 3, 60.0f);
+        DrawHelpButton(4, 1, 375.5f);
+        DrawHelpButton(5, 0, 375.5f);
+        break;
+    case 2:
+        DrawHelpFrame(1, 2, 1, 3, 1, 1);
+        DrawHelpFrame(1, 1, 2, 3, 1, 1);
+        DrawHelpButton(3, 4, 60.0f);
+        DrawHelpButton(3, GetNormalTriggerMapping() ? 6 : 7, 375.5f);
+        DrawHelpButton(4, 3, 60.0f);
+        DrawHelpButton(4, 0, 375.5f);
+        break;
+    case 5:
+        DrawHelpButton(6, 4, 60.0f);
+        DrawHelpButton(8, GetNormalTriggerMapping() ? 7 : 6, 60.0f);
+        break;
+    case 8:
+        DrawHelpButton(2, 0, 60.0f);
+        break;
+    case 9:
+        DrawHelpButton(3, 0, 60.0f);
+        DrawHelpButton(4, 7, 60.0f);
+        break;
+    case 6:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        DrawHelpFrame(1, 1, 2, 6, 1, 3);
+        DrawHelpButton(5, 4, 60.0f);
+        DrawHelpButton(5, 6, 375.5f);
+        DrawHelpButton(6, 7, 375.5f);
+        DrawHelpButton(7, 1, 375.5f);
+        DrawHelpButton(8, 0, 375.5f);
+        break;
+    case 7:
+        DrawHelpFrame(0, 0, 1, 5, 1, 0);
+        DrawHelpFrame(0, 1, 2, 5, 1, 0);
+        DrawHelpFrame(0, 2, 2, 7, 1, 0);
+        DrawHelpButton(5, 0, 60.0f);
+        DrawHelpButton(5, 1, 375.5f);
+        DrawHelpButton(7, 4, 375.5f);
+        break;
+    case 10:
+        DrawHelpFrame(0, 2, 0, 3, 0, 2);
+        break;
+    case 42:
+        DrawHelpFrame(1, 2, 0, 2, 0, 1);
+        break;
+    case 13:
+    case 21:
+        DrawHelpButton(6, 3, 216.0f);
+        break;
+    case 15:
+        DrawHelpFrame(1, 1, 1, 7, 1, 1);
+        DrawHelpButton(7, GetNormalTriggerMapping() ? 6 : 7, 60.0f);
+        break;
+    case 16:
+        DrawHelpFrame(1, 2, 0, 4, 0, 1);
+        DrawHelpButton(4, 4, 60.0f);
+        DrawHelpButton(4, 5, 372.0f);
+        DrawHelpButton(5, 2, 60.0f);
+        break;
+    case 3:
+        DrawHelpFrame(0, 2, 1, 6, 1, 0);
+        DrawHelpButton(6, 2, 60.0f);
+        break;
+    case 37:
+        DrawHelpButton(1, 4, 240.2f);
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        DrawHelpButton(5, 4, 60.0f);
+        break;
+    case 39:
+        shift = 3;
+    case 55:
+        DrawHelpButton(1, 4, 320.0f);
+        DrawHelpFrame(0, 2, 1, 8 - shift, 1, 0);
+        DrawHelpButton(8 - shift, 4, 60.0f);
+        break;
+    case 17:
+        row = 5;
+        DrawHelpFrame(0, 0, 1, row, 1, 0);
+        DrawHelpFrame(1, 2, 2, row, 1, 1);
+        DrawHelpButton(row, 0, 60.0f);
+        DrawHelpButton(row, 2, 375.5f);
+        DrawHelpButton(row + 1, 3, 375.5f);
+        break;
+    case 18:
+    case 83:
+        DrawHelpFrame(0, 1, 1, 5, 1, 2);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        DrawHelpButton(4, 6, 60.0f);
+        DrawHelpButton(5, 7, 60.0f);
+        DrawHelpButton(6, 0, 60.0f);
+        DrawHelpButton(4, 3, 375.5f);
+        break;
+    case 19:
+        DrawHelpFrame(1, 2, 0, 4, 0, 3);
+        DrawHelpButton(3, 0, 60.0f);
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(5, 0, 60.0f);
+        DrawHelpButton(6, 3, 60.0f);
+        DrawHelpMarker(3, 48.0f, 0.0f);
+        DrawHelpMarker(3, 72.0f, 0.0f);
+        DrawHelpMarker(4, 60.0f, -12.0f);
+        DrawHelpMarker(5, 60.0f, 12.0f);
+        break;
+    case 14:
+        DrawHelpFrame(0, 0, 1, 5, 1, 0);
+        DrawHelpFrame(1, 2, 2, 6, 1, 3);
+        DrawHelpFrame(0, 3, 1, 7, 1, 0);
+        DrawHelpButton(5, 0, 60.0f);
+        DrawHelpButton(5, 2, 375.5f);
+        DrawHelpButton(6, 3, 375.5f);
+        DrawHelpButton(7, 9, 60.0f);
+        DrawHelpButton(7, 4, 375.5f);
+        DrawHelpButton(8, 5, 375.5f);
+        break;
+    case 24:
+        row = 3;
+        DrawHelpFrame(0, 3, 1, row, 1, 0);
+        DrawHelpFrame(0, 2, 2, row, 1, 0);
+        DrawHelpButton(row, 2, 60.0f);
+        DrawHelpButton(row, 3, 375.5f);
+        helpLegacyButtonSprite.icon = helpButtonIcons[10];
+        helpLegacyButtonSprite.width = 128;
+        helpLegacyButtonSprite.height = 64;
+        helpLegacyButtonSprite.scaleX = 0.55f;
+        helpLegacyButtonSprite.scaleY = 0.55f;
+        helpLegacyButtonSprite.x = 96.0f;
+        helpLegacyButtonSprite.y = helpRowOffsets[1] + 232.0f;
+        helpLegacyButtonSprite.x += 155.1f;
+        PrepareDrawSimpleOpaque(helpLegacyButtonSprite, helpButtonColours[10]);
+        break;
+    case 25:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(4, 4, 375.5f);
+        DrawHelpButton(5, 3, 375.5f);
+        break;
+    case 62:
+        DrawHelpFrame(1, 2, 0, 7, 0, 1);
+        DrawHelpButton(7, 0, 60.0f);
+        DrawHelpButton(7, 4, 375.5f);
+        DrawHelpButton(8, 3, 375.5f);
+        break;
+    case 28:
+        DrawHelpFrame(1, 2, 2, 8, 1, 1);
+        DrawHelpFrame(1, 0, 1, 8, 1, 1);
+        DrawHelpButton(8, 0, 60.0f);
+        DrawHelpButton(8, 4, 375.5f);
+        DrawHelpButton(9, 5, 60.0f);
+        DrawHelpButton(9, 3, 375.5f);
+        break;
+    case 148:
+        DrawHelpFrame(1, 2, 0, 8, 0, 1);
+        DrawHelpButton(8, 0, 60.0f);
+        DrawHelpButton(8, 4, 375.5f);
+        DrawHelpButton(9, 3, 375.5f);
+        break;
+    case 51:
+        DrawHelpFrame(1, 0, 1, 4, 1, 1);
+        DrawHelpFrame(1, 1, 2, 4, 1, 1);
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(4, 1, 375.5f);
+        DrawHelpButton(5, 2, 60.0f);
+        DrawHelpButton(5, 3, 375.5f);
+        DrawHelpButton(9, 2, 60.0f);
+        break;
+    case 27:
+        DrawHelpFrame(0, 2, 0, 6, 0, 0);
+        for (index = 2; index < 5; ++index)
+            DrawHelpButton(6, index, (index - 1) * 49.0f + 246.0f);
+        break;
+    case 4:
+    case 35:
+        row = helpStringIndex == 35 ? 5 : 6;
+        DrawHelpFrame(0, 2, 0, row, 0, 0);
+        DrawHelpButton(row, 0, 296.0f);
+        for (index = 2; index < 6; ++index)
+            DrawHelpButton(row, index, helpLegacyButtonSprite.x + 49.0f);
+        break;
+    case 36:
+    case 50:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(0, 3, 2, 4, 1, 0);
+        DrawHelpButton(4, 0, 60.0f);
+        for (index = 6; index < 8; ++index) {
+            DrawHelpButton(4, index, (index - 6) * 33.0f + 362.6f);
+            DrawHelpButton(6, index, (index - 5) * 45.0f + 2.0f);
+        }
+        row = 8;
+        DrawHelpButton(row, 6, 44.0f);
+        DrawHelpButton(row, 7, 99.0f);
+        if (helpStringIndex == 50)
+            DrawHelpButton(row + 1, 5, 60.0f);
+        break;
+    case 46:
+        DrawHelpButton(1, GetNormalTriggerMapping() ? 6 : 7, 188.0f);
+        DrawHelpButton(3, 4, 136.0f);
+        DrawHelpButton(8, GetNormalTriggerMapping() ? 7 : 6, 60.0f);
+        break;
+    case 47:
+    case 76:
+        DrawHelpFrame(1, 2, 0, 7, 0, 3);
+        DrawHelpButton(1, 2, 60.0f);
+        break;
+    case 48:
+        DrawHelpFrame(0, 2, 1, 8, 1, 0);
+        DrawHelpButton(8, 2, 60.0f);
+        break;
+    case 11:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(4, 2, 375.5f);
+        DrawHelpButton(5, 3, 375.5f);
+        break;
+    case 44:
+    case 45:
+        DrawHelpButton(1, 2, 60.0f);
+        break;
+    case 136:
+        shift = 1;
+    case 52:
+        DrawHelpFrame(1, 0, 3, 7 - shift, 2, 1);
+        DrawHelpButton(7 - shift, 1, 56.0f);
+        DrawHelpButton(8 - shift, 2, 56.0f);
+        DrawHelpButton(8 - shift, 3, 101.0f);
+        DrawHelpButton(8 - shift, 4, 146.0f);
+        DrawHelpButton(8 - shift, 5, 191.0f);
+        DrawHelpButton(3, 3, 241.0f);
+        break;
+    case 137:
+        shift = 1;
+    case 53:
+        DrawHelpFrame(1, 0, 0, 7 - shift, 0, 1);
+        DrawHelpButton(7 - shift, 1, 60.0f);
+        DrawHelpButton(7 - shift, 7, 375.5f);
+        DrawHelpButton(8 - shift, 6, 375.5f);
+        DrawHelpButton(3, 3, 241.0f);
+        break;
+    case 134:
+        shift = 1;
+    case 22:
+        DrawHelpFrame(0, 0, 0, 8 - shift, 0, 2);
+        DrawHelpButton(7 - shift, 1, 60.0f);
+        DrawHelpButton(8 - shift, 7, 60.0f);
+        DrawHelpButton(8 - shift, 3, 375.5f);
+        DrawHelpButton(9 - shift, 6, 60.0f);
+        DrawHelpButton(9 - shift, 2, 375.5f);
+        DrawHelpButton(3, 3, 241.0f);
+        break;
+    case 135:
+        shift = 1;
+    case 23:
+        DrawHelpFrame(1, 0, 0, 7 - shift, 0, 1);
+        DrawHelpButton(7 - shift, 1, 60.0f);
+        DrawHelpButton(7 - shift, 2, 375.5f);
+        DrawHelpButton(8 - shift, 6, 60.0f);
+        DrawHelpButton(8 - shift, 7, 375.5f);
+        DrawHelpButton(3, 3, 241.0f);
+        break;
+    case 57:
+        DrawHelpButton(4, 4, 60.0f);
+        DrawHelpButton(7, 2, 60.0f);
+        break;
+    case 58:
+        DrawHelpButton(4, 4, 60.0f);
+        break;
+    case 59:
+        DrawHelpButton(3, 0, 216.0f);
+        DrawHelpButton(4, 4, 60.0f);
+        DrawHelpButton(9, 2, 294.0f);
+        break;
+    case 56:
+        DrawHelpButton(3, 0, 216.0f);
+        DrawHelpButton(4, 4, 60.0f);
+        DrawHelpButton(7, 2, 294.0f);
+        break;
+    case 60:
+        DrawHelpButton(3, 2, 60.0f);
+        break;
+    case 12:
+        DrawHelpFrame(0, 0, 1, 3, 1, 0);
+        DrawHelpFrame(0, 2, 2, 3, 1, 0);
+        DrawHelpButton(3, 0, 60.0f);
+        DrawHelpButton(3, 2, 375.5f);
+        break;
+    case 61:
+        row = 6;
+        DrawHelpButton(4, 6, 56.0f);
+        DrawHelpButton(4, 7, 101.0f);
+        DrawHelpFrame(0, 0, 1, row, 1, 0);
+        DrawHelpFrame(1, 2, 2, row, 1, 1);
+        DrawHelpButton(row, 0, 60.0f);
+        DrawHelpButton(row, 2, 375.5f);
+        DrawHelpButton(row + 1, 3, 375.5f);
+        break;
+    case 65:
+        DrawHelpButton(1, 2, 60.0f);
+        break;
+    case 66:
+        DrawHelpFrame(0, 2, 0, 4, 0, 0);
+        DrawHelpButton(4, 2, 61.0f);
+        DrawHelpButton(4, 4, 326.0f);
+        break;
+    case 67:
+        row = 4;
+        DrawHelpFrame(1, 0, 1, row, 1, 1);
+        DrawHelpFrame(0, 2, 2, row, 1, 0);
+        DrawHelpButton(row, 2, 376.0f);
+        DrawHelpButton(row, 0, 60.0f);
+        DrawHelpButton(row + 1, 0, 60.0f);
+        DrawHelpMarker(row, 48.0f, 0.0f);
+        DrawHelpMarker(row, 72.0f, 0.0f);
+        DrawHelpMarker(row + 1, 60.0f, -12.0f);
+        DrawHelpMarker(row + 1, 60.0f, 12.0f);
+        DrawHelpButton(row + 3, 5, 60.0f);
+        break;
+    case 68:
+        DrawHelpButton(2, 2, 164.0f);
+        break;
+    case 69:
+        row = 3;
+        DrawHelpButton(row, 0, 60.0f);
+        DrawHelpMarker(row, 60.0f, -12.0f);
+        DrawHelpMarker(row, 60.0f, 12.0f);
+        DrawHelpButton(row + 1, 2, 60.0f);
+        break;
+    case 70:
+        DrawHelpButton(2, 0, 268.0f);
+        DrawHelpButton(4, 0, 242.0f);
+        DrawHelpMarker(4, 242.0f, -12.0f);
+        break;
+    case 71:
+        DrawHelpButton(2, 0, 60.0f);
+        DrawHelpButton(3, 2, 60.0f);
+        break;
+    case 72:
+        DrawHelpButton(2, 0, 60.0f);
+        DrawHelpButton(3, 2, 60.0f);
+        break;
+    case 73:
+        DrawHelpButton(1, 2, 242.0f);
+        DrawHelpButton(4, 2, 60.0f);
+        DrawHelpButton(7, 2, 60.0f);
+        break;
+    case 75:
+        DrawHelpButton(1, 1, 60.0f);
+        DrawHelpButton(5, 2, 60.0f);
+        break;
+    case 77:
+        DrawHelpButton(1, 2, 164.0f);
+        DrawHelpButton(3, 0, 60.0f);
+        DrawHelpMarker(3, 60.0f, -12.0f);
+        DrawHelpButton(4, GetNormalTriggerMapping() ? 7 : 6, 60.0f);
+        break;
+    case 49:
+        DrawHelpFrame(0, 0, 1, 3, 1, 0);
+        DrawHelpFrame(1, 2, 2, 3, 1, 1);
+        DrawHelpButton(3, 0, 60.0f);
+        DrawHelpButton(3, 2, 375.5f);
+        DrawHelpButton(4, 3, 375.5f);
+        break;
+    case 78:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(4, 2, 375.5f);
+        DrawHelpButton(5, 3, 375.5f);
+        break;
+    case 79:
+        row = 3;
+        DrawHelpFrame(0, 0, 1, row + 2, 1, 4);
+        DrawHelpFrame(0, 2, 2, row, 1, 0);
+        DrawHelpButton(row, 0, 60.0f);
+        DrawHelpMarker(row, 60.0f, -12.0f);
+        DrawHelpMarker(row, 60.0f, 12.0f);
+        DrawHelpButton(row + 1, 0, 60.0f);
+        DrawHelpMarker(row + 1, 48.0f, 0.0f);
+        DrawHelpButton(row + 2, 0, 60.0f);
+        DrawHelpMarker(row + 2, 72.0f, 0.0f);
+        DrawHelpButton(row + 3, 6, 60.0f);
+        DrawHelpButton(row + 4, 7, 60.0f);
+        DrawHelpButton(row, 3, 375.5f);
+        break;
+    case 80:
+        DrawHelpFrame(0, 0, 1, 7, 1, 4);
+        DrawHelpFrame(1, 2, 2, 5, 1, 1);
+        DrawHelpButton(5, 0, 60.0f);
+        DrawHelpMarker(5, 60.0f, -12.0f);
+        DrawHelpMarker(5, 60.0f, 12.0f);
+        DrawHelpButton(6, 0, 60.0f);
+        DrawHelpMarker(6, 48.0f, 0.0f);
+        DrawHelpButton(7, 0, 60.0f);
+        DrawHelpMarker(7, 72.0f, 0.0f);
+        DrawHelpButton(8, 6, 60.0f);
+        DrawHelpButton(9, 7, 60.0f);
+        DrawHelpButton(5, 2, 375.5f);
+        DrawHelpButton(6, 3, 375.5f);
+        DrawHelpButton(3, 2, 60.0f);
+        break;
+    case 81:
+        DrawHelpFrame(0, 0, 1, 8, 1, 0);
+        DrawHelpFrame(1, 2, 2, 8, 1, 1);
+        DrawHelpButton(8, 0, 60.0f);
+        DrawHelpButton(8, 6, 375.5f);
+        DrawHelpButton(9, 7, 375.5f);
+        DrawHelpButton(2, 2, 60.0f);
+        DrawHelpButton(3, 3, 60.0f);
+        DrawHelpButton(6, 2, 60.0f);
+        break;
+    case 85:
+        DrawHelpFrame(0, 0, 1, 7, 1, 0);
+        DrawHelpFrame(1, 2, 2, 7, 1, 1);
+        DrawHelpButton(7, 0, 60.0f);
+        DrawHelpButton(7, 4, 375.5f);
+        DrawHelpButton(8, 3, 375.5f);
+        DrawHelpButton(1, 4, 268.0f);
+        break;
+    case 88:
+        DrawHelpButton(4, 2, 242.0f);
+        DrawHelpButton(5, GetNormalTriggerMapping() ? 7 : 6, 60.0f);
+        break;
+    case 87:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(4, 4, 375.5f);
+        break;
+    case 20:
+    case 89:
+    case 93:
+    case 95:
+    case 97:
+    case 99:
+    case 100:
+    case 102:
+    case 103:
+    case 106:
+    case 109:
+    case 149:
+    case 150:
+    case 151:
+    case 152:
+        DrawHelpFrame(0, 2, 0, 8, 0, 2);
+        DrawHelpButton(7, 6, 73.0f);
+        DrawHelpButton(7, 7, 112.0f);
+        DrawHelpButton(7, 5, 424.0f);
+        DrawHelpButton(8, 4, 398.0f);
+        DrawHelpButton(8, 3, 450.0f);
+        DrawHelpButton(9, 0, 112.0f);
+        DrawHelpButton(9, 2, 424.0f);
+        break;
+    case 91:
+        DrawHelpFrame(0, 2, 0, 8, 0, 2);
+        DrawHelpButton(3, 3, 294.0f);
+        DrawHelpButton(7, 6, 73.0f);
+        DrawHelpButton(7, 7, 112.0f);
+        DrawHelpButton(7, 5, 424.0f);
+        DrawHelpButton(8, 4, 398.0f);
+        DrawHelpButton(8, 3, 450.0f);
+        DrawHelpButton(9, 0, 112.0f);
+        DrawHelpButton(9, 2, 424.0f);
+        break;
+    case 92:
+        DrawHelpButton(3, 3, 294.0f);
+        DrawHelpButton(4, 3, 372.0f);
+        break;
+    case 94:
+    case 96:
+        DrawHelpButton(3, 5, 86.0f);
+        break;
+    case 90:
+        DrawHelpFrame(0, 2, 0, 7, 0, 0);
+        DrawHelpButton(2, 0, 56.0f);
+        DrawHelpButton(7, 0, 86.0f);
+        DrawHelpButton(7, 4, 398.0f);
+        break;
+    case 113:
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(5, 4, 60.0f);
+        DrawHelpButton(7, 3, 60.0f);
+        break;
+    case 114:
+        DrawHelpButton(5, 5, 60.0f);
+    case 112:
+    case 115:
+        DrawHelpFrame(0, 2, 0, 3, 0, 0);
+        DrawHelpButton(3, 0, 60.0f);
+        DrawHelpButton(3, 4, 375.5f);
+        break;
+    case 118:
+        DrawHelpButton(5, 0, 60.0f);
+        break;
+    case 117:
+        DrawHelpButton(7, 3, 60.0f);
+        DrawHelpButton(7, GetNormalTriggerMapping() ? 7 : 6, 294.0f);
+        break;
+    case 119:
+    case 120:
+    case 121:
+    case 122:
+    case 123:
+        DrawHelpFrame(0, 2, 0, 5, 0, 2);
+        DrawHelpButton(4, 5, 60.0f);
+        DrawHelpButton(5, 0, 60.0f);
+        DrawHelpButton(6, 2, 60.0f);
+        break;
+    case 124:
+    case 125:
+    case 126:
+    case 139:
+    case 140:
+    case 141:
+    case 142:
+        DrawHelpFrame(0, 2, 0, 6, 0, 2);
+        DrawHelpButton(5, 5, 60.0f);
+        DrawHelpButton(6, 0, 60.0f);
+        DrawHelpButton(7, 2, 60.0f);
+        break;
+    case 131:
+        DrawHelpButton(4, 3, 86.0f);
+    case 127:
+    case 128:
+    case 129:
+    case 132:
+    case 133:
+    case 143:
+        DrawHelpFrame(0, 2, 0, 8, 0, 2);
+        DrawHelpButton(7, 5, 60.0f);
+        DrawHelpButton(8, 0, 60.0f);
+        DrawHelpButton(9, 2, 60.0f);
+        break;
+    case 146:
+        DrawHelpButton(7, 0, 60.0f);
+        DrawHelpButton(7, 2, 398.0f);
+        break;
+    case 144:
+        DrawHelpFrame(0, 2, 0, 4, 0, 2);
+        DrawHelpButton(3, 5, 60.0f);
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(5, 2, 60.0f);
+        break;
+    case 145:
+        DrawHelpButton(6, 1, 86.0f);
+        break;
+    case 147:
+        DrawHelpButton(4, 0, 60.0f);
+        DrawHelpButton(4, 2, 320.0f);
+        break;
+    case 138:
+        DrawHelpButton(4, 2, 60.0f);
+        DrawHelpButton(5, 4, 60.0f);
+        DrawHelpButton(6, 5, 60.0f);
+        DrawHelpButton(8, 2, 60.0f);
+        DrawHelpButton(8, 4, 112.0f);
+        DrawHelpButton(8, 5, 164.0f);
+        break;
+    case 41:
+        DrawHelpButton(3, 5, 190.0f);
+        break;
+    default:
+        break;
+    }
+#else
     switch (helpStringIndex) {
     case 0:
     case 30:
@@ -1722,6 +2327,7 @@ static void DrawNativeHelpPanel(void *) {
     default:
         break;
     }
+#endif
 }
 
 #endif

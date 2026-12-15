@@ -74,6 +74,17 @@ static const CtrlAreaJumpEntry areaJumps[] = {
     {shen_name(), 0, 0, 0, 0, 0, 0, 0, 0, 0, shen_name(), 0},
 };
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const AreaEntryLocation areaEntryLocations[] = {
+    {AREA_AR01, 86, 179.31f, 308.91f}, {AREA_WSY0, 79, 69.860001f, 120.57f}, {AREA_WTA0, 80, 230.75f, 228.0f},
+    {AREA_AB00, 95, 120.19f, 549.31f}, {AREA_QRR0, 80, 107.1f, 154.3f}, {AREA_WS00, 40, 65.199997f, 124.2f},
+    {AREA_WB00, 40, 336.70001f, 272.39999f}, {AREA_WTA0, 41, 230.75f, 228.0f}, {AREA_WTA0, 40, 230.75f, 228.0f},
+    {AREA_YMQB, 77, 258.04001f, 338.60001f}, {AREA_TOFB, 0, 217.74001f, 213.17f}, {AREA_WN00, 40, 266.5f, 270.60001f},
+    {AREA_SYW0, 0, 330.79001f, 234.38f}, {AREA_QR00, 40, 116.94f, 172.97f}, {AREA_QR00, 41, 116.94f, 172.97f},
+    {AREA_QUG0, 40, 155.48f, 185.98f}, {0, 0, 0.0f, 0.0f},
+};
+#endif
+
 } // namespace s2
 } // namespace shenmue
 

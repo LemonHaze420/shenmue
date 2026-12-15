@@ -27,6 +27,10 @@
 #include "s2/party_companion.hpp"
 #include "s2/scenario_character_query_dc.hpp"
 #include "s2/modifier_vertices_dc.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/character_components_dc.hpp"
+#include "s2/hand_dc.hpp"
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -1466,6 +1470,7 @@ selectedHistory:
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
     PlayerMovementState *const movement = state.movementState;
@@ -1757,6 +1762,365 @@ std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
     }
     return result;
 }
+#else
+static std::int32_t playerSpecialLeftHandPoseCommand[19][3] = {
+    {0, 0, 46607}, {0, 2183, 64444}, {0, 0, 1456}, {0, 64080, 49155}, {0, 909, 44239}, {0, 0, 53341}, {0, 0, 0},
+    {0, 1456, 54797}, {0, 0, 43693}, {0, 727, 50974}, {0, 0, 0}, {0, 2912, 54798}, {0, 182, 44421}, {0, 1456, 50246},
+    {0, 0, 0}, {2912, 910, 51337}, {726, 726, 47517}, {0, 2003, 50974}, {65518, 65427, 0},
+};
+static std::int32_t playerSpecialRightHandPoseCommand[19][3] = {
+    {1999, 65354, 62444}, {1638, 180, 63900}, {546, 64719, 3366}, {0, 64810, 60985}, {0, 64627, 61894}, {0, 0, 64261},
+    {0, 0, 64628}, {0, 0, 60075}, {0, 0, 59711}, {0, 65172, 63353}, {0, 0, 65354}, {0, 729, 61166}, {0, 65173, 58073},
+    {0, 65172, 64445}, {0, 0, 0}, {0, 547, 57162}, {0, 1639, 61166}, {0, 64810, 64081}, {64080, 182, 0},
+};
+
+std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
+    PlayerMovementState *const movement = state.movementState;
+    const std::uint32_t entryFlags = state.specialModeFlags;
+    std::int16_t yaw;
+    std::int32_t delta;
+    if ((entryFlags & 8U) && state.motionState != 9)
+        state.specialModeFlags = entryFlags & ~8U;
+    if (state.motionState != 9)
+        state.padFlags &= ~0x80U;
+    if (!(state.flags & 0x40000U))
+        return 0;
+    if (state.specialModeFlags & 0x1000U) {
+        state.specialModeFlags &= ~0x1000U;
+        if (state.specialModeTargetCharacter && QueryNpcCameraMotionProfile(state.specialModeTargetCharacter, 4))
+            state.specialModeState = 8;
+        if (camCtrlGetState() == 0x18)
+            state.lookAroundState = 0;
+        state.padFlags &= ~0x01000000U;
+    }
+    std::uint32_t flags = state.specialModeFlags;
+    if ((flags & 1U) == 0) {
+        if (flags & 0x2000U) {
+            state.specialModeFlags = flags &= ~0x2000U;
+            if (flags & 0x800U)
+                state.specialModeState = 9;
+        }
+        if (!state.specialModeState && !(state.specialModeFlags & 0x400U)) {
+            if (state.specialModeFlags & 0x40U) {
+                state.specialModeFlags &= ~0x40U;
+                yaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+                delta = static_cast<std::int16_t>(yaw - state.currentYaw);
+                if ((delta < 0 ? -delta : delta) > 910)
+                    state.specialModeState = 6;
+                else
+                    state.padFlags &= ~0x80U;
+            }
+        }
+    }
+    if (state.specialModeFlags & 0x40U) {
+        yaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+        delta = static_cast<std::int16_t>(yaw - state.currentYaw);
+        if ((delta < 0 ? -delta : delta) > 910) {
+            state.padFlags |= 0x80U;
+            state.retainedYaw = yaw;
+        }
+    }
+    if ((state.specialModeFlags & 0x100U) && !state.specialModeState && !(state.specialModeFlags & 0x400U) && !HasScenarioCharacterControl()) {
+        plymEndSpecialMode(-1);
+        return 0;
+    }
+    if (state.interactionTarget == SHEN_NAME4('S', 'I', 'N', '_') && !(state.placementRoot.flags & 0x10000U))
+        state.padFlags |= 0x80000U;
+    state.activeMovementMode = 1;
+    if (state.specialModeFlags & 2U) {
+        plymBuildAuthorPlacementContext(state);
+        plymUpdateAuthorPlacementTarget(state);
+    }
+    switch (static_cast<std::int8_t>(state.specialModeState)) {
+    case 0:
+    default:
+        state.specialModeState = 0;
+        break;
+    case 1:
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x10U;
+        break;
+    case 2: {
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x10U;
+        state.specialModeFlags &= ~0x80U;
+        state.specialModeFlags &= ~0x4000U;
+        state.specialModeFlags &= ~0x20000U;
+        yaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+        delta = static_cast<std::int16_t>(yaw - state.currentYaw);
+        if (state.specialModeFlags & 2U)
+            break;
+        if (entryFlags & 0x4000U) {
+            state.specialModeFlags |= 0x400U;
+            state.specialModeCounter = 11;
+            state.specialModeAuxState = 0;
+        } else if (entryFlags & 0x20000U) {
+            if ((delta < 0 ? -delta : delta) > 0x4000 && IsHeldTransitionReady(state)) {
+                state.activeMovementMode = 2;
+                state.desiredYaw = yaw;
+                Character *const character = ctrlGetScenarioChara(GetCameraSpecialTargetName());
+                if (character) {
+                    Vector3 position;
+                    GetCharacterWorldPosition(character, &position);
+                    yaw = CopyHeading(position, state.specialModeTargetPosition);
+                    delta = static_cast<std::int16_t>(CopyHeading(state.searchLocation, position) - yaw);
+                    if (delta < 0)
+                        delta = -0x4000;
+                    else
+                        delta = 0x4000;
+                    state.desiredYaw = static_cast<std::int16_t>(yaw + delta);
+                }
+            } else if (!IsHeldTransitionReady(state) && (delta < 0 ? -delta : delta) > 0x4000) {
+                state.specialModeFlags |= 0x20000U;
+                state.specialModeTurnSide = 2;
+            }
+            state.specialModeFlags |= 0x40U;
+        } else {
+            std::int32_t limit = 0x3555;
+            if (!(state.specialModeFlags & 0x800U)) {
+                if (static_cast<std::int8_t>(state.retainedHeldFlags) > 1)
+                    limit = 0x4e38;
+                if ((delta < 0 ? -delta : delta) > limit && IsHeldTransitionReady(state)) {
+                    state.activeMovementMode = 2;
+                    state.desiredYaw = yaw;
+                }
+            }
+        }
+        break;
+    }
+    case 5:
+        state.specialModeState = 0;
+        state.placementRoot.flags |= 0x200U;
+        break;
+    case 3:
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x404U;
+        state.specialModeCounter = 9;
+        state.specialModeAuxState = 0;
+        break;
+    case 4:
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 9;
+        state.specialModeAuxState = 3;
+        break;
+    case 6:
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 20;
+        state.specialModeAuxState = 0;
+        break;
+    case 7:
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 1;
+        state.specialModeAuxState = 0;
+        break;
+    case 8:
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 10;
+        state.specialModeAuxState = 0;
+        break;
+    case 9:
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 10;
+        state.specialModeAuxState = 3;
+        break;
+    }
+    state.specialModeState = 0;
+    if (state.specialModeFlags & 0x10U) {
+        state.padFlags |= 0x100U;
+        state.lookAtPosition.x = state.specialModeTargetPosition.x;
+        state.lookAtPosition.y = state.specialModeTargetPosition.y;
+        state.lookAtPosition.z = state.specialModeTargetPosition.z;
+        state.lookTargetFlags |= 4U;
+        if (static_cast<std::int8_t>(state.retainedHeldFlags) > 1 && state.motionState != 9)
+            state.lookTargetFlags |= 8U;
+    }
+    if (!(state.specialModeFlags & 0x400U))
+        return 0;
+    switch (static_cast<std::int8_t>(state.specialModeCounter)) {
+    case 0:
+    default:
+        state.specialModeFlags &= ~0x400U;
+        break;
+    case 1:
+        switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+        case 0:
+            if (movement->playerMotionId == 0xf11eU)
+                ++state.specialModeAuxState;
+            else
+                movement->pendingMotionRequest = 0xf11eU;
+            break;
+        case 1: {
+            CharacterHandComponent *hand = AllocateHNDL(state.character);
+            if (hand)
+                ParseHandPoseCommand(*hand, reinterpret_cast<std::byte *>(playerSpecialLeftHandPoseCommand), 15);
+            hand = AllocateHNDR(state.character);
+            if (hand)
+                ParseHandPoseCommand(*hand, reinterpret_cast<std::byte *>(playerSpecialRightHandPoseCommand), 15);
+            ++state.specialModeAuxState;
+        }
+        case 2:
+            ++state.specialModeAuxState;
+        case 3:
+            if (movement->flags & 0x400U) {
+                state.specialModeFlags &= ~0x400U;
+                state.specialModeCounter = 0;
+            }
+            break;
+        }
+        state.specialModeFlags &= ~0x10U;
+        if (state.padFlags & 0x100U) {
+            state.padFlags &= ~0x100U;
+            state.lookTargetMode = 5;
+        }
+        break;
+    case 9: {
+        float margin = GetCharacterCollisionCapsuleMargin(state.character);
+        if (margin < 0.55000001f) {
+            margin += 0.003f;
+            if (margin > 0.55000001f)
+                margin = 0.55000001f;
+        }
+        SetCharacterCollisionCapsuleMargin(state.character, margin);
+        std::uint32_t motion;
+        switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+        default:
+            return 0;
+        case 0:
+            state.specialModeFlags |= 4U;
+            motion = 0xf019U;
+            if (state.specialModeFlags & 0x800U)
+                motion = 0xf12aU;
+            if (movement->playerMotionId == motion) {
+                ++state.specialModeAuxState;
+                return 0;
+            }
+            movement->flags |= 2U;
+            break;
+        case 1:
+            if (movement->flags & 0x400U) {
+                motion = 0xf0f7U;
+                if (state.specialModeFlags & 0x800U)
+                    motion = 0xf129U;
+                movement->pendingMotionRequest = motion;
+                ++state.specialModeAuxState;
+            }
+            return 0;
+        case 2:
+            state.specialModeFlags &= ~0x400U;
+            return 0;
+        case 3:
+            motion = 0xf018U;
+            if (state.specialModeFlags & 0x800U)
+                motion = 0xf128U;
+            if (movement->playerMotionId == motion) {
+                ++state.specialModeAuxState;
+                return 0;
+            }
+            break;
+        case 4:
+            if (movement->flags & 0x400U) {
+                movement->flags &= ~2U;
+                state.specialModeFlags &= ~4U;
+                state.specialModeFlags &= ~0x400U;
+                if (state.specialModeFlags & 0x800U) {
+                    movement->flags |= 2U;
+                    state.specialModeFlags |= 0x400U;
+                    state.specialModeCounter = 10;
+                    state.specialModeAuxState = 1;
+                }
+            }
+            return 0;
+        }
+        movement->pendingMotionRequest = motion;
+        return 0;
+    }
+    case 10:
+        switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+        case 0:
+            state.specialModeFlags = (state.specialModeFlags & ~0x10000U) | 0x800U;
+            if (movement->playerMotionId == 0xf12dU)
+                ++state.specialModeAuxState;
+            else {
+                movement->flags |= 2U;
+                movement->pendingMotionRequest = 0xf12dU;
+            }
+            break;
+        case 1:
+            if (movement->flags & 0x400U) {
+                movement->pendingMotionRequest = 0xf12cU;
+                ++state.specialModeAuxState;
+            }
+            break;
+        case 2:
+            state.specialModeFlags &= ~0x400U;
+            break;
+        case 3:
+            if (movement->playerMotionId == 0xf12bU)
+                ++state.specialModeAuxState;
+            else {
+                movement->flags |= 2U;
+                movement->pendingMotionRequest = 0xf12bU;
+            }
+            break;
+        case 4:
+            if (movement->flags & 0x400U) {
+                movement->flags &= ~2U;
+                state.flags &= ~0x800U;
+                state.specialModeFlags &= ~0x400U;
+                ++state.specialModeAuxState;
+                state.specialModeCounter = 0;
+            }
+            break;
+        }
+        break;
+    case 11:
+        switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+        case 0:
+            if (!IsHeldTransitionReady(state))
+                break;
+            ++state.specialModeAuxState;
+        case 1:
+            if (state.motionState != 9) {
+                state.activeMovementMode = 2;
+                state.desiredYaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+                state.movementSelectionFlags |= 0x40000000U;
+            } else {
+                ++state.specialModeAuxState;
+                state.specialModeCounter = 0;
+            }
+            break;
+        }
+        break;
+    case 20:
+        switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+        case 0:
+            state.padFlags |= 0x80U;
+            state.retainedYaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+            if (!IsHeldTransitionReady(state))
+                break;
+            ++state.specialModeAuxState;
+        case 1:
+            state.activeMovementMode = 2;
+            state.desiredYaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+            state.padFlags |= 0x80U;
+            state.retainedYaw = state.desiredYaw;
+            state.movementSelectionFlags |= 0x40000000U;
+            if (state.motionState != 9)
+                break;
+            ++state.specialModeAuxState;
+            state.specialModeFlags |= 8U;
+        case 2:
+            state.specialModeFlags &= ~0x400U;
+            state.specialModeCounter = 0;
+            break;
+        }
+        break;
+    }
+    return 0;
+}
+#endif
 
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
