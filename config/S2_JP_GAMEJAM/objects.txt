@@ -262,7 +262,7 @@ src/common/matrix_inverse_dc.cpp
 src/s2/modifier_vertices_dc.cpp
 src/platform/dc/mt7_draw.cpp
 src/platform/dc/mt7_projection.cpp
-src/platform/dc/aica.cpp
+src/s2/aica_driver_dc.c
 lib/libshinobi.a/gdfshn_.obj.elf
 lib/libshinobi.a/gdfsif_.obj.elf
 lib/libshinobi.a/pdmain_.obj.elf

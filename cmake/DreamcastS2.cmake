@@ -170,7 +170,7 @@ add_library(shenmue2_dc_core STATIC
   src/s2/model_image_animation_dc.cpp
  src/s2/graphics_dc.cpp src/s2/map_clip_dc.cpp src/s2/face_data_dc.cpp src/s2/shadow_dc.cpp src/s2/shadow_cast_dc.c src/s2/shadow_range.cpp src/s2/flag_wind_dc.cpp src/s2/cold_archive.cpp src/s2/map_render_profile.cpp src/s2/player_state_dc.cpp src/s2/player_config_dc.cpp src/s2/ui_state_dc.cpp src/s2/ui_legacy_icons.cpp src/s2/story_state.cpp src/s2/scenario_flags.cpp src/s2/arcade_rankings_dc.cpp src/s2/calendar_dc.cpp
  src/s2/colour_bar_dc.cpp src/s2/scene_assets_dc.cpp src/platform/dc/weather_texture.cpp src/s2/field_collision.cpp src/s2/texture_motion.cpp src/s2/texture_dc.cpp
-  src/s2/motion_registry_dc.cpp src/s1/motion_file_dc.cpp src/s2/map_chunk.cpp src/s2/npc_data_dc.cpp src/s2/lighting.cpp src/s2/aica_dma_dc.cpp src/s2/legacy_sprite.cpp src/s2/load_title_dc.cpp src/s2/load_title_draw_dc.cpp src/s2/legacy_sprite_slot.cpp src/s2/conversation.cpp src/platform/dc/audio.cpp src/platform/dc/aica.cpp src/platform/dc/aica_stream.cpp src/platform/dc/runtime_arithmetic.cpp
+  src/s2/motion_registry_dc.cpp src/s1/motion_file_dc.cpp src/s2/map_chunk.cpp src/s2/npc_data_dc.cpp src/s2/lighting.cpp src/s2/aica_dma_dc.cpp src/s2/legacy_sprite.cpp src/s2/load_title_dc.cpp src/s2/load_title_draw_dc.cpp src/s2/legacy_sprite_slot.cpp src/s2/conversation.cpp src/platform/dc/audio.cpp src/s2/aica_driver_dc.c src/platform/dc/aica_stream.cpp src/platform/dc/runtime_arithmetic.cpp
   src/s2/load_title.cpp
   src/platform/dc/sdk.cpp src/platform/dc/cache.cpp src/platform/dc/matrix.S src/platform/dc/package.cpp src/platform/dc/screen.cpp src/common/matrix_stack.cpp src/common/math.cpp)
 target_sources(shenmue2_dc_core PRIVATE src/s2/load_title_data_dc.c)
@@ -203,6 +203,7 @@ target_sources(shenmue2_dc_core PRIVATE
   src/platform/dc/particle_fft.cpp src/platform/dc/particle_effects.cpp
   src/platform/dc/particle_renderer.cpp src/platform/dc/particle_packets.cpp)
 set_property(SOURCE src/platform/dc/mt7_settings.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+set_property(SOURCE src/s2/aica_driver_dc.c APPEND PROPERTY COMPILE_OPTIONS -O0 -fno-common)
 set_property(SOURCE src/s2/model_image_tokens_dc.c src/s2/moves_scroll_data_dc.c src/s2/easy_option_data_dc.c src/s2/fight_instructions_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
 if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
     set_property(SOURCE src/s2/character_tokens_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
