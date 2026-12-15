@@ -190,6 +190,7 @@ extern void *handCalculationWork, *handProbeWork;
 extern CharacterHandComponent *g_temporaryHNDL, *g_temporaryHNDR;
 extern std::int32_t gripDisabled;
 void InitializeHandPoseNullsub();
+void ColdMapInitializationNullsub();
 void InitializeHandWork();
 void *LoadHandPoseBank(std::int32_t act, shen_name area, const char *filename);
 std::int32_t ReleaseHandPoseBank(void *data);
@@ -290,7 +291,7 @@ void SetHandRegionXYZWithFlags(Character *character, std::int32_t region, std::i
 std::uint32_t RetireHandModels(Character *character, CharacterHandComponent &hand);
 std::uint32_t hndlSetFlags(Character *character);
 SHENMUE_HAND_CONSTANT std::int16_t handCommandJointIds[19] SHENMUE_HAND_INITIALIZER{19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
-SHENMUE_HAND_CONSTANT std::int16_t handEndJointIds[20] SHENMUE_HAND_INITIALIZER{69, 67, 65, 59, 57, 55, 53, 45, 43, 41, 39, 37, 35, 33, 31, 29, 27, 25, 23, -1};
+SHENMUE_HAND_CONSTANT std::int16_t handEndJointIds[19] SHENMUE_HAND_INITIALIZER{69, 67, 65, 59, 57, 55, 53, 45, 43, 41, 39, 37, 35, 33, 31, 29, 27, 25, 23};
 SHENMUE_HAND_CONSTANT std::uint32_t handPoseCommandRangeMask = 0xe000, handPoseCommandSignBit = 0x8000;
 void ParseHandPoseCommand(CharacterHandComponent &hand, std::byte *command, std::int16_t ticks);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

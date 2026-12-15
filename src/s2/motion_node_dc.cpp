@@ -279,7 +279,11 @@ void ApplyNodeMotionFrame(const TimedNodeMotionHeader *data, MT7Node *model, flo
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(index) : "f"(frame) : "fpul");
 #endif
     if (index <= data->lastFrame)
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        SampleTimedNode(data, model, index, frame - static_cast<float>(index), 0);
+#else
         SampleTimedNode(data, model, index, 0.0f, 0);
+#endif
 }
 
 void InitializePrefixedTimedNodeMotion(TimedNodeMotion *motion, MT7Node *model, const TimedNodeMotionHeader *data) {

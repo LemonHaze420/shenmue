@@ -110,31 +110,6 @@ float g_motionVertexLinkDistance = 144.0f;
 #endif
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-float mtwkSetVertexLinkDistance(float distance) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    const float previous = g_motionVertexLinkDistance;
-    g_motionVertexLinkDistance = distance;
-#else
-    const float previous = NativeSqrt(g_motionVertexLinkDistance);
-    g_motionVertexLinkDistance = distance * distance;
-#endif
-    return previous;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-float mtwkGetVertexLinkDistance() {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    return g_motionVertexLinkDistance;
-#else
-    return NativeSqrt(g_motionVertexLinkDistance);
-#endif
-}
-#endif
-
-
-
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 Matrix4x4 g_characterNodeSavedTransform;

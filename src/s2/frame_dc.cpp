@@ -1134,10 +1134,6 @@ namespace {
 void ColdArchiveInitializationNullsub() {
 }
 
-// @verified - d
-void ColdMapInitializationNullsub() {
-}
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void AssignRoomLightVectors(const Vector3 &origin, std::uint32_t yaw) {

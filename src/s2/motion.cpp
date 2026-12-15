@@ -1053,6 +1053,10 @@ bool DeleteMotionInternal(std::int32_t handle, bool releaseStorage);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+void ReadMotiCompressed(const char *directory, const char *filename) {
+    RegisterMotionBank(shenLoadFile(directory, filename, MOTION_FILE_STORAGE));
+}
+
 // @verified - d
 std::int32_t ReadMotiFromDirectory(std::int32_t act, shen_name map, const char *filename) {
     char directory[64];
@@ -1125,6 +1129,13 @@ bool DeleteMotionInternal(std::int32_t handle, bool releaseStorage) {
 // @verified - d
 std::uint32_t ReadMoti(const char *directory, const char *filename) {
     return RegisterMotionBank(ReadFile(directory, filename, MOTION_FILE_STORAGE));
+}
+
+void ReadMotiFromDirectoryUncompressed(std::int32_t act, shen_name area, const char *filename) {
+    char directory[64];
+    std::sprintf(directory, "scene/%02d/%c%c%c%c", act, static_cast<std::int8_t>(area), static_cast<std::int8_t>(area >> 8),
+        static_cast<std::int8_t>(static_cast<std::int32_t>(area << 8) >> 24), static_cast<std::int8_t>(static_cast<std::int32_t>(area) >> 24));
+    RegisterMotionBank(ReadFile(directory, filename, MOTION_FILE_STORAGE));
 }
 
 #endif

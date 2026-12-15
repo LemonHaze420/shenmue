@@ -25,6 +25,7 @@
 #include "s2/hand_motion.hpp"
 #include "platform/dc/matrix.hpp"
 #include "platform/dc/sdk.hpp"
+#include "common/native_sqrt.hpp"
 #include <cmath>
 #endif
 
@@ -298,15 +299,10 @@ struct MotionCopyState {
 };
 #endif
 
-namespace {
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 Character *g_transitionCharacter = 0;
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 MotionWork *g_transitionWork = 0;
-#endif
+
+namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint8_t *g_copyTransitionState = 0;
@@ -454,18 +450,6 @@ std::uint32_t *AllocateStaticMotionFileData(std::uint32_t size) {
     return data;
 }
 
-void ReadMotiCompressed(const char *directory, const char *filename) {
-    RegisterMotionBank(shenLoadFile(directory, filename, MOTION_FILE_STORAGE));
-}
-
-static const char motiSceneDirectory[] = "scene/%02d/%c%c%c%c";
-
-void ReadMotiFromDirectoryUncompressed(std::int32_t act, shen_name area, const char *filename) {
-    char directory[64];
-    std::sprintf(directory, motiSceneDirectory, act, static_cast<std::int8_t>(area), static_cast<std::int8_t>(area >> 8),
-        static_cast<std::int8_t>(static_cast<std::int32_t>(area << 8) >> 24), static_cast<std::int8_t>(static_cast<std::int32_t>(area) >> 24));
-    RegisterMotionBank(ReadFile(directory, filename, MOTION_FILE_STORAGE));
-}
 #endif
 
 // @verified - d
@@ -2812,147 +2796,6 @@ bool mtwkRequestClampedPositionTransition(MotionWork *work, const Vector3 *posit
 }
 #endif
 
-namespace {
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::uint8_t GetTargetFacingMotionClass(const MotionWork *work) {
-    switch (work->rigBoneId) {
-    case 0:
-    case 1:
-    case 2:
-    case 13:
-    case 14:
-        return 2;
-    case 3:
-    case 4:
-    case 5:
-        return 4;
-    case 15:
-    default:
-        return 1;
-    case 6:
-        return 3;
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void PlayTargetFacingTurn(MotionWork *work, bool moving, std::int32_t left, std::int16_t yaw) {
-    const std::int32_t absolute = static_cast<std::int32_t>(std::fabs(static_cast<float>(yaw)));
-    std::int16_t remainder = static_cast<std::int16_t>(absolute);
-    std::int32_t index;
-    if (work->targetFacingFlags & 0x40U) {
-        if (absolute > 0x6000) {
-            index = 5;
-            remainder = 0;
-        } else if (absolute > 0x31c7) {
-            index = 9;
-            remainder = static_cast<std::int16_t>(remainder - 0x4000);
-        } else {
-            index = 7;
-        }
-        if (index != 7 && ((yaw < 0 && !left) || (yaw > 0 && left)))
-            --index;
-    } else {
-        if (absolute > 0x6000) {
-            index = 5;
-            remainder = 0;
-        } else if (absolute > 0x4000) {
-            index = 3;
-            remainder = static_cast<std::int16_t>(remainder - 0x4000);
-        } else if (absolute > 0x2000) {
-            index = 1;
-            remainder = static_cast<std::int16_t>(remainder - 0x2000);
-        } else {
-            index = 6;
-        }
-        if (index <= 5 && ((yaw < 0 && !left) || (yaw > 0 && left)))
-            --index;
-    }
-    if (yaw < 0)
-        remainder = static_cast<std::int16_t>(-remainder);
-    work->pelvisYawTarget = remainder;
-    std::uint8_t motionClass = work->targetFacingMotionClass;
-    if (!motionClass)
-        motionClass = GetTargetFacingMotionClass(work);
-    const std::uint8_t row = static_cast<std::uint8_t>(motionClass - 1);
-    const std::uint16_t *motions;
-    std::uint16_t motion;
-    std::int32_t frames;
-    if (moving) {
-        motions = targetFacingMotions[row];
-        motion = motions[index];
-        frames = static_cast<std::int32_t>(GetMotionFrameCount(motion)) / 3;
-    } else {
-        motions = &targetFacingMotions[row][10];
-        motion = motions[index];
-        frames = static_cast<std::int32_t>(GetMotionFrameCount(motion)) / 4;
-    }
-    work->pelvisYawStep = 384;
-    frames = static_cast<std::int32_t>(static_cast<float>(frames) + std::fabs(static_cast<float>(work->pelvisYawTarget - work->pelvisYawCurrent)) / 384.0f);
-    mtwkRequestMotion(work, motion, Chest);
-    mtwkRequestMotion(work, motion, Head);
-    mtwkSetFrameTime(work, static_cast<std::uint32_t>(frames), Chest);
-    mtwkSetFrameTime(work, static_cast<std::uint32_t>(frames), Head);
-    if (left) {
-        work->regionFlags[Chest] |= 0x20U;
-        work->regionFlags[Head] |= 0x20U;
-        mtwkRequestMotion(work, motion, LeftArm);
-        mtwkSetFrameTime(work, static_cast<std::uint32_t>(frames), LeftArm);
-        work->regionFlags[LeftArm] |= 0x20U;
-    } else {
-        mtwkRequestMotion(work, motion, RightArm);
-        mtwkSetFrameTime(work, static_cast<std::uint32_t>(frames), RightArm);
-    }
-    mtwkSetRequestedRootMode(work, 3);
-    work->chestRotationOverrideBlendTime = 1.0f / static_cast<float>(frames);
-}
-#endif
-
-} // namespace
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-bool mtwkRequestTargetFacing(MotionWork *work, const Vector3 *target, std::uint32_t flags) {
-    if (!work || work->useMatrixOverrides)
-        return false;
-    if (target) {
-        if ((work->sequenceFlags & 0x10000000U) && work->targetFacingState > 3) {
-            if (work->targetFacingState == 4)
-                PlayTargetFacingTurn(work, false, work->targetFacingFlags & 4U, work->targetFacingYawDelta);
-            work->targetFacingFlags |= 8U;
-            if (work->targetFacingFlags & 4U)
-                work->targetFacingFlags |= 0x10U;
-            else
-                work->targetFacingFlags &= ~0x10U;
-        }
-        if (flags & 1U)
-            work->targetFacingFlags |= 1U;
-        else
-            work->targetFacingFlags &= ~1U;
-        if (flags & 6U) {
-            work->targetFacingFlags |= 2U;
-            if (flags & 2U)
-                work->targetFacingFlags |= 4U;
-            else
-                work->targetFacingFlags &= ~4U;
-        } else {
-            work->targetFacingFlags &= ~2U;
-        }
-        work->targetFacingMotionClass = static_cast<std::uint8_t>(static_cast<std::int32_t>(flags) >> 16);
-        work->targetFacingPosition = *target;
-        work->targetFacingState = 1;
-        work->sequenceFlags |= 0x10000000U;
-        return true;
-    }
-    if ((work->sequenceFlags & 0x10000000U) && work->targetFacingState != 7 && work->targetFacingState != 6)
-        work->targetFacingState = 5;
-    return true;
-}
-#endif
-
 // @verified - d
 void SampleMotionStreamChannels(
     MotionRigAxis *axes, const MotnAnimationHeader *animation, float *output, std::uint32_t first, std::uint32_t count, float frame) {
@@ -5176,6 +5019,192 @@ int CopyFinishStep(std::uint8_t continueWalking) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+inline std::int32_t CopyStrideFrames() {
+    return (SHENMUE_COPY_TYPED.copyFlags & MCF_Running) ? 8 : 16;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t CopyTranslateStep() {
+    Vector3 position;
+    Vector3 delta;
+    Vector3i rotation;
+    std::int16_t difference, yaw;
+    bool running;
+    std::int32_t frames;
+    std::uint16_t motion;
+    float rigScale, stride, distance;
+    switch (SHENMUE_COPY_TYPED.copyPhase) {
+    case 1:
+    default:
+        GetCharacterWorldPosition(g_transitionCharacter, &position);
+        GetCharacterWorldRotation(g_transitionCharacter, &rotation);
+        SHENMUE_COPY_TYPED.transitionStartFrame = static_cast<std::int16_t>(rotation.y);
+        delta.x = SHENMUE_COPY_TYPED.copySourcePosition.x - position.x;
+        delta.y = 0.0f;
+        delta.z = SHENMUE_COPY_TYPED.copySourcePosition.z - position.z;
+        distance = Vector3::CalcMagnitude(delta);
+        SHENMUE_COPY_TYPED.copyTravelYaw = distance > 1.1920929e-07f ? dc::sdk::ArcTan2Fixed(-delta.x, -delta.z) : static_cast<std::int16_t>(rotation.y);
+        CopyChooseFinalFoot(*g_transitionWork, rotation.y, 1);
+        rigScale = mtwkGetScaleFactorFor(g_transitionWork->rigBoneId, 8, 0);
+        stride = rigScale * ((SHENMUE_COPY_TYPED.copyFlags & MCF_Running) ? 1.2f : 0.55000001f);
+        if ((SHENMUE_COPY_TYPED.copyFlags & (MCF_LeadFoot | MCF_SampledLeadFoot)) == (MCF_LeadFoot | MCF_SampledLeadFoot) ||
+            !(SHENMUE_COPY_TYPED.copyFlags & (MCF_LeadFoot | MCF_SampledLeadFoot))) {
+            frames = CopyStrideFrames();
+            running = (SHENMUE_COPY_TYPED.copyFlags & MCF_Running) != 0;
+            motion =
+                (SHENMUE_COPY_TYPED.copyFlags & MCF_AlternateLocomotion) ? SHENMUE_COPY_TYPED.defaultAnimations[4] : SHENMUE_COPY_TYPED.defaultAnimations[1];
+            CopySetLeadFoot(*g_transitionWork, 1, motion, 0, running);
+            difference = static_cast<std::int16_t>(SHENMUE_COPY_TYPED.copyTravelYaw - static_cast<std::int16_t>(rotation.y));
+            if (difference > 0x5000 || difference < -0x5000) {
+                if (distance > stride) {
+                    position.x += delta.x * (stride / distance);
+                    position.z += delta.z * (stride / distance);
+                } else {
+                    position.x += delta.x;
+                    position.z += delta.z;
+                }
+                yaw = static_cast<std::int16_t>(rotation.y);
+                SHENMUE_COPY_TYPED.copyOperationState = 5;
+                SHENMUE_COPY_TYPED.copyPhase = 1;
+            } else if (distance > stride) {
+                if (distance > stride + stride) {
+                    position.x += delta.x * (stride / distance);
+                    position.z += delta.z * (stride / distance);
+                } else {
+                    position.x += delta.x * 0.5f;
+                    position.z += delta.z * 0.5f;
+                }
+                yaw = SHENMUE_COPY_TYPED.copyTravelYaw;
+                SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(static_cast<float>(frames) * 0.60000002f);
+                SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(SHENMUE_COPY_TYPED.copyDelayFrames * (1.0f / SHENMUE_COPY_TYPED.motionScale));
+                SHENMUE_COPY_TYPED.copyFlags = SHENMUE_COPY_TYPED.copyFlags | MCF_TurnStepPending;
+                motion = SHENMUE_COPY_TYPED.defaultAnimations[1];
+                SHENMUE_COPY_TYPED.copyPhase = 3;
+            } else {
+                position.x += delta.x;
+                position.z += delta.z;
+                yaw = static_cast<std::int16_t>(rotation.y);
+                SHENMUE_COPY_TYPED.copyOperationState = 5;
+                SHENMUE_COPY_TYPED.copyPhase = 1;
+            }
+            CopyPlayAt(*g_transitionWork, position, yaw, motion, 1, frames);
+            if (SHENMUE_COPY_TYPED.copyFlags & MCF_LookSuppressed) {
+                mtwkUpdateWithPosition(g_transitionWork, 0, 0);
+                mtwkUpdateWithPosition(g_transitionWork, 0, 0x304);
+            }
+            return false;
+        }
+        CopyToggleLeadFoot(*g_transitionWork);
+        running = false;
+        motion = SHENMUE_COPY_TYPED.defaultAnimations[1];
+        frames = 16;
+        CopySetLeadFoot(*g_transitionWork, 1, motion, 0, running);
+        difference = static_cast<std::int16_t>(SHENMUE_COPY_TYPED.copyTravelYaw - static_cast<std::int16_t>(rotation.y));
+        if (difference > 0x5000 || difference < -0x5000) {
+            yaw = static_cast<std::int16_t>(rotation.y);
+            SHENMUE_COPY_TYPED.copyPhase = 3;
+        } else if (distance > stride) {
+            position.x -= 0.2f * dc::sdk::SinFixed(rotation.y);
+            position.z -= 0.2f * dc::sdk::CosFixed(rotation.y);
+            yaw = SHENMUE_COPY_TYPED.copyTravelYaw;
+            SHENMUE_COPY_TYPED.copyPhase = 2;
+        } else {
+            yaw = static_cast<std::int16_t>(rotation.y);
+            SHENMUE_COPY_TYPED.copyPhase = 3;
+        }
+        CopyPlayAt(*g_transitionWork, position, yaw, motion, 1, frames);
+        SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(static_cast<float>(frames) * 0.60000002f);
+        SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(SHENMUE_COPY_TYPED.copyDelayFrames * (1.0f / SHENMUE_COPY_TYPED.motionScale));
+        break;
+    case 2:
+        if (SHENMUE_COPY_TYPED.copyDelayFrames) {
+            --SHENMUE_COPY_TYPED.copyDelayFrames;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyDelayFrames % 6 == 4)
+                --SHENMUE_COPY_TYPED.copyDelayFrames;
+#endif
+            break;
+        }
+        GetCharacterWorldPosition(g_transitionCharacter, &position);
+        delta.x = SHENMUE_COPY_TYPED.copySourcePosition.x - position.x;
+        delta.y = 0.0f;
+        delta.z = SHENMUE_COPY_TYPED.copySourcePosition.z - position.z;
+        distance = Vector3::CalcMagnitude(delta);
+        CopyToggleLeadFoot(*g_transitionWork);
+        rigScale = mtwkGetScaleFactorFor(g_transitionWork->rigBoneId, 8, 0);
+        stride = rigScale * ((SHENMUE_COPY_TYPED.copyFlags & MCF_Running) ? 1.2f : 0.55000001f);
+        frames = CopyStrideFrames();
+        running = false;
+        motion = SHENMUE_COPY_TYPED.defaultAnimations[1];
+        CopySetLeadFoot(*g_transitionWork, 1, motion, 0, running);
+        if (distance > stride + stride) {
+            position.x += delta.x * (stride / distance);
+            position.z += delta.z * (stride / distance);
+        } else {
+            position.x += delta.x * 0.5f;
+            position.z += delta.z * 0.5f;
+        }
+        SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(static_cast<float>(frames) * 0.60000002f);
+        SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(SHENMUE_COPY_TYPED.copyDelayFrames * (1.0f / SHENMUE_COPY_TYPED.motionScale));
+        SHENMUE_COPY_TYPED.copyFlags = SHENMUE_COPY_TYPED.copyFlags | MCF_TurnStepPending;
+        CopyPlayAt(*g_transitionWork, position, SHENMUE_COPY_TYPED.copyTravelYaw, motion, 1, frames);
+        SHENMUE_COPY_TYPED.copyPhase = 3;
+        break;
+    case 3:
+        if (SHENMUE_COPY_TYPED.copyDelayFrames) {
+            --SHENMUE_COPY_TYPED.copyDelayFrames;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyDelayFrames % 6 == 4)
+                --SHENMUE_COPY_TYPED.copyDelayFrames;
+#endif
+            break;
+        }
+        GetCharacterWorldPosition(g_transitionCharacter, &position);
+        delta.x = SHENMUE_COPY_TYPED.copySourcePosition.x - position.x;
+        delta.y = 0.0f;
+        delta.z = SHENMUE_COPY_TYPED.copySourcePosition.z - position.z;
+        distance = Vector3::CalcMagnitude(delta);
+        CopyToggleLeadFoot(*g_transitionWork);
+        rigScale = mtwkGetScaleFactorFor(g_transitionWork->rigBoneId, 8, 0);
+        stride = rigScale * ((SHENMUE_COPY_TYPED.copyFlags & MCF_Running) ? 1.2f : 0.55000001f);
+        running = (SHENMUE_COPY_TYPED.copyFlags & MCF_Running) != 0;
+        frames = CopyStrideFrames();
+        motion = (SHENMUE_COPY_TYPED.copyFlags & MCF_AlternateLocomotion) ? SHENMUE_COPY_TYPED.defaultAnimations[4] : SHENMUE_COPY_TYPED.defaultAnimations[1];
+        CopySetLeadFoot(*g_transitionWork, 1, motion, 0, running);
+        if (distance > stride) {
+            distance = stride / distance;
+            delta.x *= distance;
+            delta.z *= distance;
+        }
+        if (SHENMUE_COPY_TYPED.copyFlags & MCF_TurnStepPending) {
+            delta.x -= 0.2f * dc::sdk::SinFixed(static_cast<std::int16_t>(SHENMUE_COPY_TYPED.transitionStartFrame));
+            delta.z -= 0.2f * dc::sdk::CosFixed(static_cast<std::int16_t>(SHENMUE_COPY_TYPED.transitionStartFrame));
+        }
+        distance = Vector3::CalcMagnitude(delta);
+        if (distance > stride) {
+            distance = stride / distance;
+            position.x += delta.x * distance;
+            position.z += delta.z * distance;
+        } else {
+            position.x += delta.x;
+            position.z += delta.z;
+        }
+        CopyPlayAt(*g_transitionWork, position, static_cast<std::int16_t>(SHENMUE_COPY_TYPED.transitionStartFrame), motion, 1, frames);
+        if (SHENMUE_COPY_TYPED.copyFlags & MCF_LookSuppressed) {
+            mtwkUpdateWithPosition(g_transitionWork, 0, 0);
+            mtwkUpdateWithPosition(g_transitionWork, 0, 0x304);
+        }
+        SHENMUE_COPY_TYPED.copyFlags = SHENMUE_COPY_TYPED.copyFlags & ~MCF_TurnStepPending;
+        SHENMUE_COPY_TYPED.copyOperationState = 5;
+        SHENMUE_COPY_TYPED.copyPhase = 1;
+        break;
+    }
+    return false;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 inline std::int32_t CopyStepFrames() {
     return (SHENMUE_COPY_STATE.copyFlags & (MCF_Running | MCF_AlternateLocomotion)) ? 8 : 16;
 }
@@ -5429,192 +5458,6 @@ int CopyTurnStep(std::uint8_t towardPosition) {
             break;
         }
     } while (loop);
-    return false;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-inline std::int32_t CopyStrideFrames() {
-    return (SHENMUE_COPY_TYPED.copyFlags & MCF_Running) ? 8 : 16;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::int32_t CopyTranslateStep() {
-    Vector3 position;
-    Vector3 delta;
-    Vector3i rotation;
-    std::int16_t difference, yaw;
-    bool running;
-    std::int32_t frames;
-    std::uint16_t motion;
-    float rigScale, stride, distance;
-    switch (SHENMUE_COPY_TYPED.copyPhase) {
-    case 1:
-    default:
-        GetCharacterWorldPosition(g_transitionCharacter, &position);
-        GetCharacterWorldRotation(g_transitionCharacter, &rotation);
-        SHENMUE_COPY_TYPED.transitionStartFrame = static_cast<std::int16_t>(rotation.y);
-        delta.x = SHENMUE_COPY_TYPED.copySourcePosition.x - position.x;
-        delta.y = 0.0f;
-        delta.z = SHENMUE_COPY_TYPED.copySourcePosition.z - position.z;
-        distance = Vector3::CalcMagnitude(delta);
-        SHENMUE_COPY_TYPED.copyTravelYaw = distance > 1.1920929e-07f ? dc::sdk::ArcTan2Fixed(-delta.x, -delta.z) : static_cast<std::int16_t>(rotation.y);
-        CopyChooseFinalFoot(*g_transitionWork, rotation.y, 1);
-        rigScale = mtwkGetScaleFactorFor(g_transitionWork->rigBoneId, 8, 0);
-        stride = rigScale * ((SHENMUE_COPY_TYPED.copyFlags & MCF_Running) ? 1.2f : 0.55000001f);
-        if ((SHENMUE_COPY_TYPED.copyFlags & (MCF_LeadFoot | MCF_SampledLeadFoot)) == (MCF_LeadFoot | MCF_SampledLeadFoot) ||
-            !(SHENMUE_COPY_TYPED.copyFlags & (MCF_LeadFoot | MCF_SampledLeadFoot))) {
-            frames = CopyStrideFrames();
-            running = (SHENMUE_COPY_TYPED.copyFlags & MCF_Running) != 0;
-            motion =
-                (SHENMUE_COPY_TYPED.copyFlags & MCF_AlternateLocomotion) ? SHENMUE_COPY_TYPED.defaultAnimations[4] : SHENMUE_COPY_TYPED.defaultAnimations[1];
-            CopySetLeadFoot(*g_transitionWork, 1, motion, 0, running);
-            difference = static_cast<std::int16_t>(SHENMUE_COPY_TYPED.copyTravelYaw - static_cast<std::int16_t>(rotation.y));
-            if (difference > 0x5000 || difference < -0x5000) {
-                if (distance > stride) {
-                    position.x += delta.x * (stride / distance);
-                    position.z += delta.z * (stride / distance);
-                } else {
-                    position.x += delta.x;
-                    position.z += delta.z;
-                }
-                yaw = static_cast<std::int16_t>(rotation.y);
-                SHENMUE_COPY_TYPED.copyOperationState = 5;
-                SHENMUE_COPY_TYPED.copyPhase = 1;
-            } else if (distance > stride) {
-                if (distance > stride + stride) {
-                    position.x += delta.x * (stride / distance);
-                    position.z += delta.z * (stride / distance);
-                } else {
-                    position.x += delta.x * 0.5f;
-                    position.z += delta.z * 0.5f;
-                }
-                yaw = SHENMUE_COPY_TYPED.copyTravelYaw;
-                SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(static_cast<float>(frames) * 0.60000002f);
-                SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(SHENMUE_COPY_TYPED.copyDelayFrames * (1.0f / SHENMUE_COPY_TYPED.motionScale));
-                SHENMUE_COPY_TYPED.copyFlags = SHENMUE_COPY_TYPED.copyFlags | MCF_TurnStepPending;
-                motion = SHENMUE_COPY_TYPED.defaultAnimations[1];
-                SHENMUE_COPY_TYPED.copyPhase = 3;
-            } else {
-                position.x += delta.x;
-                position.z += delta.z;
-                yaw = static_cast<std::int16_t>(rotation.y);
-                SHENMUE_COPY_TYPED.copyOperationState = 5;
-                SHENMUE_COPY_TYPED.copyPhase = 1;
-            }
-            CopyPlayAt(*g_transitionWork, position, yaw, motion, 1, frames);
-            if (SHENMUE_COPY_TYPED.copyFlags & MCF_LookSuppressed) {
-                mtwkUpdateWithPosition(g_transitionWork, 0, 0);
-                mtwkUpdateWithPosition(g_transitionWork, 0, 0x304);
-            }
-            return false;
-        }
-        CopyToggleLeadFoot(*g_transitionWork);
-        running = false;
-        motion = SHENMUE_COPY_TYPED.defaultAnimations[1];
-        frames = 16;
-        CopySetLeadFoot(*g_transitionWork, 1, motion, 0, running);
-        difference = static_cast<std::int16_t>(SHENMUE_COPY_TYPED.copyTravelYaw - static_cast<std::int16_t>(rotation.y));
-        if (difference > 0x5000 || difference < -0x5000) {
-            yaw = static_cast<std::int16_t>(rotation.y);
-            SHENMUE_COPY_TYPED.copyPhase = 3;
-        } else if (distance > stride) {
-            position.x -= 0.2f * dc::sdk::SinFixed(rotation.y);
-            position.z -= 0.2f * dc::sdk::CosFixed(rotation.y);
-            yaw = SHENMUE_COPY_TYPED.copyTravelYaw;
-            SHENMUE_COPY_TYPED.copyPhase = 2;
-        } else {
-            yaw = static_cast<std::int16_t>(rotation.y);
-            SHENMUE_COPY_TYPED.copyPhase = 3;
-        }
-        CopyPlayAt(*g_transitionWork, position, yaw, motion, 1, frames);
-        SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(static_cast<float>(frames) * 0.60000002f);
-        SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(SHENMUE_COPY_TYPED.copyDelayFrames * (1.0f / SHENMUE_COPY_TYPED.motionScale));
-        break;
-    case 2:
-        if (SHENMUE_COPY_TYPED.copyDelayFrames) {
-            --SHENMUE_COPY_TYPED.copyDelayFrames;
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-            if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyDelayFrames % 6 == 4)
-                --SHENMUE_COPY_TYPED.copyDelayFrames;
-#endif
-            break;
-        }
-        GetCharacterWorldPosition(g_transitionCharacter, &position);
-        delta.x = SHENMUE_COPY_TYPED.copySourcePosition.x - position.x;
-        delta.y = 0.0f;
-        delta.z = SHENMUE_COPY_TYPED.copySourcePosition.z - position.z;
-        distance = Vector3::CalcMagnitude(delta);
-        CopyToggleLeadFoot(*g_transitionWork);
-        rigScale = mtwkGetScaleFactorFor(g_transitionWork->rigBoneId, 8, 0);
-        stride = rigScale * ((SHENMUE_COPY_TYPED.copyFlags & MCF_Running) ? 1.2f : 0.55000001f);
-        frames = CopyStrideFrames();
-        running = false;
-        motion = SHENMUE_COPY_TYPED.defaultAnimations[1];
-        CopySetLeadFoot(*g_transitionWork, 1, motion, 0, running);
-        if (distance > stride + stride) {
-            position.x += delta.x * (stride / distance);
-            position.z += delta.z * (stride / distance);
-        } else {
-            position.x += delta.x * 0.5f;
-            position.z += delta.z * 0.5f;
-        }
-        SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(static_cast<float>(frames) * 0.60000002f);
-        SHENMUE_COPY_TYPED.copyDelayFrames = static_cast<std::uint8_t>(SHENMUE_COPY_TYPED.copyDelayFrames * (1.0f / SHENMUE_COPY_TYPED.motionScale));
-        SHENMUE_COPY_TYPED.copyFlags = SHENMUE_COPY_TYPED.copyFlags | MCF_TurnStepPending;
-        CopyPlayAt(*g_transitionWork, position, SHENMUE_COPY_TYPED.copyTravelYaw, motion, 1, frames);
-        SHENMUE_COPY_TYPED.copyPhase = 3;
-        break;
-    case 3:
-        if (SHENMUE_COPY_TYPED.copyDelayFrames) {
-            --SHENMUE_COPY_TYPED.copyDelayFrames;
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-            if (g_renderCallbackState >= 0 && SHENMUE_COPY_TYPED.copyDelayFrames % 6 == 4)
-                --SHENMUE_COPY_TYPED.copyDelayFrames;
-#endif
-            break;
-        }
-        GetCharacterWorldPosition(g_transitionCharacter, &position);
-        delta.x = SHENMUE_COPY_TYPED.copySourcePosition.x - position.x;
-        delta.y = 0.0f;
-        delta.z = SHENMUE_COPY_TYPED.copySourcePosition.z - position.z;
-        distance = Vector3::CalcMagnitude(delta);
-        CopyToggleLeadFoot(*g_transitionWork);
-        rigScale = mtwkGetScaleFactorFor(g_transitionWork->rigBoneId, 8, 0);
-        stride = rigScale * ((SHENMUE_COPY_TYPED.copyFlags & MCF_Running) ? 1.2f : 0.55000001f);
-        running = (SHENMUE_COPY_TYPED.copyFlags & MCF_Running) != 0;
-        frames = CopyStrideFrames();
-        motion = (SHENMUE_COPY_TYPED.copyFlags & MCF_AlternateLocomotion) ? SHENMUE_COPY_TYPED.defaultAnimations[4] : SHENMUE_COPY_TYPED.defaultAnimations[1];
-        CopySetLeadFoot(*g_transitionWork, 1, motion, 0, running);
-        if (distance > stride) {
-            distance = stride / distance;
-            delta.x *= distance;
-            delta.z *= distance;
-        }
-        if (SHENMUE_COPY_TYPED.copyFlags & MCF_TurnStepPending) {
-            delta.x -= 0.2f * dc::sdk::SinFixed(static_cast<std::int16_t>(SHENMUE_COPY_TYPED.transitionStartFrame));
-            delta.z -= 0.2f * dc::sdk::CosFixed(static_cast<std::int16_t>(SHENMUE_COPY_TYPED.transitionStartFrame));
-        }
-        distance = Vector3::CalcMagnitude(delta);
-        if (distance > stride) {
-            distance = stride / distance;
-            position.x += delta.x * distance;
-            position.z += delta.z * distance;
-        } else {
-            position.x += delta.x;
-            position.z += delta.z;
-        }
-        CopyPlayAt(*g_transitionWork, position, static_cast<std::int16_t>(SHENMUE_COPY_TYPED.transitionStartFrame), motion, 1, frames);
-        if (SHENMUE_COPY_TYPED.copyFlags & MCF_LookSuppressed) {
-            mtwkUpdateWithPosition(g_transitionWork, 0, 0);
-            mtwkUpdateWithPosition(g_transitionWork, 0, 0x304);
-        }
-        SHENMUE_COPY_TYPED.copyFlags = SHENMUE_COPY_TYPED.copyFlags & ~MCF_TurnStepPending;
-        SHENMUE_COPY_TYPED.copyOperationState = 5;
-        SHENMUE_COPY_TYPED.copyPhase = 1;
-        break;
-    }
     return false;
 }
 #endif
@@ -6463,126 +6306,6 @@ void UpdateCopyLookTransition(MotionWork *work) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void UpdateTargetFacingTransition(MotionWork *work) {
-    Vector3 position;
-    Vector3 direction;
-    Vector3i rotation;
-    float distance;
-    switch (work->targetFacingState) {
-    case 1:
-        GetCharacterWorldPosition(g_transitionCharacter, &position);
-        GetCharacterWorldRotation(g_transitionCharacter, &rotation);
-        direction.x = work->targetFacingPosition.x - position.x;
-        direction.y = 0.0f;
-        direction.z = work->targetFacingPosition.z - position.z;
-        Vector3::CalcMagnitude(direction);
-        work->targetFacingYaw = dc::sdk::ArcTan2Fixed(-direction.x, -direction.z);
-        if (work->targetFacingFlags & 1U) {
-            mtwkCopyTransition(work, 0, work->targetFacingYaw, 0, 2);
-            mtwkCopyTransition(work, 0, 0, 2, 0);
-            work->targetFacingYawDelta = 0;
-        } else if (work->sequenceFlags & 0x4000000U) {
-            mtwkCopyTransition(work, 0, rotation.y, 0, 2);
-        }
-        work->targetFacingState = 2;
-        return;
-    case 2:
-        if ((work->sequenceFlags & 0x4000000U) && ((work->entityYaw - work->targetFacingYaw) & 0x7fff) > 0x71b)
-            return;
-        work->targetFacingState = 3;
-    case 3:
-        GetCharacterWorldPosition(g_transitionCharacter, &position);
-        GetCharacterWorldRotation(g_transitionCharacter, &rotation);
-        direction.x = work->targetFacingPosition.x - position.x;
-        direction.y = 0.0f;
-        direction.z = work->targetFacingPosition.z - position.z;
-        distance = Vector3::CalcMagnitude(direction);
-        work->targetFacingYaw = dc::sdk::ArcTan2Fixed(-direction.x, -direction.z);
-        work->targetFacingYawDelta = work->targetFacingYaw - static_cast<std::int16_t>(rotation.y);
-        if (!(work->targetFacingFlags & 2U)) {
-            if ((work->targetFacingYawDelta > 0 && distance > 1.0f) || (work->targetFacingYawDelta <= 0 && !(distance > 1.0f)))
-                work->targetFacingFlags |= 4U;
-            else
-                work->targetFacingFlags &= ~4U;
-        }
-        if (distance > 40.0f)
-            work->targetFacingFlags |= 0x40U;
-        else
-            work->targetFacingFlags &= ~0x40U;
-        if ((work->targetFacingFlags & 8U) &&
-            ((*reinterpret_cast<const std::uint32_t *>(&work->targetFacingState) & 0x140000U) == 0x100000U ||
-                (*reinterpret_cast<const std::uint32_t *>(&work->targetFacingState) & 0x140000U) == 0x40000U))
-            work->targetFacingFlags |= 0x20U;
-        PlayTargetFacingTurn(work, true, work->targetFacingFlags & 4U, work->targetFacingYawDelta);
-        work->targetFacingState = 4;
-        return;
-    case 4:
-        work->chestClock.playbackSpeed = 1.0f;
-        work->headClock.playbackSpeed = 1.0f;
-        if (work->targetFacingFlags & 4U)
-            work->leftArmClock.playbackSpeed = 1.0f;
-        else
-            work->rightArmClock.playbackSpeed = 1.0f;
-        return;
-    case 5:
-        PlayTargetFacingTurn(work, false, work->targetFacingFlags & 4U, work->targetFacingYawDelta);
-        work->pelvisYawTarget = 0;
-        work->targetFacingState = 6;
-        return;
-    case 6: {
-        work->chestClock.playbackSpeed = 1.0f;
-        work->headClock.playbackSpeed = 1.0f;
-        if (work->targetFacingFlags & 4U)
-            work->leftArmClock.playbackSpeed = 1.0f;
-        else
-            work->rightArmClock.playbackSpeed = 1.0f;
-        const float frame = mtwkGetFrame(work, Chest);
-        const float count = static_cast<float>(static_cast<std::int32_t>(GetMotionFrameCount(work->currentMotionId[Chest])));
-        if (frame > count * 0.5f) {
-            mtwkRequestRegionDetach(work, Head);
-            mtwkRequestRegionDetach(work, Chest);
-            const std::uint32_t frames = static_cast<std::uint32_t>(count - frame);
-            mtwkSetFrameTime(work, frames, Chest);
-            mtwkSetFrameTime(work, frames, Head);
-            if (work->targetFacingFlags & 0x20U) {
-                mtwkRequestRegionDetach(work, LeftArm);
-                mtwkRequestRegionDetach(work, RightArm);
-                mtwkSetFrameTime(work, frames, LeftArm);
-                mtwkSetFrameTime(work, frames, RightArm);
-            } else if (work->targetFacingFlags & 4U) {
-                mtwkRequestRegionDetach(work, LeftArm);
-                mtwkSetFrameTime(work, static_cast<std::uint32_t>(count - frame), LeftArm);
-            } else {
-                mtwkRequestRegionDetach(work, RightArm);
-                mtwkSetFrameTime(work, static_cast<std::uint32_t>(count - frame), RightArm);
-            }
-            work->chestRotationOverrideBlendTime = 1.0f / (count - frame);
-            work->targetFacingState = 7;
-        }
-        return;
-    }
-    case 7:
-        if (!(work->regionFlags[Chest] & 0x800U)) {
-            work->chestClock.playbackSpeed = work->lowerBodyClock.playbackSpeed;
-            work->headClock.playbackSpeed = work->lowerBodyClock.playbackSpeed;
-            if (work->targetFacingFlags & 0x20U) {
-                work->leftArmClock.playbackSpeed = work->lowerBodyClock.playbackSpeed;
-                work->rightArmClock.playbackSpeed = work->lowerBodyClock.playbackSpeed;
-            } else if (work->targetFacingFlags & 4U) {
-                work->leftArmClock.playbackSpeed = work->lowerBodyClock.playbackSpeed;
-            } else {
-                work->rightArmClock.playbackSpeed = work->lowerBodyClock.playbackSpeed;
-            }
-            work->targetFacingFlags &= ~1U;
-            work->targetFacingState = 0;
-            work->sequenceFlags &= ~0x10000000U;
-        }
-        return;
-    }
-}
-#endif
 
 } // namespace
 
@@ -6724,135 +6447,24 @@ std::int32_t mtwkSetLinkedVerticesEnabled(std::int32_t enabled) {
 std::int32_t mtwkGetLinkedVerticesEnabled() {
     return g_characterVertexBlendEnabled;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::uint32_t mtwkUpdateWithPosition(MotionWork *work, const Vector3 *position, std::uint32_t operation) {
-    if (!work)
-        return 0;
-    work->copyFlags &= ~0x100000U;
+float mtwkSetVertexLinkDistance(float distance) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    g_transitionWork->motionFlags &= ~0x40000U;
+    const float previous = g_motionVertexLinkDistance;
+    g_motionVertexLinkDistance = distance;
 #else
-    work->motionFlags &= ~0x40000U;
+    const float previous = NativeSqrt(g_motionVertexLinkDistance);
+    g_motionVertexLinkDistance = distance * distance;
 #endif
-    std::uint32_t speedBits = operation & 0xff00U;
-    std::uint32_t speed = speedBits >> 8;
-    if (!speed)
-        speed = 3;
-    switch (operation & 0xffU) {
-    case 0:
-        work->locomotionMotionSet &= ~8U;
-        work->locomotionMotionSet &= ~4U;
-        if (!work->extraMotionSpeed)
-            work->extraMotionSpeed = speed;
-        break;
-    case 1:
-        work->locomotionMotionSet = (work->locomotionMotionSet & ~8U) | 4U;
-        if (!work->extraMotionSpeed)
-            work->extraMotionSpeed = speed;
-        break;
-    case 2:
-        work->locomotionMotionSet |= 12U;
-        if (!work->extraMotionSpeed)
-            work->extraMotionSpeed = speed;
-        break;
-    case 4:
-        work->extraMotionSpeed = speed;
-        break;
-    default:
-        if (work->sequenceFlags & 0x8000000U) {
-            switch (operation & 0xffU) {
-            case 3:
-                work->locomotionMotionSet |= 0x10U;
-                return 1;
-            case 5:
-                work->locomotionMotionSet &= ~0x20U;
-                work->locomotionMotionSet &= ~0x80U;
-                work->locomotionMotionSet &= ~0x40U;
-                work->locomotionMotionSet &= ~0x100U;
-                return 1;
-            case 6:
-                work->locomotionMotionSet |= 0x60U;
-                mtwkGetControllerTargetPosition(work, 3, work->leftControllerTarget);
-                mtwkGetControllerTargetPosition(work, 4, work->rightControllerTarget);
-                return 1;
-            case 7:
-                work->locomotionMotionSet |= 0x180U;
-                mtwkGetControllerTargetPosition(work, 3, work->leftControllerTarget);
-                mtwkGetControllerTargetPosition(work, 4, work->rightControllerTarget);
-                return 1;
-            case 8:
-                work->locomotionMotionSet &= ~0x20U;
-                work->locomotionMotionSet &= ~0x80U;
-                return 1;
-            case 9:
-                work->locomotionMotionSet |= 0x20U;
-                mtwkGetControllerTargetPosition(work, 3, work->leftControllerTarget);
-                return 1;
-            case 10:
-                work->locomotionMotionSet |= 0x80U;
-                mtwkGetControllerTargetPosition(work, 3, work->leftControllerTarget);
-                return 1;
-            case 11:
-                work->locomotionMotionSet &= ~0x40U;
-                work->locomotionMotionSet &= ~0x100U;
-                return 1;
-            case 12:
-                work->locomotionMotionSet |= 0x40U;
-                mtwkGetControllerTargetPosition(work, 4, work->rightControllerTarget);
-                return 1;
-            case 13:
-                work->locomotionMotionSet |= 0x100U;
-                mtwkGetControllerTargetPosition(work, 4, work->rightControllerTarget);
-                return 1;
-            }
-        }
-        return 0;
-    }
-    float scale;
-    switch (work->extraMotionSpeed) {
-    case 1:
-        scale = 0.5f;
-        break;
-    case 2:
-        scale = 0.75f;
-        break;
-    case 4:
-        scale = 1.5f;
-        break;
-    case 5:
-        scale = 2.0f;
-        break;
-    default:
-        scale = 1.0f;
-    }
-    work->constraintStepLimit[2] = 0.061359234154224396f * scale;
-    work->pelvisYawStep = static_cast<std::uint16_t>(384.0f * scale);
-    work->extraBlendScale = 0.05f * scale;
-    if ((operation & 0xffU) == 4)
-        return 1;
-    if (work->sequenceFlags & 0x10000000U) {
-        work->locomotionMotionSet &= ~8U;
-        work->locomotionMotionSet &= ~4U;
-    }
-    if (position) {
-        if ((work->sequenceFlags & 0x8000000U) && work->transitionState != 1) {
-            work->transitionState = 2;
-        } else {
-            work->sequenceFlags |= 0x8000000U;
-            work->transitionState = 1;
-        }
-        work->lookAtTarget = *position;
-        return 1;
-    }
-    if (!position) {
-        if (work->sequenceFlags & 0x8000000U)
-            work->transitionState = 3;
-        else
-            work->extraMotionSpeed = 0;
-    }
-    return 1;
+    return previous;
+}
+
+float mtwkGetVertexLinkDistance() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    return g_motionVertexLinkDistance;
+#else
+    return NativeSqrt(g_motionVertexLinkDistance);
+#endif
 }
 #endif
 

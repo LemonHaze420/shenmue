@@ -2462,9 +2462,9 @@ bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionCompletionDelay
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionPoseResult
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionProgramResult
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.g_copyTransitionState
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.g_transitionCharacter
+bss	.data._Q27shenmue2s2.g_transitionCharacter
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.g_transitionHadMotion
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.g_transitionWork
+bss	.data._Q27shenmue2s2.g_transitionWork
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.navigationMapLayer
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.navigationMapLoaded
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.navigationMapPacket
