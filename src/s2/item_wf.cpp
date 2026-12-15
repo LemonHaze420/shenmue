@@ -631,6 +631,10 @@ void OpenWfScrollWidget() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+bool CloseItemLookInputSlot(std::int32_t force);
+#endif
+
 // @verified - d
 std::int32_t CloseWfScrollMenu(std::int32_t force) {
     if (!force || !GetwfMainControlState())
@@ -639,8 +643,16 @@ std::int32_t CloseWfScrollMenu(std::int32_t force) {
     if (!task)
         return 1;
     NativeWfTaskData *const wf = static_cast<NativeWfTaskData *>(HLib::GetTaskParameter(task));
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (wf)
         ReleaseWf(*wf);
+#else
+    if (wf) {
+        CloseItemLookInputSlot(1);
+        SetNewEwzoTypeForMoveLearned(1, 0, 0);
+        ReleaseWf(*wf);
+    }
+#endif
     return 1;
 }
 

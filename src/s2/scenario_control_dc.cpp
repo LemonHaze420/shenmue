@@ -758,8 +758,8 @@ void ResetScenarioGlobals() {
 static const char scenarioMiscDirectory[] = "misc";
 static const char scenarioSystemTalkFile[] = "systalk.bin";
 static const char scenarioMemoJingle[] = "JINGURU03";
-static const char scenarioActTalkFile[] = "freetlk0.bin";
-static const char scenarioFreeTalkFile[] = "freetalk.bin";
+static const char scenarioActTalkFile[] __attribute__((aligned(4))) = "freetlk0.bin";
+static const char scenarioFreeTalkFile[] __attribute__((aligned(4))) = "freetalk.bin";
 
 // @verified - d
 std::byte *LoadSystemTalk() {

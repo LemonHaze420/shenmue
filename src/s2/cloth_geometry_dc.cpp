@@ -161,6 +161,10 @@ void AllocateClothNodeTree(ClothComponent *cloth, MT7Node *model) {
         HLib::AssignDynamicAlignmentForTaskData(object->columnLinks);
         for (index = 0; index < object->columns; ++index)
             object->columnLinks[index] = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (cloth->character != SHEN_NAME4('X', 'G', 'H', '_') || model->parent->id != 1)
+            object->flags |= 0x200U;
+#endif
     } else if (model->id == -91) {
         ClothObject *const object = static_cast<ClothObject *>(model->parent->taskData);
         std::byte *const source = cloth->source;

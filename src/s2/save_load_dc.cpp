@@ -40,6 +40,11 @@ void ResetAreaJumpWarp();
 void ResetNpcScheduleState();
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void ResetItemInventoryState();
+void InitializeNpcFlags();
+void SetMagicRoomActiveFlag(std::int32_t enabled);
+void ResetTemporaryAreaJumpAuthor();
+void ResetMemoLatestPage();
+void RestoreSystemSaveProgress();
 #endif
 
 void RestoreMagicRoomModelVariant();
@@ -85,6 +90,7 @@ void RestoreSavedPlayerStats(const std::byte *payload, bool imported) {
 
 } // namespace
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void ResetGameForSaveLoad(std::int32_t loading) {
     ResetScenarioPersistentFlags();
@@ -104,6 +110,27 @@ void ResetGameForSaveLoad(std::int32_t loading) {
     ResetNaviSavedData();
     SetRetainedSaveSelection(-1);
 }
+#else
+void ResetGameForSaveLoad(std::int32_t) {
+    ResetScenarioPersistentFlags();
+    ResetScenarioGlobals();
+    InitializePlayerRuntime();
+    ResetNewGameConfiguration();
+    ResetNativePlayerStats();
+    InitItems();
+    InitCalendar();
+    ResetArcadeRankings();
+    InitializeNpcFlags();
+    SetDoorQueuedAuthor(shen_name());
+    SetMagicRoomActiveFlag(0);
+    ResetAreaJumpWarp();
+    SetScenarioFollowCharacter(shen_name());
+    ResetTemporaryAreaJumpAuthor();
+    ResetNaviSavedData();
+    ResetMemoLatestPage();
+    SetRetainedSaveSelection(-1);
+}
+#endif
 
 // @verified - d
 void ImportSelectedTitleSaveData(std::int32_t inherited, const void *bank, std::int32_t slot) {
@@ -454,6 +481,7 @@ std::int32_t NormalizeNewGameSaveResult(std::int32_t result) {
     return 1;
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 std::int32_t InitializeNewGameFromSaveSlot() {
     const std::uint32_t configuration = g_nativePlayerStats.gameConfigurationFlags;
@@ -467,7 +495,21 @@ std::int32_t InitializeNewGameFromSaveSlot() {
     g_nativePlayerStats.gameConfigurationFlags = configuration;
     return 0;
 }
+#else
+std::int32_t InitializeNewGameFromSaveSlot() {
+    const std::uint32_t configuration = g_nativePlayerStats.gameConfigurationFlags;
+    reinterpret_cast<void (*)()>(ResetGameForSaveLoad)();
+    InitializeDefaultSaveData();
+    if (!ReadSaveDataSection(3))
+        RestoreSystemSaveProgress();
+    else
+        InitializeDefaultSaveData();
+    g_nativePlayerStats.gameConfigurationFlags = configuration;
+    return 1;
+}
+#endif
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlacement) {
     const std::uint32_t configuration = g_nativePlayerStats.gameConfigurationFlags;
@@ -493,6 +535,29 @@ std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlaceme
     g_nativePlayerStats.gameConfigurationFlags = configuration;
     return 0;
 }
+#else
+std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlacement) {
+    const std::uint32_t configuration = g_nativePlayerStats.gameConfigurationFlags;
+    const std::uint32_t index = slot;
+    if (static_cast<std::int32_t>(index) > 2)
+        return 0;
+    reinterpret_cast<void (*)()>(ResetGameForSaveLoad)();
+    if (!ReadSaveDataSection(3))
+        RestoreSystemSaveProgress();
+    else
+        InitializeDefaultSaveData();
+    if (!ReadSaveDataSection(static_cast<std::int32_t>(index))) {
+        SetRetainedSaveSelection(slot);
+        RestoreGameSaveSlot(index);
+        if (restorePlacement)
+            ActivateSavedAreaJumpLocation();
+        g_nativePlayerStats.gameConfigurationFlags = configuration;
+        return 1;
+    }
+    g_nativePlayerStats.gameConfigurationFlags = configuration;
+    return 0;
+}
+#endif
 
 } // namespace s2
 } // namespace shenmue

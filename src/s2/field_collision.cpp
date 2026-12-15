@@ -1,6 +1,7 @@
 #include "shenmue.h"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/field_collision_dc.hpp"
+#include "common/native_sqrt.hpp"
 
 #include "s2/map_info.hpp"
 #include "s2/hlib.hpp"
@@ -3179,6 +3180,30 @@ std::uint32_t flddQueryStairOrigin(const Vector3 *position, Vector3 *origin, std
     }
     return steps;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+namespace model_component_detail {
+float Vector3_PlanarSquaredDistance(const Vector3 &left, const Vector3 &right);
+}
+
+std::uint32_t flddQueryStairRadius(const Vector3 *position, Vector3 *origin, std::int32_t *yaw, float *maximumEdgeLength) {
+    const std::uint32_t steps = flddQueryStairOrigin(position, origin, yaw);
+    *maximumEdgeLength = 0.0f;
+    if (!steps)
+        return 0;
+    FieldDataRoot *const data = g_fieldIntersection.part->data;
+    float maximum = 0.0f;
+    for (std::int32_t index = 0; index < 2; ++index) {
+        const FieldPlane *const plane = &g_fieldIntersection.plane;
+        const float distance = model_component_detail::Vector3_PlanarSquaredDistance(data->vertices[plane->vertices[index]],
+                                                                                     data->vertices[plane->vertices[(index + 1) & 3]]);
+        if (distance > maximum)
+            maximum = distance;
+    }
+    *maximumEdgeLength = NativeSqrt(maximum);
+    return steps;
+}
+#endif
 #endif
 
 #else

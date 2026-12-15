@@ -425,17 +425,33 @@ void Queue_EI_Startup_EventFade1() {
     HLib::SetupTimedTask(startupFadeTask, 0);
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void EI_Startup_EventFade1_Callback(void *) {
     EI_Startup_BeginEventFade();
     HLib::SetCurrentTaskTo(EI_Startup_EventFade2_Callback);
 }
+#else
+std::uint32_t GetLoadingPhaseFlags();
+void SetLoadingPhaseFlags(std::uint32_t flags);
+std::int32_t NpcWait();
+
+void EI_Startup_EventFade1_Callback(void *) {
+    if ((GetLoadingPhaseFlags() & 0x100U) && NpcWait())
+        return;
+    EI_Startup_BeginEventFade();
+    HLib::SetCurrentTaskTo(EI_Startup_EventFade2_Callback);
+}
+#endif
 
 // @verified - d
 void EI_Startup_EventFade2_Callback(void *) {
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     if (DoesScreenFilmColourExist(control->filmTask))
         return;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SetLoadingPhaseFlags(GetLoadingPhaseFlags() & ~0x100U);
+#endif
     shenSetTimeSimulationTo(1);
     EV_setHoldStatesFlags(1);
     if (startupFadeState.nextTask)
@@ -443,6 +459,7 @@ void EI_Startup_EventFade2_Callback(void *) {
     HLib::DestroyCurrentEventTask();
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void EI_Startup_BeginEventFade() {
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     HLib::Task *const film = control->filmTask;
@@ -461,6 +478,24 @@ void EI_Startup_BeginEventFade() {
     ST_LoadTitleFade();
     pakLoadFlush();
 }
+#else
+void EI_Startup_BeginEventFade() {
+    if ((GetLoadingPhaseFlags() & 1U) == 0) {
+        ScreenFilmColourRequest request;
+        *reinterpret_cast<std::uint32_t *>(request.start) = 0;
+        *reinterpret_cast<std::uint32_t *>(request.target) = 0;
+        request.start[0] = 255;
+        request.durationFrames = 31;
+        const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        WaitForNextTask(control->filmTask, request, 0);
+    }
+    EV_spmBeginSampleExecute(0);
+    if (!(GetLoadingPhaseFlags() & 0x200U))
+        ST_LoadTitleFade();
+    if (!(GetLoadingPhaseFlags() & 0x100U))
+        pakLoadFlush();
+}
+#endif
 
 // @verified - d
 void QueueImmediateNextFadeTask(HLib::Task *task) {

@@ -795,6 +795,9 @@ std::int32_t AllocateCCM(Character *character) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void mtwkTranslateRigInterpolated(MotionWork *work, float x, float y, float z);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t FindFieldSegmentOffsetInWorld(Vector3 *output, const Vector3 *destination, const Vector3 *origin);
+#endif
 
 // @verified - d
 void ccCharaColiTask_Callback(void *) {
@@ -815,13 +818,29 @@ void ccCharaColiTask_Callback(void *) {
                 std::fabs(control->pairAdjustment.z) < kCharacterControlEpsilon) ||
             !(control->flags & CCMF_VoxelSweep))
             continue;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (control->flags & 0x4000000U) {
+            Vector3 from, to, hit;
+            from.x = control->previousWorldPosition.x;
+            from.y = control->previousWorldPosition.y + 0.40000001f;
+            from.z = control->previousWorldPosition.z;
+            to.x = from.x + control->pairAdjustment.x;
+            to.y = from.y + control->pairAdjustment.y;
+            to.z = from.z + control->pairAdjustment.z;
+            am2Vector3Add(&to, &from, &control->pairAdjustment);
+            if (FindFieldSegmentOffsetInWorld(&hit, &to, &from))
+                continue;
+        }
+#endif
         am2Vector3AddInPlace(&control->previousWorldPosition, &control->pairAdjustment);
         GetCharacterPositionDelta(control->owner, &position);
         position.x += control->pairAdjustment.x;
         position.y += control->pairAdjustment.y;
         position.z += control->pairAdjustment.z;
         SetCharacterPositionDelta(control->owner, &position);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         mtwkTranslateRigInterpolated(charFindMotionwork(control->owner), control->pairAdjustment.x, control->pairAdjustment.y, control->pairAdjustment.z);
+#endif
     }
 }
 

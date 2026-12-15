@@ -36,6 +36,9 @@ std::int32_t FindFieldSegmentOffsetInWorld(Vector3 *output, const Vector3 *desti
 std::int16_t Vector3_GetFixedYaw(const Vector3 *direction);
 void GetTransformedForwardVector(Vector3 *direction);
 const std::uint32_t *flddGetCategoryRecord(std::uint32_t category);
+#if SHENMUE_TARGET_S2_DC_EU
+extern std::int32_t g_renderCallbackState;
+#endif
 #endif
 
 namespace model_component_detail {
@@ -58,7 +61,11 @@ float plymProbeSpeedRatio(float distance, float speed);
 void UpdatePlayerDeltaSpeedRatio(PlayerModelState &state);
 bool IsHeldTransitionReady(const PlayerModelState &state);
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static const Vector3 plymRayForward = {0.0f, 0.0f, -10.0f};
+#else
+extern const Vector3 plymRayForward = {0.0f, 0.0f, -10.0f};
+#endif
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static const Vector3 plymRayRightEnd = {0.34999999f, 0.0f, -10.0f};
 static const Vector3 plymRayLeftEnd = {-0.34999999f, 0.0f, -10.0f};
@@ -642,6 +649,10 @@ void plymProbeDesiredYawCollision(PlayerModelState &state) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     Vector3 forward;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    Vector3 leftEnd, rightEnd, leftStart, rightStart;
+    float rightDistance, leftDistance;
+#endif
     Vector2s normal;
     Vector3 delta;
 #endif
@@ -650,7 +661,11 @@ void plymProbeDesiredYawCollision(PlayerModelState &state) {
     float rightDistance = 10.0f;
     float leftDistance = 10.0f;
 #endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    rightDistance = leftDistance = state.desiredYawProbeDistance = 10.0f;
+#else
     state.desiredYawProbeDistance = 10.0f;
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     matrix_stack::PushUnitMatrix();
@@ -667,9 +682,18 @@ void plymProbeDesiredYawCollision(PlayerModelState &state) {
     Matrix4x4::TransformPoint(plymRayForward, forward);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PopCurrentMatrix(1);
     if (!flddRaycastScene(state, state.worldPosition, forward))
         return;
+#else
+    Matrix4x4::TransformPoint(plymRayRightEnd, rightEnd);
+    Matrix4x4::TransformPoint(plymRayLeftEnd, leftEnd);
+    Matrix4x4::TransformPoint(plymRayRightStart, rightStart);
+    Matrix4x4::TransformPoint(plymRayLeftStart, leftStart);
+    PopCurrentMatrix(1);
+    if (flddRaycastScene(state, state.worldPosition, forward)) {
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -722,6 +746,17 @@ void plymProbeDesiredYawCollision(PlayerModelState &state) {
             state.desiredProbeYaw = static_cast<std::int16_t>(state.desiredYaw + offset);
 #endif
     }
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    }
+    const float forwardDistance = state.desiredYawProbeDistance;
+    if (flddRaycastScene(state, leftStart, leftEnd))
+        leftDistance = state.collisionDistance;
+    if (flddRaycastScene(state, rightStart, rightEnd))
+        rightDistance = state.collisionDistance;
+    if (forwardDistance > leftDistance && leftDistance > rightDistance && leftDistance < 0.80000001f && rightDistance < 0.80000001f)
+        state.desiredYawProbeDistance = (leftDistance + rightDistance) * 0.5f;
+#endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     }
@@ -1342,6 +1377,14 @@ void plymProbeSideWalls(PlayerModelState &state) {
             ++count;
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (state.leftSideProbeDistance != state.rightSideProbeDistance) {
+        if (state.leftSideProbeDistance > state.rightSideProbeDistance)
+            state.movementSubtype = -1;
+        else
+            state.movementSubtype = 1;
+    }
+#endif
     if (count) {
         if (count == 2) {
             const std::int16_t delta = rightYaw - leftYaw;
@@ -1475,7 +1518,11 @@ void plymResolveCollisionSteering(PlayerModelState &state) {
         positiveDistance = state.collisionDistance;
     if (plymRaycastFromModel(state, boundary))
         boundaryDistance = state.collisionDistance;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (state.yawDelta) {
+#else
+    if (state.yawDelta && !(state.movementSelectionFlags & 0x10000000U)) {
+#endif
         std::int16_t target;
         turn = static_cast<std::int16_t>(state.currentYaw - state.collisionBoundaryYaw);
         if ((turn < 0 ? -turn : turn) < 2730) {
@@ -2276,6 +2323,9 @@ void ProbeReachedOrdinaryMovementCollision(PlayerMovementState &movement) {
     movement.pendingPositionCorrection = 0.0f;
     movement.correctionCycleDistance = 0.0f;
     movement.correctionCycleCount = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    movement.obstacleDistance = 10.0f;
+#endif
     GetCharacterWorldPosition(movement.character, &location);
     nearPoint.x = location.x;
     nearPoint.y = location.y + 0.22499999f;
@@ -2328,7 +2378,13 @@ void ProbeReachedOrdinaryMovementCollision(PlayerMovementState &movement) {
         return;
     if ((movement.flags & 8U) && movement.targetWorldYaw == stairYaw && movement.targetHeightScale == steps)
         return;
+#if SHENMUE_TARGET_S2_DC_EU
+    float scale = movement.secondScale * movement.firstScale;
+    if (g_renderCallbackState >= 0)
+        scale *= 1.2f;
+#else
     const float scale = movement.secondScale * movement.firstScale;
+#endif
     float trackDistance, cycleDistance, frame, halfCycle, perFrame, phase, travelled;
     SampleNativeMotionRoot(animation, mtwkGetRigBoneId(movement.motion), -1.0f, &nearPoint);
     trackDistance = nearPoint.z;
@@ -2567,6 +2623,63 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
 #undef PLAYER_STAIR_MIN
 #undef PLAYER_STAIR_ABS
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void PrepareReachedStairPhaseCorrection(PlayerMovementState &movement) {
+    Vector3 terminal, location, ahead, stairPoint, stairEnd, projected;
+    const std::uint32_t animation = mtwkGetAnimationId(movement.motion, static_cast<MotionRegion>(0));
+    if (animation != 0xf02bU && animation != 0xf009U && animation != 0xf12fU && animation != 0xf12eU && animation != 0xf02aU && animation != 0xf008U)
+        return;
+    if (!(movement.flags & 8U) || !movement.targetHeightScale)
+        return;
+    std::int32_t steps = 1;
+    if (animation == 0xf02aU || animation == 0xf008U)
+        steps = 2;
+    std::int32_t phases = 2;
+    if (animation - 0xf12eU <= 1U) {
+        phases = 1;
+        steps = 2;
+    }
+    movement.correctionCycleDistance = 0.0f;
+    SampleNativeMotionRoot(animation, mtwkGetRigBoneId(movement.motion), -1.0f, &terminal);
+    float trackDistance = terminal.z;
+    if (trackDistance < 0.0f)
+        trackDistance = -trackDistance;
+    const float frame = mtwkGetFrame(movement.motion, static_cast<MotionRegion>(0));
+    float phaseLength = static_cast<float>(GetMotionFrameCount(animation)) - 1.0f;
+    const float perFrame = trackDistance / phaseLength;
+    phaseLength = phaseLength / static_cast<float>(phases);
+    float phase = phaseLength - frame;
+    if (phase < 0.0f)
+        phase += phaseLength;
+    const float travelled = phase * perFrame;
+    const std::int32_t yawDelta = static_cast<std::int16_t>(mtwkGetEntityYaw(movement.motion) - movement.targetWorldYaw);
+    const std::int32_t direction = (yawDelta < 0 ? -yawDelta : yawDelta) < 0x4000 ? 1 : -1;
+    std::int32_t stepIndex = movement.previousStepIndex + steps * direction;
+    if (frame > phaseLength)
+        stepIndex += steps * direction;
+    stairPoint.x = 0.0f;
+    stairPoint.y = static_cast<float>(stepIndex) * 0.22499999f;
+    stairPoint.z = -(static_cast<float>(stepIndex) * 0.30000001f - 0.15000001f);
+    stairEnd.x = 1.0f;
+    stairEnd.y = stairPoint.y;
+    stairEnd.z = stairPoint.z;
+    matrix_stack::PushUnitMatrix();
+    matrix_stack::TranslateVector(&movement.targetWorldPosition);
+    Matrix4x4::RotateAroundY_Wrapper(movement.targetWorldYaw);
+    Matrix4x4::TransformPoint(stairPoint, stairPoint);
+    Matrix4x4::TransformPoint(stairEnd, stairEnd);
+    PopCurrentMatrix(1);
+    const float stairHeight = stairPoint.y;
+    GetCharacterWorldPosition(movement.character, &location);
+    OffsetPointAlongYaw(&ahead, &location, 1.0f, GetCharacterWorldYaw(movement.character));
+    ComputeVectorProjection(projected, location, ahead, stairPoint, stairEnd);
+    projected.y = stairHeight;
+    GetCharacterWorldPosition(movement.character, &location);
+    movement.pendingPositionCorrection = GetPlanarDistance(&location, &projected) - travelled;
+    movement.correctionCycleCount = 0;
+    movement.correctionCycleDistance = phase;
+}
+#else
 // @verified - d
 void PrepareReachedStairPhaseCorrection(PlayerMovementState &movement) {
     const std::uint32_t animation = mtwkGetAnimationId(movement.motion, static_cast<MotionRegion>(0));
@@ -2606,6 +2719,7 @@ void PrepareReachedStairPhaseCorrection(PlayerMovementState &movement) {
         frame <= phaseLength ? stepLength * static_cast<float>(steps) - distance : (stepLength + stepLength) * static_cast<float>(steps) - distance;
     movement.pendingPositionCorrection = correction;
 }
+#endif
 
 
 // @verified - d
@@ -2615,7 +2729,14 @@ void ApplyReachedCollisionRootCorrection(PlayerMovementState &movement) {
     magnitude = movement.pendingPositionCorrection < 0.0f ? -movement.pendingPositionCorrection : movement.pendingPositionCorrection;
     if (!(magnitude > 0.0f))
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     limit = movement.rootMotionStep * 0.5f * (1.0f / static_cast<float>(movement.correctionCycleCount + 1));
+#else
+    limit = movement.rootMotionStep * 0.5f;
+    if (movement.flags & 8U)
+        limit = movement.rootMotionStep * 0.85000002f;
+    limit *= 1.0f / static_cast<float>(movement.correctionCycleCount + 1);
+#endif
     limit = limit > 0.02f ? limit : 0.02f;
     step = magnitude > limit ? limit : magnitude;
     if (movement.pendingPositionCorrection < 0.0f)

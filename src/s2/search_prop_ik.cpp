@@ -3520,6 +3520,9 @@ std::int32_t srchUpdatePropIK(SearchTaskData &search) {
             slot->active &= ~0x40U;
         }
         SetDefaultVS();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        searchLightConfigPending = 1;
+#endif
         UpdatePropChestAndCamera(*slot);
         return 1;
     }

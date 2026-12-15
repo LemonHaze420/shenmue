@@ -2800,9 +2800,21 @@ void vfRestorePostFightUIState(FightRuntimePrefix *game) {
     const std::uint32_t saved = game->savedUiFlags;
     if (saved & 0x400U)
         plymSetSpecialMode(1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(saved & 0x800U))
         SetLoadingBusy();
     EV_EventSetUpHelpIcon_0(FightValue<std::uint8_t>(game, 0x237), 0);
+#else
+    if (!IsFightStageFlag2Set()) {
+        if (!(saved & 0x800U))
+            SetLoadingBusy();
+        else
+            FinishLoading();
+    }
+    const std::uint8_t icon = helpGetCurrentIconIdx(1);
+    if (static_cast<std::uint8_t>(icon - 89) > 21 && static_cast<std::uint8_t>(icon + 107) > 3 && FightValue<std::uint8_t>(game, 0x237) != 14)
+        EV_EventSetUpHelpIcon_0(FightValue<std::uint8_t>(game, 0x237), 0);
+#endif
     if (game->type == 4) {
         if (saved & 0x200U)
             SetHelpIconMenuFlags(static_cast<std::uint8_t>(saved), (saved >> 16) & 1U);
@@ -2815,8 +2827,13 @@ void vfRestorePostFightUIState(FightRuntimePrefix *game) {
         camCtrlSetFovTransitionTo(1);
         camCtrlSetState(9);
         camCtrlSetState(0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        camCtrlSetPerspective(FightValue<std::int16_t>(game, 0x44e));
+#endif
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     camCtrlSetPerspective(FightValue<std::int16_t>(game, 0x44e));
+#endif
 }
 
 #endif
@@ -2908,7 +2925,11 @@ void ReleaseFight(VFMA_t *game) {
 
 // @verified - d
 void UpdateFightTimers(FightRuntimePrefix *game) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (game->elapsedFrames != 0xffffffffU && !(game->controlFlags & 0x800000U) && (game->stateFlags & 1U) == 0)
+#else
+    if (game->elapsedFrames != 0xffffffffU && !(game->controlFlags & 0x800000U) && (game->stateFlags & 0x80011U) == 0)
+#endif
         --game->elapsedFrames;
     vfDecrementSfxSlotTimers(game);
     UpdateFightSmokeEffects();
@@ -3591,8 +3612,16 @@ void vfReleaseFightInput(FightRuntimePrefix *game) {
         BindPadControlEntry(static_cast<PadControlEntry *>(game->inputBuffer));
     if (game->savedInput)
         ReleasePadControlEntry(static_cast<PadControlEntry *>(game->savedInput));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(g_pFightStage->battleFlags & 2U) && FightValue<std::uint8_t>(game, 0x1db))
         SetPlayerControlEnabled(1);
+#else
+    const std::uint32_t blocked = g_pFightStage->battleFlags & 2U;
+    if (!blocked && FightValue<std::uint8_t>(game, 0x1db)) {
+        SetPlayerControlEnabled(1);
+        FightValue<std::uint8_t>(game, 0x1db) = static_cast<std::uint8_t>(blocked);
+    }
+#endif
 }
 
 #endif

@@ -1522,7 +1522,15 @@ void InitializeLegacyQuantitySprites() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_EU
+extern std::int32_t g_renderCallbackState;
+#endif
+
 void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return;
+#endif
     if (!(packet.quad.flags & 0x1000U))
         depth = ConvertLegacyScreenDepth(depth);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -1652,6 +1660,10 @@ void SubmitLegacyTexturePacket(const LegacySpritePacket &packet, std::uint32_t t
 }
 
 void DrawLegacySpritePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth) {
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return;
+#endif
     if (!(packet.quad.flags & 0x1000U))
         depth = ConvertLegacyScreenDepth(depth);
     SubmitLegacyTexturePacket(packet, texture, depth);

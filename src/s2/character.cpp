@@ -1237,8 +1237,16 @@ CharacterCoreCallback charaAssignDummyCore(Character *character) {
 #endif
 
 
+#if SHENMUE_TARGET_S2_DC_EU
+extern std::int32_t g_renderCallbackState;
+#endif
+
 void mtwkDrawCharacterCore(Character *character) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return;
+#endif
     MotionWork *work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
     IKRig &rig = reinterpret_cast<MotionWorkBindings *>(work)->rig;
     g_characterSkinBoneSources[0] = &rig.chest.upperChestWorld;

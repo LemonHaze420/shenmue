@@ -29,6 +29,9 @@ namespace s2 {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AllocateFIXO(Character *character);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern shen_name g_doorEntrySubject;
+#endif
 
 PartyCompanion *FindPartyCompanionByName(shen_name name);
 #endif
@@ -36,6 +39,32 @@ PartyCompanion *FindPartyCompanionByName(shen_name name);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t plymGetPartyAuthorStatus(shen_name name) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const PartyCompanion *const party = FindPartyCompanionByName(name);
+    if (!party)
+        return 0;
+    if (party->mode == 2) {
+        if (party->placement.flags & 0x20U) {
+            if (!party->behaviorState)
+                return 2;
+            if (!party->motionState)
+                return 2;
+            return 1;
+        }
+        if (!(party->flags & 0x40000U))
+            return 0;
+        if (!party->behaviorState)
+            return 2;
+        if (party->motionState)
+            return 1;
+        return 2;
+    }
+    if (!party->behaviorState)
+        return 1;
+    if (party->motionState)
+        return 0;
+    return 1;
+#else
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     const PartyCompanion *const party = FindPartyCompanionByName(name);
     if (!party)
@@ -70,8 +99,9 @@ std::int32_t plymGetPartyAuthorStatus(shen_name name) {
     if (party->behaviorState)
         return 0;
     return 1;
-}
 #endif
+#endif
+}
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -324,7 +354,13 @@ void plymUpdateRyoBagVisibility(PlayerModelState &state) {
         }
     }
     state.helperCharacter->alpha = alpha;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (alpha != 1.0f)
+#else
+    if (!(state.flags & 2U))
+        alpha = 1.0f;
+    if (alpha != 1.0f)
+#endif
         SetFixoAlphaPropagation(state.helperCharacter, 1);
     else
         SetFixoAlphaPropagation(state.helperCharacter, 0);
@@ -560,6 +596,111 @@ std::int32_t npcGetPosFor(shen_name name, Vector3 *position);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void UpdatePlayerPartyCompanions(PlayerModelState *model) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    PlayerModelState &state = *model;
+    PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+    bool following = false;
+    std::int32_t requested = (runtime->flags & 0x400002U) == 2U;
+    std::int32_t changed = 0;
+    if (g_doorEntrySubject && !(runtime->flags & 0x400000U))
+        requested = 1;
+    if (GetPartyCompanionTransitionPending() && !(runtime->flags & 0x400000U))
+        requested = 1;
+    if (runtime->flags & 0x1000U) {
+        if (!(runtime->flags & 0x400000U))
+            requested = 1;
+    }
+    if (EV_GetPlayerFlag(PlayerFlagReadMode_Internal, 1014))
+        requested = 0;
+    shen_name name = SHEN_NAME(REN_);
+    if (requested && EV_GetShenmueFlag(400)) {
+        if (!FindPTYCForChara(name)) {
+            ActivatePartyCompanion(name);
+            changed = 1;
+            if (FindPTYCForChara(name))
+                SetPartyCompanionMode(name, 1);
+        }
+    } else if (requested && EV_GetShenmueFlag(401)) {
+        Vector3 position;
+        if (npcGetPosFor(name, &position)) {
+            const float distance = CalculateDistanceBetweenPoints(&position, &state.searchLocation);
+            if (distance >= 15.0f)
+                plymRequestRetryScene(3, SHEN_NAME(QR00), 97);
+        }
+    } else {
+        if (EV_GetShenmueFlag(401) || EV_GetShenmueFlag(400))
+            SetPartyNpcRouteReload(name, 1);
+        if (FindPTYCForChara(name)) {
+            ptycCharaUnlock(name);
+        } else if ((state.padFlags & 0x40000U) && (EV_GetShenmueFlag(400) || EV_GetShenmueFlag(401))) {
+            changed = -1;
+            FreeInactivePartyCompanion(name);
+        }
+    }
+    name = SHEN_NAME(JOP_);
+    if (requested && EV_GetShenmueFlag(404)) {
+        if (!FindPTYCForChara(name)) {
+            changed = 1;
+            ActivatePartyCompanion(name);
+            if (FindPTYCForChara(name))
+                SetPartyCompanionMode(name, 1);
+        }
+        if (FindPTYCForChara(name))
+            SetPartyCompanionMode(name, 1);
+    } else if (FindPTYCForChara(name)) {
+        ptycCharaUnlock(name);
+    } else if ((state.padFlags & 0x40000U) && EV_GetShenmueFlag(404)) {
+        changed = -1;
+        FreeInactivePartyCompanion(name);
+    }
+    name = SHEN_NAME(SIN_);
+    if (requested && EV_GetShenmueFlag(402)) {
+        if (!FindPTYCForChara(name)) {
+            changed = 1;
+            ActivatePartyCompanion(name);
+        }
+        if (FindPTYCForChara(name)) {
+            SetPartyCompanionMode(name, 2);
+            following = true;
+            if (state.authorTargetState != 1) {
+                state.authorTargetState = 1;
+                state.interactionTarget = name;
+                state.primaryInteractionDistanceLimit = 20.0f;
+                state.idleNearTargetFrames = 30;
+            }
+        }
+    } else if (requested && EV_GetShenmueFlag(403)) {
+        if (!FindPTYCForChara(name)) {
+            changed = 1;
+            ActivatePartyCompanion(name);
+            if (FindPTYCForChara(name))
+                SetPartyCompanionMode(name, 1);
+        }
+        if (FindPTYCForChara(name))
+            SetPartyCompanionMode(name, 1);
+    } else {
+        if (EV_GetShenmueFlag(402) || EV_GetShenmueFlag(403))
+            SetPartyNpcRouteReload(name, 1);
+        if (FindPTYCForChara(name)) {
+            ptycCharaUnlock(name);
+        } else if ((state.padFlags & 0x40000U) && (EV_GetShenmueFlag(402) || EV_GetShenmueFlag(403))) {
+            changed = -1;
+            FreeInactivePartyCompanion(name);
+        }
+    }
+    if (!following) {
+        if (static_cast<std::int8_t>(state.motionInputState) == 10 || static_cast<std::int8_t>(state.motionInputState) == 7) {
+            shenToggleAreaFlags(0);
+            plymAddFlags(0x10000000U);
+        }
+        if (state.authorTargetState)
+            state.authorTargetState = 0;
+    }
+    if (changed == 1)
+        state.padFlags |= 0x40000U;
+    if (changed == -1)
+        state.padFlags &= ~0x40000U;
+#else
     PlayerModelState &state = *model;
     bool following = false;
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
@@ -649,6 +790,7 @@ void UpdatePlayerPartyCompanions(PlayerModelState *model) {
         state.padFlags |= 0x40000U;
     if (changed == -1)
         state.padFlags &= ~0x40000U;
+#endif
 }
 #endif
 

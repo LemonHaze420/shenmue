@@ -410,10 +410,17 @@ std::int32_t UpdateFullMapMenu() {
             if (fullMapView.pitch > 11832)
                 fullMapView.pitch = 11832;
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (input & 0x40U)
             fullMapZoom += 0.05f;
         if (input & 0x80U)
             fullMapZoom -= 0.05f;
+#else
+        if (input & 0x80U)
+            fullMapZoom += 0.05f;
+        if (input & 0x40U)
+            fullMapZoom -= 0.05f;
+#endif
     }
     yaw = (yaw + fullMapView.yawDelta) & 0xffff;
     const float extent = fullMapScale * 384.0f * fullMapTileScale * fullMapZoom;

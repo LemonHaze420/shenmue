@@ -15,6 +15,10 @@
 namespace shenmue {
 namespace s2 {
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t plymIsLookAllowed(std::uint32_t modes);
+#endif
+
 // @verified - d
 void ccmUpdateRootGroundHeight(CharacterControlModel *control) {
     if (!(control->flags & CCMF_RootOwner))
@@ -46,10 +50,17 @@ void ccmUpdateRootGroundHeight(CharacterControlModel *control) {
         right.y = rightGround;
     if (leftGround != -FLT_MAX)
         left.y = leftGround;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (rightGround == -FLT_MAX)
         rightGround = FLT_MAX;
     if (leftGround == -FLT_MAX)
         leftGround = FLT_MAX;
+#else
+    if (rightGround == -FLT_MAX)
+        rightGround = control->groundHeight;
+    if (leftGround == -FLT_MAX)
+        leftGround = control->groundHeight;
+#endif
     float lower = leftGround > rightGround ? rightGround : leftGround;
     if (!(control->flags & CCMF_HeightStep))
         lower = control->groundHeight > lower ? lower : control->groundHeight;
@@ -98,6 +109,10 @@ void ccmUpdateRootGroundHeight(CharacterControlModel *control) {
             control->adjustedGroundHeight = height;
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (plymIsLookAllowed(1) && blendX > 0.16874999f && blendZ > 0.16874999f)
+        control->groundHeight = (blendZ > blendX ? blendX : blendZ) + control->adjustedGroundHeight;
+#endif
 }
 
 } // namespace s2

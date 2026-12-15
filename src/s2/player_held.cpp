@@ -40,6 +40,10 @@ void padEnableTask();
 std::int32_t SetupControlSpeakAndUI(std::int16_t *choices, std::int16_t timeout, std::uint16_t defaultChoice, std::uint16_t mode);
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool srchIsPropIKActive();
+#endif
+
 namespace player_detail {
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -127,6 +131,44 @@ void QueueHeldSceneChange(PlayerModelState &state, std::int16_t act, shen_name a
 
 // @verified - d
 void plymUpdateDuringSearchRequest(PlayerModelState &state) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    bool searchBusy = false;
+    if (!(g_playerRuntimePointer->flags & 2U) || state.heldStateMode || IsScenarioBusy() || HasScenarioCharacterControl() || scenCheckActiveRecordBusy())
+        return;
+    std::int32_t hour = g_currentDateTime.hour;
+    if (hour < 6)
+        hour += 24;
+    std::int32_t minute = hour * 60;
+    minute += g_currentDateTime.minute;
+    if (srchCheckFlags(3) >= 0 || srchCheckFlags(6) != 0 || srchIsPropIKActive())
+        searchBusy = true;
+    if ((state.heldStateFlags & 0x10U) && !searchBusy && minute >= state.scheduledTransitionMinute) {
+        state.heldStateMode = 3;
+        return;
+    }
+    if (state.heldStateFlags & 0x4000U) {
+        bool blocked = searchBusy;
+        if (state.heldStateFlags & 0x8000U)
+            blocked = false;
+        if (minute >= state.heldStateTriggerMinute && !blocked) {
+            state.heldStateMode = 6;
+            state.heldStateStep = 0;
+        }
+    }
+    if (state.heldStateMode)
+        return;
+    if (minute >= state.holdWindowEndMinute) {
+        if (!(state.heldStateFlags & 4U))
+            state.heldStateMode = 2;
+    } else if (minute >= state.holdWindowStartMinute) {
+        if (minute < state.holdWindowStartMinute + 10 && !searchBusy) {
+            if (!(state.heldStateFlags & 2U))
+                state.heldStateMode = 1;
+        } else if (!(state.heldStateFlags & 2U)) {
+            state.heldStateFlags |= 2U;
+        }
+    }
+#else
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     bool searchBusy = false;
@@ -215,6 +257,7 @@ void plymUpdateDuringSearchRequest(PlayerModelState &state) {
     } else if ((flags & heldMode2Latched) == 0) {
         SetHeldStateMode(state, HeldStateMode::WristwatchSceneChange);
     }
+#endif
 #endif
 }
 

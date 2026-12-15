@@ -1114,7 +1114,11 @@ void vfclAdjustToGroundOrSlope(VFCL_t *collision) {
     game = collision->game;
     delta.y = 0.0f;
     for (index = 0; index < 6; ++index) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (!game->characters[index] || !game->actors[index] || reinterpret_cast<ActorView *>(game->actors[index])->fightStyle == 1)
+#else
+        if (!game->characters[index] || !game->actors[index] || reinterpret_cast<ActorView *>(game->actors[index])->fightStyle == 1 || game->type == 8)
+#endif
             continue;
         actor = game->actors[index];
         if (!(actor->stateFlags & 0x40U))
@@ -2727,6 +2731,10 @@ void vfclApplyHitResolution(FightActorRuntimePrefix *source, FightActorRuntimePr
     std::int16_t maximum;
     if (FIGHT_ACTOR_VALUE(std::uint16_t, target, 2) == 13)
         maximum = 0x5550;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    else if (FIGHT_ACTOR_VALUE(std::uint16_t, target, 2) == 8)
+        maximum = 0x2b00;
+#endif
     else
         maximum = 0x2000;
     std::uint16_t type;
@@ -3684,7 +3692,11 @@ void vfc_VF_RobCollision_Callback(void *parameter) {
             participants[count].x = enemy->position.x;
             participants[count].z = enemy->position.z;
             ++count;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         } else if (enemy->state == 2) {
+#else
+        } else if (enemy->state == 2 || (enemy->state == 3 && game->type == 8)) {
+#endif
             actor = enemy->fighter;
             participants[count].type = 1;
             participants[count].index = *reinterpret_cast<std::uint8_t *>(actor);

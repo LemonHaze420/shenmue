@@ -1567,12 +1567,22 @@ void UpdatePlayerMovementState(PlayerMovementState &movement) {
     movement.rootMotionStep = (root.z < 0.0f ? -root.z : root.z) / static_cast<float>(GetMotionFrameCount(movement.motionAnimationId) - 1);
     movement.movementResult = 0.0f;
     movement.motionSpeed = movement.rootMotionStep * movement.secondScale;
+#if SHENMUE_TARGET_S2_DC_EU
+    if (g_renderCallbackState >= 0)
+        movement.motionSpeed *= 1.2f;
+#endif
     player_detail::ProcessPlayerMotionFlagCursor(movement);
     if (movement.motionTransitionParameter && !mtwkSetRegionFlag(motion, 68, 1, static_cast<MotionRegion>(0))) {
         std::int16_t rest = movement.rootYawOffset;
         const float remaining = mtwkGetEndFrame(motion, static_cast<MotionRegion>(0)) - movement.motionStartFrame;
         const std::int16_t rate = static_cast<std::int16_t>(static_cast<std::int32_t>(movement.motionTransitionParameter / remaining));
+#if SHENMUE_TARGET_S2_DC_EU
+        float scaled = rate * (movement.secondScale * movement.previousFirstScale);
+        if (g_renderCallbackState >= 0)
+            scaled *= 1.2f;
+#else
         const float scaled = rate * (movement.secondScale * movement.previousFirstScale);
+#endif
         std::int32_t correction;
         movement.pendingYawCorrection += correction = static_cast<std::int32_t>(scaled);
         rest -= correction;

@@ -5882,7 +5882,11 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
         camCtrlGetIdealCameraPosition(camera);
         camCtrlInterpolateApplyCameraAngY(camera);
         if (camera.orbitDistance < 3.1f) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             heightLift = (3.1f - camera.orbitDistance) / 3.1f * 0.7f;
+#else
+            heightLift = (3.1f - camera.orbitDistance) / 3.1f * 0.8f;
+#endif
             heightLift = CAMERA_MIN(heightLift, 0.7f);
             heightLift *= 1.0f - zoom;
             if (camera.nextRotation.x < 0)

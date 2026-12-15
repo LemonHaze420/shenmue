@@ -27,12 +27,19 @@ void ResolveButtonMediationRequests(ButtonMediationControl *control);
 void FilterButtonRequests(ButtonMediationControl *control);
 void PrioritizeButtonRequests(ButtonMediationControl *control);
 ButtonMediationResult *FindButtonMediationResult(shen_name name);
+#if SHENMUE_TARGET_S2_DC_EU
+extern std::int32_t g_renderCallbackState;
+#endif
 bool ButtonRequestFacesPlayer(const ButtonMediationRequest *request);
 bool ButtonRequestInCamera(const ButtonMediationRequest *request);
 std::int32_t IsButtonSearchable();
 bool IsScenarioButtonAdmissionEnabled();
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t IsScenarioTalkInputCaptured();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t IsCtrlSpeakIconInactive();
+bool GetInternalFlag(std::int32_t flag);
+#endif
 #endif
 
 ButtonMediationControl g_buttonMediationStorage = {};
@@ -53,8 +60,15 @@ HLib::Task *Queue_ButtonMediation(std::uint8_t nextFunctionIndex) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void btnButtonMediationCtrl_Callback(void *) {
+#if SHENMUE_TARGET_S2_DC_EU
+    ButtonMediationResult *result = 0;
+    if (!g_renderCallbackState)
+        return;
+    ButtonMediationControl *const control = g_buttonMediationControl;
+#else
     ButtonMediationControl *const control = g_buttonMediationControl;
     ButtonMediationResult *result = 0;
+#endif
     PadControlEntry *const pad = GetMapPadControlEntry();
     LegacyInputSlot *const input = ctrlGetPadInputBuffer0(pad);
     std::int32_t index;
@@ -180,7 +194,11 @@ void btnButtonMediationCtrl_Callback(void *) {
 // @verified - d
 std::int32_t RegisterButtonMediation(shen_name name, const Vector3 *position, std::uint32_t flags) {
     ButtonMediationControl *const control = g_buttonMediationControl;
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState || control->count > 10)
+#else
     if (control->count > 10)
+#endif
         return -1;
     if (name == BUTTON_BTME)
         flags &= ~kMediatedButtonHint;
@@ -214,6 +232,10 @@ std::int32_t RegisterButtonMediation(shen_name name, const Vector3 *position, st
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t UnregisterButtonMediation(shen_name name) {
     ButtonMediationControl *const control = g_buttonMediationControl;
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return -1;
+#endif
     ButtonMediationRequest *request = control->requests;
     for (std::int32_t index = 0; index < control->count; ++index, ++request) {
         if (request->name == name) {
@@ -231,6 +253,10 @@ std::int32_t UnregisterButtonMediation(shen_name name) {
 std::uint32_t GetMediatedButtonBindings(shen_name name) {
     const ButtonMediationResult *const result = FindButtonMediationResult(name);
     std::uint32_t buttons = 0;
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return 0;
+#endif
     if (result) {
         if (result->flags & (1U << kMediatedBindingShift))
             buttons |= 0x400U;
@@ -252,6 +278,10 @@ std::uint32_t GetMediatedButtonBindings(shen_name name) {
 std::uint32_t btnCheck(shen_name name) {
     const ButtonMediationResult *const result = FindButtonMediationResult(name);
     std::uint32_t buttons = 0;
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return 0;
+#endif
     if (result) {
         if (result->flags & (1U << kMediatedPressedShift))
             buttons |= 0x400U;
@@ -272,7 +302,15 @@ std::uint32_t btnCheck(shen_name name) {
 // @verified - d
 LegacyInputSlot *GetButtonMediationResultData(shen_name name) {
     ButtonMediationControl *const control = g_buttonMediationControl;
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return 0;
+    if (!FindButtonMediationResult(name))
+        return 0;
+    return &control->input;
+#else
     return FindButtonMediationResult(name) ? &control->input : 0;
+#endif
 }
 #endif
 
@@ -318,6 +356,10 @@ shen_name GetMediatedButtonOwner(std::uint32_t button) {
 
 // @verified - d
 std::uint32_t CheckMediatedDoublePress() {
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return 0;
+#endif
     g_doublePressRequested = 1;
     return static_cast<std::uint32_t>(g_doublePressResult);
 }
@@ -402,6 +444,60 @@ void FilterButtonRequests(ButtonMediationControl *control) {
                 control->flags |= kButtonRequestSuppressTalk;
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    for (slot = 0; slot < control->count; ++slot) {
+        request = &control->requests[slot];
+        if (!request->name || (request->flags & kButtonRequestRejected))
+            continue;
+        switch (request->name) {
+        case BUTTON_BTFT:
+        case BUTTON_BTMT:
+            if (control->flags & kButtonRequestSuppressTalk)
+                request->flags |= kButtonRequestRejected;
+            break;
+        case BUTTON_BTDR:
+            if (!ButtonRequestFacesPlayer(request))
+                request->flags |= kButtonRequestRejected;
+            if (!ButtonRequestInCamera(request))
+                request->flags |= kButtonRequestRejected;
+            break;
+        case BUTTON_BTME:
+        case BUTTON_BTMP:
+        case BUTTON_BTSW:
+            if (!reinterpret_cast<std::int32_t (*)(ButtonMediationRequest *)>(IsButtonSearchable)(request))
+                request->flags |= kButtonRequestRejected;
+            break;
+        case BUTTON_BTMM:
+            if (IsCtrlSpeakIconInactive() && !ButtonRequestFacesPlayer(request))
+                request->flags |= kButtonRequestRejected;
+            break;
+        default:
+            if (!ButtonRequestFacesPlayer(request))
+                request->flags |= kButtonRequestRejected;
+            break;
+        }
+        if (mapRequest && request->name != BUTTON_BTMK)
+            request->flags |= kButtonRequestRejected;
+        PadControlEntry *const pad = GetMapPadControlEntry();
+        if (!IsPadControlEntryBound(pad) && (request->name != BUTTON_BTMM || IsCtrlSpeakIconInactive()) &&
+            (request->name != BUTTON_BTFT || !IsScenarioTalkInputCaptured()))
+            request->flags |= kButtonRequestRejected;
+        if (GetInternalFlag(1016)) {
+            switch (request->name) {
+            case BUTTON_BTFT:
+            case BUTTON_BTME:
+            case BUTTON_BTMK:
+            case BUTTON_BTSP:
+            case BUTTON_BTDR:
+            case BUTTON_BTMT:
+            case BUTTON_BTNV:
+            case BUTTON_BTSW:
+                request->flags |= kButtonRequestRejected;
+                break;
+            }
+        }
+    }
+#else
     for (slot = 0; slot < control->count; ++slot) {
         request = &control->requests[slot];
         if (!request->name || (request->flags & kButtonRequestRejected))
@@ -438,6 +534,7 @@ void FilterButtonRequests(ButtonMediationControl *control) {
 #endif
             request->flags |= kButtonRequestRejected;
     }
+#endif
 }
 
 // @verified - d

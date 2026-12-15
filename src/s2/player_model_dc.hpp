@@ -109,7 +109,9 @@ struct PlayerModelState {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::byte retained18e[6];
 #else
-    std::byte retained18e[8];
+    std::byte retained18e[6];
+    std::int8_t movementSubtype;
+    std::byte retained195;
 #endif
     std::int16_t groundBoundaryTurnYawDelta;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -342,7 +344,11 @@ std::uint32_t SetPlayerSpecialMode(std::int32_t mode);
 std::uint32_t GetPlayerAreaControlState(std::int32_t unused = 1);
 bool plymIsSearchable();
 void UpdatePlayerPartyCompanions(PlayerModelState *model);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ResetPlayerMovementController(PlayerMovementState *state);
+#else
+void ResetPlayerMovementController(PlayerMovementState *state, std::int32_t retain);
+#endif
 float ctrlGetLookOverlayWeight();
 float ctrlSetLookOverlayWeight(float alpha);
 std::int32_t plymIntersectionTest();

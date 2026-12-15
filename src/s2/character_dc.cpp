@@ -5451,7 +5451,11 @@ void charaCollisionDistanceChecks(void *data) {
         groundY = FindFieldIntersectionHeight(&probe);
         if (groundY < -1000.0f)
             groundY = position.y;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         else if (groundY > position.y)
+#else
+        else if (groundY > position.y + 0.1f)
+#endif
             groundY = position.y;
         groundY += 0.01f;
     } else

@@ -2303,7 +2303,16 @@ void mtwkAdvanceAnimFrameAndLayers(MotionWork *work) {
         }
     }
     if (work->transitionTimer >= 0.0f) {
+#if SHENMUE_TARGET_S2_DC_EU
+        float step = 0.0f;
+        if (g_renderCallbackState < 0)
+            step = work->baseTimeScale;
+        else if (g_renderCallbackState)
+            step = work->baseTimeScale * 1.2f;
+        work->transitionTimer += step;
+#else
         work->transitionTimer += work->baseTimeScale;
+#endif
         if (work->transitionTimer > work->transitionTimerLimit) {
             work->transitionTimer = work->transitionTimerReset;
             work->previousMotionId[0] = work->currentMotionId[0];

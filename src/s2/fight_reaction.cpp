@@ -6856,12 +6856,20 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
         if ((self->inputFlags & 0xf0U) == 0xf0U)
             self->inputFlags = (self->inputFlags & 0xff0fU) | 0x4000U;
         if (!(game->stateFlags & 0xc103bU)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (!(self->inputFlags & 0xf7U) && !(g_inputBuffer[0].held & g_fightLoadWidth)) {
+#else
+            if (!(self->inputFlags & 0xffU) && !(g_inputBuffer[0].held & g_fightLoadWidth)) {
+#endif
                 if (SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x93e) <= 65534)
                     ++SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x93e);
             } else
                 SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x93e) = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (static_cast<std::uint32_t>(SHENMUE_REACTION_VALUE(std::int16_t, self, 0x93e)) > 300)
+#else
+            if (static_cast<std::uint32_t>(SHENMUE_REACTION_VALUE(std::int16_t, self, 0x93e)) > 450)
+#endif
                 self->game->stateFlags |= 0x2000U;
             if (((self->formationFlags & 0x100U) || self->game->type == 4) && !(self->inputFlags & 15)) {
                 if (SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x940) <= 65534)
@@ -6874,10 +6882,24 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
         }
         bool closingLearned = false;
         if (game->stateFlags & 0x10U) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46))
                 --SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46);
             if (((g_inputBuffer[0].pressedPriority & 0x200U) || (game->stateFlags & 0x80U) || !SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46)) &&
                 !(game->stateFlags & 0x100U)) {
+#else
+            bool timedOut = false;
+            if (static_cast<std::uint32_t>(game->state) > 8) {
+                game->stateFlags &= ~0x100U;
+                SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46) = 600;
+            }
+            if (SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46) <= 299)
+                ++SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46);
+            else
+                timedOut = true;
+            if (((g_inputBuffer[0].pressedPriority & 0x200U) || (game->stateFlags & 0x80U) || timedOut) &&
+                SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46) > 60 && !(game->stateFlags & 0x100U)) {
+#endif
                 SetNewEwzoTypeForMoveLearned(1, 0, 0);
                 game->stateFlags &= 0xffffff6fU;
                 clearDifference = 1;
@@ -6899,6 +6921,17 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
                 FinishLoading();
             }
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if ((SHENMUE_REACTION_VALUE(std::uint32_t, SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, self, 0x9c4), 4) & 0x20U) && (self->inputFlags & 0xf8U)) {
+            SHENMUE_REACTION_VALUE(std::uint32_t, SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, self, 0x9c4), 4) |= 0x40000U;
+            vfUpdatePairingsAndDistances(self->game);
+            const std::int8_t paired = SHENMUE_REACTION_VALUE(std::int8_t, SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, self, 0x9c4), 0);
+            if ((reinterpret_cast<FightAiActorView *>(self)->targetAngles[paired] - SHENMUE_REACTION_VALUE(std::int16_t, self, 0x16a) + 0x4000) & 0x8000)
+                self->groundContactFlags |= 1;
+            else
+                self->groundContactFlags &= ~1U;
+        }
+#endif
         break;
     }
     case 2:
@@ -6937,7 +6970,11 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
     if (!AiStyle(self)) {
         SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x440) = self->facingYaw;
         if (code & 0xf0U) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (static_cast<std::uint32_t>(SHENMUE_REACTION_VALUE(std::int16_t, game, 0x442)) <= 29)
+#else
+            if (static_cast<std::uint32_t>(SHENMUE_REACTION_VALUE(std::int16_t, game, 0x442)) <= 14)
+#endif
                 ++SHENMUE_REACTION_VALUE(std::int16_t, game, 0x442);
             else
                 SHENMUE_REACTION_VALUE(std::int16_t, game, 0x440) = SHENMUE_REACTION_VALUE(std::int16_t, self, 0x9b2);
@@ -7076,12 +7113,14 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
             SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x320) = 0x23000000U;
         return;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (self->inputFlags & 0x1000U) {
         if (self->inputFlags & 0xc0U) {
             SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x320) = 0x1e000000U;
             return;
         }
     } else {
+#endif
         if (self->inputFlags & 0x2000U) {
             SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x320) = 0x1d000000U;
             return;
@@ -7157,7 +7196,9 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
             }
         }
         SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x949) = SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x948);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     }
+#endif
     SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x320) = 0x01000000U;
 }
 

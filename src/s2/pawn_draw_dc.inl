@@ -965,6 +965,7 @@ void PawnShopDraw(void *) {
     for (index = 0; index < 20; ++index)
         draw->labelOwners[index] &= 0x7fffffffU;
     draw->frame = static_cast<std::int32_t>(static_cast<std::uint32_t>(draw->frame) + 1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (draw->targetScroll != draw->previousTarget) {
         draw->previousTarget = draw->targetScroll;
         draw->scrollStart = draw->scroll;
@@ -994,6 +995,39 @@ void PawnShopDraw(void *) {
         } else
             draw->interpolationFrames = 0;
     }
+#else
+    if (!shenIsGamePaused()) {
+        if (draw->targetScroll != draw->previousTarget) {
+            draw->previousTarget = draw->targetScroll;
+            draw->scrollStart = draw->scroll;
+            if (draw->interpolationFrames < 5)
+                draw->interpolationFrames = 10;
+        }
+        if (draw->scroll != draw->targetScroll) {
+            if (draw->interpolationFrames > 0) {
+                std::int32_t delta = draw->targetScroll;
+                if (draw->interpolationFrames == 1) {
+                    delta -= draw->scroll;
+                    if (static_cast<std::uint32_t>(delta + 32) > 64U) {
+                        const std::int32_t step = delta > 0 ? 32 : -32;
+                        draw->scroll += step;
+                    } else {
+                        --draw->interpolationFrames;
+                        draw->scroll = draw->targetScroll;
+                    }
+                } else {
+                    delta -= draw->scrollStart;
+                    std::int32_t weight = draw->interpolationFrames;
+                    if (weight > 5)
+                        weight = 11 - weight;
+                    draw->scroll += weight * delta / 30;
+                    --draw->interpolationFrames;
+                }
+            } else
+                draw->interpolationFrames = 0;
+        }
+    }
+#endif
     if (runtime->selection.flags & 2)
         DrawPawnSetPanes(runtime->data, runtime->shopName, &runtime->draw, runtime->setOrder, runtime->stockScratch, runtime->setCursor,
             runtime->selection.flags & 1);
