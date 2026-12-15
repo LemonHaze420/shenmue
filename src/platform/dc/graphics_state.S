@@ -135,6 +135,7 @@ _TransformLightState__Q37shenmue2dc3sdkv:
 
     .global _ShadeSingleLightVertices
     .type _ShadeSingleLightVertices,@function
+// @verified - d
 _ShadeSingleLightVertices:
     pref	@r4
     mova	.Lsingle10,r0

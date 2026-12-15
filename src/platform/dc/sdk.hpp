@@ -246,8 +246,12 @@ extern std::uint32_t g_modifierVolumeMode;
 extern std::int32_t g_modifierVolumeListControl;
 extern std::int32_t g_printCharacterWidth;
 extern std::int32_t g_printCharacterHeight;
+void InitializeCheapShadow(std::int32_t intensity);
+void SetCheapShadowIntensity(std::int32_t intensity);
 void SetModifierVolumeMode(std::uint32_t mode);
+std::int32_t GetModifierVolumeMode();
 void SetModifierVolumeListControl(std::int32_t control);
+std::int32_t GetModifierVolumeListControl();
 void SetPrintCharacterSize(std::int32_t width, std::int32_t height);
 #endif
 extern std::int32_t g_modelTextureIds[kTextureSlots];

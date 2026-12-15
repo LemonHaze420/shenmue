@@ -186,9 +186,11 @@ void ReleaseParticleChannelTextures() {
 }
 #endif
 
+#if !SHENMUE_IS_S2
 // @verified - d
 void ParticleChannelCallbackNullsub() {
 }
+#endif
 
 // @verified - d
 void InitializeParticleChannels() {

@@ -2,8 +2,8 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-    .section .text.dc_mt7_packed_lights,"ax"
-    .balign 32
+    .section .text.shenmue_dc_mt7_select_packed_lights,"ax"
+    .balign 16
     .global _shenmue_dc_mt7_select_packed_lights
     .type _shenmue_dc_mt7_select_packed_lights,@function
 _shenmue_dc_mt7_select_packed_lights:
@@ -126,5 +126,16 @@ _shenmue_dc_mt7_select_packed_lights:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .size _shenmue_dc_mt7_select_packed_lights,.-_shenmue_dc_mt7_select_packed_lights
+    .global __Q37shenmue2dc3sdk.g_mt7PackedLightWorkspace
+__Q37shenmue2dc3sdk.g_mt7PackedLightWorkspace:
+    .space 0x294
+    .space 0xc
+    .global __Q37shenmue2dc3sdk.g_lightViewDirection
+__Q37shenmue2dc3sdk.g_lightViewDirection:
+    .space 0xc
+    .global __Q37shenmue2dc3sdk.g_lightSpecularEnabled
+__Q37shenmue2dc3sdk.g_lightSpecularEnabled:
+    .space 0x4
 
 #endif

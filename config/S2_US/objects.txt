@@ -357,6 +357,7 @@ src/s2/warning_messages_dc.c
 src/s2/tree.cpp
 src/platform/dc/particles.cpp
 src/platform/dc/particle_simulation.cpp
+src/platform/dc/particle_spawn.S
 src/s2/player_held.cpp
 src/s2/title_save_draw_dc.cpp
 src/s2/pawn.cpp

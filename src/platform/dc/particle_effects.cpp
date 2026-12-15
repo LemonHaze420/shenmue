@@ -393,6 +393,7 @@ void UpdateFftSpectrum(FftEffect &effect) {
 // @verified - d
 void TwiddleFftPixels(std::uint16_t *pixels) {
     std::uint16_t twiddled[256];
+    std::uint32_t columnStep = 0x55555556U, rowStep = 0xaaaaaaabU, columnMask = 0xaaaaaaaaU, rowMask = 0x55555555U;
     const std::uint16_t *line = pixels;
     std::uint32_t rowBits = 0;
     std::int32_t index;
@@ -401,10 +402,10 @@ void TwiddleFftPixels(std::uint16_t *pixels) {
         const std::uint16_t *source = line;
         for (std::int32_t column = 0; column < 16; ++column) {
             twiddled[columnBits | rowBits] = *source++;
-            columnBits = (columnBits + 0x55555556U) & 0xaaaaaaaaU;
+            columnBits = (columnBits + columnStep) & columnMask;
         }
         line += 16;
-        rowBits = (rowBits + 0xaaaaaaabU) & 0x55555555U;
+        rowBits = (rowBits + rowStep) & rowMask;
     }
     for (index = 0; index < 256; ++index)
         *pixels++ = twiddled[index];

@@ -279,6 +279,7 @@ std::int32_t LoadAndFindTEXN(const TextureChunk *chunk) {
 
 extern "C" void FlushPaletteData();
 
+// @verified - d
 void InitializeTextureCellStorage() {
     g_namedTextureBank = 0;
     InitializeNamedTextureStorage(textureCacheStorage, kTextureCacheCapacity);
@@ -286,9 +287,10 @@ void InitializeTextureCellStorage() {
     InitializePaletteSlots(effectPaletteSlots, 1);
     njSetPaletteMode(2);
     const PaletteData *const palette = &kDefaultEffectPalette;
-    if (LoadPaletteReference(palette->index, *palette) == 0)
+    if (LoadPaletteReference(palette->index, *palette) == 0) {
         SetSelectedPalette(palette->index);
-    FlushPaletteData();
+        FlushPaletteData();
+    }
 }
 
 // @verified - d
@@ -329,17 +331,19 @@ void TextureMotionNullsub(const TextureChunk *) {
 
 } // namespace
 
+// @verified - d
 std::int16_t ConvertRGB565ToGrey(std::int16_t colour) {
     std::int16_t blue = static_cast<std::int16_t>((colour & 0x1f) * 5);
     std::int16_t green = static_cast<std::int16_t>(((colour & 0x7e0) >> 6) << 3);
-    std::int16_t red = static_cast<std::int16_t>(((colour & 0xf800) >> 11) * 3);
-    std::int16_t grey = static_cast<std::int16_t>(blue + (green + red)) >> 4;
+    colour = static_cast<std::int16_t>(((colour & 0xf800) >> 11) * 3);
+    blue = static_cast<std::int16_t>(blue + (green + colour));
+    std::int32_t grey = blue >> 4;
     green = static_cast<std::int16_t>(static_cast<std::uint32_t>(grey << 8) >> 2);
-    red = static_cast<std::int16_t>(grey << 11);
-    colour = static_cast<std::int16_t>(red + green + grey);
+    colour = static_cast<std::int16_t>(grey << 11);
+    colour = static_cast<std::int16_t>(colour + green + grey);
     blue = colour & 0x1f;
     green = (colour >> 5) & 0x3f;
-    red = (colour >> 11) & 0x1f;
+    colour = (colour >> 11) & 0x1f;
     blue = static_cast<std::int16_t>(g_mstsValue2 * 2 + blue);
     if (blue > 31)
         blue = 31;
@@ -352,23 +356,27 @@ std::int16_t ConvertRGB565ToGrey(std::int16_t colour) {
     if (green < 0)
         green = 0;
     green = static_cast<std::int16_t>(static_cast<std::uint8_t>(green << 2) << 3);
-    red = static_cast<std::int16_t>(g_mstsValue0 * 2 + red);
-    if (red > 31)
-        red = 31;
-    if (red < 0)
-        red = 0;
-    return static_cast<std::int16_t>(static_cast<std::int16_t>(red << 11) + green + blue);
+    colour = static_cast<std::int16_t>(g_mstsValue0 * 2 + colour);
+    if (colour > 31)
+        colour = 31;
+    if (colour < 0)
+        colour = 0;
+    colour = static_cast<std::int16_t>(colour << 11);
+    return static_cast<std::int16_t>(colour + green + blue);
 }
 
+// @verified - d
 std::int16_t ConvertARGB1555ToGrey(std::int16_t colour) {
     const std::int16_t alpha = static_cast<std::int16_t>(colour & 0x8000);
     std::int16_t blue = static_cast<std::int16_t>((colour & 0x1f) * 5);
-    std::int16_t green = static_cast<std::int16_t>(((colour & 0x3e0) >> 5) * 8);
+    std::int16_t green = static_cast<std::int16_t>(((colour & 0x3e0) >> 5) << 3);
     std::int16_t red = static_cast<std::int16_t>(((colour & 0x7c00) >> 10) * 3);
-    std::int16_t grey = static_cast<std::int16_t>(blue + green + red) >> 4;
+    blue = static_cast<std::int16_t>(blue + (green + red));
+    std::int32_t grey = blue >> 4;
     green = static_cast<std::int16_t>(grey << 5);
     red = static_cast<std::int16_t>(grey << 10);
-    colour = static_cast<std::int16_t>((red + green + grey) | static_cast<std::int16_t>(colour & alpha));
+    colour = static_cast<std::int16_t>(colour & alpha);
+    colour = static_cast<std::int16_t>((red + green + grey) | colour);
     blue = colour & 0x1f;
     green = (colour >> 5) & 0x1f;
     red = (colour >> 10) & 0x1f;
@@ -377,29 +385,37 @@ std::int16_t ConvertARGB1555ToGrey(std::int16_t colour) {
         blue = 31;
     if (blue < 0)
         blue = 0;
+    blue &= 0x1f;
     green = static_cast<std::int16_t>(g_mstsValue1 * 2 + green);
     if (green > 31)
         green = 31;
     if (green < 0)
         green = 0;
+    green = static_cast<std::int16_t>(static_cast<std::uint8_t>(green << 3) << 2);
     red = static_cast<std::int16_t>(g_mstsValue0 * 2 + red);
     if (red > 31)
         red = 31;
     if (red < 0)
         red = 0;
-    return static_cast<std::int16_t>(
-        ((red & 0x1f) << 10) + (static_cast<std::uint8_t>((green & 0x1f) << 3) << 2) + (blue & 0x1f) | static_cast<std::int16_t>(colour & alpha));
+    red = static_cast<std::int16_t>((red & 0x1f) << 10);
+    colour = static_cast<std::int16_t>(colour & alpha);
+    colour = static_cast<std::int16_t>(red + green + blue | colour);
+    return colour;
 }
 
+// @verified - d
 std::int16_t ConvertARGB4444ToGrey(std::int16_t colour) {
-    const std::int16_t alpha = static_cast<std::int16_t>(colour & 0xf000);
+    const std::int16_t alpha = colour & static_cast<std::int16_t>(0xf000);
     std::int16_t blue = static_cast<std::int16_t>((colour & 0xf) * 5);
-    std::int16_t green = static_cast<std::int16_t>(((colour & 0xf0) >> 4) * 8);
+    std::int16_t green = static_cast<std::int16_t>(((colour & 0xf0) >> 4) << 3);
     std::int16_t red = static_cast<std::int16_t>(((colour & 0xf00) >> 8) * 3);
-    std::int16_t grey = static_cast<std::int16_t>(blue + green + red) >> 4;
+    blue = static_cast<std::int16_t>(blue + (green + red));
+    blue >>= 4;
+    const std::int16_t grey = blue;
     green = static_cast<std::int16_t>(grey << 4);
     red = static_cast<std::int16_t>(grey << 8);
-    colour = static_cast<std::int16_t>((red + green + grey) | static_cast<std::int16_t>(colour & alpha));
+    colour = static_cast<std::int16_t>(colour & alpha);
+    colour = static_cast<std::int16_t>((red + green + grey) | colour);
     blue = colour & 0xf;
     green = (colour >> 4) & 0xf;
     red = (colour >> 8) & 0xf;
@@ -408,17 +424,22 @@ std::int16_t ConvertARGB4444ToGrey(std::int16_t colour) {
         blue = 15;
     if (blue < 0)
         blue = 0;
+    blue &= 0xf;
     green = static_cast<std::int16_t>(g_mstsValue1 + green);
     if (green > 15)
         green = 15;
     if (green < 0)
         green = 0;
+    green = static_cast<std::int16_t>((green << 4) & 0xf0);
     red = static_cast<std::int16_t>(g_mstsValue0 + red);
     if (red > 15)
         red = 15;
     if (red < 0)
         red = 0;
-    return static_cast<std::int16_t>(((red & 0xf) << 8) + ((green << 4) & 0xf0) + (blue & 0xf) | static_cast<std::int16_t>(colour & alpha));
+    red = static_cast<std::int16_t>((red & 0xf) << 8);
+    colour = static_cast<std::int16_t>(colour & alpha);
+    colour = static_cast<std::int16_t>(red + green + blue | colour);
+    return colour;
 }
 
 // @verified - d

@@ -3,7 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
     .section .text.dc_mt7_packets,"ax"
-    .balign 32
+    .balign 4
     .global _shenmue_dc_mt7_single_packets
     .type _shenmue_dc_mt7_single_packets,@function
     .global _shenmue_dc_mt7_single_packets_alpha
@@ -16,6 +16,8 @@
     .type _shenmue_dc_mt7_alternate_packets,@function
     .global _shenmue_dc_mt7_alternate_packets_alpha
     .type _shenmue_dc_mt7_alternate_packets_alpha,@function
+    .global _shenmue_dc_mt7_modifier_volume_packets
+    .type _shenmue_dc_mt7_modifier_volume_packets,@function
 _shenmue_dc_mt7_single_packets:
     fldi1 fr4
 _shenmue_dc_mt7_single_packets_alpha:
@@ -12787,6 +12789,8 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0000
     .word 0x0000
     .word 0x0000
+// @verified - d
+_shenmue_dc_mt7_modifier_volume_packets:
     add #0x18,r4
     mov.l .Lmt7_packets_block_0942,r1
     fldi1 fr1
@@ -14542,5 +14546,111 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_light_mesh
+    .type _shenmue_dc_mt7_single_light_mesh,@function
+// @verified - d
+_shenmue_dc_mt7_single_light_mesh:
+    mova	.L60d0,r0
+    mov.l	r14,@-r15
+    mov	r0,r14
+    mov.l	@r4,r0
+    sts.l	pr,@-r15
+    cmp/eq	#0,r0
+    mov.l	@(20,r14),r5
+    bf.s	.L60b2
+    cmp/eq	#1,r0
+    mov.l	@(24,r14),r3
+    jsr	@r3
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L60b2:
+    bf	.L60c4
+    mov.l	@(28,r14),r3
+    jsr	@r3
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L60c4:
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L60d0:
+    .long	0
+    .long	0
+    .long	0
+    .long	0
+    .long	0
+    .long	__Q37shenmue2dc3sdk.g_mt7LightingParameters
+    .long	_shenmue_dc_mt7_single_packets
+    .long	_shenmue_dc_mt7_single_packets
+    .long	_PopCurrentMatrix__Q27shenmue2s2l
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    .size _shenmue_dc_mt7_single_light_mesh,.-_shenmue_dc_mt7_single_light_mesh
+
+    .global _shenmue_dc_mt7_single_light_mesh_alpha
+    .type _shenmue_dc_mt7_single_light_mesh_alpha,@function
+// @verified - d
+_shenmue_dc_mt7_single_light_mesh_alpha:
+    mova	.L6140,r0
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    mov	r0,r14
+    mov.l	@r4,r0
+    cmp/eq	#0,r0
+    mov.l	@(20,r14),r5
+    bf.s	.L6122
+    cmp/eq	#1,r0
+    mov.l	@(24,r14),r3
+    jsr	@r3
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L6122:
+    bf	.L6134
+    mov.l	@(28,r14),r3
+    jsr	@r3
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L6134:
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L6140:
+    .long	0
+    .long	0
+    .long	0
+    .long	0
+    .long	0
+    .long	__Q37shenmue2dc3sdk.g_mt7LightingParameters
+    .long	_shenmue_dc_mt7_single_packets_alpha
+    .long	_shenmue_dc_mt7_single_packets_alpha
+    .long	_PopCurrentMatrix__Q27shenmue2s2l
+    .size _shenmue_dc_mt7_single_light_mesh_alpha,.-_shenmue_dc_mt7_single_light_mesh_alpha
+
 
 #endif

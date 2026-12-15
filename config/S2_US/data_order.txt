@@ -2317,8 +2317,6 @@ bss	.data._Q37shenmue2dc3sdk.g_modifierVolumeMode
 bss	.data._Q37shenmue2dc3sdk.g_mt7AlphaBlendMask
 bss	.data._Q37shenmue2dc3sdk.g_mt7AlternateLighting
 bss	.data._Q37shenmue2dc3sdk.g_mt7DisplayHeight
-bss	.data._Q37shenmue2dc3sdk.g_mt7FloatingLightWorkspace
-bss	.data._Q37shenmue2dc3sdk.g_mt7PackedLightWorkspace
 bss	.data._Q37shenmue2dc3sdk.g_mt7PacketScratch
 bss	.data._Q37shenmue2dc3sdk.g_mt7PaletteData
 bss	.data._Q37shenmue2dc3sdk.g_mt7ReflectedModelDirection

@@ -150,8 +150,6 @@ const std::uint8_t g_mt7VertexAngleLookup[128] = {
 };
 
 std::byte g_mt7PacketScratch[0x70] __attribute__((aligned(32))) = {};
-std::byte g_mt7FloatingLightWorkspace[0x254] __attribute__((aligned(32))) = {};
-std::byte g_mt7PackedLightWorkspace[0x294] __attribute__((aligned(32))) = {};
 
 // @verified - d
 void SetMT7AlphaBlendMode(std::uint32_t source, std::uint32_t destination) {

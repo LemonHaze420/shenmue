@@ -32,16 +32,6 @@ std::int32_t g_printCharacterWidth = 0;
 std::int32_t g_printCharacterHeight = 0;
 
 // @verified - d
-void SetModifierVolumeMode(std::uint32_t mode) {
-    g_modifierVolumeMode = (mode == 2 ? 2U : 1U) << 29;
-}
-
-// @verified - d
-void SetModifierVolumeListControl(std::int32_t control) {
-    g_modifierVolumeListControl = control == -1 ? -1 : 1;
-}
-
-// @verified - d
 void SetPrintCharacterSize(std::int32_t width, std::int32_t height) {
     g_printCharacterWidth = width;
     g_printCharacterHeight = height;
@@ -89,7 +79,7 @@ void InitializeSprites(std::int32_t useCurrentArea, std::int32_t initializeCommo
         highWater = 0;
     }
     g_additionalVertexBufferHighWater = 0;
-    kmSetCheapShadowMode(0x80);
+    dc::sdk::InitializeCheapShadow(0x80);
     dc::sdk::SetModifierVolumeMode(1);
     dc::sdk::SetModifierVolumeListControl(1);
     dc::sdk::SetBorderColour(0);

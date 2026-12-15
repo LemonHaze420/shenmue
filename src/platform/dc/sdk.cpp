@@ -275,8 +275,6 @@ std::int32_t g_suspendedLightEnabled[kLightCount];
 Vector4 g_suspendedLightColours[kLightCount];
 const Vector4 kSuspendedLightColour = {};
 const Vector3 kLightViewDirection = {0.0f, 0.0f, 1.0f};
-Vector3 g_lightViewDirection;
-std::int32_t g_lightSpecularEnabled;
 #endif
 #if !SHENMUE_IS_S2
 float g_modelScale;

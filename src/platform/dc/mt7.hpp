@@ -170,6 +170,7 @@ std::uint32_t PrepareMT7Mesh(void *mesh, const void *textures);
 std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint32_t *material, std::uint32_t **next, std::int32_t remap);
 void PrepareMT7SingleLight();
 void PrepareMT7Projection();
+void PrepareMT7PrePassProjection();
 void BuildMT7ViewportTransform(Matrix4x4 *matrix);
 void SetMT7PALHeightRatio(std::uint32_t ratio);
 void SetMT7PixelClipping(float x, float y, float width, float height);
@@ -185,10 +186,17 @@ void SubmitSingleLightMT7Mesh(void *mesh);
 void SubmitSingleLightMT7MeshAlpha(void *mesh, float alpha);
 void SubmitLitMT7Mesh(void *mesh);
 void SubmitLitMT7MeshAlpha(void *mesh, float alpha);
+void DrawMT7ModifierVolume(void *mesh);
+void DrawMT7ModifierVolumeFlagged(void *mesh);
+void DrawMT7PrePassModifierVolume(void *mesh);
+void DrawMT7PrePassModifierVolumeFlagged(void *mesh);
+void SubmitMT7ModifierVolume(void *mesh, std::int32_t volumeFlag);
 void ExecuteSingleLightMT7Packets(void *mesh, MT7LightingParameters *lighting) asm("_shenmue_dc_mt7_single_packets");
 void ExecuteSingleLightMT7PacketsAlpha(void *mesh, MT7LightingParameters *lighting, float alpha) asm("_shenmue_dc_mt7_single_packets_alpha")
     __attribute__((renesas));
 void ExecuteLitMT7Packets(void *mesh, MT7LightingParameters *lighting) asm("_shenmue_dc_mt7_lit_packets");
+void ExecuteMT7ModifierVolumePackets(void *mesh, MT7LightingParameters *lighting, std::int32_t volumeFlag, std::int32_t listControl)
+    asm("_shenmue_dc_mt7_modifier_volume_packets");
 void ExecuteLitMT7PacketsAlpha(void *mesh, MT7LightingParameters *lighting, float alpha) asm("_shenmue_dc_mt7_lit_packets_alpha") __attribute__((renesas));
 void ExecuteAlternateLitMT7Packets(void *mesh, MT7LightingParameters *lighting) asm("_shenmue_dc_mt7_alternate_packets");
 void ExecuteAlternateLitMT7PacketsAlpha(void *mesh, MT7LightingParameters *lighting, float alpha) asm("_shenmue_dc_mt7_alternate_packets_alpha")
