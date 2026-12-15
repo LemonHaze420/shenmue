@@ -28,6 +28,9 @@ void SetCharacterFaceSecondaryParametersNullsub(const void *, std::uint8_t, std:
 }
 
 std::uint32_t eyeControlFlags;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t facialRandomSeed;
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void FacialControllerNullsub() {
@@ -35,6 +38,13 @@ void FacialControllerNullsub() {
 
 std::int32_t FacialControllerZeroNullsub() {
     return 0;
+}
+#endif
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static std::int32_t NextFacialRandom() {
+    facialRandomSeed = facialRandomSeed * 1103515245U + 12345U;
+    return (facialRandomSeed >> 16) & 0x7fff;
 }
 #endif
 
@@ -99,6 +109,7 @@ void InitializeFacialEyeControl(FacialEyeControl &eyes, MT7Node *root, const Fac
     }
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void UpdateFacialTask(Character *character, void *payload) {
     FacialTaskData &task = *static_cast<FacialTaskData *>(payload);
@@ -140,6 +151,50 @@ void UpdateFacialTask(Character *character, void *payload) {
     UpdateFacialMorphs(character);
     facxApplyEyeControl(character, task);
 }
+#else
+void UpdateFacialTask(Character *character, void *payload) {
+    FacialTaskData &task = *static_cast<FacialTaskData *>(payload);
+    if (task.clip) {
+        task.clipFrame = static_cast<std::int32_t>(static_cast<std::uint32_t>(task.clipFrame) + 1U);
+        if (task.clipFrame > task.clipDuration) {
+            if (task.clip[0] < 0) {
+                task.clip = 0;
+                task.blinkFrame = 0;
+            } else {
+                const std::int16_t code = task.clip[0];
+                std::int32_t transitionFrames = task.clip[1] / 2;
+                task.clipDuration = transitionFrames;
+                task.clipFrame = 1;
+                std::int32_t expression = clipMouthExpressions[code & 15];
+                if (task.clipLeadIn) {
+                    task.clipLeadIn = 0;
+                    task.clipDuration = transitionFrames - 2;
+                } else if ((code & 0xfff0) && expression != 3 && task.clipDuration > 2) {
+                    task.clipDuration = 2;
+                    task.clipLeadIn = 1;
+                    expression = 6;
+                }
+                if (transitionFrames < 3)
+                    transitionFrames = 3;
+                else if (transitionFrames > 10)
+                    transitionFrames = 10;
+                if (!task.clipLeadIn)
+                    task.clip += 2;
+                SetFacialMouthExpression(character, expression, transitionFrames, 1.0f);
+            }
+        }
+    }
+    if (task.blinkInterval) {
+        task.blinkFrame = static_cast<std::int32_t>(static_cast<std::uint32_t>(task.blinkFrame) + 1U);
+        if (task.blinkFrame > task.blinkInterval) {
+            StartFacialBlink(character);
+            task.blinkFrame = NextFacialRandom() % 4 * 30;
+        }
+    }
+    UpdateFacialMorphs(character);
+    facxApplyEyeControl(character, task);
+}
+#endif
 
 // @verified - d
 void AttachFacialController(Character *character) {

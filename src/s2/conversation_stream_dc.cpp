@@ -216,6 +216,7 @@ bool StartConversationStream(ConversationStream &stream, std::int32_t partition,
     return true;
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t IsConversationStreamActive(ConversationStream &stream) {
     if (!stream.handle)
@@ -228,6 +229,30 @@ std::int32_t IsConversationStreamActive(ConversationStream &stream) {
     }
     return static_cast<std::uint32_t>(state) - 1U < 4U;
 }
+#else
+// @verified - d
+std::int32_t IsConversationStreamActive(ConversationStream &stream) {
+    if (!stream.handle)
+        return false;
+    const std::int32_t state = ADXT_GetStat(static_cast<ADXT>(stream.handle));
+    long time;
+    long scale;
+    ADXT_GetTime(static_cast<ADXT>(stream.handle), &time, &scale);
+    if (stream.previousPlaybackTime == time && !stream.paused) {
+        nlsndStreamGetCommandResult();
+        if (--stream.remainingFrames < 0) {
+            SOND_ReadDriverWordEC();
+            ADXT_GetNumSctIbuf(static_cast<ADXT>(stream.handle));
+            AdxStreamJoint *const joint = *reinterpret_cast<AdxStreamJoint **>(static_cast<std::uint8_t *>(stream.handle) + kAdxtStreamJointOffset);
+            joint->vtbl->getNumData(joint, 1);
+            return false;
+        }
+    } else
+        stream.remainingFrames = 30;
+    stream.previousPlaybackTime = time;
+    return static_cast<std::uint32_t>(state) - 1U < 4U;
+}
+#endif
 
 // @verified - d
 void SetConversationStreamPauseState(ConversationStream *stream, std::int32_t paused) {
@@ -379,12 +404,9 @@ std::int32_t LoadAudioPartition(const char *directory, const char *filename, voi
         while (ADXF_GetPtStat(slot) != 3);
 #else
         std::int32_t status;
-        do {
-            CheckDiscTray();
-            status = ADXF_GetPtStat(slot);
-            if (status == 3)
-                break;
-        } while (status != 4);
+        while (CheckDiscTray(), (status = ADXF_GetPtStat(slot)) != 3)
+            if (status == 4)
+                return status;
 #endif
     }
     return result;

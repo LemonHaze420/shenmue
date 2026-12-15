@@ -49,6 +49,19 @@ struct ConversationStream {
     std::int32_t previousPlaybackTime;
 #endif
 };
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+struct AdxStreamJoint;
+struct AdxStreamJointInterface {
+    void *reserved[9];
+    std::int32_t (*getNumData)(AdxStreamJoint *joint, std::int32_t id);
+};
+struct AdxStreamJoint {
+    const AdxStreamJointInterface *vtbl;
+};
+static const std::uint32_t kAdxtStreamJointOffset = 168;
+std::int32_t nlsndStreamGetCommandResult();
+std::int32_t SOND_ReadDriverWordEC();
+#endif
 struct ConversationBuffer {
     ConversationPacketBuffer *packet;
     ConversationCallback callback;

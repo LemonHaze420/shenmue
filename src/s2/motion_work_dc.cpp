@@ -5698,9 +5698,9 @@ int CopyContinueStep(std::uint8_t stopAtYaw, std::uint8_t recheck) {
                     SHENMUE_COPY_TYPED.copyFlags &= ~MCF_ExtraStepRequested;
                     SHENMUE_COPY_TYPED.copyPhase = 2;
                 } else {
-                    delta = SHENMUE_COPY_TYPED.copySplinePosition;
-                    InterpolateNpcSplineNormalized(
-                        SHENMUE_COPY_TYPED.copySplinePoints, 5, SHENMUE_COPY_TYPED.copySplineFrame, &SHENMUE_COPY_TYPED.copySplinePosition);
+                    MotionCopyState *copy;
+                    delta = (copy = &SHENMUE_COPY_TYPED)->copySplinePosition;
+                    InterpolateNpcSplineNormalized(copy->copySplinePoints, 5, copy->copySplineFrame, &copy->copySplinePosition);
                     delta.x = SHENMUE_COPY_TYPED.copySplinePosition.x - delta.x;
                     delta.z = SHENMUE_COPY_TYPED.copySplinePosition.z - delta.z;
                     if (!(std::fabs(delta.x) < 0.001f) || !(std::fabs(delta.z) < 0.001f)) {

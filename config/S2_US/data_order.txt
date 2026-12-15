@@ -225,6 +225,7 @@ bss	.bss._Q27shenmue2s2.easyOptionPreviousPadControl
 bss	.bss._Q27shenmue2s2.easyOptionDraft
 bss	.bss._Q27shenmue2s2.easyOptionPulse
 bss	.data._Q27shenmue2s2.eyeControlFlags
+bss	.data._Q27shenmue2s2.facialRandomSeed
 bss	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.discDirectoryPath
 bss	.data._Q27shenmue2s2.g_files
 bss	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.discSectorBuffers
