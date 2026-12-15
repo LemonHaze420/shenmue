@@ -4646,11 +4646,19 @@ struct NpcScheduleSeed {
     std::uint16_t commandOffset, loopOffset;
     std::uint8_t scheduleProgress, liveState;
     std::int8_t branchIndex;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint8_t retained13;
     std::int16_t currentPoint, pendingPoint, yaw;
     std::uint16_t retained1a;
     std::int16_t attachmentMotion, attachmentFlags;
     std::uint32_t controlFlags;
+#else
+    std::int8_t opcode;
+    std::int16_t currentPoint, pendingPoint, yaw;
+    std::uint16_t moveFlagsLow;
+    std::int16_t attachmentMotion, attachmentFlags;
+    std::uint16_t controlFlags, forcedY;
+#endif
     std::uint16_t localBranches[4], globalBranches[16];
     std::uint32_t stateData[7];
 };
@@ -4662,6 +4670,8 @@ std::int32_t RestoreNpcRouteSeedData(NpcRouteLiveEntry *entry, const std::uint32
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 // @verified - d
 static shen_name CaptureNpcScheduleSeed(shen_name name, NpcScheduleSeed *seed) {
@@ -4737,6 +4747,84 @@ static shen_name CaptureNpcScheduleSeed(shen_name name, NpcScheduleSeed *seed) {
     return entry->name;
 }
 
+#else
+
+static shen_name CaptureNpcScheduleSeed(shen_name name, NpcScheduleSeed *seed) {
+    std::size_t size = sizeof(*seed);
+    std::memset(seed, 0, size);
+    const NpcRouteLiveEntry *entry;
+    if (!name || !(entry = FindNpcRouteEntry(name))) {
+        seed->state = 0;
+        return shen_name();
+    }
+    if (entry->pendingRouteQueryState)
+        seed->queryState = -entry->pendingRouteQueryState;
+    else
+        seed->queryState = entry->routeQueryState;
+    seed->moveFlags = static_cast<std::uint16_t>(entry->packedMoveFlags) >> 8;
+    seed->moveFlagsLow = static_cast<std::uint16_t>(entry->packedMoveFlags) & 0xffU;
+    if (entry->packedMoveFlags & 0x10000U)
+        seed->moveFlagsLow |= 0x100U;
+    seed->name = name;
+    seed->scheduleProgress = entry->scheduleProgress;
+    seed->liveState = entry->liveState;
+    seed->opcode = *entry->currentCommand;
+    std::int32_t value = entry->currentCommand - (entry->scriptRecord + 0x38);
+    seed->commandOffset = static_cast<std::uint16_t>(value);
+    seed->branchIndex = entry->retained31c;
+    if (entry->loopCommand) {
+        value = entry->loopCommand - (entry->scriptRecord + 0x38);
+        seed->loopOffset = static_cast<std::uint16_t>(value);
+    }
+    seed->flags = entry->flags & 0x5dffffe8U;
+    seed->currentPoint = entry->currentAreaPoint;
+    seed->pendingPoint = entry->pendingAreaPoint;
+    seed->yaw = static_cast<std::int16_t>(entry->rotation.y);
+    const NpcLocalBranchTrigger *local = entry->localBranches;
+    value = 0;
+    std::int32_t index;
+    for (index = 0; index < 4; ++index, ++local)
+        if (local->packedCondition != UINT32_MAX)
+            seed->localBranches[value++] = local->commandOffset;
+    if (value != 4)
+        seed->localBranches[value] = 0xffffU;
+    const NpcGlobalBranchTrigger *trigger = npcGlobalBranchTriggers;
+    value = 0;
+    for (index = 0; index < 16; ++index, ++trigger)
+        if (trigger->packedCondition != UINT32_MAX && trigger->owner == entry->name)
+            seed->globalBranches[value++] = reinterpret_cast<const std::uint16_t *>(&trigger->parameter)[1];
+    if (value != 16)
+        seed->globalBranches[value] = 0xffffU;
+    seed->controlFlags = entry->controlFlags;
+    if (entry->controlFlags & 0x10U)
+        seed->attachmentControl = 1;
+    else
+        seed->attachmentControl = 0;
+    seed->attachmentFlags = entry->motionAttachments[1].flags & 0x1eU;
+    seed->attachmentMotion = entry->motionAttachments[1].motion;
+    seed->forcedY = static_cast<std::int32_t>(entry->forcedY * 100.0f);
+    switch (static_cast<std::int8_t>(entry->liveState)) {
+    default: {
+        seed->state = 1;
+        std::uint32_t *const data = seed->stateData;
+        *reinterpret_cast<std::uint16_t *>(data) = entry->currentMotionId;
+        data[1] = entry->waitStartTime;
+        data[2] = entry->waitDuration;
+        break;
+    }
+    case 1:
+        seed->state = 2;
+        CaptureNpcRouteSeedData(entry, seed->stateData);
+        break;
+    case 8:
+        seed->state = 3;
+        break;
+    }
+    return entry->name;
+}
+
+#endif
+
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -4759,6 +4847,8 @@ void CaptureNpcScheduleSeedPayload(void *payload) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 shen_name RestoreNpcScheduleSeed(const NpcScheduleSeed *seed, std::int32_t currentTime) {
     if (!seed->state)
@@ -4830,6 +4920,98 @@ shen_name RestoreNpcScheduleSeed(const NpcScheduleSeed *seed, std::int32_t curre
     }
     return entry->name;
 }
+
+#else
+
+shen_name RestoreNpcScheduleSeed(const NpcScheduleSeed *seed, std::int32_t currentTime) {
+    if (!seed->state)
+        return shen_name();
+    NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
+    std::int32_t index = 0;
+    for (; index < npcRouteEntryCount && seed->name != entry->name; ++index, ++entry) {
+    }
+    if (index == npcRouteEntryCount)
+        return shen_name();
+    InitializeNpcInterpreterState(entry, entry->poolIndex);
+    entry->nextTimedCommand = FindNextNpcTimedCommand(entry->currentCommand);
+    if (entry->nextTimedCommand) {
+        entry->nextTimedCommandTime = NpcTimedCommandTime(entry->nextTimedCommand);
+        while (entry->nextTimedCommand && AdvanceNpcTimedCommand(entry, currentTime)) {
+        }
+    }
+    std::int32_t saved;
+    const std::byte *const command = entry->scriptRecord + 0x38 + seed->commandOffset;
+    const std::int32_t opcode = *reinterpret_cast<const std::int32_t *>(command);
+    if (opcode && opcode != seed->opcode)
+        return shen_name();
+    saved = npcScheduleSimulationActive;
+    entry->flags |= 0x10000000U;
+    npcScheduleSimulationActive = 0;
+    for (index = 0; index < 4 && seed->localBranches[index] != 0xffffU; ++index) {
+        entry->currentCommand = entry->scriptRecord + 0x38 + seed->localBranches[index];
+        if (*reinterpret_cast<const std::int32_t *>(entry->currentCommand) != 43) {
+            InitializeNpcInterpreterState(entry, entry->poolIndex);
+            return shen_name();
+        }
+        ExecuteNpcScheduleOpcode(entry, currentTime);
+    }
+    for (index = 0; index < 16 && seed->globalBranches[index] != 0xffffU; ++index) {
+        entry->currentCommand = entry->scriptRecord + 0x38 + seed->globalBranches[index];
+        if (*reinterpret_cast<const std::int32_t *>(entry->currentCommand) != 30) {
+            InitializeNpcInterpreterState(entry, entry->poolIndex);
+            return shen_name();
+        }
+        ExecuteNpcScheduleOpcode(entry, currentTime);
+    }
+    npcScheduleSimulationActive = saved;
+    entry->packedMoveFlags = seed->moveFlags << 8 | (seed->moveFlagsLow & 0xffU);
+    if (seed->moveFlagsLow & 0x100U)
+        entry->packedMoveFlags |= 0x10000U;
+    entry->currentCommand = command;
+    entry->retained31c = seed->branchIndex;
+    entry->branchCommandStart = entry->currentCommand;
+    if (seed->loopOffset)
+        entry->loopCommand = entry->scriptRecord + 0x38 + seed->loopOffset;
+    entry->currentAreaPoint = seed->currentPoint;
+    entry->pendingAreaPoint = seed->pendingPoint;
+    PrimeNpcInterpreter(entry);
+    entry->flags = seed->flags | 0x10000000U;
+    entry->controlFlags = seed->controlFlags;
+    if (seed->attachmentControl)
+        entry->controlFlags |= 0x10U;
+    if (seed->attachmentMotion)
+        QueueNpcMotionAttachment(entry, seed->attachmentMotion, seed->attachmentFlags | 0x20U, 1);
+    entry->forcedY = static_cast<float>(seed->forcedY) / 100.0f;
+    if (seed->queryState < 0)
+        entry->pendingRouteQueryState = -seed->queryState;
+    else
+        entry->routeQueryState = seed->queryState;
+    entry->scheduleProgress = seed->scheduleProgress;
+    entry->liveState = seed->liveState;
+    entry->rotation.y = seed->yaw;
+    switch (static_cast<std::int8_t>(seed->state)) {
+    case 1: {
+        const std::uint32_t *const data = seed->stateData;
+        entry->currentMotionId = *reinterpret_cast<const std::uint16_t *>(data);
+        entry->waitStartTime = data[1];
+        entry->waitDuration = data[2];
+        break;
+    }
+    case 2:
+        BindNpcStateCallback(entry, NpcRouteCompletionCallback);
+        RestoreNpcRouteSeedData(entry, seed->stateData);
+        break;
+    case 3:
+        ReplaceNpcStateCallback(entry, NpcAreaCompletionCallback);
+        ResetNpcEntryToAreaPoint(entry);
+        entry->flags |= 0x20000U;
+        BeginNpcAreaRoute(entry, currentTime);
+        break;
+    }
+    return entry->name;
+}
+
+#endif
 
 #endif
 

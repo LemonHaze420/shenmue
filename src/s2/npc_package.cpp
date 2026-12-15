@@ -264,6 +264,15 @@ bool ResumeNpcTimedMotion(NpcRouteLiveEntry *entry) {
         if (!AcquireNpcTimedMotionSlot(entry))
             return false;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    mtwkRequestMotion(entry->motionWork, entry->currentMotionId, LowerBody);
+    const std::int32_t frame = static_cast<std::int32_t>(npcFrameCount) % (static_cast<std::int32_t>(GetMotionFrameCount(entry->currentMotionId)) - 1);
+    if (frame) {
+        mtwkSetRegionFlag(entry->motionWork, 71, 0, LowerBody);
+        mtwkSetExtraFlag(entry->motionWork, 14, 0);
+        mtwkSetRegionEvalTime(entry->motionWork, static_cast<float>(frame), LowerBody);
+    }
+#endif
     if (entry->timedMotionHandle->motion) {
         MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         entry->timedMotionHandle->character = scenFindChara(control->scenarioTask, entry->timedMotionHandle->name);
@@ -279,10 +288,20 @@ bool ResumeNpcTimedMotion(NpcRouteLiveEntry *entry) {
         am2Vector3AddInPlace(&offset, &entry->worldPosition);
         offset.x -= npcRouteOrigin.x;
         offset.z -= npcRouteOrigin.z;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        offset = entry->worldPosition;
+        offset.x -= npcRouteOrigin.x;
+        offset.z -= npcRouteOrigin.z;
+#endif
         SetCharacterWorldPosition(entry->timedMotionHandle->character, &offset);
         charaSetWorldRot(entry->timedMotionHandle->character, entry->rotation);
         InitializeTimedNodeMotion(&entry->timedMotionHandle->animation, entry->timedMotionHandle->character->model,
             reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(entry->timedMotionHandle->motion)));
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        entry->timedMotionHandle->animation.frame = static_cast<float>(frame);
+        TickTimedNodeMotion(&entry->timedMotionHandle->animation);
+        entry->timedMotionHandle->animation.frame = static_cast<float>(frame);
+#endif
     }
     return true;
 fail:

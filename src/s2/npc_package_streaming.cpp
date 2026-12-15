@@ -5184,6 +5184,40 @@ void UpdateStreamedNpcMotion(NpcRouteLiveEntry *entry) {
 
 // @verified - d
 void ApplyNpcCommandMotion(NpcRouteLiveEntry *entry, std::int32_t opcode) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!entry->node)
+        return;
+    if (opcode != 40 && entry->currentMotionId == mtwkGetAnimationId(entry->motionWork, LowerBody) && mtwkIsMotionNonLooping(entry->motionWork, 0))
+        return;
+    switch (opcode) {
+    case 8:
+        mtwkSetRequestedRootMode(entry->motionWork, 1);
+        mtwkSetFrameTime(entry->motionWork, 20, LowerBody);
+        ccmClearFlags(entry->node, 6);
+        SetCharacterType(entry->node, 3);
+        break;
+    case 40:
+        mtwkSetRequestedRootMode(entry->motionWork, 0);
+        ResumeNpcTimedMotion(entry);
+        break;
+    case 7:
+    case 10:
+        mtwkSetRequestedRootMode(entry->motionWork, 1);
+        mtwkSetFrameTime(entry->motionWork, 20, LowerBody);
+        break;
+    }
+    if (entry->flags & 0xa000U)
+        entry->localPosition.y = entry->forcedY;
+    else
+        FindNpcIntersectionInScene(entry->localPosition, entry->packedMoveFlags);
+    SetCharacterWorldPosition(entry->node, &entry->localPosition);
+    charaSetWorldRot(entry->node, entry->rotation);
+    if (opcode != 40) {
+        mtwkRequestMotion(entry->motionWork, entry->currentMotionId, LowerBody);
+        mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
+    }
+    entry->streamRadius = 0.3f;
+#else
     if (!entry->node || (entry->currentMotionId == mtwkGetAnimationId(entry->motionWork, LowerBody) && mtwkIsMotionNonLooping(entry->motionWork, 0)))
         return;
     switch (opcode) {
@@ -5212,6 +5246,7 @@ void ApplyNpcCommandMotion(NpcRouteLiveEntry *entry, std::int32_t opcode) {
     charaSetWorldRot(entry->node, entry->rotation);
     mtwkRequestMotion(entry->motionWork, entry->currentMotionId, LowerBody);
     mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
+#endif
 }
 
 #endif

@@ -15,8 +15,11 @@ typedef struct NpcRouteLiveEntry {
     void *node;
     unsigned char retained08[0x0c];
     struct NpcRouteLiveEntry *next;
-    unsigned char retained18[0x80];
-    unsigned long contextFlags;
+    unsigned char retained18[0x08];
+    struct {
+        unsigned char retained00[0x78];
+        unsigned long flags;
+    } stateContext;
     unsigned char retained9c[0x38];
     Vector3 savedSplinePosition;
     unsigned char retainede0[0x24];
@@ -33,7 +36,7 @@ typedef struct NpcRouteLiveEntry {
 } NpcRouteLiveEntry;
 
 typedef char NpcObstructionLayout0[sizeof(NpcAreaRestriction) == 0x14 ? 1 : -1];
-typedef char NpcObstructionLayout1[(int)&((NpcRouteLiveEntry *)0)->contextFlags == 0x98 ? 1 : -1];
+typedef char NpcObstructionLayout1[(int)&((NpcRouteLiveEntry *)0)->stateContext.flags == 0x98 ? 1 : -1];
 typedef char NpcObstructionLayout2[(int)&((NpcRouteLiveEntry *)0)->targetYaw == 0x104 ? 1 : -1];
 typedef char NpcObstructionLayout3[(int)&((NpcRouteLiveEntry *)0)->flags == 0x2d8 ? 1 : -1];
 typedef char NpcObstructionLayout4[(int)&((NpcRouteLiveEntry *)0)->streamRadius == 0x3a8 ? 1 : -1];

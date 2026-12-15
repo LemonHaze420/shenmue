@@ -37,7 +37,9 @@ long QueryNpcDoorObstruction(NpcRouteLiveEntry *entry) {
             continue;
         if (TestNpcForwardCylinder(other->streamCenter, 0x4000, other->streamRadius + 0.44999999f, other->streamRadius + 1.5f) == 1) {
             PopCurrentMatrix(1);
-            return (other->contextFlags & 1U) ? 3 : 2;
+            if ((&other->stateContext)->flags & 1U)
+                return 3;
+            return 2;
         }
     }
     PopCurrentMatrix(1);
@@ -52,7 +54,7 @@ long QueryNpcMoveObstruction(NpcRouteLiveEntry *entry, const Vector3 *target, sh
     long index;
     NpcRouteLiveEntry *other;
     probeLength = probeLength < 0.0f ? CalculatePlanarMagnitude(x, z) : probeLength;
-    if (entry->streamRadius > __builtin_fabs(x) && entry->streamRadius > __builtin_fabs(z))
+    if (__builtin_fabs(x) < entry->streamRadius && __builtin_fabs(z) < entry->streamRadius)
         return 0;
     probeLength += entry->streamRadius;
     PushUnitMatrix();
@@ -77,7 +79,9 @@ long QueryNpcMoveObstruction(NpcRouteLiveEntry *entry, const Vector3 *target, sh
             continue;
         if (TestNpcForwardCylinder(other->streamCenter, angle, probeRadius + other->streamRadius, probeLength + other->streamRadius) == 1) {
             PopCurrentMatrix(1);
-            return (other->contextFlags & 1U) ? 3 : 2;
+            if ((&other->stateContext)->flags & 1U)
+                return 3;
+            return 2;
         }
     }
     PopCurrentMatrix(1);
