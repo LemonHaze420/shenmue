@@ -633,6 +633,10 @@ void vfUpdateVFHDState(FightActorRuntimePrefix *actor) {
         InstructionGetLocalPosition(owner->character, &owner->startPosition);
         InstructionGetLocalRotation(owner->character, &owner->startRotation);
         owner->startYaw = owner->startRotation.y;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        InstructionGetLocalPosition(actor->character, &owner->firstPairStart);
+        InstructionGetLocalPosition(actor->actor->character, &owner->secondPairStart);
+#endif
         InstructionSetExtraFlag(owner->character, -1);
         for (std::int32_t i = 1; i < 8; ++i) {
             if (owner->partnerMode)

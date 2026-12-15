@@ -49,6 +49,10 @@ float Vector3_ComputeSquaredDistance(const Vector3 &left, const Vector3 &right);
 
 } // namespace model_component_detail
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t flddQueryStairRadius(const Vector3 *position, Vector3 *origin, std::int32_t *yaw, float *maximumEdgeLength);
+#endif
+
 namespace player_detail {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -2430,6 +2434,10 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
     Vector3 location, local, anchor, probe, rightTarget, leftTarget, rightBone, leftBone, rightMid, leftMid, upperProbe, upperAnchor, boundary;
     std::int32_t steps, upperSteps, yawDistance, direction, upperStep, rightStep, leftStep, footStep, rightTargetLevel, leftTargetLevel;
     std::int32_t step, rightHeight, leftHeight, lowest, height, yaw, upperYaw, connectionId;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float edgeLength;
+    std::uint32_t control;
+#endif
     Character *const character = movement.character;
     std::int32_t publishTarget = 0, retainTarget = 0;
     ProbeReachedOrdinaryMovementCollision(movement);
@@ -2445,7 +2453,11 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
     probe = location;
     probe.y += 1.5f;
     probe.y = FindFieldIntersectionHeight(&probe);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     steps = flddQueryStairOrigin(&probe, &anchor, &yaw);
+#else
+    steps = flddQueryStairRadius(&probe, &anchor, &yaw, &edgeLength);
+#endif
     upperProbe = probe;
     upperProbe.y += 1.5f;
     upperSteps = flddQueryStairConnection(&upperProbe, &upperAnchor, &upperYaw, &connectionId);
@@ -2455,13 +2467,20 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
         yaw = upperYaw;
     }
     if (steps > 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         std::uint32_t control = ccmGetFlags(character);
+#else
+        control = ccmGetFlags(character);
+#endif
         if (!(movement.flags & 8U)) {
             movement.targetWorldPosition.x = anchor.x;
             movement.targetWorldPosition.y = anchor.y;
             movement.targetWorldPosition.z = anchor.z;
             movement.targetWorldYaw = yaw;
             movement.targetHeightScale = steps;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            movement.targetStairEdgeLength = edgeLength;
+#endif
             movement.cachedCharacterControlFlags = control;
             movement.groundedStepIndex = 0;
             publishTarget = 1;
@@ -2472,6 +2491,9 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
                 movement.targetWorldPosition.z = anchor.z;
                 movement.targetWorldYaw = yaw;
                 movement.targetHeightScale = steps;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                movement.targetStairEdgeLength = edgeLength;
+#endif
                 publishTarget = 1;
             } else {
                 anchor.x = movement.targetWorldPosition.x;
@@ -2479,17 +2501,28 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
                 anchor.z = movement.targetWorldPosition.z;
                 yaw = movement.targetWorldYaw;
                 steps = movement.targetHeightScale;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                edgeLength = movement.targetStairEdgeLength;
+#endif
                 retainTarget = 1;
             }
         }
         movement.flags = (movement.flags | 8U) & ~0x40000U;
         if (retainTarget)
             movement.flags |= 0x40000U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         control &= ~0x42U;
+#else
+        control &= ~0x242U;
+#endif
         control |= 0x100U;
         control &= ~0x800U;
         if (!movement.rootYawMode && !(movement.flags & 0x100U))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             control |= 0x42U;
+#else
+            control |= 0x242U;
+#endif
         else if (movement.playerMotionFlags & 2U)
             control |= 0x800U;
         AssignCharacterControlFlags(character, control);
@@ -2503,16 +2536,32 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
             AssignCharacterControlFlags(character, control);
         }
     } else {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (movement.flags & 8U)
             AssignCharacterControlFlags(character, movement.cachedCharacterControlFlags);
+#else
+        if (movement.flags & 8U) {
+            control = movement.cachedCharacterControlFlags;
+            control &= ~0x800U;
+            AssignCharacterControlFlags(character, control);
+        }
+#endif
         movement.flags &= 0xfffbfff7U;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     direction = 0;
     yawDistance = PLAYER_STAIR_ABS(static_cast<std::int16_t>(mtwkGetEntityYaw(work) - yaw));
     if (yawDistance < 0x2aaa)
         direction = 1;
     if (yawDistance > 0x5555)
         direction = -1;
+#else
+    yawDistance = PLAYER_STAIR_ABS(static_cast<std::int16_t>(mtwkGetEntityYaw(work) - yaw));
+    if (yawDistance < 0x4000)
+        direction = 1;
+    else
+        direction = -1;
+#endif
     if (publishTarget) {
         if (yawDistance < 0x4000)
             movement.groundedStepIndex = 0;
@@ -2590,7 +2639,12 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
     leftHeight = static_cast<std::int32_t>(leftTarget.y / 0.22499999f);
     footStep = PLAYER_STAIR_MIN(rightHeight, leftHeight);
     footStep = PLAYER_STAIR_MIN(footStep < 0 ? 0 : footStep, movement.targetHeightScale);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     movement.groundedStepIndex = footStep;
+#else
+    if (steps > 0)
+        movement.groundedStepIndex = footStep;
+#endif
     if (publishTarget) {
         if (yawDistance < 0x4000)
             movement.groundedStepIndex = 0;

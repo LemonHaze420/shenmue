@@ -1796,12 +1796,14 @@ void UpdateStageObjectBody(VOBJ_t *owner, StageObjectProbe &probe) {
             ExtractMatrixEulerAnglesFixed(&matrix, &owner->object.rotation);
         }
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (owner->object.definition->flags & 0x10000) {
         if (owner->object.velocity.x != 0 || owner->object.velocity.z != 0) {
             if (owner->object.velocity.y == 0)
                 owner->object.velocity.y = (std::fabs(owner->object.velocity.x) + std::fabs(owner->object.velocity.z)) * .25f;
         }
     }
+#endif
     owner->object.contactPosition.x += owner->object.velocity.x;
     owner->object.contactPosition.y += owner->object.velocity.y;
     owner->object.contactPosition.z += owner->object.velocity.z;

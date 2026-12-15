@@ -1553,9 +1553,11 @@ void vfmQueueFightStart(std::uint8_t startSlot, std::uint8_t maximumEnemies, flo
         game->dialogue = 0;
     }
     game->playerCameraScale = static_cast<float>(static_cast<std::int16_t>(g_nativePlayerStats.reactionCameraScale)) / 100.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (game->type == 5)
         game->playerAssistScale = 0.4f;
     else
+#endif
         game->playerAssistScale = static_cast<float>(static_cast<std::int16_t>(g_nativePlayerStats.assistScale)) / 100.0f;
     float amount = knockback;
     if (0.2f > amount)
@@ -1580,7 +1582,15 @@ void vfmQueueFightStart(std::uint8_t startSlot, std::uint8_t maximumEnemies, flo
     game->spawnPointCount = g_pFightStage->spawnPointCount;
     for (index = 0; index < 6; ++index)
         game->characters[index] = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     game->hpTimer = g_pFightStage->accumulatedHp * 13U + 0x3138U;
+#else
+    game->hpTimer = (g_pFightStage->accumulatedHp - 80) * 17U + 0x1518U;
+    if (game->hpTimer < 0x1518U)
+        game->hpTimer = 0x1518U;
+    if (game->hpTimer > 0x4650U)
+        game->hpTimer = 0x4650U;
+#endif
     if (type == 7)
         game->hpTimer = 0x1518;
     if (g_pFightStage->battleFlags & 6U)

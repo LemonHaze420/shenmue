@@ -5489,10 +5489,16 @@ template <> std::uint8_t VmCallback<5>(FightActorRuntimePrefix *self) {
         static_cast<std::uint32_t>(static_cast<std::uint16_t>(SHENMUE_VM_PC(self)[5] | SHENMUE_VM_PC(self)[4] << 8)) << 16;
     const std::uint8_t move = SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x87f);
     std::int32_t player = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!AiStyle(self)) {
         player = 1;
         if (game->type != 5)
             VmAddMoveUsage(move);
+#else
+    if (!AiStyle(self) && !(SHENMUE_REACTION_VALUE(std::int8_t, self, 0x323) == 8 && self->game->retained44)) {
+        player = 1;
+        VmAddMoveUsage(move);
+#endif
         vfmaUpdateCollisionCounter(game, 0, move);
         VmLearnMove(game, move);
         if (move != 103)

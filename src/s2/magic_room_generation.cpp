@@ -2531,7 +2531,7 @@ MagicRoomUnsigned GenerateMagicRoomPlacements(MagicRoomPlacement *placements, st
     if (roomModes[5] == 0 && count < limit)
         count += static_cast<std::int32_t>(FillMagicRoomLeftWall(placements + count, limit - count));
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (roomGeneration.modes[4] == 0 && count < capacity)
         count += FillMagicRoomInterior(placements + count, capacity - count);
 #endif

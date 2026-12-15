@@ -4596,8 +4596,12 @@ void DrawWazamakiRows() {
             wazamakiInputSprite.x = 608.0f;
             wazamakiInputSprite.y = y + 4.0f + scale * 32.0f * 0.5f;
             const std::uint8_t (*const commands)[7] = wazamakiGroupCommands[category];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const std::byte *const marker = MOTN_GetMarkerData(GetMoveMotion(static_cast<std::uint8_t>(category), static_cast<std::uint8_t>(move)));
             if (marker && (reinterpret_cast<const std::uint32_t *>(marker)[2] & 8U)) {
+#else
+            if (moveRecords[category][move].parameters[1]) {
+#endif
                 const std::int32_t frame = static_cast<std::int32_t>(wazamaki.frameCount) / 3 % 3;
                 wazamakiCriticalSprite.icon = wazamakiCriticalFrames[frame];
                 wazamakiCriticalSprite.x = wazamakiInputSprite.x;
