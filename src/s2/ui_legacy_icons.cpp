@@ -676,10 +676,17 @@ void AdjustScreenAspectRatio(LegacyScreenQuad &quad, ScreenAlignment alignment, 
 void DrawLegacySpritePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth);
 std::int32_t RasterizeWindowTextLine4bpp(std::byte *destination, std::int32_t width, const char *text, std::int32_t mode, std::int32_t centered);
 ItemEffectPosition quickIconPosition;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::uint16_t quickIconInputTable[20] = {
     0x700, 0x701, 0x702, 0x703,
     0, 1, 16, 0, 64, 128, 32, 0, 4, 2, 8, 0, 0x504e, 0x2e43, 0x4942, 0x004e,
 };
+#else
+static const std::uint16_t quickIconInputTable[16] = {
+    0x700, 0x701, 0x702, 0x703,
+    0, 1, 16, 0, 64, 128, 32, 0, 4, 2, 8, 0,
+};
+#endif
 static const std::uint32_t quickIconResultSounds[2][2] = {{0x900ab, 0xa00ab}, {0x15ab, 0x115ab}};
 static ItemEffectPosition moneyIconPosition = {}, moneyIconSelectorPosition = {};
 static LegacyIconSprite moneyIconSprite = {}, moneyIconDirections[4] = {}, moneyIconCurrencySprite = {};

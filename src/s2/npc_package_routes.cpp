@@ -5447,6 +5447,37 @@ std::int32_t ComputeNpcRouteStride(NpcRouteStateContextPrefix *context) {
 
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+void LoadNPCFiles(NpcRouteSpline *routes) {
+    npcScriptRouteTable = routes;
+    npcAreaRestrictionCount = 0;
+    for (std::int32_t index = 0; index < 8; ++index)
+        npcAreaRestrictions[index].name = 0;
+    npcPreviewRouteName = npcPreviewRouteArea = 0;
+    npcSceneRouteOwner = 0;
+    if (!std::strcmp(GetNpcScheduleFilename(), "NPC.BIN") || !std::strcmp(GetNpcScheduleFilename(), "NPC_Q100.BIN"))
+        npcUsesMainSchedule = 1;
+    else
+        npcUsesMainSchedule = 0;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void InitializeNpcRouteContext(NpcRouteLiveEntry *entry) {
+    NpcRouteStateContextPrefix &context = entry->stateContext;
+    context.flags = 0;
+    context.routeFlags = 0;
+    context.stateTable = npcScriptRouteTable;
+    context.phase = 0;
+    context.otherName = 0;
+    context.moveFlags = 0;
+    context.owner = entry;
+    context.motionWork = 0;
+}
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d

@@ -317,21 +317,6 @@ void EV_LoadNPCTable(const char *filename) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void InitializeNpcRouteContext(NpcRouteLiveEntry *entry) {
-    NpcRouteStateContextPrefix &context = entry->stateContext;
-    context.flags = 0;
-    context.routeFlags = 0;
-    context.stateTable = npcScriptRouteTable;
-    context.phase = 0;
-    context.otherName = 0;
-    context.moveFlags = 0;
-    context.owner = entry;
-    context.motionWork = 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void InitializeNpcInterpreterState(NpcRouteLiveEntry *entry, std::int32_t slot) {
     static std::byte npcFallbackScriptRecord[0x38] = {'M', 'O', 'V', 'E', 0, 20, 1, 1};
     std::byte *const record = entry->scriptRecord;
@@ -461,7 +446,7 @@ std::uint32_t SelectNpcRouteMovementSlot() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void LoadNPCFiles(NpcRouteSpline *routes) {
     npcScriptRouteTable = routes;
@@ -474,9 +459,7 @@ void LoadNPCFiles(NpcRouteSpline *routes) {
         npcUsesMainSchedule = 1;
     else
         npcUsesMainSchedule = 0;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetNpcRouteMovementCount(10);
-#endif
 }
 #endif
 
