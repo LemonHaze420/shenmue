@@ -183,9 +183,9 @@ void DrawSingleLightMT7Mesh(void *mesh) {
         Matrix4x4::InvertRigidTransform();
         TransformMT7Vector(g_mt7ReflectedWorldDirection, *g_mt7ReflectedDirection);
         Matrix4x4::Pop(1);
-        g_mt7ReflectedDirection->x /= g_modelScale;
-        g_mt7ReflectedDirection->y /= g_modelScale;
-        g_mt7ReflectedDirection->z /= g_modelScale;
+        g_mt7ReflectedDirection->x /= g_graphicsState.modelScale;
+        g_mt7ReflectedDirection->y /= g_graphicsState.modelScale;
+        g_mt7ReflectedDirection->z /= g_graphicsState.modelScale;
     }
     if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
         PrepareMT7SingleLight();
@@ -200,9 +200,9 @@ void DrawSingleLightMT7MeshAlpha(void *mesh, float alpha) {
         Matrix4x4::InvertRigidTransform();
         TransformMT7Vector(g_mt7ReflectedWorldDirection, *g_mt7ReflectedDirection);
         Matrix4x4::Pop(1);
-        g_mt7ReflectedDirection->x /= g_modelScale;
-        g_mt7ReflectedDirection->y /= g_modelScale;
-        g_mt7ReflectedDirection->z /= g_modelScale;
+        g_mt7ReflectedDirection->x /= g_graphicsState.modelScale;
+        g_mt7ReflectedDirection->y /= g_graphicsState.modelScale;
+        g_mt7ReflectedDirection->z /= g_graphicsState.modelScale;
     }
     if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
         PrepareMT7SingleLight();

@@ -3,20 +3,19 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "platform/dc/ninja.hpp"
+#include "platform/dc/sdk.hpp"
 
 namespace shenmue {
 namespace s2 {
 
-PaletteSlot *g_paletteSlots;
-std::int16_t g_paletteSlotCount;
 std::uint16_t g_paletteBlockMasks[4];
 std::int32_t g_paletteDisabled = 0;
 std::int32_t g_selectedPalette = 0;
 
 // @verified - d
 void InitializePaletteSlots(PaletteSlot *slots, std::int32_t count) {
-    g_paletteSlots = slots;
-    g_paletteSlotCount = static_cast<std::int16_t>(count);
+    dc::sdk::g_graphicsState.paletteSlots = slots;
+    dc::sdk::g_graphicsState.paletteSlotCount = static_cast<std::int16_t>(count);
     for (; count != 0; --count, ++slots) {
         slots->index = -1;
         slots->firstBlock = -1;
@@ -83,7 +82,7 @@ void ReservePaletteBlocks(std::int32_t firstBlock, std::int32_t colourCount) {
 
 // @verified - d
 void ReleasePaletteSlot(std::int32_t index) {
-    PaletteSlot &slot = g_paletteSlots[index];
+    PaletteSlot &slot = dc::sdk::g_graphicsState.paletteSlots[index];
     if (slot.references >= 2) {
         --slot.references;
         return;
@@ -109,11 +108,11 @@ void ReleasePaletteSlot(std::int32_t index) {
 
 // @verified - d
 std::int32_t GetPaletteFirstBlock(std::int32_t index) {
-    return g_paletteSlots[index].firstBlock;
+    return dc::sdk::g_graphicsState.paletteSlots[index].firstBlock;
 }
 
 void UpdatePaletteColours(std::int32_t index, const void *colours) {
-    const PaletteSlot &slot = g_paletteSlots[index];
+    const PaletteSlot &slot = dc::sdk::g_graphicsState.paletteSlots[index];
     if (slot.references != 0)
         njSetPaletteData(slot.firstBlock * 16, slot.blockCount * 16, const_cast<void *>(colours));
 }
@@ -121,9 +120,9 @@ void UpdatePaletteColours(std::int32_t index, const void *colours) {
 std::int32_t LoadPaletteReference(std::int32_t index, const PaletteData &palette) {
     if (g_paletteDisabled != 0)
         return 0;
-    if (index >= g_paletteSlotCount)
+    if (index >= dc::sdk::g_graphicsState.paletteSlotCount)
         return 1;
-    PaletteSlot &slot = g_paletteSlots[index];
+    PaletteSlot &slot = dc::sdk::g_graphicsState.paletteSlots[index];
     if (slot.references != 0) {
         slot.references = static_cast<std::int16_t>(static_cast<std::uint16_t>(slot.references) + 1U);
         return 0;
@@ -143,7 +142,7 @@ std::int32_t LoadPaletteReference(std::int32_t index, const PaletteData &palette
 
 // @verified - d
 void ReleasePaletteReference(std::int32_t index) {
-    if (g_paletteDisabled == 0 && index < g_paletteSlotCount)
+    if (g_paletteDisabled == 0 && index < dc::sdk::g_graphicsState.paletteSlotCount)
         ReleasePaletteSlot(index);
 }
 

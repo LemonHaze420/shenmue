@@ -517,7 +517,7 @@ _shenmue_dc_mt7_single_packets_alpha:
 .Lmt7_packets_block_0028:
     .long __Q37shenmue2dc3sdk.g_mt7PacketScratch
 .Lmt7_packets_block_0029:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0030:
     .long __Q37shenmue2dc3sdk.g_mt7DiffuseChannels
 .Lmt7_packets_block_0031:
@@ -2849,7 +2849,7 @@ _shenmue_dc_mt7_single_packets_alpha:
 .Lmt7_packets_block_0204:
     .long __Q37shenmue2dc3sdk.g_mt7PacketScratch
 .Lmt7_packets_block_0205:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0206:
     .long __Q37shenmue2dc3sdk.g_mt7DiffuseChannels
 .Lmt7_packets_block_0207:
@@ -7807,7 +7807,7 @@ _shenmue_dc_mt7_lit_packets_alpha:
     bt .Lmt7_packets_block_0517
     .word 0x0009
 .Lmt7_packets_block_0515:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0516:
     mov.l @(0x28,r15),r3
     mov.l @(0x2c,r15),r0
@@ -10259,7 +10259,7 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     bt .Lmt7_packets_block_0720
     .word 0x0009
 .Lmt7_packets_block_0718:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0719:
     mov.l @(0x28,r15),r3
     mov.l @(0x2c,r15),r0
@@ -13046,7 +13046,7 @@ _shenmue_dc_mt7_alternate_packets_alpha:
 .Lmt7_packets_block_0941:
     .long _kmiCurrentVertexBuff
 .Lmt7_packets_block_0942:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0943:
     .long __Q37shenmue2dc3sdk.g_mt7HorizontalClipScale
 .Lmt7_packets_block_0944:

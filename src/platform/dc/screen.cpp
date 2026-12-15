@@ -59,8 +59,8 @@ bool SetScreenTexture(std::int32_t texture, bool transparent) {
         context->RenderState |= 0x80000U;
         if (s2::g_paletteDisabled) {
             context->PaletteBank = s2::g_selectedPalette;
-        } else if (s2::g_selectedPalette < s2::g_paletteSlotCount && s2::g_paletteSlots[s2::g_selectedPalette].references) {
-            context->PaletteBank = s2::g_paletteSlots[s2::g_selectedPalette].firstBlock;
+        } else if (s2::g_selectedPalette < g_graphicsState.paletteSlotCount && g_graphicsState.paletteSlots[s2::g_selectedPalette].references) {
+            context->PaletteBank = g_graphicsState.paletteSlots[s2::g_selectedPalette].firstBlock;
         }
     }
     kmProcessVertexRenderState(context);

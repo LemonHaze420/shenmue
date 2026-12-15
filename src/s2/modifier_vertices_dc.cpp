@@ -32,7 +32,7 @@ void IntersectShadowVolumeEdge(const ShadowVolumeVertex &first, const ShadowVolu
         return;
     }
     const float inverseSpan = 1.0f / (first.position.z - second.position.z);
-    const float nearClip = dc::sdk::g_mt7NearClip;
+    const float nearClip = dc::sdk::g_graphicsState.nearClip;
     point.inverseDepth = 1.0f / nearClip;
     point.position.z = nearClip;
     const float amount = (nearClip - second.position.z) * inverseSpan;
@@ -45,7 +45,7 @@ void DrawDirectionalShadowVolumeVertices(Vector3 *vertices, std::int32_t count, 
     ShadowVolumeVertex *near = g_shadowVertices;
     ShadowVolumeVertex *far = g_shadowExtrudedVertices;
     ShadowVolumeVertex *points = g_shadowNearPlaneVertices;
-    const float nearClip = dc::sdk::g_mt7NearClip;
+    const float nearClip = dc::sdk::g_graphicsState.nearClip;
     for (std::int32_t index = 0; index < count; ++points, ++index, ++vertices, ++near, ++far) {
         Matrix4x4::TransformPoint(*vertices, near->position);
         far->position.x = near->position.x + g_shadowVolumeExtrusion.x;
@@ -67,7 +67,7 @@ void DrawDirectionalShadowVolumeVertices(Vector3 *vertices, std::int32_t count, 
 }
 #else
 void DrawDirectionalShadowVolumeVertices(Vector3 *vertices, std::int32_t count, const ShadowDrawParameters *) {
-    const float nearClip = dc::sdk::g_mt7NearClip;
+    const float nearClip = dc::sdk::g_graphicsState.nearClip;
     if (count <= 0)
         return;
     ShadowVolumeVertex *near = g_shadowVertices;
@@ -101,7 +101,7 @@ void DrawPointLightShadowVolumeVertices(Vector3 *vertices, std::int32_t count, c
     ShadowVolumeVertex *far = g_shadowExtrudedVertices;
     ShadowVolumeVertex *points = g_shadowNearPlaneVertices;
     const float length = parameters->length;
-    const float nearClip = dc::sdk::g_mt7NearClip;
+    const float nearClip = dc::sdk::g_graphicsState.nearClip;
     for (std::int32_t index = 0; index < count; ++points, ++index, ++vertices, ++near, ++far) {
         am2Vector3Subtract(extrusion, vertices, &g_shadowVolumeLightPosition);
         dc::sdk::SetVectorLength(extrusion, extrusion, length);

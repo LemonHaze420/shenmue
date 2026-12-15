@@ -22,6 +22,10 @@ struct MoveShadowSettings;
 } // namespace shenmue::s1
 
 namespace shenmue {
+namespace s2 {
+struct PaletteSlot;
+}
+
 namespace dc {
 namespace sdk {
 
@@ -170,6 +174,29 @@ extern "C" std::uint32_t g_sdkTextureMemoryBytes asm("__nj_texture_memory_size")
 extern "C" std::uint32_t *g_sdkUserVertexBuffer asm("__nj_usr_vertex_buffer_ptr_");
 extern "C" std::uint32_t g_sdkUserVertexBufferBytes asm("__nj_usr_vertex_buffer_size_");
 
+#if SHENMUE_IS_S2
+struct GraphicsState {
+    std::uint8_t unknown00[4];
+    std::int16_t paletteSlotCount;
+    std::int16_t workspaceDepth;
+    std::uint8_t unknown08[0x10];
+    s2::PaletteSlot *paletteSlots;
+    float nearClip;
+    float farClip;
+    float inverseNearClip;
+    float modelScale;
+    std::byte *workspaceFront;
+    std::byte *workspaceFrontSaved;
+    std::byte *workspaceFrontBase;
+    std::byte *workspaceBack;
+    std::byte *workspaceBackSaved;
+    std::byte *workspaceBackBase;
+};
+
+extern GraphicsState g_graphicsState;
+extern std::byte *g_graphicsWorkspaceBackStack[kGraphicsWorkspaceStackDepth];
+extern std::byte *g_graphicsWorkspaceFrontStack[kGraphicsWorkspaceStackDepth];
+#else
 extern std::int16_t g_graphicsWorkspaceDepth;
 extern std::byte *g_graphicsWorkspaceStack[kGraphicsWorkspaceStackCells];
 extern std::byte *g_graphicsWorkspaceFront;
@@ -178,6 +205,7 @@ extern std::byte *g_graphicsWorkspaceFrontBase;
 extern std::byte *g_graphicsWorkspaceBack;
 extern std::byte *g_graphicsWorkspaceBackSaved;
 extern std::byte *g_graphicsWorkspaceBackBase;
+#endif
 extern std::uint32_t g_lightRecords[kLightCount][kLightRecordWords];
 extern std::uint32_t g_lightMaskByMode[2];
 extern std::uint32_t g_enabledLightMask;
@@ -190,7 +218,9 @@ extern std::int32_t g_suspendedLightEnabled[kLightCount];
 extern Vector4 g_suspendedLightColours[kLightCount];
 extern const Vector4 kSuspendedLightColour;
 #endif
+#if !SHENMUE_IS_S2
 extern float g_modelScale;
+#endif
 extern float g_inverseModelScale;
 extern std::uint32_t g_reflectedLightingEnabled;
 extern Vector3 g_reflectorLocalDirection;
@@ -283,6 +313,9 @@ void EnablePrint();
 void SetPrintSize(std::uint16_t size) asm("_njPrintSize");
 void RegisterWeatherTaskCallback(Callback callback);
 void InitializeGraphicsWorkspace(std::byte *begin, std::byte *end);
+#if SHENMUE_IS_S2
+void RestoreGraphicsWorkspace();
+#endif
 void InitializationNullsub();
 void InitializeMatrixConstantsNullsub();
 void InitializeTransformConstants() asm("_shenmue_dc_matrix_identity");

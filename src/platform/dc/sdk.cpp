@@ -73,7 +73,7 @@ void InitializeSystem(std::int32_t mode, std::uint32_t framebufferFlags, std::in
     g_mt7Supersampling = (framebufferFlags & 0x8000U) != 0;
     g_mt7ExtendedPAL = static_cast<std::uint32_t>(mode) - 24U < 4U;
     g_mt7FramebufferFormat = kMT7FramebufferFormats[framebufferFlags & 0xfU];
-    g_modelScale = 1.0f;
+    g_graphicsState.modelScale = 1.0f;
     SetMT7Viewport(0.0f, 0.0f, static_cast<float>(g_mt7DisplayWidth), static_cast<float>(g_mt7DisplayHeight));
     *reinterpret_cast<volatile std::uint32_t *>(kStoreQueueAddressControl0) = 0x0c;
     *reinterpret_cast<volatile std::uint32_t *>(kStoreQueueAddressControl1) = 0x0c;
@@ -249,6 +249,11 @@ void PurgeDataCache(void *memory, std::uint32_t blocks) {
         syCacheOCBP(reinterpret_cast<void *>(address), 1);
 }
 
+#if SHENMUE_IS_S2
+GraphicsState g_graphicsState;
+std::byte *g_graphicsWorkspaceBackStack[kGraphicsWorkspaceStackDepth];
+std::byte *g_graphicsWorkspaceFrontStack[kGraphicsWorkspaceStackDepth];
+#else
 std::int16_t g_graphicsWorkspaceDepth = 0;
 std::byte *g_graphicsWorkspaceStack[kGraphicsWorkspaceStackCells] = {};
 std::byte *g_graphicsWorkspaceFront = 0;
@@ -257,6 +262,7 @@ std::byte *g_graphicsWorkspaceFrontBase = 0;
 std::byte *g_graphicsWorkspaceBack = 0;
 std::byte *g_graphicsWorkspaceBackSaved = 0;
 std::byte *g_graphicsWorkspaceBackBase = 0;
+#endif
 std::uint32_t g_lightRecords[kLightCount][kLightRecordWords] = {};
 ModelLightingMode g_modelLightingMode = Single;
 std::uint32_t g_lightMaskByMode[2] = {};
@@ -268,7 +274,9 @@ std::int32_t g_suspendedLightEnabled[kLightCount];
 Vector4 g_suspendedLightColours[kLightCount];
 const Vector4 kSuspendedLightColour = {};
 #endif
+#if !SHENMUE_IS_S2
 float g_modelScale;
+#endif
 float g_inverseModelScale = 0.0f;
 std::uint32_t g_reflectedLightingEnabled = 0;
 Vector3 g_reflectorLocalDirection = {};
@@ -368,6 +376,27 @@ void RegisterWeatherTaskCallback(Callback callback) {
     njSetWaitVSyncFunction(callback, 0);
 }
 
+#if SHENMUE_IS_S2
+// @verified - d
+void InitializeGraphicsWorkspace(std::byte *begin, std::byte *end) {
+    begin = reinterpret_cast<std::byte *>((reinterpret_cast<std::uintptr_t>(begin) + 31U) & ~std::uintptr_t(31));
+    g_graphicsState.workspaceFrontBase = begin;
+    g_graphicsState.workspaceDepth = 0;
+    g_graphicsWorkspaceFrontStack[0] = begin;
+    g_graphicsState.workspaceFront = begin;
+    g_graphicsState.workspaceFrontSaved = begin;
+    end = reinterpret_cast<std::byte *>((reinterpret_cast<std::uintptr_t>(end) + 31U) & ~std::uintptr_t(31));
+    g_graphicsState.workspaceBackBase = end;
+    g_graphicsWorkspaceBackStack[0] = end;
+    g_graphicsState.workspaceBack = end;
+    g_graphicsState.workspaceBackSaved = end;
+}
+
+void RestoreGraphicsWorkspace() {
+    g_graphicsState.workspaceFront = g_graphicsState.workspaceFrontSaved;
+    g_graphicsState.workspaceBack = g_graphicsState.workspaceBackSaved;
+}
+#else
 // @verified - d
 void InitializeGraphicsWorkspace(std::byte *begin, std::byte *end) {
     begin = reinterpret_cast<std::byte *>((reinterpret_cast<std::uintptr_t>(begin) + 31U) & ~std::uintptr_t(31));
@@ -382,6 +411,7 @@ void InitializeGraphicsWorkspace(std::byte *begin, std::byte *end) {
     g_graphicsWorkspaceBack = end;
     g_graphicsWorkspaceBackSaved = end;
 }
+#endif
 
 // @verified - d
 void InitializationNullsub() {
@@ -403,6 +433,45 @@ void InitializeLightState() {
 #endif
 }
 
+#if SHENMUE_IS_S2
+// @verified - d
+void ResetGraphicsWorkspace() {
+    g_graphicsState.workspaceDepth = 0;
+    std::byte *workspace = g_graphicsWorkspaceFrontStack[0];
+    g_graphicsState.workspaceFront = workspace;
+    g_graphicsState.workspaceFrontSaved = workspace;
+    workspace = g_graphicsWorkspaceBackStack[0];
+    g_graphicsState.workspaceBack = workspace;
+    g_graphicsState.workspaceBackSaved = workspace;
+}
+
+// @verified - d
+std::int32_t PushGraphicsWorkspace() {
+    std::int32_t result = -1;
+    const std::int32_t depth = g_graphicsState.workspaceDepth;
+    if (depth < static_cast<std::int32_t>(kGraphicsWorkspaceStackDepth)) {
+        const std::int32_t next = depth + 1;
+        g_graphicsState.workspaceDepth = next;
+        g_graphicsWorkspaceFrontStack[next] = g_graphicsState.workspaceFront;
+        g_graphicsWorkspaceBackStack[next] = g_graphicsState.workspaceBack;
+        result = 0;
+    }
+    return result;
+}
+
+// @verified - d
+std::int32_t PopGraphicsWorkspace() {
+    std::int32_t result = -1;
+    const std::int32_t depth = g_graphicsState.workspaceDepth;
+    if (depth > 0) {
+        g_graphicsState.workspaceBack = g_graphicsWorkspaceBackStack[depth];
+        g_graphicsState.workspaceFront = g_graphicsWorkspaceFrontStack[depth];
+        g_graphicsState.workspaceDepth = depth - 1;
+        result = 0;
+    }
+    return result;
+}
+#else
 // @verified - d
 void ResetGraphicsWorkspace() {
     g_graphicsWorkspaceDepth = 0;
@@ -431,11 +500,14 @@ std::int32_t PopGraphicsWorkspace() {
     --g_graphicsWorkspaceDepth;
     return 0;
 }
+#endif
 
 // @verified - d
 void SetModelScale(float scale) {
+#if SHENMUE_IS_S2
+    g_graphicsState.modelScale = scale;
+#else
     g_modelScale = scale;
-#if !SHENMUE_IS_S2
     g_inverseModelScale = 1.0f / scale;
 #endif
 }

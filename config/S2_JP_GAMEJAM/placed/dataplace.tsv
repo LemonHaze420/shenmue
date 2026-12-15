@@ -1,4 +1,4 @@
-.data._Q27shenmue2s2.g_paletteSlots	0c2a67b8
+.data._Q37shenmue2dc3sdk.g_graphicsState	0c2a67a0
 .data._Q37shenmue2dc3sdk.g_mt7AlphaBlendMask	0c2f44fc
 .data._Q27shenmue2s2.g_currentTaskName	0c020110
 .data._Q27shenmue2s2.g_cameraCachedPresets	0c27663c
@@ -23,3 +23,5 @@
 .rodata._Q27shenmue2s2.windowGlyphShadowKernel	0c22b0ac
 .data._Q37shenmue2dc3sdk.g_suspendedLightEnabled	0c2f909c
 .rodata._Q37shenmue2dc3sdk.kSuspendedLightColour	0c25a654
+.data._Q37shenmue2dc3sdk.g_graphicsWorkspaceBackStack	0c2f4d84
+.data._Q37shenmue2dc3sdk.g_graphicsWorkspaceFrontStack	0c2f4eb8

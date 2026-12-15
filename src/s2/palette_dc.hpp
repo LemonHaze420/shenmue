@@ -32,8 +32,6 @@ PAL_LAYOUT(offsetof(PaletteSlot, references) == 4);
 PAL_LAYOUT(sizeof(PaletteData) == 0x0c);
 PAL_LAYOUT(offsetof(PaletteData, colours) == 4);
 
-extern PaletteSlot *g_paletteSlots;
-extern std::int16_t g_paletteSlotCount;
 extern std::uint16_t g_paletteBlockMasks[4];
 extern std::int32_t g_paletteDisabled;
 extern std::int32_t g_selectedPalette;

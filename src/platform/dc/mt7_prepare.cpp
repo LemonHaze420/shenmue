@@ -61,8 +61,8 @@ std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint
         if (!s2::g_paletteDisabled) {
             if (g_mt7PaletteData && format - 5U < 2U) {
                 const std::int32_t index = static_cast<std::int32_t>(material[15]);
-                if (index < s2::g_paletteSlotCount) {
-                    s2::PaletteSlot &slot = s2::g_paletteSlots[index];
+                if (index < g_graphicsState.paletteSlotCount) {
+                    s2::PaletteSlot &slot = g_graphicsState.paletteSlots[index];
                     std::int32_t firstBlock;
                     if (!slot.references) {
                         const s2::PaletteData &palette = reinterpret_cast<const s2::PaletteData *>(g_mt7PaletteData)[index];

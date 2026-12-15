@@ -1,4 +1,4 @@
-.data._Q27shenmue2s2.g_paletteSlots	8c2bdb98
+.data._Q37shenmue2dc3sdk.g_graphicsState	8c2bdb80
 .data._Q37shenmue2dc3sdk.g_mt7AlphaBlendMask	8c3086cc
 .text.qronSetFloorDescriptor__Q27shenmue2s2PCQ37shenmue2s219QronFloorDescriptor	8c147760
 .text.FieldQueryNullsub__Q27shenmue2s2v	8c07ce80
@@ -106,3 +106,5 @@
 .data._Q27shenmue2s2.g_conversationTaskStorage	8c300f14
 .data._Q37shenmue2dc3sdk.g_suspendedLightEnabled	8c30d26c
 .rodata._Q37shenmue2dc3sdk.kSuspendedLightColour	8c26585c
+.data._Q37shenmue2dc3sdk.g_graphicsWorkspaceBackStack	8c308f54
+.data._Q37shenmue2dc3sdk.g_graphicsWorkspaceFrontStack	8c309088
