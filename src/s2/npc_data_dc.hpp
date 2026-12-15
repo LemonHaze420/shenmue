@@ -373,8 +373,8 @@ struct NpcRouteLiveEntry {
     std::uint8_t scheduleProgress, retained309, liveState, retained30b, previousLiveState, specialMotionPhase, streamRouteChangeKind;
     std::int8_t fadeCounter, routeQueryState, pendingRouteQueryState;
     std::byte retained312[1];
-    std::int8_t eyeControlProfile;
-    std::int16_t routeEyeMode;
+    std::int8_t eyeControlProfile, routeEyeMode;
+    std::byte retained2eb[1];
     std::int16_t currentAreaPoint, pendingAreaPoint, animationFrame;
     std::uint16_t streamRetryTicks;
     std::int8_t retained31c, loadHumanResult;
@@ -671,7 +671,12 @@ void BindNpcRouteMotionWork(NpcRouteStateContextPrefix *context, shen_name name,
 void BindNpcRouteAppliedMovement(NpcRouteStateContextPrefix *context, shen_name name);
 std::int32_t npcLoadHuman(shen_name packageName, shen_name characterName, std::uint32_t flags);
 void SetNpcRouteMotionState(NpcRouteStateContextPrefix *context, shen_name name, std::int32_t operation);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BindNpcRouteCharacter(NpcRouteLiveEntry *entry);
+#else
+void BindNpcRouteCharacter(NpcRouteLiveEntry *entry, std::int32_t rebinding);
+void RebindNpcRouteCharacters();
+#endif
 std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry);
 std::int32_t EV_ForceLoadNpc(shen_name name);
 std::int32_t EV_npcLockUnlock(shen_name name);

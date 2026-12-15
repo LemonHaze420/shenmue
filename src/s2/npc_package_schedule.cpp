@@ -3690,6 +3690,16 @@ void SimulateNpcMoveCommand(NpcRouteLiveEntry *entry, std::int32_t words) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern std::uint32_t npcColdResetMode;
+
+void HandleNpcEyeControl(NpcRouteLiveEntry &entry);
+
+std::int32_t IsNpcGloballyBlocked(const NpcRouteLiveEntry *entry);
+
+std::int32_t SetNpcStreamLifecycleState(NpcRouteLiveEntry *entry, std::int32_t mode);
+
+void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position, const Vector3i *rotation);
+
 std::int32_t ApplyNpcDueTimedCommand(NpcRouteLiveEntry *entry, std::int32_t apply) {
     if (npcScheduleSimulationActive) {
         if (entry->nextTimedCommand && npcSimulationTime >= entry->nextTimedCommandTime && (entry->flags & 0x20000U)) {
@@ -3705,21 +3715,18 @@ std::int32_t ApplyNpcDueTimedCommand(NpcRouteLiveEntry *entry, std::int32_t appl
 }
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t currentTime) {
     typedef const std::int32_t *Words;
     typedef const float *Reals;
     std::int32_t result = 0;
     std::int32_t branched = 0;
     if (npcScheduleSimulationActive == 1) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (entry->nextTimedCommand && npcSimulationTime >= entry->nextTimedCommandTime && (entry->flags & 0x20000U)) {
             entry->currentCommand = entry->nextTimedCommand;
             entry->scheduleProgress = 1;
             entry->waitDuration = 0;
         }
-#else
-        ApplyNpcDueTimedCommand(entry, 1);
-#endif
         if (entry->branchCommandStart && *reinterpret_cast<Words>(entry->branchCommandStart) == 6)
             return 2;
         switch (*reinterpret_cast<Words>(entry->currentCommand)) {
@@ -3829,7 +3836,6 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         UpdateNpcRouteQueryState(entry, 0);
         break;
     case 16:
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         entry->currentMotionId = static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
         entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[2]);
         ResetNpcEntryToAreaPoint(entry);
@@ -3851,9 +3857,6 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         entry->flags |= 0x20000U;
         PlaceNpcOutsideDoor(entry);
         UpdateNpcRouteQueryState(entry, 0);
-#else
-        entry->currentCommand += 28;
-#endif
         break;
     case 40:
         if (!BindNpcStateCallback(entry, NpcTimedCompletionCallback))
@@ -3881,11 +3884,7 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         UpdateNpcRouteQueryState(entry, 0);
         break;
     case 8:
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (!BindNpcStateCallback(entry, NpcFixedHeightNullsub))
-#else
-        if (!BindNpcStateCallback(entry, NpcFixedHeightCompletionCallback))
-#endif
             break;
         entry->currentMotionId = static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
         entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[2]);
@@ -3953,7 +3952,6 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
     case 44:
         result = CancelNpcLocalBranch(entry);
         break;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 39:
         result = BranchNpcArea(entry, 0);
         break;
@@ -3969,18 +3967,6 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
     case 15:
         result = BranchNpcOtherAvailable(entry);
         break;
-#else
-    case 39:
-    case 12:
-        result = BranchNpcArea(entry, *reinterpret_cast<Words>(entry->currentCommand));
-        break;
-    case 13:
-    case 14:
-    case 15:
-    case 57:
-        result = BranchNpcCalendar(entry, *reinterpret_cast<Words>(entry->currentCommand));
-        break;
-#endif
     case 48:
         result = BranchNpcWeather(entry);
         break;
@@ -4030,30 +4016,16 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         result = 1;
         break;
     case 25:
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         result = SetNpcAttachedCharacter(entry);
-#else
-        entry->currentCommand += 24;
-#endif
         break;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 26:
         result = WaitNpcMotionFinished(entry);
-#else
-    case 26:
-    case 58:
-        result = WaitNpcMotionFinished(entry, *reinterpret_cast<Words>(entry->currentCommand));
-#endif
         break;
     case 27:
         result = SetNpcForcedHeight(entry);
         break;
     case 28:
-        #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         *reinterpret_cast<float *>(entry->retained36c) = reinterpret_cast<Reals>(entry->currentCommand)[1];
-#else
-        entry->streamDistanceBias = reinterpret_cast<Reals>(entry->currentCommand)[1];
-#endif
         entry->currentCommand += 8;
         result = 1;
         break;
@@ -4201,6 +4173,421 @@ std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t cur
         entry->branchCommandStart = reinterpret_cast<const std::byte *>(original);
     return result;
 }
+#else
+std::int32_t ExecuteNpcScheduleOpcode(NpcRouteLiveEntry *entry, std::int32_t currentTime) {
+    typedef const std::int32_t *Words;
+    typedef const float *Reals;
+    std::int32_t result = 0;
+    std::int32_t branched = 0;
+    if (npcScheduleSimulationActive == 1) {
+        ApplyNpcDueTimedCommand(entry, 1);
+        if (entry->branchCommandStart && *reinterpret_cast<Words>(entry->branchCommandStart) == 6)
+            return 2;
+        switch (*reinterpret_cast<Words>(entry->currentCommand)) {
+        case 47:
+            if (NpcTimedCommandTime(entry->currentCommand) > npcSimulationTime)
+                return 2;
+            break;
+        case 6:
+            return 2;
+        case 1:
+            if (!AdvanceNpcTimedCommand(entry, npcSimulationTime))
+                return 2;
+            break;
+        }
+    }
+    const std::int32_t *const original = reinterpret_cast<Words>(entry->currentCommand);
+    switch (*original) {
+    case 0:
+    case 34:
+    case 35:
+        break;
+    case 1:
+        if (!AdvanceNpcTimedCommand(entry, currentTime) && entry->loopCommand)
+            entry->currentCommand = entry->loopCommand;
+        break;
+    case 2:
+        BeginNpcScheduleWait(entry, currentTime);
+        break;
+    case 3:
+    case 32:
+        entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        entry->flags &= ~0xa000U;
+        ResetNpcEntryToAreaPoint(entry);
+        entry->rotation.y = ComputeNpcAreaPointYaw(GetNpcScriptRouteTable(), entry->currentAreaPoint);
+        entry->liveState = 0;
+        entry->flags |= 0x20000U;
+        if (*reinterpret_cast<Words>(entry->currentCommand) == 3 && !ApplyNpcDueTimedCommand(entry, 0) && BeginNpcAreaRoute(entry, currentTime) == 1)
+            entry->commandFlags |= 0x100U;
+        else
+            PlaceNpcOutsideDoor(entry);
+        if (entry->node) {
+            mtwkCopyTransition(entry->motionWork, 0, 0, 1, 0);
+            SetCharacterWorldPosition(entry->node, &entry->localPosition);
+            charaSetWorldRot(entry->node, entry->rotation);
+            mtwkSetRegionFlag(entry->motionWork, 71, 0, LowerBody);
+            mtwkSetExtraFlag(entry->motionWork, 14, 0);
+            mtwkRequestMotion(entry->motionWork, entry->currentMotionId, LowerBody);
+        }
+        UpdateNpcRouteQueryState(entry, 0);
+        entry->currentCommand += 8;
+        break;
+    case 41:
+        entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 4:
+    case 18:
+        if (!BindNpcStateCallback(entry, NpcRouteCompletionCallback))
+            break;
+        entry->flags &= ~0x8000U;
+        if (npcScheduleSimulationActive == 1) {
+            SimulateNpcMoveCommand(entry, 3);
+            break;
+        }
+        entry->pendingAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        InitializeNpcAreaMovement(entry->name, &entry->stateContext, entry->currentAreaPoint, entry->pendingAreaPoint);
+        if (entry->flags & 0x40U) {
+            NpcRouteStateContextPrefix *context = &entry->stateContext;
+            context->routeFlags &= ~6U;
+        }
+        SetNpcRouteScenePosition(&entry->stateContext, 0, &entry->localPosition, &entry->rotation);
+        SetNpcRouteMoveFlags(&entry->stateContext, 0, entry->packedMoveFlags);
+        entry->motionSpeed = reinterpret_cast<Reals>(entry->currentCommand)[2];
+        SetNpcLocomotionScale(&entry->stateContext, 0, entry->motionSpeed);
+        if (*reinterpret_cast<Words>(entry->currentCommand) == 4)
+            entry->currentCommand += 12;
+        else {
+            SetNpcRouteMotionState(&entry->stateContext, 1, 1);
+            entry->currentCommand += 12;
+        }
+        if (*reinterpret_cast<Words>(entry->currentCommand) == 55) {
+            SetNpcRouteFollowing(&entry->stateContext, 0, reinterpret_cast<Words>(entry->currentCommand)[1], reinterpret_cast<Reals>(entry->currentCommand)[2]);
+            entry->currentCommand += 12;
+        }
+        entry->liveState = 1;
+        entry->scheduleProgress = 3;
+        UpdateNpcRouteQueryState(entry, 1);
+        if (!npcColdResetMode && IsNpcGloballyBlocked(entry))
+            SetNpcStreamLifecycleState(entry, 1);
+        break;
+    case 5:
+        entry->currentCommand = entry->loopCommand = entry->currentCommand + 8;
+        entry->flags |= 0x20000U;
+        result = 1;
+        break;
+    case 6:
+        if (entry->loopCommand)
+            entry->currentCommand = entry->loopCommand;
+        else
+            entry->currentCommand += 8;
+        break;
+    case 7:
+        entry->currentMotionId = static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[2]);
+        ResetNpcEntryToAreaPoint(entry);
+        entry->rotation.y = reinterpret_cast<Words>(entry->currentCommand)[3];
+        entry->motionSpeed = reinterpret_cast<Reals>(entry->currentCommand)[4];
+        entry->currentCommand += 20;
+        ApplyNpcCommandMotion(entry, 7);
+        entry->liveState = 3;
+        entry->flags |= 0x20000U;
+        PlaceNpcOutsideDoor(entry);
+        UpdateNpcRouteQueryState(entry, 0);
+        break;
+    case 16:
+        entry->currentCommand += 28;
+        break;
+    case 40:
+        if (!BindNpcStateCallback(entry, NpcTimedCompletionCallback))
+            break;
+        if (!AcquireNpcTimedMotionSlot(entry)) {
+            entry->currentCommand += 36;
+            break;
+        }
+        entry->currentMotionId = static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[2]);
+        ResetNpcEntryToAreaPoint(entry);
+        entry->rotation.y = reinterpret_cast<Words>(entry->currentCommand)[3];
+        entry->timedMotionHandle->name = reinterpret_cast<Words>(entry->currentCommand)[4];
+        entry->timedMotionHandle->motion = static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[5]);
+        entry->timedMotionHandle->offset.x = reinterpret_cast<Reals>(entry->currentCommand)[6];
+        entry->timedMotionHandle->offset.y = reinterpret_cast<Reals>(entry->currentCommand)[7];
+        entry->timedMotionHandle->offset.z = reinterpret_cast<Reals>(entry->currentCommand)[8];
+        entry->motionSpeed = 1.0f;
+        entry->flags |= 0x400U;
+        entry->currentCommand += 36;
+        ApplyNpcCommandMotion(entry, 40);
+        entry->liveState = 3;
+        entry->flags |= 0x20000U;
+        PlaceNpcOutsideDoor(entry);
+        UpdateNpcRouteQueryState(entry, 0);
+        break;
+    case 8:
+        if (!BindNpcStateCallback(entry, NpcFixedHeightCompletionCallback))
+            break;
+        entry->currentMotionId = static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[2]);
+        entry->flags |= 0x8000U;
+        entry->forcedY = reinterpret_cast<Reals>(entry->currentCommand)[3];
+        ResetNpcEntryToAreaPoint(entry);
+        entry->rotation.y = reinterpret_cast<Words>(entry->currentCommand)[4];
+        entry->motionSpeed = reinterpret_cast<Reals>(entry->currentCommand)[5];
+        entry->currentCommand += 24;
+        ApplyNpcCommandMotion(entry, 8);
+        entry->liveState = 4;
+        entry->flags |= 0x20000U;
+        PlaceNpcOutsideDoor(entry);
+        UpdateNpcRouteQueryState(entry, 0);
+        break;
+    case 9:
+        entry->currentMotionId = static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[2]);
+        ResetNpcEntryToAreaPoint(entry);
+        entry->rotation.y = reinterpret_cast<Words>(entry->currentCommand)[3];
+        entry->currentCommand += 16;
+        entry->motionSpeed = 1.0f;
+        if (entry->node) {
+            ResumeNpcScheduleMotion(entry);
+            ccmClearFlags(entry->node, 6);
+        }
+        entry->liveState = 5;
+        entry->flags |= 0x20000U;
+        PlaceNpcOutsideDoor(entry);
+        UpdateNpcRouteQueryState(entry, 0);
+        break;
+    case 10:
+        entry->currentAreaPoint = static_cast<std::int16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        ResetNpcEntryToAreaPoint(entry);
+        entry->rotation.y = reinterpret_cast<Words>(entry->currentCommand)[2];
+        entry->currentCommand += 12;
+        entry->motionSpeed = 1.0f;
+        ApplyNpcCommandMotion(entry, 10);
+        entry->liveState = 6;
+        entry->routeQueryState = 1;
+        entry->flags |= 0x20000U;
+        PlaceNpcOutsideDoor(entry);
+        break;
+    case 11:
+        if (EvaluateNpcBranchCondition(entry, (reinterpret_cast<Words>(entry->currentCommand)[4] << 16) | reinterpret_cast<Words>(entry->currentCommand)[1],
+                reinterpret_cast<Words>(entry->currentCommand)[2], currentTime)) {
+            if (static_cast<std::uint32_t>(reinterpret_cast<Words>(entry->currentCommand)[4]) < 2)
+                ClearNpcAreaRouteForEntry(entry);
+            branched = SelectNpcScheduleBranch(entry, reinterpret_cast<Words>(entry->currentCommand)[3], 1);
+        }
+        if (!branched)
+            entry->currentCommand += 20;
+        result = 1;
+        break;
+    case 30:
+        result = RegisterNpcGlobalBranch(entry);
+        break;
+    case 31:
+        result = CancelNpcGlobalBranch(entry);
+        break;
+    case 43:
+        result = RegisterNpcLocalBranch(entry);
+        break;
+    case 44:
+        result = CancelNpcLocalBranch(entry);
+        break;
+    case 39:
+    case 12:
+        result = BranchNpcArea(entry, *reinterpret_cast<Words>(entry->currentCommand));
+        break;
+    case 13:
+    case 14:
+    case 15:
+    case 57:
+        result = BranchNpcCalendar(entry, *reinterpret_cast<Words>(entry->currentCommand));
+        break;
+    case 48:
+        result = BranchNpcWeather(entry);
+        break;
+    case 17:
+        if (!entry->node || npcScheduleSimulationActive == 1) {
+            entry->loadHumanName = reinterpret_cast<Words>(entry->currentCommand)[1];
+            entry->currentCommand += 8;
+            result = 1;
+        }
+        break;
+    case 19:
+        BeginNpcClipMotion(entry);
+        break;
+    case 20:
+        entry->currentCommand += 8;
+        entry->flags |= 0x20U;
+        SetNpcStreamLifecycleState(entry, 0);
+        result = 1;
+        break;
+    case 21:
+        entry->currentCommand += 8;
+        entry->flags &= ~0x20U;
+        result = 1;
+        break;
+    case 22:
+        entry->currentCommand += 8;
+        entry->flags |= 0x40U;
+        if (entry->node) {
+            EV_SetCharDisplay(entry->node, CVM_All, 0);
+            ccmClearFlags(entry->node, 8);
+        }
+        result = 1;
+        break;
+    case 23:
+        if (entry->node || npcScheduleSimulationActive == 1)
+            entry->currentCommand += 8;
+        break;
+    case 36:
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 24:
+        entry->pendingRouteQueryState = static_cast<std::int8_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 25:
+        entry->currentCommand += 24;
+        break;
+    case 26:
+    case 58:
+        result = WaitNpcMotionFinished(entry, *reinterpret_cast<Words>(entry->currentCommand));
+        break;
+    case 27:
+        result = SetNpcForcedHeight(entry);
+        break;
+    case 28:
+        entry->streamDistanceBias = reinterpret_cast<Reals>(entry->currentCommand)[1];
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 29:
+        entry->currentCommand += 16;
+        break;
+    case 37:
+        result = BranchNpcDistance(entry);
+        break;
+    case 33:
+        entry->packedMoveFlags = (reinterpret_cast<Words>(entry->currentCommand)[1] << 8) | (entry->packedMoveFlags & 0x100ffU);
+        SetNpcRouteMoveFlags(&entry->stateContext, 0, entry->packedMoveFlags);
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 38:
+        if (reinterpret_cast<Words>(entry->currentCommand)[3])
+            EV_SetPlayerFlag(
+                PlayerFlagWriteMode_Internal, reinterpret_cast<Words>(entry->currentCommand)[1], reinterpret_cast<Words>(entry->currentCommand)[2]);
+        else
+            stepUpdateFlagUtil(reinterpret_cast<Words>(entry->currentCommand)[1], reinterpret_cast<Words>(entry->currentCommand)[2]);
+        entry->currentCommand += 16;
+        result = 1;
+        break;
+    case 42:
+        entry->currentCommand += 16;
+        result = 1;
+        break;
+    case 47:
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 49:
+        if (!reinterpret_cast<Words>(entry->currentCommand)[1])
+            entry->flags |= 0x80000U;
+        else
+            entry->flags &= ~0x80000U;
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 50:
+        if (reinterpret_cast<Words>(entry->currentCommand)[1])
+            entry->flags |= 0x400000U;
+        else
+            entry->flags &= ~0x400000U;
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 51:
+        if (reinterpret_cast<Words>(entry->currentCommand)[1]) {
+            entry->motionAttachments[0].flags &= ~0x40U;
+            entry->controlFlags &= ~0x10U;
+        } else
+            entry->controlFlags |= 0x10U;
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 52:
+        switch (reinterpret_cast<Words>(entry->currentCommand)[1]) {
+        case 0: {
+            entry->flags |= 0x8000000U;
+            Character *node = entry->node;
+            if (node)
+                AssignCharacterControlFlags(node, (ccmGetFlags(node) & ~4U) | 0x800U);
+            break;
+        }
+        case 1: {
+            entry->flags &= ~0x8000000U;
+            Character *node = entry->node;
+            if (node)
+                AssignCharacterControlFlags(node, (ccmGetFlags(node) | 4U) & ~0x800U);
+            break;
+        }
+        }
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 53:
+        if (reinterpret_cast<Words>(entry->currentCommand)[1])
+            entry->packedMoveFlags |= 0x10000U;
+        else
+            entry->packedMoveFlags &= ~0x10000U;
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 54:
+        if (reinterpret_cast<Words>(entry->currentCommand)[1])
+            SetNpcScheduleSeedName(entry->name, 0, 1);
+        else
+            SetNpcScheduleSeedName(0, entry->name, 1);
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 45:
+        QueueNpcMotionAttachment(
+            entry, static_cast<std::uint16_t>(reinterpret_cast<Words>(entry->currentCommand)[1]), reinterpret_cast<Words>(entry->currentCommand)[2] | 0x20, 1);
+        entry->currentCommand += 12;
+        result = 1;
+        break;
+    case 46:
+        ClearNpcMotionAttachment(entry, 1);
+        entry->currentCommand += 8;
+        result = 1;
+        break;
+    case 55:
+        entry->currentCommand += 12;
+        result = 1;
+        break;
+    case 56:
+        entry->eyeControlProfile = static_cast<std::int8_t>(reinterpret_cast<Words>(entry->currentCommand)[1]);
+        entry->routeEyeMode = static_cast<std::int8_t>(reinterpret_cast<Words>(entry->currentCommand)[2]);
+        HandleNpcEyeControl(*entry);
+        entry->currentCommand += 12;
+        break;
+    case -1:
+        entry->scheduleProgress = 4;
+        result = 2;
+        break;
+    default:
+        entry->scheduleProgress = 4;
+        entry->liveState = NpcLiveClockMotion;
+        entry->routeQueryState = -1;
+    }
+    if (*original != -1)
+        entry->branchCommandStart = reinterpret_cast<const std::byte *>(original);
+    return result;
+}
+#endif
 
 #endif
 

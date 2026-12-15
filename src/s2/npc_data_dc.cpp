@@ -284,6 +284,10 @@ void LoadCurrentNpcSchedule(const char *filename, std::int32_t loadResources) {
         RebuildNpcRuntimeAfterReload();
     }
     InitializeNpcRouteResetGroups(g_npcFileState.resetGroups);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!loadResources)
+        RebindNpcRouteCharacters();
+#endif
 }
 #endif
 

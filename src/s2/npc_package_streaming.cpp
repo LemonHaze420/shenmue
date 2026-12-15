@@ -191,7 +191,11 @@ std::int32_t MeasureNpcReloadStreamCost(NpcRouteLiveEntry *entry);
 
 std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BindNpcRouteCharacter(NpcRouteLiveEntry *entry);
+#else
+void BindNpcRouteCharacter(NpcRouteLiveEntry *entry, std::int32_t rebinding);
+#endif
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void npcSetAlphaOnOff(Character *character, std::int32_t enabled);
@@ -640,7 +644,11 @@ std::uint32_t GetNpcAreaPointAttachmentFlag(std::int32_t point);
 std::int32_t MeasureNpcStreamCost(NpcRouteLiveEntry *entry);
 std::int32_t MeasureNpcReloadStreamCost(NpcRouteLiveEntry *entry);
 std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BindNpcRouteCharacter(NpcRouteLiveEntry *entry);
+#else
+void BindNpcRouteCharacter(NpcRouteLiveEntry *entry, std::int32_t rebinding);
+#endif
 std::int32_t BeginNpcRouteStreamOut(NpcRouteLiveEntry *entry, std::int32_t forced);
 std::int32_t UpdateNpcStreamFade(NpcRouteLiveEntry *entry);
 void ReleaseNpcRouteStream(NpcRouteLiveEntry *entry);
@@ -4594,6 +4602,7 @@ std::int32_t MeasureNpcReloadStreamCost(NpcRouteLiveEntry *entry) {
 
 // @verified - d
 std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     npcLastHumanLoadResult = 0;
     switch (static_cast<std::int8_t>(entry->streamRouteChangeKind)) {
     case 0:
@@ -4629,7 +4638,11 @@ std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry) {
         entry->streamRouteChangeKind = 0;
         entry->flags &= ~1U;
         if (result > 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             BindNpcRouteCharacter(entry);
+#else
+            BindNpcRouteCharacter(entry, 0);
+#endif
             if ((entry->flags & 0x1008U) != 0x1000U)
                 SelectCharacterFacialNode(entry->node, 1);
             else
@@ -4668,6 +4681,73 @@ std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry) {
         break;
     }
     return 0;
+#else
+    std::int32_t result;
+    npcLastHumanLoadResult = 0;
+    switch (static_cast<std::int8_t>(entry->streamRouteChangeKind)) {
+    case 0:
+        if (entry->flags & 2U) {
+            npcLastHumanLoadResult = 1;
+            return 1;
+        }
+        if (entry->flags & 4U) {
+            entry->flags = ((entry->flags & ~4U) | 2U) & ~0x1000U;
+            entry->streamRouteChangeKind = 0;
+            entry->fadeCounter = 0;
+            if (!(entry->flags & 0x80000000U))
+                npcSetAlphaOnOff(entry->node, 1);
+            npcLastHumanLoadResult = 1;
+            return 1;
+        }
+        if (!GetNpcNewLoadState() && (entry->flags & 0x1000U)) {
+            entry->flags &= ~1U;
+            return 1;
+        }
+        if (AdjustedNpcStreamTarget() <= npcActiveStreamCost && !(entry->flags & 8U))
+            return 1;
+        entry->flags |= 1U;
+        npcActiveStreamCost += entry->streamCost;
+        entry->streamRetryTicks = 0;
+        entry->streamRouteChangeKind = 1;
+    case 1:
+        result = npcLoadHuman(entry->loadHumanName, entry->name, entry->flags & 0x40000000U);
+        entry->loadHumanResult = result;
+        if (result) {
+            npcLastHumanLoadResult = result;
+            entry->streamRouteChangeKind = 0;
+            if (result > 0) {
+                BindNpcRouteCharacter(entry, 0);
+                if ((entry->flags & 0x1008U) != 0x1000U)
+                    SelectCharacterFacialNode(entry->node, 1);
+                else
+                    SelectCharacterFacialNode(entry->node, 0);
+                if (entry->name == SHEN_NAME4('S', 'I', 'N', '_')) {
+                    SetLowQualityHands(entry->node);
+                    SetCharacterHandRegionEnabled(AllocateHNDL(entry->node), 1, 0, 1);
+                    SetCharacterHandRegionEnabled(AllocateHNDR(entry->node), 1, 0, 1);
+                    SetCharacterType(entry->node, 4);
+                }
+                if (entry->flags & 0x40U) {
+                    EV_SetCharDisplay(entry->node, CVM_All, 0);
+                    ccmClearFlags(entry->node, 8);
+                }
+                if ((entry->flags & 0x1048U) == 0x1000U) {
+                    EV_SetCharDisplay(entry->node, CVM_All, 0);
+                    ccmClearFlags(entry->node, 8);
+                    entry->flags |= 0x80000000U;
+                }
+                entry->flags &= ~0x1000U;
+                return 1;
+            }
+            if (result < 0) {
+                entry->flags &= ~1U;
+                npcActiveStreamCost -= entry->streamCost;
+                npcWaitSawLoadFailure = 1;
+            }
+        }
+    }
+    return 0;
+#endif
 }
 
 #endif
@@ -4677,6 +4757,8 @@ std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry) {
 inline NpcRouteStateContextPrefix *GetNpcRouteStateContext(NpcRouteLiveEntry *entry) {
     return &entry->stateContext;
 }
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 void BindNpcRouteCharacter(NpcRouteLiveEntry *entry) {
     entry->flags = (entry->flags & ~1U) | 2U;
@@ -4781,6 +4863,146 @@ void BindNpcRouteCharacter(NpcRouteLiveEntry *entry) {
         mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
     }
 }
+
+#else
+
+void HandleNpcEyeControl(NpcRouteLiveEntry &entry);
+void SetNpcHumanVisibilityChannels(NpcRouteLiveEntry *entry, std::int32_t enabled);
+
+void RebindNpcRouteCharacters() {
+    NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
+    for (std::int32_t index = 0; index < npcRouteEntryCount; ++index, ++entry) {
+        MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        if ((entry->node = scenFindChara(control->scenarioTask, entry->name))) {
+            WarmStartNpcRoute(entry->name);
+            npcActiveStreamCost += entry->streamCost;
+            entry->loadHumanResult = 1;
+            BindNpcRouteCharacter(entry, 1);
+        }
+    }
+}
+
+void BindNpcRouteCharacter(NpcRouteLiveEntry *entry, std::int32_t rebinding) {
+    entry->flags = (entry->flags & ~1U) | 2U;
+    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    entry->node = scenFindChara(control->scenarioTask, entry->name);
+    entry->motionWork = charFindMotionwork(entry->node);
+    npcSlotFlags[entry->poolIndex] |= 1U;
+    BindNpcRouteMotionWork(&entry->stateContext, shen_name(), entry->motionWork);
+    entry->streamRadius = 0.3f;
+    entry->localPosition = entry->worldPosition;
+    entry->localPosition.x -= npcRouteOrigin.x;
+    entry->localPosition.z -= npcRouteOrigin.z;
+    if (entry->eyeControlProfile)
+        HandleNpcEyeControl(*entry);
+    if ((npcScheduleFloor != -1000 && (static_cast<std::int16_t>(entry->packedMoveFlags) & ~0xff)) || (entry->flags & 0x2000U))
+        ccmClearFlags(entry->node, 2);
+    if (entry->flags & 0x08000000U) {
+        Character *const node = entry->node;
+        AssignCharacterControlFlags(node, (ccmGetFlags(node) & ~4U) | 0x800U);
+    }
+    if (entry->flags & 0x800U)
+        SetCharacterType(entry->node, 3);
+    if (rebinding)
+        return;
+    UpdateStreamedNpcMotion(entry);
+    mtwkSetRequestedRootMode(entry->motionWork, 1);
+    mtwkSetFrameTime(entry->motionWork, 20, LowerBody);
+    if (entry->name == SHEN_NAME4('R', 'E', 'N', '_'))
+        mtwkSetTimeRelated(entry->motionWork, 1, 0, 0xa204);
+    const std::uint32_t flags = entry->flags;
+    entry->flags = flags & ~0x01000000U;
+    if (flags & 8U) {
+        if (static_cast<std::int8_t>(entry->liveState) == 1) {
+            entry->streamRadius = 0.35f;
+            if ((&entry->stateContext)->routeFlags & 0x10U) {
+                RestartNpcAreaRouteContext(entry->node, &entry->stateContext);
+                RequestNpcRouteMotion(entry->node, &entry->stateContext, 0);
+                return;
+            }
+        }
+        mtwkRequestMotion(entry->motionWork,
+            SelectNpcProfileMotion(entry->node, static_cast<std::int8_t>(entry->scriptRecord[5]), static_cast<std::int8_t>(entry->scriptRecord[4]),
+                static_cast<std::int8_t>(entry->scriptRecord[8])),
+            LowerBody);
+        return;
+    }
+    std::int32_t applyMotion = 0;
+    switch (static_cast<std::int8_t>(entry->liveState)) {
+    case 1:
+        entry->streamRadius = 0.35f;
+        RestartNpcAreaRouteContext(entry->node, &entry->stateContext);
+        RequestNpcRouteMotion(entry->node, &entry->stateContext, 0);
+        break;
+    case 3:
+        SetCharacterWorldPosition(entry->node, &entry->localPosition);
+        charaSetWorldRot(entry->node, entry->rotation);
+        if (entry->flags & 0x400U) {
+            mtwkSetRequestedRootMode(entry->motionWork, 0);
+            ResumeNpcTimedMotion(entry);
+            break;
+        }
+        applyMotion = 1;
+        break;
+    case 6:
+        entry->currentMotionId = SelectNpcLeaningProfileMotion(entry->node, static_cast<std::int8_t>(entry->scriptRecord[5]),
+            static_cast<std::int8_t>(entry->scriptRecord[4]), static_cast<std::int8_t>(entry->scriptRecord[8]));
+        applyMotion = 1;
+        break;
+    case 5:
+        ResumeNpcScheduleMotion(entry);
+        break;
+    case 4:
+        ccmClearFlags(entry->node, 6);
+        SetCharacterWorldPosition(entry->node, &entry->localPosition);
+        SetCharacterType(entry->node, 3);
+        applyMotion = 1;
+        break;
+    case 7:
+        mtwkSetDrawOverrideData(entry->motionWork, 0);
+        ccmClearFlags(entry->node, 12);
+        SetCharacterWorldPosition(entry->node, &entry->localPosition);
+        if (entry->flags & 0x40000U)
+            entry->animationFrame = static_cast<std::int16_t>(static_cast<std::int32_t>(npcFrameCount + 2 * static_cast<std::int8_t>(entry->scriptRecord[8])) %
+                static_cast<std::int32_t>(npcMotionClipFrameCounts[static_cast<std::int8_t>(entry->retained324)]));
+        SetNpcHumanVisibilityChannels(entry, 0);
+        break;
+    case 8:
+        if (entry->streamCost == 1) {
+            mtwkSetDrawOverrideData(entry->motionWork, 0);
+            ccmClearFlags(entry->node, 12);
+        } else {
+            NpcAreaRouteState *const state = GetNpcAreaPointRouteState(entry->currentAreaPoint);
+            if (entry->specialAnimationContext) {
+                entry->currentMotionId = ResolveNpcAreaAnimation(state, entry);
+                if (!entry->specialAnimationContext)
+                    entry->currentMotionId = ResolveNpcAreaAnimation(state, entry);
+            } else {
+                entry->currentMotionId = ResolveNpcAreaAnimation(state, entry);
+            }
+            if (!entry->currentMotionId)
+                entry->currentMotionId = SelectNpcProfileMotion(entry->node, static_cast<std::int8_t>(entry->scriptRecord[5]),
+                    static_cast<std::int8_t>(entry->scriptRecord[4]), static_cast<std::int8_t>(entry->scriptRecord[8]));
+            ApplyNpcAreaMotion(entry, entry->currentMotionId);
+            if (entry->routeMotionState == 16 || entry->routeMotionState == 20) {
+                toggleCCMflagsByAmt(entry->node, 0x800U);
+                entry->commandFlags |= 0x800U;
+            }
+        }
+        break;
+    default:
+        entry->currentMotionId = SelectNpcProfileMotion(entry->node, static_cast<std::int8_t>(entry->scriptRecord[5]),
+            static_cast<std::int8_t>(entry->scriptRecord[4]), static_cast<std::int8_t>(entry->scriptRecord[8]));
+        applyMotion = 1;
+        break;
+    }
+    if (applyMotion == 1) {
+        mtwkRequestMotion(entry->motionWork, entry->currentMotionId, LowerBody);
+        mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
+    }
+}
+
+#endif
 
 #endif
 
@@ -4931,6 +5153,7 @@ void HandleNpcEyeControl(NpcRouteLiveEntry &entry) {
 }
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t TickNpcSpecialMotion(NpcRouteLiveEntry *entry) {
     if (!entry->node)
         return 0;
@@ -5148,6 +5371,291 @@ std::int32_t TickNpcSpecialMotion(NpcRouteLiveEntry *entry) {
     }
     return 1;
 }
+#else
+bool IsPartyCompanionOnStairs(shen_name name);
+
+bool mtwkHasTrackCommand(const MotionWork *work, MotionRegion region);
+
+std::int32_t TickNpcSpecialMotion(NpcRouteLiveEntry *entry) {
+    if (!entry->node)
+        return 0;
+    if ((GetNpcRouteStateContext(entry)->flags & 0x1400U) == 0x400U) {
+        if (!npcSlotFlags[entry->poolIndex])
+            GetNpcRouteStateContext(entry)->routeFlags |= 0x10000U;
+        else
+            GetNpcRouteStateContext(entry)->routeFlags &= ~0x10000U;
+        TickNpcRouteStateContext(GetNpcRouteStateContext(entry));
+    }
+    if (static_cast<std::int8_t>(entry->previousLiveState) == 8)
+        TickNpcAreaRouteState(entry);
+    Vector3 position;
+    Vector3i facing, rotation;
+    Vector3 turnProbe;
+    Vector3i turnStair;
+    Vector3 faceProbe;
+    Vector3i faceStair;
+    std::uint16_t motion;
+    switch (static_cast<std::int8_t>(entry->specialMotionPhase)) {
+    case 0:
+    case 1:
+    case 8:
+    case 9:
+        break;
+    case 2:
+        if (!mtwkSetRegionFlag(entry->motionWork, 0x41, 1, LowerBody) || mtwkSetExtraFlag(entry->motionWork, 0x3a, 1))
+            break;
+        motion = SelectNpcIdleSpecialMotion(entry, static_cast<std::int8_t>(entry->scriptRecord[5]), static_cast<std::int8_t>(entry->scriptRecord[4]),
+            static_cast<std::int8_t>(entry->scriptRecord[8]));
+        if (!motion) {
+            mtwkSetSpeed(entry->motionWork, 0.0f, LowerBody);
+            entry->specialMotionPhase = 0;
+            break;
+        }
+        if (motion == mtwkGetAnimationId(entry->motionWork, LowerBody))
+            break;
+        if (static_cast<std::int8_t>(entry->previousLiveState) != 1)
+            SetCharacterWorldPosition(entry->node, &entry->specialMotionRestorePosition);
+        mtwkRequestMotion(entry->motionWork, motion, LowerBody);
+        break;
+    case 3: {
+        mtwkUpdateWithPosition(entry->motionWork, &entry->specialMotionTarget, 1);
+        const std::int8_t eyeControlProfile = entry->eyeControlProfile;
+        if (eyeControlProfile) {
+            entry->eyeControlProfile = 0;
+            HandleNpcEyeControl(*entry);
+            entry->eyeControlProfile = eyeControlProfile;
+        }
+        if (GetNpcRouteStateContext(entry)->flags & 0x400U) {
+            SetNpcRouteMotionState(GetNpcRouteStateContext(entry), shen_name(), 2);
+            entry->specialMotionPhase = 0;
+            break;
+        }
+        if (static_cast<std::int8_t>(entry->previousLiveState) == 4 || IsPartyCompanionOnStairs(entry->name) == 1) {
+            entry->specialMotionPhase = 0;
+            break;
+        }
+        entry->specialMotionPhase = 2;
+        GetCharacterWorldPosition(entry->node, &position);
+        GetCharacterWorldRotation(entry->node, &rotation);
+        ComputeNpcTargetRotation(&position, &entry->specialMotionTarget, &facing);
+        facing.y = static_cast<std::int16_t>(static_cast<std::int16_t>(facing.y) - static_cast<std::int16_t>(rotation.y));
+        if (static_cast<std::int8_t>(entry->previousLiveState) == 8) {
+            std::uint32_t flags = GetNpcAreaSpecialMotionFlags(*entry);
+            if (flags & 1U) {
+                const std::uint32_t transition = SelectNpcAreaTransitionMotion(entry);
+                motion = static_cast<std::uint16_t>(transition);
+                if (motion) {
+                    if (motion != mtwkGetAnimationId(entry->motionWork, LowerBody))
+                        mtwkRequestMotion(entry->motionWork, motion, LowerBody);
+                    flags = transition >> 16U;
+                }
+                if (flags & 4U) {
+                    mtwkUpdateWithPosition(entry->motionWork, &entry->specialMotionTarget, 0);
+                } else {
+                    mtwkUpdateWithPosition(entry->motionWork, &entry->specialMotionTarget, 1);
+                    if (flags & 8U) {
+                        mtwkUpdateWithPosition(entry->motionWork, 0, 7);
+                    } else if (flags & 0x70U) {
+                        if (static_cast<std::int16_t>(facing.y) >= 0) {
+                            if (flags & 0x10U)
+                                mtwkUpdateWithPosition(entry->motionWork, 0, 10);
+                            else
+                                mtwkUpdateWithPosition(entry->motionWork, 0, 9);
+                            if (flags & 0x20U)
+                                mtwkUpdateWithPosition(entry->motionWork, 0, 13);
+                        } else {
+                            if (flags & 0x10U)
+                                mtwkUpdateWithPosition(entry->motionWork, 0, 13);
+                            else
+                                mtwkUpdateWithPosition(entry->motionWork, 0, 12);
+                            if (flags & 0x20U)
+                                mtwkUpdateWithPosition(entry->motionWork, 0, 10);
+                        }
+                    }
+                }
+                entry->specialMotionPhase = 0;
+                break;
+            }
+        }
+        motion = 0;
+        if (static_cast<std::int8_t>(entry->previousLiveState) == 8) {
+            motion = static_cast<std::uint16_t>(SelectNpcAreaTransitionMotion(entry));
+            if (motion)
+                entry->specialMotionPhase = 0;
+        }
+        if (entry->retained3b4)
+            break;
+        entry->retained3b4 = 1;
+        if (GetNpcRouteStateContext(entry)->flags & 1U) {
+            turnProbe = position;
+            turnProbe.y -= 0.225f;
+            if ((GetNpcRouteStateContext(entry)->flags & 0x10000U) || flddQueryStairOrigin(&turnProbe, &turnProbe, &turnStair.y))
+                facing.y = 0;
+        }
+        if (static_cast<std::int16_t>(facing.y) >= 0)
+            facing.y = static_cast<std::int16_t>(facing.y) - 0x4e38 > 0 ?
+                static_cast<std::int16_t>(facing.y = static_cast<std::int16_t>(static_cast<std::int16_t>(facing.y) - 0x4e38)) :
+                0;
+        else
+            facing.y = static_cast<std::int16_t>(facing.y) + 0x4e38 < 0 ?
+                static_cast<std::int16_t>(facing.y = static_cast<std::int16_t>(static_cast<std::int16_t>(facing.y) + 0x4e38)) :
+                0;
+        if (!motion) {
+            motion = SelectNpcSpecialMotion(entry, static_cast<std::int8_t>(entry->scriptRecord[5]), static_cast<std::int8_t>(entry->scriptRecord[4]),
+                static_cast<std::int8_t>(entry->scriptRecord[8]));
+            if (!motion) {
+                mtwkSetSpeed(entry->motionWork, 0.0f, LowerBody);
+                entry->specialMotionPhase = 0;
+                break;
+            }
+        }
+        if (!facing.y && motion == mtwkGetAnimationId(entry->motionWork, LowerBody))
+            break;
+        if (facing.y) {
+            reinterpret_cast<std::uint8_t *>(&entry->streamingCountdown)[1] = entry->specialMotionPhase;
+            entry->specialMotionPhase = 4;
+            mtwkUpdateWithPosition(entry->motionWork, 0, 0);
+            entry->counter3b6 = 0;
+        }
+        facing.y = static_cast<std::int16_t>(static_cast<std::int16_t>(facing.y) + static_cast<std::int16_t>(rotation.y));
+        mtwkCopyTransition(entry->motionWork, 0, facing.y, 13, 0);
+        mtwkSetTimeRelated(entry->motionWork, 1, 5, motion);
+        mtwkSetTimeRelated(entry->motionWork, 1, 0, motion);
+        break;
+    }
+    case 4:
+        if (mtwkSetExtraFlag(entry->motionWork, 0x3a, 1) && ++entry->counter3b6 <= 8)
+            break;
+        entry->specialMotionPhase = reinterpret_cast<std::uint8_t *>(&entry->streamingCountdown)[1];
+        mtwkUpdateWithPosition(entry->motionWork, &entry->specialMotionTarget, 1);
+        break;
+    case 5:
+        if (GetNpcRouteStateContext(entry)->flags & 0x100U)
+            break;
+        entry->specialMotionPhase = 0;
+        if (static_cast<std::int8_t>(entry->previousLiveState) == 4 || IsPartyCompanionOnStairs(entry->name) == 1)
+            break;
+        GetCharacterWorldRotation(entry->node, &rotation);
+        if (static_cast<std::int16_t>(rotation.y) != static_cast<std::int16_t>(entry->rotation.y))
+            mtwkCopyTransition(entry->motionWork, 0, entry->rotation.y, 13, 0);
+        break;
+    case 6: {
+        entry->specialMotionPhase = 0;
+        const bool upperTrack = mtwkHasTrackCommand(entry->motionWork, static_cast<MotionRegion>(3));
+        const bool lowerTrack = mtwkHasTrackCommand(entry->motionWork, static_cast<MotionRegion>(4));
+        if (!upperTrack && !lowerTrack)
+            mtwkRequestTargetFacing(entry->motionWork, &entry->specialMotionTarget, 0);
+        else if (!upperTrack)
+            mtwkRequestTargetFacing(entry->motionWork, &entry->specialMotionTarget, 4);
+        else {
+            if (lowerTrack) {
+                mtwkUpdateWithPosition(entry->motionWork, &entry->specialMotionTarget, 0);
+                break;
+            }
+            mtwkRequestTargetFacing(entry->motionWork, &entry->specialMotionTarget, 2);
+        }
+        if (static_cast<std::int8_t>(entry->previousLiveState) == 4 || static_cast<std::int8_t>(entry->previousLiveState) == 8)
+            break;
+        if (IsPartyCompanionOnStairs(entry->name) == 1 || (GetNpcRouteStateContext(entry)->flags & 0x400U))
+            break;
+        GetCharacterWorldPosition(entry->node, &position);
+        GetCharacterWorldRotation(entry->node, &rotation);
+        ComputeNpcTargetRotation(&position, &entry->specialMotionTarget, &facing);
+        facing.y = static_cast<std::int16_t>(static_cast<std::int16_t>(facing.y) - static_cast<std::int16_t>(rotation.y));
+        if (GetNpcRouteStateContext(entry)->flags & 1U) {
+            faceProbe = position;
+            faceProbe.y -= 0.225f;
+            if (flddQueryStairOrigin(&faceProbe, &faceProbe, &faceStair.y))
+                facing.y = 0;
+        }
+        if (GetNpcRouteStateContext(entry)->flags & 0x10000U)
+            facing.y = 0;
+        if (static_cast<std::int16_t>(facing.y) >= 0)
+            facing.y = static_cast<std::int16_t>(facing.y) - 0x4e38 > 0 ?
+                static_cast<std::int16_t>(facing.y = static_cast<std::int16_t>(static_cast<std::int16_t>(facing.y) - 0x4e38)) :
+                0;
+        else
+            facing.y = static_cast<std::int16_t>(facing.y) + 0x4e38 < 0 ?
+                static_cast<std::int16_t>(facing.y = static_cast<std::int16_t>(static_cast<std::int16_t>(facing.y) + 0x4e38)) :
+                0;
+        facing.y = static_cast<std::int16_t>(static_cast<std::int16_t>(facing.y) + static_cast<std::int16_t>(rotation.y));
+        mtwkCopyTransition(entry->motionWork, 0, facing.y, 13, 0);
+        motion = SelectNpcSpecialMotion(entry, static_cast<std::int8_t>(entry->scriptRecord[5]), static_cast<std::int8_t>(entry->scriptRecord[4]),
+            static_cast<std::int8_t>(entry->scriptRecord[8]));
+        if (!motion) {
+            mtwkSetSpeed(entry->motionWork, 0.0f, LowerBody);
+            break;
+        }
+        mtwkSetTimeRelated(entry->motionWork, 1, 5, motion);
+        mtwkSetTimeRelated(entry->motionWork, 1, 0, motion);
+        break;
+    }
+    case 7:
+        entry->specialMotionPhase = 0;
+        mtwkRequestTargetFacing(entry->motionWork, 0, 0);
+        break;
+    case 10:
+        if (GetNpcRouteStateContext(entry)->flags & 0x8000U)
+            ResumeNpcRouteAfterSceneChange(entry->name);
+        if (entry->eyeControlProfile)
+            HandleNpcEyeControl(*entry);
+        mtwkSetTimeRelated(entry->motionWork, 0, 0, 0);
+        if (entry->name == SHEN_NAME4('R', 'E', 'N', '_'))
+            mtwkSetTimeRelated(entry->motionWork, 1, 0, 0xa204);
+        mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
+        switch (static_cast<std::int8_t>(entry->previousLiveState)) {
+        case 5:
+            entry->specialMotionPhase = 12;
+            position = entry->worldPosition;
+            position.x -= npcRouteOrigin.x;
+            position.z -= npcRouteOrigin.z;
+            mtwkCopyTransition(entry->motionWork, &position, entry->rotation.y, 6, 0);
+            break;
+        case 4:
+        case 8:
+            entry->liveState = entry->previousLiveState;
+            entry->specialMotionPhase = 0;
+            entry->flags &= ~0x10U;
+            entry->flags &= ~0x4000U;
+            entry->commandFlags &= ~0x40U;
+            ResumeNpcAreaSpecialMotion(entry);
+            return 0;
+        case 1:
+            entry->liveState = entry->previousLiveState;
+            entry->specialMotionPhase = 0;
+            entry->flags &= ~0x10U;
+            entry->flags &= ~0x4000U;
+            SetNpcRouteMotionState(GetNpcRouteStateContext(entry), shen_name(1), 3);
+            return 0;
+        default: {
+            entry->specialMotionPhase = 11;
+            mtwkCopyTransition(entry->motionWork, &entry->specialMotionRestorePosition, entry->rotation.y, 6, 0);
+            mtwkSetTimeRelated(entry->motionWork, 0, 6, 0);
+            mtwkSetTimeRelated(entry->motionWork, 1, 5, entry->currentMotionId);
+            MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+            if (scenGetCharaName(control->scenarioTask, entry->node) == SHEN_NAME4('R', 'E', 'N', '_'))
+                mtwkSetTimeRelated(entry->motionWork, 1, 0, 0xa204);
+            mtwkSetRegionEvalTime(entry->motionWork, static_cast<float>(entry->animationFrame), LowerBody);
+            break;
+        }
+        }
+        break;
+    case 11:
+    case 12:
+        if (!mtwkSetExtraFlag(entry->motionWork, 0x3a, 1)) {
+            if (static_cast<std::int8_t>(entry->specialMotionPhase) == 12)
+                ResumeNpcScheduleMotion(entry);
+            entry->liveState = entry->previousLiveState;
+            entry->specialMotionPhase = 0;
+            entry->flags &= ~0x10U;
+            entry->flags &= ~0x4000U;
+            return 0;
+        }
+        break;
+    }
+    return 1;
+}
+#endif
 
 #endif
 

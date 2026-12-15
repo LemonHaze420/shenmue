@@ -642,7 +642,7 @@ std::int32_t GetNpcRunCapability(Character *character);
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 // @verified - d
 void SetNpcRouteSceneRotation(NpcRouteStateContextPrefix *context, shen_name name, const Vector3i *rotation) {
@@ -4026,36 +4026,37 @@ bool FindNpcIntersectionInScene(Vector3 &position, std::uint32_t moveFlags) {
             position.y = FindQronIntersectionHeight(&position, floor);
         } else {
             position.y = FLT_MAX;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            moveFlags = 0;
-#endif
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        moveFlags = 0;
+#endif
     } else {
         position.y = TransformClippedPoint(&position) + 1.8f;
         position.y = FindFieldIntersectionHeight(&position);
     }
+    count = moveFlags & 0xffU;
     if (std::abs(FLT_MAX - position.y) < SHENMUE_NPC_EPSILON || std::abs(position.y + FLT_MAX) < SHENMUE_NPC_EPSILON) {
         position.y = height;
         return false;
     }
-    count = moveFlags & 0xffU;
-    if (count > 1)
-        if (count <= 10) {
-            height = position.y;
-            for (index = 1; index < count; ++index) {
-                previous = position.y;
-                ceiling = 10.0f + previous;
-                while (ceiling > position.y) {
-                    position.y += 1.0f;
-                    candidate = FindFieldIntersectionHeight(&position);
-                    if (candidate > previous) {
-                        height = candidate;
-                        break;
-                    }
+    if (count < 2)
+        return true;
+    if (count <= 10) {
+        height = position.y;
+        for (index = 1; index < count; ++index) {
+            previous = position.y;
+            ceiling = 10.0f + previous;
+            while (ceiling > position.y) {
+                position.y += 1.0f;
+                candidate = FindFieldIntersectionHeight(&position);
+                if (candidate > previous) {
+                    height = candidate;
+                    break;
                 }
             }
-            position.y = height;
         }
+        position.y = height;
+    }
     return true;
 }
 
@@ -5804,18 +5805,22 @@ std::int32_t InitializeNpcMovement(shen_name name, NpcRouteSpline *routes, const
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void ResetNpcTransitions() {
-    std::int32_t index;
-    for (index = 0; index < 4; ++index) {
-        npcTransitionRuntimeSlots[index].character = 0;
-        npcTransitionRuntimeSlots[index].motionCursor = 0;
-        npcTransitionRuntimeSlots[index].node = 0;
+    std::int32_t slot;
+    for (slot = 0; slot < 4; ++slot) {
+        npcTransitionRuntimeSlots[slot].character = 0;
+        npcTransitionRuntimeSlots[slot].motionCursor = 0;
+        npcTransitionRuntimeSlots[slot].node = 0;
     }
-    std::int32_t slot = 0;
+    slot = 0;
+    std::int32_t index = 0;
     std::int32_t animationSlot = 0;
-    for (index = 0; npcTransitionEntries[index].area; ++index) {
+    for (; npcTransitionEntries[index].area; ++index) {
         if (g_currentMap == npcTransitionEntries[index].area) {
             npcTransitionRuntimeSlots[slot].character = npcTransitionEntries[index].character;
-            npcTransitionRuntimeSlots[slot].position = npcTransitionEntries[index].position;
+            NpcTransitionRuntimeSlot *runtime = &npcTransitionRuntimeSlots[slot];
+            Vector3 *position = &runtime->position;
+            const NpcTransitionEntry *entry = &npcTransitionEntries[index];
+            *position = entry->position;
             npcTransitionRuntimeSlots[slot].yaw = npcTransitionEntries[index].yaw;
             npcTransitionRuntimeSlots[slot].visibility = npcTransitionEntries[index].visibility;
             npcTransitionRuntimeSlots[slot].motionSequence = npcTransitionEntries[index].motions;
@@ -6261,6 +6266,7 @@ NpcAreaRestriction *GetNpcAreaRestriction(shen_name name, std::uint32_t index) {
 struct NpcRouteSeedData {
     std::uint32_t flags, routeFlags;
     std::uint8_t retained312, retained309, retained30b;
+    std::int8_t phase;
     std::int16_t routeParameter, areaPoint, pendingAreaPoint, arrivalYaw;
     float x, z;
 };
@@ -6270,6 +6276,16 @@ std::int32_t CaptureNpcRouteSeedData(const NpcRouteLiveEntry *entry, std::uint32
     seed->flags = entry->stateContext.flags;
     seed->routeFlags = entry->stateContext.routeFlags;
     seed->retained312 = static_cast<std::uint8_t>(entry->retained312[0]);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if ((&entry->stateContext)->flags & 4U) {
+        if (entry->stateContext.routeType == 2 && (entry->stateContext.routeParameter & 63) > 32)
+            seed->areaPoint = entry->stateContext.nextNode;
+        else
+            seed->areaPoint = entry->stateContext.activeNode;
+    } else
+        seed->areaPoint = entry->stateContext.currentAreaPoint;
+    seed->phase = entry->stateContext.phase;
+#else
     if (entry->stateContext.flags & 4U) {
         if (entry->stateContext.routeType == 2 && static_cast<std::int16_t>(entry->stateContext.routeParameter % 64) > 32)
             seed->areaPoint = entry->stateContext.nextNode;
@@ -6277,6 +6293,7 @@ std::int32_t CaptureNpcRouteSeedData(const NpcRouteLiveEntry *entry, std::uint32
             seed->areaPoint = entry->stateContext.activeNode;
     } else
         seed->areaPoint = entry->stateContext.currentAreaPoint;
+#endif
     seed->pendingAreaPoint = entry->stateContext.pendingAreaPoint;
     seed->x = entry->stateContext.localPosition.x;
     seed->z = entry->stateContext.localPosition.z;
@@ -6291,6 +6308,7 @@ std::int32_t CaptureNpcRouteSeedData(const NpcRouteLiveEntry *entry, std::uint32
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t RestoreNpcRouteSeedData(NpcRouteLiveEntry *entry, const std::uint32_t *data) {
     const std::int32_t yaw = entry->rotation.y;
@@ -6403,6 +6421,133 @@ std::int32_t RestoreNpcRouteSeedData(NpcRouteLiveEntry *entry, const std::uint32
     entry->rotation.y = yaw;
     return 1;
 }
+#else
+std::int32_t RestoreNpcRouteSeedData(NpcRouteLiveEntry *entry, const std::uint32_t *data) {
+    std::int32_t yaw;
+    std::int32_t result = 1;
+    yaw = entry->rotation.y;
+    Vector3 saved;
+    saved.x = reinterpret_cast<const float *>(data)[5];
+    saved.z = reinterpret_cast<const float *>(data)[6];
+    saved.y = 0.0f;
+    entry->worldPosition = saved;
+    entry->localPosition = entry->worldPosition;
+    entry->localPosition.x -= npcRouteOrigin.x;
+    entry->localPosition.z -= npcRouteOrigin.z;
+    entry->stateContext.scenePosition = entry->localPosition;
+    entry->stateContext.localPosition = entry->worldPosition;
+    entry->stateContext.moveFlags = entry->packedMoveFlags;
+    if (data[0] & 0x100U) {
+        if (data[0] & 0x4000U) {
+            entry->rotation.y = reinterpret_cast<const std::int16_t *>(data)[9];
+            entry->scheduleProgress = reinterpret_cast<const std::byte *>(data)[9];
+            entry->liveState = reinterpret_cast<const std::byte *>(data)[10];
+        } else {
+            NpcRouteStateContextPrefix &context = entry->stateContext;
+            context.flags |= 1U;
+            entry->stateContext.phase = 7;
+            entry->stateContext.pendingAreaPoint = reinterpret_cast<const std::int16_t *>(data)[8];
+            if (data[0] & 4U) {
+                entry->stateContext.activeNode = reinterpret_cast<const std::int16_t *>(data)[7];
+                context.flags |= 2U;
+            } else
+                entry->stateContext.currentAreaPoint = reinterpret_cast<const std::int16_t *>(data)[7];
+        }
+        if (!RequestNpcSceneRoute(entry->name, GetNpcAreaPointAreaName(reinterpret_cast<const std::int16_t *>(data)[8])))
+            return 0;
+        if (!(data[0] & 8U)) {
+            NpcRouteStateContextPrefix &context = entry->stateContext;
+            context.routeFlags &= ~1U;
+            TickNpcPausedRoute();
+        }
+    } else if (data[0] & 0x8200U) {
+        InitializeNpcAreaMovement(
+            entry->name, &entry->stateContext, reinterpret_cast<const std::int16_t *>(data)[7], reinterpret_cast<const std::int16_t *>(data)[8]);
+        SetNpcLocomotionScale(&entry->stateContext, shen_name(), entry->motionSpeed);
+        NpcRouteStateContextPrefix &context = entry->stateContext;
+        context.flags |= 0x200U;
+        if (data[0] & 0x4000U) {
+            context.flags |= 0x4000U;
+            context.routeFlags |= 0x20000U;
+        }
+        entry->retained312[0] = reinterpret_cast<const std::byte *>(data)[8];
+        if (data[0] & 0x8000U) {
+            if (static_cast<std::int8_t>(entry->retained312[0]) < 0)
+                entry->pendingRouteQueryState = 11;
+            else
+                entry->routeQueryState = 11;
+            NpcRouteStateContextPrefix &queried = entry->stateContext;
+            queried.routeFlags |= 1U;
+            queried.flags |= 0x8000U;
+            entry->stateContext.pauseStartTime = (npcCurrentDateTime.hour * 3600 + npcCurrentDateTime.minute * 60) * 2;
+            npcSceneRouteOwner = entry;
+        } else {
+            entry->flags |= 0x10U;
+            UpdateNpcSpecialRouteQueryState(entry);
+            entry->flags &= ~0x10U;
+        }
+    } else {
+        if (data[0] & 4U) {
+            NpcRouteStateContextPrefix &context = entry->stateContext;
+            entry->stateContext.activeNode = reinterpret_cast<const std::int16_t *>(data)[7];
+            context.flags |= 2U;
+        }
+        InitializeNpcAreaMovement(
+            entry->name, &entry->stateContext, reinterpret_cast<const std::int16_t *>(data)[7], reinterpret_cast<const std::int16_t *>(data)[8]);
+        SetNpcLocomotionScale(&entry->stateContext, shen_name(), entry->motionSpeed);
+    }
+    if (data[0] & 0x10U)
+        SetNpcRouteMotionState(&entry->stateContext, shen_name(), 1);
+    if (!(data[1] & 2U)) {
+        NpcRouteStateContextPrefix &context = entry->stateContext;
+        context.routeFlags &= ~2U;
+    }
+    if (!(data[1] & 4U)) {
+        NpcRouteStateContextPrefix &context = entry->stateContext;
+        context.routeFlags &= ~4U;
+    }
+    if (reinterpret_cast<const NpcRouteSeedData *>(data)->phase == 7) {
+        std::int32_t target;
+        (&entry->stateContext)->routeFlags |= 0x400000U;
+        for (;;) {
+            TickNpcRouteStateContext(&entry->stateContext);
+            if (static_cast<std::int8_t>(entry->stateContext.phase) == 7)
+                break;
+            if (((&entry->stateContext)->flags & 1U) && static_cast<std::int8_t>(entry->stateContext.phase) != 4)
+                continue;
+            result = 0;
+            break;
+        }
+        if (data[0] & 4U) {
+            NpcRouteStateContextPrefix temporary = entry->stateContext;
+            target = FindNearestNpcParameter(&temporary, &saved);
+        } else
+            target = reinterpret_cast<const std::int16_t *>(data)[6];
+        for (;;) {
+            TickNpcRouteStateContext(&entry->stateContext);
+            if (entry->stateContext.routeParameter >= target)
+                break;
+            if (((&entry->stateContext)->flags & 1U) && static_cast<std::int8_t>(entry->stateContext.phase) != 4)
+                continue;
+            result = 0;
+            break;
+        }
+        (&entry->stateContext)->routeFlags &= ~0x400000U;
+    } else if (reinterpret_cast<const NpcRouteSeedData *>(data)->phase == 8) {
+        entry->stateContext.moveState = 0;
+        entry->stateContext.phase = 8;
+    }
+    entry->worldPosition = saved;
+    entry->localPosition = entry->worldPosition;
+    entry->localPosition.x -= npcRouteOrigin.x;
+    entry->localPosition.z -= npcRouteOrigin.z;
+    entry->stateContext.scenePosition = entry->localPosition;
+    entry->stateContext.localPosition = entry->worldPosition;
+    entry->stateContext.savedEuler.y = yaw;
+    entry->rotation.y = yaw;
+    return result;
+}
+#endif
 
 #endif
 
