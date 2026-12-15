@@ -7999,7 +7999,8 @@ _SOND_BeginBankRelease__Q27shenmue2s2l = 0x8c1e9dc0; // type:func size:0xc0
 _SOND_GetEmptyBank__Q27shenmue2s2v = 0x8c1e9e80; // type:func size:0x40
 _nlsndExecuteAicaCommand__Q27shenmue2s2UlUll = 0x8c1e9ec0; // type:func size:0x2c0
 _nlsndExecuteAicaCommand2Ch__Q27shenmue2s2UlUlUll = 0x8c1ea180; // type:func size:0x260
-_nlsndExecuteEnvironmentAicaCommand__Q27shenmue2s2UlUll = 0x8c1ea3e0; // type:func size:0x380
+_nlsndExecuteEnvironmentAicaCommand__Q27shenmue2s2UlUll = 0x8c1ea3e0; // type:func size:0x220
+_nlsndExecuteMasterAicaCommand__Q27shenmue2s2UlUll = 0x8c1ea600; // type:func size:0x160
 _ExecuteCdAicaCommand__Q27shenmue2s2UlUl = 0x8c1ea760; // type:func size:0xc0
 _SOND_ExecuteRawAicaCommand__Q27shenmue2s2Ul = 0x8c1ea820; // type:func size:0x80
 _SOND_IssueRawAicaCommand__Q27shenmue2s2Ul = 0x8c1ea8a0; // type:func size:0xe0
@@ -8825,7 +8826,7 @@ _ModifyLowerLipArch__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s2
 _ModifyUpperLipRetract__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21c420; // type:func size:0x80
 _ModifyLowerLipRetract__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21c4a0; // type:func size:0x80
 _ModifyUpperLipTension__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21c520; // type:func size:0xa0
-FUN_8c21c5c0 = 0x8c21c5c0; // type:func size:0xc0
+_ModifyLowerLipTension__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21c5c0; // type:func size:0xc0
 _ModifyUpperLipCorner__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21c680; // type:func size:0xa0
 _ModifyLowerLipCorner__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21c720; // type:func size:0xa0
 _ModifyUpperLipTip__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21c7c0; // type:func size:0xa0
@@ -8836,7 +8837,7 @@ _ModifyUpperPositiveCorner__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37she
 _ModifyLowerPositiveCorner__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21ca00; // type:func size:0x40
 _ModifyUpperLipArchWeighted__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21ca40; // type:func size:0x60
 _ModifyLowerLipArchWeighted__Q27shenmue2s2RCQ37shenmue2s215FacialModelDataRQ37shenmue2s217FacialMorphVertex = 0x8c21caa0; // type:func size:0xa0
-FUN_8c21cb40 = 0x8c21cb40; // type:func size:0x300
+_SelectMouthModifiers__Q27shenmue2s2RCQ37shenmue2s215FacialModelData = 0x8c21cb40; // type:func size:0x300
 _PrepareUpperFace__Q27shenmue2s2RQ37shenmue2s215FacialModelDatallf = 0x8c21ce40; // type:func size:0x6c0
 _PrepareLowerFace__Q27shenmue2s2RQ37shenmue2s215FacialModelDatallf = 0x8c21d500; // type:func size:0x1c0
 _PrepareFacialExpression__Q27shenmue2s2RQ37shenmue2s215FacialModelDatallf = 0x8c21d6c0; // type:func size:0x40

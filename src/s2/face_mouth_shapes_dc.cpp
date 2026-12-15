@@ -6,7 +6,9 @@
 
 namespace shenmue { namespace s2 {
 
-FacialShapeModifier mouthModifiers[3]= {};
+FacialShapeModifier mouthModifierUpper = 0;
+FacialShapeModifier mouthModifierLower = 0;
+FacialShapeModifier mouthModifierInner = 0;
 
 // @verified - d
 void ModifyUpperAsymmetricLip(const FacialModelData &data, FacialMorphVertex &v) {
@@ -337,7 +339,8 @@ void ModifyLowerLipTension(const FacialModelData &data, FacialMorphVertex &v) {
     lift *= data.shapeCoefficients[9];
     lift *= data.expressionScale;
     lift *= data.shapeCoefficients[12];
-    v.target.x -= weight * 0.002f + retreat * 0.001f;
+    float shift = weight * 0.002f;
+    v.target.x -= shift + retreat * 0.001f;
     const float spread = weight * 0.0042f;
     if (v.neutral.y > 0.0f)
         v.target.y += spread;
@@ -484,81 +487,81 @@ void ModifyUpperLipArchWeighted(const FacialModelData &data, FacialMorphVertex &
 
 // @verified - d
 void SelectMouthModifiers(const FacialModelData &data) {
-    mouthModifiers[0] = 0;
-    mouthModifiers[1] = 0;
-    mouthModifiers[2] = 0;
+    mouthModifierUpper = 0;
+    mouthModifierLower = 0;
+    mouthModifierInner = 0;
     switch (data.expression) {
     case 1:
-        mouthModifiers[0] = ModifyUpperLipTip;
-        mouthModifiers[1] = ModifyLowerLipTip;
+        mouthModifierUpper = ModifyUpperLipTip;
+        mouthModifierLower = ModifyLowerLipTip;
         break;
+    case 3:
+        mouthModifierUpper = ModifyUpperSmile;
+        mouthModifierLower = ModifyLowerSmile;
+        break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 21:
+        mouthModifierUpper = ModifyUpperHalfSmile;
+        mouthModifierLower = ModifyLowerHalfSmile;
+        break;
+#endif
     case 2:
     case 5:
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     case 22:
 #endif
-        mouthModifiers[0] = ModifyUpperPinchedLip;
-        mouthModifiers[1] = ModifyLowerPinchedLip;
-        break;
-    case 3:
-        mouthModifiers[0] = ModifyUpperSmile;
-        mouthModifiers[1] = ModifyLowerSmile;
+        mouthModifierUpper = ModifyUpperPinchedLip;
+        mouthModifierLower = ModifyLowerPinchedLip;
         break;
     case 6:
-        mouthModifiers[0] = ModifyUpperAsymmetricLip;
-        mouthModifiers[1] = ModifyLowerAsymmetricLip;
+        mouthModifierUpper = ModifyUpperAsymmetricLip;
+        mouthModifierLower = ModifyLowerAsymmetricLip;
         break;
     case 9:
-        mouthModifiers[1] = ModifyLowerLipDrop;
+        mouthModifierLower = ModifyLowerLipDrop;
         break;
     case 10:
-        mouthModifiers[0] = ModifyUpperLipCurl;
-        mouthModifiers[1] = ModifyLowerLipCurl;
-        mouthModifiers[2] = ModifyInnerLipSpread;
+        mouthModifierUpper = ModifyUpperLipCurl;
+        mouthModifierLower = ModifyLowerLipCurl;
+        mouthModifierInner = ModifyInnerLipSpread;
         break;
     case 11:
     case 14:
-        mouthModifiers[0] = ModifyUpperLipArch;
-        mouthModifiers[1] = ModifyLowerLipArch;
+        mouthModifierUpper = ModifyUpperLipArch;
+        mouthModifierLower = ModifyLowerLipArch;
         break;
     case 12:
-        mouthModifiers[0] = ModifyUpperLipRetract;
-        mouthModifiers[1] = ModifyLowerLipRetract;
+        mouthModifierUpper = ModifyUpperLipRetract;
+        mouthModifierLower = ModifyLowerLipRetract;
         break;
     case 13:
-        mouthModifiers[0] = ModifyUpperLipTension;
-        mouthModifiers[1] = ModifyLowerLipTension;
+        mouthModifierUpper = ModifyUpperLipTension;
+        mouthModifierLower = ModifyLowerLipTension;
         break;
     case 15:
-        mouthModifiers[0] = ModifyUpperRaisedLip;
-        mouthModifiers[1] = ModifyLowerRaisedLip;
+        mouthModifierUpper = ModifyUpperRaisedLip;
+        mouthModifierLower = ModifyLowerRaisedLip;
         break;
     case 16:
-        mouthModifiers[0] = ModifyUpperNegativeCorner;
-        mouthModifiers[1] = ModifyLowerNegativeCorner;
+        mouthModifierUpper = ModifyUpperNegativeCorner;
+        mouthModifierLower = ModifyLowerNegativeCorner;
         break;
     case 17:
-        mouthModifiers[0] = ModifyUpperPositiveCorner;
-        mouthModifiers[1] = ModifyLowerPositiveCorner;
+        mouthModifierUpper = ModifyUpperPositiveCorner;
+        mouthModifierLower = ModifyLowerPositiveCorner;
         break;
     case 18:
-        mouthModifiers[0] = ModifyUpperLipCorner;
-        mouthModifiers[1] = ModifyLowerLipCorner;
+        mouthModifierUpper = ModifyUpperLipCorner;
+        mouthModifierLower = ModifyLowerLipCorner;
         break;
     case 19:
-        mouthModifiers[0] = ModifyUpperWideSmile;
-        mouthModifiers[1] = ModifyLowerWideSmile;
+        mouthModifierUpper = ModifyUpperWideSmile;
+        mouthModifierLower = ModifyLowerWideSmile;
         break;
     case 20:
-        mouthModifiers[0] = ModifyUpperLipArchWeighted;
-        mouthModifiers[1] = ModifyLowerLipArchWeighted;
+        mouthModifierUpper = ModifyUpperLipArchWeighted;
+        mouthModifierLower = ModifyLowerLipArchWeighted;
         break;
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    case 21:
-        mouthModifiers[0] = ModifyUpperHalfSmile;
-        mouthModifiers[1] = ModifyLowerHalfSmile;
-        break;
-#endif
     }
 }
 
@@ -573,8 +576,8 @@ void PrepareMouthClosed(FacialModelData &face, std::int32_t duration) {
         vertex->target.x = vertex->neutral.x;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z;
-        if (mouthModifiers[0])
-            mouthModifiers[0](face, *vertex);
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -584,8 +587,8 @@ void PrepareMouthClosed(FacialModelData &face, std::int32_t duration) {
         vertex->target.x = vertex->neutral.x;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z;
-        if (*(mouthModifiers + 1))
-            (*(mouthModifiers + 1))(face, *vertex);
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -595,8 +598,8 @@ void PrepareMouthClosed(FacialModelData &face, std::int32_t duration) {
         vertex->target.x = vertex->neutral.x;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z;
-        if (*(mouthModifiers + 2))
-            (*(mouthModifiers + 2))(face, *vertex);
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -624,8 +627,8 @@ void PrepareMouthA(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x;
         vertex->target.y = vertex->neutral.y * width;
         vertex->target.z = vertex->neutral.z - (0.9f - vertex->weight0) * first;
-        if (mouthModifiers[0])
-            mouthModifiers[0](face, *vertex);
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -637,8 +640,8 @@ void PrepareMouthA(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x - first;
         vertex->target.y = vertex->neutral.y * width;
         vertex->target.z = vertex->neutral.z - second * vertex->weight1;
-        if (*(mouthModifiers + 1))
-            (*(mouthModifiers + 1))(face, *vertex);
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -651,8 +654,8 @@ void PrepareMouthA(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x - (vertex->weight0 + vertex->weight1) * second;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z - (vertex->weight0 + vertex->weight1) * first;
-        if (*(mouthModifiers + 2))
-            (*(mouthModifiers + 2))(face, *vertex);
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -688,8 +691,8 @@ void PrepareMouthI(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x - offset * 4.0f;
         vertex->target.y = vertex->neutral.y * width;
         vertex->target.z = vertex->neutral.z + first * vertex->weight0;
-        if (mouthModifiers[0])
-            mouthModifiers[0](face, *vertex);
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -706,8 +709,8 @@ void PrepareMouthI(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x - offset * 4.0f;
         vertex->target.y = vertex->neutral.y * width;
         vertex->target.z = vertex->neutral.z - first * vertex->weight1;
-        if (*(mouthModifiers + 1))
-            (*(mouthModifiers + 1))(face, *vertex);
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -754,8 +757,8 @@ void PrepareMouthU(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = advance * vertex->weight0 + vertex->neutral.x;
         vertex->target.y = vertex->neutral.y * width;
         vertex->target.z = vertex->neutral.z + elevation * vertex->weight0 - offset;
-        if (mouthModifiers[0])
-            mouthModifiers[0](face, *vertex);
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -771,8 +774,8 @@ void PrepareMouthU(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = advance * vertex->weight1 + vertex->neutral.x;
         vertex->target.y = vertex->neutral.y * width;
         vertex->target.z = vertex->neutral.z - offset;
-        if (*(mouthModifiers + 1))
-            (*(mouthModifiers + 1))(face, *vertex);
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -818,8 +821,8 @@ void PrepareMouthE(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x - offset;
         vertex->target.y = vertex->neutral.y * width;
         vertex->target.z = vertex->neutral.z + first * vertex->weight0;
-        if (mouthModifiers[0])
-            mouthModifiers[0](face, *vertex);
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -837,8 +840,8 @@ void PrepareMouthE(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x - offset;
         vertex->target.y = vertex->neutral.y * width;
         vertex->target.z = vertex->neutral.z - first * vertex->weight1;
-        if (*(mouthModifiers + 1))
-            (*(mouthModifiers + 1))(face, *vertex);
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -850,8 +853,8 @@ void PrepareMouthE(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x - (vertex->weight0 + vertex->weight1) * retreat;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z - (vertex->weight0 + vertex->weight1) * first;
-        if (*(mouthModifiers + 2))
-            (*(mouthModifiers + 2))(face, *vertex);
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -923,8 +926,8 @@ void PrepareMouthO(FacialModelData &face, std::int32_t duration, float scale) {
         vertex->target.x = vertex->neutral.x - (vertex->weight0 + vertex->weight1) * advance;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z - (vertex->weight0 + vertex->weight1) * first;
-        if (*(mouthModifiers + 2))
-            (*(mouthModifiers + 2))(face, *vertex);
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -950,8 +953,8 @@ void PrepareMouthLeadIn(FacialModelData &face, std::int32_t duration, float scal
         vertex->target.x = vertex->neutral.x;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z;
-        if (mouthModifiers[0])
-            mouthModifiers[0](face, *vertex);
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -962,8 +965,8 @@ void PrepareMouthLeadIn(FacialModelData &face, std::int32_t duration, float scal
         vertex->target.x = vertex->neutral.x;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z - first * vertex->weight1;
-        if (*(mouthModifiers + 1))
-            (*(mouthModifiers + 1))(face, *vertex);
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }
@@ -975,8 +978,8 @@ void PrepareMouthLeadIn(FacialModelData &face, std::int32_t duration, float scal
         vertex->target.x = vertex->neutral.x - half * vertex->weight0;
         vertex->target.y = vertex->neutral.y;
         vertex->target.z = vertex->neutral.z - first * vertex->weight0;
-        if (*(mouthModifiers + 2))
-            (*(mouthModifiers + 2))(face, *vertex);
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
         *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
         SnapshotFacialTarget(*vertex, static_cast<float>(duration));
     }

@@ -136,7 +136,9 @@ void SetLowerFacialExpression(Character *character, std::int32_t expression, std
 void SetHighModelAndFaceFlagsForChara(Character *character, std::int32_t expression, std::int32_t transitionFrames, float scale);
 void SetFacialMouthExpression(Character *character, std::int32_t expression, std::int32_t transitionFrames, float scale);
 typedef void (*FacialShapeModifier)(const FacialModelData &, FacialMorphVertex &);
-extern FacialShapeModifier mouthModifiers[3];
+extern FacialShapeModifier mouthModifierUpper;
+extern FacialShapeModifier mouthModifierLower;
+extern FacialShapeModifier mouthModifierInner;
 void SelectMouthModifiers(const FacialModelData &face);
 typedef std::int32_t FacialMouthExpression;
 enum {

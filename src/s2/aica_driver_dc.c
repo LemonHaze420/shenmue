@@ -736,10 +736,10 @@ long nlsndExecuteEnvironmentAicaCommand(unsigned long bank, long command, long v
     register long result;
     switch (command) {
     case 0xa5:
-        packed = ((bank & 15) << 8) + (((volume & 0x7f00) << 8) + 0x70a5);
+        packed = ((bank & 15) << 8) + 0x70a5 + ((volume & 0x7f00) << 8);
         if ((result = SOND_ExecuteRawAicaCommand(packed)) != 0)
             return result;
-        packed = ((bank & 15) << 8) + (((volume & 127) << 16) + 0xa5);
+        packed = ((bank & 15) << 8) + 0xa5 + ((volume & 127) << 16);
         break;
     case 0x10a5:
         packed += (volume & 127) << 16;
@@ -756,6 +756,28 @@ long nlsndExecuteEnvironmentAicaCommand(unsigned long bank, long command, long v
         break;
     case 0xa6:
         packed += ((volume & 127) << 16) + ((volume & 0x80) << 5);
+        break;
+    default:
+        return -2;
+    }
+    return SOND_ExecuteRawAicaCommand(packed);
+}
+
+long nlsndExecuteMasterAicaCommand(unsigned long bank, long command, long volume) {
+    register unsigned long packed = command + ((bank & 15) << 8);
+    register long result;
+    switch (command) {
+    case 0xa4:
+        packed = ((volume & 0x7f00) << 8) + 0x70a4;
+        if ((result = SOND_ExecuteRawAicaCommand(packed)) != 0)
+            return result;
+        packed = ((volume & 127) << 16) + 0xa4;
+        break;
+    case 0x10a4:
+        packed += (volume & 15) << 16;
+        break;
+    case 0x20a4:
+        packed += ((volume + 64) & 127) << 16;
         break;
     default:
         return -2;
@@ -931,8 +953,7 @@ long SOND_ConfigureStreamSlots(short mono, short stereo, short mode) {
         if ((g_aicaStreamBufferBytes = ((long)(available - channels * 64) / channels) & 0x7fffffe0) > 0x4000)
             g_aicaStreamBufferBytes = 0x4000;
         span = g_aicaStreamBufferBytes + 64;
-        reserved = ReadAicaWord(g_aicaMemoryTable);
-        if (reserved & 31)
+        if ((reserved = ReadAicaWord(g_aicaMemoryTable)) & 31)
             reserved = (reserved & ~31) + 32;
         position = g_aicaRamSize - reserved - span;
         hardware = 0xa0800100;

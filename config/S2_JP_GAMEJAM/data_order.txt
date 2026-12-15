@@ -2236,7 +2236,9 @@ bss	.data._Q27shenmue2s2.mazeModelFilename
 bss	.data._Q27shenmue2s2.moneyIconSavedHelpPresent
 bss	.data._Q27shenmue2s2.moneyIconSavedHelpSelected
 bss	.data._Q27shenmue2s2.moneyIconSavedHelpVisible
-bss	.data._Q27shenmue2s2.mouthModifiers
+bss	.data._Q27shenmue2s2.mouthModifierUpper
+bss	.data._Q27shenmue2s2.mouthModifierLower
+bss	.data._Q27shenmue2s2.mouthModifierInner
 bss	.data._Q27shenmue2s2.naviFloorTextures
 bss	.data._Q27shenmue2s2.naviOverlayPacket
 bss	.data._Q27shenmue2s2.naviPackets

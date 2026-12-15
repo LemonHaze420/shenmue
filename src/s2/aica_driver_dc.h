@@ -80,6 +80,7 @@ long nlsndExecuteAicaCommand2Ch(unsigned long bank, unsigned long channel, unsig
     __asm__("_nlsndExecuteAicaCommand2Ch__Q27shenmue2s2UlUlUll");
 long nlsndExecuteEnvironmentAicaCommand(unsigned long bank, long command, long volume)
     __asm__("_nlsndExecuteEnvironmentAicaCommand__Q27shenmue2s2UlUll");
+long nlsndExecuteMasterAicaCommand(unsigned long bank, long command, long volume) __asm__("_nlsndExecuteMasterAicaCommand__Q27shenmue2s2UlUll");
 long ExecuteCdAicaCommand(unsigned long command, unsigned long volume) __asm__("_ExecuteCdAicaCommand__Q27shenmue2s2UlUl");
 long SOND_ExecuteRawAicaCommand(unsigned long command) __asm__("_SOND_ExecuteRawAicaCommand__Q27shenmue2s2Ul");
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
