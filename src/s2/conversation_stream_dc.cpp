@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstring>
 extern "C" void ADXT_DestroyAll();
+extern "C" void ADXT_ConfigVsyncSvr(long enabled);
 extern "C" void ADXF_CloseAll();
 extern "C" long ADXF_LoadPartitionNw(long ptid, const char *fname, void *dir, void *ptinfo);
 extern "C" long ADXF_GetPtStat(long ptid);
@@ -59,10 +60,13 @@ std::int32_t g_audioPartitionCount = 0;
 std::int32_t g_streamingAudioInitialized = 0;
 #endif
 
+// @verified - d
 void InitializeStreamingAudio() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SOND_ConfigureStreamSlots(1, 1, 0);
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    dc::sdk::BindAudioStreams();
+#else
+    SOND_ConfigureStreamSlots(2, 0, 0);
+    ADXT_ConfigVsyncSvr(0);
 #endif
     ADXT_Init();
     ADXF_Init();

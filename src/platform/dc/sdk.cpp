@@ -274,6 +274,9 @@ Vector4 g_ambientLight = {};
 std::int32_t g_suspendedLightEnabled[kLightCount];
 Vector4 g_suspendedLightColours[kLightCount];
 const Vector4 kSuspendedLightColour = {};
+const Vector3 kLightViewDirection = {0.0f, 0.0f, 1.0f};
+Vector3 g_lightViewDirection;
+std::int32_t g_lightSpecularEnabled;
 #endif
 #if !SHENMUE_IS_S2
 float g_modelScale;
@@ -728,6 +731,7 @@ void CommitLightState() {
     TransformLightState();
 }
 
+#if !SHENMUE_IS_S2
 void TransformLightState() {
     if (static_cast<std::int32_t>(g_lightProcessingEnabled) <= 0) {
         Vector3 direction = {u32AsFloat(g_lightRecords[0][0x40 / 4]), u32AsFloat(g_lightRecords[0][0x44 / 4]), u32AsFloat(g_lightRecords[0][0x48 / 4])};
@@ -755,6 +759,7 @@ void TransformLightState() {
         g_modelLightingMode = Multiple;
     }
 }
+#endif
 
 void SnapshotVertexBufferPointers() {
     for (std::size_t list = 0; list < kVertexListCount; ++list)
@@ -799,6 +804,13 @@ void TransformLightRecords() {
         }
     }
     s2::PopCurrentMatrix(1);
+}
+
+void TransformSingleLightRecord() {
+    Matrix4x4::AffineProjectionSwap();
+    Matrix4x4::Transform(*reinterpret_cast<const Vector3 *>(g_lightRecords[0] + 0x68 / 4), *reinterpret_cast<Vector3 *>(g_lightRecords[0] + 0x80 / 4));
+    Matrix4x4::Transform(kLightViewDirection, g_lightViewDirection);
+    Matrix4x4::AffineProjectionSwap();
 }
 #endif
 

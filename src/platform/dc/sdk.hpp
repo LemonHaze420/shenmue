@@ -180,7 +180,10 @@ struct GraphicsState {
     std::uint8_t unknown00[4];
     std::int16_t paletteSlotCount;
     std::int16_t workspaceDepth;
-    std::uint8_t unknown08[0x10];
+    std::uint8_t unknown08[4];
+    std::uint32_t lightingMode;
+    void (*lightShader)();
+    void (*lightTransform)();
     s2::PaletteSlot *paletteSlots;
     float nearClip;
     float farClip;
@@ -220,6 +223,9 @@ extern Vector4 g_ambientLight;
 extern std::int32_t g_suspendedLightEnabled[kLightCount];
 extern Vector4 g_suspendedLightColours[kLightCount];
 extern const Vector4 kSuspendedLightColour;
+extern const Vector3 kLightViewDirection;
+extern Vector3 g_lightViewDirection;
+extern std::int32_t g_lightSpecularEnabled;
 #endif
 #if !SHENMUE_IS_S2
 extern float g_modelScale;
@@ -306,6 +312,7 @@ void SetLightAngle(std::uint32_t index, std::int32_t angle);
 #if SHENMUE_IS_S2
 void SetLightAngleSinCos(std::uint32_t index, float sine, float cosine);
 void TransformLightRecords();
+void TransformSingleLightRecord();
 #endif
 void CommitLightState();
 void TransformLightState();

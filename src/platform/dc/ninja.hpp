@@ -47,7 +47,6 @@ Sint32 njReleaseTexture(NJS_TEXLIST *textures);
 Sint32 njReleaseTextureNumG(Uint32 texture);
 Sint32 njReLoadTextureNumG(Uint32 texture, void *pixels, Uint32 attributes, Uint32 lod);
 void njSetPaletteMode(Uint32 mode);
-void njSetPaletteData(Sint32 offset, Sint32 count, void *data);
 int kmProcessVertexRenderState(KMVERTEXCONTEXT *context);
 int kmSetVertexRenderState(KMVERTEXCONTEXT *context);
 int kmUseAnotherModifier(Uint32 enabled);

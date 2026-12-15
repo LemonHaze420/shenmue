@@ -68,7 +68,7 @@ _shenmue_dc_mt7_multiply_work_matrix:
     .size _shenmue_dc_mt7_multiply_work_matrix,.-_shenmue_dc_mt7_multiply_work_matrix
 
     .section .text.shenmue_dc_mt7_load_raster_matrix,"ax"
-    .balign 4
+    .align 1
     .global _shenmue_dc_mt7_load_raster_matrix
     .type _shenmue_dc_mt7_load_raster_matrix,@function
 // @verified - d

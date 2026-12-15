@@ -75,6 +75,12 @@ extern "C" void _free_r(_reent *, void *pointer) {
     syFree(pointer);
 }
 
+#if SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+namespace shenmue { namespace dc { namespace sdk {
+void BindAudioStreams();
+} } } // namespace shenmue::dc::sdk
+#endif
+
 extern "C" void shenmue_dc_runtime_initialize() {
     syHwInit();
     syMallocInit(g_crtHeapBegin, static_cast<std::uint32_t>(g_crtHeapEnd - g_crtHeapBegin));
@@ -92,6 +98,9 @@ extern "C" void shenmue_dc_runtime_initialize() {
 #endif
             initializer();
     }
+#if SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    shenmue::dc::sdk::BindAudioStreams();
+#endif
 #if SHENMUE_IS_S2
     syIntEnableInt(0);
 #endif

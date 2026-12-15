@@ -117,7 +117,7 @@ def main():
                     skip = False
                     continue
                 if item == "-o":
-                    linked.extend(["-o", str(destination), str(output / "ref.o"), str(output / "palette.o")])
+                    linked.extend(["-o", str(destination), str(output / "ref.o")])
                     skip = True
                     continue
                 if item.startswith("-Wl,") and ",-T," in item:
@@ -129,8 +129,6 @@ def main():
             tool("link_sections", build, config_dir / "symbols.txt", output / "reference.bin", output / "placement.tsv", output, pass1=first)
             run([args.binutils_prefix + "as", "--little", "-o", str(output / "ref.o"), str(output / "ref.S")], build, env, output / "assemble.log")
             link(first)
-        run([args.binutils_prefix + "as", "--little", "-o", str(output / "palette.o"), str(config_dir / "placed/palette.S")],
-            build, env, output / "palette.log")
         for name in ("survivors.tsv", "extra_overflow.tsv"):
             (output / name).unlink(missing_ok=True)
         place_link(True)
@@ -145,12 +143,7 @@ def main():
                 before_extra = (output / "extra_overflow.tsv").read_bytes() if (output / "extra_overflow.tsv").exists() else b""
                 tool("runtime_sections", output / "shenmue2_dc.map", output / "extra_more.tsv")
                 merge_rows(output / "extra_overflow.tsv", output / "extra_more.tsv")
-                extra = output / "extra_overflow.tsv"
-                row = f".text.boot_shim_njSetPaletteData\t{output}/palette.o\t10\ttext\n"
-                if row not in extra.read_text():
-                    with extra.open("a") as stream:
-                        stream.write(row)
-                if extra.read_bytes() == before_extra:
+                if (output / "extra_overflow.tsv").read_bytes() == before_extra:
                     break
                 place_link()
             tool("overflow_sections", output / "shenmue2_dc.map", output / "surv_more.tsv")
