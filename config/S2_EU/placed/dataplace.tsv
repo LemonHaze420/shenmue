@@ -128,3 +128,12 @@
 .data._Q27shenmue2s2.g_sequentialTextureStatus	8c30c71c
 .data._Q27shenmue2s2.g_boundTextureCacheSurface	8c310904
 .data._Q37shenmue2dc3sdk.g_paletteShadow	8c261980
+.data.g_aicaDmaTransferMode	8c2c2168
+.data.g_aicaDmaState	8c2c216c
+.data.g_aicaDmaWork	8c2c21f8
+.data.g_aicaDmaQueue	8c2c22f8
+.data.g_aicaDmaQueueWrite	8c2c2338
+.data.g_aicaDmaQueueRead	8c2c233c
+.data.g_aicaDmaHandle	8c2c2340
+.rodata.g_aicaStreamDefaultConfiguration	8c238418
+.data.g_aicaStreamCommandResult	8c3118f4

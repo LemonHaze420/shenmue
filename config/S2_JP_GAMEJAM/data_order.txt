@@ -1926,8 +1926,8 @@ bss	.data._Q27shenmue2s2.flagWindMinimumY
 bss	.data._Q27shenmue2s2.flagWindMinimumZ
 bss	.data._Q27shenmue2s2.flagWorkSortMode
 bss	.data._Q27shenmue2s2.fullMapEntries
-bss	.data._Q27shenmue2s2.g_aicaDmaTransferMode
-bss	.data._Q27shenmue2s2.g_aicaDmaWork
+bss	.data.g_aicaDmaTransferMode
+bss	.data.g_aicaDmaWork
 bss	.data.g_aicaStreamBufferBytes
 bss	.data._Q27shenmue2s2.g_alternateAreaJumpSchedule
 bss	.data._Q27shenmue2s2.g_areaJumpPersistentAuthorId
@@ -2336,11 +2336,11 @@ bss	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakReadSize.pakEntryIndex
 bss	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakReadSize.pakEntryName
 bss	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakReadSize.pakEntryType
 bss	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakReadSize.pakFilename
-bss	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_aicaDmaWork.g_aicaDmaHandle
-bss	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_aicaDmaWork.g_aicaDmaQueue
-bss	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_aicaDmaWork.g_aicaDmaQueueRead
-bss	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_aicaDmaWork.g_aicaDmaQueueWrite
-bss	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_aicaDmaWork.g_aicaDmaState
+bss	.data.g_aicaDmaHandle
+bss	.data.g_aicaDmaQueue
+bss	.data.g_aicaDmaQueueRead
+bss	.data.g_aicaDmaQueueWrite
+bss	.data.g_aicaDmaState
 bss	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.SUBTITLE_STACK_Y.floorTitleCursor
 bss	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.initialAreaTable
 bss	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomGeneration

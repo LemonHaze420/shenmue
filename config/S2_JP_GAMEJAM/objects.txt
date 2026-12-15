@@ -264,6 +264,7 @@ src/s2/modifier_vertices_dc.cpp
 src/platform/dc/mt7_draw.cpp
 src/platform/dc/mt7_projection.cpp
 src/s2/aica_driver_dc.c
+src/s2/aica_stream_dc.c
 lib/libshinobi.a/gdfshn_.obj.elf
 lib/libshinobi.a/gdfsif_.obj.elf
 lib/libshinobi.a/pdmain_.obj.elf
@@ -336,10 +337,8 @@ src/s2/model_image_animation_dc.cpp
 src/s2/face_data_dc.cpp
 src/s2/shadow_range.cpp
 src/s2/scene_assets_dc.cpp
-src/s2/aica_dma_dc.cpp
 src/s2/legacy_sprite_slot.cpp
 src/platform/dc/audio.cpp
-src/platform/dc/aica_stream.cpp
 src/platform/dc/runtime_arithmetic.cpp
 src/platform/dc/cache.cpp
 src/platform/dc/matrix.S
