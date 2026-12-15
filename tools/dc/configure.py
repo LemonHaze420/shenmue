@@ -116,11 +116,18 @@ def main():
                 raise ValueError(f"Unknown source object: {name}")
             filename = str(path) if name == "external/syscalls" else os.path.relpath(path, build)
             objects.append((name, filename, keep))
-        function_before, function_sections = None, []
+        function_before, function_blocks = None, {}
         if config.get("function_order"):
             lines = [line for line in (config_dir / config["function_order"]).read_text().splitlines() if line]
             if lines and lines[0].startswith("before "):
-                function_before, function_sections = lines[0][len("before "):], lines[1:]
+                for line in lines:
+                    if line.startswith("before "):
+                        function_before = line[len("before "):]
+                        if function_before in function_blocks:
+                            raise ValueError(f"Duplicate function order anchor: {function_before}")
+                        function_blocks[function_before] = []
+                    else:
+                        function_blocks[function_before].append(line)
         data_sections = {}
         object_paths = {name: path for name, path, _ in objects}
         if config.get("data_order"):
@@ -163,6 +170,7 @@ def main():
             ordered = sorted(objects, key=lambda obj: ranks.get(obj[0], len(ranks))) if name == "ctors" else objects
             # globals placed in .bss by data_order must not be claimed by an object's .data wildcard first
             bss_patterns = [section for section, _ in data_sections.get("bss", []) if section.startswith(".data.")]
+            fn_index = 0
             for number, (object_name, path, keep) in enumerate(ordered):
                 if name == "data" and bss_patterns and object_name.startswith("src/"):
                     names = elf_section_names(build / path)
@@ -172,10 +180,11 @@ def main():
                                                  "linker_section_order": "." + name, "keep": keep})
                     continue
                 # GameJam function order: each mapped function's section, from whichever object holds it
-                if name == "text" and object_name == function_before:
-                    for fn_index, section in enumerate(function_sections):
+                if name == "text" and object_name in function_blocks:
+                    for section in function_blocks[object_name]:
                         group["subsegments"].append({"start": "auto", "type": "object", "name": f"text_fn_{fn_index}", "object": "*",
                                                      "section": section, "linker_section_order": ".text", "keep": True})
+                        fn_index += 1
                 # GameJam data order: each paired global's section, grouped by our output section
                 if name in data_sections and object_name == function_before:
                     for data_index, (section, owner) in enumerate(data_sections[name]):
