@@ -154,6 +154,7 @@ src/s2/npc_package_simulation.cpp
 src/s2/npc_package_routes.cpp
 src/s2/npc_package_transition.cpp
 src/s2/npc_area_route.cpp
+src/s2/npc_obstruction_dc.c
 src/s2/map_clip_dc.cpp
 src/s2/object_draw_dc.cpp
 src/s2/map_draw_dc.cpp

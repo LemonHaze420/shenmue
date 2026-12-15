@@ -1779,6 +1779,26 @@ std::int32_t AdjustedNpcStreamTarget() {
         target = npcPoolMinimum;
     return target;
 }
+
+std::int32_t CanRevealNpcStream(NpcRouteLiveEntry *entry) {
+    if (CalculatePlanarDistanceBetweenPoints(&npcPlayerCenter, &entry->streamCenter) < npcPlayerRadius + entry->streamRadius)
+        return 0;
+    if (entry->streamCost == 1)
+        return 1;
+    if (IsInsideNpcNoSpawnRadius(&entry->streamCenter, entry->streamRadius))
+        return 0;
+    std::int32_t cost = npcActiveStreamCost - entry->streamCost;
+    for (NpcRouteLiveEntry *other = npcCrowdHead; other && cost; other = other->next) {
+        if (other == entry || !(other->flags & 7U))
+            continue;
+        cost -= other->streamCost;
+        if (!(other->flags & 0x80000041U) && other->streamCost != 1 && (!(other->flags & 0x8000000U) || !(entry->flags & 0x8000000U)) &&
+            std::fabs(entry->localPosition.y - other->localPosition.y) <= 1.8f &&
+            CalculatePlanarDistanceBetweenPoints(&other->streamCenter, &entry->streamCenter) < other->streamRadius + entry->streamRadius)
+            return 0;
+    }
+    return 1;
+}
 #endif
 
 NpcRouteLiveEntry *GetNpcRouteEntryByIndex(std::int32_t index) {
@@ -4177,6 +4197,7 @@ NpcRouteLiveEntry *FindNpcRouteEntry(shen_name name) SHENMUE_NPC_NOEXCEPT {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void PlaceNpcOutsideDoor(NpcRouteLiveEntry *entry) {
     entry->flags &= ~0x800U;
@@ -4195,6 +4216,26 @@ void PlaceNpcOutsideDoor(NpcRouteLiveEntry *entry) {
     entry->worldPosition.z += npcRouteOrigin.z;
     entry->flags |= 0x800U;
 }
+#else
+void PlaceNpcOutsideDoor(NpcRouteLiveEntry *entry) {
+    std::int32_t door;
+    Vector3 target;
+    entry->flags &= ~0x800U;
+    if (!GetNpcAreaPointRouteState(entry->currentAreaPoint) && (door = static_cast<std::int32_t>(GetNpcAreaPointOwnerName(entry->currentAreaPoint)))) {
+        if (!ComputeDoorIngress(door, &entry->localPosition, &target))
+            return;
+        ComputeDoorEgress(door, &entry->localPosition, &target);
+        entry->localPosition = target;
+        entry->worldPosition = target;
+        entry->worldPosition.x += npcRouteOrigin.x;
+        entry->worldPosition.z += npcRouteOrigin.z;
+        entry->flags |= 0x800U;
+        if (entry->node)
+            SetCharacterType(entry->node, 3);
+    } else if (entry->node)
+        SetCharacterType(entry->node, 0);
+}
+#endif
 
 #endif
 
@@ -5867,9 +5908,12 @@ std::int32_t RegisterNpcFlags(shen_name name, std::uint32_t flags, std::int32_t 
     if (!entry)
         return 0;
     switch (operation) {
-    case 0: entry->controlFlags &= ~flags; break;
-    case 1: entry->controlFlags |= flags; break;
-    case 2: return (entry->controlFlags & flags) != 0;
+    case 0: entry->flags &= ~flags; break;
+    case 1: entry->flags |= flags; break;
+    case 2:
+        if (!(entry->flags & flags))
+            return 0;
+        return 1;
     }
     return 1;
 }
@@ -5910,7 +5954,7 @@ std::int32_t npcStartPlayEntityAtPos(shen_name name, shen_name pointName, const 
     entry->worldPosition = entry->localPosition;
     entry->worldPosition.x += npcRouteOrigin.x;
     entry->worldPosition.z += npcRouteOrigin.z;
-    if (entry->stateContext.flags & 1U)
+    if ((&entry->stateContext)->flags & 1U)
         StopNpcScriptRoute(&entry->stateContext, shen_name(), yaw);
     if (!pointName) {
         if (position)
@@ -5927,9 +5971,10 @@ std::int32_t npcStartPlayEntityAtPos(shen_name name, shen_name pointName, const 
         charaSetWorldRot(entry->node, entry->rotation);
         mtwkSetRegionFlag(entry->motionWork, 0x47, 0, LowerBody);
         mtwkSetExtraFlag(entry->motionWork, 14, 0);
-        entry->currentMotionId = SelectNpcProfileMotion(entry->node, static_cast<std::int8_t>(entry->scriptRecord[5]),
-            static_cast<std::int8_t>(entry->scriptRecord[4]), static_cast<std::int8_t>(entry->scriptRecord[8]));
-        mtwkRequestMotion(entry->motionWork, entry->currentMotionId, LowerBody);
+        mtwkRequestMotion(entry->motionWork,
+            entry->currentMotionId = SelectNpcProfileMotion(entry->node, static_cast<std::int8_t>(entry->scriptRecord[5]),
+                static_cast<std::int8_t>(entry->scriptRecord[4]), static_cast<std::int8_t>(entry->scriptRecord[8])),
+            LowerBody);
     }
     return 1;
 }

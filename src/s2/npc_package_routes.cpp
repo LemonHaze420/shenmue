@@ -3930,13 +3930,23 @@ bool FindNpcIntersectionInScene(Vector3 &position, std::uint32_t moveFlags) {
         std::int16_t floorBits = static_cast<std::int16_t>(~0xff);
         floorBits &= moveFlags;
         floor = floorBits >> 8;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (!floor)
             floor = 1;
         if (npcScheduleFloor == floor || (moveFlags & 0x80000U)) {
+#else
+        if (!floor)
+            floor = (moveFlags & 0xffU) ? moveFlags & 0xffU : 1;
+        if (npcScheduleFloor == floor || (moveFlags & 0x10000U)) {
+#endif
             position.y = (3.6f + GetQronFloorHeight(floor)) - 0.1f;
             position.y = FindQronIntersectionHeight(&position, floor);
-        } else
+        } else {
             position.y = FLT_MAX;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            moveFlags = 0;
+#endif
+        }
     } else {
         position.y = TransformClippedPoint(&position) + 1.8f;
         position.y = FindFieldIntersectionHeight(&position);
@@ -5837,11 +5847,19 @@ void RequestNpcRouteDoor() {
 
 // @verified - d
 std::int32_t ResumeNpcRouteAfterSceneChange(shen_name name) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FindNpcRouteEntry(name);
+#endif
     NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
     if (!entry)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     (&entry->stateContext)->routeFlags |= 0x200000U;
+#else
+    (&entry->stateContext)->routeFlags &= ~1U;
+    if (!((&entry->stateContext)->flags & 8U))
+        (&entry->stateContext)->flags &= ~0x8000U;
+#endif
     if ((&entry->stateContext)->flags & 0x100U) {
         if (entry->pendingRouteQueryState) {
             entry->retained312[0] = static_cast<std::byte>(-entry->pendingRouteQueryState);
@@ -6016,6 +6034,14 @@ std::int32_t UpdateNpcSpecialRouteQueryState(NpcRouteLiveEntry *entry) {
     else
         entry->routeQueryState = 2;
     return 1;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
+std::int32_t GetNpcAreaRestrictionCount() {
+    return npcAreaRestrictionCount;
 }
 
 #endif
@@ -9233,7 +9259,11 @@ float EstimateNpcRouteParameter(shen_name name, NpcRouteStateContextPrefix *cont
         return 0.0f;
     Vector3 offset = context->position;
     TransformNpcPointToYawFrame(&context->localPosition, context->tangentYaw, &offset);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int16_t parameter = context->routeParameter;
+#else
+    const std::uint16_t parameter = context->routeParameter;
+#endif
     context->routeParameter = parameter - static_cast<std::int16_t>(context->stride);
     Vector3 sample;
     SampleNpcRouteWindow(context, &sample, 0);
@@ -9244,7 +9274,11 @@ float EstimateNpcRouteParameter(shen_name name, NpcRouteStateContextPrefix *cont
     if (std::fabs(distance) < FLT_EPSILON)
         estimate = context->routeParameter;
     else
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         estimate = context->routeParameter + offset.z * static_cast<std::int16_t>(context->stride) / distance;
+#else
+        estimate = context->routeParameter + offset.z * context->stride / distance;
+#endif
     return estimate;
 }
 

@@ -177,6 +177,9 @@ target_sources(shenmue2_dc_core PRIVATE src/s2/load_title_data_dc.c)
 if(SHENMUE_DC_TARGET STREQUAL "S2_JP_1001" OR SHENMUE_DC_TARGET STREQUAL "S2_US")
   target_sources(shenmue2_dc_core PRIVATE src/s2/memo_data_dc.c)
 endif()
+if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+  target_sources(shenmue2_dc_core PRIVATE src/s2/npc_obstruction_dc.c)
+endif()
 if(SHENMUE_DC_TARGET MATCHES "^S2_")
   target_sources(shenmue2_dc_core PRIVATE
     src/s2/fight_reaction.cpp
