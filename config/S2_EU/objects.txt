@@ -21,7 +21,7 @@ src/s2/event_overlay.cpp
 src/s2/character_pose_dc.cpp
 src/s2/hlib.cpp
 src/s2/collision_primitives.cpp
-src/s2/hand_skin_dc.cpp
+src/s2/hand_skin_dc.S
 src/s2/advice.cpp
 src/s2/advice_messages_dc.c
 src/s2/air_state_dc.cpp
@@ -293,7 +293,6 @@ src/platform/dc/simm.cpp
 src/s2/directory_cache.cpp
 src/s2/face_mouth_shapes_dc.cpp
 src/s2/hand_matrix_dc.S
-src/s2/hand_skin_normals_dc.S
 src/s2/handcuffs_render_dc.cpp
 src/platform/dc/mt7_vertex_colours.S
 src/s2/button_mediation_dc.cpp

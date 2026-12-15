@@ -207,7 +207,6 @@ void PublishHandJointMatrix(std::int32_t joint);
 void StageHandJoint(std::int32_t publishMatrices);
 void BuildHandPoseMatrices(std::int32_t frame, HandPoseState *state, Matrix4x4 *matrices, std::int32_t publishMatrices);
 void HMT_HandCalcSkin(HandPoseState *state, Matrix4x4 *matrices);
-const HandSkinRemapHeader *NormalizeHandSkinVertices(HandSkinVertex *vertices, const HandSkinNormalHeader *header) asm("_shenmue_dc_hand_skin_normals");
 CharacterHandComponent *AllocateHNDL(Character *character);
 CharacterHandComponent *AllocateHNDR(Character *character);
 void ResetCharacterHandComponent(CharacterHandComponent &hand);

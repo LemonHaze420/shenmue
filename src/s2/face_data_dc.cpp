@@ -1,6 +1,7 @@
 #include "shenmue.h"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/face_data.hpp"
+#include "s2/face_controller_dc.hpp"
 #include "s2/model_dc.hpp"
 #include "common/types.hpp"
 namespace shenmue {
@@ -14,7 +15,17 @@ void ResetFacialModelTransitions(FacialModelData &data) {
     data.lowerFaceDuration = 0.0f;
     data.eyelidDuration = 0.0f;
     data.mouthDuration = 0.0f;
-    data.flags &= 0xfffff400U;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).flag0 = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).flag1 = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).flag2 = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).cheekDirty = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).flag4 = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).flag5 = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).flag6 = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).flag8 = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).mouthInnerDirty = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).flag9 = 0;
+    reinterpret_cast<FacialModelFlagBits &>(data.flags).mouthOuterDirty = 0;
     data.expressionScale = 1.0f;
     data.eyelid0OuterWeight = 0.0f;
     data.eyelid1OuterWeight = 0.0f;
