@@ -179,6 +179,8 @@ NpcRouteLiveEntry *FindNpcRouteEntry(shen_name name) SHENMUE_NPC_NOEXCEPT;
 void CoreNPCTask();
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void UpdateNpcStreamThrottle(std::int32_t forceForecast);
+std::int32_t GetBtlStatus(Character *character);
+void *vfmaGetTaskParam();
 #endif
 
 bool IsPlayerControlEnabled();
@@ -4294,15 +4296,12 @@ void CoreNPCTask() {
     UpdateNpcStreamThrottle(0);
 #endif
     TickNpcRouteSlices(2 * (npcCurrentDateTime.hour * 3600 + npcCurrentDateTime.minute * 60 + npcCurrentDateTime.second));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     NpcRouteLiveEntry *entry = npcCrowdHead;
     switch (npcCrowdPhase) {
     case 5: {
         std::int32_t skipped = 0, cost = 0, candidate;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         for (; cost < npcPoolTarget && entry; entry = entry->next) {
-#else
-        for (; cost < AdjustedNpcStreamTarget() && entry; entry = entry->next) {
-#endif
             if (entry->flags & 0x100000U)
                 continue;
             candidate = MeasureNpcStreamCost(entry);
@@ -4347,11 +4346,7 @@ void CoreNPCTask() {
         if (GetNpcNewLoadState()) {
             npcReloadPassStarted = 1;
             std::int32_t skipped = 0, cost = 0, candidate;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             for (; cost < npcPoolTarget && entry; entry = entry->next) {
-#else
-        for (; cost < AdjustedNpcStreamTarget() && entry; entry = entry->next) {
-#endif
                 if (entry->flags & 0x100000U)
                     continue;
                 candidate = MeasureNpcReloadStreamCost(entry);
@@ -4361,9 +4356,6 @@ void CoreNPCTask() {
                     break;
                 cost += candidate;
             }
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            npcWaitBypassActive = 0;
-#endif
         }
         break;
     }
@@ -4401,6 +4393,121 @@ void CoreNPCTask() {
         } else
             entry = entry->next;
     }
+#else
+    NpcRouteLiveEntry *entry = npcCrowdHead;
+    switch (npcCrowdPhase) {
+    case 5: {
+        std::int32_t skipped = 0, cost = 0, candidate;
+        const std::int32_t target = AdjustedNpcStreamTarget();
+        for (; cost < target && entry; entry = entry->next) {
+            candidate = MeasureNpcStreamCost(entry);
+            if (!candidate)
+                ++skipped;
+            if (skipped == 20)
+                break;
+            cost += candidate;
+        }
+        npcCrowdBookmark = entry;
+        break;
+    }
+    case 6: {
+        if (npcCrowdBookmark)
+            for (entry = npcCrowdBookmark; entry; entry = entry->next)
+                if (!(entry->flags & 0x200U))
+                    BeginNpcRouteStreamOut(entry, 0);
+        entry = npcCrowdHead;
+        NpcRouteLiveEntry *retire = 0, *replacement = 0;
+        for (; entry && entry != npcCrowdBookmark; entry = entry->next) {
+            if (entry->flags & 0x200U)
+                continue;
+            if (!replacement) {
+                const std::uint32_t flags = entry->flags;
+                if (flags & 2U) {
+                    if (flags & 0x20U)
+                        BeginNpcRouteStreamOut(entry, 0);
+                } else if (entry->streamSortKey < 20.0f && !(entry->flags & 0x2000000U)) {
+                    if ((entry->flags & 0x20000000U) || entry->loadHumanResult < 0)
+                        replacement = entry;
+                }
+            } else if (entry->flags & 2U) {
+                retire = entry;
+                if (entry->flags & 0x20U)
+                    BeginNpcRouteStreamOut(entry, 0);
+            }
+        }
+        if (retire && replacement) {
+            if (replacement->flags & 0x20000000U)
+                replacement->flags &= ~0x20000000U;
+            else
+                BeginNpcRouteStreamOut(retire, 1);
+        }
+        break;
+    }
+    case 7:
+        if (GetNpcNewLoadState()) {
+            npcReloadPassStarted = 1;
+            std::int32_t skipped = 0, cost = 0, candidate;
+            const std::int32_t target = AdjustedNpcStreamTarget();
+            for (; cost < target && entry; entry = entry->next) {
+                candidate = MeasureNpcReloadStreamCost(entry);
+                if (!candidate)
+                    ++skipped;
+                if (skipped == 20)
+                    break;
+                cost += candidate;
+            }
+            npcWaitBypassActive = 0;
+        }
+        break;
+    }
+    npcCrowdPhase = ++npcCrowdPhase % 8;
+    entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
+    const std::int32_t count = npcRouteEntryCount;
+    for (std::int32_t index = 0; index < count; ++index, ++entry) {
+        if (!entry->node)
+            continue;
+        float radius;
+        if ((&entry->stateContext)->flags & 1U) {
+            SetCharacterCollisionCapsuleMargin(entry->node, 0.35f);
+            radius = 0.35f;
+            entry->streamCenter = entry->localPosition;
+        } else
+            radius = mtwkGetClusterPosition(entry->motionWork, &entry->streamCenter) + 0.05f;
+        if (radius > entry->streamRadius)
+            entry->streamRadius = radius;
+    }
+    std::int32_t renderedCount = 0;
+    void *const battle = vfmaGetTaskParam();
+    for (entry = npcCrowdHead; entry; entry = entry->next) {
+        if (entry->flags & 4U)
+            UpdateNpcStreamFade(entry);
+        if ((entry->flags & 0x80000002U) == 0x80000002U && CanRevealNpcStream(entry) == 1) {
+            EV_SetCharDisplay(entry->node, CVM_All, 1);
+            if ((entry->flags & 0x8000000U) || entry->streamCost != 1)
+                toggleCCMflagsByAmt(entry->node, 8);
+            entry->flags &= ~0x80000000U;
+            SetCharacterAlpha(entry->node, 0.0f);
+            npcSetAlphaOnOff(entry->node, 1);
+        }
+        if (!entry->node)
+            continue;
+        const bool counted = !(entry->flags & 8U) && (!battle || static_cast<std::uint32_t>(GetBtlStatus(entry->node)) > 1);
+        if (counted)
+            mtwkSetUnknownField(entry->motionWork, renderedCount++ < 5);
+        else
+            mtwkSetUnknownField(entry->motionWork, 1);
+    }
+    for (entry = npcCrowdHead; entry;) {
+        if (entry->flags & 1U) {
+            RequestNpcStreamLoad(entry);
+            if (entry->flags & 1U)
+                entry = entry->next;
+            else
+                entry = npcCrowdHead;
+        } else
+            entry = entry->next;
+    }
+#endif
 }
 
 #endif

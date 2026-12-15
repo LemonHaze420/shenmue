@@ -931,6 +931,7 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position) {
     if (!context) {
@@ -944,8 +945,7 @@ void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name nam
     context->localPosition.x += npcRouteOrigin.x;
     context->localPosition.z += npcRouteOrigin.z;
 }
-
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#else
 void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position, const Vector3i *rotation) {
     if (!context) {
         NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);

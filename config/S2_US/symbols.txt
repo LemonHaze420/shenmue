@@ -3894,7 +3894,7 @@ _InitializeNpcRouteEntries__Q27shenmue2s2PPUcPQ37shenmue2s214NpcRouteSplinel = 0
 _RegisterAuthoredNpcEntries__Q27shenmue2s2PPUcPQ37shenmue2s214NpcRouteSpline = 0x8c105c80; // type:func size:0x80
 _ReinitializeNpcRouteEntries__Q27shenmue2s2v = 0x8c105d00; // type:func size:0x40
 _PlaceNpcOutsideDoor__Q27shenmue2s2PQ37shenmue2s217NpcRouteLiveEntry = 0x8c105d40; // type:func size:0x120
-FUN_8c105e60 = 0x8c105e60; // type:func size:0x3a0
+_RebuildNpcRuntimeAfterReload__Q27shenmue2s2v = 0x8c105e60; // type:func size:0x3a0
 _AdjustedNpcStreamTarget__Q27shenmue2s2v = 0x8c106200; // type:func size:0x60
 _CanRevealNpcStream__Q27shenmue2s2PQ37shenmue2s217NpcRouteLiveEntry = 0x8c106260; // type:func size:0x120
 _CoreNPCTask__Q27shenmue2s2v = 0x8c106380; // type:func size:0x640
@@ -4878,7 +4878,7 @@ _SetNpcRouteMotionState__Q27shenmue2s2PQ37shenmue2s226NpcRouteStateContextPrefix
 _SetNpcRouteFollowing__Q27shenmue2s2PQ37shenmue2s226NpcRouteStateContextPrefixUlUlf = 0x8c149aa0; // type:func size:0x80
 _ResetNpcScriptContext__Q27shenmue2s2PQ37shenmue2s226NpcRouteStateContextPrefix = 0x8c149b60; // type:func size:0x60
 _StopNpcScriptRoute__Q27shenmue2s2PQ37shenmue2s226NpcRouteStateContextPrefixUll = 0x8c149bc0; // type:func size:0x1a0
-FUN_8c149d60 = 0x8c149d60; // type:func size:0x180
+_RebuildNpcRouteContextAfterReload__Q27shenmue2s2PQ37shenmue2s226NpcRouteStateContextPrefixlf = 0x8c149d60; // type:func size:0x180
 _GetNpcRouteMotionMode__Q27shenmue2s2Ul = 0x8c149ee0; // type:func size:0x40
 _GetNpcScriptRouteTable__Q27shenmue2s2v = 0x8c149f20; // type:func size:0x20
 _HasNpcRouteNodeFlags__Q27shenmue2s2PCQ37shenmue2s226NpcRouteStateContextPrefixUl = 0x8c149f40; // type:func size:0x40

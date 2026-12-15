@@ -4738,11 +4738,13 @@ void RebuildNpcRouteContextAfterReload(NpcRouteStateContextPrefix *context, std:
             context->scenePosition.x -= npcRouteOrigin.x;
             context->scenePosition.z -= npcRouteOrigin.z;
             if (static_cast<std::int8_t>(context->phase) != 7) {
-                if (static_cast<std::int8_t>(context->phase) == 8 && !context->otherName && GetNpcAreaPointOwnerName(context->pendingAreaPoint))
+                if (static_cast<std::int8_t>(context->phase) == 8 && !context->otherName &&
+                    GetNpcAreaPointOwnerName(static_cast<std::int16_t>(context->pendingAreaPoint)))
                     context->moveState = 0;
             } else if (slotFlags & 2U) {
                 const std::int32_t count = static_cast<std::int32_t>(offset / context->motionStep);
                 bool retainPause;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (context->flags & 0x40000U) {
                     context->flags &= ~0x1000U;
                     retainPause = true;
@@ -4753,6 +4755,21 @@ void RebuildNpcRouteContextAfterReload(NpcRouteStateContextPrefix *context, std:
                 }
                 if (retainPause && (context->flags & 1U))
                     context->flags |= 0x1000U;
+#else
+                if (context->flags & 0x40000U) {
+                    context->flags &= ~0x140000U;
+                    SetNpcRouteMotionState(context, shen_name(), 3);
+                    retainPause = true;
+                } else {
+                    retainPause = false;
+                }
+                for (std::int32_t index = 0; index < count && TickNpcRouteStateContext(context) != 1; ++index) {
+                }
+                if (retainPause && (context->flags & 1U) && (context->routeFlags & 0x100000U)) {
+                    context->routeFlags |= 0x800U;
+                    context->flags |= 0x40000U;
+                }
+#endif
             }
         }
     }

@@ -17,6 +17,7 @@
 #include "s2/load_title_dc.hpp"
 #include "s2/scene_state_dc.hpp"
 #include "s2/door_control_dc.hpp"
+#include "s2/map_control_dc.hpp"
 #include "platform/dc/sdk.hpp"
 #include <cstring>
 #include <cmath>
@@ -5636,6 +5637,7 @@ void UpdateNpcStreamThrottle(std::int32_t forceForecast) {
 }
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void InitializeNpcRouteEntries(std::byte **records, NpcRouteSpline *routes, std::int32_t reload) {
     std::int32_t index;
@@ -5693,6 +5695,72 @@ void InitializeNpcRouteEntries(std::byte **records, NpcRouteSpline *routes, std:
             reinterpret_cast<std::int8_t *>(entry->scriptRecord)[0x0b] &= ~1;
     }
 }
+#else
+void EV_ReleaseNpcLockPreservingMotion(shen_name name);
+void BindNpcRouteCharacter(NpcRouteLiveEntry *entry, std::int32_t rebinding);
+Character *scenFindChara(HLib::Task *scenarioTask, shen_name name);
+
+// @verified - d
+void InitializeNpcRouteEntries(std::byte **records, NpcRouteSpline *routes, std::int32_t reload) {
+    std::uint32_t retained = 0;
+    std::int32_t index;
+    ResetNpcRuntime(reload);
+    if (!reload) {
+        npcScheduleRecords = records;
+        for (index = 0; index < npcAuthoredEntryCount; ++index)
+            npcScheduleRecords[index] += reinterpret_cast<std::uintptr_t>(npcScheduleRecords);
+        LoadNPCFiles(routes);
+    }
+    UpdateNpcStreamThrottle(1);
+    ResetNpcDeferredBranches();
+    NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
+    for (index = 0; index < npcRouteEntryCount; ++index, ++entry) {
+        if (reload) {
+            retained = entry->flags & 0x208U;
+            if (entry->flags & 8U)
+                EV_ReleaseNpcLockPreservingMotion(entry->name);
+            entry->node = 0;
+            ClearNpcAreaRouteForEntry(entry);
+        }
+        InitializeNpcInterpreterState(entry, index);
+        if (entry->flags & 0x4000000U)
+            npcSlotFlags[index] = 8;
+        else
+            npcSlotFlags[index] = 0;
+        YieldNpcLoadingPresentation();
+        if (reload) {
+            if (retained & 8U) {
+                WarmStartNpcRoute(entry->name);
+                MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                entry->node = scenFindChara(control->scenarioTask, entry->name);
+                if (entry->node) {
+                    npcActiveStreamCost += entry->streamCost;
+                    entry->loadHumanResult = 1;
+                    BindNpcRouteCharacter(entry, 1);
+                }
+            }
+            entry->flags |= retained;
+        }
+    }
+    reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage)->previous = 0;
+    (reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage) + npcRouteEntryCount - 1)->next = 0;
+    if (!reload)
+        RestorePendingNpcScheduleSeeds(2 * (npcCurrentDateTime.hour * 3600 + npcCurrentDateTime.minute * 60));
+    std::int32_t hour = npcCurrentDateTime.hour;
+    if (!reload) {
+        if (hour <= 6 && npcCurrentDateTime.minute <= 29)
+            hour += 24;
+        SimulateNpcScheduleTime(0xd2f0, 2 * (hour * 3600 + npcCurrentDateTime.minute * 60), 1);
+    } else
+        SimulateNpcScheduleTime(0xd278, 0xd2f0, 1);
+    entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
+    for (index = 0; index < npcAuthoredEntryCount; ++index, ++entry) {
+        if (entry->flags & 0x10000000U)
+            entry->flags &= ~0x10000000U;
+        reinterpret_cast<std::int8_t *>(entry->scriptRecord)[0x0b] &= ~1;
+    }
+}
+#endif
 
 #endif
 
@@ -5739,6 +5807,7 @@ void RebuildNpcRuntimeAfterReload() {
     float offset = 0.0f;
     const std::int32_t *table;
     const std::int32_t *pair;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     switch (GetNpcScheduleVersion()) {
     case 4: {
         std::int32_t selected = 0;
@@ -5772,6 +5841,28 @@ void RebuildNpcRuntimeAfterReload() {
         }
         break;
     }
+#else
+    if (GetNpcScheduleVersion() == 4) {
+        std::int32_t selected = 0;
+        table = reinterpret_cast<const std::int32_t *>(GetNpcScheduleEntryData());
+        while (table[0]) {
+            const std::int32_t count = table[1];
+            if (static_cast<std::uint32_t>(table[0]) == npcLoadedArea) {
+                pair = table + 2;
+                for (std::int32_t index = 0; index < count; ++index, pair += 2) {
+                    if (g_entryPoint == pair[0]) {
+                        offset = *reinterpret_cast<const float *>(pair + 1);
+                        selected = 1;
+                        break;
+                    }
+                }
+            }
+            if (selected == 1)
+                break;
+            table += count * 2 + 2;
+        }
+    }
+#endif
     NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
     for (std::int32_t index = 0; index < npcRouteEntryCount; ++index, ++entry) {
         const std::int32_t changed = NpcRouteConditionsChanged(entry);
@@ -5779,20 +5870,36 @@ void RebuildNpcRuntimeAfterReload() {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         npcSlotFlags[index] = 0;
 #else
-        npcSlotFlags[index] = entry->flags & 0x4000000U ? 8 : 0;
+        if (entry->flags & 0x4000000U)
+            npcSlotFlags[index] = 8;
+        else
+            npcSlotFlags[index] = 0;
 #endif
         const NpcRouteStateContextPrefix *context = &entry->stateContext;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (index < npcAuthoredEntryCount && changed == 1 && !(context->flags & 0x100U)) {
+#else
+        if (index < npcAuthoredEntryCount && changed == 1 && !(context->flags & 0x300U)) {
+#endif
             if (entry->stateContext.otherName)
                 ReleaseDoor(entry->stateContext.otherName, entry->stateContext.scriptOwner);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            entry->node = 0;
+#endif
             ClearNpcAreaRouteForEntry(entry);
             ClearNpcDeferredBranches(entry);
             InitializeNpcInterpreterState(entry, index);
         } else {
             entry->node = 0;
             entry->motionWork = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             entry->timedMotionHandle = 0;
             entry->flags &= 0xdfffffe8U;
+#else
+            entry->stateContext.motionWork = 0;
+            entry->timedMotionHandle = 0;
+            entry->flags &= 0x5dffffe8U;
+#endif
             entry->streamRouteChangeKind = 0;
             entry->previous = entry - 1;
             entry->next = entry + 1;
