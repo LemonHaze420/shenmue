@@ -2788,6 +2788,30 @@ bool mtwkRequestPositionTransition(MotionWork *work, const Vector3 *position, st
 }
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool mtwkRequestClampedPositionTransition(MotionWork *work, const Vector3 *position, std::int32_t yaw, std::int32_t copyType) {
+    if (!work || !position || !work->currentMotionId[0])
+        return false;
+    Vector3 target = *position;
+    target.x -= work->cachedRootPosition.x;
+    target.y = 0.0f;
+    target.z -= work->cachedRootPosition.z;
+    const float limit = mtwkGetScaleFactorFor(work->rigBoneId, 8, 0) * 0.55f;
+    float distance = Vector3::CalcMagnitude(target);
+    float scale = limit * 0.9f;
+    if (distance > scale) {
+        distance = scale / distance;
+        target.x = work->cachedRootPosition.x + distance * target.x;
+        target.y = work->cachedRootPosition.y;
+        target.z = work->cachedRootPosition.z + distance * target.z;
+    } else {
+        target = *position;
+    }
+    mtwkCopyTransition(work, &target, yaw, 6, copyType);
+    return true;
+}
+#endif
+
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
