@@ -429,14 +429,7 @@ std::int64_t npcAdvanceTime(std::int32_t hour, std::int32_t minute);
 void BuildRouteTimeWindow(std::int32_t startTick, std::int32_t endTick, std::int32_t skipAuthoredSeed);
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t npcGetCurrentTimeSimState() {
-    return npcCurrentTimeSimState;
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::int64_t npcGetCurrentTimeSimState() {
     return static_cast<std::uint32_t>(npcCurrentTimeSimState);
@@ -444,15 +437,7 @@ std::int64_t npcGetCurrentTimeSimState() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t npcSetCurrentTimeSimStateEnabled() {
-    npcCurrentTimeSimState = 1;
-    return 1;
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::int64_t npcSetCurrentTimeSimStateEnabled() {
     npcCurrentTimeSimState = 1;
@@ -473,32 +458,11 @@ std::int64_t npcResetDateTimeIfNeeded() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t ResetCurrentTimeSimState() {
-    npcCurrentTimeSimState = 0;
-    return 0;
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::int64_t ResetCurrentTimeSimState() {
     npcCurrentTimeSimState = 0;
     return 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void TickNpcTimedMotion(NpcRouteLiveEntry *entry) {
-    if (entry->timedMotionHandle && entry->timedMotionHandle->character && TickTimedNodeMotion(&entry->timedMotionHandle->animation) == 1) {
-        NpcTimedMotionSlotPrefix *const slot = entry->timedMotionHandle;
-        InitializeTimedNodeMotion(
-            &slot->animation, slot->character->model, reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(slot->motion)));
-    }
 }
 
 #endif
@@ -589,42 +553,6 @@ void BuildRouteTimeWindow(std::int32_t startTick, std::int32_t endTick, std::int
     npcIsTimeAdvancing = 0;
     npcTimeAdvanceBreak = 0;
     ActivateNpcAreaRoutes(true);
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void TickNpcRouteSlices(std::int32_t currentTime) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
-    for (std::int32_t index = 0; index < npcRouteEntryCount; ++index, ++entry) {
-        if (entry->flags & 0x100000U)
-            continue;
-        const std::int32_t slice = index * 5 / npcRouteEntryCount;
-        if (entry->flags & 0x4000000U)
-            npcSlotFlags[index] |= 2U;
-        if (npcSlotFlags[index] || npcCrowdPhase == slice)
-            InterpretNpcScheduleEntry(entry, currentTime);
-        if (npcCrowdPhase == slice)
-            RankNpcStreamEntry(entry);
-    }
-#else
-    const std::int32_t count = npcRouteEntryCount;
-    NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
-    std::uint8_t *slot = npcSlotFlags;
-    camCtrlGetNextCamPos(&npcStreamCameraPosition);
-    npcStreamCameraPosition.y = 0.0f;
-    for (std::int32_t index = 0; index < count; ++index, ++entry, ++slot) {
-        const std::int32_t slice = index * 5 / count;
-        if (npcCrowdPhase == slice) {
-            InterpretNpcScheduleEntry(entry, currentTime);
-            RankNpcStreamEntry(entry, slot);
-        } else if (*slot)
-            InterpretNpcScheduleEntry(entry, currentTime);
-    }
-#endif
 }
 
 #endif

@@ -95,9 +95,7 @@ void DrawCharacterShadowShapeNodes(MT7Node *model, ShadowShapeNode *shape);
 void DrawCharacterShadowShape(MT7Node *model, ShadowShapeNode *shape);
 #endif
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-static const char *shadowModelTokens[] = {
-#include "s2/shadow_model_tokens.inc"
-};
+extern const char *shadowModelTokens[7];
 #else
 extern "C" const char *shadowModelTokens[7];
 #endif

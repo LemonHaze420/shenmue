@@ -3413,12 +3413,12 @@ before src/common/math.cpp
 .text.AllocateNPCH__Q27shenmue2s2v
 .text.npcInitDataInternal__Q27shenmue2s2v
 .text.npcSetupHumans__Q27shenmue2s2v
-.text.GetNpcHumanTextureSize__Q37shenmue2s238_GLOBAL_.N._Q27shenmue2s2.npcHumansAfsl
+.text.GetNpcHumanTextureSize__Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.npcHumanIndexl
 .text.npcLoadHuman__Q27shenmue2s2UlUlUl
 .text.npcReleasePak__Q27shenmue2s2Ul
 .text.npcCancelHumanPak__Q27shenmue2s2Ul
 .text.npcLoadFromPak__Q27shenmue2s2Ul
-.text.GetNpcHumanFilename__Q37shenmue2s238_GLOBAL_.N._Q27shenmue2s2.npcHumansAfsUl
+.text.GetNpcHumanFilename__Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.npcHumanIndexUl
 .text.npcGetHumanPak__Q27shenmue2s2l
 .text.UpdateNpcViewVisibility__Q27shenmue2s2PQ37shenmue2s217NpcRouteLiveEntry
 .text.GetNpcRouteEntryByIndex__Q27shenmue2s2l

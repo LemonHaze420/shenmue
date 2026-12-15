@@ -252,6 +252,12 @@ float g_shadowDistanceFadeWidth = 1.0f;
 #endif
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+const char *shadowModelTokens[7] = {
+#include "s2/shadow_model_tokens.inc"
+};
+#endif
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 ShadowShapeCacheEntry g_shadowShapeCache[8];
 #else
 ShadowShapeCacheEntry g_shadowShapeCache[4];

@@ -676,17 +676,10 @@ void AdjustScreenAspectRatio(LegacyScreenQuad &quad, ScreenAlignment alignment, 
 void DrawLegacySpritePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth);
 std::int32_t RasterizeWindowTextLine4bpp(std::byte *destination, std::int32_t width, const char *text, std::int32_t mode, std::int32_t centered);
 ItemEffectPosition quickIconPosition;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-static const std::uint16_t quickIconInputTable[20] = {
-    0x700, 0x701, 0x702, 0x703,
-    0, 1, 16, 0, 64, 128, 32, 0, 4, 2, 8, 0, 0x504e, 0x2e43, 0x4942, 0x004e,
-};
-#else
 static const std::uint16_t quickIconInputTable[16] = {
     0x700, 0x701, 0x702, 0x703,
     0, 1, 16, 0, 64, 128, 32, 0, 4, 2, 8, 0,
 };
-#endif
 static const std::uint32_t quickIconResultSounds[2][2] = {{0x900ab, 0xa00ab}, {0x15ab, 0x115ab}};
 static ItemEffectPosition moneyIconPosition = {}, moneyIconSelectorPosition = {};
 static LegacyIconSprite moneyIconSprite = {}, moneyIconDirections[4] = {}, moneyIconCurrencySprite = {};
@@ -2880,6 +2873,30 @@ static void UpdateQuickIconSplitDirections() {
         }
     }
     UpdateQuickIconBlink();
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void InitializeQuickIconSprite() {
+    quickIconPosition.x = -176.0f;
+    quickIconPosition.y = 240.0f;
+    quickIconPosition.velocity = 1.0f;
+    quickIconPosition.reservedScale = 0.0f;
+    quickIconPosition.selectedDirection = 0;
+    quickIconPosition.depth = 3.0f;
+    g_quickIconSprite.icon = 0x700;
+    g_quickIconSprite.flags = 0;
+    g_quickIconSprite.x = quickIconPosition.x;
+    g_quickIconSprite.y = quickIconPosition.y;
+    g_quickIconSprite.width = 64;
+    g_quickIconSprite.height = 64;
+    g_quickIconSprite.scaleX = 1.0f;
+    g_quickIconSprite.scaleY = 1.0f;
+    g_quickIconSprite.rotation = 0;
+    g_quickIconSprite.depth = 3.0f;
+    g_quickIconSprite.alignment = 5;
+    g_quickIconPositionFlags = 0;
 }
 #endif
 

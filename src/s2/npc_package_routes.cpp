@@ -561,31 +561,6 @@ void SetNpcRouteSceneRotation(NpcRouteStateContextPrefix *context, shen_name nam
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-void InitializeQuickIconSprite() {
-    quickIconPosition.x = -176.0f;
-    quickIconPosition.y = 240.0f;
-    quickIconPosition.velocity = 1.0f;
-    quickIconPosition.reservedScale = 0.0f;
-    quickIconPosition.selectedDirection = 0;
-    quickIconPosition.depth = 3.0f;
-    g_quickIconSprite.icon = 0x700;
-    g_quickIconSprite.flags = 0;
-    g_quickIconSprite.x = quickIconPosition.x;
-    g_quickIconSprite.y = quickIconPosition.y;
-    g_quickIconSprite.width = 64;
-    g_quickIconSprite.height = 64;
-    g_quickIconSprite.scaleX = 1.0f;
-    g_quickIconSprite.scaleY = 1.0f;
-    g_quickIconSprite.rotation = 0;
-    g_quickIconSprite.depth = 3.0f;
-    g_quickIconSprite.alignment = 5;
-    g_quickIconPositionFlags = 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
 // @verified - d
 std::int32_t npcGetCanInteract(shen_name name) {
     const NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
@@ -4322,18 +4297,6 @@ std::int32_t SampleNpcRouteNodeWindow(shen_name name, std::int32_t parameter, co
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-float GetNpcMotionRigScale(const Character *character) {
-    if (!character)
-        return 1.0f;
-    const std::int32_t rig = charGetMotionRigType(character);
-    return rig > 15 ? 1.0f : static_cast<float>(npcMotionRigScales[rig]) / 10.0f;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position) {
@@ -5447,7 +5410,7 @@ std::int32_t ComputeNpcRouteStride(NpcRouteStateContextPrefix *context) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void LoadNPCFiles(NpcRouteSpline *routes) {
     npcScriptRouteTable = routes;
@@ -5460,6 +5423,9 @@ void LoadNPCFiles(NpcRouteSpline *routes) {
         npcUsesMainSchedule = 1;
     else
         npcUsesMainSchedule = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetNpcRouteMovementCount(10);
+#endif
 }
 #endif
 
@@ -5969,38 +5935,7 @@ std::int32_t InitializeNpcMovement(shen_name name, NpcRouteSpline *routes, const
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void ResumeNpcScheduleMotion(NpcRouteLiveEntry *entry) {
-    std::int32_t phase = static_cast<std::int32_t>(npcFrameCount) + 2 * static_cast<std::int8_t>(entry->scriptRecord[8]);
-    if (mtwkGetAnimationId(entry->motionWork, LowerBody))
-        phase += 20;
-    mtwkRequestMotion(entry->motionWork, entry->currentMotionId, LowerBody);
-    mtwkSetRequestedRootMode(entry->motionWork, 1);
-    mtwkSetFrameTime(entry->motionWork, 20, LowerBody);
-    mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
-    float frame;
-    mtwkSetRegionEvalTime(
-        entry->motionWork, frame = static_cast<float>(phase % (static_cast<std::int32_t>(GetMotionFrameCount(entry->currentMotionId)) - 1)), LowerBody);
-    Vector3 track;
-    SampleNativeMotionRoot(entry->currentMotionId, charGetMotionRigType(entry->node), frame, &track);
-    matrix_stack::PushUnitMatrix();
-    Matrix4x4::preTranslate(entry->localPosition.x, entry->localPosition.y, entry->localPosition.z);
-    Matrix4x4::SetViewMatrixFromEuler(entry->rotation.x, entry->rotation.y, entry->rotation.z);
-    Matrix4x4::preTranslate(track.x, 0.0f, track.z);
-    matrix_stack::GetTranslation(&track);
-    PopCurrentMatrix(1);
-    SetCharacterWorldPosition(entry->node, &track);
-    charaSetWorldRot(entry->node, entry->rotation);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    AssignCharacterControlFlags(entry->node, ccmGetFlags(entry->node) & ~6U);
-#else
-    ccmClearFlags(entry->node, 6);
-#endif
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 void ResumeNpcScheduleMotion(NpcRouteLiveEntry &entry) {
     std::int32_t phase = static_cast<std::int32_t>(npcFrameCount) + 2 * static_cast<std::int8_t>(entry.recordBase[8]);

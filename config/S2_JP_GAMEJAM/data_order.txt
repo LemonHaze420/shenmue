@@ -1268,7 +1268,7 @@ data	.data._Q27shenmue2s2.npcDefaultBinaryFilenames
 data	.data._Q27shenmue2s2.npcAreaBinaryFilenames
 data	.data._Q27shenmue2s2.npcHumansInUse
 data	.data._Q27shenmue2s2.npcHumansAfs
-data	.data._Q37shenmue2s238_GLOBAL_.N._Q27shenmue2s2.npcHumansAfs.npcHumanFilename
+data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.npcHumanIndex.npcHumanFilename
 data	.data._Q27shenmue2s2.npcCloudyState
 data	.data._Q27shenmue2s2.npcPositionQueryMode
 data	.data._Q27shenmue2s2.npcAreaRouteStore

@@ -703,24 +703,6 @@ const std::byte *FindAnimationDefinition(const NpcAreaRouteState &state, const N
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-std::uint16_t RemapNpcMotionForRig(std::int32_t rig, std::uint16_t motion) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (static_cast<std::uint16_t>(motion + 0x2000U) < 0x386U) {
-#else
-    if (static_cast<std::uint16_t>(motion + 0x2000U) < 0x375U) {
-#endif
-        const std::uint16_t next = static_cast<std::uint16_t>(motion + 0x1fffU);
-        if (static_cast<std::uint16_t>(next % 17U) == 0)
-            return static_cast<std::uint16_t>(next / 17U * 17U + (rig + 1) - 0x1fff);
-    }
-    return motion;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
 std::int32_t SelectNpcWeightedMotion(std::int32_t count, const std::uint8_t *weights) {
     std::int32_t total = 0;
     std::int32_t index;
