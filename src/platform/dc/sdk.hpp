@@ -300,6 +300,9 @@ void SetLightDirection(std::uint32_t index, float x, float y, float z);
 void SetLightRange(std::uint32_t index, float range);
 void SetLightFalloff(std::uint32_t index, float falloff);
 void SetLightAngle(std::uint32_t index, std::int32_t angle);
+#if SHENMUE_IS_S2
+void SetLightAngleSinCos(std::uint32_t index, float sine, float cosine);
+#endif
 void CommitLightState();
 void TransformLightState();
 void EnableReflectedLighting(const Vector3 *direction, float intensity);

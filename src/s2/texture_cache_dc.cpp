@@ -26,62 +26,72 @@ std::uint8_t *g_lastLoadedTexturePixels = 0;
 
 TextureCacheSurface g_defaultTextureSurface;
 
+const char kPvrtChunkName[] = "PVRT";
+
+const char kGbixChunkName[] = "GBIX";
+
+const char *const kPvrChunkNames[2] = {kPvrtChunkName, kGbixChunkName};
+
+PvrTextureHeader g_pvrTextureHeader;
+
+std::int32_t g_sequentialTextureStatus;
+
+std::int32_t g_boundTextureCacheSurface;
+
 std::int32_t g_defaultTextureSurfaceInitialized = 0;
 
 // @verified - d
 void InitializeTextureSurfaceStorage(void *storage, std::int32_t count) {
+    g_textureCacheSurfaces = static_cast<TextureCacheSurface *>(storage);
+    g_textureCacheSurfaceCount = count;
     g_textureCreationCount = 0;
     dc::sdk::g_modelTextureIdBase = 0;
-    g_textureCacheSurfaceCount = count;
-    g_textureCacheSurfaces = static_cast<TextureCacheSurface *>(storage);
-    for (std::int32_t index = 0; index < count; ++index) {
-        TextureCacheSurface &surface = g_textureCacheSurfaces[index];
-        surface.creationStatus = -1;
-        surface.references = 0;
-        surface.index = -1;
+    TextureCacheSurface *surface = static_cast<TextureCacheSurface *>(storage);
+    for (std::int32_t index = 0; index < count; ++index, ++surface) {
+        surface->creationStatus = -1;
+        surface->references = 0;
+        surface->index = -1;
     }
 }
 
-// @verified - d
 void InitializeTextureCache(void *storage, std::int32_t surfaceCount, std::int32_t indexCount) {
-    InitializeTextureSurfaceStorage(storage, surfaceCount + 1);
-    std::byte *const bytes = static_cast<std::byte *>(storage);
-    g_textureIndexMap = reinterpret_cast<TextureIndexMap *>(bytes + (surfaceCount + 1) * sizeof(TextureCacheSurface) + 8);
-    g_textureCacheSlotMasks = reinterpret_cast<std::uint32_t *>(g_textureIndexMap + indexCount + 1);
-    std::int32_t rounded = indexCount + 32;
-    if (rounded < 0)
-        rounded = indexCount + 63;
-    g_textureCacheMaskWords = rounded >> 5;
-    g_textureCacheIndexCount = indexCount;
-    for (std::int32_t index = -1; index < g_textureCacheIndexCount; ++index)
-        g_textureIndexMap[index] = (__typeof__(g_textureIndexMap[index])){SHEN_FIELD(references) 0, SHEN_FIELD(surface) - 1};
+    ++surfaceCount;
+    ++indexCount;
+    InitializeTextureSurfaceStorage(storage, surfaceCount);
+    g_textureIndexMap = reinterpret_cast<TextureIndexMap *>(static_cast<std::byte *>(storage) + 8 + surfaceCount * sizeof(TextureCacheSurface));
+    g_textureCacheSlotMasks = reinterpret_cast<std::uint32_t *>(g_textureIndexMap + indexCount);
+    g_textureCacheMaskWords = (indexCount + 31) / 32;
+    g_textureCacheIndexCount = indexCount - 1;
+    for (std::int32_t index = -1; index < g_textureCacheIndexCount; ++index) {
+        g_textureIndexMap[index].references = 0;
+        g_textureIndexMap[index].surface = -1;
+    }
     for (std::int32_t index = 0; index < g_textureCacheMaskWords; ++index)
         g_textureCacheSlotMasks[index] = 0;
     dc::sdk::g_modelTextureIdBase = 0;
 }
 
-// @verified - d
 std::int32_t AllocateTextureCacheSurface() {
     for (std::int32_t word = 0; word < g_textureCacheMaskWords; ++word) {
         const std::uint32_t mask = g_textureCacheSlotMasks[word];
         if (mask == UINT32_MAX)
             continue;
-        std::uint32_t bit = 1;
-        std::int32_t offset = 0;
-        while (mask & bit) {
-            bit += bit;
-            ++offset;
+        for (std::int32_t offset = 0, bit = 1;; bit += bit, ++offset) {
+            if (!(mask & bit)) {
+                g_textureCacheSlotMasks[word] |= bit;
+                return (word << 5) + offset;
+            }
         }
-        g_textureCacheSlotMasks[word] |= bit;
-        return word * 32 + offset;
     }
     return -1;
 }
 
 // @verified - d
 void FreeTextureCacheSurface(std::int32_t index) {
-    if (index >= 0)
-        g_textureCacheSlotMasks[index >> 5] &= ~(1U << (static_cast<std::uint32_t>(index) & 31U));
+    if (index >= 0) {
+        const std::uint32_t bit = 1U << (index & 31);
+        g_textureCacheSlotMasks[index >> 5] &= ~bit;
+    }
 }
 
 // @verified - d
@@ -89,62 +99,187 @@ void SetTextureSourceCallback(TextureSourceCallback callback) {
     g_textureSourceCallback = callback;
 }
 
+// @verified - d
 std::uint32_t CreateTextureCacheSurface(const TextureImage *image, std::int32_t index, const void *pixels) {
-    TextureCacheSurface &surface = g_textureCacheSurfaces[index];
+    TextureCacheSurface *const surface = &g_textureCacheSurfaces[index];
     ++g_textureCreationCount;
-
-    surface.creationStatus = kmCreateTextureSurface(&surface.surface, image->width, image->height, static_cast<KMTEXTURETYPE>(image->type));
-    if (surface.creationStatus)
-        return 1;
-    if (g_textureSourceCallback) {
-        const void *const replacement = g_textureSourceCallback(image);
-        if (replacement)
-            pixels = replacement;
+    surface->creationStatus = kmCreateTextureSurface(&surface->surface, image->width, image->height, static_cast<KMTEXTURETYPE>(image->type));
+    if (!surface->creationStatus) {
+        if (g_textureSourceCallback) {
+            const void *const replacement = g_textureSourceCallback(image);
+            if (replacement)
+                pixels = replacement;
+        }
+        kmLoadTexture(&g_textureCacheSurfaces[index].surface, static_cast<Uint32 *>(const_cast<void *>(pixels)), 0, 0);
+        return 0;
     }
+    return 1;
+}
 
-    kmLoadTexture(&surface.surface, static_cast<Uint32 *>(const_cast<void *>(pixels)));
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    g_lastLoadedTexturePixels = reinterpret_cast<std::uint8_t *>(reinterpret_cast<std::uintptr_t>(surface.surface.pSurface) + 0x04000000U);
-#endif
+// @verified - d
+void CreateTextureSurfaces(std::int32_t count, const NamedTextureRequest *requests) {
+    for (std::int32_t index = 0; index < count; ++index, ++requests) {
+        CreateSequentialTextureSurface(requests->image.width, requests->image.height, requests->image.type, requests->image.pixels);
+        UpdateTextureSurfacePacketState(index);
+    }
+}
+
+// @verified - d
+void CreateSequentialTextureSurface(std::int32_t width, std::int32_t height, std::uint32_t type, const void *pixels) {
+    g_sequentialTextureStatus =
+        kmCreateTextureSurface(&g_textureCacheSurfaces[g_textureCreationCount].surface, width, height, static_cast<KMTEXTURETYPE>(type));
+    kmLoadTexture(&g_textureCacheSurfaces[g_textureCreationCount].surface, static_cast<Uint32 *>(const_cast<void *>(pixels)), 0, 0);
+    ++g_textureCreationCount;
+}
+
+// @verified - d
+void CreateTextureSurfacesFromOffsets(const NamedTextureRequest *requests, const std::byte *base, std::int32_t count) {
+    for (std::int32_t index = 0; index < count; ++index, ++requests) {
+        CreateSequentialTextureSurface(requests->image.width, requests->image.height, requests->image.type,
+                                       base + (reinterpret_cast<std::uintptr_t>(requests->image.pixels) >> 2 << 2));
+        UpdateTextureSurfacePacketState(index);
+    }
+}
+
+std::int32_t LoadPvrTexture(const std::byte *data) {
+    std::int32_t isGbix = 0;
+    char signature[5];
+    const char *source = reinterpret_cast<const char *>(data);
+    signature[0] = *source++;
+    signature[1] = *source++;
+    signature[2] = *source++;
+    signature[3] = *source;
+    signature[4] = 0;
+    if (!std::strcmp(signature, kPvrChunkNames[1]))
+        isGbix = 1;
+    const std::byte *pixels;
+    if (isGbix == 1) {
+        g_pvrTextureHeader = *reinterpret_cast<const PvrTextureHeader *>(data + 12);
+        pixels = data + 28;
+    } else {
+        g_pvrTextureHeader = *reinterpret_cast<const PvrTextureHeader *>(data);
+        pixels = data + 16;
+    }
+    if ((g_pvrTextureHeader.type & 0xff00) == 0xa00)
+        g_pvrTextureHeader.type = (g_pvrTextureHeader.type & 0xff) | 0x900;
+    if (kmCreateTextureSurface(&g_textureCacheSurfaces[g_textureCreationCount].surface, g_pvrTextureHeader.width, g_pvrTextureHeader.height,
+                               static_cast<KMTEXTURETYPE>(g_pvrTextureHeader.type)))
+        return -1;
+    UpdateTextureSurfacePacketState(g_textureCreationCount);
+    kmLoadTexture(&g_textureCacheSurfaces[g_textureCreationCount].surface, reinterpret_cast<Uint32 *>(const_cast<std::byte *>(pixels)), 0, 0);
+    g_textureCacheSurfaces[g_textureCreationCount].references = 1;
+    ++g_textureCreationCount;
+    return 0;
+}
+
+std::int32_t LoadPvrTextureAt(const std::byte *data, std::int32_t index) {
+    std::int32_t isGbix = 0;
+    char signature[5];
+    const char *source = reinterpret_cast<const char *>(data);
+    signature[0] = *source++;
+    signature[1] = *source++;
+    signature[2] = *source++;
+    signature[3] = *source;
+    signature[4] = 0;
+    if (!std::strcmp(signature, kPvrChunkNames[1]))
+        isGbix = 1;
+    const std::byte *pixels;
+    if (isGbix == 1) {
+        g_pvrTextureHeader = *reinterpret_cast<const PvrTextureHeader *>(data + 12);
+        pixels = data + 28;
+    } else {
+        g_pvrTextureHeader = *reinterpret_cast<const PvrTextureHeader *>(data);
+        pixels = data + 16;
+    }
+    if ((g_pvrTextureHeader.type & 0xff00) == 0xa00)
+        g_pvrTextureHeader.type = (g_pvrTextureHeader.type & 0xff) | 0x900;
+    if (kmCreateTextureSurface(&g_textureCacheSurfaces[index].surface, g_pvrTextureHeader.width, g_pvrTextureHeader.height,
+                               static_cast<KMTEXTURETYPE>(g_pvrTextureHeader.type))) {
+        asm volatile("trapa #0x30");
+        return -1;
+    }
+    UpdateTextureSurfacePacketState(index);
+    kmLoadTexture(&g_textureCacheSurfaces[index].surface, reinterpret_cast<Uint32 *>(const_cast<std::byte *>(pixels)), 0, 0);
+    g_textureCacheSurfaces[index].references = 1;
     return 0;
 }
 
 // @verified - d
 void ReloadTextureCacheSurface(std::int32_t surfaceIndex, const void *pixels) {
     kmLoadTexture(&g_textureCacheSurfaces[surfaceIndex].surface, static_cast<Uint32 *>(const_cast<void *>(pixels)));
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    g_lastLoadedTexturePixels =
-        reinterpret_cast<std::uint8_t *>(reinterpret_cast<std::uintptr_t>(g_textureCacheSurfaces[surfaceIndex].surface.pSurface) + 0x04000000U);
-#endif
 }
 
 // @verified - d
-std::uint32_t GetTextureDimensionBits(std::int32_t size) {
-    switch (size) {
-    case 8:
-        return 0;
-    case 16:
-        return 1;
-    case 32:
-        return 2;
-    case 64:
-        return 3;
-    case 128:
-        return 4;
-    case 256:
-        return 5;
-    case 512:
-        return 6;
-    case 1024:
-        return 7;
+void ReleaseTextureCacheSurface(std::int32_t index) {
+    TextureCacheSurface &surface = g_textureCacheSurfaces[index];
+    if (static_cast<std::int32_t>(surface.references) > 0 && --surface.references == 0) {
+        if (surface.creationStatus == 0)
+            kmFreeTexture(&surface.surface);
+        surface.creationStatus = -1;
+        surface.references = 0;
+        surface.index = -1;
     }
 }
 
 // @verified - d
+std::uint32_t GetTextureCreationCount() {
+    return g_textureCreationCount;
+}
+
+void BindTextureCacheSurface(std::int32_t index) {
+    if (index != g_boundTextureCacheSurface) {
+        KMVERTEXCONTEXT *const context = g_ninjaCurrentContext;
+        std::uint32_t tsp = context->TSPPARAMBUFFER;
+        std::uint32_t texture = context->TexturePARAMBUFFER;
+        tsp &= ~63U;
+        const TextureCacheSurface &surface = g_textureCacheSurfaces[index];
+        context->TSPPARAMBUFFER = tsp | surface.tsp;
+        context->TexturePARAMBUFFER = (texture & 0x800000U) | surface.tcw;
+        g_boundTextureCacheSurface = index;
+    }
+}
+
+std::int32_t CreateTextureCacheSlot(std::int32_t width, std::int32_t height, std::uint32_t type) {
+    std::int32_t index = 0;
+    while (index < static_cast<std::int32_t>(g_textureCreationCount) && g_textureCacheSurfaces[index].references)
+        ++index;
+    if (index == static_cast<std::int32_t>(g_textureCreationCount))
+        g_textureCreationCount = index + 1;
+    kmCreateTextureSurface(&g_textureCacheSurfaces[index].surface, width, height, static_cast<KMTEXTURETYPE>(type));
+    UpdateTextureSurfacePacketState(index);
+    TextureCacheSurface *const surface = &g_textureCacheSurfaces[index];
+    surface->references = 1;
+    surface->index = 0;
+    return index;
+}
+
+// @verified - d
+std::uint32_t GetTextureDimensionBits(std::int32_t size) {
+    std::uint32_t bits;
+    if (size == 8)
+        bits = 0;
+    else if (size == 16)
+        bits = 1;
+    else if (size == 32)
+        bits = 2;
+    else if (size == 64)
+        bits = 3;
+    else if (size == 128)
+        bits = 4;
+    else if (size == 256)
+        bits = 5;
+    else if (size == 512)
+        bits = 6;
+    else if (size == 1024)
+        bits = 7;
+    return bits;
+}
+
+// @verified - d
 void BuildTextureSurfacePacketState(TextureCacheSurface *surface) {
-    const std::uint32_t width = GetTextureDimensionBits(surface->surface.Width);
-    const std::uint32_t height = GetTextureDimensionBits(surface->surface.Height);
-    surface->tsp = width * 8U | height;
+    std::uint32_t tsp = GetTextureDimensionBits(surface->surface.Width) << 3;
+    tsp |= GetTextureDimensionBits(surface->surface.Height);
+    surface->tsp = tsp;
     const std::uint32_t flags = surface->surface.fSurfaceFlags;
     surface->tcw = (flags << 31U) | ((flags & 8U) << 27U) | (surface->surface.PixelFormat & 0x38000000U) | ((~flags & 4U) << 24U) | ((flags & 0x10U) << 21U) |
         (reinterpret_cast<std::uintptr_t>(surface->surface.pSurface) >> 3U);
@@ -163,15 +298,25 @@ void UpdateTextureSurfacePacketState(std::int32_t index) {
 
 // @verified - d
 void BindTextureSurfacePacketState(std::uint32_t *material, std::int32_t index) {
-    const TextureCacheSurface &surface = g_textureCacheSurfaces[index];
-    material[2] = (material[2] & 0xffffffc0U) | surface.tsp;
-    material[3] = surface.tcw;
+    std::uint32_t word = material[2];
+    word &= 0xffffffc0U;
+    const TextureCacheSurface *const surface = g_textureCacheSurfaces + index;
+    word |= surface->tsp;
+    const std::uint32_t tcw = surface->tcw;
+    material[2] = word;
+    material[3] = tcw;
 }
 
 // @verified - d
 void ClearTextureSurfacePacketState(std::uint32_t *material) {
-    material[2] = (material[2] & 0xffffffc0U) | g_defaultTextureSurface.tsp;
-    material[3] = (material[3] & 0xf8000000U) | g_defaultTextureSurface.tcw;
+    std::uint32_t tsp = material[2];
+    std::uint32_t tcw = material[3];
+    tsp &= 0xffffffc0U;
+    tcw &= 0xf8000000U;
+    tsp |= g_defaultTextureSurface.tsp;
+    tcw |= g_defaultTextureSurface.tcw;
+    material[2] = tsp;
+    material[3] = tcw;
 }
 
 // @verified - d

@@ -162,7 +162,7 @@ void ProcessMT7FloatVertexColours() asm("_shenmue_dc_mt7_float_vertex_colours");
 void ProcessMT7PackedVertexColours() asm("_shenmue_dc_mt7_packed_vertex_colours");
 void ResetMT7GeometryLightMesh(void *mesh);
 std::int32_t BakeMT7GeometryLightMesh(void *mesh, std::int32_t lightCount, const void *lights, const Vector4 *baseColour);
-void MT7TexturePreparationNullsub();
+void MT7TexturePreparationNullsub(std::uint32_t *material);
 void SetMT7PolygonFogMode(std::uint32_t mode);
 void SetMT7PolygonColourClamp(std::uint32_t enabled);
 void SetMT7UserClipMode(std::uint32_t mode);

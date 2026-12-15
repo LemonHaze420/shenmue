@@ -551,9 +551,11 @@ void SetLightProcessingEnabled(std::uint32_t enabled) {
 
 // @verified - d
 void SetLightType(std::uint32_t index, std::uint32_t type) {
+#if SHENMUE_IS_S2
+    reinterpret_cast<std::int16_t *>(g_lightRecords[index])[1] = type;
+#else
     std::uint32_t &word = g_lightRecords[index][0];
     word = (word & 0xffffU) | ((type & 0xffffU) << 16);
-#if !SHENMUE_IS_S2
     if (word & 0xffffU) {
         const std::uint32_t bit = 1U << (index & 31U);
         const std::uint32_t mode = (type >> 3) & 1U;
@@ -661,19 +663,38 @@ void SetLightDirection(std::uint32_t index, float x, float y, float z) {
 #endif
 }
 
-// @verified - d
+#if SHENMUE_IS_S2
+void SetLightRange(std::uint32_t index, float range) {
+    reinterpret_cast<float &>(g_lightRecords[index][0xa0 / 4]) = range;
+    reinterpret_cast<float &>(g_lightRecords[index][0x98 / 4]) = range * range;
+    reinterpret_cast<float &>(g_lightRecords[index][0x90 / 4]) = 1.0f / range;
+}
+#else
 void SetLightRange(std::uint32_t index, float range) {
     g_lightRecords[index][0xa0 / 4] = floatAsU32(range);
     g_lightRecords[index][0x98 / 4] = floatAsU32(range * range);
     g_lightRecords[index][0x90 / 4] = floatAsU32(1.0f / range);
 }
+#endif
 
 
 void SetLightFalloff(std::uint32_t index, float falloff) {
     g_lightRecords[index][0x4c / 4] = floatAsU32(std::pow(falloff, 8.0f));
 }
 
+#if SHENMUE_IS_S2
+void SetLightAngleSinCos(std::uint32_t index, float sine, float cosine) {
+    reinterpret_cast<float &>(g_lightRecords[index][0xa4 / 4]) = sine;
+    reinterpret_cast<float &>(g_lightRecords[index][0x58 / 4]) = cosine;
+    reinterpret_cast<float &>(g_lightRecords[index][0x9c / 4]) = 1.0f / (1.0f - cosine);
+}
+
 // @verified - d
+void SetLightAngle(std::uint32_t index, std::int32_t angle) {
+    const float sine = SinFixed(angle);
+    SetLightAngleSinCos(index, sine, CosFixed(angle));
+}
+#else
 void SetLightAngle(std::uint32_t index, std::int32_t angle) {
     const float cosine = CosFixed(angle);
     const float sine = SinFixed(angle);
@@ -681,6 +702,7 @@ void SetLightAngle(std::uint32_t index, std::int32_t angle) {
     g_lightRecords[index][0x58 / 4] = floatAsU32(cosine);
     g_lightRecords[index][0x9c / 4] = floatAsU32(1.0f / (1.0f - cosine));
 }
+#endif
 
 void CommitLightState() {
     const std::uint32_t count = g_lightProcessingEnabled == 0 ? 1U : kLightCount;

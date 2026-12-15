@@ -82,23 +82,23 @@ void ReservePaletteBlocks(std::int32_t firstBlock, std::int32_t colourCount) {
 
 // @verified - d
 void ReleasePaletteSlot(std::int32_t index) {
-    PaletteSlot &slot = dc::sdk::g_graphicsState.paletteSlots[index];
+    PaletteSlot *const slots = dc::sdk::g_graphicsState.paletteSlots;
+    PaletteSlot &slot = slots[index];
     if (slot.references >= 2) {
         --slot.references;
         return;
     }
-    const std::int32_t firstBlock = slot.firstBlock;
-    std::uint32_t blocks = slot.blockCount;
+    std::int32_t word = slot.firstBlock;
+    std::int32_t blocks = slot.blockCount;
     slot.index = -1;
     slot.firstBlock = -1;
     slot.mode = 0xff;
     slot.references = 0;
-    std::uint32_t bit = 1U << (static_cast<std::uint32_t>(firstBlock) & 15U);
-    std::int32_t word = firstBlock >> 4;
-    while (blocks != 0) {
-        --blocks;
+    std::uint32_t bit = 1U << (word & 15);
+    word >>= 4;
+    while (blocks-- > 0) {
         g_paletteBlockMasks[word] &= static_cast<std::uint16_t>(~bit);
-        bit <<= 1U;
+        bit += bit;
         if (bit == 0x10000U) {
             bit = 1;
             ++word;

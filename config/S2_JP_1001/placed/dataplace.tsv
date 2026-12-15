@@ -122,3 +122,9 @@
 .data.g_aicaStreamSlots	8c30d708
 .data.g_aicaBankRegions	8c2bdfb8
 .data.g_aicaRawCommandResult	8c30d7e8
+.rodata._Q27shenmue2s2.kPvrChunkNames	8c237a54
+.rodata._Q27shenmue2s2.kPvrtChunkName	8c237a64
+.rodata._Q27shenmue2s2.kGbixChunkName	8c237a5c
+.data._Q27shenmue2s2.g_pvrTextureHeader	8c308510
+.data._Q27shenmue2s2.g_sequentialTextureStatus	8c30852c
+.data._Q27shenmue2s2.g_boundTextureCacheSurface	8c30c714

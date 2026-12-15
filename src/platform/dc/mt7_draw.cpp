@@ -3,6 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "platform/dc/matrix.hpp"
+#include "s2/event_matrix_dc.hpp"
 #include "s2/model_render_dc.hpp"
 #include <cstring>
 
@@ -35,15 +36,6 @@ void TransformMT7Point(const Vector3 &input, Vector3 &output) {
 
 } // namespace
 
-// @verified - d
-void MultiplyMT7WorkMatrix(const Matrix4x4 *matrix) {
-    Matrix4x4 work;
-    njGetMatrix(&work);
-    njSetMatrix(0, matrix);
-    njMultiMatrix(0, &work);
-}
-
-// @verified - d
 void LoadMT7RasterMatrix(const Matrix4x4 *matrix) {
     Matrix4x4 raster;
     for (std::uint32_t row = 0; row < 4; ++row) {
@@ -80,8 +72,11 @@ void SetMT7SingleLightDirection(const Vector3 *direction) {
 // @verified - d
 void SetMT7ReflectedDirection(const Vector3 *direction) {
     if (direction) {
-        const Vector3 negative = {SHEN_FIELD(x) -direction->x, SHEN_FIELD(y) -direction->y, SHEN_FIELD(z) -direction->z};
-        TransformMT7Vector(negative, g_mt7ReflectedWorldDirection);
+        Vector3 negative;
+        negative.x = -direction->x;
+        negative.y = -direction->y;
+        negative.z = -direction->z;
+        Matrix4x4::Transform(negative, g_mt7ReflectedWorldDirection);
         g_mt7ReflectedDirection = &g_mt7ReflectedModelDirection;
     } else {
         g_mt7ReflectedDirection = 0;
@@ -163,7 +158,6 @@ void SubmitLitMT7Mesh(void *mesh) {
     Matrix4x4::Pop(1);
 }
 
-// @verified - d
 void SubmitLitMT7MeshAlpha(void *mesh, float alpha) {
     *reinterpret_cast<volatile std::uint32_t *>(kStoreQueueAddressControl0) = 0x0c;
     *reinterpret_cast<volatile std::uint32_t *>(kStoreQueueAddressControl1) = 0x0c;
@@ -176,37 +170,40 @@ void SubmitLitMT7MeshAlpha(void *mesh, float alpha) {
     Matrix4x4::Pop(1);
 }
 
-// @verified - d
 void DrawSingleLightMT7Mesh(void *mesh) {
+    const std::uint32_t flags = reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags;
     if (g_mt7ReflectedDirection) {
         matrix_stack::Matrix4x4_Push(0);
         Matrix4x4::InvertRigidTransform();
-        TransformMT7Vector(g_mt7ReflectedWorldDirection, *g_mt7ReflectedDirection);
-        Matrix4x4::Pop(1);
-        g_mt7ReflectedDirection->x /= g_graphicsState.modelScale;
-        g_mt7ReflectedDirection->y /= g_graphicsState.modelScale;
-        g_mt7ReflectedDirection->z /= g_graphicsState.modelScale;
+        Matrix4x4::Transform(g_mt7ReflectedWorldDirection, *g_mt7ReflectedDirection);
+        s2::PopCurrentMatrix(1);
+        const float scale = g_graphicsState.modelScale;
+        g_mt7ReflectedDirection->x /= scale;
+        g_mt7ReflectedDirection->y /= scale;
+        g_mt7ReflectedDirection->z /= scale;
     }
-    if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
+    if (!(flags & 2U))
         PrepareMT7SingleLight();
-    PrepareMT7Projection();
+    matrix_stack::Matrix4x4_Push(0);
+    MultiplyMT7WorkMatrix(&g_mt7ScreenTransform);
     SubmitSingleLightMT7Mesh(mesh);
 }
 
-// @verified - d
 void DrawSingleLightMT7MeshAlpha(void *mesh, float alpha) {
     if (g_mt7ReflectedDirection) {
         matrix_stack::Matrix4x4_Push(0);
         Matrix4x4::InvertRigidTransform();
-        TransformMT7Vector(g_mt7ReflectedWorldDirection, *g_mt7ReflectedDirection);
-        Matrix4x4::Pop(1);
-        g_mt7ReflectedDirection->x /= g_graphicsState.modelScale;
-        g_mt7ReflectedDirection->y /= g_graphicsState.modelScale;
-        g_mt7ReflectedDirection->z /= g_graphicsState.modelScale;
+        Matrix4x4::Transform(g_mt7ReflectedWorldDirection, *g_mt7ReflectedDirection);
+        s2::PopCurrentMatrix(1);
+        const float scale = g_graphicsState.modelScale;
+        g_mt7ReflectedDirection->x /= scale;
+        g_mt7ReflectedDirection->y /= scale;
+        g_mt7ReflectedDirection->z /= scale;
     }
     if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
         PrepareMT7SingleLight();
-    PrepareMT7Projection();
+    matrix_stack::Matrix4x4_Push(0);
+    MultiplyMT7WorkMatrix(&g_mt7ScreenTransform);
     SubmitSingleLightMT7MeshAlpha(mesh, alpha);
 }
 

@@ -154,32 +154,6 @@ std::byte g_mt7FloatingLightWorkspace[0x254] __attribute__((aligned(32))) = {};
 std::byte g_mt7PackedLightWorkspace[0x294] __attribute__((aligned(32))) = {};
 
 // @verified - d
-void InitializeMT7Materials() {
-    g_mt7LightingParameters.ambient = g_mt7AmbientIntensity;
-    g_mt7PaletteData = 0;
-    for (std::int32_t row = 0; row < static_cast<std::int32_t>(kMT7SpecularRows); ++row) {
-        for (std::int32_t sample = 0; sample < static_cast<std::int32_t>(kMT7SpecularSamples); ++sample) {
-            float value = static_cast<float>(sample) * 0.29289299249649048f;
-            value /= 127.0f;
-            value += 0.70710700750350952f;
-            g_mt7SpecularLookup[row][sample] = 0.0f;
-            value *= value;
-            value += value;
-            value -= 1.0f;
-            value *= value;
-            if (row < 2) {
-                g_mt7SpecularLookup[row][sample] = value;
-            } else {
-                float result = 1.0f;
-                for (std::int32_t exponent = 0; exponent < row; ++exponent)
-                    result *= value;
-                g_mt7SpecularLookup[row][sample] = result;
-            }
-        }
-    }
-}
-
-// @verified - d
 void SetMT7AlphaBlendMode(std::uint32_t source, std::uint32_t destination) {
     g_mt7AlphaBlendMask = ((~source & 7U) << 5U) + ((~destination & 7U) << 2U);
 }
@@ -194,10 +168,6 @@ std::int32_t GetMT7VertexColourType() {
     else if (g_mt7VertexColourCallback == ProcessMT7PackedVertexColours)
         type = 2;
     return type;
-}
-
-// @verified - d
-void MT7TexturePreparationNullsub() {
 }
 
 } // namespace sdk
