@@ -1,4 +1,4 @@
-ExtraTelopDefinition extraTelopDefinitions[13] = {
+ExtraTelopDefinition extraTelopDefinitions[14] = {
     {"\263\260\314\347\304\272\311\252", "GAIMON.SPR", 128},
     {"\304\260\322\246", "CHOUKEI.SPR", 128},
     {"\317\242\274\352\313\244", "RENSYUHO.SPR", 128},
@@ -12,4 +12,5 @@ ExtraTelopDefinition extraTelopDefinitions[13] = {
     {"\262\374", "BTK_KAI.SPR", 256},
     {"\270\371", "BTK_KOU.SPR", 256},
     {"\303\300", "BTK_TAN.SPR", 256},
+    {0, 0, 0},
 };

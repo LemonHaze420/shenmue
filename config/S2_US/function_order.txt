@@ -6561,8 +6561,9 @@ before src/common/math.cpp
 .text.UpdateProgressiveExtraTelop__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.UpdateFadingExtraTelop__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.UpdateSixGlyphExtraTelop__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
+.text.UpdateFiveGlyphExtraTelop__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.PositionExtraTelopGlyphs__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
-.text.PublishExtraTelopGlyph__Q37shenmue2s*_GLOBAL_.N.*cpp??????Ul
+.text.PublishExtraTelopGlyph__Q37shenmue2s*_GLOBAL_.N.*cpp??????lUl
 .text.ShowBigKanjiText__Q27shenmue2s2PCc
 .text.ExtraTelopObjectNullsub__Q27shenmue2s2v
 .text.ResetWazamakiState__Q27shenmue2s2v

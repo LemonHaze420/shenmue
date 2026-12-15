@@ -13,7 +13,11 @@ const shen_name RESOURCE_TLPF = SHEN_NAME(TLPF);
 
 struct ExtraTelopDefinition {
     const char *text, *spriteName;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int16_t glyphSize;
+#else
+    std::int32_t glyphSize;
+#endif
 };
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const ExtraTelopDefinition extraTelopDefinitions[7] = {
@@ -24,8 +28,20 @@ static const ExtraTelopDefinition extraTelopDefinitions[7] = {
     {"\270\371", "BTK_KOU.SPR", 256}, {"\303\300", "BTK_TAN.SPR", 256}
 };
 #else
-extern "C" ExtraTelopDefinition extraTelopDefinitions[13];
+extern "C" ExtraTelopDefinition extraTelopDefinitions[14];
 #endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern HLib::Task *g_extraTelopTask;
+extern std::int32_t g_extraTelopMode, g_extraTelopPhase, g_extraTelopRemainingFrames, g_extraTelopGlyphCount, g_extraTelopActiveGlyph;
+extern LegacyIconSprite g_extraTelopSprites[8];
+extern std::uint32_t g_extraTelopColours[8];
+extern float g_extraTelopOffsets[8];
+extern char g_extraTelopText[20];
+extern const char *g_extraTelopDisplayedText;
+extern float extraTelopFiveGlyphPositions[5][2];
+std::int32_t ShowBigKanjiText(const char *text);
+void QueueExtraTelop(const char *text, std::int32_t mode);
+#else
 struct ExtraTelopGlyph {
     std::uint32_t retained00;
     float x, y, scaleX, scaleY;
@@ -42,6 +58,7 @@ extern char g_extraTelopText[24];
 extern const char *g_extraTelopDisplayedText;
 std::int32_t ShowBigKanjiText(const char *text);
 void QueueExtraTelop(const char *text, std::int32_t mode);
+#endif
 
 } } // namespace shenmue::s2
 

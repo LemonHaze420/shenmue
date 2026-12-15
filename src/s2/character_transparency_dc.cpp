@@ -125,6 +125,9 @@ void DrawCharacterAlphaNode(const MT7Node *node) {
             else
                 g_characterHandMeshCallback = dc::sdk::DrawLitMT7Mesh;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
         if (!g_characterSearchMeshSuppressed && node->mesh)
             g_characterHandMeshCallback(node->mesh);
         if (node->child)
@@ -135,6 +138,9 @@ void DrawCharacterAlphaNode(const MT7Node *node) {
 
 // @verified - d
 void DrawCharacterSearchNode(const MT7Node *node) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
     if (!g_characterSearchMeshSuppressed && node->mesh)
         g_characterTransparencyMeshCallback(node->mesh);
     if (node->child)

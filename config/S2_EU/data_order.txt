@@ -839,12 +839,14 @@ bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveLearnedTextures
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveLearnedSavedHelp
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pendingLearnedMove
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pendingLearnedCategory
-bss	.data._Q27shenmue2s2.g_extraTelopRemainingFrames
 bss	.data._Q27shenmue2s2.g_extraTelopMode
 bss	.data._Q27shenmue2s2.g_extraTelopPhase
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.extraTelopRevealFrames
+bss	.data._Q27shenmue2s2.g_extraTelopRemainingFrames
 bss	.data._Q27shenmue2s2.g_extraTelopGlyphCount
-bss	.data._Q27shenmue2s2.g_extraTelopTextures
+bss	.data._Q27shenmue2s2.g_extraTelopActiveGlyph
+bss	.data._Q27shenmue2s2.g_extraTelopSprites
+bss	.data._Q27shenmue2s2.g_extraTelopColours
+bss	.data._Q27shenmue2s2.g_extraTelopOffsets
 bss	.data._Q27shenmue2s2.g_extraTelopText
 bss	.data._Q27shenmue2s2.wazamakiLegacyState
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiSavedNpcLoadState
@@ -1362,6 +1364,7 @@ data	.data._Q27shenmue2s2.g_nativeMoveSkillBanks
 data	.data._Q27shenmue2s2.g_activeAreaJumpEntry
 data	.data._Q27shenmue2s2.g_extraTelopTask
 data	.data._Q27shenmue2s2.g_extraTelopDisplayedText
+data	.data._Q27shenmue2s2.extraTelopFiveGlyphPositions
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewMotionYaw
 data	.data._Q27shenmue2s2.g_sceneWeatherData
 data	.data._Q27shenmue2s2.g_sceneWeatherTables
