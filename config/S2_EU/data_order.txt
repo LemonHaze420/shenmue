@@ -1713,6 +1713,7 @@ rodata	.rodata._Q27shenmue2s2.kHelpDirectionRingOrder
 rodata	.rodata.profilesA.196
 rodata	.rodata.profilesB.197
 rodata	.rodata.profilesC.198
+rodata	.rodata._Q27shenmue2s2.npcCameraRemappedMotions
 rodata	.rodata._Q27shenmue2s2.npcOpcodeSizeDwords
 rodata	.rodata._Q27shenmue2s2.npcMotionRigScales
 rodata	.rodata._Q27shenmue2s2.npcRunningMotions

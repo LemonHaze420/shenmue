@@ -1457,29 +1457,7 @@ localDone:
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-std::int32_t ComputeNpcAreaPointYaw(const NpcRouteSpline *routes, std::int32_t point) {
-    const NpcAreaPoint &area = npcAreaPoints[point];
-    const NpcRouteSpline &route = routes[area.routeIndex];
-    Vector3 delta = *GetNpcAreaPointPosition(point);
-    Vector3 target;
-    InterpolateNpcSplineNormalized(route.points, route.pointCount, *reinterpret_cast<const std::int16_t *>(area.routeParameters), &target);
-    delta.x = target.x - delta.x;
-    delta.z = target.z - delta.z;
-    return std::fabs(delta.x) < 0.001f && std::fabs(delta.z) < 0.001f ? 0 : static_cast<std::int16_t>(InverseFixedAtan2(delta.x, delta.z));
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-
-void ComputeNpcTargetRotation(const Vector3 *position, const Vector3 *target, Vector3i *rotation);
-
-std::int32_t ComputeNpcAreaPointFacingYaw(const Vector3 *position, std::int32_t point) {
-    Vector3i rotation;
-    ComputeNpcTargetRotation(position, &npcAreaPoints[point].position, &rotation);
-    return rotation.y;
-}
+std::int32_t ComputeNpcAreaPointYaw(const NpcRouteSpline *routes, std::int32_t point);
 
 #endif
 
@@ -5587,8 +5565,39 @@ void ClearNpcDeferredBranches(NpcRouteLiveEntry *entry) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void SimulateNpcScheduleTime(std::int32_t startTime, std::int32_t endTime, std::int32_t onlyUninitialized) {
     NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ActivateNpcAreaRoutes(0);
+    npcScheduleSimulationActive = 1;
+    npcSimulationTime = endTime;
+    for (std::int32_t index = 0; index < npcAuthoredEntryCount; ++index, ++entry) {
+        if ((onlyUninitialized && (entry->scriptRecord[0x0b] & 1U)) || (entry->flags & 0x10000000U))
+            continue;
+        npcSimulationStop = 0;
+        for (std::int32_t time = startTime; time < endTime; ++time) {
+            npcRouteBuildCount = 0; InterpretNpcScheduleEntry(entry, time);
+            if (entry->routeMotionState != 23) {
+                if (entry->commandFlags & 0x80U) break;
+                if (entry->retained2d0 || entry->routeMotionState == 4) break;
+            }
+            if (npcSimulationStop == 1) break;
+            if (onlyUninitialized && time % 300 == 0) {
+                npcSimDeltaTime = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+                if (IsLoadingDrawActive() && static_cast<float>(npcPresentedTime - npcSimDeltaTime) / 12.5f > 15000.0f) {
+                    DrawLoadingModes();
+                    dc::sdk::SubmitFrame();
+                    npcPresentedTime = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+                }
+            }
+        }
+    }
+    npcScheduleSimulationActive = 0;
+    npcSimulationStop = 0;
+    ActivateNpcAreaRoutes(1);
+#else
+    std::uint32_t frameTime;
     ActivateNpcAreaRoutes(0);
     npcScheduleSimulationActive = 1;
     npcSimulationTime = endTime;
@@ -5604,16 +5613,26 @@ void SimulateNpcScheduleTime(std::int32_t startTime, std::int32_t endTime, std::
         for (std::int32_t time = startTime; time < endTime; ++time) {
             npcRouteBuildCount = 0;
             InterpretNpcScheduleEntry(entry, time);
-            if ((entry->commandFlags & 0x80U) || npcSimulationStop == 1)
+            if (entry->commandFlags & 0x80U)
                 break;
-            if (onlyUninitialized && time % 300 == 0)
-                YieldNpcLoadingPresentation();
+            if (npcSimulationStop == 1)
+                break;
+            if (onlyUninitialized && time % 300 == 0) {
+                frameTime = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+                npcSimDeltaTime = frameTime;
+                if (IsLoadingDrawActive() && static_cast<float>(npcPresentedTime - npcSimDeltaTime) / 12.5f > 15000.0f) {
+                    DrawLoadingModes();
+                    dc::sdk::SubmitFrame();
+                    npcPresentedTime = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+                }
+            }
         }
     }
     npcScheduleSimulationActive = 0;
     npcSimulationSinglePass = 0;
     npcSimulationStop = 0;
     ActivateNpcAreaRoutes(1);
+#endif
 }
 
 #endif

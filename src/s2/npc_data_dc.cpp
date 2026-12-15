@@ -474,7 +474,9 @@ void LoadNPCFiles(NpcRouteSpline *routes) {
         npcUsesMainSchedule = 1;
     else
         npcUsesMainSchedule = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetNpcRouteMovementCount(10);
+#endif
 }
 #endif
 

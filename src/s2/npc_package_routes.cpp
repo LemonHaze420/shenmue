@@ -297,20 +297,6 @@ typedef char NpcRouteAvoidanceCandidateSize[(sizeof(NpcRouteAvoidanceCandidate) 
 typedef char NpcRouteAvoidanceCandidateSize[(sizeof(NpcRouteAvoidanceCandidate) == 0x30) ? 1 : -1];
 #endif
 
-namespace {
-
-struct NpcTransitionEntry {
-    shen_name area, character;
-    Vector3 position;
-    std::uint16_t yaw, visibility;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    float controllerToggle;
-#endif
-    const std::uint16_t *motions;
-};
-
-} // namespace
-
 const Vector3 *GetNpcRouteStartPoint(const NpcRouteSpline *routes, std::int16_t node);
 
 bool FindNpcIntersectionInScene(Vector3 &position, std::uint32_t moveFlags);
@@ -551,92 +537,6 @@ bool mtwkRequestClampedPositionTransition(MotionWork *work, const Vector3 *posit
 extern Vector3 npcPlayerPosition, npcPlayerCenter;
 
 extern float npcPlayerDisplacement, npcPlayerRadius;
-
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-
-namespace {
-
-static const std::uint16_t npcTransitionMotions[6][3] = {
-    {0x9906, 0x9908, 0}, {0x9907, 0x9905, 0}, {0x9903, 0x9904, 0}, {0x9902, 0x9901, 0}, {0xa001, 0xa002, 0}, {0xa004, 0xa005, 0}};
-
-static const NpcTransitionEntry npcTransitionEntries[22] = {
-    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('D', 'O', 'G', '0'), {233.100006f, 100.220001f, 434.390015f}, 0x0, 0, npcTransitionMotions[1]},
-    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '0'), {246.470001f, 101.120003f, 356.429993f}, 0xe38e, 0, npcTransitionMotions[2]},
-    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '1'), {248.000000f, 101.120003f, 357.380005f}, 0x3048, 0, npcTransitionMotions[3]},
-    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '2'), {247.389999f, 101.430000f, 357.359985f}, 0xfe93, 0, npcTransitionMotions[2]},
-    {SHEN_NAME4('A', 'R', '0', '3'), SHEN_NAME4('C', 'A', 'T', '3'), {288.079987f, 100.660004f, 457.500000f}, 0x1555, 0, npcTransitionMotions[3]},
-    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('D', 'O', 'G', '1'), {42.1199989f, 98.3000031f, 114.750000f}, 0x45b0, 0, npcTransitionMotions[0]},
-    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {66.4000015f, 101.180000f, 124.379997f}, 0x2fa4, 0, npcTransitionMotions[3]},
-    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {66.1900024f, 101.180000f, 124.019997f}, 0xbe81, 0, npcTransitionMotions[2]},
-    {SHEN_NAME4('W', 'S', 'Y', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {66.4000015f, 101.180000f, 124.379997f}, 0x2fa4, 0, npcTransitionMotions[3]},
-    {SHEN_NAME4('W', 'S', 'Y', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {66.1900024f, 101.180000f, 124.019997f}, 0xbe81, 0, npcTransitionMotions[2]},
-    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('D', 'O', 'G', '2'), {100.500000f, 102.250000f, 289.679993f}, 0x7ddd, 0, npcTransitionMotions[1]},
-    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {120.080002f, 102.500000f, 321.779999f}, 0xe9f4, 0, npcTransitionMotions[2]},
-    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {121.260002f, 102.269997f, 244.539993f}, 0x182d, 0, npcTransitionMotions[3]},
-    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '1'), {135.250000f, 102.269997f, 289.799988f}, 0xe38e, 0, npcTransitionMotions[2]},
-    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('D', 'O', 'G', '3'), {243.179993f, 113.860001f, 254.380005f}, 0xa0b6, 0, npcTransitionMotions[1]},
-    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('C', 'A', 'T', '2'), {249.559998f, 115.860001f, 340.559998f}, 0xa16c, 0, npcTransitionMotions[2]},
-    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('C', 'A', 'T', '3'), {250.360001f, 115.860001f, 339.989990f}, 0x5111, 0, npcTransitionMotions[3]},
-    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '0'), {161.550003f, 100.000000f, 219.910004f}, 0x3555, 0, npcTransitionMotions[4]},
-    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '1'), {160.360001f, 100.000000f, 215.600006f}, 0x993e, 0, npcTransitionMotions[4]},
-    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('N', 'I', 'W', '0'), {147.160004f, 100.000000f, 193.940002f}, 0x18bf, 0, 0},
-    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('N', 'I', 'W', '1'), {146.479996f, 100.000000f, 191.419998f}, 0x6e14, 0, 0},
-    {0, 0, {0.0f, 0.0f, 0.0f}, 0, 0, 0},
-};
-
-} // namespace
-
-#else
-
-static const std::uint16_t npcTransitionMotions[24] = {
-    0x9908, 0x9908, 0x9908, 0x9906, 0, 0x9907, 0x9907, 0x9905, 0,
-    0x9904, 0x9903, 0, 0x9902, 0x9902, 0x9901, 0, 0xa001, 0xa001, 0xa002, 0, 0xa005, 0xa005, 0xa004, 0};
-
-static const NpcTransitionEntry npcTransitionEntries[21] = {
-    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('D', 'O', 'G', '0'), {233.100006f, 100.220001f, 436.000000f},
-     0x4000, 0, 0.400000006f, &npcTransitionMotions[5]},
-    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '0'), {246.470001f, 101.120003f, 356.429993f},
-     0xe38e, 0, 0.300000012f, &npcTransitionMotions[9]},
-    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '1'), {248.000000f, 101.120003f, 357.500000f},
-     0xd048, 0, 0.300000012f, &npcTransitionMotions[12]},
-    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '2'), {247.389999f, 101.430000f, 357.359985f},
-     0xfe93, 0, 0.300000012f, &npcTransitionMotions[9]},
-    {SHEN_NAME4('A', 'R', '0', '3'), SHEN_NAME4('C', 'A', 'T', '3'), {288.079987f, 100.660004f, 457.500000f},
-     0x1555, 0, 0.300000012f, &npcTransitionMotions[12]},
-    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('D', 'O', 'G', '1'), {42.1199989f, 98.3000031f, 114.750000f},
-     0x45b0, 0, 0.400000006f, &npcTransitionMotions[0]},
-    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {66.1999969f, 101.180000f, 124.300003f},
-     0x6000, 0, 0.300000012f, &npcTransitionMotions[12]},
-    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {66.1900024f, 101.180000f, 124.019997f},
-     0xbe81, 0, 0.300000012f, &npcTransitionMotions[9]},
-    {SHEN_NAME4('W', 'S', 'Y', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {66.1999969f, 101.180000f, 124.300003f},
-     0x6000, 0, 0.300000012f, &npcTransitionMotions[12]},
-    {SHEN_NAME4('W', 'S', 'Y', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {66.1900024f, 101.180000f, 124.019997f},
-     0xbe81, 0, 0.300000012f, &npcTransitionMotions[9]},
-    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('D', 'O', 'G', '2'), {99.0000000f, 102.709999f, 289.799988f},
-     0xd1b4, 0, 0.400000006f, &npcTransitionMotions[5]},
-    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {120.080002f, 102.500000f, 321.779999f},
-     0xe9f4, 0, 0.300000012f, &npcTransitionMotions[9]},
-    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {121.260002f, 102.269997f, 244.539993f},
-     0x182d, 0, 0.300000012f, &npcTransitionMotions[12]},
-    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '1'), {135.250000f, 102.269997f, 289.799988f},
-     0xe38e, 0, 0.300000012f, &npcTransitionMotions[9]},
-    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('D', 'O', 'G', '3'), {243.179993f, 113.860001f, 254.380005f},
-     0xa0b6, 0, 0.400000006f, &npcTransitionMotions[5]},
-    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('C', 'A', 'T', '2'), {249.559998f, 115.860001f, 340.559998f},
-     0xa16c, 0, 0.300000012f, &npcTransitionMotions[9]},
-    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('C', 'A', 'T', '3'), {250.360001f, 115.860001f, 339.989990f},
-     0x5111, 0, 0.300000012f, &npcTransitionMotions[12]},
-    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '0'), {160.339996f, 100.000000f, 220.509995f},
-     0x2000, 0, 0.500000000f, &npcTransitionMotions[16]},
-    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '1'), {162.259995f, 100.000000f, 216.699997f},
-     0xd222, 0, 0.500000000f, &npcTransitionMotions[16]},
-    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '2'), {147.580002f, 100.000000f, 193.250000f},
-     0x3bbb, 0, 0.500000000f, &npcTransitionMotions[16]},
-    {0, 0, {0.0f, 0.0f, 0.0f}, 0, 0, 0.0f, 0},
-};
-
-#endif
 
 std::int32_t GetNpcRunCapability(Character *character);
 
@@ -3701,7 +3601,11 @@ void InitializeNpcAreaPointTable(NpcAreaPoint *points) {
     std::int32_t count = 0;
     std::uint32_t floorFlags;
     if (npcScheduleFloor != -1000) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         floorFlags = static_cast<std::uint32_t>(GetQronNextStream());
+#else
+        floorFlags = static_cast<std::uint32_t>(npcScheduleFloor);
+#endif
         floorFlags <<= 8;
     } else {
         floorFlags = 0;
@@ -3815,6 +3719,7 @@ std::int32_t GetNpcRouteEndParameter(NpcRouteStateContextPrefix *context, std::i
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t UpdateNpcRouteWindow(NpcRouteStateContextPrefix *context, std::int32_t advance) {
     const NpcRouteSpline *const table = context->stateTable;
@@ -3866,6 +3771,54 @@ std::int32_t UpdateNpcRouteWindow(NpcRouteStateContextPrefix *context, std::int3
     context->moveFlags = (context->moveFlags & 0xff00U) | (table[context->activeNode & 0x7fff].flags & 0xffU);
     return 1;
 }
+#else
+std::int32_t UpdateNpcRouteWindow(NpcRouteStateContextPrefix *context, std::int32_t advance) {
+    const NpcRouteSpline *const table = context->stateTable;
+    std::int32_t window = static_cast<std::uint16_t>(context->routeParameter / 64);
+    if (window > context->pointCount - 4)
+        window = context->pointCount - 4;
+    const std::int16_t *route;
+    if (!advance) {
+        route = context->routePath;
+        context->routeType = 0;
+        context->activeWindow = context->activeRouteIndex = context->activePointBase = 0;
+        context->activeNode = context->routePath[0];
+        context->nextNode = route[1];
+    } else {
+        if (window == context->activeWindow)
+            return 1;
+        route = context->routePath + context->activeRouteIndex;
+    }
+    std::int32_t base = context->activePointBase;
+    std::int32_t length = table[*route & 0x7fff].pointCount - 2;
+    for (std::int32_t point = 0; point < 4; ++point) {
+        while (point + window > length + base) {
+            if (*++route == -1)
+                break;
+            base += length;
+            if (point < 2) {
+                ++context->activeRouteIndex;
+                context->activePointBase = static_cast<std::int16_t>(base);
+            }
+            context->routeType = static_cast<std::uint8_t>(point);
+            length = table[*route & 0x7fff].pointCount - 2;
+        }
+        if (*route == -1)
+            break;
+        if (point == 1) {
+            context->activeNode = *route;
+            context->nextNode = route[1];
+            if (~context->activeNode & 0x8000)
+                context->activeSegment = static_cast<std::int16_t>(window - base);
+            else
+                context->activeSegment = static_cast<std::int16_t>(length - (window - base) - 2);
+        }
+    }
+    context->activeWindow = static_cast<std::int16_t>(window);
+    context->moveFlags = (context->moveFlags & 0x1ff00U) | (table[context->activeNode & 0x7fff].flags & 0xffU);
+    return 1;
+}
+#endif
 
 #endif
 
@@ -4174,6 +4127,7 @@ Vector3 NpcRouteAreaToScene(Vector3 position) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void ProjectNpcRouteHeights(NpcRouteSpline *routes) {
     std::uint32_t floorFlags;
@@ -4195,6 +4149,29 @@ void ProjectNpcRouteHeights(NpcRouteSpline *routes) {
         route->points[route->pointCount - 1].y = route->points[route->pointCount - 2].y;
     }
 }
+#else
+// @verified - d
+void ProjectNpcRouteHeights(NpcRouteSpline *routes) {
+    std::uint32_t floorFlags;
+    if (npcScheduleFloor != -1000)
+        floorFlags = static_cast<std::uint32_t>(npcScheduleFloor) << 8;
+    else
+        floorFlags = 0;
+    for (; routes->points; ++routes) {
+        const std::uint32_t flags = floorFlags | (routes->flags & 0xffU);
+        for (std::int32_t point = 0; point < routes->pointCount - 2; ++point) {
+            Vector3 position;
+            InterpolateNpcSplineNormalized(routes->points, routes->pointCount, point * 64, &position);
+            position.x -= npcRouteOrigin.x;
+            position.z -= npcRouteOrigin.z;
+            FindNpcIntersectionInScene(position, flags);
+            routes->points[point + 1].y = position.y;
+        }
+        routes->points[0].y = routes->points[1].y;
+        routes->points[routes->pointCount - 1].y = routes->points[routes->pointCount - 2].y;
+    }
+}
+#endif
 
 #endif
 
@@ -4357,6 +4334,42 @@ float GetNpcMotionRigScale(const Character *character) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position) {
+    if (!context) {
+        NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
+        if (!entry)
+            return;
+        context = &entry->stateContext;
+    }
+    context->scenePosition = *position;
+    context->localPosition = context->scenePosition;
+    context->localPosition.x += npcRouteOrigin.x;
+    context->localPosition.z += npcRouteOrigin.z;
+}
+#else
+void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position, const Vector3i *rotation) {
+    if (!context) {
+        NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
+        if (!entry)
+            return;
+        context = &entry->stateContext;
+    }
+    context->scenePosition = *position;
+    context->localPosition = context->scenePosition;
+    context->localPosition.x += npcRouteOrigin.x;
+    context->localPosition.z += npcRouteOrigin.z;
+    context->savedEuler.x = rotation->x;
+    context->savedEuler.y = rotation->y;
+    context->savedEuler.z = rotation->z;
+}
+#endif
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
 // @verified - d
 void SetNpcRouteMoveFlags(NpcRouteStateContextPrefix *context, shen_name name, std::uint32_t flags) {
     if (!context) {
@@ -4487,6 +4500,7 @@ std::int32_t InitializeNpcLocomotionProfile(Character *character, NpcRouteStateC
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void SetNpcRouteMotionState(NpcRouteStateContextPrefix *context, shen_name name, std::int32_t operation) {
     NpcRouteLiveEntry *entry;
@@ -4529,6 +4543,60 @@ void SetNpcRouteMotionState(NpcRouteStateContextPrefix *context, shen_name name,
         }
     }
 }
+#else
+// @verified - d
+void SetNpcRouteMotionState(NpcRouteStateContextPrefix *context, shen_name name, std::int32_t operation) {
+    NpcRouteLiveEntry *entry;
+    std::int32_t explicitRequest = 1;
+    if (!context) {
+        entry = FindNpcRouteEntry(name);
+        if (!entry)
+            return;
+        context = &entry->stateContext;
+    } else {
+        entry = context->owner;
+        if (name)
+            explicitRequest = 0;
+    }
+    Character *const node = entry->node;
+    if (context->flags & 1U) {
+        switch (operation) {
+        case 0:
+            if (context->flags & 0x10U) {
+                context->flags &= ~0x50U;
+                InitializeNpcLocomotionProfile(node, context);
+                RequestNpcRouteMotion(node, context, explicitRequest);
+            }
+            break;
+        case 1:
+            if (!(static_cast<std::uint8_t>(context->owner->scriptRecord[0x0b]) & 0x20U) && !(context->flags & 0x10U)) {
+                context->flags = (context->flags & ~0x40U) | 0x10U;
+                InitializeNpcLocomotionProfile(node, context);
+                RequestNpcRouteMotion(node, context, explicitRequest);
+            }
+            break;
+        case 2:
+            if (!(context->flags & 0x1000U))
+                context->routeFlags |= 0x800U;
+            if ((entry->flags & 0x40U) && node) {
+                mtwkCopyTransition(entry->motionWork, 0, 0, 1, 0);
+                mtwkCopyTransition(entry->motionWork, 0, context->savedEuler.y, 13, 0);
+                mtwkCopyTransition(entry->motionWork, 0, 0, 2, 0);
+            }
+            break;
+        case 3:
+            if (!(context->routeFlags & 0x2000000U)) {
+                if (!(context->flags & 0x100000U)) {
+                    context->flags &= ~0x1000U;
+                    context->routeFlags &= ~0x800U;
+                }
+                RequestNpcRouteMotion(node, context, explicitRequest);
+            }
+            break;
+        }
+    }
+}
+#endif
 
 #else
 
@@ -5238,9 +5306,60 @@ void SampleNpcSplineSegment(const Vector3 *points, Vector3 *position, float amou
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+std::int32_t GetNpcRouteAvoidanceSide(shen_name name) {
+    const NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
+    if (entry) {
+        const NpcRouteStateContextPrefix *const context = &entry->stateContext;
+        if ((context->flags & 3U) == 3U) {
+            const std::int8_t result = static_cast<std::int8_t>(context->avoidanceResult);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (result != 3 && result <= 5)
+#else
+            if (result != 2 && result <= 4)
+#endif
+                return 0;
+            if (static_cast<std::int8_t>(context->retained88) == 1)
+                return context->avoidanceAuxiliary;
+        }
+    }
+    return 0;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
 float GetNpcRouteCurrentStep(shen_name name) {
     const NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
     return entry ? entry->stateContext.motionStep : 0.0f;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+bool IsNpcSpecialTargetWithinRange(Character *character, const NpcRouteLiveEntry *entry) {
+    if (!character || static_cast<std::int8_t>(entry->stateContext.phase) != 7)
+        return false;
+    Vector3 position;
+    GetCharacterWorldPosition(character, &position);
+    position.x = entry->localPosition.x - position.x;
+    position.z = entry->localPosition.z - position.z;
+    if (CalculatePlanarMagnitude(position.x, position.z) > 2.0f)
+        return false;
+    Vector3i rotation;
+    GetCharacterWorldRotation(character, &rotation);
+    if (static_cast<std::int16_t>(rotation.y - entry->rotation.y) > 0x2000)
+        return false;
+    if (std::abs(position.x) < 0.001f && std::abs(position.z) < 0.001f)
+        return false;
+    const std::int32_t magnitude =
+        static_cast<std::int32_t>(std::abs(static_cast<float>(static_cast<std::int16_t>(InverseFixedAtan2(position.x, position.z) - entry->rotation.y))));
+    if (static_cast<std::uint32_t>(magnitude - 0x2000) > 0x3c71U)
+        return false;
+    return true;
 }
 
 #endif
@@ -5815,40 +5934,6 @@ std::int32_t InitializeNpcMovement(shen_name name, NpcRouteSpline *routes, const
     InitializeNpcRouteMotion(character, &context, 1.0f);
     context.routePending = 1;
     return 1;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-void ResetNpcTransitions() {
-    std::int32_t slot;
-    for (slot = 0; slot < 4; ++slot) {
-        npcTransitionRuntimeSlots[slot].character = 0;
-        npcTransitionRuntimeSlots[slot].motionCursor = 0;
-        npcTransitionRuntimeSlots[slot].node = 0;
-    }
-    slot = 0;
-    std::int32_t index = 0;
-    std::int32_t animationSlot = 0;
-    for (; npcTransitionEntries[index].area; ++index) {
-        if (g_currentMap == npcTransitionEntries[index].area) {
-            npcTransitionRuntimeSlots[slot].character = npcTransitionEntries[index].character;
-            NpcTransitionRuntimeSlot *runtime = &npcTransitionRuntimeSlots[slot];
-            Vector3 *position = &runtime->position;
-            const NpcTransitionEntry *entry = &npcTransitionEntries[index];
-            *position = entry->position;
-            npcTransitionRuntimeSlots[slot].yaw = npcTransitionEntries[index].yaw;
-            npcTransitionRuntimeSlots[slot].visibility = npcTransitionEntries[index].visibility;
-            npcTransitionRuntimeSlots[slot].motionSequence = npcTransitionEntries[index].motions;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            npcTransitionRuntimeSlots[slot].controllerToggle = npcTransitionEntries[index].controllerToggle;
-#endif
-            if (npcTransitionRuntimeSlots[slot].motionSequence)
-                npcTransitionRuntimeSlots[slot].animationSlot = animationSlot++;
-            slot++;
-        }
-    }
 }
 
 #endif
@@ -11367,7 +11452,11 @@ std::int32_t GetNpcRouteStride(shen_name name) {
 void RebuildNpcAreaPointGround(NpcAreaPoint *points) {
     std::uint32_t floorFlags;
     if (npcScheduleFloor != -1000) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         floorFlags = static_cast<std::uint32_t>(GetQronNextStream());
+#else
+        floorFlags = static_cast<std::uint32_t>(npcScheduleFloor);
+#endif
         floorFlags <<= 8;
     } else {
         floorFlags = 0;
@@ -11379,6 +11468,34 @@ void RebuildNpcAreaPointGround(NpcAreaPoint *points) {
         FindNpcIntersectionInScene(position, floorFlags | (npcRouteNodes[point->routeIndex].flags & 0xffU));
         point->position.y = position.y;
     }
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+std::int32_t ComputeNpcAreaPointYaw(const NpcRouteSpline *routes, std::int32_t point) {
+    const NpcAreaPoint &area = npcAreaPoints[point];
+    const NpcRouteSpline &route = routes[area.routeIndex];
+    Vector3 delta = *GetNpcAreaPointPosition(point);
+    Vector3 target;
+    InterpolateNpcSplineNormalized(route.points, route.pointCount, *reinterpret_cast<const std::int16_t *>(area.routeParameters), &target);
+    delta.x = target.x - delta.x;
+    delta.z = target.z - delta.z;
+    return std::fabs(delta.x) < 0.001f && std::fabs(delta.z) < 0.001f ? 0 : static_cast<std::int16_t>(InverseFixedAtan2(delta.x, delta.z));
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
+void ComputeNpcTargetRotation(const Vector3 *position, const Vector3 *target, Vector3i *rotation);
+
+std::int32_t ComputeNpcAreaPointFacingYaw(const Vector3 *position, std::int32_t point) {
+    Vector3i rotation;
+    ComputeNpcTargetRotation(position, &npcAreaPoints[point].position, &rotation);
+    return rotation.y;
 }
 
 #endif

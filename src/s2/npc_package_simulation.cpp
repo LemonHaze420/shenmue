@@ -505,11 +505,27 @@ void TickNpcTimedMotion(NpcRouteLiveEntry *entry) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void npcAdvanceTime(std::int32_t hour, std::int32_t minute) {
     SimulateNpcScheduleTime((npcSavedDateTime.hour * 3600 + npcSavedDateTime.minute * 60) * 2, (hour * 3600 + minute * 60) * 2, 0);
     ResetCurrentTimeSimState();
 }
+#else
+// @verified - d
+void npcAdvanceTime(std::int32_t hour, std::int32_t minute) {
+    if (!npcGetCurrentTimeSimState())
+        return;
+    if (hour < 0 || minute < 0) {
+        DateTime now;
+        shenGetCurrentDateTime(now);
+        hour = now.hour;
+        minute = now.minute;
+    }
+    SimulateNpcScheduleTime((npcSavedDateTime.hour * 3600 + npcSavedDateTime.minute * 60) * 2, (hour * 3600 + minute * 60) * 2, 0);
+    ResetCurrentTimeSimState();
+}
+#endif
 
 #else
 
@@ -926,42 +942,6 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
     npcViewVisibilityCallback(entry);
 #endif
 }
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-// @verified - d
-void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position) {
-    if (!context) {
-        NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
-        if (!entry)
-            return;
-        context = &entry->stateContext;
-    }
-    context->scenePosition = *position;
-    context->localPosition = context->scenePosition;
-    context->localPosition.x += npcRouteOrigin.x;
-    context->localPosition.z += npcRouteOrigin.z;
-}
-#else
-void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position, const Vector3i *rotation) {
-    if (!context) {
-        NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
-        if (!entry)
-            return;
-        context = &entry->stateContext;
-    }
-    context->scenePosition = *position;
-    context->localPosition = context->scenePosition;
-    context->localPosition.x += npcRouteOrigin.x;
-    context->localPosition.z += npcRouteOrigin.z;
-    context->savedEuler.x = rotation->x;
-    context->savedEuler.y = rotation->y;
-    context->savedEuler.z = rotation->z;
-}
-#endif
 
 #endif
 

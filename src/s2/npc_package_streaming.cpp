@@ -1997,30 +1997,6 @@ bool IsNpcRouteMoving(shen_name name) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-std::int32_t GetNpcRouteAvoidanceSide(shen_name name) {
-    const NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
-    if (entry) {
-        const NpcRouteStateContextPrefix *const context = &entry->stateContext;
-        if ((context->flags & 3U) == 3U) {
-            const std::int8_t result = static_cast<std::int8_t>(context->avoidanceResult);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            if (result != 3 && result <= 5)
-#else
-            if (result != 2 && result <= 4)
-#endif
-                return 0;
-            if (static_cast<std::int8_t>(context->retained88) == 1)
-                return context->avoidanceAuxiliary;
-        }
-    }
-    return 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool CanNpcEnterScenario(shen_name name) {
     const NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
@@ -2069,15 +2045,14 @@ normal:
         return 0;
     if (entry->flags & 0x40U)
         return 0;
-    if ((entry->flags & 0x100U) == 0) {
-        if (entry->flags & 8U) {
-            if (entry->flags & 0x80U)
-                goto allowed;
+    if (entry->flags & 0x100U)
+        return 0;
+    if (entry->flags & 8U) {
+        if (entry->flags & 0x80U)
+            goto allowed;
 blocked:
-            return 0;
-        } else if (entry->flags & 0x80000U)
-            goto blocked;
-    } else
+        return 0;
+    } else if (entry->flags & 0x80000U)
         goto blocked;
 allowed:
     if (!allowSpecialMotion)
@@ -2342,33 +2317,6 @@ std::int32_t SetNpcSpecialRouteQueryPaused(shen_name name, std::int32_t enabled)
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-bool IsNpcSpecialTargetWithinRange(Character *character, const NpcRouteLiveEntry *entry) {
-    if (!character || static_cast<std::int8_t>(entry->stateContext.phase) != 7)
-        return false;
-    Vector3 position;
-    GetCharacterWorldPosition(character, &position);
-    position.x = entry->localPosition.x - position.x;
-    position.z = entry->localPosition.z - position.z;
-    if (CalculatePlanarMagnitude(position.x, position.z) > 2.0f)
-        return false;
-    Vector3i rotation;
-    GetCharacterWorldRotation(character, &rotation);
-    if (static_cast<std::int16_t>(rotation.y - entry->rotation.y) > 0x2000)
-        return false;
-    if (std::abs(position.x) < 0.001f && std::abs(position.z) < 0.001f)
-        return false;
-    const std::int32_t magnitude =
-        static_cast<std::int32_t>(std::abs(static_cast<float>(static_cast<std::int16_t>(InverseFixedAtan2(position.x, position.z) - entry->rotation.y))));
-    if (static_cast<std::uint32_t>(magnitude - 0x2000) > 0x3c71U)
-        return false;
-    return true;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
 bool EndNpcSpecialMotion(shen_name name) {
     NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
     if (!entry || !(entry->flags & 0x10U))
@@ -2589,6 +2537,7 @@ std::int32_t GetNpcRunCapability(Character *character) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 bool QueryNpcCameraMotionProfile(shen_name name, std::uint32_t flags) {
     static const std::uint16_t profilesA[] = {0x8066, 0x8065, 0x8064, 0x802a, 0x805e, 0x802d, 0x804b, 0x9504, 0};
@@ -2624,6 +2573,54 @@ bool QueryNpcCameraMotionProfile(shen_name name, std::uint32_t flags) {
     }
     return result;
 }
+#else
+static const std::uint16_t npcCameraRemappedMotions[] = {0xe122, 0xe144, 0xe243, 0xe254, 0xe265, 0};
+
+// @verified - d
+bool QueryNpcCameraMotionProfile(shen_name name, std::uint32_t flags) {
+    static const std::uint16_t profilesA[] = {0x8050, 0x804f, 0x804e, 0x80f9, 0x80f8, 0x80fb, 0x803f, 0x9504, 0};
+    static const std::uint16_t profilesB[] = {0x80f5, 0x80f6, 0x80f7, 0x9107, 0};
+    static const std::uint16_t profilesC[] = {0x803f, 0xe382, 0xe14a, 0};
+    bool result = false;
+    std::int32_t index;
+    NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
+    if (!entry)
+        return false;
+    if (flags & 1U)
+        for (index = 0; profilesA[index]; ++index)
+            if (entry->currentMotionId == profilesA[index]) {
+                result = true;
+                break;
+            }
+    if (flags & 2U)
+        for (index = 0; profilesB[index]; ++index)
+            if (entry->currentMotionId == profilesB[index]) {
+                result = true;
+                break;
+            }
+    if ((flags & 8U) && entry->node) {
+        const std::int32_t rig = charGetMotionRigType(entry->node);
+        for (index = 0; npcCameraRemappedMotions[index]; ++index)
+            if (entry->currentMotionId == RemapNpcMotionForRig(rig, npcCameraRemappedMotions[index])) {
+                result = true;
+                break;
+            }
+    }
+    if (flags & 4U) {
+        if (entry->routeMotionState != 23 && !GetNpcRunCapability(entry->node)) {
+            if (GetNpcAreaSpecialMotionFlags(*entry) & 1U)
+                result = true;
+        } else {
+            for (index = 0; profilesC[index]; ++index)
+                if (entry->currentMotionId == profilesC[index]) {
+                    result = true;
+                    break;
+                }
+        }
+    }
+    return result;
+}
+#endif
 
 #else
 
@@ -4180,11 +4177,19 @@ std::uint64_t EV_npcStreamOrLoadHumanFromHumans(shen_name character) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void SaveNpcDateTime() {
     shenGetCurrentDateTime(npcSavedDateTime);
     npcSetCurrentTimeSimStateEnabled();
+}
+#else
+// @verified - d
+void SaveNpcDateTime() {
+    if (npcGetCurrentTimeSimState() != 1) {
+        shenGetCurrentDateTime(npcSavedDateTime);
+        npcSetCurrentTimeSimStateEnabled();
+    }
 }
 #endif
 
@@ -4417,9 +4422,11 @@ void CoreNPCTask() {
                     BeginNpcRouteStreamOut(entry, 0);
         entry = npcCrowdHead;
         NpcRouteLiveEntry *retire = 0, *replacement = 0;
-        for (; entry && entry != npcCrowdBookmark; entry = entry->next) {
-            if (entry->flags & 0x200U)
+        while (entry && entry != npcCrowdBookmark) {
+            if (entry->flags & 0x200U) {
+                entry = entry->next;
                 continue;
+            }
             if (!replacement) {
                 const std::uint32_t flags = entry->flags;
                 if (flags & 2U) {
@@ -4434,6 +4441,7 @@ void CoreNPCTask() {
                 if (entry->flags & 0x20U)
                     BeginNpcRouteStreamOut(entry, 0);
             }
+            entry = entry->next;
         }
         if (retire && replacement) {
             if (replacement->flags & 0x20000000U)
