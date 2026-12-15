@@ -302,6 +302,10 @@ std::int32_t LoadPakResources(PakLoadTaskData *task, PakGlobalData *slot) {
     index = slot->chunkIndex;
     if (!count)
         return 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (task->loadedPackage == slot)
+        return 1;
+#endif
     if (static_cast<PakFileHeader *>(slot->data)->name != PACKAGE_PKF_HEADER) {
         if (!index) {
             const std::int32_t resourceCount = static_cast<PakFileHeader *>(static_cast<volatile PakGlobalData *>(slot)->data)->resourceCount;
@@ -442,6 +446,9 @@ std::int32_t LoadPakResources(PakLoadTaskData *task, PakGlobalData *slot) {
     }
     if (index >= count) {
         slot->chunkIndex = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        task->loadedPackage = slot;
+#endif
         return 1;
     }
     slot->chunkIndex = static_cast<std::int16_t>(index);

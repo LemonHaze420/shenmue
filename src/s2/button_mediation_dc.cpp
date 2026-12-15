@@ -544,7 +544,12 @@ void PrioritizeButtonRequests(ButtonMediationControl *control) {
     std::uint32_t second[] = {BUTTON_BTMK, BUTTON_BTNV, BUTTON_BTTT, BUTTON_BTBF, BUTTON_BTCC, BUTTON_BTBB, 0};
     std::uint32_t third[] = {BUTTON_BTMK, BUTTON_BTPP, BUTTON_BTBF, BUTTON_BTBT, BUTTON_BTSD, BUTTON_BTMR, BUTTON_BTD2, BUTTON_BTLD, BUTTON_BTEV, BUTTON_BTDR,
         BUTTON_BTMP, BUTTON_BTBX, 0};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t fourth[] = {BUTTON_BTMK, BUTTON_BTDD, BUTTON_BTBF, BUTTON_BTMT, BUTTON_BTMM, BUTTON_BTIF, BUTTON_BTIL, BUTTON_BTSW, BUTTON_BTBY, 0};
+#else
+    std::uint32_t fourth[] = {BUTTON_BTMK, BUTTON_BTAA, BUTTON_BTDD, BUTTON_BTBF, BUTTON_BTMT, BUTTON_BTMM, BUTTON_BTIF, BUTTON_BTIL, BUTTON_BTSW,
+        BUTTON_BTBY, 0};
+#endif
     std::uint32_t empty[] = {0};
     std::uint32_t firstFallback[] = {BUTTON_BTAD, BUTTON_BTSP, 0};
     std::uint32_t thirdFallback[2] = {BUTTON_BTME};

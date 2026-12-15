@@ -4272,6 +4272,10 @@ namespace {
 void AdjustActiveGroundTarget(std::uint32_t controller, Vector3 *position, MotionWork *motion, void *context) {
     FightActorRuntimePrefix *const actor = static_cast<FightActorRuntimePrefix *>(context);
     int index;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_currentMap == SHEN_NAME4('Q', 'L', 'B', 'T') || controller > 6)
+        return;
+#endif
     switch (controller) {
     case 5:
         index = 0;
@@ -4302,10 +4306,20 @@ void AdjustActiveGroundTarget(std::uint32_t controller, Vector3 *position, Motio
     int query = controller != 6 && controller != 0;
     if (actor->game->type == 8)
         query = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (query) {
         const float ground = vfFieldGetIntersection(actor, *position);
         actor->groundHeights[index] = ground + vfAccumEnemyGroundOffsetAndMask(position, &actor->nearbyGroundActors[index]);
     }
+#else
+    if (actor->hitStateFlags & 0x81d010U)
+        query = 1;
+    if (query) {
+        actor->groundHeights[index] = vfFieldGetIntersection(actor, *position);
+        if (static_cast<std::uint32_t>(actor->game->state) <= 3U || (actor->moveFlags & 0x20U))
+            actor->groundHeights[index] += vfAccumEnemyGroundOffsetAndMask(position, &actor->nearbyGroundActors[index]);
+    }
+#endif
     if (actor->game->type == 8)
         return;
     if (actor->hitStateFlags & 0x81d010U) {
@@ -4317,10 +4331,19 @@ void AdjustActiveGroundTarget(std::uint32_t controller, Vector3 *position, Motio
     case 5: {
         Vector3 otherFoot, pelvis;
         mtwkTransformWithoutIKEnabled(motion, &otherFoot, &pelvis);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         float ground = vfFieldGetIntersection(actor, otherFoot);
         actor->groundHeights[1] = ground + vfAccumEnemyGroundOffsetAndMask(&otherFoot, &actor->nearbyGroundActors[1]);
         ground = vfFieldGetIntersection(actor, actor->contactPosition);
         actor->groundHeights[2] = ground + vfAccumEnemyGroundOffsetAndMask(&actor->contactPosition, &actor->nearbyGroundActors[2]);
+#else
+        actor->groundHeights[1] = vfFieldGetIntersection(actor, otherFoot);
+        if (static_cast<std::uint32_t>(actor->game->state) <= 3U || (actor->moveFlags & 0x20U))
+            actor->groundHeights[1] += vfAccumEnemyGroundOffsetAndMask(&otherFoot, &actor->nearbyGroundActors[1]);
+        actor->groundHeights[2] = vfFieldGetIntersection(actor, actor->contactPosition);
+        if (static_cast<std::uint32_t>(actor->game->state) <= 3U || (actor->moveFlags & 0x20U))
+            actor->groundHeights[2] += vfAccumEnemyGroundOffsetAndMask(&actor->contactPosition, &actor->nearbyGroundActors[2]);
+#endif
         std::uint32_t primary = actor->groundHeights[0] >= actor->groundHeights[1];
         if (actor->motionFlags & 0x100U) {
             if (!primary && (category & 0x1c00U))

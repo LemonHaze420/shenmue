@@ -2570,7 +2570,11 @@ void SetMazeSearchTargets() {
 void DrawMazeRoadDecoration(const MazeRoad *road) {
     for (std::int32_t index = 0; mazeMarkerDecorations[index].area; ++index) {
         if (g_currentMap == mazeMarkerDecorations[index].area && mazeMarkerDecorations[index].block == road->block &&
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             mazeMarkerDecorations[index].index == road->index) {
+#else
+            mazeMarkerDecorations[index].index == road->index && g_mazeAuxiliaryModels[mazeMarkerDecorations[index].kind]) {
+#endif
             matrix_stack::Matrix4x4_Push();
             Matrix4x4::preTranslate(mazeMarkerDecorations[index].position.x, mazeMarkerDecorations[index].position.y, mazeMarkerDecorations[index].position.z);
             Matrix4x4::RotateAroundY_Wrapper(mazeMarkerDecorations[index].yaw);
@@ -2876,10 +2880,19 @@ void ApplyMazeAuthoredUV(const MazeAuthoredObject *object) {
         amount = 0.04f;
     if (object->flags & 2U)
         amount = 0.02f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (object->flags & 4U)
         amount = 0.001f;
     if (object->flags & 8U)
         amount = 0.0005f;
+#else
+    if (object->flags & 4U)
+        amount = 0.0012000001f;
+    if (object->flags & 8U)
+        amount = 0.0005f;
+    if (object->flags & 0x100000U)
+        amount = -amount;
+#endif
     if (object->flags & 0x80000U)
         u = amount;
     if (object->flags & 0x40000U)
@@ -2930,13 +2943,22 @@ void DrawMazeHourObjectMeshes(MazeAuthoredObject *object) {
         if (mazeHourBlend > 1.0f)
             mazeHourBlend = 1.0f;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float lift = 0.0f;
+    if (object->name == SHEN_NAME4('H', 'I', 'Y', '1'))
+        lift = -0.2f;
+#endif
     matrix_stack::Matrix4x4_Push();
     MT7Node *selected = root->child, *previous = selected;
     for (std::int32_t index = 0; index < mazeHourFrame; ++index)
         selected = selected->sibling;
     for (std::int32_t index = 0; index < mazePreviousHourFrame; ++index)
         previous = previous->sibling;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Matrix4x4::preTranslate(selected->position.x, selected->position.y, selected->position.z);
+#else
+    Matrix4x4::preTranslate(selected->position.x, lift + selected->position.y, selected->position.z);
+#endif
     dc::sdk::DrawSingleLightMT7MeshAlpha(previous->mesh, mazeHourBlend);
     dc::sdk::DrawSingleLightMT7MeshAlpha(selected->mesh, 1.0f - mazeHourBlend);
     PopCurrentMatrix(1);
@@ -3307,7 +3329,13 @@ void DrawMazeAuthoredFish(const MazeAuthoredObject *object, const MazeRoad *road
     static const Vector3 boxes[] = {{-3.5f, -1.6f, -4.5f}, {-1.0f, -1.6f, -0.1f}, {-1.0f, -1.6f, -4.5f}, {3.8f, -1.6f, -5.5f}, {-2.8f, -1.1f, 6.33f},
         {-6.55f, -1.1f, 0.17f}, {-6.55f, -1.1f, 0.17f}, {-0.53f, -1.1f, -9.8f}};
     const std::int32_t box = object->name == SHEN_NAME4('H', 'I', 'Y', '1') ? 0 : 4;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const MT7Node *root = object->model->root;
+#else
+    Character *const fish =
+        scenFindChara(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, SHEN_NAME4('F', 'I', 'S', 'H'));
+    const MT7Node *const root = fish ? fish->model : object->model->root;
+#endif
     const std::int32_t seed = road->block * 0x80 + road->unit;
     DrawMazeFish(boxes + box, boxes + box + 1, 9, seed, root);
     DrawMazeFish(boxes + box + 2, boxes + box + 3, 9, seed, root);
@@ -3386,8 +3414,16 @@ void ApplyMazeUnitChildWiggle() {
 namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void SetMazeNodeWiggle(std::uint32_t phase, MT7Node *node, std::int32_t amplitude, std::uint32_t axes) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t value = amplitude * mazeWiggle[phase & 15U];
     value *= (phase & 0x10U) ? amplitude : -amplitude;
+#else
+    std::int32_t value = mazeWiggle[phase & 15U];
+    if (!(phase & 0x10U))
+        value *= -amplitude;
+    else
+        value *= amplitude;
+#endif
     node->rotation.x = (axes & 2U) ? value : 0;
     node->rotation.y = (axes & 4U) ? value : 0;
     node->rotation.z = (axes & 8U) ? value : 0;
@@ -6026,6 +6062,53 @@ void MazeRuntimeNullsub() {
 }
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void MarkMazeRoadRun(MazeRoad *road, std::int32_t direction) {
+    for (std::int32_t step = 0; step < 5; ++step) {
+        if (road->index <= 0)
+            return;
+        road->flags |= 0x10000000U;
+        if (direction > 0)
+            ++road;
+        else
+            --road;
+    }
+}
+
+void MarkMazeBlockRoadRuns() {
+    const std::int32_t count = static_cast<std::int32_t>(GetMazeBlockCount());
+    for (std::int32_t block = 0; block < count; ++block) {
+        MazeRoad *road = g_mazeRoadBlocks[block];
+        MarkMazeRoadRun(road++, 1);
+        for (; road->index != -1; ++road)
+            if (road->flags & 0xffffU)
+                MarkMazeRoadRun(road, 1);
+        --road;
+        MarkMazeRoadRun(road--, -1);
+        for (; road->index; --road)
+            if (road->flags & 0xffffU)
+                MarkMazeRoadRun(road, -1);
+    }
+}
+
+void MarkMazePartitionRoads(shen_name area, std::int32_t partition) {
+    Vector3 position;
+    std::int32_t block, index;
+    if (g_currentMap != area)
+        return;
+    const std::int32_t count = GetMZNRDataForID(partition);
+    for (std::int32_t element = 0; element < count; ++element) {
+        mazeSamplePartition(partition, element, &position);
+        FindNearestMazeRoad(&position, &block, &index);
+        GetMazeRoad(block, index)->flags |= 0x10000000U;
+    }
+}
+
+void MarkMazeMapRoads() {
+    MarkMazePartitionRoads(SHEN_NAME4('K', 'M', 'Z', '3'), 13);
+}
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void mazeInit() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -6083,6 +6166,10 @@ void mazeInit() {
     mazeRouteBuffer = static_cast<Vector3 *>(HLib::AllocateTaskData(0x3000, SHEN_NAME4('M', 'Z', 'R', 'T')));
     BuildMazePartitions();
     InitializeMazeRouteLinks();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    MarkMazeBlockRoadRuns();
+    MarkMazeMapRoads();
+#endif
     InitializeMazeAuxiliaryModels();
     InitializeMazePostLoadNullsub();
 }

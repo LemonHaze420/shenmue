@@ -84,6 +84,9 @@ void DrawCharacterHandHierarchy(const MT7Node *node) {
         Matrix4x4::RotateAroundY_Wrapper(node->rotation.y);
     if (node->rotation.x)
         Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
     if (!g_characterSearchMeshSuppressed && node->mesh)
         g_characterHandMeshCallback(node->mesh);
     if (node->child)
@@ -141,6 +144,9 @@ void DrawCharacterSkinnedSearchNode(const MT7Node *node) {
             else if (node->transformOverride && node->parent && node->parent->mesh && node->parent->transformOverride)
                 ApplyMT7ParentLinkedVertices(node, node->parent, node->transformOverride, node->parent->transformOverride);
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
         if ((node->id == 5 && (g_motionDrawOverrideFlags & 1U)) || (node->id == 10 && (g_motionDrawOverrideFlags & 2U))) {
             g_characterSearchMeshSuppressed = 0;
             restoreSuppression = true;

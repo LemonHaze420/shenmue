@@ -50,6 +50,7 @@ std::int32_t IsNaviActive();
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t plymClearSpecialModeTargetLock();
 std::int32_t IsPartyCompanionPlaced(shen_name name);
+shen_name FindPartyCompanionAtDoor(shen_name name);
 #endif
 
 void OffsetPointAlongYaw(Vector3 *result, const Vector3 *point, float distance, std::int16_t yaw);
@@ -366,13 +367,35 @@ std::int32_t plymUpdateRegionInteraction(PlayerModelState &state) {
     PlayerMovementState *const movement = state.movementState;
     if (!(state.flags & 2U))
         return 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (plymIsSearchBlocked())
+        return 0;
+#endif
     Vector3 ingress, position, buttonPosition;
     switch (static_cast<signed char>(state.regionInteractionState)) {
     case 0:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (srchHasActiveLockonTarget())
+            return 0;
+        if (FindPartyCompanionAtDoor(0))
+            return 0;
+        if (state.motionState == 9) {
+            std::int32_t yaw = static_cast<std::int16_t>(state.movementState->rootYawOffset);
+            if (yaw < 0)
+                yaw = -yaw;
+            if (yaw > 0x4000)
+                return 0;
+        }
+#endif
         if (GetMediatedButtonBindings(SHEN_NAME(BTDR)) && state.searchRegionKey &&
                 btnCheck(SHEN_NAME(BTDR)) && ClaimDoor(shen_name(state.searchRegionKey), ctrlGetScenarioCharaName(state.character))) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             drBeginEntry(shen_name(state.searchRegionKey));
             return 0;
+#else
+            if (drBeginEntry(shen_name(state.searchRegionKey)))
+                return 0;
+#endif
         }
         GetCharacterWorldPosition(state.character, &position);
         OffsetPointAlongYaw(&position, &position, 0.40000001f, state.currentYaw);
@@ -382,8 +405,10 @@ std::int32_t plymUpdateRegionInteraction(PlayerModelState &state) {
         if (state.searchRegionKey) {
             if (srchCheckFlags(6) && static_cast<std::uint32_t>(srchCheckFlags(6)) != state.searchRegionKey)
                 return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (srchHasActiveLockonTarget())
                 return 0;
+#endif
             matrix_stack::Matrix4x4_Push(0);
             matrix_stack::LoadMatrix(doorFindEntryTransform(shen_name(state.searchRegionKey)));
             Matrix4x4::preTranslate(0.44999999f, 0.89999998f, 0.0f);
@@ -1314,6 +1339,9 @@ void plymUpdateLockOnMovement(PlayerModelState &state) {
     elevated.x = selected.x;
     elevated.y = selected.y + 0.40000001f;
     elevated.z = selected.z;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state.collisionFlags |= 4U;
+#endif
     ccmUpdateEntityFlag(character);
     std::int32_t blocked = flddRaycastScene(state, state.worldPosition, elevated);
     if (blocked) {
@@ -1330,6 +1358,9 @@ void plymUpdateLockOnMovement(PlayerModelState &state) {
             elevated.x = history->x;
             elevated.y = history->y + 0.40000001f;
             elevated.z = history->z;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            state.collisionFlags |= 4U;
+#endif
             ccmUpdateEntityFlag(character);
             blocked = flddRaycastScene(state, state.worldPosition, elevated);
             if (!blocked) {
@@ -1362,6 +1393,9 @@ void plymUpdateLockOnMovement(PlayerModelState &state) {
     if (distance < 2.0f)
         state.movementResult = state.approachStepDistance * 0.94999999f;
     std::int32_t mode = state.currentMovementMode;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int16_t yaw = node->characterBearingYaw;
+#endif
     switch (mode) {
     case 3:
     case 4:
@@ -1383,10 +1417,31 @@ void plymUpdateLockOnMovement(PlayerModelState &state) {
     }
     if (mode == 3 && (distance > 6.0f || !visible))
         state.motionInputEcho = 1.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (distance < 3.0f && !GetNpcRouteMotionMode(name))
         state.motionInputEcho = 0.0f;
     state.activeMovementMode = mode;
     state.desiredYaw = node->characterBearingYaw;
+#else
+    if (distance < 3.0f)
+        state.motionInputEcho = 0.0f;
+    const float limit = IsHeldTransitionReady(state) ? 1.75f : 1.25f;
+    if (distance < limit) {
+        mode = 1;
+        state.motionInputEcho = 0.0f;
+    }
+    if (mode == 1 && QueryNpcRouteLiveState(name) == 11) {
+        std::int32_t delta = static_cast<std::int16_t>(node->characterBearingYaw - state.currentYaw);
+        if (delta < 0)
+            delta = -delta;
+        if (delta > 0x2aaa) {
+            mode = 2;
+            yaw = node->characterBearingYaw;
+        }
+    }
+    state.activeMovementMode = mode;
+    state.desiredYaw = yaw;
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -1997,7 +2052,7 @@ std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
                 return 0;
             }
             movement->flags |= 2U;
-            break;
+            goto requestMotion;
         case 1:
             if (movement->flags & 0x400U) {
                 motion = 0xf0f7U;
@@ -2018,7 +2073,9 @@ std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
                 ++state.specialModeAuxState;
                 return 0;
             }
-            break;
+        requestMotion:
+            movement->pendingMotionRequest = motion;
+            return 0;
         case 4:
             if (movement->flags & 0x400U) {
                 movement->flags &= ~2U;
@@ -2033,8 +2090,6 @@ std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
             }
             return 0;
         }
-        movement->pendingMotionRequest = motion;
-        return 0;
     }
     case 10:
         switch (static_cast<std::int8_t>(state.specialModeAuxState)) {

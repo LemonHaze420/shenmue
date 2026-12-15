@@ -893,7 +893,11 @@ void DrawShenmueEntity(void *parameter) {
         ground = FindFieldIntersectionHeight(&probe);
         if (ground < -1000.0f)
             ground = position.y;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         else if (ground > position.y)
+#else
+        else if (ground > position.y + 0.1f)
+#endif
             ground = position.y;
     } else {
         ground = GetCharacterShadowY(character);
@@ -931,6 +935,7 @@ void DrawShenmueEntity(void *parameter) {
         DrawProjectedFixedShadow(&position, &rotation, &scale, ground, mesh, 1.0f, character);
         break;
     case 3:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         mesh = GetFixedShadowMesh(0);
         GetCharacterShadowOffset(character, &offset);
         GetCharacterShadowScale(character, &scale);
@@ -942,6 +947,10 @@ void DrawShenmueEntity(void *parameter) {
         rotation.y = shenGetRotYFromNode(character) + GetCharacterShadowYaw(character);
         DrawProjectedFixedShadow(&position, &rotation, &scale, ground, mesh, -1.0f, character);
         break;
+#else
+        DrawMotionCharacterShadow(&position, ground, model, character->shadowModel, -1.0f, character);
+        break;
+#endif
     case 1:
         DrawMotionCharacterShadow(&position, ground, model, character->shadowModel, 1.0f, character);
         break;

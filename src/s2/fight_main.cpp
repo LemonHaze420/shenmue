@@ -2710,9 +2710,17 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
         plymSetSpecialMode(0);
         saved = 0x400U;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(g_loadingFlag & 0x20U))
         saved |= 0x800U;
     FinishLoading();
+#else
+    if (!IsFightStageFlag2Set()) {
+        if (!GetLoadingBusyFlag())
+            saved |= 0x800U;
+        FinishLoading();
+    }
+#endif
     if (type == 4) {
         if (GetUiFlag(2) == 1) {
             saved |= GetUiFlag(0);
@@ -2727,8 +2735,16 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
     if (!(g_pFightStage->battleFlags & 2U) && type != 2) {
         if (type == 9)
             EV_EventSetUpHelpIcon_0(14, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         else if (!helpGetCurrentIconIdx(1))
             EV_EventSetUpHelpIcon_0(20, 0);
+#else
+        else {
+            if (static_cast<std::uint8_t>(FightValue<std::uint8_t>(game, 0x237) - 89) > 21 &&
+                static_cast<std::uint8_t>(FightValue<std::uint8_t>(game, 0x237) + 107) > 3 && FightValue<std::uint8_t>(game, 0x237) != 14)
+                EV_EventSetUpHelpIcon_0(20, 0);
+        }
+#endif
     }
     if (CheckTimeHudVisibility() == 1) {
         if (!(g_pFightStage->battleFlags & 2U))
@@ -2770,6 +2786,9 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
             height = 2.5f;
             break;
         case SHEN_NAME4('Q', 'S', 'F', 'C'):
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case SHEN_NAME4('W', 'E', 'G', '0'):
+#endif
         case SHEN_NAME4('Q', 'J', 'B', 'T'):
         case SHEN_NAME4('Q', 'K', 'B', 'T'):
         case SHEN_NAME4('Q', 'L', 'B', 'T'):
@@ -2779,12 +2798,21 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
             height = 2.5f;
             break;
         case SHEN_NAME4('Q', 'G', 'B', 'T'):
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case SHEN_NAME4('T', 'G', 'L', 'B'):
+#else
+        case SHEN_NAME4('Q', 'F', 'R', 'R'):
+#endif
             perspective = 0x2aaa;
             mode = 2;
             distance = 8.08f;
             height = 1.7f;
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        default:
+            perspective = 0x2aaa;
+            break;
+#endif
         }
     }
     FightValue<std::int16_t>(game, 0x44c) = perspective;
@@ -2793,7 +2821,11 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
     camCtrlSetInterpModeTo(mode);
     camCtrlSetFightDistance(distance);
     camCtrlSetFightHeight(height);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!IsFightStageFlag2Set()) {
+#else
+    if (!IsFightStageFlag2Set() && game->type != 9) {
+#endif
         camCtrlSetPerspective(perspective);
         camCtrlSetFovTransitionTo(1);
         camCtrlSetState(10);

@@ -35,6 +35,7 @@ static const float kButtonPlayerEyeHeight = 1.2f;
 #define BUTTON_BTIL SHEN_NAME4('B', 'T', 'I', 'L')
 #define BUTTON_BTSW SHEN_NAME4('B', 'T', 'S', 'W')
 #define BUTTON_BTBY SHEN_NAME4('B', 'T', 'B', 'Y')
+#define BUTTON_BTAA SHEN_NAME4('B', 'T', 'A', 'A')
 #define BUTTON_BTAD SHEN_NAME4('B', 'T', 'A', 'D')
 #define BUTTON_BTSP SHEN_NAME4('B', 'T', 'S', 'P')
 #define BUTTON_BTME SHEN_NAME4('B', 'T', 'M', 'E')

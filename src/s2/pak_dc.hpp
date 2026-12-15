@@ -66,7 +66,7 @@ struct PakLoadTaskData {
     PakGlobalData *pakt;
     PakGlobalData *next;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::uint32_t retained44;
+    PakGlobalData *loadedPackage;
 #endif
     PakGlobalData *selectedPackage;
     std::uint32_t loadFlags;

@@ -2830,6 +2830,7 @@ void vfclApplyHitResolution(FightActorRuntimePrefix *source, FightActorRuntimePr
         }
         impact *= vfclCalculateGuardKnockbackFactor(source, 1.0f);
         impact = vfResolveHitOutcomeAndImpulse(source, target, impact);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (FIGHT_ACTOR_VALUE(std::uint16_t, target, 2) == 14 && static_cast<std::int8_t>(game->strikesLeft) > 0) {
             --game->strikesLeft;
             FIGHT_ACTOR_VALUE(std::int8_t, source, 0x59a) = FIGHT_ACTOR_VALUE(std::int8_t, source, 0x59d);
@@ -2841,6 +2842,22 @@ void vfclApplyHitResolution(FightActorRuntimePrefix *source, FightActorRuntimePr
             }
         }
         vfApplyEnvAudio(impact, source);
+#else
+        vfApplyEnvAudio(impact, source);
+        if (FIGHT_ACTOR_VALUE(std::uint16_t, target, 2) == 14) {
+            if (static_cast<std::int8_t>(game->strikesLeft) > 0) {
+                --game->strikesLeft;
+                FIGHT_ACTOR_VALUE(std::int8_t, source, 0x59a) = FIGHT_ACTOR_VALUE(std::int8_t, source, 0x59d);
+                FIGHT_ACTOR_VALUE(std::int8_t, source, 0x59b) = FIGHT_ACTOR_VALUE(std::int8_t, source, 0x59d);
+                vfResetReactionProgram(source);
+                if (!game->strikesLeft) {
+                    game->elapsedFrames = 30;
+                    source->game->stateFlags |= 0x20U;
+                }
+            } else
+                impact = 0.0f;
+        }
+#endif
         vfAssignKnockbackReaction(impact, impulse, source, target);
         if (!FIGHT_ACTOR_VALUE(std::int16_t, target, 2) && (FIGHT_ACTOR_VALUE(std::uint32_t, target, 0x318) & 0xfffU) == 0x1b6U)
             FIGHT_ACTOR_VALUE(std::uint32_t, target, 0x318) = (FIGHT_ACTOR_VALUE(std::uint32_t, target, 0x318) & ~0xfffU) | 0x5fU;

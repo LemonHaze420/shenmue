@@ -2986,10 +2986,10 @@ _BuildMazeRoads__Q37shenmue2s232_GLOBAL_.N.src_s2_maze.cppstablelPQ27shenmuet8Ve
 _MeasureMazeSpline__Q37shenmue2s232_GLOBAL_.N.src_s2_maze.cppstablePCQ27shenmuet8Vector3T1Zfl = 0x8c0cf9a0; // type:func size:0x80
 _PlaceMazeRoads__Q37shenmue2s232_GLOBAL_.N.src_s2_maze.cppstablelPCQ27shenmuet8Vector3T1ZflPQ37shenmue2s28MazeRoad = 0x8c0cfa20; // type:func size:0x100
 _SetMazeRoadFlags__Q37shenmue2s232_GLOBAL_.N.src_s2_maze.cppstablePQ37shenmue2s28MazeRoadll = 0x8c0cfb20; // type:func size:0x100
-FUN_8c0cfc20 = 0x8c0cfc20; // type:func size:0xc0
-FUN_8c0cfce0 = 0x8c0cfce0; // type:func size:0x40
-FUN_8c0cfd20 = 0x8c0cfd20; // type:func size:0x20
-FUN_8c0cfd40 = 0x8c0cfd40; // type:func size:0xa0
+_MarkMazeBlockRoadRuns__Q27shenmue2s2v = 0x8c0cfc20; // type:func size:0xc0
+_MarkMazeRoadRun__Q27shenmue2s2PQ37shenmue2s28MazeRoadl = 0x8c0cfce0; // type:func size:0x40
+_MarkMazeMapRoads__Q27shenmue2s2v = 0x8c0cfd20; // type:func size:0x20
+_MarkMazePartitionRoads__Q27shenmue2s2Ull = 0x8c0cfd40; // type:func size:0xa0
 _SampleMazeRoadPlacement__Q37shenmue2s232_GLOBAL_.N.src_s2_maze.cppstablefPCQ27shenmuet8Vector3T1ZfPQ37shenmue2s28MazeRoad = 0x8c0cfde0; // type:func size:0xa0
 _MazeSplineLength__Q37shenmue2s232_GLOBAL_.N.src_s2_maze.cppstablelPCQ27shenmuet8Vector3T1Zf = 0x8c0cfe80; // type:func size:0xc0
 _SampleMazeSpline__Q37shenmue2s232_GLOBAL_.N.src_s2_maze.cppstablePCQ27shenmuet8Vector3T1ZfllPQ27shenmuet8Vector3T1Zf = 0x8c0cff40; // type:func size:0x80
@@ -4566,7 +4566,7 @@ _plymResolveCollisionSteering__Q37shenmue2s213player_detailRQ37shenmue2s216Playe
 _plymMatchCharacterSpeed__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState = 0x8c132e40; // type:func size:0x140
 FUN_8c132f80 = 0x8c132f80; // type:func size:0x40
 _plymProbeSideWalls__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState = 0x8c132fc0; // type:func size:0x1e0
-FUN_8c1331a0 = 0x8c1331a0; // type:func size:0x260
+_plymConstrainMovementContextYaw__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState = 0x8c1331a0; // type:func size:0x260
 FUN_8c133400 = 0x8c133400; // type:func size:0x200
 FUN_8c133600 = 0x8c133600; // type:func size:0x60
 FUN_8c133660 = 0x8c133660; // type:func size:0x3a0

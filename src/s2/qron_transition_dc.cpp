@@ -779,7 +779,74 @@ void QueueQronElevatorSceneChange(shen_name area, std::int32_t entry, std::int32
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void QronFloorControl_Callback(void *) {
+    QronFloorRuntime &runtime = g_qronFloorRuntime;
+    Vector3 position;
+    Vector3 anchor = {0.0f, 0.0f, 0.0f};
+    std::int32_t yaw = 0, connectionId = 0;
+    std::int32_t floor;
+    if (!runtime.areaId)
+        return;
+    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    GetCharacterWorldPosition(control->ryo, &position);
+    position.y += 1.0f;
+    const std::int32_t intersection = scenFindIntersection(&position);
+    const std::uint32_t steps = flddQueryStairConnection(&position, &anchor, &yaw, &connectionId);
+    position.y -= 1.0f;
+    switch (intersection) {
+    case 0:
+    case 2:
+    case 3:
+    case 4:
+        runtime.flags |= 0x40U;
+        break;
+    default:
+        runtime.flags &= ~0x40U;
+        break;
+    }
+    if (plymIsSearchBlocked())
+        return;
+    switch (intersection) {
+    case 0:
+        ChangeQronStairArea(1, connectionId, &anchor, yaw);
+        break;
+    case 4:
+        ChangeQronStairArea(0, connectionId, &anchor, yaw);
+        break;
+    }
+    if (runtime.flags & 8U) {
+        floor = runtime.floor;
+        if (position.y > QronFloorHeight(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) + 1U), runtime.baseHeight) - 1.0f)
+            SetQronStackedFloor(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) + 1U));
+        else if (position.y < QronFloorHeight(floor, runtime.baseHeight) - 1.0f)
+            SetQronStackedFloor(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) - 1U));
+    }
+    if (runtime.previousIntersection != intersection) {
+        floor = runtime.floor;
+        switch (intersection) {
+        case -1:
+        case 1:
+            RestoreQronUpperFloorPlacements(&runtime);
+            break;
+        case 2:
+        case 3:
+        case 4:
+            EnableQronUpperFloorPlacements(&runtime);
+            break;
+        case 5:
+            SetQronRelocatedFloor(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) + 1U), 0);
+            RestoreQronUpperFloorPlacements(&runtime);
+            break;
+        }
+        runtime.previousIntersection = intersection;
+    }
+    if (intersection == 0 && steps && position.y - anchor.y < 1.575f) {
+        SetQronRelocatedFloor(static_cast<std::int32_t>(static_cast<std::uint32_t>(runtime.floor) - 1U), 0);
+        EnableQronUpperFloorPlacements(&runtime);
+    }
+}
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void QronFloorControl_Callback(void *) {
     QronFloorRuntime &runtime = g_qronFloorRuntime;

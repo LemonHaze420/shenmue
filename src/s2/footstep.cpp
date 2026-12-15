@@ -197,12 +197,25 @@ std::uint32_t ResolveFootstepMaterialKey(const Character *character, std::uint16
 // @verified - d
 void AttachFootstepComponent(Character *character, const char *surface, std::int32_t collisionFallback) {
     FootstepComponent *const component = static_cast<FootstepComponent *>(AllocateModelComponent(character, CHARACTER_FOOTSTEP, sizeof(FootstepComponent), 0));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!CompareCharacterTableTokens(surface, "SOFT"))
         component->surface = FootstepSoft;
     else if (!CompareCharacterTableTokens(surface, "NORMAL"))
         component->surface = FootstepNormal;
     else if (!CompareCharacterTableTokens(surface, "HARD"))
         component->surface = FootstepHard;
+#else
+    if (!CompareCharacterTableTokens(surface, "SOFT"))
+        component->surface = FootstepSoft;
+    else if (!CompareCharacterTableTokens(surface, "HARD"))
+        component->surface = FootstepHard;
+    else if (!CompareCharacterTableTokens(surface, "SIN_"))
+        component->surface = 2;
+    else if (!CompareCharacterTableTokens(surface, "YUA_"))
+        component->surface = 3;
+    else if (!CompareCharacterTableTokens(surface, "JOP_"))
+        component->surface = 4;
+#endif
     component->authoredMode = static_cast<std::int8_t>(collisionFallback);
     component->enabled = 1;
 }

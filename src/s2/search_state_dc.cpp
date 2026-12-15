@@ -39,6 +39,8 @@
 #include <cstdio>
 #include "s2/inventory_dc.hpp"
 #include "s2/scenario_flags.hpp"
+#include "s2/field_query_dc.hpp"
+#include "s2/area_names.hpp"
 #include <float.h>
 
 namespace shenmue {
@@ -90,6 +92,9 @@ std::uint32_t inputHistoryIndex = 0, searchExitRequested = 0;
 MT7Model *g_searchTemporaryModel = 0;
 float searchTemporaryAlpha = 0.0f, searchTemporaryAlphaStep = 0.0f;
 shen_name g_searchLastSignboard;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+float searchSegmentTestHeight;
+#endif
 shen_name anchorCharacter;
 std::int32_t lastSearchCone;
 Vector3 currentFollowPosition, focusPosition, followPosition, anchorPosition = {}, playerSearchPosition = {};
@@ -114,6 +119,40 @@ void init_search_ctrl() {
     searchTemporaryAlpha = 0.0f;
     searchTemporaryAlphaStep = 0.0f;
     g_searchLastSignboard = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    switch (g_currentMap) {
+    case AREA_AK00:
+        searchSegmentTestHeight = 20.0f;
+        break;
+    case AREA_QE01:
+    case AREA_QB00:
+    case AREA_QAE1:
+    case AREA_QAW1:
+    case AREA_QAE6:
+    case AREA_QE06:
+    case AREA_QAW6:
+        searchSegmentTestHeight = 2.0f;
+        break;
+    case AREA_AR02:
+        searchSegmentTestHeight = 5.0f;
+        break;
+    case AREA_Q300:
+    case AREA_WS00:
+    case AREA_WN00:
+    case AREA_QA11:
+        searchSegmentTestHeight = 4.0f;
+        break;
+    case AREA_WK00:
+        searchSegmentTestHeight = 8.0f;
+        break;
+    case AREA_WT00:
+        searchSegmentTestHeight = 3.5f;
+        break;
+    default:
+        searchSegmentTestHeight = 2.5f;
+        break;
+    }
+#endif
     srchInitialize(*searchControl);
     searchControl->targets[0] = srchReadMapTargets();
     srchResetIK();
@@ -544,6 +583,21 @@ void srchUpdate(SearchTaskData &search) {
                 if (screen.z > 0.0f || (screen.x < 0.0f ? -screen.x : screen.x) > 180.0f || (screen.y < 0.0f ? -screen.y : screen.y) > 140.0f)
                     continue;
                 distance = screen.x * screen.x + screen.y * screen.y;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                if (static_cast<char>(name) == 'K' && point.y - player.y > searchSegmentTestHeight) {
+                    eye = player;
+                    eye.y += 1.6f;
+                    if (TestFieldWorldSegment(&point, &eye))
+                        continue;
+                }
+                if (static_cast<char>(name) == 'E' &&
+                    (static_cast<char>(static_cast<std::uint32_t>(name) >> 8) == 'D' || static_cast<char>(static_cast<std::uint32_t>(name) >> 8) == 'U')) {
+                    eye = player;
+                    eye.y += 1.6f;
+                    if (TestFieldWorldSegment(&point, &eye))
+                        continue;
+                }
+#endif
                 if (best > distance) {
                     best = distance;
                     chosen = target;
@@ -642,6 +696,7 @@ void srchUpdateLockOn(SearchTaskData &search) {
     }
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void srchComputeLockOn(SearchTaskData &search) {
     Vector3 locked, look, forward;
     struct {
@@ -852,6 +907,238 @@ calculateView:
         srchRestoreRyoNpcStates(search);
     }
 }
+#else
+void srchComputeLockOn(SearchTaskData &search) {
+    Vector3 locked, look, forward;
+    struct {
+        Vector3 position;
+        std::uint32_t yaw;
+    } chosenPose;
+    Matrix4x4 view;
+    Vector3 eye, axis, relative, offset, point, segmentEnd;
+    std::uint32_t lockedYaw, targetYaw;
+    std::int32_t bank;
+    SearchTarget *chosen;
+    shen_name previous, detected;
+    std::int32_t best, direction, propIK, haveInput, playerYaw, angle;
+    float x, z, length, range, distance;
+    haveInput = 1;
+    chosen = 0;
+    best = 32767;
+    propIK = srchGetPropIKIndex();
+    if (g_doorEntrySubject && !srchGetPropIKIndex())
+        goto reset;
+    previous = g_searchCharacterFallback;
+    if (previous) {
+        UpdateFollowPositions();
+        locked = currentFollowPosition;
+        lockedYaw = 0;
+        DetectTargetFromView();
+        detected = g_searchCharacterFallback;
+        if (!detected)
+            goto reset;
+    } else {
+        UpdateFollowPositions();
+        if (!srchGetEulerAngles(search.currentTarget, &locked, &lockedYaw)) {
+        reset:
+            srchReset();
+            camCtrlSetLookAroundMode();
+            return;
+        }
+        currentFollowPosition = locked;
+        DetectTargetFromView();
+        detected = g_searchCharacterFallback;
+        if (!detected)
+            goto calculateView;
+    }
+    if (detected == focusObject || detected == scenarioFollowCharacter) {
+        SwitchDetectedTarget();
+        return;
+    }
+calculateView:
+    srchGetLookTarget(&look);
+    look.y -= 1.6f;
+    playerYaw = shenGetRotYFromNode(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo);
+    forward.x = -dc::sdk::SinFixed(playerYaw);
+    forward.y = 0.0f;
+    forward.z = -dc::sdk::CosFixed(playerYaw);
+    z = x = 0.0f;
+    if (search.input->pressedPriority & 0xf000U) {
+        if (search.input->held & 0x8000U)
+            z = 1.0f;
+        if (search.input->held & 0x4000U)
+            z = -1.0f;
+        if (search.input->held & 0x1000U)
+            x = 1.0f;
+        if (search.input->held & 0x2000U)
+            x = -1.0f;
+    } else
+        haveInput = 0;
+    direction = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(x, z));
+    if (haveInput) {
+        matrix_stack::Matrix4x4_Push(0);
+        srchGetLookTarget(&eye);
+        axis.x = eye.x - locked.x;
+        axis.y = eye.y - locked.y;
+        axis.z = eye.z - locked.z;
+        length = Vector3::CalcMagnitude(axis);
+        axis.x /= length;
+        axis.y /= length;
+        axis.z /= length;
+        reinterpret_cast<Vector3 &>(view.rows[2]) = axis;
+        axis.x = axis.z = 0.0f;
+        axis.y = 1.0f;
+        am2Vector3Cross(&axis, reinterpret_cast<Vector3 *>(&view.rows[2]), &axis);
+        length = Vector3::CalcMagnitude(axis);
+        axis.x /= length;
+        axis.y /= length;
+        axis.z /= length;
+        reinterpret_cast<Vector3 &>(view.rows[0]) = axis;
+        am2Vector3Cross(reinterpret_cast<Vector3 *>(&view.rows[2]), reinterpret_cast<Vector3 *>(&view.rows[0]), reinterpret_cast<Vector3 *>(&view.rows[1]));
+        reinterpret_cast<Vector3 &>(view.rows[3]) = eye;
+        view.rows[0].w = 0.0f;
+        view.rows[1].w = 0.0f;
+        view.rows[2].w = 0.0f;
+        view.rows[3].w = 1.0f;
+        matrix_stack::LoadMatrix(&view);
+        matrix_stack::InvertMatrix(0);
+        matrix_stack::GetMatrix(&view);
+        if (g_searchCharacterFallback && g_searchCharacterFallback != previous) {
+            relative.x = currentFollowPosition.x - locked.x;
+            relative.y = currentFollowPosition.y - locked.y;
+            relative.z = currentFollowPosition.z - locked.z;
+            matrix_stack::LoadMatrix(&view);
+            Matrix4x4::TransformPoint(currentFollowPosition, relative);
+            matrix_stack::UnitCurrentMatrix();
+            Matrix4x4::RotateAroundZ_Wrapper(-direction);
+            Matrix4x4::TransformPoint(relative, relative);
+            angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(relative.y, relative.x));
+            if (10922.0f > ::fabsf(static_cast<float>(static_cast<std::int16_t>(angle)))) {
+                const float planar = relative.x * relative.x + relative.y * relative.y;
+                best = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(planar * planar, -relative.z));
+            }
+        }
+        for (bank = 0; bank < 4; ++bank) {
+            SearchTarget *target = search.targets[bank];
+            if (!target || (propIK && bank != 3))
+                continue;
+            for (; target->name; ++target) {
+                const shen_name name = target->name;
+                if (search.currentTarget && name == search.currentTarget->name)
+                    continue;
+                if (target->flags & 2U)
+                    continue;
+                if (static_cast<std::int8_t>(name) == 'K' && drGetCurrentAuthorId())
+                    continue;
+                if (!srchGetEulerAngles(target, &point, &targetYaw))
+                    continue;
+                offset.x = point.x - look.x;
+                offset.y = point.y - look.y;
+                offset.z = point.z - look.z;
+                distance = offset.x * offset.x + offset.z * offset.z;
+                if (!propIK) {
+                    if (static_cast<std::int8_t>(name) == 'K') {
+                        range = 36.0f;
+                        range = offset.y * offset.y * 1.5f > range ? offset.y * offset.y * 1.5f : range;
+                        if (distance > range)
+                            continue;
+                        if (0.0f > offset.y)
+                            continue;
+                    } else if (target->flags & 8U) {
+                        if (distance > 36.0f)
+                            continue;
+                    } else {
+                        if (distance > 36.0f)
+                            continue;
+                        if (offset.y > 3.0f)
+                            continue;
+                        if (0.0f > offset.y)
+                            continue;
+                    }
+                }
+                if (!propIK && target->yawLimit) {
+                    const std::int16_t angle = static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(offset.x, offset.z));
+                    std::int32_t delta = static_cast<std::int16_t>(angle - static_cast<std::int16_t>(targetYaw));
+                    if (delta < 0)
+                        delta = -delta;
+                    if (delta > target->yawLimit)
+                        continue;
+                }
+                offset.y -= 1.6f;
+                if (!propIK && 0.0f > am2Vector3Dot(&offset, &forward))
+                    continue;
+                offset.x = point.x - locked.x;
+                offset.y = point.y - locked.y;
+                offset.z = point.z - locked.z;
+                distance = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
+                if (!propIK && distance > 9.0f)
+                    continue;
+                if (static_cast<std::int8_t>(name) == 'K' && point.y - look.y > searchSegmentTestHeight) {
+                    segmentEnd = look;
+                    segmentEnd.y += 1.6f;
+                    if (TestFieldWorldSegment(&point, &segmentEnd))
+                        continue;
+                }
+                if (static_cast<std::int8_t>(name) == 'E' &&
+                    (static_cast<std::int8_t>(static_cast<std::uint32_t>(name) >> 8) == 'D' ||
+                        static_cast<std::int8_t>(static_cast<std::uint32_t>(name) >> 8) == 'U')) {
+                    segmentEnd = look;
+                    segmentEnd.y += 1.6f;
+                    if (TestFieldWorldSegment(&point, &segmentEnd))
+                        continue;
+                }
+                matrix_stack::LoadMatrix(&view);
+                Matrix4x4::TransformPoint(point, offset);
+                matrix_stack::UnitCurrentMatrix();
+                Matrix4x4::RotateAroundZ_Wrapper(-direction);
+                Matrix4x4::TransformPoint(offset, offset);
+                angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(offset.y, offset.x));
+                angle = static_cast<std::int32_t>(::fabsf(static_cast<float>(static_cast<std::int16_t>(angle))));
+                if (angle > 12743)
+                    continue;
+                const float ratio = static_cast<float>(angle) / 12743.0f;
+                float planar;
+                planar = shenmue::NativeSqrt(offset.x * offset.x + offset.y * offset.y);
+                angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(planar, -offset.z));
+                angle += static_cast<std::int32_t>(ratio * 1820.0f);
+                if (angle >= best)
+                    continue;
+                best = angle;
+                chosen = target;
+                chosenPose.position = point;
+                chosenPose.yaw = targetYaw;
+            }
+        }
+        PopCurrentMatrix(1);
+    }
+    if (chosen) {
+        g_searchCharacterFallback = shen_name();
+        search.currentTarget = chosen;
+        search.mode = SearchMode::Signboard;
+        srchLoadSignBoardModelForArea(search);
+        if (srchGetPropIKIndex())
+            search.fovStyle = 7;
+        else
+            search.fovStyle = 1;
+        srchSetLookBase(&chosenPose.position);
+        srchSetRotY(static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(chosenPose.position.x - look.x, chosenPose.position.z - look.z)));
+        camCtrlSetLockedOnAngle(chosen->lockonAngle);
+        camCtrlSwitchToLockedOn(search.fovStyle);
+        if (search.currentTarget->flags & 4U)
+            shenApplyLockonFlag(1);
+    } else if (g_searchCharacterFallback) {
+        SwitchDetectedTarget();
+        search.mode = SearchMode::Lockon;
+        search.currentTarget = 0;
+        search.state = 0;
+        search.fovStyle = 1;
+        selectedSearchName = shen_name();
+        search.context->flags = 0;
+        search.context->cursor = 0;
+        srchRestoreRyoNpcStates(search);
+    }
+}
+#endif
 
 // @verified - d
 std::int32_t srchRestoreRyoNpcStates(SearchTaskData &search) {

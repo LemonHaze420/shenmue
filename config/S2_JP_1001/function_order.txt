@@ -2483,6 +2483,10 @@ before src/common/math.cpp
 .text.MeasureMazeSpline__Q37shenmue2s*_GLOBAL_.N.*cpp??????PCQ27shenmuet8Vector3T1Zfl
 .text.PlaceMazeRoads__Q37shenmue2s*_GLOBAL_.N.*cpp??????lPCQ27shenmuet8Vector3T1ZflPQ37shenmue2s28MazeRoad
 .text.SetMazeRoadFlags__Q37shenmue2s*_GLOBAL_.N.*cpp??????PQ37shenmue2s28MazeRoadll
+.text.MarkMazeBlockRoadRuns__Q27shenmue2s2v
+.text.MarkMazeRoadRun__Q27shenmue2s2PQ37shenmue2s28MazeRoadl
+.text.MarkMazeMapRoads__Q27shenmue2s2v
+.text.MarkMazePartitionRoads__Q27shenmue2s2Ull
 .text.SampleMazeRoadPlacement__Q37shenmue2s*_GLOBAL_.N.*cpp??????fPCQ27shenmuet8Vector3T1ZfPQ37shenmue2s28MazeRoad
 .text.MazeSplineLength__Q37shenmue2s*_GLOBAL_.N.*cpp??????lPCQ27shenmuet8Vector3T1Zf
 .text.SampleMazeSpline__Q37shenmue2s*_GLOBAL_.N.*cpp??????PCQ27shenmuet8Vector3T1ZfllPQ27shenmuet8Vector3T1Zf
@@ -4100,6 +4104,7 @@ before src/common/math.cpp
 .text.plymResolveCollisionSteering__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState
 .text.plymMatchCharacterSpeed__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState
 .text.plymProbeSideWalls__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState
+.text.plymConstrainMovementContextYaw__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState
 .text.plymSelectActiveMovementMode__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState
 .text.plymResolveMovementMode__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState
 .text.plymUpdateLookTarget__Q37shenmue2s213player_detailRQ37shenmue2s216PlayerModelState

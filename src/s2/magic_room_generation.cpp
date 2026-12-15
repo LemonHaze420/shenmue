@@ -2090,6 +2090,10 @@ placed:
     AdjustMagicRoomSeatingExtent(&model->dimensions, &secondary->dimensions, &extent);
     *usedWidth = extent.x;
     *usedDepth = extent.z;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    placements->halfWidth = extent.x * 0.5f;
+    placements->halfDepth = extent.z * 0.5f;
+#endif
     return count;
 }
 #else

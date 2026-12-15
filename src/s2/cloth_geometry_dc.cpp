@@ -215,6 +215,12 @@ void AllocateClothObjects(ClothComponent *cloth) {
     if (cloth->parameters)
         cloth->mode = static_cast<std::uint16_t>(static_cast<std::uint8_t>(cloth->parameters[0x1a]) << 8U);
     AllocateClothNodeTree(cloth, model);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (cloth->clothCount == 1 && cloth->cloths[0]->rows <= 2)
+        *reinterpret_cast<float *>(cloth->parameters + 0x1c) = 100.0f;
+    else
+        *reinterpret_cast<float *>(cloth->parameters + 0x1c) = 400.0f;
+#endif
 }
 
 } // namespace s2

@@ -1244,7 +1244,11 @@ void ReleaseLegacyWazamaki();
 } // namespace
 
 std::int16_t SetMoveLearningEntry(std::uint8_t mode, std::uint8_t category, std::int16_t move, std::int16_t value);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t category, std::int16_t move);
+#else
+std::int32_t SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t category, std::int16_t move);
+#endif
 std::uint32_t IsWazamakiInactive();
 void SetupWZ2_CtrlWazamaki();
 bool UpdateWazamakiMenu();
@@ -1547,6 +1551,75 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 std::int32_t ReadTitleSpriteTextures(const void *source, std::uint32_t size, std::int32_t *textures);
 void AppendCentringSpaces(char *text, std::int16_t width);
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t requestedCategory, std::int16_t requestedMove) {
+    std::uint8_t operation = static_cast<std::uint8_t>(mode);
+    std::int16_t category = requestedCategory;
+    std::int16_t move = requestedMove;
+    if (operation & 0x80U) {
+        category = pendingLearnedCategory;
+        move = pendingLearnedMove;
+        pendingLearnedCategory = 0;
+        pendingLearnedMove = 0;
+        operation &= 0x7fU;
+    }
+    if ((operation & 1U) == 0) {
+        if (!moveLearnedTask && category) {
+            moveLearnedTask = HLib::EnqueueTaskWithoutParameter(MoveLearned_Callback, 15, 0, SHEN_NAME4('E', 'W', 'Z', 'O'));
+            static const char *const categories[4] = {"\363\340\355\267", "\352\306\355\267", "\344\373\355\267", "\335\264\355\267"};
+            MapControlData *map;
+            if (category == 3 && move == 21) {
+                map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                moveLearnedTextures[0] =
+                    static_cast<std::int16_t>(CreateVerticalWindowTextSurface(map->retainedTaskD, "\321\267\360\355\355\267", 256, 0xffff, 0xb000));
+            } else {
+                map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                moveLearnedTextures[0] =
+                    static_cast<std::int16_t>(CreateVerticalWindowTextSurface(map->retainedTaskD, categories[category], 256, 0xffff, 0xb000));
+            }
+            char name[16];
+            const NativeMoveName *const record = moveNames[category] + move;
+            if (category == 1 && move == 20)
+                strcpy(name, "\335\323\340\375\363\370\363\341\363\374\332\270");
+            else
+                sprintf(name, "%s", record->name);
+            AppendCentringSpaces(name, 6);
+            map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+            moveLearnedTextures[1] = static_cast<std::int16_t>(CreateVerticalWindowTextSurface(map->retainedTaskD, name, 256, 0xffff, 0xb000));
+            const char *const result =
+                operation == 2 ? "\363\342\323\366\363\305\362\351\361\351\357\323\362\255" : "\363\342\363\302\340\246\357\323\361\351\357\323\362\255";
+            map = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+            moveLearnedTextures[2] = static_cast<std::int16_t>(CreateVerticalWindowTextSurface(map->retainedTaskD, result, 256, 0xffff, 0xb000));
+            if (moveLearnedTextures[0] == -1 || moveLearnedTextures[1] == -1 || moveLearnedTextures[2] == -1) {
+                for (std::int32_t index = 0; index < 3; ++index)
+                    if (moveLearnedTextures[index] != -1)
+                        ReleaseNamedTexture_Wrapper(moveLearnedTextures[index]);
+                HLib::DestroyTaskInternal(moveLearnedTask);
+                moveLearnedTask = 0;
+                return 0;
+            }
+            moveLearnedSavedHelp = static_cast<std::uint16_t>(GetUiFlag(0));
+            if (operation == 2) {
+                ExecuteAicaCommand(0xaab, 0, 0);
+                moveLearnedSoundDelay = -1;
+                return 1;
+            }
+            ExecuteAicaCommand(0x208ab, 0, 0);
+            moveLearnedSoundDelay = 18;
+        }
+        return 1;
+    }
+    if (moveLearnedTask) {
+        for (std::int32_t index = 0; index < 3; ++index)
+            if (moveLearnedTextures[index] != -1)
+                ReleaseNamedTexture_Wrapper(moveLearnedTextures[index]);
+        HLib::DestroyTaskInternal(moveLearnedTask);
+        moveLearnedTask = 0;
+        SetHelpIconMenuFlags(moveLearnedSavedHelp);
+    }
+    return 1;
+}
+#else
 // @verified - d
 void SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t requestedCategory, std::int16_t requestedMove) {
     std::uint8_t operation = static_cast<std::uint8_t>(mode);
@@ -1604,6 +1677,7 @@ void SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t requestedCatego
         SetHelpIconMenuFlags(moveLearnedSavedHelp);
     }
 }
+#endif
 
 #else
 

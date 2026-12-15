@@ -1178,8 +1178,18 @@ const std::byte *FindScenarioConversationRoot(ScenarioFreeTalkCharacter *record,
                     cursor += 4;
                     break;
                 case 1:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     ++cursor;
+#else
+                    record->commandState = *cursor++;
+#endif
                     break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                case 2:
+                    if (result)
+                        record->state->flags |= 0x20U;
+                    break;
+#endif
                 }
                 break;
             case 0xc0:
@@ -4362,11 +4372,11 @@ static const std::byte *scenExecuteStreamOpcode(ScenarioFreeTalkCharacter *recor
 // @verified - d
 static bool SettleScenarioPromptFacing(ScenarioFreeTalkCharacter *record) {
     bool requested = false;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (!g_scenarioSuppressPlayerFacing && !g_scenarioPlayerFacingIssued) {
-#else
-    if (!record->localState.requestedRoot && !g_scenarioSuppressPlayerFacing && !g_scenarioPlayerFacingIssued) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (record->localState.requestedRoot)
+        return false;
 #endif
+    if (!g_scenarioSuppressPlayerFacing && !g_scenarioPlayerFacingIssued) {
         QueueScenarioRecordAction(record, 140);
         requested = true;
     }

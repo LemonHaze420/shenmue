@@ -173,7 +173,9 @@ static void ResetBattleQteDirectionState();
 
 static std::uint32_t LatchBattleQtePadMask();
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static std::uint16_t BattleQteIdentity(std::uint16_t value, std::uint8_t count);
+#endif
 
 void fbqtResetStates(std::uint8_t mode);
 
@@ -262,7 +264,9 @@ static void ResetBattleQteDirectionState();
 static std::uint32_t LatchBattleQtePadMask();
 void SetBattleQteParameters(float average, std::uint8_t successes, std::uint8_t failures);
 float GetBattleQteParameter(std::int32_t index);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static std::uint16_t BattleQteIdentity(std::uint16_t value, std::uint8_t);
+#endif
 #else
 namespace {
 
@@ -587,7 +591,11 @@ void vfq_BattleQteMain_Callback(void *parameter) {
     case 5:
         if ((data.mode & 0x18U) == 0)
             vfqPollBattleQteInput(data);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         data.remaining = BattleQteIdentity(data.resultWait, vfqCountBattleQteEntries());
+#else
+        data.remaining = data.resultWait;
+#endif
         data.active = 6;
         break;
     case 6:
@@ -626,6 +634,7 @@ void vfq_BattleQteMain_Callback(void *parameter) {
             RequestFightTelopResume();
             break;
         case 0:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (data.mode & 0x10U) {
                 data.mode |= 2U;
                 if (failureCount < 255)
@@ -650,6 +659,12 @@ void vfq_BattleQteMain_Callback(void *parameter) {
                     frames = 0.05f;
                 responseAverage = (responseAverage + frames) * 0.5f;
             }
+#else
+            if (data.mode & 0x10U)
+                data.mode |= 2U;
+            if (data.mode & 8U)
+                data.mode |= 1U;
+#endif
             vfqInitBattleQteSequence(data);
             data.active = 0;
             break;
@@ -1357,9 +1372,11 @@ float GetBattleQteParameter(std::int32_t index) {
     }
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static std::uint16_t BattleQteIdentity(std::uint16_t value, std::uint8_t) {
     return value;
 }
+#endif
 
 #endif
 

@@ -89,6 +89,9 @@ namespace s2 {
 extern std::int32_t g_discChangeCompleted;
 extern std::int32_t g_titleMovieDiscRequested;
 void ResetLoadingDraw();
+struct PawnDataHeader;
+PawnDataHeader *LoadPawnData();
+void ReadWeatherConditionData();
 #endif
 
 namespace {
@@ -1236,6 +1239,9 @@ void SetSceneFolders() {
     ColdArchiveInitializationNullsub();
     ColdMapInitializationNullsub();
     AllocateARMM();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ReadWeatherConditionData();
+#endif
     InitializeSceneSoundBanks();
     AllocateFlagWork();
     LoadMemoData();
@@ -1245,6 +1251,9 @@ void SetSceneFolders() {
     HLib::PartitionSceneHeap();
     HLib::ValidateOrResetHeap();
     ResetUnusedReloadState();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    LoadPawnData();
+#endif
     RetireLoadingDraw();
 }
 

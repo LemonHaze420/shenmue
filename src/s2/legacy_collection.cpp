@@ -289,6 +289,9 @@ static LegacyIconSprite collectionItemSprite = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool CloseItemLookInputSlot(std::int32_t force);
+#endif
 static std::int32_t IsLegacyCollectionMenuOpen();
 static void ResetLegacyCollectionLabel();
 static void UpdateLegacyCollectionPageCount(LegacyCollectionWork &work);
@@ -524,6 +527,9 @@ void InitializeLegacyCollectionMenu() {
     collectionWork->window = &collectionWindow;
     collectionWork->count = 0;
     collectionWork->firstItem = collectionWork->selectedItem = -1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    collectionWork->flags = 0;
+#endif
     collectionPosition.x = -672.0f;
     collectionPosition.y = 214.0f;
     collectionPosition.velocity = 1.0f;
@@ -571,8 +577,19 @@ void InitializeLegacyCollectionMenu() {
 std::int32_t CloseLegacyCollectionMenu(std::int32_t force) {
     if (!IsLegacyCollectionMenuOpen() || !force)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ResetLegacyCollectionLabel();
     InitializeLegacyCollectionMenu();
+#else
+    CloseItemLookInputSlot(1);
+    if (collectionWork->flags & 4U)
+        EV_NPC_NewLoadSw(collectionWork->previousNpcLoad);
+    collectionWork->flags &= ~4U;
+    ResetLegacyCollectionLabel();
+    ReleaseLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
+    InitializeLegacyCollectionMenu();
+    icsToggleIconState(2, 0);
+#endif
     return 1;
 }
 
@@ -612,14 +629,26 @@ static std::int32_t IsLegacyCollectionMenuOpen() {
 std::int32_t OpenLegacyCollectionMenu(std::int32_t mode) {
     const std::int8_t index = static_cast<std::int8_t>(mode);
     collectionWork->phase = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    collectionWork->flags = 0;
+#endif
     if (index <= 2) {
         if ((collectionWork->count = static_cast<std::int32_t>(RefreshItemSelectorInventory(collectionItemBanks[index]))) != 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             EV_ResetFreeTalkFlags();
             if (!LoadLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L')))
                 return 0;
             collectionWork->mode = index;
             collectionWork->phase = 1;
             collectionWork->flags = 0;
+#else
+            collectionWork->previousNpcLoad = GetNpcNewLoadState();
+            EV_ResetFreeTalkFlags();
+            EV_NPC_NewLoadSw(0);
+            collectionWork->flags = 4;
+            collectionWork->mode = index;
+            collectionWork->phase = 9;
+#endif
             icsToggleIconState(2, 1);
             collectionWork->window->row = collectionWork->window->column = 0;
             collectionWork->window->rows = static_cast<std::int8_t>(collectionPageDimensions[collectionWork->mode][0]);
@@ -694,7 +723,20 @@ std::uint8_t UpdateLegacyCollectionMenu() {
     switch (work->phase) {
     case 0:
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 9:
+        collectionWork->phase = 10;
+        break;
+    case 10:
+        collectionWork->phase = 1;
+        break;
+#endif
     case 1:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        LoadLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
+        EV_NPC_NewLoadSw(collectionWork->previousNpcLoad);
+        collectionWork->flags &= ~4U;
+#endif
         collectionWork->phase = 2;
         collectionWork->page = 0;
         UpdateLegacyCollectionPageCount(*collectionWork);
@@ -924,7 +966,7 @@ static void CompleteLegacyCollection() {
     EV_EventSetUpHelpIcon_0(work->previousHelpTopic, work->previousHelpMode);
     CheckHelpIcon(33, 0, CheckHelpIconOp_Set);
     icsToggleIconState(2, 0);
-    ReleaseLegacyCollectionSprites(SHEN_NAME(ICCL));
+    ReleaseLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
 }
 
 #endif

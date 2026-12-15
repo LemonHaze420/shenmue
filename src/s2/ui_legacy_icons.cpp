@@ -9081,13 +9081,20 @@ static void CtrlSleepActionIcon_Callback(void *) {
         if (!(sleepActionFlags & 0x100U))
             pressed &= 0xddffU;
         const std::uint8_t input = DecodeSelectorInput(pressed, 0x55);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        std::uint8_t slot;
+#endif
         switch (input) {
         case 0:
         case 2:
         case 6: {
             ExecuteAicaCommand(0x500ab, 0, 0);
             g_sleepAction.phase = 3;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const std::uint8_t slot = selectorDirectionToSlot[input];
+#else
+            slot = selectorDirectionToSlot[input];
+#endif
             g_sleepAction.targetSelection = slot;
             g_sleepAction.currentSelection = slot;
             sleepActionRetargetFrames = -1;
@@ -9095,7 +9102,17 @@ static void CtrlSleepActionIcon_Callback(void *) {
             sleepActionTextSprites[slot].depth = 6.0f;
             break;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case 4:
+#else
+        case 4: {
+            sleepActionRetargetFrames = -1;
+            slot = selectorDirectionToSlot[input];
+            g_sleepAction.targetSelection = slot;
+            sleepActionArrowSprites[slot].depth = 5.0f;
+            sleepActionTextSprites[slot].depth = 6.0f;
+        }
+#endif
         case 9:
             ExecuteAicaCommand(0x100ab, 0, 0);
             g_sleepAction.phase = 3;

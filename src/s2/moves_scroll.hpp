@@ -13,7 +13,11 @@ bool UpdateWazamakiMenu();
 void CloseWazamakiMenu();
 void QueueWazamakiTask();
 std::int16_t SetMoveLearningEntry(std::uint8_t mode, std::uint8_t category, std::int16_t move, std::int16_t value);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t category, std::int16_t move);
+#else
+std::int32_t SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t category, std::int16_t move);
+#endif
 std::int32_t GetMoveProficiency(std::uint8_t category, std::uint8_t move);
 void AddMoveProficiencyUsage(std::uint8_t category, std::int16_t move, std::int16_t amount);
 extern std::int16_t g_fightMoveTrainingGains[3][40];

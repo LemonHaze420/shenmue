@@ -686,6 +686,7 @@ bss	.data._Q27shenmue2s2.anchorCharacter
 bss	.data._Q27shenmue2s2.searchTemporaryPosition
 bss	.data._Q27shenmue2s2.searchTemporaryYaw
 bss	.data._Q27shenmue2s2.g_searchLastSignboard
+bss	.data._Q27shenmue2s2.searchSegmentTestHeight
 bss	.data._Q27shenmue2s2.inputHistory
 bss	.data._Q27shenmue2s2.searchPropIKSelection
 bss	.data._Q27shenmue2s2.searchPropIKTransformData

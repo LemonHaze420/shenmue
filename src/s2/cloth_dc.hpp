@@ -101,6 +101,9 @@ struct ClothComponent {
     Vector3 windOffset;
     std::uint8_t savedParameters[3];
     std::byte retainedParameterState;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::byte retailState[8];
+#endif
 };
 typedef char Layout_cloth_dc_0[(sizeof(ClothVertexState) == 0x38) ? 1 : -1];
 typedef char Layout_cloth_dc_1[(offsetof(ClothVertexState, velocity) == 0x10) ? 1 : -1];
@@ -114,7 +117,11 @@ typedef char Layout_cloth_dc_8[(offsetof(ClothObject, link) == 0x6c) ? 1 : -1];
 typedef char Layout_cloth_dc_9[(offsetof(ClothObject, previousBindings) == 0x74) ? 1 : -1];
 typedef char Layout_cloth_dc_10[(offsetof(ClothObject, vertices) == 0x78) ? 1 : -1];
 typedef char Layout_cloth_dc_11[(offsetof(ClothObject, columnLinks) == 0xc0) ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Layout_cloth_dc_12[(sizeof(ClothComponent) == 0x6c) ? 1 : -1];
+#else
+typedef char Layout_cloth_dc_12[(sizeof(ClothComponent) == 0x74) ? 1 : -1];
+#endif
 typedef char Layout_cloth_dc_13[(offsetof(ClothComponent, assignMode) == 0x0b) ? 1 : -1];
 typedef char Layout_cloth_dc_14[(offsetof(ClothComponent, model) == 0x20) ? 1 : -1];
 typedef char Layout_cloth_dc_15[(offsetof(ClothComponent, boneBuffer) == 0x18) ? 1 : -1];

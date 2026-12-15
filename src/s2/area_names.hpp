@@ -144,6 +144,7 @@ using ::shenmue::shen_name;
 #define AREA_OP02 shen_name(SHEN_NAME4('O', 'P', '0', '2'))
 #define AREA_PACH shen_name(SHEN_NAME4('P', 'A', 'C', 'H'))
 #define AREA_Q200 shen_name(SHEN_NAME4('Q', '2', '0', '0'))
+#define AREA_Q300 shen_name(SHEN_NAME4('Q', '3', '0', '0'))
 #define AREA_QA11 shen_name(SHEN_NAME4('Q', 'A', '1', '1'))
 #define AREA_QA22 shen_name(SHEN_NAME4('Q', 'A', '2', '2'))
 #define AREA_QAE1 shen_name(SHEN_NAME4('Q', 'A', 'E', '1'))
@@ -341,6 +342,7 @@ inline constexpr shen_name AREA_OKJO{SHEN_NAME(OKJO)};
 inline constexpr shen_name AREA_OP02{SHEN_NAME(OP02)};
 inline constexpr shen_name AREA_PACH{SHEN_NAME(PACH)};
 inline constexpr shen_name AREA_Q200{SHEN_NAME(Q200)};
+inline constexpr shen_name AREA_Q300{SHEN_NAME(Q300)};
 inline constexpr shen_name AREA_QA11{SHEN_NAME(QA11)};
 inline constexpr shen_name AREA_QA22{SHEN_NAME(QA22)};
 inline constexpr shen_name AREA_QAE1{SHEN_NAME(QAE1)};
