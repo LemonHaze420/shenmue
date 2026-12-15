@@ -255,6 +255,7 @@ src/s2/event_matrix_dc.cpp
 src/common/matrix_stack.cpp
 src/platform/dc/mt7_matrix.S
 src/platform/dc/am2_vector.S
+src/platform/dc/palette_data.S
 src/platform/dc/sdk.cpp
 src/s2/palette_dc.cpp
 src/platform/dc/screen.cpp

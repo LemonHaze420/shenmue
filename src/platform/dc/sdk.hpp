@@ -58,6 +58,7 @@ SHENMUE_SDK_CONSTANT std::size_t kGraphicsWorkspaceStackCells = kGraphicsWorkspa
 SHENMUE_SDK_CONSTANT std::size_t kLightCount = SHENMUE_IS_S2 ? 16 : 32;
 SHENMUE_SDK_CONSTANT std::size_t kTextureSlots = SHENMUE_IS_S2 || SHENMUE_IS_S1 ? 0x280 : 0x600;
 SHENMUE_SDK_CONSTANT std::uint32_t kVibrationDeviceFunctionIndex = 8;
+SHENMUE_SDK_CONSTANT std::size_t kPaletteShadowWords = 0x400;
 #if SHENMUE_S2_GCC295
 SHENMUE_SDK_CONSTANT std::int32_t kSystemDisplayModes[21] = {
 #else
@@ -194,6 +195,8 @@ struct GraphicsState {
 };
 
 extern GraphicsState g_graphicsState;
+extern std::uint32_t g_paletteShadow[kPaletteShadowWords];
+extern "C" void SetPaletteData(std::int32_t offset, const void *data, std::int32_t count);
 extern std::byte *g_graphicsWorkspaceBackStack[kGraphicsWorkspaceStackDepth];
 extern std::byte *g_graphicsWorkspaceFrontStack[kGraphicsWorkspaceStackDepth];
 #else
@@ -302,6 +305,7 @@ void SetLightFalloff(std::uint32_t index, float falloff);
 void SetLightAngle(std::uint32_t index, std::int32_t angle);
 #if SHENMUE_IS_S2
 void SetLightAngleSinCos(std::uint32_t index, float sine, float cosine);
+void TransformLightRecords();
 #endif
 void CommitLightState();
 void TransformLightState();

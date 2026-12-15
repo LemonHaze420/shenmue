@@ -251,6 +251,7 @@ void PurgeDataCache(void *memory, std::uint32_t blocks) {
 
 #if SHENMUE_IS_S2
 GraphicsState g_graphicsState;
+std::uint32_t g_paletteShadow[kPaletteShadowWords];
 std::byte *g_graphicsWorkspaceBackStack[kGraphicsWorkspaceStackDepth];
 std::byte *g_graphicsWorkspaceFrontStack[kGraphicsWorkspaceStackDepth];
 #else

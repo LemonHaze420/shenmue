@@ -169,7 +169,6 @@ void SetMT7UserClipMode(std::uint32_t mode);
 std::uint32_t PrepareMT7Mesh(void *mesh, const void *textures);
 std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint32_t *material, std::uint32_t **next, std::int32_t remap);
 void PrepareMT7SingleLight();
-void PrepareMT7LightTransforms();
 void PrepareMT7Projection();
 void BuildMT7ViewportTransform(Matrix4x4 *matrix);
 void SetMT7PALHeightRatio(std::uint32_t ratio);
@@ -194,9 +193,9 @@ void ExecuteLitMT7PacketsAlpha(void *mesh, MT7LightingParameters *lighting, floa
 void ExecuteAlternateLitMT7Packets(void *mesh, MT7LightingParameters *lighting) asm("_shenmue_dc_mt7_alternate_packets");
 void ExecuteAlternateLitMT7PacketsAlpha(void *mesh, MT7LightingParameters *lighting, float alpha) asm("_shenmue_dc_mt7_alternate_packets_alpha")
     __attribute__((renesas));
-void TransposeMT7WorkMatrix();
 void MultiplyMT7WorkMatrix(const Matrix4x4 *matrix) asm("_shenmue_dc_mt7_multiply_work_matrix");
-void LoadMT7RasterMatrix(const Matrix4x4 *matrix) asm("_shenmue_dc_mt7_load_raster_matrix");
+void LoadMT7RasterXmtrx(const Matrix4x4 *matrix) asm("_shenmue_dc_mt7_load_raster_matrix");
+void LoadMT7RasterMatrix(const Matrix4x4 *matrix);
 void MultiplyMT7ProjectionRows(const Matrix4x4 *matrix) asm("_shenmue_dc_mt7_multiply_projection_rows");
 
 } // namespace sdk

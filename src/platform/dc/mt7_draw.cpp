@@ -5,7 +5,7 @@
 #include "platform/dc/matrix.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "s2/model_render_dc.hpp"
-#include <cstring>
+#include "s2/modifier_vertices_dc.hpp"
 
 namespace shenmue { namespace dc { namespace sdk {
 
@@ -17,41 +17,6 @@ Vector3 g_mt7ViewAxis = (Vector3){SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_F
 Vector3 g_mt7ReflectedWorldDirection = {}, g_mt7ReflectedModelDirection = {};
 Vector3 *g_mt7ReflectedDirection = 0;
 std::int32_t g_mt7AlternateLighting = 0;
-
-namespace {
-
-// @verified - d
-void TransformMT7Vector(const Vector3 &input, Vector3 &output) {
-    const float *source = input.data();
-    float *destination = output.data() + 3;
-    asm volatile("fmov @%0+,fr4\n\tfmov @%0+,fr5\n\tfmov @%0+,fr6\n\tfldi0 fr7\n\tftrv xmtrx,fv4\n\t"
-                 "fmov fr6,@-%1\n\tfmov fr5,@-%1\n\tfmov fr4,@-%1"
-                 : "+r"(source), "+r"(destination) : : "fr4", "fr5", "fr6", "fr7", "memory");
-}
-
-// @verified - d
-void TransformMT7Point(const Vector3 &input, Vector3 &output) {
-    njCalcPoint(0, const_cast<Vector3 *>(&input), &output);
-}
-
-} // namespace
-
-void LoadMT7RasterMatrix(const Matrix4x4 *matrix) {
-    Matrix4x4 raster;
-    for (std::uint32_t row = 0; row < 4; ++row) {
-        const Vector4 &source = matrix->rows[row];
-        raster.rows[row].x = source.w;
-        raster.rows[row].y = source.x;
-        raster.rows[row].z = source.y;
-        raster.rows[row].w = -source.w;
-    }
-    njSetMatrix(0, &raster);
-}
-
-// @verified - d
-void TransposeMT7WorkMatrix() {
-    njTransposeMatrix(0);
-}
 
 // @verified - d
 void SetMT7SingleLightDirection(float x, float y, float z) {
@@ -67,6 +32,32 @@ void SetMT7SingleLightDirection(float x, float y, float z) {
 // @verified - d
 void SetMT7SingleLightDirection(const Vector3 *direction) {
     SetMT7SingleLightDirection(direction->x, direction->y, direction->z);
+}
+
+// @verified - d
+void InitializeMT7Materials() {
+    g_mt7LightingParameters.ambient = g_mt7AmbientIntensity;
+    g_mt7PaletteData = 0;
+    for (std::int32_t row = 0; row < static_cast<std::int32_t>(kMT7SpecularRows); ++row) {
+        for (std::int32_t sample = 0; sample < static_cast<std::int32_t>(kMT7SpecularSamples); ++sample) {
+            float value = static_cast<float>(sample) * 0.29289299249649048f;
+            value /= 127.0f;
+            value += 0.70710700750350952f;
+            float result = 1.0f;
+            g_mt7SpecularLookup[row][sample] = 0.0f;
+            value *= value;
+            value += value;
+            value -= result;
+            value *= value;
+            if (row < 2) {
+                g_mt7SpecularLookup[row][sample] = value;
+            } else {
+                for (std::int32_t exponent = 0; exponent < row; ++exponent)
+                    result *= value;
+                g_mt7SpecularLookup[row][sample] = result;
+            }
+        }
+    }
 }
 
 // @verified - d
@@ -95,34 +86,11 @@ std::uint32_t PrepareMT7Mesh(void *mesh, const void *textures) {
 
 // @verified - d
 void PrepareMT7SingleLight() {
-    TransposeMT7WorkMatrix();
-    const Vector3 direction = {SHEN_FIELD(x) g_mt7SingleLightDirection.x, SHEN_FIELD(y) g_mt7SingleLightDirection.y, SHEN_FIELD(z) g_mt7SingleLightDirection.z};
-    TransformMT7Vector(direction, g_mt7LightingParameters.lightDirection);
-    TransformMT7Vector(g_mt7ViewDirection, g_mt7LightingParameters.viewDirection);
-    const float scale = kMT7ViewDirectionLength / njScalor(&g_mt7LightingParameters.viewDirection);
-    g_mt7LightingParameters.viewDirection.x *= scale;
-    g_mt7LightingParameters.viewDirection.y *= scale;
-    g_mt7LightingParameters.viewDirection.z *= scale;
-    TransposeMT7WorkMatrix();
-}
-
-// @verified - d
-void PrepareMT7LightTransforms() {
-    matrix_stack::Matrix4x4_Push(0);
-    Matrix4x4::NormalizeAndSetTransformMatrix();
-    for (std::uint32_t index = 0; index < kLightCount; ++index) {
-        std::uint32_t *const light = g_lightRecords[index];
-        if (static_cast<std::uint16_t>(light[0]) != 0) {
-            Vector3 direction, position;
-            std::memcpy(&direction, light + 0x68 / 4, sizeof(direction));
-            TransformMT7Vector(direction, direction);
-            std::memcpy(light + 0x80 / 4, &direction, sizeof(direction));
-            std::memcpy(&position, light + 0x5c / 4, sizeof(position));
-            TransformMT7Point(position, position);
-            std::memcpy(light + 0x74 / 4, &position, sizeof(position));
-        }
-    }
-    Matrix4x4::Pop(1);
+    Matrix4x4::AffineProjectionSwap();
+    Matrix4x4::Transform(reinterpret_cast<const Vector3 &>(g_mt7SingleLightDirection), g_mt7LightingParameters.lightDirection);
+    Matrix4x4::Transform(g_mt7ViewDirection, g_mt7LightingParameters.viewDirection);
+    SetVectorLength(&g_mt7LightingParameters.viewDirection, &g_mt7LightingParameters.viewDirection, kMT7ViewDirectionLength);
+    Matrix4x4::AffineProjectionSwap();
 }
 
 // @verified - d
@@ -211,7 +179,7 @@ void DrawSingleLightMT7MeshAlpha(void *mesh, float alpha) {
 void DrawLitMT7Mesh(void *mesh) {
     if (reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 0x10U)
         PrepareMT7SingleLight();
-    PrepareMT7LightTransforms();
+    TransformLightRecords();
     PrepareMT7Projection();
     SubmitLitMT7Mesh(mesh);
 }
@@ -220,7 +188,7 @@ void DrawLitMT7Mesh(void *mesh) {
 void DrawLitMT7MeshAlpha(void *mesh, float alpha) {
     if (reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 0x10U)
         PrepareMT7SingleLight();
-    PrepareMT7LightTransforms();
+    TransformLightRecords();
     PrepareMT7Projection();
     SubmitLitMT7MeshAlpha(mesh, alpha);
 }

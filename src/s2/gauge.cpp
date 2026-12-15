@@ -486,10 +486,14 @@ static bool LoadItemModel(NativeItemLookState *look) {
 }
 
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void CalculateItemLookSinCos(std::int32_t angle, float *sine, float *cosine);
+#else
 static void CalculateItemLookSinCos(std::int32_t angle, float *sine, float *cosine) {
     *sine = dc::sdk::njSin(angle);
     *cosine = dc::sdk::njCos(angle);
 }
+#endif
 
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM

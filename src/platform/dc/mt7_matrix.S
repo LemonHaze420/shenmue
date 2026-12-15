@@ -67,4 +67,39 @@ _shenmue_dc_mt7_multiply_work_matrix:
     fmov.s @r15+,fr15
     .size _shenmue_dc_mt7_multiply_work_matrix,.-_shenmue_dc_mt7_multiply_work_matrix
 
+    .section .text.shenmue_dc_mt7_load_raster_matrix,"ax"
+    .balign 4
+    .global _shenmue_dc_mt7_load_raster_matrix
+    .type _shenmue_dc_mt7_load_raster_matrix,@function
+// @verified - d
+_shenmue_dc_mt7_load_raster_matrix:
+    frchg
+    fmov.s @r4+,fr1
+    fmov.s @r4,fr2
+    add #8,r4
+    fmov.s @r4,fr3
+    fmov.s @r4+,fr0
+    fneg fr3
+    fmov.s @r4+,fr5
+    fmov.s @r4,fr6
+    add #8,r4
+    fmov.s @r4,fr7
+    fmov.s @r4+,fr4
+    fneg fr7
+    fmov.s @r4+,fr9
+    fmov.s @r4,fr10
+    add #8,r4
+    fmov.s @r4,fr11
+    fmov.s @r4+,fr8
+    fneg fr11
+    fmov.s @r4+,fr13
+    fmov.s @r4,fr14
+    add #8,r4
+    fmov.s @r4,fr15
+    fmov.s @r4+,fr12
+    fneg fr15
+    rts
+    frchg
+    .size _shenmue_dc_mt7_load_raster_matrix,.-_shenmue_dc_mt7_load_raster_matrix
+
 #endif

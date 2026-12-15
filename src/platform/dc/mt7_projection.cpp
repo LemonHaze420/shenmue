@@ -109,6 +109,11 @@ void BuildMT7ViewportTransform(Matrix4x4 *matrix) {
 }
 
 // @verified - d
+void LoadMT7RasterMatrix(const Matrix4x4 *matrix) {
+    LoadMT7RasterXmtrx(matrix);
+}
+
+// @verified - d
 void RefreshMT7ScreenTransform() {
     matrix_stack::GetMatrix(&g_mt7ProjectionTransform);
     LoadMT7RasterMatrix(&g_mt7ViewportTransform);

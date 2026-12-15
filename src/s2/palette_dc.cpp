@@ -114,7 +114,7 @@ std::int32_t GetPaletteFirstBlock(std::int32_t index) {
 void UpdatePaletteColours(std::int32_t index, const void *colours) {
     const PaletteSlot &slot = dc::sdk::g_graphicsState.paletteSlots[index];
     if (slot.references != 0)
-        njSetPaletteData(slot.firstBlock * 16, slot.blockCount * 16, const_cast<void *>(colours));
+        dc::sdk::SetPaletteData(slot.firstBlock * 16, colours, slot.blockCount * 16);
 }
 
 std::int32_t LoadPaletteReference(std::int32_t index, const PaletteData &palette) {
@@ -136,7 +136,7 @@ std::int32_t LoadPaletteReference(std::int32_t index, const PaletteData &palette
     slot.index = static_cast<std::int16_t>(index);
     slot.firstBlock = static_cast<std::int16_t>(firstBlock);
     ReservePaletteBlocks(firstBlock, palette.colourCount);
-    njSetPaletteData(firstBlock * 16, palette.colourCount, const_cast<void *>(palette.colours));
+    dc::sdk::SetPaletteData(firstBlock * 16, palette.colours, palette.colourCount);
     return 0;
 }
 

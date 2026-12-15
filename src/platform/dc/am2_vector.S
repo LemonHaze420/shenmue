@@ -42,6 +42,17 @@ _am2NegativeCosineFixed:
     rts
     fneg	fr0
 
+    .section .text.CalculateItemLookSinCos__Q27shenmue2s2lPfT2,"ax",@progbits
+    .align 1
+    .global _CalculateItemLookSinCos__Q27shenmue2s2lPfT2
+// @verified - d
+_CalculateItemLookSinCos__Q27shenmue2s2lPfT2:
+    lds	r4,fpul
+    fsca	fpul,dr0
+    fmov	fr0,@r5
+    rts
+    fmov	fr1,@r6
+
     .section .text.am2StoreXmtrx,"ax",@progbits
     .align 1
     .global _am2StoreXmtrx

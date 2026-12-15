@@ -81,7 +81,7 @@ std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint
                         if (firstBlock >= 0) {
                             slot->firstBlock = static_cast<std::int16_t>(firstBlock);
                             s2::ReservePaletteBlocks(firstBlock, count);
-                            njSetPaletteData(firstBlock * 16, count, const_cast<void *>(palette.colours));
+                            SetPaletteData(firstBlock * 16, palette.colours, count);
                         } else {
                             firstBlock = 0;
                         }
@@ -150,32 +150,6 @@ namespace shenmue { namespace dc { namespace sdk {
 
 // @verified - d
 void MT7TexturePreparationNullsub(std::uint32_t *) {
-}
-
-// @verified - d
-void InitializeMT7Materials() {
-    g_mt7LightingParameters.ambient = g_mt7AmbientIntensity;
-    g_mt7PaletteData = 0;
-    for (std::int32_t row = 0; row < static_cast<std::int32_t>(kMT7SpecularRows); ++row) {
-        for (std::int32_t sample = 0; sample < static_cast<std::int32_t>(kMT7SpecularSamples); ++sample) {
-            float value = static_cast<float>(sample) * 0.29289299249649048f;
-            value /= 127.0f;
-            value += 0.70710700750350952f;
-            float result = 1.0f;
-            g_mt7SpecularLookup[row][sample] = 0.0f;
-            value *= value;
-            value += value;
-            value -= result;
-            value *= value;
-            if (row < 2) {
-                g_mt7SpecularLookup[row][sample] = value;
-            } else {
-                for (std::int32_t exponent = 0; exponent < row; ++exponent)
-                    result *= value;
-                g_mt7SpecularLookup[row][sample] = result;
-            }
-        }
-    }
 }
 
 } } } // namespace shenmue::dc::sdk
