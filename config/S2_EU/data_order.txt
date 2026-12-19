@@ -1243,7 +1243,7 @@ data	.data._Q27shenmue2s2.g_searchHandPreviousSolveStatus
 data	.data._Q27shenmue2s2.g_ikEnabled
 data	.data._Q27shenmue2s2.g_motionBankCount
 data	.data._Q27shenmue2s2.g_registeredMotionBytes
-data	.data._Q37shenmue2s250_GLOBAL_.N._Q27shenmue2s2.CHARACTER_MIRROR_STORAGE.characterMirroredControllerMatrices
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.characterMirroredControllerMatrices
 data	.data._Q27shenmue2s2.g_motionDrawOverridesEnabled
 data	.data._Q27shenmue2s2.g_motionSnapshotState
 data	.data._Q27shenmue2s2.g_mapShadowVolumes

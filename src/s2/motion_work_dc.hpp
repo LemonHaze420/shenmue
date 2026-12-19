@@ -438,6 +438,7 @@ extern std::int32_t g_mtwkCurrentIsRyo;
 void MotionWorkUpdate(Character *character, void *data);
 void mtwkCreateForChara(Character *character, std::int32_t commonWork);
 void BindMotionControllerMatricesToModelNodes(MotionWork *work, MT7Node *model);
+void AllocateCharacterMirrorMatrices(std::int32_t enabled);
 void mtwkBindMirroredControllerMatricesToModelNodes(MotionWork *work, MT7Node *model);
 void DrawMotionParts(Character *character, MotionWork *work);
 bool mtwkCopyTransition(MotionWork *work, const Vector3 *position, std::int32_t yaw, std::int32_t operation, std::int32_t copyType);

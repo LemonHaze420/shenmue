@@ -160,9 +160,10 @@ src/s2/model_render_dc.cpp
 src/s2/character_transparency_dc.cpp
 src/s2/model_vertex_links_dc.cpp
 src/s2/flag_wind_dc.cpp
+src/s2/motion_copy_dc.cpp
 src/s2/motion_work_dc.cpp
+src/s2/motion_character_dc.cpp
 src/s2/motion_target_facing_dc.cpp
-src/s2/motion_region_dc.cpp
 src/s2/hand.cpp
 src/s2/motion_registry_dc.cpp
 src/s2/motion_bone_query_dc.cpp

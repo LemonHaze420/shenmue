@@ -56,14 +56,6 @@ std::int32_t g_characterMirroredTransformEnabled;
 const shen_name CHARACTER_MIRROR_STORAGE = SHEN_NAME4('M', 'I', 'R', 'M');
 #endif
 
-namespace {
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-Matrix4x4 *characterMirroredControllerMatrices = 0;
-#endif
-
-} // namespace
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SetScenarioCharacterDrawControl(shen_name name, std::int32_t mode, std::int32_t argument) {
@@ -117,35 +109,6 @@ void EV_SetCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3
     SetCharacterMirrorPlane(plane, rotation);
 }
 #endif
-
-namespace {
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void AllocateCharacterMirrorMatrices(std::int32_t enabled) {
-    if (enabled) {
-        characterMirroredControllerMatrices = static_cast<Matrix4x4 *>(HLib::AllocateTaskData(0x780, shen_name(SHEN_NAME4('M', 'I', 'R', 'M'))));
-    } else if (characterMirroredControllerMatrices) {
-        HLib::FreeTaskData(characterMirroredControllerMatrices);
-        characterMirroredControllerMatrices = 0;
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void BindMirroredMotionNode(MT7Node *model, std::int16_t id, const Matrix4x4 *matrix, std::int32_t index) {
-    MT7Node *const node = FindMT7Node(model, id);
-    if (node) {
-        matrix_stack::LoadMatrix(GetCharacterMirrorMatrix());
-        Matrix4x4::MultiplyWithPrePassMatrix(matrix);
-        matrix_stack::GetMatrix(characterMirroredControllerMatrices + index);
-        node->transformOverride = characterMirroredControllerMatrices + index;
-    }
-}
-#endif
-
-} // namespace
 
 void ResetCharacterMirrorAdmission() {
     g_characterMirroredTransformEnabled = 0;
@@ -205,51 +168,6 @@ void SetCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3i *
         ApplyCharacterMirrorPlane(plane);
     }
     matrix_stack::GetMatrix(&characterMirrorMatrix);
-    PopCurrentMatrix(1);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void mtwkBindMirroredControllerMatricesToModelNodes(MotionWork *work, MT7Node *model) {
-    matrix_stack::Matrix4x4_Push(0);
-    ClearShadowNodeTransforms(model);
-    std::int32_t index = 0;
-    BindMirroredMotionNode(model, 1, &reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.upperChestWorld, index++);
-    BindMirroredMotionNode(model, -67, &reinterpret_cast<MotionWorkBindings *>(work)->rig.head.headWorld, index++);
-    BindMirroredMotionNode(model, 2, &reinterpret_cast<MotionWorkBindings *>(work)->rig.head.neckWorld, index++);
-    BindMirroredMotionNode(model, 4, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.shoulderWorld, index++);
-    BindMirroredMotionNode(model, 5, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.upperArmWorld, index++);
-    BindMirroredMotionNode(model, 6, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.forearmWorld, index++);
-    BindMirroredMotionNode(model, -65, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.handWorld, index++);
-    BindMirroredMotionNode(model, 9, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.shoulderWorld, index++);
-    BindMirroredMotionNode(model, 10, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.upperArmWorld, index++);
-    BindMirroredMotionNode(model, 11, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.forearmWorld, index++);
-    BindMirroredMotionNode(model, -66, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.handWorld, index++);
-    BindMirroredMotionNode(model, 14, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.hipsWorld, index++);
-    BindMirroredMotionNode(model, 16, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftThighWorld, index++);
-    BindMirroredMotionNode(model, 17, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftShinWorld, index++);
-    BindMirroredMotionNode(model, 18, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftAnkleWorld, index++);
-    BindMirroredMotionNode(model, 21, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightThighWorld, index++);
-    BindMirroredMotionNode(model, 22, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightShinWorld, index++);
-    BindMirroredMotionNode(model, 23, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightAnkleWorld, index++);
-
-    if (!reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride) {
-        BindMirroredMotionNode(model, 0, &reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.chestWorld, index++);
-        BindMirroredMotionNode(model, 7, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.wristWorld, index++);
-        BindMirroredMotionNode(model, 12, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.wristWorld, index++);
-    } else {
-        BindMirroredMotionNode(model, 0, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisWorld, index++);
-        BindMirroredMotionNode(model, 15, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftHipWorld, index++);
-        BindMirroredMotionNode(model, 20, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightHipWorld, index++);
-        BindMirroredMotionNode(model, 55, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe1World, index++);
-        BindMirroredMotionNode(model, 56, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe2World, index++);
-        BindMirroredMotionNode(model, 57, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe3World, index++);
-        BindMirroredMotionNode(model, -79, reinterpret_cast<MotionWorkBindings *>(work)->rig.head.aimSourceWorld, index++);
-        BindMirroredMotionNode(model, 58, reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeAWorld, index++);
-        BindMirroredMotionNode(model, 59, reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeBWorld, index++);
-        BindMirroredMotionNode(model, 119, reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeCWorld, index++);
-    }
     PopCurrentMatrix(1);
 }
 #endif

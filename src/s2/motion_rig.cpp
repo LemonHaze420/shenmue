@@ -2947,75 +2947,7 @@ void ReadRightLegChannels(MotionBaseRig &base, std::int32_t useOverride) {
 } // namespace
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-namespace motion_detail {
-float F16ToF32(std::int16_t raw);
-} // namespace motion_detail
-
-// @verified - d
-void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void **armTrack, void **regionTrack) {
-    context->version = motion_detail::F16ToF32(static_cast<std::int16_t>(header[0]));
-    context->flags = header[1];
-    context->frameCount = header[2];
-    const std::int16_t keyData = static_cast<std::int16_t>(header[3]);
-    const bool overrideRig = (context->flags & 0xffU) == 16U;
-    if (context->flags & motionWideKeyCounts)
-        g_motionWideKeyCounts = header + 4;
-    else
-        g_motionKeyCounts = reinterpret_cast<const std::uint8_t *>(header + 4);
-    g_motionKeyData = reinterpret_cast<const std::uint16_t *>(reinterpret_cast<const std::byte *>(header) + keyData);
-    context->regions[0].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[0].keyData = g_motionKeyData;
-    if (!overrideRig)
-        SetMotionStreamFlags(27, motionInitStream, static_cast<std::int16_t>(context->flags));
-    else
-        SetMotionStreamFlags(42, motionInitStream, static_cast<std::int16_t>(context->flags));
-    context->regions[1].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[1].keyData = g_motionKeyData;
-    if (!overrideRig)
-        SetMotionStreamFlags(9, motionInitStream, static_cast<std::int16_t>(context->flags));
-    else
-        SetMotionStreamFlags(6, motionInitStream, static_cast<std::int16_t>(context->flags));
-    context->regions[2].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[2].keyData = g_motionKeyData;
-    if (!overrideRig)
-        SetMotionStreamFlags(9, motionInitStream, static_cast<std::int16_t>(context->flags));
-    else
-        SetMotionStreamFlags(24, motionInitStream, static_cast<std::int16_t>(context->flags));
-    context->regions[3].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[3].keyData = g_motionKeyData;
-    SetMotionStreamFlags(12, motionInitStream, static_cast<std::int16_t>(context->flags));
-    context->regions[4].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[4].keyData = g_motionKeyData;
-    if (static_cast<std::int16_t>(context->flags) & 0xc000) {
-        SetMotionStreamFlags(12, motionInitStream, static_cast<std::int16_t>(context->flags));
-        if (context->flags & 0x4000U) {
-            std::uint16_t *const arm = const_cast<std::uint16_t *>(g_motionKeyData);
-            if (armTrack)
-                *armTrack = arm;
-            if (static_cast<std::int16_t>(context->flags) & 0x8000)
-                *regionTrack = arm + (arm[0] + arm[1 + arm[0] * 2]) * 2 + 2;
-            else
-                *regionTrack = 0;
-        } else {
-            if (!(static_cast<std::int16_t>(context->flags) & 0x8000))
-                return;
-            if (armTrack)
-                *armTrack = 0;
-            *regionTrack = const_cast<std::uint16_t *>(g_motionKeyData);
-        }
-    } else {
-        if (armTrack)
-            *armTrack = 0;
-        *regionTrack = 0;
-    }
-}
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 // @verified - p
 void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void **armTrack, void **regionTrack) {
     context->version = DecodeMotnFloat(header[0]);
