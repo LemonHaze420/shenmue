@@ -148,6 +148,69 @@ static void ApplyCharacterMirrorPlane(const CharacterMirrorPlane *plane) {
 }
 
 // @verified - d
+void ProjectOntoCharacterMirrorPlane(const CharacterMirrorPlane *plane) {
+    Matrix4x4 projection;
+    float x = plane->normal.x;
+    float square = x * x;
+    projection.rows[0].x = 1.0f - square;
+    float &diagonalY = projection.rows[1].y;
+    float y = plane->normal.y;
+    square = y * y;
+    diagonalY = 1.0f - square;
+    float &diagonalZ = projection.rows[2].z;
+    const float z = plane->normal.z;
+    square = z * z;
+    diagonalZ = 1.0f - square;
+    float &xy = projection.rows[0].y;
+    float &yx = projection.rows[1].x;
+    x = -x;
+    xy = yx = x * y;
+    projection.rows[0].z = projection.rows[2].x = x * z;
+    projection.rows[1].z = projection.rows[2].y = -y * z;
+    const float distance = am2Vector3Dot(&plane->position, &plane->normal);
+    projection.rows[3].x = plane->normal.x * distance;
+    projection.rows[3].y = plane->normal.y * distance;
+    projection.rows[3].z = plane->normal.z * distance;
+    projection.rows[0].w = 0.0f;
+    projection.rows[1].w = 0.0f;
+    projection.rows[2].w = 0.0f;
+    projection.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&projection);
+}
+
+void ProjectAlongDirectionOntoCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3 *origin, const Vector3 *target) {
+    Matrix4x4 projection;
+    Vector3 direction;
+    direction.x = target->x - origin->x;
+    direction.y = target->y - origin->y;
+    direction.z = target->z - origin->z;
+    const float x = plane->normal.x, y = plane->normal.y, z = plane->normal.z;
+    const float scale = 1.0f / (x * direction.x + y * direction.y + z * direction.z);
+    float factor = scale * x;
+    projection.rows[0].x = 1.0f - factor * direction.x;
+    projection.rows[0].y = -direction.y * factor;
+    projection.rows[0].z = -direction.z * factor;
+    factor = scale * y;
+    projection.rows[1].x = -direction.x * factor;
+    projection.rows[1].y = 1.0f - direction.y * factor;
+    projection.rows[1].z = -direction.z * factor;
+    factor = scale * z;
+    projection.rows[2].x = -direction.x * factor;
+    projection.rows[2].y = -direction.y * factor;
+    projection.rows[2].z = 1.0f - direction.z * factor;
+    const float distance = am2Vector3Dot(&plane->position, &plane->normal) * scale;
+    projection.rows[3].x = direction.x * distance;
+    projection.rows[3].y = direction.y * distance;
+    projection.rows[3].z = direction.z * distance;
+    projection.rows[0].w = 0.0f;
+    projection.rows[1].w = 0.0f;
+    projection.rows[2].w = 0.0f;
+    projection.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&projection);
+    matrix_stack::TranslateVector(origin);
+}
+
+// @verified - d
 void SetCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3i *rotation) {
     matrix_stack::PushUnitMatrix();
     if (!plane) {

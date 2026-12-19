@@ -29,7 +29,6 @@ _gdFsDaGetInfo	0c1e8fa0
 _gdFsIsTrayOpen	0c1e8fe0
 _gdFsDaPlaySct	0c1e8ea0
 _kmChangeLatencyModel	0c2022e0
-_njGetMatrix	0c1d6a10
 _syCachePREF_s	0c1fc610
 _njInitSystem	0c1d9ac0
 _ADXT_Init	0c03ce9c

@@ -12,6 +12,7 @@ namespace shenmue { namespace dc { namespace sdk {
 
 MT7LightingParameters g_mt7LightingParameters = {};
 __attribute__((aligned(32))) Matrix4x4 g_mt7ScreenTransform = {};
+Matrix4x4 g_mt7ScreenComposeMatrix = {};
 Vector4 g_mt7SingleLightDirection = {SHEN_FIELD(x) 1.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 1.0f};
 Vector3 g_mt7ViewDirection = (Vector3){SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 1.0f};
 Vector3 g_mt7ViewAxis = (Vector3){SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 1.0f};
@@ -82,6 +83,14 @@ void InitializeMT7Materials() {
             }
         }
     }
+}
+
+// @verified - d
+void ComposeMT7ScreenTransform() {
+    matrix_stack::GetMatrixPairs(&g_mt7ScreenComposeMatrix);
+    MultiplyMT7WorkMatrix(&g_mt7UnmirroredScreenTransform);
+    matrix_stack::GetMatrixPairs(&g_mt7ScreenTransform);
+    matrix_stack::LoadMatrixPairs(&g_mt7ScreenComposeMatrix);
 }
 
 // @verified - d

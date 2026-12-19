@@ -255,9 +255,17 @@ struct Matrix4x4 {
     static void Scale(float x, float y, float z);
     static void NormalizeAndSetTransformMatrix();
     static Matrix4x4 *GetTransformMatrix(Matrix4x4 *output = SHENMUE_MATH_NULL);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    static void SetActiveTransform(const Matrix4x4 *transform = SHENMUE_MATH_NULL) asm("_LoadMatrix__Q27shenmue12matrix_stackPCQ27shenmue9Matrix4x4");
+#else
     static void SetActiveTransform(const Matrix4x4 *transform = SHENMUE_MATH_NULL);
+#endif
     static void SetPrePassToTempTransform();
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    static void Pop(std::int32_t count = 1) asm("_PopCurrentMatrix__Q27shenmue2s2l");
+#else
     static void Pop(std::int32_t count = 1);
+#endif
     static void TransformPoint(const Vector3 &input, Vector3 &output);
     static void Transform(const Vector3 &input, Vector3 &output);
     static void InvertRigidTransform();

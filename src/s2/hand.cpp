@@ -3090,7 +3090,7 @@ void srchArmEvaluate(MotionArmRig &arm, std::uint32_t interpolationMode, const f
             SolveSearchHand();
     }
     Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[0] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.shoulderWorld);
+    matrix_stack::GetMatrixPairs(&arm.shoulderWorld);
     Matrix4x4::preTranslate(0, 0, arm.elbow.axes[2].dimensions[0]);
     Matrix4x4::RotateAroundZ_Wrapper(0xc000);
     axis.y = -dimensions[g_searchHandMotionWork->rigBoneId][3];
@@ -3100,17 +3100,17 @@ void srchArmEvaluate(MotionArmRig &arm, std::uint32_t interpolationMode, const f
     Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[1] * 57.29578f * 182.04443f));
     Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(angles[2] * 57.29578f * 182.04443f));
     Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[3] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.upperArmWorld);
+    matrix_stack::GetMatrixPairs(&arm.upperArmWorld);
     Matrix4x4::preTranslate(arm.target.axes[1].dimensions[0], 0, 0);
     Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[4] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.forearmWorld);
+    matrix_stack::GetMatrixPairs(&arm.forearmWorld);
     Matrix4x4::preTranslate(arm.wristRotation[1].dimensions[0], 0, 0);
     Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>(angles[5] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.wristWorld);
+    matrix_stack::GetMatrixPairs(&arm.wristWorld);
     Matrix4x4::preTranslate(arm.wristRotation[0].dimensions[0], 0, 0);
     Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>(angles[6] * 57.29578f * 182.04443f));
     Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>(angles[7] * 57.29578f * 182.04443f));
-    matrix_stack::GetMatrix(&arm.handWorld);
+    matrix_stack::GetMatrixPairs(&arm.handWorld);
 }
 
 #endif

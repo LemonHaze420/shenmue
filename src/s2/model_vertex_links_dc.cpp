@@ -59,6 +59,7 @@ void PropagateCharacterLinkedVertices(const MT7Node *node, const MT7Node *parent
     }
 }
 
+#if SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
 void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, const Matrix4x4 *matrix, const Matrix4x4 *parentMatrix) {
     std::int32_t index, count;
     const std::int32_t *header;
@@ -111,6 +112,7 @@ void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, co
         ApplyMT7BlendedVertices(node, link);
     PopCurrentMatrix(1);
 }
+#endif
 
 // @verified - d
 void ApplyMT7BlendedVertices(const MT7Node *node, const void *table) {

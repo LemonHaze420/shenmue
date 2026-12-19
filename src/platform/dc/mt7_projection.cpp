@@ -115,12 +115,12 @@ void LoadMT7RasterMatrix(const Matrix4x4 *matrix) {
 
 // @verified - d
 void RefreshMT7ScreenTransform() {
-    matrix_stack::GetMatrix(&g_mt7ProjectionTransform);
+    matrix_stack::GetMatrixPairs(&g_mt7ProjectionTransform);
     LoadMT7RasterMatrix(&g_mt7ViewportTransform);
     MultiplyMT7ProjectionRows(&g_mt7ProjectionTransform);
-    matrix_stack::GetMatrix(&g_mt7ScreenTransform);
-    matrix_stack::GetMatrix(&g_mt7UnmirroredScreenTransform);
-    matrix_stack::LoadMatrix(&g_mt7ProjectionTransform);
+    matrix_stack::GetMatrixPairs(&g_mt7ScreenTransform);
+    matrix_stack::GetMatrixPairs(&g_mt7UnmirroredScreenTransform);
+    matrix_stack::LoadMatrixPairs(&g_mt7ProjectionTransform);
 }
 
 void SetMT7Frustum(float left, float right, float bottom, float top, float nearClip, float farClip) {
@@ -187,6 +187,13 @@ void SetMT7ReversedFrustum(float left, float right, float bottom, float top, flo
     g_mt7LightingParameters.inverseNearClip = g_graphicsState.inverseNearClip;
     Matrix4x4::MultiplyWithPrePassMatrix(&projection);
     RefreshMT7ScreenTransform();
+}
+
+// @verified - d
+void SetMT7ProjectionOffset(float x, float y) {
+    g_mt7ProjectionOffsetX = __builtin_fabsf(x);
+    g_mt7ProjectionOffsetY = __builtin_fabsf(y);
+    Matrix4x4::preTranslate(x, y, 0.0f);
 }
 
 void SetMT7Perspective(std::int32_t angle, float aspectScale, float nearClip, float farClip) {

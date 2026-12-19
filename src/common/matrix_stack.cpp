@@ -2,6 +2,7 @@
 #if SHENMUE_IS_DC
 #include "platform/dc/matrix.hpp"
 #include "platform/dc/sdk.hpp"
+#include "platform/dc/am2_vector.hpp"
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_S2_GCC295
@@ -30,6 +31,9 @@ namespace matrix_stack {
 
 #if SHENMUE_IS_DC && SHENMUE_S2_GCC295
 Matrix4x4 g_worldToScreenMatrix = {};
+#if SHENMUE_IS_S2
+Matrix4x4 g_worldToViewMatrix = {};
+#endif
 Matrix4x4 g_savedWorkMatrix = {};
 #endif
 
@@ -92,18 +96,52 @@ void RotateZSinCos(float sine, float cosine) {
 
 
 #if SHENMUE_IS_S2
+// @verified - d
 void RotateXRadians(float angle) {
     const float sine = dc::sdk::SinRadians(angle);
     const float cosine = dc::sdk::CosRadians(angle);
     RotateXSinCos(sine, cosine);
 }
 
+
+// @verified - d
+void RotateXInverseRadians(float angle) {
+    const float sine = dc::sdk::SinRadians(angle);
+    const float cosine = dc::sdk::CosRadians(angle);
+    RotateXInverseSinCos(sine, cosine);
+}
+
+
+// @verified - d
 void RotateYRadians(float angle) {
     const float sine = dc::sdk::SinRadians(angle);
     const float cosine = dc::sdk::CosRadians(angle);
     RotateYSinCos(sine, cosine);
 }
 
+
+// @verified - d
+void RotateYInverseRadians(float angle) {
+    const float sine = dc::sdk::SinRadians(angle);
+    const float cosine = dc::sdk::CosRadians(angle);
+    RotateYInverseSinCos(sine, cosine);
+}
+
+
+// @verified - d
+void RotateZRadians(float angle) {
+    const float sine = dc::sdk::SinRadians(angle);
+    const float cosine = dc::sdk::CosRadians(angle);
+    RotateZSinCos(sine, cosine);
+}
+
+
+// @verified - d
+void RotateZInverseRadians(float angle) {
+    const float sine = dc::sdk::SinRadians(angle);
+    const float cosine = dc::sdk::CosRadians(angle);
+    RotateZInverseSinCos(sine, cosine);
+}
 #endif
 
 // @verified - d
@@ -128,6 +166,90 @@ void CalcCameraTransform(const Vector4 &eye, const Vector4 &target, std::int16_t
     RotateYSinCos(direction.x * inverseHorizontal, -(direction.z * inverseHorizontal));
     dc::sdk::njTranslate(SHENMUE_MATRIX_NULL, -eye.x, -eye.y, -eye.z);
 }
+
+#if SHENMUE_IS_S2
+void CalcCameraTransform(const Vector3 *eye, const Vector3 *target, std::uint16_t zAngle) {
+    if (zAngle)
+        Matrix4x4::RotateAroundZ_Wrapper(zAngle);
+    Vector3 direction;
+    direction.x = target->x - eye->x;
+    direction.y = target->y - eye->y;
+    direction.z = target->z - eye->z;
+    float horizontalSquared = direction.z * direction.z;
+    horizontalSquared = SHENMUE_MATRIX_FMA(direction.x, direction.x, horizontalSquared);
+    const float inverseHorizontal = dc::sdk::InverseSqrt(horizontalSquared);
+    float fullSquared = horizontalSquared;
+    fullSquared = SHENMUE_MATRIX_FMA(direction.y, direction.y, fullSquared);
+    const float inverseFull = dc::sdk::InverseSqrt(fullSquared);
+    RotateXSinCos(-direction.y * inverseFull, inverseFull / inverseHorizontal);
+    RotateYSinCos(inverseHorizontal * direction.x, -direction.z * inverseHorizontal);
+    TranslateInverseVector(eye);
+}
+
+
+// @verified - d
+void CalcCameraTransformWithUp(const Vector3 *eye, const Vector3 *target, const Vector3 *up) {
+    Matrix4x4 rotation;
+    Vector3 side, cameraUp, forward;
+    am2Vector3Subtract(&forward, target, eye);
+    am2Vector3Cross(up, &forward, &side);
+    am2Vector3Cross(&forward, &side, &cameraUp);
+    Vector3::NormalizeInPlace(side);
+    Vector3::NormalizeInPlace(cameraUp);
+    Vector3::NormalizeInPlace(forward);
+    rotation.rows[0].x = side.x;
+    rotation.rows[1].x = side.y;
+    rotation.rows[2].x = side.z;
+    rotation.rows[3].x = 0.0f;
+    rotation.rows[0].y = cameraUp.x;
+    rotation.rows[1].y = cameraUp.y;
+    rotation.rows[2].y = cameraUp.z;
+    rotation.rows[3].y = 0.0f;
+    rotation.rows[0].z = forward.x;
+    rotation.rows[1].z = forward.y;
+    rotation.rows[2].z = forward.z;
+    rotation.rows[3].z = 0.0f;
+    rotation.rows[0].w = 0.0f;
+    rotation.rows[1].w = 0.0f;
+    rotation.rows[2].w = 0.0f;
+    rotation.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&rotation);
+    TranslateInverseVector(eye);
+}
+
+
+// @verified - d
+void CalcCameraTransformWithUpReversed(const Vector3 *eye, const Vector3 *target, const Vector3 *up) {
+    Matrix4x4 rotation;
+    Vector3 side, cameraUp, forward;
+    forward.x = eye->x - target->x;
+    forward.y = eye->y - target->y;
+    forward.z = eye->z - target->z;
+    am2Vector3Cross(up, &forward, &side);
+    am2Vector3Cross(&forward, &side, &cameraUp);
+    Vector3::NormalizeInPlace(side);
+    Vector3::NormalizeInPlace(cameraUp);
+    Vector3::NormalizeInPlace(forward);
+    rotation.rows[0].x = side.x;
+    rotation.rows[1].x = side.y;
+    rotation.rows[2].x = side.z;
+    rotation.rows[3].x = 0.0f;
+    rotation.rows[0].y = cameraUp.x;
+    rotation.rows[1].y = cameraUp.y;
+    rotation.rows[2].y = cameraUp.z;
+    rotation.rows[3].y = 0.0f;
+    rotation.rows[0].z = forward.x;
+    rotation.rows[1].z = forward.y;
+    rotation.rows[2].z = forward.z;
+    rotation.rows[3].z = 0.0f;
+    rotation.rows[0].w = 0.0f;
+    rotation.rows[1].w = 0.0f;
+    rotation.rows[2].w = 0.0f;
+    rotation.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&rotation);
+    TranslateInverseVector(eye);
+}
+#endif
 
 
 // @verified - d
@@ -196,17 +318,81 @@ Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
 #if SHENMUE_IS_S2
-    return dc::sdk::njGetMatrix(memory);
+    return StoreXmtrx(memory);
 #else
     dc::sdk::njGetMatrix(memory);
     return memory;
 #endif
 }
 
+#if SHENMUE_IS_S2
+// @verified - d
+float *GetMatrix3x3(float *memory) {
+    if (!memory)
+        return 0;
+    return StoreXmtrx3x3(memory);
+}
+
+
+// @verified - d
+Matrix4x4 *GetMatrixBasis(Matrix4x4 *memory) {
+    if (!memory)
+        return 0;
+    return StoreXmtrxBasis(memory);
+}
+
+
+// @verified - d
+float *GetMatrix4x3(float *memory) {
+    if (!memory)
+        return 0;
+    return StoreXmtrx4x3(memory);
+}
+
+
+// @verified - d
+Matrix4x4 *GetMatrixPairs(Matrix4x4 *memory) {
+    if (!memory)
+        memory = g_matrixStack.top.stack;
+    return StoreXmtrxPairs(memory);
+}
+
+
+// @verified - d
+void OrthogonalizeMatrix(Matrix4x4 *matrix) {
+    Matrix4x4 result;
+    Matrix4x4 *source = matrix;
+    if (!source) {
+        source = GetMatrix(0);
+        GetMatrix(&result);
+    } else {
+        CopyMatrix(&result, source);
+    }
+    const Vector3 *axisX = reinterpret_cast<const Vector3 *>(&source->rows[0]);
+    const Vector3 *axisY = reinterpret_cast<const Vector3 *>(&source->rows[1]);
+    const Vector3 *axisZ = reinterpret_cast<const Vector3 *>(&source->rows[2]);
+    am2Vector3Cross(axisY, axisZ, reinterpret_cast<Vector3 *>(&result.rows[0]));
+    am2Vector3Cross(axisZ, axisX, reinterpret_cast<Vector3 *>(&result.rows[1]));
+    am2Vector3Cross(axisX, axisY, reinterpret_cast<Vector3 *>(&result.rows[2]));
+    if (!matrix)
+        LoadMatrix(&result);
+    else
+        CopyMatrix(source, &result);
+}
+#endif
+
 
 // @verified - d
 void GetPreviousMatrix(Matrix4x4 *memory) {
+#if SHENMUE_IS_S2
+    Matrix4x4 *previous = g_matrixStack.top.stack - 1;
+    if (!memory)
+        LoadMatrixPairs(previous);
+    else
+        CopyMatrix(memory, previous);
+#else
     dc::sdk::njSetMatrix(memory, g_matrixStack.top.stack - 1);
+#endif
 }
 
 
@@ -222,27 +408,60 @@ void RestoreWorkMatrix() {
 }
 
 
+#if !SHENMUE_IS_S2
 // @verified - d
 void GetTranslation(Vector3 *position) {
     dc::sdk::njGetTranslation(SHENMUE_MATRIX_NULL, position);
 }
+#endif
 
 
 // @verified - d
 void LoadMatrix(const Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
+#if SHENMUE_IS_S2
+    LoadXmtrx(memory);
+#else
     dc::sdk::njSetMatrix(SHENMUE_MATRIX_NULL, memory);
+#endif
+}
+
+#if SHENMUE_IS_S2
+// @verified - d
+bool DiscardMatrices(std::int32_t count) {
+    return PopMatrixStackEntry(count, &g_matrixStack.top);
 }
 
 
+// @verified - d
+void LoadMatrix3x3(const float *memory) {
+    if (memory)
+        LoadXmtrx3x3(memory);
+}
+
+
+// @verified - d
+void LoadMatrix4x3(const float *memory) {
+    if (memory)
+        LoadXmtrx4x3(memory);
+}
+#endif
+
+
+// @verified - d
 void LoadMatrixPairs(const Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
+#if SHENMUE_IS_S2
+    LoadXmtrxPairs(memory);
+#else
     dc::sdk::njSetMatrix(SHENMUE_MATRIX_NULL, memory);
+#endif
 }
 
 
+#if !SHENMUE_IS_S2
 // @verified - d
 bool Matrix4x4_Push(const Matrix4x4 *transform) {
     GetMatrix(SHENMUE_MATRIX_NULL);
@@ -253,6 +472,7 @@ bool Matrix4x4_Push(const Matrix4x4 *transform) {
         LoadMatrix(transform);
     return available;
 }
+#endif
 #endif
 
 #if !SHENMUE_IS_DC
@@ -470,11 +690,56 @@ void UpdateWorldToScreenMatrix()
 {
     Matrix4x4_Push(g_matrixStack.entries[2].stack);
     MultiplyPreviousMatrix();
+#if SHENMUE_IS_S2
+    GetMatrixPairs(&g_worldToScreenMatrix);
+#else
     GetMatrix(&g_worldToScreenMatrix);
+#endif
+    Matrix4x4::Pop(1);
+}
+
+#if SHENMUE_IS_S2
+// @verified - d
+void PushPrimaryMatrix() {
+    Matrix4x4_Push(g_matrixStack.entries[1].stack);
+}
+
+
+// @verified - d
+void UpdatePrePassWorldToScreenMatrix() {
+    Matrix4x4_Push(g_matrixStack.entries[2].stack);
+    Matrix4x4::MultiplyWithPrePassMatrix(g_matrixStack.entries[1].stack);
+    MultiplyPreviousMatrix();
+    GetMatrixPairs(&g_worldToScreenMatrix);
     Matrix4x4::Pop(1);
 }
 
 
+// @verified - d
+void UpdateWorldToViewMatrix() {
+    Matrix4x4_Push(g_matrixStack.entries[1].stack);
+    MultiplyPreviousMatrix();
+    GetMatrix(&g_worldToViewMatrix);
+    Matrix4x4::Pop(1);
+}
+#endif
+
+
+#if SHENMUE_IS_S2
+// @verified - d
+void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {
+    Matrix4x4_Push(&g_worldToScreenMatrix);
+    Vector4 projected;
+    TransformPosition(input, &projected);
+    const float inverse = 1.0f / projected.w;
+    projected.x *= inverse;
+    projected.y *= inverse;
+    float *screen = &output->x;
+    *screen++ = g_projectionViewportOriginX + 0.5f * ((projected.x + 1.0f) * g_projectionViewportWidth);
+    *screen = g_projectionViewportOriginY + 0.5f * ((1.0f - projected.y) * g_projectionViewportHeight);
+    Matrix4x4::Pop(1);
+}
+#else
 // @verified - d
 void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {
     Matrix4x4_Push(&g_worldToScreenMatrix);
@@ -494,6 +759,16 @@ void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {
     output->y = value;
     Matrix4x4::Pop(1);
 }
+#endif
+
+#if SHENMUE_IS_S2
+// @verified - d
+void TransformPointToView(const Vector3 *input, Vector3 *output) {
+    Matrix4x4_Push(&g_worldToViewMatrix);
+    Matrix4x4::TransformPoint(*input, *output);
+    Matrix4x4::Pop(1);
+}
+#endif
 #endif
 
 namespace {
@@ -950,22 +1225,15 @@ void Matrix4x4::AffineProjectionSwap() {
 }
 #endif
 
-#if !SHENMUE_IS_DC || (SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2))))
-// @verified - d
-void Matrix4x4::SetActiveTransform(const Matrix4x4 *transform) {
-
-#if SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2)))
-    matrix_stack::LoadMatrix(transform);
-#endif
-
 #if !SHENMUE_IS_DC
+void Matrix4x4::SetActiveTransform(const Matrix4x4 *transform) {
     if (!transform)
         transform = g_matrixStack.top.stack;
     workTransformMatrix = *transform;
-#endif
 }
+#endif
 
-
+#if !SHENMUE_IS_DC || (SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2))))
 // @verified - d
 void Matrix4x4::SetPrePassToTempTransform() {
 
@@ -1210,7 +1478,7 @@ void Matrix4x4::InvertRigidTransform() {
 #endif
 }
 
-#if SHENMUE_IS_DC
+#if SHENMUE_IS_DC && !SHENMUE_IS_S2
 // @verified - d
 void Matrix4x4::Pop(std::int32_t count) {
     if (count <= 0)

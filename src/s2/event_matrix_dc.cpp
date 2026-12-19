@@ -118,15 +118,6 @@ void Matrix4x4_ApplyAngleRotationToVector(const Vector3 &axis, std::uint16_t ang
 }
 #endif
 
-// @verified - d
-bool PopCurrentMatrix(std::int32_t count) {
-    if (count <= 0)
-        count = 1;
-    const bool available = matrix_stack::g_matrixStack.top.info.index >= count;
-    Matrix4x4::Pop(count);
-    return available;
-}
-
 } } // namespace shenmue::s2
 
 extern "C" {

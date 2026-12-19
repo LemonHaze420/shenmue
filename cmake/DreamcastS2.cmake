@@ -136,6 +136,7 @@ add_library(shenmue2_dc_core STATIC
   src/platform/dc/mt7_draw.cpp
   src/platform/dc/mt7_projection.cpp
   src/platform/dc/mt7_materials.cpp
+  src/platform/dc/mt7_version.cpp
   src/platform/dc/mt7_settings.cpp
   src/platform/dc/mt7_prepare.cpp
   src/platform/dc/mt7_matrix.S
@@ -143,10 +144,12 @@ add_library(shenmue2_dc_core STATIC
   src/platform/dc/mt7_float_lights.S
   src/platform/dc/mt7_packed_lights.S
   src/platform/dc/am2_vector.S
+  src/platform/dc/am2_inflate.S
   src/platform/dc/graphics_state.S
   src/s2/model_texture_coordinates_dc.cpp
   src/s2/palette_dc.cpp
   src/s2/model_vertex_links_dc.cpp
+  src/s2/model_vertex_links_dc.S
   src/s2/character_transform_dc.cpp
   src/s2/camera_state_dc.cpp
   src/s2/camera_sequence_dc.cpp
@@ -172,7 +175,8 @@ add_library(shenmue2_dc_core STATIC
  src/s2/colour_bar_dc.cpp src/s2/scene_assets_dc.cpp src/platform/dc/weather_texture.cpp src/s2/field_collision.cpp src/s2/texture_motion.cpp src/s2/texture_dc.cpp
   src/s2/motion_registry_dc.cpp src/s1/motion_file_dc.cpp src/s2/map_chunk.cpp src/s2/npc_data_dc.cpp src/s2/lighting.cpp src/s2/legacy_sprite.cpp src/s2/load_title_dc.cpp src/s2/load_title_draw_dc.cpp src/s2/legacy_sprite_slot.cpp src/s2/conversation.cpp src/platform/dc/audio.cpp src/s2/aica_driver_dc.c src/s2/aica_stream_dc.c src/platform/dc/runtime_arithmetic.cpp
   src/s2/load_title.cpp
-  src/platform/dc/sdk.cpp src/platform/dc/cache.cpp src/platform/dc/matrix.S src/platform/dc/package.cpp src/platform/dc/screen.cpp src/common/matrix_stack.cpp src/common/math.cpp)
+  src/platform/dc/sdk.cpp src/platform/dc/cache.cpp src/platform/dc/matrix.S src/platform/dc/matrix_registers.S
+  src/platform/dc/package.cpp src/platform/dc/screen.cpp src/common/matrix_stack.cpp src/common/math.cpp)
 target_sources(shenmue2_dc_core PRIVATE src/s2/load_title_data_dc.c)
 if(SHENMUE_DC_TARGET STREQUAL "S2_JP_1001" OR SHENMUE_DC_TARGET STREQUAL "S2_US")
   target_sources(shenmue2_dc_core PRIVATE src/s2/memo_data_dc.c)

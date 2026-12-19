@@ -118,11 +118,13 @@ static_assert(offsetof(MT7LightingParameters, nearClip) == 0x24);
 
 extern MT7LightingParameters g_mt7LightingParameters;
 extern Matrix4x4 g_mt7ScreenTransform;
+extern Matrix4x4 g_mt7ScreenComposeMatrix;
 extern Matrix4x4 g_mt7UnmirroredScreenTransform;
 extern Matrix4x4 g_mt7ViewportTransform;
 extern Matrix4x4 g_mt7ProjectionTransform;
 extern Vector4 g_mt7ProjectionFrustumPlanes[4];
 extern float g_mt7ProjectionOffsetX, g_mt7ProjectionOffsetY;
+void SetMT7ProjectionOffset(float x, float y);
 extern float g_mt7HorizontalClipCoefficient, g_mt7VerticalClipCoefficient;
 extern float g_mt7HorizontalClipScale, g_mt7VerticalClipScale, g_mt7ProjectionExtent;
 extern std::int16_t g_mt7DisplayWidth, g_mt7DisplayHeight, g_mt7Supersampling;
@@ -148,7 +150,11 @@ extern std::byte g_mt7FloatingLightWorkspace[0x254], g_mt7PackedLightWorkspace[0
 extern Vector2 g_fftForwardTwiddles[32];
 extern Vector2 g_fftBackwardTwiddles[32];
 
+extern const char g_mt7LibraryVersion[] asm("_nl_copyright_libnlobj_");
+extern const char g_mt7LibraryDate[] asm("_nl_date_libnlobj_");
+const char *GetMT7LibraryDate();
 void InitializeMT7Materials();
+void ComposeMT7ScreenTransform();
 void SetMT7AmbientIntensity(float value);
 void SetMT7ViewAxis(float x, float y, float z);
 void SetMT7ViewAxis(const Vector3 *axis);

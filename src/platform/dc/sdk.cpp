@@ -57,6 +57,9 @@ extern "C" void njPrintC(std::int32_t location, const char *text);
 extern "C" void syHwInit2();
 extern "C" void syCacheOCBP(void *memory, std::uint32_t bytes);
 extern "C" void kmiDiscardRenderPipeline();
+#if SHENMUE_IS_S2
+extern "C" std::int32_t kmSetPaletteData(const std::uint32_t *colours);
+#endif
 extern "C" std::int32_t pdVibIsReady(std::uint32_t port);
 extern "C" std::int32_t kdSetSetCondition(std::uint32_t port, std::uint32_t function, const void *data, std::uint32_t words);
 
@@ -779,6 +782,16 @@ void GetVertexBufferUsage(std::uint32_t *bytes) {
 void CollectSystemMetrics() {
     kmfGetInternalSystemMetrics(g_systemMetrics);
 }
+
+#if SHENMUE_IS_S2
+// @verified - d
+extern "C" void FlushPaletteData() {
+    if (g_graphicsState.paletteDirty) {
+        g_graphicsState.paletteDirty = 0;
+        kmSetPaletteData(g_paletteShadow);
+    }
+}
+#endif
 
 void SubmitFrame() {
 #if !SHEN_AUTO_TEST_ENABLED && (defined(_DEBUG) || (defined(SHENMUE_DC_BUILD_HASH) && SHENMUE_DC_BUILD_HASH))

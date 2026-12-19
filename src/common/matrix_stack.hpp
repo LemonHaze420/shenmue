@@ -112,5 +112,10 @@ Matrix4x4 *ComputeRotationMatrixFromVectors(Matrix4x4 *output, const Vector3 *fr
 Matrix4x4 *ComputeLookAtViewMatrix(Matrix4x4 *output, const Vector3 *eye, const Vector3 *target, const Vector3 *up);
 Vector4 *RotationMatrixToQuaternion(const Matrix4x4 *matrix, Vector4 *output);
 void CalcCameraTransform(const Vector4 &eye, const Vector4 &target, std::int16_t zAngle);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void CalcCameraTransform(const Vector3 *eye, const Vector3 *target, std::uint16_t zAngle);
+void CalcCameraTransformWithUp(const Vector3 *eye, const Vector3 *target, const Vector3 *up);
+void CalcCameraTransformWithUpReversed(const Vector3 *eye, const Vector3 *target, const Vector3 *up);
+#endif
 
 } } // namespace shenmue::matrix_stack

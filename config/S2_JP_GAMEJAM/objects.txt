@@ -158,6 +158,7 @@ src/s2/model_clone.cpp
 src/s2/model_render_dc.cpp
 src/s2/character_transparency_dc.cpp
 src/s2/model_vertex_links_dc.cpp
+src/s2/model_vertex_links_dc.S
 src/s2/flag_wind_dc.cpp
 src/s2/motion_copy_dc.cpp
 src/s2/motion_work_dc.cpp
@@ -272,6 +273,7 @@ src/s2/model_texture_coordinates_dc.cpp
 src/platform/dc/mt7_materials.cpp
 src/platform/dc/mt7_settings.cpp
 src/platform/dc/mt7_geometry.cpp
+src/platform/dc/mt7_version.cpp
 src/s2/motion_channel_dc.cpp
 src/s2/motion_records_dc.cpp
 src/s2/motion_frame.cpp
@@ -281,8 +283,10 @@ src/s2/motion_rig.cpp
 src/s2/event_matrix_dc.cpp
 lib/sysrof_naomi.a/memcpy32.obj
 src/common/matrix_stack.cpp
+src/platform/dc/matrix_registers.S
 src/platform/dc/mt7_matrix.S
 src/platform/dc/am2_vector.S
+src/platform/dc/am2_inflate.S
 src/platform/dc/graphics_state.S
 lib/sysrof_naomi.a/nlltcalc2.obj
 lib/sysrof_naomi.a/nlltchke.obj

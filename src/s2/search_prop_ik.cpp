@@ -2291,19 +2291,6 @@ void UpdatePropFromArm(SearchPropIKSlot &slot) {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-Matrix4x4 *GetCurrentMatrixBasis(Matrix4x4 *destination) {
-    if (!destination)
-        return 0;
-    Matrix4x4 current;
-    am2StoreXmtrx(&current);
-    for (std::int32_t row = 2; row >= 0; --row) {
-        destination->rows[row].z = current.rows[row].z;
-        destination->rows[row].y = current.rows[row].y;
-        destination->rows[row].x = current.rows[row].x;
-    }
-    return destination;
-}
-
 void BuildPropTransforms(SearchPropIKSlot &slot) {
     Vector3 origin = {0, 0, 0};
     Vector3 translation;
@@ -2320,7 +2307,7 @@ void BuildPropTransforms(SearchPropIKSlot &slot) {
     am2StoreXmtrx(&slot.transformData[3]);
     PopCurrentMatrix(1);
     Matrix4x4::MultiplyWithPrePassMatrix(&slot.transformData[3]);
-    GetCurrentMatrixBasis(slot.transformData);
+    matrix_stack::GetMatrixBasis(slot.transformData);
     if (slot.leftSide == 2) {
         matrix_stack::GetTranslation(&translation);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM

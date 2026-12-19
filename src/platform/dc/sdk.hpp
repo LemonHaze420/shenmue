@@ -177,7 +177,8 @@ extern "C" std::uint32_t g_sdkUserVertexBufferBytes asm("__nj_usr_vertex_buffer_
 
 #if SHENMUE_IS_S2
 struct GraphicsState {
-    std::uint8_t unknown00[4];
+    std::uint8_t paletteDirty;
+    std::uint8_t unknown01[3];
     std::int16_t paletteSlotCount;
     std::int16_t workspaceDepth;
     std::uint8_t unknown08[4];
@@ -195,6 +196,12 @@ struct GraphicsState {
     std::byte *workspaceBack;
     std::byte *workspaceBackSaved;
     std::byte *workspaceBackBase;
+#if SHENMUE_KIND != SHENMUE_KIND_GAMEJAM
+    std::int32_t unknown44;
+    std::uint32_t *vertexListCursors[5];
+    std::uint8_t unknown5C[4];
+    std::uint32_t stripParameters;
+#endif
 };
 
 extern GraphicsState g_graphicsState;

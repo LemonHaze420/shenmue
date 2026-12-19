@@ -220,20 +220,8 @@ float g_motionGaitLeadLimitFraction = 0.42f;
 
 // @verified - d
 void SwizzledBasis3x4IntoActiveFrom(const Vector4 *rows) {
-    if (!rows)
-        return;
-    Matrix4x4 current;
-    matrix_stack::GetMatrix(&current);
-#if SHENMUE_S2_GCC295
-    for (std::uint32_t row = 0; row < 3; ++row) {
-        const Vector4 basis = {rows[row].x, rows[row].y, rows[row].z, 0.0f};
-        current.rows[row] = basis;
-    }
-#else
-    for (std::uint32_t row = 0; row < 3; ++row)
-        current.rows[row] = {rows[row].x, rows[row].y, rows[row].z, 0.0f};
-#endif
-    matrix_stack::LoadMatrix(&current);
+    if (rows)
+        matrix_stack::LoadXmtrxBasis(rows);
 }
 
 namespace {
