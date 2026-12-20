@@ -1745,6 +1745,8 @@ bss	.data._Q27shenmue2s2.g_fieldGridCells
 bss	.data._Q27shenmue2s2.g_currentFieldPlane
 bss	.data._Q27shenmue2s2.g_fieldDataFlags
 bss	.data._Q27shenmue2s2.g_fieldDataClearFlags
+bss	.data._Q27shenmue2s2.g_fieldDataMaskFlags
+bss	.data._Q27shenmue2s2.g_fieldDataExcludeFlags
 bss	.data._Q27shenmue2s2.g_fieldIntersection
 bss	.data._Q27shenmue2s2.g_mapFieldDepthSlots
 bss	.data._Q27shenmue2s2.fieldDepthPointCount

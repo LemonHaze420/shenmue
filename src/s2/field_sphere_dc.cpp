@@ -15,6 +15,9 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
     std::uint32_t result = 0;
     Vector3 intersection, point, normal;
     Vector3 *const hit = &intersection, *const current = &point, *const push = &normal;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    Vector3 contact;
+#endif
     if (!g_currentFieldData) {
         *current = *position;
         return 0;
@@ -45,7 +48,11 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
                 am2Vector3NormalizeInPlace(push);
                 current->x = ((radius) * (push->x) + (hit->x));
                 current->z = ((radius) * (push->z) + (hit->z));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             } else if (ResolveFieldPolygonSphereOverlap(hit, current, radius)) {
+#else
+            } else if (ResolveFieldPolygonSphereOverlap(hit, current, &contact, radius)) {
+#endif
                 StoreFieldIntersectionPlane(*polygon);
                 StoreFieldIntersectionPosition(hit);
                 if (hit->y == current->y) {

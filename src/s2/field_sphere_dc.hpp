@@ -16,7 +16,11 @@ std::int32_t FindFieldPartEndpointIntersection(Vector3 *output, const Vector3 *d
 std::int32_t TestFieldPartSegment(const Vector3 *start, const Vector3 *end);
 #endif
 std::int32_t GatherFieldSphereGridCells(const Vector3 *position, float radius, std::int16_t *cells);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool ResolveFieldPolygonSphereOverlap(Vector3 *output, const Vector3 *position, float radius);
+#else
+bool ResolveFieldPolygonSphereOverlap(Vector3 *output, const Vector3 *position, Vector3 *contact, float radius);
+#endif
 std::int32_t GetFieldPolygonFlags(std::int16_t index);
 void SelectFieldPolygon(std::int16_t index);
 bool IsPointAboveFieldPlane(const Vector3 *position);
