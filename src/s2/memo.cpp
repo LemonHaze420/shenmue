@@ -687,7 +687,6 @@ void MM_MemoCtrl(std::uint8_t nextFunctionIndex) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
 bool RefreshPadTask(std::int32_t mode, std::int32_t enabled) {
     bool opened = false;
 #if defined(SHENMUE_TARGET_S2_DC_EU)
