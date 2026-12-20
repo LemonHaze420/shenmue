@@ -1201,12 +1201,10 @@ void ControlTitleOptions(void *data) {
         }
         if (buttons & 0x8000U) {
             if (++value >= titleOptionLimits[titleOptionsSelection]) {
-                value = 0;
-                if (titleOptionsSelection) {
-                    const volatile std::int32_t &selection = titleOptionsSelection;
-                    const volatile std::int8_t *const limits = titleOptionLimits;
-                    value = limits[selection] - 1;
-                }
+                if (!titleOptionsSelection)
+                    value = 0;
+                else
+                    value = titleOptionLimits[titleOptionsSelection] - 1;
             }
         }
         titleOptionValues[titleOptionsSelection] = value;

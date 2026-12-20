@@ -2103,10 +2103,17 @@ FreeTalkRegistration *srchEvaluateSearchTarget() {
                 continue;
             candidate->searchState = EvaluateScenarioSearchGeometry(candidate, &position, &distance, &yaw);
             candidate->distance = distance;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (candidate->availability > 0 && distance > 9.0f)
                 candidate->availability = -2;
             if (candidate->searchState <= 0)
                 continue;
+#else
+            if (candidate->availability > 0 && candidate->searchState < 0)
+                candidate->availability = -2;
+            if (!candidate->searchState)
+                continue;
+#endif
             if (count < 30) {
                 g_scenarioAdmissionPositions[count] = position;
                 g_scenarioCharacterAdmissionNames[count] = candidate->name;
