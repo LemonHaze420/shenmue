@@ -4319,39 +4319,48 @@ template <> std::int8_t AiPredicate<28>(FightActorRuntimePrefix *self, FightAiSl
         runtime->animationPhase = 0;
         return -1;
     }
-    if (distance > 1.8000001f) {
-        if (other->activeMotionFlags & 0x80000U)
-            return (other->hitStateFlags & 0x4000U) && AiPhaseSelected(runtime->phases[3]) ? 28 : -1;
-    } else if (other->activeMotionFlags & 0x80000U)
-        return (other->secondaryMotionFlags & 0x80000U) && time > SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x292) ? -1 : 28;
-    if (SHENMUE_REACTION_VALUE(float, self, 0x3b8) < 0.5f && SHENMUE_REACTION_VALUE(float, self, 0x3b4) < 0.5f)
-        return -1;
-    if (AiPairGuard(self, runtime) == -1) {
-        if (!(distance < 1.0f) || (other->groundContactFlags & 1))
+    if (distance > 1.8000001f && (other->activeMotionFlags & 0x80000U)) {
+        if (!(other->hitStateFlags & 0x4000U))
+            return -1;
+        if (!AiPhaseSelected(runtime->phases[3]))
             return -1;
         return 28;
     }
-    if (static_cast<std::uint16_t>(other->temporaryFacingAngle - AiAngle(self, target)) - 16380U > 0x7ff8U)
-        return -1;
-    if (!(distance > reach)) {
-        if (runtime->animationPhase == 1)
+    if (!(other->activeMotionFlags & 0x80000U)) {
+        if (SHENMUE_REACTION_VALUE(float, self, 0x3b8) < 0.5f && SHENMUE_REACTION_VALUE(float, self, 0x3b4) < 0.5f)
             return -1;
-        float remaining = reach - reach / SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x290) * other->animationTime;
+        if (AiPairGuard(self, runtime) == -1) {
+            if (!(distance < 1.0f) || (other->groundContactFlags & 1))
+                return -1;
+            return 28;
+        }
+        if (static_cast<std::uint16_t>(other->temporaryFacingAngle - reinterpret_cast<FightAiActorView *>(self)->targetAngles[target]) - 16380U > 0x7ff8U)
+            return -1;
+        if (distance > reach) {
+            runtime->animationPhase = 1;
+            return -1;
+        }
+        if (static_cast<std::uint8_t>(runtime->animationPhase) == 1)
+            return -1;
+        float remaining = SHENMUE_REACTION_VALUE(float, other, 0x2ac) -
+                          SHENMUE_REACTION_VALUE(float, other, 0x2ac) / SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x290) * other->animationTime;
         if (remaining < 0)
             remaining = 0;
-        distance -= remaining;
-        if (!(reach > distance && distance > 1.0f)) {
-            if (other->moveFlags & 1)
-                return 28;
-            if (self->activeMotionFlags & 0x2000000U)
-                return 28;
-            if (SHENMUE_REACTION_VALUE(std::int8_t, other, 0x2a9) == 3 && (other->activeMotionFlags & 0x10000000U))
-                return middle - time > 5 ? -1 : 28;
-            return middle - time > 3 ? -1 : 28;
+        const float current = distance - remaining;
+        if (reach > current && current > 1.0f) {
+            runtime->animationPhase = 1;
+            return -1;
         }
-    }
-    runtime->animationPhase = 1;
-    return -1;
+        if ((other->moveFlags & 1) == 0 && (self->activeMotionFlags & 0x2000000U) == 0) {
+            if (reinterpret_cast<FightAiActorView *>(other)->guardState == 3 && (other->activeMotionFlags & 0x10000000U)) {
+                if (middle - time > 5)
+                    return -1;
+            } else if (middle - time > 3)
+                return -1;
+        }
+    } else if ((other->secondaryMotionFlags & 0x80000U) && time > SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x292))
+        return -1;
+    return 28;
 }
 
 template <> std::int8_t AiPredicate<29>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {

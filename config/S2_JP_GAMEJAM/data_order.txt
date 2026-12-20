@@ -585,7 +585,7 @@ bss	.data._Q27shenmue2s2.pakSlots
 bss	.data._Q27shenmue2s2.pakPartitions
 bss	.data._Q27shenmue2s2.pakLoadTask
 bss	.data._Q27shenmue2s2.g_execPauseTask
-bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.preservedCallbacks
+bss	.data._Q37shenmue2s24HLib.preservedCallbacks
 bss	.data._Q27shenmue2s2.pawnShop
 bss	.data._Q27shenmue2s2.g_audioPartitions
 bss	.data._Q27shenmue2s2.g_conversationVoiceMemory
@@ -1622,7 +1622,9 @@ rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mapCellOffsets
 rodata	.rodata._Q27shenmue2s2.cameraContextSettings
 rodata	.rodata._Q27shenmue2s2.characterCollisionTokens
 rodata	.rodata._Q27shenmue2s2.generatedBoxNormals
+rodata	.rodata._Q27shenmue2s2.generatedBoxPlaneDistances
 rodata	.rodata._Q27shenmue2s2.generatedBoxPolygons
+rodata	.rodata._Q27shenmue2s2.generatedBoxPolygonList
 rodata	.rodata._Q27shenmue2s2.generatedBoxVertices
 rodata	.rodata._Q27shenmue2s2.kCommonIconRectangleOffsets
 rodata	.rodata._Q27shenmue2s2.kCommonIconRectangles
@@ -2503,7 +2505,7 @@ bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.dynamicListTail
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.permanentFirstBlock
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.permanentListTail
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.postUpdateData
-bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.preservedCallbackCount
+bss	.data._Q37shenmue2s24HLib.preservedCallbackCount
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.taskCycleIndex
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.taskCycleLimit
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.taskCycleRange

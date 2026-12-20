@@ -404,7 +404,9 @@ data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultClothParameters	src/s2/clo
 data	.data.characterCollisionTokens	src/s2/character_control_tokens_dc.c
 data	.rodata._Q27shenmue2s2.generatedBoxVertices	src/s2/field_collision.cpp
 data	.rodata._Q27shenmue2s2.generatedBoxNormals	src/s2/field_collision.cpp
+data	.rodata._Q27shenmue2s2.generatedBoxPlaneDistances	src/s2/field_collision.cpp
 data	.rodata._Q27shenmue2s2.generatedBoxPolygons	src/s2/field_collision.cpp
+data	.rodata._Q27shenmue2s2.generatedBoxPolygonList	src/s2/field_collision.cpp
 data	.rodata._Q27shenmue2s2.kCommonIconRectangles	src/s2/legacy_sprite.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.navigationMapCorners	src/s2/navigation_map.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.navigationMarkerCorners	src/s2/navigation_map.cpp
@@ -2209,7 +2211,7 @@ bss	.data._Q27shenmue2s2.pakSlots
 bss	.data._Q27shenmue2s2.pakPartitions
 bss	.data._Q27shenmue2s2.pakLoadTask
 bss	.data._Q27shenmue2s2.g_execPauseTask
-bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.preservedCallbacks
+bss	.data._Q37shenmue2s24HLib.preservedCallbacks
 bss	.data._Q27shenmue2s2.pawnShop
 bss	.data._Q27shenmue2s2.g_audioPartitions
 bss	.data._Q27shenmue2s2.g_conversationVoiceMemory
@@ -3406,7 +3408,7 @@ bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.dynamicListTail
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.permanentFirstBlock
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.permanentListTail
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.postUpdateData
-bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.preservedCallbackCount
+bss	.data._Q37shenmue2s24HLib.preservedCallbackCount
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.taskCycleIndex
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.taskCycleLimit
 bss	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.taskCycleRange

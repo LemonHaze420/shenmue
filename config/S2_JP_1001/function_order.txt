@@ -4217,7 +4217,7 @@ before src/common/math.cpp
 .text.IsLoadingFlag10Set__Q27shenmue2s2v
 .text.ExecuteCallbackNow__Q37shenmue2s24HLibPFPv_vPv
 .text.CancelPreservedCallbacks__Q37shenmue2s24HLibPv
-.text.ExecDebugPause_Callback__Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????Pv
+.text.ExecDebugPause_Callback__Q47shenmue2s24HLib*_GLOBAL_.N.*Pv
 .text.ExecDebugPause__Q37shenmue2s24HLibv
 .text.GetPawnShopLabel__Q27shenmue2s2Ul
 .text.GetPawnShopName__Q27shenmue2s2l

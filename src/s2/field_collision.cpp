@@ -1441,6 +1441,10 @@ static const Vector3 generatedBoxNormals[6] = {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+static const float generatedBoxPlaneDistances[6] = {0.5f, 0.5f, 0.5f, 0.5f, 0, 1.0f};
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 static const FieldDataPolygon generatedBoxPolygons[6] = {
     {1, 65535, 0, 0, {0, 1, 2, 3}},
     {1, 65535, 1, 1, {1, 4, 5, 2}},
@@ -1449,6 +1453,10 @@ static const FieldDataPolygon generatedBoxPolygons[6] = {
     {8, 65535, 4, 4, {6, 4, 1, 0}},
     {8, 65535, 5, 5, {3, 2, 5, 7}},
 };
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+static const std::int16_t generatedBoxPolygonList[7] = {0, 1, 2, 3, 4, 5, -1};
 #endif
 
 #endif
@@ -4992,56 +5000,52 @@ bool InitializeGeneratedFieldData() {
 // @verified - d
 bool flddAssignGeneratedBox(std::int32_t mode, const Vector3 &position, const Vector3 &scale, std::int32_t yaw) {
     FieldDataRoot *const root = g_generatedFieldData;
-    const std::int32_t index = g_generatedFieldVolumeCount;
-    if (!root || index > 49)
+    std::int32_t face;
+    if (!root || g_generatedFieldVolumeCount > 49)
         return false;
-    Vector3 *const vertices = root->vertices + index * 8;
-    Vector3 *const normals = root->normals + index * 6;
-    float *const planes = root->planeDistances + index * 6;
-    FieldDataPolygon *const polygons = root->polygons + index * 6;
-    std::int16_t *const list = root->polygonLists[0] + index * 6;
+    Vector3 *const vertices = root->vertices + g_generatedFieldVolumeCount * 8;
+    Vector3 *const normals = root->normals + g_generatedFieldVolumeCount * 6;
+    float *planes = root->planeDistances + g_generatedFieldVolumeCount * 6;
+    FieldDataPolygon *polygon = root->polygons + g_generatedFieldVolumeCount * 6;
+    std::int16_t *list = root->polygonLists[0] + g_generatedFieldVolumeCount * 6;
     std::memcpy(vertices, generatedBoxVertices, sizeof(generatedBoxVertices));
     std::memcpy(normals, generatedBoxNormals, sizeof(generatedBoxNormals));
-    planes[0] = planes[1] = planes[2] = planes[3] = 0.5f;
-    planes[4] = 0;
-    planes[5] = 1.0f;
-    std::memcpy(polygons, generatedBoxPolygons, sizeof(generatedBoxPolygons));
-    for (std::int32_t face = 0; face < 6; ++face)
-        list[face] = static_cast<std::int16_t>(face);
+    std::memcpy(planes, generatedBoxPlaneDistances, sizeof(generatedBoxPlaneDistances));
+    std::memcpy(polygon, generatedBoxPolygons, sizeof(generatedBoxPolygons));
+    std::memcpy(list, generatedBoxPolygonList, 6 * sizeof(std::int16_t));
     matrix_stack::PushUnitMatrix();
     Matrix4x4::preTranslate(position.x, position.y, position.z);
     Matrix4x4::RotateAroundY_Wrapper(yaw);
     Matrix4x4::Scale(scale.x, scale.y, scale.z);
-    for (std::int32_t vertex = 0; vertex < 8; ++vertex)
-        Matrix4x4::TransformPoint(vertices[vertex], vertices[vertex]);
+    matrix_stack::TransformPoints(vertices, vertices, 8);
     PopCurrentMatrix(1);
     matrix_stack::PushUnitMatrix();
     Matrix4x4::RotateAroundY_Wrapper(yaw);
     if (mode == 1)
         Matrix4x4::Scale(-1, -1, -1);
-    for (std::int32_t normal = 0; normal < 6; ++normal)
-        Matrix4x4::Transform(normals[normal], normals[normal]);
+    matrix_stack::TransformVectors(normals, normals, 6);
     PopCurrentMatrix(1);
-    for (std::int32_t face = 0; face < 6; ++face) {
-        FieldDataPolygon &polygon = polygons[face];
-        polygon.normalIndex = static_cast<std::int16_t>(polygon.normalIndex + index * 6);
-        polygon.planeIndex = static_cast<std::int16_t>(polygon.planeIndex + index * 6);
+    for (face = 0; face < 6; ++face, ++polygon) {
+        polygon->normalIndex += g_generatedFieldVolumeCount * 6;
+        polygon->planeIndex += g_generatedFieldVolumeCount * 6;
         for (std::int32_t vertex = 0; vertex < 4; ++vertex)
-            polygon.vertexIndices[vertex] = static_cast<std::int16_t>(polygon.vertexIndices[vertex] + index * 8);
+            polygon->vertexIndices[vertex] += g_generatedFieldVolumeCount * 8;
         if (mode == 1) {
-            const std::int16_t second = polygon.vertexIndices[1];
-            polygon.vertexIndices[1] = polygon.vertexIndices[3];
-            polygon.vertexIndices[3] = second;
+            const std::int16_t second = polygon->vertexIndices[1];
+            polygon->vertexIndices[1] = polygon->vertexIndices[3];
+            polygon->vertexIndices[3] = second;
         }
-        list[face] = static_cast<std::int16_t>(list[face] + index * 6);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (mode == 2 && face == 5)
+            polygon->flags |= 0x10;
+#endif
     }
-    list[6] = -1;
-    for (std::int32_t face = 0; face < 6; ++face) {
-        const FieldDataPolygon &polygon = polygons[face];
-        const Vector3 &point = root->vertices[polygon.vertexIndices[0]];
-        const Vector3 &normal = root->normals[polygon.normalIndex];
-        planes[face] = (point.x * normal.x + point.y * normal.y) + point.z * normal.z;
-    }
+    for (face = 0; face < 6; ++face, ++list)
+        *list += g_generatedFieldVolumeCount * 6;
+    *list = -1;
+    polygon = root->polygons + g_generatedFieldVolumeCount * 6;
+    for (face = 0; face < 6; ++face, ++polygon, ++planes)
+        *planes = dc::sdk::njInnerProduct(&root->vertices[polygon->vertexIndices[0]], &root->normals[polygon->normalIndex]);
     root->metadata->polygonCount += 6;
     ++g_generatedFieldVolumeCount;
     flddSetPointFlagOnGrid(GENERATED_FIELD_NAME, 1);
