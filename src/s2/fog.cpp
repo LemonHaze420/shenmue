@@ -746,7 +746,7 @@ void ReinitFogTasks(std::int32_t enabled) {
 // @verified - d
 void UpdateFogParameters() {
     if (g_fogState.enabled == 1) {
-        njSetFogColor(g_fogState.colour);
+        dc::sdk::SetFogTableColour(g_fogState.colour);
         dc::sdk::ComputeFogAttenuation(g_fogIntensityTable, -g_fogState.nearDistance, -g_fogState.farDistance);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         dc::sdk::ScaleFogIntensity(g_fogIntensityTable, g_fogState.intensity);

@@ -419,6 +419,31 @@ void SetVertexBufferSizes(
 #endif
 }
 
+#if SHENMUE_IS_S2
+void SetFogTableColour(std::uint32_t colour) {
+    kmSetFogTableColor(colour);
+}
+
+void SetFogVertexColour(std::uint32_t colour) {
+    kmSetFogVertexColor(colour);
+}
+
+void SetFogTable(float *table) {
+    kmSetFogTable(table);
+}
+
+const std::uint32_t kPolygonCullingModes[4] = {0, 0x08000000, 0x10000000, 0x18000000};
+
+void SetPolygonContextCulling(std::uint32_t mode) {
+    KMVERTEXCONTEXT *const context = g_ninjaCurrentContext;
+    context->ISPPARAMBUFFER = (context->ISPPARAMBUFFER & 0xe7ffffffU) | kPolygonCullingModes[mode];
+}
+
+void SetCullingRegister(float value) {
+    kmSetCullingRegister(value);
+}
+#endif
+
 // @verified - d
 void SetBorderColour(std::uint32_t colour) {
     colour |= 0xff000000U;

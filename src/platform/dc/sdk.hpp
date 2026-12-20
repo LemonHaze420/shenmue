@@ -338,6 +338,13 @@ void SetVertexBufferSizes(std::int32_t opaque, std::int32_t opaqueModifier, std:
 void SetVertexBufferSizes(
     std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier, std::int32_t punchThrough);
 #endif
+#if SHENMUE_IS_S2
+void SetFogTableColour(std::uint32_t colour);
+void SetFogVertexColour(std::uint32_t colour);
+void SetFogTable(float *table);
+void SetPolygonContextCulling(std::uint32_t mode);
+void SetCullingRegister(float value);
+#endif
 void SetBorderColour(std::uint32_t colour);
 void InitializePrint(void *texture);
 void EnablePrint();
