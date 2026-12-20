@@ -4,17 +4,6 @@
 #error Select a recovered Dreamcast target
 #endif
 
-    .section .text.dc_disc_start,"ax"
-    .global _dc_disc_start
-    .type _dc_disc_start,@function
-_dc_disc_start:
-    mov.l .Lgame_start,r0
-    jmp @r0
-    nop
-    .align 2
-.Lgame_start: .long _start
-    .size _dc_disc_start,.-_dc_disc_start
-
     .section .text.dc_start,"ax"
     .global _start
     .type _start,@function

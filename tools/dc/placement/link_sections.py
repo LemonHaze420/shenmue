@@ -694,7 +694,6 @@ for k in ("bss", "text", "init"):
     overflow[k] = keep
 heap = max(((e - a, a, e) for a, e in free["bss"]), default=(0, 0, 0))
 with open(OUT + "/ref.S", "w") as f:
-    f.write('.section .ref.boot,"ax"\n.incbin "%s", 0, %d\n' % (REF, 0x10000))
     for a, e in refc:
         f.write('.section .ref.t.%08x,"ax"\n.incbin "%s", %d, %d\n' % (a, REF, a - BASE, e - a))
     for a, e in refd:

@@ -399,6 +399,7 @@ src/platform/dc/particle_effects.cpp
 src/platform/dc/particle_renderer.cpp
 src/platform/dc/particle_draw.S
 src/platform/dc/stack_spline.cpp
+src/platform/dc/boot_monitor.S
 src/platform/dc/start.S
 src/platform/dc/runtime.cpp
 src/s2/startup_dc.cpp

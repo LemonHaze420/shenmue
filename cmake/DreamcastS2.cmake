@@ -225,7 +225,7 @@ endif()
 target_compile_options(shenmue2_dc_core PRIVATE -ffunction-sections -fdata-sections -fno-math-errno)
 
 add_executable(shenmue2_dc EXCLUDE_FROM_ALL
-  src/platform/dc/start.S src/platform/dc/runtime.cpp src/s2/startup_dc.cpp src/s2/event_function_table_dc.cpp)
+  src/platform/dc/boot_monitor.S src/platform/dc/start.S src/platform/dc/runtime.cpp src/s2/startup_dc.cpp src/s2/event_function_table_dc.cpp)
 if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
   target_sources(shenmue2_dc_core PRIVATE src/s2/hiki_model.cpp)
 endif()

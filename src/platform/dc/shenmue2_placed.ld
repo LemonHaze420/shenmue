@@ -1,13 +1,13 @@
 OUTPUT_FORMAT("elf32-shl")
 OUTPUT_ARCH(sh)
-ENTRY(__dc_orig_boot)
+ENTRY(_dc_disc_start)
 PROVIDE(__dc_image_limit = __dc_segment + 0x328000);
 __dc_stack_top = __dc_segment + 0x328000;
 
 SECTIONS
 {
     . = __dc_segment + 0x10000;
-    .disc_boot : { __dc_orig_boot = .; KEEP(*(.ref.boot)) }
+    .disc_boot : { KEEP(*(.text.dc_disc_start)) }
     . = __dc_segment + 0x20000;
     .boot :
     {
