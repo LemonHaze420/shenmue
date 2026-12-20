@@ -298,6 +298,9 @@ namespace {
 
 __attribute__((aligned(32))) Matrix4x4 primaryMatrixStorage[33] = {};
 extern "C" std::int32_t syCblCheck();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" std::int32_t kmResetRenderer();
+#endif
 extern "C" void syHwInit();
 extern "C" void syHwInit2();
 extern "C" void syRtcInit();
@@ -1625,12 +1628,31 @@ void Initialization() {
     asm volatile("stc sr,%0" : "=r"(restoredStatus));
     restoredStatus &= ~0xf0U;
     asm volatile("ldc %0,sr" : : "r"(restoredStatus) : "memory");
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     InitializeInputSlots();
     InitAica();
     InitializeStreamingAudio();
     ResetUnusedReloadState();
     LoadFonts();
     scenInitCallbacks();
+#else
+    dc::sdk::SubmitFrame();
+    kmResetRenderer();
+    InitializeInputSlots();
+    dc::sdk::SubmitFrame();
+    ResetUnusedReloadState();
+    dc::sdk::SubmitFrame();
+    LoadFonts();
+    dc::sdk::SubmitFrame();
+    InitializeSprites(0, 1);
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+    InitAica();
+    dc::sdk::SubmitFrame();
+    InitializeStreamingAudio();
+    dc::sdk::SubmitFrame();
+    scenInitCallbacks();
+#endif
 }
 
 // @verified - d

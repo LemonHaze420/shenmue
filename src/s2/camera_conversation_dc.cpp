@@ -5922,10 +5922,16 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
         PopCurrentMatrix(1);
     }
     if (camera.nextRotation.x < 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         float nearest = 0.11f, farthest = 3.1f;
         const float limit = nearest + (farthest - nearest) * (1.0f - CAMERA_ABS(pitchRatio));
         if (distance > limit)
             distance = limit;
+#else
+        float nearest = 0.11f, farthest = 3.1f;
+        const float limit = nearest + (farthest - nearest) * (1.0f - CAMERA_ABS(pitchRatio));
+        distance = CAMERA_MIN(distance, limit);
+#endif
     } else if (camera.nextRotation.x > 0) {
         const float floor = anchor.y + 0.55f;
         if (floor > dc::sdk::SinFixed(-camera.nextRotation.x) * distance + target.y) {

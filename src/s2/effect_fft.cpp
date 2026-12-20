@@ -822,44 +822,80 @@ void DrawFireFft(std::int32_t index, float alpha) {
     FireFftPrefix *const effect = g_fireFftData[index];
     if (!effect || !(effect->flags & 0x80000000U))
         return;
-    const Vector3 points[4] = {{-0.5f, 0.0f, 0.0f}, {-0.5f, 1.0f, 0.0f}, {0.5f, 0.0f, 0.0f}, {0.5f, 1.0f, 0.0f}};
+    Vector3 points[4], point;
+    points[0].x = -0.5f;
+    points[0].y = 0.0f;
+    points[0].z = 0.0f;
+    points[1].x = -0.5f;
+    points[1].y = 1.0f;
+    points[1].z = 0.0f;
+    points[2].x = 0.5f;
+    points[2].y = 0.0f;
+    points[2].z = 0.0f;
+    points[3].x = 0.5f;
+    points[3].y = 1.0f;
+    points[3].z = 0.0f;
     if (alpha < 0.0f)
         alpha = 0.0f;
-    const float scaledAlpha = alpha * 255.0f;
-    std::uint32_t opacity = scaledAlpha < 2147483648.0f ? static_cast<std::uint32_t>(TruncateToInt32(scaledAlpha)) :
-                                                          static_cast<std::uint32_t>(TruncateToInt32(scaledAlpha - 2147483648.0f)) + 0x80000000U;
-    if (opacity > 255U)
-        opacity = 255U;
-    const std::uint32_t colour = (opacity << 24) | 0xffffffU;
-    std::uint32_t *const buffers = dc::sdk::g_sdkVertexBufferPointers;
+    std::uint32_t colour = static_cast<std::uint32_t>(alpha * 255.0f);
+    if (colour > 255U)
+        colour = 255U;
+    colour = colour << 24 | 0xffffffU;
     if (effect->tick & 1U) {
-        std::memcpy(reinterpret_cast<void *>(buffers[2]), effect->context, 16);
-        buffers[2] += 32;
+        std::memcpy(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context, 16);
+        dc::sdk::g_sdkVertexBufferPointers[2] += 32;
     } else {
-        std::memcpy(reinterpret_cast<void *>(buffers[2]), effect->context, 12);
-        buffers[2] += 12;
-        std::memcpy(reinterpret_cast<void *>(buffers[2]), effect->context + 4, 4);
-        buffers[2] += 20;
+        std::memcpy(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context, 12);
+        dc::sdk::g_sdkVertexBufferPointers[2] += 12;
+        std::memcpy(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context + 4, 4);
+        dc::sdk::g_sdkVertexBufferPointers[2] += 20;
     }
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::UnitXmtrx3x3();
     Matrix4x4::Scale(effect->width, effect->height, 1.0f);
-    PrepareShadowVolumeProjection();
-    std::uint32_t *cursor = reinterpret_cast<std::uint32_t *>(buffers[2]);
-    for (std::int32_t index = 0; index < 4; ++index) {
-        Vector3 point;
-        ProjectFireFftPoint(points[index], point);
-        cursor[0] = index == 3 ? 0xf0000000U : 0xe0000000U;
-        std::memcpy(cursor + 1, &point, 12);
-        const float u = index >= 2 ? 1.0f : 0.0f;
-        const float v = index & 1 ? 0.949999988079071f : 0.0f;
-        std::memcpy(cursor + 4, &u, 4);
-        std::memcpy(cursor + 5, &v, 4);
-        cursor[6] = colour;
-        cursor[7] = 0;
-        cursor += 8;
-    }
-    buffers[2] = reinterpret_cast<std::uintptr_t>(cursor);
+    PrepareShadowVolumeProjection(640.0f, 480.0f);
+    ProjectFireFftPoint(points[0], point);
+    KMVERTEX3 *vertex = reinterpret_cast<KMVERTEX3 *>(dc::sdk::g_sdkVertexBufferPointers[2]);
+    vertex->ParamControlWord = KM_VERTEXPARAM_NORMAL;
+    vertex->fX = point.x;
+    vertex->fY = point.y;
+    vertex->fInvW = point.z;
+    vertex->fU = 0.0f;
+    vertex->fV = 0.0f;
+    vertex->uBaseRGB.dwPacked = colour;
+    vertex->uOffsetRGB.dwPacked = 0;
+    ++vertex;
+    ProjectFireFftPoint(points[1], point);
+    vertex->ParamControlWord = KM_VERTEXPARAM_NORMAL;
+    vertex->fX = point.x;
+    vertex->fY = point.y;
+    vertex->fInvW = point.z;
+    vertex->fU = 0.0f;
+    vertex->fV = 0.95f;
+    vertex->uBaseRGB.dwPacked = colour;
+    vertex->uOffsetRGB.dwPacked = 0;
+    ++vertex;
+    ProjectFireFftPoint(points[2], point);
+    vertex->ParamControlWord = KM_VERTEXPARAM_NORMAL;
+    vertex->fX = point.x;
+    vertex->fY = point.y;
+    vertex->fInvW = point.z;
+    vertex->fU = 1.0f;
+    vertex->fV = 0.0f;
+    vertex->uBaseRGB.dwPacked = colour;
+    vertex->uOffsetRGB.dwPacked = 0;
+    ++vertex;
+    ProjectFireFftPoint(points[3], point);
+    vertex->ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex->fX = point.x;
+    vertex->fY = point.y;
+    vertex->fInvW = point.z;
+    vertex->fU = 1.0f;
+    vertex->fV = 0.95f;
+    vertex->uBaseRGB.dwPacked = colour;
+    vertex->uOffsetRGB.dwPacked = 0;
+    ++vertex;
+    dc::sdk::g_sdkVertexBufferPointers[2] = reinterpret_cast<std::uint32_t>(vertex);
     PopCurrentMatrix(1);
 }
 #endif

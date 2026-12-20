@@ -13,6 +13,7 @@ extern std::int32_t g_shadowVolumeHasVertices;
 extern std::uint32_t *g_shadowVolumeWritePointer;
 void ApplyShadowVolumeProjection(const Matrix4x4 *projection, const Matrix4x4 *viewport);
 void PrepareShadowVolumeProjection();
+void PrepareShadowVolumeProjection(float width, float height) __asm__("_PrepareShadowVolumeProjection__Q27shenmue2s2v");
 void SetShadowVolumeProjectionDepth();
 void DrawShadowVolumesWithProjection(ShadowVolume *const *volumes, const ShadowDrawParameters *parameters, ShadowProjectionCallback projection);
 void DrawShadowVolume(const ShadowVolume *volume, const ShadowDrawParameters *parameters);

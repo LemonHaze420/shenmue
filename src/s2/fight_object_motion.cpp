@@ -1014,6 +1014,10 @@ void vfTransformStageObjectHitboxes(VOBJ_t *owner) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint16_t charGetAnimationId(Character *character, MotionRegion region);
+#endif
+
 bool vfStageObjectOverlapsActor(VOBJ_t *owner, FightActorRuntimePrefix *actor, std::int32_t withVelocity) {
     Vector3 point;
     Vector3 velocity;
@@ -1021,8 +1025,22 @@ bool vfStageObjectOverlapsActor(VOBJ_t *owner, FightActorRuntimePrefix *actor, s
     const Vector3 *centre;
     std::int32_t i;
     std::int32_t bone;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!IsActorBoneNearStageObject(actor, owner))
         return false;
+#else
+    Character *const character = actor->game->characters[actor->groupIndex];
+    if (!IsActorBoneNearStageObject(actor, owner))
+        return false;
+    std::int32_t motion = charGetAnimationId(character, LowerBody);
+    motion &= 0xfff;
+    if (motion == 1608 && static_cast<float>(ObjectActorValue<std::uint16_t>(actor, 0x2a0)) > actor->animationTime)
+        return false;
+    if (motion == 1607)
+        return false;
+    if (motion == 1609)
+        return false;
+#endif
     definition = owner->object.definition;
     if (withVelocity) {
         velocity = owner->object.velocity;
@@ -2245,6 +2263,7 @@ void ClearObjectPlanarCorrection(FightStageObjectRuntime &object) {
 namespace {
 
 void ProbeStageObjectWorld(VOBJ_t *owner, StageObjectProbe &probe) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     struct WorldProbe {
         std::int32_t kind;
         float radius, x, z;
@@ -2269,6 +2288,24 @@ void ProbeStageObjectWorld(VOBJ_t *owner, StageObjectProbe &probe) {
             return;
         }
     }
+#else
+    const FightStageObjectDefinition *const definition = owner->object.definition;
+    for (std::int32_t i = 0; i < definition->hitboxCount; ++i) {
+        if (!ObjectHitboxAdmitted(owner, i))
+            continue;
+        Vector3 point, next;
+        point.x = owner->object.hitboxes[i].position.x;
+        point.y = owner->object.hitboxes[i].position.y;
+        point.z = owner->object.hitboxes[i].position.z;
+        next.x = owner->object.hitboxes[i].position.x + owner->object.velocity.x;
+        next.y = owner->object.hitboxes[i].position.y;
+        next.z = owner->object.hitboxes[i].position.z + owner->object.velocity.z;
+        if (GlobalRayIntersectionTest(point, next, owner->object.hitboxes[i].radius)) {
+            probe.flags |= 2;
+            return;
+        }
+    }
+#endif
 }
 
 } // namespace
@@ -2983,15 +3020,30 @@ void vfclTriggerStageObjectHitReaction(FightRuntimePrefix *game) {
                 actor->temporaryFacingAngle + 0x4000;
             if (!airborne && (angle & 0x8000))
                 continue;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (owner->object.velocity.y > .1f)
+                continue;
+#endif
             if (owner->object.velocity.y == 0)
                 vfClAicaReact(owner->object.definition->launchSound, &owner->object.contactPosition);
             vertical = 0;
             if (owner->object.definition->index == 7) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 parameter = static_cast<std::uint8_t>(actor->hitParameter);
                 if (parameter == 1 || parameter == 4 || parameter == 18 || parameter == 9)
                     vertical = .25f;
                 else
                     vertical = .17f;
+#else
+                if (std::fabs(static_cast<float>(owner->object.rotation.x)) < 8192.0f && std::fabs(static_cast<float>(owner->object.rotation.z)) < 8192.0f) {
+                    parameter = static_cast<std::uint8_t>(actor->hitParameter);
+                    if (parameter == 1 || parameter == 4 || parameter == 3 || parameter == 18 || parameter == 9)
+                        vertical = .27f;
+                    else
+                        vertical = .2f;
+                } else
+                    vertical = .15f;
+#endif
             }
             if (!airborne)
                 angle = actor->temporaryFacingAngle;
@@ -3002,6 +3054,14 @@ void vfclTriggerStageObjectHitReaction(FightRuntimePrefix *game) {
                 -CalculateFixedSine(angle) * (owner->object.definition->responseCoefficient * -0.0166f + 0.5f), vertical,
                 -CalculateFixedCosine(angle) * (owner->object.definition->responseCoefficient * -0.0166f + 0.5f));
             owner->object.yaw = owner->object.definition->launchYaw;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (owner->object.definition->index == 7) {
+                if (std::fabs(static_cast<float>(owner->object.rotation.x)) < 8192.0f && std::fabs(static_cast<float>(owner->object.rotation.z)) < 8192.0f)
+                    owner->object.yaw = 0x1800;
+                else
+                    owner->object.yaw = 0x400;
+            }
+#endif
             if (owner->object.definition->flags & 0x40)
                 vfConvertToStageObjectHitboxSpace(owner, owner->object.velocity);
             owner->object.reactingCharacter = actor->character;

@@ -455,6 +455,10 @@ void UpdateAirborneReaction(FightActorRuntimePrefix *actor) {
         }
         vfStartReactionAnimation(actor);
         mtwkSetExtraFlag(actor->motion, 0, 2);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (camCtrlGetInterpMode() == 4)
+            actor->hitStateFlags &= ~0x100U;
+#endif
         if (!MOTN_FindAnimationExtraRecord(animation & 0xfffU, 3)) {
             SHENMUE_ACTION_VALUE(float, actor, 0x454) = SHENMUE_ACTION_VALUE(float, actor, 0x46c) * 1.5f;
             SHENMUE_ACTION_VALUE(float, actor, 0x45c) = SHENMUE_ACTION_VALUE(float, actor, 0x474) * 1.5f;

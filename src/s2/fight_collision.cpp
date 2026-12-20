@@ -2408,7 +2408,7 @@ static void vfAssignKnockbackReaction(float impact, float impulse, FightActorRun
     guard = FightCollisionValue<std::uint8_t>(source, 0x2a9);
     type = 0;
     if (FightCollisionValue<std::uint16_t>(source, 0x2da)) {
-        const std::uint32_t *metadata = reinterpret_cast<const std::uint32_t *>(MOTN_GetDataForAnimId(FightCollisionValue<std::uint16_t>(source, 0x2da)));
+        const std::uint32_t *metadata = reinterpret_cast<const std::uint32_t *>(MOTN_GetMarkerData(FightCollisionValue<std::uint16_t>(source, 0x2da)));
         if (metadata)
             type = *metadata;
     }

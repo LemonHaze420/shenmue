@@ -2238,7 +2238,7 @@ void UpdateFloatingSurfaceProjection(void *mesh, float refraction) {
     matrix_stack::GetMatrix(&nodeMatrix);
     packet += 6;
     matrix_stack::PushUnitMatrix();
-    reinterpret_cast<void (*)(float, float)>(PrepareShadowVolumeProjection)(0.0f, 0.0f);
+    PrepareShadowVolumeProjection(0.0f, 0.0f);
     matrix_stack::GetMatrix(&projection);
     for (;;) {
         std::uint32_t flags = *packet;

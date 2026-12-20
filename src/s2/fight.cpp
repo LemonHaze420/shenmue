@@ -2643,13 +2643,14 @@ std::int32_t vfmDispatchControl(std::uint8_t operation, shen_name name, std::uin
     std::int32_t result = -1;
     HLib::Task *const task = HLib::FindNextTaskInQueueByIndexWithDepth(9, 1);
     FightRuntimePrefix *game;
+    FightActorRuntimePrefix *actor;
     if (task)
         game = static_cast<FightRuntimePrefix *>(HLib::GetTaskParameter(task));
     else
         game = 0;
     switch (operation) {
     case 1: {
-        FightActorRuntimePrefix *const actor = btlGetActorByScenarioName(game, name);
+        actor = btlGetActorByScenarioName(game, name);
         if (actor) {
             std::int8_t *const rank = reinterpret_cast<std::int8_t *>(actor) + 0x780;
             result = *rank;
@@ -2682,14 +2683,31 @@ std::int32_t vfmDispatchControl(std::uint8_t operation, shen_name name, std::uin
             camCtrlSetInterpModeTo(static_cast<std::uint8_t>(payload));
         break;
     case 7: {
-        FightActorRuntimePrefix *const actor = btlGetActorByScenarioName(game, name);
+        actor = btlGetActorByScenarioName(game, name);
         if (actor) {
             std::uint32_t *const values = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(actor) + 0x2fc);
             result = static_cast<std::int32_t>(values[7]);
             if (action > 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 values[7] = payload;
                 values[8] = payload;
                 values[10] = 0;
+#else
+                vfResetReactionProgram(actor);
+                values[7] = payload;
+                values[8] = payload;
+                values[10] = 0;
+                if (*(reinterpret_cast<std::int8_t *>(actor) + 0x31b) == 8 &&
+                    *reinterpret_cast<FightActorRuntimePrefix **>(reinterpret_cast<std::byte *>(actor) + 0x9c4)) {
+                    FightActorRuntimePrefix *const paired = *reinterpret_cast<FightActorRuntimePrefix **>(reinterpret_cast<std::byte *>(actor) + 0x9c4);
+                    vfResetReactionProgram(paired);
+                    std::uint32_t *const pairedValues = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(paired) + 0x2fc);
+                    pairedValues[9] = 0x1000000U;
+                    pairedValues[7] = 0;
+                    pairedValues[8] = 0;
+                    pairedValues[10] = 0;
+                }
+#endif
             } else if (!action) {
                 std::uint32_t *const cleared = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(actor) + 0x2fc);
                 cleared[7] = 0;
@@ -2776,6 +2794,11 @@ std::int32_t vfmDispatchControl(std::uint8_t operation, shen_name name, std::uin
         } else
             result = IsWazamakiInactive();
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 22:
+        result = game->type;
+        break;
+#endif
     }
     return result;
 }
