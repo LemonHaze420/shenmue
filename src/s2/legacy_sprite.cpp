@@ -3394,15 +3394,15 @@ static void SetTitleSaveDiscParameters(std::int32_t mode) {
     switch (mode) {
     case 0:
         titleSaveWarningParameters[5] = g_loadedActNumber;
-        titleSaveWarningParameters[6] = static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12);
+        titleSaveWarningParameters[6] = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber;
         break;
     case 1:
-        titleSaveWarningParameters[5] = static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12);
+        titleSaveWarningParameters[5] = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber;
         titleSaveWarningParameters[6] = g_loadedActNumber;
         break;
     case 2:
         titleSaveWarningParameters[5] = titleSaveWarningParameters[6] =
-            static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12);
+            titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber;
         break;
     case 3:
         titleSaveWarningParameters[5] = titleSaveWarningParameters[6] = g_loadedActNumber;
@@ -3583,7 +3583,7 @@ static std::int32_t LoadTitleOmakeSave(TitleControlData *control) {
 
 static std::int32_t LoadTitleContinueSave(TitleControlData *control) {
     if (LoadGameFromSaveSlot(titleActiveSaveSelection->selectedSlot, 1)) {
-        if (static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12) != g_loadedActNumber)
+        if (titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber != g_loadedActNumber)
             return 32;
         const BackupSlotMetadata &save = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot];
         titleActiveSaveSelection->result = 0;
@@ -3635,7 +3635,7 @@ static std::int32_t ControlTitleDiscChange(TitleControlData *control, std::uint3
     switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
     case 0:
         TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
-        SetDiscChangeNumber(static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12));
+        SetDiscChangeNumber(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber);
         BeginTitleSaveModule(control, 3);
         return 10;
     case 1:
