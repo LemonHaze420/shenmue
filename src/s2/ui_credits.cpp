@@ -161,13 +161,8 @@ static void ShowStaffRollSignature(void *data) {
     ::memset(page, 0, pageSize);
     page->texture = state->signatureTexture;
     page->remaining = 122;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    LegacySpritePacket *packet = &page->packet;
-    INIT_LEGACY_SPRITE_PACKET(*packet);
-#else
     LegacySpritePacket *packet;
     INIT_LEGACY_SPRITE_PACKET(*(packet = &page->packet));
-#endif
     page->packet.quad.flags |= 0x400;
     page->alpha = 1.0f;
     AdjustScreenAspectRatio(page->packet.quad, static_cast<ScreenAlignment>(10), 752, 456, 512, 64);

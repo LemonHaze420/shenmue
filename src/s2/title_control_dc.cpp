@@ -1574,7 +1574,7 @@ void DrawTitleControllerIcons() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-void DrawTitleInfoLine(std::int32_t line, float y) {
+void DrawTitleInfoLine(float y, std::int32_t line) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int32_t page = line / 17;
     line -= page * 17;
@@ -1601,11 +1601,11 @@ void DrawTitleInfoLine(std::int32_t line, float y) {
 void DrawTitleInfoBar(std::int32_t line, std::int32_t secondaryLine) {
     float y = 415.0f;
     if (secondaryLine >= 0) {
-        void (*drawLine)(std::int32_t, float) = DrawTitleInfoLine;
-        drawLine(secondaryLine, 400.0f);
+        void (*drawLine)(float, std::int32_t) = DrawTitleInfoLine;
+        drawLine(400.0f, secondaryLine);
         y = 430.0f;
     }
-    DrawTitleInfoLine(line, y);
+    DrawTitleInfoLine(y, line);
     InitializeTitlePacket(titleSpritePacket);
     titleSpritePacket.quad.flags |= 0x400U;
     AdjustScreenAspectRatio(titleSpritePacket.quad, HorizontalStretch, 320, 415, 512, 128);

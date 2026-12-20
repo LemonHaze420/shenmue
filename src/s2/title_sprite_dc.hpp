@@ -97,7 +97,7 @@ extern LegacySpritePacket titleSpritePacket;
 void DrawScaledTitleSprite(const TitleTextureRectangle *rectangle, const Vector3 &position, std::int32_t texture, float scale);
 void DrawTitleMenuBackground();
 void DrawTitleControllerIcons();
-void DrawTitleInfoLine(std::int32_t line, float y);
+void DrawTitleInfoLine(float y, std::int32_t line);
 void DrawTitleInfoBar(std::int32_t line, std::int32_t secondaryLine);
 void DrawTitleBackgroundAndButtons(std::uint32_t flags);
 void DrawTitleMenuWheel();

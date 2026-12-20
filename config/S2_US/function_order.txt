@@ -5713,7 +5713,7 @@ before src/common/math.cpp
 .text.InitializeTitleWarnings__Q27shenmue2s2v
 .text.DrawTitleMenuBackground__Q27shenmue2s2v
 .text.DrawTitleControllerIcons__Q27shenmue2s2v
-.text.DrawTitleInfoLine__Q27shenmue2s2lf
+.text.DrawTitleInfoLine__Q27shenmue2s2fl
 .text.DrawTitleInfoBar__Q27shenmue2s2ll
 .text.InitShotsImages__Q27shenmue2s2v
 .text.IsTitleLogoPresent__Q27shenmue2s2v

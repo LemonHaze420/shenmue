@@ -4420,31 +4420,33 @@ static const std::byte *scenExecuteStreamOpcode(ScenarioFreeTalkCharacter *recor
 // @verified - d
 static bool SettleScenarioPromptFacing(ScenarioFreeTalkCharacter *record) {
     bool requested = false;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (record->localState.requestedRoot)
-        return false;
-#endif
-    if (!g_scenarioSuppressPlayerFacing && !g_scenarioPlayerFacingIssued) {
-        QueueScenarioRecordAction(record, 140);
-        requested = true;
-    }
-    if (!g_scenarioSuppressNpcFacing && !g_scenarioNpcFacingIssued) {
-        QueueScenarioRecordAction(record, 40);
-        requested = true;
-    }
-    if (g_scenarioFaceForwardMode) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        QueueScenarioRecordAction(record, 16);
+    {
 #else
-        QueueScenarioRecordAction(record, -16);
+    if (!record->localState.requestedRoot) {
 #endif
-        requested = true;
-    }
-    if (requested) {
-        record->flags |= ScenarioTalkWaitAction;
-        record->runtime.actionFrames = 0;
-        g_scenarioEventContext->flags &= ~0x10U;
-        record->executionState = 7;
+        if (!g_scenarioSuppressPlayerFacing && !g_scenarioPlayerFacingIssued) {
+            QueueScenarioRecordAction(record, 140);
+            requested = true;
+        }
+        if (!g_scenarioSuppressNpcFacing && !g_scenarioNpcFacingIssued) {
+            QueueScenarioRecordAction(record, 40);
+            requested = true;
+        }
+        if (g_scenarioFaceForwardMode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            QueueScenarioRecordAction(record, 16);
+#else
+            QueueScenarioRecordAction(record, -16);
+#endif
+            requested = true;
+        }
+        if (requested) {
+            record->flags |= ScenarioTalkWaitAction;
+            record->runtime.actionFrames = 0;
+            g_scenarioEventContext->flags &= ~0x10U;
+            record->executionState = 7;
+        }
     }
     return requested;
 }

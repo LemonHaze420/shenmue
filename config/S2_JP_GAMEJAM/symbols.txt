@@ -6179,7 +6179,7 @@ _DrawScaledTitleSprite__Q27shenmue2s2PCQ37shenmue2s221TitleTextureRectangleRCQ27
 _InitializeTitleWarnings__Q27shenmue2s2v = 0x0c173ce0; // type:func size:0x40
 _DrawTitleMenuBackground__Q27shenmue2s2v = 0x0c173d20; // type:func size:0x80
 _DrawTitleControllerIcons__Q27shenmue2s2v = 0x0c173da0; // type:func size:0xc0
-_DrawTitleInfoLine__Q27shenmue2s2lf = 0x0c173e60; // type:func size:0xc0
+_DrawTitleInfoLine__Q27shenmue2s2fl = 0x0c173e60; // type:func size:0xc0
 _DrawTitleInfoBar__Q27shenmue2s2ll = 0x0c173f20; // type:func size:0xa0
 _InitShotsImages__Q27shenmue2s2v = 0x0c173fc0; // type:func size:0x80
 _IsTitleLogoPresent__Q27shenmue2s2v = 0x0c174040; // type:func size:0x20
