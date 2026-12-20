@@ -30,7 +30,7 @@ std::int32_t BuildTargetDateFromFrameClock(DateTime &target);
 float ctrlGetLookOverlayWeight();
 std::int32_t plymSetCallback(void (*callback)());
 std::int32_t plymScheduleCycleFlagCallback(std::int16_t minute);
-void plymAdvanceTime(std::uint8_t hours, std::uint8_t minutes);
+void plymAdvanceTime(std::int8_t hours, std::int8_t minutes);
 std::int32_t plymEndSpecialMode(std::int32_t mode);
 std::int32_t plymCheckAuthorTargetRequested();
 std::int32_t plymSetSpecialModeTargetPosition(const Vector3 *position, std::int32_t mode);

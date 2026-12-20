@@ -4407,7 +4407,7 @@ before src/common/math.cpp
 .text.EV_plymSetSceneContext__Q27shenmue2s2sssUls
 .text.BuildTargetDateFromFrameClock__Q27shenmue2s2RQ37shenmue2s28DateTime
 .text.EV_plymRequestSceneContext__Q27shenmue2s2ssUls
-.text.plymAdvanceTime__Q27shenmue2s2UcUc
+.text.plymAdvanceTime__Q27shenmue2s2ScSc
 .text.plymGetAreaExitState__Q27shenmue2s2v
 .text.plymRequestRetryScene__Q27shenmue2s2sUls
 .text.plymRequestClockSet__Q27shenmue2s2ll

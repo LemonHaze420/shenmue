@@ -430,7 +430,7 @@ std::int32_t plymScheduleCycleFlagCallback(std::int16_t minute) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-void plymAdvanceTime(std::uint8_t hours, std::uint8_t minutes) {
+void plymAdvanceTime(std::int8_t hours, std::int8_t minutes) {
     PlayerModelState *const model = g_playerRuntimePointer->model;
     if (!model || model->heldStateMode)
         return;
