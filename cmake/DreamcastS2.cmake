@@ -272,7 +272,9 @@ add_custom_command(TARGET shenmue2_dc POST_BUILD
   VERBATIM)
 
 target_sources(shenmue2_dc_core PRIVATE src/platform/dc/gdc_lib.S src/platform/dc/kcfg.S src/platform/dc/sybtfl.S
-  src/platform/dc/sh4tmr.c src/platform/dc/sycache.c src/platform/dc/sycache_s.S)
+  src/platform/dc/sh4tmr.c src/platform/dc/sycache.c src/platform/dc/sycache_s.S
+  src/platform/dc/cri/adx_fs.S src/platform/dc/cri/adx_inis.S src/platform/dc/cri/adx_stm.S src/platform/dc/cri/adx_tlk2.S
+  src/platform/dc/cri/adx_errs.S src/platform/dc/cri/gdci.S src/platform/dc/cri/mw_rna.S src/platform/dc/cri/mw_sdnm.S src/platform/dc/cri/sg_cvfs.S)
 set_property(SOURCE src/platform/dc/sh4tmr.c src/platform/dc/sycache.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
 set_property(SOURCE src/platform/dc/sh4tmr.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -fno-data-sections)
 foreach(_s2_shinobi_symbol sygTmrBuild syCacheFinish_P2_ syCacheGetForm_P2_ syCacheSetForm_P2_ syCacheICI_P2_ syCacheOCI_P2_ syCacheOCBI

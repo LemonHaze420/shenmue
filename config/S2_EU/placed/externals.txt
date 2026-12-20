@@ -1,2 +1,1 @@
-_ADXF_LoadPartitionNw = 0x8c03ccb0;
-_ADXF_GetPtStat = 0x8c03cde0;
+_AHXSJD_Init = 0x8c041158;

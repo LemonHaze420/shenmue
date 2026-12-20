@@ -65,6 +65,3 @@ _isnanf	8c222120
 _strtok	8c220600
 __nj_vertex_buffer_	8c307c28
 _kmiCurrentVertexBuff	8c316a04
-_cos	8c222060
-_copysign	NONE
-_scalbn	NONE
