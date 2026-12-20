@@ -887,16 +887,19 @@ namespace {
 void UpdateFireSpectrum(float *phases, const float *phaseRates, float (*real)[33], float (*imaginary)[33], float phaseParameter, const float *falloff) {
     for (std::int32_t row = 0; row < 16; ++row) {
         for (std::int32_t column = 0; column < 16; ++column) {
-            float &first = phases[row * 32 + column], &second = phases[row * 32 + 32 - column];
-            if (row >= 8 || column >= 8 || (!row && !column)) {
-                first = 0.0f;
-                second = 0.0f;
-            } else if (!row || !column) {
-                first = dc::sdk::kFftPhasePi;
-                second = dc::sdk::kFftPhasePi;
-            } else {
-                first += phaseRates[row * 32 + column];
-                second += phaseRates[row * 32 + 32 - column];
+            switch (kFireFftPhaseModes[row][column]) {
+            case 0:
+                reinterpret_cast<float (*)[32]>(phases)[row][column] = 0.0f;
+                reinterpret_cast<float (*)[32]>(phases)[row][32 - column] = 0.0f;
+                break;
+            case 1:
+                reinterpret_cast<float (*)[32]>(phases)[row][column] = dc::sdk::kFftPhasePi;
+                reinterpret_cast<float (*)[32]>(phases)[row][32 - column] = dc::sdk::kFftPhasePi;
+                break;
+            default:
+                reinterpret_cast<float (*)[32]>(phases)[row][column] += reinterpret_cast<const float (*)[32]>(phaseRates)[row][column];
+                reinterpret_cast<float (*)[32]>(phases)[row][32 - column] += reinterpret_cast<const float (*)[32]>(phaseRates)[row][32 - column];
+                break;
             }
         }
     }
@@ -964,6 +967,9 @@ namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void BuildFireSpectrum(const float *phases, float (*real)[33], float (*imaginary)[33], float phaseParameter, const float *falloff) {
+    register float sine asm("fr4");
+    register float cosine asm("fr5");
+    std::int32_t row, column;
     real[0][0] = falloff[0];
     imaginary[0][0] = 0.0f;
     real[0][32] = falloff[0];
@@ -972,57 +978,63 @@ void BuildFireSpectrum(const float *phases, float (*real)[33], float (*imaginary
     imaginary[32][0] = 0.0f;
     real[32][32] = falloff[0];
     imaginary[32][32] = 0.0f;
-    for (std::int32_t column = 1; column < 16; ++column) {
-        Vector2 values;
+    for (column = 1; column < 16; ++column) {
+        const float first = phases[column];
+        const float second = phases[32 - column];
         const float amplitude = falloff[column];
-        CalculateFixedSinCos(TruncateToInt32((phases[column] * 65536.0f) / dc::sdk::kFftPhaseTurn), &values);
-        float realPart = values.y * amplitude, imaginaryPart = values.x * amplitude;
-        real[0][column] = realPart;
-        imaginary[0][column] = imaginaryPart;
-        real[32][32 - column] = realPart;
-        imaginary[32][32 - column] = -imaginaryPart;
-        CalculateFixedSinCos(TruncateToInt32((phases[32 - column] * 65536.0f) / dc::sdk::kFftPhaseTurn), &values);
-        realPart = values.y * amplitude;
-        imaginaryPart = values.x * amplitude;
-        real[0][32 - column] = realPart;
-        imaginary[0][32 - column] = imaginaryPart;
-        real[32][column] = realPart;
-        imaginary[32][column] = -imaginaryPart;
+        SHENMUE_DC_FFT_SINCOS(first, sine, cosine);
+        float realValue = cosine * amplitude;
+        float imaginaryValue = sine * amplitude;
+        real[0][column] = realValue;
+        imaginary[0][column] = imaginaryValue;
+        real[32][32 - column] = realValue;
+        imaginary[32][32 - column] = -imaginaryValue;
+        SHENMUE_DC_FFT_SINCOS(second, sine, cosine);
+        realValue = cosine * amplitude;
+        imaginaryValue = sine * amplitude;
+        real[0][32 - column] = realValue;
+        imaginary[0][32 - column] = imaginaryValue;
+        real[32][column] = realValue;
+        imaginary[32][column] = -imaginaryValue;
     }
-    for (std::int32_t row = 1; row < 16; ++row) {
-        Vector2 values;
-        const float amplitude = falloff[row * 16];
-        CalculateFixedSinCos(TruncateToInt32((phases[row * 32] * 65536.0f) / dc::sdk::kFftPhaseTurn), &values);
-        float realPart = values.y * amplitude, imaginaryPart = values.x * amplitude;
-        real[row][0] = realPart;
-        imaginary[row][0] = imaginaryPart;
-        real[32 - row][32] = realPart;
-        imaginary[32 - row][32] = -imaginaryPart;
-        CalculateFixedSinCos(TruncateToInt32((phases[row * 32 + 32] * 65536.0f) / dc::sdk::kFftPhaseTurn), &values);
-        realPart = values.y * amplitude;
-        imaginaryPart = values.x * amplitude;
-        real[row][32] = realPart;
-        imaginary[row][32] = imaginaryPart;
-        real[32 - row][0] = realPart;
-        imaginary[32 - row][0] = -imaginaryPart;
+    for (row = 1; row < 16; ++row) {
+        const float first = reinterpret_cast<const float (*)[32]>(phases)[row][0];
+        const float second = reinterpret_cast<const float (*)[32]>(phases)[row][32];
+        const float amplitude = reinterpret_cast<const float (*)[16]>(falloff)[row][0];
+        SHENMUE_DC_FFT_SINCOS(first, sine, cosine);
+        float realValue = cosine * amplitude;
+        float imaginaryValue = sine * amplitude;
+        real[row][0] = realValue;
+        imaginary[row][0] = imaginaryValue;
+        real[32 - row][32] = realValue;
+        imaginary[32 - row][32] = -imaginaryValue;
+        SHENMUE_DC_FFT_SINCOS(second, sine, cosine);
+        realValue = cosine * amplitude;
+        imaginaryValue = sine * amplitude;
+        real[row][32] = realValue;
+        imaginary[row][32] = imaginaryValue;
+        real[32 - row][0] = realValue;
+        imaginary[32 - row][0] = -imaginaryValue;
     }
-    for (std::int32_t row = 1; row < 16; ++row) {
-        for (std::int32_t column = 1; column < 16; ++column) {
-            Vector2 values;
-            const float amplitude = falloff[row * 16 + column];
-            CalculateFixedSinCos(TruncateToInt32((phases[row * 32 + column] * 65536.0f) / dc::sdk::kFftPhaseTurn), &values);
-            float realPart = values.y * amplitude, imaginaryPart = values.x * amplitude;
-            real[row][column] = realPart;
-            imaginary[row][column] = imaginaryPart;
-            real[32 - row][32 - column] = realPart;
-            imaginary[32 - row][32 - column] = -imaginaryPart;
-            CalculateFixedSinCos(TruncateToInt32((phases[row * 32 + 32 - column] * 65536.0f) / dc::sdk::kFftPhaseTurn), &values);
-            realPart = values.y * amplitude;
-            imaginaryPart = values.x * amplitude;
-            real[row][32 - column] = realPart;
-            imaginary[row][32 - column] = imaginaryPart;
-            real[32 - row][column] = realPart;
-            imaginary[32 - row][column] = -imaginaryPart;
+    for (row = 1; row < 16; ++row) {
+        for (column = 1; column < 16; ++column) {
+            const float first = reinterpret_cast<const float (*)[32]>(phases)[row][column];
+            const float second = reinterpret_cast<const float (*)[32]>(phases)[row][32 - column];
+            const float amplitude = reinterpret_cast<const float (*)[16]>(falloff)[row][column];
+            SHENMUE_DC_FFT_SINCOS(first, sine, cosine);
+            float realValue = cosine * amplitude;
+            float imaginaryValue = sine * amplitude;
+            real[row][column] = realValue;
+            imaginary[row][column] = imaginaryValue;
+            real[32 - row][32 - column] = realValue;
+            imaginary[32 - row][32 - column] = -imaginaryValue;
+            SHENMUE_DC_FFT_SINCOS(second, sine, cosine);
+            realValue = cosine * amplitude;
+            imaginaryValue = sine * amplitude;
+            real[row][32 - column] = realValue;
+            imaginary[row][32 - column] = imaginaryValue;
+            real[32 - row][column] = realValue;
+            imaginary[32 - row][column] = -imaginaryValue;
         }
     }
 }

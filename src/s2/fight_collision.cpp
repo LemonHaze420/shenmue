@@ -2416,10 +2416,17 @@ static void vfAssignKnockbackReaction(float impact, float impulse, FightActorRun
         type = 0;
     else if (type & 0x4000U)
         type = 2;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     else if (received & 0x4000U)
         type = (hit & 0x400000U) ? 1 : 2;
     else if ((received & 0x1010U) || (parameter & 0x4000U))
         type = 2;
+#else
+    else if (target->motionFlags & 0x4000U)
+        type = (hit & 0x400000U) ? 1 : 2;
+    else if (parameter & 0x4000U)
+        type = 2;
+#endif
     else if (parameter & 0x400U)
         type = 3;
     else if ((parameter & 0x100U) && (received & 8U))
@@ -2431,7 +2438,11 @@ static void vfAssignKnockbackReaction(float impact, float impulse, FightActorRun
     if (target->activeMotionFlags & 0x1000000U)
         type = 2;
     if (type == 2) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (!(target->hitStateFlags & 0x4000U) && (target->stateFlags & 2U) && !(target->moveFlags & 0x20000000U) && !(target->hitStateFlags & 0x1c000U) &&
+#else
+        if (!(target->motionFlags & 0x4000U) && (target->stateFlags & 2U) && !(target->moveFlags & 0x20000000U) && !(target->hitStateFlags & 0x1c000U) &&
+#endif
             !(parameter & 0x200U))
             type = 3;
         if (type == 2 && FightCollisionValue<float>(target, 0x420) > 150.0f)
@@ -2449,7 +2460,11 @@ static void vfAssignKnockbackReaction(float impact, float impulse, FightActorRun
         if ((((flags & 0x80U) && (source->secondaryMotionFlags & 0x4000008U)) || ((flags & 0x20U) && (source->secondaryMotionFlags & 0x4000000U))) &&
             !(g_pFightStage->battleFlags & 0x20U))
             damage = target->hp;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (target->hp <= FightCollisionValue<std::uint8_t>(source, 0x2aa) && (source->secondaryMotionFlags & 0x40000U))
+#else
+        if (damage >= target->hp && (source->secondaryMotionFlags & 0x40000U))
+#endif
             damage = target->hp - 1.0f;
         if (damage >= target->hp) {
             type = 4;
@@ -2475,10 +2490,7 @@ static void vfAssignKnockbackReaction(float impact, float impulse, FightActorRun
             }
             break;
         case 0:
-        case 1:
-        case 2:
-            vfReleaseActorStageObject(target);
-            break;
+        case 4:
         default:
             vfReleaseActorStageObject(target);
         }
@@ -2517,6 +2529,10 @@ static void vfAssignKnockbackReaction(float impact, float impulse, FightActorRun
         if (!type)
             duration = durationScale * impact + 3.0f;
         type = static_cast<std::uint32_t>(duration * FightCollisionValue<float>(target, 0x270) + 0.5f);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (type > 15)
+            type = 15;
+#endif
         FightCollisionValue<std::uint16_t>(target, 0x3a0) = type;
         std::uint32_t stop = type + 4;
         if (FightCollisionValue<std::uint32_t>(source, 0x868) == 37 || FightCollisionValue<std::uint32_t>(source, 0x868) == 6)
@@ -2538,10 +2554,14 @@ static void vfAssignKnockbackReaction(float impact, float impulse, FightActorRun
         FightCollisionValue<std::uint8_t>(source, 0x87e) = 1;
         break;
     case 4:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (target->moveFlags & 4U)
             g_vfSelectedReactionAnimation = 7;
         else
             g_vfSelectedReactionAnimation = 8;
+#else
+        g_vfSelectedReactionAnimation = 8;
+#endif
         vfclChooseReactionAnim(source, target);
         *reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(target) + 0x318) = g_vfSelectedReactionAnimation + 0x05000000U;
         vfSetReactionKnockbackFromProfile(source, target, impulse);
@@ -3591,6 +3611,7 @@ bool PairBlockedByWorld(const VFActor *a, const VFActor *b) {
 
 void vfBuildContactsAndResolvePushOrHit(VFCL_t *collision, VFCLParticipantTmp *participants, std::int32_t count, std::int32_t phase) {
     FightRuntimePrefix *game = collision->game;
+    std::int32_t first, second;
     std::int32_t i, j;
     for (i = count - 2; i >= 0; --i) {
         for (j = i + 1; j < count; ++j) {
@@ -3611,7 +3632,8 @@ void vfBuildContactsAndResolvePushOrHit(VFCL_t *collision, VFCLParticipantTmp *p
             } else if (participants[j].type != 1)
                 ResolveReadyActive(participants, j, i);
             else {
-                std::int32_t first = participants[i].index, second = participants[j].index;
+                first = participants[i].index;
+                second = participants[j].index;
                 vfclPrepareContact(collision, first, second);
                 FightActorRuntimePrefix *self = game->actors[first], *other = game->actors[second];
                 std::int32_t hit;
@@ -3634,6 +3656,10 @@ void vfBuildContactsAndResolvePushOrHit(VFCL_t *collision, VFCLParticipantTmp *p
                     hit = 0;
                 if (hit && PairBlockedByWorld(collision, self, other))
                     hit = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                if (hit && ((self->hitStateFlags & 0x80000U && self->secondActor == other) || (other->hitStateFlags & 0x80000U && other->secondActor == self)))
+                    hit = 0;
+#endif
                 if (hit == 1)
                     vfRob_ResolveHitClash(collision, first, second);
             }

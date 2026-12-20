@@ -1068,6 +1068,7 @@ void EmitFightSmoke(std::uint8_t profile, FightActorRuntimePrefix *actor) {
     const FightSmokeProfileNative *const parameters = &fightSmokeProfiles[profile];
     if (g_pFightStage->smokeInitTask || GetWeatherPressure() > 0.1f)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FightSmokeSlot *slot = g_pFightStage->smoke->slots;
     FBSM_t *const smoke = g_pFightStage->smoke;
     std::int32_t index = -1;
@@ -1083,6 +1084,23 @@ void EmitFightSmoke(std::uint8_t profile, FightActorRuntimePrefix *actor) {
             goto next;
         index = i;
     }
+#else
+    FBSM_t *const smoke = g_pFightStage->smoke;
+    FightSmokeSlot *slot = smoke->slots;
+    std::int32_t index = -1;
+    std::uint8_t i = 0;
+    if (slot->effect == -1 && smoke->effects[i] != -1)
+        index = i;
+    else {
+    next:
+        ++slot;
+        if (++i > 8)
+            goto searched;
+        if (slot->effect != -1 || smoke->effects[i] == -1)
+            goto next;
+        index = i;
+    }
+#endif
 searched:
     if (index == -1)
         return;
@@ -1100,7 +1118,9 @@ searched:
         character = actor->character;
     }
     GetCharacterWorldPosition(character, &position);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PrepareFightFieldNode(GetCharacterNode(character));
+#endif
     switch (profile) {
     case 0:
         velocity.x = *reinterpret_cast<float *>(reinterpret_cast<std::byte *>(fighter) + 0x264) * 0.03f;

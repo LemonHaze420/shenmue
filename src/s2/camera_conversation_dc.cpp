@@ -5388,11 +5388,24 @@ std::int32_t camCtrlGetIdealCameraPosition(CameraRuntime &camera) {
     target.x = camera.targetPosition.x;
     target.y = camera.targetPosition.y;
     target.z = camera.targetPosition.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (camera.orbitDistance > 0.5f) {
         am2Vector3Subtract(&delta, &target, &position);
         dc::sdk::SetVectorLength(&delta, &delta, -0.05f);
         am2Vector3AddInPlace(&target, &delta);
     }
+#else
+    float margin = 0.4f;
+    std::int16_t turn = camera.nextRotation.y - plymGetAngY();
+    float weight = (turn < 0 ? -turn : turn) * (1.0f / 8192.0f);
+    weight = 1.0f - ((weight < 0.0f ? 0.0f : weight) < 1.0f ? (weight < 0.0f ? 0.0f : weight) : 1.0f);
+    margin += camCtrlGetMovementOffset() * weight;
+    if (camera.orbitDistance > margin) {
+        am2Vector3Subtract(&delta, &target, &position);
+        dc::sdk::SetVectorLength(&delta, &delta, -margin);
+        am2Vector3AddInPlace(&target, &delta);
+    }
+#endif
     if (FindNearestRayIntersection(&hit, &position, &target)) {
         if (CalculateDistanceBetweenPoints(&target, &hit) < 0.1f) {
             am2Vector3Subtract(&delta, &hit, &target);
@@ -6087,7 +6100,14 @@ void UpdateLockedOnCamera() {
         } else {
             radius = 0.75f;
             g_searchCameraFov = 10922;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             g_searchCameraZoomFov = 5461;
+#else
+            if (IsSpecialSignModeForCurrentArea())
+                g_searchCameraZoomFov = 2730;
+            else
+                g_searchCameraZoomFov = 5461;
+#endif
         }
         std::int32_t pitch = dc::sdk::ArcTan2Fixed(vertical, radius);
         pitch &= 0xffff;
@@ -6179,6 +6199,7 @@ void UpdateLockedOnCamera() {
             delta.z = position.z - target.z;
             amount = Vector3::CalcMagnitude(delta);
             const float maximum = state.lockedOnAngle / dc::sdk::TanFixed(5461);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             float factor;
             if (amount > maximum)
                 factor = 1.0f;
@@ -6188,6 +6209,15 @@ void UpdateLockedOnCamera() {
             position.x += factor * delta.x;
             position.y += factor * delta.y;
             position.z += factor * delta.z;
+#else
+            if (amount > maximum) {
+                float factor = 1.0f;
+                factor *= (maximum - amount) / amount;
+                position.x += factor * delta.x;
+                position.y += factor * delta.y;
+                position.z += factor * delta.z;
+            }
+#endif
             pivot = position;
         }
         matrix_stack::PushUnitMatrix();

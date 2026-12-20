@@ -990,14 +990,22 @@ std::int32_t clmdUpdateModelNode(MT7Node *node) {
     ClothObject *const object = static_cast<ClothObject *>(node->taskData);
     if (!object)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (shenIsGamePaused() || (object->owner->mode & 4U))
         return 1;
+#endif
     if (object->owner->mode & 2U) {
         node->mesh = object->sourceMesh;
         if (object->link)
             object->link->node->mesh = object->link->sourceMesh;
         return 0;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (shenIsGamePaused() || (object->owner->mode & 4U))
+        return 1;
+    if (object->owner->mode & 0x800U)
+        return 1;
+#endif
     clmdBindMeshVertices(object->descriptorData28, object->sourceMesh, object->bindings);
     if (object->flags & 1U) {
         object->flags &= static_cast<std::uint16_t>(~1U);
@@ -1013,6 +1021,9 @@ std::int32_t clmdUpdateModelNode(MT7Node *node) {
         clmdTransformBindings(*object, object->bindings);
         clmdOrientNormals(*object);
         std::memcpy(object->previousBindings, object->bindings, sizeof(ClothVertexBinding) * object->vertexCount);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        clmdUpdateModelNode(node);
+#endif
         return 0;
     }
     clmdTransformBindings(*object, object->bindings);

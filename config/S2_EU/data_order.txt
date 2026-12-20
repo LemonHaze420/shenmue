@@ -1207,6 +1207,7 @@ data	.rodata._Q27shenmue2s2.windDirectionWeights	src/s2/weather_wind_dc.cpp
 data	.rodata._Q27shenmue2s2.windowHalfwidthKana	src/s2/weather_wind_dc.cpp
 data	.rodata._Q27shenmue2s2.windowHalfwidthSymbols	src/s2/weather_wind_dc.cpp
 data	.rodata._Q27shenmue2s2.kFireFftDefaultPalette	src/s2/effect_fft.cpp
+data	.rodata._Q27shenmue2s2.kFireFftPhaseModes	src/s2/effect_fft.cpp
 data	.rodata._Q37shenmue2dc3sdk.kDefaultParticleChannel	src/platform/dc/particle_parameters.cpp
 data	.rodata._Q37shenmue2dc3sdk.kFftPhaseModes	src/platform/dc/particle_effects.cpp
 data	.rodata._Q37shenmue2dc3sdk.kFftInverse16Scale	src/platform/dc/particle_effects.cpp

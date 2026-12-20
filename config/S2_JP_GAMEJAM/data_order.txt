@@ -1848,6 +1848,7 @@ rodata	.rodata._Q27shenmue2s2.windDirectionWeights
 rodata	.rodata._Q27shenmue2s2.windowHalfwidthKana
 rodata	.rodata._Q27shenmue2s2.windowHalfwidthSymbols
 rodata	.rodata._Q27shenmue2s2.kFireFftDefaultPalette
+rodata	.rodata._Q27shenmue2s2.kFireFftPhaseModes
 rodata	.rodata._Q37shenmue2dc3sdk.kDefaultParticleChannel
 rodata	.rodata._Q37shenmue2dc3sdk.kDefaultCompactParticle
 rodata	.rodata._Q37shenmue2dc3sdk.kDefaultParticle
