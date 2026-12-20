@@ -3060,7 +3060,6 @@ bss	.data._Q27shenmue2s2.g_shadowFaceLightVectors
 bss	.data._Q27shenmue2s2.g_shadowNearPlaneVertices
 bss	.data._Q27shenmue2s2.g_shadowPolygonCapacity
 bss	.data._Q27shenmue2s2.g_shadowRangeInverse
-bss	.data._Q27shenmue2s2.characterLightAuthorOverride
 bss	.data._Q27shenmue2s2.g_shadowStripLastHeader
 bss	.data._Q27shenmue2s2.g_shadowVertexCapacity
 bss	.data._Q27shenmue2s2.g_shadowVertices
