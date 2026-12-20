@@ -674,7 +674,7 @@ long nlsndDmaGetStatus(const AicaDmaWork *work) {
         return 0x100;
     } else if (g_aicaDmaTransferMode == 1) {
         interruptMask = get_imask();
-        syG2DmaGetStat(g_aicaDmaHandle, &status);
+        syG2DmaIsBusy(g_aicaDmaHandle, &status);
         if (!(work->state & 1))
             result = -1;
         else if (work->state & 0x100) {
@@ -690,7 +690,7 @@ long nlsndDmaGetStatus(const AicaDmaWork *work) {
             if (!interruptMask)
                 nlsndDmaAdvance();
             else
-                syG2DmaResume(g_aicaDmaHandle);
+                syG2DmaEndIntrruptHandler(g_aicaDmaHandle);
         }
         return result;
     } else {

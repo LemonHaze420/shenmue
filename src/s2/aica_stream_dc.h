@@ -51,12 +51,12 @@ extern long g_aicaDmaTransferMode __asm__("__Q27shenmue2s2.g_aicaDmaTransferMode
 
 long syG2DmaOpen(void **handle, long channel);
 long syG2DmaClose(void *handle);
-long syG2DmaGetStat(void *handle, unsigned long *status);
+long syG2DmaIsBusy(void *handle, unsigned long *status);
 long syG2DmaSetPrm(void *handle, void *destination, const void *source, unsigned long bytes, unsigned long direction, long trigger, long mode,
     void (*callback)(void *), void *user);
 long syG2DmaTrigger(void *handle, long mode);
 long syG2DmaStop(void *handle);
-long syG2DmaResume(void *handle);
+void syG2DmaEndIntrruptHandler(void *handle);
 
 const unsigned char *nlsndStreamGetHeader(const unsigned char *data, unsigned long *bytes)
     __asm__("_nlsndStreamGetHeader__Q27shenmue2s2PCUcPUl");
