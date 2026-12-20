@@ -141,8 +141,8 @@ rodata	.rodata.volumeTag	src/s2/shadow_dc.cpp
 rodata	.rodata.backgroundSprite	src/s2/navigation.cpp
 rodata	.rodata.naviMapSuffix	src/s2/navigation.cpp
 rodata	.rodata.naviSpriteDirectory	src/s2/navigation.cpp
-rodata	.rodata	src/s2/npc_data_dc.cpp
-rodata	.rodata._Q27shenmue2s2.npcDirectoryFormat	src/s2/npc_data_dc.cpp
+rodata	.rodata	src/s2/npc_data_dc.c
+rodata	.rodata.npcDirectoryFormat	src/s2/npc_data_dc.c
 rodata	.rodata	src/s2/npc_package_streaming.cpp
 rodata	.rodata	src/s2/map_load_dc.cpp
 rodata	.data._Q27shenmue2s2.g_peripheralSnapshotCounter	src/s2/input_dc.cpp
@@ -751,28 +751,28 @@ data	.rodata._Q27shenmue2s2.helpButtonHints	src/s2/ui_legacy_icons.cpp
 data	.rodata._Q27shenmue2s2.sleepActionTextLabels	src/s2/ui_legacy_icons.cpp
 data	.rodata.icons	src/s2/ui_legacy_icons.cpp
 data	.rodata.offsets	src/s2/ui_legacy_icons.cpp
-data	.data._Q27shenmue2s2.npcScheduleRecordCount	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcScheduleAreaPointCount	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcScheduleRouteCount	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcEntryCapacity	src/s2/npc_data_dc.cpp
-data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.npcHumanIndex.npcHumanFilename	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcLoadedArea	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcWaitBypassActive	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcWaitSawLoadFailure	src/s2/npc_data_dc.cpp
+data	.data.npcScheduleRecordCount	src/s2/npc_data_dc.c
+data	.data.npcScheduleAreaPointCount	src/s2/npc_data_dc.c
+data	.data.npcScheduleRouteCount	src/s2/npc_data_dc.c
+data	.data.npcEntryCapacity	src/s2/npc_data_dc.c
+data	.data.npcHumanFilename	src/s2/npc_data_dc.c
+data	.data.npcLoadedArea	src/s2/npc_data_dc.c
+data	.data.npcWaitBypassActive	src/s2/npc_data_dc.c
+data	.data.npcWaitSawLoadFailure	src/s2/npc_data_dc.c
 data	.data._Q27shenmue2s2.npcPositionQueryMode	src/s2/npc_package_streaming.cpp
 data	.data._Q27shenmue2s2.npcColdResetMode	src/s2/npc_package_streaming.cpp
-data	.data._Q27shenmue2s2.npcRegistryTask	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcPendingRegistryTask	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcRegistryRetainedTask	src/s2/npc_data_dc.cpp
+data	.data.npcRegistryTask	src/s2/npc_data_dc.c
+data	.data.npcPendingRegistryTask	src/s2/npc_data_dc.c
+data	.data.npcRegistryRetainedTask	src/s2/npc_data_dc.c
 data	.data._Q27shenmue2s2.npcHumansAfs	src/s2/npc_package.cpp
 data	.data._Q27shenmue2s2.npcHumansReady	src/s2/npc_package.cpp
-data	.data._Q27shenmue2s2.npcDefaultBinaryFilenames	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcAreaBinaryFilenames	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcAreaRouteStore	src/s2/npc_data_dc.cpp
-data	.data._Q27shenmue2s2.npcNewLoadState	src/s2/npc_data_dc.cpp
+data	.data.npcDefaultBinaryFilenames	src/s2/npc_data_dc.c
+data	.data.npcAreaBinaryFilenames	src/s2/npc_data_dc.c
+data	.data.npcAreaRouteStore	src/s2/npc_data_dc.c
+data	.data.npcNewLoadState	src/s2/npc_data_dc.c
 data	.data._Q27shenmue2s2.npcCurrentTimeSimState	src/s2/npc_package_simulation.cpp
 data	.data._Q27shenmue2s2.npcHumansInUse	src/s2/npc_package.cpp
-data	.data.npcFallbackScriptRecord	src/s2/npc_data_dc.cpp
+data	.data.npcFallbackScriptRecord	src/s2/npc_data_dc.c
 data	.rodata.profilesA	src/s2/npc_package_streaming.cpp
 data	.rodata.profilesB	src/s2/npc_package_streaming.cpp
 data	.rodata.profilesC	src/s2/npc_package_streaming.cpp
@@ -2194,9 +2194,9 @@ bss	.bss._Q27shenmue2s2.helpIconDrawSelected
 bss	.bss._Q27shenmue2s2.helpIconPublishedVisible
 bss	.data._Q27shenmue2s2.npcLargestSceneBlock
 bss	.data._Q27shenmue2s2.npcHasCachedPak
-bss	.data._Q27shenmue2s2.g_npcFileState
-bss	.data._Q27shenmue2s2.npcEntryStorage
-bss	.data._Q27shenmue2s2.npcFrameCount
+bss	.data.g_npcFileState
+bss	.data.npcEntryStorage
+bss	.data.npcFrameCount
 bss	.data._Q27shenmue2s2.npcStreamThrottleWithBias
 bss	.data._Q27shenmue2s2.npcStreamThrottle
 bss	.data._Q27shenmue2s2.npcLastHumanLoadResult
@@ -2206,16 +2206,16 @@ bss	.data._Q27shenmue2s2.npcScheduleSimulationActive
 bss	.data._Q27shenmue2s2.npcSimulationTime
 bss	.data._Q27shenmue2s2.npcSimulationSinglePass
 bss	.data._Q27shenmue2s2.npcSimulationStop
-bss	.data._Q27shenmue2s2.npcSlotFlags
+bss	.data.npcSlotFlags
 bss	.data._Q27shenmue2s2.npcSavedDateTime
 bss	.data._Q27shenmue2s2.npcPresentedTime
 bss	.data._Q27shenmue2s2.npcSpecialMotionEpoch
 bss	.data._Q27shenmue2s2.npcSpecialMotionFarCount
 bss	.data._Q27shenmue2s2.npcCurrentSeconds
-bss	.data._Q27shenmue2s2.npcScheduleSeedNames
+bss	.data.npcScheduleSeedNames
 bss	.data._Q27shenmue2s2.hasPendingNpcScheduleSeeds
-bss	.data._Q27shenmue2s2.npcRouteResetGroup
-bss	.data._Q27shenmue2s2.npcRouteNodes
+bss	.data.npcRouteResetGroup
+bss	.data.npcRouteNodes
 bss	.data._Q27shenmue2s2.npcAreaPoints
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.areaProbe
 bss	.data._Q37shenmue2s246_GLOBAL_.N._Q27shenmue2s2.mapModelCommandTypes.commandCellCount
@@ -2274,13 +2274,13 @@ bss	.data._Q27shenmue2s2.g_quickIconState
 bss	.data._Q27shenmue2s2.quickIconPosition
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteForwardPath
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteBackwardPath
-bss	.data._Q27shenmue2s2.npcActiveRouteContext
-bss	.data._Q27shenmue2s2.npcScriptRouteTable
+bss	.data.npcActiveRouteContext
+bss	.data.npcScriptRouteTable
 bss	.data._Q27shenmue2s2.npcRouteCharacter
 bss	.data._Q27shenmue2s2.npcRouteMotionWork
 bss	.data._Q27shenmue2s2.npcRouteOwner
-bss	.data._Q27shenmue2s2.npcAreaRestrictions
-bss	.data._Q27shenmue2s2.npcAreaRestrictionCount
+bss	.data.npcAreaRestrictions
+bss	.data.npcAreaRestrictionCount
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchTable
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchCost
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchPath
@@ -2293,9 +2293,9 @@ bss	.data._Q27shenmue2s2.npcSceneRouteOwner
 bss	.data._Q27shenmue2s2.npcPreviewRouteContext
 bss	.data._Q27shenmue2s2.npcPreviewRouteName
 bss	.data._Q27shenmue2s2.npcPreviewRouteArea
-bss	.data._Q27shenmue2s2.npcRouteMovementCursor
-bss	.data._Q27shenmue2s2.npcUsesMainSchedule
-bss	.data._Q27shenmue2s2.npcRouteMovementMask
+bss	.data.npcRouteMovementCursor
+bss	.data.npcUsesMainSchedule
+bss	.data.npcRouteMovementMask
 bss	.data._Q27shenmue2s2.reflectorBoardActive
 bss	.data._Q27shenmue2s2.reflectorDefaultValues
 bss	.data._Q27shenmue2s2.reflectorDefaultLightAngle
@@ -2647,32 +2647,32 @@ bss	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomRngS
 bss	.data._Q27shenmue2s2.g_savedNaviMarkerCursor
 bss	.data._Q27shenmue2s2.g_peripheralInputSnapshots
 bss	.data._Q27shenmue2s2.g_previousPeripheralButtons
-bss	.data._Q27shenmue2s2.npcMotionClipFrames
-bss	.data._Q27shenmue2s2.npcRouteOrigin
-bss	.data._Q27shenmue2s2.npcMotionClipFrameCounts
-bss	.data._Q27shenmue2s2.npcScheduleFloor
-bss	.data._Q27shenmue2s2.npcHumanIndex
-bss	.data._Q27shenmue2s2.npcMotionClipBoneCounts
-bss	.data._Q27shenmue2s2.npcMotionClipFallbackAnimations
-bss	.data._Q27shenmue2s2.npcHumanSlots
-bss	.data._Q27shenmue2s2.npcAuthoredEntryCount
+bss	.data.npcMotionClipFrames
+bss	.data.npcRouteOrigin
+bss	.data.npcMotionClipFrameCounts
+bss	.data.npcScheduleFloor
+bss	.data.npcHumanIndex
+bss	.data.npcMotionClipBoneCounts
+bss	.data.npcMotionClipFallbackAnimations
+bss	.data.npcHumanSlots
+bss	.data.npcAuthoredEntryCount
 bss	.data._Q27shenmue2s2.npcPlayerPosition
 bss	.data._Q27shenmue2s2.npcPlayerDisplacement
 bss	.data._Q27shenmue2s2.npcPlayerSearchRequested
 bss	.data._Q27shenmue2s2.npcCurrentDateTime
 bss	.data._Q27shenmue2s2.npcRouteBuildCount
-bss	.data._Q27shenmue2s2.npcCrowdHead
-bss	.data._Q27shenmue2s2.npcRouteEntryCount
-bss	.data._Q27shenmue2s2.npcActiveStreamCost
-bss	.data._Q27shenmue2s2.npcCrowdBookmark
+bss	.data.npcCrowdHead
+bss	.data.npcRouteEntryCount
+bss	.data.npcActiveStreamCost
+bss	.data.npcCrowdBookmark
 bss	.data._Q27shenmue2s2.npcPlayerRadius
 bss	.data._Q27shenmue2s2.npcHalfHourWeatherForecast
 bss	.data._Q27shenmue2s2.npcCrowdPhase
 bss	.data._Q27shenmue2s2.npcNearbyDoor
 bss	.data._Q27shenmue2s2.npcCurrentRain
 bss	.data._Q27shenmue2s2.npcEndOfDayWeatherForecast
-bss	.data._Q27shenmue2s2.npcPoolTarget
-bss	.data._Q27shenmue2s2.npcTransitionRuntimeSlots
+bss	.data.npcPoolTarget
+bss	.data.npcTransitionRuntimeSlots
 bss	.bss._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcTransitionEntries
 bss	.data._Q27shenmue2s2.npcTransitionsEnabled
 bss	.data._Q27shenmue2s2.npcTransitionMotionCaches
@@ -3155,10 +3155,10 @@ bss	.data._Q27shenmue2s2.naviWindowPosition
 bss	.data._Q27shenmue2s2.naviWindowPreviewTextures
 bss	.data._Q27shenmue2s2.npcPlayerCenter
 bss	.data._Q27shenmue2s2.npcRouteAvoidanceCandidates
-bss	.data._Q27shenmue2s2.npcRouteTableReady
+bss	.data.npcRouteTableReady
 bss	.data._Q27shenmue2s2.npcRouteTarget
-bss	.data._Q27shenmue2s2.npcSavedDateTimeFlag
-bss	.data._Q27shenmue2s2.npcScheduleRecords
+bss	.data.npcSavedDateTimeFlag
+bss	.data.npcScheduleRecords
 bss	.data._Q27shenmue2s2.npcSimDeltaTime
 bss	.data._Q27shenmue2s2.npcTimedMotionCount
 bss	.data._Q27shenmue2s2.npcTimedMotionSlots

@@ -34,7 +34,7 @@ src/s2/player_state_dc.cpp
 src/s2/arcade_rankings_dc.cpp
 src/s2/colour_bar_dc.cpp
 src/s2/field_collision.cpp
-src/s2/npc_data_dc.cpp
+src/s2/npc_data_dc.c
 src/s2/lighting.cpp
 src/s2/sound_program.cpp
 src/s2/conversation.cpp

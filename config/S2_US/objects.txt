@@ -177,7 +177,7 @@ src/s2/navi.cpp
 src/s2/modifier_triangles_dc.cpp
 src/s2/help_icon_dc.cpp
 src/s2/npc_package_streaming.cpp
-src/s2/npc_data_dc.cpp
+src/s2/npc_data_dc.c
 src/s2/npc_package.cpp
 src/s2/npc_package_schedule.cpp
 src/s2/npc_package_simulation.cpp
