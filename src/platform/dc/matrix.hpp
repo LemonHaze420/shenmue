@@ -32,6 +32,7 @@ void RotateYInverseSinCos(float sine, float cosine) asm("_shenmue_dc_rotate_y_in
 void RotateYInverse(std::int32_t angle) asm("_shenmue_dc_rotate_y_inverse");
 void RotateZInverseSinCos(float sine, float cosine) asm("_shenmue_dc_rotate_z_inverse_sincos");
 void RotateZInverse(std::int32_t angle) asm("_shenmue_dc_rotate_z_inverse");
+void UnitXmtrx3x3() asm("_shenmue_dc_unit_xmtrx3x3");
 bool DiscardMatrices(std::int32_t count);
 float *GetMatrix3x3(float *memory);
 Matrix4x4 *GetMatrixBasis(Matrix4x4 *memory);
@@ -54,6 +55,9 @@ void LoadMatrix(const Matrix4x4 *memory = nullptr);
 void LoadMatrixPairs(const Matrix4x4 *memory);
 float InvertMatrix(Matrix4x4 *matrix);
 float FactorizeMatrix(Matrix4x4 *matrix, std::int8_t *permutation);
+#if SHENMUE_IS_S2
+float GetMatrixDeterminant(const Matrix4x4 *matrix);
+#endif
 extern Matrix4x4 g_savedWorkMatrix;
 void SaveWorkMatrix();
 void RestoreWorkMatrix();

@@ -651,4 +651,168 @@ _shenmue_dc_rotate_z_inverse:
     nop
     .size _shenmue_dc_rotate_z_inverse,.-_shenmue_dc_rotate_z_inverse
 
+    .section .text.shenmue_dc_transform_vector4,"ax",@progbits
+    .align 4
+    .global _shenmue_dc_transform_vector4
+    .type _shenmue_dc_transform_vector4,@function
+// @verified - d
+_shenmue_dc_transform_vector4:
+    fmov	@r4+,fr4
+    fmov	@r4+,fr5
+    fmov	@r4+,fr6
+    fmov	@r4+,fr7
+    ftrv	xmtrx,fv4
+    add	#16,r5
+    fmov	fr7,@-r5
+    fmov	fr6,@-r5
+    fmov	fr5,@-r5
+    rts
+    fmov	fr4,@-r5
+    nop
+    nop
+    nop
+    nop
+    nop
+    .size _shenmue_dc_transform_vector4,.-_shenmue_dc_transform_vector4
+
+    .section .text.shenmue_dc_negate_xmtrx_rows_yz,"ax",@progbits
+    .align 4
+    .global _shenmue_dc_negate_xmtrx_rows_yz
+    .type _shenmue_dc_negate_xmtrx_rows_yz,@function
+// @verified - d
+_shenmue_dc_negate_xmtrx_rows_yz:
+    frchg
+    fneg	fr4
+    fneg	fr5
+    fneg	fr6
+    fneg	fr7
+    fneg	fr8
+    fneg	fr9
+    fneg	fr10
+    fneg	fr11
+    rts
+    frchg
+    nop
+    nop
+    nop
+    nop
+    nop
+    .size _shenmue_dc_negate_xmtrx_rows_yz,.-_shenmue_dc_negate_xmtrx_rows_yz
+
+    .section .text.shenmue_dc_negate_xmtrx_row_z,"ax",@progbits
+    .align 4
+    .global _shenmue_dc_negate_xmtrx_row_z
+    .type _shenmue_dc_negate_xmtrx_row_z,@function
+// @verified - d
+_shenmue_dc_negate_xmtrx_row_z:
+    frchg
+    fneg	fr8
+    fneg	fr9
+    fneg	fr10
+    fneg	fr11
+    rts
+    frchg
+    nop
+    .size _shenmue_dc_negate_xmtrx_row_z,.-_shenmue_dc_negate_xmtrx_row_z
+
+    .section .text.shenmue_dc_negate_xmtrx_rows_xz,"ax",@progbits
+    .align 4
+    .global _shenmue_dc_negate_xmtrx_rows_xz
+    .type _shenmue_dc_negate_xmtrx_rows_xz,@function
+// @verified - d
+_shenmue_dc_negate_xmtrx_rows_xz:
+    frchg
+    fneg	fr0
+    fneg	fr1
+    fneg	fr2
+    fneg	fr3
+    fneg	fr8
+    fneg	fr9
+    fneg	fr10
+    fneg	fr11
+    rts
+    frchg
+    nop
+    nop
+    nop
+    nop
+    nop
+    .size _shenmue_dc_negate_xmtrx_rows_xz,.-_shenmue_dc_negate_xmtrx_rows_xz
+
+    .section .text.shenmue_dc_negate_xmtrx_row_x,"ax",@progbits
+    .align 4
+    .global _shenmue_dc_negate_xmtrx_row_x
+    .type _shenmue_dc_negate_xmtrx_row_x,@function
+// @verified - d
+_shenmue_dc_negate_xmtrx_row_x:
+    frchg
+    fneg	fr0
+    fneg	fr1
+    fneg	fr2
+    fneg	fr3
+    rts
+    frchg
+    nop
+    .size _shenmue_dc_negate_xmtrx_row_x,.-_shenmue_dc_negate_xmtrx_row_x
+
+    .section .text.shenmue_dc_negate_xmtrx_rows_xy,"ax",@progbits
+    .align 4
+    .global _shenmue_dc_negate_xmtrx_rows_xy
+    .type _shenmue_dc_negate_xmtrx_rows_xy,@function
+// @verified - d
+_shenmue_dc_negate_xmtrx_rows_xy:
+    frchg
+    fneg	fr0
+    fneg	fr1
+    fneg	fr2
+    fneg	fr3
+    fneg	fr4
+    fneg	fr5
+    fneg	fr6
+    fneg	fr7
+    rts
+    frchg
+    nop
+    nop
+    nop
+    nop
+    nop
+    .size _shenmue_dc_negate_xmtrx_rows_xy,.-_shenmue_dc_negate_xmtrx_rows_xy
+
+    .section .text.shenmue_dc_negate_xmtrx_row_y,"ax",@progbits
+    .align 4
+    .global _shenmue_dc_negate_xmtrx_row_y
+    .type _shenmue_dc_negate_xmtrx_row_y,@function
+// @verified - d
+_shenmue_dc_negate_xmtrx_row_y:
+    frchg
+    fneg	fr4
+    fneg	fr5
+    fneg	fr6
+    fneg	fr7
+    rts
+    frchg
+    nop
+    .size _shenmue_dc_negate_xmtrx_row_y,.-_shenmue_dc_negate_xmtrx_row_y
+
+    .section .text.shenmue_dc_unit_xmtrx3x3,"ax",@progbits
+    .align 2
+    .global _shenmue_dc_unit_xmtrx3x3
+    .type _shenmue_dc_unit_xmtrx3x3,@function
+// @verified - d
+_shenmue_dc_unit_xmtrx3x3:
+    frchg
+    fldi1	fr0
+    fldi0	fr1
+    fldi0	fr2
+    fldi0	fr4
+    fldi1	fr5
+    fldi0	fr6
+    fldi0	fr8
+    fldi0	fr9
+    fldi1	fr10
+    rts
+    frchg
+    .size _shenmue_dc_unit_xmtrx3x3,.-_shenmue_dc_unit_xmtrx3x3
+
 #endif

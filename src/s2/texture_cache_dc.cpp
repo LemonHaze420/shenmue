@@ -3,7 +3,14 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "platform/dc/mt7.hpp"
+#include "platform/dc/sdk.hpp"
 #include <cstring>
+
+extern "C" {
+int kmStartVertexStrip(KMVERTEXBUFFDESC *buffer);
+int kmSetVertex(KMVERTEXBUFFDESC *buffer, void *vertex, KMVERTEXTYPE type, Sint32 size);
+extern KMVERTEXBUFFDESC g_ninjaVertexBuffer asm("__nj_vertex_buffer_");
+}
 
 namespace shenmue {
 namespace s2 {
@@ -460,6 +467,382 @@ std::int32_t ReleaseNamedTextureByName(const std::uint32_t *name) {
     const std::int32_t result = ReleaseTextureIndex(index);
     ReleaseNamedTextureCell(previous, cell);
     return result;
+}
+
+// @verified - d
+void DrawPolygonStrip(std::int32_t count, const NJS_POLYGON_VTX *vertices) {
+    KMVERTEX0 vertex;
+    dc::sdk::SetPolygonContextMode(2);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    for (std::int32_t i = 0; i < count - 1; ++i, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.uBaseRGB.dwPacked = vertices->col;
+        kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_00, sizeof(KMVERTEX0));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.uBaseRGB.dwPacked = vertices->col;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_00, sizeof(KMVERTEX0));
+}
+
+// @verified - d
+void DrawTransparentPolygonStrip(std::int32_t count, const NJS_POLYGON_VTX *vertices) {
+    KMVERTEX0 vertex;
+    dc::sdk::SetPolygonContextMode(7);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    for (std::int32_t i = 0; i < count - 1; ++i, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.uBaseRGB.dwPacked = vertices->col;
+        kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_01, sizeof(KMVERTEX0));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.uBaseRGB.dwPacked = vertices->col;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_01, sizeof(KMVERTEX0));
+}
+
+// @verified - d
+void DrawTextureStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t texture) {
+    KMVERTEX3 vertex;
+    g_ninjaCurrentContext->pTextureSurfaceDesc = &g_textureCacheSurfaces[texture].surface;
+    dc::sdk::SetPolygonContextMode(0x12);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    std::int32_t remaining = count - 1;
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    vertex.uOffsetRGB.dwPacked = 0;
+    for (; remaining != 0; --remaining, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.fU = vertices->u;
+        vertex.fV = vertices->v;
+        vertex.uBaseRGB.dwPacked = vertices->bcol;
+        kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_03, sizeof(KMVERTEX3));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.fU = vertices->u;
+    vertex.fV = vertices->v;
+    vertex.uBaseRGB.dwPacked = vertices->bcol;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_03, sizeof(KMVERTEX3));
+}
+
+// @verified - d
+void DrawTransparentTextureStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t texture) {
+    KMVERTEX3 vertex;
+    g_ninjaCurrentContext->pTextureSurfaceDesc = &g_textureCacheSurfaces[texture].surface;
+    dc::sdk::SetPolygonContextMode(0x17);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    std::int32_t remaining = count - 1;
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    vertex.uOffsetRGB.dwPacked = 0;
+    for (; remaining != 0; --remaining, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.fU = vertices->u;
+        vertex.fV = vertices->v;
+        vertex.uBaseRGB.dwPacked = vertices->bcol;
+        kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_03, sizeof(KMVERTEX3));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.fU = vertices->u;
+    vertex.fV = vertices->v;
+    vertex.uBaseRGB.dwPacked = vertices->bcol;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_03, sizeof(KMVERTEX3));
+}
+
+// @verified - d
+void DrawTextureHStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t texture) {
+    KMVERTEX3 vertex;
+    g_ninjaCurrentContext->pTextureSurfaceDesc = &g_textureCacheSurfaces[texture].surface;
+    dc::sdk::SetPolygonContextMode(0x12);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    std::int32_t remaining = count - 1;
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    vertex.uOffsetRGB.dwPacked = 0;
+    for (; remaining != 0; --remaining, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.fU = vertices->u;
+        vertex.fV = vertices->v;
+        vertex.uBaseRGB.dwPacked = vertices->bcol;
+        vertex.uOffsetRGB.dwPacked = vertices->ocol;
+        kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_03, sizeof(KMVERTEX3));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.fU = vertices->u;
+    vertex.fV = vertices->v;
+    vertex.uBaseRGB.dwPacked = vertices->bcol;
+    vertex.uOffsetRGB.dwPacked = vertices->ocol;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_03, sizeof(KMVERTEX3));
+}
+
+// @verified - d
+void DrawTransparentTextureHStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t texture) {
+    KMVERTEX3 vertex;
+    g_ninjaCurrentContext->pTextureSurfaceDesc = &g_textureCacheSurfaces[texture].surface;
+    dc::sdk::SetPolygonContextMode(0x1f);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    std::int32_t remaining = count - 1;
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    vertex.uOffsetRGB.dwPacked = 0;
+    for (; remaining != 0; --remaining, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.fU = vertices->u;
+        vertex.fV = vertices->v;
+        vertex.uBaseRGB.dwPacked = vertices->bcol;
+        vertex.uOffsetRGB.dwPacked = vertices->ocol;
+        kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_03, sizeof(KMVERTEX3));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.fU = vertices->u;
+    vertex.fV = vertices->v;
+    vertex.uBaseRGB.dwPacked = vertices->bcol;
+    vertex.uOffsetRGB.dwPacked = vertices->ocol;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_03, sizeof(KMVERTEX3));
+}
+
+// @verified - d
+void DrawTextureModifierStrip(std::int32_t count, const TextureModifierVertex *vertices, std::int32_t texture) {
+    KMVERTEX11 vertex;
+    g_ninjaCurrentContext->pTextureSurfaceDesc = &g_textureCacheSurfaces[texture].surface;
+    dc::sdk::SetPolygonContextMode(0x12);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    std::int32_t remaining = count - 1;
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    for (; remaining != 0; --remaining, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.fU0m = vertices->u0;
+        vertex.fV0m = vertices->v0;
+        vertex.uBaseRGB0m.dwPacked = vertices->bcol0;
+        vertex.uOffsetRGB0m.dwPacked = vertices->ocol0;
+        vertex.fU1m = vertices->u0;
+        vertex.fV1m = vertices->v0;
+        vertex.uBaseRGB1m.dwPacked = vertices->bcol1;
+        vertex.uOffsetRGB1m.dwPacked = vertices->ocol0;
+        kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_11, sizeof(KMVERTEX11));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.fU0m = vertices->u0;
+    vertex.fV0m = vertices->v0;
+    vertex.uBaseRGB0m.dwPacked = vertices->bcol0;
+    vertex.uOffsetRGB0m.dwPacked = vertices->ocol0;
+    vertex.fU1m = vertices->u0;
+    vertex.fV1m = vertices->v0;
+    vertex.uBaseRGB1m.dwPacked = vertices->bcol0;
+    vertex.uOffsetRGB1m.dwPacked = vertices->ocol0;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_11, sizeof(KMVERTEX11));
+}
+
+// @verified - d
+void InitializeModifierVolumeFirstContext(KMVERTEXCONTEXT *context) {
+    context->RenderState = 0x03f3ffff;
+    context->ParamType = KM_MODIFIERVOLUME;
+    context->ListType = KM_OPAQUE_MODIFIER;
+    context->ColorType = KM_PACKEDCOLOR;
+    context->bUseSpecular = FALSE;
+    context->UVFormat = KM_32BITUV;
+    context->DepthMode = KM_GREATER;
+    context->CullingMode = KM_NOCULLING;
+    context->reserved00 = 0;
+    context->ShadingMode = KM_NOTEXTUREGOURAUD;
+    context->SelectModifier = KM_MODIFIER_A;
+    context->bZWriteDisable = FALSE;
+    context->SRCBlendingMode = KM_SRCALPHA;
+    context->DSTBlendingMode = KM_INVSRCALPHA;
+    context->bSRCSel = FALSE;
+    context->bDSTSel = FALSE;
+    context->FogMode = KM_NOFOG;
+    context->bUseSpecular = FALSE;
+    context->bUseAlpha = FALSE;
+    context->ClampUV = KM_NOCLAMP;
+    context->FilterMode = KM_POINT_SAMPLE;
+    context->bSuperSample = FALSE;
+    context->MipMapAdjust = KM_MIPMAP_D_ADJUST_1_00;
+    context->TextureShadingMode = KM_MODULATE_ALPHA;
+    context->pTextureSurfaceDesc = 0;
+    context->bColorClamp = FALSE;
+    context->PaletteBank = 0;
+    context->fFaceColorAlpha = 1.0f;
+    context->fFaceColorRed = 1.0f;
+    context->fFaceColorGreen = 1.0f;
+    context->fFaceColorBlue = 1.0f;
+    context->fOffsetColorAlpha = 1.0f;
+    context->fOffsetColorRed = 1.0f;
+    context->fOffsetColorGreen = 1.0f;
+    context->fOffsetColorBlue = 1.0f;
+    context->ModifierInstruction = KM_MODIFIER_INCLUDE_FIRST_POLY;
+    context->reserved01 = 0.0f;
+    context->reserved02 = 0.0f;
+    context->reserved03 = 639.0f;
+    context->reserved04 = 479.0f;
+    kmProcessVertexRenderState(context);
+    kmSetVertexRenderState(context);
+}
+
+// @verified - d
+void InitializeModifierVolumeLastContext(KMVERTEXCONTEXT *context) {
+    context->RenderState = 0x03f3ffff;
+    context->ParamType = KM_MODIFIERVOLUME;
+    context->ListType = KM_OPAQUE_MODIFIER;
+    context->ColorType = KM_PACKEDCOLOR;
+    context->bUseSpecular = FALSE;
+    context->UVFormat = KM_32BITUV;
+    context->DepthMode = KM_GREATER;
+    context->CullingMode = KM_NOCULLING;
+    context->reserved00 = 0;
+    context->ShadingMode = KM_NOTEXTUREGOURAUD;
+    context->SelectModifier = KM_MODIFIER_A;
+    context->bZWriteDisable = FALSE;
+    context->SRCBlendingMode = KM_SRCALPHA;
+    context->DSTBlendingMode = KM_INVSRCALPHA;
+    context->bSRCSel = FALSE;
+    context->bDSTSel = FALSE;
+    context->FogMode = KM_NOFOG;
+    context->bUseSpecular = FALSE;
+    context->bUseAlpha = FALSE;
+    context->ClampUV = KM_NOCLAMP;
+    context->FilterMode = KM_POINT_SAMPLE;
+    context->bSuperSample = FALSE;
+    context->MipMapAdjust = KM_MIPMAP_D_ADJUST_1_00;
+    context->TextureShadingMode = KM_MODULATE_ALPHA;
+    context->pTextureSurfaceDesc = 0;
+    context->bColorClamp = FALSE;
+    context->PaletteBank = 0;
+    context->fFaceColorAlpha = 1.0f;
+    context->fFaceColorRed = 1.0f;
+    context->fFaceColorGreen = 1.0f;
+    context->fFaceColorBlue = 1.0f;
+    context->fOffsetColorAlpha = 1.0f;
+    context->fOffsetColorRed = 1.0f;
+    context->fOffsetColorGreen = 1.0f;
+    context->fOffsetColorBlue = 1.0f;
+    context->ModifierInstruction = KM_MODIFIER_INCLUDE_LAST_POLY;
+    context->reserved01 = 0.0f;
+    context->reserved02 = 0.0f;
+    context->reserved03 = 639.0f;
+    context->reserved04 = 479.0f;
+    kmProcessVertexRenderState(context);
+    kmSetVertexRenderState(context);
+}
+
+// @verified - d
+void InitializeModifierVolumeNormalContext(KMVERTEXCONTEXT *context) {
+    context->RenderState = 0x03f3ffff;
+    context->ParamType = KM_MODIFIERVOLUME;
+    context->ListType = KM_OPAQUE_MODIFIER;
+    context->ColorType = KM_PACKEDCOLOR;
+    context->bUseSpecular = FALSE;
+    context->UVFormat = KM_32BITUV;
+    context->DepthMode = KM_GREATER;
+    context->CullingMode = KM_NOCULLING;
+    context->reserved00 = 0;
+    context->ShadingMode = KM_NOTEXTUREGOURAUD;
+    context->SelectModifier = KM_MODIFIER_A;
+    context->bZWriteDisable = FALSE;
+    context->SRCBlendingMode = KM_SRCALPHA;
+    context->DSTBlendingMode = KM_INVSRCALPHA;
+    context->bSRCSel = FALSE;
+    context->bDSTSel = FALSE;
+    context->FogMode = KM_NOFOG;
+    context->bUseSpecular = FALSE;
+    context->bUseAlpha = FALSE;
+    context->ClampUV = KM_NOCLAMP;
+    context->FilterMode = KM_POINT_SAMPLE;
+    context->bSuperSample = FALSE;
+    context->MipMapAdjust = KM_MIPMAP_D_ADJUST_1_00;
+    context->TextureShadingMode = KM_MODULATE_ALPHA;
+    context->pTextureSurfaceDesc = 0;
+    context->bColorClamp = FALSE;
+    context->PaletteBank = 0;
+    context->fFaceColorAlpha = 1.0f;
+    context->fFaceColorRed = 1.0f;
+    context->fFaceColorGreen = 1.0f;
+    context->fFaceColorBlue = 1.0f;
+    context->fOffsetColorAlpha = 1.0f;
+    context->fOffsetColorRed = 1.0f;
+    context->fOffsetColorGreen = 1.0f;
+    context->fOffsetColorBlue = 1.0f;
+    context->ModifierInstruction = KM_MODIFIER_NORMAL_POLY;
+    context->reserved01 = 0.0f;
+    context->reserved02 = 0.0f;
+    context->reserved03 = 639.0f;
+    context->reserved04 = 479.0f;
+    kmProcessVertexRenderState(context);
+    kmSetVertexRenderState(context);
+}
+
+// @verified - d
+void SetModifierVolumeFirstTexture(KMVERTEXCONTEXT *context, std::int32_t index) {
+    context->RenderState = KM_PARAMTYPE | KM_LISTTYPE | KM_SHADINGMODE;
+    context->ParamType = KM_MODIFIERVOLUME;
+    context->ListType = KM_OPAQUE_MODIFIER;
+    context->ShadingMode = KM_TEXTUREGOURAUD;
+    context->pTextureSurfaceDesc = &g_textureCacheSurfaces[index].surface;
+    context->ModifierInstruction = KM_MODIFIER_INCLUDE_FIRST_POLY;
+    kmProcessVertexRenderState(context);
+    kmSetVertexRenderState(context);
+}
+
+// @verified - d
+void SetModifierVolumeLastTexture(KMVERTEXCONTEXT *context, std::int32_t index) {
+    context->RenderState = KM_PARAMTYPE | KM_LISTTYPE | KM_SHADINGMODE;
+    context->ParamType = KM_MODIFIERVOLUME;
+    context->ListType = KM_OPAQUE_MODIFIER;
+    context->ShadingMode = KM_TEXTUREGOURAUD;
+    context->pTextureSurfaceDesc = &g_textureCacheSurfaces[index].surface;
+    context->ModifierInstruction = KM_MODIFIER_INCLUDE_LAST_POLY;
+    kmProcessVertexRenderState(context);
+    kmSetVertexRenderState(context);
+}
+
+// @verified - d
+void SetModifierVolumeNormalTexture(KMVERTEXCONTEXT *context, std::int32_t index) {
+    context->RenderState = KM_PARAMTYPE | KM_LISTTYPE | KM_SHADINGMODE;
+    context->ParamType = KM_MODIFIERVOLUME;
+    context->ListType = KM_OPAQUE_MODIFIER;
+    context->ShadingMode = KM_TEXTUREGOURAUD;
+    context->pTextureSurfaceDesc = &g_textureCacheSurfaces[index].surface;
+    context->ModifierInstruction = KM_MODIFIER_NORMAL_POLY;
+    kmProcessVertexRenderState(context);
+    kmSetVertexRenderState(context);
 }
 
 } // namespace s2

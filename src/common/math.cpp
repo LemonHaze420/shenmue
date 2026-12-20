@@ -339,6 +339,46 @@ constexpr float kLn2 = 0.6931471824645996f;
 } // namespace
 
 // Native reduces into [1, 2) by powers of two, then sums the atanh series 2(t + t^3/3 + ...) until the float sum stops changing.
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+float fast_logf_approx(float value) {
+    float result = 0.0f;
+    std::int32_t divisor = 1;
+    if (0.0f > value)
+        return result;
+    if (value == 0.0f)
+        return 0.0f;
+    while (!(2.0f > value)) {
+        value *= 0.5f;
+        result += kLn2;
+    }
+    while (1.0f > value) {
+        value += value;
+        result -= kLn2;
+    }
+    value = (value - 1.0f) / (value + 1.0f);
+    float term = value + value;
+    value *= value;
+    float previous;
+    do {
+        previous = result;
+        result += term / static_cast<float>(divisor);
+        term *= value;
+        divisor += 2;
+    } while (result != previous);
+    return result;
+}
+
+// @verified - d
+float fast_log10f_approx(float value) {
+    return fast_logf_approx(value) / 2.302585124969482f;
+}
+
+// @verified - d
+float fast_log2f_approx(float value) {
+    return fast_logf_approx(value) / kLn2;
+}
+#else
 float fast_logf_approx(float value) {
     float result = 0.0f;
     if (0.0f > value || value == 0.0f)
@@ -365,33 +405,42 @@ float fast_logf_approx(float value) {
     } while (result != previous);
     return result;
 }
+#endif
 
 // Native's exponent field arithmetic: underflow shifts the explicit mantissa right, overflow saturates to infinity, and zero returns +0.
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+float fast_ldexpf(float value, std::int32_t exponent) {
+    if (value == 0.0f)
+        return 0.0f;
+    float result = value;
+    std::int32_t *const bits = reinterpret_cast<std::int32_t *>(&result);
+    exponent += static_cast<std::uint8_t>(*bits >> 23);
+    if (exponent <= 0) {
+        exponent = ((*bits & 0x7fffff) | 0x800000) >> (1 - exponent);
+        *bits = (*bits & static_cast<std::int32_t>(0x80000000U)) | exponent;
+    } else {
+        std::int32_t high;
+        std::int32_t low;
+        if (exponent <= 0xfe) {
+            low = *bits & ~0x7f800000;
+            high = exponent << 23;
+        } else {
+            high = *bits & static_cast<std::int32_t>(0x80000000U);
+            low = 0x7f800000;
+        }
+        *bits = high | low;
+    }
+    return result;
+}
+#else
 float fast_ldexpf(float value, std::int32_t exponent) {
     if (value == 0.0f)
         return 0.0f;
     std::uint32_t bits = SHENMUE_MATH_BITS<std::uint32_t>(value);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    const std::int32_t biased = SHENMUE_MATH_BITS<std::int32_t>(((bits >> 23U) & 0xffU) + static_cast<std::uint32_t>(exponent));
-#else
     const std::int32_t biased = static_cast<std::int32_t>((bits >> 23U) & 0xffU) + exponent;
-#endif
     if (biased < 1) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-        const std::uint32_t shift = static_cast<std::uint32_t>(biased) - 1U;
-        const std::uint32_t mantissa = (bits & 0x7fffffU) | 0x800000U;
-        std::uint32_t shifted;
-        if (SHENMUE_MATH_BITS<std::int32_t>(shift) >= 0) {
-            shifted = mantissa << (shift & 31U);
-        } else {
-            const std::uint32_t right = (0U - shift) & 31U;
-            shifted = right ? mantissa >> right : 0U;
-        }
-        bits = (bits & 0x80000000U) | shifted;
-#else
         const std::uint32_t shift = static_cast<std::uint8_t>(1 - biased) & 31U;
         bits = (bits & 0x80000000U) | (((bits & 0x7fffffU) | 0x800000U) >> shift);
-#endif
     } else if (biased > 254) {
         bits = (bits & 0x80000000U) | 0x7f800000U;
     } else {
@@ -399,6 +448,7 @@ float fast_ldexpf(float value, std::int32_t exponent) {
     }
     return SHENMUE_MATH_BITS<float>(bits);
 }
+#endif
 
 // Native splits off a multiple of ln 2 and evaluates the remainder with the continued fraction 2 + r^2/(6 + r^2/(10 + r^2/14)).
 float fast_expf_approx(float value) {

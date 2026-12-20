@@ -13,6 +13,19 @@ namespace shenmue { namespace dc { namespace sdk {
 std::uint32_t g_polygonContextMode = 0;
 std::uint32_t g_modelTextureIdBase = 0;
 
+// @verified - d
+void ResetMT7TextureBases() {
+    g_modelTextureIdBase = 0;
+    g_mt7PaletteData = 0;
+}
+
+// @verified - d
+void WaitMT7Spin() {
+    volatile std::int32_t count = 0;
+    do {
+    } while (count++ < 5000);
+}
+
 std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint32_t *material, std::uint32_t **next, std::int32_t remap) {
     std::int32_t loadedTexture = 0;
     std::uint32_t result = 0;
@@ -167,10 +180,12 @@ std::uint32_t RebindMT7MeshMaterials(void *mesh, const void *textures, std::int3
 
 namespace shenmue { namespace dc { namespace sdk {
 
+// @verified - d
 std::uint32_t RebindMT7Mesh(void *mesh) {
     return s2::RebindMT7MeshMaterials(mesh, 0, 0);
 }
 
+// @verified - d
 std::uint32_t RebindMT7MeshTextures(void *mesh, const void *textures) {
     return s2::RebindMT7MeshMaterials(mesh, textures, 1);
 }
@@ -218,10 +233,12 @@ std::uint32_t ReleaseMT7MeshMaterials(void *mesh, const void *textures, std::int
 
 namespace shenmue { namespace dc { namespace sdk {
 
+// @verified - d
 std::uint32_t ReleaseMT7Mesh(void *mesh) {
     return s2::ReleaseMT7MeshMaterials(mesh, 0, 0);
 }
 
+// @verified - d
 std::uint32_t ReleaseMT7MeshTextures(void *mesh, const void *textures) {
     return s2::ReleaseMT7MeshMaterials(mesh, textures, 1);
 }

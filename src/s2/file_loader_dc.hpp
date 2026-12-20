@@ -10,6 +10,7 @@
 #include "platform/dc/simm.hpp"
 
 extern "C" void am2Inflate(const void *source, void *destination, void *work, void *workEnd, std::uint32_t outputBytes);
+extern "C" int am2InflateCheckHeader(const void *source);
 
 namespace shenmue {
 namespace s2 {

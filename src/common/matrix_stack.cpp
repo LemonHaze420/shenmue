@@ -306,6 +306,14 @@ void CopyMatrix(Matrix4x4 *destination, const Matrix4x4 *source) {
             *output++ = *input++;
     }
 }
+
+// @verified - d
+float GetMatrixDeterminant(const Matrix4x4 *matrix) {
+    std::int8_t permutation[4];
+    Matrix4x4 copy;
+    CopyMatrix(&copy, matrix);
+    return FactorizeMatrix(&copy, permutation);
+}
 #endif
 
 #if SHENMUE_IS_DC

@@ -773,22 +773,6 @@ void TwiddleFirePixels(std::uint16_t *pixels) {
     }
 }
 
-
-// @verified - d
-void ResetFireBillboardAxes() {
-    Matrix4x4 matrix;
-    matrix_stack::GetMatrix(&matrix);
-    matrix.rows[0].x = 1.0f;
-    matrix.rows[0].y = 0.0f;
-    matrix.rows[0].z = 0.0f;
-    matrix.rows[1].x = 0.0f;
-    matrix.rows[1].y = 1.0f;
-    matrix.rows[1].z = 0.0f;
-    matrix.rows[2].x = 0.0f;
-    matrix.rows[2].y = 0.0f;
-    matrix.rows[2].z = 1.0f;
-    matrix_stack::LoadMatrix(&matrix);
-}
 #endif
 
 } // namespace
@@ -858,7 +842,7 @@ void DrawFireFft(std::int32_t index, float alpha) {
         buffers[2] += 20;
     }
     matrix_stack::Matrix4x4_Push(0);
-    ResetFireBillboardAxes();
+    matrix_stack::UnitXmtrx3x3();
     Matrix4x4::Scale(effect->width, effect->height, 1.0f);
     PrepareShadowVolumeProjection();
     std::uint32_t *cursor = reinterpret_cast<std::uint32_t *>(buffers[2]);

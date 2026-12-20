@@ -30,9 +30,23 @@ struct TextureIndexMap {
     std::uint32_t references;
     std::int32_t surface;
 };
+struct TextureModifierVertex {
+    float x;
+    float y;
+    float z;
+    float u0;
+    float v0;
+    std::uint32_t bcol0;
+    std::uint32_t ocol0;
+    float u1;
+    float v1;
+    std::uint32_t bcol1;
+    std::uint32_t ocol1;
+};
 typedef const void *(*TextureSourceCallback)(const TextureImage *);
 TC_LAYOUT(sizeof(KMSURFACEDESC) == 0x20);
 TC_LAYOUT(sizeof(TextureCacheSurface) == 0x3c);
+TC_LAYOUT(sizeof(TextureModifierVertex) == 0x2c);
 TC_LAYOUT(offsetof(TextureCacheSurface, creationStatus) == 0x28);
 TC_LAYOUT(offsetof(TextureCacheSurface, references) == 0x2c);
 TC_LAYOUT(offsetof(TextureCacheSurface, tsp) == 0x30);
@@ -96,6 +110,19 @@ void ClearTextureSurfacePacketState(std::uint32_t *material);
 void InitializeDefaultTextureSurface();
 std::uint32_t RebindMT7MeshMaterials(void *mesh, const void *textures, std::int32_t remap);
 std::uint32_t ReleaseMT7MeshMaterials(void *mesh, const void *textures, std::int32_t remap);
+void DrawPolygonStrip(std::int32_t count, const NJS_POLYGON_VTX *vertices);
+void DrawTransparentPolygonStrip(std::int32_t count, const NJS_POLYGON_VTX *vertices);
+void DrawTextureStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t texture);
+void DrawTransparentTextureStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t texture);
+void DrawTextureHStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t texture);
+void DrawTransparentTextureHStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t texture);
+void DrawTextureModifierStrip(std::int32_t count, const TextureModifierVertex *vertices, std::int32_t texture);
+void InitializeModifierVolumeFirstContext(KMVERTEXCONTEXT *context);
+void InitializeModifierVolumeLastContext(KMVERTEXCONTEXT *context);
+void InitializeModifierVolumeNormalContext(KMVERTEXCONTEXT *context);
+void SetModifierVolumeFirstTexture(KMVERTEXCONTEXT *context, std::int32_t index);
+void SetModifierVolumeLastTexture(KMVERTEXCONTEXT *context, std::int32_t index);
+void SetModifierVolumeNormalTexture(KMVERTEXCONTEXT *context, std::int32_t index);
 
 }
 }

@@ -274,6 +274,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_strip
+    .type _shenmue_dc_mt7_float_colour_strip,@function
+_shenmue_dc_mt7_float_colour_strip:
 .Lmt7_vertex_colours_block_0011:
     mov.l @r4+, r3
     add #0x20, r6
@@ -427,6 +430,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_triangles
+    .type _shenmue_dc_mt7_float_colour_triangles,@function
+_shenmue_dc_mt7_float_colour_triangles:
 .Lmt7_vertex_colours_block_0020:
     mov.l @r4+, r9
     add #0x20, r6
@@ -564,6 +570,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_clipped_strip
+    .type _shenmue_dc_mt7_float_colour_clipped_strip,@function
+_shenmue_dc_mt7_float_colour_clipped_strip:
 .Lmt7_vertex_colours_block_0029:
     mov.l r10, @-r15
     mov.l r11, @-r15
@@ -1049,6 +1058,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_transform_vertex
+    .type _shenmue_dc_mt7_float_colour_transform_vertex,@function
+_shenmue_dc_mt7_float_colour_transform_vertex:
 .Lmt7_vertex_colours_block_0066:
     mov.l @r4, r0
     fschg
@@ -1083,6 +1095,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_emit_vertex
+    .type _shenmue_dc_mt7_float_colour_emit_vertex,@function
+_shenmue_dc_mt7_float_colour_emit_vertex:
 .Lmt7_vertex_colours_block_0068:
     fschg
     add #0x20, r6
@@ -1117,6 +1132,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_store_clip_vertex
+    .type _shenmue_dc_mt7_float_colour_store_clip_vertex,@function
+_shenmue_dc_mt7_float_colour_store_clip_vertex:
 .Lmt7_vertex_colours_block_0070:
     mov #0x5, r10
     mov r11, r0
@@ -1134,6 +1152,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     fschg
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_copy_clip_colour
+    .type _shenmue_dc_mt7_float_colour_copy_clip_colour,@function
+_shenmue_dc_mt7_float_colour_copy_clip_colour:
 .Lmt7_vertex_colours_block_0071:
     mov #0x5, r1
     mov.l .Lmt7_vertex_colours_block_0077, r10
@@ -1167,6 +1188,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_emit_clip_vertex
+    .type _shenmue_dc_mt7_float_colour_emit_clip_vertex,@function
+_shenmue_dc_mt7_float_colour_emit_clip_vertex:
 .Lmt7_vertex_colours_block_0072:
     and #0x3,r0
     mov #0x5, r2
@@ -1201,6 +1225,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_emit_clip_intersection
+    .type _shenmue_dc_mt7_float_colour_emit_clip_intersection,@function
+_shenmue_dc_mt7_float_colour_emit_clip_intersection:
 .Lmt7_vertex_colours_block_0074:
     and #0x3,r0
     shll2 r0
@@ -1347,6 +1374,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_clipped_triangles
+    .type _shenmue_dc_mt7_float_colour_clipped_triangles,@function
+_shenmue_dc_mt7_float_colour_clipped_triangles:
 .Lmt7_vertex_colours_block_0078:
     mov.l r10, @-r15
     mov.l r11, @-r15
@@ -1532,6 +1562,9 @@ _shenmue_dc_mt7_float_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_float_colour_classify_triangle
+    .type _shenmue_dc_mt7_float_colour_classify_triangle,@function
+_shenmue_dc_mt7_float_colour_classify_triangle:
 .Lmt7_vertex_colours_block_0087:
     mov r4, r1
     mov.l @r4, r0
@@ -1885,6 +1918,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_strip
+    .type _shenmue_dc_mt7_packed_colour_strip,@function
+_shenmue_dc_mt7_packed_colour_strip:
 .Lmt7_vertex_colours_block_0105:
     mov.l @r4+, r3
     add #0x20, r6
@@ -2038,6 +2074,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_triangles
+    .type _shenmue_dc_mt7_packed_colour_triangles,@function
+_shenmue_dc_mt7_packed_colour_triangles:
 .Lmt7_vertex_colours_block_0114:
     mov.l @r4+, r9
     add #0x20, r6
@@ -2175,6 +2214,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_clipped_strip
+    .type _shenmue_dc_mt7_packed_colour_clipped_strip,@function
+_shenmue_dc_mt7_packed_colour_clipped_strip:
 .Lmt7_vertex_colours_block_0123:
     mov.l r10, @-r15
     mov.l r11, @-r15
@@ -2660,6 +2702,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_transform_vertex
+    .type _shenmue_dc_mt7_packed_colour_transform_vertex,@function
+_shenmue_dc_mt7_packed_colour_transform_vertex:
 .Lmt7_vertex_colours_block_0160:
     mov.l @r4, r0
     fschg
@@ -2694,6 +2739,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_emit_vertex
+    .type _shenmue_dc_mt7_packed_colour_emit_vertex,@function
+_shenmue_dc_mt7_packed_colour_emit_vertex:
 .Lmt7_vertex_colours_block_0162:
     fschg
     add #0x20, r6
@@ -2728,6 +2776,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_store_clip_vertex
+    .type _shenmue_dc_mt7_packed_colour_store_clip_vertex,@function
+_shenmue_dc_mt7_packed_colour_store_clip_vertex:
 .Lmt7_vertex_colours_block_0164:
     mov #0x5, r10
     mov r11, r0
@@ -2745,6 +2796,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     fschg
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_copy_clip_colour
+    .type _shenmue_dc_mt7_packed_colour_copy_clip_colour,@function
+_shenmue_dc_mt7_packed_colour_copy_clip_colour:
 .Lmt7_vertex_colours_block_0165:
     mov #0x5, r1
     mov.l .Lmt7_vertex_colours_block_0171, r10
@@ -2778,6 +2832,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_emit_clip_vertex
+    .type _shenmue_dc_mt7_packed_colour_emit_clip_vertex,@function
+_shenmue_dc_mt7_packed_colour_emit_clip_vertex:
 .Lmt7_vertex_colours_block_0166:
     and #0x3,r0
     mov #0x5, r2
@@ -2812,6 +2869,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_emit_clip_intersection
+    .type _shenmue_dc_mt7_packed_colour_emit_clip_intersection,@function
+_shenmue_dc_mt7_packed_colour_emit_clip_intersection:
 .Lmt7_vertex_colours_block_0168:
     and #0x3,r0
     shll2 r0
@@ -3022,6 +3082,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .long .Lmt7_vertex_colours_block_0103
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_clipped_triangles
+    .type _shenmue_dc_mt7_packed_colour_clipped_triangles,@function
+_shenmue_dc_mt7_packed_colour_clipped_triangles:
 .Lmt7_vertex_colours_block_0172:
     mov.l r10, @-r15
     mov.l r11, @-r15
@@ -3207,6 +3270,9 @@ _shenmue_dc_mt7_packed_vertex_colours:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_packed_colour_classify_triangle
+    .type _shenmue_dc_mt7_packed_colour_classify_triangle,@function
+_shenmue_dc_mt7_packed_colour_classify_triangle:
 .Lmt7_vertex_colours_block_0181:
     mov r4, r1
     mov.l @r4, r0

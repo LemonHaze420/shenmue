@@ -168,6 +168,7 @@ extern "C" std::int32_t kmfGetInternalSystemMetrics(std::uint32_t *metrics);
 extern "C" std::uint32_t g_systemConfiguration[kSystemConfigurationWords] asm("__nj_SystemConfigStruct_");
 #if SHENMUE_IS_S2
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("_kmiCurrentVertexBuff");
+extern "C" void kmyMemCopy(void *destination, const void *source, std::uint32_t size);
 #else
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("__nj_vertex_buffer_");
 #endif
@@ -371,6 +372,7 @@ float RandomFloat();
 void SeedRandom(std::uint32_t seed);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float TruncateFloat(float value);
+float RoundAwayFromZero(float value);
 #endif
 float SinFixed(std::int32_t angle);
 #if SHENMUE_IS_S2
@@ -383,6 +385,7 @@ float TanFixed(std::int32_t angle);
 #if SHENMUE_IS_S2
 float CosecantFixed(std::int32_t angle);
 float SecantFixed(std::int32_t angle);
+float SinhFixed(std::int32_t angle);
 float SignedSquareRoot(float value);
 #endif
 float InverseSqrt(float value);

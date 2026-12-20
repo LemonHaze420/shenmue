@@ -140,6 +140,8 @@ extern std::int32_t g_mt7AlternateLighting;
 extern float g_mt7AmbientIntensity;
 extern float g_mt7SpecularLookup[kMT7SpecularRows][kMT7SpecularSamples];
 extern const void *g_mt7PaletteData;
+void ResetMT7TextureBases();
+void WaitMT7Spin();
 std::uint32_t RebindMT7Mesh(void *mesh);
 std::uint32_t RebindMT7MeshTextures(void *mesh, const void *textures);
 std::uint32_t ReleaseMT7Mesh(void *mesh);

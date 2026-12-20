@@ -355,6 +355,10 @@ float cot_fixed16(std::uint16_t angle);
 float ceil_float(float value);
 std::int32_t TruncateToInt32(float value);
 float fast_logf_approx(float value);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+float fast_log10f_approx(float value);
+float fast_log2f_approx(float value);
+#endif
 float fast_ldexpf(float value, std::int32_t exponent);
 float fast_expf_approx(float value);
 float fast_powf_approx(float base, float exponent);

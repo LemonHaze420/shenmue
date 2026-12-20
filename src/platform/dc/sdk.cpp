@@ -150,6 +150,21 @@ float SecantFixed(std::int32_t angle) {
     return 3.4028234663852886e+38f;
 }
 
+float SinhFixed(std::int32_t angle) {
+    float value = static_cast<float>(static_cast<std::uint16_t>(angle));
+    float scale;
+    value *= 6.28318548202514648f;
+    value *= 1.0f / 65536.0f;
+    if (!(__builtin_fabsf(value) > 0.01f)) {
+        scale = value * value / 6.0f + 1.0f;
+    } else {
+        value = fast_expf_approx(value);
+        value -= 1.0f / value;
+        scale = 0.5f;
+    }
+    return value * scale;
+}
+
 float SignedSquareRoot(float value) {
     if (value < 0.0f)
         return -NativeSqrt(-value);
@@ -247,6 +262,20 @@ float TruncateFloat(float value) {
             if (value > 0.0f)
                 return integral;
             return static_cast<float>(-whole);
+        }
+    }
+    return value;
+}
+
+// @verified - d
+float RoundAwayFromZero(float value) {
+    const float magnitude = __builtin_fabsf(value);
+    if (magnitude < 8388608.0f) {
+        const std::int32_t whole = static_cast<std::int32_t>(magnitude);
+        if (magnitude - static_cast<float>(whole) != 0.0f) {
+            if (value > 0.0f)
+                return static_cast<float>(whole + 1);
+            return static_cast<float>(~whole);
         }
     }
     return value;
@@ -858,6 +887,152 @@ void SubmitFrame() {
     auto_test::FinishFrame();
 #endif
 }
+
+#if SHENMUE_IS_S2
+struct PolygonContextMode {
+    std::uint32_t listType;
+    std::uint32_t colourType;
+    std::uint32_t shadingMode;
+    std::uint32_t useAlpha;
+    std::uint32_t useSpecular;
+};
+
+const PolygonContextMode kPolygonContextModes[48] = {
+    {0, 1, 1, 0, 0}, {2, 1, 1, 0, 0}, {0, 0, 1, 0, 0}, {2, 0, 1, 0, 0}, {0, 1, 1, 1, 0}, {2, 1, 1, 1, 0}, {0, 0, 1, 1, 0}, {2, 0, 1, 1, 0},
+    {0, 1, 1, 0, 1}, {2, 1, 1, 0, 1}, {0, 0, 1, 0, 1}, {2, 0, 1, 0, 1}, {0, 1, 1, 1, 1}, {2, 1, 1, 1, 1}, {0, 0, 1, 1, 1}, {2, 0, 1, 1, 1},
+    {0, 1, 3, 0, 0}, {2, 1, 3, 0, 0}, {0, 0, 3, 0, 0}, {2, 0, 3, 0, 0}, {0, 1, 3, 1, 0}, {2, 1, 3, 1, 0}, {0, 0, 3, 1, 0}, {2, 0, 3, 1, 0},
+    {0, 1, 3, 0, 1}, {2, 1, 3, 0, 1}, {0, 0, 3, 0, 1}, {2, 0, 3, 0, 1}, {0, 1, 3, 1, 1}, {2, 1, 3, 1, 1}, {0, 0, 3, 1, 1}, {2, 0, 3, 1, 1},
+    {0, 1, 2, 0, 0}, {2, 1, 2, 0, 0}, {0, 0, 2, 0, 0}, {2, 0, 2, 0, 0}, {0, 1, 2, 1, 0}, {2, 1, 2, 1, 0}, {0, 0, 2, 1, 0}, {2, 0, 2, 1, 0},
+    {0, 1, 2, 0, 1}, {2, 1, 2, 0, 1}, {0, 0, 2, 0, 1}, {2, 0, 2, 0, 1}, {0, 1, 2, 1, 1}, {2, 1, 2, 1, 1}, {0, 0, 2, 1, 1}, {2, 0, 2, 1, 1}
+};
+PolygonContextMode g_polygonContextState;
+
+// @verified - d
+void SetPolygonContextMode(std::uint32_t mode) {
+    KMVERTEXCONTEXT *const context = g_ninjaCurrentContext;
+    context->RenderState = KM_LISTTYPE | KM_COLORTYPE | KM_SHADINGMODE | KM_USEALPHA | KM_USESPECULAR;
+    std::uint32_t listType;
+    std::uint32_t colourType;
+    std::uint32_t shadingMode;
+    std::uint32_t useAlpha;
+    std::uint32_t useSpecular;
+    context->ListType = static_cast<KMLISTTYPE>(listType = kPolygonContextModes[mode].listType);
+    context->ColorType = static_cast<KMCOLORTYPE>(colourType = kPolygonContextModes[mode].colourType);
+    context->ShadingMode = static_cast<KMSHADINGMODE>(shadingMode = kPolygonContextModes[mode].shadingMode);
+    context->bUseAlpha = useAlpha = kPolygonContextModes[mode].useAlpha;
+    context->bUseSpecular = useSpecular = kPolygonContextModes[mode].useSpecular;
+    g_polygonContextState.listType = listType;
+    g_polygonContextState.colourType = colourType;
+    g_polygonContextState.shadingMode = shadingMode;
+    g_polygonContextState.useAlpha = useAlpha;
+    g_polygonContextState.useSpecular = useSpecular;
+    kmProcessVertexRenderState(context);
+}
+
+// @verified - d
+void SetPolygonContextShading(std::uint32_t mode) {
+    KMVERTEXCONTEXT *const context = g_ninjaCurrentContext;
+    const KMDWORD isp = context->ISPPARAMBUFFER;
+    const std::uint32_t shadingMode = kPolygonContextModes[mode].shadingMode;
+    context->ShadingMode = static_cast<KMSHADINGMODE>(shadingMode);
+    context->ISPPARAMBUFFER = (isp & 0xfcffffffU) | (shadingMode << 24);
+}
+
+// @verified - d
+void UpdatePolygonContextSpecular(KMFILTERMODE filterMode) {
+    KMVERTEXCONTEXT *const context = g_ninjaCurrentContext;
+    const KMDWORD tsp = context->TSPPARAMBUFFER;
+    context->FilterMode = filterMode;
+    context->TSPPARAMBUFFER = (tsp & 0xffdfffffU) | (context->bUseSpecular << 21);
+}
+
+// @verified - d
+void UpdatePolygonContextAlpha(KMFILTERMODE filterMode) {
+    KMVERTEXCONTEXT *const context = g_ninjaCurrentContext;
+    const KMDWORD tsp = context->TSPPARAMBUFFER;
+    context->FilterMode = filterMode;
+    context->TSPPARAMBUFFER = (tsp & 0xffefffffU) | (context->bUseAlpha << 20);
+}
+
+// @verified - d
+void InitializePolygonContext(KMVERTEXCONTEXT *context) {
+    context->RenderState = 0x03f3ffff;
+    context->ParamType = KM_POLYGON;
+    context->ListType = KM_OPAQUE_POLYGON;
+    context->ColorType = KM_FLOATINGCOLOR;
+    context->bUseSpecular = FALSE;
+    context->UVFormat = KM_32BITUV;
+    context->DepthMode = KM_GREATER;
+    context->CullingMode = KM_NOCULLING;
+    context->reserved00 = 0;
+    context->ShadingMode = KM_NOTEXTUREGOURAUD;
+    context->SelectModifier = KM_NOMODIFIER;
+    context->bZWriteDisable = FALSE;
+    context->SRCBlendingMode = KM_SRCALPHA;
+    context->DSTBlendingMode = KM_INVSRCALPHA;
+    context->bSRCSel = FALSE;
+    context->bDSTSel = FALSE;
+    context->FogMode = KM_NOFOG;
+    context->bUseSpecular = FALSE;
+    context->bUseAlpha = FALSE;
+    context->bIgnoreTextureAlpha = FALSE;
+    context->ClampUV = KM_NOCLAMP;
+    context->FlipUV = KM_NOFLIP;
+    context->FilterMode = KM_POINT_SAMPLE;
+    context->bSuperSample = FALSE;
+    context->MipMapAdjust = KM_MIPMAP_D_ADJUST_1_00;
+    context->TextureShadingMode = KM_MODULATE_ALPHA;
+    context->pTextureSurfaceDesc = 0;
+    context->bColorClamp = FALSE;
+    context->PaletteBank = 0;
+    context->fFaceColorAlpha = 1.0f;
+    context->fFaceColorRed = 1.0f;
+    context->fFaceColorGreen = 1.0f;
+    context->fFaceColorBlue = 1.0f;
+    context->fOffsetColorAlpha = 1.0f;
+    context->fOffsetColorRed = 1.0f;
+    context->fOffsetColorGreen = 1.0f;
+    context->fOffsetColorBlue = 1.0f;
+    kmProcessVertexRenderState(context);
+    kmSetVertexRenderState(context);
+}
+
+// @verified - d
+void HaltWithErrorBorder(std::int32_t error) {
+    std::uint32_t colour;
+    switch (error) {
+    case 1:
+        colour = 0xff0000ffU;
+        break;
+    case 2:
+        colour = 0xffff0000U;
+        break;
+    case 3:
+        colour = 0xff00ff00U;
+        break;
+    case 4:
+        colour = 0xffff00ffU;
+        break;
+    }
+    njSetBorderColor(colour);
+    for (;;) {
+    }
+}
+
+// @verified - d
+void FatalErrorNullsub() {
+}
+
+// @verified - d
+void EnableAnotherModifier() {
+    kmUseAnotherModifier(1);
+}
+
+// @verified - d
+void SetPunchThroughAlphaReference(std::uint32_t reference) {
+    *reinterpret_cast<volatile std::uint32_t *>(0xa05f811cU) = reference;
+}
+#endif
 
 #if SHENMUE_IS_S2
 void TransformLightRecords() {

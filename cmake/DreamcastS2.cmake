@@ -144,6 +144,7 @@ add_library(shenmue2_dc_core STATIC
   src/platform/dc/mt7_packed_lights.S
   src/platform/dc/am2_vector.S
   src/platform/dc/am2_inflate.S
+  src/platform/dc/kmybase.S
   src/platform/dc/graphics_state.S
   src/s2/model_texture_coordinates_dc.cpp
   src/s2/palette_dc.cpp

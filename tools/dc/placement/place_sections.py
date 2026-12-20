@@ -72,6 +72,7 @@ for l in subprocess.run([TOOLS + "objdump", "-t", "-w", ELF], capture_output=Tru
         ours.setdefault(norm(m[5]), (int(m[1], 16), int(m[4], 16)))
 
 rel = defaultdict(list)
+relsym = {}
 cur = None
 for l in subprocess.run([TOOLS + "readelf", "-r", "-W", ELF], capture_output=True, text=True).stdout.splitlines():
     m = re.match(r"^Relocation section '\.rela(\S+)'", l)
@@ -82,6 +83,8 @@ for l in subprocess.run([TOOLS + "readelf", "-r", "-W", ELF], capture_output=Tru
     if m and cur:
         val = int(m[3] or "0", 16) + (int(m[6], 16) * (-1 if m[5] == "-" else 1) if m[6] else 0)
         rel[int(m[1], 16)].append((m[2], val & 0xFFFFFFFF))
+        if m[4] and not m[4].startswith("."):
+            relsym[int(m[1], 16)] = int(m[3] or "0", 16)
 relk = sorted(rel)
 
 if __import__("os").environ.get("GJ_CHECK_OFFSET", "0") == "1":
@@ -123,6 +126,15 @@ def ours_bytes(a, sz):
     return img[a - BASE:a - BASE + sz]
 
 
+symbase = {}
+
+
+def ref_owner(v):
+    s = symbase.get(v, v)
+    k = owner(s) if s else None
+    return k if k is not None else owner(v)
+
+
 def relocs(a, e):
     i = bisect.bisect_left(relk, a)
     out = []
@@ -130,6 +142,7 @@ def relocs(a, e):
         for t, v in rel[relk[i]]:
             if t == "R_SH_DIR32":
                 v = struct.unpack_from("<I", img, relk[i] - BASE)[0]
+                symbase[v] = relsym.get(relk[i], v)
             out.append((relk[i] - a, t, v))
         i += 1
     return out
@@ -155,7 +168,7 @@ for n, a, oa, ob, rb in pairs:
         continue
     for off, t, v in rs:
         if t == "R_SH_DIR32" and off + 4 <= len(rb):
-            k = owner(v)
+            k = ref_owner(v)
             if k is not None:
                 w = struct.unpack_from("<I", rb, off)[0]
                 votes[k][w - v] += 1
@@ -184,7 +197,7 @@ for n, a, oa, ob, rb in pairs:
             t = ow[i1 + d]
             if isinstance(t, tuple) and t[0] == "R" and d + 1 < i2 - i1 and (j1 + d) % 2 == (i1 + d) % 2:
                 w = struct.unpack_from("<I", rb, 2 * (j1 + d))[0]
-                k = owner(t[1])
+                k = ref_owner(t[1])
                 if k is not None:
                     weak[k][w - t[1]] += 1
                     weak_items[t[1]][w] += 1
@@ -405,10 +418,19 @@ for v, c in items.items():
     stat["content_differs"] += 1
 
 
+libnamed = {}
+for n_, (a_, sz_) in ours.items():
+    k_ = owner(a_)
+    if n_ in orig and k_ is not None and "matching/objects/" in secs[k_][4]:
+        libnamed[a_] = orig[n_][0]
+
+
 def tr(v):
     if v in item:
         return item[v]
-    k = owner(v)
+    if v in libnamed:
+        return libnamed[v]
+    k = ref_owner(v)
     if k is None or k not in offset:
         return None
     return (v + offset[k]) & 0xFFFFFFFF

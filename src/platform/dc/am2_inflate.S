@@ -4,6 +4,19 @@
 
     .section .text.am2Inflate,"ax",@progbits
     .align 2
+    .global _am2InflateCheckHeader
+    .type _am2InflateCheckHeader,@function
+// @verified - d
+_am2InflateCheckHeader:
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    bsr	.Linflate_108
+    mov	r4,r14
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+    .size _am2InflateCheckHeader,.-_am2InflateCheckHeader
+    .align 2
     .global _am2Inflate
     .type _am2Inflate,@function
 // @verified - d
