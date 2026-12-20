@@ -3008,13 +3008,13 @@ std::uint32_t mtwkSetTimeRelated(MotionWork *work, std::uint32_t mode, std::uint
         if (slot > 5)
             return 0;
         if (motionId && MOTN_GetDataForAnimId(motionId)) {
-            work->defaultAnimations[slot] = motionId;
+            *(work->defaultAnimations + slot) = motionId;
             if (slot == 5)
                 work->copyFlags |= 0x1000U;
             return 1;
         }
         if (slot == 5) {
-            work->defaultAnimations[5] = work->defaultAnimations[0];
+            *(work->defaultAnimations + slot) = work->defaultAnimations[0];
             work->copyFlags &= ~0x1000U;
             return 1;
         }

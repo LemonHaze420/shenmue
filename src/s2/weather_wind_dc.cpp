@@ -647,6 +647,11 @@ void UpdateWindowRow(WindowSlot *window, WindowTaskData *, std::int32_t row, std
     case 2:
         UploadWindowShadowSurface(window, static_cast<GeneratedTextureSurface *>(*window->surface), 0xffff, 0x631);
         break;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    case 3:
+        UploadWindowShadowSurface(window, static_cast<GeneratedTextureSurface *>(*window->surface), 0xffff, 0x361);
+        break;
+#endif
     }
 }
 
@@ -897,6 +902,19 @@ void SetWindowOrigin(WindowSlot *window, std::int16_t x, std::int16_t y) {
     window->field36 = y;
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t CountWindowGlyphs(const char *text) {
+    std::int32_t count = 0;
+    while (*text) {
+        if (IsWindowMultibyteCharacter(*text))
+            ++text;
+        ++text;
+        ++count;
+    }
+    return count;
+}
+#endif
+
 // @verified - d
 std::int32_t RenderWindowTextSurface(
     HLib::Task *task, const char *text, std::int32_t width, std::uint16_t colour, std::uint16_t shadow, std::int32_t conversionMode, std::int32_t centered) {
@@ -911,7 +929,11 @@ std::int32_t RenderWindowTextSurface(
     else if (conversionMode)
         length = static_cast<std::int32_t>(std::strlen(text) * 13 - 1);
     else
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        length = CountWindowGlyphs(text) * 14 - 2;
+#else
         length = static_cast<std::int32_t>((std::strlen(text) / 2) * 14 - 2);
+#endif
     if (length == 0 || length > width)
         return -1;
     GeneratedTextureSurface *const surface = AllocateSHAD_SRUF(width, 16, 0, 2);
@@ -1051,7 +1073,86 @@ std::int32_t CreateVerticalWindowTextSurface(HLib::Task *task, const char *text,
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+static const std::uint8_t windowGlyphSpread[2][2] = {{2, 1}, {1, 1}};
+
+void RasterizeMemoGlyph(FontRuntimeData *font, std::uint16_t glyph, void *destination, std::int32_t bytePitch, std::uint16_t colour, std::uint16_t shadow,
+    std::uint16_t background) {
+    static const std::uint8_t memoGlyphMasks[8] = {1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80};
+    std::uint8_t coverage[16][25];
+    std::uint16_t palette[4];
+    const std::byte *bitmap;
+    std::int32_t bit, corner;
+    const std::int32_t low = glyph & 0xff;
+    std::int32_t index = ((glyph >> 8) - 0x21) * 94 - 0x21;
+    index += low;
+    for (bit = 0; bit < 16; ++bit)
+        for (corner = 0; corner < 25; ++corner)
+            coverage[bit][corner] = 0;
+    palette[0] = background;
+    palette[1] = shadow;
+    palette[2] = colour;
+    palette[3] = colour;
+    if (glyph > 0x20ff && (glyph & 0x8080) != 0x8080) {
+        bitmap = reinterpret_cast<const std::byte *>(font->kanjiData) + 45 * index;
+        for (bit = 0; bit < 360; ++bit) {
+            if (!(static_cast<std::uint8_t>(bitmap[bit >> 3]) & memoGlyphMasks[bit & 7]))
+                continue;
+            for (corner = 0; corner < 4; ++corner)
+                coverage[bit / 24 + (corner >> 1)][bit % 24 + (corner & 1)] |= windowGlyphSpread[corner >> 1][corner & 1];
+        }
+        destination = static_cast<std::byte *>(destination) + 15 * bytePitch;
+        for (bit = 0; bit < 16; ++bit) {
+            for (corner = 0; corner < 25; ++corner)
+                static_cast<std::uint16_t *>(destination)[corner] = palette[coverage[bit][corner]];
+            destination = static_cast<std::byte *>(destination) - bytePitch;
+        }
+    } else {
+        bitmap = reinterpret_cast<const std::byte *>(font->ryouData) + 30 * (glyph & 0xff);
+        for (bit = 0; bit < 240; ++bit) {
+            if (!(static_cast<std::uint8_t>(bitmap[bit >> 3]) & memoGlyphMasks[bit & 7]))
+                continue;
+            const std::int32_t row = bit >> 4;
+            for (corner = 0; corner < 4; ++corner)
+                coverage[row + (corner >> 1)][(bit & 15) + (corner & 1)] |= windowGlyphSpread[corner >> 1][corner & 1];
+        }
+        destination = static_cast<std::byte *>(destination) + 15 * bytePitch;
+        for (bit = 0; bit < 16; ++bit) {
+            for (corner = 0; corner < 13; ++corner)
+                static_cast<std::uint16_t *>(destination)[corner] = palette[coverage[bit][corner]];
+            destination = static_cast<std::byte *>(destination) - bytePitch;
+        }
+    }
+}
+
+void RasterizeMemoLine(std::uint16_t *destination, const char *text, std::int16_t width, const std::uint16_t *colours, std::int32_t halfwidth) {
+    (void)HLib::GetTaskParameter(windowTask);
+    FontRuntimeData *const font = fontRuntimeData;
+    std::uint16_t glyph;
+    while (*text) {
+        if (IsWindowMultibyteCharacter(*text)) {
+            glyph = static_cast<std::uint16_t>(*text++ << 8);
+            glyph |= static_cast<std::uint8_t>(*text++);
+            if (halfwidth) {
+                glyph = ConvertWindowCharacterToHalfwidth(glyph);
+                if (glyph <= 0xff)
+                    glyph |= 0x100;
+                RasterizeMemoGlyph(font, glyph, destination, width + width, *colours++, 0, 0);
+                destination += 13;
+            } else {
+                glyph = StripWindowCharacterHighBits(glyph);
+                RasterizeMemoGlyph(font, glyph, destination, width + width, *colours++, 0, 0);
+                destination += 26;
+            }
+        } else {
+            glyph = static_cast<std::uint16_t>(*text++ & 0xff);
+            glyph |= 0x100;
+            RasterizeMemoGlyph(font, glyph, destination, width + width, *colours++, 0, 0);
+            destination += 13;
+        }
+    }
+}
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
 static const std::uint8_t windowGlyphSpread[2][2] = {{2, 1}, {1, 1}};
 std::uint16_t memoRubyPalette[4] = {0, 0, 0xa00b, 0xa00b};
 

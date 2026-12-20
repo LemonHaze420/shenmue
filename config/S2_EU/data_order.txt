@@ -114,6 +114,7 @@ rodata	.rodata.palette	src/s2/memo.cpp
 rodata	.rodata.yenZero	src/s2/memo.cpp
 rodata	.rodata.hongKongZero	src/s2/memo.cpp
 rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoAudioName	src/s2/memo.cpp
+rodata	.rodata.branchFilename	src/s2/maze.cpp
 rodata	.rodata.filename	src/s2/maze.cpp
 rodata	.rodata.appendCentringSpace	src/s2/maze.cpp
 rodata	.rodata	src/s2/object_light_dc.cpp
@@ -267,13 +268,12 @@ rodata	.rodata	src/s2/weather_wind_dc.cpp
 rodata	.rodata.windowGlyphMasks	src/s2/weather_wind_dc.cpp
 rodata	.rodata.windowGlyphSpreadKernel	src/s2/weather_wind_dc.cpp
 rodata	.rodata.windowWideGlyphMasks	src/s2/weather_wind_dc.cpp
-rodata	.rodata.memoRubyGlyphMasks	src/s2/weather_wind_dc.cpp
+rodata	.rodata.memoGlyphMasks	src/s2/weather_wind_dc.cpp
 rodata	.rodata.windowGlyphShadowMasks	src/s2/weather_wind_dc.cpp
 rodata	.rodata.windowGlyph4bppMasks	src/s2/weather_wind_dc.cpp
 rodata	.rodata.windowGlyph4bppSpread	src/s2/weather_wind_dc.cpp
 rodata	.rodata._Q27shenmue2s2.windowGlyphSpread	src/s2/weather_wind_dc.cpp
 rodata	.rodata._Q27shenmue2s2.windowGlyphShadowKernel	src/s2/weather_wind_dc.cpp
-rodata	.data._Q27shenmue2s2.memoRubyPalette	src/s2/weather_wind_dc.cpp
 rodata	.data._Q27shenmue2s2.fontDirectory	src/s2/weather_wind_dc.cpp
 rodata	.rodata._Q37shenmue2dc3sdk.g_mt7LibraryVersion	src/platform/dc/mt7_version.cpp
 rodata	.rodata._Q37shenmue2dc3sdk.g_mt7LibraryDate	src/platform/dc/mt7_version.cpp
@@ -579,9 +579,7 @@ data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit5Path2	src/s2/maze.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit17Path0	src/s2/maze.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit16Path0	src/s2/maze.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.authoredUnits	src/s2/maze.cpp
-data	.rodata._Q27shenmue2s2.conditionalMemoLines	src/s2/maze.cpp
 data	.rodata	src/s2/maze.cpp
-data	.rodata._Q27shenmue2s2.memoLineFlags	src/s2/maze.cpp
 data	.rodata.mazeTreeFileFormat	src/s2/maze.cpp
 data	.data.mazeAuxiliaryModelTable	src/s2/maze.cpp
 data	.data.treeNames	src/s2/maze.cpp
@@ -606,7 +604,9 @@ data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishTask	src/s2/maze.cpp
 data	.data._Q27shenmue2s2.g_mazeAuthoredObjects	src/s2/maze.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeMarkerDecorations	src/s2/maze.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeSearchTargets	src/s2/maze.cpp
+data	.data._Q27shenmue2s2.g_memoPageState	src/s2/maze.cpp
 data	.data._Q27shenmue2s2.g_memoMasterTable	src/s2/maze.cpp
+data	.data._Q27shenmue2s2.g_memoData	src/s2/maze.cpp
 data	.data.mazeFixedDecorations	src/s2/maze.cpp
 data	.rodata.mazeFishPathControls	src/s2/maze.cpp
 data	.rodata.mazeHangingUnitEndName	src/s2/maze.cpp
@@ -1334,7 +1334,6 @@ data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurnDelay
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoModel
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoThickness
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.previousMemoPad
-data	.data._Q27shenmue2s2.g_memoPageState
 data	.data._Q37shenmue2s250_GLOBAL_.N._Q27shenmue2s2.g_geometryLightTransform.geometryLightInitialTransform
 data	.data._Q37shenmue2s247_GLOBAL_.N._Q27shenmue2s2.g_modelCloneNodeCount.unusedReloadWords
 data	.data._Q37shenmue2s247_GLOBAL_.N._Q27shenmue2s2.g_modelCloneNodeCount.characterModelFrameStream
@@ -2046,6 +2045,7 @@ bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTask
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoOriginalTextures
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoMovingNode
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoState
+bss	.data._Q27shenmue2s2.memoLineFlags
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTextureNames
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTextureData
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTextureHandles
@@ -2056,6 +2056,9 @@ bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoBaseZ
 bss	.data._Q27shenmue2s2.g_memoLatestPage
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoPreviousTrigger
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoPad
+bss	.data._Q27shenmue2s2.g_memoBranchCode
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoBranchTable
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoBranchStride
 bss	.data._Q27shenmue2s2.g_characterMirroredTransformEnabled
 bss	.data._Q27shenmue2s2.characterMirrorMatrix
 bss	.data._Q27shenmue2s2.objectDrawLightEnabled
@@ -2576,7 +2579,6 @@ bss	.data._Q27shenmue2s2.g_handPoseMatrixOutput
 bss	.data._Q27shenmue2s2.g_handPoseJointCursor
 bss	.data._Q27shenmue2s2.handProbeWork
 bss	.data._Q27shenmue2s2.handPoseBanks
-bss	.data._Q27shenmue2s2.g_memoRubyTable	src/s2/maze.cpp
 bss	.data._Q27shenmue2s2.g_lensFlareState
 bss	.data._Q27shenmue2s2.g_lightRuntimeEntries
 bss	.data._Q27shenmue2s2.g_lightDefinitions
@@ -3286,7 +3288,6 @@ bss	.data._Q37shenmue2s258_GLOBAL_.N._Q27shenmue2s2.g_scenarioFlagNotificationFr
 bss	.data._Q37shenmue2s258_GLOBAL_.N._Q27shenmue2s2.g_scenarioFlagNotificationFrames.supportMetricsPage
 bss	.data.handDeterminantMinor3
 bss	.data.handDeterminantMinor4
-bss	.data._Q27shenmue2s2.g_memoData	src/s2/maze.cpp
 bss	.data.handDeterminantMinor5
 bss	.data.searchHandChestPosition
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeControlPoints

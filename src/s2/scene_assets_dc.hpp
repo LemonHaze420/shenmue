@@ -21,6 +21,7 @@ bool NotifyMemoFlag(std::int32_t flag, bool selected);
 #define ARM_MOTION_STORAGE ::shenmue::shen_name(SHEN_NAME(ARMM))
 #define WEATHER_DATA_STORAGE ::shenmue::shen_name(SHEN_NAME(WEDT))
 #define MEMO_WORK_STORAGE ::shenmue::shen_name(SHEN_NAME(MWRK))
+#define MEMO_FLAG_STORAGE ::shenmue::shen_name(SHEN_NAME(MFLG))
 #define FONT_STORAGE ::shenmue::shen_name(SHEN_NAME(FONT))
 #define FLAG_DESCRIPTOR_STORAGE ::shenmue::shen_name(SHEN_NAME(FLGB))
 #define FLAG_WORK_STORAGE ::shenmue::shen_name(SHEN_NAME(FLGW))

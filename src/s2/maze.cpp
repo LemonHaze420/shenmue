@@ -1750,7 +1750,7 @@ void UpdateWeather();
 void LoadWeatherClipChunk(const MapInfoChunk *chunk);
 void shenLoadSetLensflare();
 
-#if !defined(SHENMUE_TARGET_S2_DC_JP_1001) && !defined(SHENMUE_TARGET_S2_DC_US)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 const std::int16_t memoLineFlags[146][10] = {
     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -1975,7 +1975,7 @@ const ConditionalMemoLine conditionalMemoLines[14] = {
 };
 #endif
 
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 namespace {
 MemoPageState memoPageState;
 }
@@ -1988,7 +1988,9 @@ std::int16_t g_memoPreviousFlag;
 std::int16_t g_memoLatestPage;
 std::byte *g_memoData = 0;
 std::byte *g_memoMasterTable = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
 std::byte *g_memoRubyTable = 0;
+#endif
 std::uint32_t g_memoRecordCount;
 std::byte *g_memoShenmue1Table = 0;
 std::uint32_t g_memoShenmue1RecordCount;
@@ -5761,7 +5763,7 @@ void MemoNullsub() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ResetMemoLatestPage() {
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
     g_memoPageState->savedFlag = -1;
     g_memoPageState->category = 0;
     g_memoPageState->selectedPage = 1;
@@ -5783,7 +5785,34 @@ std::int32_t IsItemSelectable() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+void LoadMemoData() {
+    static const char branchFilename[] = "bunki.bin";
+    static const char filename[] = "MEMODATA.BIN";
+    g_memoData = 0;
+    g_memoMasterTable = 0;
+    shenLoadFile(GetLocalizedSpriteDirectory(), &branchFilename[0], g_memoBranchCode, 0xffffffffU);
+    shenOpenFile(GetLocalizedSpriteDirectory(), &branchFilename[0]);
+    LoadMemoLineFlags();
+    const std::uint32_t size = shenOpenFile(GetLocalizedSpriteDirectory(), &filename[0]);
+    std::byte *const data = static_cast<std::byte *>(HLib::AllocateTaskData(size, MEMO_WORK_STORAGE));
+    if (data) {
+        if (shenLoadFile(GetLocalizedSpriteDirectory(), &filename[0], data, size)) {
+            g_memoData = data;
+            const MapInfoChunk &header = *reinterpret_cast<const MapInfoChunk *>(data);
+            g_memoRecordCount = (header.nextByteOffset - 8U) / 40U;
+            MapInfoChunk *chunk = reinterpret_cast<MapInfoChunk *>(data + header.nextByteOffset);
+            if (chunk->name == SHEN_NAME4('R', 'U', 'B', 'I'))
+                chunk = reinterpret_cast<MapInfoChunk *>(reinterpret_cast<std::byte *>(chunk) + chunk->nextByteOffset);
+            if (chunk->name == SHEN_NAME4('M', 'S', 'T', 'R'))
+                g_memoMasterTable = reinterpret_cast<std::byte *>(chunk + 1);
+            HLib::SetTaskDataMotionFlag(g_memoData);
+        } else
+            HLib::FreeTaskData(data);
+    }
+    InitializeMemoBranchTable();
+}
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
 void LoadMemoData() {
     static const char filename[] = "MEMODATA.BIN";
     g_memoData = 0;
@@ -5855,7 +5884,7 @@ bool LoadMemoData() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void InitializeMemoPageState(std::int16_t page, std::int16_t side) {
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
     g_memoPageState->latestPage = page;
     g_memoPageState->selectedPage = page;
     g_memoPageState->savedFlag = side;
@@ -5871,7 +5900,7 @@ void InitializeMemoPageState(std::int16_t page, std::int16_t side) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int16_t GetMemoPageStateValue(std::uint8_t side) {
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
     if (side)
         return g_memoPageState->savedFlag;
     return g_memoPageState->latestPage;
@@ -5909,17 +5938,29 @@ void SetMemoTextureName(std::byte *header, const char *name) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 static bool FindMemoFlagPages(std::int32_t flag, std::int16_t *latestPage, std::int16_t *selectedPage) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    std::int32_t latest;
+    std::int16_t first = -1;
+    latest = first;
+#else
     std::int16_t first = -1;
     std::int32_t latest = first;
+#endif
     const std::int16_t (*row)[10] = memoLineFlags;
     for (std::int32_t page = 0; page < static_cast<std::int32_t>(g_memoRecordCount); ++page, ++row) {
         for (std::int32_t line = 0; line < 10; ++line) {
             std::int32_t matches = 0;
             if ((*row)[line] < 0) {
                 for (std::int32_t choice = 0; choice < 2; ++choice) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                    MemoBranchLine branch;
+                    GetMemoBranchLine(((*row)[line] < 0 ? -(*row)[line] : (*row)[line]) - 1, &branch);
+                    if (branch.flags[choice] == flag)
+#else
                     if (conditionalMemoLines[((*row)[line] < 0 ? -(*row)[line] : (*row)[line]) - 1].flags[choice] == flag)
+#endif
                         matches = 1;
                 }
             } else if ((*row)[line] && (*row)[line] == flag)
@@ -6056,7 +6097,23 @@ void AppendCentringSpaces(char *text, std::int16_t width) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+bool SelectMemoFlagText(char *text, std::int32_t line) {
+    if (line >= 0)
+        return false;
+    line = line < 0 ? -line : line;
+    MemoBranchLine branch;
+    GetMemoBranchLine(line - 1, &branch);
+    for (std::int32_t choice = 0; choice < 2; ++choice) {
+        if (GetInternalFlag(branch.flags[choice])) {
+            if (branch.text[choice])
+                ::strcpy(text, branch.text[choice]);
+            return true;
+        }
+    }
+    return false;
+}
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
 bool SelectMemoFlagText(char *text, char *ruby, std::int32_t line) {
     if (line >= 0)
         return false;

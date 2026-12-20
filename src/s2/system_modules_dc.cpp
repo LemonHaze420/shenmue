@@ -1100,8 +1100,31 @@ static void ResetMovieInterrupts() {
     *reinterpret_cast<volatile std::uint32_t *>(0xa05f6908) = 0xffffffffU;
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t GetVideoMode();
+#endif
+
 static void BootMovieMonitor(const char *directory, const char *filename, std::uintptr_t address, std::uint32_t movie) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    const std::uint32_t soundMode = GetSystemAudioOutputMode() != 0;
+    std::uint32_t videoMode;
+    switch (GetVideoMode()) {
+    case 'V':
+        videoMode = 1;
+        break;
+    case 'P':
+        videoMode = 2;
+        break;
+    case 'X':
+        videoMode = 3;
+        break;
+    default:
+        videoMode = 0;
+        break;
+    }
+#else
     const std::uint32_t soundMode = GetSystemAudioOutputMode();
+#endif
     std::uint32_t size = shenOpenFile(directory, filename);
     HLib::AllocateHeapSpace(reinterpret_cast<void *>(address), size, SHEN_NAME4('M', 'O', 'V', 'I'));
     shenLoadFile(directory, filename, reinterpret_cast<void *>(address | 0x80000000U), size);
@@ -1128,7 +1151,12 @@ static void BootMovieMonitor(const char *directory, const char *filename, std::u
         *entry++ = words[index];
     typedef void (*CacheConfigurator)(std::uint32_t);
     reinterpret_cast<CacheConfigurator>(reinterpret_cast<std::uintptr_t>(&ConfigureCpuCache) | 0xa0000000U)(0);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    *reinterpret_cast<volatile std::uint32_t *>(reinterpret_cast<std::uintptr_t>(&g_movieBootStatus) | 0xa0000000U) =
+        (movie & 15) | videoMode << 6 | soundMode << 4 | 0x12345600U;
+#else
     *reinterpret_cast<volatile std::uint32_t *>(reinterpret_cast<std::uintptr_t>(&g_movieBootStatus) | 0xa0000000U) = (soundMode << 4) | movie | 0x12345600U;
+#endif
     reinterpret_cast<void (*)()>(0x8c010000)();
 }
 

@@ -17,6 +17,9 @@
 #include "s2/motion_registry_dc.hpp"
 #include "s2/npc_data_dc.hpp"
 #include "s2/memo_flags_dc.hpp"
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/event_overlay.hpp"
+#endif
 #include "s2/model_clone_dc.hpp"
 #include "s2/character_draw_tasks_dc.hpp"
 #include "s2/player_ground_state_dc.hpp"
@@ -419,8 +422,13 @@ void RasterMemoLine(std::uint32_t line, std::string_view text) {
 void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+bool SelectMemoFlagText(char *text, std::int32_t line);
+void RasterizeMemoLine(std::uint16_t *destination, const char *text, std::int16_t width, const std::uint16_t *colours, std::int32_t halfwidth);
+#else
 bool SelectMemoFlagText(char *text, char *ruby, std::int32_t line);
 void RasterizeMemoLine(std::uint16_t *destination, const char *text, const char *ruby, std::int16_t width, const std::uint16_t *colours);
+#endif
 #define MEMO_AICA_COMMAND ExecuteAicaCommand
 #else
 #define MEMO_AICA_COMMAND shenExecuteAICACommand
@@ -537,7 +545,7 @@ std::int32_t SetupMemoCamera();
 void RestoreMemoCamera();
 bool OpenMemoResources();
 void RefreshMemoFlagPage();
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 std::int32_t GetMemoOpeningPage();
 #else
 std::int16_t GetMemoOpeningPage();
@@ -547,7 +555,9 @@ void BeginMemoPageTurn();
 bool StepMemoPageTurn();
 void UpdateMemoHelp();
 void ResetMemoRuntime();
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
 void ExpandMemoText(char *destination, const char *source);
+#endif
 const char *GetMemoText(const std::byte *table, std::int32_t index);
 void FormatMemoTransferredMoney(char *destination, std::int32_t hongKong);
 std::uint8_t PrepareMemoTextLine(char *destination, const char *source, std::uint16_t *colours, std::int32_t *selection);
@@ -680,7 +690,11 @@ void MM_MemoCtrl(std::uint8_t nextFunctionIndex) {
 // @verified - d
 bool RefreshPadTask(std::int32_t mode, std::int32_t enabled) {
     bool opened = false;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!enabled || !g_memoData || !g_memoMasterTable)
+#else
     if (!enabled || !g_memoRubyTable || !g_memoData || !g_memoMasterTable)
+#endif
         return false;
     const std::int32_t selectable = IsItemSelectable();
     if (selectable)
@@ -694,7 +708,7 @@ bool RefreshPadTask(std::int32_t mode, std::int32_t enabled) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         memoState.draw = selectable;
 #endif
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
         if (mode == 2)
             g_memoPageState->requestFlags |= 2;
 #endif
@@ -899,7 +913,7 @@ void UpdateMemoHelp() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 namespace {
 
 struct MemoCategory {
@@ -962,7 +976,7 @@ void MEMO_Callback(void *) {
             SetSoundPaused(1);
             memoAudio = shenPlayAudioWithFlags(memoAudioName, 1);
             SetConversationVolume(memoAudio, -75);
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
             SetMemoOpeningPage(GetMemoOpeningPage());
             g_memoPageState->requestFlags &= 0xfffc;
             UpdateMemoCategories();
@@ -1047,7 +1061,7 @@ void MEMO_Callback(void *) {
                     state->repeat = 1;
             }
         } else if (pressed & 0x1000U) {
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
             SetMemoOpeningPage(g_memoPageState->latestPage);
         } else if (pressed & 0x2000U) {
             g_memoPageState->category = PreviousMemoCategory(static_cast<std::int16_t>(memoNextPage - 1));
@@ -1195,7 +1209,7 @@ void MEMO_Callback(void *) {
         state->draw = 0;
 #endif
         MEMO_RefreshControllerInput();
-#if !(SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US)
+#if !(SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU)
         g_memoPreviousFlag = g_memoFlag;
 #endif
         break;
@@ -1590,7 +1604,7 @@ std::uint16_t GetMemoPageState(std::int32_t selector) noexcept {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 std::int16_t GetMemoPageState(std::uint32_t selector) {
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
     switch (selector) {
     case 0:
         return g_memoPageState->selectedPage;
@@ -2388,7 +2402,7 @@ void FinishMemoTexturePage(std::int32_t previous) {
 namespace {
 
 // @verified - d
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 std::int32_t GetMemoOpeningPage() {
     if ((g_memoPageState->requestFlags & 3) == 1)
         return g_memoPageState->selectedPage;
@@ -2409,7 +2423,65 @@ std::int16_t GetMemoOpeningPage() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
+    char output[32], text[32];
+    std::uint16_t colours[19];
+    const std::int16_t *flags = 0;
+    MemoTexture *pageTextures[2] = {textures[0], textures[1]};
+    std::int32_t selection[2];
+    if (page < static_cast<std::int32_t>(g_memoRecordCount))
+        flags = memoLineFlags[page];
+    if (!flags)
+        return;
+    std::int32_t textIndex = page * 10;
+    std::int32_t money = 0;
+    if (page == 4)
+        money = GetInternalFlag(138) != 0;
+    for (std::int32_t line = 0; line < 10; ++line, ++textIndex) {
+        const char *source = 0;
+        if (flags[line] < 0) {
+            strcpy(text, " ");
+            SelectMemoFlagText(text, flags[line]);
+        } else {
+            if (!flags[line] || GetInternalFlag(flags[line]))
+                source = GetMemoText(g_memoData + 8, textIndex);
+            if (money && (line == 5 || line == 7)) {
+                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                FormatMemoTransferredMoney(text, line != 5);
+            } else {
+                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                if (source)
+                    strcpy(text, source);
+                else
+                    strcpy(text, " ");
+            }
+        }
+        PrepareMemoTextLine(output, text, colours, selection);
+        static const std::uint16_t offsets[5] = {0xce10, 0x9e10, 0x6e10, 0x3e10, 0x0e10};
+        std::byte *pixels = reinterpret_cast<std::byte *>(pageTextures[line / 5]->pixels);
+        std::uint16_t *const destination = reinterpret_cast<std::uint16_t *>(pixels + offsets[line % 5]);
+        if (output[0] == '\\' && output[1] == 'e')
+            RasterizeMemoLine(destination, output + 2, 256, colours, 0);
+        else
+            RasterizeMemoLine(destination, output, 256, colours, 1);
+    }
+}
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
 void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     char output[32], text[32], ruby[64];
     std::uint16_t colours[9];
@@ -3151,6 +3223,30 @@ void ReleaseMemoResources() {
 
 namespace {
 
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::uint8_t PrepareMemoTextLine(char *destination, const char *source, std::uint16_t *colours, std::int32_t *selection) {
+    char text[32];
+    std::int32_t index;
+    std::int32_t result = 0;
+    static const char format[] = "%s";
+    static std::uint16_t palette[2] = {0xb110, 0xbf00};
+    sprintf(text, format, source);
+    for (index = 0; index < 19; ++index)
+        colours[index] = 0xb110;
+    selection[0] = selection[1] = -1;
+    if (text[0] == '@') {
+        for (index = 0; index < 19; ++index)
+            colours[index] = palette[1];
+        for (index = 6; index < 32; ++index) {
+            text[index - 6] = text[index];
+            if (!text[index])
+                break;
+        }
+    }
+    strcpy(destination, text);
+    return result;
+}
+#else
 // @verified - d
 std::uint8_t PrepareMemoTextLine(char *destination, const char *source, std::uint16_t *colours, std::int32_t *selection) {
     char text[32];
@@ -3203,6 +3299,7 @@ std::uint8_t PrepareMemoTextLine(char *destination, const char *source, std::uin
     strcpy(destination, text);
     return result;
 }
+#endif
 
 } // namespace
 
@@ -3293,6 +3390,7 @@ void RasterizeMemoLine(std::uint16_t *destination, const char *text, const char 
 
 namespace {
 
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
 // @verified - d
 void ExpandMemoText(char *destination, const char *source) {
     char *cursor = destination;
@@ -3316,6 +3414,7 @@ void ExpandMemoText(char *destination, const char *source) {
     }
     *cursor = 0;
 }
+#endif
 
 } // namespace
 
@@ -3453,6 +3552,57 @@ std::string FormatMemoTransferredMoney(bool hongKong) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void MemoUnusedNullsub() {
+}
+
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+
+std::int16_t memoLineFlags[135][10];
+std::uint32_t g_memoBranchCode[0x226];
+
+namespace {
+
+std::byte *memoBranchTable;
+std::int32_t memoBranchStride;
+
+} // namespace
+
+void LoadMemoLineFlags() {
+    static const char filename[] = "memoFlg.bin";
+    void *const data = shenLoadFile(GetLocalizedSpriteDirectory(), &filename[0], MEMO_FLAG_STORAGE);
+    memcpy(memoLineFlags, data, sizeof(memoLineFlags));
+    HLib::FreeTaskData(data);
+}
+
+void GetMemoBranchLine(std::int32_t index, MemoBranchLine *line) {
+    const MemoBranchLine *const record = reinterpret_cast<const MemoBranchLine *>(memoBranchTable + memoBranchStride * index);
+    line->flags[0] = record->flags[0];
+    line->flags[1] = record->flags[1];
+    const char *text = record->text[0];
+    if (text)
+        text = reinterpret_cast<const char *>(g_memoBranchCode) + reinterpret_cast<std::uintptr_t>(record->text[0]);
+    line->text[0] = text;
+    text = record->text[1];
+    if (text)
+        text = reinterpret_cast<const char *>(g_memoBranchCode) + reinterpret_cast<std::uintptr_t>(record->text[1]);
+    line->text[1] = text;
+}
+
+void InitializeMemoBranchTable() {
+    std::int32_t (*const entry)() = reinterpret_cast<std::int32_t (*)()>(reinterpret_cast<std::uintptr_t>(g_memoBranchCode));
+    std::uint32_t status;
+    asm volatile("stc sr,%0" : "=r"(status));
+    status = (status & ~0xf0U) | 0xe0U;
+    asm volatile("ldc %0,sr" : : "r"(status));
+    FlushEventOperandCache();
+    SetEventCacheControl(0x105);
+    std::uint32_t restore;
+    asm volatile("stc sr,%0" : "=r"(restore));
+    restore &= ~0xf0U;
+    asm volatile("ldc %0,sr" : : "r"(restore));
+    memoBranchTable = reinterpret_cast<std::byte *>(g_memoBranchCode) + entry();
+    memoBranchStride = 16;
 }
 
 #endif
