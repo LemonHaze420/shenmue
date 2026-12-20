@@ -17,6 +17,8 @@
 #include "platform/dc/sdk.hpp"
 #include "platform/dc/am2_vector.hpp"
 #include "s2/modifier_vertices_dc.hpp"
+#include "s2/scene_state_dc.hpp"
+#include "s2/area_names.hpp"
 #include <cstring>
 #include <cmath>
 #else
@@ -220,8 +222,13 @@ static void vfSetupHitReactionAnim(FightActorRuntimePrefix *source, FightActorRu
         return;
     if (!(source->stateFlags & 12U))
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::uint16_t *response = 0;
     const std::uint8_t category = vfSelectHitReactionSequence(source);
+#else
+    const std::uint8_t category = vfSelectHitReactionSequence(source);
+    const std::uint16_t *response = 0;
+#endif
     const std::uint16_t *record;
     for (record = reinterpret_cast<const std::uint16_t *>(g_fallbackMotionSection3); record[0]; record += 7) {
         if (animation == record[0] || animation == record[1]) {
@@ -234,11 +241,16 @@ static void vfSetupHitReactionAnim(FightActorRuntimePrefix *source, FightActorRu
     if ((FightCollisionValue<std::uint32_t>(source, 0x2ec) & 0x4000008U) || (category & 0x33U))
         ++response;
     if (!(FightCollisionValue<float>(target, 0x438) > static_cast<float>(FightCollisionValue<std::uint16_t>(target, 0x290)))) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        ++response;
+#endif
         target->stateFlags |= 0x800U;
         std::uint8_t mode = 0;
         std::uint8_t particle = 0;
         const std::uint8_t guard = FightCollisionValue<std::uint8_t>(source, 0x2a9);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         ++response;
+#endif
         if ((category & 16U) && (guard == 2 || guard == 5 || guard == 6)) {
             particle = 9;
             mode = 7;
@@ -253,8 +265,15 @@ static void vfSetupHitReactionAnim(FightActorRuntimePrefix *source, FightActorRu
             mode = 5;
         }
         if (mode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             figpAssignModeForCharacter(target->character, mode);
             figpAssignMotScaleAndDirFor(target->character, 20, 1);
+#else
+            if (!figpGetFlagMask(target->character, 0)) {
+                figpAssignModeForCharacter(target->character, mode);
+                figpAssignMotScaleAndDirFor(target->character, 20, 1);
+            }
+#endif
         }
         if (particle)
             EmitFightSmoke(particle, target);
@@ -1470,6 +1489,10 @@ void vfclEnforceRingBoundary(VFCL_t *collision) {
     std::uint8_t point, spawn;
     float boundaryX, boundaryZ, radius, x, z, square, extent, largest, distance;
     Vector3 push, step;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    int found = 0;
+    std::uint32_t timeout;
+#endif
     if (collision->runtimeFlags & 2U)
         return;
     game = collision->game;
@@ -1480,8 +1503,10 @@ void vfclEnforceRingBoundary(VFCL_t *collision) {
             continue;
         actor = game->actors[index];
         actor->stateFlags &= ~1U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if ((actor->retained350 & 1U) && !(g_pFightStage->battleFlags & 2U))
             continue;
+#endif
         spawn = actor->nearestSpawnPoint;
         boundaryX = game->spawnPoints[spawn].x;
         boundaryZ = game->spawnPoints[spawn].z;
@@ -1509,6 +1534,7 @@ void vfclEnforceRingBoundary(VFCL_t *collision) {
             actor->stateFlags &= ~0x400U;
             continue;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (actor->stateFlags & 0x4000U)
             actor->stateFlags |= 0x400U;
         else if (actor->game->type == 8 && !(g_pFightStage->battleFlags & 0x402U) && game->elapsedTicks > 450U &&
@@ -1516,6 +1542,27 @@ void vfclEnforceRingBoundary(VFCL_t *collision) {
                 (actor->stateFlags & 0x600U)))
             actor->stateFlags |= 0x400U;
         else {
+#else
+        if (game->type == 8 && !(g_pFightStage->battleFlags & 0x402U)) {
+            for (point = 0; point < 6; ++point) {
+                if (game->characters[point] && (game->actors[point]->stateFlags & 0x400U)) {
+                    found = 1;
+                    break;
+                }
+            }
+            if ((actor->stateFlags & 0x4000U) || (actor->retained350 & 1U) || found) {
+                actor->stateFlags |= 0x400U;
+                continue;
+            }
+            timeout = g_currentMap == AREA_QSFD ? 450U : 900U;
+            if (game->elapsedTicks > timeout &&
+                (((actor->hitStateFlags & 0x10U) && (actor->hitStateFlags & 0x24000U)) || (actor->activeMotionFlags & 0x80U) || (actor->stateFlags & 0x200U))) {
+                actor->stateFlags |= 0x400U;
+                continue;
+            }
+        }
+        {
+#endif
             shape = *reinterpret_cast<const VFCollisionShape *const *>(reinterpret_cast<const std::byte *>(actor) + 0x9ac) + selected;
             distance -= radius - shape->radius - 0.01f;
             if (distance < 0.00000011920929f)

@@ -3185,9 +3185,9 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
                 return;
             if (actor->groundContactFlags & 1U)
                 return;
-            kind = 1;
             if (static_cast<std::uint16_t>((actor->currentAnimation & 0xfffU) - 58) < 2)
                 return;
+            kind = 1;
         }
     }
     if (hit & 0x800000U)
@@ -3197,10 +3197,17 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
     else if (hit & 0x10000000U)
         if (hit & 0x100U)
             kind = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         else if (actor->contactDistances[MOTION_VALUE(std::int8_t, actor, 1)] < 0.4f)
             kind = 2;
         else
             kind = 3;
+#else
+        else if (actor->contactDistances[MOTION_VALUE(std::int8_t, actor, 1)] < 2.0f)
+            kind = 8;
+        else
+            kind = 3;
+#endif
     else if (active & 0x2084000U)
         kind = 2;
     else if (hit & 0x2000U)
@@ -3232,8 +3239,11 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
         else if ((otherHit & 0x4010U) == 0x4010U && !(hit & 0x200U))
             kind = 2;
         else {
-            if (hit & 2U)
+            if (hit & 2U) {
+                if ((hit & 0x100U) && !MOTION_VALUE(std::int16_t, other, 0x3c4) && (otherHit & 0x24004U))
+                    kind = 6;
                 return;
+            }
             if (hit & 0x8000U)
                 kind = 0;
             else if (hit & 0x40000000U)
@@ -3242,7 +3252,12 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
                 return;
         }
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     static std::int16_t windows[8][2] = {{16380, 546}, {27300, 4550}, {24570, 1820}, {18200, 16380}, {24570, 182}, {32760, 182}, {16380, 910}, {25480, 3640}};
+#else
+    static std::int16_t windows[9][2] = {{32760, 5460}, {27300, 4550}, {24570, 1820}, {18200, 16380}, {24570, 182}, {32760, 182}, {16380, 910}, {25480, 3640},
+                                         {16380, 16380}};
+#endif
     switch (kind) {
     case 0:
         if (!(otherHit & 0x8000U))
@@ -3250,12 +3265,6 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
         angle = contact - static_cast<std::int16_t>(actor->temporaryFacingAngle);
         limit = windows[0][0];
         step = windows[0][1];
-        preserve = true;
-        break;
-    case 1:
-        angle = contact - static_cast<std::int16_t>(actor->temporaryFacingAngle);
-        limit = windows[1][0];
-        step = windows[1][1];
         preserve = true;
         break;
     case 2:
@@ -3268,6 +3277,12 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
             step = windows[2][1];
         }
         preserve = false;
+        break;
+    case 1:
+        angle = contact - static_cast<std::int16_t>(actor->temporaryFacingAngle);
+        limit = windows[1][0];
+        step = windows[1][1];
+        preserve = true;
         break;
     case 3:
         angle = contact - static_cast<std::int16_t>(actor->temporaryFacingAngle);
@@ -3285,7 +3300,7 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
         angle = contact - static_cast<std::int16_t>(actor->facingAngle);
         limit = windows[5][0];
         const std::uint16_t frame = MOTION_VALUE(std::uint16_t, actor, 0x290);
-        std::int16_t remaining = static_cast<std::int16_t>((frame >> 1) + (frame >> 2));
+        std::int16_t remaining = static_cast<std::int16_t>((frame >> 2) + (frame >> 1));
         remaining -= static_cast<std::int32_t>(actor->animationTime - MOTION_VALUE(float, actor, 0x26c));
         if (remaining <= 0)
             remaining = 1;
@@ -3299,17 +3314,25 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
         step = windows[5][1];
         preserve = false;
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 8:
+        angle = contact - static_cast<std::int16_t>(actor->temporaryFacingAngle);
+        limit = windows[8][0];
+        step = windows[8][1];
+        preserve = false;
+        break;
+#endif
     default:
         break;
     }
-    if (angle < -static_cast<std::int32_t>(limit) || limit < angle) {
+    if (angle < -static_cast<std::int32_t>(limit) || angle > limit) {
         if (preserve)
             return;
-        angle = static_cast<std::int16_t>(angle + 0x8000U);
+        angle -= 0x8000;
     }
     if (-static_cast<std::int32_t>(step) > angle)
         angle = -step;
-    else if (step < angle)
+    else if (angle > step)
         angle = step;
     float degrees = MOTION_VALUE(float, actor, 0x26c) * (static_cast<float>(angle) / 182.04445f);
     if (!(degrees < 179.0f))
@@ -3317,7 +3340,7 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
     if (!(degrees > -179.0f))
         degrees = -179.0f;
     const std::int16_t rotation = static_cast<std::int16_t>(static_cast<std::int32_t>((degrees * 8192.0f) / 45.0f));
-    if (!(actor->moveFlags & 4U) || !(MOTION_VALUE(std::uint8_t, actor, 0x2c0) & 1U)) {
+    if (!(actor->moveFlags & 4U) || (MOTION_VALUE(std::uint8_t, actor, 0x2c0) & 1U) == 0) {
         delta.x = actor->position.x - actor->contactPosition.x;
         delta.z = actor->position.z - actor->contactPosition.z;
         vfRotateFightVector(-rotation, &delta, &rotated);

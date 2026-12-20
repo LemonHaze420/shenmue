@@ -896,6 +896,7 @@ data	.rodata._Q27shenmue2s2.kDefaultSoundBankFadeOut	src/s2/sound_program.cpp
 data	.rodata._Q27shenmue2s2.kEmptyAicaBank	src/s2/sound_program.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.footstepMaterialKeys	src/s2/footstep.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.footstepMaterialRows	src/s2/footstep.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.footstepSurfaceRows	src/s2/footstep.cpp
 data	.rodata._Q27shenmue2s2.soundEnvironmentKeys	src/s2/sound_program.cpp
 data	.rodata._Q27shenmue2s2.ctrlSpeakLabels	src/s2/ui_legacy_icons.cpp
 data	.rodata._Q27shenmue2s2.ctrlSpeakLabelOffsetX	src/s2/ui_legacy_icons.cpp
