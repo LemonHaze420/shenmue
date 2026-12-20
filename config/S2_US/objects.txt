@@ -527,7 +527,7 @@ lib/libshinobi.a/rfiber_.obj.elf
 src/platform/dc/sybtfl.S
 lib/libshinobi.a/syIntChkDump_.obj.elf
 lib/libshinobi.a/syIntChkScif_.obj.elf
-lib/libshinobi.a/syMmu_.obj.elf
+src/platform/dc/symmu.c
 lib/libshinobi.a/vmsio_.obj.elf
 lib/libshinobi.a/fmcrc_.obj.elf
 lib/libsg_sd.a/sd_memblk_create_.obj.elf
