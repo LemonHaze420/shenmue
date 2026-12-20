@@ -2923,6 +2923,7 @@ std::int32_t TitleSaveLoadAction(std::uint32_t flags) {
     return action;
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t TitleSaveWriteAction(std::uint32_t flags) {
     std::int32_t action;
     if ((flags & 1U) == 0)
@@ -2946,6 +2947,29 @@ std::int32_t TitleSaveOverwriteAction(std::uint32_t flags) {
     }
     return 28;
 }
+#else
+std::int32_t TitleSaveWriteAction(std::uint32_t flags) {
+    if ((flags & 1U) == 0)
+        return 16;
+    if (flags & 8U) {
+        titleActiveSaveSelection->result |= 5;
+        return 5;
+    }
+    return flags & 2U ? 17 : 18;
+}
+
+std::int32_t TitleSaveOverwriteAction(std::uint32_t flags) {
+    if ((flags & 1U) == 0)
+        return 26;
+    if (flags & 2U)
+        return 27;
+    if (flags & 0xe00U) {
+        titleActiveSaveSelection->result |= 4;
+        return 7;
+    }
+    return 31;
+}
+#endif
 
 #endif
 
@@ -2967,10 +2991,18 @@ BackupHotplugData *titleSaveBackupData = 0;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 BackupListenerNode *titleSaveBackupListener = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 TitleSaveStateRule titleSaveTransitionRules[20] = {{13, 13, -1, -1, 40}, {14, 14, 16, 16, 1}, {3, 4, 16, 16, 4}, {1, 3, 16, 16, 30}, {4, 4, 16, 16, 8},
     {20, 20, 22, 22, 5}, {15, 15, 22, 22, 11}, {15, 15, 22, 22, 7}, {21, 1, 22, 22, 9}, {15, 15, 22, 22, 10}, {1, 1, 22, 22, 8}, {15, 15, 23, 23, 8},
     {2, 5, 23, 23, 14}, {4, 4, 16, 16, 3}, {8, 8, 26, 26, 8}, {8, 8, 26, 26, 28}, {6, 6, 26, 26, 12}, {9, 7, 26, 26, 38}, {9, 7, 26, 26, 39},
     {26, 26, 26, 26, 32}};
+#else
+TitleSaveStateRule titleSaveTransitionRules[22] = {{12, 12, -1, -1, 40}, {13, 13, 15, 15, 1}, {3, 4, 15, 15, 4}, {1, 3, 15, 15, 30}, {4, 4, 15, 15, 8},
+    {19, 19, 21, 21, 5}, {14, 14, 21, 21, 11}, {14, 14, 21, 21, 7}, {20, 1, 21, 21, 9}, {14, 14, 21, 21, 10}, {1, 1, 21, 21, 8}, {14, 14, 22, 22, 8},
+    {23, 5, -1, -1, 14}, {4, 4, 15, -1, 3}, {8, 8, 25, 25, 8}, {8, 8, 25, 25, 28}, {8, 8, 25, 25, 12}, {28, 7, -1, -1, 38}, {7, 7, 25, 25, 39},
+    {8, 8, 25, -1, 32}, {8, 8, 25, 25, 12}, {32, 7, 25, 25, 33}};
+const std::int32_t titleSaveSlotStates[5] = {25, 8, 32, 28, 29};
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -3068,8 +3100,14 @@ void TitleSaveHotplugCallback(void *data) {
     titleSaveBackupData = static_cast<BackupHotplugData *>(data);
     const std::uint32_t flags = GetBackupInfo(GetTitleSaveBackupPort());
     InitializeTitleFileSelectState();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (titleSaveState > 11) {
         const TitleSaveStateRule &rule = titleSaveTransitionRules[titleSaveState - 12];
+#else
+    titleActiveSaveSelection->result &= 8;
+    if (titleSaveState > 10) {
+        const TitleSaveStateRule &rule = titleSaveTransitionRules[titleSaveState - 11];
+#endif
         if (flags & 1U) {
             if (rule.connectedState >= 0)
                 titleSaveState = rule.connectedState;
@@ -3079,7 +3117,76 @@ void TitleSaveHotplugCallback(void *data) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static std::int32_t SelectTitleSaveSlot(BackupSlotMetadata *metadata, const std::int32_t *states, std::int32_t overwrite) {
+    const std::uint32_t flags = GetBackupInfo(0);
+    const std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+    const std::int8_t previous = titleActiveSaveSelection->selectedSlot;
+    if ((flags & 1U) == 0)
+        return states[0];
+    if (buttons & 0x200U) {
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        return states[1];
+    }
+    if (buttons & 0x2000U) {
+        do {
+            if (++titleActiveSaveSelection->selectedSlot > 2)
+                titleActiveSaveSelection->selectedSlot = 0;
+        } while (!TitleFileSelectCanUseSave(metadata + titleActiveSaveSelection->selectedSlot));
+    } else if (buttons & 0x1000U) {
+        do {
+            if (--titleActiveSaveSelection->selectedSlot < 0)
+                titleActiveSaveSelection->selectedSlot = 2;
+        } while (!TitleFileSelectCanUseSave(metadata + titleActiveSaveSelection->selectedSlot));
+    }
+    if (buttons & 0x400U) {
+        if (overwrite && titleActiveSaveSelection->slots[titleActiveSaveSelection->selectedSlot].flags & 2U) {
+            TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+            return states[4];
+        }
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        return states[3];
+    }
+    if (previous != titleActiveSaveSelection->selectedSlot)
+        TITLE_SAVE_AICA_COMMAND(0x200ab, 0, 0);
+    return titleSaveState;
+}
+
+static std::int32_t SelectImportedTitleSaveSlot(BackupSlotMetadata *metadata) {
+    const std::uint32_t flags = GetBackupInfo(0);
+    std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+    if ((flags & 1U) == 0)
+        return 22;
+    if (titleActiveSaveSelection->availableCount < 1)
+        buttons &= 0xcfffU;
+    if (g_inputBuffer[0].pressedPriority & 0x200U) {
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        titleActiveSaveSelection->result = 8;
+        return 14;
+    }
+    const std::int8_t previous = titleActiveSaveSelection->selectedSlot;
+    if (buttons & 0x2000U) {
+        do {
+            if (++titleActiveSaveSelection->selectedSlot > 2)
+                titleActiveSaveSelection->selectedSlot = 0;
+        } while (!TitleFileSelectCanUseSave(metadata + titleActiveSaveSelection->selectedSlot));
+    } else if (buttons & 0x1000U) {
+        do {
+            if (--titleActiveSaveSelection->selectedSlot < 0)
+                titleActiveSaveSelection->selectedSlot = 2;
+        } while (!TitleFileSelectCanUseSave(metadata + titleActiveSaveSelection->selectedSlot));
+    }
+    if (buttons & 0x400U) {
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        return 23;
+    }
+    if (previous != titleActiveSaveSelection->selectedSlot)
+        TITLE_SAVE_AICA_COMMAND(0x200ab, 0, 0);
+    return titleSaveState;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static std::int32_t SelectTitleSaveSlot(BackupSlotMetadata *metadata) {
     const std::uint32_t flags = GetBackupInfo(0);
     const std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
@@ -3122,7 +3229,7 @@ static std::int32_t SelectTitleSaveSlot(BackupSlotMetadata *metadata) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static std::int32_t SelectImportedTitleSaveSlot(BackupSlotMetadata *metadata) {
     const std::uint32_t flags = GetBackupInfo(0);
     std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
@@ -3166,7 +3273,7 @@ static std::int32_t SelectImportedTitleSaveSlot(BackupSlotMetadata *metadata) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void StartSelectedTitleSave() {
     if (titleSaveBackupData) {
         const BackupSlotMetadata &save = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot];
@@ -3181,11 +3288,77 @@ void StartSelectedTitleSave() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static void ImportTitleSaveData(std::int32_t inherited, const void *bank, std::int32_t slot) {
     if (!inherited)
         InitializeDefaultSaveData();
     ImportTitleSaveSlot(bank, slot);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void ClearSavedAreaJumpLocationActive();
+void CaptureCurrentGameSave();
+void ResetTitleScenarioFlags();
+
+static void ChangeTitleSaveModule(void *) {
+    SystemModule module = SystemModule_Title;
+    switch (titleActiveSaveSelection->moduleMode) {
+    case 0:
+        g_actNumber = 4;
+        g_currentMap = TITLE_AREA_OMAK;
+        g_entryPoint = 0;
+        ClearSavedAreaJumpLocationActive();
+        module = SystemModule_Game;
+        break;
+    case 1:
+        SetSceneInfos(4, TITLE_AREA_OMAK, 0);
+        CaptureCurrentGameSave();
+        SetDiscChangeNumber(4);
+        module = SystemModule_Null24;
+        break;
+    case 2:
+        ApplyTitleMenuOptions(0);
+        ResetTitleScenarioFlags();
+        module = SystemModule_Game;
+        break;
+    case 3:
+        ApplyTitleMenuOptions(0);
+        ResetTitleScenarioFlags();
+        module = SystemModule_Null24;
+        break;
+    case 5:
+        SetSceneInfos(1, TITLE_AREA_0004, 0);
+        CaptureCurrentGameSave();
+        SetDiscChangeNumber(1);
+        module = SystemModule_Null24;
+        break;
+    case 4:
+        g_actNumber = 1;
+        g_currentMap = TITLE_AREA_0004;
+        g_entryPoint = 0;
+        ApplyTitleMenuOptions(1);
+        module = SystemModule_Game;
+        break;
+    }
+    LoadTitleSoundProgram_Wrapper(-1);
+    g_gamePauseState = 0;
+    TITLE_SAVE_AICA_COMMAND(0x1200a0, 5, 0);
+    ChangeSystemModule(module, 0);
+}
+
+static void BeginTitleSaveModule(TitleControlData *, std::int32_t mode) {
+    titleActiveSaveSelection->moduleMode = mode;
+    HLib::SetCurrentTaskTo(ChangeTitleSaveModule);
+    titleActiveSaveSelection->result = 0;
+    HLib::SetupTaskDelay(10);
+}
+
+static std::int32_t ImportTitleSaveData(std::int32_t inherited, const void *bank, std::int32_t slot) {
+    const std::int32_t result = InitializeNewGameFromSaveSlot();
+    if (result && inherited)
+        ImportTitleSaveSlot(bank, slot);
+    return result;
 }
 #endif
 
@@ -3215,6 +3388,28 @@ static std::int32_t ReadTitleInheritedSave(void *image) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static void SetTitleSaveDiscParameters(std::int32_t mode) {
+    if (!titleSaveBackupData)
+        return;
+    switch (mode) {
+    case 0:
+        titleSaveWarningParameters[5] = g_loadedActNumber;
+        titleSaveWarningParameters[6] = static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12);
+        break;
+    case 1:
+        titleSaveWarningParameters[5] = static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12);
+        titleSaveWarningParameters[6] = g_loadedActNumber;
+        break;
+    case 2:
+        titleSaveWarningParameters[5] = titleSaveWarningParameters[6] =
+            static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12);
+        break;
+    case 3:
+        titleSaveWarningParameters[5] = titleSaveWarningParameters[6] = g_loadedActNumber;
+        break;
+    }
+}
+
 static void ClearTitleSaveWarning() {
     SetTitleWarningLogo(0, 0);
     titleSaveWarningParameters[1] = 0;
@@ -3244,6 +3439,7 @@ static std::int32_t UpdateTitleSaveChoice(std::uint8_t *choice, std::uint16_t bu
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void ControlTitleFileSelect(void *data) {
     TitleControlData *const control = static_cast<TitleControlData *>(data);
@@ -3325,13 +3521,8 @@ void ControlTitleFileSelect(void *data) {
         SetTitleWarningLogo(rule->warning, 0);
         if (buttons & 0x600U) {
             titleSaveState = rule->nextState;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             titleSaveWarningParameters[1] = 0;
             SetTitleWarningLogo(0, 0);
-#else
-            TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
-            ClearTitleSaveWarning();
-#endif
         }
         break;
     case 14:
@@ -3340,23 +3531,15 @@ void ControlTitleFileSelect(void *data) {
     case 29:
         switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
         case 0:
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleWarningLogo(0, 0);
             titleSaveState = rule->nextState;
             titleSaveWarningParameters[1] = 0;
-#else
-            titleSaveState = rule->nextState;
-#endif
             TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
             break;
         case 1:
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleWarningLogo(0, 0);
             titleSaveState = rule->alternateState;
             titleSaveWarningParameters[1] = 0;
-#else
-            titleSaveState = rule->alternateState;
-#endif
             TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
             break;
         default:
@@ -3367,26 +3550,18 @@ void ControlTitleFileSelect(void *data) {
     case 15:
         switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
         case 0:
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleWarningLogo(0, 0);
             titleSaveState = rule->nextState;
             titleSaveWarningParameters[1] = 0;
-#else
-            titleSaveState = rule->nextState;
-#endif
             TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
             break;
         case 1:
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleWarningLogo(0, 0);
-#endif
             if ((buttons & 0x600U) == 0x200U)
                 titleSaveState = 4;
             else
                 titleSaveState = rule->alternateState;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             titleSaveWarningParameters[1] = 0;
-#endif
             break;
         default:
             SetTitleWarningLogo(rule->warning, titleSaveWarningParameters);
@@ -3395,6 +3570,239 @@ void ControlTitleFileSelect(void *data) {
         break;
     }
 }
+#else
+static std::int32_t LoadTitleOmakeSave(TitleControlData *control) {
+    if (!LoadGameFromSaveSlot(titleActiveSaveSelection->selectedSlot, 0))
+        return 30;
+    if (g_loadedActNumber == 4)
+        BeginTitleSaveModule(control, 0);
+    else
+        BeginTitleSaveModule(control, 1);
+    return 10;
+}
+
+static std::int32_t LoadTitleContinueSave(TitleControlData *control) {
+    if (LoadGameFromSaveSlot(titleActiveSaveSelection->selectedSlot, 1)) {
+        if (static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12) != g_loadedActNumber)
+            return 32;
+        const BackupSlotMetadata &save = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot];
+        titleActiveSaveSelection->result = 0;
+        g_actNumber = save.sceneNumber;
+        g_currentMap = save.mapName;
+        g_entryPoint = save.entryPoint;
+        BeginTitleSaveModule(control, 2);
+        return 10;
+    }
+    return 30;
+}
+
+static std::int32_t ControlTitleLoadConfirmation(TitleControlData *control, std::uint32_t flags, std::uint16_t buttons) {
+    LegacySpritePacket packet;
+    INIT_LEGACY_SPRITE_PACKET(packet);
+    packet.colour = 0x7f000000U;
+    AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, 0, 640, 480);
+    packet.quad.flags |= 0x400U;
+    DrawLegacyColourPacket(packet, -1.5899999f);
+    std::int32_t state;
+    switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+    case 0:
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        if (titleActiveSaveSelection->phase == 2)
+            state = LoadTitleOmakeSave(control);
+        else
+            state = LoadTitleContinueSave(control);
+        break;
+    case 1:
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        state = 7;
+        break;
+    default:
+        SetTitleWarningLogo(38, titleSaveWarningParameters);
+        state = flags & 1U ? titleSaveState : 25;
+        break;
+    }
+    return state;
+}
+
+static std::int32_t ControlTitleDiscChange(TitleControlData *control, std::uint32_t flags, std::uint16_t buttons) {
+    SetTitleSaveDiscParameters(2);
+    LegacySpritePacket packet;
+    INIT_LEGACY_SPRITE_PACKET(packet);
+    packet.colour = 0x7f000000U;
+    AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, 0, 640, 480);
+    packet.quad.flags |= 0x400U;
+    DrawLegacyColourPacket(packet, -1.5899999f);
+    switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+    case 0:
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        SetDiscChangeNumber(static_cast<std::int16_t>(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].retained12));
+        BeginTitleSaveModule(control, 3);
+        return 10;
+    case 1:
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        return 7;
+    default:
+        SetTitleWarningLogo(33, titleSaveWarningParameters);
+        return flags & 1U ? 32 : 25;
+    }
+}
+
+static std::int32_t ControlTitleImportConfirmation(TitleControlData *control, std::uint32_t flags, std::uint16_t buttons) {
+    LegacySpritePacket packet;
+    INIT_LEGACY_SPRITE_PACKET(packet);
+    packet.colour = 0x7f000000U;
+    AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, 0, 640, 480);
+    packet.quad.flags |= 0x400U;
+    DrawLegacyColourPacket(packet, -1.5899999f);
+    std::int32_t state;
+    switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+    case 0: {
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        std::byte *const image = control->inheritedSaveBank;
+        const std::int32_t result = ReadTitleInheritedSave(image);
+        if (!result) {
+            if (ImportTitleSaveData(1, image, titleActiveSaveSelection->selectedSlot)) {
+                titleActiveSaveSelection->result = result;
+                if (g_loadedActNumber == 1)
+                    BeginTitleSaveModule(control, 4);
+                else
+                    BeginTitleSaveModule(control, 5);
+                state = 10;
+            } else
+                state = 24;
+        } else
+            state = 24;
+        break;
+    }
+    case 1:
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        state = 5;
+        break;
+    default:
+        SetTitleWarningLogo(14, titleSaveWarningParameters);
+        state = flags & 1U ? 23 : 22;
+        break;
+    }
+    return state;
+}
+
+static std::int32_t StartTitleNewGame(TitleControlData *control) {
+    if (!ImportTitleSaveData(0, control->inheritedSaveBank, titleActiveSaveSelection->selectedSlot))
+        return 4;
+    if (g_loadedActNumber == 1)
+        BeginTitleSaveModule(control, 4);
+    else
+        BeginTitleSaveModule(control, 5);
+    titleActiveSaveSelection->result = 0;
+    return 10;
+}
+
+void ControlTitleFileSelect(void *data) {
+    TitleControlData *const control = static_cast<TitleControlData *>(data);
+    const TitleSaveStateRule *rule = 0;
+    const std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+    const std::uint32_t flags = GetBackupInfo(0);
+    if (titleSaveState > 10)
+        rule = &titleSaveTransitionRules[titleSaveState - 11];
+    switch (titleSaveState) {
+    case 0:
+        titleSaveState = TitleSaveLoadAction(flags);
+        break;
+    case 1:
+        titleSaveState = TitleSaveWriteAction(flags);
+        break;
+    case 6:
+        titleSaveState = TitleSaveOverwriteAction(flags);
+        break;
+    case 3:
+        titleSaveState = StartTitleNewGame(control);
+        break;
+    case 4:
+    case 8:
+        HPLG_UnregisterCallback(titleSaveBackupListener);
+        titleSaveBackupListener = 0;
+        ExecuteTitleMenuCallback(control, 0);
+        break;
+    case 5:
+        titleSaveState = SelectImportedTitleSaveSlot(titleSaveBackupData->imported);
+        break;
+    case 7:
+        if (titleActiveSaveSelection->phase == 2)
+            titleSaveState = SelectTitleSaveSlot(titleSaveBackupData->saves, titleSaveSlotStates, 0);
+        else
+            titleSaveState = SelectTitleSaveSlot(titleSaveBackupData->saves, titleSaveSlotStates, 1);
+        break;
+    case 28:
+        titleSaveState = ControlTitleLoadConfirmation(control, flags, buttons);
+        break;
+    case 32:
+        titleSaveState = ControlTitleDiscChange(control, flags, buttons);
+        break;
+    case 23:
+        titleSaveState = ControlTitleImportConfirmation(control, flags, buttons);
+        break;
+    case 11:
+    case 12:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 20:
+    case 21:
+    case 22:
+    case 24:
+    case 25:
+    case 26:
+    case 27:
+    case 29:
+    case 30:
+    case 31:
+        SetTitleWarningLogo(rule->warning, 0);
+        if (buttons & 0x600U) {
+            titleSaveState = rule->nextState;
+            TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+            ClearTitleSaveWarning();
+        }
+        break;
+    case 13:
+    case 19:
+        switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+        case 0:
+            titleSaveState = rule->nextState;
+            TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+            break;
+        case 1:
+            titleSaveState = rule->alternateState;
+            TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+            break;
+        default:
+            SetTitleWarningLogo(rule->warning, titleSaveWarningParameters);
+            break;
+        }
+        break;
+    case 14:
+        switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+        case 0:
+            titleSaveState = 1;
+            TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+            break;
+        case 1:
+            if ((buttons & 0x600U) == 0x200U) {
+                titleSaveState = 4;
+                TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+            } else {
+                TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+                titleSaveState = StartTitleNewGame(control);
+            }
+            break;
+        default:
+            SetTitleWarningLogo(rule->warning, titleSaveWarningParameters);
+            break;
+        }
+        break;
+    }
+}
+#endif
 #endif
 
 } // namespace s2

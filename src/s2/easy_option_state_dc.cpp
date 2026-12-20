@@ -72,8 +72,6 @@ struct EasyOptionPadControls {
 };
 static EasyOptionPadControls easyOptionPadControls = {};
 static std::int16_t easyOptionLabelTextures[18] = {}, easyOptionDescriptionTextures[2] = {}, easyOptionPulse = 0, easyOptionPulseStep = 0;
-static std::uint16_t easyOptionSavedHelpVisible = 0;
-static std::uint8_t easyOptionSavedHelpPresent = 0;
 static std::uint32_t easyOptionPreviousNpcState = 0;
 static ItemEffectPosition easyOptionPosition = {};
 static LegacyIconSprite easyOptionTextSprite = {}, easyOptionButtonSprite = {};
@@ -363,39 +361,41 @@ static void UpdateEasyOptionSelectionInput() {
     }
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static void EasyOptionTaskCallback(void *) {
+    EasyOptionState *state = &g_easyOptionState;
     if (g_loadingFlag & 2U) {
-        if (g_easyOptionState.showsOptions)
+        if (state->showsOptions)
             DrawEasyOptionMenu();
         return;
     }
-    switch (g_easyOptionState.active) {
+    switch (state->active) {
     case 0:
         break;
     case 1:
         if (easyOptionPadControls.current && !IsPadControlEntryBound(easyOptionPadControls.current))
             easyOptionPadControls.previous = BindPadControlEntry(easyOptionPadControls.current);
-        g_easyOptionState.active = 2;
-        g_easyOptionState.showsOptions = 1;
+        state->active = 2;
+        state->showsOptions = 1;
         easyOptionPosition.x = -640.0f;
         easyOptionPosition.y = 65.0f;
         ReadEasyOptionConfiguration();
-        g_easyOptionState.previousValue = easyOptionDraft[g_easyOptionState.selectedRow];
+        state->previousValue = easyOptionDraft[state->selectedRow];
         easyOptionPreviousNpcState = GetNpcNewLoadState();
         EV_NPC_NewLoadSw(0);
         EV_ResetFreeTalkFlags();
         RefreshEasyOptionDialogueCaption();
         ReloadEasyOptionTextures();
-        if (!g_easyOptionState.mode) {
-            easyOptionSavedHelpVisible = static_cast<std::uint16_t>(GetUiFlag(0));
-            easyOptionSavedHelpPresent = static_cast<std::uint8_t>(GetUiFlag(1));
+        if (!state->mode) {
+            state->savedHelpVisible = static_cast<std::uint16_t>(GetUiFlag(0));
+            state->savedHelpPresent = static_cast<std::uint8_t>(GetUiFlag(1));
             CheckHelpIcon(0x21, 0, CheckHelpIconOp_Set);
             shenSetClockAndCompassRenderTo(1);
         }
         break;
     case 2:
         if (AdvanceIconPosition(&easyOptionPosition, 125.0f))
-            g_easyOptionState.active = 3;
+            state->active = 3;
         break;
     case 3:
         UpdateEasyOptionSelectionInput();
@@ -403,15 +403,15 @@ static void EasyOptionTaskCallback(void *) {
         break;
     case 4:
         if (RetreatIconPosition(&easyOptionPosition, -640.0f)) {
-            g_easyOptionState.active = 0;
+            state->active = 0;
             if (easyOptionPadControls.previous && IsPadControlEntryBound(easyOptionPadControls.current))
                 BindPadControlEntry(easyOptionPadControls.previous);
-            g_easyOptionState.showsOptions = 0;
+            state->showsOptions = 0;
             ReleaseEasyOptionTextures();
-            if (g_easyOptionState.mode)
+            if (state->mode)
                 SetSleepActionIcon(0);
             else {
-                CheckHelpIcon(easyOptionSavedHelpVisible, 0, CheckHelpIconOp_Set);
+                CheckHelpIcon(state->savedHelpVisible, 0, CheckHelpIconOp_Set);
                 shenSetClockAndCompassRenderTo(0);
             }
             icsToggleIconState(7, 0);
@@ -419,20 +419,109 @@ static void EasyOptionTaskCallback(void *) {
         }
         break;
     }
-    if (g_easyOptionState.showsOptions)
+    if (state->showsOptions)
+        DrawEasyOptionMenu();
+}
+#else
+std::int32_t IsMagicRoomLoadingModels();
+std::int32_t IsAirTextureLoading();
+struct ConversationBuffer;
+void StopConversationBuffers(ConversationBuffer *buffer);
+static std::int32_t IsEasyOptionLoadBusy();
+
+static void EasyOptionTaskCallback(void *) {
+    EasyOptionState *state = &g_easyOptionState;
+    if (g_loadingFlag & 2U) {
+        if (state->showsOptions)
+            DrawEasyOptionMenu();
+        return;
+    }
+    switch (state->active) {
+    case 0:
+        break;
+    case 6:
+        state->active = 7;
+        break;
+    case 7:
+        state->active = 1;
+        break;
+    case 1:
+        if (IsEasyOptionLoadBusy())
+            break;
+        if (easyOptionPadControls.current && !IsPadControlEntryBound(easyOptionPadControls.current))
+            easyOptionPadControls.previous = BindPadControlEntry(easyOptionPadControls.current);
+        state->active = 2;
+        state->showsOptions = 1;
+        easyOptionPosition.x = -640.0f;
+        easyOptionPosition.y = 65.0f;
+        StopConversationBuffers(0);
+        ReadEasyOptionConfiguration();
+        state->previousValue = easyOptionDraft[state->selectedRow];
+        RefreshEasyOptionDialogueCaption();
+        ReloadEasyOptionTextures();
+        if (!state->mode) {
+            state->savedHelpVisible = static_cast<std::uint16_t>(GetUiFlag(0));
+            state->savedHelpPresent = static_cast<std::uint8_t>(GetUiFlag(1));
+            CheckHelpIcon(0x21, 0, CheckHelpIconOp_Set);
+            shenSetClockAndCompassRenderTo(1);
+        }
+        break;
+    case 2:
+        if (AdvanceIconPosition(&easyOptionPosition, 125.0f))
+            state->active = 3;
+        break;
+    case 3:
+        UpdateEasyOptionSelectionInput();
+        RequestHelpIconSelection(0x400);
+        break;
+    case 4:
+        if (!IsEasyOptionLoadBusy()) {
+            ApplyEasyOptionConfiguration();
+            state->active = 5;
+        }
+        break;
+    case 5:
+        if (RetreatIconPosition(&easyOptionPosition, -640.0f)) {
+            state->active = 0;
+            if (easyOptionPadControls.previous && IsPadControlEntryBound(easyOptionPadControls.current))
+                BindPadControlEntry(easyOptionPadControls.previous);
+            state->showsOptions = 0;
+            ReleaseEasyOptionTextures();
+            if (state->mode)
+                SetSleepActionIcon(0);
+            else {
+                CheckHelpIcon(state->savedHelpVisible, 0, CheckHelpIconOp_Set);
+                shenSetClockAndCompassRenderTo(0);
+            }
+            icsToggleIconState(7, 0);
+            EV_NPC_NewLoadSw(g_easyOptionPreviousNpcState);
+        }
+        break;
+    }
+    if (state->showsOptions)
         DrawEasyOptionMenu();
 }
 
+static std::int32_t IsEasyOptionLoadBusy() {
+    if (IsMagicRoomLoadingModels())
+        return 1;
+    if (IsAirTextureLoading())
+        return 1;
+    return 0;
+}
+#endif
+
 static void InitEasyOptionTaskCallback(void *) {
+    EasyOptionState *state = &g_easyOptionState;
     easyOptionPadControls.previous = 0;
     easyOptionPadControls.current = 0;
     easyOptionPadControls.current = AllocatePadControlEntry();
     easyOptionPulse = 32;
     easyOptionPulseStep = 2;
-    g_easyOptionState.selectedRow = 0;
-    g_easyOptionState.mode = 0;
-    g_easyOptionState.active = 0;
-    g_easyOptionState.showsOptions = 0;
+    state->selectedRow = 0;
+    state->mode = 0;
+    state->active = 0;
+    state->showsOptions = 0;
     for (std::int32_t index = 0; index < 18; ++index)
         easyOptionLabelTextures[index] = -1;
     easyOptionDescriptionTextures[0] = -1;

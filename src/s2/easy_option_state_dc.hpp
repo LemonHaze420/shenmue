@@ -12,9 +12,13 @@ namespace shenmue { namespace s2 {
 
 struct EasyOptionState {
     std::int8_t selectedRow;
-    std::uint8_t previousValue, mode, reserved03, active, showsOptions;
+    std::uint8_t previousValue, mode, reserved03;
+    std::int8_t active;
+    std::uint8_t showsOptions;
+    std::uint16_t savedHelpVisible;
+    std::uint8_t savedHelpPresent;
 };
-typedef char EasyOptionStateSizeCheck[sizeof(EasyOptionState) == 6 ? 1 : -1];
+typedef char EasyOptionStateSizeCheck[sizeof(EasyOptionState) == 10 ? 1 : -1];
 typedef char EasyOptionModeOffsetCheck[offsetof(EasyOptionState, mode) == 2 ? 1 : -1];
 typedef char EasyOptionActiveOffsetCheck[offsetof(EasyOptionState, active) == 4 ? 1 : -1];
 extern EasyOptionState g_easyOptionState;

@@ -28,6 +28,7 @@ struct TitleSaveSelectionPrefix {
     void *areaTask;
     void *localAreaTask;
     std::int32_t imageSprite, areaSprite, localAreaSprite, field38, field3c;
+    std::int32_t retained40, moduleMode;
 #endif
 };
 struct TitleSaveStateRule {
@@ -35,12 +36,16 @@ struct TitleSaveStateRule {
     std::int16_t warning;
 };
 typedef char TitleSaveStateRuleSizeCheck[sizeof(TitleSaveStateRule) == 6 ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern TitleSaveStateRule titleSaveTransitionRules[20];
+#else
+extern TitleSaveStateRule titleSaveTransitionRules[22];
+#endif
 typedef char TitleSaveSelectionSlotSizeCheck[sizeof(TitleSaveSelectionSlot) == 8 ? 1 : -1];
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char TitleSaveSelectionPrefixSizeCheck[sizeof(TitleSaveSelectionPrefix) == 0x20 ? 1 : -1];
 #else
-typedef char TitleSaveSelectionPrefixSizeCheck[sizeof(TitleSaveSelectionPrefix) == 0x40 ? 1 : -1];
+typedef char TitleSaveSelectionPrefixSizeCheck[sizeof(TitleSaveSelectionPrefix) == 0x48 ? 1 : -1];
 #endif
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char TitleSaveSelectedSlotCheck[offsetof(TitleSaveSelectionPrefix, selectedSlot) == 4 ? 1 : -1];

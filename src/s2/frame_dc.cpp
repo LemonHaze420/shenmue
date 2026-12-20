@@ -1672,6 +1672,10 @@ std::int32_t GetMagicRoomState3() {
     return roomState == 3;
 }
 
+std::int32_t IsMagicRoomLoadingModels() {
+    return g_magicRoomArchive && roomState == 2;
+}
+
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

@@ -1017,6 +1017,7 @@ data	.rodata._Q27shenmue2s2.titleWarningDecorationRectangles	src/s2/title_contro
 data	.rodata._Q27shenmue2s2.titleWarningLogoY	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleWarningSelections	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleSaveSpriteSheets	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleSaveSlotStates	src/s2/legacy_sprite.cpp
 data	.rodata._Q27shenmue2s2.titleCommonTempRectangles	src/s2/title_control_dc.cpp
 data	.rodata.entries	src/s2/fight_collision.cpp
 data	.rodata.weights	src/s2/fight_collision.cpp
