@@ -89,6 +89,7 @@ __asm__("\t.align 2\n"
         "\tnop\n"
         "\t.align 2\n"
         "1:\t.long 0xefffffff\n"
+        "\t.size _syIntEnableBlock,.-_syIntEnableBlock\n"
         "\t.global _syIntEnableInt\n"
         "\t.type _syIntEnableInt,@function\n"
         "_syIntEnableInt:\n"
@@ -104,6 +105,7 @@ __asm__("\t.align 2\n"
         "\trts\n"
         "\tnop\n"
         "\t.align 2\n"
-        "2:\t.long 0xefffff0f\n");
+        "2:\t.long 0xefffff0f\n"
+        "\t.size _syIntEnableInt,.-_syIntEnableInt\n");
 
 #endif
