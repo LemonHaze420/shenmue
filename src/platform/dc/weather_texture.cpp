@@ -47,6 +47,35 @@ void LoadWeatherTextureSurface(NJS_TEXSURFACE *surface, const void *pixels) {
 
 // @verified - d
 void InitializeWeatherTextureSurfaces() {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    g_weatherTextureSurfaces.surfaces[0].Type = 0;
+    g_weatherTextureSurfaces.surfaces[0].BitDepth = 0;
+    g_weatherTextureSurfaces.surfaces[0].PixelFormat = 0;
+    g_weatherTextureSurfaces.surfaces[0].nWidth = 0;
+    g_weatherTextureSurfaces.surfaces[0].nHeight = 0;
+    g_weatherTextureSurfaces.surfaces[0].TextureSize = 0;
+    g_weatherTextureSurfaces.surfaces[0].fSurfaceFlags = 0;
+    g_weatherTextureSurfaces.surfaces[0].pSurface = 0;
+    g_weatherTextureSurfaces.surfaces[0].pVirtual = 0;
+    g_weatherTextureSurfaces.surfaces[0].pPhysical = 0;
+    NJS_TEXSURFACE *const surface = &g_weatherTextureSurfaces.surfaces[1];
+    surface->Type = 0;
+    surface->BitDepth = 0;
+    surface->PixelFormat = 0;
+    surface->nWidth = 0;
+    surface->nHeight = 0;
+    surface->TextureSize = 0;
+    surface->fSurfaceFlags = 0;
+    surface->pSurface = 0;
+    surface->pVirtual = 0;
+    surface->pPhysical = 0;
+    g_weatherTextureSurfaces.active[0] = 0;
+    g_weatherTextureSurfaces.active[1] = 0;
+    g_weatherTextureSurfaces.dimensions[0][0] = 0;
+    g_weatherTextureSurfaces.dimensions[0][1] = 0;
+    g_weatherTextureSurfaces.dimensions[1][0] = 0;
+    g_weatherTextureSurfaces.dimensions[1][1] = 0;
+#else
     std::memset(&g_weatherTextureSurfaces.surfaces[0], 0, sizeof(NJS_TEXSURFACE));
     std::memset(&g_weatherTextureSurfaces.surfaces[1], 0, sizeof(NJS_TEXSURFACE));
     g_weatherTextureSurfaces.active[0] = 0;
@@ -55,6 +84,7 @@ void InitializeWeatherTextureSurfaces() {
     g_weatherTextureSurfaces.dimensions[0][1] = 0;
     g_weatherTextureSurfaces.dimensions[1][0] = 0;
     g_weatherTextureSurfaces.dimensions[1][1] = 0;
+#endif
 }
 }
 } // namespace shenmue
