@@ -1092,13 +1092,12 @@ void EmitFightSmoke(std::uint8_t profile, FightActorRuntimePrefix *actor) {
     if (slot->effect == -1 && smoke->effects[i] != -1)
         index = i;
     else {
-    next:
-        ++slot;
-        if (++i > 8)
-            goto searched;
-        if (slot->effect != -1 || smoke->effects[i] == -1)
-            goto next;
-        index = i;
+        for (++slot, ++i; i <= 8; ++slot, ++i) {
+            if (slot->effect == -1 && smoke->effects[i] != -1) {
+                index = i;
+                break;
+            }
+        }
     }
 #endif
 searched:
