@@ -308,7 +308,7 @@ src/s2/aica_stream_dc.c
 lib/libshinobi.a/gdfshn_.obj.elf
 lib/libshinobi.a/gdfsif_.obj.elf
 lib/libshinobi.a/pdmain_.obj.elf
-lib/libshinobi.a/sg_syRtc.obj.elf
+src/platform/dc/syrtc.c
 src/platform/dc/sycfg.c
 lib/libshinobi.a/syIntChkIsr_.obj.elf
 lib/libshinobi.a/vmsapi_.obj.elf

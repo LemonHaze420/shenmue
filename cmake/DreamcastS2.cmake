@@ -279,19 +279,21 @@ target_sources(shenmue2_dc_core PRIVATE src/platform/dc/gdc_lib.S src/platform/d
   src/platform/dc/cri/adx_errs.S src/platform/dc/cri/gdci.S src/platform/dc/cri/mw_rna.S src/platform/dc/cri/mw_sdnm.S src/platform/dc/cri/sg_cvfs.S
   src/platform/dc/cri/adx_tlk.S src/platform/dc/cri/ahx_dec.S src/platform/dc/cri/ahx_dsp.S)
 if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
-  target_sources(shenmue2_dc_core PRIVATE src/platform/dc/syb2.c src/platform/dc/sybt.c)
+  target_sources(shenmue2_dc_core PRIVATE src/platform/dc/syb2.c src/platform/dc/sybt.c src/platform/dc/syrtc.c)
+  target_link_options(shenmue2_dc PRIVATE "-Wl,-u,_sygRtcBuild")
 endif()
 set_property(SOURCE src/platform/dc/sh4tmr.c src/platform/dc/sycache.c src/platform/dc/sychain.c src/platform/dc/syg2.c src/platform/dc/syhw.c
   src/platform/dc/syint.c src/platform/dc/sysq.c src/platform/dc/sybrd.c src/platform/dc/sycbl.c src/platform/dc/syb2.c src/platform/dc/sybt.c
-  src/platform/dc/sycfg.c src/platform/dc/sybtcfg.c src/platform/dc/syextchk.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+  src/platform/dc/sycfg.c src/platform/dc/sybtcfg.c src/platform/dc/syextchk.c src/platform/dc/syrtc.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
 set_property(SOURCE src/platform/dc/sh4tmr.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -fno-data-sections)
 set_property(SOURCE src/platform/dc/sychain.c APPEND PROPERTY COMPILE_OPTIONS -fno-common -fno-function-sections -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/sycache.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/syg2.c APPEND PROPERTY COMPILE_OPTIONS -fno-common -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/syhw.c src/platform/dc/syint.c src/platform/dc/sysq.c src/platform/dc/sybrd.c src/platform/dc/sycbl.c
   src/platform/dc/syb2.c src/platform/dc/sybt.c src/platform/dc/sycfg.c src/platform/dc/sybtcfg.c src/platform/dc/syextchk.c
-  APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -fno-common -Wa,--no-pad-sections)
+  src/platform/dc/syrtc.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -fno-common -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/sycfg.c APPEND PROPERTY COMPILE_OPTIONS -fno-builtin)
+set_property(SOURCE src/platform/dc/syrtc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
 foreach(_s2_shinobi_symbol sygTmrBuild syCacheFinish_P2_ syCacheGetForm_P2_ syCacheSetForm_P2_ syCacheICI_P2_ syCacheOCI_P2_ syCacheOCBI
     syCacheOCBP syCacheOCWB syCachePREF syCachePREF_s syCacheMOVCAL syCacheAllocCacheRAM syCacheFreeCacheRAM sygCacheBuild sygCacheVer
     sygChainBuild sygChainVer sygG2Build syG2AicaFifoIsEmpty syG2AicaFifoWaitEmpty syG2DmaClose syG2DmaEndIntrruptHandler syG2DmaIsBusy
