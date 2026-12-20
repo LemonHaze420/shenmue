@@ -3068,7 +3068,8 @@ _InterpolateWeatherVector4__Q27shenmue2s2PCQ27shenmue7Vector4T1PQ27shenmue7Vecto
 _ApplyCharacterTableNodeRecord__Q27shenmue2s2PQ37shenmue2s213CharacterNodePUlPCUl = 0x0c0c35c0; // type:func size:0x1e0
 _SetCharacterNodeWorldRotation__Q27shenmue2s2PQ37shenmue2s213CharacterNodeRCQ27shenmuet8Vector3T1Zl = 0x0c0c37a0; // type:func size:0xe0
 _ChangeToTitleControlTask__Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_gamePauseStatePv = 0x0c0c3880; // type:func size:0x20
-_ScreenNullsub__Q37shenmue2dc3sdkv = 0x0c0c38a0; // type:func size:0x140
+_ScreenNullsub__Q37shenmue2dc3sdkv = 0x0c0c38a0; // type:func size:0x20
+FUN_0c0c38c0 = 0x0c0c38c0; // type:func size:0x120
 _GetSpriteBlend__Q47shenmue2dc3sdk50_GLOBAL_.N._Q37shenmue2dc3sdk.g_screenTextureErrorP14KMBLENDINGMODET1 = 0x0c0c39e0; // type:func size:0x20
 _SetSpriteBlend__Q47shenmue2dc3sdk50_GLOBAL_.N._Q37shenmue2dc3sdk.g_screenTextureError14KMBLENDINGMODET1 = 0x0c0c3a00; // type:func size:0x40
 _QueueMagicRoom__Q27shenmue2s2PCcT1PCQ37shenmue2s219MagicRoomFloorGroupl = 0x0c0c3a40; // type:func size:0xe0
