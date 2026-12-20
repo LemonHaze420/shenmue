@@ -165,8 +165,6 @@ add_library(shenmue2_dc_core STATIC
   src/s2/motion_copy_dc.cpp src/s2/motion_work_dc.cpp src/s2/motion_character_dc.cpp
   src/s2/motion_target_facing_dc.cpp src/s2/motion_layers_dc.cpp src/s2/motion_records_dc.cpp
   src/s2/motion_request_dc.cpp src/s2/motion_bone_query_dc.cpp
-  src/s2/motion_stream_dc.cpp
-  src/s2/motion_channel_dc.cpp
   src/s2/motion_node_dc.cpp
   src/s2/model_image_component_dc.cpp
   src/s2/model_clone.cpp

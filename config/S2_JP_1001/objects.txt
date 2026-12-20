@@ -277,7 +277,6 @@ src/platform/dc/mt7_materials.cpp
 src/platform/dc/mt7_settings.cpp
 src/platform/dc/mt7_geometry.cpp
 src/platform/dc/mt7_version.cpp
-src/s2/motion_channel_dc.cpp
 src/s2/motion_records_dc.cpp
 src/s2/motion_frame.cpp
 src/s2/motion_layers_dc.cpp
@@ -371,7 +370,6 @@ src/platform/dc/mt7_packets.S
 src/platform/dc/mt7_float_lights.S
 src/platform/dc/mt7_packed_lights.S
 src/s2/character_transform_dc.cpp
-src/s2/motion_stream_dc.cpp
 src/s2/model_image_animation_dc.cpp
 src/s2/face_data_dc.cpp
 src/s2/shadow_range.cpp

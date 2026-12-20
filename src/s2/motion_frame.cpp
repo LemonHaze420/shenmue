@@ -1084,20 +1084,6 @@ bool mtwkClearOverrideCallbacksForBodyRegion(MotionWork *work, MotionRegion regi
     return true;
 }
 
-void mtwkCopyRigFlags(
-    MotionWork *work, MotionRigClock **lowerBody, MotionRigClock **chest, MotionRigClock **head, MotionRigClock **rightArm, MotionRigClock **leftArm) {
-    if (lowerBody)
-        *lowerBody = &FrameRig(work).lowerBody.clock;
-    if (chest)
-        *chest = &FrameRig(work).chest.clock;
-    if (head)
-        *head = &FrameRig(work).head.clock;
-    if (rightArm)
-        *rightArm = &FrameRig(work).rightArm.clock;
-    if (leftArm)
-        *leftArm = &FrameRig(work).leftArm.clock;
-}
-
 } // namespace s2
 } // namespace shenmue
 

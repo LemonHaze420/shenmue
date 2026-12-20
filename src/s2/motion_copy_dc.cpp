@@ -575,6 +575,44 @@ std::int32_t UpdateMotionTransitionControllers(Character *character) {
     return 1;
 }
 
+std::uint32_t GetDefaultMotionTableIndex(std::uint32_t rig) {
+    switch (rig) {
+    case 0:
+        return 2;
+    case 1:
+        return 3;
+    case 2:
+        return 4;
+    case 3:
+        return 5;
+    case 4:
+        return 6;
+    case 5:
+        return 7;
+    case 6:
+        return 8;
+    case 7:
+        return 9;
+    case 9:
+        return 10;
+    case 10:
+        return 11;
+    case 11:
+        return 12;
+    case 12:
+        return 13;
+    case 13:
+        return 14;
+    case 14:
+        return 15;
+    case 15:
+        return 16;
+    case 8:
+    default:
+        return 0;
+    }
+}
+
 namespace {
 
 // @verified - d
@@ -2990,6 +3028,35 @@ bool mtwkCopyTransition(MotionWork *work, const Vector3 *position, std::int32_t 
         return true;
     }
     return false;
+}
+
+std::uint32_t mtwkSetTimeRelated(MotionWork *work, std::uint32_t mode, std::uint16_t slot, std::uint16_t motionId) {
+    if (!work)
+        return 0;
+    if (!work->defaultAnimations[0])
+        std::memcpy(work->defaultAnimations, defaultMotionIds[GetDefaultMotionTableIndex(work->rigBoneId)], sizeof(work->defaultAnimations));
+    if (mode == 1) {
+        if (slot > 5)
+            return 0;
+        if (motionId && MOTN_GetDataForAnimId(motionId)) {
+            work->defaultAnimations[slot] = motionId;
+            if (slot == 5)
+                work->copyFlags |= 0x1000U;
+            return 1;
+        }
+        if (slot == 5) {
+            work->defaultAnimations[5] = work->defaultAnimations[0];
+            work->copyFlags &= ~0x1000U;
+            return 1;
+        }
+    } else if (mode) {
+        if (mode > 16)
+            return 0;
+        std::memcpy(work->defaultAnimations, defaultMotionIds[mode], sizeof(work->defaultAnimations));
+        return 1;
+    } else
+        std::memcpy(work->defaultAnimations, defaultMotionIds[GetDefaultMotionTableIndex(work->rigBoneId)], sizeof(work->defaultAnimations));
+    return 0;
 }
 
 // @verified - d

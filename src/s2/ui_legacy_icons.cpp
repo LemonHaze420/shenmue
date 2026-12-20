@@ -315,7 +315,6 @@ void SetMirroredModelDrawMode(std::int32_t enabled);
 #include "s2/ui_internal.hpp"
 #endif
 
-
 namespace shenmue {
 namespace s2 {
 
@@ -1281,77 +1280,6 @@ void ItemEffectRender_Callback(void *) {
 // @verified - d
 void KeepMoneyIconOpen() {
     moneyIconFlags &= ~0x10U;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::uint32_t GetDefaultMotionTableIndex(std::uint32_t rig) {
-    switch (rig) {
-    case 0:
-        return 2;
-    case 1:
-        return 3;
-    case 2:
-        return 4;
-    case 3:
-        return 5;
-    case 4:
-        return 6;
-    case 5:
-        return 7;
-    case 6:
-        return 8;
-    case 7:
-        return 9;
-    case 9:
-        return 10;
-    case 10:
-        return 11;
-    case 11:
-        return 12;
-    case 12:
-        return 13;
-    case 13:
-        return 14;
-    case 14:
-        return 15;
-    case 15:
-        return 16;
-    case 8:
-    default:
-        return 0;
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::uint32_t mtwkSetTimeRelated(MotionWork *work, std::uint32_t mode, std::uint16_t slot, std::uint16_t motionId) {
-    if (!work)
-        return 0;
-    if (!work->defaultAnimations[0])
-        std::memcpy(work->defaultAnimations, defaultMotionIds[GetDefaultMotionTableIndex(work->rigBoneId)], sizeof(work->defaultAnimations));
-    if (mode == 1) {
-        if (slot > 5)
-            return 0;
-        if (motionId && MOTN_GetDataForAnimId(motionId)) {
-            work->defaultAnimations[slot] = motionId;
-            if (slot == 5)
-                work->copyFlags |= 0x1000U;
-            return 1;
-        }
-        if (slot == 5) {
-            work->defaultAnimations[5] = work->defaultAnimations[0];
-            work->copyFlags &= ~0x1000U;
-            return 1;
-        }
-    } else if (mode) {
-        if (mode > 16)
-            return 0;
-        std::memcpy(work->defaultAnimations, defaultMotionIds[mode], sizeof(work->defaultAnimations));
-        return 1;
-    } else
-        std::memcpy(work->defaultAnimations, defaultMotionIds[GetDefaultMotionTableIndex(work->rigBoneId)], sizeof(work->defaultAnimations));
-    return 0;
 }
 #endif
 
@@ -2325,6 +2253,17 @@ static void PrepareMoneyIconCurrency() {
         if (!(moneyIconFlags & 0x20U))
             moneyIconDisplay = g_nativePlayerStats.segaCoins;
     }
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void SetCashOrSegaCoins() {
+    if (moneyIconFlags & 0x20U)
+        return;
+    if (moneyIconDrawMode)
+        g_nativePlayerStats.cash = moneyIconDisplay;
+    else
+        g_nativePlayerStats.segaCoins = moneyIconDisplay;
 }
 #endif
 
@@ -3861,8 +3800,20 @@ std::uint32_t GetNumBet() UI_NOEXCEPT {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+void SetMoneyRelatedUIElement_0Wrapper(std::int32_t maximum, std::int16_t duration, std::int32_t step, std::uint32_t flags) {
+    SetMoneyRelatedUIElement_0(maximum, duration, step, flags);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SetMoneyRelatedUIElement(std::int16_t maximum, std::int16_t duration, std::int16_t step) {
+    SetMoneyRelatedUIElement_0(maximum & 0x7fff, static_cast<std::int16_t>(duration & 0x7fff), step & 0x7fff, 15);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void SetMoneyRelatedUIElementCopy(std::int16_t maximum, std::int16_t duration, std::int16_t step) {
     SetMoneyRelatedUIElement_0(maximum & 0x7fff, static_cast<std::int16_t>(duration & 0x7fff), step & 0x7fff, 15);
 }
 #endif
@@ -11033,7 +10984,6 @@ HLib::Task *GUI_Tasks_Enqueue() {
     return Queue_pw_CtrlPawnWindow();
 }
 #endif
-
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t GetMainIconInputAdmitted() {
