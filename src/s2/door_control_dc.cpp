@@ -4241,13 +4241,4 @@ void RefreshDoorSceneStateForCurrentStep() {
 } // namespace s2
 } // namespace shenmue
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" {
-bool __attribute__((renesas)) shenmue_s2_event_ComputeDoorIngressAlternative(std::int32_t doorId, const shenmue::Vector3 *position, shenmue::Vector3 *target) {
-    return shenmue::s2::ComputeDoorEgress(doorId, position, target);
-}
-
-}
-#endif
-
 #endif

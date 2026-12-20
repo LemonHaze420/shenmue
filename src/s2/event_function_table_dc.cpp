@@ -279,7 +279,6 @@ void Event_SetPropSlotTransform() asm("_shenmue_s2_event_SetPropSlotTransform");
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void Event_SetNpcFlag() asm("_shenmue_s2_event_SetNpcFlag");
 #endif
-void Event_ComputeDoorIngressAlternative() asm("_shenmue_s2_event_ComputeDoorIngressAlternative");
 void Event_AssignAnimatedFlag() asm("_shenmue_s2_event_AssignAnimatedFlag");
 void Event_AssignLightParams() asm("_shenmue_s2_event_AssignLightParams");
 void Event_FindFieldGroundHeight() asm("_shenmue_s2_event_FindFieldGroundHeight");
@@ -924,7 +923,7 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ReleaseDoor),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetNpcDoorAnimation),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ComputeDoorIngress),
-    reinterpret_cast<std::uintptr_t>(&Event_ComputeDoorIngressAlternative),
+    reinterpret_cast<std::uintptr_t>(static_cast<std::int32_t (*)(std::int32_t, ::shenmue::shen_name, std::int32_t)>(&::shenmue::s2::BeginDoorAnimation)),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetDoorSubjectCallback),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetDoorSubjectCallback),
     reinterpret_cast<std::uintptr_t>(&shenmue::s2::AssignAnimatedFlag),
