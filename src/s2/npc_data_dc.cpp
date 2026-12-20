@@ -454,14 +454,16 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (version == 4 && (profile = reinterpret_cast<NpcAreaProfile *>(storage + 4))->selectorsOffset) {
 #else
-    if (version >= 6 && version <= 7) {
+    switch (version) {
+    case 6:
+    case 7: {
         profile = reinterpret_cast<NpcAreaProfile *>(storage + 4);
         if (profile->selectorsOffset) {
 #endif
         do {
             profile->selectorsOffset += reinterpret_cast<std::uintptr_t>(storage);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            if (profile->actMask && !((profile->actMask >> g_loadedActNumber) & 1)) {
+            if (profile->actMask && ((profile->actMask >> g_loadedActNumber) & 1) == 0) {
                 ++profile;
                 continue;
             }
@@ -513,8 +515,12 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
         RegisterMotionPropBank(ReadFile("misc", "NPC.MPT", shen_name(NPC_BASE_MOTION_PROP_MEMORY)));
     }
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        npcViewVisibilityCallback = selected == 1 && (profile->visibilityFlags & 1U) ? UpdateNpcPositionVisibility : UpdateNpcViewVisibility;
-    } else {
+        if (selected == 1 && (profile->visibilityFlags & 1U))
+            npcViewVisibilityCallback = UpdateNpcPositionVisibility;
+        else
+            npcViewVisibilityCallback = UpdateNpcViewVisibility;
+    } break;
+    default:
         if (loadResources) {
             ReadMoti("misc", "NPC.MOT");
             ReadMoti("misc", "NPC_TBL.MOT");
@@ -534,7 +540,9 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
         npcPoolTarget = 32;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         npcPoolMinimum = -1;
-    } else if (version >= 6 && version <= 7) {
+    } else switch (version) {
+    case 6:
+    case 7:
 #else
     } else if (version == 4) {
 #endif
@@ -582,17 +590,20 @@ std::int32_t ReadNPCArea(shen_name area, std::int32_t loadResources, const char 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void ResetNpcRouteOrigin() {
+    std::int32_t index;
     npcRouteOrigin.x = npcRouteOrigin.z = 0.0f;
+    index = 0;
     const char *const data = reinterpret_cast<const char *>(g_npcFileState.origins);
-    const char area = reinterpret_cast<const char *>(&g_npcFileState.area)[0];
-    for (std::int32_t index = 0; index < 8; ++index) {
-        if (data[index] == area) {
-            const float *const points = reinterpret_cast<const float *>(data + 8);
-            npcRouteOrigin.x = points[index * 2];
-            npcRouteOrigin.z = points[index * 2 + 1];
-            return;
-        }
-    }
+    do {
+        for (; index < 8; ++index)
+            if (data[index] == reinterpret_cast<const char *>(&g_npcFileState.area)[0]) {
+                const float *points;
+                npcRouteOrigin.x = (points = reinterpret_cast<const float *>(data + 8))[index * 2];
+                const std::int32_t odd = index * 2 + 1;
+                npcRouteOrigin.z = points[odd];
+                return;
+            }
+    } while (0);
 }
 #endif
 
@@ -918,78 +929,6 @@ PakGlobalData *npcGetHumanPak(std::int32_t index) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void InitializeNpcInterpreterState(NpcRouteLiveEntry *entry, std::int32_t slot) {
-    static std::byte npcFallbackScriptRecord[0x38] = {'M', 'O', 'V', 'E', 0, 20, 1, 1};
-    std::byte *const record = entry->scriptRecord;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    NpcRouteLiveEntry *previous = 0, *next = 0;
-    if (slot < 0) {
-        previous = entry->previous;
-        next = entry->next;
-    }
-#endif
-    std::memset(entry, 0, sizeof(*entry));
-    entry->scheduleProgress = 0;
-    entry->liveState = 0;
-    if (slot >= 0) {
-        if (!slot)
-            entry->previous = 0;
-        else
-            entry->previous = entry + -1;
-        if (slot == npcRouteEntryCount - 1)
-            entry->next = 0;
-        else
-            entry->next = entry + 1;
-        entry->poolIndex = slot;
-    }
-    entry->motionSpeed = 1.0f;
-    InitializeNpcRouteContext(entry);
-    entry->streamCost = 2;
-    if (slot >= npcAuthoredEntryCount) {
-        entry->scriptRecord = npcFallbackScriptRecord;
-        entry->name = shen_name(SHEN_NAME4('M', 'O', 'V', 'E'));
-        entry->humanPackageIndex = static_cast<std::int16_t>(slot);
-        entry->flags |= 8U;
-        entry->streamSortKey = 1000.0f;
-        entry->liveState = 1;
-    } else {
-        entry->scriptRecord = slot < 0 ? record : npcScheduleRecords[slot];
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        if (slot < 0) {
-            entry->previous = previous;
-            entry->next = next;
-        }
-#endif
-        entry->name = *reinterpret_cast<const shen_name *>(entry->scriptRecord);
-        if (entry->name == SHEN_NAME4('R', 'E', 'N', '_') || entry->name == SHEN_NAME4('S', 'I', 'N', '_') || entry->name == SHEN_NAME4('W', 'O', 'N', '_') ||
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            entry->name == SHEN_NAME4('S', 'A', 'M', '_') || entry->name == SHEN_NAME4('L', 'L', 'Y', '_') ||
-#endif
-            entry->name == SHEN_NAME4('S', 'Y', 'E', '_') || entry->name == SHEN_NAME4('Y', 'U', 'A', '_'))
-            entry->flags |= 0x4000000U;
-        entry->humanPackageIndex = static_cast<std::int16_t>(npcLoadFromPak(entry->name));
-        entry->currentAreaPoint = *reinterpret_cast<const std::int16_t *>(entry->scriptRecord + 0x0c);
-        entry->currentCommand = entry->scriptRecord + 0x38;
-    }
-    entry->branchCommandStart = entry->currentCommand;
-    for (std::int32_t index = 0; index < 4; ++index)
-        entry->localBranches[index].packedCondition = 0xffffffffU;
-    entry->loadHumanName = entry->name;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    *reinterpret_cast<std::int8_t *>(&entry->retained31c) = -1;
-#else
-    entry->retained31c = -1;
-#endif
-    entry->routeMotionState = 23;
-    entry->primarySlotIndex = -1;
-    entry->ownerRowIndex = -1;
-    entry->nextOwnerRowIndex = -1;
-    entry->controlRowIndex = -1;
-    entry->nextControlRowIndex = -1;
-    entry->loadHumanResult = 8;
-}
-#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 NpcRouteLiveEntry *GetNpcRouteEntryByIndex(std::int32_t index);

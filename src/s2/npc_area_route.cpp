@@ -206,16 +206,6 @@ bool TickNpcAreaRouteState(NpcRouteLiveEntry &entry);
 
 namespace {
 
-struct NpcMotionChoice {
-    std::uint16_t motions[15];
-    std::uint8_t weights[5], reserved;
-};
-
-struct NpcNamedMotionChoice {
-    std::uint16_t motions[5];
-    std::uint8_t weights[5], reserved;
-};
-
 struct NpcAreaProbe {
     std::int8_t rowIndex, linkedRowIndex, ownerIndex, nextOwnerIndex;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -309,41 +299,6 @@ const Vector3 *GetNpcAreaPointPosition(std::int32_t point);
 void SetCharacterWorldPosition(Character *character, const Vector3 *position);
 
 namespace {
-
-static const NpcMotionChoice npcSpecialProfileMotions[6][3] = {
-    {{{0x809a, 0x80a1, 0x809f, 0x809e, 0x809d, 0x809a, 0x80a1, 0x809d, 0x80a0, 0x809f, 0x80d0, 0x80d1, 0x80a0, 0x809c, 0x809b}, {10, 10, 30, 25, 20}, 0},
-        {{0x809a, 0x80a1, 0x809e, 0x809d, 0x80a0, 0x809a, 0x80a1, 0x809d, 0x80a0, 0x809f, 0x80d0, 0x80d1, 0x80a0, 0x809c, 0x809b}, {10, 10, 30, 25, 20}, 0},
-        {{0x809a, 0x80a1, 0x809d, 0x809c, 0x80a0, 0x809a, 0x80a1, 0x809d, 0x80a0, 0x809f, 0x80d0, 0x80d1, 0x80a0, 0x809c, 0x809b}, {10, 10, 30, 25, 20}, 0}},
-    {{{0x80aa, 0x80b0, 0x80ae, 0x80ad, 0x80ac, 0x80aa, 0x80b0, 0x80ac, 0x80af, 0x80ae, 0x80d5, 0x80d2, 0x80af, 0x80ae, 0x80ab}, {10, 10, 30, 25, 20}, 0},
-        {{0x80aa, 0x80b0, 0x80ad, 0x80ac, 0x80af, 0x80aa, 0x80b0, 0x80ac, 0x80af, 0x80ae, 0x80d5, 0x80d2, 0x80af, 0x80ae, 0x80ab}, {10, 10, 30, 25, 20}, 0},
-        {{0x80aa, 0x80b0, 0x80ac, 0x80ab, 0x80af, 0x80aa, 0x80b0, 0x80ac, 0x80af, 0x80ae, 0x80d5, 0x80d2, 0x80af, 0x80ae, 0x80ab}, {10, 10, 30, 25, 20}, 0}},
-    {{{0x80b4, 0x80ba, 0x80b8, 0x80b9, 0x80b6, 0x80b4, 0x80ba, 0x80b7, 0x80b5, 0x80b6, 0x80b4, 0x80ba, 0x80b9, 0x80b5, 0x80b8}, {20, 5, 30, 25, 20}, 0},
-        {{0x80b4, 0x80ba, 0x80b7, 0x80b9, 0x80b5, 0x80b4, 0x80ba, 0x80b7, 0x80b5, 0x80b6, 0x80b4, 0x80ba, 0x80b9, 0x80b5, 0x80b8}, {20, 5, 30, 25, 20}, 0},
-        {{0x80b4, 0x80ba, 0x80b5, 0x80b6, 0x80b8, 0x80b4, 0x80ba, 0x80b7, 0x80b5, 0x80b6, 0x80b4, 0x80ba, 0x80b9, 0x80b5, 0x80b8}, {20, 5, 30, 25, 20}, 0}},
-    {{{0x80b4, 0x80ba, 0x80b8, 0x80b9, 0x80b6, 0x80b4, 0x80ba, 0x80b7, 0x80b5, 0x80b6, 0x80b4, 0x80ba, 0x80b9, 0x80b5, 0x80b8}, {20, 5, 30, 25, 20}, 0},
-        {{0x80b4, 0x80ba, 0x80b7, 0x80b9, 0x80b5, 0x80b4, 0x80ba, 0x80b7, 0x80b5, 0x80b6, 0x80b4, 0x80ba, 0x80b9, 0x80b5, 0x80b8}, {20, 5, 30, 25, 20}, 0},
-        {{0x80b4, 0x80ba, 0x80b5, 0x80b6, 0x80b8, 0x80b4, 0x80ba, 0x80b7, 0x80b5, 0x80b6, 0x80b4, 0x80ba, 0x80b9, 0x80b5, 0x80b8}, {20, 5, 30, 25, 20}, 0}},
-    {{{0x80c4, 0x80cb, 0x80c9, 0x80c6, 0x80c7, 0x80c4, 0x80cb, 0x80c8, 0x80ca, 0x80c5, 0x80c4, 0x80cb, 0x80c5, 0x80c9, 0x80c6}, {10, 10, 30, 25, 20}, 0},
-        {{0x80c4, 0x80cb, 0x80c7, 0x80c8, 0x80c6, 0x80c4, 0x80cb, 0x80c8, 0x80ca, 0x80c5, 0x80c4, 0x80cb, 0x80c5, 0x80c9, 0x80c6}, {10, 10, 30, 25, 20}, 0},
-        {{0x80c4, 0x80cb, 0x80ca, 0x80c8, 0x80c5, 0x80c4, 0x80cb, 0x80c8, 0x80ca, 0x80c5, 0x80c4, 0x80cb, 0x80c5, 0x80c9, 0x80c6}, {10, 10, 30, 25, 20}, 0}},
-    {{{0x80c4, 0x80cb, 0x80c9, 0x80c6, 0x80c7, 0x80c4, 0x80cb, 0x80c8, 0x80ca, 0x80c5, 0x80c4, 0x80cb, 0x80c5, 0x80c9, 0x80c6}, {10, 10, 30, 25, 20}, 0},
-        {{0x80c4, 0x80cb, 0x80c7, 0x80c8, 0x80c6, 0x80c4, 0x80cb, 0x80c8, 0x80ca, 0x80c5, 0x80c4, 0x80cb, 0x80c5, 0x80c9, 0x80c6}, {10, 10, 30, 25, 20}, 0},
-        {{0x80c4, 0x80cb, 0x80c7, 0x80c8, 0x80c6, 0x80c4, 0x80cb, 0x80c8, 0x80ca, 0x80c5, 0x80c4, 0x80cb, 0x80c5, 0x80c9, 0x80c6}, {10, 10, 30, 25, 20}, 0}},
-};
-
-static const std::uint16_t npcSpecialMotionTransitions[][2] = {
-    {0x80f5, 0x80da}, {0x80f2, 0x80d9}, {0x8105, 0x80d8}, {0x8104, 0x80d7}, {0x8103, 0x80d6}, {0x9309, 0x9312}, {0x9305, 0x9311}, {0, 0}};
-static const shen_name npcSpecialMotionNames[] = {SHEN_NAME4('K', 'N', 'K', '_'), SHEN_NAME4('K', 'U', 'N', '_'), SHEN_NAME4('S', 'Y', 'E', '_'),
-    SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('J', 'O', 'Y', '_'), SHEN_NAME4('S', 'I', 'N', '_'), 0};
-
-static const NpcNamedMotionChoice npcNamedSpecialMotions[6] = {
-    {{0xe0e6, 0x0, 0x0, 0x0, 0x0}, {100, 0, 0, 0, 0}, 0},
-    {{0x9313, 0x9313, 0x9315, 0x9316, 0x9314}, {15, 15, 30, 25, 20}, 0},
-    {{0x9603, 0x0, 0x0, 0x0, 0x0}, {100, 0, 0, 0, 0}, 0},
-    {{0x809a, 0x809e, 0x809d, 0x0, 0x0}, {30, 30, 30, 0, 0}, 0},
-    {{0x9807, 0x9808, 0x0, 0x0, 0x0}, {50, 50, 0, 0, 0}, 0},
-    {{0x9503, 0x0, 0x0, 0x0, 0x0}, {100, 0, 0, 0, 0}, 0},
-};
 
 static const std::uint16_t npcRecliningMotions[54] = {
     0xe38b,
@@ -698,97 +653,6 @@ bool HasOccupiedPartner(const NpcAreaRouteState &state, const NpcRouteLiveEntry 
 const std::byte *FindAnimationDefinition(const NpcAreaRouteState &state, const NpcRouteLiveEntry &entry, const NpcAreaOwnerRow &owner);
 
 } // namespace
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t SelectNpcWeightedMotion(std::int32_t count, const std::uint8_t *weights) {
-    std::int32_t total = 0;
-    std::int32_t index;
-    for (index = 0; index < count; ++index)
-        total += weights[index];
-    std::int32_t choice = static_cast<std::int32_t>(static_cast<float>(total) * dc::sdk::RandomFloat());
-    for (index = 0; index < count; ++index) {
-        choice -= weights[index];
-        if (choice < 1)
-            return index;
-    }
-    return 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t SelectNpcSpecialMotion(NpcRouteLiveEntry *entry, std::int32_t age, std::int32_t sex, std::int32_t profile) {
-    std::int32_t type;
-    if (entry->node) {
-        if (entry->motionWork && mtwkHasRegionTracks(entry->motionWork)) {
-            const std::uint16_t current = mtwkGetAnimationId(entry->motionWork, LowerBody);
-            std::uint16_t motion;
-            for (std::int32_t index = 0; (motion = npcSpecialMotionTransitions[index][0]) != 0; ++index)
-                if (motion == current)
-                    return npcSpecialMotionTransitions[index][1];
-            return 0;
-        }
-        type = GetCharacterImageSourceType(entry->node) / 32;
-    } else
-        type = 0;
-    shen_name name;
-    for (std::int32_t index = 0; (name = npcSpecialMotionNames[index]) != 0; ++index)
-        if (name == entry->name) {
-            const std::int32_t choice = SelectNpcWeightedMotion(2, npcNamedSpecialMotions[index].weights);
-            return npcNamedSpecialMotions[index].motions[choice];
-        }
-    std::int32_t group;
-    if (age < 13)
-        group = 2;
-    else
-        group = age > 55 ? 4 : 0;
-    if (sex)
-        ++group;
-    const NpcMotionChoice &choices = npcSpecialProfileMotions[group][profile];
-    return choices.motions[type * 5 + SelectNpcWeightedMotion(2, choices.weights)];
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t SelectNpcIdleSpecialMotion(NpcRouteLiveEntry *entry, std::int32_t age, std::int32_t sex, std::int32_t profile) {
-    std::int32_t type;
-    if (entry->node) {
-        if (entry->motionWork && mtwkHasRegionTracks(entry->motionWork)) {
-            const std::uint16_t current = mtwkGetAnimationId(entry->motionWork, LowerBody);
-            std::uint16_t motion;
-            for (std::int32_t index = 0; (motion = npcSpecialMotionTransitions[index][0]) != 0; ++index)
-                if (motion == current)
-                    return npcSpecialMotionTransitions[index][1];
-            return 0;
-        }
-        type = GetCharacterImageSourceType(entry->node) / 32;
-    } else
-        type = 0;
-    shen_name name;
-    for (std::int32_t index = 0; (name = npcSpecialMotionNames[index]) != 0; ++index)
-        if (name == entry->name) {
-            const std::int32_t choice = SelectNpcWeightedMotion(5, npcNamedSpecialMotions[index].weights);
-            return npcNamedSpecialMotions[index].motions[choice];
-        }
-    std::int32_t group;
-    if (age < 13)
-        group = 2;
-    else
-        group = age > 55 ? 4 : 0;
-    if (sex)
-        ++group;
-    const NpcMotionChoice &choices = npcSpecialProfileMotions[group][profile];
-    return choices.motions[type * 5 + SelectNpcWeightedMotion(5, choices.weights)];
-}
-
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)

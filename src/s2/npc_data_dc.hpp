@@ -84,7 +84,7 @@ struct NpcAreaProfile {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t motionMode;
 #else
-    std::uint8_t motionMode;
+    std::int8_t motionMode;
     std::int8_t actMask;
     std::uint16_t visibilityFlags;
 #endif

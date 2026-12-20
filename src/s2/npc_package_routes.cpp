@@ -506,11 +506,15 @@ float *npcRouteSearchCost;
 
 std::int16_t *npcRouteSearchPath;
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t npcRouteSearchFlags;
+#endif
+
 std::int8_t *npcRouteSearchConnections;
 
 std::int32_t npcRouteSearchCount = 0, npcRouteSearchPointCount = 0, npcRouteSearchDepth = 0;
 
-std::uint8_t npcRouteSearchVisited[256];
+std::int8_t npcRouteSearchVisited[256];
 
 std::uint8_t npcAreaRestrictionQueryFlag;
 
@@ -3767,9 +3771,7 @@ std::int32_t UpdateNpcRouteWindow(NpcRouteStateContextPrefix *context, std::int3
     std::int32_t base = context->activePointBase;
     std::int32_t length = table[*route & 0x7fff].pointCount - 2;
     for (std::int32_t point = 0; point < 4; ++point) {
-        while (point + window > length + base) {
-            if (*++route == -1)
-                break;
+        while (window + point > base + length && *++route != -1) {
             base += length;
             if (point < 2) {
                 ++context->activeRouteIndex;
@@ -4160,10 +4162,19 @@ void RebuildNpcRouteLanes(NpcRouteSpline *routes, std::int32_t measure, std::int
     }
     std::uint32_t floorFlags;
     std::int32_t segments, segment;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (npcScheduleFloor != -1000)
         floorFlags = static_cast<std::uint32_t>(GetQronNextStream()) << 8;
     else
         floorFlags = 0;
+#else
+    if (npcScheduleFloor != -1000) {
+        floorFlags = static_cast<std::uint32_t>(npcScheduleFloor);
+        floorFlags <<= 8;
+    } else {
+        floorFlags = 0;
+    }
+#endif
     for (; routes->points; ++routes) {
         float *bounds = routes->laneBounds;
         if (measure) {
@@ -6155,18 +6166,27 @@ std::int32_t ResumeNpcRouteAfterSceneChange(shen_name name) {
 
 // @verified - d
 std::int32_t FinishNpcRoute() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (npcActiveRouteContext->routeFlags & 0x10U)
         ReleaseNpcScriptRouteSlot(npcActiveRouteContext->scriptOwner);
     if (npcActiveRouteContext->routeFlags & 0x20U)
         npcRouteOwner->node = 0;
+#else
+    if (npcActiveRouteContext->routeFlags & 0x10U) {
+        const shen_name area = GetNpcAreaPointAreaName(static_cast<std::int16_t>(npcActiveRouteContext->pendingAreaPoint)) & 0xffffffU;
+        if (area == 0x4c4f47U || area == 0x4d4f44U)
+            npcRouteOwner->flags |= 0x100000U;
+        ReleaseNpcScriptRouteSlot(npcActiveRouteContext->scriptOwner);
+    }
+#endif
     npcActiveRouteContext->currentAreaPoint = npcActiveRouteContext->pendingAreaPoint;
     npcActiveRouteContext->phase = 0;
     if (npcActiveRouteContext->flags & 0x100U) {
         const std::uint32_t saved = npcActiveRouteContext->flags & 0x4000U;
         npcActiveRouteContext->routeFlags = 0;
         npcActiveRouteContext->flags = 0;
-        InitializeNpcAreaMovement(
-            npcActiveRouteContext->scriptOwner, npcActiveRouteContext, npcRouteOwner->stateContext.currentAreaPoint, npcRouteOwner->pendingAreaPoint);
+        InitializeNpcAreaMovement(npcActiveRouteContext->scriptOwner, npcActiveRouteContext,
+            static_cast<std::int16_t>(npcRouteOwner->stateContext.currentAreaPoint), npcRouteOwner->pendingAreaPoint);
         SetNpcLocomotionScale(npcActiveRouteContext, shen_name(), npcRouteOwner->motionSpeed);
         npcActiveRouteContext->flags |= 0x200U;
         if (saved) {
@@ -6183,11 +6203,18 @@ std::int32_t FinishNpcRoute() {
         return 0;
     }
     if (npcActiveRouteContext->routeFlags & 0x4000000U) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        const std::uint32_t running = npcActiveRouteContext->flags & 0x10U;
+#endif
         npcActiveRouteContext->routeFlags = 0;
         npcActiveRouteContext->flags = 0;
-        InitializeNpcAreaMovement(
-            npcActiveRouteContext->scriptOwner, npcActiveRouteContext, npcRouteOwner->stateContext.currentAreaPoint, npcRouteOwner->pendingAreaPoint);
+        InitializeNpcAreaMovement(npcActiveRouteContext->scriptOwner, npcActiveRouteContext,
+            static_cast<std::int16_t>(npcRouteOwner->stateContext.currentAreaPoint), npcRouteOwner->pendingAreaPoint);
         SetNpcLocomotionScale(npcActiveRouteContext, shen_name(), npcRouteOwner->motionSpeed);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (running)
+            SetNpcRouteMotionState(npcActiveRouteContext, shen_name(), 1);
+#endif
         return 0;
     }
     npcActiveRouteContext->routeFlags = 0;
@@ -6205,6 +6232,9 @@ std::int32_t FinishNpcRoute() {
             npcRouteOwner->scheduleProgress = 1;
             npcRouteOwner->currentCommand = npcRouteOwner->branchCommandStart;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        npcActiveRouteContext->moveFlags = npcActiveRouteContext->floor << 8 | (npcRouteOwner->packedMoveFlags & 0x100ffU);
+#endif
         if (npcSceneRouteOwner == npcRouteOwner) {
             npcSceneRouteOwner = 0;
             SetNpcScheduleSeedName(shen_name(), npcRouteOwner->name, 0);
@@ -6354,7 +6384,7 @@ std::int32_t CaptureNpcRouteSeedData(const NpcRouteLiveEntry *entry, std::uint32
         seed->areaPoint = entry->stateContext.currentAreaPoint;
     seed->phase = entry->stateContext.phase;
 #else
-    if (entry->stateContext.flags & 4U) {
+    if ((&entry->stateContext)->flags & 4U) {
         if (entry->stateContext.routeType == 2 && static_cast<std::int16_t>(entry->stateContext.routeParameter % 64) > 32)
             seed->areaPoint = entry->stateContext.nextNode;
         else
@@ -9258,8 +9288,10 @@ void TickNpcRouteMovement() {
         limit = npcActiveRouteContext->retainedfc;
     else {
         limit = static_cast<std::int32_t>(laneLimited == 1 ? 16384.0f * laneDistance * 3.0f : 16384.0f * laneDistance);
-        if (limit > 0x4000)
-            limit = 0x4000;
+        do {
+            if (limit > 0x4000)
+                limit = 0x4000;
+        } while (0);
     }
     if (static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult))
         npcActiveRouteContext->avoidanceFlags |= 0x10U;
@@ -10626,6 +10658,7 @@ const Vector3 *GetNpcRouteSearchPoint(const NpcRouteSpline *routes, std::int16_t
 
 // @verified - d
 bool SearchNpcRouteNodes(std::int16_t state, std::int16_t target) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int8_t orderedSlots[4], slots[4];
     std::int16_t ordered[4], candidates[4];
     float distances[4];
@@ -10704,7 +10737,94 @@ bool SearchNpcRouteNodes(std::int16_t state, std::int16_t target) {
     }
     --npcRouteSearchDepth;
     return false;
+#else
+    std::int8_t orderedSlots[4], slots[4];
+    std::int16_t ordered[4], candidates[4];
+    float distances[4];
+    Vector3 position;
+    std::int32_t current, count, limit;
+    if (npcRouteSearchDepth == 71)
+        return false;
+    ++npcRouteSearchDepth;
+    const std::int16_t index = state & 0x7fff, targetIndex = target & 0x7fff;
+    const NpcRouteSpline &node = npcRouteSearchTable[index];
+    if (index == targetIndex) {
+        npcRouteSearchCount = npcRouteSearchDepth;
+        npcRouteSearchPointCount = node.pointCount - 1;
+        *npcRouteSearchCost = node.segmentLengths[0];
+        npcRouteSearchPath[npcRouteSearchDepth] = -1;
+        --npcRouteSearchDepth;
+        npcRouteSearchPath[npcRouteSearchDepth] = state;
+        return true;
+    }
+    npcRouteSearchVisited[index] = 1;
+    limit = (~state & 0x8000) ? 4 : 8;
+    count = 0;
+    for (current = limit - 4; current < limit; ++current) {
+        const std::int16_t next = node.startConnections[current];
+        const std::uint32_t flags = npcRouteSearchTable[next & 0x7fff].flags;
+        if (!(flags & 0x200U) && (!(flags & 0x100U) || (npcRouteSearchFlags & 0x300U)) && npcRouteSearchVisited[next & 0x7fff] != 1) {
+            slots[count] = static_cast<std::int8_t>(current);
+            do {
+                candidates[count] = next;
+            } while (0);
+            ++count;
+        }
+    }
+    limit = count;
+    for (current = 0; current < limit; ++current) {
+        const std::int16_t next = candidates[current];
+        if (targetIndex == (next & 0x7fff) && npcRouteSearchVisited[targetIndex] != 1) {
+            if (SearchNpcRouteNodes(next, target)) {
+                --npcRouteSearchDepth;
+                npcRouteSearchPath[npcRouteSearchDepth] = state;
+                npcRouteSearchConnections[npcRouteSearchDepth] = slots[current];
+                npcRouteSearchPointCount += node.pointCount - 2;
+                *npcRouteSearchCost += node.segmentLengths[0];
+                return true;
+            }
+        }
+    }
+    for (current = 0; current < limit; ++current) {
+        const NpcRouteSpline &route = npcRouteSearchTable[static_cast<std::int16_t>(candidates[current] & 0x7fff)];
+        if (~candidates[current] & 0x8000)
+            position = route.points[route.pointCount - 2];
+        else
+            position = route.points[1];
+        position.x -= npcRouteTarget.x;
+        position.z -= npcRouteTarget.z;
+        distances[current] = position.z * position.z + position.x * position.x;
+    }
+    for (current = 0; current < limit; ++current) {
+        std::int32_t rank = 0;
+        for (std::int32_t other = 0; other < limit; ++other) {
+            if (current != other) {
+                if (distances[other] < distances[current])
+                    ++rank;
+                else if (distances[current] == distances[other] && other < current)
+                    ++rank;
+            }
+        }
+        orderedSlots[rank] = slots[current];
+        ordered[rank] = candidates[current];
+    }
+    for (current = 0; current < limit; ++current) {
+        if (npcRouteSearchVisited[ordered[current] & 0x7fff] != 1) {
+            if (SearchNpcRouteNodes(ordered[current], target)) {
+                --npcRouteSearchDepth;
+                npcRouteSearchPath[npcRouteSearchDepth] = state;
+                npcRouteSearchConnections[npcRouteSearchDepth] = orderedSlots[current];
+                npcRouteSearchPointCount += node.pointCount - 2;
+                *npcRouteSearchCost += node.segmentLengths[0];
+                return true;
+            }
+        }
+    }
+    --npcRouteSearchDepth;
+    return false;
+#endif
 }
+
 
 #endif
 
@@ -10727,6 +10847,9 @@ bool FindNpcRoutePath(NpcRouteStateContextPrefix *context) {
     forwardPoints = backwardPoints = 0;
     forwardCost = backwardCost = 0.0f;
     npcRouteSearchTable = context->stateTable;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    npcRouteSearchFlags = context->flags;
+#endif
     npcRouteSearchPath = npcRouteForwardPath;
     npcRouteSearchConnections = npcRouteForwardConnections;
     npcRouteSearchCost = &forwardCost;

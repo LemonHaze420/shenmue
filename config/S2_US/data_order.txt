@@ -615,6 +615,7 @@ bss	.data._Q27shenmue2s2.npcAreaRestrictionCount
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchTable
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchCost
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchPath
+bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchFlags
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchConnections
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchPointCount
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcRouteSearchVisited
@@ -1720,8 +1721,8 @@ rodata	.rodata._Q27shenmue2s2.npcRunningMotions
 rodata	.rodata.ascendingMotions.423
 rodata	.rodata.transitions.375
 rodata	.rodata.transitions.369
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcNamedSpecialMotions
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.npcSpecialProfileMotions
+rodata	.rodata._Q27shenmue2s2.npcNamedSpecialMotions
+rodata	.rodata._Q27shenmue2s2.npcSpecialProfileMotions
 rodata	.rodata._Q27shenmue2s2.npcLeaningMotions
 rodata	.rodata._Q27shenmue2s2.npcSplineBasis
 rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mapCellDirections
