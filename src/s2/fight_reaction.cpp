@@ -3368,18 +3368,6 @@ std::uint8_t vfSelectHitReactionSequence(VFActor *actor) {
 
 namespace {
 
-FightAiSlot &AiSlot(FightActorRuntimePrefix *actor) {
-    return *static_cast<FightAiSlot *>(actor->slot);
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
 inline std::int8_t AiTarget(FightActorRuntimePrefix *actor) {
     return SHENMUE_REACTION_VALUE(std::int8_t, actor, 1);
 }
@@ -4022,16 +4010,14 @@ template <> std::int8_t AiPredicate<9>(FightActorRuntimePrefix *self, FightAiSlo
     if (AiAttackChance(self, runtime) == -1)
         return -1;
     for (std::uint8_t i = 0; i < 6; ++i) {
-        if (!self->game->characters[i])
-            continue;
-        FightActorRuntimePrefix *actor = self->game->actors[i];
-        if (AiStyle(actor) != 11)
-            continue;
-        if (std::fabs(actor->hp) < 0.00000011920929f)
-            continue;
-        if (runtime->facingDifferences[i] > 0x4000 && self->contactDistances[i] < 2.5f)
-            return 6;
-        return -1;
+        if (self->game->characters[i]) {
+            FightActorRuntimePrefix *actor = self->game->actors[i];
+            if (AiStyle(actor) == 11 && !(std::fabs(actor->hp) < 0.00000011920929f)) {
+                if (runtime->facingDifferences[i] > 0x4000 && self->contactDistances[i] < 2.5f)
+                    return 6;
+                return -1;
+            }
+        }
     }
     return -1;
 }
@@ -4043,17 +4029,24 @@ template <> std::int8_t AiPredicate<7>(FightActorRuntimePrefix *self, FightAiSlo
     if (!second || !SHENMUE_REACTION_VALUE(std::uint32_t, second, 0x2f8))
         return -1;
     const std::uint16_t animation = second->currentAnimation & 0xfffU;
-    if (runtime->knownAnimationCount && (animation == 259 || animation == 223 || animation == 30))
-        return 15;
-    for (std::uint8_t index = 0; index < runtime->knownAnimationCount; ++index)
+    const std::uint8_t count = runtime->knownAnimationCount;
+    if (count) {
+        if (animation == 259)
+            return 15;
+        if (animation == 223)
+            return 15;
+        if (animation == 30)
+            return 15;
+    }
+    for (std::uint8_t index = 0; index < count; ++index)
         if (runtime->knownAnimations[index] == animation)
             return 15;
-    if (AiSlot(self).parameter175 == 1 && (self->savedSecondaryMotionFlags & 4))
+    if (static_cast<std::uint8_t>(static_cast<FightAiSlot *>(self->slot)->parameter175) == 1 && (self->savedSecondaryMotionFlags & 4))
         return -1;
-    if (runtime->knownAnimationCount > 31)
-        return -1;
-    runtime->knownAnimations[runtime->knownAnimationCount++] = animation;
-    runtime->flags |= 0x4000U;
+    if (count <= 31) {
+        runtime->knownAnimations[runtime->knownAnimationCount++] = animation;
+        runtime->flags |= 0x4000U;
+    }
     return -1;
 }
 
@@ -4100,15 +4093,19 @@ template <> std::int8_t AiPredicate<13>(FightActorRuntimePrefix *self, FightAiSl
 template <> std::int8_t AiPredicate<14>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
     FightActorRuntimePrefix *const other = self->actor;
     std::uint8_t ready = 0;
-    if ((other->groundContactFlags & 1) || (other->activeMotionFlags & 4) ||
-        ((other->motionFlags & 0x100U) && (other->hitStateFlags & 4) &&
-            SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x294) - other->animationTime > SHENMUE_REACTION_VALUE(float, other, 0x26c) * 5.0f))
+    if (other->groundContactFlags & 1)
+        ready = 1;
+    else if (other->activeMotionFlags & 4)
+        ready = 1;
+    else if ((other->motionFlags & 0x100U) && (other->hitStateFlags & 4) &&
+        SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x294) - other->animationTime > SHENMUE_REACTION_VALUE(float, other, 0x26c) * 5.0f)
         ready = 1;
     if (!ready)
         return -1;
     if (self->contactDistances[AiTarget(self)] > 2.0f)
         return -1;
-    std::uint32_t sum = runtime->attackChance + runtime->guardChance;
+    const std::uint32_t attack = runtime->attackChance;
+    std::uint32_t sum = runtime->guardChance + attack;
     if (sum > 255)
         sum = 255;
     const std::uint8_t chance = sum;
@@ -4156,7 +4153,9 @@ template <> std::int8_t AiPredicate<17>(FightActorRuntimePrefix *self, FightAiSl
         return -1;
     if ((self->reactionFlags & 1) == 0)
         return -1;
-    if ((self->hitStateFlags & 0x1d110U) || (other->hitStateFlags & 0x1d118U))
+    if (self->hitStateFlags & 0x1d110U)
+        return -1;
+    if (other->hitStateFlags & 0x1d118U)
         return -1;
     return 17;
 }
@@ -4583,6 +4582,38 @@ template <> std::int8_t AiPredicate<25>(FightActorRuntimePrefix *self, FightAiSl
 
 template <> std::int8_t AiPredicate<16>(FightActorRuntimePrefix *self, FightAiSlot *) {
     FightActorRuntimePrefix *const other = self->actor;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    FightAiSlot &own = *static_cast<FightAiSlot *>(self->slot);
+    if (AiTarget(other) != self->groupIndex)
+        return -1;
+    if (other->hitStateFlags & 0x100U) {
+        if (self->contactDistances[AiTarget(self)] > own.assistWindowDefault && (other->groundContactFlags & 1) == 0)
+            return 16;
+    }
+    if (other->hitStateFlags & 0x100U) {
+        std::uint32_t chance;
+        if (!(other->motionFlags & 0x80U) && (other->previousHitStateFlags & 0x100U)) {
+            const std::uint32_t base = own.parameter1f;
+            chance = own.guardChance * 2 + base;
+        } else {
+            const std::uint32_t base = own.parameter1f;
+            chance = own.guardChance + base;
+        }
+        if (chance > 255)
+            chance = 255;
+        const std::uint8_t clamped = chance;
+        if (clamped && clamped >= own.random[0])
+            return 16;
+    }
+    if (AiGuardProximity(self, own) == -1)
+        return -1;
+    if ((own.flags & 0x400U) && (other->currentAnimation & 0xfffU) == own.repeatedAnimation)
+        return -1;
+    const std::int8_t result = AiGuardPhase(self, own);
+    if (result != -1)
+        return -1;
+    return result;
+#else
     FightAiSlot &own = *static_cast<FightAiSlot *>(self->slot);
     if (other->hitStateFlags & 0x100U) {
         if (self->contactDistances[AiTarget(self)] > own.assistWindowDefault)
@@ -4604,6 +4635,7 @@ template <> std::int8_t AiPredicate<16>(FightActorRuntimePrefix *self, FightAiSl
             return 5;
     }
     return -1;
+#endif
 }
 
 template <> void AiPost<0>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
