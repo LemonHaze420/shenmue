@@ -7930,7 +7930,7 @@ std::int32_t DetectNpcRouteStair(Character *character, NpcRouteStateContextPrefi
                         ++context->stairRemaining;
                     if (context->stairRemaining >= count) {
                         context->flags |= 0x10000U;
-                        return result;
+                        return 0;
                     }
                     point.y = static_cast<float>(context->stairRemaining) * 0.22499999f;
                     point.z = static_cast<float>(context->stairRemaining - 1) * -0.30000001f - 0.1f;
@@ -7941,7 +7941,7 @@ std::int32_t DetectNpcRouteStair(Character *character, NpcRouteStateContextPrefi
                 } else {
                     if (point.z > 0.0f) {
                         context->flags |= 0x10000U;
-                        return result;
+                        return 0;
                     }
                     context->stairRemaining = static_cast<std::int8_t>(-(point.z / 0.30000001f) + 1.0f);
                     context->stairRemaining = context->stairRemaining > count ? count : context->stairRemaining;

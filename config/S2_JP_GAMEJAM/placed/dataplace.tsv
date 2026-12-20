@@ -12,9 +12,6 @@
 .data._Q27shenmue2s2.g_lcdmSmallDigitName	0c24461c
 .rodata._Q37shenmue2s240_GLOBAL_.N.src_s2_flag_wind_dc.cppstable.windCountCallbacks	0c247770
 .rodata._Q37shenmue2s240_GLOBAL_.N.src_s2_flag_wind_dc.cppstable.windBindCallbacks	0c247790
-.rodata._Q27shenmue2s2.npcMotionRigScales	0c248e6c
-.rodata._Q27shenmue2s2.npcWalkingMotions	0c248e7a
-.rodata._Q27shenmue2s2.npcStairAscendingMotions	0c248eb8
 .rodata._Q27shenmue2s2.titleTextureDimensions	0c2547ec
 .data._Q27shenmue2s2.TITLE_SCENE_GROUPS	0c25071c
 .rodata._Q27shenmue2s2.titleOptionItemInfo	0c254c59

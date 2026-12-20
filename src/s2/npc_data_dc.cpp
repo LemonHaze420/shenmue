@@ -219,7 +219,7 @@ bool AttachScenarioFreeTalkCharacter(Character *character, const std::byte *sour
 
 namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-char npcHumanFilename[8] = {};
+char npcHumanFilename[8] = {0, 0, 0, 0, '.', 'b', 'i', 'n'};
 
 const char *GetNpcHumanFilename(shen_name name);
 #endif
