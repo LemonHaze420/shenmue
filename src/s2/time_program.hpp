@@ -4,6 +4,9 @@
 #include "common/types.hpp"
 #include "common/math.hpp"
 #include <stddef.h>
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#include "s2/legacy_sprite_types.hpp"
+#endif
 #if !SHENMUE_IS_DC
 #include <array>
 #endif
@@ -25,8 +28,16 @@ struct TimeCompassContext {
     Vector3 previousCameraPosition;
     std::uint32_t previousFrame;
     std::int32_t previousSearch;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    std::int32_t alpha;
+    LegacyIconSprite sprite;
+#endif
 };
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+typedef char TimeProgramLayoutCheck0[((sizeof(TimeCompassContext) == 0x4c) ? 1 : -1)];
+#else
 typedef char TimeProgramLayoutCheck0[((sizeof(TimeCompassContext) == 0x24) ? 1 : -1)];
+#endif
 #if SHENMUE_S2_GCC295
 typedef char TimeProgramLayoutCheck1[((__alignof__(TimeCompassContext) == 4) ? 1 : -1)];
 #else

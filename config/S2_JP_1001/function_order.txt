@@ -243,6 +243,8 @@ before src/common/math.cpp
 .text.SceneTextHeapUnusedNullsub2__Q27shenmue2s2v
 .text.LoadAreaTable__Q27shenmue2s2v
 .text.MatchMapRenderProfile__Q27shenmue2s2Ul
+.text.CaptureAreaJumpPersistentState__Q27shenmue2s2PUc
+.text.RestoreAreaJumpPersistentState__Q27shenmue2s2PCUc
 .text.CaptureCurrentAreaJumpState__Q27shenmue2s2v
 .text.AreaJumpWarpCompatible__Q27shenmue2s2v
 .text.GetAreaJumpSpeakIconFlag__Q27shenmue2s2l
@@ -2755,7 +2757,7 @@ before src/common/math.cpp
 .text.MEMO_Callback__Q27shenmue2s2Pv
 .text.OpenMemoResources__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.InitializeMemoPageState__Q27shenmue2s2ss
-.text.GetMemoPageStateValue__Q27shenmue2s2Uc
+.text.GetMemoPageState__Q27shenmue2s2Ul
 .text.RefreshMemoFlagPage__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.CloseActiveMemo__Q27shenmue2s2v
 .text.CancelSelectorMemo__Q27shenmue2s2l

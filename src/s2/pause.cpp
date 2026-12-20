@@ -19,6 +19,14 @@
 #include "s2/backup_dc.hpp"
 #include "s2/file_loader_dc.hpp"
 #include "s2/initialization_dc.hpp"
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+#include "s2/easy_option_state_dc.hpp"
+#include "s2/item_selection_queries_dc.hpp"
+#include "s2/moves_scroll.hpp"
+#include "s2/screen_film.hpp"
+#include "s2/speak_icon_state_dc.hpp"
+#include "s2/time_hud_dc.hpp"
+#endif
 #define SHENMUE_FRAME_NULL 0
 #define SHENMUE_FRAME_COUNT(value) (sizeof(value) / sizeof(value[0]))
 #define SHENMUE_FRAME_DATA(value) value
@@ -78,6 +86,7 @@ void ReleaseConversationBuffersIfPlaybackDisabled(std::int32_t releaseBuffers);
 
 HLib::Task *g_execPauseTask;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern std::int32_t g_loadTitleFadeInActive;
 std::int32_t g_execPauseValue = 5;
 #endif
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -87,6 +96,7 @@ std::int32_t g_execPausePort2StartLatch = 0;
 
 namespace {
 
+#if !(SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US)
 void ExecPause_Callback(void *) {
     const std::uint32_t helpRequested = g_helpIconState;
     const std::uint32_t entryFlags = g_loadingFlag;
@@ -152,6 +162,95 @@ replayCallbacks:
     if ((g_loadingFlag & 0x102U) == 0)
         HLib::ResetPreservedCallbacks();
 }
+#else
+void ExecPause_Callback(void *) {
+    std::int32_t port = 0;
+    const std::uint32_t helpRequested = g_helpIconState;
+    const std::uint32_t entryFlags = g_loadingFlag;
+    g_helpIconState = 0;
+    std::int32_t pauseReady = 0;
+    if ((!g_loadTitleFadeInActive && !authGetLoaded() &&
+            IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask)) ||
+        g_loadTitleFadeInActive < 0 || !GetParentMenu() || UpdateSelectorMemo() || IsAnyItemSelectActive() || !IsCtrlSpeakIconInactive() ||
+        (GetSleepActionIconFlags() & 1) || IsSaveAllowed() || IsEasyOptionActive() || IsWristwatchOpenable() || IsWazamakiInactive())
+        pauseReady = 1;
+    if (pauseReady)
+        --g_execPauseValue;
+    else
+        g_execPauseValue = 5;
+    if (g_loadingFlag & 0x20eU) {
+        const std::uint32_t entry = g_loadingFlag;
+        if ((entry & 0x10U) == 0) {
+            if (g_inputBuffer[0].held == 6)
+                g_loadingFlag = entry | 0x10U;
+        } else if (g_inputBuffer[0].pressedPriority & 0xf6c6U) {
+            g_loadingFlag &= ~0x10U;
+        }
+        const std::uint32_t flags = g_loadingFlag;
+#if SHENMUE_TARGET_S2_DC_US
+        if ((flags & 0x400U) == 0 && (((flags & 0x200U) == 0 && (flags & 0x820U)) || (g_inputBuffer[port].pressedPriority & 0x800U) || helpRequested)) {
+#else
+        if ((flags & 0x400U) == 0 && ((flags & 0x820U) || (g_inputBuffer[port].pressedPriority & 0x800U) || helpRequested)) {
+#endif
+            const std::uint32_t resumedFlags = g_loadingFlag & ~0xe1eU;
+            g_loadingFlag = resumedFlags;
+            if ((resumedFlags & 0x100U) == 0)
+                goto resumeOwners;
+        }
+        goto replayCallbacks;
+    }
+#if SHENMUE_TARGET_S2_DC_US
+    if ((g_execPauseValue < 0 && (g_loadingFlag & 0x20U) == 0 && (g_inputBuffer[port].pressedPriority & 0x800U)) || helpRequested ||
+        (g_inputBuffer[2].pressedPriority & 0x800U) || (g_loadingFlag & 0x400U)) {
+        const std::uint32_t pausedFlags = g_loadingFlag | 2U;
+        g_loadingFlag = pausedFlags;
+        if (g_inputBuffer[2].pressedPriority & 0x800U)
+            g_loadingFlag = pausedFlags | 0x200U;
+        if ((g_loadingFlag & 0x100U) == 0) {
+#else
+    if ((g_execPauseValue < 0 && (g_loadingFlag & 0x20U) == 0 && (g_inputBuffer[port].pressedPriority & 0x800U)) || helpRequested ||
+        (g_loadingFlag & 0x400U)) {
+        const std::uint32_t pausedFlags = g_loadingFlag | 2U;
+        g_loadingFlag = pausedFlags;
+        if ((pausedFlags & 0x100U) == 0) {
+#endif
+            HLib::PauseTaskRangeExecution(3, 13);
+            PauseScenarioLineClock(1);
+            CacheCurrentParticleEffects(1);
+            SetSoundPaused(1);
+            ReleaseConversationBuffersIfPlaybackDisabled(1);
+            SetRainAndRippleFlagsTo(1);
+        }
+    }
+    if (g_loadingFlag & 2U)
+        goto replayCallbacks;
+    if (g_loadingFlag & 0x100U) {
+        if (IsSaveAllowed())
+            goto replayCallbacks;
+        g_loadingFlag &= ~0x100U;
+    resumeOwners:
+        HLib::UnpauseTaskEnqueue();
+        PauseScenarioLineClock(0);
+        CacheCurrentParticleEffects(0);
+        SetSoundPaused(0);
+        ReleaseConversationBuffersIfPlaybackDisabled(0);
+        SetRainAndRippleFlagsTo(0);
+    } else if (IsSaveAllowed()) {
+        g_loadingFlag |= 0x100U;
+        HLib::PauseTaskRangeExecution(3, 13);
+        PauseScenarioLineClock(1);
+        CacheCurrentParticleEffects(1);
+        SetSoundPaused(1);
+        ReleaseConversationBuffersIfPlaybackDisabled(1);
+        SetRainAndRippleFlagsTo(1);
+    }
+replayCallbacks:
+    if (entryFlags & 0x102U)
+        HLib::ReplayPreservedCallbacks();
+    if ((g_loadingFlag & 0x102U) == 0)
+        HLib::ResetPreservedCallbacks();
+}
+#endif
 
 } // namespace
 

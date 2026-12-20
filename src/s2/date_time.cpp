@@ -245,8 +245,6 @@ std::int32_t g_timeProgramWait = 5;
 #endif
 std::uint32_t g_timeHudVariant;
 TimeCompassContext g_timeCompass;
-std::int32_t g_timeCompassAlpha;
-LegacyIconSprite g_timeCompassSprite;
 
 LegacyIconSprite g_timePeriodSprite = {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(scaleX) 1.0f, SHEN_FIELD(scaleY) 1.0f, SHEN_FIELD(depth) 4.5f,
     SHEN_FIELD(flags) 0x400, SHEN_FIELD(reserved16) 0, SHEN_FIELD(rotation) 0, SHEN_FIELD(icon) 1545, SHEN_FIELD(width) 32, SHEN_FIELD(height) 16,
@@ -1249,17 +1247,17 @@ void ResetTimeHudRuntime() {
         g_timeWatchSprites[index].rotation = 0;
     }
     g_timeHudVariant = 0;
-    g_timeCompassSprite.icon = 0x803;
-    g_timeCompassSprite.alignment = 5;
-    g_timeCompassSprite.x = 581.6f;
-    g_timeCompassSprite.y = 96.0f;
-    g_timeCompassSprite.width = 64;
-    g_timeCompassSprite.height = 64;
-    g_timeCompassSprite.scaleX = 1.2f;
-    g_timeCompassSprite.scaleY = 1.2f;
-    g_timeCompassSprite.flags = 0;
-    g_timeCompassSprite.depth = 7.0f;
-    g_timeCompassSprite.rotation = 0;
+    g_timeCompass.sprite.icon = 0x803;
+    g_timeCompass.sprite.alignment = 5;
+    g_timeCompass.sprite.x = 581.6f;
+    g_timeCompass.sprite.y = 96.0f;
+    g_timeCompass.sprite.width = 64;
+    g_timeCompass.sprite.height = 64;
+    g_timeCompass.sprite.scaleX = 1.2f;
+    g_timeCompass.sprite.scaleY = 1.2f;
+    g_timeCompass.sprite.flags = 0;
+    g_timeCompass.sprite.depth = 7.0f;
+    g_timeCompass.sprite.rotation = 0;
     g_timeCompass.heading = 0;
     g_timeCompass.direction = 0;
     g_timeCompass.enabled = 0;
@@ -1269,7 +1267,7 @@ void ResetTimeHudRuntime() {
     g_timeCompass.previousCameraPosition.z = 0.0f;
     g_timeCompass.previousFrame = 0;
     g_timeCompass.previousSearch = 0;
-    g_timeCompassAlpha = 0;
+    g_timeCompass.alpha = 0;
 }
 
 #else

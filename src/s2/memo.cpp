@@ -1587,6 +1587,36 @@ std::uint16_t GetMemoPageState(std::int32_t selector) noexcept {
 
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
+std::int16_t GetMemoPageState(std::uint32_t selector) {
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+    switch (selector) {
+    case 0:
+        return g_memoPageState->selectedPage;
+    case 1:
+        return g_memoPageState->latestPage;
+    case 2:
+        return g_memoPageState->savedFlag;
+    default:
+        return 0;
+    }
+#else
+    switch (selector) {
+    case 0:
+    case 1:
+        return static_cast<std::int16_t>(g_memoPage);
+    case 2:
+        return g_memoFlag;
+    default:
+        return 0;
+    }
+#endif
+}
+
+#endif
+
+
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 void InitializeMemoPageState(std::int16_t page, std::int16_t flag) noexcept {

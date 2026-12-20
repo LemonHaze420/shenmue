@@ -1963,7 +1963,6 @@ bss	.data._Q27shenmue2s2.naviWindowLabels
 bss	.data._Q27shenmue2s2.naviWindowSecondaryLabels
 bss	.data._Q27shenmue2s2.naviWindowPreviewTexture	src/s2/navigation.cpp
 bss	.data._Q27shenmue2s2.naviWindow
-bss	.data._Q27shenmue2s2.g_timeCompassAlpha	src/s2/date_time.cpp
 bss	.data._Q27shenmue2s2.naviWindowSelectionSprite
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnWindowTextures
 bss	.data._Q27shenmue2s2.pawnWindow
@@ -2572,7 +2571,6 @@ bss	.data._Q27shenmue2s2.g_handPoseMatrixOutput
 bss	.data._Q27shenmue2s2.g_handPoseJointCursor
 bss	.data._Q27shenmue2s2.handProbeWork
 bss	.data._Q27shenmue2s2.handPoseBanks
-bss	.data._Q27shenmue2s2.g_saveRetainedSceneWords
 bss	.data._Q27shenmue2s2.g_memoRubyTable	src/s2/maze.cpp
 bss	.data._Q27shenmue2s2.g_lensFlareState
 bss	.data._Q27shenmue2s2.g_lightRuntimeEntries
@@ -3118,7 +3116,6 @@ bss	.data._Q27shenmue2s2.legacySpriteSlotPulse
 bss	.data._Q27shenmue2s2.legacySpriteSlotPulseStep
 bss	.data._Q27shenmue2s2.mapAlphaCommandMatrix
 bss	.data._Q27shenmue2s2.mapCommandMatrix
-bss	.data._Q27shenmue2s2.g_timeCompassSprite	src/s2/date_time.cpp
 bss	.data._Q27shenmue2s2.mapDrawCameraPosition
 bss	.data._Q27shenmue2s2.mazeModelFilename
 bss	.data._Q27shenmue2s2.moneyIconSavedHelpPresent

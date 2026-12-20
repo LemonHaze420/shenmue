@@ -23,7 +23,9 @@ struct NativeMoveSkillBank {
 };
 typedef char NativeMoveSkillBankSizeCheck[sizeof(NativeMoveSkillBank) == 0xa2 ? 1 : -1];
 extern NativeMoveSkillBank g_moveSkillBank1, g_moveSkillBank2, g_moveSkillBank3;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 extern std::uint16_t g_saveRetainedSceneWords[2];
+#endif
 static const std::int16_t inheritedInventoryMappings[12][2] = {
     {4, 3}, {3, 2}, {5, 4}, {6, 5}, {8, 8005}, {7, 6}, {10, 8006}, {11, 8007}, {12, 8008}, {13, 8009}, {14, 8010}, {15, 8011}};
 void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32_t initializationMode);

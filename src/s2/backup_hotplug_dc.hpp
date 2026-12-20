@@ -13,7 +13,7 @@ namespace shenmue { namespace s2 {
 struct BackupSlotMetadata {
     std::byte retainedDates[0x10];
     std::uint16_t saveKind;
-    std::uint16_t retained12;
+    std::int16_t discNumber;
     std::int16_t stepHundreds, sceneNumber;
     shen_name mapName;
     std::int32_t entryPoint;

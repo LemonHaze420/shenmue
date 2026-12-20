@@ -38,17 +38,18 @@ void TimeProgramHudCallback(void *parameter) {
         g_timePeriodSprite.x = position->x + 22.0f;
         g_timePeriodSprite.y = position->y + 44.0f;
         PrepareDrawWithMode(g_timePeriodSprite);
-        std::int32_t visible = UpdateCompassAdmission(g_timeCompass);
+        TimeCompassContext &compass = g_timeCompass;
+        std::int32_t visible = UpdateCompassAdmission(compass);
         if (visible) {
-            if (g_timeCompassAlpha <= 99)
-                g_timeCompassAlpha += 8;
-        } else if (g_timeCompassAlpha > 0) {
-            g_timeCompassAlpha -= 8;
+            if (compass.alpha <= 99)
+                compass.alpha += 8;
+        } else if (compass.alpha > 0) {
+            compass.alpha -= 8;
             visible = 1;
         }
-        std::int32_t heading = g_timeCompass.heading;
+        std::int32_t heading = compass.heading;
         const std::int32_t target = static_cast<std::int16_t>(-camCtrlGetNextRotY()) + static_cast<std::int16_t>(GetDirtAngle());
-        std::int32_t direction = g_timeCompass.direction;
+        std::int32_t direction = compass.direction;
         const std::int32_t previousDirection = direction;
         const std::int16_t delta = static_cast<std::int16_t>(target - heading);
         if (!visible || (!direction && (delta < 0 ? -delta : delta) <= 2183)) {
@@ -67,20 +68,20 @@ void TimeProgramHudCallback(void *parameter) {
                 heading = target;
                 direction = 0;
             }
-            g_timeCompass.direction = direction;
+            compass.direction = direction;
         }
         if (visible) {
-            g_timeCompassSprite.rotation = -heading;
-            g_timeCompassSprite.x = position->x;
-            g_timeCompassSprite.y = position->y;
-            g_timeCompassSprite.scaleX = g_timeCompassSprite.scaleY = position->z * 1.2f;
+            compass.sprite.rotation = -heading;
+            compass.sprite.x = position->x;
+            compass.sprite.y = position->y;
+            compass.sprite.scaleX = compass.sprite.scaleY = position->z * 1.2f;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-            PrepareDrawSimpleBlack(g_timeCompassSprite, static_cast<std::uint32_t>(175 * g_timeCompassAlpha / 100) << 24 | 0x00ffffffU);
+            PrepareDrawSimpleBlack(compass.sprite, static_cast<std::uint32_t>(175 * compass.alpha / 100) << 24 | 0x00ffffffU);
 #else
-            PrepareDrawSimple(g_timeCompassSprite, static_cast<std::uint32_t>(175 * g_timeCompassAlpha / 100) << 24 | 0x00ffffffU);
+            PrepareDrawSimple(compass.sprite, static_cast<std::uint32_t>(175 * compass.alpha / 100) << 24 | 0x00ffffffU);
 #endif
         }
-        g_timeCompass.heading = heading;
+        compass.heading = heading;
     } else {
         g_timeCompass.heading = static_cast<std::int16_t>(-camCtrlGetNextRotY()) + static_cast<std::int16_t>(GetDirtAngle());
     }

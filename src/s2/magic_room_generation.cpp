@@ -1589,7 +1589,11 @@ MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int 
             *a4 = model->dimensions.x * 3.0f;
             scale = 0.5f;
             for (index = 0; index < 3; index++) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 a1[index].position.x = model->dimensions.x * scale;
+#else
+                a1[index].position.x = (model->dimensions.x + 0.03f) * scale;
+#endif
                 a1[index].position.y = 0.0f;
                 a1[index].position.z = model->dimensions.z * 0.5f;
                 a1[index].halfWidth = model->dimensions.x * 0.5f;

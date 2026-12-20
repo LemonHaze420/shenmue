@@ -109,6 +109,19 @@ void CaptureCurrentAreaJumpState() {
 #else
 AreaJumpSceneState g_areaJumpSceneState;
 
+void CaptureAreaJumpPersistentState(std::byte *output) {
+    *reinterpret_cast<SavedAreaJumpLocation *>(output) = g_areaJumpPersistentLocation;
+    std::memcpy(output + 0x30, g_areaJumpPersistentPlacement, 0x20);
+    *reinterpret_cast<AreaJumpSceneState *>(output + 0x50) = g_areaJumpSceneState;
+}
+
+void RestoreAreaJumpPersistentState(const std::byte *input) {
+    g_areaJumpPersistentLocation = *reinterpret_cast<const SavedAreaJumpLocation *>(input);
+    std::memcpy(g_areaJumpPersistentPlacement, input + 0x30, 0x20);
+    g_areaJumpSceneState = *reinterpret_cast<const AreaJumpSceneState *>(input + 0x50);
+}
+
+
 void CaptureCurrentAreaJumpState() {
     CaptureCurrentPlayerState(&g_areaJumpPersistentLocation, g_areaJumpPersistentPlacement);
     GetSceneInfos(&g_areaJumpSceneState.sceneActId, &g_areaJumpSceneState.sceneAreaId, &g_areaJumpSceneState.sceneEntryId);

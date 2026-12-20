@@ -1129,8 +1129,6 @@ bss	.data._Q37shenmue2dc3sdk.g_mt7ProjectionExtent
 bss	.bss._nj_vertex_buffer_
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.adviceRetireFrames
 data	.data._Q27shenmue2s2.g_lcdPeripheralPort
-data	.data._Q27shenmue2s2.g_timeCompassSprite
-data	.data._Q27shenmue2s2.g_timeCompassAlpha
 data	.data._Q27shenmue2s2.g_smokeAlphaStep3
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoMotionStep
 data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_inputBuffer.peripheralPortMap

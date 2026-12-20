@@ -1732,7 +1732,6 @@ bss	.data._Q27shenmue2s2.g_timeCompass
 bss	.data._Q27shenmue2s2.g_clockAndCompassSuppressed
 bss	.data._Q27shenmue2s2.g_timeHudVariant
 bss	.data._Q27shenmue2s2.g_currentFieldPart
-bss	.data._Q27shenmue2s2.g_timeCompassAlpha	src/s2/date_time.cpp
 bss	.data._Q27shenmue2s2.g_fieldParts
 bss	.data._Q27shenmue2s2.g_fieldPartCount
 bss	.data._Q27shenmue2s2.g_fieldRayUsesGrid
@@ -1892,7 +1891,6 @@ bss	.bss._Q27shenmue2s2.scenarioFollowRequest
 bss	.data._Q27shenmue2s2.g_scenarioSubtitleHoldFrames
 bss	.data._Q27shenmue2s2.g_scenarioSelectedFollowFlag
 bss	.data._Q27shenmue2s2.g_scenarioRetainedLookTarget
-bss	.data._Q27shenmue2s2.g_timeCompassSprite	src/s2/date_time.cpp
 bss	.data._Q27shenmue2s2.scenarioMeshCount
 bss	.data._Q27shenmue2s2.scenarioTaggedMesh
 bss	.bss._Q27shenmue2s2.scenarioSearchPlayerPosition
@@ -2581,7 +2579,6 @@ bss	.data._Q27shenmue2s2.g_handPoseMatrixOutput
 bss	.data._Q27shenmue2s2.g_handPoseJointCursor
 bss	.data._Q27shenmue2s2.handProbeWork
 bss	.data._Q27shenmue2s2.handPoseBanks
-bss	.data._Q27shenmue2s2.g_saveRetainedSceneWords
 bss	.data._Q27shenmue2s2.g_lensFlareState
 bss	.data._Q27shenmue2s2.g_lightRuntimeEntries
 bss	.data._Q27shenmue2s2.g_lightDefinitions

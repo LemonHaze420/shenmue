@@ -67,6 +67,9 @@ std::int32_t CancelSelectorMemo(std::int32_t force);
 void CloseActiveMemo();
 void OpenMemoFromNotebookMenu();
 void RequestMemoClose();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int16_t GetMemoPageState(std::uint32_t selector);
+#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void RenderMemoPageText(std::int32_t page, MemoTexture **textures);
 #else

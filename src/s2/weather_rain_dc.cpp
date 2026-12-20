@@ -1041,37 +1041,30 @@ reset:
 }
 
 void WeatherRippleParticleUpdate_Direct(WeatherRippleParticle *particle, WeatherParticleGroup *group) {
-    if (!(particle->lifetime > particle->age)) {
+    WeatherRippleParticle *const ripple = particle;
+    if (particle->age < particle->lifetime) {
+        particle->age += weatherRippleLifetimeStep;
+        --particle->colourRampEntry;
+        particle->flags = 0x40000000U;
+        if (ripple->position.x > group->boundsMaxX) {
+            ripple->position.x -= group->frustumSpan;
+            ripple->update = WeatherRippleParticleReprobe_Direct;
+        } else if (ripple->position.x < group->boundsMinX) {
+            ripple->position.x += group->frustumSpan;
+            ripple->update = WeatherRippleParticleReprobe_Direct;
+        } else if (ripple->position.z > group->boundsMaxZ) {
+            ripple->position.z -= group->frustumSpan;
+            ripple->update = WeatherRippleParticleReprobe_Direct;
+        } else if (ripple->position.z < group->boundsMinZ) {
+            ripple->position.z += group->frustumSpan;
+            ripple->update = WeatherRippleParticleReprobe_Direct;
+        } else if (group->cameraY > ripple->position.y) {
+            ripple->flags = 0x80000000U;
+            if (WeatherPointInsideClipPlanes(group->clipA, ripple->position) || WeatherPointInsideClipPlanes(group->clipB, ripple->position))
+                ripple->flags = 0x40000000U;
+        }
+    } else {
         WeatherRippleParticleRespawnOrAge(particle, group, WeatherRippleParticleSpawn_Direct);
-        return;
-    }
-    particle->age += weatherRippleLifetimeStep;
-    --particle->colourRampEntry;
-    particle->flags = 0x40000000U;
-    if (particle->position.x > group->boundsMaxX) {
-        particle->position.x -= group->frustumSpan;
-        particle->update = WeatherRippleParticleReprobe_Direct;
-        return;
-    }
-    if (group->boundsMinX > particle->position.x) {
-        particle->position.x += group->frustumSpan;
-        particle->update = WeatherRippleParticleReprobe_Direct;
-        return;
-    }
-    if (particle->position.z > group->boundsMaxZ) {
-        particle->position.z -= group->frustumSpan;
-        particle->update = WeatherRippleParticleReprobe_Direct;
-        return;
-    }
-    if (group->boundsMinZ > particle->position.z) {
-        particle->position.z += group->frustumSpan;
-        particle->update = WeatherRippleParticleReprobe_Direct;
-        return;
-    }
-    if (group->cameraY > particle->position.y) {
-        particle->flags = 0x80000000U;
-        if (WeatherPointInsideClipPlanes(group->clipA, particle->position) || WeatherPointInsideClipPlanes(group->clipB, particle->position))
-            particle->flags = 0x40000000U;
     }
 }
 #endif

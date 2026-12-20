@@ -2772,6 +2772,9 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
     float time = 0.0f, unattachedTime = 0.0f;
     ScenarioDialogueCue *cue;
     std::int32_t operand, index;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t speechPitch = static_cast<std::int8_t>(record->commandState);
+#endif
     if (record->participants) {
         if (ScenarioSpeakerLetter())
             speaker = ResolveScenarioParticipant(reinterpret_cast<const shen_name *>(record->participants)[ScenarioSpeakerLetter() - 'A'], record);
@@ -2891,7 +2894,12 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
             case 1:
                 cue->triggerTime = time;
                 cue->speaker = opcode;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 cue->retained0c = *cursor++;
+#else
+                speechPitch = static_cast<std::int8_t>(*cursor++);
+                cue->retained0c = speechPitch;
+#endif
                 cue->payload = 0;
                 ++cue;
                 continue;
@@ -2996,30 +3004,15 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
             goto done;
         }
         const std::byte *const line = record->lineTable + operand * 16;
+        shen_name name;
         float duration;
-        if (*reinterpret_cast<const float *>(line + 12) != 0.0f)
-            duration = *reinterpret_cast<const float *>(line + 12) + 0.5f;
-        else
-            duration = (static_cast<float>(static_cast<std::int32_t>(
-                            std::strlen(reinterpret_cast<const char *>(record->source) + *reinterpret_cast<const std::int32_t *>(line)))) *
-                               scenarioLineLetterFrames * 0.5f +
-                           scenarioLineBaseFrames) /
-                30.0f;
-        SCENARIO_PACKET_HEADER(packet)->flags = flags;
-        SCENARIO_PACKET_HEADER(packet)->kind = 4;
-        SCENARIO_PACKET_HEADER(packet)->retained01 = 1;
-        SCENARIO_PACKET_HEADER(packet)->retained02 = 1;
-        packet->duration = duration;
-        cue->triggerTime = time;
-        cue->speaker = cue->retained0c = CHARACTER_NAME_NULL;
-        cue->payload = line;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (record->selectedApproachPoint && !approachUsed) {
             approachUsed = 1;
             speaker = shen_name(SHEN_NAME4('$', 'f', 'r', 'e'));
             listener = ScenarioPlayerName();
             SetCharacterWorldPosition(g_scenarioEventContext->freeTalkCharacter, record->selectedApproachPoint);
         }
-        shen_name name;
         if (speaker)
             name = speaker;
         else {
@@ -3034,6 +3027,49 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
             else
                 name = record->name;
         }
+#endif
+        if (*reinterpret_cast<const float *>(line + 12) != 0.0f)
+            duration = *reinterpret_cast<const float *>(line + 12) + 0.5f;
+        else
+            duration = (static_cast<float>(static_cast<std::int32_t>(
+                            std::strlen(reinterpret_cast<const char *>(record->source) + *reinterpret_cast<const std::int32_t *>(line)))) *
+                               scenarioLineLetterFrames * 0.5f +
+                           scenarioLineBaseFrames) /
+                30.0f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (speechPitch && !ScenarioCharacterIsRyo(name))
+            duration *= fast_powf_approx(2.0f, -static_cast<float>(speechPitch) / 12.0f);
+#endif
+        SCENARIO_PACKET_HEADER(packet)->flags = flags;
+        SCENARIO_PACKET_HEADER(packet)->kind = 4;
+        SCENARIO_PACKET_HEADER(packet)->retained01 = 1;
+        SCENARIO_PACKET_HEADER(packet)->retained02 = 1;
+        packet->duration = duration;
+        cue->triggerTime = time;
+        cue->speaker = cue->retained0c = CHARACTER_NAME_NULL;
+        cue->payload = line;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (record->selectedApproachPoint && !approachUsed) {
+            approachUsed = 1;
+            speaker = shen_name(SHEN_NAME4('$', 'f', 'r', 'e'));
+            listener = ScenarioPlayerName();
+            SetCharacterWorldPosition(g_scenarioEventContext->freeTalkCharacter, record->selectedApproachPoint);
+        }
+        if (speaker)
+            name = speaker;
+        else {
+            speakerLetter = static_cast<std::int8_t>(line[8]);
+            name = 0;
+            if (record->participants)
+                name = ResolveScenarioParticipant(reinterpret_cast<const shen_name *>(record->participants)[speakerLetter - 'A'], record);
+        }
+        if (!name) {
+            if (speakerLetter == 'A')
+                name = ScenarioPlayerName();
+            else
+                name = record->name;
+        }
+#endif
         if (name == previousSpeaker) {
             cue->speaker = name;
             packet[-1].duration += duration;
