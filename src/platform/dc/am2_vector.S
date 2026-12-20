@@ -439,6 +439,8 @@ _am2Vector3Subtract:
     .section .text.am2Vector3NormalizeInPlace,"ax",@progbits
     .align 1
     .global _am2Vector3NormalizeInPlace
+    .global _NormalizeInPlace__Q27shenmuet8Vector3T1ZfRQ27shenmuet8Vector3T1Zf
+    .set _NormalizeInPlace__Q27shenmuet8Vector3T1ZfRQ27shenmuet8Vector3T1Zf,_am2Vector3NormalizeInPlace
 _am2Vector3NormalizeInPlace:
     mov	r4,r5
     fmov	@r4+,fr4

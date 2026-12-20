@@ -18,6 +18,26 @@ void SetVectorLength(Vector3 *output, const Vector3 *source, float length) {
     output->z = scale * source->z;
 }
 
+// @verified - d
+std::int32_t CalcReversedTriangleNormal(const Vector3 *first, const Vector3 *second, const Vector3 *third, Vector3 *normal) {
+    Vector3 edges[2];
+    edges[0].x = second->x - first->x;
+    edges[0].y = second->y - first->y;
+    edges[0].z = second->z - first->z;
+    edges[1].x = third->x - second->x;
+    edges[1].y = third->y - second->y;
+    edges[1].z = third->z - second->z;
+    am2Vector3Cross(&edges[1], &edges[0], normal);
+    const float squared = am2Vector3Dot(normal, normal);
+    if (squared == 0.0f)
+        return 0;
+    const float scale = InverseSqrt(squared);
+    normal->x *= scale;
+    normal->y *= scale;
+    normal->z *= scale;
+    return 1;
+}
+
 } // namespace sdk
 } // namespace dc
 } // namespace shenmue

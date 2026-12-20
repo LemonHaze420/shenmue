@@ -105,6 +105,76 @@ std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint
     } while (true);
 }
 
+// @verified - d
+std::uint32_t PrepareMT7MeshMaterialUnmapped(void *mesh, const void *textures, std::uint32_t *material, std::uint32_t **next) {
+    return PrepareMT7MeshMaterial(mesh, textures, material, next, 0);
+}
+
+// @verified - d
+std::uint32_t PrepareMT7MeshUnmapped(void *mesh, const void *textures) {
+    std::uint32_t *material = 0;
+    std::uint32_t result = 0;
+    do {
+        result |= PrepareMT7MeshMaterial(mesh, textures, material, &material, 0);
+    } while (material);
+    return result;
+}
+
+// @verified - d
+std::uint32_t PrepareMT7MeshMaterialMapped(void *mesh, const void *textures, std::uint32_t *material, std::uint32_t **next) {
+    return PrepareMT7MeshMaterial(mesh, textures, material, next, 1);
+}
+
+} } } // namespace shenmue::dc::sdk
+
+namespace shenmue { namespace s2 {
+
+std::uint32_t RebindMT7MeshMaterials(void *mesh, const void *textures, std::int32_t remap) {
+    std::uint32_t result = 0;
+    if (reinterpret_cast<const MT7MeshHeader *>(mesh)->state >= 0 && static_cast<std::uint32_t *>(mesh)[6]) {
+        std::uint32_t *material;
+        std::uint32_t *cursor = static_cast<std::uint32_t *>(mesh) + 6;
+    next:
+        material = cursor;
+        cursor += 20;
+        std::int32_t index = static_cast<std::int32_t>(material[8]);
+        if (index >= 0) {
+            if (remap && textures)
+                index = reinterpret_cast<const MT7TextureBinding *>(textures)[index].texture;
+            index += static_cast<std::int32_t>(dc::sdk::g_modelTextureIdBase);
+            if (!g_textureIndexMap[index].references) {
+                result = 1;
+                index = -1;
+            } else {
+                index = g_textureIndexMap[index].surface;
+            }
+        }
+        std::uint32_t mask = 0x7e00000U;
+        const std::uint32_t preserved = material[3] & mask;
+        if (index >= 0)
+            BindTextureSurfacePacketState(material, index);
+        else
+            ClearTextureSurfacePacketState(material);
+        material[3] |= preserved;
+        cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
+        if (*cursor)
+            goto next;
+    }
+    return result;
+}
+
+} } // namespace shenmue::s2
+
+namespace shenmue { namespace dc { namespace sdk {
+
+std::uint32_t RebindMT7Mesh(void *mesh) {
+    return s2::RebindMT7MeshMaterials(mesh, 0, 0);
+}
+
+std::uint32_t RebindMT7MeshTextures(void *mesh, const void *textures) {
+    return s2::RebindMT7MeshMaterials(mesh, textures, 1);
+}
+
 } } } // namespace shenmue::dc::sdk
 
 namespace shenmue { namespace s2 {
@@ -147,6 +217,35 @@ std::uint32_t ReleaseMT7MeshMaterials(void *mesh, const void *textures, std::int
 } } // namespace shenmue::s2
 
 namespace shenmue { namespace dc { namespace sdk {
+
+std::uint32_t ReleaseMT7Mesh(void *mesh) {
+    return s2::ReleaseMT7MeshMaterials(mesh, 0, 0);
+}
+
+std::uint32_t ReleaseMT7MeshTextures(void *mesh, const void *textures) {
+    return s2::ReleaseMT7MeshMaterials(mesh, textures, 1);
+}
+
+// @verified - d
+void SetMT7PaletteData(const void *palette) {
+    g_mt7PaletteData = palette;
+}
+
+// @verified - d
+void OffsetMT7MeshPaletteBlocks(void *mesh, std::int32_t offset) {
+    if (s2::g_paletteDisabled == 1 && reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->state >= 0 && static_cast<std::uint32_t *>(mesh)[6]) {
+        std::uint32_t *cursor = static_cast<std::uint32_t *>(mesh) + 6;
+        do {
+            std::uint32_t *material = cursor;
+            cursor += 20;
+            if (((material[3] >> 27U) & 7U) - 5U < 2U) {
+                const std::uint32_t block = material[15] + offset;
+                material[3] = (material[3] & 0xf81fffffU) | (block << 21U);
+            }
+            cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
+        } while (*cursor);
+    }
+}
 
 // @verified - d
 void MT7TexturePreparationNullsub(std::uint32_t *) {

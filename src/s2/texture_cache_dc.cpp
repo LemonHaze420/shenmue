@@ -54,21 +54,95 @@ void InitializeTextureSurfaceStorage(void *storage, std::int32_t count) {
     }
 }
 
+// @verified - d
 void InitializeTextureCache(void *storage, std::int32_t surfaceCount, std::int32_t indexCount) {
     ++surfaceCount;
     ++indexCount;
     InitializeTextureSurfaceStorage(storage, surfaceCount);
-    g_textureIndexMap = reinterpret_cast<TextureIndexMap *>(static_cast<std::byte *>(storage) + 8 + surfaceCount * sizeof(TextureCacheSurface));
-    g_textureCacheSlotMasks = reinterpret_cast<std::uint32_t *>(g_textureIndexMap + indexCount);
+    storage = static_cast<std::byte *>(storage) + 8;
+    TextureIndexMap *map = reinterpret_cast<TextureIndexMap *>(static_cast<TextureCacheSurface *>(storage) + surfaceCount);
+    g_textureIndexMap = map;
+    g_textureCacheSlotMasks = reinterpret_cast<std::uint32_t *>(map + indexCount);
     g_textureCacheMaskWords = (indexCount + 31) / 32;
     g_textureCacheIndexCount = indexCount - 1;
-    for (std::int32_t index = -1; index < g_textureCacheIndexCount; ++index) {
+    std::int32_t index;
+    for (index = -1; index < g_textureCacheIndexCount; ++index) {
         g_textureIndexMap[index].references = 0;
         g_textureIndexMap[index].surface = -1;
     }
-    for (std::int32_t index = 0; index < g_textureCacheMaskWords; ++index)
+    for (index = 0; index < g_textureCacheMaskWords; ++index)
         g_textureCacheSlotMasks[index] = 0;
     dc::sdk::g_modelTextureIdBase = 0;
+}
+
+// @verified - d
+void ResetTextureCache() {
+    ReleaseTextureCacheSurfaces();
+    if (g_textureCacheIndexCount != 0) {
+        std::int32_t index;
+        for (index = -1; index < g_textureCacheIndexCount; ++index) {
+            g_textureIndexMap[index].references = 0;
+            g_textureIndexMap[index].surface = -1;
+        }
+        for (index = 0; index < g_textureCacheMaskWords; ++index)
+            g_textureCacheSlotMasks[index] = 0;
+    }
+}
+
+// @verified - d
+void SetTextureIndexBase(std::int32_t base) {
+    dc::sdk::g_modelTextureIdBase = base;
+}
+
+// @verified - d
+std::int32_t ReloadTextureIndex(std::int32_t index, const void *pixels) {
+    if (index >= 0)
+        index += dc::sdk::g_modelTextureIdBase;
+    if (g_textureIndexMap[index].references == 0)
+        return 0;
+    index = g_textureIndexMap[index].surface;
+    if (g_textureCacheSurfaces[index].creationStatus != 0)
+        return 0;
+    if (kmLoadTexture(&g_textureCacheSurfaces[index].surface, static_cast<Uint32 *>(const_cast<void *>(pixels)), 0, 0) != 0)
+        return 0;
+    return 1;
+}
+
+// @verified - d
+std::int32_t ReloadTextureIndexRequest(std::int32_t index, const NamedTextureRequest *requests, std::int32_t request) {
+    return ReloadTextureIndex(index, requests[request].image.pixels);
+}
+
+std::int32_t CopyTextureIndexPixels(std::int32_t index, std::uint32_t *pixels) {
+    if (index >= 0)
+        index += dc::sdk::g_modelTextureIdBase;
+    if (g_textureIndexMap[index].references == 0)
+        return 0;
+    index = g_textureIndexMap[index].surface;
+    if (g_textureCacheSurfaces[index].creationStatus != 0)
+        return 0;
+    TextureCacheSurface *surface = g_textureCacheSurfaces;
+    surface = &surface[index];
+    const std::uint32_t *source = reinterpret_cast<const std::uint32_t *>(reinterpret_cast<std::uintptr_t>(surface->surface.pSurface) + 0xa4000000U);
+    std::int32_t count = surface->surface.Height;
+    count *= surface->surface.Width;
+    for (std::int32_t texel = 0; texel < count; texel += 2)
+        *pixels++ = *source++;
+    return 1;
+}
+
+// @verified - d
+std::uint32_t GetFreeTextureMemory() {
+    KMUINT32 total, largest;
+    kmGetFreeTextureMem(&total, &largest);
+    return total;
+}
+
+// @verified - d
+std::uint32_t GetLargestFreeTextureBlock() {
+    KMUINT32 total, largest;
+    kmGetFreeTextureMem(&total, &largest);
+    return largest;
 }
 
 std::int32_t AllocateTextureCacheSurface() {
@@ -92,6 +166,18 @@ void FreeTextureCacheSurface(std::int32_t index) {
         const std::uint32_t bit = 1U << (index & 31);
         g_textureCacheSlotMasks[index >> 5] &= ~bit;
     }
+}
+
+// @verified - d
+void BindTextureIndexPacketState(std::uint32_t *material, std::int32_t index) {
+    const std::int32_t surface = g_textureIndexMap[index].surface;
+    std::uint32_t word = material[2];
+    word &= 0xffffffc0U;
+    const TextureCacheSurface *const entry = g_textureCacheSurfaces + surface;
+    word |= entry->tsp;
+    const std::uint32_t tcw = entry->tcw;
+    material[2] = word;
+    material[3] = tcw;
 }
 
 // @verified - d
@@ -317,6 +403,24 @@ void ClearTextureSurfacePacketState(std::uint32_t *material) {
     tcw |= g_defaultTextureSurface.tcw;
     material[2] = tsp;
     material[3] = tcw;
+}
+
+// @verified - d
+void ReleaseTextureCacheSurfaces() {
+    std::int32_t index;
+    TextureCacheSurface *surface = g_textureCacheSurfaces;
+    for (index = 0; index < g_textureCacheSurfaceCount; ++index, ++surface) {
+        if (surface->references != 0 && surface->creationStatus == 0)
+            kmFreeTexture(&surface->surface);
+    }
+    surface = g_textureCacheSurfaces;
+    for (index = 0; index < g_textureCacheSurfaceCount; ++index, ++surface) {
+        surface->creationStatus = -1;
+        surface->references = 0;
+        surface->index = -1;
+    }
+    dc::sdk::g_modelTextureIdBase = 0;
+    g_textureCreationCount = 0;
 }
 
 // @verified - d

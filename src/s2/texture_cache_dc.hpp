@@ -65,6 +65,15 @@ extern std::uint8_t *g_lastLoadedTexturePixels;
 void InitializeTextureSurfaceStorage(void *storage, std::int32_t count);
 void InitializeTextureCache(void *storage, std::int32_t surfaceCount, std::int32_t indexCount);
 void InitializeNamedTextureStorage(void *storage, std::int32_t count);
+void ResetTextureCache();
+void SetTextureIndexBase(std::int32_t base);
+std::int32_t ReloadTextureIndex(std::int32_t index, const void *pixels);
+std::int32_t ReloadTextureIndexRequest(std::int32_t index, const NamedTextureRequest *requests, std::int32_t request);
+std::int32_t CopyTextureIndexPixels(std::int32_t index, std::uint32_t *pixels);
+std::uint32_t GetFreeTextureMemory();
+std::uint32_t GetLargestFreeTextureBlock();
+void BindTextureIndexPacketState(std::uint32_t *material, std::int32_t index);
+void ReleaseTextureCacheSurfaces();
 std::int32_t AllocateTextureCacheSurface();
 void FreeTextureCacheSurface(std::int32_t index);
 void SetTextureSourceCallback(TextureSourceCallback callback);
@@ -85,6 +94,7 @@ void UpdateTextureSurfacePacketState(std::int32_t index);
 void BindTextureSurfacePacketState(std::uint32_t *material, std::int32_t index);
 void ClearTextureSurfacePacketState(std::uint32_t *material);
 void InitializeDefaultTextureSurface();
+std::uint32_t RebindMT7MeshMaterials(void *mesh, const void *textures, std::int32_t remap);
 std::uint32_t ReleaseMT7MeshMaterials(void *mesh, const void *textures, std::int32_t remap);
 
 }

@@ -3,6 +3,7 @@
 #include "common/types.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "platform/dc/am2_vector.hpp"
+#include "common/native_sqrt.hpp"
 #endif
 
 #if SHENMUE_IS_DC
@@ -131,6 +132,30 @@ float TanFixed(std::int32_t angle) {
         return tangent;
     return tangent == 0.0f ? 3.4028234663852886e+38f : -1.0f / tangent;
 }
+
+#if SHENMUE_IS_S2
+// @verified - d
+float CosecantFixed(std::int32_t angle) {
+    const std::uint16_t fixed = static_cast<std::uint16_t>(angle);
+    if (fixed && fixed != 0x8000)
+        return 1.0f / SinFixed(fixed);
+    return 3.4028234663852886e+38f;
+}
+
+// @verified - d
+float SecantFixed(std::int32_t angle) {
+    const std::uint16_t fixed = static_cast<std::uint16_t>(angle);
+    if (fixed != 0x4000 && fixed != 0xc000)
+        return 1.0f / CosFixed(fixed);
+    return 3.4028234663852886e+38f;
+}
+
+float SignedSquareRoot(float value) {
+    if (value < 0.0f)
+        return -NativeSqrt(-value);
+    return NativeSqrt(value);
+}
+#endif
 
 // @verified - d
 float InverseSqrt(float value) {
@@ -382,6 +407,25 @@ void InitializePrint(void *texture) {
 void EnablePrint() {
     g_printFlags |= 1;
 }
+
+#if SHENMUE_IS_S2
+// @verified - d
+std::uint32_t ReadTimerCounter() {
+    return *reinterpret_cast<volatile std::uint32_t *>(0xffd8000cU);
+}
+
+// @verified - d
+std::uint32_t GetTimerCounterDifference(std::uint32_t start, std::uint32_t end) {
+    return start - end;
+}
+#endif
+
+#if SHENMUE_IS_S2
+// @verified - d
+void DisablePrint() {
+    g_printFlags &= ~1U;
+}
+#endif
 
 // @verified - d
 void RegisterWeatherTaskCallback(Callback callback) {
@@ -699,6 +743,11 @@ void SetLightAngleSinCos(std::uint32_t index, float sine, float cosine) {
     reinterpret_cast<float &>(g_lightRecords[index][0xa4 / 4]) = sine;
     reinterpret_cast<float &>(g_lightRecords[index][0x58 / 4]) = cosine;
     reinterpret_cast<float &>(g_lightRecords[index][0x9c / 4]) = 1.0f / (1.0f - cosine);
+}
+
+// @verified - d
+void SetLightAngleCosine(std::uint32_t index, float cosine) {
+    SetLightAngleSinCos(index, NativeSqrt(1.0f - cosine * cosine), cosine);
 }
 
 // @verified - d

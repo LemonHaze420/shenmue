@@ -20,19 +20,6 @@ namespace shenmue {
 namespace s2 {
 
 // @verified - d
-float GetVector3DotProduct(const Vector3 &first, const Vector3 &second) {
-    const float *left = first.data();
-    const float *right = second.data();
-    float product;
-    asm volatile("fmov @%1+,fr0\n\tfmov @%1+,fr1\n\tfmov @%1+,fr2\n\tfldi0 fr3\n\t"
-                 "fmov @%2+,fr4\n\tfmov @%2+,fr5\n\tfmov @%2+,fr6\n\tfldi0 fr7\n\tfipr fv0,fv4\n\tfmov fr7,%0"
-        : "=f"(product), "+r"(left), "+r"(right)
-        :
-        : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "memory");
-    return product;
-}
-
-// @verified - d
 void GetVector3CrossProduct(const Vector3 &first, const Vector3 &second, Vector3 &output) {
     const Vector3 left = first, right = second;
     float z = -(left.y * right.x), y = -(left.x * right.z), x = -(left.z * right.y);
@@ -178,6 +165,27 @@ std::int32_t ComputeNormalizedAngleRatio(float ratio) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t ComputeInverseAngleRatio(float ratio);
+
+// @verified - d
+std::int32_t ComputeReciprocalNormalizedAngleRatio(float value) {
+    if (value == 0.0f)
+        return 0;
+    return ComputeNormalizedAngleRatio(1.0f / value);
+}
+
+// @verified - d
+std::uint32_t ArcCotFixed(float value) {
+    if (value == 0.0f)
+        return 0;
+    return dc::sdk::ArcTanFixed(1.0f / value);
+}
+
+// @verified - d
+std::int32_t ComputeReciprocalInverseAngleRatio(float value) {
+    if (value == 0.0f)
+        return 0;
+    return ComputeInverseAngleRatio(1.0f / value);
+}
 
 std::int32_t Vector3_ComputePlanarAnglesBetween(const Vector3 &first, const Vector3 &second, Vector3s &angles) {
     std::int16_t *angle = &angles.x;

@@ -37,11 +37,14 @@ extern std::int32_t g_paletteDisabled;
 extern std::int32_t g_selectedPalette;
 
 void InitializePaletteSlots(PaletteSlot *slots, std::int32_t count);
+void ResetPaletteSlots();
 std::int32_t FindFreePaletteBlocks(std::int32_t mode, std::int32_t colourCount);
 void ReservePaletteBlocks(std::int32_t firstBlock, std::int32_t colourCount);
 void ReleasePaletteSlot(std::int32_t index);
 std::int32_t GetPaletteFirstBlock(std::int32_t index);
 void UpdatePaletteColours(std::int32_t index, const void *colours);
+void SetPaletteColours(std::int32_t index, const void *colours);
+void SetPaletteDisabled(std::int32_t disabled);
 std::int32_t LoadPaletteReference(std::int32_t index, const PaletteData &palette);
 void ReleasePaletteReference(std::int32_t index);
 void SetSelectedPalette(std::int32_t index);

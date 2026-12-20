@@ -255,16 +255,24 @@ std::int32_t ComputeNormalizedAngleRatio(float ratio) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void Matrix4x4_BuildAndApplyRotationMatrix(const Vector3 &axis, float sine, float cosine) {
-    const float x = axis.x, y = axis.y, z = axis.z, complement = 1.0f - cosine;
-    const float xy = (x * y) * complement, yz = (y * z) * complement, zx = (z * x) * complement;
-    const float sx = x * sine, sy = y * sine, sz = z * sine;
+    Matrix4x4 rotation;
+    const float complement = 1.0f - cosine;
+    const float x = axis.x, y = axis.y, z = axis.z;
+    const float xy = x * y * complement, yz = y * z * complement, zx = z * x * complement;
+    const float xs = x * sine, ys = y * sine, zs = z * sine;
     const float xx = x * x, yy = y * y, zz = z * z;
-    const Matrix4x4 rotation = {
-        SHEN_FIELD(rows){{SHEN_FIELD(x)((1.0f - xx) * (cosine) + (xx)), SHEN_FIELD(y) xy + sz, SHEN_FIELD(z) zx - sy, SHEN_FIELD(w) 0.0f},
-            {SHEN_FIELD(x) xy - sz, SHEN_FIELD(y)((1.0f - yy) * (cosine) + (yy)), SHEN_FIELD(z) yz + sx, SHEN_FIELD(w) 0.0f},
-            {SHEN_FIELD(x) zx + sy, SHEN_FIELD(y) yz - sx, SHEN_FIELD(z)((1.0f - zz) * (cosine) + (zz)), SHEN_FIELD(w) 0.0f},
-            {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 1.0f}}};
-    Matrix4x4::Multiply(&rotation);
+    rotation.rows[0].x = (1.0f - xx) * cosine + xx;
+    rotation.rows[0].y = xy + zs;
+    rotation.rows[0].z = zx - ys;
+    rotation.rows[1].x = xy - zs;
+    rotation.rows[1].y = (1.0f - yy) * cosine + yy;
+    rotation.rows[1].z = yz + xs;
+    rotation.rows[2].x = zx + ys;
+    rotation.rows[2].y = yz - xs;
+    rotation.rows[2].z = (1.0f - zz) * cosine + zz;
+    rotation.rows[0].w = rotation.rows[1].w = rotation.rows[2].w = rotation.rows[3].x = rotation.rows[3].y = rotation.rows[3].z = 0.0f;
+    rotation.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&rotation);
 }
 #endif
 

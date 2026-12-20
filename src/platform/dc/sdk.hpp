@@ -322,6 +322,7 @@ void SetLightFalloff(std::uint32_t index, float falloff);
 void SetLightAngle(std::uint32_t index, std::int32_t angle);
 #if SHENMUE_IS_S2
 void SetLightAngleSinCos(std::uint32_t index, float sine, float cosine);
+void SetLightAngleCosine(std::uint32_t index, float cosine);
 void TransformLightRecords();
 void TransformSingleLightRecord();
 #endif
@@ -335,6 +336,11 @@ void SetVertexBufferSizes(
 void SetBorderColour(std::uint32_t colour);
 void InitializePrint(void *texture);
 void EnablePrint();
+#if SHENMUE_IS_S2
+void DisablePrint();
+std::uint32_t ReadTimerCounter();
+std::uint32_t GetTimerCounterDifference(std::uint32_t start, std::uint32_t end);
+#endif
 void SetPrintSize(std::uint16_t size) asm("_njPrintSize");
 void RegisterWeatherTaskCallback(Callback callback);
 void InitializeGraphicsWorkspace(std::byte *begin, std::byte *end);
@@ -370,9 +376,15 @@ float SinFixed(std::int32_t angle);
 #if SHENMUE_IS_S2
 float SinRadians(float angle);
 float CosRadians(float angle);
+float TanRadians(float angle);
 #endif
 float CosFixed(std::int32_t angle);
 float TanFixed(std::int32_t angle);
+#if SHENMUE_IS_S2
+float CosecantFixed(std::int32_t angle);
+float SecantFixed(std::int32_t angle);
+float SignedSquareRoot(float value);
+#endif
 float InverseSqrt(float value);
 std::uint32_t ArcTanFixed(float value);
 std::uint32_t ArcTan2Fixed(float y, float x);

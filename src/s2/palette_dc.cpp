@@ -16,29 +16,33 @@ std::int32_t g_selectedPalette = 0;
 void InitializePaletteSlots(PaletteSlot *slots, std::int32_t count) {
     dc::sdk::g_graphicsState.paletteSlots = slots;
     dc::sdk::g_graphicsState.paletteSlotCount = static_cast<std::int16_t>(count);
-    for (; count != 0; --count, ++slots) {
-        slots->index = -1;
-        slots->firstBlock = -1;
-        slots->mode = 0xff;
-        slots->references = 0;
-        slots->blockCount = 0;
+    std::uint32_t i = count;
+    while (i-- > 0) {
+        slots->mode = slots->firstBlock = slots->index = -1;
+        slots->blockCount = slots->references = 0;
+        slots++;
     }
-    for (std::size_t rangeIndex162 = 0; rangeIndex162 < sizeof(g_paletteBlockMasks) / sizeof((g_paletteBlockMasks)[0]); ++rangeIndex162) {
-        std::uint16_t &mask = (g_paletteBlockMasks)[rangeIndex162];
-        mask = 0;
-    }
+    for (i = 0; static_cast<std::int32_t>(i) < 4; i++)
+        g_paletteBlockMasks[i] = 0;
+}
+
+// @verified - d
+void ResetPaletteSlots() {
+    InitializePaletteSlots(dc::sdk::g_graphicsState.paletteSlots, dc::sdk::g_graphicsState.paletteSlotCount);
 }
 
 // @verified - d
 std::int32_t FindFreePaletteBlocks(std::int32_t mode, std::int32_t colourCount) {
-    const std::int32_t blocks = static_cast<std::int32_t>(static_cast<std::uint32_t>(colourCount) + 15U) >> 4;
-    std::int32_t available = 0;
-    std::int32_t first = -1;
+    const std::int32_t blocks = (colourCount + 15) >> 4;
+    std::int32_t available;
+    std::int32_t first;
     if (mode == 16) {
+        available = 0;
+        first = -1;
         for (std::int32_t word = 0; word < 4; ++word) {
-            std::uint32_t bit = 1;
-            for (std::int32_t position = 0; position < 16; ++position, bit <<= 1U) {
-                if ((g_paletteBlockMasks[word] & bit) == 0) {
+            std::int32_t bit = 1;
+            for (std::int32_t position = 0; position < 16; bit += bit, ++position) {
+                if ((static_cast<std::int16_t>(g_paletteBlockMasks[word]) & bit) == 0) {
                     if (available == 0)
                         first = word * 16 + position;
                     ++available;
@@ -50,30 +54,32 @@ std::int32_t FindFreePaletteBlocks(std::int32_t mode, std::int32_t colourCount) 
             }
         }
     } else {
-        const std::uint32_t count = static_cast<std::uint32_t>(blocks);
-        const std::uint32_t shifted = blocks < 0 ? ((count & 31U) == 0 ? 0U : 1U >> ((~count & 31U) + 1U)) : 1U << (count & 31U);
-        const std::uint32_t mask = shifted - 1U;
+        available = 0;
+        first = -1;
+        std::int32_t mask = 1 << blocks;
+        mask--;
         for (std::int32_t word = 0; word < 4; ++word) {
-            if ((static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(g_paletteBlockMasks[word]))) & mask) == 0) {
+            if ((static_cast<std::int16_t>(g_paletteBlockMasks[word]) & mask) == 0) {
                 first = word * 16;
                 available = blocks;
                 break;
             }
         }
     }
-    return available < blocks ? -1 : first;
+    if (available < blocks)
+        first = -1;
+    return first;
 }
 
 // @verified - d
 void ReservePaletteBlocks(std::int32_t firstBlock, std::int32_t colourCount) {
     std::int32_t word = firstBlock >> 4;
-    std::uint32_t bit = 1U << (static_cast<std::uint32_t>(firstBlock) & 15U);
-    std::int32_t blocks = static_cast<std::int32_t>(static_cast<std::uint32_t>(colourCount) + 15U) >> 4;
-    while (blocks > 0) {
-        --blocks;
-        g_paletteBlockMasks[word] |= static_cast<std::uint16_t>(bit);
-        bit <<= 1U;
-        if (bit > 0xffffU) {
+    std::int32_t bit = 1 << (firstBlock & 15);
+    colourCount = (colourCount + 15) >> 4;
+    while (colourCount-- > 0) {
+        g_paletteBlockMasks[word] |= bit;
+        bit += bit;
+        if (bit > 0xffff) {
             ++word;
             bit = 1;
         }
@@ -82,26 +88,24 @@ void ReservePaletteBlocks(std::int32_t firstBlock, std::int32_t colourCount) {
 
 // @verified - d
 void ReleasePaletteSlot(std::int32_t index) {
-    PaletteSlot *const slots = dc::sdk::g_graphicsState.paletteSlots;
-    PaletteSlot &slot = slots[index];
-    if (slot.references >= 2) {
-        --slot.references;
+    PaletteSlot *slot = dc::sdk::g_graphicsState.paletteSlots;
+    slot += index;
+    if (slot->references >= 2) {
+        --slot->references;
         return;
     }
-    std::int32_t word = slot.firstBlock;
-    std::int32_t blocks = slot.blockCount;
-    slot.index = -1;
-    slot.firstBlock = -1;
-    slot.mode = 0xff;
-    slot.references = 0;
-    std::uint32_t bit = 1U << (word & 15);
-    word >>= 4;
+    index = slot->firstBlock;
+    std::int32_t blocks = slot->blockCount;
+    slot->mode = slot->firstBlock = slot->index = -1;
+    slot->references = 0;
+    std::uint32_t bit = 1U << (index & 15);
+    index >>= 4;
     while (blocks-- > 0) {
-        g_paletteBlockMasks[word] &= static_cast<std::uint16_t>(~bit);
+        g_paletteBlockMasks[index] &= static_cast<std::uint16_t>(~bit);
         bit += bit;
         if (bit == 0x10000U) {
             bit = 1;
-            ++word;
+            ++index;
         }
     }
 }
@@ -111,10 +115,22 @@ std::int32_t GetPaletteFirstBlock(std::int32_t index) {
     return dc::sdk::g_graphicsState.paletteSlots[index].firstBlock;
 }
 
+// @verified - d
 void UpdatePaletteColours(std::int32_t index, const void *colours) {
-    const PaletteSlot &slot = dc::sdk::g_graphicsState.paletteSlots[index];
-    if (slot.references != 0)
-        dc::sdk::SetPaletteData(slot.firstBlock * 16, colours, slot.blockCount * 16);
+    const PaletteSlot *slot = dc::sdk::g_graphicsState.paletteSlots;
+    slot += index;
+    if (slot->references != 0)
+        dc::sdk::SetPaletteData(slot->firstBlock * 16, colours, slot->blockCount * 16);
+}
+
+// @verified - d
+void SetPaletteColours(std::int32_t index, const void *colours) {
+    UpdatePaletteColours(index, colours);
+}
+
+// @verified - d
+void SetPaletteDisabled(std::int32_t disabled) {
+    g_paletteDisabled = disabled;
 }
 
 std::int32_t LoadPaletteReference(std::int32_t index, const PaletteData &palette) {

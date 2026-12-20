@@ -3,6 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "platform/dc/matrix.hpp"
+#include "s2/event_matrix_dc.hpp"
 
 namespace shenmue {
 namespace dc {
@@ -106,6 +107,29 @@ void BuildMT7ViewportTransform(Matrix4x4 *matrix) {
         {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) halfHeight, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
         {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) - 0.5f, SHEN_FIELD(w) 0.0f},
         {SHEN_FIELD(x) x, SHEN_FIELD(y) y, SHEN_FIELD(z) half, SHEN_FIELD(w) 1.0f}}};
+}
+
+// @verified - d
+void ProjectMT7ViewportPoint(float x, float y, float z, float *screenX, float *screenY, float *inverseDepth) {
+    matrix_stack::Matrix4x4_Push(&g_mt7ViewportTransform);
+    Matrix4x4::MultiplyWithPrePassMatrix(&matrix_stack::g_worldToScreenMatrix);
+    Vector3 point;
+    Vector4 projected;
+    point.x = x;
+    point.y = y;
+    point.z = z;
+    matrix_stack::TransformPosition(&point, &projected);
+    const float inverse = 1.0f / projected.w;
+    *screenX = projected.x * inverse;
+    *screenY = projected.y * inverse;
+    *inverseDepth = inverse;
+    s2::PopCurrentMatrix(1);
+}
+
+// @verified - d
+void LoadMT7ViewportScreenMatrix() {
+    matrix_stack::LoadMatrix(&g_mt7ViewportTransform);
+    Matrix4x4::MultiplyWithPrePassMatrix(&matrix_stack::g_worldToScreenMatrix);
 }
 
 // @verified - d

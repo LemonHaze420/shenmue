@@ -94,6 +94,8 @@ void UpdateWorldToScreenMatrix();
 #endif
 void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output);
 #if SHENMUE_IS_S2
+void MultiplyPrimaryMatrix();
+void PushMultipliedPrimaryMatrix();
 void PushPrimaryMatrix();
 void UpdatePrePassWorldToScreenMatrix();
 void UpdateWorldToViewMatrix();

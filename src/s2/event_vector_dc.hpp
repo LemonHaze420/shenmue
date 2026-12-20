@@ -8,7 +8,7 @@
 namespace shenmue {
 namespace s2 {
 
-float GetVector3DotProduct(const Vector3 &first, const Vector3 &second);
+float GetVector3DotProduct(const Vector3 &first, const Vector3 &second) asm("_am2Vector3Dot");
 void GetVector3CrossProduct(const Vector3 &first, const Vector3 &second, Vector3 &output);
 bool ComputeAngle(const Vector3 &origin, float radius, std::int32_t yaw, std::int32_t halfAngle, const Vector3 &point);
 bool TestCharaPositionWithinRange(shen_name name, const Vector3 *first, const Vector3 *second, shen_name relativeTo);

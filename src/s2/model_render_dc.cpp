@@ -28,7 +28,14 @@ void SetMT7PolygonFogMode(std::uint32_t mode) {
 
 // @verified - d
 void SetMT7PolygonColourClamp(std::uint32_t enabled) {
-    g_mt7DrawControls.tsp = (g_mt7DrawControls.tsp & 0xffdfffffU) | (enabled << 21U);
+    const std::uint32_t tsp = g_mt7DrawControls.tsp & 0xffdfffffU;
+    g_mt7DrawControls.tsp = (enabled << 21U) | tsp;
+}
+
+// @verified - d
+void SetMT7MipmapAdjust(std::uint32_t adjust) {
+    const std::uint32_t tsp = g_mt7DrawControls.tsp & 0xfffff0ffU;
+    g_mt7DrawControls.tsp = (adjust << 8U) | tsp;
 }
 
 // @verified - d

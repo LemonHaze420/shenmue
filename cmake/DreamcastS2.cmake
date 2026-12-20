@@ -208,7 +208,7 @@ target_sources(shenmue2_dc_core PRIVATE
   src/platform/dc/particle_fft.cpp src/platform/dc/particle_effects.cpp
   src/platform/dc/particle_renderer.cpp src/platform/dc/particle_draw.S)
 set_property(SOURCE src/platform/dc/mt7_settings.cpp src/platform/dc/mt7_prepare.cpp src/platform/dc/mt7_draw.cpp
-  APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+  src/platform/dc/mt7_version.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
 set_property(SOURCE src/s2/aica_driver_dc.c APPEND PROPERTY COMPILE_OPTIONS -O0 -fno-common)
 set_property(SOURCE src/s2/aica_stream_dc.c APPEND PROPERTY COMPILE_OPTIONS -O0 -fno-common)
 set_property(SOURCE src/s2/model_image_tokens_dc.c src/s2/moves_scroll_data_dc.c src/s2/easy_option_data_dc.c src/s2/fight_instructions_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)

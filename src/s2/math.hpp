@@ -46,6 +46,9 @@ std::int32_t Vector3_ComputeAngleBetween(const Vector3 &first, const Vector3 &se
 float FixedAngleSin(std::uint16_t angle);
 float FixedAngleCos(std::uint16_t angle);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t ComputeReciprocalNormalizedAngleRatio(float value);
+std::uint32_t ArcCotFixed(float value);
+std::int32_t ComputeReciprocalInverseAngleRatio(float value);
 float FixedAngleTangent(std::int32_t angle);
 #endif
 

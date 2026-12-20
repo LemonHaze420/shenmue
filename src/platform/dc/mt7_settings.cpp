@@ -17,6 +17,11 @@ void SetMT7AmbientIntensity(float value) {
 }
 
 // @verified - d
+void SetMT7MaterialBlendMode(std::uint32_t source, std::uint32_t destination) {
+    g_mt7AlphaBlendMask = ((~source & 7U) << 5U) + ((~destination & 7U) << 2U);
+}
+
+// @verified - d
 void SetMT7VertexColourType(std::int32_t type) {
     if (!type)
         g_mt7VertexColourCallback = 0;

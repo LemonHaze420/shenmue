@@ -4,6 +4,9 @@
 #include "platform/dc/sdk.hpp"
 #include "platform/dc/am2_vector.hpp"
 #endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#include "s2/event_matrix_dc.hpp"
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_S2_GCC295
 #define SHENMUE_MATRIX_NULL 0
@@ -168,6 +171,7 @@ void CalcCameraTransform(const Vector4 &eye, const Vector4 &target, std::int16_t
 }
 
 #if SHENMUE_IS_S2
+// @verified - d
 void CalcCameraTransform(const Vector3 *eye, const Vector3 *target, std::uint16_t zAngle) {
     if (zAngle)
         Matrix4x4::RotateAroundZ_Wrapper(zAngle);
@@ -175,13 +179,11 @@ void CalcCameraTransform(const Vector3 *eye, const Vector3 *target, std::uint16_
     direction.x = target->x - eye->x;
     direction.y = target->y - eye->y;
     direction.z = target->z - eye->z;
-    float horizontalSquared = direction.z * direction.z;
-    horizontalSquared = SHENMUE_MATRIX_FMA(direction.x, direction.x, horizontalSquared);
-    const float inverseHorizontal = dc::sdk::InverseSqrt(horizontalSquared);
-    float fullSquared = horizontalSquared;
-    fullSquared = SHENMUE_MATRIX_FMA(direction.y, direction.y, fullSquared);
-    const float inverseFull = dc::sdk::InverseSqrt(fullSquared);
-    RotateXSinCos(-direction.y * inverseFull, inverseFull / inverseHorizontal);
+    float scale = direction.x * direction.x;
+    scale = SHENMUE_MATRIX_FMA(direction.z, direction.z, scale);
+    const float inverseHorizontal = dc::sdk::InverseSqrt(scale);
+    scale = dc::sdk::InverseSqrt(SHENMUE_MATRIX_FMA(direction.y, direction.y, scale));
+    RotateXSinCos(-direction.y * scale, scale / inverseHorizontal);
     RotateYSinCos(inverseHorizontal * direction.x, -direction.z * inverseHorizontal);
     TranslateInverseVector(eye);
 }
@@ -677,6 +679,19 @@ bool PushUnitMatrix() {
 void MultiplyPreviousMatrix() {
     Matrix4x4::Multiply(g_matrixStack.top.stack - 1);
 }
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void MultiplyPrimaryMatrix() {
+    s2::MultiplyCurrentMatrixFromRight(g_matrixStack.entries[1].stack);
+}
+
+// @verified - d
+void PushMultipliedPrimaryMatrix() {
+    Matrix4x4_Push(g_matrixStack.entries[1].stack);
+    MultiplyPreviousMatrix();
+}
+#endif
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
 // @verified - d

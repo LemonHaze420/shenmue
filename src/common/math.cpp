@@ -271,6 +271,7 @@ std::int16_t asin_fixed16(float value) {
 
 // Native Vector3_NormalizeInPlace: scale the vector to unit length unless its length is zero (or NaN). The length stays in the return
 // register, which callers such as Vector3_SubtractInto pass on.
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 // @verified - p
 template <typename T> float Vector3T<T>::NormalizeInPlace(Vector3T<T> &value) SHENMUE_MATH_FLOAT_TYPE {
 #if SHENMUE_IS_DC
@@ -287,6 +288,7 @@ template <typename T> float Vector3T<T>::NormalizeInPlace(Vector3T<T> &value) SH
     return magnitude;
 #endif
 }
+#endif
 
 // @verified - p
 template <typename T> float Vector3T<T>::CalcMagnitude(const Vector3T<T> &vector) SHENMUE_MATH_FLOAT_TYPE {
