@@ -1233,8 +1233,9 @@ bool srchSetTargetsWithParams(std::int32_t side, const Matrix4x4 *transform, con
         outgoing.y -= g_searchHandConfigurations[hand].currentTarget.y;
         outgoing.z -= g_searchHandConfigurations[hand].currentTarget.z;
         tangent = incoming;
+        Vector3 *const out = &start;
         const HandIKConfig *const config = &g_searchHandConfigurations[hand];
-        start = config->currentTarget;
+        *out = config->currentTarget;
         (hand + g_searchHandConfigurations)->flags &= ~HandIKBlendToPath;
     }
     const float tangentLength = Vector3::CalcMagnitude(tangent);
@@ -2322,8 +2323,8 @@ void BuildJacobian(float (&jacobian)[6][8]) {
     const float (*dimensions)[6] = g_motionConstData.dimensions;
     Matrix4x4 matrix;
     Vector3 axes[8], lever[4], position;
-    HandIKConfig *config = &g_searchHandConfigurations[searchHandSide];
-    Vector3 offset = config->localTargetOffset;
+    HandIKConfig *config;
+    Vector3 offset = (config = &g_searchHandConfigurations[searchHandSide])->localTargetOffset;
     Vector3 direction;
     const Matrix4x4 *bone;
     std::int32_t joint, index;

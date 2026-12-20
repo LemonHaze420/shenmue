@@ -482,37 +482,6 @@ Vector3i CopyGetRotation(const Character *character) {
     return rotation;
 }
 
-std::int16_t CopyYawDifference(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int16_t>(a - b);
-}
-
-float CopySine(std::int32_t yaw) {
-    return dc::sdk::SinFixed(static_cast<std::int16_t>(yaw));
-}
-
-float CopyCosine(std::int32_t yaw) {
-    return dc::sdk::CosFixed(static_cast<std::uint16_t>(yaw));
-}
-
-float CopyDistance(const Vector3 &a, const Vector3 &b) {
-    const Vector3 delta = {a.x - b.x, 0.0f, a.z - b.z};
-    return Vector3::CalcMagnitude(delta);
-}
-
-} // namespace
-std::int16_t CopyHeading(const Vector3 &from, const Vector3 &to);
-
-namespace {
-
-std::int16_t CopyDirection(const Vector3 &from, const Vector3 &to, std::int16_t zeroYaw) {
-    return CopyDistance(from, to) <= 0.00000011920929f ? zeroYaw : CopyHeading(from, to);
-}
-
-void CopyMoveForward(Vector3 &position, std::int16_t yaw, float distance) {
-    position.x -= CopySine(yaw) * distance;
-    position.z -= CopyCosine(yaw) * distance;
-}
-
 std::uint16_t CopyGaitMotion(const MotionWork &state) {
     return state.defaultAnimations[(state.copyFlags & MCF_AlternateLocomotion) ? 4 : 1];
 }
