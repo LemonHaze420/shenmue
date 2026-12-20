@@ -305,7 +305,7 @@ const shen_name TASK_DROP = 0x504f5244U;
 Vector3 dropParticlePosition, dropParticleLocalPosition = {};
 dc::sdk::Particle dropParticles0[30], dropParticles1[30] = {};
 dc::sdk::CompactParticle dropParticles2[30], dropParticles3[40] = {}, dropParticles4[25] = {};
-std::int32_t dropLightIndices[5] = {}, dropLightEnabled[4] = {};
+std::int32_t dropLightIndices[4] = {}, dropLightEnabled[4] = {};
 std::uint32_t dropLightKinds[4] = {};
 Vector3 dropLightPositions[4] = {}, dropLightDirections[4] = {};
 float dropLightRanges[4] = {}, dropLightConeCosines[4] = {};

@@ -57,6 +57,7 @@
 #include "s2/hlib.hpp"
 #include "s2/file_loader_dc.hpp"
 #include "s2/pak_dc.hpp"
+#include "s2/map_info.hpp"
 #include "s2/field_collision_dc.hpp"
 #include "s2/weather_dc.hpp"
 #include "s2/date_time.hpp"
@@ -239,6 +240,7 @@ Vector3 *camCtrlGetTargetPosition(Vector3 *position);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint32_t *pakFindEventCam(std::int32_t name);
+MapInfoChunk *GetCurrentEventCameraChunk();
 #endif
 
 CameraSplineState g_cameraSplineStorage;
@@ -544,6 +546,31 @@ static void camCtrlCreateSpline_0(CameraSplineState &spline) {
     spliEvaluate2_Wrapper(spline);
     camCtrlSetNextPosition(spline.eye);
     camCtrlSetTargetPosition(spline.target);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+std::uint32_t *pakFindEventCam(std::int32_t index) {
+    PakGlobalData *package = GetSelectedPakPackage();
+    if (!package)
+        package = GetPakLoadTaskDataPointer();
+    MapInfoChunk *chunk;
+    if (package) {
+        chunk = reinterpret_cast<MapInfoChunk *>(FindPakEventCamera(package, index));
+        if (chunk)
+            return reinterpret_cast<std::uint32_t *>(chunk);
+    }
+    chunk = GetCurrentEventCameraChunk();
+    if (!chunk)
+        return 0;
+    ++chunk;
+    char name[8];
+    std::sprintf(name, "%04d", index);
+    chunk = FindNativeChunk(name, chunk);
+    if (chunk)
+        ++chunk;
+    return reinterpret_cast<std::uint32_t *>(chunk);
 }
 #endif
 

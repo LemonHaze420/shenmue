@@ -91,7 +91,7 @@ std::int16_t g_mstsValue0 = 0, g_mstsValue1 = 0, g_mstsValue2 = 0;
 
 namespace {
 
-char pakFilename[32];
+char pakFilename[16];
 
 } // namespace
 
@@ -2006,31 +2006,6 @@ std::uint32_t *FindPakEventCamera(PakGlobalData *package, std::int32_t index) {
     char name[8];
     std::sprintf(name, "%04d", index);
     ++chunk;
-    chunk = FindNativeChunk(name, chunk);
-    if (chunk)
-        ++chunk;
-    return reinterpret_cast<std::uint32_t *>(chunk);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::uint32_t *pakFindEventCam(std::int32_t index) {
-    PakGlobalData *package = GetSelectedPakPackage();
-    if (!package)
-        package = GetPakLoadTaskDataPointer();
-    MapInfoChunk *chunk;
-    if (package) {
-        chunk = reinterpret_cast<MapInfoChunk *>(FindPakEventCamera(package, index));
-        if (chunk)
-            return reinterpret_cast<std::uint32_t *>(chunk);
-    }
-    chunk = GetCurrentEventCameraChunk();
-    if (!chunk)
-        return 0;
-    ++chunk;
-    char name[8];
-    std::sprintf(name, "%04d", index);
     chunk = FindNativeChunk(name, chunk);
     if (chunk)
         ++chunk;

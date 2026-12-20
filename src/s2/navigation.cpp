@@ -1499,12 +1499,17 @@ void PublishNaviWindowLabel(NaviWindowState &work, const char *label, const char
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+#define NAVI_UNKNOWN_LABEL "? ? ? "
+#else
+#define NAVI_UNKNOWN_LABEL "\241\251\241\251\241\251"
+#endif
 
 // @verified - d
 static bool BuildNaviWindowHeading(std::int32_t slot, std::int32_t category) {
     bool available = false;
     NativeNaviWindowState *const work = naviWindowWork;
-    const char *label = "\241\251\241\251\241\251";
+    const char *label = NAVI_UNKNOWN_LABEL;
     const char *secondary = "";
     if (NaviFolderEntryMask(category, 2)) {
         const NativeNaviFolderPage *const folder = navGetFolderPage(category);
@@ -1583,7 +1588,7 @@ static void BuildNaviWindowFolderLabels(NativeNaviWindowState &work, std::int32_
     if (!entries)
         return;
     for (std::int32_t row = 0; row < 5 && row + work.firstVisibleEntry < count; ++row) {
-        const char *label = "\241\251\241\251\241\251", *secondary = "\241\241";
+        const char *label = NAVI_UNKNOWN_LABEL, *secondary = "\241\241";
         const std::int32_t entry = row + work.firstVisibleEntry;
         if (available & (1U << entry)) {
             label = entries[entry].label;
