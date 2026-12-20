@@ -23,6 +23,10 @@ enum {
     CCMF_FieldDataDebug = 0x100,
     CCMF_RootOwner = 0x200,
     CharacterControlPairImmovable = 0x800,
+    CCMF_Moving = 0x2000,
+    CCMF_LookMode = 0x8000,
+    CCMF_IntersectionHit = 0x00020000,
+    CCMF_SearchBlocked = 0x00080000,
     CCMF_ResetMotion = 0x00200000,
     CCMF_AlternateProbe = 0x00400000,
     CCMF_HeightStep = 0x01000000,
@@ -39,7 +43,7 @@ struct CharacterControlModel {
     Vector3 appliedMovement;
     Vector3 collisionAdjustment;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    std::byte retained34[12];
+    Vector3 residualMovement;
 #endif
     Character *owner;
     float groundHeight, previousGroundHeight, adjustedGroundHeight, previousAdjustedGroundHeight;

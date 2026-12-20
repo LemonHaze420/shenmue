@@ -3480,6 +3480,9 @@ void SetupCharacterLightFrame() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float GetReservedWeatherOverride0();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+float GetReservedWeatherOverride1();
+#endif
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
@@ -3796,8 +3799,13 @@ void DrawLights(Character *character) {
     if (ids[0] == 0) {
         SetCurrentActiveLight(1);
         *reinterpret_cast<LightRuntimeEntry *>(entryStorage) = g_lightRuntimeEntries[0];
+        reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].y *= weights[0];
+        reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].z *= weights[0];
+        reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[1].x *= weights[0];
         SelectLightForFrame(0, reinterpret_cast<LightRuntimeEntry *>(entryStorage));
+        SetLightKind(0, 2);
         SetSelectedLightEnabled(0, 1);
+        SetSelectedLightSceneIntensity(0, GetReservedWeatherOverride1());
         colour.x = colour.y = colour.z = colour.w = GetReservedWeatherOverride0();
         UpdateGlobalLighting(colour);
         j = 1;
@@ -3831,10 +3839,12 @@ void DrawLights(Character *character) {
                     direction.x = position.x - source.x;
                     direction.y = position.y - source.y;
                     direction.z = position.z - source.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     if ((offset.x < 0.0f ? -offset.x : offset.x) < kCharacterLightNormalizationThreshold &&
                         (offset.y < 0.0f ? -offset.y : offset.y) < kCharacterLightNormalizationThreshold &&
                         (offset.z < 0.0f ? -offset.z : offset.z) < kCharacterLightNormalizationThreshold)
                         offset.y = -kCharacterLightNormalizationThreshold;
+#endif
                     break;
                 default:
                     direction = *reinterpret_cast<const Vector3 *>(light->values2c);
@@ -3852,10 +3862,12 @@ void DrawLights(Character *character) {
             }
         }
         if (j) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if ((offset.x < 0.0f ? -offset.x : offset.x) < kCharacterLightNormalizationThreshold &&
                 (offset.y < 0.0f ? -offset.y : offset.y) < kCharacterLightNormalizationThreshold &&
                 (offset.z < 0.0f ? -offset.z : offset.z) < kCharacterLightNormalizationThreshold)
                 offset.y = -kCharacterLightNormalizationThreshold;
+#endif
             am2Vector3NormalizeFast(&offset);
             if (0.0f > colour.y)
                 colour.y = 0.0f;
@@ -5225,15 +5237,20 @@ std::int32_t GatherCharacterDrawLists(Character *character, void *payload) {
         if (charFindMotionwork(character)) {
             if (IsOfThisVisibilityType(character, CVM_All)) {
                 float distance = character->drawDistance;
+                const float *sort = data->humanSortDistance;
+                const std::int32_t count = data->humanCount;
                 if (distance < 0.0f)
                     distance = -distance;
-                const std::int32_t count = data->humanCount;
                 std::int32_t index;
                 for (index = 0; index < count; ++index) {
-                    if (data->humanSortDistance[index] > distance) {
+                    if (*sort++ > distance) {
+                        Character **source = &data->humans[count];
+                        float *sourceDistance = &data->humanSortDistance[count];
+                        Character **destination = source + 1;
+                        float *destinationDistance = sourceDistance + 1;
                         for (std::int32_t move = count; move > index; --move) {
-                            data->humans[move] = data->humans[move - 1];
-                            data->humanSortDistance[move] = data->humanSortDistance[move - 1];
+                            *--destination = *--source;
+                            *--destinationDistance = *--sourceDistance;
                         }
                         break;
                     }
@@ -5248,8 +5265,7 @@ std::int32_t GatherCharacterDrawLists(Character *character, void *payload) {
         } else {
             RunModelComponentCoreCallbacks(character);
             if (IsOfThisVisibilityType(character, CVM_All) && character->alpha > 0.001f) {
-                data->objects[data->objectCount] = character;
-                ++data->objectCount;
+                data->objects[data->objectCount++] = character;
                 if (data->objectCount > 100)
                     data->objectCount = 100;
             } else

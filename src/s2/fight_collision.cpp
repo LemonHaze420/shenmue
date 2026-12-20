@@ -768,6 +768,29 @@ std::uint32_t g_vfIntersectionTagSource;
 
 std::byte *GetMapRetainedCharacterState();
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+float FightIntersectionDistance(FightActorRuntimePrefix *actor, std::uint32_t yaw, float length) {
+    Vector3 origin;
+    if (actor->moveFlags & 0x10000000U) {
+        origin.x = actor->contactPosition.x;
+        origin.y = actor->contactPosition.y;
+        origin.z = actor->contactPosition.z;
+    } else {
+        origin.x = reinterpret_cast<const Vector3 *>(actor->retained74)->x;
+        origin.y = reinterpret_cast<const Vector3 *>(actor->retained74)->y;
+        origin.z = reinterpret_cast<const Vector3 *>(actor->retained74)->z;
+    }
+    Vector3 destination;
+    destination.x = -CalculateFixedSine(yaw) * length + origin.x;
+    destination.y = origin.y;
+    destination.z = -CalculateFixedCosine(yaw) * length + origin.z;
+    Vector3 intersection;
+    FindNearestRayIntersection(&intersection, &destination, &origin);
+    const float dx = origin.x - intersection.x;
+    const float dz = origin.z - intersection.z;
+    return std::sqrt(dx * dx + dz * dz);
+}
+#else
 float FightIntersectionDistance(FightActorRuntimePrefix *actor, std::uint32_t yaw, float length) {
     FightFieldProbe probe;
     Vector3 origin;
@@ -820,6 +843,7 @@ float FightIntersectionDistance(FightActorRuntimePrefix *actor, std::uint32_t ya
         result -= 0.3f;
     return result;
 }
+#endif
 
 #endif
 

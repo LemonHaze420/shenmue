@@ -581,14 +581,24 @@ void PublishElevatorTransforms(ElevatorTaskPayload *payload) {
         SearchTarget *const target = shenFindFlagTarget(name);
         if (!target)
             continue;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        Vector3 translation = source->translation;
+#endif
         if (!(payload->flags & 0x8800U))
             target->flags &= ~2U;
         else
             target->flags |= 2U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        translation.z += 0.03f;
+#endif
         matrix_stack::PushUnitMatrix();
         matrix_stack::TranslateVector(&position);
         Matrix4x4::RotateAroundY_Wrapper(resource->yaw);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         matrix_stack::TranslateVector(&source->translation);
+#else
+        matrix_stack::TranslateVector(&translation);
+#endif
         matrix_stack::GetTranslation(&target->position);
         PopCurrentMatrix(1);
         target->lockonAngle = source->lockonAngle;
@@ -1031,12 +1041,16 @@ void SelectElevatorDirection(ElevatorTaskPayload *payload) {
         if (requested == 2)
             payload->direction = 2;
         if (!requested) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (GetFloorBit(payload, payload->currentFloor))
                 payload->direction = 0;
             else if (payload->currentFloor - belowValid > aboveValid - payload->currentFloor)
                 payload->direction = 1;
             else
                 payload->direction = 2;
+#else
+            payload->direction = 0;
+#endif
         }
         break;
     }
