@@ -381,9 +381,6 @@ void SetVertexWorkBase(void *memory) {
 }
 
 void SetTextureMemorySize(std::uint32_t bytes) {
-#if SHENMUE_IS_S2
-    bytes /= sizeof(std::uint32_t);
-#endif
     g_systemConfiguration[kConfigurationTextureBytes] = bytes;
     g_sdkTextureMemoryBytes = bytes;
 }
@@ -402,11 +399,18 @@ void SetPunchThroughBufferSize(std::uint32_t bytes) {
     g_punchThroughBufferBytes = bytes;
 }
 
+#if SHENMUE_IS_S2
+void SetVertexBufferSizes(std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier) {
+    const std::int32_t opaqueWords = g_systemConfiguration[kConfigurationListType] == 0x20 && !opaque ? -1 : opaque;
+    kmiDiscardRenderPipeline();
+    njInitVertexBuffer(opaqueWords, opaqueModifier, transparent, transparentModifier, 0);
+#else
 void SetVertexBufferSizes(
     std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier, std::int32_t punchThrough) {
     const std::int32_t opaqueWords = g_systemConfiguration[kConfigurationListType] == 0x20 && !opaque ? -1 : opaque / 4;
     kmiDiscardRenderPipeline();
     njInitVertexBuffer(opaqueWords, opaqueModifier / 4, transparent / 4, transparentModifier / 4, punchThrough / 4);
+#endif
 #if SHENMUE_IS_S2
     if (!s2::g_defaultTextureSurfaceInitialized) {
         s2::InitializeDefaultTextureSurface();

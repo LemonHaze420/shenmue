@@ -332,8 +332,12 @@ void TransformLightState();
 void EnableReflectedLighting(const Vector3 *direction, float intensity);
 void DisableReflectedLighting();
 void SetPunchThroughBufferSize(std::uint32_t bytes);
+#if SHENMUE_IS_S2
+void SetVertexBufferSizes(std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier);
+#else
 void SetVertexBufferSizes(
     std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier, std::int32_t punchThrough);
+#endif
 void SetBorderColour(std::uint32_t colour);
 void InitializePrint(void *texture);
 void EnablePrint();

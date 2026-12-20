@@ -2005,7 +2005,10 @@ bss	.data._Q27shenmue2s2.g_previousFrameTimer
 bss	.data._Q27shenmue2s2.g_softResetProcessingEnabled
 bss	.data._Q27shenmue2s2.g_backupProcessingEnabled
 bss	.data._Q27shenmue2s2.g_discTrayFrames
-bss	.data._Q27shenmue2s2.g_spriteBufferCapacities
+bss	.data._Q27shenmue2s2.g_spriteTextureMemoryBytes
+bss	.data._Q27shenmue2s2.g_spriteOpaqueModifierBytes
+bss	.data._Q27shenmue2s2.g_spriteTransparentBytes
+bss	.data._Q27shenmue2s2.g_spritePunchThroughBytes
 bss	.data._Q27shenmue2s2.g_additionalVertexBufferUsage
 bss	.data._Q27shenmue2s2.g_additionalVertexBufferHighWater
 bss	.data._Q27shenmue2s2.g_framePostUpdateTicks

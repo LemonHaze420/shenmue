@@ -43,7 +43,10 @@ void SetPrintCharacterSize(std::int32_t width, std::int32_t height) {
 namespace shenmue {
 namespace s2 {
 void ReadWeatherRipplePvrTexture(const void *data);
-std::int32_t g_spriteBufferCapacities[4];
+std::int32_t g_spriteTextureMemoryBytes;
+std::int32_t g_spriteOpaqueModifierBytes;
+std::int32_t g_spriteTransparentBytes;
+std::int32_t g_spritePunchThroughBytes;
 std::int32_t g_commonIconTextureCount;
 // @verified - d
 void LoadCommonIconSprites(PakGlobalData *package) {
@@ -66,27 +69,27 @@ void LoadLoadScreenSpriteTexture(PakGlobalData *package) {
 }
 void InitializeSprites(std::int32_t useCurrentArea, std::int32_t initializeCommonTextures) {
     const MapRenderProfile &profile = MatchMapRenderProfile(useCurrentArea ? g_currentMap : shen_name());
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     dc::sdk::SetVertexWorkBase(reinterpret_cast<void *>(0x0cec0000));
-    g_spriteBufferCapacities[3] = static_cast<std::int32_t>(profile.field10);
-    dc::sdk::SetTextureMemorySize(g_spriteBufferCapacities[3]);
+#else
+    dc::sdk::SetVertexWorkBase(reinterpret_cast<void *>(0x8cec0000));
+#endif
+    g_spriteTextureMemoryBytes = static_cast<std::int32_t>(profile.field10);
+    dc::sdk::SetTextureMemorySize(g_spriteTextureMemoryBytes / 4);
     InitializeTextureCellStorage();
-    g_spriteBufferCapacities[2] = static_cast<std::int32_t>(profile.field0c);
-    dc::sdk::SetPunchThroughBufferSize(g_spriteBufferCapacities[2]);
-    g_spriteBufferCapacities[0] = static_cast<std::int32_t>(profile.field04);
-    g_spriteBufferCapacities[1] = static_cast<std::int32_t>(profile.field08);
-    dc::sdk::SetVertexBufferSizes(0, g_spriteBufferCapacities[0], g_spriteBufferCapacities[1], 0, 0);
-    for (std::size_t rangeIndex95 = 0; rangeIndex95 < sizeof(g_vertexBufferHighWater) / sizeof((g_vertexBufferHighWater)[0]); ++rangeIndex95) {
-        std::uint32_t &highWater = (g_vertexBufferHighWater)[rangeIndex95];
-        highWater = 0;
-    }
+    g_spritePunchThroughBytes = static_cast<std::int32_t>(profile.field0c);
+    dc::sdk::SetPunchThroughBufferSize(g_spritePunchThroughBytes / 4);
+    g_spriteOpaqueModifierBytes = static_cast<std::int32_t>(profile.field04);
+    const std::int32_t opaqueModifierWords = g_spriteOpaqueModifierBytes / 4;
+    g_spriteTransparentBytes = static_cast<std::int32_t>(profile.field08);
+    dc::sdk::SetVertexBufferSizes(0, opaqueModifierWords, g_spriteTransparentBytes / 4, 0);
+    g_vertexBufferHighWater[0] = g_vertexBufferHighWater[1] = g_vertexBufferHighWater[2] = g_vertexBufferHighWater[3] = g_vertexBufferHighWater[4] = 0;
     g_additionalVertexBufferHighWater = 0;
     dc::sdk::InitializeCheapShadow(0x80);
     dc::sdk::SetModifierVolumeMode(1);
     dc::sdk::SetModifierVolumeListControl(1);
     dc::sdk::SetBorderColour(0);
-    if (!initializeCommonTextures) {
-        InitializeDebugScreenPrint();
-    } else {
+    if (initializeCommonTextures) {
         PakLoadTaskEntry_Enqueue(3, 0);
         ReadPakFileFromDirectory("/MISC", "TEXTURES", 4);
         pakLoadFlush();
@@ -102,6 +105,8 @@ void InitializeSprites(std::int32_t useCurrentArea, std::int32_t initializeCommo
             ClearNamedTextureBank();
         }
         FreePakLoadTask();
+    } else {
+        InitializeDebugScreenPrint();
     }
     dc::sdk::EnablePrint();
     dc::sdk::SetPrintCharacterSize(16, 16);

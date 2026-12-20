@@ -16,7 +16,10 @@ SHENMUE_BOOT_DATA std::uintptr_t kG2DsTimeoutRegister = 0xa05f7890;
 SHENMUE_BOOT_DATA std::uintptr_t kG2TrTimeoutRegister = 0xa05f7894;
 SHENMUE_BOOT_DATA std::uintptr_t kUncachedAlias = 0xa0000000;
 
-extern std::int32_t g_spriteBufferCapacities[4];
+extern std::int32_t g_spriteTextureMemoryBytes;
+extern std::int32_t g_spriteOpaqueModifierBytes;
+extern std::int32_t g_spriteTransparentBytes;
+extern std::int32_t g_spritePunchThroughBytes;
 void InitializeMemoryAndHLib();
 void Initialization();
 void InitializeSprites(std::int32_t useCurrentArea, std::int32_t initializeCommonTextures);
