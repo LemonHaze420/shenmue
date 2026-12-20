@@ -603,75 +603,10 @@ void TransformScenarioMotionBonePose(shen_name character, std::int32_t bone, Vec
 
 extern "C" {
 
-void __attribute__((renesas)) shenmue_s2_event_EV_AT_SetPos(std::uint32_t name, std::uint32_t flags, const shenmue::Vector3 *position) {
-    shenmue::s2::EV_AT_SetPos(shenmue::shen_name(name), flags, *position);
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_GetMTWK_NodeParent_0(
-    std::uint32_t name, std::uint32_t flags, std::int32_t selector, const shenmue::Vector3 *position) {
-    return shenmue::s2::SetScenarioCharacterMotionTarget(shenmue::shen_name(name), flags, selector, position);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_GetCharaPosition(std::uint32_t name, std::uint32_t bone, shenmue::Vector3 *position, std::uint32_t flags) {
-    shenmue::s2::EV_GetCharaPosition(shenmue::shen_name(name), bone, position, flags);
-}
-
-shenmue::s2::ObjectXFormsParams *__attribute__((renesas)) shenmue_s2_event_AttachScenarioCharacterWithTransform(
-    std::uint32_t target, std::uint32_t source, std::int32_t bone, const shenmue::Vector3 *position, const shenmue::Vector3i *rotation) {
-    return shenmue::s2::AttachScenarioCharacterPreservingPlacement(shenmue::shen_name(target), shenmue::shen_name(source), bone, position, rotation);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_AttachScenarioCharacter(
-    std::uint32_t target, std::uint32_t source, std::int32_t bone, const shenmue::Vector3 *position, const shenmue::Vector3i *rotation) {
-    shenmue::s2::AttachScenarioCharacter(shenmue::shen_name(target), shenmue::shen_name(source), bone, position, rotation);
-}
-
-shenmue::s2::ObjectXFormsParams *__attribute__((renesas)) shenmue_s2_event_ResetScenarioCharacterAttachment(std::uint32_t name) {
-    return shenmue::s2::ResetScenarioCharacterAttachment(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_scenSetCharaPosRotById(std::uint32_t name, const shenmue::Vector3 *position, const shenmue::Vector3i *rotation) {
-    shenmue::s2::SetScenarioCharacterInversePlacement(shenmue::shen_name(name), position, rotation);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterPositionAndYaw(std::uint32_t name, std::int16_t childId) {
-    return shenmue::s2::SetScenarioCharacterInverseChildPlacement(shenmue::shen_name(name), childId);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_EV_AT_SetAngY_0(
-    std::uint32_t name, std::uint32_t flags, const shenmue::Vector3i *rotation, const std::uint16_t *customMotions) {
-    return shenmue::s2::EV_AT_SetAngY(shenmue::shen_name(name), flags, *rotation, customMotions);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_GetScenarioCharacterEulerAngles(std::uint32_t name, shenmue::Vector3i *rotation, std::uint32_t flags) {
-    shenmue::s2::GetScenarioCharacterEulerAngles(shenmue::shen_name(name), rotation, flags);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_AT_SetLocalBaseChara(std::uint32_t name, std::uint32_t base) {
-    shenmue::s2::AT_SetLocalBaseChara(shenmue::shen_name(name), shenmue::shen_name(base));
-}
-
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_SCEN_FindChar_Wrapper(std::uint32_t name) {
-    return shenmue::s2::EV_SCEN_FindChar_Wrapper(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_scenApplyPosOrRotToChildId(
-    std::uint32_t name, std::uint16_t part, shenmue::Vector3 *position, shenmue::Vector3i *rotation, std::int32_t mode) {
-    shenmue::s2::EV_scenApplyPosOrRotToPartOf(
-        shenmue::shen_name(name), part, position, rotation, static_cast<shenmue::s2::EventCharacterPartTransformMode>(mode));
-}
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-__attribute__((renesas)) std::int32_t shenmue_s2_event_scenMotionworkUtil(
-    std::uint32_t name, std::uint32_t yaw, float angle, std::uint32_t flags, const void *motionData) {
-    return shenmue::s2::scenMotionworkUtil(shenmue::shen_name(name), yaw, angle, flags, motionData);
-}
-__attribute__((renesas)) std::int32_t shenmue_s2_event_TurnScenarioCharacterTowardPosition(
-    std::uint32_t name, const shenmue::Vector3 *target, const std::uint16_t *customMotions, std::uint32_t *yaw, float *angularStep, std::uint32_t flags) {
-    return shenmue::s2::TurnScenarioCharacterTowardPosition(shenmue::shen_name(name), target, customMotions, yaw, angularStep, flags);
-}
 }
 #endif
 

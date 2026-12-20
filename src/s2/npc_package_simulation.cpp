@@ -539,8 +539,5 @@ void BuildRouteTimeWindow(std::int32_t startTick, std::int32_t endTick, std::int
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_npcAdvanceTime(std::int32_t hour, std::int32_t minute) {
-    shenmue::s2::npcAdvanceTime(hour, minute);
-}
 #else
 #endif

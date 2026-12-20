@@ -8866,51 +8866,5 @@ void HIKI_Enqueue() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SmokeTextureParticles() {
-    shenmue::s2::InitializeDropParticles();
-}
 
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokePosition(const shenmue::Vector3 *position) {
-    shenmue::s2::SetSmokePosition(position);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeParameter(std::uint32_t parameter, std::uint32_t value) {
-    shenmue::s2::SetSmokeParameter(parameter, value);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectFalloff(std::uint32_t index, std::int32_t value) {
-    shenmue::s2::SetSmokeEffectFalloff(index, value);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectFadeFactor(std::uint32_t index, std::int32_t value) {
-    shenmue::s2::SetSmokeEffectFadeFactor(index, value);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectPhaseRate(std::uint32_t index, float rate) {
-    shenmue::s2::SetSmokeEffectPhaseRate(index, rate);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectFalloffCurve(std::uint32_t index, float exponent, float scale) {
-    shenmue::s2::SetSmokeEffectFalloffCurve(index, exponent, scale);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectSpread(std::uint32_t index, float falloff, float opacity) {
-    shenmue::s2::SetSmokeEffectSpread(index, falloff, opacity);
-}
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetFireFalloff(std::uint32_t index, float radiusX, float radiusY, float gain) {
-    shenmue::s2::SetFireFalloff(index, radiusX, radiusY, gain);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetFireFalloffScalar(std::uint32_t index, float scalar) {
-    shenmue::s2::SetFireFalloffScalar(index, scalar);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_AttachFireEffect(std::uint32_t index, std::uint32_t name, std::int16_t bone, float offset) {
-    shenmue::s2::AttachFireEffect(index, shenmue::shen_name(name), bone, offset);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_AttachFireInstance(
-    std::uint32_t index, std::int32_t instance, std::uint32_t name, std::int16_t bone, float offset) {
-    shenmue::s2::AttachFireInstance(index, instance, shenmue::shen_name(name), bone, offset);
-}
 #endif

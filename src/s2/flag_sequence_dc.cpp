@@ -2690,28 +2690,6 @@ bool flagTransformCharaOffset(shen_name name, const Vector3 &offset, Vector3 &po
 } // namespace s2
 } // namespace shenmue
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_shenUpdatePlayerDataFlags(std::int32_t active) {
-    return shenmue::s2::shenUpdatePlayerDataFlags(active);
-}
-
 extern "C" {
-void __attribute__((renesas)) shenmue_s2_event_EV_stepSetFlags(std::int32_t flag, std::int32_t mode) {
-    shenmue::s2::EV_stepSetFlags(flag, mode);
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_shenGetMinutesUntilNextFrameMinute() {
-    return shenmue::s2::shenGetMinutesUntilNextFrameMinute();
-}
-std::int16_t __attribute__((renesas)) shenmue_s2_event_shenGetSleepScheduleFlag() {
-    return shenmue::s2::shenGetSleepScheduleFlag();
-}
-void __attribute__((renesas)) shenmue_s2_event_shenSetFreeQuestInactive() {
-    shenmue::s2::shenSetFreeQuestInactive();
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_RequestScenarioPlayerInterpolation(std::uint32_t name, std::int16_t minute) {
-    return shenmue::s2::shenScheduleFlagCallback(shenmue::shen_name(name), minute);
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_npcSetCycleTimeLimitExpiry(std::uint32_t name, std::int16_t timeLimit) {
-    return shenmue::s2::npcSetCycleTimeLimitExpiry(shenmue::shen_name(name), timeLimit);
-}
 }
 #endif

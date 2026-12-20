@@ -230,8 +230,6 @@ std::int32_t titleMenuAction = 0;
 std::int32_t titleOptionsSelection = 0;
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t titleTimeAttackAlpha = 0, titleTimeAttackAlphaStep = 8;

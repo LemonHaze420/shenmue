@@ -2833,7 +2833,7 @@ void clmdUpdateDynamics(ClothObject &object) {
     }
     vertex = object.vertices;
     binding = vertex->current;
-    const float rootDistance = am2Vector3DistanceSquared(&binding->position, &vertex->previous->position);
+    const float rootDistance = GetSquaredEuclideanDistance(&binding->position, &vertex->previous->position);
     if (rootDistance > 0.34999999f) {
         object.flags |= 0x40U;
         if (object.owner->character == SHEN_NAME4('S', 'R', 'Y', '_') && object.owner->assignMode == 2 && rootDistance < 1.0499999523162842f)
@@ -3344,8 +3344,5 @@ void clmdUpdateMeshBounds(ClothObject &object) {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_clmdUtil(shenmue::s2::Character *character, std::uint8_t mode) {
-    shenmue::s2::clmdUtil(character, mode);
-}
 #else
 #endif

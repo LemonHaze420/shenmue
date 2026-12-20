@@ -30,17 +30,6 @@ std::uint32_t GetCurrentPakBinarySize(const char *filename) {
 
 extern "C" {
 
-std::uint32_t *__attribute__((renesas)) shenmue_s2_event_FindMapInfoChunkSize(const char name[4], shenmue::s2::MapInfoChunk *first) {
-    return shenmue::s2::GetNativeChunkSizeField(name, first);
-}
-
-void *__attribute__((renesas)) shenmue_s2_event_LoadCurrentPakBinary(const char *filename) {
-    return shenmue::s2::LoadCurrentPakBinary(filename);
-}
-
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetCurrentPakBinarySize(const char *filename) {
-    return shenmue::s2::GetCurrentPakBinarySize(filename);
-}
 }
 
 #endif

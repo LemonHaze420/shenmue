@@ -511,57 +511,10 @@ void ResetCharacterGeometryLighting(Character *character) {
 
 extern "C" {
 
-bool __attribute__((renesas)) shenmue_s2_event_IsScenarioCharacterDisplayEnabled(std::uint32_t name) {
-    return shenmue::s2::IsScenarioCharacterDisplayEnabled(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_EV_EnableCharacterDisplay(std::uint32_t name) {
-    shenmue::s2::EV_EnableCharacterDisplay(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_EV_DisableCharacterDisplay(std::uint32_t name) {
-    shenmue::s2::EV_DisableCharacterDisplay(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterKillMode(std::uint32_t name, std::int32_t mode) {
-    shenmue::s2::SetScenarioCharacterKillMode(shenmue::shen_name(name), mode);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_EV_EnsureCharacterDraw(std::uint32_t name) {
-    shenmue::s2::EV_EnsureCharacterDraw(shenmue::shen_name(name));
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_GetScenarioCharacter(std::uint32_t name) {
-    return shenmue::s2::IsScenarioCharacterActive(shenmue::shen_name(name));
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_DoesScenarioCharacterExist(std::uint32_t name) {
-    return shenmue::s2::DoesScenarioCharacterExist(shenmue::shen_name(name));
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_EV_SetCharacterAlphaEnabled(std::uint32_t name, std::int32_t enabled) {
-    return shenmue::s2::EV_SetCharacterAlphaEnabled(shenmue::shen_name(name), enabled);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterTransparency(std::uint32_t name, float alpha) {
-    shenmue::s2::SetScenarioCharacterTransparency(shenmue::shen_name(name), alpha);
-}
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-__attribute__((renesas)) shenmue::s2::Character *shenmue_s2_event_ctrlGetCharaByName(std::uint32_t name) {
-    return shenmue::s2::ctrlGetCharaByName(shenmue::shen_name(name));
-}
-__attribute__((renesas)) bool shenmue_s2_event_CheckIsArgEquZero(std::int32_t value) {
-    return shenmue::s2::CheckIsArgEquZero(value);
-}
-__attribute__((renesas)) void shenmue_s2_event_SetScenarioCharacterDrawControl(std::uint32_t name, std::int32_t mode, std::int32_t argument) {
-    shenmue::s2::SetScenarioCharacterDrawControl(shenmue::shen_name(name), mode, argument);
-}
-__attribute__((renesas)) shenmue::s2::ReflectorBoardWork *shenmue_s2_event_SetScenarioReflectorBoardValues(std::uint32_t name, const shenmue::Vector4 *values) {
-    return shenmue::s2::SetScenarioReflectorBoardValues(shenmue::shen_name(name), values);
-}
 }
 #endif
 

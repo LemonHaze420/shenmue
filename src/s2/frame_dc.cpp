@@ -1667,16 +1667,6 @@ std::int32_t GetRenderCallbackState() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_GetMagicRoomDebugState() {
-    shenmue::s2::SelectMagicRoomForPlayer();
-}
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetMagicRoomDebugState() {
-    shenmue::s2::LeaveMagicRoom();
-}
-extern "C" void __attribute__((renesas)) shenmue_s2_event_MagicRoom_Enqueue_1(
-    const char *directory, const char *archive, const shenmue::s2::MagicRoomFloorGroup *groups, std::int32_t seed) {
-    shenmue::s2::QueueMagicRoom(directory, archive, groups, seed);
-}
 #endif
 #undef SHENMUE_FRAME_NULL
 #undef SHENMUE_FRAME_COUNT

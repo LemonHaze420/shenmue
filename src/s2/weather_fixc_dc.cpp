@@ -1170,19 +1170,6 @@ float GetRainOwnerMotionDamping(WeatherRainOwner *owner) {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-extern "C" void __attribute__((renesas)) shenmue_s2_event_EV_WeatherEffectUtil_Impl(std::uint32_t fov, float rainScale, float unused, float rippleScale) {
-    shenmue::s2::EV_WeatherEffectUtil_Impl(fov, rainScale, unused, rippleScale);
-}
-#else
-extern "C" void __attribute__((renesas)) shenmue_s2_event_EV_WeatherEffectUtil_Impl(
-    std::uint32_t fov, float rainScale, float unused, float rippleScale, float nearDistance, float farDistance) {
-    shenmue::s2::EV_WeatherEffectUtil_Impl(fov, rainScale, unused, rippleScale, nearDistance, farDistance);
-}
-#endif
-extern "C" void __attribute__((renesas)) shenmue_s2_event_Weather_FreeActiveFIXC() {
-    shenmue::s2::Weather_FreeActiveFIXC();
-}
 #endif
 
 #endif

@@ -822,8 +822,5 @@ HLib::Task *QueueAdviceControl() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_QueueFightAdviceControl(std::uint8_t mode) {
-    shenmue::s2::QueueFightAdviceControl(mode);
-}
 #else
 #endif

@@ -831,9 +831,3 @@ std::int64_t EV_NPC_NewLoadSw(std::uint32_t state) {
 } // namespace s2
 } // namespace shenmue
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetNpcMotionTransition(
-    shenmue::s2::NpcRouteStateContextPrefix *context, std::uint32_t name, std::int32_t operation) {
-    shenmue::s2::SetNpcRouteMotionState(context, shenmue::shen_name(name), operation);
-}
-#endif

@@ -141,6 +141,11 @@ def main():
                     if owner != "*" and owner not in object_paths:
                         raise ValueError(f"Unknown data owner: {owner}")
                     data_sections.setdefault(group_name, []).append((section, owner))
+        if set(function_blocks) - set(object_paths):
+            raise ValueError("Function order anchor names an unknown source object")
+        data_before = config.get("data_order_before", {})
+        if set(data_before.values()) - set(object_paths):
+            raise ValueError("Data order anchor names an unknown source object")
         constructors = (config_dir / config["constructors"]).read_text().splitlines()
         ranks = {name: index for index, name in enumerate(constructors)}
         if set(constructors) - set(order):
@@ -186,7 +191,7 @@ def main():
                                                      "section": section, "linker_section_order": ".text", "keep": True})
                         fn_index += 1
                 # GameJam data order: each paired global's section, grouped by our output section
-                if name in data_sections and object_name == function_before:
+                if name in data_sections and object_name == data_before.get(name, function_before):
                     for data_index, (section, owner) in enumerate(data_sections[name]):
                         group["subsegments"].append({"start": "auto", "type": "object", "name": f"{name}_data_{data_index}",
                                                      "object": "*" if owner == "*" else object_paths[owner],

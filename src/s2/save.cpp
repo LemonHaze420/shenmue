@@ -10185,8 +10185,5 @@ float GetBackupProgressRatio() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSceneInfos(std::int32_t actNumber, std::uint32_t mapName, std::int32_t entryPoint) {
-    shenmue::s2::SetSceneInfos(actNumber, shenmue::shen_name(mapName), entryPoint);
-}
 #else
 #endif

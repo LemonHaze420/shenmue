@@ -21,6 +21,8 @@
 #include "platform/dc/am2_vector.hpp"
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #include "s2/legacy_sprite_dc.hpp"
+#else
+#include "s2/map_load_dc.hpp"
 #endif
 
 #include <sg_gd.h>
@@ -854,12 +856,6 @@ void ModuleNoOp(void *) {
 void SampleModuleNoOp(void *) {
 }
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-// @verified - d
-void Module24NoOp(void *) {
-}
-#endif
-
 // @verified - d
 void DiagnosticBackgroundNoOp(void *) {
 }
@@ -948,7 +944,7 @@ const std::array<SystemModuleDefinition, static_cast<std::size_t>(SystemModule::
     {ModuleNoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
     {DiscChangeModule, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
 #else
-    {Module24NoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+    {reinterpret_cast<HLib::TaskCallback>(MapVertexCacheNullsub), SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
 #endif
 #if SHENMUE_S2_GCC295
 };

@@ -11595,28 +11595,12 @@ std::int32_t ComputeNpcAreaPointFacingYaw(const Vector3 *position, std::int32_t 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #undef SHENMUE_NPC_EPSILON
 
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetNpcMotionScale(shenmue::s2::NpcRouteStateContextPrefix *context, std::uint32_t name, float scale) {
-    shenmue::s2::SetNpcScriptRouteSpeed(context, shenmue::shen_name(name), scale);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_StartNpcScriptAreaRoute(
-    std::uint32_t name, std::uint32_t oldPoint, std::uint32_t newPoint, std::int32_t yaw) {
-    return shenmue::s2::StartNpcScriptAreaRoute(shenmue::shen_name(name), shenmue::shen_name(oldPoint), shenmue::shen_name(newPoint), yaw);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_InitializeNpcMovement(
-    std::uint32_t name, shenmue::s2::NpcRouteSpline *routes, const shenmue::Vector3 *origin, std::int32_t yaw) {
-    return shenmue::s2::InitializeNpcMovement(shenmue::shen_name(name), routes, origin, yaw);
-}
-
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 extern "C" void __attribute__((renesas)) shenmue_s2_event_SetNpcFlag(
     shenmue::s2::NpcRouteStateContextPrefix *context, std::uint32_t name, std::int32_t operation, std::uint32_t flags) {
     shenmue::s2::SetNpcScriptRouteFlag(context, shenmue::shen_name(name), operation, flags);
 }
+#endif
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_npcSampleRouteNodeWindow(
-    std::uint32_t name, std::int32_t parameter, const shenmue::Vector3 *start, shenmue::Vector3 *position, std::int32_t *yaw, std::int32_t step) {
-    return shenmue::s2::SampleNpcRouteNodeWindow(shenmue::shen_name(name), parameter, start, position, yaw, step);
-}
 #else
 #endif

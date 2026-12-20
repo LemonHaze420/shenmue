@@ -4638,74 +4638,9 @@ float flddFindIntersectionBy(const Vector3 &position) {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_AllocateVOBJ(std::int32_t slot, std::int8_t index) {
-    shenmue::s2::AllocateVOBJ(slot, index);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionSetMotion(std::int32_t slot, std::uint32_t name, std::int32_t tracks,
-    const shenmue::s2::ObjectMotionNode *nodes, std::int32_t step, std::int32_t firstFrame, std::int32_t lastFrame, std::uint32_t sound) {
-    shenmue::s2::vfStageDefinitionSetMotion(slot, shenmue::shen_name(name), tracks, nodes, step, firstFrame, lastFrame, sound);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionAddHitbox(
-    std::int32_t slot, std::uint32_t flags, std::uint16_t kindAndState, float x, float y, float z, float radius) {
-    shenmue::s2::vfStageDefinitionAddHitbox(slot, flags, kindAndState, x, y, z, radius);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_ToggleVOBJArrayIndex(
-    std::int32_t slot, std::int8_t hitDamage, std::int8_t guardState, std::int16_t hitParameter, std::uint32_t hitSound) {
-    shenmue::s2::ToggleVOBJArrayIndex(slot, hitDamage, guardState, hitParameter, hitSound);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionSetHitResponse(std::int32_t slot, std::uint32_t groundSound,
-    std::uint32_t launchSound, std::uint32_t flags, std::int32_t launchYaw, std::int32_t rotationSpeed, float coefficient, float groundOffset) {
-    shenmue::s2::vfStageDefinitionSetHitResponse(slot, groundSound, launchSound, flags, launchYaw, rotationSpeed, coefficient, groundOffset);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionSetAttachment(
-    std::int32_t slot, std::uint8_t bone, float x, float y, float z, std::int32_t rotationX, std::int32_t rotationY, std::int32_t rotationZ) {
-    shenmue::s2::vfStageDefinitionSetAttachment(slot, bone, x, y, z, rotationX, rotationY, rotationZ);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionAddContactMask(std::int32_t slot, std::uint32_t flags) {
-    shenmue::s2::vfStageDefinitionAddContactMask(slot, flags);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfAllocateVOBJ(std::int32_t slot, shenmue::s2::Character *character, std::int32_t definition) {
-    shenmue::s2::vfAllocateVOBJ(slot, character, definition);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectSetBrokenModel(
-    std::int32_t slot, shenmue::s2::Character *character, std::uint32_t flags) {
-    shenmue::s2::vfStageObjectSetBrokenModel(slot, character, flags);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignPosXYZ(std::int32_t slot, float x, float y, float z) {
-    shenmue::s2::vfStageObjectAssignPosXYZ(slot, x, y, z);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignRotXYZ(std::int32_t slot, std::uint16_t x, std::uint16_t y, std::uint16_t z) {
-    shenmue::s2::vfStageObjectAssignRotXYZ(slot, x, y, z);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignMotFlags(std::int32_t slot, std::uint32_t flags) {
-    shenmue::s2::vfStageObjectAssignMotFlags(slot, flags);
-}
 
 extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignMotFlagsAlternative(std::int32_t slot, std::uint32_t flags) {
     shenmue::s2::g_fightStageObjects[slot]->object.motionFlags |= flags;
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfInitializeStageObjectHitboxes() {
-    shenmue::s2::vfInitializeStageObjectHitboxes();
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectReset(std::int32_t slot, shenmue::s2::Character *character) {
-    shenmue::s2::vfStageObjectReset(slot, character);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignVelocityXYZ(std::int32_t slot, float x, float y, float z) {
-    shenmue::s2::vfStageObjectAssignVelocityXYZ(slot, x, y, z);
 }
 
 namespace shenmue {

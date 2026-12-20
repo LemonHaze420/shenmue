@@ -692,8 +692,4 @@ void WaitTimerMicroseconds(float microseconds) {
 } // namespace s2
 } // namespace shenmue
 
-extern "C" void __attribute__((renesas)) shenmue_s2_event_UpdateTempHourMinTimeScale(std::int32_t hour, std::int32_t minute, float scale) {
-    shenmue::s2::UpdateTempHourMinTimeScale(hour, minute, scale);
-}
-
 #endif

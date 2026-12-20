@@ -395,14 +395,7 @@ float GetSquaredDistanceXZ(const Vector3 *first, const Vector3 *second) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-float GetSquaredEuclideanDistance(const Vector3 *first, const Vector3 *second) {
-    return CalculateDistanceSquaredBetweenPoints(first, second);
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // @verified - p
 float GetSquaredEuclideanDistance(const Vector3 *first, const Vector3 *second) {

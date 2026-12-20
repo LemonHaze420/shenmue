@@ -32,10 +32,15 @@ void ClearFogParameters(void *);
 void PublishFogParameters(void *);
 void UpdateFogParameters();
 void SetFogRed(float value);
+float GetFogRed();
 void SetFogGreen(float value);
+float GetFogGreen();
 void SetFogBlue(float value);
+float GetFogBlue();
 void SetFogDistance(std::uint32_t colour);
+std::uint32_t GetFogColour();
 void ReinitFogTasks(std::int32_t enabled);
+std::int32_t GetFogEnabled();
 
 } } // namespace shenmue::s2
 

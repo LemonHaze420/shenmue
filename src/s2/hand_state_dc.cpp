@@ -1714,23 +1714,6 @@ std::int32_t hndlDrawSecondaryHand(CharacterHandComponent *hand, float alpha) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
 
-void __attribute__((renesas)) shenmue_s2_event_ApplyCharacterHandPoseCommand(
-    shenmue::s2::Character *character, std::int32_t side, std::byte *command, std::int16_t ticks) {
-    shenmue::s2::ApplyCharacterHandPoseCommand(character, side, command, ticks);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetHighModelXYZ(shenmue::s2::Character *character, std::int8_t region, std::int32_t side, std::int16_t pose) {
-    shenmue::s2::SetHighModelXYZ(character, region, side, pose);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetHandRegionXYZWithFlags(
-    shenmue::s2::Character *character, std::int8_t region, std::int32_t side, std::int16_t pose, std::int8_t alphaPolicy) {
-    shenmue::s2::SetHandRegionXYZWithFlags(character, region, side, pose, alphaPolicy);
-}
-
-__attribute__((renesas)) shenmue::s2::CharacterHandComponent *shenmue_s2_event_GetLeftOrRight(shenmue::s2::Character *character, std::int32_t side) {
-    return shenmue::s2::GetCharacterHand(character, side);
-}
 }
 #endif
 

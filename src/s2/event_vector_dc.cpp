@@ -261,24 +261,12 @@ bool ComputeAngle(const Vector3 &origin, float radius, std::int32_t yaw, std::in
 } // namespace s2
 } // namespace shenmue
 
-extern "C" float __attribute__((renesas)) shenmue_s2_event_GetRandomNumberInRange(float bound) {
-    return shenmue::s2::GetRandomNumberInRange(bound);
-}
-
 #undef SHENMUE_SCALAR_NOEXCEPT
 #undef SHENMUE_SCALAR_ABS
 #undef SHENMUE_SCALAR_SIGNED_ANGLE
 
 extern "C" {
 
-bool __attribute__((renesas)) shenmue_s2_event_ComputeAngle(
-    const shenmue::Vector3 *origin, float radius, std::int16_t yaw, std::int32_t halfAngle, const shenmue::Vector3 *point) {
-    return shenmue::s2::ComputeAngle(*origin, radius, yaw, halfAngle, *point);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_ComputeNormalizedAngleRatio(float ratio) {
-    return shenmue::s2::ComputeNormalizedAngleRatio(ratio);
-}
 }
 
 #endif

@@ -624,21 +624,6 @@ std::uint64_t UpdateGameNodeFlags(shen_name id, std::uint32_t value, const Vecto
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-__attribute__((renesas)) shenmue::s2::GameDisplayWork *shenmue_s2_event_scenCopyCharaToGame(std::uint32_t name) {
-    return shenmue::s2::scenCopyCharaToGame(shenmue::shen_name(name));
-}
-__attribute__((renesas)) void shenmue_s2_event_scenGetCharaGameNode(
-    std::uint32_t name, std::int32_t nodeId, const shenmue::Vector3 *position, float alpha, const shenmue::Vector3 *scale) {
-    shenmue::s2::scenGetCharaGameNode(shenmue::shen_name(name), nodeId, position, alpha, scale);
-}
-__attribute__((renesas)) shenmue::s2::GameDisplayWork *shenmue_s2_event_SetPosRotForGame(
-    std::uint32_t name, std::uint32_t baseNodeId, const shenmue::Vector3 *digitStep, std::uint32_t maximumValue, std::int32_t decimalShift) {
-    return shenmue::s2::SetPosRotForGame(shenmue::shen_name(name), baseNodeId, digitStep, maximumValue, decimalShift);
-}
-__attribute__((renesas)) void shenmue_s2_event_UpdateGameNodeFlags(
-    std::uint32_t name, std::uint32_t value, const shenmue::Vector3 *position, float alpha, const shenmue::Vector3 *scale) {
-    shenmue::s2::UpdateGameNodeFlags(shenmue::shen_name(name), value, position, alpha, scale);
-}
 }
 #endif
 #else

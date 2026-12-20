@@ -3676,31 +3676,5 @@ std::int32_t GetGameLanguage() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
  // namespace shenmue
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_PlayFootstepForNode(std::uint32_t flags, shenmue::s2::Character *character) {
-    return shenmue::s2::PlayFootstepForNode(flags, character);
-}
 
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_Shenmue_Execute3DSoundCommand(
-    std::uint32_t flags, const shenmue::Vector3 *position, float minimumDistance, float fadeDistance) {
-    return shenmue::s2::Execute3DSoundCommand(flags, position, minimumDistance, fadeDistance);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_Loop3DSoundEffect(std::uint32_t flags) {
-    return shenmue::s2::Loop3DSoundEffect(flags);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ExecuteAicaCommand_Wrapper(
-    shenmue::s2::SoundEffectHandle *handle, std::uint32_t command, std::int32_t value) {
-    return shenmue::s2::ExecuteMaterialSoundHandleCommand(handle, command, value);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_StopMaterialSoundEffect(shenmue::s2::SoundEffectHandle *handle) {
-    return shenmue::s2::FreeMaterialSoundHandle(handle);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_UpdateMaterialSoundEffectPosition(
-    shenmue::s2::SoundEffectHandle *handle, const shenmue::Vector3 *position, float minimumDistance, float fadeDistance, std::int32_t controlValue) {
-    return shenmue::s2::UpdateMaterialSoundEffectPosition(handle, position, minimumDistance, fadeDistance, controlValue);
-}
 #endif

@@ -1545,27 +1545,8 @@ void ClearFightGaugeTrainingVisibility() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
  // namespace shenmue
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_LoadGauge() {
-    return shenmue::s2::LoadGauge();
-}
 
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetFightGaugeVisible(std::int32_t visible) {
-    return shenmue::s2::SetFightGaugeVisible(visible);
-}
 
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetFightGaugeLayout(std::int32_t layout) {
-    return shenmue::s2::SetFightGaugeLayout(layout);
-}
-
-
-extern "C" float __attribute__((renesas)) shenmue_s2_event_UpdateDualFightGauge(float player, float enemy) {
-    return shenmue::s2::UpdateDualFightGauge(player, enemy);
-}
-
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_UpdateSingleFightGauge(float percent) {
-    shenmue::s2::UpdateSingleFightGauge(percent);
-}
 #endif

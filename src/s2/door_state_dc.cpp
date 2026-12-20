@@ -39,12 +39,6 @@ shen_name GetCurrentDoorAuthor() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-void __attribute__((renesas)) shenmue_s2_event_SetAreaCleanupCallback(shenmue::s2::DoorAreaCleanupCallback callback) {
-    shenmue::s2::SetDoorAreaCleanupCallback(callback);
-}
-void __attribute__((renesas)) shenmue_s2_event_ExecuteCleanupFuncForAreaWithCachedScene() {
-    shenmue::s2::ExecuteCleanupFuncForAreaWithCachedScene();
-}
 }
 #endif
 

@@ -7,7 +7,6 @@
 // AM2 hand-written vector and matrix helpers (src/platform/dc/am2_vector.S), with C linkage as GameJam's game code calls
 // them. Vector arguments point at three floats; the XMTRX helpers act on the SH-4 back-bank matrix.
 extern "C" {
-float am2Vector3DistanceSquared(const shenmue::Vector3 *first, const shenmue::Vector3 *second);
 float am2NegativeSineFixed(std::int32_t angle);
 float am2NegativeCosineFixed(std::int32_t angle);
 void am2StoreXmtrx(shenmue::Matrix4x4 *matrix);

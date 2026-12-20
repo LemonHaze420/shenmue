@@ -1013,13 +1013,5 @@ std::int32_t ClearNpcSavedDateTimeFlag() {
 } // namespace shenmue
 #undef SHENMUE_NPC_NULL
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_npcResetDateTimeIfNeeded() {
-    shenmue::s2::SaveNpcDateTime();
-}
-extern "C" void __attribute__((renesas)) shenmue_s2_event_LoadNPCRoute(const char *filename) {
-    shenmue::s2::EV_LoadNPCTable(filename);
-}
-#endif
 
 #endif

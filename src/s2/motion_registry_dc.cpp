@@ -1620,17 +1620,4 @@ std::byte *GetFallbackMotionTable() {
 #undef SHENMUE_MOTION_BANK_COUNT
 #undef SHENMUE_MOTION_BANK_CONST
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ReadMotiFromDirectory(std::int32_t act, std::uint32_t map, const char *filename) {
-    return shenmue::s2::ReadMotiFromDirectory(act, shenmue::shen_name(map), filename);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ReadMotionPropsFromDirectory(std::int32_t act, std::uint32_t map, const char *filename) {
-    return shenmue::s2::ReadMotionPropsFromDirectory(act, shenmue::shen_name(map), filename);
-}
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_DeleteMotion(std::int32_t handle) {
-    return shenmue::s2::DeleteMotion(handle);
-}
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_DeleteMotionProps(std::int32_t handle) {
-    return shenmue::s2::DeleteMotionProps(handle);
-}
-
 #endif

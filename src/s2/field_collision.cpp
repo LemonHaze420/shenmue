@@ -5180,24 +5180,6 @@ void flddClearAllGeneratedVolumes() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ToggleFlagOnFieldEntity(std::uint32_t name, std::int32_t enabled) {
-    return shenmue::s2::ToggleFlagOnFieldEntity(shenmue::shen_name(name), enabled);
-}
-#endif
 
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_IsWithinRadiusFromVector3PolyIntersectTest(const shenmue::Vector3 *position, float radius) {
-    return shenmue::s2::IsWithinRadiusFromVector3PolyIntersectTest(position, radius);
-}
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_FindNearestRayIntersection(
-    shenmue::Vector3 *output, const shenmue::Vector3 *destination, const shenmue::Vector3 *origin) {
-    return shenmue::s2::FindNearestRayIntersection(output, destination, origin);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetOccupancyForThisFieldSegment(
-    std::uint32_t name, const shenmue::Vector3 *position, std::int32_t yaw) {
-    return shenmue::s2::SetOccupancyForThisFieldSegment(shenmue::shen_name(name), position, yaw);
-}
-#endif
 #else
 #endif

@@ -1618,10 +1618,5 @@ void StageHandPose(HandParams &hand, std::int32_t frame) {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_hndlSetFlags(shenmue::s2::Character *character) {
-    return shenmue::s2::hndlSetFlags(character);
-}
-#endif
 #else
 #endif

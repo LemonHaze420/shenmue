@@ -510,11 +510,6 @@ void QueueImmediateNextFadeTask(HLib::Task *task) {
 } // namespace s2
 } // namespace shenmue
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_QueueImmediateNextFadeTask(shenmue::s2::HLib::Task *task) {
-    shenmue::s2::QueueImmediateNextFadeTask(task);
-}
-#endif
 
 #undef SHENMUE_EVENT_NULL
 

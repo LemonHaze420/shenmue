@@ -4243,38 +4243,10 @@ void RefreshDoorSceneStateForCurrentStep() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-bool __attribute__((renesas)) shenmue_s2_event_ComputeDoorIngress(std::int32_t doorId, const shenmue::Vector3 *position, shenmue::Vector3 *target) {
-    return shenmue::s2::ComputeDoorIngress(doorId, position, target);
-}
 bool __attribute__((renesas)) shenmue_s2_event_ComputeDoorIngressAlternative(std::int32_t doorId, const shenmue::Vector3 *position, shenmue::Vector3 *target) {
     return shenmue::s2::ComputeDoorEgress(doorId, position, target);
 }
-std::uint16_t __attribute__((renesas)) shenmue_s2_event_GetNpcDoorAnimation(
-    std::int32_t doorId, shenmue::s2::Character *character, const shenmue::Vector3 *position) {
-    return shenmue::s2::GetNpcDoorAnimation(doorId, character, position);
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_ClaimDoor(std::uint32_t subject, std::uint32_t claimant) {
-    return shenmue::s2::ClaimDoor(shenmue::shen_name(subject), shenmue::shen_name(claimant));
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_ReleaseDoor(std::uint32_t subject, std::uint32_t claimant) {
-    return shenmue::s2::ReleaseDoor(shenmue::shen_name(subject), shenmue::shen_name(claimant));
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_doorPlayRigidMotion(std::uint32_t subject, std::uint32_t motionId, float startFrame, float speed) {
-    return shenmue::s2::doorPlayRigidMotion(shenmue::shen_name(subject), static_cast<std::uint16_t>(motionId), startFrame, speed);
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_doorLoopRigidMotion(std::uint32_t subject, std::uint32_t motionId, float startFrame, float speed) {
-    return shenmue::s2::doorLoopRigidMotion(shenmue::shen_name(subject), static_cast<std::uint16_t>(motionId), startFrame, speed);
-}
 
-std::int32_t __attribute__((renesas)) shenmue_s2_event_SetDoorCallback(std::uint32_t subject, shenmue::s2::DoorSubjectCallback callback) {
-    return shenmue::s2::SetDoorSubjectCallback(shenmue::shen_name(subject), callback);
-}
-shenmue::s2::DoorSubjectCallback __attribute__((renesas)) shenmue_s2_event_GetDoorCallback(std::uint32_t subject) {
-    return shenmue::s2::GetDoorSubjectCallback(shenmue::shen_name(subject));
-}
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_ActivateDefaultDoor(std::int32_t mode) {
-    return shenmue::s2::SetQeDoorSceneState(mode);
-}
 }
 #endif
 

@@ -698,10 +698,5 @@ bool IsScenarioButtonAdmissionEnabled() {
 } // namespace s2
 } // namespace shenmue
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_GetBattleDataConfig(std::int32_t mode, std::uint32_t name) {
-    return shenmue::s2::GetBattleDataConfig(mode, shenmue::shen_name(name));
-}
-#endif
 
 #endif

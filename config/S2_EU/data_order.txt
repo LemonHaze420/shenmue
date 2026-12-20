@@ -1,3 +1,1668 @@
+rodata	.rodata	src/s2/hand_skin_dc.S
+rodata	.data._Q27shenmue2s2.airTextureChunkNames	src/s2/air_state_dc.cpp
+rodata	.data._Q27shenmue2s2.g_airModelScale	src/s2/air_state_dc.cpp
+rodata	.rodata._Q27shenmue2s2.airTextureGbixTag	src/s2/air_state_dc.cpp
+rodata	.rodata._Q27shenmue2s2.airTexturePvrtTag	src/s2/air_state_dc.cpp
+rodata	.rodata	src/s2/air_state_dc.cpp
+rodata	.rodata.saveVmuShortDescription	src/s2/save.cpp
+rodata	.rodata.saveVmuLongDescription	src/s2/save.cpp
+rodata	.rodata.saveVmuApplicationId	src/s2/save.cpp
+rodata	.rodata._Q27shenmue2s2.kSystemSaveFilename	src/s2/backup_metadata_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kGameSaveFilename3	src/s2/backup_metadata_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kGameSaveFilename2	src/s2/backup_metadata_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kGameSaveFilename1	src/s2/backup_metadata_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kImportedSaveFilename	src/s2/backup_metadata_dc.cpp
+rodata	.rodata._Q27shenmue2s2.saveVmuPalettes	src/s2/save.cpp
+rodata	.rodata._Q27shenmue2s2.saveVmuIconSets	src/s2/save.cpp
+rodata	.rodata._Q27shenmue2s2.kDefaultSaveScreen0Rows	src/s2/save.cpp
+rodata	.rodata	src/s2/camera_conversation_dc.cpp
+rodata	.rodata	src/s2/date_time.cpp
+rodata	.rodata._Q27shenmue2s2.TIME_HUD_PERIOD_ICONS	src/s2/date_time.cpp
+rodata	.rodata._Q27shenmue2s2.timeWatchAlignments	src/s2/date_time.cpp
+rodata	.rodata._Q27shenmue2s2.timeWatchScaleX	src/s2/date_time.cpp
+rodata	.rodata._Q27shenmue2s2.timeWatchScaleX	src/s2/time_hud_draw_dc.cpp
+rodata	.rodata._Q27shenmue2s2.timeWatchScaleY	src/s2/date_time.cpp
+rodata	.rodata._Q27shenmue2s2.timeWatchScaleY	src/s2/time_hud_draw_dc.cpp
+rodata	.rodata._Q27shenmue2s2.timeWatchDepths	src/s2/date_time.cpp
+rodata	.rodata._Q27shenmue2s2.TIME_HUD_SCALES	src/s2/date_time.cpp
+rodata	.rodata	src/s2/character_control_tokens_dc.c
+rodata	.rodata	src/s2/character_control.cpp
+rodata	.rodata	src/s2/navigation_map.cpp
+rodata	.rodata	src/s2/door_control_dc.cpp
+rodata	.rodata.doorNumberFile	src/s2/door_control_dc.cpp
+rodata	.rodata	src/s2/particle_effects.cpp
+rodata	.rodata.dropDirectory	src/s2/particle_effects.cpp
+rodata	.rodata.dropTexture	src/s2/particle_effects.cpp
+rodata	.rodata	src/s2/elevator_sources_dc.c
+rodata	.rodata._Q27shenmue2s2.scenarioTurnAnimations	src/s2/event_character_transform_dc.cpp
+rodata	.rodata._Q27shenmue2s2.scenarioTurnYawOffsets	src/s2/event_character_transform_dc.cpp
+rodata	.rodata	src/s2/blur_figure_pose.cpp
+rodata	.rodata.blurDefinitionTokens	src/s2/blur_figure_pose.cpp
+rodata	.rodata	src/s2/scene_path.cpp
+rodata	.rodata	src/s2/flag_sequence_dc.cpp
+rodata	.rodata._Q27shenmue2s2.scenarioSystemTalkFile	src/s2/scenario_control_dc.cpp
+rodata	.rodata._Q27shenmue2s2.scenarioMemoJingle	src/s2/scenario_control_dc.cpp
+rodata	.rodata._Q27shenmue2s2.scenarioActTalkFile	src/s2/scenario_control_dc.cpp
+rodata	.rodata._Q27shenmue2s2.scenarioFreeTalkFile	src/s2/scenario_control_dc.cpp
+rodata	.rodata	src/s2/scenario_control_dc.cpp
+rodata	.rodata._Q27shenmue2s2.handcuffChainGravity	src/s2/handcuffs.cpp
+rodata	.rodata	src/s2/handcuffs.cpp
+rodata	.rodata._Q27shenmue2s2.handGripProbes	src/s2/hand_state_dc.cpp
+rodata	.rodata	src/s2/hand_state_dc.cpp
+rodata	.rodata._Q27shenmue2s2.helpButtonIcons	src/s2/help.cpp
+rodata	.rodata._Q27shenmue2s2.helpButtonColours	src/s2/help.cpp
+rodata	.rodata._Q27shenmue2s2.helpAreaTopics	src/s2/help.cpp
+rodata	.rodata	src/s2/help.cpp
+rodata	.rodata.topY	src/s2/help.cpp
+rodata	.rodata.bottomY	src/s2/help.cpp
+rodata	.rodata.xPositions	src/s2/help.cpp
+rodata	.rodata.heights	src/s2/help.cpp
+rodata	.rodata.widths	src/s2/help.cpp
+rodata	.rodata.fills	src/s2/help.cpp
+rodata	.rodata.borders	src/s2/help.cpp
+rodata	.rodata._Q27shenmue2s2.helpRowOffsets	src/s2/help.cpp
+rodata	.rodata	src/s2/model_image_tokens_dc.c
+rodata	.rodata	src/s2/inventory_items_dc.c
+rodata	.rodata._Q27shenmue2s2.inventoryItemCounts	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.itemTypeByThousands	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.guiRegisteredItems	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.initialItems	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.ITEM_EFFECT_MISSING_NAME	src/s2/ui_legacy_icons.cpp
+rodata	.rodata.actionIcons	src/s2/ui_legacy_icons.cpp
+rodata	.rodata	src/s2/ui_legacy_icons.cpp
+rodata	.rodata.itemSelectorLabels	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.itemLookGFormat	src/s2/gauge.cpp
+rodata	.rodata._Q27shenmue2s2.itemLookIFormat	src/s2/gauge.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnUnknownShopText	src/s2/pawn_shop.cpp
+rodata	.rodata._Q27shenmue2s2.LCDM_VIBRATION_PULSE	src/s2/lcdm.cpp
+rodata	.rodata._Q27shenmue2s2.LCDM_VIBRATION_RAMP	src/s2/lcdm.cpp
+rodata	.rodata._Q27shenmue2s2.LCDM_GLYPH_START_X	src/s2/lcdm.cpp
+rodata	.rodata._Q27shenmue2s2.LCDM_GLYPH_ROW_Y	src/s2/lcdm.cpp
+rodata	.rodata	src/s2/lcdm.cpp
+rodata	.rodata._Q27shenmue2s2.LCDM_VIBRATION_STOP	src/s2/lcdm.cpp
+rodata	.rodata._Q27shenmue2s2.weatherAccumulatedMonthDays	src/s2/lens_flare_dc.cpp
+rodata	.rodata._Q27shenmue2s2.lensFlareDirectory	src/s2/lens_flare_dc.cpp
+rodata	.rodata._Q27shenmue2s2.lensFlareFilename	src/s2/lens_flare_dc.cpp
+rodata	.rodata	src/s2/character_node_tokens_dc.c
+rodata	.rodata	src/s2/frame_dc.cpp
+rodata	.rodata._Q27shenmue2s2.characterHandlerIndices	src/s2/map_characters_dc.cpp
+rodata	.rodata	src/s2/map_characters_dc.cpp
+rodata	.rodata	src/s2/character_tokens_dc.c
+rodata	.rodata._Q27shenmue2s2.sceneMapDirectory	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.mapInfoFilename	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.endChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.blocksChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.disabledLayersChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.dirtChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.scenarioChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.regionChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.eventCameraChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.sceneExtensionChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata._Q27shenmue2s2.collisionChunkName	src/s2/character_definition_dc.cpp
+rodata	.rodata.mazeSceneDirectory	src/s2/maze.cpp
+rodata	.rodata.mazeRoadAliasPrefix	src/s2/maze.cpp
+rodata	.rodata.mazeRoadFileFormat	src/s2/maze.cpp
+rodata	.rodata.mazeMarkerDummyName	src/s2/maze.cpp
+rodata	.rodata.mazeMarkerFileFormat	src/s2/maze.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeResourceNameFormat	src/s2/maze.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeMediumWiggleChildren	src/s2/maze.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTextDictionary	src/s2/memo.cpp
+rodata	.rodata	src/s2/memo.cpp
+rodata	.rodata.offsets	src/s2/memo.cpp
+rodata	.rodata.names	src/s2/memo.cpp
+rodata	.rodata.format	src/s2/memo.cpp
+rodata	.rodata.palette	src/s2/memo.cpp
+rodata	.rodata.yenZero	src/s2/memo.cpp
+rodata	.rodata.hongKongZero	src/s2/memo.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoAudioName	src/s2/memo.cpp
+rodata	.rodata.filename	src/s2/maze.cpp
+rodata	.rodata.appendCentringSpace	src/s2/maze.cpp
+rodata	.rodata	src/s2/object_light_dc.cpp
+rodata	.rodata	src/s2/cold_archive.cpp
+rodata	.rodata._Q27shenmue2s2.moneyIconIncrements	src/s2/legacy_sprite.cpp
+rodata	.rodata._Q27shenmue2s2.kCommonIconRectangleOffsets	src/s2/legacy_sprite.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.motionControllerIndices	src/s2/motion_registry_dc.cpp
+rodata	.rodata	src/s2/motion_registry_dc.cpp
+rodata	.rodata._Q27shenmue2s2.chestShapeName	src/s2/shadow_dc.cpp
+rodata	.rodata._Q27shenmue2s2.shadowModelDirectory	src/s2/shadow_dc.cpp
+rodata	.rodata.armShapeName	src/s2/shadow_dc.cpp
+rodata	.rodata.volumeTag	src/s2/shadow_dc.cpp
+rodata	.rodata.backgroundSprite	src/s2/navigation.cpp
+rodata	.rodata.naviMapSuffix	src/s2/navigation.cpp
+rodata	.rodata.naviSpriteDirectory	src/s2/navigation.cpp
+rodata	.rodata	src/s2/npc_data_dc.cpp
+rodata	.rodata._Q27shenmue2s2.npcDirectoryFormat	src/s2/npc_data_dc.cpp
+rodata	.rodata	src/s2/npc_package_streaming.cpp
+rodata	.rodata	src/s2/map_load_dc.cpp
+rodata	.data._Q27shenmue2s2.g_peripheralSnapshotCounter	src/s2/input_dc.cpp
+rodata	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_inputBuffer.peripheralPortMap	src/s2/input_dc.cpp
+rodata	.rodata	src/s2/pak_dc.cpp
+rodata	.rodata	src/s2/pawn.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnBackgroundSpriteFilename	src/s2/pawn_shop.cpp
+rodata	.rodata._Q27shenmue2s2.pawnInputMasks	src/s2/pawn_shop.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnConfirmText	src/s2/pawn_shop.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnBackText	src/s2/pawn_shop.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnArrowEnds	src/s2/pawn_shop.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnArrowMiddles	src/s2/pawn_shop.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnTotalText	src/s2/pawn_shop.cpp
+rodata	.rodata	src/s2/player_held.cpp
+rodata	.rodata.walkRequestIndices	src/s2/player_movement.cpp
+rodata	.rodata.turnRequestIndices	src/s2/player_movement.cpp
+rodata	.rodata._Q27shenmue2s2.defaultFacialClip	src/s2/party_companion.cpp
+rodata	.rodata	src/s2/party_companion.cpp
+rodata	.rodata._Q27shenmue2s2.facialModelCacheEmptyName	src/s2/story_state.cpp
+rodata	.rodata._Q27shenmue2s2.facialModelCachePersistentName	src/s2/story_state.cpp
+rodata	.rodata	src/s2/story_state.cpp
+rodata	.rodata._Q27shenmue2s2.kQuickIconButtonTypes	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.itemBanks	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.inventoryStockBanks	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.itemSelectorActions	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.MONEY_ANIMATION_MODES	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.quickIconInputTable	src/s2/ui_legacy_icons.cpp
+rodata	.rodata	src/s2/npc_package_routes.cpp
+rodata	.rodata	src/s2/debug.cpp
+rodata	.rodata	src/s2/save.cpp
+rodata	.rodata._Q27shenmue2s2.kDialogueModeSettings	src/s2/player_config_dc.cpp
+rodata	.rodata._Q27shenmue2s2.shenmue1SaveAreaMappings	src/s2/player_config_dc.cpp
+rodata	.rodata._Q27shenmue2s2.shenLeafTexture	src/s2/author_controller_dc.cpp
+rodata	.rodata._Q27shenmue2s2.redLeafTexture	src/s2/author_controller_dc.cpp
+rodata	.rodata._Q27shenmue2s2.greenLeafTexture	src/s2/author_controller_dc.cpp
+rodata	.rodata._Q27shenmue2s2.AUTHOR_REPLACEMENT_WARNING	src/s2/author_controller_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden	src/s2/author_controller_dc.cpp
+rodata	.rodata	src/s2/author_controller_dc.cpp
+rodata	.rodata	src/s2/search_state_dc.cpp
+rodata	.rodata.srchTargetNames	src/s2/search_state_dc.cpp
+rodata	.rodata	src/s2/search_prop_ik.cpp
+rodata	.rodata	src/s2/shadow_model_tokens_dc.c
+rodata	.rodata.sceneModelDirectory	src/s2/shadow_dc.cpp
+rodata	.rodata.mapModelDirectory	src/s2/shadow_dc.cpp
+rodata	.rodata.characterModelDirectory	src/s2/shadow_dc.cpp
+rodata	.rodata.modelFilename	src/s2/shadow_dc.cpp
+rodata	.rodata.shadowSpriteFile	src/s2/shadow_dc.cpp
+rodata	.rodata.sharedShadowFile	src/s2/shadow_dc.cpp
+rodata	.rodata.shapeDirectory	src/s2/shadow_dc.cpp
+rodata	.rodata.shapeFilename	src/s2/shadow_dc.cpp
+rodata	.rodata._Q27shenmue2s2.sleepArrowX	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.sleepArrowY	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.sleepTextX	src/s2/ui_legacy_icons.cpp
+rodata	.rodata._Q27shenmue2s2.sleepTextY	src/s2/ui_legacy_icons.cpp
+rodata	.rodata.systemSoundBank	src/s2/sound_program.cpp
+rodata	.rodata.emptyBankName	src/s2/sound_program.cpp
+rodata	.rodata._Q27shenmue2s2.soundSequenceExtension	src/s2/sound_table_dc.cpp
+rodata	.rodata._Q27shenmue2s2.soundSystemDirectory	src/s2/sound_table_dc.cpp
+rodata	.rodata	src/s2/sound_table_dc.cpp
+rodata	.rodata.aicaDriverName	src/s2/sound_program.cpp
+rodata	.rodata	src/s2/sound_program.cpp
+rodata	.rodata.musicDebugLabel	src/s2/sound_program.cpp
+rodata	.rodata.effectDebugLabel	src/s2/sound_program.cpp
+rodata	.rodata	src/s2/footstep.cpp
+rodata	.rodata._Q27shenmue2s2.ctrlSpeakLabelBytes	src/s2/ui_legacy_icons.cpp
+rodata	.rodata	src/s2/ui_credits.cpp
+rodata	.rodata	src/s2/load_title_data_dc.c
+rodata	.rodata._Q27shenmue2s2.SUBTITLE_STACK_Y	src/s2/load_title.cpp
+rodata	.rodata._Q27shenmue2s2.SUBTITLE_STACK_HEIGHT	src/s2/load_title.cpp
+rodata	.rodata._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.SUBTITLE_STACK_Y.floorTitles	src/s2/load_title.cpp
+rodata	.rodata.stackedSubtitleFile	src/s2/load_title.cpp
+rodata	.rodata	src/s2/load_title.cpp
+rodata	.rodata	src/s2/graphics_dc.cpp
+rodata	.rodata.loadScreenSpriteFile	src/s2/graphics_dc.cpp
+rodata	.rodata.collectionSpriteFile	src/s2/legacy_sprite.cpp
+rodata	.rodata	src/s2/telephone_cord.cpp
+rodata	.rodata.tempTextureDefinitions	src/s2/title_sprite_data_dc.c
+rodata	.rodata	src/s2/title_sprite_data_dc.c
+rodata	.rodata	src/s2/title_sprite_dc.cpp
+rodata	.rodata._Q27shenmue2s2.titleLogoDimensions	src/s2/title_sprite_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarMonthDays	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarSaturday	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarFriday	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarThursday	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarWednesday	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarTuesday	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarMonday	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarSunday	src/s2/calendar_dc.cpp
+rodata	.rodata	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.calendarWeekdayNames	src/s2/calendar_dc.cpp
+rodata	.rodata._Q27shenmue2s2.titleSpriteArchive	src/s2/title_sprite_dc.cpp
+rodata	.rodata.titleSoundSequence	src/s2/sound_table_dc.cpp
+rodata	.rodata._Q27shenmue2s2.soundBankExtension	src/s2/sound_table_dc.cpp
+rodata	.rodata.titleSoundData	src/s2/sound_table_dc.cpp
+rodata	.rodata.titleSampleProgram	src/s2/sound_table_dc.cpp
+rodata	.rodata	src/s2/legacy_sprite.cpp
+rodata	.rodata.imageFile	src/s2/legacy_sprite.cpp
+rodata	.rodata.areaFile	src/s2/legacy_sprite.cpp
+rodata	.rodata.localAreaFile	src/s2/legacy_sprite.cpp
+rodata	.rodata._Q27shenmue2s2.kCommonIconBankRectangles	src/s2/legacy_sprite.cpp
+rodata	.rodata	src/s2/fight_instructions_dc.c
+rodata	.rodata	src/s2/fight_style_names_dc.c
+rodata	.rodata	src/s2/fight_motion.cpp
+rodata	.rodata	src/s2/fight_dialogue_data_dc.c
+rodata	.rodata	src/s2/conversation_stream_dc.cpp
+rodata	.rodata	src/s2/conversation_index_dc.cpp
+rodata	.rodata	src/s2/extra_telop_data_dc.c
+rodata	.rodata	src/s2/extra_telop.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiInputIcons	src/s2/moves_scroll.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiInputColours	src/s2/moves_scroll.cpp
+rodata	.rodata	src/s2/moves_scroll.cpp
+rodata	.rodata.categories	src/s2/moves_scroll.cpp
+rodata	.rodata.moveLearnedSpecialCategory	src/s2/moves_scroll.cpp
+rodata	.rodata.moveLearnedSpecialName	src/s2/moves_scroll.cpp
+rodata	.rodata.moveLearnedNameFormat	src/s2/moves_scroll.cpp
+rodata	.rodata.moveLearnedTaughtText	src/s2/moves_scroll.cpp
+rodata	.rodata.moveLearnedMasteredText	src/s2/moves_scroll.cpp
+rodata	.rodata.spriteDirectory	src/s2/moves_scroll.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiAudioName	src/s2/moves_scroll.cpp
+rodata	.rodata.spriteFile	src/s2/moves_scroll.cpp
+rodata	.rodata.lineSeparator	src/s2/moves_scroll.cpp
+rodata	.rodata.fullStop	src/s2/moves_scroll.cpp
+rodata	.rodata.modelDirectory	src/s2/moves_scroll.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPowerText	src/s2/moves_scroll.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiSpeedText	src/s2/moves_scroll.cpp
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiRigidText	src/s2/moves_scroll.cpp
+rodata	.rodata.ryoFile	src/s2/moves_scroll.cpp
+rodata	.rodata.itemDirectory	src/s2/moves_scroll.cpp
+rodata	.rodata.groundFile	src/s2/moves_scroll.cpp
+rodata	.rodata.imageName	src/s2/moves_scroll.cpp
+rodata	.rodata	src/s2/weather_execution_dc.cpp
+rodata	.rodata	src/s2/weather_timeline_dc.cpp
+rodata	.rodata	src/s2/weather_wind_dc.cpp
+rodata	.rodata.windowGlyphMasks	src/s2/weather_wind_dc.cpp
+rodata	.rodata.windowGlyphSpreadKernel	src/s2/weather_wind_dc.cpp
+rodata	.rodata.windowWideGlyphMasks	src/s2/weather_wind_dc.cpp
+rodata	.rodata.memoRubyGlyphMasks	src/s2/weather_wind_dc.cpp
+rodata	.rodata.windowGlyphShadowMasks	src/s2/weather_wind_dc.cpp
+rodata	.rodata.windowGlyph4bppMasks	src/s2/weather_wind_dc.cpp
+rodata	.rodata.windowGlyph4bppSpread	src/s2/weather_wind_dc.cpp
+rodata	.rodata._Q27shenmue2s2.windowGlyphSpread	src/s2/weather_wind_dc.cpp
+rodata	.rodata._Q27shenmue2s2.windowGlyphShadowKernel	src/s2/weather_wind_dc.cpp
+rodata	.data._Q27shenmue2s2.memoRubyPalette	src/s2/weather_wind_dc.cpp
+rodata	.data._Q27shenmue2s2.fontDirectory	src/s2/weather_wind_dc.cpp
+rodata	.rodata._Q37shenmue2dc3sdk.g_mt7LibraryVersion	src/platform/dc/mt7_version.cpp
+rodata	.rodata._Q37shenmue2dc3sdk.g_mt7LibraryDate	src/platform/dc/mt7_version.cpp
+rodata	.rodata._Q27shenmue2s2.kDefaultTextureImage	src/s2/texture_cache_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kPvrChunkNames	src/s2/texture_cache_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kPvrtChunkName	src/s2/texture_cache_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kGbixChunkName	src/s2/texture_cache_dc.cpp
+rodata	.rodata._Q27shenmue2s2.kDefaultTexturePixels	src/s2/texture_cache_dc.cpp
+rodata	.rodata._Q37shenmue2dc3sdk.kMT7SystemDisplayModes	src/platform/dc/sdk.cpp
+rodata	.rodata._Q37shenmue2dc3sdk.kMT7FramebufferFormats	src/platform/dc/sdk.cpp
+rodata	.rodata.g_aicaStreamDefaultConfiguration	src/s2/aica_stream_dc.c
+rodata	.rodata.g_aicaPanTable	src/s2/aica_driver_dc.c
+rodata	.rodata.g_aicaEmptyBank	src/s2/aica_driver_dc.c
+rodata	.rodata	src/s2/aica_driver_dc.c
+rodata	.rodata	src/platform/dc/sh4tmr.c
+rodata	.rodata	src/platform/dc/sycache.c
+rodata	.rodata.sygCacheVer	src/platform/dc/sycache.c
+data	.rodata._Q27shenmue2s2.airCloudVertexLevels	src/s2/model_clone.cpp
+data	.rodata._Q27shenmue2s2.airDomeVertexLevels	src/s2/model_clone.cpp
+data	.rodata._Q27shenmue2s2.g_airDomeHeights	src/s2/air_state_dc.cpp
+data	.rodata._Q27shenmue2s2.airCloudColourLevels	src/s2/air_state_dc.cpp
+data	.rodata._Q27shenmue2s2.airDomeColourLevels	src/s2/air_state_dc.cpp
+data	.rodata._Q27shenmue2s2.initialMapRenderProfile	src/s2/map_render_profile.cpp
+data	.rodata._Q27shenmue2s2.ab00AreaJumpSchedule	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.ar01AreaJumpSchedule	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.qr00AreaJumpSchedule	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.ak00AreaJumpSchedule	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.wb00AreaJumpSchedule	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.areaJumpDestinations	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.areaJumps	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.areaEntryLocations	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.pendingAreaJumpSchedule	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q27shenmue2s2.wsy0AreaJumpSchedule	src/s2/area_jump_geometry_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.blurBranchNodes	src/s2/blur_figure_pose.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.blurBoneSelectors	src/s2/blur_figure_pose.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.blurModelNodeIds	src/s2/blur_figure_pose.cpp
+data	.rodata.blurPackageDirectory	src/s2/blur_figure_pose.cpp
+data	.rodata.blurSceneDirectory	src/s2/blur_figure_pose.cpp
+data	.rodata._Q27shenmue2s2.kGameSaveSlotFlags	src/s2/backup_metadata_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraEyeScale	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraFocusEyeScale	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraLeadScale	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionDistance	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionDoubleDistance	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionDistanceSquared	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionDoubleDistanceSquared	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionSecondaryDistance	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionSecondaryDoubleDistance	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionPatternSet	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraLinkedKind	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraEye	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraTarget	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraDesiredEye	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraDesiredTarget	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraEyeDirection	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraTargetDirection	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraOffset	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraGoalOffset	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraFocusFrames	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraSpeedDown	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraSpeedUp	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraGoalLift	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraRayHit	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraSide	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraLinkedSide	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraLinkedFrames	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraTarget	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraSavedEye	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraSavedTarget	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraSegmentTarget	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraWaypoints	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraWaypointCount	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraWaypointIndex	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraState	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraUpdateState	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraTime	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraPreviousPerspective	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightMotionCameraInitializeEye	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraLinkedCharacter	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraLinkedActor	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraCurrentSpeed	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraHeightOffset	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraPattern	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.g_conversationCamera	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.g_conversationCameraState	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.conversationCameraDescriptors	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionMode	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.cameraMotionPlayerAlpha	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraSelfHeight	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraOtherHeight	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.fightCameraMinimumDistance	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.fightCameraPhaseTargets	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.fightCameraPatternSpeeds	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.fightCameraPatterns	src/s2/camera_conversation_dc.cpp
+data	.rodata.conversationProgressWeights	src/s2/camera_conversation_dc.cpp
+data	.rodata.collisionClasses	src/s2/camera_conversation_dc.cpp
+data	.rodata.groups	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.conversationFixedShotParameters	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.conversationExtraStaticShotParameters	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.conversationExtraMovingShotParameters	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.conversationStaticShotParameters	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.conversationMovingShotParameters	src/s2/camera_conversation_dc.cpp
+data	.rodata._Q27shenmue2s2.cameraContextSettings	src/s2/camera_conversation_dc.cpp
+data	.data._Q27shenmue2s2.characterDrawTask	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.characterHumanDrawLimit	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.characterObjectDrawLimit	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.characterPluralControlOffState	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.legacyModelColour	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.npcFillType	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.npcUpdatedLastTick	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.npcPoolSizingModeOrOverride	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.characterHumanDrawBudget	src/s2/character_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.currentHandWatch	src/s2/date_time.cpp
+data	.data._Q27shenmue2s2.g_timeProgramWait	src/s2/date_time.cpp
+data	.data._Q27shenmue2s2.g_timePeriodSprite	src/s2/date_time.cpp
+data	.data._Q27shenmue2s2.g_timeHudPosition	src/s2/date_time.cpp
+data	.data._Q27shenmue2s2.g_timeCompassSprite	src/s2/date_time.cpp
+data	.data._Q27shenmue2s2.g_timeCompassAlpha	src/s2/date_time.cpp
+data	.rodata._Q27shenmue2s2.TIME_HUD_POSITIONS	src/s2/date_time.cpp
+data	.rodata._Q27shenmue2s2.timeWatchDimensions	src/s2/date_time.cpp
+data	.rodata._Q27shenmue2s2.defaultClothBones	src/s2/cloth_geometry_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode5	src/s2/cloth.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode8	src/s2/cloth.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode10	src/s2/cloth.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode14	src/s2/cloth.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode15	src/s2/cloth.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode17	src/s2/cloth.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode20	src/s2/cloth.cpp
+data	.rodata.damping	src/s2/cloth.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode1	src/s2/cloth.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultClothParameters	src/s2/cloth_geometry_dc.cpp
+data	.data.characterCollisionTokens	src/s2/character_control_tokens_dc.c
+data	.rodata._Q27shenmue2s2.generatedBoxVertices	src/s2/field_collision.cpp
+data	.rodata._Q27shenmue2s2.generatedBoxNormals	src/s2/field_collision.cpp
+data	.rodata._Q27shenmue2s2.generatedBoxPolygons	src/s2/field_collision.cpp
+data	.rodata._Q27shenmue2s2.kCommonIconRectangles	src/s2/legacy_sprite.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.navigationMapCorners	src/s2/navigation_map.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.navigationMarkerCorners	src/s2/navigation_map.cpp
+data	.data._Q27shenmue2s2.fixedCharacterShadowMesh1	src/s2/character_dc.cpp
+data	.data._Q27shenmue2s2.fixedCharacterShadowMesh0	src/s2/character_dc.cpp
+data	.data.dc_movie_boot_status	src/s2/system_modules_dc.cpp
+data	.data._Q27shenmue2s2.kDiscChangeDigits	src/s2/system_modules_dc.cpp
+data	.data._Q27shenmue2s2.kDiscChangeFiles	src/s2/system_modules_dc.cpp
+data	.data._Q27shenmue2s2.g_discChangeCompleted	src/s2/system_modules_dc.cpp
+data	.data._Q27shenmue2s2.g_discChangeActive	src/s2/system_modules_dc.cpp
+data	.rodata.motions	src/s2/door_control_dc.cpp
+data	.rodata.qa	src/s2/door_control_dc.cpp
+data	.rodata.qb	src/s2/door_control_dc.cpp
+data	.rodata.qc	src/s2/door_control_dc.cpp
+data	.rodata.qd	src/s2/door_control_dc.cpp
+data	.rodata.qe	src/s2/door_control_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.curvedParticlePath	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.g_dakuSpraySlots	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.g_shipSprayFadeRate	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.g_dakuSprayPositions	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.g_dakuSprayColours	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.g_dakuSpraySizes	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.shipSprayDefault	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.g_smokeAlphaStep3	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.g_elevatorResources	src/s2/elevator.cpp
+data	.data._Q27shenmue2s2.g_elevatorPersistentTables	src/s2/elevator.cpp
+data	.data.g_elevatorModelSources	src/s2/elevator_sources_dc.c
+data	.data._Q27shenmue2s2.g_shadowRenderingEnabled	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_shadowDistanceFadeWidth	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_shadowOpacityScale	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_shadowParameter	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_shadowPointLightMode	src/s2/shadow_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.waterSurfaceCell	src/s2/shadow_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fixedShadowMeshes	src/s2/shadow_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.floatingSurfaceSample0	src/s2/shadow_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.floatingSurfaceSample1	src/s2/shadow_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.floatingSurfaceSample2	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_shadowVolumesDisabled	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_shadowStrengthLimit	src/s2/shadow_dc.cpp
+data	.rodata._Q27shenmue2s2.easyOptionCaptions	src/s2/easy_option_state_dc.cpp
+data	.rodata._Q27shenmue2s2.easyOptionDialogueLabels	src/s2/easy_option_state_dc.cpp
+data	.rodata._Q27shenmue2s2.easyOptionDescriptions	src/s2/easy_option_state_dc.cpp
+data	.rodata	src/s2/easy_option_state_dc.cpp
+data	.rodata._Q27shenmue2s2.easyOptionDialogueDescriptionIndices	src/s2/easy_option_state_dc.cpp
+data	.rodata._Q27shenmue2s2.easyOptionBoxSizes	src/s2/easy_option_state_dc.cpp
+data	.rodata._Q27shenmue2s2.easyOptionLabels	src/s2/easy_option_state_dc.cpp
+data	.rodata._Q27shenmue2s2.clipMouthExpressions	src/s2/face_controller_dc.cpp
+data	.data._Q27shenmue2s2.flagEmptyName	src/s2/flag_sequence_dc.cpp
+data	.data._Q27shenmue2s2.flagPrintLine	src/s2/flag_sequence_dc.cpp
+data	.data._Q27shenmue2s2.g_flagDescriptorData	src/s2/flag_sequence_dc.cpp
+data	.data._Q27shenmue2s2.g_flagCountOverride	src/s2/flag_sequence_dc.cpp
+data	.data._Q27shenmue2s2.flagFilenameTemplate	src/s2/flag_sequence_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagSectors	src/s2/flag_sequence_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagTargetOffsets	src/s2/flag_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.flagContextSelectors	src/s2/flag_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.flagCallbackEntries	src/s2/flag_sequence_dc.cpp
+data	.data._Q27shenmue2s2.flagDebugModelCommands	src/s2/flag.cpp
+data	.rodata.expressions	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scntBranchTargets	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scntBranchRepeated	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioLineLetterFrames	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioLineBaseFrames	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.g_scenarioEventStorage	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioSearchPlayerPosition	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioSearchFocusPosition	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioSearchLockonPosition	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioSearchPlayerYaw	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioSearchHasLockonPosition	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioChoiceIds	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioChoiceRanks	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioChoiceGroups	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioChoiceTargets	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioLinkedChoices	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioInitialHandPose	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioHardBusy	src/s2/scenario_control_dc.cpp
+data	.rodata._Q27shenmue2s2.scenarioCompletionFacialClip	src/s2/scenario_control_dc.cpp
+data	.rodata._Q27shenmue2s2.scenarioFlagBitMasks	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioLetterFrames	src/s2/scenario_control_dc.cpp
+data	.data._Q27shenmue2s2.scenarioPlayerTurnFrameLimit	src/s2/scenario_control_dc.cpp
+data	.rodata._Q27shenmue2s2.scenarioMapOperandNames	src/s2/scenario_control_dc.cpp
+data	.rodata._Q27shenmue2s2.scenarioMiscDirectory	src/s2/scenario_control_dc.cpp
+data	.rodata._Q27shenmue2s2.mapRegions	src/s2/scenario_control_dc.cpp
+data	.rodata._Q27shenmue2s2.mapRegionFallbacks	src/s2/scenario_control_dc.cpp
+data	.rodata._Q27shenmue2s2.mapRegionRelations	src/s2/scenario_control_dc.cpp
+data	.rodata._Q37shenmue2s222model_component_detail.mhndHandShapes	src/s2/hand_pose.cpp
+data	.rodata._Q27shenmue2s2.mhndIdlePoseScript	src/s2/hand_pose.cpp
+data	.rodata._Q27shenmue2s2.handModelSuffixes	src/s2/hand_state_dc.cpp
+data	.rodata._Q27shenmue2s2.handDirectModelSuffixes	src/s2/hand_state_dc.cpp
+data	.rodata._Q27shenmue2s2.handCommandJointIds	src/s2/hand_state_dc.cpp
+data	.rodata._Q27shenmue2s2.handEndJointIds	src/s2/hand_state_dc.cpp
+data	.rodata._Q27shenmue2s2.handGripJointGroups	src/s2/hand_state_dc.cpp
+data	.rodata._Q27shenmue2s2.handDefaultJointAngles	src/s2/hand_state_dc.cpp
+data	.rodata._Q27shenmue2s1.kHangOnDefaultRankingImage	src/s2/arcade_rankings_dc.cpp
+data	.rodata._Q27shenmue2s1.kSpaceHarrierDefaultRanking	src/s2/arcade_rankings_dc.cpp
+data	.rodata._Q27shenmue2s2.kSpaceHarrierModuleDefaultRankings	src/s2/arcade_rankings_dc.cpp
+data	.rodata._Q27shenmue2s2.kSpaceHarrierModuleDefaultRankings	src/s2/system_modules_dc.cpp
+data	.rodata._Q27shenmue2s2.kOutRunModuleDefaultRankings	src/s2/arcade_rankings_dc.cpp
+data	.rodata._Q27shenmue2s2.kOutRunModuleDefaultRankings	src/s2/system_modules_dc.cpp
+data	.rodata	src/s2/system_modules_dc.cpp
+data	.rodata._Q27shenmue2s2.kAfterBurnerModuleDefaultRankings	src/s2/system_modules_dc.cpp
+data	.rodata.keyItems	src/s2/inventory_items_dc.c
+data	.rodata.photos	src/s2/inventory_items_dc.c
+data	.rodata.mapItems	src/s2/inventory_items_dc.c
+data	.rodata.capsuleToys	src/s2/inventory_items_dc.c
+data	.rodata.pawnItems	src/s2/inventory_items_dc.c
+data	.rodata.moveItems	src/s2/inventory_items_dc.c
+data	.data._Q27shenmue2s2.inheritedItemMappings	src/s2/ui_legacy_icons.cpp
+data	.data.textFramePair	src/s2/ui_legacy_icons.cpp
+data	.rodata.uniqueItems	src/s2/ui_legacy_icons.cpp
+data	.rodata.weekdayIcons	src/s2/ui_legacy_icons.cpp
+data	.rodata.menuActions	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.itemWindowEdgeOffsets	src/s2/legacy_sprite.cpp
+data	.rodata._Q27shenmue2s2.itemWindowShapes	src/s2/legacy_sprite.cpp
+data	.rodata._Q27shenmue2s2.itemQuantityDigitIcons	src/s2/legacy_sprite.cpp
+data	.rodata._Q27shenmue2s2.collectionPageDimensions	src/s2/legacy_collection.cpp
+data	.rodata._Q27shenmue2s2.collectionItemBanks	src/s2/legacy_collection.cpp
+data	.rodata._Q27shenmue2s2.collectionOpenPositions	src/s2/legacy_collection.cpp
+data	.rodata._Q27shenmue2s2.collectionHelpTopics	src/s2/legacy_collection.cpp
+data	.rodata._Q27shenmue2s2.collectionStocks	src/s2/legacy_collection.cpp
+data	.data._Q27shenmue2s2.itemInspectAngles	src/s2/gauge.cpp
+data	.rodata._Q27shenmue2s2.FIGHT_GAUGE_ORB_POSITIONS	src/s2/gauge.cpp
+data	.data._Q27shenmue2s2.naviWindowScales	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviWindowPreviewTexture	src/s2/navigation.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.naviFloorLabelSprite	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviAreaConfigCount	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.g_naviTrailTexturePixels	src/s2/navigation.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnWindowTask	src/s2/pawn_shop.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.activePawnWindow	src/s2/pawn_shop.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnWindowShops	src/s2/pawn_shop.cpp
+data	.rodata._Q27shenmue2s2.wfScrollDefinitions	src/s2/item_wf.cpp
+data	.rodata._Q27shenmue2s2.wfSpecialScrollDefinitions	src/s2/gauge.cpp
+data	.rodata._Q27shenmue2s2.wfSpecialScrollDefinitions	src/s2/item_wf.cpp
+data	.rodata._Q27shenmue2s2.FIGHT_GAUGE_BASE_POSITIONS	src/s2/gauge.cpp
+data	.rodata	src/s2/gauge.cpp
+data	.rodata._Q27shenmue2s2.FIGHT_GAUGE_DUAL_TEXTURES	src/s2/gauge.cpp
+data	.rodata.unknown	src/s2/item_wf.cpp
+data	.rodata._Q27shenmue2s2.wfPromptIcons	src/s2/item_wf.cpp
+data	.data._Q27shenmue2s2.LCDM_VIBRATION_PATTERNS	src/s2/lcdm.cpp
+data	.data._Q27shenmue2s2.g_lcdmSmallDigitName	src/s2/lcdm.cpp
+data	.data._Q27shenmue2s2.g_lcdmLargeDigitName	src/s2/lcdm.cpp
+data	.rodata._Q27shenmue2s2.magicRoomDefaultLightWords	src/s2/frame_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.roomPreviousSeed	src/s2/frame_dc.cpp
+data	.data._Q27shenmue2s2.g_videoMode	src/s2/frame_dc.cpp
+data	.data._Q27shenmue2s2.g_palPresentationOverride	src/s2/frame_dc.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pvrMetricFrame	src/s2/frame_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit28Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit29Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit30Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit6Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit6Path1	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit6Path2	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit7Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit7Path1	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit7Path2	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit8Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit8Path1	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit8Path2	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit21Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit27Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit9Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit9Path1	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit9Path2	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit10Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit10Path1	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit10Path2	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit23Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit32Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit31Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit11Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit12Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit13Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit14Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit2Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit2Path1	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit2Path2	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit5Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit5Path1	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit5Path2	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit17Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit16Path0	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.authoredUnits	src/s2/maze.cpp
+data	.rodata._Q27shenmue2s2.conditionalMemoLines	src/s2/maze.cpp
+data	.rodata	src/s2/maze.cpp
+data	.rodata._Q27shenmue2s2.memoLineFlags	src/s2/maze.cpp
+data	.rodata.mazeTreeFileFormat	src/s2/maze.cpp
+data	.data.mazeAuxiliaryModelTable	src/s2/maze.cpp
+data	.data.treeNames	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeTerrainName	src/s2/maze.cpp
+data	.data.mediumNames	src/s2/maze.cpp
+data	.data.mazeAuthoredFishBoxes	src/s2/maze.cpp
+data	.data.roadNames	src/s2/maze.cpp
+data	.data.markerNames	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeMapNames	src/s2/maze.cpp
+data	.data._Q27shenmue2s2.g_mazeUnitCount	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeUnitAreas	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFlutterCenterY	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFlutterCenterX	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeHourFrame	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazePreviousHourFrame	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeHourBlend	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeCameraLookAhead	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeNearCullDistanceSq	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeReferenceCount	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishControlCount	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishPathCursor	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishLastReferenceCount	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishTask	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishYawOverride	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishYaw	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishScale	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishBoxMin	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishBoxMax	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishCount	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishSeed	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishModel	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishActive	src/s2/maze.cpp
+data	.data._Q27shenmue2s2.g_mazeCullingSteps	src/s2/maze.cpp
+data	.data._Q27shenmue2s2.g_mazeAuthoredObjects	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeMarkerDecorations	src/s2/maze.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeSearchTargets	src/s2/maze.cpp
+data	.data._Q27shenmue2s2.g_memoData	src/s2/maze.cpp
+data	.data._Q27shenmue2s2.g_memoMasterTable	src/s2/maze.cpp
+data	.data._Q27shenmue2s2.g_memoRubyTable	src/s2/maze.cpp
+data	.data.mazeFixedDecorations	src/s2/maze.cpp
+data	.rodata.mazeFishPathControls	src/s2/maze.cpp
+data	.rodata.mazeHangingUnitEndName	src/s2/maze.cpp
+data	.rodata.mazeHangingUnitArchName	src/s2/maze.cpp
+data	.rodata.mazeHangingUnitStoneName	src/s2/maze.cpp
+data	.rodata.placements	src/s2/maze.cpp
+data	.rodata.models	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeBob	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit2Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit5Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit6Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit7Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit8Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit9Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit10Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit11Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit12Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit13Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit14Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit16Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit17Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit21Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit23Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit27Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit28Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit29Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit30Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit31Paths	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.unit32Paths	src/s2/maze.cpp
+data	.data.path	src/s2/maze.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeWiggle	src/s2/maze.cpp
+data	.rodata._Q27shenmue2s2.systemModuleDefinitions	src/s2/system_modules_dc.cpp
+data	.rodata._Q27shenmue2s2.MONEY_DIRECTION_X	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.MONEY_DIRECTION_Y	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.defaultMotionIds	src/s2/motion_copy_dc.cpp
+data	.rodata	src/s2/motion_copy_dc.cpp
+data	.rodata._Q27shenmue2s2.targetFacingMotions	src/s2/motion_target_facing_dc.cpp
+data	.rodata._Q27shenmue2s2.searchHandJointTables	src/s2/hand.cpp
+data	.data._Q27shenmue2s2.g_searchHandDefaultTargetOffset	src/s2/hand.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.handDeterminantMinorBuffers	src/s2/hand.cpp
+data	.data._Q27shenmue2s2.g_searchHandSingularDeterminant	src/s2/hand.cpp
+data	.data._Q27shenmue2s2.g_searchHandWeakDeterminant	src/s2/hand.cpp
+data	.rodata._Q27shenmue2s2.searchHandJointLimits	src/s2/hand.cpp
+data	.rodata._Q27shenmue2s2.motionCommandWidths	src/s2/fight_motion.cpp
+data	.rodata._Q27shenmue2s2.motionFrameCommandWidths	src/s2/fight_motion.cpp
+data	.rodata.hitReactionAnimations	src/s2/fight_motion.cpp
+data	.rodata._Q27shenmue2s2.motionAuxiliaryHandPoses	src/s2/motion_character_dc.cpp
+data	.rodata._Q27shenmue2s2.motionArmHandPoses	src/s2/motion_character_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.entityToRig	src/s2/motion_character_dc.cpp
+data	.rodata._Q27shenmue2s2.magicRoomLowerCornerCategories	src/s2/magic_room_generation.cpp
+data	.rodata._Q27shenmue2s2.magicRoomLowerLeftFallbackCategories	src/s2/magic_room_generation.cpp
+data	.rodata._Q27shenmue2s2.magicRoomUpperCornerCategories	src/s2/magic_room_generation.cpp
+data	.rodata._Q27shenmue2s2.magicRoomSideWallCategories	src/s2/magic_room_generation.cpp
+data	.rodata._Q27shenmue2s2.magicRoomLowerWallCategories	src/s2/magic_room_generation.cpp
+data	.rodata._Q27shenmue2s2.magicRoomInteriorCategories	src/s2/magic_room_generation.cpp
+data	.rodata._Q27shenmue2s2.magicRoomGroupedCategories	src/s2/magic_room_generation.cpp
+data	.rodata._Q27shenmue2s2.magicRoomSecondaryCategories	src/s2/magic_room_generation.cpp
+data	.rodata._Q27shenmue2s2.magicRoomSurfaceDecorationCategories	src/s2/magic_room_generation.cpp
+data	.data._Q27shenmue2s2.g_characterShadowStrength	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_skipStrongestProjectedShadow	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_mapShadowVolumes	src/s2/shadow_dc.cpp
+data	.data._Q27shenmue2s2.g_shadowModelCacheCount	src/s2/shadow_dc.cpp
+data	.rodata._Q27shenmue2s2.kDefaultTexturePalette	src/s2/texture_dc.cpp
+data	.rodata._Q27shenmue2s2.kDefaultEffectPalette	src/s2/texture_dc.cpp
+data	.rodata._Q27shenmue2s2.kGeneratedSurfaceLayouts	src/s2/texture_dc.cpp
+data	.rodata._Q27shenmue2s2.kGeneratedSurfacePixelModes	src/s2/texture_dc.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFloorImages0	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFloorImages1	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFloorImages2	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFloorImages3	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFloorImages4	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviMapConfigs	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviMapCorners	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFloorDefinitions	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviRetainedMapPairs	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFolder2	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFloorImages5	src/s2/navigation.cpp
+data	.rodata	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.nativeNaviStampPatterns	src/s2/gauge.cpp
+data	.data._Q27shenmue2s2.nativeNaviStampPatterns	src/s2/navigation.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.gaugeTask	src/s2/gauge.cpp
+data	.data._Q27shenmue2s2.itemLookDraw	src/s2/gauge.cpp
+data	.data._Q27shenmue2s2.naviTiltAngle	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviBackgroundWidthScale	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviBackgroundHeightScale	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviRetainedMap	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviBackgroundTexture	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviWindowWork	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFloorLabelSprite	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviAreaConfigs	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFolderCounts	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFolder0	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFolder1	src/s2/navigation.cpp
+data	.rodata._Q27shenmue2s2.nativeNaviFolderPages	src/s2/navigation.cpp
+data	.rodata.angles	src/s2/ui_legacy_icons.cpp
+data	.rodata.itemWindowEdgeIcons	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.kHelpDirectionOnFrames	src/s2/help_icon_dc.cpp
+data	.rodata._Q27shenmue2s2.kHelpDirectionMissingOrder	src/s2/help_icon_dc.cpp
+data	.rodata._Q27shenmue2s2.kHelpDirectionPhases	src/s2/help_icon_dc.cpp
+data	.rodata._Q27shenmue2s2.kHelpDirectionRingOrder	src/s2/help_icon_dc.cpp
+data	.rodata._Q27shenmue2s2.helpHintIcons	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.helpButtonPositions	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.helpButtonHints	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.sleepActionTextLabels	src/s2/ui_legacy_icons.cpp
+data	.rodata.icons	src/s2/ui_legacy_icons.cpp
+data	.rodata.offsets	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.npcScheduleRecordCount	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcScheduleAreaPointCount	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcScheduleRouteCount	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcEntryCapacity	src/s2/npc_data_dc.cpp
+data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.npcHumanIndex.npcHumanFilename	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcLoadedArea	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcWaitBypassActive	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcWaitSawLoadFailure	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcPositionQueryMode	src/s2/npc_package_streaming.cpp
+data	.data._Q27shenmue2s2.npcColdResetMode	src/s2/npc_package_streaming.cpp
+data	.data._Q27shenmue2s2.npcRegistryTask	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcPendingRegistryTask	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcRegistryRetainedTask	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcHumansAfs	src/s2/npc_package.cpp
+data	.data._Q27shenmue2s2.npcHumansReady	src/s2/npc_package.cpp
+data	.data._Q27shenmue2s2.npcDefaultBinaryFilenames	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcAreaBinaryFilenames	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcAreaRouteStore	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcNewLoadState	src/s2/npc_data_dc.cpp
+data	.data._Q27shenmue2s2.npcCurrentTimeSimState	src/s2/npc_package_simulation.cpp
+data	.data._Q27shenmue2s2.npcHumansInUse	src/s2/npc_package.cpp
+data	.data.npcFallbackScriptRecord	src/s2/npc_data_dc.cpp
+data	.rodata.profilesA	src/s2/npc_package_streaming.cpp
+data	.rodata.profilesB	src/s2/npc_package_streaming.cpp
+data	.rodata.profilesC	src/s2/npc_package_streaming.cpp
+data	.rodata._Q27shenmue2s2.npcCameraRemappedMotions	src/s2/npc_package_streaming.cpp
+data	.rodata._Q27shenmue2s2.npcOpcodeSizeDwords	src/s2/npc_package_schedule.cpp
+data	.rodata._Q27shenmue2s2.npcMotionRigScales	src/s2/npc_package_streaming.cpp
+data	.rodata._Q27shenmue2s2.npcWalkingMotions	src/s2/npc_package_streaming.cpp
+data	.rodata._Q27shenmue2s2.npcRunningMotions	src/s2/npc_package_streaming.cpp
+data	.rodata._Q27shenmue2s2.npcStairAscendingMotions	src/s2/npc_package_routes.cpp
+data	.rodata.npcStairDescendingMotions	src/s2/npc_package_streaming.cpp
+data	.rodata.npcStairAlternateMotions	src/s2/npc_package_streaming.cpp
+data	.rodata._Q27shenmue2s2.npcSeatedMotions	src/s2/npc_package_streaming.cpp
+data	.rodata._Q27shenmue2s2.npcLeaningMotions	src/s2/npc_package_streaming.cpp
+data	.rodata.motions	src/s2/npc_package_streaming.cpp
+data	.rodata._Q27shenmue2s2.npcTransitionMotions	src/s2/npc_package_transition.cpp
+data	.rodata._Q27shenmue2s2.npcTransitionEntries	src/s2/npc_package_transition.cpp
+data	.rodata._Q27shenmue2s2.npcSplineBasis	src/s2/npc_package_routes.cpp
+data	.rodata.base	src/s2/npc_package_routes.cpp
+data	.data._Q27shenmue2s2.npcNearestAreaSlot	src/s2/npc_area_route.cpp
+data	.data._Q27shenmue2s2.npcAreaRouteCount	src/s2/npc_area_route.cpp
+data	.data._Q27shenmue2s2.npcAreaQueueCapacities	src/s2/npc_area_route.cpp
+data	.rodata._Q27shenmue2s2.mapObjectVisibilityTests	src/s2/map_clip_dc.cpp
+data	.rodata._Q27shenmue2s2.mapModelCommandTypes	src/s2/map_clip_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mapCellOffsets	src/s2/field_depth_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mapCellDirections	src/s2/field_depth_dc.cpp
+data	.data._Q27shenmue2s2.osageCollisionPointGroups	src/s2/osage.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsagePrimarySpring	src/s2/osage.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsageSecondarySpring	src/s2/osage.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsageParameters	src/s2/osage.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultCollisionMask	src/s2/osage.cpp
+data	.rodata._Q27shenmue2s2.osageNodeKinds	src/s2/osage.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.referenceAngles	src/s2/osage.cpp
+data	.rodata.indices	src/s2/osage.cpp
+data	.rodata.counts	src/s2/osage.cpp
+data	.rodata._Q27shenmue2s2.kDefaultOsageSpringParameters	src/s2/osage.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.collisionBones	src/s2/osage.cpp
+data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_inputBuffer.peripheralReceiveBuffers	src/s2/input_dc.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnCollectionSet	src/s2/pawn_shop.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnCollectionSingle	src/s2/pawn_shop.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnItemSet	src/s2/pawn_shop.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnItemSingle	src/s2/pawn_shop.cpp
+data	.rodata._Q27shenmue2s2.CONVERSATION_CAMERA_REVERB_ATTENUATION	src/s2/conversation_stream_dc.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymRayForward	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymRayRightEnd	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymRayLeftEnd	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymRayRightStart	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymRayLeftStart	src/s2/player_collision.cpp
+data	.rodata.leftProbe	src/s2/player_collision.cpp
+data	.rodata.rightProbe	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymWideRayRightEnd	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymWideRayLeftEnd	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymWideRayRightStart	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.plymWideRayLeftStart	src/s2/player_collision.cpp
+data	.rodata._Q37shenmue2s213player_detail.directionHoldMasks	src/s2/player_input.cpp
+data	.rodata.angles	src/s2/player_placement.cpp
+data	.data._Q37shenmue2s213player_detail.playerSpecialLeftHandPoseCommand	src/s2/player_placement.cpp
+data	.data._Q37shenmue2s213player_detail.playerSpecialRightHandPoseCommand	src/s2/player_placement.cpp
+data	.rodata.directionalMotions	src/s2/player_movement.cpp
+data	.rodata.directionalMotionYaws	src/s2/player_movement.cpp
+data	.rodata._Q37shenmue2s213player_detail.kPlayerGaitMotions	src/s2/player_movement.cpp
+data	.data._Q27shenmue2s2.g_pPartyCompanionTransition	src/s2/party_companion.cpp
+data	.data._Q27shenmue2s2.s_partyDoorNames	src/s2/party_companion.cpp
+data	.data._Q27shenmue2s2.g_pProcGenInfos	src/s2/party_companion.cpp
+data	.rodata._Q27shenmue2s2.qronMapDefinitions	src/s2/qron_transition_dc.cpp
+data	.rodata._Q27shenmue2s2.qronStairConnections	src/s2/qron_transition_dc.cpp
+data	.rodata._Q27shenmue2s2.quickIconResultSounds	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.saveGlyphs	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.saveScreenHelpFlags	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.saveScreenWarnings	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kSaveTransitionDescriptors	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kLoadSaveScreen0Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kDefaultSaveScreen1Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kLoadSaveScreen1Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kSharedSaveScreen2Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kSharedSaveScreen3Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kSharedSaveScreen4Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kSharedSaveScreen5Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kSharedSaveScreen7Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kDefaultSaveScreen6Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kLoadSaveScreen6Rows	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kDefaultSaveTables	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kLoadSaveTables	src/s2/save.cpp
+data	.rodata._Q27shenmue2s2.kStaffSaveTables	src/s2/save.cpp
+data	.data._Q27shenmue2s2.g_outRunRankings	src/s2/arcade_rankings_dc.cpp
+data	.data._Q27shenmue2s2.g_afterBurnerRankings	src/s2/arcade_rankings_dc.cpp
+data	.data._Q27shenmue2s2.g_hangOnRankings	src/s2/arcade_rankings_dc.cpp
+data	.data._Q27shenmue2s2.g_harrierRankings	src/s2/arcade_rankings_dc.cpp
+data	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden0	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden1	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden2	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden3	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden4	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden5	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden6	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kAuthorDynamicTags	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kScenarioTextOpeningQuote	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.emptyAuthorSubtitle	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kAuthorAttachmentBones	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kAuthorDynamicHandlers	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.kAuthorFilmColours	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.authorPartNodeIds	src/s2/author_controller_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_DEBUG	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_SCENE1	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_SCENE2	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_SCENE3	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_SCENE4	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_EVENT1	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_EVENT2	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_EVENT3	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENES_MOVIE	src/s2/title_sequence_dc.cpp
+data	.rodata._Q27shenmue2s2.TITLE_SCENE_TABLES	src/s2/title_sequence_dc.cpp
+data	.rodata	src/s2/title_sequence_dc.cpp
+data	.data._Q27shenmue2s2.g_publishedSearchPosition	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.activeSearchConfig	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.lastInputX	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.lastInputY	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.lastDirectionInput	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.inputHistoryIndex	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.searchExitRequested	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.g_searchTemporaryModel	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.searchTemporaryAlpha	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.searchTemporaryAlphaStep	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.scenarioFollowGraceFrames	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.searchControl	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsAK00	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsAR02	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsAR03	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsWS00	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsWK00	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsWN00	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsWB00	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsWT00	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsWR00	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchSignModelsWE00	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchAnchorOffsets	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.searchCones	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.searchCommands	src/s2/search_prop_ik.cpp
+data	.data._Q37shenmue2s251_GLOBAL_.N._Q27shenmue2s2.searchPropIKTransformData.propSinglePivot	src/s2/search_prop_ik.cpp
+data	.data._Q37shenmue2s251_GLOBAL_.N._Q27shenmue2s2.searchPropIKTransformData.propPairedPivot	src/s2/search_prop_ik.cpp
+data	.rodata._Q27shenmue2s2.searchChoiceOptions	src/s2/search_prop_ik.cpp
+data	.data._Q37shenmue2s251_GLOBAL_.N._Q27shenmue2s2.searchPropIKTransformData.propLookOffset	src/s2/search_prop_ik.cpp
+data	.data._Q37shenmue2s251_GLOBAL_.N._Q27shenmue2s2.searchPropIKTransformData.propIKBlendStep	src/s2/search_prop_ik.cpp
+data	.rodata._Q27shenmue2s2.searchPropIKLookup	src/s2/search_prop_ik.cpp
+data	.rodata._Q27shenmue2s2.propAxisBytes	src/s2/search_prop_ik.cpp
+data	.data._Q27shenmue2s2.propConfigurations	src/s2/search_prop_ik.cpp
+data	.data._Q27shenmue2s2.propPoseCommands	src/s2/search_prop_ik.cpp
+data	.data._Q27shenmue2s2.searchPropIKIndex	src/s2/search_prop_ik.cpp
+data	.data._Q27shenmue2s2.searchModelRadii	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.scenarioFollowCharacter	src/s2/search_state_dc.cpp
+data	.data._Q27shenmue2s2.searchLightConfigPending	src/s2/search_state_dc.cpp
+data	.rodata._Q27shenmue2s2.sleepActionTextBits	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.soundEnvironmentKeyRows	src/s2/sound_program.cpp
+data	.data._Q27shenmue2s2.g_samplePrograms	src/s2/sound_program.cpp
+data	.data._Q27shenmue2s2.g_materialSoundBanks	src/s2/sound_program.cpp
+data	.data._Q27shenmue2s2.g_sampleProgramStorage	src/s2/sound_program.cpp
+data	.data._Q27shenmue2s2.g_pendingSoundSceneIndex	src/s2/sound_program.cpp
+data	.data._Q27shenmue2s2.g_soundMusicCommandEnabled	src/s2/sound_program.cpp
+data	.data._Q27shenmue2s2.g_soundDebugMode	src/s2/sound_program.cpp
+data	.data._Q27shenmue2s2.g_soundDebugSelection	src/s2/sound_program.cpp
+data	.data._Q27shenmue2s2.g_systemLanguage	src/s2/sound_program.cpp
+data	.rodata._Q27shenmue2s2.kInitialAicaBankAllocations	src/s2/sound_program.cpp
+data	.rodata._Q27shenmue2s2.kDefaultSoundBankFadeIn	src/s2/sound_program.cpp
+data	.rodata._Q27shenmue2s2.kDefaultSoundBankFadeOut	src/s2/sound_program.cpp
+data	.rodata._Q27shenmue2s2.kEmptyAicaBank	src/s2/sound_program.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.footstepMaterialKeys	src/s2/footstep.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.footstepMaterialRows	src/s2/footstep.cpp
+data	.rodata._Q27shenmue2s2.soundEnvironmentKeys	src/s2/sound_program.cpp
+data	.rodata._Q27shenmue2s2.ctrlSpeakLabels	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.ctrlSpeakLabelOffsetX	src/s2/ui_legacy_icons.cpp
+data	.rodata.itemEffectIcons	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.ctrlSpeakLabelOffsetY	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.sleepArrowDepth	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.ctrlSpeakLabelDepths	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.sleepTextDepth	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.ctrlSpeakLabelBaseCharacters	src/s2/ui_legacy_icons.cpp
+data	.rodata.textFrameIcons	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.selectorMarkers	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.selectorRingIcons	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.sleepActionArrowSprites	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.sleepActionTextSprites	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconPulseValue	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconPulseStep	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconBlinkFrames	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconBlinkVisible	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconHudDelay	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconRefreshDelay	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconDrawVisible	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconDrawSelected	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconPublishedVisible	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.qteForcedHelp	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconRemovalBlinkMask	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconHintAngle0	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconHintAngle1	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconHintAngle2	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconHintAngle3	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.nowQteTask	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.helpIconHintAngle	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakMarkerGlyphIndex	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakChoiceCount	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakSpecialLabelWidthScale	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.OPENING_STAFF_ROLL_INTERVALS	src/s2/ui_credits.cpp
+data	.rodata._Q27shenmue2s2.OPENING_STAFF_ROLL_ITEMS	src/s2/ui_credits.cpp
+data	.rodata._Q27shenmue2s2.OPENING_STAFF_ROLL_SIDES	src/s2/ui_credits.cpp
+data	.rodata._Q27shenmue2s2.OPENING_STAFF_ROLL_POSITIONS	src/s2/ui_credits.cpp
+data	.rodata._Q27shenmue2s2.OPENING_STAFF_ROLL_ALIGNMENTS	src/s2/ui_credits.cpp
+data	.rodata._Q27shenmue2s2.kLoadTitleWeekSprites	src/s2/load_title_draw_dc.cpp
+data	.rodata._Q27shenmue2s2.kLoadTitleMonthSprites	src/s2/load_title_draw_dc.cpp
+data	.rodata.loadTitleEntries	src/s2/load_title_data_dc.c
+data	.rodata.questTitles	src/s2/load_title_data_dc.c
+data	.data._Q27shenmue2s2.g_loadScreenSpriteTexture	src/s2/load_title_dc.cpp
+data	.data._Q27shenmue2s2.g_loadingDrawActive	src/s2/load_title_dc.cpp
+data	.data._Q27shenmue2s2.g_loadingDrawMode	src/s2/load_title_dc.cpp
+data	.data._Q27shenmue2s2.g_loadingDotFrame	src/s2/load_title_dc.cpp
+data	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.SUBTITLE_STACK_Y.temporaryAreaJumpAuthor	src/s2/load_title.cpp
+data	.rodata._Q27shenmue2s2.kLoadingSpriteRectangles	src/s2/load_title_dc.cpp
+data	.rodata._Q27shenmue2s2.loadTitleSpriteDirectory	src/s2/load_title_dc.cpp
+data	.rodata	src/s2/load_title_dc.cpp
+data	.rodata._Q27shenmue2s2.timeLimitAlarmIntervals	src/s2/load_title_dc.cpp
+data	.rodata._Q27shenmue2s2.kMemoryLayouts	src/s2/load_title_dc.cpp
+data	.rodata._Q27shenmue2s2.kMemoryLayoutsVga	src/s2/load_title_dc.cpp
+data	.data._Q27shenmue2s2.g_loadingSpin	src/s2/load_title_dc.cpp
+data	.data._Q27shenmue2s2.g_loadingSpinRate	src/s2/load_title_dc.cpp
+data	.data._Q27shenmue2s2.g_loadingDotInterval	src/s2/load_title_dc.cpp
+data	.rodata._Q27shenmue2s2.kLoadingSpritePositions	src/s2/load_title_dc.cpp
+data	.rodata.selectorInputDirections	src/s2/ui_legacy_icons.cpp
+data	.rodata.alternate	src/s2/ui_legacy_icons.cpp
+data	.rodata.itemJingle	src/s2/ui_legacy_icons.cpp
+data	.rodata.moneyAmountCurrencyIcons	src/s2/ui_legacy_icons.cpp
+data	.rodata.moneyOptionLabels	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.selectorDirectionToSlot	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.iconInputSlotClosers	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.MONEY_TEXT_OPTION_FLAGS	src/s2/ui_legacy_icons.cpp
+data	.rodata.shortcuts	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.itemSelectorContext	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.moneyIconPosition	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.moneyIconSelectorPosition	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.moneyIconSprite	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.moneyIconDirections	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.moneyIconCurrencySprite	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.moneyIconSigns	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.moneyIconTextSprites	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.selectorDateWeekday	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.selectorDateDigit	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakPulseAngle	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakResizeFrame	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakRadialScale	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakRetainedMotion	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakSelectionAnimationFrame	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakTargetChoiceWidths	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.ctrlSpeakChoiceWidthDeltas	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.mainIconDelay	src/s2/ui_legacy_icons.cpp
+data	.rodata._Q27shenmue2s2.calendarMonthStartDays	src/s2/calendar_dc.cpp
+data	.rodata._Q27shenmue2s2.titleSequence	src/s2/title_control_dc.cpp
+data	.rodata	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleDebugModules	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleTextureDimensions	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleSecondaryCallbacks	src/s2/title_control_dc.cpp
+data	.data._Q27shenmue2s2.legacySpriteSlotScaleX	src/s2/legacy_sprite.cpp
+data	.data._Q27shenmue2s2.legacySpriteSlotScaleY	src/s2/legacy_sprite.cpp
+data	.data._Q27shenmue2s2.legacySpriteSlotColour	src/s2/legacy_sprite.cpp
+data	.data._Q27shenmue2s2.legacyClearColourBytes	src/s2/legacy_sprite.cpp
+data	.data._Q27shenmue2s2.titleActiveSaveSelection	src/s2/legacy_sprite.cpp
+data	.data._Q27shenmue2s2.titleSaveBackupData	src/s2/legacy_sprite.cpp
+data	.data._Q27shenmue2s2.titleSaveBackupListener	src/s2/legacy_sprite.cpp
+data	.data._Q27shenmue2s2.titleSaveTransitionRules	src/s2/legacy_sprite.cpp
+data	.rodata._Q27shenmue2s2.titleSaveGlyphs	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleSavePanels	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleSaveHeadings	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleMenuOrbRectangles	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleMenuHeadingRectangles	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleMenuLabelRectangles	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleMenuDispatch	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleMenuRequests	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionLabelRectangles	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionArrowPositions	src/s2/title_control_dc.cpp
+data	.rodata.captions	src/s2/title_control_dc.cpp
+data	.rodata.optionRectangleSets	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionPanelRectangles	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionLabels	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionLimits	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionValueLabels	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionDialogueLabels	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionDialogueInfo	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionItemInfo	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleOptionChoiceStyles	src/s2/title_control_dc.cpp
+data	.data._Q27shenmue2s2.g_titleMovieDiscRequested	src/s2/title_control_dc.cpp
+data	.data._Q27shenmue2s2.titleTimeAttackAlpha	src/s2/title_control_dc.cpp
+data	.data._Q27shenmue2s2.titleTimeAttackAlphaStep	src/s2/title_control_dc.cpp
+data	.data._Q27shenmue2s2.titleWarningTask	src/s2/title_control_dc.cpp
+data	.data._Q27shenmue2s2.titleWarningLogos	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleWarningDecorationRectangles	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleWarningLogoY	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleWarningSelections	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleSaveSpriteSheets	src/s2/title_control_dc.cpp
+data	.rodata._Q27shenmue2s2.titleCommonTempRectangles	src/s2/title_control_dc.cpp
+data	.rodata.entries	src/s2/fight_collision.cpp
+data	.rodata.weights	src/s2/fight_collision.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightMoveCategoryMasks	src/s2/fight_stage.cpp
+data	.rodata._Q27shenmue2s2.hitProfiles	src/s2/fight_collision.cpp
+data	.data._Q37shenmue2s299_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefixf.bodyShapes	src/s2/fight_collision.cpp
+data	.rodata._Q37shenmue2s299_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefixf.togyuBodyShapes	src/s2/fight_collision.cpp
+data	.data._Q27shenmue2s2.pushShapes	src/s2/fight_collision.cpp
+data	.rodata._Q37shenmue2s299_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefixf.togyuPushShapes	src/s2/fight_collision.cpp
+data	.rodata.alternatives	src/s2/fight_collision.cpp
+data	.rodata.primarySlots	src/s2/fight_collision.cpp
+data	.rodata.secondarySlots	src/s2/fight_collision.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.reactionCallbacks	src/s2/fight_reaction.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightInputMap	src/s2/fight_reaction.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightSecondaryInputMap	src/s2/fight_reaction.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.vmCameraAngles	src/s2/fight_reaction.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.aiBehaviours	src/s2/fight_reaction.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.aiDefaultCommands	src/s2/fight_reaction.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.guardChoices	src/s2/fight_reaction.cpp
+data	.rodata	src/s2/fight_reaction.cpp
+data	.rodata.trainingProgram	src/s2/fight_reaction.cpp
+data	.rodata.defaultProgram	src/s2/fight_reaction.cpp
+data	.rodata.starts	src/s2/fight_reaction.cpp
+data	.rodata._Q27shenmue2s2.guardImpactMultipliers	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoices	src/s2/fight_motion.cpp
+data	.data	src/s2/fight_instructions_dc.c
+data	.data._Q27shenmue2s2.g_fightReflectorTarget	src/s2/fight_main.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightSmokeColours	src/s2/fight_stage.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightSmokeProfiles	src/s2/fight_stage.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightSmokePaletteIndices	src/s2/fight_stage.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightTimerDivisors	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightTimerPlaces	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.floorReactions	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s254_GLOBAL_.N._Q27shenmue2s2.g_fightCombatCounterSnapshot.fightGaugePoints	src/s2/fight_main.cpp
+data	.data._Q27shenmue2s2.g_fightCombatCounterSnapshot	src/s2/fight_main.cpp
+data	.data.passes	src/s2/fight_main.cpp
+data	.data._Q37shenmue2s254_GLOBAL_.N._Q27shenmue2s2.g_fightCombatCounterSnapshot.fightGaugeCapFull	src/s2/fight_main.cpp
+data	.data._Q37shenmue2s254_GLOBAL_.N._Q27shenmue2s2.g_fightCombatCounterSnapshot.fightGaugeOpponentColours	src/s2/fight_main.cpp
+data	.data._Q27shenmue2s2.g_fightReflectorFadeSteps	src/s2/fight_main.cpp
+data	.rodata._Q27shenmue2s2.stageObjectDefaults	src/s2/fight_stage.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.battleQteTask	src/s2/battle_qte.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.command	src/s2/battle_qte.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.responseAverage	src/s2/battle_qte.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.successCount	src/s2/battle_qte.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.failureCount	src/s2/battle_qte.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.firstInputFrame	src/s2/battle_qte.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.battleQteIconMasks	src/s2/battle_qte.cpp
+data	.rodata.directions	src/s2/battle_qte.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.battleQteCommandMasks	src/s2/battle_qte.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.battleQteDefaultIcons	src/s2/battle_qte.cpp
+data	.rodata.cooldownGroundTargetHeights	src/s2/fight_stage.cpp
+data	.rodata.closeIndices	src/s2/fight_stage.cpp
+data	.rodata.farIndices	src/s2/fight_stage.cpp
+data	.rodata.weakIndices	src/s2/fight_stage.cpp
+data	.rodata.indices	src/s2/fight_stage.cpp
+data	.rodata._Q27shenmue2s2.fightChestBasis	src/s2/fight_stage.cpp
+data	.rodata._Q27shenmue2s2.fightRightFootBasis	src/s2/fight_stage.cpp
+data	.rodata._Q27shenmue2s2.fightLeftFootBasis	src/s2/fight_stage.cpp
+data	.rodata._Q27shenmue2s2.fightMotionSelectors	src/s2/fight_stage.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.floorEdgeSwaps	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank0	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank1	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank2	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank3	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank4	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank5	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mirroredMoveIds	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightMarkerHandlers	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightFrameCallbacks	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.actionCallbacks	src/s2/fight_action.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.aiCameraSectors	src/s2/fight_reaction.cpp
+data	.rodata	src/s2/fight_action.cpp
+data	.rodata.turns	src/s2/fight_action.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.landingHoldContactScale	src/s2/fight_action.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.landingHoldKnockbackScale	src/s2/fight_action.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.landingHoldSlideScale	src/s2/fight_action.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.recoveryAnimationOffsets	src/s2/fight_action.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank6	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank7	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank8	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank9	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank10	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank11	src/s2/fight_motion.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank12	src/s2/fight_motion.cpp
+data	.data.vfEnvAudioParameterSounds	src/s2/fight_collision.cpp
+data	.data.durationScale	src/s2/fight_collision.cpp
+data	.data.dialogueRecords	src/s2/fight_dialogue_data_dc.c
+data	.data._Q27shenmue2s2.battleQteSpriteDimensions	src/s2/battle_qte_sprites.cpp
+data	.data._Q27shenmue2s2.battleQteSpriteColours	src/s2/battle_qte_sprites.cpp
+data	.data._Q27shenmue2s2.g_conversationTaskData	src/s2/conversation.cpp
+data	.data._Q27shenmue2s2.g_sharedConversationStream	src/s2/conversation.cpp
+data	.data._Q27shenmue2s2.g_conversationSubtitleDestroyFrames	src/s2/conversation.cpp
+data	.data._Q27shenmue2s2.g_secondaryConversationVoiceMemory	src/s2/conversation.cpp
+data	.data._Q27shenmue2s2.g_conversationTaskStorage	src/s2/conversation.cpp
+data	.data.extraTelopDefinitions	src/s2/extra_telop_data_dc.c
+data	.data._Q27shenmue2s2.g_extraTelopTask	src/s2/extra_telop.cpp
+data	.data._Q27shenmue2s2.g_extraTelopDisplayedText	src/s2/extra_telop.cpp
+data	.data._Q27shenmue2s2.extraTelopFiveGlyphPositions	src/s2/extra_telop.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveProficiencyTables	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveTrainingGainTables	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.initialMoveProficiency1	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.initialMoveProficiency2	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.initialMoveProficiency3	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveNames1	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveRecords1	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroupCommands1	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveNames2	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveRecords2	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroupCommands2	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveNames3	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveRecords3	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroupCommands3	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptions1	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptions2	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptions3	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveStatistics1	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveStatistics2	src/s2/moves_scroll.cpp
+data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveStatistics3	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.initialMoveProficiencies	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptionPhrases	src/s2/moves_scroll.cpp
+data	.data._Q27shenmue2s2.moveDefinitionCounts	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveNames	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroupCommands	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptions	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveRecords	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveStatistics	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroups	src/s2/moves_scroll.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewMotionYaw	src/s2/moves_scroll.cpp
+data	.data._Q27shenmue2s2.weatherWind	src/s2/weather_execution_dc.cpp
+data	.data._Q27shenmue2s2.weatherDefaultTables	src/s2/weather_execution_dc.cpp
+data	.data._Q27shenmue2s2.g_sceneWeatherData	src/s2/weather_execution_dc.cpp
+data	.data._Q27shenmue2s2.g_sceneWeatherTables	src/s2/weather_execution_dc.cpp
+data	.rodata._Q27shenmue2s2.planetRotationDays	src/s2/weather_execution_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherAirTextureIds	src/s2/weather_air_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherAirTextureScales	src/s2/weather_air_dc.cpp
+data	.data._Q27shenmue2s2.weatherRainPressureHigh	src/s2/weather_group_dc.cpp
+data	.data._Q27shenmue2s2.weatherRainPressureLow	src/s2/weather_group_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherSnowPressureHigh	src/s2/weather_group_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherSnowPressureLow	src/s2/weather_group_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherRippleDefaults	src/s2/weather_group_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherParticleDrawCosts	src/s2/weather_fixc_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherParticleDrawRates	src/s2/weather_fixc_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherMonthDays1	src/s2/weather_timeline_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherMonthDays2	src/s2/weather_timeline_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherMonthDays3	src/s2/weather_timeline_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherMonths	src/s2/weather_timeline_dc.cpp
+data	.rodata._Q27shenmue2s2.auxiliaryTimeline	src/s2/weather_timeline_dc.cpp
+data	.rodata._Q27shenmue2s2.weatherYears	src/s2/weather_timeline_dc.cpp
+data	.rodata._Q27shenmue2s2.windDirectionWeights	src/s2/weather_wind_dc.cpp
+data	.rodata._Q27shenmue2s2.windowHalfwidthKana	src/s2/weather_wind_dc.cpp
+data	.rodata._Q27shenmue2s2.windowHalfwidthSymbols	src/s2/weather_wind_dc.cpp
+data	.rodata._Q27shenmue2s2.kFireFftDefaultPalette	src/s2/effect_fft.cpp
+data	.rodata._Q37shenmue2dc3sdk.kDefaultParticleChannel	src/platform/dc/particle_parameters.cpp
+data	.rodata._Q37shenmue2dc3sdk.kFftPhaseModes	src/platform/dc/particle_effects.cpp
+data	.rodata._Q37shenmue2dc3sdk.kFftInverse16Scale	src/platform/dc/particle_effects.cpp
+data	.rodata._Q27shenmue2s2.motionRigNames	src/s2/motion_work_dc.cpp
+data	.rodata._Q27shenmue2s2.motionRigDefaultRecords	src/s2/motion_work_dc.cpp
+data	.rodata._Q27shenmue2s2.motionBoneMatrixOffsets	src/s2/motion_work_dc.cpp
+data	.rodata._Q27shenmue2s2.motionOverrideMatrixPointerOffsets	src/s2/motion_work_dc.cpp
+data	.rodata._Q27shenmue2s2.motionControllerTargetOffsets	src/s2/motion_work_dc.cpp
+data	.rodata._Q27shenmue2s2.motionControllerOverridePointerOffsets	src/s2/motion_work_dc.cpp
+data	.rodata._Q27shenmue2s2.motionRigDimensionTable	src/s2/motion_work_dc.cpp
+data	.rodata._Q27shenmue2s2.motionRigDefaults	src/s2/motion_work_dc.cpp
+data	.rodata._Q37shenmue2dc3sdk.kSuspendedLightColour	src/platform/dc/sdk.cpp
+data	.rodata._Q37shenmue2dc3sdk.kLightViewDirection	src/platform/dc/sdk.cpp
+data	.rodata._Q37shenmue2dc3sdk.kSystemDisplayModes	src/platform/dc/sdk.cpp
+data	.rodata._Q37shenmue2dc3sdk.kDefaultLightRecord	src/platform/dc/sdk.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.adviceRetireFrames
+data	.data._Q27shenmue2s2.g_lcdPeripheralPort
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoMotionStep
+data	.data._Q27shenmue2s2.g_weatherRainTimelineNodeCount
+data	.data._Q27shenmue2s2.g_weatherForecastTimelineNodes
+data	.data._impure_ptr
+data	.data._Q27shenmue2s2.g_areaTableEntries
+data	.data._Q27shenmue2s2.g_mapRenderProfiles
+data	.data._Q27shenmue2s2.g_areaJumpWarpEnabled
+data	.data._Q27shenmue2s2.g_buttonMediationControl
+data	.data._Q27shenmue2s2.g_currentCameraSplines
+data	.data._Q27shenmue2s2.g_cameraControl
+data	.data._Q27shenmue2s2.g_characterClothDrawDisabled
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.handWatch
+data	.data._Q27shenmue2s2.gripDisabled
+data	.data._Q27shenmue2s2.g_mapVertexCacheEnabled
+data	.data._Q47shenmue2s*_GLOBAL_.N.*cpp??????*_GLOBAL_.N.*cpp??????.clothAnkleOffset
+data	.data._Q27shenmue2s2.g_characterCollisionTaskData
+data	.data._Q27shenmue2s2.g_currentFieldData
+data	.data._Q27shenmue2s2.g_generatedFieldData
+data	.data._Q27shenmue2s2.g_generatedFieldVolumeCount
+data	.data._Q27shenmue2s2.cameraFieldDepth
+data	.data._Q27shenmue2s2.worldFieldDepth
+data	.data._Q27shenmue2s2.g_legacyHudTextReferences
+data	.data._Q27shenmue2s2.g_doorDefinitionTable
+data	.data._Q27shenmue2s2.g_doorTaskEntries
+data	.data._Q27shenmue2s2.g_doorEntryHead
+data	.data._Q27shenmue2s2.g_doorEntryTail
+data	.data._Q27shenmue2s2.g_doorAreaCleanupCallback
+data	.data._Q27shenmue2s2.g_doorCollisionCharacters
+data	.data._Q37shenmue2s247_GLOBAL_.N._Q27shenmue2s2.g_doorDefinitionTable.savedDoorCleanupCallback
+data	.data._Q27shenmue2s2.g_elevatorModelSources
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.generatedEventCharacterCount
+data	.data._Q27shenmue2s2.g_simmRoots
+data	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.discFileLocation
+data	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.discDirectoryStorage
+data	.data._Q27shenmue2s2.g_ryoModelVariant
+data	.data._Q37shenmue2s249_GLOBAL_.N._Q27shenmue2s2.g_freeTalkRegistrations.supportMetricsPage
+data	.data._Q27shenmue2s2.commonItemTexture
+data	.data._Q27shenmue2s2.itemEffectIconTask
+data	.data._Q27shenmue2s2.pawnWindow
+data	.data._Q27shenmue2s2.fullMapPreviousPlayerControl
+data	.data._Q27shenmue2s2.wfMainControl
+data	.data._Q27shenmue2s2.g_lightRankingEnabled
+data	.data._Q27shenmue2s2.g_lightSelectionRadius
+data	.data._Q27shenmue2s2.g_rankedLightLimit
+data	.data._Q27shenmue2s2.g_modelDrawScale
+data	.data._Q27shenmue2s2.g_geometryLightTransform
+data	.data._Q27shenmue2s2.g_characterSearchMeshSuppressed
+data	.data._Q27shenmue2s2.g_searchHandBlend
+data	.data._Q27shenmue2s2.g_motionDrawOverrideFlags
+data	.data._Q27shenmue2s2.g_characterLinkedVerticesEnabled
+data	.data._Q27shenmue2s2.g_characterVertexBlendEnabled
+data	.data._Q27shenmue2s2.g_characterParentRelativeTransform
+data	.data._Q27shenmue2s2.g_searchHandCharacter
+data	.data._Q27shenmue2s2.g_searchHandMotionWork
+data	.data._Q27shenmue2s2.g_searchHandOverrideEnabled
+data	.data._Q27shenmue2s2.g_searchHandChestOverrideEnabled
+data	.data._Q27shenmue2s2.g_searchHandSolveStatus
+data	.data._Q27shenmue2s2.g_searchHandPreviousSolveStatus
+data	.data._Q27shenmue2s2.g_ikEnabled
+data	.data._Q27shenmue2s2.g_motionBankCount
+data	.data._Q27shenmue2s2.g_registeredMotionBytes
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.characterMirroredControllerMatrices
+data	.data._Q27shenmue2s2.g_motionDrawOverridesEnabled
+data	.data._Q27shenmue2s2.g_motionSnapshotState
+data	.data._Q27shenmue2s2.g_peripheralSnapshotEndTicks
+data	.data._Q27shenmue2s2.g_shadowDrawCapacities
+data	.data._Q27shenmue2s2.helpIconItemPromptFrames
+data	.data._Q27shenmue2s2.helpIconItemEffectFrames
+data	.data._Q27shenmue2s2.g_quickIconSavedLoadingFlags
+data	.data._Q27shenmue2s2.helpIconItemEffectState
+data	.data._Q27shenmue2s2.helpDirectionBlinks
+data	.data._Q27shenmue2s2.npcCloudyState
+data	.data._Q37shenmue2s246_GLOBAL_.N._Q27shenmue2s2.mapModelCommandTypes.type4Count
+data	.data._Q27shenmue2s2.savedLightPositions
+data	.data._Q27shenmue2s2.g_audioPartitionCount
+data	.data._Q27shenmue2s2.g_playerRuntimePointer
+data	.data._Q27shenmue2s2.g_playerRuntimeResetWords
+data	.data._Q27shenmue2s2.g_pendingPlayerPersistentState
+data	.data._Q37shenmue2s213player_detail.rotationOnlyPullThreshold
+data	.data._Q37shenmue2s213player_detail.largeTurnInputFrames
+data	.data._Q27shenmue2s2.g_partyCompanionTransition
+data	.data._Q27shenmue2s2.g_procGenInfos
+data	.data._Q27shenmue2s2.g_qronSceneChange
+data	.data._Q27shenmue2s2.TITLE_SCENE_GROUPS
+data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_searchPropIKSlots.propSinglePivot
+data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_searchPropIKSlots.propWristAngles
+data	.data._Q27shenmue2s2.shadowModelTokens
+data	.data._Q27shenmue2s2.sleepActionScale
+data	.data._Q27shenmue2s2.sleepActionPublishedSelection
+data	.data._Q27shenmue2s2.g_currentSoundMap
+data	.data._Q27shenmue2s2.g_selectedMusicBankName
+data	.data._Q27shenmue2s2.ctrlSpeakTimeoutFrames
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.minigameSeed
+data	.data._Q27shenmue2s2.logoFlags
+data	.data._Q27shenmue2s2.titleControlTask
+data	.data._Q27shenmue2s2.g_titleMenuSelection
+data	.data._Q27shenmue2s2.g_previousTitleMenuSelection
+data	.data._Q27shenmue2s2.g_hasColouredText
+data	.data._Q27shenmue2s2.g_sceneMusicBanks
+data	.data._Q27shenmue2s2.g_sceneMusicPartitionInfo
+data	.data._Q27shenmue2s2.g_fightMoveTrainingGains
+data	.data._Q27shenmue2s2.g_nativeMoveSkillBanks
+data	.data._Q27shenmue2s2.g_activeAreaJumpEntry
+data	.data._Q27shenmue2s2.g_weatherRainTimelineNodes
+data	.data._Q27shenmue2s2.g_weatherCloudTimelineNodes
+data	.data._Q27shenmue2s2.g_weatherShouldUpdateDay
+data	.data._Q27shenmue2s2.g_motionRigDimensions
+data	.data._Q27shenmue2s2.g_motionOverrideBlendTime
+data	.data._Q27shenmue2s2.g_customMotionOverride
+data	.data._Q27shenmue2s2.g_motionGaitSplitFraction
+data	.data._Q27shenmue2s2.g_motionRigError
+data	.data._Q37shenmue2dc3sdk.g_mt7AmbientIntensity
+data	.data._Q37shenmue2dc3sdk.g_mt7ReflectedDirection
+data	.data._Q37shenmue2dc3sdk.g_mt7VertexColourCallback
+data	.data._Q27shenmue2s2.g_paletteDisabled
+data	.data._Q37shenmue2dc3sdk.g_mt7PALHeightRatio
+data	.data._Q27shenmue2s2.g_debugScreenPrintOrientation
+data	.data._Q27shenmue2s2.g_debugScreenFontPixels
+data	.data._Q37shenmue2dc3sdk.g_enabledLightMask
+data	.data._Q37shenmue2dc3sdk.g_lightProcessingEnabled
+data	.data._Q37shenmue2dc3sdk.g_mt7InverseNearClip
+data	.data._Q37shenmue2dc3sdk.g_mt7HorizontalClipCoefficient
+data	.data._Q27shenmue12matrix_stack.g_projectionViewportHeight
+data	.data._Q37shenmue2dc3sdk.g_mt7VerticalClipScale
+data	.data._Q37shenmue2dc3sdk.g_mt7ProjectionOffsetX
+data	.data._Q37shenmue2dc3sdk.g_mt7FarClip
+data	.data._Q37shenmue2dc3sdk.g_mt7ProjectionOffsetY
+data	.data._Q27shenmue12matrix_stack.g_projectionViewportOriginX
+data	.data._Q27shenmue12matrix_stack.g_projectionViewportOriginY
+data	.data._Q27shenmue2s2.g_debugScreenLineOrigin
+data	.data._Q37shenmue2dc3sdk.g_mt7ViewportHeight
+data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.pauseFirstIndex
+data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.pauseLastIndex
+data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.taskQueuePaused
+data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.previousTask
+data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.currentNextInQueue
+data	.data._Q27shenmue2s2.g_characterQueryPointFound
+data	.data._Q27shenmue2s2.g_fieldDataResetFlags
+data	.data._Q27shenmue2s2.g_fieldIntersectionFound
+data	.data._Q27shenmue2s2.g_doorCurrentStream
+data	.data._Q27shenmue2s2.g_smokePosition
+data	.data._Q27shenmue2s2.g_smokeParameters
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.floatingSurfaceOrigin
+data	.data._Q27shenmue2s2.g_scenarioActionQueueIds
+data	.data._Q27shenmue2s2.scenarioRequestedFollowFlag
+data	.data._Q37shenmue2s249_GLOBAL_.N._Q27shenmue2s2.g_freeTalkRegistrations.supportIptCurrent
+data	.data._Q27shenmue2s2.g_itemSelectorNavigationInput
+data	.data._Q27shenmue2s2.g_itemSelectorCameraActive
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.playerPercent
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.enemyPercent
+data	.data._Q27shenmue2s2.g_pvrFrameMetrics
+data	.data.mediumNames.477
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoRepeat
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoDraw
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoMotion
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoLeftPages
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoMotionFrame
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurnFrames
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurningPage
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoRightPages
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoOpenCount
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoCover
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoSavedCamera
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoPageStep
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurnAngle
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurnDelay
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoModel
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTextureHandles
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoThickness
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.previousMemoPad
+data	.data._Q27shenmue2s2.g_memoPageState
+data	.data._Q37shenmue2s250_GLOBAL_.N._Q27shenmue2s2.g_geometryLightTransform.geometryLightInitialTransform
+data	.data._Q37shenmue2s247_GLOBAL_.N._Q27shenmue2s2.g_modelCloneNodeCount.unusedReloadWords
+data	.data._Q37shenmue2s247_GLOBAL_.N._Q27shenmue2s2.g_modelCloneNodeCount.characterModelFrameStream
+data	.data._Q27shenmue2s2.helpIconState
+data	.data._Q27shenmue2s2.npcGlobalBranchCount
+data	.data._Q27shenmue2s2.npcScheduleSeedWork
+data	.data._Q37shenmue2s246_GLOBAL_.N._Q27shenmue2s2.mapModelCommandTypes.clipCount
+data	.data._Q37shenmue2s246_GLOBAL_.N._Q27shenmue2s2.mapModelCommandTypes.clipRecords
+data	.data._Q27shenmue2s2.g_propRoot
+data	.data._Q27shenmue2s2.g_flagWindObject
+data	.data._Q27shenmue2s2.g_propLightingTraversalResult
+data	.data._Q27shenmue2s2.g_propPosition
+data	.data._Q27shenmue2s2.g_mapVertexCache
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.randomOscillation
+data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakLoadTask.pakFilename
+data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakLoadTask.pakEntryName
+data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakLoadTask.pakEntryType
+data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakLoadTask.pakEntryIndex
+data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.g_storyStep.stepRangeDebugDisplay
+data	.data._Q27shenmue2s2.npcRouteCrowdCounter
+data	.data._Q27shenmue2s2.npcRouteReservationCount
+data	.data._Q27shenmue2s2.npcRouteAdmissionCount
+data	.data._Q37shenmue2s249_GLOBAL_.N._Q27shenmue2s2.g_savedAreaJumpLocation.unusedCtrlFlag
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.savedSceneInfo
+data	.data._Q27shenmue2s2.g_searchCharacterOverride
+data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_searchPropIKSlots.propPairedPivot
+data	.data._Q27shenmue2s2.sleepActionPhase
+data	.data._Q27shenmue2s2.sleepActionTargetSelection
+data	.data._Q27shenmue2s2.sleepActionInputMode
+data	.data._Q27shenmue2s2.g_soundDefinitionSceneIndex
+data	.data._Q27shenmue2s2.iconPadControl
+data	.data._Q27shenmue2s2.previousIconPadControl
+data	.data._Q27shenmue2s2.g_clockDayChanged
+data	.data._Q27shenmue2s2.titleOptionDialogueMode
+data	.data._Q27shenmue2s2.titleOptionTriggerMode
+data	.data._Q27shenmue2s2.g_vfRoundResultCounters
+data	.data._Q27shenmue2s2.g_vfStrikeLabelSprites
+data	.data._Q27shenmue2s2.g_eventWindowLayout
+data	.data._Q27shenmue2s2.g_eventWindowState
+data	.data._Q27shenmue2s2.g_eventWindowSelection
+data	.data._Q27shenmue2s2.g_eventWindowCounters
+data	.data._Q27shenmue2s2.g_eventWindowStreamState
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiReverseVariant
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiSavedCameraState
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiTransitionFrames
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPulseBrightness
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiSavedHelpFlags
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPhase
+data	.data._Q27shenmue2s2.g_eventWindowResourceState
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroupCounts
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiFrameCount
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiAlpha
+data	.data._Q27shenmue2s2.g_eventWindowTextureCount
+data	.data._Q27shenmue2s2.g_eventWindowResourceHandles
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroundRoot
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviousAnalogX
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiRyoModel
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewCharacter
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroundModel
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewFrameDelay
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewYaw
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewPitch
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviousAnalogY
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewScale
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewPendingMotion
+data	.data._Q27shenmue2s2.g_weatherReferencePositions
+data	.data._Q27shenmue2s2.g_weatherOverrides
+data	.data._Q27shenmue2s2.g_weatherPendingOverrideFlags
+data	.data._Q27shenmue2s2.g_weatherSnowTimelineNodes
+data	.data._Q27shenmue2s2.g_weatherForecastTimelineNodeCount
+data	.data._Q27shenmue2s2.g_weatherSnowTimelineNodeCount
+data	.data._Q27shenmue2s2.g_weatherOverrideFlags
+data	.data._Q27shenmue2s2.g_weatherOverrideValues
+data	.data._Q37shenmue2s236_GLOBAL_.N._Q27shenmue2s2.windowTask.fontRuntimeData
+data	.data._Q47shenmue2dc3sdk*_GLOBAL_.N.*cpp??????.geometryLightWorkspace
+data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.currentNextInQueueNextTask
+data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.previousTaskNextInQueue
+data	.data._Q27shenmue2s2.g_doorIngressPosition
+data	.data._Q27shenmue2s2.g_doorIngressLeafSide
+data	.data._Q27shenmue2s2.g_doorIngressSide
+data	.data._Q27shenmue2s2.g_selectedNpcDoor
+data	.data._Q27shenmue2s2.g_exitOnSoftReset
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeBlockCount
+data	.data.mapNames.515
+data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomModes
+data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomBoundaryX
+data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomCapacity
+data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomModeSeed
+data	.data._Q27shenmue2s2.g_peripheralSnapshotStartTicks
+data	.data._Q27shenmue2s2.pakReadState
+data	.data._Q27shenmue2s2.posePreviewRecords
+data	.data._Q27shenmue2s2.g_eventWindowCellWidths
+data	.data._Q27shenmue2s2.g_eventWindowWidths
+data	.data._Q27shenmue2s2.g_eventWindowPending
+data	.data._Q27shenmue2s2.savedFilmTargetActive
+data	.data._Q27shenmue2s2.g_musicDuckVolume
+data	.data._Q27shenmue2s2.g_musicDuckDelay
+data	.data._Q27shenmue2s2.g_selectedMusicBank
+data	.data._Q27shenmue2s2.g_musicVolume
+data	.data._Q27shenmue2s2.g_musicVolumeStep
+data	.data._Q27shenmue2s2.g_musicFadeFrames
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.textureMotionFlag
+data	.data._Q27shenmue2s2.g_clockMinuteChanged
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.motionMarkerCursor
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.dialoguePlayerFocus
+data	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_fightModeFlags.streetFightProgress
+data	.data._Q27shenmue2s2.g_eventWindowMode
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.waveLighting
+data	.data._Q27shenmue2s2.g_waveScrollU
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.waveVertices
+data	.data._Q27shenmue2s2.modelTextureOffset
+data	.data._Q27shenmue2s2.g_motionPoseMode
+data	.data._Q27shenmue2s2.supportMetricLabels
+data	.data._Q37shenmue2dc3sdk.g_mt7SpecularChannels
+rodata	.rodata._Q27shenmue2s2.saveVmuShortDescription
+rodata	.rodata._Q27shenmue2s2.saveVmuLongDescription
+rodata	.rodata._Q27shenmue2s2.saveVmuApplicationId
+rodata	.rodata._Q27shenmue2s2.saveVmuPalette
+rodata	.rodata._Q27shenmue2s2.characterVisibilityMasks
+rodata	.rodata._Q27shenmue2s2.timePausedClockAreas
+rodata	.rodata.message.394
+rodata	.rodata._Q27shenmue2s2.supportMetricWords
+rodata	.rodata.fills.109
+rodata	.rodata._Q27shenmue2s2.LCDM_IMAGE_NAMES
+rodata	.rodata._Q27shenmue2s2.LCDM_MOVE_NAMES
+rodata	.rodata._Q27shenmue2s2.LCDM_MOVE_ORDER
+rodata	.rodata.offsets.221
+rodata	.rodata.yenZero.205
+rodata	.rodata.hongKongZero.206
+rodata	.rodata.capacities.180
+rodata	.rodata.indices.240
+rodata	.rodata.indices.244
+rodata	.rodata._Q27shenmue2s2.quickIconDirectionalStatuses
+rodata	.rodata.discUvStarts.177
+rodata	.rodata._Q27shenmue2s2.searchModelRadii
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.extendedReactionCallbacks
+rodata	.rodata._Q27shenmue2s2.tailLampColour
+rodata	.rodata.strikes.489
+rodata	.rodata._Q27shenmue2s2.extraTelopDefinitions
+rodata	.rodata._ctype_
+rodata	.rodata._Q27shenmue2s2.adviceMessages
+rodata	.rodata.weights.255
+rodata	.rodata.collisionClasses.365
+rodata	.rodata.groups.358
+rodata	.rodata.angleGroups.369
+rodata	.rodata._Q27shenmue2s2.characterCollisionTokens
+rodata	.rodata.qa.488
+rodata	.rodata.qb.489
+rodata	.rodata.qc.490
+rodata	.rodata.qd.491
+rodata	.rodata.qe.492
+rodata	.rodata._Q27shenmue2s2.ElevatorDrawOffsets
+rodata	.rodata.tokens.108
+rodata	.rodata._Q27shenmue2s2.sleepScheduleEntries
+rodata	.rodata.expressions.459
+rodata	.rodata._Q27shenmue2s2.helpLocationLabels
+rodata	.rodata._Q27shenmue2s2.modelImageDefinitionTokens
+rodata	.rodata._Q27shenmue2s2.modelImageAnimationTokens
+rodata	.rodata._Q27shenmue2s2.modelRigNames
+rodata	.rodata.labels.281
+rodata	.rodata.unknown.114
+rodata	.rodata._Q27shenmue2s2.characterShadowBlack
+rodata	.rodata._Q27shenmue2s2.characterNodeTokens
+rodata	.rodata._Q27shenmue2s2.kEmptyMapEventCallbacks
+rodata	.rodata._Q27shenmue2s2.characterEntryTokens
+rodata	.rodata._Q27shenmue2s2.characterComponentTokens
+rodata	.rodata._Q27shenmue2s2.characterTableTokens
+rodata	.rodata.controls.283
+rodata	.rodata.path.276
+rodata	.rodata.boxes.287
+rodata	.rodata.names.138
+rodata	.rodata.palette.210
+rodata	.rodata._Q27shenmue2s2.kCharacterTransparencyNodeCallbacks
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.windCountCallbacks
+rodata	.rodata.labels.446
+rodata	.rodata.currencyIcons.436
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.markerWidths
+rodata	.rodata._Q27shenmue2s2.magicRoomFurnitureCategories
+rodata	.rodata._Q27shenmue2s2.nativeNaviStampPatterns
+rodata	.rodata._Q27shenmue2s2.shadowVolumeCapCallbacks
+rodata	.rodata.profilesA.196
+rodata	.rodata.profilesB.197
+rodata	.rodata.profilesC.198
+rodata	.rodata.ascendingMotions.423
+rodata	.rodata.transitions.375
+rodata	.rodata.transitions.369
+rodata	.rodata._Q27shenmue2s2.npcNamedSpecialMotions
+rodata	.rodata._Q27shenmue2s2.npcSpecialProfileMotions
+rodata	.rodata.rightProbe.148
+rodata	.rodata.leftProbe.147
+rodata	.rodata.motions.251
+rodata	.rodata.yaws.252
+rodata	.rodata.motions.292
+rodata	.rodata.discLabelX.178
+rodata	.rodata._Q27shenmue2s2.authCommandHandlers
+rodata	.rodata.textures.465
+rodata	.rodata._Q27shenmue2s2.searchCommands
+rodata	.rodata.labels.642
+rodata	.rodata.bits.647
+rodata	.rodata._Q27shenmue2s2.selectorRadialY
+rodata	.rodata._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.SUBTITLE_STACK_Y.loadTitleEntries
+rodata	.rodata.directions.585
+rodata	.rodata.shortcuts.785
+rodata	.rodata._Q27shenmue2s2.tempTextureDefinitions
+rodata	.rodata._Q27shenmue2s2.titleSequenceDurations
+rodata	.rodata._Q27shenmue2s2.titleSequenceControlCallbacks
+rodata	.rodata._Q27shenmue2s2.titleDisplayCallbacks
+rodata	.rodata._Q27shenmue2s2.titleFileSelectRectangles
+rodata	.rodata._Q37shenmue2s298_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefix.togyuBodyShapes
+rodata	.rodata.slots.123
+rodata	.rodata._Q37shenmue2s298_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefix.pushShapes
+rodata	.rodata._Q37shenmue2s298_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefix.togyuPushShapes
+rodata	.rodata.chestBasis.458
+rodata	.rodata.footBasis.459
+rodata	.rodata.indices.336
+rodata	.rodata.animations.337
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionVoices
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionPrograms
+rodata	.rodata.passes.224
+rodata	.rodata._Q37shenmue2s254_GLOBAL_.N._Q27shenmue2s2.g_fightCombatCounterSnapshot.fightGaugeOpponentColours
+rodata	.rodata.windows.478
+rodata	.rodata.turns.538
+rodata	.rodata.hitReactionAnimations.271
+rodata	.rodata._Q27shenmue2s2.dialogueBanks
+rodata	.rodata._Q27shenmue2s2.battleQteSpriteDimensions
+rodata	.rodata.starts.276
+rodata	.rodata._Q27shenmue2s2.WARNING_MESSAGES
+rodata	.rodata._Q27shenmue2s2.kEventWindowInitialWidths
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptionPhrases
+rodata	.rodata._Q27shenmue2s2.kEventWindowInitialCounts
+rodata	.rodata.counts.277
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDefinitionCounts
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptions
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDefinitions
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroups
+rodata	.rodata._Q27shenmue2s2.weatherRainPressureHigh
+rodata	.rodata._Q27shenmue2s2.weatherRainPressureLow
+rodata	.rodata._Q37shenmue2dc3sdk.kDefaultCompactParticle
+rodata	.rodata._Q37shenmue2dc3sdk.kDefaultParticle
+rodata	.rodata._Q37shenmue2dc3sdk.kFftInverse32Scale
+rodata	.rodata.phaseTargets.632
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.dropEmitterSettings
+rodata	.rodata._Q27shenmue2s2.helpStrings
+rodata	.rodata._Q27shenmue2s2.MONEY_TEXT_RENDER_FLAGS
+rodata	.rodata._Q27shenmue2s2.shadowStripHeaderInitial
+rodata	.rodata.positions.672
+rodata	.rodata._Q27shenmue2s2.eventExecutionRegions
+rodata	.rodata._Q27shenmue2s2.kQuickIconFaceIcons
+rodata	.rodata.frames.625
+rodata	.rodata._Q27shenmue2s2.timeFastClockAreas
+rodata	.rodata._Q27shenmue2s2.WARNING_DIGITS
+rodata	.rodata._Q27shenmue2s2.extraTelopRowPositions
+rodata	.rodata.categories.118
+rodata	.rodata._Q27shenmue2s1.kEmptyMotionMarkerData
+rodata	.rodata._Q27shenmue2s2.kRepeatMasks
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionCommands10
+rodata	.rodata.alternatives.122
+rodata	.rodata._Q37shenmue2dc3sdk.kMT7PALHeightScales
+data	.data.guardCommands
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelCharacterDirectoryFormat
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelSceneDirectoryFormat
+rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelHandDirectoryFormat
+data	.data._Q27shenmue2s2.mapAllowsAuthorSpawn
+data	.data._Q27shenmue2s2.characterLightAuthorOverride
+data	.data._Q27shenmue2s2.characterLightMode
+data	.data._Q27shenmue2s2.characterGlobalLighting
+data	.data._Q27shenmue2s2.characterAmbientLighting
+data	.data._Q27shenmue2s2.characterLightRoot
 bss	.bss._Q27shenmue2s2.helpLegacyButtonSprite
 bss	.bss._Q27shenmue2s2.shenmue1SaveAreaMappings
 bss	.bss._Q27shenmue2s2.areaJumpDestinations
@@ -1135,778 +2800,6 @@ bss	.data._Q37shenmue2dc3sdk.g_mt7ViewportTransform
 bss	.data._Q37shenmue2dc3sdk.g_mt7HorizontalClipScale
 bss	.data._Q37shenmue2dc3sdk.g_mt7ProjectionExtent
 bss	.bss._nj_vertex_buffer_
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.adviceRetireFrames
-data	.data._Q27shenmue2s2.g_lcdPeripheralPort
-data	.data._Q27shenmue2s2.g_timeCompassSprite
-data	.data._Q27shenmue2s2.g_timeCompassAlpha
-data	.data._Q27shenmue2s2.g_smokeAlphaStep3
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoMotionStep
-data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_inputBuffer.peripheralPortMap
-data	.data._Q27shenmue2s2.ctrlSpeakMarkerGlyphIndex
-data	.data._Q27shenmue2s2.g_weatherRainTimelineNodeCount
-data	.data._Q27shenmue2s2.g_weatherForecastTimelineNodes
-data	.data._impure_ptr
-data	.data._Q27shenmue2s2.g_areaTableEntries
-data	.data._Q27shenmue2s2.g_mapRenderProfiles
-data	.data._Q27shenmue2s2.g_areaJumpWarpEnabled
-data	.data._Q27shenmue2s2.g_buttonMediationControl
-data	.data._Q27shenmue2s2.fightCameraEyeScale
-data	.data._Q27shenmue2s2.fightCameraFocusEyeScale
-data	.data._Q27shenmue2s2.fightCameraOtherHeight
-data	.data._Q27shenmue2s2.cameraMotionPlayerAlpha
-data	.data._Q27shenmue2s2.g_conversationCamera
-data	.data._Q27shenmue2s2.conversationCameraDescriptors
-data	.data._Q27shenmue2s2.g_currentCameraSplines
-data	.data._Q27shenmue2s2.g_cameraControl
-data	.data._Q27shenmue2s2.npcPoolSizingModeOrOverride
-data	.data._Q27shenmue2s2.characterHumanDrawLimit
-data	.data._Q27shenmue2s2.legacyModelColour
-data	.data._Q27shenmue2s2.g_characterClothDrawDisabled
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.handWatch
-data	.data._Q27shenmue2s2.gripDisabled
-data	.data._Q27shenmue2s2.g_shadowVolumesDisabled
-data	.data._Q27shenmue2s2.g_mapVertexCacheEnabled
-data	.data._Q27shenmue2s2.characterDrawTask
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.currentHandWatch
-data	.data._Q27shenmue2s2.g_timeProgramWait
-data	.data._Q27shenmue2s2.g_timePeriodSprite
-data	.data._Q27shenmue2s2.g_timeHudPosition
-data	.data._Q47shenmue2s*_GLOBAL_.N.*cpp??????*_GLOBAL_.N.*cpp??????.clothAnkleOffset
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultClothParameters
-data	.data._Q27shenmue2s2.g_characterCollisionTaskData
-data	.data._Q27shenmue2s2.g_currentFieldData
-data	.data._Q27shenmue2s2.g_generatedFieldData
-data	.data._Q27shenmue2s2.g_generatedFieldVolumeCount
-data	.data._Q27shenmue2s2.cameraFieldDepth
-data	.data._Q27shenmue2s2.worldFieldDepth
-data	.data._Q27shenmue2s2.g_legacyHudTextReferences
-data	.data._Q27shenmue2s2.g_doorDefinitionTable
-data	.data._Q27shenmue2s2.g_doorTaskEntries
-data	.data._Q27shenmue2s2.g_doorEntryHead
-data	.data._Q27shenmue2s2.g_doorEntryTail
-data	.data._Q27shenmue2s2.g_doorAreaCleanupCallback
-data	.data._Q27shenmue2s2.g_doorCollisionCharacters
-data	.data._Q37shenmue2s247_GLOBAL_.N._Q27shenmue2s2.g_doorDefinitionTable.savedDoorCleanupCallback
-data	.data._Q27shenmue2s2.shipSprayDefault
-data	.data._Q27shenmue2s2.g_elevatorResources
-data	.data._Q27shenmue2s2.g_elevatorModelSources
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.generatedEventCharacterCount
-data	.data._Q27shenmue2s2.g_simmRoots
-data	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.discFileLocation
-data	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_discFileResult.discDirectoryStorage
-data	.data._Q27shenmue2s2.g_ryoModelVariant
-data	.data._Q27shenmue2s2.g_flagCountOverride
-data	.data._Q27shenmue2s2.g_flagDescriptorData
-data	.data._Q27shenmue2s2.scenarioInitialHandPose
-data	.data._Q27shenmue2s2.scntBranchRepeated
-data	.data._Q27shenmue2s2.scenarioLetterFrames
-data	.data._Q37shenmue2s249_GLOBAL_.N._Q27shenmue2s2.g_freeTalkRegistrations.supportMetricsPage
-data	.data._Q27shenmue2s2.commonItemTexture
-data	.data._Q27shenmue2s2.itemEffectIconTask
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.gaugeTask
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnWindowTask
-data	.data._Q27shenmue2s2.pawnWindow
-data	.data._Q27shenmue2s2.fullMapPreviousPlayerControl
-data	.data._Q27shenmue2s2.wfMainControl
-data	.data._Q27shenmue2s2.g_lcdmSmallDigitName
-data	.data._Q27shenmue2s2.g_lcdmLargeDigitName
-data	.data._Q27shenmue2s2.g_lightRankingEnabled
-data	.data._Q27shenmue2s2.g_lightSelectionRadius
-data	.data._Q27shenmue2s2.g_rankedLightLimit
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pvrMetricFrame
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeUnitAreas
-data	.data._Q27shenmue2s2.g_mazeCullingSteps
-data	.data._Q27shenmue2s2.g_mazeUnitCount
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeHourBlend
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazePreviousHourFrame
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeHourFrame
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishControlCount
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeReferenceCount
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishPathCursor
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishLastReferenceCount
-data	.data._Q27shenmue2s2.g_memoMasterTable
-data	.data._Q27shenmue2s2.g_memoData
-data	.data._Q27shenmue2s2.g_memoRubyTable
-data	.data._Q27shenmue2s2.g_modelDrawScale
-data	.data._Q27shenmue2s2.g_geometryLightTransform
-data	.data._Q27shenmue2s2.g_characterSearchMeshSuppressed
-data	.data._Q27shenmue2s2.g_searchHandBlend
-data	.data._Q27shenmue2s2.g_motionDrawOverrideFlags
-data	.data._Q27shenmue2s2.g_characterLinkedVerticesEnabled
-data	.data._Q27shenmue2s2.g_characterVertexBlendEnabled
-data	.data._Q27shenmue2s2.g_characterParentRelativeTransform
-data	.data._Q27shenmue2s2.g_searchHandCharacter
-data	.data._Q27shenmue2s2.g_searchHandMotionWork
-data	.data._Q27shenmue2s2.g_searchHandOverrideEnabled
-data	.data._Q27shenmue2s2.g_searchHandChestOverrideEnabled
-data	.data._Q27shenmue2s2.g_searchHandSolveStatus
-data	.data._Q27shenmue2s2.g_searchHandPreviousSolveStatus
-data	.data._Q27shenmue2s2.g_ikEnabled
-data	.data._Q27shenmue2s2.g_motionBankCount
-data	.data._Q27shenmue2s2.g_registeredMotionBytes
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.characterMirroredControllerMatrices
-data	.data._Q27shenmue2s2.g_motionDrawOverridesEnabled
-data	.data._Q27shenmue2s2.g_motionSnapshotState
-data	.data._Q27shenmue2s2.g_mapShadowVolumes
-data	.data._Q27shenmue2s2.g_shadowOpacityScale
-data	.data._Q27shenmue2s2.g_shadowPointLightMode
-data	.data._Q27shenmue2s2.g_shadowParameter
-data	.data._Q27shenmue2s2.g_shadowStrengthLimit
-data	.data._Q27shenmue2s2.naviBackgroundTexture
-data	.data._Q27shenmue2s2.g_naviTrailTexturePixels
-data	.data._Q27shenmue2s2.naviTiltAngle
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.naviFloorLabelSprite
-data	.data._Q27shenmue2s2.g_peripheralSnapshotEndTicks
-data	.data._Q27shenmue2s2.g_peripheralSnapshotCounter
-data	.data._Q27shenmue2s2.g_shadowDrawCapacities
-data	.data._Q27shenmue2s2.helpIconItemPromptFrames
-data	.data._Q27shenmue2s2.helpIconItemEffectFrames
-data	.data._Q27shenmue2s2.g_quickIconSavedLoadingFlags
-data	.data._Q27shenmue2s2.helpIconItemEffectState
-data	.data._Q27shenmue2s2.helpDirectionBlinks
-data	.data._Q27shenmue2s2.npcScheduleRecordCount
-data	.data._Q27shenmue2s2.npcScheduleAreaPointCount
-data	.data._Q27shenmue2s2.npcScheduleRouteCount
-data	.data._Q27shenmue2s2.npcLoadedArea
-data	.data._Q27shenmue2s2.npcRegistryTask
-data	.data._Q27shenmue2s2.npcRegistryRetainedTask
-data	.data._Q27shenmue2s2.npcPendingRegistryTask
-data	.data._Q27shenmue2s2.npcHumansReady
-data	.data._Q27shenmue2s2.npcNewLoadState
-data	.data._Q27shenmue2s2.npcCurrentTimeSimState
-data	.data._Q27shenmue2s2.npcDefaultBinaryFilenames
-data	.data._Q27shenmue2s2.npcAreaBinaryFilenames
-data	.data._Q27shenmue2s2.npcHumansInUse
-data	.data._Q27shenmue2s2.npcHumansAfs
-data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.npcHumanIndex.npcHumanFilename
-data	.data._Q27shenmue2s2.npcCloudyState
-data	.data._Q27shenmue2s2.npcPositionQueryMode
-data	.data._Q27shenmue2s2.npcAreaRouteStore
-data	.data._Q27shenmue2s2.npcNearestAreaSlot
-data	.data._Q27shenmue2s2.npcAreaRouteCount
-data	.data._Q37shenmue2s246_GLOBAL_.N._Q27shenmue2s2.mapModelCommandTypes.type4Count
-data	.data._Q27shenmue2s2.savedLightPositions
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsageParameters
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsagePrimarySpring
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsageSecondarySpring
-data	.data._Q27shenmue2s2.osageCollisionPointGroups
-data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_inputBuffer.peripheralReceiveBuffers
-data	.data._Q27shenmue2s2.g_sharedConversationStream
-data	.data._Q27shenmue2s2.g_audioPartitionCount
-data	.data._Q27shenmue2s2.g_playerRuntimePointer
-data	.data._Q27shenmue2s2.g_playerRuntimeResetWords
-data	.data._Q27shenmue2s2.g_pendingPlayerPersistentState
-data	.data._Q37shenmue2s213player_detail.rotationOnlyPullThreshold
-data	.data._Q37shenmue2s213player_detail.largeTurnInputFrames
-data	.data._Q27shenmue2s2.g_partyCompanionTransition
-data	.data._Q27shenmue2s2.g_procGenInfos
-data	.data._Q27shenmue2s2.g_qronSceneChange
-data	.data._Q27shenmue2s2.g_outRunRankings
-data	.data._Q27shenmue2s2.g_hangOnRankings
-data	.data._Q27shenmue2s2.g_harrierRankings
-data	.data._Q27shenmue2s2.TITLE_SCENE_GROUPS
-data	.data._Q27shenmue2s2.searchControl
-data	.data._Q27shenmue2s2.activeSearchConfig
-data	.data._Q27shenmue2s2.g_publishedSearchPosition
-data	.data._Q27shenmue2s2.scenarioFollowCharacter
-data	.data._Q27shenmue2s2.scenarioFollowGraceFrames
-data	.data._Q27shenmue2s2.g_searchTemporaryModel
-data	.data._Q27shenmue2s2.searchTemporaryAlpha
-data	.data._Q27shenmue2s2.searchTemporaryAlphaStep
-data	.data._Q27shenmue2s2.lastDirectionInput
-data	.data._Q27shenmue2s2.lastInputX
-data	.data._Q27shenmue2s2.lastInputY
-data	.data._Q27shenmue2s2.inputHistoryIndex
-data	.data._Q27shenmue2s2.searchExitRequested
-data	.data._Q27shenmue2s2.searchPropIKIndex
-data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_searchPropIKSlots.propSinglePivot
-data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_searchPropIKSlots.propWristAngles
-data	.data._Q27shenmue2s2.propConfigurations
-data	.data._Q27shenmue2s2.propPoseCommands
-data	.data._Q27shenmue2s2.g_shadowModelCacheCount
-data	.data._Q27shenmue2s2.g_shadowRenderingEnabled
-data	.data._Q27shenmue2s2.g_shadowDistanceFadeWidth
-data	.data._Q27shenmue2s2.shadowModelTokens
-data	.data._Q27shenmue2s2.sleepActionScale
-data	.data._Q27shenmue2s2.sleepActionPublishedSelection
-data	.data._Q27shenmue2s2.g_samplePrograms
-data	.data._Q27shenmue2s2.g_currentSoundMap
-data	.data._Q27shenmue2s2.g_pendingSoundSceneIndex
-data	.data._Q27shenmue2s2.g_selectedMusicBankName
-data	.data._Q27shenmue2s2.g_soundDebugMode
-data	.data._Q27shenmue2s2.g_soundDebugSelection
-data	.data._Q27shenmue2s2.ctrlSpeakTimeoutFrames
-data	.data._Q27shenmue2s2.ctrlSpeakSpecialLabelWidthScale
-data	.data._Q27shenmue2s2.g_loadingDrawActive
-data	.data._Q27shenmue2s2.g_loadingDrawMode
-data	.data._Q27shenmue2s2.g_loadingDotFrame
-data	.data._Q27shenmue2s2.g_loadingSpin
-data	.data._Q27shenmue2s2.g_loadingSpinRate
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.minigameSeed
-data	.data._Q27shenmue2s2.logoFlags
-data	.data._Q27shenmue2s2.titleControlTask
-data	.data._Q27shenmue2s2.titleTimeAttackAlpha
-data	.data._Q27shenmue2s2.titleTimeAttackAlphaStep
-data	.data._Q27shenmue2s2.titleActiveSaveSelection
-data	.data._Q27shenmue2s2.titleSaveBackupListener
-data	.data._Q27shenmue2s2.titleSaveBackupData
-data	.data._Q27shenmue2s2.g_titleMenuSelection
-data	.data._Q27shenmue2s2.g_previousTitleMenuSelection
-data	.data._Q27shenmue2s2.titleWarningTask
-data	.data._Q27shenmue2s2.g_fightCombatCounterSnapshot
-data	.data._Q27shenmue2s2.g_hasColouredText
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.command
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.battleQteTask
-data	.data._Q27shenmue2s2.g_conversationTaskData
-data	.data._Q27shenmue2s2.g_sceneMusicBanks
-data	.data._Q27shenmue2s2.g_sceneMusicPartitionInfo
-data	.data._Q27shenmue2s2.g_fightMoveTrainingGains
-data	.data._Q27shenmue2s2.g_nativeMoveSkillBanks
-data	.data._Q27shenmue2s2.g_activeAreaJumpEntry
-data	.data._Q27shenmue2s2.g_extraTelopTask
-data	.data._Q27shenmue2s2.g_extraTelopDisplayedText
-data	.data._Q27shenmue2s2.extraTelopFiveGlyphPositions
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewMotionYaw
-data	.data._Q27shenmue2s2.g_sceneWeatherData
-data	.data._Q27shenmue2s2.g_sceneWeatherTables
-data	.data._Q27shenmue2s2.g_weatherRainTimelineNodes
-data	.data._Q27shenmue2s2.g_weatherCloudTimelineNodes
-data	.data._Q27shenmue2s2.g_weatherShouldUpdateDay
-data	.data._Q27shenmue2s2.g_motionRigDimensions
-data	.data._Q27shenmue2s2.g_motionOverrideBlendTime
-data	.data._Q27shenmue2s2.g_customMotionOverride
-data	.data._Q27shenmue2s2.g_motionGaitSplitFraction
-data	.data._Q27shenmue2s2.g_motionRigError
-data	.data._Q37shenmue2dc3sdk.g_mt7AmbientIntensity
-data	.data._Q37shenmue2dc3sdk.g_mt7ReflectedDirection
-data	.data._Q37shenmue2dc3sdk.g_mt7VertexColourCallback
-data	.data._Q27shenmue2s2.g_paletteDisabled
-data	.data._Q37shenmue2dc3sdk.g_mt7PALHeightRatio
-data	.data._Q27shenmue2s2.g_debugScreenPrintOrientation
-data	.data._Q27shenmue2s2.g_debugScreenFontPixels
-data	.data._Q37shenmue2dc3sdk.g_enabledLightMask
-data	.data._Q37shenmue2dc3sdk.g_lightProcessingEnabled
-data	.data._Q37shenmue2dc3sdk.g_mt7InverseNearClip
-data	.data._Q37shenmue2dc3sdk.g_mt7HorizontalClipCoefficient
-data	.data._Q27shenmue12matrix_stack.g_projectionViewportHeight
-data	.data._Q37shenmue2dc3sdk.g_mt7VerticalClipScale
-data	.data._Q37shenmue2dc3sdk.g_mt7ProjectionOffsetX
-data	.data._Q37shenmue2dc3sdk.g_mt7FarClip
-data	.data._Q37shenmue2dc3sdk.g_mt7ProjectionOffsetY
-data	.data._Q27shenmue12matrix_stack.g_projectionViewportOriginX
-data	.data._Q27shenmue12matrix_stack.g_projectionViewportOriginY
-data	.data._Q27shenmue2s2.g_debugScreenLineOrigin
-data	.data._Q37shenmue2dc3sdk.g_mt7ViewportHeight
-data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.pauseFirstIndex
-data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.pauseLastIndex
-data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.taskQueuePaused
-data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.previousTask
-data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.currentNextInQueue
-data	.data._Q27shenmue2s2.g_characterQueryPointFound
-data	.data._Q27shenmue2s2.g_fieldDataResetFlags
-data	.data._Q27shenmue2s2.g_fieldIntersectionFound
-data	.data._Q27shenmue2s2.g_doorCurrentStream
-data	.data._Q27shenmue2s2.g_smokePosition
-data	.data._Q27shenmue2s2.g_smokeParameters
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.floatingSurfaceOrigin
-data	.data._Q27shenmue2s2.scenarioPlayerTurnFrameLimit
-data	.data._Q27shenmue2s2.g_scenarioActionQueueIds
-data	.data._Q27shenmue2s2.scenarioRequestedFollowFlag
-data	.data._Q37shenmue2s249_GLOBAL_.N._Q27shenmue2s2.g_freeTalkRegistrations.supportIptCurrent
-data	.data._Q27shenmue2s2.g_itemSelectorNavigationInput
-data	.data._Q27shenmue2s2.g_itemSelectorCameraActive
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.playerPercent
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.enemyPercent
-data	.data._Q27shenmue2s2.naviWindowPreviewTexture
-data	.data._Q27shenmue2s2.LCDM_VIBRATION_PATTERNS
-data	.data._Q27shenmue2s2.g_pvrFrameMetrics
-data	.data.mediumNames.477
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoRepeat
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoDraw
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoMotion
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoLeftPages
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoMotionFrame
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurnFrames
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurningPage
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoRightPages
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoOpenCount
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoCover
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoSavedCamera
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoPageStep
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurnAngle
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTurnDelay
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoModel
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTextureHandles
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoThickness
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.previousMemoPad
-data	.data._Q27shenmue2s2.g_memoPageState
-data	.data._Q37shenmue2s250_GLOBAL_.N._Q27shenmue2s2.g_geometryLightTransform.geometryLightInitialTransform
-data	.data._Q37shenmue2s247_GLOBAL_.N._Q27shenmue2s2.g_modelCloneNodeCount.unusedReloadWords
-data	.data._Q37shenmue2s247_GLOBAL_.N._Q27shenmue2s2.g_modelCloneNodeCount.characterModelFrameStream
-data	.data._Q27shenmue2s2.helpIconState
-data	.data._Q27shenmue2s2.npcGlobalBranchCount
-data	.data._Q27shenmue2s2.npcScheduleSeedWork
-data	.data._Q37shenmue2s246_GLOBAL_.N._Q27shenmue2s2.mapModelCommandTypes.clipCount
-data	.data._Q37shenmue2s246_GLOBAL_.N._Q27shenmue2s2.mapModelCommandTypes.clipRecords
-data	.data._Q27shenmue2s2.g_propRoot
-data	.data._Q27shenmue2s2.g_flagWindObject
-data	.data._Q27shenmue2s2.g_propLightingTraversalResult
-data	.data._Q27shenmue2s2.g_propPosition
-data	.data._Q27shenmue2s2.g_mapVertexCache
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.randomOscillation
-data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakLoadTask.pakFilename
-data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakLoadTask.pakEntryName
-data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakLoadTask.pakEntryType
-data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.pakLoadTask.pakEntryIndex
-data	.data._Q37shenmue2s237_GLOBAL_.N._Q27shenmue2s2.g_storyStep.stepRangeDebugDisplay
-data	.data._Q27shenmue2s2.npcRouteCrowdCounter
-data	.data._Q27shenmue2s2.npcRouteReservationCount
-data	.data._Q27shenmue2s2.npcRouteAdmissionCount
-data	.data._Q37shenmue2s249_GLOBAL_.N._Q27shenmue2s2.g_savedAreaJumpLocation.unusedCtrlFlag
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.savedSceneInfo
-data	.data._Q27shenmue2s2.g_searchCharacterOverride
-data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_searchPropIKSlots.propPairedPivot
-data	.data._Q27shenmue2s2.sleepActionPhase
-data	.data._Q27shenmue2s2.sleepActionTargetSelection
-data	.data._Q27shenmue2s2.sleepActionInputMode
-data	.data._Q27shenmue2s2.g_soundDefinitionSceneIndex
-data	.data._Q27shenmue2s2.g_loadScreenSpriteTexture
-data	.data._Q27shenmue2s2.iconPadControl
-data	.data._Q27shenmue2s2.previousIconPadControl
-data	.data._Q27shenmue2s2.g_clockDayChanged
-data	.data._Q27shenmue2s2.titleOptionDialogueMode
-data	.data._Q27shenmue2s2.titleOptionTriggerMode
-data	.data._Q27shenmue2s2.g_vfRoundResultCounters
-data	.data._Q27shenmue2s2.g_vfStrikeLabelSprites
-data	.data._Q27shenmue2s2.g_eventWindowLayout
-data	.data._Q27shenmue2s2.g_eventWindowState
-data	.data._Q27shenmue2s2.g_eventWindowSelection
-data	.data._Q27shenmue2s2.g_eventWindowCounters
-data	.data._Q27shenmue2s2.g_eventWindowStreamState
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiReverseVariant
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiSavedCameraState
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiTransitionFrames
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPulseBrightness
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiSavedHelpFlags
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPhase
-data	.data._Q27shenmue2s2.g_eventWindowResourceState
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroupCounts
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiFrameCount
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiAlpha
-data	.data._Q27shenmue2s2.g_eventWindowTextureCount
-data	.data._Q27shenmue2s2.g_eventWindowResourceHandles
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroundRoot
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviousAnalogX
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiRyoModel
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewCharacter
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroundModel
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewFrameDelay
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewYaw
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewPitch
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviousAnalogY
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewScale
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiPreviewPendingMotion
-data	.data._Q27shenmue2s2.g_weatherReferencePositions
-data	.data._Q27shenmue2s2.g_weatherOverrides
-data	.data._Q27shenmue2s2.g_weatherPendingOverrideFlags
-data	.data._Q27shenmue2s2.g_weatherSnowTimelineNodes
-data	.data._Q27shenmue2s2.g_weatherForecastTimelineNodeCount
-data	.data._Q27shenmue2s2.g_weatherSnowTimelineNodeCount
-data	.data._Q27shenmue2s2.g_weatherOverrideFlags
-data	.data._Q27shenmue2s2.g_weatherOverrideValues
-data	.data._Q37shenmue2s236_GLOBAL_.N._Q27shenmue2s2.windowTask.fontRuntimeData
-data	.data._Q47shenmue2dc3sdk*_GLOBAL_.N.*cpp??????.geometryLightWorkspace
-data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.currentNextInQueueNextTask
-data	.data._Q47shenmue2s24HLib*_GLOBAL_.N.*cpp??????.previousTaskNextInQueue
-data	.data._Q27shenmue2s2.g_doorIngressPosition
-data	.data._Q27shenmue2s2.g_doorIngressLeafSide
-data	.data._Q27shenmue2s2.g_doorIngressSide
-data	.data._Q27shenmue2s2.g_selectedNpcDoor
-data	.data._Q27shenmue2s2.g_exitOnSoftReset
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeBlockCount
-data	.data.mapNames.515
-data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomModes
-data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomBoundaryX
-data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomCapacity
-data	.data._Q37shenmue2s245_GLOBAL_.N._Q27shenmue2s2.g_magicRoomDatabase.roomModeSeed
-data	.data._Q27shenmue2s2.g_peripheralSnapshotStartTicks
-data	.data._Q27shenmue2s2.pakReadState
-data	.data._Q27shenmue2s2.posePreviewRecords
-data	.data._Q27shenmue2s2.g_eventWindowCellWidths
-data	.data._Q27shenmue2s2.g_eventWindowWidths
-data	.data._Q27shenmue2s2.g_eventWindowPending
-data	.data._Q27shenmue2s2.savedFilmTargetActive
-data	.data._Q27shenmue2s2.g_musicDuckVolume
-data	.data._Q27shenmue2s2.g_musicDuckDelay
-data	.data._Q27shenmue2s2.g_selectedMusicBank
-data	.data._Q27shenmue2s2.g_musicVolume
-data	.data._Q27shenmue2s2.g_musicVolumeStep
-data	.data._Q27shenmue2s2.g_musicFadeFrames
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.textureMotionFlag
-data	.data._Q27shenmue2s2.g_clockMinuteChanged
-data	.data._Q27shenmue2s2.legacySpriteSlotColour
-data	.data._Q27shenmue2s2.legacySpriteSlotScaleY
-data	.data._Q27shenmue2s2.legacySpriteSlotScaleX
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.motionMarkerCursor
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.dialoguePlayerFocus
-data	.data._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.g_fightModeFlags.streetFightProgress
-data	.data._Q27shenmue2s2.g_eventWindowMode
-data	.data._Q27shenmue2s2.weatherWind
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.waterSurfaceCell
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.waveLighting
-data	.data._Q27shenmue2s2.g_waveScrollU
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.waveVertices
-data	.data._Q27shenmue2s2.modelTextureOffset
-data	.data._Q27shenmue2s2.g_motionPoseMode
-data	.data._Q27shenmue2s2.supportMetricLabels
-data	.data._Q37shenmue2dc3sdk.g_mt7SpecularChannels
-rodata	.rodata._Q27shenmue2s2.saveVmuShortDescription
-rodata	.rodata._Q27shenmue2s2.saveVmuLongDescription
-rodata	.rodata._Q27shenmue2s2.saveVmuApplicationId
-rodata	.rodata._Q27shenmue2s2.saveVmuPalette
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.clothBonesMode20
-rodata	.rodata._Q27shenmue2s2.characterVisibilityMasks
-rodata	.rodata._Q27shenmue2s2.timePausedClockAreas
-rodata	.rodata._Q27shenmue2s2.TIME_HUD_PERIOD_ICONS
-rodata	.rodata._Q27shenmue2s2.timeWatchAlignments
-rodata	.rodata._Q27shenmue2s2.timeWatchScaleX
-rodata	.rodata.message.394
-rodata	.rodata._Q27shenmue2s2.scenarioTurnAnimations
-rodata	.rodata._Q27shenmue2s2.scenarioTurnYawOffsets
-rodata	.rodata._Q37shenmue2s222model_component_detail.mhndHandShapes
-rodata	.rodata._Q27shenmue2s2.supportMetricWords
-rodata	.rodata._Q27shenmue2s2.handGripProbes
-rodata	.rodata.fills.109
-rodata	.rodata._Q27shenmue2s2.inventoryItemCounts
-rodata	.rodata._Q27shenmue2s2.itemTypeByThousands
-rodata	.rodata._Q27shenmue2s2.guiRegisteredItems
-rodata	.rodata._Q27shenmue2s2.initialItems
-rodata	.rodata._Q27shenmue2s2.ITEM_EFFECT_MISSING_NAME
-rodata	.rodata._Q27shenmue2s2.LCDM_IMAGE_NAMES
-rodata	.rodata._Q27shenmue2s2.LCDM_MOVE_NAMES
-rodata	.rodata._Q27shenmue2s2.LCDM_MOVE_ORDER
-rodata	.rodata._Q27shenmue2s2.LCDM_GLYPH_START_X
-rodata	.rodata._Q27shenmue2s2.LCDM_GLYPH_ROW_Y
-rodata	.rodata.offsets.221
-rodata	.rodata.yenZero.205
-rodata	.rodata.hongKongZero.206
-rodata	.rodata._Q27shenmue2s2.moneyIconIncrements
-rodata	.rodata._Q27shenmue2s2.nativeNaviMapConfigs
-rodata	.rodata.capacities.180
-rodata	.rodata._Q27shenmue2s2.mapObjectVisibilityTests
-rodata	.rodata.indices.240
-rodata	.rodata.indices.244
-rodata	.rodata._Q27shenmue2s2.facialModelCacheEmptyName
-rodata	.rodata._Q27shenmue2s2.facialModelCachePersistentName
-rodata	.rodata._Q27shenmue2s2.kQuickIconButtonTypes
-rodata	.rodata._Q27shenmue2s2.quickIconDirectionalStatuses
-rodata	.rodata.discUvStarts.177
-rodata	.rodata._Q27shenmue2s2.kDialogueModeSettings
-rodata	.rodata._Q27shenmue2s2.AUTHOR_REPLACEMENT_WARNING
-rodata	.rodata._Q27shenmue2s2.searchModelRadii
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.extendedReactionCallbacks
-rodata	.rodata._Q27shenmue2s2.SUBTITLE_STACK_HEIGHT
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.footstepMaterialKeys
-rodata	.rodata._Q27shenmue2s2.kDefaultTexturePalette
-rodata	.rodata._Q27shenmue2s2.tailLampColour
-rodata	.rodata._Q27shenmue2s2.calendarMonthDays
-rodata	.rodata._Q27shenmue2s2.soundEnvironmentKeys
-rodata	.rodata.strikes.489
-rodata	.rodata._Q27shenmue2s2.easyOptionBoxSizes
-rodata	.rodata._Q27shenmue2s2.extraTelopDefinitions
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiInputIcons
-rodata	.rodata._Q27shenmue2s2.windowGlyphShadowKernel
-rodata	.rodata._ctype_
-rodata	.rodata._Q27shenmue2s2.adviceMessages
-rodata	.rodata._Q27shenmue2s2.airCloudVertexLevels
-rodata	.rodata._Q27shenmue2s2.airDomeVertexLevels
-rodata	.rodata._Q27shenmue2s2.airCloudColourLevels
-rodata	.rodata._Q27shenmue2s2.airDomeColourLevels
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.blurBranchNodes
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.blurModelNodeIds
-rodata	.rodata._Q27shenmue2s2.kGameSaveSlotFlags
-rodata	.rodata._Q27shenmue2s1.kSpaceHarrierDefaultRanking
-rodata	.rodata._Q27shenmue2s2.kAfterBurnerModuleDefaultRankings
-rodata	.rodata.weights.255
-rodata	.rodata.collisionClasses.365
-rodata	.rodata.groups.358
-rodata	.rodata.angleGroups.369
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mapCellOffsets
-rodata	.rodata._Q27shenmue2s2.cameraContextSettings
-rodata	.rodata._Q27shenmue2s2.characterCollisionTokens
-rodata	.rodata._Q27shenmue2s2.generatedBoxNormals
-rodata	.rodata._Q27shenmue2s2.generatedBoxPolygons
-rodata	.rodata._Q27shenmue2s2.generatedBoxVertices
-rodata	.rodata._Q27shenmue2s2.kCommonIconRectangleOffsets
-rodata	.rodata._Q27shenmue2s2.kCommonIconRectangles
-rodata	.rodata.qa.488
-rodata	.rodata.qb.489
-rodata	.rodata.qc.490
-rodata	.rodata.qd.491
-rodata	.rodata.qe.492
-rodata	.rodata._Q27shenmue2s2.ElevatorDrawOffsets
-rodata	.rodata._Q27shenmue2s2.easyOptionLabels
-rodata	.rodata._Q27shenmue2s2.easyOptionDialogueDescriptionIndices
-rodata	.rodata._Q27shenmue2s2.easyOptionCaptions
-rodata	.rodata._Q27shenmue2s2.easyOptionDialogueLabels
-rodata	.rodata.tokens.108
-rodata	.rodata._Q27shenmue2s2.sleepScheduleEntries
-rodata	.rodata.expressions.459
-rodata	.rodata._Q27shenmue2s2.mhndIdlePoseScript
-rodata	.rodata._Q27shenmue2s2.handcuffChainGravity
-rodata	.rodata._Q27shenmue2s2.handCommandJointIds
-rodata	.rodata._Q27shenmue2s2.handDefaultJointAngles
-rodata	.rodata._Q27shenmue2s2.handEndJointIds
-rodata	.rodata._Q27shenmue2s2.handGripJointGroups
-rodata	.rodata._Q27shenmue2s1.kHangOnDefaultRankingImage
-rodata	.rodata._Q27shenmue2s2.kSpaceHarrierModuleDefaultRankings
-rodata	.rodata._Q27shenmue2s2.helpLocationLabels
-rodata	.rodata._Q27shenmue2s2.modelImageDefinitionTokens
-rodata	.rodata._Q27shenmue2s2.modelImageAnimationTokens
-rodata	.rodata._Q27shenmue2s2.modelRigNames
-rodata	.rodata._Q27shenmue2s2.itemBanks
-rodata	.rodata._Q27shenmue2s2.inventoryStockBanks
-rodata	.rodata._Q27shenmue2s2.itemSelectorActions
-rodata	.rodata._Q27shenmue2s2.itemWindowEdgeOffsets
-rodata	.rodata.labels.281
-rodata	.rodata._Q27shenmue2s2.collectionPageDimensions
-rodata	.rodata._Q27shenmue2s2.collectionItemBanks
-rodata	.rodata._Q27shenmue2s2.collectionOpenPositions
-rodata	.rodata._Q27shenmue2s2.collectionHelpTopics
-rodata	.rodata._Q27shenmue2s2.collectionStocks
-rodata	.rodata._Q27shenmue2s2.FIGHT_GAUGE_ORB_POSITIONS
-rodata	.rodata.unknown.114
-rodata	.rodata._Q27shenmue2s2.wfScrollDefinitions
-rodata	.rodata._Q27shenmue2s2.wfSpecialScrollDefinitions
-rodata	.rodata._Q27shenmue2s2.characterShadowBlack
-rodata	.rodata._Q27shenmue2s2.characterNodeTokens
-rodata	.rodata._Q27shenmue2s2.magicRoomDefaultLightWords
-rodata	.rodata._Q27shenmue2s2.characterHandlerIndices
-rodata	.rodata._Q27shenmue2s2.kEmptyMapEventCallbacks
-rodata	.rodata._Q27shenmue2s2.characterEntryTokens
-rodata	.rodata._Q27shenmue2s2.characterComponentTokens
-rodata	.rodata._Q27shenmue2s2.characterTableTokens
-rodata	.rodata.controls.283
-rodata	.rodata.path.276
-rodata	.rodata.boxes.287
-rodata	.rodata.names.138
-rodata	.rodata.palette.210
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTextDictionary
-rodata	.rodata._Q27shenmue2s2.kCharacterTransparencyNodeCallbacks
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.windCountCallbacks
-rodata	.rodata._Q27shenmue2s2.systemModuleDefinitions
-rodata	.rodata.labels.446
-rodata	.rodata.currencyIcons.436
-rodata	.rodata._Q27shenmue2s2.MONEY_ANIMATION_MODES
-rodata	.rodata._Q27shenmue2s2.defaultMotionIds
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.markerWidths
-rodata	.rodata._Q27shenmue2s2.motionCommandWidths
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.motionControllerIndices
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.entityToRig
-rodata	.rodata._Q27shenmue2s2.magicRoomFurnitureCategories
-rodata	.rodata._Q27shenmue2s2.nativeNaviMapCorners
-rodata	.rodata._Q27shenmue2s2.nativeNaviFloorDefinitions
-rodata	.rodata._Q27shenmue2s2.nativeNaviRetainedMapPairs
-rodata	.rodata._Q27shenmue2s2.nativeNaviStampPatterns
-rodata	.rodata._Q27shenmue2s2.shadowVolumeCapCallbacks
-rodata	.rodata._Q27shenmue2s2.kHelpDirectionPhases
-rodata	.rodata._Q27shenmue2s2.kHelpDirectionRingOrder
-rodata	.rodata.profilesA.196
-rodata	.rodata.profilesB.197
-rodata	.rodata.profilesC.198
-rodata	.rodata._Q27shenmue2s2.npcCameraRemappedMotions
-rodata	.rodata._Q27shenmue2s2.npcOpcodeSizeDwords
-rodata	.rodata._Q27shenmue2s2.npcMotionRigScales
-rodata	.rodata._Q27shenmue2s2.npcRunningMotions
-rodata	.rodata.ascendingMotions.423
-rodata	.rodata.transitions.375
-rodata	.rodata.transitions.369
-rodata	.rodata._Q27shenmue2s2.npcNamedSpecialMotions
-rodata	.rodata._Q27shenmue2s2.npcSpecialProfileMotions
-rodata	.rodata._Q27shenmue2s2.npcLeaningMotions
-rodata	.rodata._Q27shenmue2s2.npcSplineBasis
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mapCellDirections
-rodata	.rodata._Q27shenmue2s2.osageNodeKinds
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.referenceAngles
-rodata	.rodata._Q27shenmue2s2.kOutRunModuleDefaultRankings
-rodata	.rodata._Q27shenmue2s2.CONVERSATION_CAMERA_REVERB_ATTENUATION
-rodata	.rodata._Q37shenmue2s213player_detail.plymRayForward
-rodata	.rodata._Q37shenmue2s213player_detail.plymRayRightEnd
-rodata	.rodata._Q37shenmue2s213player_detail.plymRayLeftEnd
-rodata	.rodata._Q37shenmue2s213player_detail.plymRayRightStart
-rodata	.rodata._Q37shenmue2s213player_detail.plymRayLeftStart
-rodata	.rodata.rightProbe.148
-rodata	.rodata.leftProbe.147
-rodata	.rodata.motions.251
-rodata	.rodata.yaws.252
-rodata	.rodata.motions.292
-rodata	.rodata._Q27shenmue2s2.quickIconResultSounds
-rodata	.rodata._Q27shenmue2s2.saveScreenWarnings
-rodata	.rodata.discLabelX.178
-rodata	.rodata._Q27shenmue2s2.kScenarioLineStartForbidden
-rodata	.rodata._Q27shenmue2s2.authCommandHandlers
-rodata	.rodata._Q27shenmue2s2.kAuthorAttachmentBones
-rodata	.rodata._Q27shenmue2s2.kAuthorDynamicHandlers
-rodata	.rodata._Q27shenmue2s2.kAuthorFilmColours
-rodata	.rodata.textures.465
-rodata	.rodata._Q27shenmue2s2.searchSignModelsWN00
-rodata	.rodata._Q27shenmue2s2.searchSignModelsWE00
-rodata	.rodata._Q27shenmue2s2.searchSignModelsWB00
-rodata	.rodata._Q27shenmue2s2.searchSignModelsWT00
-rodata	.rodata._Q27shenmue2s2.searchSignModelsAK00
-rodata	.rodata._Q27shenmue2s2.searchSignModelsWK00
-rodata	.rodata._Q27shenmue2s2.searchSignModelsAR03
-rodata	.rodata._Q27shenmue2s2.searchSignModelsWR00
-rodata	.rodata._Q27shenmue2s2.searchSignModelsWS00
-rodata	.rodata._Q27shenmue2s2.searchSignModelsAR02
-rodata	.rodata._Q27shenmue2s2.searchAnchorOffsets
-rodata	.rodata._Q27shenmue2s2.searchCones
-rodata	.rodata._Q27shenmue2s2.searchCommands
-rodata	.rodata._Q27shenmue2s2.searchPropIKLookup
-rodata	.rodata.labels.642
-rodata	.rodata.bits.647
-rodata	.rodata._Q27shenmue2s2.kInitialAicaBankAllocations
-rodata	.rodata._Q27shenmue2s2.kDefaultSoundBankFadeIn
-rodata	.rodata._Q27shenmue2s2.kDefaultSoundBankFadeOut
-rodata	.rodata._Q27shenmue2s2.kEmptyAicaBank
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.footstepMaterialRows
-rodata	.rodata._Q27shenmue2s2.ctrlSpeakLabels
-rodata	.rodata._Q27shenmue2s2.ctrlSpeakLabelDepths
-rodata	.rodata._Q27shenmue2s2.ctrlSpeakLabelBaseCharacters
-rodata	.rodata._Q27shenmue2s2.selectorRadialY
-rodata	.rodata._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.SUBTITLE_STACK_Y.loadTitleEntries
-rodata	.rodata._Q27shenmue2s2.kLoadingSpritePositions
-rodata	.rodata._Q37shenmue2s242_GLOBAL_.N._Q27shenmue2s2.SUBTITLE_STACK_Y.floorTitles
-rodata	.rodata._Q27shenmue2s2.kLoadingSpriteRectangles
-rodata	.rodata._Q27shenmue2s2.itemWindowShapes
-rodata	.rodata.directions.585
-rodata	.rodata._Q27shenmue2s2.selectorDirectionToSlot
-rodata	.rodata.shortcuts.785
-rodata	.rodata._Q27shenmue2s2.iconInputSlotClosers
-rodata	.rodata._Q27shenmue2s2.itemQuantityDigitIcons
-rodata	.rodata._Q27shenmue2s2.tempTextureDefinitions
-rodata	.rodata._Q27shenmue2s2.kDefaultEffectPalette
-rodata	.rodata._Q27shenmue2s2.kGeneratedSurfaceLayouts
-rodata	.rodata._Q27shenmue2s2.kGeneratedSurfacePixelModes
-rodata	.rodata._Q27shenmue2s2.calendarMonthStartDays
-rodata	.rodata._Q27shenmue2s2.titleSequenceDurations
-rodata	.rodata._Q27shenmue2s2.titleSequenceControlCallbacks
-rodata	.rodata._Q27shenmue2s2.titleDisplayCallbacks
-rodata	.rodata._Q27shenmue2s2.titleTextureDimensions
-rodata	.rodata._Q27shenmue2s2.titleSecondaryCallbacks
-rodata	.rodata._Q27shenmue2s2.titleFileSelectRectangles
-rodata	.rodata._Q27shenmue2s2.titleMenuOrbRectangles
-rodata	.rodata._Q27shenmue2s2.titleMenuHeadingRectangles
-rodata	.rodata._Q27shenmue2s2.titleMenuLabelRectangles
-rodata	.rodata._Q27shenmue2s2.titleMenuDispatch
-rodata	.rodata._Q27shenmue2s2.titleMenuRequests
-rodata	.rodata._Q27shenmue2s2.titleOptionLabelRectangles
-rodata	.rodata._Q27shenmue2s2.titleOptionArrowPositions
-rodata	.rodata._Q27shenmue2s2.titleOptionChoiceStyles
-rodata	.rodata._Q27shenmue2s2.titleWarningLogoY
-rodata	.rodata._Q27shenmue2s2.titleCommonTempRectangles
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightMoveCategoryMasks
-rodata	.rodata._Q27shenmue2s2.hitProfiles
-rodata	.rodata._Q37shenmue2s298_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefix.togyuBodyShapes
-rodata	.rodata.slots.123
-rodata	.rodata._Q37shenmue2s298_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefix.pushShapes
-rodata	.rodata._Q37shenmue2s298_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefix.togyuPushShapes
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.reactionCallbacks
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.vmCameraAngles
-rodata	.rodata.chestBasis.458
-rodata	.rodata.footBasis.459
-rodata	.rodata.indices.336
-rodata	.rodata.animations.337
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionVoices
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionPrograms
-rodata	.rodata.passes.224
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightSmokeColours
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightSmokeProfiles
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightSmokePaletteIndices
-rodata	.rodata._Q37shenmue2s254_GLOBAL_.N._Q27shenmue2s2.g_fightCombatCounterSnapshot.fightGaugePoints
-rodata	.rodata._Q37shenmue2s254_GLOBAL_.N._Q27shenmue2s2.g_fightCombatCounterSnapshot.fightGaugeOpponentColours
-rodata	.rodata._Q27shenmue2s2.stageObjectDefaults
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.battleQteIconMasks
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.battleQteCommandMasks
-rodata	.rodata._Q27shenmue2s2.fightMotionSelectors
-rodata	.rodata.windows.478
-rodata	.rodata.turns.538
-rodata	.rodata.hitReactionAnimations.271
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightMarkerHandlers
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightFrameCallbacks
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.aiCameraSectors
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightEventVoiceBank12
-rodata	.rodata._Q27shenmue2s2.dialogueBanks
-rodata	.rodata._Q27shenmue2s2.battleQteSpriteDimensions
-rodata	.rodata.starts.276
-rodata	.rodata._Q27shenmue2s2.defaultFacialClip
-rodata	.rodata._Q27shenmue2s2.WARNING_MESSAGES
-rodata	.rodata._Q27shenmue2s2.kEventWindowInitialWidths
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptionPhrases
-rodata	.rodata._Q27shenmue2s2.kEventWindowInitialCounts
-rodata	.rodata.counts.277
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDefinitionCounts
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptions
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDefinitions
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiGroups
-rodata	.rodata._Q27shenmue2s2.planetRotationDays
-rodata	.rodata._Q27shenmue2s2.weatherAirTextureScales
-rodata	.rodata._Q27shenmue2s2.weatherAirTextureIds
-rodata	.rodata._Q27shenmue2s2.weatherRainPressureHigh
-rodata	.rodata._Q27shenmue2s2.weatherRainPressureLow
-rodata	.rodata._Q27shenmue2s2.windDirectionWeights
-rodata	.rodata._Q27shenmue2s2.windowHalfwidthKana
-rodata	.rodata._Q27shenmue2s2.windowHalfwidthSymbols
-rodata	.rodata._Q27shenmue2s2.kFireFftDefaultPalette
-rodata	.rodata._Q37shenmue2dc3sdk.kDefaultParticleChannel
-rodata	.rodata._Q37shenmue2dc3sdk.kDefaultCompactParticle
-rodata	.rodata._Q37shenmue2dc3sdk.kDefaultParticle
-rodata	.rodata._Q37shenmue2dc3sdk.kFftPhaseModes
-rodata	.rodata._Q37shenmue2dc3sdk.kFftInverse16Scale
-rodata	.rodata._Q37shenmue2dc3sdk.kFftInverse32Scale
-rodata	.rodata.phaseTargets.632
-rodata	.rodata._Q27shenmue2s2.TIME_HUD_POSITIONS
-rodata	.rodata._Q27shenmue2s2.timeWatchDimensions
-rodata	.rodata._Q27shenmue2s2.timeWatchDepths
-rodata	.rodata._Q27shenmue2s2.TIME_HUD_SCALES
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.dropEmitterSettings
-rodata	.rodata._Q27shenmue2s2.easyOptionDescriptions
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagSectors
-rodata	.rodata._Q27shenmue2s2.helpStrings
-rodata	.rodata._Q27shenmue2s2.FIGHT_GAUGE_BASE_POSITIONS
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.authoredUnits
-rodata	.rodata._Q27shenmue2s2.conditionalMemoLines
-rodata	.rodata._Q27shenmue2s2.MONEY_TEXT_RENDER_FLAGS
-rodata	.rodata._Q27shenmue2s2.MONEY_TEXT_OPTION_FLAGS
-rodata	.rodata._Q27shenmue2s2.MONEY_DIRECTION_X
-rodata	.rodata._Q27shenmue2s2.MONEY_DIRECTION_Y
-rodata	.rodata._Q27shenmue2s2.nativeNaviFolder2
-rodata	.rodata._Q27shenmue2s2.shadowStripHeaderInitial
-rodata	.rodata.positions.672
-rodata	.rodata._Q27shenmue2s2.kHelpDirectionOnFrames
-rodata	.rodata._Q27shenmue2s2.kHelpDirectionMissingOrder
-rodata	.rodata._Q27shenmue2s2.helpHintIcons
-rodata	.rodata._Q27shenmue2s2.mapModelCommandTypes
-rodata	.rodata._Q27shenmue2s2.eventExecutionRegions
-rodata	.rodata._Q27shenmue2s2.nativeNaviFloorImages5
-rodata	.rodata._Q27shenmue2s2.kQuickIconFaceIcons
-rodata	.rodata._Q27shenmue2s2.propAxisBytes
-rodata	.rodata.frames.625
-rodata	.rodata._Q27shenmue2s2.ctrlSpeakLabelOffsetY
-rodata	.rodata._Q27shenmue2s2.ctrlSpeakLabelOffsetX
-rodata	.rodata._Q27shenmue2s2.timeFastClockAreas
-rodata	.rodata._Q27shenmue2s2.WARNING_DIGITS
-rodata	.rodata._Q27shenmue2s2.extraTelopRowPositions
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiInputColours
-rodata	.rodata._Q27shenmue2s2.kDefaultTextureImage
-rodata	.rodata.categories.118
-rodata	.rodata._Q27shenmue2s1.kEmptyMotionMarkerData
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightInputMap
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightSecondaryInputMap
-rodata	.rodata._Q27shenmue2s2.kRepeatMasks
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.instructionCommands10
-rodata	.rodata.alternatives.122
-rodata	.rodata._Q37shenmue2dc3sdk.kMT7PALHeightScales
 bss	.data._Q27shenmue12matrix_stack.g_savedWorkMatrix
 bss	.data._Q27shenmue12matrix_stack.g_worldToScreenMatrix
 bss	.data._Q27shenmue2s1.kEmptyMotionMarkerData
@@ -2537,12 +3430,6 @@ bss	.data.shenmue_dc_particle_render_matrix
 bss	.data.shenmue_dc_particle_xy_matrix
 bss	.data.shenmue_dc_particle_xyz_matrix
 bss	.data.shenmue_s2_texanim_pose_word
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.aiBehaviours
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.guardChoices
-data	.data.guardCommands
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelCharacterDirectoryFormat
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelSceneDirectoryFormat
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.modelHandDirectoryFormat
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagCameraFrame
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagCameraPosition
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.previousCameraPosition
@@ -2550,15 +3437,3 @@ bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.currentCameraPosition
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.orbitCameraPosition
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.orbitCameraTarget
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.flagPlayerAlpha
-data	.data._Q27shenmue2s2.characterHumanDrawBudget
-data	.data._Q27shenmue2s2.npcUpdatedLastTick
-data	.data._Q27shenmue2s2.npcFillType
-data	.data._Q27shenmue2s2.mapAllowsAuthorSpawn
-data	.data._Q27shenmue2s2.characterLightAuthorOverride
-data	.data._Q27shenmue2s2.characterObjectDrawLimit
-data	.data._Q27shenmue2s2.characterPluralControlOffState
-data	.data._Q27shenmue2s2.characterLightMode
-data	.data._Q27shenmue2s2.characterGlobalLighting
-data	.data._Q27shenmue2s2.characterAmbientLighting
-data	.data._Q27shenmue2s2.characterLightRoot
-data	.data._Q27shenmue2s2.g_characterShadowStrength

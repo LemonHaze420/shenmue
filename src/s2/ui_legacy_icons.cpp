@@ -11003,17 +11003,7 @@ std::int32_t GetMainIconInputAdmitted() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_GiveItemOf(std::uint32_t item) {
-    return shenmue::s2::GiveItemOf(item);
-}
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_RemoveInventoryItem(std::uint32_t item, std::uint32_t amount) {
-    return shenmue::s2::RemoveInventoryItem(item, static_cast<std::uint8_t>(amount));
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_UpdateItemStateFlags(std::uint32_t item, std::uint32_t mask, std::int32_t enabled) {
-    return shenmue::s2::UpdateItemStateFlags(item, static_cast<std::uint8_t>(mask), enabled);
-}
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

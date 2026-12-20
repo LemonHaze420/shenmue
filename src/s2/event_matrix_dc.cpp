@@ -122,9 +122,6 @@ void Matrix4x4_ApplyAngleRotationToVector(const Vector3 &axis, std::uint16_t ang
 
 extern "C" {
 
-void __attribute__((renesas)) shenmue_s2_event_Matrix4x4_ScaleXYZ(float x, float y, float z) {
-    shenmue::Matrix4x4::Scale(x, y, z);
-}
 }
 
 #endif

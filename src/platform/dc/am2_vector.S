@@ -4,10 +4,10 @@
     .text
     .little
 
-    .section .text.am2Vector3DistanceSquared,"ax",@progbits
+    .section .text.GetSquaredEuclideanDistance__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfT1,"ax",@progbits
     .align 1
-    .global _am2Vector3DistanceSquared
-_am2Vector3DistanceSquared:
+    .global _GetSquaredEuclideanDistance__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfT1
+_GetSquaredEuclideanDistance__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfT1:
     fmov	@r4+,fr4
     fmov	@r5+,fr8
     fmov	@r4+,fr5

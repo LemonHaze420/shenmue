@@ -536,11 +536,6 @@ std::uint32_t EV_setHoldStatesFlags(std::int32_t mode) {
 } // namespace s2
 } // namespace shenmue
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_plymAdvanceTime(std::uint8_t hours, std::uint8_t minutes) {
-    shenmue::s2::plymAdvanceTime(hours, minutes);
-}
-#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 

@@ -25,8 +25,6 @@
 #include "s2/weather.hpp"
 #include "platform/dc/matrix.hpp"
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-#endif
 #include <cfloat>
 #include <cstring>
 #include "s2/field_collision_dc.hpp"
@@ -945,24 +943,10 @@ bool FindMapEventEntryTransform(shen_name areaId, std::int32_t entryId, Vector3 
 } // namespace s2
 } // namespace shenmue
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" float __attribute__((renesas)) shenmue_s2_event_shenFindIntersectionWithScene(const shenmue::Vector3 *position) {
-    return shenmue::s2::FindFieldIntersectionHeight(position);
-}
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_qronSetFloorDescriptor(const shenmue::s2::QronFloorDescriptor *descriptor) {
-    return shenmue::s2::qronSetFloorDescriptor(descriptor);
-}
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_qronSetFloor(std::int32_t floor) {
     return shenmue::s2::qronSetFloor(floor);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_qronRepositionPlayerForFloor(std::int32_t floor) {
-    return shenmue::s2::qronRepositionPlayerForFloor(floor);
-}
-extern "C" float __attribute__((renesas)) shenmue_s2_event_GetQronTemporaryFloorHeight() {
-    return shenmue::s2::GetQronTemporaryFloorHeight();
 }
 #endif
 

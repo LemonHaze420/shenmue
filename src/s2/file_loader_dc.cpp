@@ -984,11 +984,6 @@ void ClearFileLoaderUnusedFlag() {
 } // namespace s2
 } // namespace shenmue
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" __attribute__((renesas)) shenmue::s2::AreaTableEntry *shenmue_s2_event_FindScenarioCharacterType(std::uint32_t area) {
-    return shenmue::s2::GetAreaTableEntry(shenmue::shen_name(area));
-}
-#endif
 #undef SHENMUE_LOADER_NULL
 #undef SHENMUE_LOADER_ALIGN
 #undef SHENMUE_LOADER_INIT

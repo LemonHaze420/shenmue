@@ -1,9 +1,9 @@
 before lib/sysrof_nlobj.a/nlobjcem.obj
 .text.ParticleChannelCallbackNullsub__Q37shenmue2dc3sdkv
-before lib/libcri_adxs.a/adx_fini.obj.elf
+.text.shenmue_dc_draw_particle_channels
+before lib/sysrof_cri_adxn593.a/adx_fini.obj
 .text.shenmue_dc_mt7_select_float_lights
 .text.shenmue_dc_mt7_select_packed_lights
-.text.am2Vector3DistanceSquared
 before src/common/math.cpp
 .text.collPointEqual3__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfT1
 .text.collPointOnSegment__Q27shenmue2s2PCQ27shenmuet8Vector3T1ZfPCQ37shenmue2s216CollisionSegment

@@ -511,41 +511,6 @@ std::uint32_t SetScenarioCharacterFlag40(shen_name name, std::int32_t enabled) {
 
 extern "C" {
 
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetCurrentControlInput(std::int32_t selector) {
-    return shenmue::s2::GetCurrentControlInput(selector);
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_EV_SetCharaControllerFlags(std::uint32_t name, std::uint32_t selector, std::int32_t operation) {
-    return shenmue::s2::EV_SetCharaControllerFlags(shenmue::shen_name(name), selector, operation);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetCharacterMapEventRegionEnabled(std::uint32_t name, std::uint32_t region, std::uint32_t enabled) {
-    shenmue::s2::SetCharacterMapEventRegionEnabled(shenmue::shen_name(name), region, enabled);
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_IsCharacterMapEventRegionEnabled(std::uint32_t name, std::uint32_t region) {
-    return shenmue::s2::IsCharacterMapEventRegionEnabled(shenmue::shen_name(name), region);
-}
-
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetCharacterMapEventRegion(std::uint32_t name) {
-    return shenmue::s2::GetCharacterMapEventRegion(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetMapEventCallbacks(const shenmue::s2::MapEventCallbackEntry *callbacks) {
-    shenmue::s2::SetMapEventCallbacks(callbacks);
-}
-
-float __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterRadius(std::uint32_t name, float radius) {
-    return shenmue::s2::SetScenarioCharacterRadius(shenmue::shen_name(name), radius);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_GetNpcBatchCountOverride() {
-    return shenmue::s2::GetNpcBatchCountOverride();
-}
-
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_EV_SetMapLightingPlacementEnabled(std::int32_t index, std::int32_t enabled) {
-    return shenmue::s2::EV_SetMapLightingPlacementEnabled(index, enabled);
-}
 }
 
 #endif

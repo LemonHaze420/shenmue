@@ -23,25 +23,6 @@ void ResetImageModule(Character *character);
 
 extern "C" {
 
-void __attribute__((renesas)) shenmue_s2_event_EV_SetupImageModule(std::uint32_t name, const char *imageName) {
-    shenmue::s2::EV_SetupImageModule(shenmue::shen_name(name), imageName);
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_IsFacialReplacementSelected(const shenmue::s2::Character *character) {
-    return shenmue::s2::IsFacialReplacementSelected(character);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SelectCharacterFacialNode(shenmue::s2::Character *character, std::int32_t replacement) {
-    shenmue::s2::SelectCharacterFacialNode(character, replacement);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterType(std::uint32_t name, std::int32_t type) {
-    shenmue::s2::SetScenarioCharacterType(shenmue::shen_name(name), type);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_CopyScenarioNodeMotionTimes(std::uint32_t name, float *begin, float *end, float *frame, float *speed) {
-    shenmue::s2::CopyScenarioNodeMotionTimes(shenmue::shen_name(name), begin, end, frame, speed);
-}
 }
 
 #endif

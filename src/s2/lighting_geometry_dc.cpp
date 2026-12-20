@@ -248,18 +248,6 @@ void SetupModelDataDefaultVS(MT7Node *root) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-void __attribute__((renesas)) shenmue_s2_event_AssignLightProgram(std::uint32_t mapSlot) {
-    shenmue::s2::AssignLightProgram(mapSlot);
-}
-void __attribute__((renesas)) shenmue_s2_event_PushGlobalLightingProgram() {
-    shenmue::s2::PushGlobalLightingProgram();
-}
-void __attribute__((renesas)) shenmue_s2_event_ApplyCharacterGeometryLighting(shenmue::s2::Character *character, std::int32_t replaceDrawCallback) {
-    shenmue::s2::ApplyCharacterGeometryLighting(character, replaceDrawCallback);
-}
-void __attribute__((renesas)) shenmue_s2_event_SetDefaultVS() {
-    shenmue::s2::SetDefaultVS();
-}
 }
 #endif
 

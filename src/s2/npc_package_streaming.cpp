@@ -10358,73 +10358,14 @@ std::int32_t npcStartPlayEntityAtPos(shen_name name, shen_name pointName, const 
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetNpcNewLoadState() {
-    return shenmue::s2::GetNpcNewLoadState();
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ForceLoadNpc(std::uint32_t name) {
-    return shenmue::s2::EV_ForceLoadNpc(shenmue::shen_name(name));
-}
+#if defined(SHENMUE_TARGET_S2_DC_EU)
 extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_npcStreamOrLoadHuman(std::uint32_t name) {
     return shenmue::s2::EV_npcStreamOrLoadHuman(shenmue::shen_name(name));
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ReleaseNpcForRouteReload(std::uint32_t name) {
-    return shenmue::s2::ReleaseNpcForRouteReload(shenmue::shen_name(name));
 }
 extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ReleaseNpcForRouteReloadAndStoreCount(std::uint32_t name) {
     return shenmue::s2::ReleaseNpcForRouteReloadAndStoreCount(shenmue::shen_name(name));
 }
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_IsNpcRouteLoadedOrVisible(std::uint32_t name) {
-    return shenmue::s2::IsNpcRouteLoadedOrVisible(shenmue::shen_name(name));
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_NpcWait() {
-    return shenmue::s2::NpcWait();
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_CountNpcLiveStreams() {
-    return shenmue::s2::CountNpcLiveStreams();
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_npcGetFlagFor(std::uint32_t name) {
-    return shenmue::s2::npcGetCanInteract(shenmue::shen_name(name));
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_CheckWarmStartNpcRoute(std::uint32_t name) {
-    return shenmue::s2::EV_CheckWarmStartNpcRoute(shenmue::shen_name(name));
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_PrepareNpcRouteReload(std::uint32_t name) {
-    return shenmue::s2::PrepareNpcRouteReload(shenmue::shen_name(name));
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_IsNpcRouteReloadPrepared(std::uint32_t name) {
-    return shenmue::s2::IsNpcRouteReloadPrepared(shenmue::shen_name(name));
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_npcFree(std::uint32_t name) {
-    return shenmue::s2::EV_npcFree(shenmue::shen_name(name));
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_npcUpdateFlags(std::uint32_t name) {
-    return shenmue::s2::EV_npcUpdateFlags(shenmue::shen_name(name));
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_UnknownCharaFunc(std::uint32_t name) {
-    return shenmue::s2::EV_npcUnknownFunc(shenmue::shen_name(name));
-}
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_SetNpcRouteUpdatePaused(std::uint32_t name, std::int32_t enabled) {
-    return shenmue::s2::SetNpcRouteControlHold(shenmue::shen_name(name), enabled);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_IsNpcAnimationActive(std::uint32_t name) {
-    return shenmue::s2::GetNpcScriptRouteCompletion(shenmue::shen_name(name));
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_EV_NPC_NewLoadSw_0(std::uint32_t state) {
-    return shenmue::s2::EV_NPC_NewLoadSw(state);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_EV_ResetFreeTalkFlags() {
-    return shenmue::s2::EV_ResetFreeTalkFlags();
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_PrepareNpcAllFromArray() {
-    return shenmue::s2::PrepareNpcAllFromArray();
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_npcSetAreaName(
-    std::uint32_t name, const shenmue::Vector3 *center, std::int32_t enabled, float radius) {
-    return shenmue::s2::npcSetAreaName(shenmue::shen_name(name), center, radius, enabled);
-}
+#endif
 
 #undef SHENMUE_NPC_NULL
 #undef SHENMUE_NPC_NOEXCEPT

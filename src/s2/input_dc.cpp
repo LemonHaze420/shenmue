@@ -221,10 +221,5 @@ PeripheralInputSnapshot *GetControllerEventWork(std::uint8_t userIndex) {
 #undef SHENMUE_INPUT_PORT_DATA
 #undef SHENMUE_INPUT_DATA_BUFFER
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" shenmue::s2::PeripheralInputSnapshot *__attribute__((renesas)) shenmue_s2_event_GetControllerEventWork(std::uint32_t userIndex) {
-    return shenmue::s2::GetControllerEventWork(static_cast<std::uint8_t>(userIndex));
-}
-#endif
 
 #endif

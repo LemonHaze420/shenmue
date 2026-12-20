@@ -402,7 +402,7 @@ src/s1/task/effe_draw_packets_dc.cpp
 src/platform/dc/particle_fft.cpp
 src/platform/dc/particle_effects.cpp
 src/platform/dc/particle_renderer.cpp
-src/platform/dc/particle_packets.cpp
+src/platform/dc/particle_draw.S
 src/platform/dc/stack_spline.cpp
 src/platform/dc/start.S
 src/platform/dc/runtime.cpp

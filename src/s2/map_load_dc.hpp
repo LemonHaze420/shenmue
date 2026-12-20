@@ -51,6 +51,7 @@ void LoadPROP(const char *directory, const char *name);
 void LoadPROPs(std::int32_t act, shen_name area);
 void Mapinfo_MAP_Reader(std::int32_t act, shen_name area, void *mapInfo);
 void InitializeMapVertexCache();
+void MapVertexCacheNullsub();
 struct MapModelClipRecord;
 struct MapModelCommandCell;
 void SetMapModelClipRecords(MapModelClipRecord *value, std::int32_t index);

@@ -2234,45 +2234,6 @@ std::int32_t CloseAndResumeElevator(shen_name elevator) noexcept {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_GetAnimatedObjectState(std::uint32_t elevator, std::int32_t floor) {
-    return shenmue::s2::IsElevatorFloorValid(shenmue::shen_name(elevator), floor);
-}
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_GetCurrentElevatorFloor(std::uint32_t elevator) {
-    return shenmue::s2::GetCurrentElevatorFloor(shenmue::shen_name(elevator));
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetAnimatedObjectState(std::uint32_t elevator, std::int32_t floor) {
-    return shenmue::s2::SetCurrentElevatorFloor(shenmue::shen_name(elevator), floor);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetAnimatedObjectFlags(std::uint32_t elevator, std::int32_t index, std::int32_t enabled) {
-    return shenmue::s2::SetElevatorIndicatorFlag(shenmue::shen_name(elevator), index, enabled);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetElevatorDisplayMode(std::uint32_t elevator, std::int32_t selector, std::int32_t value) {
-    return shenmue::s2::SetElevatorDisplayMode(shenmue::shen_name(elevator), selector, value);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_GetElevatorTransform(std::uint32_t elevator, shenmue::Vector3 *position, std::uint32_t *yaw) {
-    return shenmue::s2::GetElevatorTransform(shenmue::shen_name(elevator), position, yaw);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetAnimatedObjectDestination(std::uint32_t elevator, std::int32_t floor, std::int32_t bank) {
-    return shenmue::s2::RequestElevatorFloor(shenmue::shen_name(elevator), floor, bank);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetAnimatedObjectMotionRange(
-    std::uint32_t actor, std::uint32_t elevator, std::int32_t sourceFloor, std::int32_t destinationFloor) {
-    return shenmue::s2::BeginElevatorTravel(shenmue::shen_name(actor), shenmue::shen_name(elevator), sourceFloor, destinationFloor);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_FinishAnimatedObjectTransition(std::uint32_t actor, std::uint32_t elevator) {
-    return shenmue::s2::ArriveAndOpenElevator(shenmue::shen_name(actor), shenmue::shen_name(elevator));
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_CancelAnimatedObjectTransition(std::uint32_t elevator) {
-    return shenmue::s2::CloseAndResumeElevator(shenmue::shen_name(elevator));
-}
 #else
 #endif

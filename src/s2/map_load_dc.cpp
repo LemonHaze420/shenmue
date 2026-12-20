@@ -1525,31 +1525,10 @@ void MapVertexCacheNullsub() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_SetMapModelSlotTransform(std::int32_t index, const shenmue::Vector3 *position, std::int32_t rotationY) {
-    return shenmue::s2::SetMapModelSlotTransform(index, position, rotationY);
-}
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_SetMapModelVertexShaderType(std::int32_t index, std::int32_t value) {
-    return shenmue::s2::SetMapModelVertexShaderType(index, value);
-}
-void __attribute__((renesas)) shenmue_s2_event_SetDefaultVSByIndex(std::int32_t index) {
-    shenmue::s2::SetDefaultVSByIndex(index);
-}
-void __attribute__((renesas)) shenmue_s2_event_SetMapModelDataDefaultVertexShader() {
-    shenmue::s2::SetMapModelDataDefaultVertexShader();
-}
 }
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-void __attribute__((renesas)) shenmue_s2_event_SetPropVector3(const shenmue::Vector3 *position) {
-    shenmue::s2::SetPropVector3(position);
-}
-void __attribute__((renesas)) shenmue_s2_event_SetDisplayFlagForProp(std::uint32_t name, std::uint32_t enabled) {
-    shenmue::s2::SetDisplayFlagForProp(shenmue::shen_name(name), enabled);
-}
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_HasPropCharacterZeroUpperSignature(std::uint32_t name) {
-    return shenmue::s2::HasPropCharacterZeroUpperSignature(shenmue::shen_name(name));
-}
 }
 #endif
 

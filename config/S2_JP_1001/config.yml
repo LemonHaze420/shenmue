@@ -26,4 +26,5 @@ objects: objects.txt
 constructors: ctors.txt
 function_order: function_order.txt
 data_order: data_order.txt
+data_order_before: {rodata: lib/sysrof_nlobj.a/nlobjcem.obj, data: lib/sysrof_nlobj.a/nlobjcem.obj}
 symbols: symbols.txt
