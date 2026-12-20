@@ -613,15 +613,15 @@ void Matrix4x4_BuildRotationMatrix(const Vector3 &from, const Vector3 &to) {
     dc::sdk::njOuterProduct(&from, &to, &axis);
     const float sine = dc::sdk::njUnitVector(&axis);
     const float cosine = dc::sdk::njInnerProduct(&from, &to);
-    if (sine == 0.0f) {
+    if (sine != 0.0f) {
+        Matrix4x4_BuildAndApplyRotationMatrix(axis, sine, cosine);
+    } else {
         if (!(cosine < 0.0f))
             return;
         axis.x = from.y;
         axis.y = from.z;
         axis.z = from.x;
         Matrix4x4_BuildAndApplyRotationMatrix(axis, 0.0f, -1.0f);
-    } else {
-        Matrix4x4_BuildAndApplyRotationMatrix(axis, sine, cosine);
     }
 }
 #endif

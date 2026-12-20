@@ -2044,19 +2044,14 @@ void AttachFireEffect(std::uint32_t index, shen_name name, std::int32_t bone, fl
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-FireInstance *SetFirePosition(std::uint32_t index, std::int32_t instance, const Vector3 *position) {
-    FireEffect *const effect = g_fireEffects[index];
-    FireInstance *const *instancesPointer = &effect->instances;
-    const std::uintptr_t offset = static_cast<std::uintptr_t>(instance) * sizeof(FireInstance);
-    FireInstance *const instances = *instancesPointer;
-    FireInstance *const target = reinterpret_cast<FireInstance *>(offset + reinterpret_cast<std::uintptr_t>(instances));
+void SetFirePosition(std::uint32_t index, std::int32_t instance, const Vector3 *position) {
+    FireInstance *const target = &g_fireEffects[index]->instances[instance];
     if (position) {
         target->localPosition = *position;
         target->enabled = 1;
     } else {
         target->enabled = 0;
     }
-    return instances;
 }
 #endif
 

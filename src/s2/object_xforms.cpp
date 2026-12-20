@@ -355,7 +355,12 @@ void RefreshFixoRelativePlacement(Character *character, const Matrix4x4 *transfo
 void AttachFixoPreservingPlacement(Character *target, Character *source, std::int32_t boneIndex) {
     ObjectXFormsParams *const attachment = static_cast<ObjectXFormsParams *>(charFindComp(target, CHARACTER_OBJECT_TRANSFORMS));
     const Matrix4x4 *transform;
-    if (!HasCharacterMotionWork(source) || !(transform = mtwkGetBoneTransform(source, boneIndex))) {
+    if (HasCharacterMotionWork(source) && (transform = mtwkGetBoneTransform(source, boneIndex))) {
+        attachment->mode = 1;
+        attachment->source.motion.boneIndex = boneIndex;
+        attachment->sourceCharacter = source;
+        CaptureFixoRelativePlacement(target, attachment, transform);
+    } else {
         attachment->mode = 3;
         attachment->sourceCharacter = source;
         matrix_stack::PushUnitMatrix();
@@ -364,11 +369,6 @@ void AttachFixoPreservingPlacement(Character *target, Character *source, std::in
         matrix_stack::GetMatrix(&fallback);
         PopCurrentMatrix(1);
         CaptureFixoRelativePlacement(target, attachment, &fallback);
-    } else {
-        attachment->mode = 1;
-        attachment->source.motion.boneIndex = boneIndex;
-        attachment->sourceCharacter = source;
-        CaptureFixoRelativePlacement(target, attachment, transform);
     }
 }
 
