@@ -38,7 +38,7 @@ namespace std {}
 
 // The cache-control tails must execute through P2, with no cached stack accesses while CCR changes.
 asm("\n"
-    "    .text\n"
+    "    .section .text.s2_dc_copy_event_words,\"ax\",@progbits\n"
     "    .align 2\n"
     "    .global s2_dc_copy_event_words\n"
     "    .type s2_dc_copy_event_words,@function\n"
@@ -80,6 +80,7 @@ asm("\n"
     "    fschg\n"
     "    .size s2_dc_copy_event_aligned,.-s2_dc_copy_event_aligned\n"
     "\n"
+    "    .section .text.s2_dc_flush_event_operand_cache,\"ax\",@progbits\n"
     "    .align 2\n"
     "    .global s2_dc_flush_event_operand_cache\n"
     "    .type s2_dc_flush_event_operand_cache,@function\n"

@@ -385,13 +385,24 @@ Vector3 g_weatherClipCameraPosition;
 
 WeatherWind *&weatherWind = g_weatherExecution.wind;
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::byte g_weatherConditions[0xf60] = {};
+#else
+static const std::uintptr_t weatherConditionsAddress = 0x8c010c00;
+#endif
 
 WeatherTable g_weatherTables[4] = {};
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static WeatherTable weatherDefaultTables[4] = {{SHEN_FIELD(rows) g_weatherConditions, SHEN_FIELD(count) 11},
     {SHEN_FIELD(rows) g_weatherConditions + 0x420, SHEN_FIELD(count) 10}, {SHEN_FIELD(rows) g_weatherConditions + 0x7e0, SHEN_FIELD(count) 10},
     {SHEN_FIELD(rows) g_weatherConditions + 0xba0, SHEN_FIELD(count) 10}};
+#else
+static WeatherTable weatherDefaultTables[4] = {{SHEN_FIELD(rows) reinterpret_cast<const std::byte *>(weatherConditionsAddress), SHEN_FIELD(count) 11},
+    {SHEN_FIELD(rows) reinterpret_cast<const std::byte *>(weatherConditionsAddress + 0x420), SHEN_FIELD(count) 10},
+    {SHEN_FIELD(rows) reinterpret_cast<const std::byte *>(weatherConditionsAddress + 0x7e0), SHEN_FIELD(count) 10},
+    {SHEN_FIELD(rows) reinterpret_cast<const std::byte *>(weatherConditionsAddress + 0xba0), SHEN_FIELD(count) 10}};
+#endif
 
 WeatherTableSample *g_sceneWeatherData = 0;
 
@@ -1603,7 +1614,7 @@ void ReadWeatherConditionData() {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     *reinterpret_cast<WeatherConditionData *>(g_weatherConditions) = *static_cast<WeatherConditionData *>(data);
 #else
-    std::memcpy(g_weatherConditions, data, sizeof(g_weatherConditions));
+    std::memcpy(reinterpret_cast<std::byte *>(weatherConditionsAddress), data, sizeof(g_weatherConditions));
 #endif
     HLib::FreeTaskData(data);
 }
