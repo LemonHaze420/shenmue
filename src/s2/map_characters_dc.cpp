@@ -40,6 +40,9 @@
 #include "s2/input_dc.hpp"
 #include "s2/system_modules_dc.hpp"
 #include "s2/ui_state_dc.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/face_controller_dc.hpp"
+#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/calendar_dc.hpp"
 #include "s2/debug_screen_dc.hpp"
@@ -75,6 +78,9 @@ HLib::Task *UNUSED_Task_Enqueue(std::uint8_t nextFunctionIndex);
 void EventBase_Wrapper(void *mapInfo);
 void EventBase_Wrapper(void *mapInfo);
 void InitializeMapCharacterNullsub();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void Queue_FLAG_CheckTask();
+#endif
 void *SceneMapinfoReader(std::int32_t actNumber, shen_name areaName);
 void MAPINFORead(void *mapInfo);
 HLib::Task *g_mapControlTask;
@@ -158,7 +164,14 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
     std::int32_t i;
     CharacterNode *node;
     ResetMapRenderState();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     InitializeMapModelNullsub();
+#else
+    g_facialFocusId = facialFocusNone;
+    g_facialFocusTarget.x = 0.0f;
+    g_facialFocusTarget.y = 0.0f;
+    g_facialFocusTarget.z = 0.0f;
+#endif
     ResetDirectoryCache(0);
     name[0] = g_currentMap;
     name[1] = 0;
@@ -190,7 +203,9 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
     Queue_PadControlTask(2);
     Queue_ButtonMediation(2);
     plymSetDefaultFlags();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     InitializeMapPlayerNullsub();
+#endif
     CVS_CtrlConversTask_Enqueue(1);
     PakLoadTaskEntry_Enqueue(3, 0);
     npc_Callback_Enqueue(8, g_actNumber, g_currentMap);
@@ -212,27 +227,37 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
         node->collision = 0;
     }
     for (i = 0; i < 32; ++i)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         reinterpret_cast<std::uint32_t *>(control->retainedAreaData)[i] = 0;
+#else
+        control->retainedAreaData[i] = 0;
+#endif
     std::memset(control->retainedCharacterState, 0xff, sizeof(control->retainedCharacterState));
     EnqueueESOP();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     InitializeMapCharacterNullsub();
+#endif
     control->padControl = AllocatePadControlEntry();
     BindPadControlEntry(static_cast<PadControlEntry *>(control->padControl));
     control->retainedTaskD = QueueWindowTask(2);
     SetupDefaultFogParams();
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     LoadShadowSprite();
-#else
-    npcInit();
 #endif
     ResetModelDrawState();
     resetHandcuffTask();
     telCodeInit();
     MAPINFORead(control->mapInfo);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SM_Init_Enqueue(0);
+#endif
     QueueSoundProgramControl();
     if (!SNDP_SoundProgramReader(FindNativeChunk("SNDP", static_cast<MapInfoChunk *>(control->mapInfo)), g_actNumber, g_currentMap))
         SNDD_Reader(FindNativeChunk("SNDD", static_cast<MapInfoChunk *>(control->mapInfo)), g_actNumber, g_entryPoint);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    LoadShadowSprite();
+    SM_Init_Enqueue(0);
+#endif
     KanjiFontLoad("DC_KANJI.FON");
     KanaFontLoad("DC_KANA.FON");
     control->mapEventTask = Queue_Callback_MapEventTaskEntry(3);
@@ -298,7 +323,11 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
         ST_LoadTitleFade();
     Queue_mot_Callback_MotFileManageTaskEntry(13);
     dc::sdk::SetMT7VertexColourType(1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Queue_FLAG_CheckTask(g_currentMap);
+#else
+    Queue_FLAG_CheckTask();
+#endif
     qron_task_Enqueue();
     elevator_task_Enqueue();
     InitMagicRoomPtrs();

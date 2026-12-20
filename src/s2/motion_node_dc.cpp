@@ -152,7 +152,67 @@ void ApplyTimedMotionAtFrame(const TimedMotion *motion, MT7Node *node, float fra
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US))
+std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, std::int32_t frame, float fraction, std::int32_t index) {
+    using motion_detail::F16ToF32;
+    const TimedNodeMotionRecord *record = reinterpret_cast<const TimedNodeMotionRecord *>(
+        reinterpret_cast<std::uintptr_t>(data) + sizeof(TimedNodeMotionHeader) + static_cast<std::uintptr_t>(index) * sizeof(TimedNodeMotionRecord));
+    if (index >= data->nodeCount)
+        return index;
+    ++index;
+    if (record->scaleOffset) {
+        const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->scaleOffset) + frame * 3;
+        node->scale.x = F16ToF32(samples[0]);
+        node->scale.y = F16ToF32(samples[1]);
+        node->scale.z = F16ToF32(samples[2]);
+    } else {
+        node->scale.x = F16ToF32(static_cast<std::int16_t>(record->scale[0]));
+        node->scale.y = F16ToF32(static_cast<std::int16_t>(record->scale[1]));
+        node->scale.z = F16ToF32(static_cast<std::int16_t>(record->scale[2]));
+    }
+    if (record->rotation[0].offset) {
+        const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->rotation[0].offset);
+        node->rotation.x = samples[frame];
+    } else {
+        node->rotation.x = record->rotation[0].value;
+    }
+    if (record->rotation[1].offset) {
+        const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->rotation[1].offset);
+        node->rotation.y = samples[frame];
+    } else {
+        node->rotation.y = record->rotation[1].value;
+    }
+    if (record->rotation[2].offset) {
+        const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->rotation[2].offset);
+        node->rotation.z = samples[frame];
+    } else {
+        node->rotation.z = record->rotation[2].value;
+    }
+    if (record->position[0].offset) {
+        const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->position[0].offset);
+        node->position.x = F16ToF32(samples[frame]);
+    } else {
+        node->position.x = F16ToF32(record->position[0].value);
+    }
+    if (record->position[1].offset) {
+        const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->position[1].offset);
+        node->position.y = F16ToF32(samples[frame]);
+    } else {
+        node->position.y = F16ToF32(record->position[1].value);
+    }
+    if (record->position[2].offset) {
+        const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->position[2].offset);
+        node->position.z = F16ToF32(samples[frame]);
+    } else {
+        node->position.z = F16ToF32(record->position[2].value);
+    }
+    if (node->child)
+        index = SampleTimedNode(data, node->child, frame, fraction, index);
+    if (node->sibling)
+        index = SampleTimedNode(data, node->sibling, frame, fraction, index);
+    return index;
+}
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, std::int32_t frame, float fraction, std::int32_t index) {
     using motion_detail::F16ToF32;
     const TimedNodeMotionRecord *record = reinterpret_cast<const TimedNodeMotionRecord *>(

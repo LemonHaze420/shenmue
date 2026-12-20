@@ -775,7 +775,7 @@ data	.data._Q27shenmue2s2.osageCollisionPointGroups	src/s2/osage.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsageParameters	src/s2/osage.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultCollisionMask	src/s2/osage.cpp
 data	.rodata._Q27shenmue2s2.osageNodeKinds	src/s2/osage.cpp
-data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.referenceAngles	src/s2/osage.cpp
+data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.referenceAngles	src/s2/osage.cpp
 data	.rodata.indices	src/s2/osage.cpp
 data	.rodata.counts	src/s2/osage.cpp
 data	.rodata._Q27shenmue2s2.kDefaultOsageSpringParameters	src/s2/osage.cpp

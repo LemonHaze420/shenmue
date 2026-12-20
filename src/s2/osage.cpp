@@ -20,6 +20,11 @@
 #include "platform/dc/am2_vector.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "platform/dc/sdk.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/character_dc.hpp"
+#include "s2/camera_dc.hpp"
+#include "s2/author_control_state_dc.hpp"
+#endif
 #else
 #include "s2/osage.hpp"
 #include "s2/character.hpp"
@@ -639,7 +644,11 @@ std::uint16_t defaultCollisionMask = 0xffff;
 
 static const std::int16_t collisionBones[28] = {5, 5, 5, 5, 3, 3, 3, 3, 15, 15, 8, 8, 16, 16, 9, 9, 19, 19, 12, 12, 22, 22, 22, 22, 28, 28, 23, 23};
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const ReferenceAngle referenceAngles[5] = {{5, {1, 0, 0}, {1, 0, -1}, {1, 0, 1}}, {3, {0, -1, 0}, {-1, -1, 0}, {1, -1, 0}},
+#else
+static ReferenceAngle referenceAngles[5] = {{5, {1, 0, 0}, {1, 0, -1}, {1, 0, 1}}, {3, {0, -1, 0}, {-1, -1, 0}, {1, -1, 0}},
+#endif
     {22, {0, 1, 0}, {1, 1, 0}, {-1, 1, 0}}, {19, {1, 0, 0}, {1, -1, 0}, {1, 1, 0}}, {12, {1, 0, 0}, {1, -1, 0}, {1, 1, 0}}};
 
 } // namespace
@@ -1627,7 +1636,21 @@ void UpdateCharacterOsage(MT7Node *model, Character *character) {
     OsageWork *const work = static_cast<OsageWork *>(charFindComp(character, OSAGE_COMPONENT));
     if (!work)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     hairDistance = 0.0f;
+#else
+    if (authGetLoaded())
+        hairDistance = 0.0f;
+    else if (!IsCharacterValid(character) || !IsOfThisVisibilityType(character, static_cast<CharaVisibilityMode>(0)) || GetCharacterAlpha(character) < 0.01f)
+        hairDistance = 10000.0f;
+    else {
+        Vector3 position, camera;
+        GetCharacterWorldPosition(character, &position);
+        camCtrlGetNextCamPos(&camera);
+        const float dx = camera.x - position.x, dz = camera.z - position.z;
+        hairDistance = dx * dx + dz * dz;
+    }
+#endif
     matrix_stack::Matrix4x4_Push();
     std::int16_t i;
     Vector3 joint;
@@ -1640,6 +1663,7 @@ void UpdateCharacterOsage(MT7Node *model, Character *character) {
         matrix_stack::GetTranslation(&endpoint);
         PopCurrentMatrix(1);
         endpoint.y -= joint.y;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (endpoint.y > 0.5f) {
             Matrix4x4::preTranslate(referenceAngles[i].positive.x, referenceAngles[i].positive.y, referenceAngles[i].positive.z);
             matrix_stack::GetTranslation(&endpoint);
@@ -1647,10 +1671,35 @@ void UpdateCharacterOsage(MT7Node *model, Character *character) {
             Matrix4x4::preTranslate(referenceAngles[i].negative.x, referenceAngles[i].negative.y, referenceAngles[i].negative.z);
             matrix_stack::GetTranslation(&endpoint);
         }
+#else
+        float blend;
+        if (endpoint.y > 0.5f) {
+            blend = endpoint.y * 2 - 1;
+            Matrix4x4::preTranslate(referenceAngles[i].positive.x * blend + referenceAngles[i].base.x * (1 - blend),
+                referenceAngles[i].positive.y * blend + referenceAngles[i].base.y * (1 - blend),
+                referenceAngles[i].positive.z * blend + referenceAngles[i].base.z * (1 - blend));
+            matrix_stack::GetTranslation(&endpoint);
+        } else if (endpoint.y < -0.5f) {
+            blend = -endpoint.y * 2 - 1;
+            Matrix4x4::preTranslate(referenceAngles[i].negative.x * blend + referenceAngles[i].base.x * (1 - blend),
+                referenceAngles[i].negative.y * blend + referenceAngles[i].base.y * (1 - blend),
+                referenceAngles[i].negative.z * blend + referenceAngles[i].base.z * (1 - blend));
+            matrix_stack::GetTranslation(&endpoint);
+        }
+#endif
         endpoint.x -= joint.x;
         endpoint.z -= joint.z;
         work->referenceAngles[i] = static_cast<std::uint16_t>(dc::sdk::ArcTan2Fixed(-endpoint.x, -endpoint.z));
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (work->mode == 4) {
+        work->collisionPoints[3].x = -4;
+        work->collisionPoints[8].x = 0;
+        work->collisionPoints[8].y = 0;
+        work->collisionPoints[10].x = 0;
+        work->collisionPoints[10].y = 0;
+    }
+#endif
     const std::int16_t *bone = collisionBones;
     const OsageCollisionPoint *points = work->collisionPoints;
     if (points) {

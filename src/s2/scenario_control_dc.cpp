@@ -2076,8 +2076,13 @@ FreeTalkRegistration *srchEvaluateSearchTarget() {
     focusedYaw = 0x7fff;
     bestBucket = 999;
     count = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const shen_name focus(static_cast<std::uint32_t>(srchCheckFlags(6)));
     scenarioSearchHasLockonPosition = srchCheckFlags(3) >= 0;
+#else
+    const shen_name focus = GetSearchCharacterName();
+    scenarioSearchHasLockonPosition = srchHasActiveLockonTarget();
+#endif
     if (scenarioSearchHasLockonPosition)
         scenarioSearchHasLockonPosition = RetrieveSearchFlagFromPtr(scenarioSearchLockonPosition);
     ryo = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo;
@@ -6396,17 +6401,29 @@ static void RetireScenarioTalkParticipants(shen_name name) {
     zero.x = zero.y = zero.z = 0.0f;
     for (std::int8_t index = 0; index < g_freeTalkVisibleCharacterCount; ++index) {
         if (g_freeTalkVisibleCharacters[index]) {
-            if (!ScenarioCharacterIsRyo(g_freeTalkVisibleCharacters[index]))
+            if (!ScenarioCharacterIsRyo(g_freeTalkVisibleCharacters[index])) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                if (g_scenarioParticipantFlags[index])
+                    ResetNpcSpecialMotionTarget(g_freeTalkVisibleCharacters[index]);
+#endif
                 EndNpcSpecialMotion(g_freeTalkVisibleCharacters[index]);
+            }
             Character *const character = ResolveScenarioTalkCharacter(g_freeTalkVisibleCharacters[index]);
             if (SCENARIO_AUTHOR_CONTROL_ACTIVE && character)
                 mtwkUpdateWithPosition(charFindMotionwork(character), 0, 0);
             if (character) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 SetEyeToChara(character, &zero, 8, 0);
+#else
+                SetEyeToChara(character, &zero, 16, 0);
+#endif
                 if (ScenarioCharacterIsRyo(g_freeTalkVisibleCharacters[index]))
                     SelectCharacterFacialNode(character, 0);
                 SetHighModelAndFaceFlagsForChara(character, 0, 10, 1.0f);
                 SetFaceFlagsForChara(character, 1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                ResetScenarioCharacterFacialClip(character);
+#endif
                 CharacterHandComponent *hand = AllocateHNDR(character);
                 if (hand)
                     SetCharacterHandRegionEnabled(hand, 0, 0, -1);
@@ -6418,6 +6435,9 @@ static void RetireScenarioTalkParticipants(shen_name name) {
         g_freeTalkVisibleCharacters[index] = shen_name();
         g_scenarioParticipantFaceLooks[index] = 0;
         g_scenarioParticipantFacing[index] = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        g_scenarioParticipantFlags[index] = 0;
+#endif
     }
     g_freeTalkVisibleCharacterCount = 0;
     plymEndSpecialMode(0);

@@ -1157,6 +1157,9 @@ void PakLoadCallback(void *parameter) {
         HLib::SetupTimedTask(pakLoadTask, 0);
         return;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::uint32_t start = *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister);
+#endif
     PakGlobalData *slot;
     if (task->pakBuffer) {
         slot = task->pakBuffer;
@@ -1241,9 +1244,15 @@ void PakLoadCallback(void *parameter) {
             switch (reinterpret_cast<const PakFileHeader *>(slot->data)->name) {
             case PACKAGE_PKF_HEADER:
                 task->pakt = slot;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                task->loadedPackage = 0;
+#endif
                 break;
             case PACKAGE_PKS_HEADER:
                 task->next = slot;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                task->loadedPackage = 0;
+#endif
                 break;
             }
         }
@@ -1257,9 +1266,19 @@ void PakLoadCallback(void *parameter) {
     }
     if (!task->next)
         return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t elapsed = static_cast<std::int32_t>(static_cast<float>(start - *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister)) / 12.5f);
+    if (elapsed > task->timeBudget && task->timeBudget != -1)
+        return;
+#endif
     slot = task->next;
     if (!LoadPakResources(task, slot))
         return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    elapsed = static_cast<std::int32_t>(static_cast<float>(start - *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister)) / 12.5f);
+    if (elapsed > task->timeBudget && task->timeBudget != -1)
+        return;
+#endif
     switch (reinterpret_cast<const PakFileHeader *>(slot->data)->name) {
     case PACKAGE_PKF_HEADER:
         slot->flags |= PakPksPhase;

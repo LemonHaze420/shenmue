@@ -1592,8 +1592,18 @@ void UpdateFollowPositions() {
             Matrix4x4::preTranslate(anchorPosition.x, anchorPosition.y, anchorPosition.z);
             matrix_stack::GetTranslation(&anchorPosition);
             if (node) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 matrix_stack::LoadMatrix(transform);
                 ApplyQMarkerTranslation(node->child, (anchorCharacter & 0xffffff00U) | 'Q', &anchorPosition);
+#else
+                std::uint32_t marker = anchorCharacter;
+                matrix_stack::LoadMatrix(transform);
+                marker = (marker & 0xffffff00U) | 'Q';
+                if (!ApplyQMarkerTranslation(node->child, marker, &anchorPosition)) {
+                    matrix_stack::LoadMatrix(transform);
+                    ApplyQMarkerTranslation(node->child, (marker & 0xffffff00U) | 'L', &anchorPosition);
+                }
+#endif
             }
             PopCurrentMatrix(1);
         } else

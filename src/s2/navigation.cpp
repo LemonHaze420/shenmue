@@ -796,7 +796,9 @@ void PrepareNaviFrame(void *data) {
     Vector3 point, markerPoint, companionPoint, companionPosition;
     LegacySpritePacket packet;
     float centerX, centerY, zoom;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t drawMap;
+#endif
     if (!task)
         return;
     zoom = static_cast<float>(task->trigger) / 255.0f;
@@ -874,7 +876,11 @@ void PrepareNaviFrame(void *data) {
         naviPackets[1].quad, static_cast<ScreenAlignment>(5), x = static_cast<std::int32_t>(centerX), y = static_cast<std::int32_t>(centerY), size, size);
     if (!NaviIsDisplayable(false) || naviTextures[0] == -1)
         return;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     drawMap = 1;
+#else
+    std::int32_t drawMap = 1;
+#endif
     if (naviFlags & 2U)
         DrawNaviBackground(x, y, zoom);
     naviPackets[0].colour = 0xa0ffffffU;
@@ -896,12 +902,17 @@ void PrepareNaviFrame(void *data) {
         if (!task->trigger)
             dc::sdk::SetVertexListClipMode(0x16, 2);
     }
-    std::int32_t drawn = 0;
+    drawMap = 0;
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::LoadMatrix(&transform);
     std::int32_t floor = task->stream;
     if (floor == -1000)
         floor = 63;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    floor += 8;
+    if (floor > 63)
+        floor = 63;
+#endif
     float depth = 1.9f;
     float texelScale = 256.0f / (scale * 128.0f);
     float unitsX = 1.0f / texelScale;
@@ -909,6 +920,28 @@ void PrepareNaviFrame(void *data) {
     size = static_cast<std::int32_t>(12.0f * zoom);
     for (std::int32_t index = 0; index < 128; ++index) {
         std::int32_t slot = (g_savedNaviMarkerCursor + index) & 127;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (slot > 127)
+            continue;
+        const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(&g_savedNaviMarkers[slot]);
+        if (marker.active && marker.type && static_cast<std::int32_t>(marker.floor) == floor) {
+            float markerX = marker.x, markerZ = marker.z;
+            markerPoint.x = markerX * unitsX + offsetX;
+            markerPoint.y = 0.0f;
+            markerPoint.z = markerZ * unitsZ + offsetZ;
+            Matrix4x4::TransformPoint(markerPoint, markerPoint);
+            std::int32_t icon = (marker.type & 3U) + 1;
+            if (marker.type & 4U)
+                icon = 5;
+            LegacySpritePacket &markerPacket = naviPackets[icon];
+            std::int32_t texture = naviTextures[icon];
+            depth += 0.00078125f;
+            AdjustScreenAspectRatio(markerPacket.quad, static_cast<ScreenAlignment>(5), static_cast<std::int32_t>(markerPoint.x),
+                static_cast<std::int32_t>(markerPoint.z), size, size);
+            DrawLegacySpritePacket(markerPacket, texture, depth);
+            drawMap = 1;
+        }
+#else
         const std::int8_t *coordinates = reinterpret_cast<const std::int8_t *>(&g_savedNaviMarkers[slot]);
         std::uint32_t marker = g_savedNaviMarkers[slot];
         if ((marker & 1U) && ((marker >> 1) & 7U) && static_cast<std::int32_t>((marker >> 10) & 63U) == floor) {
@@ -924,8 +957,9 @@ void PrepareNaviFrame(void *data) {
             AdjustScreenAspectRatio(markerPacket.quad, static_cast<ScreenAlignment>(5), static_cast<std::int32_t>(markerPoint.x),
                 static_cast<std::int32_t>(markerPoint.z), size, size);
             DrawLegacySpritePacket(markerPacket, texture, depth);
-            drawn = 1;
+            drawMap = 1;
         }
+#endif
     }
     const shen_name companionName = FindNavigationPartyCompanion(shen_name(0));
     if (companionName) {
@@ -940,10 +974,10 @@ void PrepareNaviFrame(void *data) {
         AdjustScreenAspectRatio(
             packet.quad, static_cast<ScreenAlignment>(5), static_cast<std::int32_t>(companionPoint.x), static_cast<std::int32_t>(companionPoint.z), size, size);
         DrawLegacySpritePacket(packet, texture, 2.0f);
-        drawn = 1;
+        drawMap = 1;
     }
     PopCurrentMatrix(1);
-    if (drawn && !task->trigger)
+    if (drawMap && !task->trigger)
         dc::sdk::SetVertexListClipMode(0x16, 2);
     if (!task->trigger)
         EndNaviClipping(*task);
