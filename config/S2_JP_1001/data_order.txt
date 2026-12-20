@@ -918,6 +918,7 @@ data	.rodata._Q27shenmue2s2.ctrlSpeakLabelBaseCharacters	src/s2/ui_legacy_icons.
 data	.rodata.textFrameIcons	src/s2/ui_legacy_icons.cpp
 data	.data._Q27shenmue2s2.selectorMarkers	src/s2/ui_legacy_icons.cpp
 data	.data._Q27shenmue2s2.selectorRingIcons	src/s2/ui_legacy_icons.cpp
+data	.data._Q27shenmue2s2.legacySpriteBlendModes	src/s2/legacy_sprite.cpp
 data	.data._Q27shenmue2s2.sleepActionArrowSprites	src/s2/ui_legacy_icons.cpp
 data	.data._Q27shenmue2s2.sleepActionTextSprites	src/s2/ui_legacy_icons.cpp
 data	.data._Q27shenmue2s2.helpIconPulseValue	src/s2/ui_legacy_icons.cpp

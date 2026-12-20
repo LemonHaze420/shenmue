@@ -289,7 +289,7 @@ static void DrawEasyOptionArrow(std::int16_t x, std::int16_t y, std::int32_t lef
     edge[0].y = static_cast<float>(y - 16);
     edge[2].y = static_cast<float>(y + 16);
     dc::sdk::SetMT7PolygonFogMode(2);
-    njDrawPolygon(vertices, 4, 1);
+    DrawTranslucentPolygon(4, vertices);
     dc::sdk::SetMT7PolygonFogMode(0);
 }
 

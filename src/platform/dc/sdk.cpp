@@ -421,16 +421,13 @@ void SetBorderColour(std::uint32_t colour) {
     njSetBorderColor(colour);
 }
 
+#if !SHENMUE_IS_S2
 void InitializePrint(void *texture) {
-#if SHENMUE_IS_S2
-    (void)texture;
-    s2::InitializeDebugScreenPrint();
-#else
     g_printFlags = 0;
     std::uint32_t *const pixels = texture ? reinterpret_cast<std::uint32_t *>(static_cast<std::byte *>(texture) + 0x1c) : 0;
     njInitPrint(pixels, 0x80, texture ? 0x302 : 0x300);
-#endif
 }
+#endif
 
 // @verified - d
 void EnablePrint() {

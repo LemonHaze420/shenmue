@@ -27,6 +27,7 @@
 #include "auto_test.hpp"
 #include "s2/title_sprite_dc.hpp"
 #include "platform/dc/sdk.hpp"
+#include "platform/dc/mt7.hpp"
 #include "s2/hlib.hpp"
 #include "s2/title_dc.hpp"
 #include "s2/title_save_dc.hpp"
@@ -1525,6 +1526,11 @@ void InitializeLegacyQuantitySprites() {
 #if SHENMUE_TARGET_S2_DC_EU
 extern std::int32_t g_renderCallbackState;
 #endif
+void DrawOpaquePolygon(std::int32_t count, const NJS_POLYGON_VTX *vertices);
+void DrawTranslucentPolygon(std::int32_t count, const NJS_POLYGON_VTX *vertices);
+void DrawOpaqueTextureH(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::uint32_t texture);
+void DrawTranslucentTextureH(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::uint32_t texture);
+std::uint32_t legacySpriteBlendModes[2][2] = {{8, 6}, {8, 10}};
 
 void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
 #if SHENMUE_TARGET_S2_DC_EU
@@ -1533,9 +1539,6 @@ void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
 #endif
     if (!(packet.quad.flags & 0x1000U))
         depth = ConvertLegacyScreenDepth(depth);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    depth = 1.0f / depth;
-#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     NJS_POLYGON_VTX vertices[4];
     vertices[0].z = vertices[1].z = vertices[2].z = vertices[3].z = depth;
@@ -1570,9 +1573,12 @@ void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
         {SHEN_FIELD(x) packet.quad.corners[6], SHEN_FIELD(y) packet.quad.corners[7], SHEN_FIELD(z) depth, SHEN_FIELD(col) colours[3]},
     };
 #endif
-    njFogDisable();
-    njDrawPolygon(vertices, 4, (packet.quad.flags & 0x400U) != 0);
-    njFogEnable();
+    dc::sdk::SetMT7PolygonFogMode(2);
+    if (packet.quad.flags & 0x400U)
+        DrawTranslucentPolygon(4, vertices);
+    else
+        DrawOpaquePolygon(4, vertices);
+    dc::sdk::SetMT7PolygonFogMode(0);
 }
 
 #endif
@@ -1580,17 +1586,17 @@ void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void SubmitLegacyTexturePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    float vertices[28];
-    vertices[2] = vertices[9] = vertices[16] = vertices[23] = depth;
-    vertices[0] = packet.quad.corners[0];
-    vertices[1] = packet.quad.corners[1];
-    vertices[7] = packet.quad.corners[2];
-    vertices[8] = packet.quad.corners[3];
-    vertices[14] = packet.quad.corners[4];
-    vertices[15] = packet.quad.corners[5];
-    vertices[21] = packet.quad.corners[6];
-    vertices[22] = packet.quad.corners[7];
+    texture += dc::sdk::g_modelTextureIdBase;
+    NJS_TEXTUREH_VTX vertices[4];
+    vertices[0].z = vertices[1].z = vertices[2].z = vertices[3].z = depth;
+    vertices[0].x = packet.quad.corners[0];
+    vertices[0].y = packet.quad.corners[1];
+    vertices[1].x = packet.quad.corners[2];
+    vertices[1].y = packet.quad.corners[3];
+    vertices[2].x = packet.quad.corners[4];
+    vertices[2].y = packet.quad.corners[5];
+    vertices[3].x = packet.quad.corners[6];
+    vertices[3].y = packet.quad.corners[7];
     float u0, u1, v0, v1;
     if (packet.quad.flags & 0x100U) {
         u0 = packet.uv[2];
@@ -1606,57 +1612,52 @@ void SubmitLegacyTexturePacket(const LegacySpritePacket &packet, std::uint32_t t
         v0 = packet.uv[3];
         v1 = packet.uv[1];
     }
-    vertices[3] = u0;
-    vertices[4] = v0;
-    vertices[10] = u1;
-    vertices[11] = v0;
-    vertices[17] = u0;
-    vertices[18] = v1;
-    vertices[24] = u1;
-    vertices[25] = v1;
+    vertices[0].u = u0;
+    vertices[0].v = v0;
+    vertices[1].u = u1;
+    vertices[1].v = v0;
+    vertices[2].u = u0;
+    vertices[2].v = v1;
+    vertices[3].u = u1;
+    vertices[3].v = v1;
     if (packet.quad.flags & 8U) {
-        vertices[5] = SPRITE_BITS(float, packet.colour);
-        SPRITE_MEMCPY(&vertices[12], SPRITE_DATA(packet.reservedColour), sizeof(float));
-        SPRITE_MEMCPY(&vertices[19], SPRITE_DATA(packet.reservedColour) + 4, sizeof(float));
-        SPRITE_MEMCPY(&vertices[26], SPRITE_DATA(packet.reservedColour) + 8, sizeof(float));
+        vertices[0].bcol = packet.colour;
+        vertices[1].bcol = reinterpret_cast<const std::uint32_t *>(packet.reservedColour)[0];
+        vertices[2].bcol = reinterpret_cast<const std::uint32_t *>(packet.reservedColour)[1];
+        vertices[3].bcol = reinterpret_cast<const std::uint32_t *>(packet.reservedColour)[2];
     } else {
-        const float colour = SPRITE_BITS(float, packet.colour);
-        vertices[5] = colour;
-        vertices[12] = colour;
-        vertices[19] = colour;
-        vertices[26] = colour;
+        const std::uint32_t colour = packet.colour;
+        vertices[0].bcol = colour;
+        vertices[1].bcol = colour;
+        vertices[2].bcol = colour;
+        vertices[3].bcol = colour;
     }
     if (packet.quad.flags & 0x20U) {
-        vertices[6] = SPRITE_BITS(float, packet.secondaryColour);
-        SPRITE_MEMCPY(&vertices[13], SPRITE_DATA(packet.reservedUv), sizeof(float));
-        SPRITE_MEMCPY(&vertices[20], SPRITE_DATA(packet.reservedUv) + 4, sizeof(float));
-        SPRITE_MEMCPY(&vertices[27], SPRITE_DATA(packet.reservedUv) + 8, sizeof(float));
+        vertices[0].ocol = packet.secondaryColour;
+        vertices[1].ocol = reinterpret_cast<const std::uint32_t *>(packet.reservedUv)[0];
+        vertices[2].ocol = reinterpret_cast<const std::uint32_t *>(packet.reservedUv)[1];
+        vertices[3].ocol = reinterpret_cast<const std::uint32_t *>(packet.reservedUv)[2];
     } else {
-        const float colour = SPRITE_BITS(float, packet.secondaryColour);
-        vertices[6] = colour;
-        vertices[13] = colour;
-        vertices[20] = colour;
-        vertices[27] = colour;
+        const std::uint32_t colour = packet.secondaryColour;
+        vertices[0].ocol = colour;
+        vertices[1].ocol = colour;
+        vertices[2].ocol = colour;
+        vertices[3].ocol = colour;
     }
-#else
-    const float u0 = packet.uv[(packet.quad.flags & 0x100U) ? 2 : 0];
-    const float u1 = packet.uv[(packet.quad.flags & 0x100U) ? 0 : 2];
-    const float v0 = packet.uv[(packet.quad.flags & 0x200U) ? 1 : 3];
-    const float v1 = packet.uv[(packet.quad.flags & 0x200U) ? 3 : 1];
-    std::uint32_t colours[4] SPRITE_INIT{packet.colour, packet.colour, packet.colour, packet.colour};
-    std::uint32_t offsets[4] SPRITE_INIT{packet.secondaryColour, packet.secondaryColour, packet.secondaryColour, packet.secondaryColour};
-    if (packet.quad.flags & 8U)
-        SPRITE_MEMCPY(colours + 1, SPRITE_DATA(packet.reservedColour), 12);
-    if (packet.quad.flags & 0x20U)
-        SPRITE_MEMCPY(offsets + 1, SPRITE_DATA(packet.reservedUv), 12);
-    const SPRITE_ARRAY(float, vertices, 28)
-        SPRITE_INIT{packet.quad.corners[0], packet.quad.corners[1], depth, u0, v0, SPRITE_BITS(float, colours[0]), SPRITE_BITS(float, offsets[0]),
-            packet.quad.corners[2], packet.quad.corners[3], depth, u1, v0, SPRITE_BITS(float, colours[1]), SPRITE_BITS(float, offsets[1]),
-            packet.quad.corners[4], packet.quad.corners[5], depth, u0, v1, SPRITE_BITS(float, colours[2]), SPRITE_BITS(float, offsets[2]),
-            packet.quad.corners[6], packet.quad.corners[7], depth, u1, v1, SPRITE_BITS(float, colours[3]), SPRITE_BITS(float, offsets[3])};
-#endif
-    dc::sdk::SubmitScreenTextureStrip(
-        SPRITE_DATA(vertices), static_cast<std::int32_t>(texture), packet.quad.flags, static_cast<std::int32_t>(packet.reservedTail));
+    dc::sdk::SetMT7PolygonFogMode(2);
+    KMBLENDINGMODE source, destination;
+    if (packet.quad.flags & 0x800U) {
+        dc::sdk::GetSpriteBlend(&source, &destination);
+        dc::sdk::SetSpriteBlend(static_cast<KMBLENDINGMODE>(legacySpriteBlendModes[packet.reservedTail][0]),
+            static_cast<KMBLENDINGMODE>(legacySpriteBlendModes[packet.reservedTail][1]));
+    }
+    if (packet.quad.flags & 0x400U)
+        DrawTranslucentTextureH(4, vertices, texture);
+    else
+        DrawOpaqueTextureH(4, vertices, texture);
+    if (packet.quad.flags & 0x800U)
+        dc::sdk::SetSpriteBlend(source, destination);
+    dc::sdk::SetMT7PolygonFogMode(0);
 }
 
 void DrawLegacySpritePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth) {

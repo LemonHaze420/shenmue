@@ -18,8 +18,44 @@ std::int32_t g_screenTextureTransformEnabled = 0;
 #if SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2)
 void ScreenNullsub() {
 }
+
+extern "C" {
+std::int32_t kmStartVertexStrip(KMVERTEXBUFFDESC *buffer);
+std::int32_t kmSetVertex(KMVERTEXBUFFDESC *buffer, const void *vertex, std::int32_t type, std::int32_t bytes);
+}
+
+void DrawScreenTextureStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t surface) {
+    g_ninjaCurrentContext->pTextureSurfaceDesc = &s2::g_textureCacheSurfaces[surface].surface;
+    SetPolygonContextMode(26);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    kmStartVertexStrip(&_nj_vertex_buffer_);
+    KMVERTEX3 vertex;
+    vertex.uOffsetRGB.dwPacked = 0;
+    for (std::int32_t i = count - 1; i != 0; --i, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.fU = vertices->u;
+        vertex.fV = vertices->v;
+        vertex.uBaseRGB.dwPacked = vertices->bcol;
+        vertex.uOffsetRGB.dwPacked = vertices->ocol;
+        kmSetVertex(&_nj_vertex_buffer_, &vertex, KM_VERTEXTYPE_03, sizeof(vertex));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.fU = vertices->u;
+    vertex.fV = vertices->v;
+    vertex.uBaseRGB.dwPacked = vertices->bcol;
+    vertex.uOffsetRGB.dwPacked = vertices->ocol;
+    kmSetVertex(&_nj_vertex_buffer_, &vertex, KM_VERTEXTYPE_03, sizeof(vertex));
+}
 #endif
+#if !SHENMUE_IS_S2
 namespace {
+#endif
 #if SHENMUE_IS_S2
 void GetSpriteBlend(KMBLENDINGMODE *source, KMBLENDINGMODE *destination) {
     *source = g_ninjaCurrentContext->SRCBlendingMode;
@@ -38,6 +74,7 @@ void SetSpriteBlend(KMBLENDINGMODE source, KMBLENDINGMODE destination) {
 }
 
 #if SHENMUE_IS_S2
+namespace {
 extern "C" void syCachePREF_s(void *address, std::uint32_t size);
 
 // @verified - d
@@ -113,6 +150,7 @@ void SubmitScreenTextureVertices(const float *vertices) {
 #endif
 } // namespace
 
+#if !SHENMUE_IS_S2
 void SubmitScreenTextureStrip(const float *vertices, std::int32_t texture, std::uint32_t flags, std::int32_t blendMode) {
 #if SHENMUE_IS_S2
     SetMT7PolygonFogMode(2);
@@ -142,6 +180,7 @@ void SubmitScreenTextureStrip(const float *vertices, std::int32_t texture, std::
     SetMT7PolygonFogMode(0);
 #endif
 }
+#endif
 
 #if SHENMUE_IS_S2
 // @verified - d

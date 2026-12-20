@@ -1,5 +1,6 @@
 #include "s2/initialization_dc.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#include "s2/debug_screen_dc.hpp"
 #include "s2/frame_dc.hpp"
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/load_title_dc.hpp"
@@ -84,7 +85,7 @@ void InitializeSprites(std::int32_t useCurrentArea, std::int32_t initializeCommo
     dc::sdk::SetModifierVolumeListControl(1);
     dc::sdk::SetBorderColour(0);
     if (!initializeCommonTextures) {
-        dc::sdk::InitializePrint(0);
+        InitializeDebugScreenPrint();
     } else {
         PakLoadTaskEntry_Enqueue(3, 0);
         ReadPakFileFromDirectory("/MISC", "TEXTURES", 4);
@@ -94,7 +95,7 @@ void InitializeSprites(std::int32_t useCurrentArea, std::int32_t initializeCommo
             const void *const ripple = FileLoader(package, "w_hamon.pvr", PACKAGE_BINARY_EXTENSION);
             if (ripple)
                 ReadWeatherRipplePvrTexture(ripple);
-            dc::sdk::InitializePrint(0);
+            InitializeDebugScreenPrint();
             SetNamedTextureBank(2);
             LoadCommonIconSprites(package);
             LoadLoadScreenSpriteTexture(package);
