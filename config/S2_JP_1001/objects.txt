@@ -169,7 +169,7 @@ src/s2/motion_copy_dc.cpp
 src/s2/motion_work_dc.cpp
 src/s2/motion_character_dc.cpp
 src/s2/motion_target_facing_dc.cpp
-src/s2/hand.cpp
+src/s2/hand_dc.c
 src/s2/motion_registry_dc.cpp
 src/s2/shadow_dc.cpp
 src/s2/shadow_cast_dc.c

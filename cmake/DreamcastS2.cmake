@@ -46,7 +46,7 @@ add_library(shenmue2_dc_core STATIC
   src/s2/scenario_character_query_dc.cpp
   src/s2/character_collision_sort_dc.cpp src/s2/character_collision_pair_dc.cpp
   src/s2/hand_state_dc.cpp
-  src/s2/hand.cpp
+  src/s2/hand_dc.c
   src/s2/reflector_board.cpp src/s2/reflector_board_draw_dc.cpp src/s2/reflector_board_light_dc.cpp
   src/s2/hand_model.cpp
   src/s2/hand_pose.cpp
@@ -211,6 +211,7 @@ set_property(SOURCE src/platform/dc/mt7_settings.cpp src/platform/dc/mt7_prepare
   src/platform/dc/mt7_version.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
 set_property(SOURCE src/s2/aica_driver_dc.c APPEND PROPERTY COMPILE_OPTIONS -O0 -fno-common)
 set_property(SOURCE src/s2/aica_stream_dc.c APPEND PROPERTY COMPILE_OPTIONS -O0 -fno-common)
+set_property(SOURCE src/s2/hand_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-common)
 set_property(SOURCE src/s2/model_image_tokens_dc.c src/s2/moves_scroll_data_dc.c src/s2/easy_option_data_dc.c src/s2/fight_instructions_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
 if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
     set_property(SOURCE src/s2/character_tokens_dc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)

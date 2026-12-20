@@ -676,12 +676,12 @@ data	.rodata._Q27shenmue2s2.MONEY_DIRECTION_X	src/s2/ui_legacy_icons.cpp
 data	.rodata._Q27shenmue2s2.MONEY_DIRECTION_Y	src/s2/ui_legacy_icons.cpp
 data	.rodata._Q27shenmue2s2.defaultMotionIds	src/s2/motion_copy_dc.cpp
 data	.rodata._Q27shenmue2s2.targetFacingMotions	src/s2/motion_target_facing_dc.cpp
-data	.rodata._Q27shenmue2s2.searchHandJointTables	src/s2/hand.cpp
-data	.data._Q27shenmue2s2.g_searchHandDefaultTargetOffset	src/s2/hand.cpp
-data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.handDeterminantMinorBuffers	src/s2/hand.cpp
-data	.data._Q27shenmue2s2.g_searchHandSingularDeterminant	src/s2/hand.cpp
-data	.data._Q27shenmue2s2.g_searchHandWeakDeterminant	src/s2/hand.cpp
-data	.rodata._Q27shenmue2s2.searchHandJointLimits	src/s2/hand.cpp
+data	.rodata.searchHandJointTables	src/s2/hand_dc.c
+data	.data.g_searchHandDefaultTargetOffset	src/s2/hand_dc.c
+data	.data.handDeterminantMinorBuffers	src/s2/hand_dc.c
+data	.data.g_searchHandSingularDeterminant	src/s2/hand_dc.c
+data	.data.g_searchHandWeakDeterminant	src/s2/hand_dc.c
+data	.rodata.searchHandJointLimits	src/s2/hand_dc.c
 data	.rodata._Q27shenmue2s2.motionCommandWidths	src/s2/fight_motion.cpp
 data	.rodata._Q27shenmue2s2.motionFrameCommandWidths	src/s2/fight_motion.cpp
 data	.rodata.hitReactionAnimations	src/s2/fight_motion.cpp
@@ -2151,11 +2151,11 @@ bss	.data._Q27shenmue2s2.moneyIconResult
 bss	.data._Q27shenmue2s2.g_activeMotionWork
 bss	.data._Q27shenmue2s2.g_searchHandMotionOverride
 bss	.data._Q27shenmue2s2.g_searchHandConfigurations
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.searchHandSide
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.searchHandChestRotation
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.searchHandChestReference
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.searchHandChestPrevious
-bss	.data._Q27shenmue2s2.g_searchHandPairTransform
+bss	.data.searchHandSide
+bss	.data.searchHandChestRotation
+bss	.data.searchHandChestReference
+bss	.data.searchHandChestPrevious
+bss	.data.g_searchHandPairTransform
 bss	.data._Q27shenmue2s2.g_motionUseEnvironment
 bss	.data._Q27shenmue2s2.g_retiredMotionRanges
 bss	.data._Q27shenmue2s2.g_motionRegistry
@@ -3069,7 +3069,7 @@ bss	.data._Q27shenmue2s2.g_searchCameraPitch
 bss	.data._Q27shenmue2s2.g_searchCameraYaw
 bss	.data._Q27shenmue2s2.g_searchCameraZoomFov
 bss	.data._Q27shenmue2s2.g_searchCameraZoomScale
-bss	.data._Q27shenmue2s2.g_searchHandPairedTarget
+bss	.data.g_searchHandPairedTarget
 bss	.data._Q27shenmue2s2.g_secondarySamplePrograms
 bss	.data._Q27shenmue2s2.g_selectedPalette
 bss	.data._Q27shenmue2s2.g_shadowClipCapacity
@@ -3299,10 +3299,10 @@ bss	.data._Q37shenmue2s254_GLOBAL_.N._Q27shenmue2s2.g_fightCombatCounterSnapshot
 bss	.data._Q37shenmue2s255_GLOBAL_.N._Q27shenmue2s2.g_savedAreaJumpLocationActive.unusedCtrlFlag
 bss	.data._Q37shenmue2s258_GLOBAL_.N._Q27shenmue2s2.g_scenarioFlagNotificationFrames.supportIptCurrent
 bss	.data._Q37shenmue2s258_GLOBAL_.N._Q27shenmue2s2.g_scenarioFlagNotificationFrames.supportMetricsPage
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.handDeterminantMinor3
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.handDeterminantMinor4
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.handDeterminantMinor5
-bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.searchHandChestPosition
+bss	.data.handDeterminantMinor3
+bss	.data.handDeterminantMinor4
+bss	.data.handDeterminantMinor5
+bss	.data.searchHandChestPosition
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeControlPoints
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeFishPathSamples
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeHangingUnitModels
