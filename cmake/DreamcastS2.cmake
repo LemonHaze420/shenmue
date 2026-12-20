@@ -269,7 +269,9 @@ set_target_properties(shenmue2_dc PROPERTIES SUFFIX ".elf" LINK_DEPENDS "${_shen
 add_custom_command(TARGET shenmue2_dc POST_BUILD
   COMMAND "${CMAKE_OBJCOPY}" -O binary --gap-fill 0 --pad-to ${_s2_image_end}
     "$<TARGET_FILE:shenmue2_dc>" "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
-  BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/plain_link_budget.py" "${CMAKE_CURRENT_BINARY_DIR}/shenmue2_dc.map"
+    "${SHENMUE_DC_TARGET}" "${CMAKE_CURRENT_BINARY_DIR}/plain_link_budget.tsv"
+  BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN" "${CMAKE_CURRENT_BINARY_DIR}/plain_link_budget.tsv"
   VERBATIM)
 
 target_sources(shenmue2_dc_core PRIVATE src/platform/dc/gdc_lib.S src/platform/dc/kcfg.S src/platform/dc/sybtfl.S
