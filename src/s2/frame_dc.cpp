@@ -1262,6 +1262,11 @@ void ChangeModuleTask_Init(void *) {
 
 // @verified - d
 void InitializeShenmue() {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::uint8_t vibration[4];
+    vibration[0] = vibration[1] = vibration[2] = vibration[3] = 0;
+    dc::sdk::StartVibration(1, vibration);
+#endif
     g_gameSystemsInitialized = 1;
     g_gamePauseState = 1;
     InitSceneEffects();

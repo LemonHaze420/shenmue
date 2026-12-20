@@ -845,6 +845,13 @@ void GameAfterBurnerModuleCallback(void *taskData) {
 }
 #endif
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && !defined(SHENMUE_TARGET_S2_DC_EU)
+extern std::int32_t g_discChangeCompleted;
+extern std::int32_t g_titleMovieDiscRequested;
+void ChangeToMovieTask(std::int32_t movie);
+void RestoreSavedGameState();
+#endif
+
 namespace {
 extern "C" void njSetBackColor(std::uint32_t first, std::uint32_t second, std::uint32_t third);
 
@@ -875,10 +882,31 @@ void ChangeToTitleControlTask(void *) {
 void ChangeModuleTask_Hot(void *taskData) {
     InitializeShenmue();
     const SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_EU)
     if (module->previousModule == SHENMUE_SYSTEM_MODULE(Cold))
         ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Logo), 0);
     else
         ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Title), 0);
+#else
+    if (module->previousModule == SHENMUE_SYSTEM_MODULE(Cold)) {
+        if (g_discChangeCompleted) {
+            if (g_titleMovieDiscRequested) {
+                g_titleMovieDiscRequested = 0;
+                ChangeToMovieTask(0);
+            } else {
+                RestoreSavedGameState();
+                g_gamePauseState = 0;
+                ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Game), 0);
+            }
+        } else {
+            ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Logo), 0);
+        }
+    } else {
+        ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Title), 0);
+    }
+    g_discChangeCompleted = 0;
+    g_titleMovieDiscRequested = 0;
+#endif
 }
 
 // @verified - d

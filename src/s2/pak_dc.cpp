@@ -647,18 +647,18 @@ void OpenPakLooseRead(PakLoadTaskData *task, PakGlobalData *slot, const char *di
         task->pakBuffer = 0;
         return;
     }
-    const std::uint32_t size = slot->fileLoad->size;
+    const std::uint32_t size = GetFileSize(slot->fileLoad);
     slot->dataSize = size;
-    const shen_name token = make_name('P', 'A', 'K', static_cast<char>('a' + GetPakSlotIndex(slot)));
     if (!(slot->flags & PakPksPhase) || (task->loadFlags & 4U)) {
-        const std::uint32_t aligned = (size + 31U) & ~31U;
-        const std::uint32_t prefixBytes = size < 0x801U ? aligned : 0x800U;
+        std::uint32_t prefixBytes = 0x800U;
+        if (size < 0x801U)
+            prefixBytes = (size + 31U) & ~31U;
         void *prefix;
         if (!slot->destination) {
-            prefix = HLib::AllocateTaskData(aligned, token);
+            prefix = HLib::AllocateTaskData((size + 31U) & ~31U, static_cast<shen_name>('a' + GetPakSlotIndex(slot)) << 24 | SHEN_NAME4('P', 'A', 'K', 0));
         } else {
             prefix = slot->destination;
-            if (HLib::GetTaskDataSize(prefix) < aligned)
+            if (HLib::GetTaskDataSize(prefix) < ((size + 31U) & ~31U))
                 prefix = 0;
         }
         if (!prefix) {
@@ -669,15 +669,13 @@ void OpenPakLooseRead(PakLoadTaskData *task, PakGlobalData *slot, const char *di
         CopyFileToHLibMemory(slot->fileLoad, prefix, prefixBytes);
         FileStatAndProcessIfExists(slot->fileLoad);
         const shen_name expected = task->loadFlags & 4U ? PACKAGE_PKS_HEADER : PACKAGE_PKF_HEADER;
-        if (*reinterpret_cast<const std::uint32_t *>(prefix) == expected) {
-            slot->data = prefix;
-        } else {
-            const std::uint8_t *const bytes = reinterpret_cast<const std::uint8_t *>(prefix);
-            if (bytes[0] == 0x1f && bytes[1] == 0x8b && bytes[2] == 8 && !(bytes[3] & 0x10U)) {
+        if (*reinterpret_cast<const std::uint32_t *>(prefix) != expected) {
+            if (!am2InflateCheckHeader(prefix)) {
                 slot->flags |= PakCompressed;
-                if (prefixBytes < size && !slot->destination)
+                if (size > prefixBytes && !slot->destination)
                     HLib::ShrinkTaskData(prefix, prefixBytes);
-                slot->data = HLib::AllocateStaticOrDynamicBlock(aligned, token);
+                slot->data = HLib::AllocateStaticOrDynamicBlock((size + 31U) & ~31U,
+                    static_cast<shen_name>('a' + GetPakSlotIndex(slot)) << 24 | SHEN_NAME4('P', 'A', 'K', 0));
                 if (!slot->data) {
                     if (!slot->destination)
                         HLib::FreeTaskData(prefix);
@@ -685,22 +683,33 @@ void OpenPakLooseRead(PakLoadTaskData *task, PakGlobalData *slot, const char *di
                     ClosePakRead(slot, 0);
                     return;
                 }
-                std::memcpy(slot->data, prefix, prefixBytes);
+                CopyEventOverlayAligned(slot->data, prefix, prefixBytes);
                 if (!slot->destination)
                     HLib::FreeTaskData(prefix);
             }
+        } else {
+            slot->data = prefix;
         }
-        if (prefixBytes < size)
+        if (size > prefixBytes)
             CopyFileToHLibMemory(slot->fileLoad, static_cast<std::byte *>(slot->data) + prefixBytes, size - prefixBytes);
     } else {
-        if (!(slot->flags & PakCompressed))
-            slot->data = slot->destination ? slot->destination : HLib::AllocateTaskData(size, token);
-        else
-            slot->data = HLib::AllocateStaticOrDynamicBlock(size, token);
-        if (!slot->data) {
-            task->pakBuffer = 0;
-            ClosePakRead(slot, 0);
-            return;
+        if (!(slot->flags & PakCompressed)) {
+            if (!slot->destination)
+                slot->data = HLib::AllocateTaskData(size, static_cast<shen_name>('a' + GetPakSlotIndex(slot)) << 24 | SHEN_NAME4('P', 'A', 'K', 0));
+            else
+                slot->data = slot->destination;
+            if (!slot->data) {
+                task->pakBuffer = 0;
+                ClosePakRead(slot, 0);
+                return;
+            }
+        } else {
+            slot->data = HLib::AllocateStaticOrDynamicBlock(size, static_cast<shen_name>('a' + GetPakSlotIndex(slot)) << 24 | SHEN_NAME4('P', 'A', 'K', 0));
+            if (!slot->data) {
+                task->pakBuffer = 0;
+                ClosePakRead(slot, 0);
+                return;
+            }
         }
         CopyFileToHLibMemory(slot->fileLoad, slot->data, size);
     }
