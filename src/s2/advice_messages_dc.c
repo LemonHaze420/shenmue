@@ -5,5 +5,7 @@
 #include "s2/advice_messages_dc_gamejam.inl"
 #elif defined(SHENMUE_TARGET_S2_DC_JP_1001)
 #include "s2/advice_messages_dc_jp.inl"
+#elif defined(SHENMUE_TARGET_S2_DC_US)
+#include "s2/advice_messages_dc_us.inl"
 #endif
 #endif

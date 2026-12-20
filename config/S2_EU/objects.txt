@@ -5,9 +5,9 @@ src/platform/dc/cri/adx_inis.S
 lib/libcri_adxs.a/adx_rnas.obj.elf
 lib/libcri_adxs.a/adx_sjd.obj.elf
 src/platform/dc/cri/adx_stm.S
-lib/libcri_adxs.a/adx_tlk.obj.elf
+src/platform/dc/cri/adx_tlk.S
 src/platform/dc/cri/adx_tlk2.S
-lib/libcri_adxs.a/adx_tsvr.obj.elf
+src/platform/dc/cri/adx_tsvr.S
 src/platform/dc/cri/gdci.S
 lib/libcri_adxs.a/lsc.obj.elf
 lib/libcri_adxs.a/lsc_crs.obj.elf
@@ -35,9 +35,11 @@ src/platform/dc/cri/adx_errs.S
 lib/libcri_adxs.a/adx_fcch.obj.elf
 lib/libcri_adxs.a/adx_qtbl.obj.elf
 lib/libcri_adxs.a/adx_xpnd.obj.elf
+src/platform/dc/cri/ahx_dec.S
 lib/libcri_adxs.a/adx_baif.obj.elf
 lib/libcri_adxs.a/adx_bau.obj.elf
 lib/libcri_adxs.a/adx_dcd3.obj.elf
+src/platform/dc/cri/ahx_dsp.S
 src/s1/motion_file_dc.cpp
 src/common/math.cpp
 src/s2/math.cpp

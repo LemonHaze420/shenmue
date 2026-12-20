@@ -82,7 +82,7 @@ typedef char AdviceLayoutCheck3[(offsetof(AdviceButton, line) == 3) ? 1 : -1];
 static const std::uint16_t adviceButtonIcons[10] = {768, 774, 772, 773, 776, 777, 778, 779, 2049, 0};
 static const std::uint32_t adviceButtonColours[10] = {0xff0f0f0fU, 0xff0f0f0fU, 0xbf000000U, 0xbf000000U, 0xff3f0000U,
     0xff00003fU, 0xff3f3f00U, 0xff003f00U, 0xff0f0f0fU, 0xff0f0f0fU};
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
 extern "C" const char *adviceMessages[];
 #else
 static const char *const adviceMessages[19] = {
