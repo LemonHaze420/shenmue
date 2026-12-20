@@ -1509,9 +1509,17 @@ std::intptr_t EV_pakUtils(std::int32_t category, std::uint32_t mode, std::uintpt
             package = FindPakByEntryName(reinterpret_cast<const char *>(source));
             FreePakSlot(package);
             break;
-        case PakPackageOp::FinishLoading:
+        case PakPackageOp::FinishLoading: {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             pakLoadFlush();
+#else
+            const std::int32_t budget = GetPakLoadBudget();
+            SetupPakSpace(-1);
+            pakLoadFlush();
+            SetupPakSpace(budget);
+#endif
             break;
+        }
         case PakPackageOp::LoadAfs:
             package = FindPakInAfs(reinterpret_cast<PakAfsPartition *>(source), static_cast<std::int32_t>(target), secondaryIndex);
             if (package || GetPakLoadBuffer())
@@ -1567,6 +1575,12 @@ std::intptr_t EV_pakUtils(std::int32_t category, std::uint32_t mode, std::uintpt
             package = FindPakByEntryName(reinterpret_cast<const char *>(source));
             SetNewPakLoadedBuffer(package);
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case PakTaskOp::SetCurrentAfs:
+            package = FindPakInAfs(reinterpret_cast<PakAfsPartition *>(source), static_cast<std::int32_t>(target), secondaryIndex);
+            SetNewPakLoadedBuffer(package);
+            break;
+#endif
         }
         break;
     case PakCategory::Reserved:

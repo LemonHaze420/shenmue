@@ -33,6 +33,9 @@ struct TitleControlData {
     std::int32_t retainedState;
     std::int32_t state;
     std::byte inheritedSaveBank[0xa000];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint8_t warningParameters[7];
+#endif
 };
 
 struct TitleModuleWork {
@@ -172,8 +175,12 @@ struct TitleDebugModule {
 struct TitleMenuDispatchEntry {
     HLib::TaskCallback control;
     HLib::TaskCallback display;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int16_t uiState;
     std::int16_t sound;
+#else
+    void (*prepare)();
+#endif
 };
 
 struct TitleMenuRequest {
@@ -184,11 +191,17 @@ struct TitleMenuRequest {
 typedef char Ownertitle_dchppLayoutCheck10[(sizeof(TitleDebugModule) == 0x10) ? 1 : -1];
 typedef char Ownertitle_dchppLayoutCheck11[(offsetof(TitleDebugModule, control) == 8) ? 1 : -1];
 typedef char Ownertitle_dchppLayoutCheck12[(sizeof(TitleMenuDispatchEntry) == 0x0c) ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Ownertitle_dchppLayoutCheck13[(offsetof(TitleMenuDispatchEntry, uiState) == 8) ? 1 : -1];
+#endif
 typedef char Ownertitle_dchppLayoutCheck14[(sizeof(TitleMenuRequest) == 8) ? 1 : -1];
 
 extern const TitleDebugModule titleDebugModules[];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern const TitleMenuDispatchEntry titleMenuDispatch[6];
+#else
+extern TitleMenuDispatchEntry titleMenuDispatch[11];
+#endif
 extern const TitleMenuRequest titleMenuRequests[5];
 extern const TitleMenuRequest *titlePendingMenuRequest;
 extern std::int32_t titleMenuAction;
@@ -221,7 +234,11 @@ void BeginTitleModule(SystemModule module, std::int32_t unpause);
 void RestoreTitleCallbacks(std::int32_t menu);
 std::int32_t SetTitleMenuAction(std::int32_t action);
 std::int32_t GetTitleMenuAction();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t ExecuteTitleMenuCallback(TitleControlData *control, std::int32_t callback);
+#else
+std::int32_t ExecuteTitleMenuCallback(TitleControlData *control, std::int32_t callback, std::int32_t sound = -1);
+#endif
 #endif
 
 } // namespace s2

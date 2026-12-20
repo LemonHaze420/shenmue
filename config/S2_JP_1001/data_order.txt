@@ -1006,7 +1006,6 @@ data	.rodata._Q27shenmue2s2.titleSaveHeadings	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleMenuOrbRectangles	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleMenuHeadingRectangles	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleMenuLabelRectangles	src/s2/title_control_dc.cpp
-data	.rodata._Q27shenmue2s2.titleMenuDispatch	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleMenuRequests	src/s2/title_control_dc.cpp
 data	.rodata.captions	src/s2/title_control_dc.cpp
 data	.rodata.optionRectangleSets	src/s2/title_control_dc.cpp
@@ -1021,6 +1020,7 @@ data	.rodata._Q27shenmue2s2.titleOptionLabelRectangles	src/s2/title_control_dc.c
 data	.rodata._Q27shenmue2s2.titleOptionArrowPositions	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleOptionChoiceStyles	src/s2/title_control_dc.cpp
 data	.data._Q27shenmue2s2.g_titleMovieDiscRequested	src/s2/title_control_dc.cpp
+data	.data._Q27shenmue2s2.titleMenuDispatch	src/s2/title_control_dc.cpp
 data	.data._Q27shenmue2s2.titleTimeAttackAlpha	src/s2/title_control_dc.cpp
 data	.data._Q27shenmue2s2.titleTimeAttackAlphaStep	src/s2/title_control_dc.cpp
 data	.data._Q27shenmue2s2.titleWarningTask	src/s2/title_control_dc.cpp

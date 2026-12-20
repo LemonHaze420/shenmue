@@ -143,6 +143,20 @@ void SelectTitleArea(const TitleSceneEntry *scenes);
 void SetTitleDebugStartTime(shen_name area);
 void ControlTitleNewGameConfirmation(void *);
 void ControlTitleMissingContinue(void *data);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void PrepareTitleLoadSelection();
+void PrepareTitleNewGameSelection();
+void PrepareTitleDiscLoadSelection();
+void InitializeTitleDiscLoadSelection(void *);
+void ControlTitleNewGameDiscPrompt(void *data);
+void ControlTitleDiscLoadPrompt(void *data);
+void ControlTitleMovieDiscPrompt(void *data);
+void RequestTitleMovieDisc(void *);
+void StartTitleMovie(void *);
+void DrawTitleMovieBackdrop(void *);
+void ChangeToMovieTask(std::int32_t movie);
+void SetTitleLogoLeaving();
+#endif
 void ControlTitleOptions(void *data);
 void TitleMenuControl(void *data);
 void DrawTitleMenu(void *);
@@ -203,6 +217,7 @@ const TitleDebugModule titleDebugModules[9] = {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t g_titleMovieDiscRequested = 0;
 #endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const TitleMenuDispatchEntry titleMenuDispatch[6] = {
     {SHEN_FIELD(control) TitleMenuControl, SHEN_FIELD(display) DrawTitleMenu, SHEN_FIELD(uiState) 1, SHEN_FIELD(sound) 0},
     {SHEN_FIELD(control) ControlTitleOptions, SHEN_FIELD(display) DrawTitleOptions, SHEN_FIELD(uiState) 3, SHEN_FIELD(sound) 0},
@@ -211,6 +226,21 @@ const TitleMenuDispatchEntry titleMenuDispatch[6] = {
     {SHEN_FIELD(control) ControlTitleNewGameConfirmation, SHEN_FIELD(display) DrawTitleNewGameConfirmation, SHEN_FIELD(uiState) - 1, SHEN_FIELD(sound) - 1},
     {SHEN_FIELD(control) ControlTitleMissingContinue, SHEN_FIELD(display) DrawTitleMissingContinue, SHEN_FIELD(uiState) - 1, SHEN_FIELD(sound) - 1},
 };
+#else
+TitleMenuDispatchEntry titleMenuDispatch[11] = {
+    {SHEN_FIELD(control) TitleMenuControl, SHEN_FIELD(display) DrawTitleMenu, SHEN_FIELD(prepare) 0},
+    {SHEN_FIELD(control) ControlTitleOptions, SHEN_FIELD(display) DrawTitleOptions, SHEN_FIELD(prepare) 0},
+    {SHEN_FIELD(control) InitializeTitleLoadSelection, SHEN_FIELD(display) DrawTitleSaveSelection, SHEN_FIELD(prepare) PrepareTitleLoadSelection},
+    {SHEN_FIELD(control) InitializeTitleNewGameSelection, SHEN_FIELD(display) DrawTitleSaveSelection, SHEN_FIELD(prepare) PrepareTitleNewGameSelection},
+    {SHEN_FIELD(control) ControlTitleDiscLoadPrompt, SHEN_FIELD(display) DrawTitleMenu, SHEN_FIELD(prepare) 0},
+    {SHEN_FIELD(control) InitializeTitleDiscLoadSelection, SHEN_FIELD(display) DrawTitleSaveSelection, SHEN_FIELD(prepare) PrepareTitleDiscLoadSelection},
+    {SHEN_FIELD(control) StartTitleMovie, SHEN_FIELD(display) DrawTitleMovieBackdrop, SHEN_FIELD(prepare) 0},
+    {SHEN_FIELD(control) ControlTitleNewGameDiscPrompt, SHEN_FIELD(display) DrawTitleMenu, SHEN_FIELD(prepare) 0},
+    {SHEN_FIELD(control) ControlTitleMovieDiscPrompt, SHEN_FIELD(display) DrawTitleMenu, SHEN_FIELD(prepare) 0},
+    {SHEN_FIELD(control) ControlTitleMissingContinue, SHEN_FIELD(display) DrawTitleMenu, SHEN_FIELD(prepare) 0},
+    {SHEN_FIELD(control) RequestTitleMovieDisc, SHEN_FIELD(display) DrawTitleMenu, SHEN_FIELD(prepare) 0},
+};
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -517,6 +547,11 @@ void PrepareTitleNewGameSelection() {
     titleActiveSaveSelection->result = 8;
     titleActiveSaveSelection->phase = 0;
 }
+
+void PrepareTitleDiscLoadSelection() {
+    titleActiveSaveSelection->result = 9;
+    titleActiveSaveSelection->phase = 2;
+}
 #endif
 
 // @verified - d
@@ -560,6 +595,19 @@ void InitializeTitleLoadSelection(void *) {
 #endif
     HLib::SetCurrentTaskTo(ControlTitleFileSelect);
 }
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void InitializeTitleDiscLoadSelection(void *) {
+    titleSaveBackupListener = HPLG_RegisterCallback(TitleSaveHotplugCallback);
+    SetTitleWarningLogo(0, 0);
+    InitializeTitleFileSelectState();
+    titleSaveState = 6;
+    titleActiveSaveSelection->result |= 1;
+    HLib::SetCurrentTaskTo(ControlTitleFileSelect);
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -963,6 +1011,140 @@ void ControlTitleNewGameConfirmation(void *) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t ControlTitlePrompt(TitleControlData *control) {
+    const std::uint8_t previous = control->warningParameters[1];
+    if (g_inputBuffer[0].pressedPriority & 0x4000U)
+        control->warningParameters[1] = 1;
+    else if (g_inputBuffer[0].pressedPriority & 0x8000U)
+        control->warningParameters[1] = 0;
+    else if (g_inputBuffer[0].pressedPriority & 0x400U) {
+        if (control->warningParameters[1] == 1)
+            ExecuteAicaCommand(0x900ab, 0, 0);
+        else
+            ExecuteAicaCommand(0x800ab, 0, 0);
+        return control->warningParameters[1];
+    } else if (g_inputBuffer[0].pressedPriority & 0x200U) {
+        ExecuteAicaCommand(0x800ab, 0, 0);
+        return 0;
+    }
+    if (previous != control->warningParameters[1])
+        ExecuteAicaCommand(0x200ab, 0, 0);
+    return -1;
+}
+
+void DrawTitleMovieBackdrop(void *) {
+    DrawTitleBackgroundAndButtons(1);
+}
+#endif
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void ControlTitleMissingContinue(void *data) {
+    if (g_inputBuffer[0].pressedPriority & kTitleSkipButtons) {
+        SetTitleWarningLogo(0, 0);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        ExecuteTitleMenuCallback(static_cast<TitleControlData *>(data), 0);
+#else
+        ExecuteTitleMenuCallback(static_cast<TitleControlData *>(data), 0, 0);
+#endif
+    }
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void ControlTitleNewGameDiscPrompt(void *data) {
+    TitleControlData *const control = static_cast<TitleControlData *>(data);
+    switch (ControlTitlePrompt(control)) {
+    case 0:
+        SetTitleWarningLogo(0, 0);
+        ExecuteTitleMenuCallback(control, 0, -1);
+        break;
+    case 1:
+        SetTitleWarningLogo(0, 0);
+        ExecuteTitleMenuCallback(control, 3, -1);
+        break;
+    default:
+        SetTitleWarningLogo(42, control->warningParameters);
+    }
+    DrawMainIconOverlay(0x7f000000, -1.5899999f);
+}
+
+void ControlTitleDiscLoadPrompt(void *data) {
+    TitleControlData *const control = static_cast<TitleControlData *>(data);
+    switch (ControlTitlePrompt(control)) {
+    case 0:
+        SetTitleWarningLogo(0, 0);
+        ExecuteTitleMenuCallback(control, 0, -1);
+        break;
+    case 1:
+        SetTitleWarningLogo(0, 0);
+        ExecuteTitleMenuCallback(control, 5, -1);
+        break;
+    default:
+        SetTitleWarningLogo(45, control->warningParameters);
+    }
+    DrawMainIconOverlay(0x7f000000, -1.5899999f);
+}
+
+void ControlTitleMovieDiscPrompt(void *data) {
+    TitleControlData *const control = static_cast<TitleControlData *>(data);
+    switch (ControlTitlePrompt(control)) {
+    case 0:
+        SetTitleWarningLogo(0, 0);
+        ExecuteTitleMenuCallback(control, 0, -1);
+        break;
+    case 1:
+        SetTitleWarningLogo(0, 0);
+        ExecuteAicaCommand(0xaa0, 5, 30);
+        ExecuteTitleMenuCallback(control, 10, -1);
+        break;
+    default:
+        SetTitleWarningLogo(44, control->warningParameters);
+    }
+    DrawMainIconOverlay(0x7f000000, -1.5899999f);
+}
+
+void RequestTitleMovieDisc(void *) {
+    g_titleMovieDiscRequested = 1;
+    SetDiscChangeNumber(4);
+    g_gamePauseState = 0;
+    ChangeSystemModule(SystemModule_Null24, 0);
+}
+
+void StartTitleMovie(void *) {
+    ChangeToMovieTask(0);
+}
+#endif
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t ExecuteTitleMenuCallback(TitleControlData *control, std::int32_t callback, std::int32_t sound) {
+    switch (sound) {
+    case 0:
+        ExecuteAicaCommand(0x900ab, 0, 0);
+        break;
+    case 1:
+        ExecuteAicaCommand(0x800ab, 0, 0);
+        break;
+    }
+    if (titleMenuDispatch[callback].prepare)
+        (*titleMenuDispatch[callback].prepare)();
+    HLib::SetCurrentTaskTo(titleMenuDispatch[callback].control);
+    switch (callback) {
+    case 10:
+        HLib::SetupTaskDelay(10);
+    case 6:
+        ExecuteAicaCommand(0xaa0, 5, 30);
+    }
+    if (control->titleSequenceTask)
+        HLib::AssignCallbackForTask(control->titleSequenceTask, titleMenuDispatch[callback].display);
+    return 1;
+}
+#else
 // @verified - d
 std::int32_t ExecuteTitleMenuCallback(TitleControlData *control, std::int32_t callback) {
     switch (titleMenuDispatch[callback].sound) {
@@ -977,35 +1159,26 @@ std::int32_t ExecuteTitleMenuCallback(TitleControlData *control, std::int32_t ca
         SetTitleMenuUIState(titleMenuDispatch[callback].uiState);
         ExecuteAicaCommand(0x900ab, 0, 0);
     }
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (callback == 2)
-        PrepareTitleLoadSelection();
-    else if (callback == 3)
-        PrepareTitleNewGameSelection();
-#endif
     HLib::SetCurrentTaskTo(titleMenuDispatch[callback].control);
     if (control->titleSequenceTask)
         HLib::AssignCallbackForTask(control->titleSequenceTask, titleMenuDispatch[callback].display);
     return 1;
 }
 #endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void ControlTitleMissingContinue(void *data) {
-    if (g_inputBuffer[0].pressedPriority & kTitleSkipButtons) {
-        SetTitleWarningLogo(0, 0);
-        ExecuteTitleMenuCallback(static_cast<TitleControlData *>(data), 0);
-    }
-}
 #endif
+
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void ControlTitleOptions(void *data) {
     std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
     if (buttons & kTitleSkipButtons) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         ExecuteTitleMenuCallback(static_cast<TitleControlData *>(data), 0);
+#else
+        ApplyTitleMenuOptions(1);
+        ExecuteTitleMenuCallback(static_cast<TitleControlData *>(data), 0, 0);
+#endif
         return;
     }
     const std::int32_t previousSelection = titleOptionsSelection;
@@ -1044,6 +1217,109 @@ void ControlTitleOptions(void *data) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void TitleMenuControl(void *data) {
+    TitleControlData *const control = static_cast<TitleControlData *>(data);
+    std::int32_t callback = -1;
+    std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+    std::uint16_t directions = g_inputBuffer[0].repeatedPresses;
+    if (titleWheelRotation) {
+        buttons = 0;
+        directions = 0;
+    }
+    g_previousTitleMenuSelection = g_titleMenuSelection;
+    if (directions & 0x4000U) {
+        if (--g_titleMenuSelection < 0)
+            g_titleMenuSelection = 4;
+        buttons = 0;
+        directions = 0;
+    }
+    if (directions & 0x8000U) {
+        if (++g_titleMenuSelection > 4)
+            g_titleMenuSelection = 0;
+        buttons = 0;
+    }
+    if (g_previousTitleMenuSelection != g_titleMenuSelection)
+        ExecuteAicaCommand(0x200ab, 0, 0);
+    if (buttons & 0x400U) {
+        const std::uint32_t backup = GetBackupInfo(0);
+        switch (g_titleMenuSelection) {
+        case 0:
+            if (g_loadedActNumber == 1)
+                callback = 3;
+            else {
+                callback = 7;
+                ExecuteAicaCommand(0x800ab, 0, 0);
+                control->warningParameters[1] = 0;
+                DrawMainIconOverlay(0x7f000000, -1.5899999f);
+                SetTitleWarningLogo(42, control->warningParameters);
+            }
+            break;
+        case 1:
+            if (HasTitleContinueSave())
+                callback = 2;
+            else
+                ExecuteAicaCommand(0x800ab, 0, 0);
+            break;
+        case 4:
+            callback = 1;
+            break;
+        case 3:
+            if (g_loadedActNumber == 4) {
+                callback = 6;
+                ExecuteAicaCommand(0x900ab, 0, 0);
+            } else {
+                ExecuteAicaCommand(0x800ab, 0, 0);
+                control->warningParameters[1] = 0;
+                SetTitleWarningLogo(44, control->warningParameters);
+                DrawMainIconOverlay(0x7f000000, -1.5899999f);
+                callback = 8;
+            }
+            break;
+        case 2:
+            if (backup & 0xe00U) {
+                if (g_loadedActNumber == 4) {
+                    ExecuteAicaCommand(0x900ab, 0, 0);
+                    callback = 5;
+                } else {
+                    ExecuteAicaCommand(0x800ab, 0, 0);
+                    control->warningParameters[1] = 0;
+                    SetTitleWarningLogo(45, control->warningParameters);
+                    DrawMainIconOverlay(0x7f000000, -1.5899999f);
+                    callback = 4;
+                }
+            } else {
+                ExecuteAicaCommand(0x800ab, 0, 0);
+                DrawMainIconOverlay(0x7f000000, -1.5899999f);
+                SetTitleWarningLogo(46, 0);
+                callback = 9;
+            }
+            break;
+        default:
+            ExecuteAicaCommand(0x800ab, 0, 0);
+            break;
+        }
+        if (callback >= 0) {
+            switch (callback) {
+            case 1:
+            case 2:
+            case 3:
+                ExecuteTitleMenuCallback(control, callback, 0);
+                break;
+            default:
+                ExecuteTitleMenuCallback(control, callback, -1);
+                break;
+            }
+        }
+    } else if (buttons & 0x200U) {
+        ExecuteAicaCommand(0x900ab, 0, 0);
+        g_gamePauseState = 1;
+        RestoreTitleCallbacks(0);
+        LoadTitleSoundProgram(-1);
+        SetTitleLogoLeaving();
+    }
+}
+#else
 // @verified - d
 void TitleMenuControl(void *data) {
     titlePendingMenuRequest = 0;
@@ -1101,6 +1377,7 @@ void TitleMenuControl(void *data) {
         LoadTitleSoundProgram(-1);
     }
 }
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

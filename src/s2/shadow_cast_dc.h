@@ -13,6 +13,11 @@ typedef struct Vector3i {
     long x, y, z;
 } Vector3i;
 /* the plane a shadow is projected onto: a point on it and its normal, read as six consecutive floats */
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+typedef struct Vector4 {
+    float x, y, z, w;
+} Vector4;
+#endif
 typedef struct ShadowPlane {
     Vector3 point, normal;
 } ShadowPlane;
@@ -77,6 +82,14 @@ float FindFieldIntersectionHeight(const Vector3 *position) __asm__("_FindFieldIn
 void PublishSharedShadowNodeTransforms(MT7Node *model, MT7Node *shadow) __asm__("_PublishSharedShadowNodeTransforms__Q27shenmue2s2PQ37shenmue2s27MT7NodeT1");
 void mtUpdateTransparencyCallback(const MT7Node *root, float alpha) __asm__("_mtUpdateTransparencyCallback__Q27shenmue2s2PCQ37shenmue2s27MT7Nodef");
 void PopCurrentMatrix(long count) __asm__("_PopCurrentMatrix__Q27shenmue2s2l");
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+long GetCharacterType(const Character *character) __asm__("_GetCharacterType__Q27shenmue2s2PCQ37shenmue2s29Character");
+void SetCurrentActiveLight(long mode) __asm__("_SetCurrentActiveLight__Q27shenmue2s2l");
+void UpdateGlobalLighting(const Vector4 *colour) __asm__("_UpdateGlobalLighting__Q27shenmue2s2RCQ27shenmue7Vector4");
+void SetSelectedLightEnabled(unsigned long index, unsigned long enabled) __asm__("_SetSelectedLightEnabled__Q27shenmue2s2UlUl");
+void PublishGlobalLighting(void) __asm__("_PublishGlobalLighting__Q27shenmue2s2v");
+void SetModelDrawScale(float scale) __asm__("_SetModelDrawScale__Q27shenmue2s2f");
+#endif
 void Matrix4x4_Push(const void *matrix) __asm__("_Matrix4x4_Push__Q27shenmue12matrix_stackPCQ27shenmue9Matrix4x4");
 void Matrix4x4_preTranslate(float x, float y, float z) __asm__("_preTranslate__Q27shenmue9Matrix4x4fff");
 void Matrix4x4_RotateAroundX(long angle) __asm__("_RotateAroundX_Wrapper__Q27shenmue9Matrix4x4l");
@@ -91,8 +104,13 @@ float am2Vector3NormalizeInPlace(Vector3 *value);
 void am2MultiplyPlaneProjection(const ShadowPlane *plane, const Vector3 *direction);
 
 float ComputeShadowLightSource(const Vector3 *position, Vector3 *source, float strength, unsigned long lightIndex);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ApplyDirectionAlignedShadowProjection(Vector3 position, Vector3 source, ShadowPlane plane);
 float GetCharacterShadowDistanceFade(const Vector3 *position, const Character *character);
+#else
+void ApplyDirectionAlignedShadowProjection(Vector3 position, Vector3 source, ShadowPlane plane, float ratio);
+float GetCharacterShadowDistanceFade(const Vector3 *position, const Character *character, long extendedRange);
+#endif
 void DrawMotionCharacterShadow(const Vector3 *position, float groundY, MT7Node *model, MT7Node *shadow, float strength, Character *character);
 void DrawProjectedSharedCharacterShadow(const Vector3 *position, unsigned long lightIndex, float groundY, Character *character, float opacity);
 void DrawProjectedCharacterShadow(CharacterUpdateCallback callback, const Vector3 *position, const Vector3i *rotation, const Vector3 *scale, float groundY,
