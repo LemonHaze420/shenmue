@@ -276,6 +276,7 @@ target_sources(shenmue2_dc_core PRIVATE src/platform/dc/gdc_lib.S src/platform/d
   src/platform/dc/sh4tmr.c src/platform/dc/sycache.c src/platform/dc/sycache_s.S src/platform/dc/sychain.c src/platform/dc/syg2.c src/platform/dc/syhw.c
   src/platform/dc/syint.c src/platform/dc/sysq.c src/platform/dc/sybrd.c src/platform/dc/sycbl.c
   src/platform/dc/sycfg.c src/platform/dc/sybtcfg.c src/platform/dc/syextchk.c src/platform/dc/symmu.c
+  src/platform/dc/libc_memset.S src/platform/dc/libc_longjmp.S src/platform/dc/libc_setjmp.S
   src/platform/dc/cri/adx_fs.S src/platform/dc/cri/adx_inis.S src/platform/dc/cri/adx_stm.S src/platform/dc/cri/adx_tlk2.S src/platform/dc/cri/adx_tsvr.S
   src/platform/dc/cri/adx_errs.S src/platform/dc/cri/gdci.S src/platform/dc/cri/mw_rna.S src/platform/dc/cri/mw_sdnm.S src/platform/dc/cri/sg_cvfs.S
   src/platform/dc/cri/adx_tlk.S src/platform/dc/cri/ahx_dec.S src/platform/dc/cri/ahx_dsp.S)
@@ -295,6 +296,8 @@ set_property(SOURCE src/platform/dc/syhw.c src/platform/dc/syint.c src/platform/
   src/platform/dc/syb2.c src/platform/dc/sybt.c src/platform/dc/sycfg.c src/platform/dc/sybtcfg.c src/platform/dc/syextchk.c
   src/platform/dc/syrtc.c src/platform/dc/symmu.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -fno-common -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/sycfg.c APPEND PROPERTY COMPILE_OPTIONS -fno-builtin)
+set_property(SOURCE src/platform/dc/libc_memset.S src/platform/dc/libc_longjmp.S src/platform/dc/libc_setjmp.S
+  APPEND PROPERTY COMPILE_OPTIONS -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/syrtc.c src/platform/dc/symmu.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
 foreach(_s2_shinobi_symbol sygTmrBuild syCacheFinish_P2_ syCacheGetForm_P2_ syCacheSetForm_P2_ syCacheICI_P2_ syCacheOCI_P2_ syCacheOCBI
     syCacheOCBP syCacheOCWB syCachePREF syCachePREF_s syCacheMOVCAL syCacheAllocCacheRAM syCacheFreeCacheRAM sygCacheBuild sygCacheVer

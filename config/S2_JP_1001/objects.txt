@@ -317,9 +317,9 @@ lib/libshinobi.a/vmsasm_.obj.elf
 src/s2/face_morph_dc.cpp
 src/s2/face_eyelids_dc.cpp
 lib/libsh4nlfzn.a/memcpy.obj.elf
-lib/libsh4nlfzn.a/memset.obj.elf
-lib/libsh4nlfzn.a/longjmp.obj.elf
-lib/libsh4nlfzn.a/setjmp.obj.elf
+src/platform/dc/libc_memset.S
+src/platform/dc/libc_longjmp.S
+src/platform/dc/libc_setjmp.S
 lib/libshenmue_dc_gcc2952.a/sprintf.c.obj
 lib/libsh4nlfzn.a/strcmp.obj.elf
 lib/libsh4nlfzn.a/strcpy.obj.elf
