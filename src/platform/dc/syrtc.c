@@ -149,55 +149,62 @@ long syRtcDateToCount(SYRTCDATE *date, unsigned long *count) {
 long syRtcCountToDate(unsigned long count, SYRTCDATE *date) {
     unsigned long days[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
     unsigned long minute;
+    unsigned long day;
     unsigned long hour;
     unsigned long year;
     unsigned long leap;
     unsigned long month;
     {
-        unsigned char *p = &date->second;
+        unsigned char *ps = &date->second;
+        unsigned char *pm;
+        unsigned char *ph;
         minute = count / 60;
-        *p = count - minute * 60;
-        p = &date->minute;
+        *ps = count - minute * 60;
+        pm = &date->minute;
+        ph = &date->hour;
         hour = minute / 60;
-        *p = minute - hour * 60;
-        p = &date->hour;
-        count = hour / 24;
-        *p = hour - count * 24;
+        *pm = minute - hour * 60;
+        day = hour / 24;
+        *ph = hour - day * 24;
     }
-    year = count / 365;
-    count -= year * 365;
+    year = day / 365;
+    day -= year * 365;
     leap = (year + 1) / 4;
-    if (leap <= count) {
-        count -= leap;
+    if (leap <= day) {
+        day -= leap;
         date->year = year + SYRTC_BASE_YEAR;
     } else {
-        count += 365;
-        count -= (year + 1) / 4;
+        day += 365;
+        day -= (year + 1) / 4;
         date->year = year + SYRTC_BASE_YEAR - 1;
         if ((date->year & 3) == 0) {
-            count++;
+            day++;
         }
     }
     month = 1;
     if ((date->year & 3) == 0) {
-        if (count >= 31) {
+        if (day >= 31) {
             for (month = 2; month < 12; month++) {
-                if (count < days[month] + 1) {
+                if (day < days[month] + 1) {
                     break;
                 }
             }
         }
     } else {
         for (month = 1; month < 12; month++) {
-            if (count < days[month]) {
+            if (day < days[month]) {
                 break;
             }
         }
     }
     date->month = month;
-    date->day = count - days[month - 1] + 1;
-    if ((date->year & 3) == 0 && date->month > 2) {
-        date->day = count - days[month - 1];
+    {
+        unsigned char *pd = &date->day;
+        day -= days[month - 1];
+        *pd = day + 1;
+        if ((date->year & 3) == 0 && date->month > 2) {
+            *pd = day;
+        }
     }
     date->dayofweek = syRtcMakeDayOfWeek(date->year, date->month, date->day);
     date->ageofmoon = syRtcMakeAgeOfMoon(date);
