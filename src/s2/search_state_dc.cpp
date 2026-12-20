@@ -301,19 +301,6 @@ void SRCHParser(const std::byte *resource) {
 }
 
 // @verified - d
-float srchGetDefaultModelRadius(std::uint32_t name) {
-    if (static_cast<char>(name) != 'M')
-        return 0.0f;
-    char digit[2];
-    digit[0] = name >> 8;
-    digit[1] = 0;
-    std::int32_t index = digit[0] - '0';
-    if (static_cast<std::uint32_t>(index) > 9U)
-        index = digit[0] - '7';
-    return index < 16 ? searchModelRadii[index] : 0.0f;
-}
-
-// @verified - d
 void srchUpdateInputBuff() {
     SearchTaskData *const control = searchControl;
     inputHistory[inputHistoryIndex] = 0;

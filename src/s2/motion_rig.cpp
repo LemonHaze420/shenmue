@@ -1759,6 +1759,16 @@ void SolveHeadLookAt(MotionHeadRig &head, std::uint32_t interpolationMode) {
     hmtStoreXmtrx(head.nodeCWorld);
 }
 
+// @verified - d
+void Matrix4x4_PushMatrixAndTranslate(const MotionHeadRig &head, Matrix4x4 *output) {
+    const std::byte *const storage = reinterpret_cast<const std::byte *>(&head);
+    matrix_stack::Matrix4x4_Push(reinterpret_cast<const Matrix4x4 *>(storage + kMotionHeadWorldMatrixOffset));
+    Matrix4x4::preTranslate(
+        *reinterpret_cast<const float *>(storage + kMotionHeadEyeOffset), 0.0f, *reinterpret_cast<const float *>(storage + kMotionHeadEyeOffset + 8));
+    matrix_stack::GetMatrix(output);
+    PopCurrentMatrix(1);
+}
+
 void AxisAngleToBasisSlerp(MotionRotationBasis &basis) {
     Vector3 solvedAxis, tangent, binormal;
     Matrix4x4 rotation;

@@ -171,7 +171,6 @@ src/s2/motion_character_dc.cpp
 src/s2/motion_target_facing_dc.cpp
 src/s2/hand.cpp
 src/s2/motion_registry_dc.cpp
-src/s2/motion_bone_query_dc.cpp
 src/s2/shadow_dc.cpp
 src/s2/shadow_cast_dc.c
 src/s2/navi.cpp
@@ -241,7 +240,6 @@ src/s2/title_sprite_data_dc.c
 src/s2/texture_cache_dc.cpp
 src/s2/texture_motion.cpp
 src/s2/calendar_dc.cpp
-src/s2/timed_motion.cpp
 src/s2/date_time.cpp
 src/s2/minigame_random.cpp
 src/s2/motion_node_dc.cpp
