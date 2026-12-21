@@ -6339,7 +6339,6 @@ template <> std::uint8_t VmCallback<78>(FightActorRuntimePrefix *self) {
 
 namespace {
 
-// @verified - d
 std::uint8_t VmRun(FightActorRuntimePrefix *self) {
     FightReactionActorView *const view = reinterpret_cast<FightReactionActorView *>(self);
     const std::uint16_t savedSnapshot = view->machine.snapshot;
