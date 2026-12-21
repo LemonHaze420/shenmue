@@ -256,6 +256,35 @@ DoorAreaCleanupCallback savedDoorCleanupCallback = 0;
 
 } // namespace
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+static inline void InvalidateTableCode() {
+    std::uint32_t status;
+    asm volatile("stc sr,%0" : "=r"(status));
+    status = (status & ~0xf0U) | 0xe0U;
+    asm volatile("ldc %0,sr" : : "r"(status));
+    FlushEventOperandCache();
+    SetEventCacheControl(0x105);
+    std::uint32_t restore;
+    asm volatile("stc sr,%0" : "=r"(restore));
+    restore &= ~0xf0U;
+    asm volatile("ldc %0,sr" : : "r"(restore));
+}
+
+// @verified - d
+void LoadDoorTable() {
+    char tableName[] = "doortbl*.bin";
+    char dataName[] = "doordat*.bin";
+    tableName[7] = g_loadedActNumber == 2 ? '1' : static_cast<char>(g_loadedActNumber + '0');
+    g_doorData = static_cast<std::byte *>(shenLoadFile("misc", tableName, DOOR_TABLE_STORAGE));
+    g_doorDataCursor = g_doorData;
+    InvalidateTableCode();
+    dataName[7] = g_loadedActNumber == 2 ? '1' : static_cast<char>(g_loadedActNumber + '0');
+    g_doorTableData = static_cast<std::byte *>(shenLoadFile("misc", dataName, DOOR_TABLE_STORAGE));
+    g_doorTableCursor = g_doorTableData;
+    InvalidateTableCode();
+}
+#endif
+
 void FreeTempSprites(std::int32_t index);
 
 void AddWeatherInstructionFlags(std::uint32_t flags);
@@ -3982,12 +4011,10 @@ void FinishDoorAuthorLeaf(shen_name subject) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern const char doorDataDirectory[];
-
 // @verified - d
 static void LoadDoorNumberModels() {
     static const char doorNumberFile[] = "QRRNWA0G.MT7";
-    MT7Model *const model = InitializeMT7Model(shenLoadFile(doorDataDirectory, &doorNumberFile[0], shen_name(SHEN_NAME4('d', 'r', 'r', 'n'))));
+    MT7Model *const model = InitializeMT7Model(shenLoadFile("misc", &doorNumberFile[0], shen_name(SHEN_NAME4('d', 'r', 'r', 'n'))));
     MT7Node *node = model->root->child;
     for (std::int32_t index = 0; index < 10; ++index) {
         g_doorNumberModels[index] = node;

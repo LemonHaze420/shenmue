@@ -2703,6 +2703,10 @@ FightRuntimePrefix *AllocateVFMA() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t shenIsClockAndCompassRenderEnabled();
+#endif
+
 void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
     const std::uint8_t type = game->type;
     std::uint32_t saved = 0;
@@ -2746,7 +2750,11 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
         }
 #endif
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (CheckTimeHudVisibility() == 1) {
+#else
+    if (shenIsClockAndCompassRenderEnabled() == 1) {
+#endif
         if (!(g_pFightStage->battleFlags & 2U))
             shenSetClockAndCompassRenderTo(1);
         saved |= 0x4000U;

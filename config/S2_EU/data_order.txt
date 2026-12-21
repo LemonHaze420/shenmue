@@ -3,6 +3,7 @@ rodata	.data._Q27shenmue2s2.airTextureChunkNames	src/s2/air_state_dc.cpp
 rodata	.rodata._Q27shenmue2s2.airTextureGbixTag	src/s2/air_state_dc.cpp
 rodata	.rodata._Q27shenmue2s2.airTexturePvrtTag	src/s2/air_state_dc.cpp
 rodata	.rodata	src/s2/air_state_dc.cpp
+rodata	.rodata	src/s2/area_table_dc.cpp
 rodata	.rodata.saveVmuShortDescription	src/s2/save.cpp
 rodata	.rodata.saveVmuLongDescription	src/s2/save.cpp
 rodata	.rodata.saveVmuApplicationId	src/s2/save.cpp
@@ -37,6 +38,8 @@ rodata	.rodata._Q27shenmue2s2.scenarioTurnAnimations	src/s2/event_character_tran
 rodata	.rodata._Q27shenmue2s2.scenarioTurnYawOffsets	src/s2/event_character_transform_dc.cpp
 rodata	.rodata	src/s2/blur_figure_pose.cpp
 rodata	.rodata.blurDefinitionTokens	src/s2/blur_figure_pose.cpp
+rodata	.rodata	src/s2/file_loader_dc.cpp
+rodata	.rodata	src/s2/disc_number_dc.cpp
 rodata	.rodata	src/s2/scene_path.cpp
 rodata	.rodata	src/s2/flag_sequence_dc.cpp
 rodata	.rodata._Q27shenmue2s2.scenarioSystemTalkFile	src/s2/scenario_control_dc.cpp

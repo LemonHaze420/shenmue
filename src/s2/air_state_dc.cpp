@@ -629,13 +629,9 @@ void UpdateAirDomeColours() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-const char *airTextureChunkNames[2] = {"PVRT", "GBIX"};
-#else
 const char airTexturePvrtTag[8] = "PVRT";
 const char airTextureGbixTag[8] = "GBIX";
 const char *airTextureChunkNames[2] = {airTexturePvrtTag, airTextureGbixTag};
-#endif
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {

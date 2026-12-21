@@ -43,7 +43,6 @@ void *shenLoadFile(const char *directory, const char *filename, shen_name alloca
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t g_discTrayCheckDisabled = 0;
-std::int32_t g_discChangeNumber;
 #endif
 std::int32_t g_discFileResult = 0;
 std::int32_t g_discDirectoryError = 0;
@@ -239,19 +238,6 @@ namespace {
 void CopyMemoryFileData(void *destination, const void *source, std::uint32_t offset, std::uint32_t bytes, volatile std::uint32_t *flags) {
     SHENMUE_LOADER_MEMCPY(destination, SHENMUE_LOADER_CONST_BYTES(source) + offset, bytes);
     *flags &= ~DiscFileReading;
-}
-
-inline void InvalidateTableCode() {
-    std::uint32_t status;
-    asm volatile("stc sr,%0" : "=r"(status));
-    status = (status & ~0xf0U) | 0xe0U;
-    asm volatile("ldc %0,sr" : : "r"(status));
-    FlushEventOperandCache();
-    SetEventCacheControl(0x105);
-    std::uint32_t restore;
-    asm volatile("stc sr,%0" : "=r"(restore));
-    restore &= ~0xf0U;
-    asm volatile("ldc %0,sr" : : "r"(restore));
 }
 
 } // namespace
@@ -714,56 +700,6 @@ std::uint32_t shenOpenFile(const char *directory, const char *filename) {
     size = GetDiscFileLocationSize(location);
     ReleaseDiscFileLocation(location);
     return size;
-}
-
-// @verified - d
-void ReadDiscNumber() {
-    std::int32_t *const disc = static_cast<std::int32_t *>(shenLoadFile("", "DISCNUM.BIN", DISC_NUMBER_STORAGE));
-    g_loadedActNumber = *disc;
-    HLib::FreeTaskData(disc);
-}
-
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-void SetDiscChangeNumber(std::int32_t disc) {
-    g_discChangeNumber = disc;
-}
-
-std::int32_t GetDiscChangeNumber() {
-    return g_discChangeNumber;
-}
-#endif
-
-// @verified - d
-void LoadAreaTable() {
-    typedef std::uint32_t (*TableHeader)();
-    char filename[] = "areatbl*.bin";
-    filename[7] = static_cast<char>(g_loadedActNumber + '0');
-    std::byte *table = static_cast<std::byte *>(shenLoadFile("misc", filename, AREA_TABLE_STORAGE));
-    TableHeader tableHeader = reinterpret_cast<TableHeader>(reinterpret_cast<std::uintptr_t>(table));
-    InvalidateTableCode();
-    g_areaTableEntries = reinterpret_cast<AreaTableEntry *>(tableHeader() + reinterpret_cast<std::uintptr_t>(table));
-    for (AreaTableEntry *entry = g_areaTableEntries; entry->area != UINT32_MAX; ++entry)
-        entry->transitions = reinterpret_cast<const MapEventTransition *>(table + reinterpret_cast<std::uintptr_t>(entry->transitions));
-    table = static_cast<std::byte *>(shenLoadFile("misc", "areatbl.bin", RENDER_PROFILE_STORAGE));
-    tableHeader = reinterpret_cast<TableHeader>(reinterpret_cast<std::uintptr_t>(table));
-    InvalidateTableCode();
-    g_mapRenderProfiles = reinterpret_cast<const MapRenderProfile *>(tableHeader() + reinterpret_cast<std::uintptr_t>(table));
-}
-
-extern const char doorDataDirectory[] = "misc";
-
-// @verified - d
-void LoadDoorTable() {
-    char tableName[] = "doortbl*.bin";
-    char dataName[] = "doordat*.bin";
-    tableName[7] = g_loadedActNumber == 2 ? '1' : static_cast<char>(g_loadedActNumber + '0');
-    g_doorData = static_cast<std::byte *>(shenLoadFile(&doorDataDirectory[0], tableName, DOOR_TABLE_STORAGE));
-    g_doorDataCursor = g_doorData;
-    InvalidateTableCode();
-    dataName[7] = g_loadedActNumber == 2 ? '1' : static_cast<char>(g_loadedActNumber + '0');
-    g_doorTableData = static_cast<std::byte *>(shenLoadFile(&doorDataDirectory[0], dataName, DOOR_TABLE_STORAGE));
-    g_doorTableCursor = g_doorTableData;
-    InvalidateTableCode();
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

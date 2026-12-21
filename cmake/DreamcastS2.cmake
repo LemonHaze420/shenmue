@@ -4,7 +4,7 @@ set(_shenmue_dc_linker "${PROJECT_SOURCE_DIR}/src/platform/dc/shenmue2.ld")
 
 add_library(shenmue2_dc_core STATIC
   src/s2/hlib.cpp src/s2/pak_dc.cpp src/s2/character_table_dc.cpp src/s2/character_dc.cpp src/s2/map_characters_dc.cpp src/s2/audio_partition_dc.cpp src/s2/event_overlay.cpp src/s2/input_dc.cpp src/s2/pad_control_dc.cpp src/platform/dc/input.cpp src/s2/frame_dc.cpp src/s2/screen_film.cpp src/s2/system_modules_dc.cpp
-  src/s2/scene_path.cpp src/s2/scene_text_heap.cpp src/platform/dc/disc.cpp src/platform/dc/simm.cpp src/s2/directory_cache.cpp src/s2/file_loader_dc.cpp
+  src/s2/scene_path.cpp src/s2/scene_text_heap.cpp src/platform/dc/disc.cpp src/platform/dc/simm.cpp src/s2/directory_cache.cpp src/s2/file_loader_dc.cpp src/s2/disc_number_dc.cpp src/s2/area_table_dc.cpp
   src/s2/full_map_menu.cpp
   src/s2/legacy_collection.cpp
   src/s2/face_mouth_dc.cpp
