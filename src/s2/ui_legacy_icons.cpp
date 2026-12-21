@@ -8950,7 +8950,6 @@ static void DrawCtrlSpeakSelector(void *) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 void CtrlSpeakIcon_Callback(void *) {
     ctrlSpeakPulseAngle = (ctrlSpeakPulseAngle + 1638U) & 0xffffU;
     switch (ctrlSpeakIconState) {
