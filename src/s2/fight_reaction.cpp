@@ -6341,97 +6341,101 @@ namespace {
 
 // @verified - d
 std::uint8_t VmRun(FightActorRuntimePrefix *self) {
-    FightReactionMachine &state = SHENMUE_VM_STATE(self);
-    const std::uint16_t savedSnapshot = state.snapshot;
-    const std::uint16_t savedMask = SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492), savedPressed = SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496);
-    const FightReactionPc savedPc = SHENMUE_VM_PC(self);
-    const std::uint32_t savedOverride = SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x48c);
-    state.depth = 0;
-    state.history = (SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x599) - 1) & 31;
-    const std::uint16_t filter = static_cast<std::uint8_t>(self->queuedAction >> 24) == 6 ? 0x1f2U : 0xf0U;
-    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492) &= filter;
-    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) &= filter;
-    state.scanRemaining = (state.history - SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x59f)) & 31;
-    state.snapshot = SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492);
-    state.remaining = state.allowed = 0;
-    for (;;) {
-        std::uint8_t response = reactionCallbacks[*SHENMUE_VM_PC(self)](self);
+    FightReactionActorView *const view = reinterpret_cast<FightReactionActorView *>(self);
+    const std::uint16_t savedSnapshot = view->machine.snapshot;
+    const std::uint16_t savedMask = view->inputMask, savedPressed = view->inputPressed;
+    const FightReactionPc savedPc = SHENMUE_VM_PC(view);
+    const std::uint32_t savedOverride = SHENMUE_REACTION_VALUE(std::uint32_t, view, 0x48c);
+    view->machine.depth = 0;
+    view->machine.history = (SHENMUE_REACTION_VALUE(std::uint8_t, view, 0x599) - 1) & 31;
+    if (SHENMUE_REACTION_VALUE(std::int8_t, view, 0x32b) == 6) {
+        view->inputMask &= 0x1f2;
+        view->inputPressed &= 0x1f2;
+    } else {
+        view->inputMask &= 0xf0;
+        view->inputPressed &= 0xf0;
+    }
+    view->machine.scanRemaining = (view->machine.history - SHENMUE_REACTION_VALUE(std::uint8_t, view, 0x59f)) & 31;
+    view->machine.snapshot = view->inputMask;
+    view->machine.remaining = 0;
+    view->machine.allowed = 0;
+    std::int32_t response = 0;
+    while (response != 1) {
+        response = reactionCallbacks[*SHENMUE_VM_PC(view)](reinterpret_cast<FightActorRuntimePrefix *>(view));
         if (response == 5) {
-            const std::uint16_t mask = SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492);
-            if (!state.allowed)
-                response = mask == state.snapshot ? 3 : 4;
+            const std::uint16_t mask = view->inputMask, allowed = view->machine.allowed;
+            if (!allowed)
+                response = mask == view->machine.snapshot ? 3 : 4;
             else {
-                --state.remaining;
+                --view->machine.remaining;
                 response = 3;
-                if (static_cast<std::int16_t>(state.remaining) != -1) {
-                    state.snapshot = mask;
+                if (view->machine.remaining != 0xffff) {
+                    view->machine.snapshot = mask;
                     response = 4;
                     if (mask) {
-                        if (mask & static_cast<std::uint16_t>(~state.allowed))
+                        if (mask & static_cast<std::uint16_t>(~allowed))
                             response = 3;
                         else
-                            state.allowed = mask;
+                            view->machine.allowed = mask;
                     }
                 }
             }
         }
         if (response == 4) {
-            const std::int32_t remaining = state.scanRemaining--;
+            const std::int32_t remaining = view->machine.scanRemaining--;
             response = 3;
-            if (remaining >= 0 && state.history != state.stop) {
-                state.history = (state.history - 1) & 31;
-                const FightReactionInput &history = SHENMUE_VM_HISTORY(self)[state.history];
-                SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492) = history.mask & 0xf0U;
-                const std::uint8_t previous = SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x59f);
-                std::int32_t phase = state.history <= previous;
-                if (previous < state.stop)
+            if (remaining >= 0 && view->machine.history != view->machine.stop) {
+                view->machine.history = (view->machine.history - 1) & 31;
+                view->inputMask = view->history[view->machine.history].mask & 0xf0U;
+                const std::uint16_t pressed = view->history[view->machine.history].pressed;
+                std::int8_t phase = view->machine.history <= SHENMUE_REACTION_VALUE(std::uint8_t, view, 0x59f);
+                if (SHENMUE_REACTION_VALUE(std::uint8_t, view, 0x59f) < view->machine.stop)
                     ++phase;
-                if (state.history < state.stop)
+                if (view->machine.history < view->machine.stop)
                     --phase;
                 if (phase < 1) {
-                    const std::uint16_t pressed = history.pressed & state.filterCurrent;
-                    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) = pressed;
-                    response = (history.pressed & state.filterPrevious) == pressed ? 0 : 3;
+                    const std::uint16_t current = pressed & view->machine.filterCurrent;
+                    view->inputPressed = current;
+                    response = (pressed & view->machine.filterPrevious) == current ? 0 : 3;
                 } else {
-                    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) = history.pressed & 0xf0U;
+                    view->inputPressed = pressed & 0xf0U;
                     response = 0;
                 }
             }
         }
         if (response == 3) {
-            state.depth = static_cast<std::uint8_t>(state.depth - 1);
-            if (static_cast<std::int8_t>(state.depth) < 0)
+            const std::int8_t depth = view->machine.depth - 1;
+            view->machine.depth = depth;
+            if (depth < 0)
                 response = 6;
             else {
-                const FightReactionContext &context = state.contexts[state.depth];
-                if (!context.priorityOnly) {
-                    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) = context.pressed;
-                    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492) = context.mask;
-                    state.snapshot = context.snapshot;
-                    state.history = context.history;
-                    state.allowed = context.allowed;
-                    state.remaining = context.remaining;
-                    state.scanRemaining = context.scanRemaining;
+                if (!view->machine.contexts[depth].priorityOnly) {
+                    view->inputPressed = view->machine.contexts[depth].pressed;
+                    view->inputMask = view->machine.contexts[depth].mask;
+                    view->machine.snapshot = view->machine.contexts[depth].snapshot;
+                    view->machine.history = view->machine.contexts[depth].history;
+                    view->machine.allowed = view->machine.contexts[depth].allowed;
+                    view->machine.remaining = view->machine.contexts[depth].remaining;
+                    view->machine.scanRemaining = view->machine.contexts[depth].scanRemaining;
                 }
-                SHENMUE_VM_PC(self) = context.program;
+                SHENMUE_VM_PC(view) = view->machine.contexts[depth].program;
                 response = 0;
             }
         }
         if (response == 6) {
-            state.chainFrames = 0;
+            view->machine.chainFrames = 0;
             response = 7;
         }
         if (response == 7) {
-            state.snapshot = savedSnapshot;
-            SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492) = savedMask;
-            SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) = savedPressed;
-            SHENMUE_VM_PC(self) = savedPc;
-            SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x48c) = savedOverride;
+            view->machine.snapshot = savedSnapshot;
+            view->inputMask = savedMask;
+            view->inputPressed = savedPressed;
+            SHENMUE_VM_PC(view) = savedPc;
+            SHENMUE_REACTION_VALUE(std::uint32_t, view, 0x48c) = savedOverride;
             return 1;
         }
-        if (response == 1)
-            return 127;
     }
+    return 127;
 }
 
 } // namespace

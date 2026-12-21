@@ -963,6 +963,10 @@ static std::int16_t helpLegacyRow = 0, helpLocationWidth = 0;
 static std::uint8_t helpFormatLines = 0, helpFormatTabs = 0, helpFormatColumn = 0, helpFormatMode = 0;
 #endif
 
+#if defined(SHENMUE_TARGET_S2_DC_US)
+static HelpFormatButton helpFormatButtons[16] = {};
+#endif
+
 static LegacyIconSprite helpLegacyTextSprite = {}, helpLegacyButtonSprite = {};
 
 static const float helpRowOffsets[11] = {-176.0f, -139.0f, -102.0f, -65.0f, -28.0f, 9.0f, 46.0f, 83.0f, 120.0f, 157.0f, 204.0f};
@@ -1139,7 +1143,7 @@ void HelpUnusedNullsub() {
 
 static void DrawNativeHelpPanel(void *) {
     std::int32_t index, row;
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US)
     DrawMainIconOverlay(0xaf000000U, 13.0f);
 #else
     DrawMainIconOverlay(0x9f000000U, 13.0f);
@@ -1166,6 +1170,37 @@ static void DrawNativeHelpPanel(void *) {
         text.y = helpRowOffsets[10] + 232.0f;
         PrepareDrawTextureWithMode(text);
     }
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    for (index = 0; index < helpFormatMode; ++index) {
+        if (static_cast<std::uint8_t>(helpFormatButtons[index].icon - 11) <= 5) {
+            switch (helpFormatButtons[index].icon) {
+            case 11:
+                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x - 12.0f, 0.0f);
+                break;
+            case 12:
+                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x + 12.0f, 0.0f);
+                break;
+            case 13:
+                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x, -12.0f);
+                break;
+            case 14:
+                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x, 12.0f);
+                break;
+            case 15:
+                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x - 12.0f, 0.0f);
+                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x + 12.0f, 0.0f);
+                break;
+            case 16:
+                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x, -12.0f);
+                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x, 12.0f);
+                break;
+            }
+            DrawHelpButton(helpFormatButtons[index].row, 0, helpFormatButtons[index].x);
+        } else {
+            DrawHelpButton(helpFormatButtons[index].row, helpFormatButtons[index].icon, helpFormatButtons[index].x);
+        }
+    }
+#endif
     LegacyIconSprite &button = helpLegacyButtonSprite;
     button.x = 96.0f;
     button.y = 232.0f;
@@ -1177,6 +1212,8 @@ static void DrawNativeHelpPanel(void *) {
     button.rotation = 0;
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
     std::int32_t shift = 0;
+#elif defined(SHENMUE_TARGET_S2_DC_US)
+    row = 0;
 #endif
     DrawHelpButton(0, 8, 503.0f);
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
@@ -1776,6 +1813,251 @@ static void DrawNativeHelpPanel(void *) {
     default:
         break;
     }
+#elif defined(SHENMUE_TARGET_S2_DC_US)
+    switch (helpStringIndex) {
+    case 0:
+    case 30:
+    case 38:
+    case 43:
+        DrawHelpFrame(0, 0, 1, 3, 1, 2);
+        DrawHelpFrame(0, 2, 2, 3, 1, 2);
+        DrawHelpFrame(0, 1, 1, 7, 1, 2);
+        if (helpStringIndex == 38 || helpStringIndex == 43)
+            DrawHelpFrame(0, 3, 2, 7, 1, 2);
+        else
+            DrawHelpFrame(1, 3, 2, 7, 1, 3);
+        break;
+    case 1:
+        DrawHelpFrame(1, 2, 1, 4, 1, 1);
+        DrawHelpFrame(1, 1, 2, 5, 1, 3);
+        break;
+    case 2:
+        DrawHelpFrame(1, 2, 1, 3, 1, 1);
+        DrawHelpFrame(1, 1, 2, 3, 1, 1);
+        break;
+    case 6:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        DrawHelpFrame(1, 1, 2, 6, 1, 3);
+        break;
+    case 7:
+        DrawHelpFrame(0, 0, 1, 6, 1, 0);
+        DrawHelpFrame(0, 1, 2, 6, 1, 0);
+        DrawHelpFrame(0, 2, 2, 8, 1, 0);
+        break;
+    case 10:
+        DrawHelpFrame(0, 2, 0, 3, 0, 2);
+        break;
+    case 42:
+        DrawHelpFrame(1, 2, 0, 2, 0, 1);
+        break;
+    case 15:
+        DrawHelpFrame(1, 1, 1, 7, 1, 1);
+        break;
+    case 16:
+        DrawHelpFrame(1, 2, 0, 5, 0, 1);
+        break;
+    case 3:
+        DrawHelpFrame(0, 2, 1, 7, 1, 0);
+        break;
+    case 37:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        break;
+    case 39:
+        row = 3;
+    case 55:
+        DrawHelpFrame(0, 2, 1, 8 - row, 1, 0);
+        break;
+    case 17:
+        row = 5;
+        DrawHelpFrame(0, 0, 1, row, 1, 0);
+        DrawHelpFrame(1, 2, 2, row, 1, 1);
+        break;
+    case 18:
+    case 83:
+        DrawHelpFrame(0, 1, 1, 5, 1, 2);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        break;
+    case 19:
+        DrawHelpFrame(1, 2, 0, 5, 0, 3);
+        break;
+    case 14:
+        DrawHelpFrame(0, 0, 1, 6, 1, 0);
+        DrawHelpFrame(1, 2, 2, 7, 1, 3);
+        DrawHelpFrame(0, 3, 1, 8, 1, 0);
+        break;
+    case 24:
+        row = 4;
+        DrawHelpFrame(0, 3, 2, row, 1, 0);
+        DrawHelpFrame(0, 2, 1, row, 1, 0);
+        helpLegacyButtonSprite.icon = helpButtonIcons[10];
+        helpLegacyButtonSprite.width = 128;
+        helpLegacyButtonSprite.height = 64;
+        helpLegacyButtonSprite.scaleX = 0.55f;
+        helpLegacyButtonSprite.scaleY = 0.55f;
+        helpLegacyButtonSprite.x = 96.0f;
+        helpLegacyButtonSprite.y = helpRowOffsets[1] + 232.0f;
+        helpLegacyButtonSprite.x += 34.0f;
+        PrepareDrawSimpleOpaque(helpLegacyButtonSprite, helpButtonColours[10]);
+        break;
+    case 25:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        break;
+    case 62:
+        DrawHelpFrame(1, 2, 0, 7, 0, 1);
+        break;
+    case 28:
+        DrawHelpFrame(1, 2, 2, 8, 1, 1);
+        DrawHelpFrame(1, 0, 1, 8, 1, 1);
+        break;
+    case 148:
+        DrawHelpFrame(1, 2, 0, 8, 0, 1);
+        break;
+    case 51:
+        DrawHelpFrame(1, 0, 1, 4, 1, 1);
+        DrawHelpFrame(1, 1, 2, 4, 1, 1);
+        break;
+    case 27:
+        DrawHelpFrame(0, 2, 0, 6, 0, 0);
+        break;
+    case 4:
+    case 35:
+        row = helpStringIndex == 35 ? 5 : 6;
+        DrawHelpFrame(0, 2, 0, row, 0, 0);
+        break;
+    case 36:
+    case 50:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        break;
+    case 47:
+    case 76:
+        DrawHelpFrame(1, 2, 0, 7, 0, 3);
+        break;
+    case 48:
+        DrawHelpFrame(0, 2, 1, 8, 1, 0);
+        break;
+    case 11:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        break;
+    case 136:
+        row = 1;
+    case 52:
+        DrawHelpFrame(1, 0, 3, 7 - row, 2, 1);
+        break;
+    case 134:
+        row = 1;
+    case 22:
+        DrawHelpFrame(0, 0, 0, 8 - row, 0, 2);
+        break;
+    case 135:
+    case 137:
+        row = 1;
+    case 23:
+    case 53:
+        DrawHelpFrame(1, 0, 0, 7 - row, 0, 1);
+        break;
+    case 12:
+        DrawHelpFrame(0, 0, 1, 3, 1, 0);
+        DrawHelpFrame(0, 2, 2, 3, 1, 0);
+        break;
+    case 61:
+        row = 7;
+        DrawHelpFrame(0, 0, 1, row, 1, 0);
+        DrawHelpFrame(1, 2, 2, row, 1, 1);
+        break;
+    case 66:
+        DrawHelpFrame(0, 2, 0, 4, 0, 0);
+        break;
+    case 67:
+        row = 4;
+        DrawHelpFrame(1, 0, 1, row, 1, 1);
+        DrawHelpFrame(0, 2, 2, row, 1, 0);
+        break;
+    case 49:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        break;
+    case 78:
+        DrawHelpFrame(0, 0, 1, 5, 1, 0);
+        DrawHelpFrame(1, 2, 2, 5, 1, 1);
+        break;
+    case 79:
+        row = 4;
+        DrawHelpFrame(0, 0, 1, row + 2, 1, 4);
+        DrawHelpFrame(0, 2, 2, row, 1, 0);
+        break;
+    case 80:
+        DrawHelpFrame(0, 0, 1, 7, 1, 4);
+        DrawHelpFrame(1, 2, 2, 5, 1, 1);
+        break;
+    case 81:
+        DrawHelpFrame(0, 0, 1, 8, 1, 0);
+        DrawHelpFrame(1, 2, 2, 8, 1, 1);
+        break;
+    case 85:
+        DrawHelpFrame(0, 0, 1, 7, 1, 0);
+        DrawHelpFrame(1, 2, 2, 7, 1, 1);
+        break;
+    case 87:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        break;
+    case 90:
+        DrawHelpFrame(0, 2, 0, 7, 0, 0);
+        break;
+    case 112:
+    case 114:
+    case 115:
+        DrawHelpFrame(0, 2, 0, 3, 0, 0);
+        break;
+    case 119:
+    case 120:
+    case 121:
+    case 122:
+    case 123:
+        DrawHelpFrame(0, 2, 0, 5, 0, 2);
+        break;
+    case 124:
+    case 125:
+    case 126:
+    case 139:
+    case 140:
+    case 141:
+    case 142:
+        DrawHelpFrame(0, 2, 0, 6, 0, 2);
+        break;
+    case 20:
+    case 89:
+    case 91:
+    case 93:
+    case 95:
+    case 97:
+    case 99:
+    case 100:
+    case 102:
+    case 103:
+    case 106:
+    case 109:
+    case 127:
+    case 128:
+    case 129:
+    case 131:
+    case 132:
+    case 133:
+    case 143:
+    case 149:
+    case 150:
+    case 151:
+    case 152:
+        DrawHelpFrame(0, 2, 0, 8, 0, 2);
+        break;
+    case 144:
+        DrawHelpFrame(0, 2, 0, 5, 0, 2);
+        break;
+    default:
+        break;
+    }
 #else
     switch (helpStringIndex) {
     case 0:
@@ -2334,6 +2616,131 @@ static void DrawNativeHelpPanel(void *) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if defined(SHENMUE_TARGET_S2_DC_US)
+static void FormatNativeHelpText(const char *text) {
+    char value;
+    bool tabbed = false;
+    while ((value = *text++) != 0) {
+        if (value == '&') {
+            *helpLineCursor = 0;
+            WRN_UploadWarningLine(helpLegacyRow, helpLine);
+            helpLineCursor = helpLine;
+            helpLegacyRow += 2;
+            ++helpFormatLines;
+            helpFormatTabs = 0;
+            helpFormatColumn = 0;
+        } else if (value == '	') {
+            *helpLineCursor++ = value;
+            if (++helpFormatTabs == 1)
+                helpFormatColumn = 0;
+            else if (helpFormatTabs == 2)
+                helpFormatColumn = 22;
+            tabbed = true;
+            continue;
+        } else if (value == '*') {
+            value = *text++;
+            for (std::int16_t index = 0; index < value - '0'; ++index, ++helpFormatColumn)
+                *helpLineCursor++ = ' ';
+        } else if (value == '^') {
+            std::int8_t icon = 0;
+            if (helpFormatMode == 16)
+                continue;
+            value = *text++;
+            switch (value) {
+            case 'C':
+                icon = 0;
+                break;
+            case 'A':
+                icon = 2;
+                break;
+            case 'B':
+                icon = 3;
+                break;
+            case 'X':
+                icon = 4;
+                break;
+            case 'Y':
+                icon = 5;
+                break;
+            case 'S':
+                icon = 8;
+                break;
+            case 'T':
+                icon = 10;
+                break;
+            case 'N':
+                icon = 1;
+                break;
+            case 'M':
+                icon = 9;
+                break;
+            case '4':
+                icon = 11;
+                break;
+            case '6':
+                icon = 12;
+                break;
+            case '2':
+                icon = 14;
+                break;
+            case '8':
+                icon = 13;
+                break;
+            case '5':
+                icon = 15;
+                break;
+            case '7':
+                icon = 16;
+                break;
+            case 'Q':
+                if (!GetNormalTriggerMapping()) {
+                    icon = 7;
+                    break;
+                }
+            case 'L':
+                icon = 6;
+                break;
+            case 'W':
+                if (!GetNormalTriggerMapping()) {
+                    icon = 6;
+                    break;
+                }
+            case 'R':
+                icon = 7;
+                break;
+            }
+            helpFormatButtons[helpFormatMode].row = helpFormatLines;
+            helpFormatButtons[helpFormatMode].icon = icon;
+            if (tabbed) {
+                helpFormatButtons[helpFormatMode].x = helpFormatColumn * 14.0f + 96.0f - 36.0f;
+                if (helpFormatTabs == 2)
+                    helpFormatButtons[helpFormatMode].x += 6.0f;
+            } else {
+                helpFormatButtons[helpFormatMode].x = helpFormatColumn * 14.0f + 42.0f + 10.0f;
+                for (std::int16_t index = 0; index < 3; ++index, ++helpFormatColumn)
+                    *helpLineCursor++ = ' ';
+                if (helpFormatTabs == 1)
+                    helpFormatButtons[helpFormatMode].x += 52.0f;
+                if (helpFormatTabs == 2)
+                    helpFormatButtons[helpFormatMode].x += 42.0f;
+            }
+            ++helpFormatMode;
+        } else if (value == '@') {
+            value = *text++;
+            if (static_cast<std::uint8_t>(value - 'A') < 26)
+                FormatNativeHelpText(helpMacroStrings[static_cast<std::int16_t>(value - 'A')]);
+        } else {
+            if (IsWindowMultibyteCharacter(value)) {
+                *helpLineCursor++ = value;
+                value = *text++;
+            }
+            *helpLineCursor++ = value;
+            ++helpFormatColumn;
+        }
+        tabbed = false;
+    }
+}
+#else
 // @verified - d
 static void FormatNativeHelpText(const char *text) {
     char value;
@@ -2357,6 +2764,7 @@ static void FormatNativeHelpText(const char *text) {
         }
     }
 }
+#endif
 
 #endif
 

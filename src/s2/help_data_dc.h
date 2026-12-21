@@ -17,6 +17,12 @@ typedef struct HelpLocationLabel {
     const char *text;
 } HelpLocationLabel;
 
+typedef struct HelpFormatButton {
+    signed char row;
+    unsigned char icon;
+    float x;
+} HelpFormatButton;
+
 extern const HelpLocationLabel helpLocationLabels[];
 extern const char *const helpMacroStrings[26];
 extern const char *const helpTopicStrings[];
