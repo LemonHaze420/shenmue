@@ -1948,6 +1948,32 @@ std::int32_t plymIsAuthorTargetActive() {
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t plymIsMotionInputState(std::int32_t state) {
+    PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+    PlayerModelState *const model = runtime->model;
+    if (!model || !(runtime->flags & 0x4000U))
+        return 0;
+    if (state) {
+        if (static_cast<std::int8_t>(model->motionInputState) == state)
+            return 1;
+        return 0;
+    }
+    return static_cast<std::int8_t>(model->motionInputState);
+}
+
+
+std::int32_t plymSetPlacementRootTarget(const Vector3 *position, std::int16_t yaw) {
+    PlayerModelState *model;
+    if ((model = g_playerRuntimePointer->model) == 0)
+        return 0;
+    model->placementRoot.position.x = position->x;
+    model->placementRoot.position.y = position->y;
+    model->placementRoot.position.z = position->z;
+    model->placementRoot.targetYaw = yaw;
+    return 1;
+}
+#else
 // @verified - d
 std::int32_t plymIsMotionInputState(std::int32_t state) {
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
@@ -1956,6 +1982,7 @@ std::int32_t plymIsMotionInputState(std::int32_t state) {
         return 1;
     return 0;
 }
+#endif
 
 
 // @verified - d

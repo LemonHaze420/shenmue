@@ -2444,7 +2444,7 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     std::int32_t money = 0;
     if (page == 4)
         money = GetInternalFlag(138) != 0;
-    for (std::int32_t line = 0; line < 10; ++line, ++textIndex) {
+    for (std::int32_t line = 0; line < 10; ++line) {
         const char *source = 0;
         if (flags[line] < 0) {
             strcpy(text, " ");
@@ -2453,24 +2453,26 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
             if (!flags[line] || GetInternalFlag(flags[line]))
                 source = GetMemoText(g_memoData + 8, textIndex);
             if (money && (line == 5 || line == 7)) {
-                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(text);
+                words[0] = 0;
+                words[1] = 0;
+                words[2] = 0;
+                words[3] = 0;
+                words[4] = 0;
+                words[5] = 0;
+                words[6] = 0;
+                words[7] = 0;
                 FormatMemoTransferredMoney(text, line != 5);
             } else {
-                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(text);
+                words[0] = 0;
+                words[1] = 0;
+                words[2] = 0;
+                words[3] = 0;
+                words[4] = 0;
+                words[5] = 0;
+                words[6] = 0;
+                words[7] = 0;
                 if (source)
                     strcpy(text, source);
                 else
@@ -2479,12 +2481,12 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
         }
         PrepareMemoTextLine(output, text, colours, selection);
         static const std::uint16_t offsets[5] = {0xce10, 0x9e10, 0x6e10, 0x3e10, 0x0e10};
-        std::byte *pixels = reinterpret_cast<std::byte *>(pageTextures[line / 5]->pixels);
-        std::uint16_t *const destination = reinterpret_cast<std::uint16_t *>(pixels + offsets[line % 5]);
+        std::uint16_t *const destination = reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(pageTextures[line / 5]->pixels) + offsets[line % 5]);
         if (output[0] == '\\' && output[1] == 'e')
             RasterizeMemoLine(destination, output + 2, 256, colours, 0);
         else
             RasterizeMemoLine(destination, output, 256, colours, 1);
+        ++textIndex;
     }
 }
 #elif defined(SHENMUE_TARGET_S2_DC_US)
@@ -2502,7 +2504,7 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     std::int32_t money = 0;
     if (page == 4)
         money = GetInternalFlag(138) != 0;
-    for (std::int32_t line = 0; line < 10; ++line, ++textIndex) {
+    for (std::int32_t line = 0; line < 10; ++line) {
         const char *source = 0;
         if (flags[line] < 0) {
             strcpy(text, " ");
@@ -2514,24 +2516,26 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
                 GetMemoText(g_memoRubyTable, textIndex);
             }
             if (money && (line == 5 || line == 7)) {
-                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(text);
+                words[0] = 0;
+                words[1] = 0;
+                words[2] = 0;
+                words[3] = 0;
+                words[4] = 0;
+                words[5] = 0;
+                words[6] = 0;
+                words[7] = 0;
                 FormatMemoTransferredMoney(text, line != 5);
             } else {
-                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(text);
+                words[0] = 0;
+                words[1] = 0;
+                words[2] = 0;
+                words[3] = 0;
+                words[4] = 0;
+                words[5] = 0;
+                words[6] = 0;
+                words[7] = 0;
                 if (source)
                     strcpy(text, source);
                 else
@@ -2542,11 +2546,18 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
         }
         PrepareMemoTextLine(output, text, colours, selection);
         static const std::uint16_t offsets[5] = {0xce10, 0x9e10, 0x6e10, 0x3e10, 0x0e10};
-        std::byte *pixels = reinterpret_cast<std::byte *>(pageTextures[line / 5]->pixels);
-        RasterizeMemoLine(reinterpret_cast<std::uint16_t *>(pixels + offsets[line % 5]), output, ruby, 256, colours);
+        std::uint16_t *const destination = reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(pageTextures[line / 5]->pixels) + offsets[line % 5]);
+        RasterizeMemoLine(destination, output, ruby, 256, colours);
+        ++textIndex;
     }
 }
 #elif SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static const std::int32_t memoMoneyLine = 1;
+#else
+static const std::int32_t memoMoneyLine = 5;
+#endif
+
 void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     char output[32], text[32], ruby[64];
     std::uint16_t colours[9];
@@ -2561,7 +2572,7 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     std::int32_t money = 0;
     if (page == 4)
         money = GetInternalFlag(138) != 0;
-    for (std::int32_t line = 0; line < 10; ++line, ++textIndex) {
+    for (std::int32_t line = 0; line < 10; ++line) {
         const char *source = 0, *sourceRuby = 0;
         if (flags[line] < 0) {
             strcpy(text, "\241\241");
@@ -2572,25 +2583,27 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
                 source = GetMemoText(g_memoData + 8, textIndex);
                 sourceRuby = GetMemoText(g_memoRubyTable, textIndex);
             }
-            if (money && (line == 1 || line == 3)) {
-                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
-                FormatMemoTransferredMoney(text, line != 1);
+            if (money && (line == memoMoneyLine || line == memoMoneyLine + 2)) {
+                std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(text);
+                words[0] = 0;
+                words[1] = 0;
+                words[2] = 0;
+                words[3] = 0;
+                words[4] = 0;
+                words[5] = 0;
+                words[6] = 0;
+                words[7] = 0;
+                FormatMemoTransferredMoney(text, line != memoMoneyLine);
             } else {
-                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
-                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(text);
+                words[0] = 0;
+                words[1] = 0;
+                words[2] = 0;
+                words[3] = 0;
+                words[4] = 0;
+                words[5] = 0;
+                words[6] = 0;
+                words[7] = 0;
                 if (source)
                     ExpandMemoText(text, source);
                 else
@@ -2604,8 +2617,9 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
         }
         PrepareMemoTextLine(output, text, colours, selection);
         static const std::uint16_t offsets[5] = {0xce10, 0x9e10, 0x6e10, 0x3e10, 0x0e10};
-        std::byte *pixels = reinterpret_cast<std::byte *>(pageTextures[line / 5]->pixels);
-        RasterizeMemoLine(reinterpret_cast<std::uint16_t *>(pixels + offsets[line % 5]), output, ruby, 256, colours);
+        std::uint16_t *const destination = reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(pageTextures[line / 5]->pixels) + offsets[line % 5]);
+        RasterizeMemoLine(destination, output, ruby, 256, colours);
+        ++textIndex;
     }
 }
 #else

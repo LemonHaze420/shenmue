@@ -9,6 +9,9 @@
 #include "s2/camera_state_query_dc.hpp"
 #include "s2/map_control_dc.hpp"
 #include "s2/scene_state_dc.hpp"
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/frame_dc.hpp"
+#endif
 #include <cmath>
 #include <cstring>
 #endif
@@ -233,7 +236,11 @@ void PlayerModelUpdate(Character *character, void *payload) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     PlayerModelState *const state = static_cast<PlayerModelState *>(payload);
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!g_renderCallbackState || (runtime->flags & 0x8000U) == 0)
+#else
     if ((runtime->flags & 0x8000U) == 0)
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -440,6 +447,9 @@ std::int32_t AttachPlayerModelInternal(Character *character) {
         return -1;
     PlayerModelState *const state = static_cast<PlayerModelState *>(
         AllocateModelComponent(character, SHEN_NAME4('P', 'L', 'Y', 'M'), sizeof(PlayerModelState), player_detail::PlayerModelUpdate));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::uint32_t attachedFlag = 0x100U;
+#endif
     std::uint32_t flags = runtime->flags;
     std::uint32_t modelFlags = 0x8035U;
     runtime->model = state;
@@ -450,13 +460,20 @@ std::int32_t AttachPlayerModelInternal(Character *character) {
     flags |= 0x10000008U;
     flags |= 0x800000U;
     flags &= ~0x40000U;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    flags &= ~0x400000U;
+#endif
     flags |= 0x20000U;
     runtime->flags = flags;
     player_detail::InitializePlayerModelState(*state);
     state->character = character;
     state->secondaryCharacter = character;
     state->yaw = static_cast<std::int16_t>(GetCharacterWorldYaw(character));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    state->flags |= attachedFlag;
+#else
     state->flags |= 0x100U;
+#endif
     state->flags |= 0x20U;
     if (runtime->flags & 0x10U)
         state->flags |= 0x10U;
@@ -472,8 +489,17 @@ std::int32_t AttachPlayerModelInternal(Character *character) {
         runtime->savedHeldStateFlags = g_pendingPlayerPersistentStatePointer->playerStateFlags;
         runtime->scheduledCallbackMinute = static_cast<std::int16_t>(g_pendingPlayerPersistentStatePointer->callbackValue);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (runtime->field08 & 0x10) {
+        if (runtime->field08 & 0x20)
+            plymScheduleCycleFlagCallback(runtime->scheduledCallbackMinute);
+        else
+            plymScheduleOneShotFlagCallback(runtime->scheduledCallbackMinute);
+    }
+#else
     if (runtime->field08 & 0x10)
         plymScheduleCycleFlagCallback(runtime->scheduledCallbackMinute);
+#endif
     return 0;
 }
 

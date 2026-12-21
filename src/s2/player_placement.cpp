@@ -113,6 +113,7 @@ std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state);
 void plymUpdateAuthorPlacementTarget(PlayerModelState &state);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 extern const Vector3 plymRayForward;
+float plymProbeSpeedRatio(float distance, float speed);
 #endif
 
 // @verified - d
@@ -317,6 +318,66 @@ void plymSelectActiveMovementMode(PlayerModelState &state) {
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void plymResolveMovementMode(PlayerModelState &state) {
+    PlayerMovementState &movement = *reinterpret_cast<PlayerMovementState *>(&state.retainedSecondaryController);
+    state.previousMovementResult = state.movementResult;
+    state.movementResult = 0.0f;
+    plymSelectActiveMovementMode(state);
+    if (state.committedYaw != state.desiredYaw) {
+        plymProbeMovementCollision(state);
+        plymProbeDesiredYawCollision(state);
+        UpdatePlayerDeltaSpeedRatio(state);
+    }
+    const std::int16_t yawDelta = static_cast<std::int16_t>(state.desiredYaw - state.currentYaw);
+    state.yawDelta = yawDelta;
+    if (movement.flags & 8U) {
+        if (state.nearestCollisionCharacter) {
+            const float ratio = plymProbeSpeedRatio(state.nearestCharaProbeDistance, state.speedZ);
+            if (state.movementSpeedRatio > ratio)
+                state.movementSpeedRatio = ratio;
+            if (state.nearestCharaProbeDistance < 1.25f)
+                state.movementBlendLimit = 0.0f;
+        }
+        if (state.nearestCharaProbeDistance < 1.25f)
+            state.movementSelectionFlags |= 0x10000000U;
+    }
+    plymResolveCollisionTurn(state);
+    state.movementSelectionFlags &= ~0x10000000U;
+    std::uint32_t mode = state.activeMovementMode;
+    switch (mode) {
+    case 0:
+    case 5:
+        break;
+    case 1:
+        if (state.interpolationValue > 0.1f)
+            mode = 0;
+        break;
+    case 3:
+    case 4:
+        movement.targetYaw = state.desiredYaw;
+        if (!(state.flags & 0x8000000U) && state.movementSpeedRatio < 0.01f) {
+            mode = 1;
+            if (!movement.dispatchMode) {
+                if (state.desiredYaw - state.currentYaw >= 0 ? state.desiredYaw - state.currentYaw > 910 : state.currentYaw - state.desiredYaw > 910)
+                    mode = 2;
+            }
+            if (mode == 1 && state.interpolationValue > 0.1f)
+                mode = 3;
+        }
+        break;
+    case 6:
+        if (state.movementSubtype)
+            *reinterpret_cast<std::int8_t *>(&movement.retained46) = state.movementSubtype;
+    case 2:
+    default:
+        movement.targetYaw = state.desiredYaw;
+        break;
+    }
+    movement.requestedMode = mode;
+    movement.movementResult = state.movementResult;
+}
+#else
 // @verified - d
 void plymResolveMovementMode(PlayerModelState &state) {
     PlayerMovementState &movement = *reinterpret_cast<PlayerMovementState *>(&state.retainedSecondaryController);
@@ -361,6 +422,7 @@ void plymResolveMovementMode(PlayerModelState &state) {
     movement.requestedMode = mode;
     movement.movementResult = state.movementResult;
 }
+#endif
 
 
 std::int32_t plymUpdateRegionInteraction(PlayerModelState &state) {

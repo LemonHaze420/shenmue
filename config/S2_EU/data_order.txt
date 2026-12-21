@@ -234,6 +234,7 @@ rodata	.rodata	src/s2/fight_motion.cpp
 rodata	.rodata	src/s2/fight_dialogue_data_dc.c
 rodata	.rodata	src/s2/conversation_stream_dc.cpp
 rodata	.rodata	src/s2/conversation_index_dc.cpp
+rodata	.rodata	src/s2/warning_messages_dc.c
 rodata	.rodata	src/s2/extra_telop_data_dc.c
 rodata	.rodata	src/s2/extra_telop.cpp
 rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.wazamakiInputIcons	src/s2/moves_scroll.cpp
@@ -681,6 +682,7 @@ data	.rodata._Q27shenmue2s2.nativeNaviRetainedMapPairs	src/s2/navigation.cpp
 data	.rodata._Q27shenmue2s2.nativeNaviFolder2	src/s2/navigation.cpp
 data	.rodata._Q27shenmue2s2.nativeNaviFloorImages5	src/s2/navigation.cpp
 data	.rodata	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviMarkerButtons	src/s2/navigation.cpp
 data	.data._Q27shenmue2s2.nativeNaviStampPatterns	src/s2/gauge.cpp
 data	.data._Q27shenmue2s2.nativeNaviStampPatterns	src/s2/navigation.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.gaugeTask	src/s2/gauge.cpp
@@ -1110,6 +1112,10 @@ data	.data._Q27shenmue2s2.battleQteSpriteColours	src/s2/battle_qte_sprites.cpp
 data	.data._Q27shenmue2s2.g_conversationTaskData	src/s2/conversation.cpp
 data	.data._Q27shenmue2s2.g_sharedConversationStream	src/s2/conversation.cpp
 data	.data._Q27shenmue2s2.g_conversationSubtitleDestroyFrames	src/s2/conversation.cpp
+data	.data.WARNING_MESSAGES	src/s2/warning_messages_dc.c
+data	.data.WARNING_MESSAGES_FRENCH	src/s2/warning_messages_dc.c
+data	.data.WARNING_MESSAGES_GERMAN	src/s2/warning_messages_dc.c
+data	.data.WARNING_MESSAGES_SPANISH	src/s2/warning_messages_dc.c
 data	.data.extraTelopDefinitions	src/s2/extra_telop_data_dc.c
 data	.data._Q27shenmue2s2.g_extraTelopTask	src/s2/extra_telop.cpp
 data	.data._Q27shenmue2s2.g_extraTelopDisplayedText	src/s2/extra_telop.cpp
@@ -1557,7 +1563,6 @@ rodata	.rodata.hitReactionAnimations.271
 rodata	.rodata._Q27shenmue2s2.dialogueBanks
 rodata	.rodata._Q27shenmue2s2.battleQteSpriteDimensions
 rodata	.rodata.starts.276
-rodata	.rodata._Q27shenmue2s2.WARNING_MESSAGES
 rodata	.rodata._Q27shenmue2s2.kEventWindowInitialWidths
 rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.moveDescriptionPhrases
 rodata	.rodata._Q27shenmue2s2.kEventWindowInitialCounts

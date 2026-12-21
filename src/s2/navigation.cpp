@@ -199,9 +199,9 @@ bool ConstructNaviMap(std::uint32_t configIndex);
 
 std::uint16_t GetCommonIconTextureHandle(std::uint16_t icon);
 
-std::int32_t naviTextures[5];
+std::int32_t naviTextures[kNaviIconCount];
 
-LegacySpritePacket naviPackets[5], naviOverlayPacket, naviTrailPacket;
+LegacySpritePacket naviPackets[kNaviIconCount], naviOverlayPacket, naviTrailPacket;
 
 std::int32_t naviPhase;
 
@@ -301,7 +301,7 @@ void InitializeNaviIcons() {
         naviTextures[index] = -1;
         INIT_NAVI_PACKET(&packets[index]);
         packets[index].quad.flags |= 0x400U;
-    } while (++index < 5);
+    } while (++index < kNaviIconCount);
     const std::int8_t *rectangle;
     LegacySpritePacket *packet;
     packet = &naviPackets[1];
@@ -332,6 +332,15 @@ void InitializeNaviIcons() {
     packet->uv[1] = static_cast<float>(rectangle[1]) * 0.125f;
     packet->uv[2] = static_cast<float>(rectangle[2]) * 0.125f;
     packet->uv[3] = static_cast<float>(rectangle[3]) * 0.125f;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    packet = &naviPackets[5];
+    naviTextures[5] = GetCommonIconTextureHandle(0x204);
+    rectangle = GetCommonIconRect(0x204);
+    packet->uv[0] = static_cast<float>(rectangle[0]) * 0.125f;
+    packet->uv[1] = static_cast<float>(rectangle[1]) * 0.125f;
+    packet->uv[2] = static_cast<float>(rectangle[2]) * 0.125f;
+    packet->uv[3] = static_cast<float>(rectangle[3]) * 0.125f;
+#endif
     naviBackgroundTexture = -1;
     INIT_NAVI_PACKET(&naviOverlayPacket);
     (&naviOverlayPacket)->quad.flags |= 0x400U;
@@ -432,6 +441,8 @@ std::uint32_t g_savedNaviMarkers[128];
 std::int32_t g_savedNaviMarkerCursor = 0;
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t naviMarkerButtons = 0;
+
 struct NativeNaviTrailPoint {
     std::uint8_t x, y;
 };
@@ -502,6 +513,39 @@ std::uint32_t CompactSavedNaviMarkers() {
     *reinterpret_cast<MarkerState *>(g_savedNaviMarkers) = compacted;
     g_savedNaviMarkerCursor = count;
     return count;
+}
+
+void ClearSavedNaviUserMarkers() {
+    NativeNaviMarker *marker = reinterpret_cast<NativeNaviMarker *>(g_savedNaviMarkers);
+    for (std::int32_t index = 0; index < 128; ++index, ++marker) {
+        if (marker->active) {
+            if (!(marker->type & 4)) {
+                marker->active = 0;
+                marker->type = 0;
+            }
+        }
+    }
+    CompactSavedNaviMarkers();
+}
+
+void RemoveLatestSavedNaviUserMarker() {
+    std::int32_t latest = -1;
+    for (std::int32_t i = 0; i < 128; ++i) {
+        const std::int32_t index = (i + g_savedNaviMarkerCursor) & 127;
+        if (index < 128) {
+            const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(&g_savedNaviMarkers[index]);
+            if (marker.active) {
+                if (!(marker.type & 4))
+                    latest = index;
+            }
+        }
+    }
+    if (latest != -1) {
+        NativeNaviMarker &marker = *reinterpret_cast<NativeNaviMarker *>(&g_savedNaviMarkers[latest]);
+        marker.active = 0;
+        marker.type = 0;
+        CompactSavedNaviMarkers();
+    }
 }
 
 std::uint32_t SaveNaviMarkers(std::uint32_t *destination) {
@@ -1016,6 +1060,89 @@ void NAVI_DummyWait_Callback(void *taskData) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void NAVI_CtrlNavi_Callback(void *data) {
+    NaviTaskData &task = *static_cast<NaviTaskData *>(data);
+    const LegacyInputSlot *const input = ctrlGetPadInputBuffer0(GetMapPadControlEntry());
+    if (input && g_naviTask && HLib::GetTaskParameter(g_naviTask) && NaviIsDisplayable(false) && plymIsSearchable() && !plymIsSearchBlocked() &&
+        !IsScenarioBusy() && !g_fightUiActive && !srchCheckFlags(6) && srchCheckFlags(3) < 0) {
+        switch (naviPhase) {
+        case 0:
+            naviMarkerButtons = 0;
+            if (btnCheck(SHEN_NAME(BTNV)))
+                ++naviPhase;
+            else
+                RegisterButtonMediation(SHEN_NAME(BTNV), 0, 0x20000);
+            break;
+        case 1:
+            if (!(input->held & 0x200U))
+                ++naviPhase;
+            else if ((input->held & 0xf0c0U) || (*reinterpret_cast<const std::int16_t *>(input->triggers) & 0xffff) ||
+                     (*reinterpret_cast<const std::int16_t *>(&input->leftStickX) & 0xffff) != 0x8080)
+                naviPhase = 10;
+            break;
+        case 2:
+            if ((input->held & 0xf0c0U) || (*reinterpret_cast<const std::int16_t *>(input->triggers) & 0xffff) ||
+                (*reinterpret_cast<const std::int16_t *>(&input->leftStickX) & 0xffff) != 0x8080) {
+                naviPhase = 10;
+                break;
+            }
+            naviMarkerButtons = btnCheck(SHEN_NAME(BTMK));
+            if (naviMarkerButtons) {
+                ++naviPhase;
+                if ((naviMarkerButtons & 0x406U) && (input->held & 0x406U) == 0x406U)
+                    naviPhase = 9;
+            }
+            RegisterButtonMediation(SHEN_NAME(BTMK), 0, 0xf0008);
+            break;
+        case 3:
+            ++naviPhase;
+            if ((input->held & 0x406U) == 0x406U)
+                naviPhase = 9;
+            RegisterButtonMediation(SHEN_NAME(BTMK), 0, 0xf0008);
+            break;
+        case 4:
+        case 5:
+            if (naviMarkerButtons) {
+                std::int32_t type = naviMarkerButtons & 0x400 ? 2 : 0;
+                if (naviMarkerButtons & 4U)
+                    type = 3;
+                if (naviMarkerButtons & 2U)
+                    type = 4;
+                if (type)
+                    navCreate(*plymUpdatePlayerSearchLocation(0), type);
+            }
+            naviPhase = 10;
+            break;
+        case 8:
+            RemoveLatestSavedNaviUserMarker();
+            naviPhase = 10;
+            break;
+        case 9:
+            ClearSavedNaviUserMarkers();
+        case 10:
+            if (!(input->held & 0x200U))
+                naviPhase = 0;
+            break;
+        default:
+            naviPhase = 0;
+            break;
+        }
+    } else {
+        naviPhase = 0;
+    }
+    task.trigger = 0;
+    if (input->held & 0x200U) {
+        if (GetNormalTriggerMapping())
+            task.trigger = input->triggers[0];
+        else
+            task.trigger = input->triggers[1];
+    }
+    if (++task.animation > 27)
+        task.animation = 0;
+    HLib::ExecuteCallbackNow(PrepareNaviFrame, &task);
+}
+#else
 // @verified - d
 void NAVI_CtrlNavi_Callback(void *data) {
     NaviTaskData &task = *static_cast<NaviTaskData *>(data);
@@ -1076,6 +1203,7 @@ void NAVI_CtrlNavi_Callback(void *data) {
         task.animation = 0;
     HLib::ExecuteCallbackNow(PrepareNaviFrame, &task);
 }
+#endif
 
 #else
 

@@ -697,6 +697,7 @@ data	.rodata._Q27shenmue2s2.nativeNaviRetainedMapPairs	src/s2/navigation.cpp
 data	.rodata._Q27shenmue2s2.nativeNaviFolder2	src/s2/navigation.cpp
 data	.rodata._Q27shenmue2s2.nativeNaviFloorImages5	src/s2/navigation.cpp
 data	.rodata	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviMarkerButtons	src/s2/navigation.cpp
 data	.data._Q27shenmue2s2.nativeNaviStampPatterns	src/s2/gauge.cpp
 data	.data._Q27shenmue2s2.nativeNaviStampPatterns	src/s2/navigation.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.gaugeTask	src/s2/gauge.cpp

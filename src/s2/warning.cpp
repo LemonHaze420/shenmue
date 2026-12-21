@@ -209,6 +209,9 @@ void WRN_LayoutWarning(const char *text);
 void WRN_CtrlWarning_Callback(void *);
 
 } // namespace
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t GetGameLanguage();
+#endif
 
 std::uint32_t warnBaseColour;
 
@@ -708,9 +711,22 @@ void WRN_LayoutWarning(const char *text) {
             }
         } else {
             if (character == '7') {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 const char *digit = WARNING_DIGITS + warnValue * 2;
                 *warnCursor++ = *digit++;
                 *warnCursor++ = *digit;
+#else
+                column = static_cast<std::int16_t>(warnValue / 10);
+                if (column > 0) {
+                    const char *digit = WARNING_DIGITS + column * 2;
+                    *warnCursor++ = *digit++;
+                    *warnCursor++ = *digit;
+                }
+                column = static_cast<std::int16_t>(warnValue % 10);
+                const char *digit = WARNING_DIGITS + column * 2;
+                *warnCursor++ = *digit++;
+                *warnCursor++ = *digit;
+#endif
             } else {
                 *warnCursor++ = character;
                 *warnCursor++ = *text++;
@@ -852,7 +868,24 @@ void WRN_CtrlWarning_Callback(void *) {
         if (warnId > 0) {
             KanjiFontLoad("DC_KANJI.FON");
             wndSetFlag(0, 1);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            switch (GetGameLanguage()) {
+            case 3:
+                warnMessage = WARNING_MESSAGES_SPANISH[warnId - 1];
+                break;
+            case 1:
+                warnMessage = WARNING_MESSAGES_GERMAN[warnId - 1];
+                break;
+            case 2:
+                warnMessage = WARNING_MESSAGES_FRENCH[warnId - 1];
+                break;
+            default:
+                warnMessage = WARNING_MESSAGES[warnId - 1];
+                break;
+            }
+#else
             warnMessage = WARNING_MESSAGES[warnId - 1];
+#endif
             warnState = WarningState_Layout;
             warnTargetColour = warnBaseColour;
         }
@@ -872,6 +905,8 @@ void WRN_CtrlWarning_Callback(void *) {
             WRN_UploadWarningLine(warnLineSlot, "");
 #if defined(SHENMUE_TARGET_S2_DC_US)
         warnLeft = static_cast<std::int32_t>(620U - static_cast<std::uint32_t>(warnLeft) * 14U) >> 1;
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+        warnLeft = (625 - warnLeft * 14) / 2;
 #else
         warnLeft = static_cast<std::int32_t>(620U - static_cast<std::uint32_t>(warnLeft) * 26U) >> 1;
 #endif
@@ -880,7 +915,7 @@ void WRN_CtrlWarning_Callback(void *) {
             warnFrameRight[frame] -= warnFrameLeft[frame];
             ++warnFrameBottom[frame];
             warnFrameBottom[frame] -= warnFrameTop[frame];
-#if defined(SHENMUE_TARGET_S2_DC_US)
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
             warnFrameLeft[frame] = static_cast<std::int16_t>(warnFrameLeft[frame] * 14);
             warnFrameRight[frame] = static_cast<std::int16_t>(warnFrameRight[frame] * 14);
 #else

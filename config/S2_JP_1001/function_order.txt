@@ -1392,6 +1392,7 @@ before src/common/math.cpp
 .text.AssignHikiYaw__Q27shenmue2s2ll
 .text.ResetDakuSpray__Q27shenmue2s2v
 .text.InitializeDakuSpray__Q27shenmue2s2v
+.text.SetDakuSprayPosition__Q27shenmue2s2UlRCQ27shenmuet8Vector3T1Zf
 .text.SetDakuSpraySize__Q27shenmue2s2Ulff
 .text.SetDakuSprayColour__Q27shenmue2s2UlUl
 .text.InitEffectControlTaskData__Q27shenmue2s2v
@@ -3492,6 +3493,8 @@ before src/common/math.cpp
 .text.ClearSavedNaviMarkers__Q27shenmue2s2v
 .text.SelectNaviMapMarkers__Q27shenmue2s2v
 .text.CompactSavedNaviMarkers__Q27shenmue2s2v
+.text.ClearSavedNaviUserMarkers__Q27shenmue2s2v
+.text.RemoveLatestSavedNaviUserMarker__Q27shenmue2s2v
 .text.ClearSavedNaviTrail__Q27shenmue2s2v
 .text.AppendSavedNaviTrail__Q27shenmue2s2UcUc
 .text.ReplaySavedNaviTrail__Q27shenmue2s2v
@@ -4412,6 +4415,7 @@ before src/common/math.cpp
 .text.GetPlayerAreaControlState__Q27shenmue2s2l
 .text.plymIsAuthorTargetActive__Q27shenmue2s2v
 .text.plymIsMotionInputState__Q27shenmue2s2l
+.text.plymSetPlacementRootTarget__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zfs
 .text.plymExchangeExternalMovementState__Q27shenmue2s2l
 .text.SetPlayerControlEnabled__Q27shenmue2s2l
 .text.IsPlayerControlEnabled__Q27shenmue2s2v

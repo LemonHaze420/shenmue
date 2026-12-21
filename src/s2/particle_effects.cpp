@@ -8946,33 +8946,41 @@ void SetDakuSpraySize(std::uint32_t index, float width, float height) {
 void InitializeDakuSpray() {
     if (g_dakuSpraySlots[0] >= 0)
         return;
-    const shen_name token = SHEN_NAME4('D', 'A', 'K', 'U');
-    void *const image = shenLoadFile("MISC", "SHIBU.PVR", token);
+    void *const image = shenLoadFile("MISC", "SHIBU.PVR", SHEN_NAME4('D', 'A', 'K', 'U'));
     if (!image)
         return;
-    const std::uint32_t *const pvr = reinterpret_cast<const std::uint32_t *>(image);
-    for (std::int32_t index = 0; index < 3; ++index) {
+    const std::int16_t *const header = reinterpret_cast<const std::int16_t *>(static_cast<std::byte *>(image) + 12);
+    for (std::int32_t index = 0; index <= 2; ++index) {
         g_dakuSprayPositions[index].x = g_dakuSprayPositions[index].y = g_dakuSprayPositions[index].z = 0.0f;
-        const std::int32_t slot = AllocateParticleEffectSlot(0, -1, index == 0 ? DakuSprayControlCallback : 0, 0, token);
-        g_dakuSpraySlots[index] = slot;
-        if (slot < 0)
+        g_dakuSpraySlots[index] = AllocateParticleEffectSlot(0, -1, index ? 0 : DakuSprayControlCallback, 0, SHEN_NAME4('D', 'A', 'K', 'U'));
+        if (g_dakuSpraySlots[index] < 0)
             continue;
-        void *const particles = HLib::AllocateTaskData(0x280, token);
+        void *const particles = HLib::AllocateTaskData(0x280, SHEN_NAME4('D', 'A', 'K', 'U'));
         if (!particles)
             continue;
-        dc::sdk::InitializeParticleChannelSpawnParticles(slot, 10, 0, particles, 0);
-        dc::sdk::SetParticleChannelPositionRange(slot, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        dc::sdk::SetParticleChannelCallback(slot, index == 0 ? InitializeDakuSprayParticle0 : index == 1 ? InitializeDakuSprayParticle1 : InitializeDakuSprayParticle2);
-        dc::sdk::SetParticleChannelVelocityRange(slot, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        dc::sdk::SetParticleChannelSpawnProbability(slot, 0.6f);
-        SetDakuSpraySize(index, 1.1f, 0.86f);
-        dc::sdk::SetParticleChannelTexture(slot, static_cast<std::int16_t>(pvr[6]), static_cast<std::int16_t>(pvr[6] >> 16), pvr[5], const_cast<std::uint32_t *>(pvr + 7));
-        dc::sdk::SetParticleChannelBlendMode(slot, 1);
-        dc::sdk::SetParticleChannelDepthMode(slot, 1);
-        dc::sdk::SetParticleChannelActive(slot, 1);
-        g_dakuSprayColours[index] = 0x3effffffU;
-        dc::sdk::g_particleChannels[slot].colour = 0x3effffffU;
-        StartEffectRegistry(0, slot);
+        dc::sdk::InitializeParticleChannelSpawnParticles(g_dakuSpraySlots[index], 10, 0, particles, 0);
+        dc::sdk::SetParticleChannelPositionRange(g_dakuSpraySlots[index], 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        switch (index) {
+        case 1:
+            dc::sdk::SetParticleChannelCallback(g_dakuSpraySlots[index], InitializeDakuSprayParticle1);
+            break;
+        case 2:
+            dc::sdk::SetParticleChannelCallback(g_dakuSpraySlots[index], InitializeDakuSprayParticle2);
+            break;
+        default:
+            dc::sdk::SetParticleChannelCallback(g_dakuSpraySlots[index], InitializeDakuSprayParticle0);
+            break;
+        }
+        dc::sdk::SetParticleChannelVelocityRange(g_dakuSpraySlots[index], 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        dc::sdk::SetParticleChannelSpawnProbability(g_dakuSpraySlots[index], 0.6f);
+        dc::sdk::SetParticleChannelSize(g_dakuSpraySlots[index], g_dakuSpraySizes[index].x = 1.1f, g_dakuSpraySizes[index].y = 0.86f);
+        dc::sdk::SetParticleChannelTexture(g_dakuSpraySlots[index], header[6], header[7], *reinterpret_cast<const std::uint32_t *>(header + 4),
+            static_cast<std::uint32_t *>(image) + 7);
+        dc::sdk::SetParticleChannelBlendMode(g_dakuSpraySlots[index], 1);
+        dc::sdk::SetParticleChannelDepthMode(g_dakuSpraySlots[index], 1);
+        dc::sdk::SetParticleChannelActive(g_dakuSpraySlots[index], 1);
+        dc::sdk::g_particleChannels[g_dakuSpraySlots[index]].colour = g_dakuSprayColours[index] = 0x3effffffU;
+        StartEffectRegistry(0, g_dakuSpraySlots[index]);
     }
     HLib::FreeTaskData(image);
 }

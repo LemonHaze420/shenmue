@@ -683,6 +683,9 @@ namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t supportMetricsPage = 0;
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_US)
+std::int32_t supportMoneyDigit = 0;
+#endif
 
 } // namespace
 
@@ -7011,7 +7014,120 @@ void DisplayFlagInfo(SupportTaskData *data) {
 
 } // namespace
 
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || defined(SHENMUE_TARGET_S2_DC_US)
+#if defined(SHENMUE_TARGET_S2_DC_US)
+void SUPP_Callback(void *parameter) {
+    SetDebugScreenTextPosition(2, 2);
+    switch (currentDebugMenuPage) {
+    case 1: {
+        shenmue_s2_event_DebugLogToScreen("[ MONEY ]\n\n");
+        std::int32_t moneySteps[6] = {100000, 10000, 1000, 100, 10, 1};
+        if (g_inputBuffer[3].repeatedPresses & 0x4000U) {
+            if (supportMoneyDigit > 0)
+                --supportMoneyDigit;
+        }
+        if (static_cast<std::int16_t>(g_inputBuffer[3].repeatedPresses) < 0) {
+            if (supportMoneyDigit <= 4)
+                ++supportMoneyDigit;
+        }
+        if (g_inputBuffer[3].repeatedPresses & 0x1000U)
+            g_nativePlayerStats.cash += moneySteps[supportMoneyDigit];
+        if (g_inputBuffer[3].repeatedPresses & 0x2000U)
+            g_nativePlayerStats.cash -= moneySteps[supportMoneyDigit];
+        if (g_nativePlayerStats.cash > 999999)
+            g_nativePlayerStats.cash = 999999;
+        if (g_nativePlayerStats.cash < 0)
+            g_nativePlayerStats.cash = 0;
+        SetDebugScreenTextPosition(20, 2);
+        shenmue_s2_event_DebugLogToScreen("%06d", g_nativePlayerStats.cash);
+        SetDebugScreenTextPosition(supportMoneyDigit + 20, 3);
+        shenmue_s2_event_DebugLogToScreen("-");
+        break;
+    }
+    case 2: {
+        shenmue_s2_event_DebugLogToScreen("[ TIME ]\n\n");
+        std::int32_t step = 1;
+        if (g_inputBuffer[3].held & 0x400U)
+            step = 2;
+        if (g_inputBuffer[3].held & 0x200U)
+            step *= 4;
+        if (static_cast<std::int16_t>(g_inputBuffer[3].held) < 0) {
+            shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(step));
+            shenmue_s2_event_DebugLogToScreen("+%d minute", static_cast<int>(step));
+        }
+        if (g_inputBuffer[3].held & 0x4000U) {
+            shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(-step));
+            shenmue_s2_event_DebugLogToScreen("-%d minute", static_cast<int>(step));
+        }
+        if (g_inputBuffer[3].held & 2U) {
+            shenSetTimeSimulationTo(0);
+            shenmue_s2_event_DebugLogToScreen("time stop");
+        }
+        if (g_inputBuffer[3].held & 4U) {
+            shenSetTimeSimulationTo(1);
+            shenmue_s2_event_DebugLogToScreen("time move");
+        }
+        break;
+    }
+    case 4:
+        shenmue_s2_event_DebugLogToScreen("[ FLAG ]\n");
+        DisplayFlagInfo(static_cast<SupportTaskData *>(parameter));
+        break;
+    case 3:
+        shenmue_s2_event_DebugLogToScreen("[ EVENT ]\n");
+        AssignEventPrintPointers();
+        break;
+    case 5: {
+        shenmue_s2_event_DebugLogToScreen("[ STEP ]\n");
+        std::int32_t step = static_cast<std::int32_t>(GetCurrentStep());
+        if ((g_inputBuffer[3].repeatedPresses & 0x1000U) && step <= 2999999)
+            step += 10000;
+        if ((g_inputBuffer[3].repeatedPresses & 0x2000U) && step > 9999)
+            step -= 10000;
+        if (static_cast<std::int16_t>(g_inputBuffer[3].repeatedPresses) < 0 && step <= 2999999)
+            step += 100;
+        if ((g_inputBuffer[3].repeatedPresses & 0x4000U) && step > 99)
+            step -= 100;
+        if ((g_inputBuffer[3].repeatedPresses & 4U) && step <= 2999999)
+            ++step;
+        if ((g_inputBuffer[3].repeatedPresses & 2U) && step > 0)
+            --step;
+        SetSTEP(step);
+        DisplayStepInfo();
+        break;
+    }
+    case 6:
+        if (IsSaveAllowed())
+            return;
+        shenmue_s2_event_DebugLogToScreen("[ SAVE ]\n\nPRESS A BUTTON\n");
+        if (g_inputBuffer[3].pressedPriority & 0x400U)
+            StartShowScreenOfId(1);
+        break;
+    case 7:
+        shenmue_s2_event_DebugLogToScreen("[ SYSTEM METRICS ]\n\n");
+        DisplaySystemMetrics();
+        break;
+    }
+    if (!currentDebugMenuPage) {
+        if (g_inputBuffer[3].pressedPriority & 0x800U)
+            currentDebugMenuPage = 1;
+        return;
+    }
+    if (DebugMenuInputBlockedNullsub())
+        return;
+    if (g_inputBuffer[3].pressedPriority & 0x80U) {
+        currentDebugMenuPage = static_cast<std::int32_t>(static_cast<std::uint32_t>(currentDebugMenuPage) + 1U);
+        if (static_cast<std::uint32_t>(currentDebugMenuPage) > 7U)
+            currentDebugMenuPage = 1;
+    }
+    if (g_inputBuffer[3].pressedPriority & 0x40U) {
+        currentDebugMenuPage = static_cast<std::int32_t>(static_cast<std::uint32_t>(currentDebugMenuPage) - 1U);
+        if (!currentDebugMenuPage)
+            currentDebugMenuPage = 7;
+    }
+    if (g_inputBuffer[3].pressedPriority & 0x800U)
+        currentDebugMenuPage = 0;
+}
+#elif SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void SUPP_Callback(void *parameter) {
     SetDebugScreenTextPosition(2, 2);

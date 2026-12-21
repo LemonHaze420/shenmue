@@ -689,6 +689,7 @@ data	.rodata._Q27shenmue2s2.nativeNaviRetainedMapPairs	src/s2/navigation.cpp
 data	.rodata._Q27shenmue2s2.nativeNaviFolder2	src/s2/navigation.cpp
 data	.rodata._Q27shenmue2s2.nativeNaviFloorImages5	src/s2/navigation.cpp
 data	.rodata	src/s2/navigation.cpp
+data	.data._Q27shenmue2s2.naviMarkerButtons	src/s2/navigation.cpp
 data	.data._Q27shenmue2s2.nativeNaviStampPatterns	src/s2/gauge.cpp
 data	.data._Q27shenmue2s2.nativeNaviStampPatterns	src/s2/navigation.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.gaugeTask	src/s2/gauge.cpp
@@ -3292,6 +3293,7 @@ bss	.data._Q37shenmue2s254_GLOBAL_.N._Q27shenmue2s2.g_fightCombatCounterSnapshot
 bss	.data._Q37shenmue2s255_GLOBAL_.N._Q27shenmue2s2.g_savedAreaJumpLocationActive.unusedCtrlFlag
 bss	.data._Q37shenmue2s258_GLOBAL_.N._Q27shenmue2s2.g_scenarioFlagNotificationFrames.supportIptCurrent
 bss	.data._Q37shenmue2s258_GLOBAL_.N._Q27shenmue2s2.g_scenarioFlagNotificationFrames.supportMetricsPage
+bss	.data._Q37shenmue2s258_GLOBAL_.N._Q27shenmue2s2.g_scenarioFlagNotificationFrames.supportMoneyDigit
 bss	.data.handDeterminantMinor3
 bss	.data.handDeterminantMinor4
 bss	.data.handDeterminantMinor5

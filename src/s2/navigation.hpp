@@ -56,9 +56,14 @@ const NativeNaviFolderEntry *navGetFolderEntries(std::uint32_t page);
 std::int32_t NaviFolderEntryCount(std::uint32_t page, std::uint16_t excluded);
 std::uint32_t NaviFolderEntryMask(std::uint32_t page, std::uint16_t excluded);
 void *LoadNaviFolderSprite(std::uint32_t page);
-extern std::int32_t naviTextures[5];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static const std::int32_t kNaviIconCount = 5;
+#else
+static const std::int32_t kNaviIconCount = 6;
+#endif
+extern std::int32_t naviTextures[kNaviIconCount];
 extern std::int32_t naviBackgroundTexture, naviFloorTextures[6];
-extern LegacySpritePacket naviPackets[5], naviOverlayPacket, naviTrailPacket;
+extern LegacySpritePacket naviPackets[kNaviIconCount], naviOverlayPacket, naviTrailPacket;
 extern std::int32_t naviPhase;
 extern float naviTriggerBlend;
 extern std::uint32_t naviTiltAngle;
