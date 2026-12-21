@@ -1690,6 +1690,7 @@ before src/common/math.cpp
 .text.stepFindSleepSchedule__Q27shenmue2s2l
 .text.stepSetDefaultStats__Q27shenmue2s2PCl
 .text.stepRandomizeStats__Q27shenmue2s2PCl
+.text.stepUpdateClockHold__Q27shenmue2s2PCl
 .text.InitializeFlagWeatherMode__Q27shenmue2s2v
 .text.shenScheduleFlagCallback__Q27shenmue2s2Uls
 .text.npcSetCycleTimeLimitExpiry__Q27shenmue2s2Uls
@@ -2792,7 +2793,6 @@ before src/common/math.cpp
 .text.RestoreMemoCamera__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.ReleaseMemoResources__Q37shenmue2s*_GLOBAL_.N.*cpp??????v
 .text.PrepareMemoTextLine__Q37shenmue2s*_GLOBAL_.N.*cpp??????PcPCcPUsPl
-.text.ExpandMemoText__Q37shenmue2s*_GLOBAL_.N.*cpp??????PcPCc
 .text.SelectMemoFlagText__Q27shenmue2s2PcT1l
 .text.FormatMemoTransferredMoney__Q37shenmue2s*_GLOBAL_.N.*cpp??????Pcl
 .text.MemoUnusedNullsub__Q27shenmue2s2v
@@ -7378,7 +7378,6 @@ before src/common/math.cpp
 .text.RasterizeWindowTextLine4bpp__Q27shenmue2s2PUclPCcll
 .text.CreateVerticalWindowTextSurface__Q27shenmue2s2PQ47shenmue2s24HLib4TaskPCclUsUs
 .text.RasterizeWindowWideGlyph__Q27shenmue2s2PQ37shenmue2s215FontRuntimeDataUsPvlUsUsUs
-.text.RasterizeMemoRuby__Q27shenmue2s2PQ37shenmue2s215FontRuntimeDataUsPvlPCUs
 .text.RasterizeMemoLine__Q27shenmue2s2PUsPCcT2sPCUs
 .text.RasterizeWindowGlyphShadow__Q27shenmue2s2PQ37shenmue2s210WindowSlotPQ37shenmue2s215FontRuntimeDataUsss
 .text.UploadWindowShadowSurface__Q27shenmue2s2PQ37shenmue2s210WindowSlotPQ37shenmue2s223GeneratedTextureSurfaceUsUs

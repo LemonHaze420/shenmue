@@ -1362,7 +1362,11 @@ void ReadOsageParameters(OsageWork *work) {
         source = static_cast<std::byte *>(model->taskData);
         model->taskData = 0;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (work->character != CHARACTER_SHENHUA && source && *reinterpret_cast<const std::uint32_t *>(source) == CLOTH_SOURCE) {
+#else
+    if (source && *reinterpret_cast<const std::uint32_t *>(source) == CLOTH_SOURCE) {
+#endif
         const std::int32_t offset = *reinterpret_cast<const std::int32_t *>(source + 0x10);
         if (offset) {
             OsageParameters *const parameters = reinterpret_cast<OsageParameters *>(source + offset);

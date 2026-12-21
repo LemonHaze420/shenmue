@@ -109,12 +109,10 @@ rodata	.rodata.mazeMarkerDummyName	src/s2/maze.cpp
 rodata	.rodata.mazeMarkerFileFormat	src/s2/maze.cpp
 rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeResourceNameFormat	src/s2/maze.cpp
 rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mazeMediumWiggleChildren	src/s2/maze.cpp
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoTextDictionary	src/s2/memo.cpp
 rodata	.rodata	src/s2/memo.cpp
 rodata	.rodata.offsets	src/s2/memo.cpp
 rodata	.rodata.names	src/s2/memo.cpp
 rodata	.rodata.format	src/s2/memo.cpp
-rodata	.rodata.palette	src/s2/memo.cpp
 rodata	.rodata.yenZero	src/s2/memo.cpp
 rodata	.rodata.hongKongZero	src/s2/memo.cpp
 rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoAudioName	src/s2/memo.cpp
@@ -280,7 +278,6 @@ rodata	.rodata.windowGlyph4bppMasks	src/s2/weather_wind_dc.cpp
 rodata	.rodata.windowGlyph4bppSpread	src/s2/weather_wind_dc.cpp
 rodata	.rodata._Q27shenmue2s2.windowGlyphSpread	src/s2/weather_wind_dc.cpp
 rodata	.rodata._Q27shenmue2s2.windowGlyphShadowKernel	src/s2/weather_wind_dc.cpp
-rodata	.data._Q27shenmue2s2.memoRubyPalette	src/s2/weather_wind_dc.cpp
 rodata	.data._Q27shenmue2s2.fontDirectory	src/s2/weather_wind_dc.cpp
 rodata	.rodata._Q37shenmue2dc3sdk.g_mt7LibraryVersion	src/platform/dc/mt7_version.cpp
 rodata	.rodata._Q37shenmue2dc3sdk.g_mt7LibraryDate	src/platform/dc/mt7_version.cpp

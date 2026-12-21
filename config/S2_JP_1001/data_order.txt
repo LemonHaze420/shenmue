@@ -119,7 +119,6 @@ rodata	.rodata	src/s2/memo.cpp
 rodata	.rodata.offsets	src/s2/memo.cpp
 rodata	.rodata.names	src/s2/memo.cpp
 rodata	.rodata.format	src/s2/memo.cpp
-rodata	.rodata.palette	src/s2/memo.cpp
 rodata	.rodata.filename	src/s2/maze.cpp
 rodata	.rodata.appendCentringSpace	src/s2/maze.cpp
 rodata	.rodata	src/s2/memo_dictionary_dc.c

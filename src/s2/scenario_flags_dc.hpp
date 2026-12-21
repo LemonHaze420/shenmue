@@ -118,10 +118,12 @@ enum {
 };
 typedef std::uint32_t StepFlagExtendedOp;
 enum {
+    StepFlagExtendedOp_ScheduleFlagCallback = 2,
     StepFlagExtendedOp_Skip3 = 3,
     StepFlagExtendedOp_SetDefaultStats = 7,
     StepFlagExtendedOp_SelectSleepSchedule = 8,
-    StepFlagExtendedOp_RandomizeStats = 9
+    StepFlagExtendedOp_RandomizeStats = 9,
+    StepFlagExtendedOp_UpdateClockHold = 10
 };
 typedef std::uint8_t StepRangeOp;
 enum {

@@ -22,6 +22,7 @@
 #include "s2/prop_dc.hpp"
 #include "s2/search_dc.hpp"
 #include "s2/field_event_dc.hpp"
+#include "s2/map_event_character_dc.hpp"
 #include "s2/weather.hpp"
 #include "platform/dc/matrix.hpp"
 #endif
@@ -600,6 +601,7 @@ std::int32_t qronSetFloor(std::int32_t floor) {
 // @verified - d
 std::int32_t qronRepositionPlayerForFloor(std::int32_t floor) {
     QronFloorRuntime *runtime = &g_qronFloorRuntime;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!runtime->areaId)
         return 0;
     if ((runtime->flags & 1U) == 0)
@@ -620,6 +622,29 @@ std::int32_t qronRepositionPlayerForFloor(std::int32_t floor) {
     control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     SetCharacterWorldYaw(control->ryo, yaw);
     return 1;
+#else
+    if (!runtime->areaId)
+        return 0;
+    if (SetQronRelocatedFloor(floor, 1)) {
+        MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        Vector3 position;
+        GetCharacterWorldPosition(control->ryo, &position);
+        control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        const std::int32_t yaw = GetCharacterWorldYaw(control->ryo);
+        position.y = (runtime->temporaryFloorHeight + 3.5999999f) - 0.1f;
+        position.y = FindFieldIntersectionHeight(&position);
+        if (position.y == -FLT_MAX)
+            position.y = runtime->temporaryFloorHeight;
+        control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        SetCharacterWorldPosition(control->ryo, &position);
+        control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        SetCharacterWorldYaw(control->ryo, yaw);
+        return 1;
+    }
+    if (SetQronStackedFloor(floor))
+        return 1;
+    return 0;
+#endif
 }
 #endif
 
@@ -735,7 +760,11 @@ void UpdateQronFloorProps(QronFloorRuntime *runtime) {
 // @verified - d
 std::int32_t ChangeQronStairArea(std::int32_t direction, std::int32_t connectionId, const Vector3 *anchor, std::int32_t yaw) {
     QronFloorRuntime *runtime = &g_qronFloorRuntime;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!connectionId || !runtime->connections)
+#else
+    if (!ryoNotBusy() || !connectionId || !runtime->connections)
+#endif
         return 0;
     for (const QronStairConnection *connection = runtime->connections; connection->areaId; ++connection) {
         if (connection->connectionId != connectionId || (direction == 0 && connection->floor - 1 != runtime->floor) ||

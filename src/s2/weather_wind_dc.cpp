@@ -931,6 +931,8 @@ std::int32_t RenderWindowTextSurface(
     else
 #if defined(SHENMUE_TARGET_S2_DC_EU)
         length = CountWindowGlyphs(text) * 14 - 2;
+#elif defined(SHENMUE_TARGET_S2_DC_US)
+        length = static_cast<std::int32_t>(std::strlen(text) * 14 - 2);
 #else
         length = static_cast<std::int32_t>((std::strlen(text) / 2) * 14 - 2);
 #endif
@@ -989,7 +991,13 @@ std::int32_t RasterizeWindowTextLine4bpp(std::byte *destination, std::int32_t wi
         if (mode)
             x = std::strlen(text) * 13 - 1;
         else
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            x = CountWindowGlyphs(text) * 14 - 2;
+#elif defined(SHENMUE_TARGET_S2_DC_US)
+            x = std::strlen(text) * 14 - 2;
+#else
             x = std::strlen(text) / 2 * 14 - 2;
+#endif
         x = (width - x) / 2;
     }
     while (*text) {
@@ -1154,7 +1162,9 @@ void RasterizeMemoLine(std::uint16_t *destination, const char *text, std::int16_
 }
 #elif SHENMUE_IS_DC && SHENMUE_IS_S2
 static const std::uint8_t windowGlyphSpread[2][2] = {{2, 1}, {1, 1}};
+#if !defined(SHENMUE_TARGET_S2_DC_US)
 std::uint16_t memoRubyPalette[4] = {0, 0, 0xa00b, 0xa00b};
+#endif
 
 void RasterizeWindowWideGlyph(FontRuntimeData *font, std::uint16_t glyph, void *destination, std::int32_t bytePitch, std::uint16_t colour, std::uint16_t shadow,
     std::uint16_t background) {
@@ -1186,6 +1196,7 @@ void RasterizeWindowWideGlyph(FontRuntimeData *font, std::uint16_t glyph, void *
     }
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_US)
 void RasterizeMemoRuby(FontRuntimeData *font, std::uint16_t glyph, void *destination, std::int32_t bytePitch, const std::uint16_t *colours) {
     static const std::uint8_t memoRubyGlyphMasks[8] = {1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80};
     std::uint8_t coverage[16][25];
@@ -1208,32 +1219,44 @@ void RasterizeMemoRuby(FontRuntimeData *font, std::uint16_t glyph, void *destina
         column = 0;
         for (corner = 0; corner < 25; ++corner) {
             if (corner & 1) {
-                static_cast<std::uint16_t *>(destination)[column] = palette[coverage[2 * bit][corner]] | palette[coverage[2 * bit + 1][corner]] |
-                    palette[coverage[2 * bit][corner + 1]] | palette[coverage[2 * bit + 1][corner + 1]];
+                static_cast<std::uint16_t *>(destination)[column] = palette[coverage[2 * bit][corner]];
+                static_cast<std::uint16_t *>(destination)[column] |= palette[coverage[2 * bit + 1][corner]];
+                static_cast<std::uint16_t *>(destination)[column] |= palette[coverage[2 * bit][corner + 1]];
+                static_cast<std::uint16_t *>(destination)[column] |= palette[coverage[2 * bit + 1][corner + 1]];
                 column++;
             }
         }
         destination = static_cast<std::byte *>(destination) - bytePitch;
     }
 }
+#endif
 
 void RasterizeMemoLine(std::uint16_t *destination, const char *text, const char *ruby, std::int16_t width, const std::uint16_t *colours) {
     (void)HLib::GetTaskParameter(windowTask);
     FontRuntimeData *const font = fontRuntimeData;
+#if !defined(SHENMUE_TARGET_S2_DC_US)
     std::uint16_t *rubyCursor = destination;
+#endif
     std::uint16_t glyph;
     while (*text) {
         if (IsWindowMultibyteCharacter(*text)) {
             glyph = static_cast<std::uint16_t>(*text++ << 8);
-            glyph = StripWindowCharacterHighBits(glyph | static_cast<std::uint8_t>(*text++));
+            const std::uint8_t low = *text++;
+            glyph = StripWindowCharacterHighBits(glyph | low);
             RasterizeWindowWideGlyph(font, glyph, destination, width + width, *colours++, 0, 0);
             destination += 26;
         } else {
-            glyph = static_cast<std::uint8_t>(*text++) | 0x100U;
+            glyph = static_cast<std::uint16_t>(*text++ & 0xff);
+            glyph |= 0x100;
             RasterizeWindowGlyph(font, glyph, destination, width + width, *colours++, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_US)
+            destination += 13;
+#else
             destination += 14;
+#endif
         }
     }
+#if !defined(SHENMUE_TARGET_S2_DC_US)
     if (ruby) {
         const std::uint32_t savedFlag = wndGetFlag(0);
         wndSetFlag(0, 1);
@@ -1241,12 +1264,14 @@ void RasterizeMemoLine(std::uint16_t *destination, const char *text, const char 
             if (!IsWindowMultibyteCharacter(*ruby))
                 break;
             glyph = static_cast<std::uint16_t>(*ruby++ << 8);
-            glyph = StripWindowCharacterHighBits(glyph | static_cast<std::uint8_t>(*ruby++));
+            const std::uint8_t low = *ruby++;
+            glyph = StripWindowCharacterHighBits(glyph | low);
             RasterizeMemoRuby(font, glyph, rubyCursor + width * 16, width + width, memoRubyPalette);
             rubyCursor += 13;
         }
         wndSetFlag(0, static_cast<std::int32_t>(savedFlag));
     }
+#endif
 }
 #endif
 

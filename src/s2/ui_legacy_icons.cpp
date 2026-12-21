@@ -811,6 +811,9 @@ std::uint32_t ctrlSpeakSavedLoadingFlags;
 std::int32_t ctrlSpeakTexturePoolHandles[4], ctrlSpeakChoiceTextHandles[4] = {};
 std::uint32_t ctrlSpeakTexturePoolFlags[4];
 std::int32_t ctrlSpeakMarkerGlyphIndex = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t ctrlSpeakDedicatedCancelEnabled;
+#endif
 std::int32_t ctrlSpeakChoiceCount = CTRL_SPEAK_CHOICE_COUNT;
 std::int16_t ctrlSpeakChoiceIds[4], ctrlSpeakChoiceWidths[4] = {};
 std::int8_t ctrlSpeakChoiceMode = 0, ctrlSpeakLabelPhase = 0, ctrlSpeakChoiceSpecial = 0, ctrlSpeakLabelMode = 0;
@@ -2993,8 +2996,13 @@ void InitializeCtrlSpeakIconState() {
     ctrlSpeakOpenRequested = 0;
     ctrlSpeakTimeoutFrames = 10800;
     ctrlSpeakElapsedFrames = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ctrlSpeakDedicatedCancelEnabled = 0;
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
     ctrlSpeakChoiceMode = 0;
     ctrlSpeakLabelPhase = 0;
+#endif
     ctrlSpeakChoiceSpecial = 0;
     ctrlSpeakLabelMode = 0;
     ctrlSpeakSpecialLabelWidthScale = 2.0f;
@@ -3029,6 +3037,7 @@ void InitializeCtrlSpeakIconState() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static void ProcessSpeakSelection() {
     const std::uint16_t pressed = GetPadControlData(1);
     std::uint8_t input = DecodeSelectorInput(pressed, 0x55);
@@ -3102,6 +3111,99 @@ static void ProcessSpeakSelection() {
         }
     }
 }
+#else
+static void ProcessSpeakSelection() {
+    const std::uint16_t pressed = GetPadControlData(1);
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    std::uint8_t input = DecodeSelectorInput(pressed & 0xff3fU, 0x55);
+#else
+    std::uint8_t input = DecodeSelectorInput(pressed, 0x55);
+#endif
+    switch (input) {
+    case 0:
+    case 2:
+    case 4:
+    case 6: {
+        const std::uint8_t slot = selectorDirectionToSlot[input];
+        if (static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot]) != 0xffff) {
+            ExecuteAicaCommand(0x500ab, 0, 0);
+            ctrlSpeakIconState = 3;
+            ctrlSpeakSelectorPosition.selectedDirection = slot;
+            ctrlSpeakResultChoiceId = static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot]);
+            ctrlSpeakRetainedMotion = 0.0f;
+            ctrlSpeakSelectionAnimationFrame = -1;
+            ctrlSpeakLabelSprites[slot].depth = 7.0f;
+        } else
+            input = 13;
+        break;
+    }
+    case 1:
+    case 3:
+    case 5:
+    case 7:
+    case 8:
+        break;
+    case 9:
+        if (static_cast<std::int16_t>(ctrlSpeakMode) == 2 || static_cast<std::int16_t>(ctrlSpeakMode) == 5) {
+            ExecuteAicaCommand(0x100ab, 0, 0);
+            ctrlSpeakIconState = 3;
+            ctrlSpeakResultChoiceId = 0xffff;
+        }
+        break;
+    case 11:
+        if (ctrlSpeakDedicatedCancelEnabled) {
+            ExecuteAicaCommand(0x500ab, 0, 0);
+            ctrlSpeakIconState = 3;
+            ctrlSpeakResultChoiceId = 470;
+        }
+        break;
+    }
+    if (ctrlSpeakIconState == 3)
+        return;
+    if (input == 13) {
+        if (++ctrlSpeakElapsedFrames >= ctrlSpeakTimeoutFrames) {
+            ctrlSpeakIconState = 3;
+            if (ctrlSpeakDefaultChoiceId == 0xffff) {
+                ExecuteAicaCommand(0x100ab, 0, 0);
+                ctrlSpeakResultChoiceId = 0xffff;
+            } else {
+                ExecuteAicaCommand(0x500ab, 0, 0);
+                for (std::int8_t slot = 0; slot < 4; ++slot)
+                    if (static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot]) == ctrlSpeakDefaultChoiceId) {
+                        ctrlSpeakResultChoiceId = ctrlSpeakDefaultChoiceId;
+                        ctrlSpeakSelectorPosition.selectedDirection = slot;
+                        ctrlSpeakLabelSprites[slot].depth = 7.0f;
+                        break;
+                    }
+            }
+            return;
+        }
+    }
+#if !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
+    if ((pressed & 0xc0U) && !ctrlSpeakLabelPhase) {
+        ctrlSpeakChoiceMode = (ctrlSpeakChoiceMode + 1) & 3;
+        if (ctrlSpeakChoiceSpecial && ctrlSpeakChoiceMode == 1) {
+            ++ctrlSpeakChoiceMode;
+            ctrlSpeakLabelPhase = -1;
+        } else {
+            ctrlSpeakLabelPhase = 1;
+            for (std::int32_t slot = 0; slot < 4; ++slot) {
+                ctrlSpeakTargetChoiceWidths[slot] = static_cast<std::int32_t>(
+                    GetCtrlSpeakChoiceWidth(reinterpret_cast<const std::uint16_t *>(&ctrlSpeakChoiceIds[slot]), ctrlSpeakChoiceMode & 1U));
+                if (ctrlSpeakTargetChoiceWidths[slot] != ctrlSpeakChoiceWidths[slot])
+                    ctrlSpeakChoiceWidthDeltas[slot] = ctrlSpeakTargetChoiceWidths[slot] - ctrlSpeakChoiceWidths[slot];
+                else
+                    ctrlSpeakChoiceWidthDeltas[slot] = 0;
+            }
+            ctrlSpeakIconState = 5;
+            ctrlSpeakResizeFrame = 0.0f;
+        }
+    }
+#endif
+    if (ctrlSpeakDedicatedCancelEnabled)
+        RegisterButtonMediation(SHEN_NAME(BTMM), 0, 0x80005);
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -3138,12 +3240,21 @@ static void PrepareSpeakTextSlots() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void PrepareSpeakTextSlot(std::int8_t slot) {
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    static const CtrlSpeakLabel alternate[2] = {{"YES", 0}, {"NO", 0}};
+#else
     static const CtrlSpeakLabel alternate[2] = {{"\xa4\xcf\xa4\xa4", "\xa5\xcf\xa5\xa4"}, {"\xa4\xa4\xa4\xa4\xa4\xa8", "\xa5\xa4\xa5\xa4\xa5\xa8"}};
+#endif
     const CtrlSpeakLabel *label;
     if (static_cast<std::int16_t>(ctrlSpeakMode) > 2)
         label = &alternate[static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot])];
     else
         label = &ctrlSpeakLabels[static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot])];
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    const char *const text = label->primary;
+    if (text && ctrlSpeakTexturePoolHandles[slot] >= 0)
+        ctrlSpeakChoiceTextHandles[slot] = AcquireCtrlSpeakTextHandle(text, 0);
+#else
     std::int32_t form = 0;
     const char *text;
     if ((ctrlSpeakChoiceMode & 1) == 0)
@@ -3163,6 +3274,7 @@ static void PrepareSpeakTextSlot(std::int8_t slot) {
     }
     if (text && ctrlSpeakTexturePoolHandles[slot] >= 0)
         ctrlSpeakChoiceTextHandles[slot] = AcquireCtrlSpeakTextHandle(text, form);
+#endif
 }
 #endif
 
@@ -4344,7 +4456,7 @@ void ReleaseSpeakTextSlots() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
 static void UpdateSpeakLabelTransition() {
     const std::int8_t phase = ctrlSpeakLabelPhase;
     for (std::int8_t slot = 0; slot < 4; ++slot) {
@@ -4372,7 +4484,7 @@ static void UpdateSpeakLabelTransition() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
 static void UpdateSpeakLabelReverseTransition() {
     const std::int8_t phase = ctrlSpeakLabelPhase;
     for (std::int8_t slot = 0; slot < 4; ++slot) {
@@ -8525,13 +8637,34 @@ std::int32_t SetupControlSpeakAndUI_Internal(std::int16_t *choices, std::int32_t
         choices[1] = 0;
         choices[0] = 0;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ctrlSpeakDedicatedCancelEnabled = 0;
+    if (choices[0] == 470) {
+        choices[0] = -1;
+        ctrlSpeakDedicatedCancelEnabled = 1;
+    }
+    if (choices[1] == 470) {
+        choices[1] = -1;
+        ctrlSpeakDedicatedCancelEnabled = 1;
+    }
+    if (choices[2] == 470) {
+        choices[2] = -1;
+        ctrlSpeakDedicatedCancelEnabled = 1;
+    }
+    if (choices[3] == 470) {
+        choices[3] = -1;
+        ctrlSpeakDedicatedCancelEnabled = 1;
+    }
+#endif
     InspectCtrlSpeakChoicesNullsub(choices);
     ctrlSpeakChoiceIds[0] = choices[0];
     ctrlSpeakChoiceIds[1] = choices[1];
     ctrlSpeakChoiceIds[3] = choices[2];
     ctrlSpeakChoiceIds[2] = choices[3];
+#if !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
     ctrlSpeakLabelPhase = 0;
     ctrlSpeakChoiceMode = 0;
+#endif
     ctrlSpeakChoiceSpecial = 0;
     ctrlSpeakLabelMode = 0;
     ctrlSpeakSpecialLabelWidthScale = 2.0f;
@@ -8589,6 +8722,9 @@ bool CloseSpeakIcon(std::int32_t force) {
         ctrlSpeakIconState = 0;
         ctrlSpeakSelectorPosition.x = -176.0f;
         ctrlSpeakOpenRequested = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        ctrlSpeakDedicatedCancelEnabled = 0;
+#endif
         iconToggleStateFor(2, false);
         ReleaseSpeakTextSlots();
         ToggleRenderIcons(ActionSelector, false);
@@ -8902,10 +9038,12 @@ void CtrlSpeakIcon_Callback(void *) {
     default:
         break;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
     if (ctrlSpeakLabelPhase > 0)
         UpdateSpeakLabelTransition();
     if (ctrlSpeakLabelPhase < 0)
         UpdateSpeakLabelReverseTransition();
+#endif
 
     if (GetItemSelectionMode(2)) {
         if (static_cast<std::int16_t>(ctrlSpeakSelectorPosition.selectedDirection) != 4 && ++ctrlSpeakSelectionAnimationFrame > 19) {

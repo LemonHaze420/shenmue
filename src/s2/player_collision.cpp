@@ -51,6 +51,8 @@ float Vector3_ComputeSquaredDistance(const Vector3 &left, const Vector3 &right);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint32_t flddQueryStairRadius(const Vector3 *position, Vector3 *origin, std::int32_t *yaw, float *maximumEdgeLength);
+void flddPushMaskFlag(std::uint16_t flags);
+void flddPushMaskExcludeFlag(std::int16_t flags);
 #endif
 
 namespace player_detail {
@@ -199,6 +201,82 @@ Vector3 TransformPlymPoint(const Matrix4x4 &transform, const Vector3 &point) {
 
 // @verified - d
 std::int32_t flddRaycastScene(PlayerModelState &state, const Vector3 &origin, const Vector3 &destination) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    Vector3 hit, climbedHit, anchor, climbedOrigin, climbedDestination;
+    std::int32_t yaw;
+    std::int32_t firstHit = 0;
+    float squared = 100.0f;
+    float result = 0.0f;
+    const std::int32_t previousFlags = static_cast<char>(state.collisionFlags);
+    state.collisionFlags = 0;
+    state.collisionType = 0;
+    state.collisionCharacter = 0;
+    state.collisionDistance = 10.0f;
+    flddPushMaskExcludeFlag(0x408);
+    flddPushMaskFlag(0x20);
+    if (FindFieldSegmentOffsetInWorld(&hit, &destination, &origin)) {
+        std::int32_t steps = 0;
+        if (flddHasFoundIntersectionOfType(0x20U))
+            firstHit |= 0x20U;
+        if (firstHit) {
+            steps = flddQueryStairOrigin(&hit, &anchor, &yaw);
+            if (!steps)
+                firstHit &= ~0x20;
+        }
+        if (firstHit) {
+            float climb = anchor.y + static_cast<float>(steps) * 0.225f + 0.4f - hit.y;
+            climb = climb < 1.8f ? climb : 1.8f;
+            climbedOrigin.x = hit.x;
+            climbedOrigin.y = hit.y + climb;
+            climbedOrigin.z = hit.z;
+            climbedDestination.x = destination.x;
+            climbedDestination.y = destination.y + climb;
+            climbedDestination.z = destination.z;
+            flddToggleFlag(0x428);
+            if (FindFieldSegmentOffsetInWorld(&climbedHit, &climbedDestination, &climbedOrigin)) {
+                state.fieldCollisionPoint = climbedHit;
+                state.collisionType = 1;
+                float distance = model_component_detail::Vector3_ComputeSquaredDistance(state.worldPosition, hit) +
+                    CalculateDistanceBetweenPoints(&climbedOrigin, &climbedHit);
+                distance = distance < 10.0f ? distance : 10.0f;
+                squared = distance * distance;
+                result = 1.0f;
+            }
+        } else {
+            state.fieldCollisionPoint = hit;
+            state.collisionType = 1;
+            squared = model_component_detail::Vector3_ComputeSquaredDistance(state.worldPosition, hit);
+            result = 1.0f;
+        }
+    }
+    if ((previousFlags & 4U) == 0) {
+        ccmUpdateEntityFlag(state.character);
+        if (CheckPointInCylinder(&origin, &destination)) {
+            state.collisionCharacter = GetPointFound();
+            GetCharacterWorldPosition(state.collisionCharacter, &hit);
+            hit.y = destination.y;
+            const float margin = GetCharacterCollisionCapsuleMargin(state.collisionCharacter);
+            float distance = model_component_detail::Vector3_ComputeSquaredDistance(origin, hit) - margin * margin;
+            if (0.0f > distance)
+                distance = 0.0f;
+            if (squared > distance) {
+                state.fieldCollisionPoint = hit;
+                state.collisionType = 2;
+                squared = distance;
+                result = 1.0f;
+            }
+        }
+    }
+    if (std::fabs(squared) >= 0.00000011920929f)
+        state.collisionDistance = sqrtf(squared);
+    else
+        state.collisionDistance = 0.0f;
+    if (result != 0.0f) {
+        state.collisionDistance = sqrtf(squared);
+        state.collisionFlags |= 1U;
+    }
+    return static_cast<std::int32_t>(result);
+#else
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     std::int32_t firstHit = 0;
@@ -313,6 +391,7 @@ std::int32_t flddRaycastScene(PlayerModelState &state, const Vector3 &origin, co
         state.collisionDistance = std::sqrt(squaredDistance);
     }
     return result;
+#endif
 #endif
 }
 

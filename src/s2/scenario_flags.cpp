@@ -151,6 +151,9 @@ static std::int32_t stepFindSleepSchedule(std::int32_t flag);
 static void stepSelectSleepSchedule(const std::int32_t *flags);
 static void stepSetDefaultStats(const std::int32_t *arguments);
 static std::int32_t stepRandomizeStats(const std::int32_t *arguments);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static std::int32_t stepUpdateClockHold(const std::int32_t *flags);
+#endif
 static std::int32_t stepExecuteExtendedCommand(std::uint32_t operation, const std::int32_t *arguments);
 static const std::int32_t *stepGetFlagCommands(std::int32_t flag, std::uint32_t mode);
 std::uint32_t stepUpdateFlagUtil(std::int32_t flag, std::int32_t mode);
@@ -291,6 +294,13 @@ static std::int32_t stepExecuteExtendedCommand(std::uint32_t operation, const st
         return 0;
     case StepFlagExtendedOp_RandomizeStats:
         return stepRandomizeStats(arguments);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case StepFlagExtendedOp_ScheduleFlagCallback:
+        shenScheduleFlagCallback(0, 0);
+        return 0;
+    case StepFlagExtendedOp_UpdateClockHold:
+        return stepUpdateClockHold(arguments);
+#endif
     default:
         return 0;
     }
@@ -396,6 +406,19 @@ static std::int32_t stepRandomizeStats(const std::int32_t *arguments) {
     }
     return index + 1;
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static std::int32_t stepUpdateClockHold(const std::int32_t *flags) {
+    shenPlayerData.flags &= ~0x40000U;
+    std::int32_t index = 0;
+    while (flags[index] != -1) {
+        if (EV_GetShenmueFlag(flags[index]))
+            shenPlayerData.flags |= 0x40000U;
+        ++index;
+    }
+    return index + 1;
+}
+#endif
 #endif
 
 #endif

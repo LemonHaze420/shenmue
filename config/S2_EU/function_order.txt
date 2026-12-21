@@ -1691,6 +1691,7 @@ before src/common/math.cpp
 .text.stepFindSleepSchedule__Q27shenmue2s2l
 .text.stepSetDefaultStats__Q27shenmue2s2PCl
 .text.stepRandomizeStats__Q27shenmue2s2PCl
+.text.stepUpdateClockHold__Q27shenmue2s2PCl
 .text.InitializeFlagWeatherMode__Q27shenmue2s2v
 .text.shenScheduleFlagCallback__Q27shenmue2s2Uls
 .text.npcSetCycleTimeLimitExpiry__Q27shenmue2s2Uls

@@ -2590,8 +2590,15 @@ void CleanupPawnSale(PawnShopRuntime *runtime) {
         shenSetClockAndCompassRenderTo(0);
         runtime->selection.flags &= ~0x10000U;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EV_EventSetUpHelpIcon_0(runtime->selection.helpTopic, 0);
     CheckHelpIcon(runtime->savedHelpVisible, runtime->savedHelpSelected, CheckHelpIconOp_Set);
+#else
+    if (static_cast<char>(runtime->selection.helpTopic) != 0)
+        EV_EventSetUpHelpIcon_0(runtime->selection.helpTopic, 0);
+    if ((runtime->selection.flags & 0x20001U) == 0x20000U)
+        ResetHelpIconsToItemPrompt();
+#endif
     const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     EV_SetCharDisplay(control->ryo, CVM_DisplayEnabled, runtime->savedCharacterDisplay);
     EV_NPC_NewLoadSw(runtime->savedNpcLoadState);

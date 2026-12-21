@@ -443,7 +443,9 @@ struct {
 } memoPad;
 
 ConversationBuffer *memoAudio;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const char memoAudioName[] = "MEMO";
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct ProvisionalMemoTextureState {
@@ -454,9 +456,8 @@ struct ProvisionalMemoTextureState {
 typedef char MemoTextureStateSizeCheck[sizeof(ProvisionalMemoTextureState) == 12 ? 1 : -1];
 typedef char MemoTextureStateDataCheck[offsetof(ProvisionalMemoTextureState, data) == 4 ? 1 : -1];
 typedef char MemoTextureStateCountCheck[offsetof(ProvisionalMemoTextureState, modelTextureCount) == 8 ? 1 : -1];
-ProvisionalMemoTextureState memoTextureData;
-#define MEMO_TEXTURE_DATA memoTextureData.data
-#define MEMO_TEXTURE_COUNT memoTextureData.modelTextureCount
+#define MEMO_TEXTURE_DATA memoTextureStorage.state.data
+#define MEMO_TEXTURE_COUNT memoTextureStorage.state.modelTextureCount
 #else
 MemoTextureTaskData *memoTextureData;
 #define MEMO_TEXTURE_DATA memoTextureData
@@ -467,12 +468,13 @@ MemoTexture *memoTextures[2] = {0, 0};
 
 std::int32_t memoTextureHandles[4];
 
-MemoTextureName memoTextureNames[2][16];
-
-std::int32_t memoOriginalTextures[32];
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-std::int32_t memoModelTextureCount = 0;
-#endif
+struct MemoTextureStorage {
+    MemoTextureName names[2][16];
+    std::int32_t originalTextures[31];
+    ProvisionalMemoTextureState state;
+};
+typedef char MemoTextureStorageSizeCheck[sizeof(MemoTextureStorage) == 0x208 ? 1 : -1];
+MemoTextureStorage memoTextureStorage;
 
 struct MemoWork {
     std::int16_t position, thickness, motion;
@@ -555,7 +557,7 @@ void BeginMemoPageTurn();
 bool StepMemoPageTurn();
 void UpdateMemoHelp();
 void ResetMemoRuntime();
-#if !defined(SHENMUE_TARGET_S2_DC_EU)
+#if !defined(SHENMUE_TARGET_S2_DC_EU) && !defined(SHENMUE_TARGET_S2_DC_US)
 void ExpandMemoText(char *destination, const char *source);
 #endif
 const char *GetMemoText(const std::byte *table, std::int32_t index);
@@ -973,7 +975,11 @@ void MEMO_Callback(void *) {
             else
                 AddHelpIconMenuFlags(0x21);
             SetSoundPaused(1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            memoAudio = shenPlayAudioWithFlags("MEMO", 1);
+#else
             memoAudio = shenPlayAudioWithFlags(memoAudioName, 1);
+#endif
             SetConversationVolume(memoAudio, -75);
 #if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
             SetMemoOpeningPage(GetMemoOpeningPage());
@@ -1034,7 +1040,11 @@ void MEMO_Callback(void *) {
         break;
     case 2:
         if (!cvsHasValidConverseData(memoAudio)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            memoAudio = shenPlayAudioWithFlags("MEMO", 1);
+#else
             memoAudio = shenPlayAudioWithFlags(memoAudioName, 1);
+#endif
             SetConversationVolume(memoAudio, -75);
         }
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -2311,11 +2321,14 @@ namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void PrepareMemoNextPage() {
     UpdateMemoTexturePage(memoNextPage);
-    memoTextureNames[1][4] = memoTextureNames[1][5];
-    const std::int32_t bank = (memoNextPage & 1) * 2;
-    memoTextureNames[1][3] = memoTextureNames[0][bank];
-    memoTextureNames[1][5] = memoTextureNames[0][bank + 1];
-    RebindMT7ModelTextures(memo.model, memoTextureNames[1], MEMO_TEXTURE_COUNT, memoOriginalTextures);
+    MemoTextureName *destination = memoTextureStorage.names[1];
+    destination[4] = destination[5];
+    const std::int32_t bank = (memoNextPage & 1) << 1;
+    const MemoTextureName *source = &memoTextureStorage.names[0][bank];
+    destination = &memoTextureStorage.names[1][3];
+    *destination = *source++;
+    destination[2] = *source;
+    RebindMT7ModelTextures(memo.model, memoTextureStorage.names[1], MEMO_TEXTURE_COUNT, memoTextureStorage.originalTextures);
 }
 #else
 // @verified - d
@@ -2339,12 +2352,17 @@ namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void PrepareMemoPreviousPage() {
-    UpdateMemoTexturePage(memoNextPage - 1 < 0 ? 0 : static_cast<std::int16_t>(memoNextPage - 1));
-    memoTextureNames[1][3] = memoTextureNames[1][6];
-    const std::int32_t bank = 2 - (memoNextPage & 1) * 2;
-    memoTextureNames[1][6] = memoTextureNames[0][bank];
-    memoTextureNames[1][4] = memoTextureNames[0][bank + 1];
-    RebindMT7ModelTextures(memo.model, memoTextureNames[1], MEMO_TEXTURE_COUNT, memoOriginalTextures);
+    MemoTextureName *names = memoTextureStorage.names[1];
+    if (memoNextPage - 1 < 0)
+        UpdateMemoTexturePage(0);
+    else
+        UpdateMemoTexturePage(memoNextPage - 1);
+    names[3] = names[6];
+    const std::int32_t bank = 2 - ((memoNextPage & 1) << 1);
+    const MemoTextureName *source = &memoTextureStorage.names[0][bank];
+    names[6] = *source++;
+    names[4] = *source;
+    RebindMT7ModelTextures(memo.model, memoTextureStorage.names[1], MEMO_TEXTURE_COUNT, memoTextureStorage.originalTextures);
 }
 #else
 // @verified - d
@@ -2370,7 +2388,7 @@ namespace {
 // @verified - d
 void FinishMemoTexturePage(std::int32_t previous) {
     MemoTextureName *destination, *source;
-    MemoTextureName *names = memoTextureNames[0];
+    MemoTextureName *names = memoTextureStorage.names[0];
     if (previous == 1) {
         destination = names + 21;
         source = names + 20;
@@ -2379,7 +2397,7 @@ void FinishMemoTexturePage(std::int32_t previous) {
         source = names + 19;
     }
     *destination = *source;
-    RebindMT7ModelTextures(memo.model, memoTextureNames[1], MEMO_TEXTURE_COUNT, memoOriginalTextures);
+    RebindMT7ModelTextures(memo.model, memoTextureStorage.names[1], MEMO_TEXTURE_COUNT, memoTextureStorage.originalTextures);
 }
 #else
 // @verified - d
@@ -2478,6 +2496,65 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
             RasterizeMemoLine(destination, output + 2, 256, colours, 0);
         else
             RasterizeMemoLine(destination, output, 256, colours, 1);
+    }
+}
+#elif defined(SHENMUE_TARGET_S2_DC_US)
+void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
+    char output[32], text[32], ruby[64];
+    std::uint16_t colours[19];
+    const std::int16_t *flags = 0;
+    MemoTexture *pageTextures[2] = {textures[0], textures[1]};
+    std::int32_t selection[2];
+    if (page < static_cast<std::int32_t>(g_memoRecordCount))
+        flags = memoLineFlags[page];
+    if (!flags)
+        return;
+    std::int32_t textIndex = page * 10;
+    std::int32_t money = 0;
+    if (page == 4)
+        money = GetInternalFlag(138) != 0;
+    for (std::int32_t line = 0; line < 10; ++line, ++textIndex) {
+        const char *source = 0;
+        if (flags[line] < 0) {
+            strcpy(text, " ");
+            strcpy(ruby, " ");
+            SelectMemoFlagText(text, ruby, flags[line]);
+        } else {
+            if (!flags[line] || GetInternalFlag(flags[line])) {
+                source = GetMemoText(g_memoData + 8, textIndex);
+                GetMemoText(g_memoRubyTable, textIndex);
+            }
+            if (money && (line == 5 || line == 7)) {
+                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                FormatMemoTransferredMoney(text, line != 5);
+            } else {
+                reinterpret_cast<std::uint32_t *>(text)[0] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[1] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[2] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[3] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[4] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[5] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[6] = 0;
+                reinterpret_cast<std::uint32_t *>(text)[7] = 0;
+                if (source)
+                    strcpy(text, source);
+                else
+                    strcpy(text, " ");
+                memset(ruby, 0, sizeof(ruby));
+                strcpy(ruby, " ");
+            }
+        }
+        PrepareMemoTextLine(output, text, colours, selection);
+        static const std::uint16_t offsets[5] = {0xce10, 0x9e10, 0x6e10, 0x3e10, 0x0e10};
+        std::byte *pixels = reinterpret_cast<std::byte *>(pageTextures[line / 5]->pixels);
+        RasterizeMemoLine(reinterpret_cast<std::uint16_t *>(pixels + offsets[line % 5]), output, ruby, 256, colours);
     }
 }
 #elif SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -2736,9 +2813,9 @@ void DrawMemoModelContext(void *parameter) {
 
 namespace {
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void (*memoPageRenderers[2])(std::int32_t, MemoTexture **) = {0, RenderMemoPageText};
-#else
+#elif !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 void (*memoPageRenderers[2])(std::int16_t, MemoTexture **) = {0, RenderMemoPageText};
 #endif
 
@@ -2748,11 +2825,17 @@ void UpdateMemoTexturePage(std::int16_t page) {
     MemoTexture *textures[2] = {memoTextures[0], memoTextures[1]};
     memset(textures[0]->pixels, 0, 0x10000);
     memset(textures[1]->pixels, 0, 0x10000);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (memoPageRenderers[memoState.inputMode]) {
         memoPageRenderers[memoState.inputMode](page, textures);
         ReplacePtxTexture(*handle++, &textures[0]->header);
         ReplacePtxTexture(*handle, &textures[1]->header);
     }
+#else
+    RenderMemoPageText(page, textures);
+    ReplacePtxTexture(*handle++, &textures[0]->header);
+    ReplacePtxTexture(*handle, &textures[1]->header);
+#endif
 }
 
 } // namespace
@@ -2804,7 +2887,8 @@ std::int32_t SetupMemoTextures() {
             HLib::AssignDynamicAlignmentForTaskData(data);
             std::int32_t count = 0;
             std::int32_t index;
-            static const char *const names[6] = {"AAA_TEX", "BBB_TEX", 0, "CCC_TEX", "DDD_TEX", 0};
+            static const char texture0[] = "AAA_TEX", texture1[] = "BBB_TEX", texture2[] = "CCC_TEX", texture3[] = "DDD_TEX";
+            static const char *const names[6] = {texture0, texture1, 0, texture2, texture3, 0};
             const char *const *name = names;
             for (index = 0; index < 2; ++index) {
                 MemoTexture *texture = reinterpret_cast<MemoTexture *>(data);
@@ -2815,7 +2899,7 @@ std::int32_t SetupMemoTextures() {
                 ++name;
                 memset(texture, 0, 4);
                 count += LoadTextureChunks(
-                    reinterpret_cast<TextureChunk *>(data), sizeof(MemoTextureTaskData), memoTextureHandles + count, memoTextureNames[0] + count);
+                    reinterpret_cast<TextureChunk *>(data), sizeof(MemoTextureTaskData), memoTextureHandles + count, memoTextureStorage.names[0] + count);
             }
             for (index = 0; index < count; ++index)
                 if (memoTextureHandles[index] == -1)
@@ -2877,7 +2961,7 @@ bool LoadMemoModel() {
     bool loaded = false;
     void *const source = shenLoadFile("model/item", "MMA02G1T.MT7", shen_name(SHEN_NAME(MEMO)));
     if (source) {
-        MT7Model *const model = ReadMT7ModelTextureNames(source, memoTextureNames[1], memoOriginalTextures);
+        MT7Model *const model = ReadMT7ModelTextureNames(source, memoTextureStorage.names[1], memoTextureStorage.originalTextures);
         if (model) {
             memo.draw.root = model->root;
             memo.model = model;
@@ -3222,7 +3306,7 @@ void ReleaseMemoResources() {
 
 namespace {
 
-#if defined(SHENMUE_TARGET_S2_DC_EU)
+#if defined(SHENMUE_TARGET_S2_DC_EU) || defined(SHENMUE_TARGET_S2_DC_US)
 std::uint8_t PrepareMemoTextLine(char *destination, const char *source, std::uint16_t *colours, std::int32_t *selection) {
     char text[32];
     std::int32_t index;
@@ -3276,12 +3360,32 @@ std::uint8_t PrepareMemoTextLine(char *destination, const char *source, std::uin
         std::uint32_t code = 0;
         for (index = 1; index <= 5; ++index, shift -= 4) {
             std::int32_t digit;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+            if (static_cast<std::uint8_t>(text[index] - 'a') <= 5)
+                digit = text[index] - 'W';
+            else if (static_cast<std::uint8_t>(text[index] - '0') <= 9)
+                digit = text[index] - '0';
+            else if (static_cast<std::uint8_t>(text[index] - 'A') <= 5)
+                digit = text[index] - '7';
+            else
+                continue;
+#else
             if (text[index] > '@')
                 digit = text[index] - '7';
             else
                 digit = text[index] - '0';
+#endif
             code |= static_cast<std::uint32_t>(digit) << shift;
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+        static std::uint16_t palette[4] = {0xb110, 0xfe65, 0xbf00, 0xb00f};
+        code &= 0xffffcU;
+        shift = 18;
+        for (index = 0; index < 9; ++index, shift -= 2) {
+            const std::uint32_t entry = (code & 3U << shift) >> shift;
+            colours[index] = palette[entry];
+        }
+#else
         static const std::uint16_t palette[4] = {0xb110, 0xb70b, 0xbf00, 0xb00f};
         code &= 0x3ffffU;
         for (index = 0; index < 9; ++index) {
@@ -3289,6 +3393,7 @@ std::uint8_t PrepareMemoTextLine(char *destination, const char *source, std::uin
             const std::uint32_t mask = 3U << bits;
             colours[index] = palette[(code & mask) >> bits];
         }
+#endif
         for (index = 6; index < 32; ++index) {
             text[index - 6] = text[index];
             if (!text[index])
@@ -3389,7 +3494,7 @@ void RasterizeMemoLine(std::uint16_t *destination, const char *text, const char 
 
 namespace {
 
-#if !defined(SHENMUE_TARGET_S2_DC_EU)
+#if !defined(SHENMUE_TARGET_S2_DC_EU) && !defined(SHENMUE_TARGET_S2_DC_US)
 // @verified - d
 void ExpandMemoText(char *destination, const char *source) {
     char *cursor = destination;
@@ -3491,16 +3596,30 @@ void FormatMemoTransferredMoney(char *destination, std::int32_t hongKong) {
         divisor /= 10;
     }
     if (!nonzero) {
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+        static const char yenZero[] = "¡¡¡¡¡¡¡¡¡¡¡¡0 Yen";
+        static const char hongKongZero[] = "¡¡¡¡¡¡¡¡¡¡\tHK$0";
+        if (!hongKong)
+            memcpy(destination, yenZero, 18);
+        else
+            memcpy(destination, hongKongZero, 16);
+#else
         static const char yenZero[] = "¡¡¡¡¡¡¡¡¡¡¡¡¡¡£°±ß";
         static const char hongKongZero[] = "¡¡¡¡¡¡¡¡¡¡£È£Ë¡ð£°";
         if (!hongKong)
             memcpy(destination, yenZero, 19);
         else
             memcpy(destination, hongKongZero, 19);
+#endif
     } else {
         *cursor = 0;
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+        static const char yenSuffix[] = "Yen";
+#else
+        static const char yenSuffix[] = "±ß";
+#endif
         if (!hongKong)
-            strcat(destination, "±ß");
+            strcat(destination, yenSuffix);
     }
 }
 
@@ -3589,7 +3708,7 @@ void GetMemoBranchLine(std::int32_t index, MemoBranchLine *line) {
 }
 
 void InitializeMemoBranchTable() {
-    std::int32_t (*const entry)() = reinterpret_cast<std::int32_t (*)()>(reinterpret_cast<std::uintptr_t>(g_memoBranchCode));
+    std::int32_t (*entry)() = reinterpret_cast<std::int32_t (*)()>(reinterpret_cast<std::uintptr_t>(g_memoBranchCode));
     std::uint32_t status;
     asm volatile("stc sr,%0" : "=r"(status));
     status = (status & ~0xf0U) | 0xe0U;
