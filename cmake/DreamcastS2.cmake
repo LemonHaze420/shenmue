@@ -342,3 +342,133 @@ if(_s2_sysrof_archives)
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/EventOverlays.cmake")
+set(SHENMUE_DC_GENERATED_ASM_SOURCES
+  src/platform/dc/generated/shared/gdfs.S
+  src/platform/dc/generated/shared/gdfshn.S
+  src/platform/dc/generated/shared/gdfsif.S
+  src/platform/dc/generated/shared/kmrest.S
+  src/platform/dc/generated/shared/kmsurfac.S
+  src/platform/dc/generated/shared/kmvertex.S
+  src/platform/dc/generated/shared/kmvertex_data.S
+  src/platform/dc/generated/shared/lcdvms.S
+  src/platform/dc/generated/shared/pd_vms_gap.S
+  src/platform/dc/generated/shared/sdk_gap1.S
+  src/platform/dc/generated/shared/sdk_gap7.S
+  src/platform/dc/generated/shared/sdk_unassigned.S
+  src/platform/dc/generated/shared/syintctrl.S
+  src/platform/dc/generated/shared/vmsapi.S
+  src/platform/dc/generated/shared/vmsutil.S
+  src/platform/dc/generated/eu/gdfs.S
+  src/platform/dc/generated/eu/gdfshn.S
+  src/platform/dc/generated/eu/gdfsif.S
+  src/platform/dc/generated/eu/kdapi.S
+  src/platform/dc/generated/eu/kmrest.S
+  src/platform/dc/generated/eu/kmsurfac.S
+  src/platform/dc/generated/eu/kmvertex.S
+  src/platform/dc/generated/eu/kmvertex_data.S
+  src/platform/dc/generated/eu/kmvtxbuf.S
+  src/platform/dc/generated/eu/kmvtxlst.S
+  src/platform/dc/generated/eu/lcdvms.S
+  src/platform/dc/generated/eu/libg_data.S
+  src/platform/dc/generated/eu/pd_vms_gap.S
+  src/platform/dc/generated/eu/pd_vms_gap_data.S
+  src/platform/dc/generated/eu/pdmain.S
+  src/platform/dc/generated/eu/sdk_gap6.S
+  src/platform/dc/generated/eu/sdk_gap7.S
+  src/platform/dc/generated/eu/sdk_gap9.S
+  src/platform/dc/generated/eu/sdk_unassigned.S
+  src/platform/dc/generated/eu/syintctrl.S
+  src/platform/dc/generated/eu/syintctrl_data.S
+  src/platform/dc/generated/eu/vmsapi.S
+  src/platform/dc/generated/eu/vmsapi_data.S
+  src/platform/dc/generated/eu/vmsutil.S
+  src/platform/dc/generated/eu/vmsutil_data.S
+  src/platform/dc/generated/gamejam/gdfshn.S
+  src/platform/dc/generated/gamejam/kdapi.S
+  src/platform/dc/generated/gamejam/kmcalbac.S
+  src/platform/dc/generated/gamejam/kmgj.S
+  src/platform/dc/generated/gamejam/kmrest.S
+  src/platform/dc/generated/gamejam/kmsrvice.S
+  src/platform/dc/generated/gamejam/kmsurfac.S
+  src/platform/dc/generated/gamejam/kmvertex.S
+  src/platform/dc/generated/gamejam/kmvertex_data.S
+  src/platform/dc/generated/gamejam/kmvtxbuf.S
+  src/platform/dc/generated/gamejam/kmvtxlst.S
+  src/platform/dc/generated/gamejam/lcdvms.S
+  src/platform/dc/generated/gamejam/libg_data.S
+  src/platform/dc/generated/gamejam/pd_vms_gap.S
+  src/platform/dc/generated/gamejam/pd_vms_gap_data.S
+  src/platform/dc/generated/gamejam/pdmain.S
+  src/platform/dc/generated/gamejam/sdk_gap4.S
+  src/platform/dc/generated/gamejam/sdk_gap6.S
+  src/platform/dc/generated/gamejam/sdk_gap7.S
+  src/platform/dc/generated/gamejam/sdk_gap9.S
+  src/platform/dc/generated/gamejam/sdk_unassigned.S
+  src/platform/dc/generated/gamejam/sg_sycf.S
+  src/platform/dc/generated/gamejam/sg_syrtc.S
+  src/platform/dc/generated/gamejam/syintctrl.S
+  src/platform/dc/generated/gamejam/vmsapi.S
+  src/platform/dc/generated/gamejam/vmsutil.S
+  src/platform/dc/generated/gamejam/vmsutil_data.S
+  src/platform/dc/generated/jp/gdfs.S
+  src/platform/dc/generated/jp/gdfshn.S
+  src/platform/dc/generated/jp/gdfsif.S
+  src/platform/dc/generated/jp/kdapi.S
+  src/platform/dc/generated/jp/kmrest.S
+  src/platform/dc/generated/jp/kmsurfac.S
+  src/platform/dc/generated/jp/kmvertex.S
+  src/platform/dc/generated/jp/kmvertex_data.S
+  src/platform/dc/generated/jp/kmvtxbuf.S
+  src/platform/dc/generated/jp/kmvtxlst.S
+  src/platform/dc/generated/jp/lcdvms.S
+  src/platform/dc/generated/jp/libg_data.S
+  src/platform/dc/generated/jp/pd_vms_gap.S
+  src/platform/dc/generated/jp/pd_vms_gap_data.S
+  src/platform/dc/generated/jp/pdmain.S
+  src/platform/dc/generated/jp/sdk_gap6.S
+  src/platform/dc/generated/jp/sdk_gap7.S
+  src/platform/dc/generated/jp/sdk_gap9.S
+  src/platform/dc/generated/jp/sdk_unassigned.S
+  src/platform/dc/generated/jp/syintctrl.S
+  src/platform/dc/generated/jp/syintctrl_data.S
+  src/platform/dc/generated/jp/vmsapi.S
+  src/platform/dc/generated/jp/vmsapi_data.S
+  src/platform/dc/generated/jp/vmsutil.S
+  src/platform/dc/generated/jp/vmsutil_data.S
+  src/platform/dc/generated/us/gdfs.S
+  src/platform/dc/generated/us/gdfshn.S
+  src/platform/dc/generated/us/gdfsif.S
+  src/platform/dc/generated/us/kdapi.S
+  src/platform/dc/generated/us/kmrest.S
+  src/platform/dc/generated/us/kmsurfac.S
+  src/platform/dc/generated/us/kmvertex.S
+  src/platform/dc/generated/us/kmvertex_data.S
+  src/platform/dc/generated/us/kmvtxbuf.S
+  src/platform/dc/generated/us/kmvtxlst.S
+  src/platform/dc/generated/us/lcdvms.S
+  src/platform/dc/generated/us/libg_data.S
+  src/platform/dc/generated/us/pd_vms_gap.S
+  src/platform/dc/generated/us/pd_vms_gap_data.S
+  src/platform/dc/generated/us/pdmain.S
+  src/platform/dc/generated/us/sdk_gap6.S
+  src/platform/dc/generated/us/sdk_gap7.S
+  src/platform/dc/generated/us/sdk_gap9.S
+  src/platform/dc/generated/us/sdk_unassigned.S
+  src/platform/dc/generated/us/syintctrl.S
+  src/platform/dc/generated/us/syintctrl_data.S
+  src/platform/dc/generated/us/vmsapi.S
+  src/platform/dc/generated/us/vmsapi_data.S
+  src/platform/dc/generated/us/vmsutil.S
+  src/platform/dc/generated/us/vmsutil_data.S)
+set(_s2_generated_dir "")
+if(SHENMUE_DC_TARGET STREQUAL "S2_JP_1001")
+  set(_s2_generated_dir jp)
+elseif(SHENMUE_DC_TARGET STREQUAL "S2_US")
+  set(_s2_generated_dir us)
+elseif(SHENMUE_DC_TARGET STREQUAL "S2_EU")
+  set(_s2_generated_dir eu)
+elseif(SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_s2_generated_dir gamejam)
+endif()
+list(FILTER SHENMUE_DC_GENERATED_ASM_SOURCES INCLUDE REGEX "/generated/(shared|${_s2_generated_dir})/")
+target_sources(shenmue2_dc_core PRIVATE ${SHENMUE_DC_GENERATED_ASM_SOURCES})

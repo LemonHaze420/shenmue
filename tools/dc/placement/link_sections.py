@@ -464,6 +464,47 @@ for l in subprocess.run([TOOLS + "readelf", "-r", "-W", ELF], capture_output=Tru
         k = owner(int(p_[0], 16))
         if k is not None and not is_lib(secs[k][4]):
             used.add(p_[4])
+gen_items = sorted((it[5], it[5] + it[1], it[0]) for k in placed for it in placed[k] if "/generated/" in it[3])
+gen_plain = [g[0] for g in gen_items]
+plain_items = sorted((it[5], it[5] + it[1], it[0]) for k in placed for it in placed[k])
+plain_starts = [g[0] for g in plain_items]
+gen_refs = defaultdict(set)
+gen_words = defaultdict(dict)
+for l in subprocess.run([TOOLS + "readelf", "-r", "-W", ELF], capture_output=True, text=True).stdout.splitlines():
+    p_ = l.split()
+    if len(p_) < 5 or not re.fullmatch(r"[0-9a-f]{8}", p_[0]) or not re.fullmatch(r"[0-9a-f]{8}", p_[3]):
+        continue
+    off = int(p_[0], 16)
+    j = bisect.bisect_right(gen_plain, off) - 1
+    if j < 0 or off >= gen_items[j][1]:
+        continue
+    add = int(p_[6], 16) if len(p_) > 6 and p_[5] == "+" else (-int(p_[6], 16) if len(p_) > 6 and p_[5] == "-" else 0)
+    name, val = p_[4], int(p_[3], 16)
+    if name in abs_syms:
+        target = val + add
+    elif name in lib_how:
+        target = lib_how[name][1] + add
+    else:
+        i = bisect.bisect_right(plain_starts, val) - 1
+        if i < 0 or val >= plain_items[i][1] and not (val == plain_items[i][1] and add > 0):
+            continue
+        target = plain_items[i][2] + val + add - plain_items[i][0]
+    gen_refs[gen_items[j][2]].add(target)
+    if p_[2] == "R_SH_DIR32":
+        gen_words[gen_items[j][2]][off - gen_items[j][0]] = target & 0xffffffff
+gen_plain_at = {g[2]: g[0] for g in gen_items if TEXT[0] <= g[2] < TEXT[1]}
+gen_orig = sorted((g[2], g[2] + g[1] - g[0]) for g in gen_items)
+gen_os = [g[0] for g in gen_orig]
+
+
+def generated_at(v):
+    j = bisect.bisect_right(gen_os, v) - 1
+    return gen_orig[j][0] if j >= 0 and gen_orig[j][1] > v else None
+
+
+gen_end = dict(gen_orig)
+
+
 roots = [lib_how[n][1] for n in used if n in lib_how] + list(useorig.values())
 kr_path = os.environ.get("GJ_KEEP_RANGES", os.path.join(os.path.dirname(os.path.abspath(__file__)), "keep_ranges.tsv"))
 if os.path.exists(kr_path):
@@ -503,11 +544,65 @@ uo_addrs = set(useorig.values())
 live_starts = set()
 for live_round in range(20):
     dstarts = sorted(live_starts | fixed_starts)
+    dstart_set = set(dstarts)
     live_fn, live_obj = set(), {}
     pool_refs = []
     todo = list(roots)
+    gen_seen = set()
+    gen_tails = set()
     while todo:
         v = todo.pop()
+        g = generated_at(v)
+        if g is not None:
+            if g not in gen_seen:
+                gen_seen.add(g)
+                todo.extend(gen_refs.get(g, ()))
+                j = bisect.bisect_left(ofa, g)
+                if g in gen_plain_at and j < len(ofa) and ofa[j] == g:
+                    pa, fs = gen_plain_at[g], ofn[j][1]
+                    gb = bytearray(img[pa - BASE:pa - BASE + fs])
+                    for wo, wv in gen_words[g].items():
+                        if wo + 4 <= fs:
+                            gb[wo:wo + 4] = wv.to_bytes(4, "little")
+                    for off in range((4 - g % 4) % 4, fs - 3, 4):
+                        todo.append(int.from_bytes(gb[off:off + 4], "little"))
+                    for off in range(0, fs - 1, 2):
+                        h = int.from_bytes(gb[off:off + 2], "little")
+                        if (h >> 12) in (0xA, 0xB):
+                            d = h & 0xFFF
+                            d = d - 0x1000 if d & 0x800 else d
+                            todo.append(g + off + 4 + 2 * d)
+                        lit = None
+                        if (h >> 12) == 0xD or (h >> 8) == 0xC7:
+                            lit, ln = ((g + off) & ~3) + 4 + (h & 0xFF) * 4, 4
+                        elif (h >> 12) == 0x9:
+                            lit, ln = g + off + 4 + (h & 0xFF) * 2, 2
+                        if lit is not None and not g <= lit < g + fs and TEXT[0] <= lit < TEXT[1]:
+                            pool_refs.append((lit, ln))
+                            if (h >> 8) == 0xC7:
+                                todo.append(lit)
+                            if ln == 4 and generated_at(lit) is None:
+                                todo.append(int.from_bytes(R[lit - BASE:lit - BASE + 4], "little"))
+                    tail = [int.from_bytes(gb[o_:o_ + 2], "little") for o_ in range(max(0, fs - 8), fs - 1, 2)]
+                    if not any(term(h) for h in tail) and j + 1 < len(ofn):
+                        todo.append(ofn[j + 1][0])
+                elif not TEXT[0] <= g < TEXT[1]:
+                    e = gen_end[g]
+                    k = bisect.bisect_right(dstarts, g)
+                    nxd = dstarts[k] if k < len(dstarts) else BSS[1]
+                    if e < nxd and generated_at(e) == e:
+                        todo.append(e)
+                    elif e < nxd and not in_placed(e) and e not in live_obj:
+                        jj = bisect.bisect_right(pcs, e)
+                        nx2 = min(nxd, pcs[jj]) if jj < len(pcs) else nxd
+                        live_obj[e] = nx2
+                        gen_tails.add(e)
+                        if e < BSS[0]:
+                            for off in range((4 - e % 4) % 4, nx2 - e - 3, 4):
+                                todo.append(int.from_bytes(R[e - BASE + off:e - BASE + off + 4], "little"))
+                        if nx2 < nxd and generated_at(nx2) == nx2:
+                            todo.append(nx2)
+            continue
         if not BASE <= v < BSS[1] or (GAME[0] <= v < GAME[1] and v not in uo_addrs) or in_placed(v):
             continue
         if v in claimed_all:
@@ -546,6 +641,7 @@ for live_round in range(20):
                 todo.append(ofn[j + 1][0])
             continue
         if v in live_obj:
+            gen_tails.discard(v)
             continue
         if TEXT[0] <= v < TEXT[1]:
             nx = ofa[j + 1] if j + 1 < len(ofa) else TEXT[1]
@@ -554,14 +650,16 @@ for live_round in range(20):
         jj = bisect.bisect_right(pcs, v)
         if jj < len(pcs):
             nx = min(nx, pcs[jj])
+            if nx == pcs[jj] and not TEXT[0] <= nx < TEXT[1] and generated_at(nx) == nx:
+                todo.append(nx)
         live_obj[v] = nx
         if v < BSS[0]:
             b = R[v - BASE:nx - BASE]
             for off in range((4 - v % 4) % 4, len(b) - 3, 4):
                 todo.append(int.from_bytes(b[off:off + 4], "little"))
-    if set(live_obj) <= live_starts:
+    if set(live_obj) - gen_tails <= live_starts:
         break
-    live_starts |= set(live_obj)
+    live_starts |= set(live_obj) - gen_tails
 
 
 def merge(rs):
