@@ -6075,28 +6075,6 @@ bool NotifyMemoFlag(std::int32_t flag, bool selected) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void AppendCentringSpaces(char *text, std::int16_t width) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::int32_t count = width - static_cast<std::int32_t>(::strlen(text) >> 1);
-    if (count >= 0)
-        for (; count; --count)
-            ::strcat(text, "\241\241");
-#else
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
-    static const char appendCentringSpace[] = "\241\241";
-    std::int32_t count = width - static_cast<std::int32_t>(::strlen(text) >> 1);
-#else
-    static const char appendCentringSpace[] = " ";
-    std::int32_t count = width - static_cast<std::int32_t>(::strlen(text));
-#endif
-    if (count >= 0)
-        for (; count; --count)
-            ::strcat(text, appendCentringSpace);
-#endif
-}
-#endif
-
 #if defined(SHENMUE_TARGET_S2_DC_EU)
 bool SelectMemoFlagText(char *text, std::int32_t line) {
     if (line >= 0)

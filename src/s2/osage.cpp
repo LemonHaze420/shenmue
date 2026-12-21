@@ -200,6 +200,7 @@ void OsageCleanup(Character *character, void *payload);
 
 OsageCollisionPoint *GetDefaultOsageCollisionPoints(shen_name character);
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 OsageCollisionPoint osageCollisionPointGroups[14][28] = {
     {
         {1, 0, 9, 10},
@@ -622,6 +623,38 @@ OsageCollisionPoint osageCollisionPointGroups[14][28] = {
         {34, -2, 0, -2},
     },
 };
+#else
+OsageCollisionPoint osageDefaultCollisionPoints[28] = {
+    {1, 0, 14, 12},
+    {5, 0, 10, 8},
+    {1, 0, 9, 9},
+    {0, 0, -8, 12},
+    {23, -1, -12, 16},
+    {23, -1, 12, 16},
+    {-1, 1, 8, 15},
+    {-1, 1, -8, 15},
+    {0, 0, -14, 11},
+    {2, 1, 4, 14},
+    {0, 0, 14, 11},
+    {2, 1, -4, 14},
+    {0, 0, 2, 10},
+    {24, 1, -1, 9},
+    {0, 0, -2, 10},
+    {24, 1, 1, 9},
+    {0, 1, -2, 9},
+    {34, 1, 0, 7},
+    {0, 1, 2, 9},
+    {34, 1, 0, 7},
+    {-1, -2, -8, 15},
+    {-1, -2, 8, 15},
+    {20, -1, 7, 16},
+    {20, -1, -7, 16},
+    {0, 0, 1, 14},
+    {34, -2, 0, 10},
+    {0, 1, -1, 14},
+    {34, -2, 0, 10},
+};
+#endif
 
 namespace {
 
@@ -4269,6 +4302,11 @@ void ViewSpaceFromEuler(OsageNode &node) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 OsageCollisionPoint *GetDefaultOsageCollisionPoints(shen_name character) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (character == SHEN_NAME4('C', 'H', 'A', 'R'))
+        return 0;
+    return osageDefaultCollisionPoints;
+#else
     switch (character) {
     case OSAGE_CHARACTER_SYE:
     case OSAGE_CHARACTER_SYP:
@@ -4304,6 +4342,7 @@ OsageCollisionPoint *GetDefaultOsageCollisionPoints(shen_name character) {
     default:
         return osageCollisionPointGroups[OsageCollisionGroup_Default];
     }
+#endif
 }
 
 #endif

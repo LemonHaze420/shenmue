@@ -25,7 +25,11 @@ enum { OsageCollisionGroup_Shenhua, OsageCollisionGroup_Xiuying, OsageCollisionG
 #define OSAGE_CHARACTER_SF3 SHEN_NAME4('S', 'F', '3', '_')
 #define OSAGE_CHARACTER_KSY SHEN_NAME4('K', 'S', 'Y', '_')
 #define OSAGE_CHARACTER_KXY SHEN_NAME4('K', 'X', 'Y', '_')
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 extern OsageCollisionPoint osageCollisionPointGroups[14][28];
+#else
+extern OsageCollisionPoint osageDefaultCollisionPoints[28];
+#endif
 
 } } // namespace shenmue::s2
 

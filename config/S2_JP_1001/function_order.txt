@@ -1377,12 +1377,10 @@ before src/common/math.cpp
 .text.ShipSprayControlCallback__Q27shenmue2s2Pv
 .text.ResetShipSprayParameters__Q27shenmue2s2v
 .text.InitializeShipSpray__Q27shenmue2s2v
-.text.ReleaseShipSpray__Q27shenmue2s2v
-.text.SetShipSprayColour__Q27shenmue2s2llll
 .text.AssignShipSprayPosition__Q27shenmue2s2RCQ27shenmuet8Vector3T1Zf
+.text.AssignShipSprayLocalPosition__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
 .text.AssignShipSprayYaw__Q27shenmue2s2l
 .text.SetShipSprayFadeRate__Q27shenmue2s2f
-.text.AssignShipSprayLocalPosition__Q27shenmue2s2fff
 .text.ApplyHikiSegmentTransforms__Q27shenmue2s2v
 .text.ResetHikiTaskData__Q27shenmue2s2v
 .text.AssignHikiPosition__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
@@ -1392,6 +1390,8 @@ before src/common/math.cpp
 .text.ReleaseHikiTaskData__Q27shenmue2s2v
 .text.AssignHikiTextureScroll__Q27shenmue2s2ll
 .text.AssignHikiYaw__Q27shenmue2s2ll
+.text.ResetDakuSpray__Q27shenmue2s2v
+.text.InitializeDakuSpray__Q27shenmue2s2v
 .text.SetDakuSpraySize__Q27shenmue2s2Ulff
 .text.SetDakuSprayColour__Q27shenmue2s2UlUl
 .text.InitEffectControlTaskData__Q27shenmue2s2v

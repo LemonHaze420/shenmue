@@ -113,8 +113,6 @@ rodata	.rodata.yenZero	src/s2/memo.cpp
 rodata	.rodata.hongKongZero	src/s2/memo.cpp
 rodata	.rodata.branchFilename	src/s2/maze.cpp
 rodata	.rodata.filename	src/s2/maze.cpp
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.memoAudioName	src/s2/memo.cpp
-rodata	.rodata.appendCentringSpace	src/s2/maze.cpp
 rodata	.rodata	src/s2/object_light_dc.cpp
 rodata	.rodata	src/s2/cold_archive.cpp
 rodata	.rodata._Q27shenmue2s2.moneyIconIncrements	src/s2/legacy_sprite.cpp
@@ -421,8 +419,9 @@ data	.rodata.qc	src/s2/door_control_dc.cpp
 data	.rodata.qd	src/s2/door_control_dc.cpp
 data	.rodata.qe	src/s2/door_control_dc.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.curvedParticlePath	src/s2/particle_effects.cpp
-data	.data._Q27shenmue2s2.g_dakuSpraySlots	src/s2/particle_effects.cpp
 data	.data._Q27shenmue2s2.shipSprayDefault	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.shipSprayK	src/s2/particle_effects.cpp
+data	.data._Q27shenmue2s2.shipSprayFive	src/s2/particle_effects.cpp
 data	.data._Q27shenmue2s2.g_elevatorResources	src/s2/elevator.cpp
 data	.data._Q27shenmue2s2.g_elevatorPersistentTables	src/s2/elevator.cpp
 data	.data.g_elevatorModelSources	src/s2/elevator_sources_dc.c
@@ -756,7 +755,6 @@ data	.rodata._Q27shenmue2s2.mapObjectVisibilityTests	src/s2/map_clip_dc.cpp
 data	.rodata._Q27shenmue2s2.mapModelCommandTypes	src/s2/map_clip_dc.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mapCellOffsets	src/s2/field_depth_dc.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.mapCellDirections	src/s2/field_depth_dc.cpp
-data	.data._Q27shenmue2s2.osageCollisionPointGroups	src/s2/osage.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsageParameters	src/s2/osage.cpp
 data	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultCollisionMask	src/s2/osage.cpp
 data	.rodata._Q27shenmue2s2.osageNodeKinds	src/s2/osage.cpp
@@ -765,6 +763,7 @@ data	.rodata.indices	src/s2/osage.cpp
 data	.rodata.counts	src/s2/osage.cpp
 data	.rodata._Q27shenmue2s2.kDefaultOsageSpringParameters	src/s2/osage.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.collisionBones	src/s2/osage.cpp
+data	.data._Q27shenmue2s2.osageDefaultCollisionPoints	src/s2/osage.cpp
 data	.data._Q37shenmue2s239_GLOBAL_.N._Q27shenmue2s2.g_inputBuffer.peripheralReceiveBuffers	src/s2/input_dc.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnCollectionSet	src/s2/pawn_shop.cpp
 data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pawnCollectionSingle	src/s2/pawn_shop.cpp
@@ -3065,10 +3064,9 @@ bss	.data._Q27shenmue2s2.g_shadowStripLastHeader
 bss	.data._Q27shenmue2s2.g_shadowVertexCapacity
 bss	.data._Q27shenmue2s2.g_shadowVertices
 bss	.data._Q27shenmue2s2.g_shadowVolumeLightPosition
+bss	.data._Q27shenmue2s2.g_shipSprayParameters	src/s2/particle_effects.cpp
 bss	.data._Q27shenmue2s2.g_shipSprayColour
-bss	.data._Q27shenmue2s2.g_shipSprayLocalX
-bss	.data._Q27shenmue2s2.g_shipSprayLocalY
-bss	.data._Q27shenmue2s2.g_shipSprayLocalZ
+bss	.data._Q27shenmue2s2.g_shipSprayLocalPosition	src/s2/particle_effects.cpp
 bss	.data._Q27shenmue2s2.g_shipSprayPosition
 bss	.data._Q27shenmue2s2.g_shipSprayYaw
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.pvrMetricFrame	src/s2/frame_dc.cpp
@@ -3388,6 +3386,7 @@ bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.hikiSegmentOrigin
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.hikiSegmentSpacing
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.hikiSegmentYaw
 bss	.data._Q37shenmue2s*_GLOBAL_.N.*cpp??????.defaultOsageSecondarySpring	src/s2/osage.cpp
+bss	.data._Q27shenmue2s2.g_dakuSpraySlots	src/s2/particle_effects.cpp
 bss	.data._Q27shenmue2s2.g_dakuSprayPositions	src/s2/particle_effects.cpp
 bss	.data._Q27shenmue2s2.g_dakuSprayColours	src/s2/particle_effects.cpp
 bss	.data._Q27shenmue2s2.g_dakuSpraySizes	src/s2/particle_effects.cpp

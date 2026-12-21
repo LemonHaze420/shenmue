@@ -443,9 +443,6 @@ struct {
 } memoPad;
 
 ConversationBuffer *memoAudio;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-const char memoAudioName[] = "MEMO";
-#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct ProvisionalMemoTextureState {
@@ -975,11 +972,7 @@ void MEMO_Callback(void *) {
             else
                 AddHelpIconMenuFlags(0x21);
             SetSoundPaused(1);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             memoAudio = shenPlayAudioWithFlags("MEMO", 1);
-#else
-            memoAudio = shenPlayAudioWithFlags(memoAudioName, 1);
-#endif
             SetConversationVolume(memoAudio, -75);
 #if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
             SetMemoOpeningPage(GetMemoOpeningPage());
@@ -1040,11 +1033,7 @@ void MEMO_Callback(void *) {
         break;
     case 2:
         if (!cvsHasValidConverseData(memoAudio)) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             memoAudio = shenPlayAudioWithFlags("MEMO", 1);
-#else
-            memoAudio = shenPlayAudioWithFlags(memoAudioName, 1);
-#endif
             SetConversationVolume(memoAudio, -75);
         }
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -2843,6 +2832,22 @@ void UpdateMemoTexturePage(std::int16_t page) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+void AppendCentringSpaces(char *text, std::int16_t width) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    std::int32_t count = width - static_cast<std::int32_t>(::strlen(text) >> 1);
+    if (count >= 0)
+        for (; count; --count)
+            ::strcat(text, "\241\241");
+#else
+    std::int32_t count = width - static_cast<std::int32_t>(::strlen(text));
+    if (count >= 0)
+        for (; count; --count)
+            ::strcat(text, " ");
+#endif
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 namespace {
 
@@ -3697,11 +3702,11 @@ void GetMemoBranchLine(std::int32_t index, MemoBranchLine *line) {
     const MemoBranchLine *const record = reinterpret_cast<const MemoBranchLine *>(memoBranchTable + memoBranchStride * index);
     line->flags[0] = record->flags[0];
     line->flags[1] = record->flags[1];
-    const char *text = record->text[0];
-    if (text)
-        text = reinterpret_cast<const char *>(g_memoBranchCode) + reinterpret_cast<std::uintptr_t>(record->text[0]);
-    line->text[0] = text;
-    text = record->text[1];
+    if (!record->text[0])
+        line->text[0] = record->text[0];
+    else
+        line->text[0] = reinterpret_cast<const char *>(g_memoBranchCode) + reinterpret_cast<std::uintptr_t>(record->text[0]);
+    const char *text = record->text[1];
     if (text)
         text = reinterpret_cast<const char *>(g_memoBranchCode) + reinterpret_cast<std::uintptr_t>(record->text[1]);
     line->text[1] = text;

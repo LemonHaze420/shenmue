@@ -91,7 +91,6 @@
 .rodata._Q27shenmue2s2.titleOptionItemInfo	8c25fc2d
 .rodata._Q27shenmue2s2.titleOptionValueLabels	8c25fc36
 .data._Q27shenmue2s2.g_currentTaskName	8c020110
-.data._Q27shenmue2s2.g_dakuSpraySlots	8c285a00
 .data._Q37shenmue2s220event_runtime_detail.g_pSCNW	8c0201f4
 .rodata._Q27shenmue2s2.wfSpecialScrollDefinitions	8c250356
 .data._Q27shenmue2s2.g_mapVertexCacheEnabled	8c249084
@@ -159,7 +158,6 @@
 .rodata.mazeHangingUnitEndName	8c22fb18
 .rodata.mazeHangingUnitArchName	8c22fb1c
 .rodata.mazeHangingUnitStoneName	8c22fb24
-.rodata.appendCentringSpace	8c22fb78
 .rodata.mazeSceneDirectory	8c22f980
 .rodata.mazeRoadAliasPrefix	8c22f990
 .rodata.mazeRoadFileFormat	8c22f974
