@@ -842,12 +842,12 @@ void DrawFireFft(std::int32_t index, float alpha) {
         colour = 255U;
     colour = colour << 24 | 0xffffffU;
     if (effect->tick & 1U) {
-        std::memcpy(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context, 16);
+        dc::sdk::memcpy8(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context, 16);
         dc::sdk::g_sdkVertexBufferPointers[2] += 32;
     } else {
-        std::memcpy(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context, 12);
+        dc::sdk::memcpy8(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context, 12);
         dc::sdk::g_sdkVertexBufferPointers[2] += 12;
-        std::memcpy(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context + 4, 4);
+        dc::sdk::memcpy8(reinterpret_cast<void *>(dc::sdk::g_sdkVertexBufferPointers[2]), effect->context + 4, 4);
         dc::sdk::g_sdkVertexBufferPointers[2] += 20;
     }
     matrix_stack::Matrix4x4_Push(0);

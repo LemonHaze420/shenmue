@@ -1797,7 +1797,7 @@ rodata	.rodata._Q27shenmue2s2.titleOptionArrowPositions
 rodata	.rodata._Q27shenmue2s2.titleOptionChoiceStyles
 rodata	.rodata._Q27shenmue2s2.titleWarningLogoY
 rodata	.rodata._Q27shenmue2s2.titleCommonTempRectangles
-rodata	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightMoveCategoryMasks
+rodata	.rodata._Q27shenmue2s2.fightMoveCategoryMasks
 rodata	.rodata._Q27shenmue2s2.hitProfiles
 rodata	.rodata._Q37shenmue2s298_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefix.togyuBodyShapes
 rodata	.rodata.slots.123

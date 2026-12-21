@@ -1025,9 +1025,10 @@ data	.rodata._Q27shenmue2s2.titleWarningSelections	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleSaveSpriteSheets	src/s2/title_control_dc.cpp
 data	.rodata._Q27shenmue2s2.titleSaveSlotStates	src/s2/legacy_sprite.cpp
 data	.rodata._Q27shenmue2s2.titleCommonTempRectangles	src/s2/title_control_dc.cpp
-data	.rodata.entries	src/s2/fight_collision.cpp
+data	.rodata._Q27shenmue2s2.vfclContactMasks	src/s2/fight_collision.cpp
+data	.rodata._Q27shenmue2s2.vfclContactAnimations	src/s2/fight_collision.cpp
 data	.rodata.weights	src/s2/fight_collision.cpp
-data	.rodata._Q37shenmue2s*_GLOBAL_.N.*cpp??????.fightMoveCategoryMasks	src/s2/fight_stage.cpp
+data	.rodata._Q27shenmue2s2.fightMoveCategoryMasks	src/s2/fight_stage.cpp
 data	.rodata._Q27shenmue2s2.hitProfiles	src/s2/fight_collision.cpp
 data	.data._Q37shenmue2s299_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefixf.bodyShapes	src/s2/fight_collision.cpp
 data	.rodata._Q37shenmue2s299_GLOBAL_.N.vfclCalculateGuardKnockbackFactor__Q27shenmue2s2PQ37shenmue2s223FightActorRuntimePrefixf.togyuBodyShapes	src/s2/fight_collision.cpp

@@ -12,6 +12,7 @@ add_library(shenmue2_dc_core STATIC
   src/s2/hand_staging_dc.cpp
   src/s2/hand_matrix_dc.S
   src/s2/hand_skin_dc.S
+  src/s2/cloth_dc.S
   src/s2/handcuffs.cpp src/s2/telephone_cord.cpp
   src/s2/character_transparency_dc.cpp
   src/platform/dc/mt7_vertex_colours.S

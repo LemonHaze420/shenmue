@@ -169,6 +169,7 @@ extern "C" std::uint32_t g_systemConfiguration[kSystemConfigurationWords] asm("_
 #if SHENMUE_IS_S2
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("_kmiCurrentVertexBuff");
 extern "C" void kmyMemCopy(void *destination, const void *source, std::uint32_t size);
+extern "C" void memcpy8(void *destination, const void *source, std::uint32_t size);
 #else
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("__nj_vertex_buffer_");
 #endif

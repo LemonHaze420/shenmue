@@ -679,8 +679,6 @@ std::uint8_t ActorSlot(FightActorRuntimePrefix *actor) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-namespace {
-
 // @verified - d
 void MoveReadyEnemy(FCMG_t *group, float x, float z) {
     x = ::fabsf(x) < 0.0000099999997f ? 0.0f : x;
@@ -694,8 +692,6 @@ void MoveReadyEnemy(FCMG_t *group, float x, float z) {
     mtwkSetRootPosition(group->motion, &root);
     SetCharacterWorldPosition(group->character, &group->position);
 }
-
-} // namespace
 
 #else
 
@@ -1709,14 +1705,17 @@ std::uint8_t vfclFindBodyShapeForBone(std::uint8_t bone) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+struct VFCLContactMask {
+    std::uint32_t first, second;
+    float slide, stick;
+};
+
+extern const VFCLContactMask vfclContactMasks[7] = {{0xffffffffU, 0xffffffffU, .5f, .5f}, {0xffffffffU, 0xffffffffU, 0, 1},
+    {0xffffffffU, 0xffffffffU, 1, 0}, {0x202, 0x202, 0, 1}, {0x202, 0x202, 1, 0}, {0xffffffffU, 0xffffffffU, 0, 1}, {0xffffffffU, 0xffffffffU, 1, 0}};
+extern const std::uint16_t vfclContactAnimations[4] = {283, 571, 0xffffU, 0};
+
 // @verified - d
 static void vfclSetContactCategory(FightActorRuntimePrefix *a, FightActorRuntimePrefix *b, VFCL_t *collision) {
-    struct ContactMask {
-        std::uint32_t first, second;
-        float slide, stick;
-    };
-    static const ContactMask entries[7] = {{0xffffffffU, 0xffffffffU, .5f, .5f}, {0xffffffffU, 0xffffffffU, 0, 1}, {0xffffffffU, 0xffffffffU, 1, 0},
-        {0x202, 0x202, 0, 1}, {0x202, 0x202, 1, 0}, {0xffffffffU, 0xffffffffU, 0, 1}, {0xffffffffU, 0xffffffffU, 1, 0}};
     const std::uint32_t first = a->hitStateFlags, second = b->hitStateFlags, either = first | second;
     std::uint32_t flags = 0, type = 0;
     if ((either & 0xc0000U) == 0xc0000U)
@@ -1763,10 +1762,10 @@ static void vfclSetContactCategory(FightActorRuntimePrefix *a, FightActorRuntime
 publish:
     collision->flagsWord = flags;
     collision->contactType = type;
-    collision->maskA = entries[type].first;
-    collision->maskB = entries[type].second;
-    collision->slideScale = entries[type].slide;
-    collision->stickScale = entries[type].stick;
+    collision->maskA = vfclContactMasks[type].first;
+    collision->maskB = vfclContactMasks[type].second;
+    collision->slideScale = vfclContactMasks[type].slide;
+    collision->stickScale = vfclContactMasks[type].stick;
     const std::int16_t animationA = FightCollisionValue<std::int16_t>(a, 0x42c), animationB = FightCollisionValue<std::int16_t>(b, 0x42c);
     if (animationA == 283 || animationA == 571)
         collision->maskA &= 0xffff93ffU;
