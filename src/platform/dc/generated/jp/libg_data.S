@@ -2464,6 +2464,26 @@ _DAT_8c30c74c:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c30c74e,"aw",@nobits
+    .align 1
+    .global _DAT_8c30c74e
+    .type _DAT_8c30c74e,@object
+_DAT_8c30c74e:
+    .space	4
+    .size _DAT_8c30c74e,.-_DAT_8c30c74e
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c30c752,"aw",@nobits
+    .align 1
+    .global _DAT_8c30c752
+    .type _DAT_8c30c752,@object
+_DAT_8c30c752:
+    .space	2
+    .size _DAT_8c30c752,.-_DAT_8c30c752
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
     .section .bss.DAT_8c30d7ec,"aw",@nobits
     .align 2
     .global _DAT_8c30d7ec
@@ -2714,6 +2734,16 @@ _DAT_8c30fa08:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c30fa09,"aw",@nobits
+    .align 0
+    .global _DAT_8c30fa09
+    .type _DAT_8c30fa09,@object
+_DAT_8c30fa09:
+    .space	3
+    .size _DAT_8c30fa09,.-_DAT_8c30fa09
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
     .section .bss.DAT_8c30fa0c,"aw",@nobits
     .align 2
     .global _DAT_8c30fa0c
@@ -2824,6 +2854,46 @@ _DAT_8c310f48:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c3112cc,"aw",@nobits
+    .align 2
+    .global _DAT_8c3112cc
+    .type _DAT_8c3112cc,@object
+_DAT_8c3112cc:
+    .space	256
+    .size _DAT_8c3112cc,.-_DAT_8c3112cc
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c3116cc,"aw",@nobits
+    .align 2
+    .global _DAT_8c3116cc
+    .type _DAT_8c3116cc,@object
+_DAT_8c3116cc:
+    .space	256
+    .size _DAT_8c3116cc,.-_DAT_8c3116cc
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c311acc,"aw",@nobits
+    .align 2
+    .global _DAT_8c311acc
+    .type _DAT_8c311acc,@object
+_DAT_8c311acc:
+    .space	256
+    .size _DAT_8c311acc,.-_DAT_8c311acc
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c311ecc,"aw",@nobits
+    .align 2
+    .global _DAT_8c311ecc
+    .type _DAT_8c311ecc,@object
+_DAT_8c311ecc:
+    .space	256
+    .size _DAT_8c311ecc,.-_DAT_8c311ecc
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
     .section .bss.DAT_8c3122cc,"aw",@nobits
     .align 2
     .global _DAT_8c3122cc
@@ -2831,6 +2901,36 @@ _DAT_8c310f48:
 _DAT_8c3122cc:
     .space	256
     .size _DAT_8c3122cc,.-_DAT_8c3122cc
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c3126ec,"aw",@nobits
+    .align 2
+    .global _DAT_8c3126ec
+    .type _DAT_8c3126ec,@object
+_DAT_8c3126ec:
+    .space	256
+    .size _DAT_8c3126ec,.-_DAT_8c3126ec
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c312aec,"aw",@nobits
+    .align 2
+    .global _DAT_8c312aec
+    .type _DAT_8c312aec,@object
+_DAT_8c312aec:
+    .space	256
+    .size _DAT_8c312aec,.-_DAT_8c312aec
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c312eec,"aw",@nobits
+    .align 2
+    .global _DAT_8c312eec
+    .type _DAT_8c312eec,@object
+_DAT_8c312eec:
+    .space	256
+    .size _DAT_8c312eec,.-_DAT_8c312eec
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
@@ -2861,6 +2961,16 @@ _DAT_8c3172ec:
 _DAT_8c317300:
     .space	2
     .size _DAT_8c317300,.-_DAT_8c317300
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .bss.DAT_8c317302,"aw",@nobits
+    .align 1
+    .global _DAT_8c317302
+    .type _DAT_8c317302,@object
+_DAT_8c317302:
+    .space	6
+    .size _DAT_8c317302,.-_DAT_8c317302
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)

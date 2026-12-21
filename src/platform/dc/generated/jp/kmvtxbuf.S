@@ -76,23 +76,23 @@ FUN_8c20c4c0:
     .long	_kmiCurrentVertexBuff
 .LFUN_8c20c4c0_28:
     .long	_DAT_8c2c1848
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
+    .balign 32
+    .size FUN_8c20c4c0,.-FUN_8c20c4c0
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c20c500,"ax",@progbits
+    .align 5
+    .global FUN_8c20c500
+    .type FUN_8c20c500,@function
+FUN_8c20c500:
     mov.l	r14,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c20c4c0_60,r1
+    mov.l	.LFUN_8c20c500_20,r1
     mov.l	@r1,r2
     mov	r4,r0
     shll2	r0
-    mov.l	.LFUN_8c20c4c0_64,r1
+    mov.l	.LFUN_8c20c500_24,r1
     shll2	r5
     mov.l	@(r0,r1),r1
     add	r1,r5
@@ -102,22 +102,20 @@ FUN_8c20c4c0:
     mov.l	@r15+,r14
     rts
     nop
-.LFUN_8c20c4c0_60:
+.LFUN_8c20c500_20:
     .long	_kmiCurrentVertexBuff
-.LFUN_8c20c4c0_64:
+.LFUN_8c20c500_24:
     .long	_DAT_8c2c1848
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
+    .balign 32
+    .size FUN_8c20c500,.-FUN_8c20c500
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c20c540,"ax",@progbits
+    .align 5
+    .global FUN_8c20c540
+    .type FUN_8c20c540,@function
+FUN_8c20c540:
     mov.l	r8,@-r15
     mov.l	r9,@-r15
     mov.l	r14,@-r15
@@ -126,8 +124,8 @@ FUN_8c20c4c0:
     mov	r15,r14
     mov.l	r5,@r14
     mov	r6,r8
-    mov.l	.LFUN_8c20c4c0_c8,r9
-    mov.l	.LFUN_8c20c4c0_cc,r1
+    mov.l	.LFUN_8c20c540_48,r9
+    mov.l	.LFUN_8c20c540_4c,r1
     mov	r4,r2
     shll2	r2
     mov.l	@r1,r0
@@ -135,7 +133,7 @@ FUN_8c20c4c0:
     add	r0,r1
     mov.l	r1,@r9
     mov	r14,r5
-    mov.l	.LFUN_8c20c4c0_d0,r1
+    mov.l	.LFUN_8c20c540_50,r1
     mov.l	@(r0,r2),r4
     mov	#4,r6
     jsr	@r1
@@ -154,14 +152,14 @@ FUN_8c20c4c0:
     mov.l	@r15+,r8
     rts
     nop
-.LFUN_8c20c4c0_c8:
+.LFUN_8c20c540_48:
     .long	_kmiDstVertexBuffer
-.LFUN_8c20c4c0_cc:
+.LFUN_8c20c540_4c:
     .long	_kmiCurrentVertexBuff
-.LFUN_8c20c4c0_d0:
+.LFUN_8c20c540_50:
     .long	_kmyMemCopy
     .balign 32
-    .size FUN_8c20c4c0,.-FUN_8c20c4c0
+    .size FUN_8c20c540,.-FUN_8c20c540
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)

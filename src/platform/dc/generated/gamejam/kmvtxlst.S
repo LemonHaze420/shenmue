@@ -554,18 +554,16 @@ FUN_8c20c080:
     .long	_DAT_0c303ba0
 .LFUN_8c20c080_a4:
     .long	_DAT_0c2aa534
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
+    .balign 32
+    .size FUN_8c20c080,.-FUN_8c20c080
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    .section .text.FUN_0c201fe0,"ax",@progbits
+    .align 5
+    .global FUN_0c201fe0
+    .type FUN_0c201fe0,@function
+FUN_0c201fe0:
     mov.l	r8,@-r15
     mov.l	r9,@-r15
     mov.l	r10,@-r15
@@ -577,11 +575,11 @@ FUN_8c20c080:
     add	#-4,r15
     mov	r15,r14
     mov	r4,r9
-    mov.l	.LFUN_8c20c080_148,r1
+    mov.l	.LFUN_0c201fe0_88,r1
     mov.l	@r1,r2
     mov	r9,r0
     shll2	r0
-    mov.l	.LFUN_8c20c080_14c,r1
+    mov.l	.LFUN_0c201fe0_8c,r1
     mov.l	@(r0,r2),r2
     mov.l	@(r0,r1),r1
     mov	r2,r8
@@ -591,33 +589,33 @@ FUN_8c20c080:
     mov	r9,r11
     shll2	r11
     mov	r14,r10
-    mov.l	.LFUN_8c20c080_150,r13
-    mov.w	.LFUN_8c20c080_146,r12
-.LFUN_8c20c080_f6:
+    mov.l	.LFUN_0c201fe0_90,r13
+    mov.w	.LFUN_0c201fe0_86,r12
+.LFUN_0c201fe0_36:
     add	#-4,r15
-    mov.l	.LFUN_8c20c080_14c,r0
+    mov.l	.LFUN_0c201fe0_8c,r0
     mov.l	@(r0,r11),r5
     mov.l	r10,@r15
-    mov.l	.LFUN_8c20c080_154,r4
+    mov.l	.LFUN_0c201fe0_94,r4
     mov	r8,r6
     mov	#16,r7
     jsr	@r13
     nop
     add	#4,r15
     cmp/eq	r12,r0
-    bt	.LFUN_8c20c080_f6
-    mov.l	.LFUN_8c20c080_148,r1
+    bt	.LFUN_0c201fe0_36
+    mov.l	.LFUN_0c201fe0_88,r1
     mov.l	@r1,r3
     mov	r9,r0
     shll2	r0
-    mov.l	.LFUN_8c20c080_14c,r2
-    mov.l	.LFUN_8c20c080_158,r1
+    mov.l	.LFUN_0c201fe0_8c,r2
+    mov.l	.LFUN_0c201fe0_98,r1
     mov.l	@(r0,r1),r1
     shll2	r1
     mov.l	@(r0,r2),r2
     add	r2,r1
     mov.l	r1,@(r0,r3)
-    mov.l	.LFUN_8c20c080_15c,r2
+    mov.l	.LFUN_0c201fe0_9c,r2
     mov.l	@r14,r1
     mov.l	@r1,r1
     mov.l	r1,@(48,r2)
@@ -634,21 +632,21 @@ FUN_8c20c080:
     mov.l	@r15+,r8
     rts
     nop
-.LFUN_8c20c080_146:
+.LFUN_0c201fe0_86:
     .short	0x0100
-.LFUN_8c20c080_148:
+.LFUN_0c201fe0_88:
     .long	_kmiCurrentVertexBuff
-.LFUN_8c20c080_14c:
+.LFUN_0c201fe0_8c:
     .long	_DAT_0c2aa518
-.LFUN_8c20c080_150:
+.LFUN_0c201fe0_90:
     .long	FUN_0c20aa20
-.LFUN_8c20c080_154:
+.LFUN_0c201fe0_94:
     .long	0x10000000
-.LFUN_8c20c080_158:
+.LFUN_0c201fe0_98:
     .long	_DAT_0c2aa534
-.LFUN_8c20c080_15c:
+.LFUN_0c201fe0_9c:
     .long	_DAT_0c303fb0
-    .size FUN_8c20c080,.-FUN_8c20c080
+    .size FUN_0c201fe0,.-FUN_0c201fe0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

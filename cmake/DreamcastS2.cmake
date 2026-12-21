@@ -346,6 +346,7 @@ set(SHENMUE_DC_GENERATED_ASM_SOURCES
   src/platform/dc/generated/shared/gdfs.S
   src/platform/dc/generated/shared/gdfshn.S
   src/platform/dc/generated/shared/gdfsif.S
+  src/platform/dc/generated/shared/kdapi.S
   src/platform/dc/generated/shared/kmrest.S
   src/platform/dc/generated/shared/kmsurfac.S
   src/platform/dc/generated/shared/kmvertex.S
@@ -385,7 +386,6 @@ set(SHENMUE_DC_GENERATED_ASM_SOURCES
   src/platform/dc/generated/eu/vmsutil_data.S
   src/platform/dc/generated/gamejam/gdfshn.S
   src/platform/dc/generated/gamejam/kdapi.S
-  src/platform/dc/generated/gamejam/kmcalbac.S
   src/platform/dc/generated/gamejam/kmgj.S
   src/platform/dc/generated/gamejam/kmrest.S
   src/platform/dc/generated/gamejam/kmsrvice.S

@@ -26,6 +26,30 @@ FUN_8c1ee000:
     .size FUN_8c1ee000,.-FUN_8c1ee000
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    .section .text.FUN_8c1eeb00,"ax",@progbits
+    .align 5
+    .global FUN_8c1eeb00
+    .type FUN_8c1eeb00,@function
+FUN_8c1eeb00:
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    mov	r15,r14
+    mov.l	.LFUN_8c1eeb00_18,r1
+    jsr	@r1
+    nop
+    mov	r14,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r14
+    rts
+    nop
+    nop
+.LFUN_8c1eeb00_18:
+    .long	FUN_8c1eea20
+    .balign 32
+    .size FUN_8c1eeb00,.-FUN_8c1eeb00
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
     .section .text.FUN_8c1f0260,"ax",@progbits
     .align 5
     .global FUN_8c1f0260

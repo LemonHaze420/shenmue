@@ -496,6 +496,7 @@ src/platform/dc/generated/us/gdfs.S
 src/platform/dc/generated/shared/gdfs.S
 lib/libshinobi.a/kdapi_.obj.elf
 src/platform/dc/generated/us/kdapi.S
+src/platform/dc/generated/shared/kdapi.S
 lib/libshinobi.a/lcdvms_.obj.elf
 src/platform/dc/generated/us/lcdvms.S
 src/platform/dc/generated/shared/lcdvms.S

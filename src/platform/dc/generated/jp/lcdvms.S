@@ -1740,25 +1740,33 @@ FUN_8c1f4ea0:
     nop
 .LFUN_8c1f4ea0_18:
     .long	_DAT_8c30e3c4
-    nop
-    nop
+    .balign 32
+    .size FUN_8c1f4ea0,.-FUN_8c1f4ea0
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c1f4ec0,"ax",@progbits
+    .align 5
+    .global FUN_8c1f4ec0
+    .type FUN_8c1f4ec0,@function
+FUN_8c1f4ec0:
     mov.l	r14,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c1f4ea0_38,r1
+    mov.l	.LFUN_8c1f4ec0_18,r1
     mov.l	@r1,r1
-    mov.w	.LFUN_8c1f4ea0_34,r0
+    mov.w	.LFUN_8c1f4ec0_14,r0
     mov.l	@(r0,r1),r0
     mov	r14,r15
     mov.l	@r15+,r14
     rts
     nop
-.LFUN_8c1f4ea0_34:
+.LFUN_8c1f4ec0_14:
     .short	0x10b0
     nop
-.LFUN_8c1f4ea0_38:
+.LFUN_8c1f4ec0_18:
     .long	_DAT_8c30e3c4
     .balign 32
-    .size FUN_8c1f4ea0,.-FUN_8c1f4ea0
+    .size FUN_8c1f4ec0,.-FUN_8c1f4ec0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)

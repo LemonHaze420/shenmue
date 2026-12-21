@@ -259,46 +259,11 @@ FUN_8c205120:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
-    .section .text.FUN_8c205220,"ax",@progbits
+    .section .text.FUN_8c205260,"ax",@progbits
     .align 5
-    .global FUN_8c205220
-    .type FUN_8c205220,@function
-FUN_8c205220:
-    mov.l	r14,@-r15
-    sts.l	pr,@-r15
-    mov	r15,r14
-    mov.w	.LFUN_8c205220_2a,r1
-    add	r1,r4
-    mov.l	@(16,r4),r1
-    add	#-1,r1
-    mov.l	r1,@(16,r4)
-    mov	#0,r1
-    mov.l	r1,@(12,r5)
-    mov.w	.LFUN_8c205220_2c,r0
-    mov.l	@(r0,r5),r1
-    tst	r1,r1
-    bt	.LFUN_8c205220_20
-    jsr	@r1
-    nop
-.LFUN_8c205220_20:
-    mov	r14,r15
-    lds.l	@r15+,pr
-    mov.l	@r15+,r14
-    rts
-    nop
-.LFUN_8c205220_2a:
-    .short	0x01fc
-.LFUN_8c205220_2c:
-    .short	0x0118
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
+    .global FUN_8c205260
+    .type FUN_8c205260,@function
+FUN_8c205260:
     mov.l	r8,@-r15
     mov.l	r9,@-r15
     mov.l	r10,@-r15
@@ -307,23 +272,23 @@ FUN_8c205220:
     mov.l	r14,@-r15
     sts.l	pr,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c205220_84,r8
+    mov.l	.LFUN_8c205260_44,r8
     mov	#0,r9
-    mov.l	.LFUN_8c205220_88,r12
-    mov.w	.LFUN_8c205220_82,r11
+    mov.l	.LFUN_8c205260_48,r12
+    mov.w	.LFUN_8c205260_42,r11
     mov	#1,r10
-.LFUN_8c205220_5a:
+.LFUN_8c205260_1a:
     mov.l	@r8,r1
     tst	r1,r1
-    bt	.LFUN_8c205220_66
+    bt	.LFUN_8c205260_26
     mov	r8,r4
     jsr	@r12
     nop
-.LFUN_8c205220_66:
+.LFUN_8c205260_26:
     add	#1,r9
     add	r11,r8
     cmp/gt	r10,r9
-    bf	.LFUN_8c205220_5a
+    bf	.LFUN_8c205260_1a
     mov	r14,r15
     lds.l	@r15+,pr
     mov.l	@r15+,r14
@@ -334,14 +299,14 @@ FUN_8c205220:
     mov.l	@r15+,r8
     rts
     nop
-.LFUN_8c205220_82:
+.LFUN_8c205260_42:
     .short	0x0d7c
-.LFUN_8c205220_84:
+.LFUN_8c205260_44:
     .long	_DAT_8c2bfc7c
-.LFUN_8c205220_88:
+.LFUN_8c205260_48:
     .long	FUN_8c2052c0
     .balign 32
-    .size FUN_8c205220,.-FUN_8c205220
+    .size FUN_8c205260,.-FUN_8c205260
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
@@ -1470,6 +1435,488 @@ FUN_8c206900:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c206a20,"ax",@progbits
+    .align 5
+    .global FUN_8c206a20
+    .type FUN_8c206a20,@function
+FUN_8c206a20:
+    mov.l	r8,@-r15
+    mov.l	r9,@-r15
+    mov.l	r10,@-r15
+    mov.l	r11,@-r15
+    mov.l	r12,@-r15
+    mov.l	r13,@-r15
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    mov	r15,r14
+    mov	r4,r11
+    mov	r5,r13
+    mov	r6,r12
+    mov.l	.LFUN_8c206a20_e0,r1
+    mov.l	@r1,r9
+    mov.w	.LFUN_8c206a20_d8,r1
+    mul.l	r1,r11
+    sts	macl,r2
+    mov.l	.LFUN_8c206a20_e4,r1
+    mov	r2,r10
+    add	r1,r10
+.LFUN_8c206a20_28:
+    mov	r11,r4
+    mov	r13,r5
+    mov	r12,r6
+    mov.l	.LFUN_8c206a20_e8,r1
+    jsr	@r1
+    nop
+    mov	r0,r8
+    tst	r8,r8
+    bt	.LFUN_8c206a20_56
+    mov.w	.LFUN_8c206a20_da,r0
+    cmp/eq	r0,r8
+    bt	.LFUN_8c206a20_a0
+    mov.l	@(52,r10),r1
+    add	#1,r1
+    mov.l	r1,@(52,r10)
+    add	#-1,r9
+    mov	r9,r0
+    cmp/eq	#-1,r0
+    bf	.LFUN_8c206a20_28
+    mov.l	.LFUN_8c206a20_e0,r1
+    mov.l	@r1,r0
+    cmp/eq	#-1,r0
+    bt	.LFUN_8c206a20_28
+.LFUN_8c206a20_56:
+    mov.w	.LFUN_8c206a20_d8,r1
+    mul.l	r1,r11
+    sts	macl,r3
+    mov.l	.LFUN_8c206a20_e4,r1
+    add	r1,r3
+    mov.w	.LFUN_8c206a20_dc,r1
+    mul.l	r1,r11
+    sts	macl,r1
+    mov.l	.LFUN_8c206a20_ec,r2
+    add	r2,r1
+    mov.l	@(8,r1),r5
+    mov.l	@(48,r3),r1
+    mov	r1,r6
+    add	#1,r1
+    mov.l	r1,@(48,r3)
+    mov.l	@(52,r3),r7
+    mov.l	.LFUN_8c206a20_f0,r1
+    mov	r11,r4
+    jsr	@r1
+    nop
+    mov.w	.LFUN_8c206a20_de,r1
+    cmp/eq	r1,r8
+    bt	.LFUN_8c206a20_a0
+    tst	r8,r8
+    bf	.LFUN_8c206a20_c0
+    mov	#0,r0
+    bra	.LFUN_8c206a20_c2
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206a20_a0:
+    mov.w	.LFUN_8c206a20_de,r0
+    bra	.LFUN_8c206a20_c2
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206a20_c0:
+    mov.l	.LFUN_8c206a20_f4,r0
+.LFUN_8c206a20_c2:
+    mov	r14,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r14
+    mov.l	@r15+,r13
+    mov.l	@r15+,r12
+    mov.l	@r15+,r11
+    mov.l	@r15+,r10
+    mov.l	@r15+,r9
+    mov.l	@r15+,r8
+    rts
+    nop
+.LFUN_8c206a20_d8:
+    .short	0x0154
+.LFUN_8c206a20_da:
+    .short	0xff30
+.LFUN_8c206a20_dc:
+    .short	0x0080
+.LFUN_8c206a20_de:
+    .short	0xff01
+.LFUN_8c206a20_e0:
+    .long	_DAT_8c317e28
+.LFUN_8c206a20_e4:
+    .long	_DAT_8c317300
+.LFUN_8c206a20_e8:
+    .long	FUN_8c2071a0
+.LFUN_8c206a20_ec:
+    .long	_DAT_8c310ecc
+.LFUN_8c206a20_f0:
+    .long	FUN_8c1fdba0
+.LFUN_8c206a20_f4:
+    .long	0xffff0000
+    .balign 32
+    .size FUN_8c206a20,.-FUN_8c206a20
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c206c60,"ax",@progbits
+    .align 5
+    .global FUN_8c206c60
+    .type FUN_8c206c60,@function
+FUN_8c206c60:
+    mov.l	r8,@-r15
+    mov.l	r9,@-r15
+    mov.l	r10,@-r15
+    mov.l	r11,@-r15
+    mov.l	r12,@-r15
+    mov.l	r13,@-r15
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    mov	r15,r14
+    mov	r4,r10
+    mov	r5,r9
+    mov.l	.LFUN_8c206c60_e0,r1
+    mov.l	@r1,r8
+    mov.l	.LFUN_8c206c60_e4,r13
+    mov.w	.LFUN_8c206c60_d8,r12
+    mov	r1,r11
+.LFUN_8c206c60_20:
+    mov	r10,r4
+    mov	r9,r5
+    jsr	@r13
+    nop
+    mov	r0,r2
+    tst	r2,r2
+    bt	.LFUN_8c206c60_40
+    cmp/eq	r12,r2
+    bt	.LFUN_8c206c60_a0
+    add	#-1,r8
+    mov	r8,r0
+    cmp/eq	#-1,r0
+    bf	.LFUN_8c206c60_20
+    mov.l	@r11,r0
+    cmp/eq	#-1,r0
+    bt	.LFUN_8c206c60_20
+.LFUN_8c206c60_40:
+    mov.w	.LFUN_8c206c60_da,r1
+    cmp/eq	r1,r2
+    bt	.LFUN_8c206c60_80
+    cmp/gt	r1,r2
+    bt	.LFUN_8c206c60_60
+    add	#-33,r1
+    cmp/eq	r1,r2
+    bt	.LFUN_8c206c60_a0
+    bra	.LFUN_8c206c60_c0
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206c60_60:
+    tst	r2,r2
+    bf	.LFUN_8c206c60_c0
+    mov	#0,r0
+    bra	.LFUN_8c206c60_c2
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206c60_80:
+    mov.w	.LFUN_8c206c60_da,r0
+    bra	.LFUN_8c206c60_c2
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206c60_a0:
+    mov.w	.LFUN_8c206c60_dc,r0
+    bra	.LFUN_8c206c60_c2
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206c60_c0:
+    mov.l	.LFUN_8c206c60_e8,r0
+.LFUN_8c206c60_c2:
+    mov	r14,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r14
+    mov.l	@r15+,r13
+    mov.l	@r15+,r12
+    mov.l	@r15+,r11
+    mov.l	@r15+,r10
+    mov.l	@r15+,r9
+    mov.l	@r15+,r8
+    rts
+    nop
+.LFUN_8c206c60_d8:
+    .short	0xff30
+.LFUN_8c206c60_da:
+    .short	0xff22
+.LFUN_8c206c60_dc:
+    .short	0xff01
+    nop
+.LFUN_8c206c60_e0:
+    .long	_DAT_8c317e28
+.LFUN_8c206c60_e4:
+    .long	FUN_8c207800
+.LFUN_8c206c60_e8:
+    .long	0xffff0000
+    .balign 32
+    .size FUN_8c206c60,.-FUN_8c206c60
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c206d60,"ax",@progbits
+    .align 5
+    .global FUN_8c206d60
+    .type FUN_8c206d60,@function
+FUN_8c206d60:
+    mov.l	r8,@-r15
+    mov.l	r9,@-r15
+    mov.l	r10,@-r15
+    mov.l	r11,@-r15
+    mov.l	r12,@-r15
+    mov.l	r13,@-r15
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    mov	r15,r14
+    mov	r4,r10
+    mov	r5,r9
+    mov.l	.LFUN_8c206d60_9c,r1
+    mov.l	@r1,r8
+    mov.l	.LFUN_8c206d60_a0,r13
+    mov.w	.LFUN_8c206d60_98,r12
+    mov	r1,r11
+.LFUN_8c206d60_20:
+    mov	r10,r4
+    mov	r9,r5
+    jsr	@r13
+    nop
+    mov	r0,r2
+    tst	r2,r2
+    bt	.LFUN_8c206d60_40
+    cmp/eq	r12,r2
+    bt	.LFUN_8c206d60_60
+    add	#-1,r8
+    mov	r8,r0
+    cmp/eq	#-1,r0
+    bf	.LFUN_8c206d60_20
+    mov.l	@r11,r0
+    cmp/eq	#-1,r0
+    bt	.LFUN_8c206d60_20
+.LFUN_8c206d60_40:
+    mov.w	.LFUN_8c206d60_9a,r1
+    cmp/eq	r1,r2
+    bt	.LFUN_8c206d60_60
+    tst	r2,r2
+    bf	.LFUN_8c206d60_80
+    mov	#0,r0
+    bra	.LFUN_8c206d60_82
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206d60_60:
+    mov.w	.LFUN_8c206d60_9a,r0
+    bra	.LFUN_8c206d60_82
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206d60_80:
+    mov.l	.LFUN_8c206d60_a4,r0
+.LFUN_8c206d60_82:
+    mov	r14,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r14
+    mov.l	@r15+,r13
+    mov.l	@r15+,r12
+    mov.l	@r15+,r11
+    mov.l	@r15+,r10
+    mov.l	@r15+,r9
+    mov.l	@r15+,r8
+    rts
+    nop
+.LFUN_8c206d60_98:
+    .short	0xff30
+.LFUN_8c206d60_9a:
+    .short	0xff01
+.LFUN_8c206d60_9c:
+    .long	_DAT_8c317e28
+.LFUN_8c206d60_a0:
+    .long	FUN_8c2079e0
+.LFUN_8c206d60_a4:
+    .long	0xffff0000
+    .balign 32
+    .size FUN_8c206d60,.-FUN_8c206d60
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c206e20,"ax",@progbits
+    .align 3
+    .global FUN_8c206e20
+    .type FUN_8c206e20,@function
+FUN_8c206e20:
+    mov.l	r8,@-r15
+    mov.l	r9,@-r15
+    mov.l	r10,@-r15
+    mov.l	r11,@-r15
+    mov.l	r12,@-r15
+    mov.l	r13,@-r15
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    mov	r15,r14
+    mov	r4,r12
+    mov	r5,r11
+    mov	r6,r10
+    mov	r7,r9
+    mov.l	.LFUN_8c206e20_9c,r1
+    mov.l	@r1,r8
+    mov	r1,r13
+.LFUN_8c206e20_20:
+    mov	r12,r4
+    mov	r11,r5
+    mov	r10,r6
+    mov	r9,r7
+    mov.l	.LFUN_8c206e20_a0,r1
+    jsr	@r1
+    nop
+    mov	r0,r2
+    tst	r2,r2
+    bt	.LFUN_8c206e20_48
+    mov.w	.LFUN_8c206e20_98,r0
+    cmp/eq	r0,r2
+    bt	.LFUN_8c206e20_60
+    add	#-1,r8
+    mov	r8,r0
+    cmp/eq	#-1,r0
+    bf	.LFUN_8c206e20_20
+    mov.l	@r13,r0
+    cmp/eq	#-1,r0
+    bt	.LFUN_8c206e20_20
+.LFUN_8c206e20_48:
+    mov.w	.LFUN_8c206e20_9a,r1
+    cmp/eq	r1,r2
+    bt	.LFUN_8c206e20_60
+    tst	r2,r2
+    bf	.LFUN_8c206e20_80
+    mov	#0,r0
+    bra	.LFUN_8c206e20_82
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206e20_60:
+    mov.w	.LFUN_8c206e20_9a,r0
+    bra	.LFUN_8c206e20_82
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c206e20_80:
+    mov.l	.LFUN_8c206e20_a4,r0
+.LFUN_8c206e20_82:
+    mov	r14,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r14
+    mov.l	@r15+,r13
+    mov.l	@r15+,r12
+    mov.l	@r15+,r11
+    mov.l	@r15+,r10
+    mov.l	@r15+,r9
+    mov.l	@r15+,r8
+    rts
+    nop
+.LFUN_8c206e20_98:
+    .short	0xff30
+.LFUN_8c206e20_9a:
+    .short	0xff01
+.LFUN_8c206e20_9c:
+    .long	_DAT_8c317e28
+.LFUN_8c206e20_a0:
+    .long	FUN_8c207ba0
+.LFUN_8c206e20_a4:
+    .long	0xffff0000
+    .size FUN_8c206e20,.-FUN_8c206e20
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
     .section .text.FUN_8c206f00,"ax",@progbits
     .align 5
     .global FUN_8c206f00
@@ -1524,6 +1971,70 @@ FUN_8c209180:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c210560,"ax",@progbits
+    .align 5
+    .global FUN_8c210560
+    .type FUN_8c210560,@function
+FUN_8c210560:
+    mov.l	r14,@-r15
+    mov	r15,r14
+    mov	r14,r15
+    mov.l	@r15+,r14
+    rts
+    nop
+    .balign 32
+    .size FUN_8c210560,.-FUN_8c210560
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c210580,"ax",@progbits
+    .align 5
+    .global FUN_8c210580
+    .type FUN_8c210580,@function
+FUN_8c210580:
+    mov.l	r14,@-r15
+    mov	r15,r14
+    mov	r14,r15
+    mov.l	@r15+,r14
+    rts
+    nop
+    .balign 32
+    .size FUN_8c210580,.-FUN_8c210580
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c215180,"ax",@progbits
+    .align 5
+    .global FUN_8c215180
+    .type FUN_8c215180,@function
+FUN_8c215180:
+    mov.l	r14,@-r15
+    mov	r15,r14
+    mov	r14,r15
+    mov.l	@r15+,r14
+    rts
+    nop
+    .balign 32
+    .size FUN_8c215180,.-FUN_8c215180
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c215d40,"ax",@progbits
+    .align 5
+    .global FUN_8c215d40
+    .type FUN_8c215d40,@function
+FUN_8c215d40:
+    mov.l	r14,@-r15
+    mov	r15,r14
+    mov	r14,r15
+    mov.l	@r15+,r14
+    rts
+    nop
+    .balign 32
+    .size FUN_8c215d40,.-FUN_8c215d40
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
     .section .text.FUN_8c217880,"ax",@progbits
     .align 5
     .global FUN_8c217880
@@ -1537,6 +2048,321 @@ FUN_8c217880:
     nop
     .balign 32
     .size FUN_8c217880,.-FUN_8c217880
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c21a220,"ax",@progbits
+    .align 5
+    .global FUN_8c21a220
+    .type FUN_8c21a220,@function
+FUN_8c21a220:
+    mov.l	r14,@-r15
+    mov	r15,r14
+    mov	r14,r15
+    mov.l	@r15+,r14
+    rts
+    nop
+    .balign 32
+    .size FUN_8c21a220,.-FUN_8c21a220
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c21a240,"ax",@progbits
+    .align 5
+    .global FUN_8c21a240
+    .type FUN_8c21a240,@function
+FUN_8c21a240:
+    mov.l	r14,@-r15
+    mov	r15,r14
+    mov	r14,r15
+    mov.l	@r15+,r14
+    rts
+    nop
+    .balign 32
+    .size FUN_8c21a240,.-FUN_8c21a240
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    .section .text.FUN_8c2071a0,"ax",@progbits
+    .align 5
+    .global FUN_8c2071a0
+    .type FUN_8c2071a0,@function
+FUN_8c2071a0:
+    mov.l	r8,@-r15
+    mov.l	r9,@-r15
+    mov.l	r10,@-r15
+    mov.l	r11,@-r15
+    mov.l	r12,@-r15
+    mov.l	r13,@-r15
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    add	#-12,r15
+    mov	r15,r14
+    mov	r4,r8
+    mov.l	r5,@r14
+    mov	r6,r10
+    mov.w	.LFUN_8c2071a0_1c8,r1
+    mul.l	r1,r8
+    sts	macl,r2
+    mov.l	.LFUN_8c2071a0_1d4,r1
+    add	r1,r2
+    mov.l	r2,@(8,r14)
+    mov.l	.LFUN_8c2071a0_1d8,r1
+    jsr	@r1
+    nop
+    tst	r0,r0
+    bf	.LFUN_8c2071a0_60
+    mov.l	.LFUN_8c2071a0_1dc,r1
+    jsr	@r1
+    nop
+.LFUN_8c2071a0_36:
+    mov.w	.LFUN_8c2071a0_1ca,r0
+    bra	.LFUN_8c2071a0_1b0
+    nop
+    nop
+    nop
+.LFUN_8c2071a0_40:
+    mov.w	.LFUN_8c2071a0_1cc,r0
+    bra	.LFUN_8c2071a0_1b0
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c2071a0_60:
+    mov.l	.LFUN_8c2071a0_1e0,r1
+    mov	r8,r0
+    shll2	r0
+    mov.l	@(r0,r1),r9
+    mov.l	.LFUN_8c2071a0_1e4,r1
+    mov	r9,r4
+    jsr	@r1
+    nop
+    mov	r10,r12
+    mov	#0,r1
+    mov.l	r1,@(4,r14)
+    mov	#0,r13
+    mov.l	@(8,r14),r2
+    mov.l	@(28,r2),r1
+    mov.l	@(60,r1),r1
+    bra	.LFUN_8c2071a0_1a8
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c2071a0_a0:
+    mov.l	.LFUN_8c2071a0_1dc,r1
+    jsr	@r1
+    nop
+.LFUN_8c2071a0_a6:
+    mov	r9,r4
+    mov.l	.LFUN_8c2071a0_1e8,r2
+    jsr	@r2
+    nop
+    tst	r0,r0
+    bf	.LFUN_8c2071a0_40
+    add	#-4,r15
+    mov.l	@r14,r1
+    mov.l	r1,@r15
+    mov	r9,r4
+    mov	#2,r5
+    mov	#0,r6
+    mov	r13,r7
+    mov.l	.LFUN_8c2071a0_1ec,r2
+    jsr	@r2
+    nop
+    mov	r0,r8
+    add	#4,r15
+    cmp/pz	r8
+    bf	.LFUN_8c2071a0_a0
+    mov.l	.LFUN_8c2071a0_1f0,r11
+    mov.l	.LFUN_8c2071a0_1dc,r10
+    bra	.LFUN_8c2071a0_e4
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c2071a0_e0:
+    jsr	@r10
+    nop
+.LFUN_8c2071a0_e4:
+    mov	r9,r4
+    mov	r8,r5
+    jsr	@r11
+    nop
+    tst	r0,r0
+    bt	.LFUN_8c2071a0_e0
+    mov.l	.LFUN_8c2071a0_1e4,r1
+    mov	r9,r4
+    jsr	@r1
+    nop
+    mov	r0,r8
+    mov	r9,r4
+    mov.l	.LFUN_8c2071a0_1e8,r1
+    jsr	@r1
+    nop
+    tst	r0,r0
+    bf	.LFUN_8c2071a0_40
+    mov.l	@(8,r8),r5
+    mov	r8,r1
+    add	#4,r1
+    mov.b	@r1,r1
+    extu.b	r1,r0
+    mov.w	.LFUN_8c2071a0_1ce,r1
+    cmp/eq	r1,r0
+    bt	.LFUN_8c2071a0_160
+    cmp/gt	r1,r0
+    bt	.LFUN_8c2071a0_140
+    cmp/eq	#8,r0
+    bt	.LFUN_8c2071a0_180
+.LFUN_8c2071a0_11e:
+    bra	.LFUN_8c2071a0_36
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c2071a0_140:
+    mov.w	.LFUN_8c2071a0_1d0,r1
+    cmp/eq	r1,r0
+    bf	.LFUN_8c2071a0_11e
+.LFUN_8c2071a0_146:
+    bra	.LFUN_8c2071a0_a6
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c2071a0_160:
+    mov.l	.LFUN_8c2071a0_1f4,r0
+    bra	.LFUN_8c2071a0_1b0
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+.LFUN_8c2071a0_180:
+    add	#12,r5
+    mov.l	@(8,r14),r2
+    mov.l	@(28,r2),r1
+    add	#64,r1
+    mov.l	@(4,r1),r6
+    mov	r12,r4
+    mov.l	.LFUN_8c2071a0_1f8,r1
+    jsr	@r1
+    nop
+    mov.l	@(8,r14),r1
+    mov.l	@(28,r1),r2
+    mov	r2,r1
+    add	#64,r1
+    mov.l	@(4,r1),r1
+    add	r1,r12
+    mov.l	@(4,r14),r1
+    add	#1,r1
+    mov.l	r1,@(4,r14)
+    add	#1,r13
+    mov.l	@(60,r2),r1
+.LFUN_8c2071a0_1a8:
+    mov.l	@(4,r14),r2
+    cmp/ge	r1,r2
+    bf	.LFUN_8c2071a0_146
+    mov	#0,r0
+.LFUN_8c2071a0_1b0:
+    add	#12,r14
+    mov	r14,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r14
+    mov.l	@r15+,r13
+    mov.l	@r15+,r12
+    mov.l	@r15+,r11
+    mov.l	@r15+,r10
+    mov.l	@r15+,r9
+    mov.l	@r15+,r8
+    rts
+    nop
+.LFUN_8c2071a0_1c8:
+    .short	0x0154
+.LFUN_8c2071a0_1ca:
+    .short	0xff01
+.LFUN_8c2071a0_1cc:
+    .short	0xff30
+.LFUN_8c2071a0_1ce:
+    .short	0x00fb
+.LFUN_8c2071a0_1d0:
+    .short	0x00fc
+    nop
+.LFUN_8c2071a0_1d4:
+    .long	_DAT_8c317300
+.LFUN_8c2071a0_1d8:
+    .long	FUN_8c207720
+.LFUN_8c2071a0_1dc:
+    .long	FUN_8c1fdf20_jp
+.LFUN_8c2071a0_1e0:
+    .long	_DAT_8c23d1fc
+.LFUN_8c2071a0_1e4:
+    .long	_kdGetDevice
+.LFUN_8c2071a0_1e8:
+    .long	FUN_8c1f2cc0_jp
+.LFUN_8c2071a0_1ec:
+    .long	FUN_8c1f2a40
+.LFUN_8c2071a0_1f0:
+    .long	FUN_8c1f28a0_jp
+.LFUN_8c2071a0_1f4:
+    .long	0xffff0000
+.LFUN_8c2071a0_1f8:
+    .long	_vmsfs_memcpyl
+    .balign 32
+    .size FUN_8c2071a0,.-FUN_8c2071a0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
@@ -1588,7 +2414,7 @@ FUN_8c2076c0:
 .LFUN_8c2076c0_4c:
     .long	_kdGetDevice
 .LFUN_8c2076c0_50:
-    .long	FUN_8c1f2860
+    .long	FUN_8c1f2860_jp
     .balign 32
     .size FUN_8c2076c0,.-FUN_8c2076c0
 #endif

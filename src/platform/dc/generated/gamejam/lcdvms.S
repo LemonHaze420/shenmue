@@ -780,18 +780,18 @@ FUN_0c1ebfa0:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .text.FUN_8c1f4b80,"ax",@progbits
+    .section .text.FUN_0c1ebfc0,"ax",@progbits
     .align 5
-    .global FUN_8c1f4b80
-    .type FUN_8c1f4b80,@function
-FUN_8c1f4b80:
+    .global FUN_0c1ebfc0
+    .type FUN_0c1ebfc0,@function
+FUN_0c1ebfc0:
     mov.l	r14,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c1f4b80_20,r3
+    mov.l	.LFUN_0c1ebfc0_20,r3
     mov	#120,r1
     mul.l	r1,r4
     sts	macl,r1
-    mov.w	.LFUN_8c1f4b80_1e,r2
+    mov.w	.LFUN_0c1ebfc0_1e,r2
     add	r2,r1
     mov.l	@r3,r2
     mov	r1,r0
@@ -800,23 +800,23 @@ FUN_8c1f4b80:
     mov.l	@r15+,r14
     rts
     nop
-.LFUN_8c1f4b80_1e:
+.LFUN_0c1ebfc0_1e:
     .short	0x044c
-.LFUN_8c1f4b80_20:
+.LFUN_0c1ebfc0_20:
     .long	_DAT_0c2fa104
     .balign 32
-    .size FUN_8c1f4b80,.-FUN_8c1f4b80
+    .size FUN_0c1ebfc0,.-FUN_0c1ebfc0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .text.FUN_8c1f4bc0,"ax",@progbits
+    .section .text.FUN_0c1ec000,"ax",@progbits
     .align 5
-    .global FUN_8c1f4bc0
-    .type FUN_8c1f4bc0,@function
-FUN_8c1f4bc0:
+    .global FUN_0c1ec000
+    .type FUN_0c1ec000,@function
+FUN_0c1ec000:
     mov.l	r14,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c1f4bc0_1c,r1
+    mov.l	.LFUN_0c1ec000_1c,r1
     shll2	r4
     add	r4,r4
     add	#4,r4
@@ -828,9 +828,9 @@ FUN_8c1f4bc0:
     rts
     nop
     nop
-.LFUN_8c1f4bc0_1c:
+.LFUN_0c1ec000_1c:
     .long	_DAT_0c2fa104
-    .size FUN_8c1f4bc0,.-FUN_8c1f4bc0
+    .size FUN_0c1ec000,.-FUN_0c1ec000
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -898,15 +898,15 @@ FUN_0c1ec060:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .text.FUN_8c1f4c60,"ax",@progbits
+    .section .text.FUN_0c1ec0a0,"ax",@progbits
     .align 5
-    .global FUN_8c1f4c60
-    .type FUN_8c1f4c60,@function
-FUN_8c1f4c60:
+    .global FUN_0c1ec0a0
+    .type FUN_0c1ec0a0,@function
+FUN_0c1ec0a0:
     mov.l	r14,@-r15
     sts.l	pr,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c1f4c60_20,r1
+    mov.l	.LFUN_0c1ec0a0_20,r1
     jsr	@r1
     nop
     mov	r0,r2
@@ -919,10 +919,10 @@ FUN_8c1f4c60:
     rts
     nop
     nop
-.LFUN_8c1f4c60_20:
+.LFUN_0c1ec0a0_20:
     .long	FUN_0c1ebfa0
     .balign 32
-    .size FUN_8c1f4c60,.-FUN_8c1f4c60
+    .size FUN_0c1ec0a0,.-FUN_0c1ec0a0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1006,28 +1006,28 @@ FUN_8c1f4ce0:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .text.FUN_8c1f4d20,"ax",@progbits
+    .section .text.FUN_0c1ec160,"ax",@progbits
     .align 5
-    .global FUN_8c1f4d20
-    .type FUN_8c1f4d20,@function
-FUN_8c1f4d20:
+    .global FUN_0c1ec160
+    .type FUN_0c1ec160,@function
+FUN_0c1ec160:
     mov.l	r14,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c1f4d20_18,r1
+    mov.l	.LFUN_0c1ec160_18,r1
     mov.l	@r1,r1
-    mov.w	.LFUN_8c1f4d20_14,r0
+    mov.w	.LFUN_0c1ec160_14,r0
     mov.l	@(r0,r1),r0
     mov	r14,r15
     mov.l	@r15+,r14
     rts
     nop
-.LFUN_8c1f4d20_14:
+.LFUN_0c1ec160_14:
     .short	0x10c4
     nop
-.LFUN_8c1f4d20_18:
+.LFUN_0c1ec160_18:
     .long	_DAT_0c2fa104
     .balign 32
-    .size FUN_8c1f4d20,.-FUN_8c1f4d20
+    .size FUN_0c1ec160,.-FUN_0c1ec160
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1277,25 +1277,33 @@ FUN_8c1f4ea0:
     nop
 .LFUN_8c1f4ea0_18:
     .long	_DAT_0c2fa104
-    nop
-    nop
+    .balign 32
+    .size FUN_8c1f4ea0,.-FUN_8c1f4ea0
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    .section .text.FUN_8c1f4ec0,"ax",@progbits
+    .align 5
+    .global FUN_8c1f4ec0
+    .type FUN_8c1f4ec0,@function
+FUN_8c1f4ec0:
     mov.l	r14,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c1f4ea0_38,r1
+    mov.l	.LFUN_8c1f4ec0_18,r1
     mov.l	@r1,r1
-    mov.w	.LFUN_8c1f4ea0_34,r0
+    mov.w	.LFUN_8c1f4ec0_14,r0
     mov.l	@(r0,r1),r0
     mov	r14,r15
     mov.l	@r15+,r14
     rts
     nop
-.LFUN_8c1f4ea0_34:
+.LFUN_8c1f4ec0_14:
     .short	0x10b0
     nop
-.LFUN_8c1f4ea0_38:
+.LFUN_8c1f4ec0_18:
     .long	_DAT_0c2fa104
     .balign 32
-    .size FUN_8c1f4ea0,.-FUN_8c1f4ea0
+    .size FUN_8c1f4ec0,.-FUN_8c1f4ec0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1747,7 +1755,7 @@ FUN_8c1f4fa0:
 .LFUN_8c1f4fa0_21c:
     .long	FUN_0c1ee0a0
 .LFUN_8c1f4fa0_220:
-    .long	FUN_8c1f6120
+    .long	FUN_0c1ed560
 .LFUN_8c1f4fa0_224:
     .long	_DAT_0c22faf4
 .LFUN_8c1f4fa0_228:

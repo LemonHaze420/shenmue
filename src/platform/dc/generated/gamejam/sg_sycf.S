@@ -212,43 +212,41 @@ FUN_0c1efa20:
     .long	0x5cb417d1
 .LFUN_0c1efa20_84:
     .long	_DAT_0c22fc58
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
+    .balign 32
+    .size FUN_0c1efa20,.-FUN_0c1efa20
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    .section .text.FUN_0c1efac0,"ax",@progbits
+    .align 5
+    .global FUN_0c1efac0
+    .type FUN_0c1efac0,@function
+FUN_0c1efac0:
     mov.l	r14,@-r15
     mov	r15,r14
-    mov.l	.LFUN_0c1efa20_c0,r1
+    mov.l	.LFUN_0c1efac0_20,r1
     mov.l	@r1,r0
     and	#8,r0
     tst	r0,r0
-    bt	.LFUN_0c1efa20_b6
-    mov.l	.LFUN_0c1efa20_c4,r1
+    bt	.LFUN_0c1efac0_16
+    mov.l	.LFUN_0c1efac0_24,r1
     mov.l	r4,@r1
-    mov.l	.LFUN_0c1efa20_c8,r1
+    mov.l	.LFUN_0c1efac0_28,r1
     mov.l	r5,@r1
-.LFUN_0c1efa20_b6:
+.LFUN_0c1efac0_16:
     mov	r14,r15
     mov.l	@r15+,r14
     rts
     nop
     nop
-.LFUN_0c1efa20_c0:
+.LFUN_0c1efac0_20:
     .long	_DAT_0c2fb7c0
-.LFUN_0c1efa20_c4:
+.LFUN_0c1efac0_24:
     .long	_DAT_0c2fb7c4
-.LFUN_0c1efa20_c8:
+.LFUN_0c1efac0_28:
     .long	_DAT_0c2fb7c8
     .balign 32
-    .size FUN_0c1efa20,.-FUN_0c1efa20
+    .size FUN_0c1efac0,.-FUN_0c1efac0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

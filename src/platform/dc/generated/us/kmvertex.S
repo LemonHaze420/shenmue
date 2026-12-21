@@ -2047,15 +2047,19 @@ FUN_8c20b160:
     .long	_DAT_8c2c0350
 .LFUN_8c20b160_50:
     .long	FUN_8c20a520
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
+    .balign 32
+    .size FUN_8c20b160,.-FUN_8c20b160
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    .section .text.FUN_8c20b1c0,"ax",@progbits
+    .align 5
+    .global FUN_8c20b1c0
+    .type FUN_8c20b1c0,@function
+FUN_8c20b1c0:
     mov.l	r14,@-r15
     mov	r15,r14
-    mov.l	.LFUN_8c20b160_74,r1
+    mov.l	.LFUN_8c20b1c0_14,r1
     mov.l	r4,@(36,r1)
     mov	#0,r0
     mov	r14,r15
@@ -2063,10 +2067,10 @@ FUN_8c20b160:
     rts
     nop
     nop
-.LFUN_8c20b160_74:
+.LFUN_8c20b1c0_14:
     .long	_DAT_8c316c4c
     .balign 32
-    .size FUN_8c20b160,.-FUN_8c20b160
+    .size FUN_8c20b1c0,.-FUN_8c20b1c0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_US)

@@ -111,7 +111,6 @@ FUN_8c1f40a0:
     .long	_pdVmsLcdBltAsm
     .size FUN_8c1f40a0,.-FUN_8c1f40a0
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     .section .text.FUN_8c1f4dc0,"ax",@progbits
     .align 5
     .global FUN_8c1f4dc0
@@ -141,6 +140,5 @@ FUN_8c1f4dc0:
     .long	__mp_MinorVersion
     .balign 32
     .size FUN_8c1f4dc0,.-FUN_8c1f4dc0
-#endif
 
 #endif

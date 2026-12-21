@@ -419,7 +419,6 @@ lib/libninja.a/internal_kamui_lib_.obj.elf
 lib/libninja.a/interupt_kamui_lib_.obj.elf
 src/platform/dc/kmybase.S
 lib/libninja.a/kmcalbac_kamui_lib_.obj.elf
-src/platform/dc/generated/gamejam/kmcalbac.S
 lib/libninja.a/kmdevice_kamui_lib_.obj.elf
 lib/libninja.a/kmglobal_kamui_lib_.obj.elf
 lib/libninja.a/kmimem_kamui_lib_.obj.elf
@@ -492,6 +491,7 @@ lib/libshinobi.a/gdfs_.obj.elf
 src/platform/dc/generated/shared/gdfs.S
 lib/libshinobi.a/kdapi_.obj.elf
 src/platform/dc/generated/gamejam/kdapi.S
+src/platform/dc/generated/shared/kdapi.S
 lib/libshinobi.a/lcdvms_.obj.elf
 src/platform/dc/generated/gamejam/lcdvms.S
 src/platform/dc/generated/shared/lcdvms.S
