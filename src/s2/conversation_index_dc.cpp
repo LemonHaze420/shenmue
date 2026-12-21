@@ -14,74 +14,37 @@ namespace shenmue {
 namespace s2 {
 
 // @verified - d
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const ConversationIndexEntry *FindConversationIndexEntry(const std::uint32_t *index, const char *code) {
-    MapInfoChunk *const first = reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index));
-    const MapInfoChunk *const table = FindNativeChunk("TABL", first);
+    const MapInfoChunk *table = FindNativeChunk("TABL", reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index)));
     if (!table)
         return 0;
-    const ConversationIndexEntry *const entries = reinterpret_cast<const ConversationIndexEntry *>(table + 1);
-    const MapInfoChunk *const search = FindNativeChunk("SIDX", first);
-    if (!search)
+    table++;
+    const ConversationIndexBucket *bucket =
+        reinterpret_cast<const ConversationIndexBucket *>(FindNativeChunk("SIDX", reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index))));
+    if (!bucket)
         return 0;
-    const ConversationIndexBucket *bucket = reinterpret_cast<const ConversationIndexBucket *>(search + 1);
-    std::uint32_t words[3];
-    std::memcpy(words, code, sizeof(words));
+    bucket++;
+    const std::uint32_t *const words = reinterpret_cast<const std::uint32_t *>(code);
+    const std::uint32_t firstWord = words[0], middleWord = words[1], lastWord = words[2];
     while (bucket->prefix != CONVERSATION_INDEX_END) {
-        if (bucket->prefix == words[0]) {
-            const ConversationIndexEntry *entry = entries + bucket->firstEntry;
-            std::uint32_t prefix;
-            std::memcpy(&prefix, entry->code, sizeof(prefix));
-            while (prefix == words[0]) {
-                std::uint32_t middle;
-                std::memcpy(&middle, entry->code + 4, sizeof(middle));
-                if (middle == words[1]) {
-                    std::uint32_t tail;
-                    std::memcpy(&tail, entry->code + 8, sizeof(tail));
-                    if (tail == words[2])
+        if (bucket->prefix == firstWord) {
+            const ConversationIndexEntry *entry = reinterpret_cast<const ConversationIndexEntry *>(table) + bucket->firstEntry;
+            std::uint32_t prefix = reinterpret_cast<const std::uint32_t *>(entry->code)[0];
+            while (firstWord == prefix) {
+                const std::uint32_t middle = reinterpret_cast<const std::uint32_t *>(entry->code)[1];
+                if (middleWord == middle) {
+                    const std::uint32_t tail = reinterpret_cast<const std::uint32_t *>(entry->code)[2];
+                    if (lastWord == tail)
                         return entry;
                 }
                 ++entry;
-                std::memcpy(&prefix, entry->code, sizeof(prefix));
+                prefix = reinterpret_cast<const std::uint32_t *>(entry->code)[0];
             }
         }
         ++bucket;
     }
     return 0;
 }
-#else
-const ConversationIndexEntry *FindConversationIndexEntry(const std::uint32_t *index, const char *code) {
-    MapInfoChunk *const first = reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index));
-    const MapInfoChunk *const table = FindNativeChunk("TABL", first);
-    if (table) {
-        const ConversationIndexEntry *const entries = reinterpret_cast<const ConversationIndexEntry *>(table + 1);
-        const MapInfoChunk *const search = FindNativeChunk("SIDX", first);
-        if (search) {
-            const ConversationIndexBucket *bucket = reinterpret_cast<const ConversationIndexBucket *>(search + 1);
-            const std::uint32_t *const words = reinterpret_cast<const std::uint32_t *>(code);
-            const std::uint32_t firstWord = words[0], middleWord = words[1], lastWord = words[2];
-            while (bucket->prefix != CONVERSATION_INDEX_END) {
-                if (bucket->prefix == firstWord) {
-                    const ConversationIndexEntry *entry = entries + bucket->firstEntry;
-                    std::uint32_t prefix = reinterpret_cast<const std::uint32_t *>(entry->code)[0];
-                    while (prefix == firstWord) {
-                        const std::uint32_t middle = reinterpret_cast<const std::uint32_t *>(entry->code)[1];
-                        if (middle == middleWord) {
-                            const std::uint32_t tail = reinterpret_cast<const std::uint32_t *>(entry->code)[2];
-                            if (tail == lastWord)
-                                return entry;
-                        }
-                        ++entry;
-                        prefix = reinterpret_cast<const std::uint32_t *>(entry->code)[0];
-                    }
-                }
-                ++bucket;
-            }
-        }
-    }
-    return 0;
-}
-#endif
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 namespace {
@@ -110,112 +73,117 @@ ConversationIndexEntry indexBRecord = {}, indexCRecord = {}, indexDRecord = {};
 enum { compactIndexEnd = SHEN_NAME4('e', 'N', 'D', 'i') };
 }
 
+// @verified - d
 const ConversationIndexEntry *FindConversationIndexBEntry(const std::uint32_t *index, const char *code) {
-    MapInfoChunk *const first = reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index));
-    const MapInfoChunk *const table = FindNativeChunk("TABL", first);
-    if (table) {
-        const ConversationIndexBEntry *const entries = reinterpret_cast<const ConversationIndexBEntry *>(table + 1);
-        const MapInfoChunk *const search = FindNativeChunk("SIDX", first);
-        if (search) {
-            const ConversationIndexBucket *bucket = reinterpret_cast<const ConversationIndexBucket *>(search + 1);
-            const std::uint32_t *const key = reinterpret_cast<const std::uint32_t *>(code);
-            const std::uint32_t firstWord = key[0], middleWord = key[1], lastWord = key[2];
-            while (bucket->prefix != compactIndexEnd) {
-                if (bucket->prefix == firstWord) {
-                    std::int32_t position = static_cast<std::int32_t>(bucket->firstEntry);
-                    const ConversationIndexBEntry *entry = entries + position;
-                    for (; position < static_cast<std::int32_t>((bucket + 1)->firstEntry); ++position, ++entry) {
-                        if (entry->middle == middleWord && entry->tail == lastWord) {
-                            std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(indexBRecord.code);
-                            words[0] = firstWord;
-                            words[1] = middleWord;
-                            words[2] = lastWord;
-                            indexBRecord.audioEntry = entry->audioEntry;
-                            indexBRecord.packetEntry = entry->packetEntry;
-                            indexBRecord.packetOffset = entry->packetOffset;
-                            return &indexBRecord;
-                        }
-                    }
+    const MapInfoChunk *table = FindNativeChunk("TABL", reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index)));
+    if (!table)
+        return 0;
+    table++;
+    const ConversationIndexBucket *bucket =
+        reinterpret_cast<const ConversationIndexBucket *>(FindNativeChunk("SIDX", reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index))));
+    if (!bucket)
+        return 0;
+    bucket++;
+    const std::uint32_t *const key = reinterpret_cast<const std::uint32_t *>(code);
+    const std::uint32_t firstWord = key[0], middleWord = key[1], lastWord = key[2];
+    while (bucket->prefix != compactIndexEnd) {
+        if (bucket->prefix == firstWord) {
+            std::int32_t position = static_cast<std::int32_t>(bucket->firstEntry);
+            const ConversationIndexBEntry *entry = reinterpret_cast<const ConversationIndexBEntry *>(table) + position;
+            const std::int32_t end = static_cast<std::int32_t>((bucket + 1)->firstEntry);
+            for (; position < end; ++position, ++entry) {
+                if (middleWord == entry->middle && lastWord == entry->tail) {
+                    std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(indexBRecord.code);
+                    words[0] = firstWord;
+                    words[1] = middleWord;
+                    words[2] = lastWord;
+                    indexBRecord.audioEntry = entry->audioEntry;
+                    indexBRecord.packetEntry = entry->packetEntry;
+                    indexBRecord.packetOffset = entry->packetOffset;
+                    return &indexBRecord;
                 }
-                ++bucket;
             }
         }
+        ++bucket;
     }
     return 0;
 }
 
+// @verified - d
 const ConversationIndexEntry *FindConversationIndexCEntry(const std::uint32_t *index, const char *code) {
-    MapInfoChunk *const first = reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index));
-    const MapInfoChunk *const table = FindNativeChunk("TABL", first);
-    if (table) {
-        const ConversationIndexCEntry *const entries = reinterpret_cast<const ConversationIndexCEntry *>(table + 1);
-        const MapInfoChunk *const search = FindNativeChunk("SIXC", first);
-        if (search) {
-            const ConversationIndexCGroup *bucket = reinterpret_cast<const ConversationIndexCGroup *>(search + 1);
-            const std::uint32_t *const key = reinterpret_cast<const std::uint32_t *>(code);
-            const std::uint32_t firstWord = key[0], middleWord = key[1], lastWord = key[2];
-            while (bucket->prefix != compactIndexEnd) {
-                if (bucket->prefix == firstWord) {
-                    std::int32_t position = bucket->firstEntry;
-                    const ConversationIndexCEntry *entry = entries + position;
-                    for (; position < (bucket + 1)->firstEntry; ++position, ++entry) {
-                        if (entry->middle == middleWord && entry->tail == lastWord) {
-                            std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(indexCRecord.code);
-                            words[0] = firstWord;
-                            words[1] = middleWord;
-                            words[2] = lastWord;
-                            indexCRecord.audioEntry = entry->audioEntry;
-                            indexCRecord.packetEntry = bucket->packetEntry;
-                            indexCRecord.packetOffset = static_cast<std::uint32_t>(entry->offsetWords) << 2U;
-                            return &indexCRecord;
-                        }
-                    }
+    const MapInfoChunk *table = FindNativeChunk("TABL", reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index)));
+    if (!table)
+        return 0;
+    table++;
+    const ConversationIndexCGroup *bucket =
+        reinterpret_cast<const ConversationIndexCGroup *>(FindNativeChunk("SIXC", reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index))));
+    if (!bucket)
+        return 0;
+    bucket++;
+    const std::uint32_t *const key = reinterpret_cast<const std::uint32_t *>(code);
+    const std::uint32_t firstWord = key[0], middleWord = key[1], lastWord = key[2];
+    while (bucket->prefix != compactIndexEnd) {
+        if (bucket->prefix == firstWord) {
+            const ConversationIndexCEntry *entry = reinterpret_cast<const ConversationIndexCEntry *>(table) + bucket->firstEntry;
+            std::int32_t position = bucket->firstEntry;
+            const std::int32_t end = (bucket + 1)->firstEntry;
+            for (; position < end; ++position, ++entry) {
+                if (middleWord == entry->middle && lastWord == entry->tail) {
+                    std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(indexCRecord.code);
+                    words[0] = firstWord;
+                    words[1] = middleWord;
+                    words[2] = lastWord;
+                    indexCRecord.audioEntry = entry->audioEntry;
+                    indexCRecord.packetEntry = bucket->packetEntry;
+                    indexCRecord.packetOffset = static_cast<std::uint32_t>(entry->offsetWords) << 2U;
+                    return &indexCRecord;
                 }
-                ++bucket;
             }
         }
+        ++bucket;
     }
     return 0;
 }
 
+// @verified - d
 const ConversationIndexEntry *FindConversationIndexDEntry(const std::uint32_t *index, const char *code) {
-    MapInfoChunk *const first = reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index));
-    const MapInfoChunk *const table = FindNativeChunk("TABL", first);
-    if (table) {
-        const ConversationIndexDEntry *const entries = reinterpret_cast<const ConversationIndexDEntry *>(table + 1);
-        const MapInfoChunk *const search = FindNativeChunk("SIXD", first);
-        if (search) {
-            std::uint32_t key[3] = {0x5f5f5f5fU, 0x5f5f5f5fU, 0x5f5f5f5fU};
-            const char *source = code + 11;
-            char *destination = reinterpret_cast<char *>(key) + 11;
-            std::int32_t remaining = 12;
-            do {
-                if (*source)
-                    *destination-- = *source;
-                --source;
-            } while (--remaining);
-            const ConversationIndexDGroup *bucket = reinterpret_cast<const ConversationIndexDGroup *>(search + 1);
-            const std::uint32_t firstWord = key[0], middleWord = key[1], lastWord = key[2];
-            while (bucket->middle != compactIndexEnd) {
-                if (bucket->prefix == firstWord && bucket->middle == middleWord) {
-                    std::int32_t position = bucket->firstEntry;
-                    const ConversationIndexDEntry *entry = entries + position;
-                    for (; position < (bucket + 1)->firstEntry; ++position, ++entry) {
-                        if (entry->tail == lastWord) {
-                            std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(indexDRecord.code);
-                            words[0] = firstWord;
-                            words[1] = middleWord;
-                            words[2] = lastWord;
-                            indexDRecord.audioEntry = entry->audioEntry;
-                            indexDRecord.packetEntry = bucket->packetEntry;
-                            indexDRecord.packetOffset = static_cast<std::uint32_t>(entry->offsetWords) << 2U;
-                            return &indexDRecord;
-                        }
-                    }
+    const MapInfoChunk *table = FindNativeChunk("TABL", reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index)));
+    if (!table)
+        return 0;
+    table++;
+    const MapInfoChunk *const search = FindNativeChunk("SIXD", reinterpret_cast<MapInfoChunk *>(const_cast<std::uint32_t *>(index)));
+    if (!search)
+        return 0;
+    const ConversationIndexDGroup *bucket = reinterpret_cast<const ConversationIndexDGroup *>(search + 1);
+    std::uint32_t key[3] = {0x5f5f5f5fU, 0x5f5f5f5fU, 0x5f5f5f5fU};
+    const char *source = code + 11;
+    char *destination = reinterpret_cast<char *>(key) + 11;
+    std::int32_t remaining = 12;
+    do {
+        if (*source)
+            *destination-- = *source;
+        --source;
+    } while (--remaining);
+    const std::uint32_t firstWord = key[0], middleWord = key[1], lastWord = key[2];
+    while (bucket->middle != compactIndexEnd) {
+        if (bucket->middle == middleWord && bucket->prefix == firstWord) {
+            const ConversationIndexDEntry *entry = reinterpret_cast<const ConversationIndexDEntry *>(table) + bucket->firstEntry;
+            std::int32_t position = bucket->firstEntry;
+            const std::int32_t end = (bucket + 1)->firstEntry;
+            for (; position < end; ++position, ++entry) {
+                if (lastWord == entry->tail) {
+                    std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(indexDRecord.code);
+                    words[0] = firstWord;
+                    words[1] = middleWord;
+                    words[2] = lastWord;
+                    indexDRecord.audioEntry = entry->audioEntry;
+                    indexDRecord.packetEntry = bucket->packetEntry;
+                    indexDRecord.packetOffset = static_cast<std::uint32_t>(entry->offsetWords) << 2U;
+                    return &indexDRecord;
                 }
-                ++bucket;
             }
         }
+        ++bucket;
     }
     return 0;
 }

@@ -1388,6 +1388,7 @@ void vfProcessStageObjectHitOutcome(VOBJ_t *owner, VFActor *self, std::int8_t gu
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void vfclFilterObjectHit(FightActorRuntimePrefix *actor, VOBJ_t *owner) {
     if (g_vf_hit_object_handled & (1U << actor->groupIndex))
         return;
@@ -1395,38 +1396,34 @@ void vfclFilterObjectHit(FightActorRuntimePrefix *actor, VOBJ_t *owner) {
         return;
     if ((actor->hitStateFlags & 0x80000U) && (actor->secondActor->hitStateFlags & 0x40000))
         return;
-    FightStageObjectRuntime &object = owner->object;
-    if (object.reactingCharacter == actor->character)
+    if (owner->object.reactingCharacter == actor->character)
         return;
-    const FightStageObjectDefinition *const definition = object.definition;
-    if ((object.reactionFlags & 1) && (object.motionFlags & 0x4000)) {
-        if (!IsOfThisVisibilityType(object.model, CVM_DisplayEnabled) || (actor->activeMotionFlags & 0x2000000U))
+    const FightStageObjectDefinition *const definition = owner->object.definition;
+    if ((owner->object.reactionFlags & 1) && (owner->object.motionFlags & 0x4000)) {
+        if (!IsOfThisVisibilityType(owner->object.model, CVM_DisplayEnabled) || (actor->activeMotionFlags & 0x2000000U))
             return;
-        FightActorRuntimePrefix *const source = ObjectActor(object.reactingCharacter, actor->game);
+        FightActorRuntimePrefix *const source = ObjectActor(owner->object.reactingCharacter, actor->game);
         if (!source || (source->hitStateFlags & (0x2U | 0x100U)) != 0x100)
             return;
-        if (definition->attachmentBone == 14) {
-            if (!(vfGetMoveCategoryMaskFor(source) & 0x10U))
-                return;
-        } else if (definition->attachmentBone != 21 || !(vfGetMoveCategoryMaskFor(source) & 0x80U))
+        if (!(definition->attachmentBone == 14 ? fightMoveCategoryMasks[source->moveId] & 0x10U :
+                definition->attachmentBone == 21 && (fightMoveCategoryMasks[source->moveId] & 0x80U)))
             return;
-    } else if (!(object.motionFlags & 0x2000)) {
-        if (!(object.motionFlags & 0x1000))
+    } else if (!(owner->object.motionFlags & 0x2000)) {
+        if (!(owner->object.motionFlags & 0x1000))
             return;
         const float threshold = .02f;
-        if (!((object.velocity.x < 0.0f ? -object.velocity.x : object.velocity.x) > threshold ||
-                (object.velocity.y < 0.0f ? -object.velocity.y : object.velocity.y) > threshold ||
-                (object.velocity.z < 0.0f ? -object.velocity.z : object.velocity.z) > threshold))
+        if (!((owner->object.velocity.x < 0.0f ? -owner->object.velocity.x : owner->object.velocity.x) > threshold ||
+                (owner->object.velocity.y < 0.0f ? -owner->object.velocity.y : owner->object.velocity.y) > threshold ||
+                (owner->object.velocity.z < 0.0f ? -owner->object.velocity.z : owner->object.velocity.z) > threshold))
             return;
-        const float approach = (actor->contactPosition.x - object.contactPosition.x) * object.velocity.x +
-            (actor->contactPosition.z - object.contactPosition.z) * object.velocity.z;
-        if (!(approach > 0.0f))
+        if (!((actor->contactPosition.x - owner->object.contactPosition.x) * owner->object.velocity.x +
+                (actor->contactPosition.z - owner->object.contactPosition.z) * owner->object.velocity.z > 0.0f))
             return;
     }
     vfProcessStageObjectHitOutcome(owner, actor, definition->guardState, definition->hitParameter, definition->hitDamage);
     const std::uint32_t flags = definition->hitSound;
     if (flags)
-        vfClAicaReact(flags, &object.contactPosition);
+        vfClAicaReact(flags, &owner->object.contactPosition);
 }
 
 #else

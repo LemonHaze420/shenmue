@@ -26,6 +26,11 @@ typedef struct HelpFormatButton {
 extern const HelpLocationLabel helpLocationLabels[];
 extern const char *const helpMacroStrings[26];
 extern const char *const helpTopicStrings[];
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+extern const char *const helpMacroStringsFrench[26];
+extern const char *const helpMacroStringsGerman[26];
+extern const char *const helpMacroStringsSpanish[26];
+#endif
 
 #ifdef __cplusplus
 }

@@ -62,6 +62,7 @@ extern float g_hikiOpacity;
 extern HikiWaveVertex g_hikiWaveVertices[HIKI_ALPHA_GRID_SIZE];
 extern std::uint32_t g_effectDiffuseMask;
 void RelocateHikiModel(HikiModelNode &node, const void *image);
+void ResetHikiTextures();
 void InitializeHikiWaveHeights(const float *heights, std::uint32_t diffuse);
 void ParseHikiData(const std::uint8_t *alpha);
 void InitializeHikiTextureCoordinates(std::int32_t u, std::int32_t v, HikiModelEntity &entity);

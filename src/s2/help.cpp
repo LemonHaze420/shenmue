@@ -963,8 +963,12 @@ static std::int16_t helpLegacyRow = 0, helpLocationWidth = 0;
 static std::uint8_t helpFormatLines = 0, helpFormatTabs = 0, helpFormatColumn = 0, helpFormatMode = 0;
 #endif
 
-#if defined(SHENMUE_TARGET_S2_DC_US)
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
 static HelpFormatButton helpFormatButtons[16] = {};
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+static char helpTextFile[0x6338] = {};
 #endif
 
 static LegacyIconSprite helpLegacyTextSprite = {}, helpLegacyButtonSprite = {};
@@ -979,6 +983,31 @@ static const std::uint32_t helpButtonColours[11] = {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t GetGameLanguage();
+static void InitializeHelpPanel(void *);
+std::int32_t shenLoadFile(const char *directory, const char *filename, void *destination, std::uint32_t size);
+
+// @verified - d
+void HP_SetUpHelpIcon() {
+    const std::uint8_t language = GetGameLanguage();
+    helpState = 0;
+    helpIconIndex = helpPreviousIconIndex = helpStringIndex = 0;
+    helpIconMode = 0;
+    helpShowCount = 0;
+    helpClosingFrames = 0;
+    HLib::EnqueueTaskWithoutParameter(InitializeHelpPanel, 15, 0, SHEN_NAME(HELP));
+    if (language == 2)
+        shenLoadFile("misc", "f_help.bin", helpTextFile, 0xffffffffU);
+    else if (language == 1)
+        shenLoadFile("misc", "g_help.bin", helpTextFile, 0xffffffffU);
+    else if (language == 3)
+        shenLoadFile("misc", "s_help.bin", helpTextFile, 0xffffffffU);
+    else
+        shenLoadFile("misc", "us_help.bin", helpTextFile, 0xffffffffU);
+}
+#endif
 
 static void PrepareHelpWindow(std::uint8_t close) {
     switch (helpIconIndex) {
@@ -1128,6 +1157,31 @@ static void SelectHelpTopicForArea() {
     if (helpIconIndex == 55 && GetInternalFlag(1014))
         helpIconIndex = 39;
 #endif
+}
+
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+
+extern "C" void FlushEventOperandCache() asm("s2_dc_flush_event_operand_cache");
+extern "C" void SetEventCacheControl(std::uint32_t) asm("s2_dc_set_event_cache_control");
+
+// @verified - d
+static const char *GetHelpTopicText(std::uint8_t topic) {
+    std::uint32_t (*entry)() = reinterpret_cast<std::uint32_t (*)()>(reinterpret_cast<std::uintptr_t>(helpTextFile));
+    std::uint32_t status;
+    asm volatile("stc sr,%0" : "=r"(status));
+    status = (status & ~0xf0U) | 0xe0U;
+    asm volatile("ldc %0,sr" : : "r"(status));
+    FlushEventOperandCache();
+    SetEventCacheControl(0x105);
+    std::uint32_t restore;
+    asm volatile("stc sr,%0" : "=r"(restore));
+    restore &= ~0xf0U;
+    asm volatile("ldc %0,sr" : : "r"(restore));
+    const std::uint32_t offset = entry();
+    const std::uint32_t *const table = reinterpret_cast<const std::uint32_t *>(helpTextFile + offset);
+    return helpTextFile + table[topic];
 }
 
 #endif
@@ -2616,10 +2670,13 @@ static void DrawNativeHelpPanel(void *) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if defined(SHENMUE_TARGET_S2_DC_US)
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
 static void FormatNativeHelpText(const char *text) {
     char value;
     bool tabbed = false;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    std::int16_t index;
+#endif
     while ((value = *text++) != 0) {
         if (value == '&') {
             *helpLineCursor = 0;
@@ -2629,7 +2686,7 @@ static void FormatNativeHelpText(const char *text) {
             ++helpFormatLines;
             helpFormatTabs = 0;
             helpFormatColumn = 0;
-        } else if (value == '	') {
+        } else if (value == '\t') {
             *helpLineCursor++ = value;
             if (++helpFormatTabs == 1)
                 helpFormatColumn = 0;
@@ -2639,7 +2696,11 @@ static void FormatNativeHelpText(const char *text) {
             continue;
         } else if (value == '*') {
             value = *text++;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            for (index = 0; index < value - '0'; ++index, ++helpFormatColumn)
+#else
             for (std::int16_t index = 0; index < value - '0'; ++index, ++helpFormatColumn)
+#endif
                 *helpLineCursor++ = ' ';
         } else if (value == '^') {
             std::int8_t icon = 0;
@@ -2727,8 +2788,28 @@ static void FormatNativeHelpText(const char *text) {
             ++helpFormatMode;
         } else if (value == '@') {
             value = *text++;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            if (static_cast<std::uint8_t>(value - 'A') < 26) {
+                index = value - 'A';
+                switch (GetGameLanguage()) {
+                case 2:
+                    FormatNativeHelpText(helpMacroStringsFrench[index]);
+                    break;
+                case 1:
+                    FormatNativeHelpText(helpMacroStringsGerman[index]);
+                    break;
+                case 3:
+                    FormatNativeHelpText(helpMacroStringsSpanish[index]);
+                    break;
+                default:
+                    FormatNativeHelpText(helpMacroStrings[index]);
+                    break;
+                }
+            }
+#else
             if (static_cast<std::uint8_t>(value - 'A') < 26)
                 FormatNativeHelpText(helpMacroStrings[static_cast<std::int16_t>(value - 'A')]);
+#endif
         } else {
             if (IsWindowMultibyteCharacter(value)) {
                 *helpLineCursor++ = value;
@@ -3050,8 +3131,12 @@ static void HelpPanelCallback(void *) {
         helpFormatColumn = 0;
         helpFormatMode = 0;
 #endif
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        FormatNativeHelpText(GetHelpTopicText(helpStringIndex));
+#else
         const char *const *topics = helpTopicStrings;
         FormatNativeHelpText(topics[helpStringIndex]);
+#endif
         while (helpLegacyRow < 20) {
             WRN_UploadWarningLine(helpLegacyRow, "");
             helpLegacyRow += 2;
@@ -3148,6 +3233,7 @@ static void InitializeHelpPanel(void *) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
 // @verified - d
 HLib::Task *HP_SetUpHelpIcon() {
     helpState = 0;
@@ -3157,6 +3243,7 @@ HLib::Task *HP_SetUpHelpIcon() {
     helpClosingFrames = 0;
     return HLib::EnqueueTaskWithoutParameter(InitializeHelpPanel, 15, 0, SHEN_NAME(HELP));
 }
+#endif
 
 #else
 

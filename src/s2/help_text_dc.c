@@ -5,6 +5,8 @@
 #include "s2/help_text_dc_jp.inl"
 #elif defined(SHENMUE_TARGET_S2_DC_US)
 #include "s2/help_text_dc_us.inl"
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/help_text_dc_eu.inl"
 #else
 #include "s2/help_text_dc_gamejam.inl"
 #endif

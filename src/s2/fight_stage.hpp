@@ -267,6 +267,7 @@ bool vfDidCrossFightFrame(FightActorRuntimePrefix *actor, float frame);
 float FightIntersectionDistance(FightActorRuntimePrefix *actor, std::uint32_t yaw, float length);
 extern std::uint32_t g_vfIntersectionTagSource;
 std::uint32_t vfGetMoveCategoryMaskFor(FightActorRuntimePrefix *actor);
+extern const std::uint32_t fightMoveCategoryMasks[44];
 std::uint32_t vfSelectHitReactionSequence(FightActorRuntimePrefix *actor);
 std::int8_t vfUpdatePredicate_40_41_44_50_51_54(float x, float z, std::int32_t quadrant);
 void vfActorUpdateState(FightActorRuntimePrefix *actor, FightActorRuntimePrefix *other);

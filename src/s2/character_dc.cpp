@@ -5183,21 +5183,27 @@ std::int32_t GatherObjectDrawList(Character *character, void *payload) {
 }
 
 #else
+// @verified - d
 void DrawHumanList(CharacterDrawTaskParameters *data, std::int32_t requestedCount) {
-    Character **character = data->humans;
-    std::int32_t index;
-    if (npcFillType == 2) {
-        const std::int32_t count = data->humanCount;
-        std::int32_t firstActive = count - requestedCount;
-        if (firstActive < 0)
-            firstActive = 0;
-        character += count - 1;
-        for (index = count; index > firstActive; --index)
-            SetCharacterDrawActivation(*character--, 1);
-        for (; index > 0; --index)
-            SetCharacterDrawActivation(*character--, 0);
-    } else if (npcFillType != 3) {
-        const std::int32_t count = data->humanCount;
+    Character **character;
+    std::int32_t index, count;
+    switch (npcFillType) {
+    case 2:
+        count = data->humanCount;
+        character = data->humans + count - 1;
+        requestedCount = count - requestedCount;
+        if (requestedCount < 0)
+            requestedCount = 0;
+        for (index = count; index > requestedCount; --index, --character)
+            SetCharacterDrawActivation(*character, 1);
+        for (; index > 0; --index, --character)
+            SetCharacterDrawActivation(*character, 0);
+        break;
+    case 3:
+        break;
+    default:
+        count = data->humanCount;
+        character = data->humans;
         if (requestedCount > count)
             requestedCount = count;
         index = 0;
@@ -5205,9 +5211,10 @@ void DrawHumanList(CharacterDrawTaskParameters *data, std::int32_t requestedCoun
             SetCharacterDrawActivation(*character++, 1);
         for (; index < count; ++index)
             SetCharacterDrawActivation(*character++, 0);
+        break;
     }
     character = data->humans;
-    const std::int32_t count = data->humanCount;
+    count = data->humanCount;
     npcUpdatedLastTick = 0;
     for (index = 0; index < count; ++index, ++character) {
         UpdateCharacterLighting(*character);
@@ -5393,6 +5400,7 @@ void CharDrawObject_Callback(void *) {
 
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void charaCore(Character *character) {
     if (!character->model)
@@ -5419,6 +5427,36 @@ void charaCore(Character *character) {
     }
     PopCurrentMatrix(1);
 }
+#else
+shen_name g_charaCoreName;
+
+// @verified - d
+void charaCore(Character *character) {
+    g_charaCoreName = scenGetCharaName(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, character);
+    if (!character->model)
+        return;
+    matrix_stack::Matrix4x4_Push(0);
+    ApplyRecursiveCharacterNodeTransforms(&character->node);
+    if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+        Matrix4x4::Scale(character->scale.x, character->scale.y, character->scale.z);
+    SetModelDrawScale(character->scale.x);
+    const CharacterUpdateCallback callback = GetMotionCallback(character);
+    callback(character->model, character->alpha);
+    if (IsCharacterMirroredForDraw(character)) {
+        PopCurrentMatrix(1);
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::MultiplyWithPrePassMatrix(GetCharacterMirrorMatrix());
+        ApplyRecursiveCharacterNodeTransforms(&character->node);
+        if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+            Matrix4x4::Scale(character->scale.x, character->scale.y, character->scale.z);
+        SetModelDrawScale(character->scale.x);
+        dc::sdk::SetMirroredModelDrawMode(1);
+        callback(character->model, 1.0f);
+        dc::sdk::SetMirroredModelDrawMode(0);
+    }
+    PopCurrentMatrix(1);
+}
+#endif
 
 void DrawDummyCharacterCore(Character *character) {
     if (!character->model)
@@ -5989,6 +6027,7 @@ void CharacterParentToWorldSpace(Character *character, const Vector3 *position, 
         TransformPointByCharacterNode(parent, output);
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void DrawImageModelSelection(Character *character, std::uint32_t flags) {
     MT7Node *const root = character->model;
@@ -6037,6 +6076,51 @@ void DrawImageModelSelection(Character *character, std::uint32_t flags) {
     }
     PopCurrentMatrix(1);
 }
+#else
+// @verified - d
+void DrawImageModelSelection(Character *character, std::uint32_t flags) {
+    MT7Node *frame;
+    MT7Node *const root = character->model;
+    if (!root)
+        return;
+    const std::int32_t frameIndex = flags & 0xffU;
+    MT7Node *group = root->child;
+    for (std::uint32_t index = (flags >> 8U) & 15U; index; --index)
+        group = group->sibling;
+    frame = group->child;
+    CharacterUpdateCallback drawBranch = reinterpret_cast<CharacterUpdateCallback>(DrawCharacterModelBranch);
+    for (std::int32_t index = 0; index < frameIndex; ++index)
+        frame = frame->sibling;
+    matrix_stack::Matrix4x4_Push(0);
+    ApplyRecursiveCharacterNodeTransforms(&character->node);
+    if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+        Matrix4x4::Scale(character->scale.x, character->scale.y, character->scale.z);
+    const CharacterUpdateCallback callback = GetMotionCallback(character);
+    SetModelDrawScale(character->scale.x);
+    callback(root, GetCharacterAlpha(character));
+    SetModelDrawScale(character->scale.x);
+    callback(group, GetCharacterAlpha(character));
+    SetModelDrawScale(character->scale.x);
+    drawBranch(frame, GetCharacterAlpha(character));
+    if (IsCharacterMirroredForDraw(character)) {
+        PopCurrentMatrix(1);
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::MultiplyWithPrePassMatrix(GetCharacterMirrorMatrix());
+        ApplyRecursiveCharacterNodeTransforms(&character->node);
+        if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+            Matrix4x4::Scale(character->scale.x, character->scale.y, character->scale.z);
+        dc::sdk::SetMirroredModelDrawMode(1);
+        SetModelDrawScale(character->scale.x);
+        callback(root, 1.0f);
+        SetModelDrawScale(character->scale.x);
+        callback(group, 1.0f);
+        SetModelDrawScale(character->scale.x);
+        drawBranch(frame, 1.0f);
+        dc::sdk::SetMirroredModelDrawMode(0);
+    }
+    PopCurrentMatrix(1);
+}
+#endif
 
 // @verified - d
 std::int32_t SetPluralControlFor(Character *character, std::int16_t state) {

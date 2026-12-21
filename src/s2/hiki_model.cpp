@@ -60,6 +60,16 @@ void RelocateHikiModel(HikiModelNode &node, const void *image) {
         node.taskDataOffset = HLib::GetDynamicHeapOffset(base + node.taskDataOffset);
 }
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
+void ResetHikiTextures() {
+    dc::sdk::TerrainChannel *channel = dc::sdk::g_terrainChannels;
+    g_effectDiffuseMask = 0xffffffffU;
+    for (std::int32_t index = 0; index < 4; ++index, ++channel)
+        channel->surface.pSurface = 0;
+}
+#endif
+
 // @verified - p
 #if SHENMUE_IS_DC
 void InitializeHikiWaveHeights(const float *heights, std::uint32_t diffuse) {

@@ -672,6 +672,9 @@ void InitEffectControlTaskData() {
     ResetFireFftChannels();
     ResetReflectorBoardState();
     ResetDropParticleAdmission();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ResetHikiTextures();
+#endif
     ResetShipSprayParameters();
     ResetHikiTaskData();
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM

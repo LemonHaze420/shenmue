@@ -241,7 +241,11 @@ void CtrlQuickIcon_Callback(void *data);
 std::uint16_t GetPadControlData(std::uint8_t mode);
 extern ItemEffectPosition quickIconPosition;
 void InitNowQte(std::int8_t queue);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+void HP_SetUpHelpIcon();
+#else
 HLib::Task *HP_SetUpHelpIcon();
+#endif
 std::uint8_t GetSleepActionIconFlags();
 void tmx_CtrlHandWatch(std::int8_t queue);
 void MM_MemoCtrl(std::int8_t queue);
