@@ -3,21 +3,23 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "platform/dc/am2_vector.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "common/native_sqrt.hpp"
+#include "platform/dc/sdk.hpp"
+#endif
 
 namespace shenmue {
 namespace s2 {
 
 void IntersectFieldPlaneAlongNormal(Vector3 *output, const Vector3 *position, const Vector3 *direction);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *position, float radius) {
     std::int16_t *cell;
     std::uint32_t result = 0;
     Vector3 intersection, point, normal;
     Vector3 *const hit = &intersection, *const current = &point, *const push = &normal;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    Vector3 contact;
-#endif
     if (!g_currentFieldData) {
         *current = *position;
         return 0;
@@ -48,11 +50,7 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
                 am2Vector3NormalizeInPlace(push);
                 current->x = ((radius) * (push->x) + (hit->x));
                 current->z = ((radius) * (push->z) + (hit->z));
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             } else if (ResolveFieldPolygonSphereOverlap(hit, current, radius)) {
-#else
-            } else if (ResolveFieldPolygonSphereOverlap(hit, current, &contact, radius)) {
-#endif
                 StoreFieldIntersectionPlane(*polygon);
                 StoreFieldIntersectionPosition(hit);
                 if (hit->y == current->y) {
@@ -66,6 +64,92 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
     *output = *current;
     return result;
 }
+#else
+// @verified - d
+std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *position, float radius) {
+    std::int16_t *cell;
+    std::uint32_t result;
+    float radiusSquared;
+    std::int32_t polygonFlags;
+    std::int32_t flags, required;
+    Vector3 intersection, contact;
+    Vector3 *const hit = &intersection;
+    const std::int16_t *polygon;
+    result = 0;
+    *output = *position;
+    if (!g_currentFieldData)
+        return result;
+    required = static_cast<std::int16_t>(g_fieldDataClearFlags);
+    flags = required | static_cast<std::int16_t>(g_fieldDataFlags);
+    cell = g_fieldGridCells;
+    GatherFieldSphereGridCells(position, radius, cell);
+    radiusSquared = radius * radius;
+    for (; *cell != -1; ++cell) {
+        for (polygon = g_currentFieldData->polygonLists[*cell]; *polygon != -1; ++polygon) {
+            FieldDataRoot *const data = g_currentFieldData;
+            const FieldDataPolygon *const record = &data->polygons[*polygon];
+            polygonFlags = static_cast<std::int16_t>(record->flags);
+            if ((flags & polygonFlags) != required)
+                continue;
+            FieldPlane *const plane = &g_currentFieldPlane;
+            const float *normal = &data->normals[record->normalIndex].x;
+            float nx, ny, nz, distance;
+            plane->normal.x = nx = *normal++;
+            plane->normal.y = ny = *normal++;
+            plane->normal.z = nz = *normal;
+            plane->distance = distance = data->planeDistances[record->planeIndex];
+            float amount = nx * output->x + ny * output->y + nz * output->z - distance;
+            if (0.0f > amount)
+                continue;
+            const float horizontal = nz * nz + nx * nx;
+            amount /= -horizontal;
+            hit->x = output->x + nx * amount;
+            hit->y = output->y;
+            hit->z = output->z + nz * amount;
+            if (!(radiusSquared > horizontal * amount * amount))
+                continue;
+            const std::int16_t *const indices = record->vertexIndices;
+            plane->vertices = indices;
+            const Vector3 *const vertices = data->vertices;
+            std::int32_t count = indices[0] == indices[3] ? 3 : 4;
+            for (std::int32_t index = 0; index < count; ++index) {
+                const Vector3 *const first = &vertices[indices[index]];
+                const Vector3 *const second = &vertices[indices[(index + 1) & 3]];
+                const float ex = second->x - first->x, ey = second->y - first->y, ez = second->z - first->z;
+                const float ox = hit->x - first->x, oy = hit->y - first->y, oz = hit->z - first->z;
+                if (kFieldPolygonTolerance > nx * (ey * oz - ez * oy) + (ez * ox - ex * oz) * ny + nz * (ex * oy - ey * ox))
+                    count = 0;
+            }
+            if (count) {
+                result = 1;
+                g_fieldIntersection.polygon = *polygon;
+                g_fieldIntersection.plane = g_currentFieldPlane;
+                reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = result;
+                g_fieldIntersection.part = g_currentFieldPart;
+                g_fieldIntersection.flags = polygonFlags;
+                g_fieldIntersection.position = *hit;
+                output->x = hit->x + nx * radius;
+                output->z = hit->z + nz * radius;
+            } else if (ResolveFieldPolygonSphereOverlap(hit, output, &contact, radius)) {
+                g_fieldIntersection.polygon = *polygon;
+                g_fieldIntersection.plane = g_currentFieldPlane;
+                reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 1;
+                g_fieldIntersection.part = g_currentFieldPart;
+                g_fieldIntersection.flags = polygonFlags;
+                g_fieldIntersection.position = contact;
+                const float dx = contact.x - hit->x, dz = contact.z - hit->z;
+                const std::int16_t angle = static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(contact.y - hit->y, NativeSqrt(dz * dz + dx * dx)));
+                if ((angle < 0 ? -angle : angle) > 0x38d)
+                    continue;
+                result = 1;
+                output->x = hit->x;
+                output->z = hit->z;
+            }
+        }
+    }
+    return result;
+}
+#endif
 
 } // namespace s2
 } // namespace shenmue
