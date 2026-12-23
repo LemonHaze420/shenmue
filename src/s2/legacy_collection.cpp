@@ -262,7 +262,11 @@ static const std::uint8_t collectionPageDimensions[3][2] = {{5, 11}, {3, 4}, {2,
 
 static const std::uint32_t collectionItemBanks[3] = {1, 6, 2};
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const float collectionOpenPositions[3] = {60.0f, 60.0f, 220.0f};
+#else
+static const float collectionOpenPositions[3] = {80.0f, 60.0f, 180.0f};
+#endif
 
 static const std::uint8_t collectionHelpTopics[3] = {0x3d, 0x3d, 0x31};
 
@@ -289,9 +293,6 @@ static LegacyIconSprite collectionItemSprite = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-bool CloseItemLookInputSlot(std::int32_t force);
-#endif
 static std::int32_t IsLegacyCollectionMenuOpen();
 static void ResetLegacyCollectionLabel();
 static void UpdateLegacyCollectionPageCount(LegacyCollectionWork &work);
@@ -342,15 +343,16 @@ static void DrawLegacyCollectionWindow(LegacyCollectionWindow &window) {
         columns = 1;
     if (rows <= 0)
         rows = 1;
-    const volatile float x = window.x;
+    const float x = window.x;
     float y = window.y;
     const float left = x + 11.0f;
     DrawLegacyWindowBackground(left + 4.0f, 4.0f + y, static_cast<float>(columns * 40), static_cast<float>(rows * 40 + 48), depth - 1.0f, 1024);
     DrawLegacyWindowEdges(left, y + 27.0f, rows, columns, depth, 1024);
     const float tileInset = 24.0f;
     float labelX = left + tileInset;
+    const float tileY = y + tileInset;
     const float tileDepth = depth - 2.0f;
-    DrawLegacyWindowTiles(labelX, y + tileInset, columns, rows, tileDepth, 1024);
+    DrawLegacyWindowTiles(labelX, tileY, columns, rows, tileDepth, 1024);
     DrawLegacyWindowHorizontal(x, y, columns, 1, 0, depth, 1024);
     y += static_cast<float>(rows * 40 + 8);
     DrawLegacyWindowHorizontal(x, y, columns, 0, 0, depth, 1024);

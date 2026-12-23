@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure how far the unplaced S2 link lines up with the original image, without changing the build."""
+"""Measure how far the S2 link lines up with the original image, without changing the build."""
 
 import argparse
 import bisect
@@ -10,18 +10,13 @@ import struct
 
 import yaml
 
-from match_image import Elf, reference_bytes
+from match_image import Elf, linked_name as norm, reference_bytes
 
 
 SYMBOL = re.compile(r"(\S+) = (0x[0-9a-fA-F]+); // type:(func|data) size:(0x[0-9a-fA-F]+)")
 PLACEHOLDER = re.compile(r"^(FUN|DAT|LAB|PTR|UNK|switchD|caseD)_")
 RELA = struct.Struct("<IIi")
 RELOCATION_SIZE = {1: 4, 2: 4, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 25: 2, 26: 4, 33: 1}
-
-
-def norm(name):
-    name = re.sub(r"\d+_GLOBAL_\.N\.(?:[A-Za-z0-9_.]*?_)?src_", "_GLOBAL_.N.src_", name)
-    return re.sub(r"(_GLOBAL_\.N\.src_[A-Za-z0-9_]*?\.cpp)[A-Za-z0-9]{6}", r"\1XXXXXX", name)
 
 
 def map_sections(path):

@@ -321,7 +321,6 @@ static std::int32_t g_doorCrossingControlCaptured = 0, g_doorSavedAreaJumpAllowe
 static std::int32_t g_doorSavedCameraContext = 0;
 static std::uint32_t g_doorSavedNpcLoadState = 0;
 static std::int32_t g_doorAnswerDoorSounded = 0;
-static void drPlayDoorSound(DoorTaskEntry *entry);
 std::uint32_t npcReleaseStreamsNearDoor(const Vector3 *point, float radius);
 void ResetScenarioFreeTalkResumeFlags();
 std::int32_t camCtrlGetContextVal();
@@ -329,6 +328,9 @@ float GetCharacterAlpha(const Character *character);
 #endif
 
 static MT7Node *g_doorNumberModels[10] = {};
+
+template <bool wholeMotion>
+static void EmitDoorMotionSound(DoorTaskEntry *entry);
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -2816,7 +2818,7 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
             if (yaw < 0)
                 yaw = -yaw;
             if (yaw < 64) {
-                drPlayDoorSound(entry);
+                EmitDoorMotionSound<true>(entry);
                 g_doorAnswerDoorSounded = 1;
             }
         }
@@ -3078,12 +3080,16 @@ static void DoorMapEventNullsub(std::int32_t) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-void EmitDoorMotionSound(DoorTaskEntry *entry) {
+template <bool wholeMotion>
+static void EmitDoorMotionSound(DoorTaskEntry *entry) {
     std::int32_t flags = 0;
     if (entry->flags & 0x20U)
         return;
     float first, last;
-    if (entry->motion.flags & TNMF_Reverse) {
+    if (wholeMotion) {
+        first = 0.0f;
+        last = entry->motion.end;
+    } else if (entry->motion.flags & TNMF_Reverse) {
         first = entry->motion.frame + entry->motion.speed;
         last = first + entry->motion.speed;
     } else {
@@ -3136,76 +3142,17 @@ void EmitDoorMotionSound(DoorTaskEntry *entry) {
     }
     const std::uint32_t environment = GetModelSoundEnvironment(entry->primary);
     sound = (sound & 0x87ffffU) | (static_cast<std::uint32_t>(flags & 0x7f) << 24U) | ((environment & 15U) << 19U) | material;
-    if ((flags & 0x80) && entry->claimant != SHEN_NAME4('R', 'Y', 'O', '_')) {
+    if (!wholeMotion && (flags & 0x80) && entry->claimant != SHEN_NAME4('R', 'Y', 'O', '_')) {
         Vector3 position;
         position.x = entry->worldTransform.rows[3].x;
         position.y = entry->worldTransform.rows[3].y;
         position.z = entry->worldTransform.rows[3].z;
         Execute3DSoundCommand(sound, &position, 2.0f, 30.0f);
     } else {
-        Loop3DSoundEffect(sound);
+        Loop3DSoundEffect(wholeMotion ? sound | 0x100U : sound);
     }
 }
 
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-static void drPlayDoorSound(DoorTaskEntry *entry) {
-    std::int32_t flags = 0;
-    if (entry->flags & 0x20U)
-        return;
-    float first = 0.0f;
-    float last = entry->motion.end;
-    std::uint32_t sound;
-    const std::byte *frameEvent = MOTN_FindFrameEvent(4, entry->animationId, first, last, 1);
-    if (frameEvent) {
-        flags = static_cast<std::int8_t>(frameEvent[3]);
-        sound = reinterpret_cast<const std::uint32_t *>(frameEvent)[1];
-    } else {
-        frameEvent = MOTN_FindFrameEvent(49, entry->animationId, first, last, 1);
-        if (frameEvent) {
-            flags = static_cast<std::int8_t>(frameEvent[3]);
-            sound = reinterpret_cast<const std::uint32_t *>(frameEvent)[static_cast<std::int32_t>(3.0f * dc::sdk::RandomFloat()) + 1];
-        } else {
-            sound = 0;
-        }
-    }
-    if (!sound)
-        return;
-    std::uint32_t material = GetModelSoundMaterial(entry->primary);
-    if (!(material & 0xf0U)) {
-        std::int32_t family = 0;
-        switch (static_cast<std::int8_t>(*entry->sourcePair >> 8U)) {
-        case '1':
-            family = 1;
-            break;
-        case '2':
-            family = 2;
-            break;
-        case '3':
-            family = 3;
-            break;
-        case '4':
-            family = 4;
-            break;
-        case '5':
-            family = 5;
-            break;
-        case '6':
-            family = 6;
-            break;
-        case '7':
-            family = 7;
-            break;
-        }
-        material |= static_cast<std::uint32_t>(family) << 4U;
-    }
-    const std::uint32_t environment = GetModelSoundEnvironment(entry->primary);
-    sound = (sound & 0x87ffffU) | (static_cast<std::uint32_t>(flags & 0x7f) << 24U) | ((environment & 15U) << 19U) | material;
-    Loop3DSoundEffect(sound | 0x100U);
-}
-#endif
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::uint16_t GetDoorLeafAnimation(std::int32_t animationId) {
     switch (animationId) {
@@ -3987,7 +3934,7 @@ std::int32_t AdvanceDoorMotion(DoorTaskEntry *entry) {
         return 1;
     }
     if (!IsDoorTransitionActive() || static_cast<std::int8_t>(g_doorDestination.region >> 8U) != '7')
-        EmitDoorMotionSound(entry);
+        EmitDoorMotionSound<false>(entry);
     return 0;
 }
 #endif

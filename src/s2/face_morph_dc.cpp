@@ -211,12 +211,13 @@ void FinishMouth(FacialModelData &face) {
 void BeginFacialBlink(FacialModelData &face) {
     if (face.eyelidDuration || face.upperFaceDuration)
         return;
-    face.flags |= 0x600U;
+    face.flags |= 0x200U;
+    face.flags |= 0x400U;
     face.eyelidFrame = 0;
     face.eyelidDuration = 2;
-    const float first = face.eyelid0OuterWeight > 1.0f ? face.eyelid0OuterWeight : 2.0f - face.eyelid0InnerWeight;
-    const float second = face.eyelid1OuterWeight > 1.0f ? face.eyelid1OuterWeight : 2.0f - face.eyelid1InnerWeight;
-    PrepareOuterEyelids(face, 2, first, second);
+    PrepareOuterEyelids(face, static_cast<float>(face.eyelidDuration),
+                        face.eyelid0OuterWeight > 1.0f ? face.eyelid0OuterWeight : 2.0f - face.eyelid0InnerWeight,
+                        face.eyelid1OuterWeight > 1.0f ? face.eyelid1OuterWeight : 2.0f - face.eyelid1InnerWeight);
 }
 
 // @verified - d
@@ -224,8 +225,9 @@ void BeginFacialBlinkRecovery(FacialModelData &face) {
     face.flags &= ~0x200U;
     face.eyelidFrame = 0;
     face.eyelidDuration = 3;
-    PrepareOuterEyelids(face, 3, face.eyelid0OuterWeight, face.eyelid1OuterWeight);
-    PrepareInnerEyelids(face, 3, face.eyelid0InnerWeight, face.eyelid1InnerWeight);
+    const float duration = static_cast<float>(face.eyelidDuration);
+    PrepareOuterEyelids(face, duration, face.eyelid0OuterWeight, face.eyelid1OuterWeight);
+    PrepareInnerEyelids(face, duration, face.eyelid0InnerWeight, face.eyelid1InnerWeight);
 }
 
 // @verified - d

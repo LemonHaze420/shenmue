@@ -102,7 +102,8 @@ struct ClothComponent {
     std::uint8_t savedParameters[3];
     std::byte retainedParameterState;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::byte retailState[8];
+    float collisionDistanceScale;
+    float waveStrength;
 #endif
 };
 typedef char Layout_cloth_dc_0[(sizeof(ClothVertexState) == 0x38) ? 1 : -1];

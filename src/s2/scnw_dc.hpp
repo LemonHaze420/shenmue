@@ -19,7 +19,9 @@ typedef char Layout_scnw_dc_2[(offsetof(ScenarioWindowRecord, retained08) == 8) 
 
 namespace event_runtime_detail {
 extern ScenarioWindowRecord *scenarioWindowRecord;
+#if !SHENMUE_S2_GCC295
 extern ScenarioWindowRecord **g_pSCNW;
+#endif
 } // namespace event_runtime_detail
 
 ScenarioWindowRecord *AllocateSCNW(HLib::Task *task);

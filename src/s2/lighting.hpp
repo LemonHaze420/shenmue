@@ -85,10 +85,6 @@ static_assert(offsetof(PackedLightDefinitionRecord, parameters) == 6);
 struct LightDefinitionEntry {
     const std::byte *block SHENMUE_LIGHT_DEFAULT;
     std::uint32_t identifier SHENMUE_LIGHT_DEFAULT;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    LightDefinitionEntry() : block(0), identifier(0) {
-    }
-#endif
 };
 #if SHENMUE_IS_PC
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -265,32 +261,6 @@ struct LightRuntimeEntry {
     Vector3 vector20 SHENMUE_LIGHT_DEFAULT;
     SHENMUE_LIGHT_ARRAY(float, values2c, 2) SHENMUE_LIGHT_DEFAULT;
     float value34 SHENMUE_LIGHT_DEFAULT;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    LightRuntimeEntry() : unknown02(0), value1c(0.0f), value34(0.0f) {
-        indexes[0] = indexes[1] = 0;
-        for (unsigned index = 0; index < 2; ++index)
-            vectors[index].x = vectors[index].y = vectors[index].z = 0.0f;
-        vector20.x = vector20.y = vector20.z = 0.0f;
-        values2c[0] = values2c[1] = 0.0f;
-    }
-    LightRuntimeEntry(std::uint8_t index0, std::uint8_t index1, std::int16_t field02, float vector0x, float vector0y, float vector0z, float vector1x,
-        float vector1y, float vector1z, float field1c, float vector20x, float vector20y, float vector20z, float value2c, float value30, float field34)
-        : unknown02(field02), value1c(field1c), value34(field34) {
-        indexes[0] = index0;
-        indexes[1] = index1;
-        vectors[0].x = vector0x;
-        vectors[0].y = vector0y;
-        vectors[0].z = vector0z;
-        vectors[1].x = vector1x;
-        vectors[1].y = vector1y;
-        vectors[1].z = vector1z;
-        vector20.x = vector20x;
-        vector20.y = vector20y;
-        vector20.z = vector20z;
-        values2c[0] = value2c;
-        values2c[1] = value30;
-    }
-#endif
 };
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

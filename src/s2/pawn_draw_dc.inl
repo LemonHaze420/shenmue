@@ -9,9 +9,7 @@ const char pawnBackText[] = "\xcc\xe1";
 const char pawnBackSuffix[] = "\xa4\xeb";
 #endif
 
-inline HLib::Task *PawnWindowTextTask() {
-    return static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD;
-}
+#define PAWN_WINDOW_TEXT_TASK() (static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD)
 
 #define PAWN_CLEAR_PACKET(packet) \
     do { \
@@ -132,7 +130,7 @@ void PawnCheckerBackground(std::int32_t x, std::int32_t y, std::int32_t width, s
         for (std::int32_t tile = x; tile <= x + width; tile += 64) {
             if (tileParity) {
                 for (std::int32_t quadrant = 0; quadrant < 4; ++quadrant) {
-                    TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(0), tile + 32 * (quadrant & 1), curY - offset + 32 * (quadrant >> 1), 32,
+                    TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(0), 32 * (quadrant & 1) + tile, curY - offset + (quadrant >> 1) * 32, 32,
                         32, 1.0f, 1.0f, 0);
                     packet.uv[0] = .5f;
                     packet.uv[1] = .5f;
@@ -455,7 +453,7 @@ void PawnActionButtons(PawnLegacyDrawState *draw, std::uint32_t arrows) {
     arrowY[1] = 230;
     if (!draw)
         return;
-    HLib::Task *const textTask = PawnWindowTextTask();
+    HLib::Task *const textTask = PAWN_WINDOW_TEXT_TASK();
 #if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
     if (draw->actionLabels[0] == -1)
         draw->actionLabels[0] = SetupUIElement(textTask, pawnConfirmText, 256, 0xffff, 0xf000, 0);
@@ -658,7 +656,7 @@ void PawnSingleItems(const PawnLegacyDrawState *draw, std::int32_t cursor, const
     const std::int32_t visibleHeight = draw->bottom - draw->top - 101;
     const std::int32_t offset = draw->scroll - 94;
     const std::int32_t row = offset >= 0 ? offset / 52 : 0;
-    std::int32_t y = row * 52 - offset;
+    std::int32_t y = -offset + row * 52;
     std::int32_t first = row * 9;
     std::int32_t column = 0;
     InitializeLegacyIconSprite(sprite);
@@ -671,15 +669,13 @@ void PawnSingleItems(const PawnLegacyDrawState *draw, std::int32_t cursor, const
         sprite.height = 40;
         if (y < 0) {
             sprite.alignment = 8;
-            sprite.y = static_cast<float>(draw->top + 39 + y);
+            const std::int32_t bottom = draw->top + 39;
+            sprite.y = static_cast<float>(bottom + y);
         } else {
             sprite.alignment = 0;
             sprite.y = static_cast<float>(draw->top + y);
         }
-        std::uint32_t iconColour = 0x80101020U;
-        if (quantities[column + first] != -256)
-            iconColour = 0xff000000U;
-        PrepareDrawSimple(sprite, iconColour);
+        PrepareDrawSimple(sprite, quantities[column + first] != -256 ? 0xff000000U : 0x80101020U);
         std::uint32_t underline, boxColour;
         if ((first / 9) * 10 + column == cursor) {
             underline = PawnPulseColour(0x3b8c0000U, 0x208c0000U, draw->frame);
@@ -780,15 +776,25 @@ void DrawPawnSetPanes(PawnDataHeader *data, shen_name shopName, PawnLegacyDrawSt
 }
 void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::int32_t *setOrder, PawnStockCount *scratch, std::int32_t cursor,
     std::int32_t view) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    const std::int32_t labelWidth = 512, labelOffset = 15, labelMode = 0;
+    const std::int32_t highlightWidth = 253, itemOffset = 10;
+#else
+    const std::int32_t labelWidth = 256, labelOffset = 20, labelMode = 1;
+    const std::int32_t highlightWidth = 240, itemOffset = 0;
+#endif
     LegacyIconSprite sprite, itemSprite;
     Vector2 position;
     if (!shop || !draw || !setOrder || draw->scroll < 0)
         return;
+    std::int32_t ordinal, y, price;
+    std::uint32_t priceColour, underlineColour;
     const std::uint32_t fill = PawnPulseColour(0x3b8c0000U, 0x208c0000U, draw->frame);
     const std::uint32_t border = PawnPulseColour(0xffc04040U, 0x80c04040U, draw->frame);
     std::uint32_t labelColour = PawnPulseColour(0xffffffffU, 0x00ffff20U, draw->frame);
     const PawnSetRecord *set;
-    std::int32_t ordinal = 0, y = 110;
+    ordinal = 0;
+    y = 110;
     while (setOrder[ordinal] >= 0) {
         set = GetPawnShopSet(shop, setOrder[ordinal]);
         if (set) {
@@ -806,38 +812,36 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
     InitializeLegacyIconSprite(itemSprite);
     while (y < draw->bottom && ordinal < shop->setCount) {
         const PawnSetReference *const references = reinterpret_cast<const PawnSetReference *>(static_cast<std::uintptr_t>(shop->setsOffset));
-        std::int32_t price;
-        set = 0;
-        if (references) {
-            set = reinterpret_cast<const PawnSetRecord *>(static_cast<std::uintptr_t>(references[setOrder[ordinal]].offset));
-            price = static_cast<std::int16_t>(references[setOrder[ordinal]].price);
+        if (!references) {
+            ++ordinal;
+            continue;
         }
+        set = reinterpret_cast<const PawnSetRecord *>(static_cast<std::uintptr_t>(references[setOrder[ordinal]].offset));
+        price = static_cast<std::int16_t>(references[setOrder[ordinal]].price);
         ++ordinal;
         if (!set)
             continue;
-        const std::int16_t *const items = reinterpret_cast<const std::int16_t *>(set + 1);
-        std::int32_t unique = 0, item, index;
+        std::int32_t unique = 0, item, slot;
         for (item = 0; item < set->itemCount; ++item) {
-            for (index = 0; unique > index; ++index)
-                if (scratch[index].item == items[item]) {
-                    ++scratch[index].remaining;
+            for (slot = 0; slot < unique; ++slot)
+                if (scratch[slot].item == set->items[item]) {
+                    ++scratch[slot].remaining;
                     break;
                 }
-            if (unique <= index) {
-                scratch[unique].item = items[item];
+            if (slot >= unique) {
+                scratch[unique].item = set->items[item];
                 scratch[unique].remaining = 1;
                 ++unique;
             }
         }
         std::int32_t available = 1;
-        for (index = 0; index < unique; ++index) {
-            const std::int32_t count = static_cast<std::int32_t>(GetItemState(scratch[index].item));
-            if (scratch[index].remaining > count)
+        for (item = 0; item < unique; ++item) {
+            const std::int32_t count = GetItemState(scratch[item].item);
+            if (scratch[item].remaining > count)
                 available = 0;
-            scratch[index].remaining = count;
+            scratch[item].remaining = count;
         }
         const char *const label = set->label;
-        std::uint32_t priceColour, underlineColour;
         if (available) {
             priceColour = 0xff656565U;
             underlineColour = 0xff000000U;
@@ -845,7 +849,6 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
             priceColour = 0xff2b1552U;
             underlineColour = 0;
         }
-        std::int32_t slot;
         for (slot = 0; slot < 20; ++slot)
             if (draw->primaryLabels[slot] != -1 && (draw->labelOwners[slot] & 0x7fffffffU) == (reinterpret_cast<std::uintptr_t>(label) & 0x7fffffffU))
                 break;
@@ -856,10 +859,10 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
             if (slot == 20)
                 return;
             if (available) {
-                draw->primaryLabels[slot] = SetupUIElement(PawnWindowTextTask(), label, 256, 0xffff, 0xf000, 1);
-                draw->secondaryLabels[slot] = SetupUIElement(PawnWindowTextTask(), label, 256, 0xfff2, 0xf000, 1);
+                draw->primaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xffff, 0xf000, labelMode);
+                draw->secondaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xfff2, 0xf000, labelMode);
             } else {
-                draw->primaryLabels[slot] = SetupUIElement(PawnWindowTextTask(), label, 256, 0xf315, 0xf000, 1);
+                draw->primaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xf315, 0xf000, labelMode);
                 draw->secondaryLabels[slot] = -1;
             }
             draw->labelOwners[slot] = reinterpret_cast<std::uintptr_t>(label) & 0x7fffffffU;
@@ -870,13 +873,14 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
         }
         if (draw->primaryLabels[slot] != -1) {
             draw->labelOwners[slot] |= 0x80000000U;
-            sprite.x = static_cast<float>(draw->left + 20);
-            sprite.scaleX = sprite.scaleY = 1;
+            sprite.x = static_cast<float>(draw->left + labelOffset);
+            sprite.scaleX = 1;
+            sprite.scaleY = 1;
             sprite.depth = 1.1f;
             sprite.flags = 0;
             sprite.rotation = 0;
             sprite.icon = static_cast<std::uint16_t>(draw->primaryLabels[slot]);
-            sprite.width = 256;
+            sprite.width = labelWidth;
             sprite.height = 32;
             if (y < 32) {
                 sprite.y = static_cast<float>(draw->top + y + 31);
@@ -889,13 +893,14 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
         }
         if (draw->secondaryLabels[slot] != -1) {
             draw->labelOwners[slot] |= 0x80000000U;
-            sprite.x = static_cast<float>(draw->left + 20);
-            sprite.scaleX = sprite.scaleY = 1;
+            sprite.x = static_cast<float>(draw->left + labelOffset);
+            sprite.scaleX = 1;
+            sprite.scaleY = 1;
             sprite.depth = 1.11f;
             sprite.flags = 0;
             sprite.rotation = 0;
             sprite.icon = static_cast<std::uint16_t>(draw->secondaryLabels[slot]);
-            sprite.width = 256;
+            sprite.width = labelWidth;
             sprite.height = 32;
             if (y < 32) {
                 sprite.y = static_cast<float>(draw->top + y + 31);
@@ -910,7 +915,7 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
             }
         }
         position.x = static_cast<float>(draw->left + 204);
-        position.y = static_cast<float>(draw->top + 38 + y);
+        position.y = static_cast<float>(y + 38 + draw->top);
         if (set->itemCount > 10) {
             position.y += 32.0f;
             if (__builtin_fabs(position.y) < 1.1920929e-7f)
@@ -918,17 +923,17 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
         }
         DrawMoneyAmount(&position, 1.1f, price, 2, priceColour, 1);
         if (!view && ordinal - 1 == cursor)
-            PawnHighlight(draw->left + 12, y + 12, 240, 50, 3, 1.9f, fill, border);
+            PawnHighlight(draw->left + 12, y + 12, highlightWidth, 50, 3, 1.9f, fill, border);
         for (item = 0; item < set->itemCount; ++item) {
-            for (index = 0; index < unique; ++index)
-                if (items[item] == scratch[index].item) {
-                    if (--scratch[index].remaining >= 0)
-                        PawnCollectedIcon(draw, draw->left + 250 + 36 * (item % 10) + 4, y + 20);
+            for (PawnStockCount *stock = scratch; stock < scratch + unique; ++stock)
+                if (set->items[item] == stock->item) {
+                    if (--stock->remaining >= 0)
+                        PawnCollectedIcon(draw, draw->left + 250 + 36 * (item % 10) + itemOffset + 4, y + 20);
                     break;
                 }
             itemSprite.depth = 1.1f;
-            itemSprite.icon = GetInventoryItemIconById(items[item]);
-            itemSprite.x = static_cast<float>(draw->left + 250 + 36 * (item % 10));
+            itemSprite.icon = GetInventoryItemIconById(set->items[item]);
+            itemSprite.x = static_cast<float>(draw->left + 250 + 36 * (item % 10) + itemOffset);
             itemSprite.width = 40;
             itemSprite.height = 40;
             if (y < 40) {
@@ -1047,3 +1052,5 @@ void PawnShopDraw(void *) {
             runtime->draw.labelOwners[index] = 0;
         }
 }
+
+#undef PAWN_WINDOW_TEXT_TASK

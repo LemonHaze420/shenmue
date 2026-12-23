@@ -11,6 +11,8 @@
 namespace shenmue {
 namespace s2 {
 
+const std::int16_t defaultFacialClip[2] = {-1, -1};
+
 // @verified - d
 bool UpdateConversationSubtitlePlayback(HLib::Task *scenarioTask) {
     if (scenHasActiveSubtitles(scenarioTask)) {
@@ -43,9 +45,15 @@ void ConversationPacketLoadCallback(ConversationBuffer &buffer) {
     buffer.callback = ConversationPlaybackCallback;
 }
 
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void RetireConversationSubtitles(std::int32_t immediate);
+#endif
+
 // @verified - d
 void ConversationPlaybackCallback(ConversationBuffer &buffer) {
+#if !SHENMUE_S2_GCC295 || SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     UpdateConversationStream(buffer.stream);
+#endif
     if (IsConversationStreamActive(buffer.stream))
         return;
     StopConversationStream(buffer.stream);
@@ -53,7 +61,11 @@ void ConversationPlaybackCallback(ConversationBuffer &buffer) {
         const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         if (UpdateConversationSubtitlePlayback(control->scenarioTask))
             return;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        RetireConversationSubtitles(0);
+#else
         g_currentDialogue = 0;
+#endif
     }
     if (buffer.speaker) {
         ConversationBuffer *candidate = g_conversationTaskData->buffers;

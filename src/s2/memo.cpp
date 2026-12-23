@@ -2899,9 +2899,9 @@ namespace {
 std::int32_t SetupMemoTextures() {
     std::int32_t result = 0;
     if (!MEMO_TEXTURE_DATA) {
-        MemoTextureTaskData *data =
-            static_cast<MemoTextureTaskData *>(HLib::AllocateTaskData(sizeof(MemoTextureTaskData), shen_name(SHEN_NAME4('M', 'E', 'M', 'T'))));
-        MEMO_TEXTURE_DATA = data;
+        MemoTexture *data =
+            static_cast<MemoTexture *>(HLib::AllocateTaskData(sizeof(MemoTextureTaskData), shen_name(SHEN_NAME4('M', 'E', 'M', 'T'))));
+        MEMO_TEXTURE_DATA = reinterpret_cast<MemoTextureTaskData *>(data);
         if (data) {
             HLib::AssignDynamicAlignmentForTaskData(data);
             std::int32_t count = 0;
@@ -2910,7 +2910,7 @@ std::int32_t SetupMemoTextures() {
             static const char *const names[6] = {texture0, texture1, 0, texture2, texture3, 0};
             const char *const *name = names;
             for (index = 0; index < 2; ++index) {
-                MemoTexture *texture = reinterpret_cast<MemoTexture *>(data);
+                MemoTexture *texture = data;
                 while (*name) {
                     InitializeMemoTexture(*texture, *name++, 256, 128);
                     ++texture;
@@ -2924,10 +2924,9 @@ std::int32_t SetupMemoTextures() {
                 if (memoTextureHandles[index] == -1)
                     break;
             if (index >= count) {
-                MemoTexture *texture = reinterpret_cast<MemoTexture *>(data);
                 for (index = 0; index < 2; ++index) {
-                    memoTextures[index] = texture;
-                    texture = reinterpret_cast<MemoTexture *>(reinterpret_cast<std::byte *>(texture) + texture->header.size);
+                    memoTextures[index] = data;
+                    data = reinterpret_cast<MemoTexture *>(reinterpret_cast<std::byte *>(data) + data->header.size);
                 }
                 result = 1;
             }
@@ -3083,7 +3082,8 @@ std::int32_t SetupMemoCamera() {
         memoBaseX = memo.draw.position.x;
         memoBaseZ = memo.draw.position.z;
 #else
-        std::int32_t inverseYaw = -playerGetRotY();
+        const std::int32_t yaw = playerGetRotY();
+        const std::uint32_t inverseYaw = -yaw;
         memo.turnAngle = 0;
         Vector3 camera, target;
         camCtrlGetNextCamPos(&camera);
@@ -3517,6 +3517,12 @@ namespace {
 // @verified - d
 void ExpandMemoText(char *destination, const char *source) {
     char *cursor = destination;
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+    if (*source == '@') {
+        for (std::int32_t index = 0; index < 6; ++index)
+            *cursor++ = *source++;
+    }
+#endif
     while (*source) {
         if (IsWindowMultibyteCharacter(*source)) {
             *cursor++ = *source++;

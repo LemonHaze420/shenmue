@@ -25,8 +25,9 @@ namespace s1 {
 #define PACK_ENTRY_NAME_WORD(index, word) (reinterpret_cast<const volatile std::uint32_t *>(entries[index].name)[word])
 #define PACK_SWAP_NAME_WORD(word) (((word) << 24U) | (((word) << 8U) & 0xff0000U) | (((word) >> 8U) & 0xff00U) | ((word) >> 24U))
 
+// @verified - d
 std::int32_t PACK_FindNamedEntry(PakDirectory *directory, const char *filename) {
-    std::int32_t low, high, middle, foundIndex;
+    std::int32_t low, high, index, foundIndex;
     std::uint32_t nameHigh, nameLow;
     if (directory->entryCount <= 0 || SHENMUE_PACK_STRLEN(filename) > 15)
         return -1;
@@ -41,9 +42,8 @@ std::int32_t PACK_FindNamedEntry(PakDirectory *directory, const char *filename) 
     normalized.words[3] = 0;
     SHENMUE_PACK_STRCPY(normalized.text, filename);
 
-    std::int32_t index = 0;
     std::int32_t ended = 0;
-    for (; index < 15; ++index) {
+    for (index = 0; index < 15; ++index) {
         if (normalized.text[index] == 0 || normalized.text[index] == '.')
             ended = 1;
         if (ended == 0) {
@@ -62,32 +62,32 @@ std::int32_t PACK_FindNamedEntry(PakDirectory *directory, const char *filename) 
     high = directory->entryCount - 1;
     const PakDirectoryEntry *entries = reinterpret_cast<const PakDirectoryEntry *>(reinterpret_cast<const std::byte *>(directory) + directory->entriesOffset);
     while (low < high) {
-        middle = (low + high) / 2;
-        const std::int32_t highDifference = static_cast<std::int32_t>(PACK_SWAP_NAME_WORD(PACK_ENTRY_NAME_WORD(middle, 0)) - nameHigh);
-        const std::int32_t lowDifference = static_cast<std::int32_t>(PACK_SWAP_NAME_WORD(PACK_ENTRY_NAME_WORD(middle, 1)) - nameLow);
+        index = (low + high) / 2;
+        const std::int32_t highDifference = static_cast<std::int32_t>(PACK_SWAP_NAME_WORD(PACK_ENTRY_NAME_WORD(index, 0)) - nameHigh);
+        const std::int32_t lowDifference = static_cast<std::int32_t>(PACK_SWAP_NAME_WORD(PACK_ENTRY_NAME_WORD(index, 1)) - nameLow);
         if (highDifference != 0) {
             if (highDifference < 0)
-                low = middle + 1;
-            else
-                high = middle;
-        } else {
-            if (lowDifference == 0) {
-                foundIndex = middle;
-                goto found;
-            }
-            if (lowDifference < 0)
-                low = middle + 1;
-            else
-                high = middle;
+                goto advance;
+            high = index;
+            continue;
         }
+        foundIndex = index;
+        if (lowDifference == 0)
+            goto found;
+        if (lowDifference < 0) {
+        advance:
+            low = index + 1;
+            continue;
+        }
+        high = index;
     }
 
-    if (PACK_SWAP_NAME_WORD(PACK_ENTRY_NAME_WORD(low, 0)) == nameHigh && PACK_SWAP_NAME_WORD(PACK_ENTRY_NAME_WORD(low, 1)) == nameLow) {
+    if (PACK_SWAP_NAME_WORD(PACK_ENTRY_NAME_WORD(low, 0)) == nameHigh && PACK_SWAP_NAME_WORD(PACK_ENTRY_NAME_WORD(low, 1)) == nameLow)
         foundIndex = low;
-    found:
-        return foundIndex;
-    }
-    return -1;
+    else
+        return -1;
+found:
+    return foundIndex;
 }
 #undef PACK_SWAP_NAME_WORD
 #undef PACK_ENTRY_NAME_WORD

@@ -1104,7 +1104,6 @@ void SolveStageGrip(SearchTaskData &search, SearchPropIKSlot &slot, std::uint32_
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
 std::int32_t srchExecuteCommands(SearchTaskData &search) {
     if (search.context->cursor) {
         for (;;) {
@@ -1118,7 +1117,7 @@ std::int32_t srchExecuteCommands(SearchTaskData &search) {
             } else {
                 search.context->cursor = 0;
                 activeSearchConfig = 0;
-                break;
+                result = 0;
             }
             switch (result) {
             case 0:
@@ -2766,7 +2765,9 @@ void UpdatePropChestAndCamera(SearchPropIKSlot &slot) {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
+    std::int32_t axis;
     std::int16_t effective[2];
     std::int16_t rotation[3];
     std::int32_t wrist[3];
@@ -2815,22 +2816,17 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
             maximum = 455;
             break;
         }
-        for (std::int32_t i = 0; i < 2; i++)
-            effective[i] = static_cast<std::int16_t>(wrist[reinterpret_cast<const std::int8_t *>(propAxisBytes)[i + configIndex * 22]]) + propAngles[i];
+        for (axis = 0; axis < 2; axis++)
+            effective[axis] = static_cast<std::int16_t>(wrist[propRotationAxes[configIndex].wrist[axis]]) + propAngles[axis];
         if (slot.active & 0x400U) {
-            for (std::int32_t axis = 0; axis < 2; axis++) {
+            for (axis = 0; axis < 2; axis++) {
                 if (::fabsf(static_cast<float>(propAngles[axis])) > maximum * 3) {
-                    if (propAngles[axis] > 0)
-                        searchPropIKRotationVelocity[axis] -= acceleration;
-                    else
-                        searchPropIKRotationVelocity[axis] += acceleration;
+                    searchPropIKRotationVelocity[axis] = (propAngles[axis] > 0 ? -acceleration : acceleration) + searchPropIKRotationVelocity[axis];
                     if (::fabsf(static_cast<float>(searchPropIKRotationVelocity[axis])) > maximum)
                         searchPropIKRotationVelocity[axis] = searchPropIKRotationVelocity[axis] > 0 ? maximum : -maximum;
                 } else if (::fabsf(static_cast<float>(searchPropIKRotationVelocity[axis])) > acceleration) {
-                    if (searchPropIKRotationVelocity[axis] > 0)
-                        searchPropIKRotationVelocity[axis] -= acceleration;
-                    else
-                        searchPropIKRotationVelocity[axis] += acceleration;
+                    searchPropIKRotationVelocity[axis] =
+                        (searchPropIKRotationVelocity[axis] > 0 ? -acceleration : acceleration) + searchPropIKRotationVelocity[axis];
                 } else
                     searchPropIKRotationVelocity[axis] = 0;
             }
@@ -2838,19 +2834,19 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
                 ::fabsf(static_cast<float>(propAngles[1])) <= maximum * 3)
                 slot.active &= ~0x400U;
         } else {
-            for (std::int32_t axis = 0; axis < 2; axis++) {
+            for (axis = 0; axis < 2; axis++) {
                 std::int32_t adjusting = 0;
                 for (std::int32_t direction = 0; direction < 2; direction++) {
-                    if (!(search.input->held & *reinterpret_cast<const std::uint16_t *>(propAxisBytes + 6 + (configIndex * 22 + (axis * 4 + direction * 2)))))
+                    if (!(search.input->held & propRotationAxes[configIndex].buttons[axis][direction]))
                         continue;
-                    if (reinterpret_cast<const std::int8_t *>(propAxisBytes + 2)[axis * 2 + direction + configIndex * 22]) {
-                        if (effective[axis] >= *reinterpret_cast<const std::int16_t *>(propAxisBytes + 14 + (configIndex * 22 + (axis * 4 + direction * 2))))
+                    if (propRotationAxes[configIndex].positive[axis][direction]) {
+                        if (effective[axis] >= propRotationAxes[configIndex].limits[axis][direction])
                             continue;
                         searchPropIKRotationVelocity[axis] += acceleration;
                         if (searchPropIKRotationVelocity[axis] > maximum)
                             searchPropIKRotationVelocity[axis] = maximum;
                     } else {
-                        if (effective[axis] <= *reinterpret_cast<const std::int16_t *>(propAxisBytes + 14 + (configIndex * 22 + (axis * 4 + direction * 2))))
+                        if (effective[axis] <= propRotationAxes[configIndex].limits[axis][direction])
                             continue;
                         searchPropIKRotationVelocity[axis] -= acceleration;
                         if (searchPropIKRotationVelocity[axis] < -maximum)
@@ -2875,8 +2871,8 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
         propAngles[0] += searchPropIKRotationVelocity[0];
         propAngles[1] += searchPropIKRotationVelocity[1];
         rotation[0] = rotation[1] = rotation[2] = 0;
-        for (std::int32_t i = 0; i < 2; i++)
-            rotation[reinterpret_cast<const std::int8_t *>(propAxisBytes)[i + configIndex * 22]] = propAngles[i];
+        for (axis = 0; axis < 2; axis++)
+            rotation[propRotationAxes[configIndex].wrist[axis]] = propAngles[axis];
         if (searchPropIKRotationVelocity[0] || searchPropIKRotationVelocity[1]) {
             mtwkApplyHand(HandIK_HoldTransform, slot.leftSide == 1);
             matrix_stack::Matrix4x4_Push(&propArmTransform);
@@ -2887,6 +2883,8 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
             get_x_from_target(&offset, slot.leftSide == 1);
             matrix_stack::TranslateVector(&offset);
             matrix_stack::GetMatrix(&transform);
+            SetSearchHandCurrentTransform(&transform, slot.leftSide == 1);
+            PopCurrentMatrix(1);
         } else {
             mtwkApplyHand(HandIK_Disabled, slot.leftSide == 1);
             matrix_stack::Matrix4x4_Push(mtwkGetSearchArmTransform(slot.leftSide == 1));
@@ -2899,9 +2897,9 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
             get_x_from_target(&offset, slot.leftSide == 1);
             matrix_stack::TranslateVector(&offset);
             matrix_stack::GetMatrix(&transform);
+            SetSearchHandCurrentTransform(&transform, slot.leftSide == 1);
+            PopCurrentMatrix(1);
         }
-        SetSearchHandCurrentTransform(&transform, slot.leftSide == 1);
-        PopCurrentMatrix(1);
         break;
     }
     default:

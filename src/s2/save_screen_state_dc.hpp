@@ -98,7 +98,7 @@ void SetSaveScreenAdmission(std::int32_t enabled);
 #endif
 void SaveScreenUpdate(void *data);
 std::uint32_t StartShowScreenOfId(std::uint32_t screenId) ;
-std::uint32_t IsSaveAllowed() ;
+std::int32_t IsSaveAllowed();
 
 } } // namespace shenmue::s2
 

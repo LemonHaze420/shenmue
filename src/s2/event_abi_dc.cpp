@@ -81,7 +81,7 @@ std::uint32_t __attribute__((renesas)) shenmue_s2_event_adfsSetCameraIdxForChara
     return shenmue::s2::RegisterConversationSpeakerAlias(shenmue::shen_name(target), shenmue::shen_name(source), 0);
 }
 
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::uint32_t __attribute__((renesas)) shenmue_s2_event_AnimateMoneyAmount(std::int32_t initial, std::int32_t target, std::int32_t modeIndex) {
     return shenmue::s2::AnimateMoneyAmount(initial, target, modeIndex);
 }
@@ -109,6 +109,7 @@ std::int32_t __attribute__((renesas)) shenmue_s2_event_GetButtonHelpIconResult()
 }
 #endif
 
+#if !SHENMUE_S2_GCC295
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void __attribute__((renesas)) shenmue_s2_event_SetMoneyRelatedUIElement(std::int16_t maximum, std::uint16_t duration, std::int16_t step) {
     shenmue::s2::SetMoneyRelatedUIElement(maximum, duration, step);
@@ -122,6 +123,7 @@ void __attribute__((renesas)) shenmue_s2_event_SetMoneyRelatedUIElementAlternati
 void __attribute__((renesas)) shenmue_s2_event_SetMoneyRelatedUIElement_0(std::int32_t maximum, std::int16_t duration, std::int32_t step, std::uint32_t flags) {
     shenmue::s2::SetMoneyRelatedUIElement_0(maximum, duration, step, flags);
 }
+#endif
 
 std::uint32_t *__attribute__((renesas)) shenmue_s2_event_FindChunkInCurrentMapInfo(const char name[4]) {
     return reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::uintptr_t>(shenmue::s2::FindNativeChunk(name, shenmue::s2::GetCurrentMapInfo())) + 4);

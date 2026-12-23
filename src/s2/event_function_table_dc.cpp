@@ -150,6 +150,7 @@ void nlSetTexanimUV(float u, float v);
 void ApplyTexAnimUVs(void *mesh);
 void RecursiveApplyTexAnimUVs(MT7Node *node);
 void UpdateModelTextureCoordinates(MT7ModelChunk *model);
+void ReleaseNamedTexture_Wrapper(std::int32_t index);
 void EV_LoadNPCTable(const char *filename);
 std::int32_t ReleaseNpcForRouteReload(shen_name name);
 std::int32_t ReleaseNpcForRouteReloadAndStoreCount(shen_name name);
@@ -158,6 +159,7 @@ std::int32_t ReleaseNpcForRouteReloadAndStoreCount(shen_name name);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 namespace shenmue { namespace s2 {
 void SetOmakeVideoCount(std::uint32_t count);
+void SetFireInstanceCameraOffset(std::uint32_t index, std::int32_t instance, float offset);
 std::uint32_t GetOmakeVideoCount();
 void AddLightPriority(std::int32_t light);
 void InitializeMazeNavigationTrail();
@@ -169,7 +171,6 @@ void AssignHikiYaw(std::int32_t yaw, std::int32_t reserved);
 void mazeSetCurrentRefCount(std::uint32_t count);
 std::uint32_t mazeGetCurrentRefCount();
 void Queue_OP_StaffRoll();
-void ReleaseNamedTexture_Wrapper(std::int32_t index);
 std::uint32_t SetNpcColdResetMode(std::uint32_t mode);
 std::uint32_t GetLoadingPhaseFlags();
 void SetLoadingPhaseFlags(std::uint32_t flags);
@@ -183,7 +184,7 @@ std::int32_t npcStartPlayEntityAtPos(shen_name name, shen_name point, const Vect
 void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode, std::int32_t step);
 void SetChildObjectFlagByIndex(Character *character, std::uint8_t mode);
 void AssignMapFacialClip(shen_name speaker, const std::int16_t *clip);
-std::int32_t GetMainIconInputAdmitted();
+std::int32_t IsMainIconInputAdmitted();
 void ReleaseLoadTitleFade();
 void StopNpcFollowingMotionForEvent(shen_name name);
 void SetFireCameraOffset(std::uint32_t index, float offset);
@@ -207,7 +208,7 @@ std::int32_t GetRenderCallbackState();
 #endif
 
 extern "C" {
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void Event_SetMoneyRelatedUIElement() asm("_shenmue_s2_event_SetMoneyRelatedUIElement");
 #endif
 void Event_SetPersistentHelpIconState() asm("_shenmue_s2_event_SetPersistentHelpIconState");
@@ -220,7 +221,9 @@ void Event_CreateSmokeEffect() asm("_shenmue_s2_event_CreateSmokeEffect");
 void Event_AuthorPrintMessage() asm("_shenmue_s2_event_AuthorPrintMessage");
 void Event_EV_LoadAudio() asm("_shenmue_s2_event_EV_LoadAudio");
 void Event_SetupControlSpeakAndUI() asm("_shenmue_s2_event_SetupControlSpeakAndUI");
+#if !SHENMUE_S2_GCC295
 void Event_SetMoneyRelatedUIElementAlternative() asm("_shenmue_s2_event_SetMoneyRelatedUIElementAlternative");
+#endif
 void Event_EV_EventSetUpHelpIcon_0() asm("_shenmue_s2_event_EV_EventSetUpHelpIcon_0");
 void Event_vfSetMoveInstructionConfiguration() asm("_shenmue_s2_event_vfSetMoveInstructionConfiguration");
 void Event_CreateEventCharacter() asm("_shenmue_s2_event_CreateEventCharacter");
@@ -276,7 +279,7 @@ void Event_qteBattleUtil() asm("_shenmue_s2_event_qteBattleUtil");
 void Event_ConfigureFieldCollisionForModel() asm("_shenmue_s2_event_ConfigureFieldCollisionForModel");
 void Event_TransformFieldCollisionForModel() asm("_shenmue_s2_event_TransformFieldCollisionForModel");
 void Event_SetPropSlotTransform() asm("_shenmue_s2_event_SetPropSlotTransform");
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void Event_SetNpcFlag() asm("_shenmue_s2_event_SetNpcFlag");
 #endif
 void Event_AssignAnimatedFlag() asm("_shenmue_s2_event_AssignAnimatedFlag");
@@ -286,10 +289,7 @@ void Event_LoadLegacyFiles() asm("_shenmue_s2_event_LoadLegacyFiles");
 void Event_ActivatePartyCompanion() asm("_shenmue_s2_event_ActivatePartyCompanion");
 void Event_DeactivatePartyCompanion() asm("_shenmue_s2_event_DeactivatePartyCompanion");
 void Event_PTYCUtils() asm("_shenmue_s2_event_PTYCUtils");
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-void Event_qronSetFloor() asm("_shenmue_s2_event_qronSetFloor");
-#endif
-#if defined(SHENMUE_TARGET_S2_DC_EU)
+#if !SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
 void Event_npcStreamOrLoadHuman() asm("_shenmue_s2_event_npcStreamOrLoadHuman");
 #endif
 void Event_CloseMoveLearning() asm("_shenmue_s2_event_CloseMoveLearning");
@@ -310,7 +310,9 @@ void Event_MapModelSlotCacheUtil() asm("_shenmue_s2_event_MapModelSlotCacheUtil"
 void Event_ExchangeLegacyModelColour() asm("_shenmue_s2_event_ExchangeLegacyModelColour");
 void Event_GetSetFightActorByte() asm("_shenmue_s2_event_GetSetFightActorByte");
 void Event_GetSetFightActorFloat() asm("_shenmue_s2_event_GetSetFightActorFloat");
+#if !SHENMUE_S2_GCC295
 void Event_SetMoneyRelatedUIElement_0() asm("_shenmue_s2_event_SetMoneyRelatedUIElement_0");
+#endif
 void Event_adfsSetCameraIdxForChara() asm("_shenmue_s2_event_adfsSetCameraIdxForChara");
 void Event_RequestMotionPositionTransition() asm("_shenmue_s2_event_RequestMotionPositionTransition");
 void Event_Queue_task_scnchg_1() asm("_shenmue_s2_event_Queue_task_scnchg_1");
@@ -343,7 +345,7 @@ void Event_CheckIfCharaIsInRadiusOf() asm("_shenmue_s2_event_CheckIfCharaIsInRad
 void Event_EV_CheckIfCharaIsInRadiusOf_0() asm("_shenmue_s2_event_EV_CheckIfCharaIsInRadiusOf_0");
 void Event_Shenmue_ApplyTranslationRotationScaleXYZ_ToCharaByID() asm("_shenmue_s2_event_Shenmue_ApplyTranslationRotationScaleXYZ_ToCharaByID");
 void Event_UnknownScenarioCharacterAttachmentA() asm("_shenmue_s2_event_UnknownScenarioCharacterAttachmentA");
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void Event_AnimateMoneyAmount() asm("_shenmue_s2_event_AnimateMoneyAmount");
 #endif
 void Event_InitiateCleanupForSceneChara() asm("_shenmue_s2_event_InitiateCleanupForSceneChara");
@@ -355,7 +357,7 @@ void Event_UpdateTelephoneState() asm("_shenmue_s2_event_UpdateTelephoneState");
 void Event_SetMazeTimeParameters() asm("_shenmue_s2_event_SetMazeTimeParameters");
 void Event_e0527_EVT_Auth_UpdateGameDateTime() asm("_shenmue_s2_event_e0527_EVT_Auth_UpdateGameDateTime");
 void Event_mazeFindIndexForCurrentDistanceForMazeFile() asm("_shenmue_s2_event_mazeFindIndexForCurrentDistanceForMazeFile");
-#if defined(SHENMUE_TARGET_S2_DC_EU)
+#if !SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
 void Event_ReleaseNpcForRouteReloadAndStoreCount() asm("_shenmue_s2_event_ReleaseNpcForRouteReloadAndStoreCount");
 #endif
 void Event_ReleaseSmokeTextureResources() asm("_shenmue_s2_event_ReleaseSmokeTextureResources");
@@ -369,9 +371,75 @@ void Event_SetMazeUnitDrawDistance() asm("_shenmue_s2_event_SetMazeUnitDrawDista
 namespace shenmue {
 namespace s2 {
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_S2_GCC295
+std::int32_t vfResetInstructionMode(std::uint16_t motion);
+std::int32_t EV_ReleaseNpcLockPreservingMotion(shen_name name);
+#endif
+#if SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void EV_SetCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3i *rotation);
 #endif
+
+// @verified - d
+void EventSystemAlternateNullsub() {
+}
+
+// @verified - d
+void EventSystemNullsub() {
+}
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void EventDebugTextPositionNullsub(std::int32_t, std::int32_t) {
+}
+
+void EventDebugLogNullsub(const char *) {
+}
+#endif
+
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+void EventApplyWaveformToMesh(void *mesh) {
+    if (g_renderCallbackState)
+        ApplyWaveformToMesh(mesh);
+}
+
+void EventApplyWaveformToNode(MT7Node *node) {
+    if (g_renderCallbackState)
+        ApplyWaveformToNode(node);
+}
+
+void EventApplyWaveformToModel(MT7ModelChunk *model) {
+    if (g_renderCallbackState)
+        ApplyWaveformToModel(model);
+}
+
+void EventApplyWaveReflectionToMesh(void *mesh) {
+    if (g_renderCallbackState)
+        ApplyWaveReflectionToMesh(mesh);
+}
+
+void EventApplyWaveReflectionToNode(MT7Node *node) {
+    if (g_renderCallbackState)
+        ApplyWaveReflectionToNode(node);
+}
+
+void EventApplyTexAnimUVs(void *mesh) {
+    if (g_renderCallbackState)
+        ApplyTexAnimUVs(mesh);
+}
+
+void EventRecursiveApplyTexAnimUVs(MT7Node *node) {
+    if (g_renderCallbackState)
+        RecursiveApplyTexAnimUVs(node);
+}
+
+void EventUpdateModelTextureCoordinates(MT7ModelChunk *model) {
+    if (g_renderCallbackState)
+        UpdateModelTextureCoordinates(model);
+}
+#endif
+
+// @verified - d
+void EventRuntimeNullsub() {
+}
 
 std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section(".data.dc_event_functions"))) = {
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetSavedMinigameScore),
@@ -386,7 +454,7 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::IsNpcRouteLoadedOrVisible),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_ForceLoadNpc),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_npcFree),
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetMoneyRelatedUIElement),
 #else
     reinterpret_cast<std::uintptr_t>(&Event_SetMoneyRelatedUIElement),
@@ -539,7 +607,11 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&SetupControlSpeakAndUI),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::shenGetCtrlSpeakIconFlag),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetNumBet),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetMoneyRelatedUIElementCopy),
+#else
     reinterpret_cast<std::uintptr_t>(&Event_SetMoneyRelatedUIElementAlternative),
+#endif
     reinterpret_cast<std::uintptr_t>(&GetShouldRenderIcons),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::shenSetClockAndCompassRenderTo),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_EventSetUpHelpIcon_0),
@@ -567,7 +639,11 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::IsFightActive),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetBtlStatus),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::vfCopyPosFromEntity),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&Event_j_vfUpdateFlagsFor),
+#else
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::vfUpdateFlagsFor),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetFightRuntime),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::btlGetCharaFlag),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::vfGetElapsedSeconds),
@@ -636,7 +712,11 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_FreeAuthorPak),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_PlayDialogue),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::cvsHasValidConverseData),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&StopConversationBuffers),
+#else
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::scenCvsCtrlFree),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_pakUtils),
     reinterpret_cast<std::uintptr_t>(&Event_BeginSecondarySampleExecution),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_GetPlayerFlag),
@@ -706,7 +786,11 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::UpdateWeather),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::FreeWAIR),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::RefreshWeatherForCurrentTime),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&vfResetInstructionMode),
+#else
     reinterpret_cast<std::uintptr_t>(&vfmaGetTaskParam),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ExchangeMapModelEnabled),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetOccupancyForThisFieldSegment),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::flddSetPointFlagOnGrid),
@@ -752,7 +836,7 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::camCtrlGetNextCamPos),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::camCtrlGetTargetPosition),
     reinterpret_cast<std::uintptr_t>(&DrawPIN),
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_SetCharacterMirrorPlane),
 #else
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetCharacterMirrorPlane),
@@ -857,9 +941,15 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::FinalizeFft),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetWaveLighting),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::BuildWaveLightingTable),
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    reinterpret_cast<std::uintptr_t>(&EventApplyWaveformToMesh),
+    reinterpret_cast<std::uintptr_t>(&EventApplyWaveformToNode),
+    reinterpret_cast<std::uintptr_t>(&EventApplyWaveformToModel),
+#else
     reinterpret_cast<std::uintptr_t>(&shenmue::s2::ApplyWaveformToMesh),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ApplyWaveformToNode),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ApplyWaveformToModel),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::dc::sdk::SetMT7VertexColourType),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetMapModelRoot),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetInterpolatedWeatherValues),
@@ -880,9 +970,15 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::FindMaterialSoundBank),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ExecuteAicaBankCommand),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::nlSetTexanimUV),
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    reinterpret_cast<std::uintptr_t>(&EventApplyTexAnimUVs),
+    reinterpret_cast<std::uintptr_t>(&EventRecursiveApplyTexAnimUVs),
+    reinterpret_cast<std::uintptr_t>(&EventUpdateModelTextureCoordinates),
+#else
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ApplyTexAnimUVs),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::RecursiveApplyTexAnimUVs),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::UpdateModelTextureCoordinates),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::qronSetFloorDescriptor),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetMagicRoomFlag),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::AttachMapLightingPlacement),
@@ -898,8 +994,13 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::AllocateReactionBattleDialogue),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::AllocateBattleDialogueCondition16),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::AllocateBattleDialogueCondition17),
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    reinterpret_cast<std::uintptr_t>(&EventApplyWaveReflectionToMesh),
+    reinterpret_cast<std::uintptr_t>(&EventApplyWaveReflectionToNode),
+#else
     reinterpret_cast<std::uintptr_t>(&shenmue::s2::ApplyWaveReflectionToMesh),
     reinterpret_cast<std::uintptr_t>(&shenmue::s2::ApplyWaveReflectionToNode),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetBattleDialogueFlags),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::camCtrlUtil),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_SetMapLightingPlacementEnabled),
@@ -912,7 +1013,7 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&ComputeVectorAlignmentRotation),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::FindNearestRayIntersection),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::npcGetCanInteract),
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetNpcScriptRouteFlag),
 #else
     reinterpret_cast<std::uintptr_t>(&Event_SetNpcFlag),
@@ -960,16 +1061,12 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::camCtrlSetRotationCallback),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetQronNextStream),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetQronTemporaryFloorHeight),
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::qronSetFloor),
-#else
-    reinterpret_cast<std::uintptr_t>(&Event_qronSetFloor),
-#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::qronRepositionPlayerForFloor),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_npcUpdateFlags),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_npcUnknownFunc),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetNpcScriptRouteCompletion),
-#if !defined(SHENMUE_TARGET_S2_DC_EU)
+#if SHENMUE_S2_GCC295 || !defined(SHENMUE_TARGET_S2_DC_EU)
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_npcStreamOrLoadHuman),
 #else
     reinterpret_cast<std::uintptr_t>(&Event_npcStreamOrLoadHuman),
@@ -1069,7 +1166,11 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::scenCvsCtrlFree),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::WSCN_LoadWeatherData),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::WSCN_DeleteWeatherData),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetMoneyRelatedUIElement_0Wrapper),
+#else
     reinterpret_cast<std::uintptr_t>(&Event_SetMoneyRelatedUIElement_0),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::InitializeMT7Model),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetPlanetLayerParameter),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetPlanetLayerParameter),
@@ -1183,7 +1284,7 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ScenarioConversationResultNullsub),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::CancelSelectorMemo),
     reinterpret_cast<std::uintptr_t>(&DrawScenarioModelChild),
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::AnimateMoneyAmount),
 #else
     reinterpret_cast<std::uintptr_t>(&Event_AnimateMoneyAmount),
@@ -1220,7 +1321,7 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::PrepareNpcRouteReload),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::IsNpcRouteReloadPrepared),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ReleaseNpcForRouteReload),
-#if !defined(SHENMUE_TARGET_S2_DC_EU)
+#if SHENMUE_S2_GCC295 || !defined(SHENMUE_TARGET_S2_DC_EU)
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ReleaseNpcForRouteReloadAndStoreCount),
 #else
     reinterpret_cast<std::uintptr_t>(&Event_ReleaseNpcForRouteReloadAndStoreCount),
@@ -1245,13 +1346,21 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetFixoAlphaPropagation),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::CreateCenteredWindowTextSurface),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetupUIElement),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&shenGetIsPlayerInMenu),
+#else
     reinterpret_cast<std::uintptr_t>(&GetParentMenu),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::UpdateSelectedItemStateFlag),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::IsModeBitActive),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetPlanetLayerOffset),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::ResetPlanetLayerOffset),
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&ReleaseNamedTexture_Wrapper),
+#else
     reinterpret_cast<std::uintptr_t>(&ReleaseNamedTexture),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::InitializeMazeFishPath),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::DrawMazeFish),
 #else
@@ -1268,7 +1377,11 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetOmakeVideoCount),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::AddLightPriority),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::InitializeMazeNavigationTrail),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&flddToggleFlag),
+#else
     reinterpret_cast<std::uintptr_t>(&flddPushIntersectionFlag),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::Queue_OP_StaffRoll),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetNpcRouteYaw),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetNpcColdResetMode),
@@ -1292,12 +1405,20 @@ std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] __attribute__((section
     reinterpret_cast<std::uintptr_t>(static_cast<void (*)(std::int32_t, std::int32_t, std::int32_t)>(&::shenmue::s2::SetPlayerCashOrMoney)),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetChildObjectFlagByIndex),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::AssignMapFacialClip),
-    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetMainIconInputAdmitted),
+    reinterpret_cast<std::uintptr_t>(&::shenmue::s2::IsMainIconInputAdmitted),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_ReleaseLoadTitleFade),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::FindOSAG),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&EV_ReleaseNpcLockPreservingMotion),
+#else
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::StopNpcFollowingMotionForEvent),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetFireCameraOffset),
+#if SHENMUE_S2_GCC295
+    reinterpret_cast<std::uintptr_t>(&SetFireInstanceCameraOffset),
+#else
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetFireInstanceAlpha),
+#endif
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::GetMagicRoomState3),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::SetNewNpcBatchCountOverride),
     reinterpret_cast<std::uintptr_t>(&::shenmue::s2::EV_ChangeToMovieTask),

@@ -3,38 +3,6 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c22b220,"aw",@progbits
-    .align 4
-    .global _DAT_0c22b220
-    .type _DAT_0c22b220,@object
-_DAT_0c22b220:
-    .long	0x00000000
-    .long	0x00000001
-    .long	0x00000002
-    .long	0x00000003
-    .size _DAT_0c22b220,.-_DAT_0c22b220
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c22b778,"aw",@progbits
-    .align 3
-    .global _DAT_0c22b778
-    .type _DAT_0c22b778,@object
-_DAT_0c22b778:
-    .long	0x00000000
-    .long	0x08000000
-    .long	0x10000000
-    .long	0x18000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .size _DAT_0c22b778,.-_DAT_0c22b778
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     .section .data.DAT_0c22f9e4,"aw",@progbits
     .align 2
     .global _DAT_0c22f9e4
@@ -109,22 +77,6 @@ _DAT_0c22fa30:
     .long	0x39312030
     .long	0x3a30333a
     .long	0x000a3932
-    .long	0x03020001
-    .long	0x02030100
-    .long	0x00010203
-    .long	0x01000302
-    .long	0xff0100ff
-    .long	0x02ffffff
-    .long	0xffffff03
-    .long	0xff0504ff
-    .long	0x06ffffff
-    .long	0xffffff07
-    .long	0x00000000
-    .long	0x06060000
-    .long	0x06060606
-    .long	_SetSelectedLightDirection__Q27shenmue2s2UlRCQ27shenmuet8Vector3T1Zf+12
-    .long	0x12120c0c
-    .long	0x12121212
     .size _DAT_0c22fa30,.-_DAT_0c22fa30
 #endif
 
@@ -238,177 +190,6 @@ _DAT_0c22fbec:
     .long	0x04030201
     .long	0x00000605
     .size _DAT_0c22fbec,.-_DAT_0c22fbec
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c22fc54,"aw",@progbits
-    .align 2
-    .global _DAT_0c22fc54
-    .type _DAT_0c22fc54,@object
-_DAT_0c22fc54:
-    .long	0xaaaaaaab
-    .size _DAT_0c22fc54,.-_DAT_0c22fc54
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c22fc58,"aw",@progbits
-    .align 2
-    .global _DAT_0c22fc58
-    .type _DAT_0c22fc58,@object
-_DAT_0c22fc58:
-    .long	0xc22e4507
-    .size _DAT_0c22fc58,.-_DAT_0c22fc58
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c2306d0,"aw",@progbits
-    .align 2
-    .global _DAT_0c2306d0
-    .type _DAT_0c2306d0,@object
-_DAT_0c2306d0:
-    .long	0x2d200a0d
-    .long	0x41202d2d
-    .long	0x45524444
-    .long	0x43205353
-    .long	0x4b434548
-    .long	0x54205245
-    .long	0x20504152
-    .long	0x202d2d2d
-    .long	0x00000a0d
-    .size _DAT_0c2306d0,.-_DAT_0c2306d0
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c2306f4,"aw",@progbits
-    .align 2
-    .global _DAT_0c2306f4
-    .type _DAT_0c2306f4,@object
-_DAT_0c2306f4:
-    .long	0x2d305246
-    .long	0x20203a37
-    .long	0x00002020
-    .size _DAT_0c2306f4,.-_DAT_0c2306f4
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c230700,"aw",@progbits
-    .align 2
-    .global _DAT_0c230700
-    .type _DAT_0c230700,@object
-_DAT_0c230700:
-    .long	0x2d385246
-    .long	0x203a3531
-    .long	0x00002020
-    .size _DAT_0c230700,.-_DAT_0c230700
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c23070c,"aw",@progbits
-    .align 2
-    .global _DAT_0c23070c
-    .type _DAT_0c23070c,@object
-_DAT_0c23070c:
-    .long	0x2d305246
-    .long	0x29422837
-    .long	0x0000203a
-    .size _DAT_0c23070c,.-_DAT_0c23070c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c230718,"aw",@progbits
-    .align 2
-    .global _DAT_0c230718
-    .type _DAT_0c230718,@object
-_DAT_0c230718:
-    .long	0x2d385246
-    .long	0x42283531
-    .long	0x00003a29
-    .long	0x4c555046
-    .long	0x0000203a
-    .long	0x53504620
-    .long	0x203a5243
-    .long	0x00000000
-    .long	0x30520a0d
-    .long	0x203a372d
-    .long	0x20202020
-    .long	0x00000000
-    .long	0x312d3852
-    .long	0x20203a35
-    .long	0x00002020
-    .long	0x30520a0d
-    .long	0x4228372d
-    .long	0x20203a29
-    .long	0x00000000
-    .long	0x4c43414d
-    .long	0x0000203a
-    .long	0x43414d20
-    .long	0x00203a48
-    .long	0x42560a0d
-    .long	0x00203a52
-    .long	0x52424720
-    .long	0x0000203a
-    .long	0x52424420
-    .long	0x0000203a
-    .long	0x52500a0d
-    .long	0x0000203a
-    .long	0x3a435020
-    .long	0x00000020
-    .long	0x3a525320
-    .long	0x00000020
-    .size _DAT_0c230718,.-_DAT_0c230718
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c2307a4,"aw",@progbits
-    .align 2
-    .global _DAT_0c2307a4
-    .type _DAT_0c2307a4,@object
-_DAT_0c2307a4:
-    .long	0x00000a0d
-    .long	0x0000003a
-    .size _DAT_0c2307a4,.-_DAT_0c2307a4
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c2307ac,"aw",@progbits
-    .align 2
-    .global _DAT_0c2307ac
-    .type _DAT_0c2307ac,@object
-_DAT_0c2307ac:
-    .long	0x00000020
-    .long	0x61656c50
-    .long	0x202c6573
-    .long	0x636e6163
-    .long	0x74206c65
-    .long	0x69206568
-    .long	0x7265746e
-    .long	0x74707572
-    .long	0x6f726620
-    .long	0x4441206d
-    .long	0x53534552
-    .long	0x45484320
-    .long	0x52454b43
-    .long	0x200a0d2c
-    .long	0x6e656874
-    .long	0x74696820
-    .long	0x54455220
-    .long	0x204e5255
-    .long	0x2e79656b
-    .long	0x00000000
-    .long	0x61656c50
-    .long	0x202c6573
-    .long	0x636e6163
-    .long	0x74206c65
-    .long	0x69206568
-    .long	0x7265746e
-    .long	0x74707572
-    .long	0x6f726620
-    .long	0x4441206d
-    .long	0x53534552
-    .long	0x45484320
-    .long	0x52454b43
-    .long	0x0000002e
-    .size _DAT_0c2307ac,.-_DAT_0c2307ac
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -824,173 +605,18 @@ _DAT_0c230c8c:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c230e4c,"aw",@progbits
+    .section .data.DAT_0c2312f8,"aw",@progbits
     .align 2
-    .global _DAT_0c230e4c
-    .type _DAT_0c230e4c,@object
-_DAT_0c230e4c:
-    .long	0x666e492d
-    .long	0x00000000
-    .size _DAT_0c230e4c,.-_DAT_0c230e4c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c230e54,"aw",@progbits
-    .align 2
-    .global _DAT_0c230e54
-    .type _DAT_0c230e54,@object
-_DAT_0c230e54:
-    .long	0x00666e49
-    .long	0x4e614e51
-    .long	0x00000000
-    .long	0x4e614e53
-    .long	0x00000000
-    .long	0x33323130
-    .long	0x37363534
-    .long	0x62613938
-    .long	0x66656463
-    .long	0x00000000
-    .long	0x00000025
-    .long	0x6c756e28
-    .long	0x0000296c
-    .long	0x33323130
-    .long	0x37363534
-    .long	0x42413938
-    .long	0x46454443
-    .long	0x00000000
-    .size _DAT_0c230e54,.-_DAT_0c230e54
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c230e9c,"aw",@progbits
-    .align 2
-    .global _DAT_0c230e9c
-    .type _DAT_0c230e9c,@object
-_DAT_0c230e9c:
-    .long	0x646f6d66
-    .long	0x00000066
-    .long	0x3f800000
-    .long	0x4c000000
-    .long	0x3f800000
-    .long	0x3d2aaaab
-    .long	0xbab60b61
-    .long	0x37d00d01
-    .long	0xb493f27c
-    .long	0x310f74f6
-    .long	0xad47d74e
-    .long	0x3f000000
-    .long	0xbe2aaaab
-    .long	0x3c088889
-    .long	0xb9500d01
-    .long	0x3638ef1b
-    .long	0xb2d72f34
-    .long	0x2f2ec9d3
-    .long	0x3f800000
-    .size _DAT_0c230e9c,.-_DAT_0c230e9c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c230ee8,"aw",@progbits
-    .align 3
-    .global _DAT_0c230ee8
-    .type _DAT_0c230ee8,@object
-_DAT_0c230ee8:
-    .long	0x00000000
-    .long	0x80000000
-    .size _DAT_0c230ee8,.-_DAT_0c230ee8
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c231208,"aw",@progbits
-    .align 3
-    .global _DAT_0c231208
-    .type _DAT_0c231208,@object
-_DAT_0c231208:
-    .long	0x3fc90f00
-    .long	0x40490f00
-    .long	0x4096cb00
-    .long	0x40c90f00
-    .long	0x40fb5300
-    .long	0x4116cb00
-    .long	0x412fed00
-    .long	0x41490f00
-    .long	0x41623100
-    .long	0x417b5300
-    .long	0x418a3a00
-    .long	0x4196cb00
-    .long	0x41a35c00
-    .long	0x41afed00
-    .long	0x41bc7e00
-    .long	0x41c90f00
-    .long	0x41d5a000
-    .long	0x41e23100
-    .long	0x41eec200
-    .long	0x41fb5300
-    .long	0x4203f200
-    .long	0x420a3a00
-    .long	0x42108300
-    .long	0x4216cb00
-    .long	0x421d1400
-    .long	0x42235c00
-    .long	0x4229a500
-    .long	0x422fed00
-    .long	0x42363600
-    .long	0x423c7e00
-    .long	0x4242c700
-    .long	0x42490f00
-    .long	0x00000000
-    .long	0x3f000000
-    .long	0x43800000
-    .long	0x3f22f984
-    .long	0x3fc90f80
-    .long	0x37354443
-    .long	0x37354400
-    .long	0x2e85a308
-    .long	0x2e85a300
-    .long	0x248d3132
-    .size _DAT_0c231208,.-_DAT_0c231208
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c2312b0,"aw",@progbits
-    .align 2
-    .global _DAT_0c2312b0
-    .type _DAT_0c2312b0,@object
-_DAT_0c2312b0:
-    .long	0x00000004
-    .long	0x00000007
-    .long	0x00000009
-    .size _DAT_0c2312b0,.-_DAT_0c2312b0
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c2312bc,"aw",@progbits
-    .align 2
-    .global _DAT_0c2312bc
-    .type _DAT_0c2312bc,@object
-_DAT_0c2312bc:
-    .long	0x3fc90000
-    .long	0x39f00000
-    .long	0x37da0000
-    .long	0x33a20000
-    .long	0x2e840000
-    .long	0x2b500000
-    .long	0x27c20000
-    .long	0x22d00000
-    .long	0x1fc40000
-    .long	0x1bc60000
-    .long	0x17440000
-    .long	0x00000000
-    .long	0x3f800000
-    .long	0x43800000
-    .long	0x3b800000
+    .global _DAT_0c2312f8
+    .type _DAT_0c2312f8,@object
+_DAT_0c2312f8:
     .long	0x7149f2ca
     .long	0x4c000000
     .long	0x33000000
     .long	0x7149f2ca
     .long	0x0da24260
     .long	0x00000000
-    .long	_DAT_0c2312bc+88
+    .long	_DAT_0c2312f8+28
     .long	0x5844410a
     .long	0x65562046
     .long	0x2e352e72
@@ -1002,7 +628,7 @@ _DAT_0c2312bc:
     .long	0x3a303220
     .long	0x333a3733
     .long	0x00000a39
-    .size _DAT_0c2312bc,.-_DAT_0c2312bc
+    .size _DAT_0c2312f8,.-_DAT_0c2312f8
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1080,196 +706,6 @@ _DAT_0c25a6e4:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a710,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a710
-    .type _DAT_0c25a710,@object
-_DAT_0c25a710:
-    .long	0x00000000
-    .size _DAT_0c25a710,.-_DAT_0c25a710
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a73c,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a73c
-    .type _DAT_0c25a73c,@object
-_DAT_0c25a73c:
-    .long	0x00000011
-    .long	0x00000000
-    .size _DAT_0c25a73c,.-_DAT_0c25a73c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a744,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a744
-    .type _DAT_0c25a744,@object
-_DAT_0c25a744:
-    .long	0x0000011d
-    .size _DAT_0c25a744,.-_DAT_0c25a744
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a748,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a748
-    .type _DAT_0c25a748,@object
-_DAT_0c25a748:
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000000
-    .size _DAT_0c25a748,.-_DAT_0c25a748
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a754,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a754
-    .type _DAT_0c25a754,@object
-_DAT_0c25a754:
-    .long	0x00000002
-    .size _DAT_0c25a754,.-_DAT_0c25a754
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a758,"aw",@progbits
-    .align 3
-    .global _DAT_0c25a758
-    .type _DAT_0c25a758,@object
-_DAT_0c25a758:
-    .long	0x00000002
-    .long	0x00000000
-    .size _DAT_0c25a758,.-_DAT_0c25a758
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a760,"aw",@progbits
-    .align 3
-    .global _DAT_0c25a760
-    .type _DAT_0c25a760,@object
-_DAT_0c25a760:
-    .long	0x00000002
-    .long	0x00000000
-    .size _DAT_0c25a760,.-_DAT_0c25a760
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a768,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a768
-    .type _DAT_0c25a768,@object
-_DAT_0c25a768:
-    .long	0x00000002
-    .long	0x00000002
-    .long	0x00000000
-    .size _DAT_0c25a768,.-_DAT_0c25a768
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a774,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a774
-    .type _DAT_0c25a774,@object
-_DAT_0c25a774:
-    .long	0x00000100
-    .size _DAT_0c25a774,.-_DAT_0c25a774
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a778,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a778
-    .type _DAT_0c25a778,@object
-_DAT_0c25a778:
-    .long	0x00000100
-    .size _DAT_0c25a778,.-_DAT_0c25a778
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a77c,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a77c
-    .type _DAT_0c25a77c,@object
-_DAT_0c25a77c:
-    .long	0x00000002
-    .size _DAT_0c25a77c,.-_DAT_0c25a77c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a780,"aw",@progbits
-    .align 5
-    .global _DAT_0c25a780
-    .type _DAT_0c25a780,@object
-_DAT_0c25a780:
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x0000001e
-    .long	0x00000000
-    .long	0x0000023a
-    .long	0x00000003
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000003
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000003
-    .long	0x00000003
-    .long	0x00000000
-    .long	0x00000200
-    .long	0x00000200
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000039
-    .long	0x00000000
-    .long	0x00000474
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000005
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000005
-    .long	0x00000005
-    .long	0x00000000
-    .long	0x00000400
-    .long	0x00000400
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x0000007c
-    .long	0x00000000
-    .long	0x000008f7
-    .long	0x00000009
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000009
-    .long	0x00000002
-    .long	0x00000000
-    .long	0x00000009
-    .long	0x00000000
-    .long	0x00000009
-    .long	0x00000009
-    .long	0x00000000
-    .long	0x00000800
-    .long	0x00000800
-    .long	0x00000009
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000200
-    .size _DAT_0c25a780,.-_DAT_0c25a780
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     .section .data.DAT_0c25a898,"aw",@progbits
     .align 2
     .global _DAT_0c25a898
@@ -1287,26 +723,6 @@ _DAT_0c25a898:
 _DAT_0c25a8d0:
     .long	0x00000000
     .size _DAT_0c25a8d0,.-_DAT_0c25a8d0
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a8dc,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a8dc
-    .type _DAT_0c25a8dc,@object
-_DAT_0c25a8dc:
-    .long	0x00000000
-    .size _DAT_0c25a8dc,.-_DAT_0c25a8dc
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25a8e0,"aw",@progbits
-    .align 2
-    .global _DAT_0c25a8e0
-    .type _DAT_0c25a8e0,@object
-_DAT_0c25a8e0:
-    .long	0x00000000
-    .size _DAT_0c25a8e0,.-_DAT_0c25a8e0
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1369,79 +785,6 @@ _DAT_0c25ab10:
 _DAT_0c25ab14:
     .long	0x00000000
     .size _DAT_0c25ab14,.-_DAT_0c25ab14
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25ab1c,"aw",@progbits
-    .align 2
-    .global _DAT_0c25ab1c
-    .type _DAT_0c25ab1c,@object
-_DAT_0c25ab1c:
-    .long	0x4f430a0d
-    .long	0x49525950
-    .long	0x20544847
-    .long	0x20202020
-    .long	0x28202020
-    .long	0x4e202943
-    .long	0x20204345
-    .long	0x20202020
-    .long	0x6f432020
-    .long	0x726f7072
-    .long	0x6f697461
-    .long	0x3931206e
-    .long	0x0a0d3839
-    .long	0x6c410a0d
-    .long	0x6972206c
-    .long	0x73746867
-    .long	0x73657220
-    .long	0x65767265
-    .long	0x79622064
-    .long	0x43454e20
-    .long	0x726f4320
-    .long	0x61726f70
-    .long	0x6e6f6974
-    .long	0x6854202e
-    .long	0x70207369
-    .long	0x72676f72
-    .long	0x6d206d61
-    .long	0x20747375
-    .long	0x0a0d6562
-    .long	0x64657375
-    .long	0x6c6f7320
-    .long	0x20796c65
-    .long	0x20726f66
-    .long	0x20656874
-    .long	0x70727570
-    .long	0x2065736f
-    .long	0x20726f66
-    .long	0x63696877
-    .long	0x74692068
-    .long	0x73617720
-    .long	0x72756620
-    .long	0x6873696e
-    .long	0x62206465
-    .long	0x454e2079
-    .long	0x430a0d43
-    .long	0x6f70726f
-    .long	0x69746172
-    .long	0x202e6e6f
-    .long	0x70206f4e
-    .long	0x20747261
-    .long	0x7420666f
-    .long	0x20736968
-    .long	0x676f7270
-    .long	0x206d6172
-    .long	0x2079616d
-    .long	0x72206562
-    .long	0x6f727065
-    .long	0x65637564
-    .long	0x726f2064
-    .long	0x69640a0d
-    .long	0x6f6c6373
-    .long	0x20646573
-    .long	0x6f206f74
-    .long	0x72656874
-    .size _DAT_0c25ab1c,.-_DAT_0c25ab1c
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1571,24 +914,6 @@ _DAT_0c25add8:
     .type _DAT_0c25ade4,@object
 _DAT_0c25ade4:
     .long	0x00000001
-    .long	FUN_0c20dc60
-    .long	FUN_0c20dd20
-    .long	FUN_0c20dea0
-    .long	FUN_0c20dfc0
-    .long	FUN_0c20e120
-    .long	FUN_0c20e280
-    .long	FUN_0c20e520
-    .long	FUN_0c20e7e0
-    .long	FUN_0c20ea00
-    .long	FUN_0c20ec20
-    .long	FUN_0c20ece0
-    .long	FUN_0c20ee00
-    .long	FUN_0c20ef60
-    .long	FUN_0c20f0c0
-    .long	FUN_0c20f2e0
-    .long	FUN_0c20f500
-    .long	FUN_0c20f520
-    .long	FUN_0c20f540
     .size _DAT_0c25ade4,.-_DAT_0c25ade4
 #endif
 
@@ -1616,22 +941,6 @@ _DAT_0c25ae40:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .data.DAT_0c25aee4,"aw",@progbits
-    .align 2
-    .global _DAT_0c25aee4
-    .type _DAT_0c25aee4,@object
-_DAT_0c25aee4:
-    .long	0x00000001
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .size _DAT_0c25aee4,.-_DAT_0c25aee4
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     .section .bss.DAT_0c2a685c,"aw",@nobits
     .align 2
     .global _DAT_0c2a685c
@@ -1647,7 +956,7 @@ _DAT_0c2a685c:
     .global _DAT_0c2a6884
     .type _DAT_0c2a6884,@object
 _DAT_0c2a6884:
-    .space	124
+    .space	32
     .size _DAT_0c2a6884,.-_DAT_0c2a6884
 #endif
 
@@ -1954,11 +1263,11 @@ _DAT_0c2aa438:
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     .section .bss.DAT_0c2aa450,"aw",@nobits
     .align 2
-    .global _DAT_0c2aa450
-    .type _DAT_0c2aa450,@object
-_DAT_0c2aa450:
+    .global syIntChkDumpWork
+    .type syIntChkDumpWork,@object
+syIntChkDumpWork:
     .space	4
-    .size _DAT_0c2aa450,.-_DAT_0c2aa450
+    .size syIntChkDumpWork,.-syIntChkDumpWork
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -2097,7 +1406,7 @@ _DAT_0c2aa534:
     .global _DAT_0c2aa548
     .type _DAT_0c2aa548,@object
 _DAT_0c2aa548:
-    .space	256
+    .space	2048 * 24
     .size _DAT_0c2aa548,.-_DAT_0c2aa548
 #endif
 
@@ -2107,7 +1416,7 @@ _DAT_0c2aa548:
     .global _DAT_0c2b6548
     .type _DAT_0c2b6548,@object
 _DAT_0c2b6548:
-    .space	256
+    .space	1024 * 76
     .size _DAT_0c2b6548,.-_DAT_0c2b6548
 #endif
 
@@ -2262,16 +1571,6 @@ _DAT_0c2f4458:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .bss.DAT_0c2f445c,"aw",@nobits
-    .align 2
-    .global _DAT_0c2f445c
-    .type _DAT_0c2f445c,@object
-_DAT_0c2f445c:
-    .space	4
-    .size _DAT_0c2f445c,.-_DAT_0c2f445c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     .section .bss.DAT_0c2f4474,"aw",@nobits
     .align 2
     .global _DAT_0c2f4474
@@ -2329,26 +1628,6 @@ _DAT_0c2f4504:
 _DAT_0c2f4508:
     .space	4
     .size _DAT_0c2f4508,.-_DAT_0c2f4508
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .bss.DAT_0c2f450c,"aw",@nobits
-    .align 2
-    .global _DAT_0c2f450c
-    .type _DAT_0c2f450c,@object
-_DAT_0c2f450c:
-    .space	4
-    .size _DAT_0c2f450c,.-_DAT_0c2f450c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .bss.DAT_0c2f471c,"aw",@nobits
-    .align 2
-    .global _DAT_0c2f471c
-    .type _DAT_0c2f471c,@object
-_DAT_0c2f471c:
-    .space	60
-    .size _DAT_0c2f471c,.-_DAT_0c2f471c
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -2587,8 +1866,13 @@ _DAT_0c2f9abc:
     .global _DAT_0c2f9ac0
     .type _DAT_0c2f9ac0,@object
 _DAT_0c2f9ac0:
-    .space	256
+    .space	68
     .size _DAT_0c2f9ac0,.-_DAT_0c2f9ac0
+    .global _pdgVmsWork
+    .type _pdgVmsWork,@object
+_pdgVmsWork:
+    .space 8 * 192
+    .size _pdgVmsWork,.-_pdgVmsWork
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -2659,46 +1943,6 @@ _DAT_0c2fb749:
 _DAT_0c2fb750:
     .space	104
     .size _DAT_0c2fb750,.-_DAT_0c2fb750
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .bss.DAT_0c2fb7b8,"aw",@nobits
-    .align 3
-    .global _DAT_0c2fb7b8
-    .type _DAT_0c2fb7b8,@object
-_DAT_0c2fb7b8:
-    .space	8
-    .size _DAT_0c2fb7b8,.-_DAT_0c2fb7b8
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .bss.DAT_0c2fb7c0,"aw",@nobits
-    .align 2
-    .global _DAT_0c2fb7c0
-    .type _DAT_0c2fb7c0,@object
-_DAT_0c2fb7c0:
-    .space	4
-    .size _DAT_0c2fb7c0,.-_DAT_0c2fb7c0
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .bss.DAT_0c2fb7c4,"aw",@nobits
-    .align 2
-    .global _DAT_0c2fb7c4
-    .type _DAT_0c2fb7c4,@object
-_DAT_0c2fb7c4:
-    .space	4
-    .size _DAT_0c2fb7c4,.-_DAT_0c2fb7c4
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .bss.DAT_0c2fb7c8,"aw",@nobits
-    .align 3
-    .global _DAT_0c2fb7c8
-    .type _DAT_0c2fb7c8,@object
-_DAT_0c2fb7c8:
-    .space	8
-    .size _DAT_0c2fb7c8,.-_DAT_0c2fb7c8
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -3297,18 +2541,8 @@ _DAT_0c3040bc:
     .global _DAT_0c3040e0
     .type _DAT_0c3040e0,@object
 _DAT_0c3040e0:
-    .space	48
+    .space	44
     .size _DAT_0c3040e0,.-_DAT_0c3040e0
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .bss.DAT_0c304118,"aw",@nobits
-    .align 2
-    .global _DAT_0c304118
-    .type _DAT_0c304118,@object
-_DAT_0c304118:
-    .space	4
-    .size _DAT_0c304118,.-_DAT_0c304118
 #endif
 
 #endif

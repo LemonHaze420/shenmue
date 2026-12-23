@@ -567,6 +567,10 @@ MagicRoomInteger ConstructMagicRoomSecondaryPlacement(MagicRoomPlacement *out, i
             result++;
         }
     }
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    out->halfWidth = extent.x * 0.5f;
+    out->halfDepth = extent.z * 0.5f;
+#endif
     return result;
 }
 #else
@@ -1622,23 +1626,24 @@ MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int 
                     count++;
                     if (depth > model->dimensions.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis] && a3 > 5) {
                         *a5 = model->dimensions.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
-                        a1[4].position.x = a1[0].position.x;
-                        a1[4].position.y = a1[0].position.y;
-                        a1[4].position.z = a1[0].position.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
-                        a1[4].halfWidth = a1[0].halfWidth;
-                        a1[4].height = a1[0].height;
-                        a1[4].halfDepth = a1[0].halfDepth;
-                        a1[4].yaw = 0x8000;
-                        a1[4].modelIndex = a1[0].modelIndex;
-                        index = 5;
-                        a1[index].position.x = a1[2].position.x;
-                        a1[index].position.y = a1[2].position.y;
-                        a1[index].position.z = a1[2].position.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
-                        a1[index].halfWidth = a1[2].halfWidth;
-                        a1[index].height = a1[2].height;
-                        a1[index].halfDepth = a1[2].halfDepth;
-                        a1[index].yaw = 0x8000;
-                        a1[index].modelIndex = a1[2].modelIndex;
+                        int column = 0;
+                        a1[column + 4].position.x = a1[column].position.x;
+                        a1[column + 4].position.y = a1[column].position.y;
+                        a1[column + 4].position.z = a1[column].position.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
+                        a1[column + 4].halfWidth = a1[column].halfWidth;
+                        a1[column + 4].height = a1[column].height;
+                        a1[column + 4].halfDepth = a1[column].halfDepth;
+                        a1[column + 4].yaw = 0x8000;
+                        a1[column + 4].modelIndex = a1[column].modelIndex;
+                        column += 2;
+                        a1[column + 3].position.x = a1[column].position.x;
+                        a1[column + 3].position.y = a1[column].position.y;
+                        a1[column + 3].position.z = a1[column].position.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
+                        a1[column + 3].halfWidth = a1[column].halfWidth;
+                        a1[column + 3].height = a1[column].height;
+                        a1[column + 3].halfDepth = a1[column].halfDepth;
+                        a1[column + 3].yaw = 0x8000;
+                        a1[column + 3].modelIndex = a1[column].modelIndex;
                         count += 2;
                     }
                 }
@@ -1666,8 +1671,8 @@ MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int 
         count++;
         if (partner != 0 && 1.2f > model->dimensions.z) {
             if (depth > model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis] && a3 > 2) {
-                *a5 = model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis];
                 index = count;
+                *a5 = model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis];
                 a1[index].position.x = a1->position.x;
                 a1[index].position.y = 0.0f;
                 a1[index].position.z = model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis] * 0.5f;
@@ -1948,7 +1953,9 @@ int AddMagicRoomSurfaceDecoration(MagicRoomPlacement *outChild, const MagicRoomP
     outChild->position.x =
         (float)((float)((float)((float)(((unsigned int)(0x41C64E6DU * v8 + 0x8707) >> 16) & 0x7FFF) / 32767.0f) - 0.5f) * v13) + parent->position.x;
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            outChild->position.y = (parent->position.y + parent->height) + 0.01f;
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
             outChild->position.y = parent->height;
 #else
             outChild->position.y = (float)(parent->height + parent->position.y) + 0.0099999998f;

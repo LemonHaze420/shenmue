@@ -472,4 +472,69 @@ _shenmue_dc_blend_normalized_mt7_vertex_matrices:
     .long	_am2Vector3NormalizeFast
     .size _shenmue_dc_blend_normalized_mt7_vertex_matrices,.-_shenmue_dc_blend_normalized_mt7_vertex_matrices
 
+    .section .text.AccumulateMT7VertexInfluences,"ax",@progbits
+    .align 1
+    .global _AccumulateMT7VertexInfluences
+    .type _AccumulateMT7VertexInfluences,@function
+// r4 = weighted vertices, r5 = influences, r6 = count. XMTRX holds the bone transform.
+_AccumulateMT7VertexInfluences:
+    fmov    fr12,@-r15
+    fmov    fr13,@-r15
+    fmov    fr14,@-r15
+    fmov    fr15,@-r15
+    mov     r6,r0
+    mov     r4,r1
+    cmp/eq  #0,r0
+    bt      .Lwbtr_done
+.Lwbtr_next:
+    mov     #48,r4
+    mov.l   @r5,r2
+    mul.l   r4,r2
+    sts     macl,r4
+    add     r1,r4
+    // Use w = 1 for positions and w = 0 for normals.
+    fldi1   fr3
+    add     #4,r5
+    fldi0   fr7
+    fmov    @r4+,fr0
+    fmov    @r4+,fr1
+    fmov    @r4+,fr2
+    fmov    @r4+,fr4
+    fmov    @r4+,fr5
+    fmov    @r4+,fr6
+    ftrv    xmtrx,fv0
+    fmov    @r5,fr11
+    fmov    @r4+,fr8
+    fmov    @r4+,fr9
+    fmov    @r4+,fr10
+    ftrv    xmtrx,fv4
+    // FMAC uses fr0 for the weight. Save the transformed x coordinate in fr15.
+    fmov    fr0,fr15
+    fmov    fr11,fr0
+    fmov    @r4+,fr12
+    fmov    @r4+,fr13
+    fmov    @r4+,fr14
+    fmac    fr0,fr2,fr10
+    fmac    fr0,fr6,fr14
+    fmac    fr0,fr5,fr13
+    fmac    fr0,fr4,fr12
+    fmov    fr14,@-r4
+    fmac    fr0,fr1,fr9
+    fmov    fr13,@-r4
+    fmac    fr0,fr15,fr8
+    fmov    fr12,@-r4
+    fmov    fr10,@-r4
+    fmov    fr9,@-r4
+    fmov    fr8,@-r4
+    dt      r6
+    bf.s    .Lwbtr_next
+    add     #4,r5
+.Lwbtr_done:
+    fmov    @r15+,fr15
+    fmov    @r15+,fr14
+    fmov    @r15+,fr13
+    rts
+    fmov    @r15+,fr12
+    .size _AccumulateMT7VertexInfluences,.-_AccumulateMT7VertexInfluences
+
 #endif

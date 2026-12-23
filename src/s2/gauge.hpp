@@ -20,9 +20,14 @@ namespace s2 {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #define TASK_FIGHT_GAUGE SHEN_NAME(GAGE)
-const char *GetSpecialWfScrollLabel();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const float FIGHT_GAUGE_BASE_Y = 414.0f;
+#else
+static const float FIGHT_GAUGE_BASE_Y = 402.0f;
+#endif
 static const float FIGHT_GAUGE_BASE_POSITIONS[6][2] = {
-    {66.0f, 414.0f}, {130.0f, 414.0f}, {194.0f, 414.0f}, {258.0f, 414.0f}, {322.0f, 414.0f}, {386.0f, 414.0f}};
+    {66.0f, FIGHT_GAUGE_BASE_Y}, {130.0f, FIGHT_GAUGE_BASE_Y}, {194.0f, FIGHT_GAUGE_BASE_Y},
+    {258.0f, FIGHT_GAUGE_BASE_Y}, {322.0f, FIGHT_GAUGE_BASE_Y}, {386.0f, FIGHT_GAUGE_BASE_Y}};
 #else
 inline constexpr shen_name TASK_FIGHT_GAUGE = SHEN_NAME(GAGE);
 inline constexpr std::array<std::array<float, 2>, 6> FIGHT_GAUGE_BASE_POSITIONS{

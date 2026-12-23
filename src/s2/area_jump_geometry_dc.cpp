@@ -137,15 +137,7 @@ void CaptureCurrentAreaJumpState() {
 }
 #endif
 
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-// @verified - d
-std::int32_t GetAreaJumpSpeakIconFlag(std::int32_t index) {
-    const AreaJumpDestinationEntry &destination = areaJumpDestinations[index];
-    if (destination.destinationEntryId >= 0 && destination.destination.specialMode >= 1U && destination.destination.specialMode <= 2U && !g_areaJumpWarpEnabled)
-        return -1;
-    return destination.speakIconFlag;
-}
-#else
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t AreaJumpWarpCompatible() {
     std::int32_t result = 1;
     const shen_name region = scenFindMapRegionName(&g_areaJumpPersistentLocation.position);
@@ -180,6 +172,7 @@ std::int32_t AreaJumpWarpCompatible() {
         result = 0;
     return result;
 }
+#endif
 
 std::int32_t GetAreaJumpSpeakIconFlag(std::int32_t index) {
     if (areaJumpDestinations[index].destinationEntryId < 0) {
@@ -188,7 +181,11 @@ std::int32_t GetAreaJumpSpeakIconFlag(std::int32_t index) {
         switch (areaJumpDestinations[index].destination.specialMode) {
         case 1:
         case 2:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (g_areaJumpWarpEnabled)
+#else
             if (g_areaJumpSceneState.warpEnabled && AreaJumpWarpCompatible())
+#endif
                 index = areaJumpDestinations[index].speakIconFlag;
             else
                 index = -1;
@@ -200,7 +197,6 @@ std::int32_t GetAreaJumpSpeakIconFlag(std::int32_t index) {
     }
     return index;
 }
-#endif
 
 // @verified - d
 bool FindMapEventEntryLocation(shen_name areaId, std::int32_t entryId, Vector3 *position) {
@@ -215,18 +211,6 @@ bool FindMapEventEntryLocation(shen_name areaId, std::int32_t entryId, Vector3 *
         }
     }
     return false;
-}
-
-// @verified - d
-void AdvanceTimeForDistance(const Vector3 *position) {
-    const float x = g_areaJumpCurrentPosition.x - position->x;
-    const float z = g_areaJumpCurrentPosition.z - position->z;
-    float distance = ((x) * (x) + (z * z));
-    asm("fsqrt %0" : "+f"(distance));
-    const float minutes = distance * 0.22222222f;
-    std::int32_t integer;
-    asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(integer) : "f"(minutes) : "fpul");
-    shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(integer));
 }
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -257,6 +241,18 @@ void AdvanceAreaJumpTimeForDestination(shen_name areaId, std::int32_t entryId) {
     }
 }
 #endif
+
+// @verified - d
+void AdvanceTimeForDistance(const Vector3 *position) {
+    const float x = g_areaJumpCurrentPosition.x - position->x;
+    const float z = g_areaJumpCurrentPosition.z - position->z;
+    float distance = ((x) * (x) + (z * z));
+    asm("fsqrt %0" : "+f"(distance));
+    const float minutes = distance * 0.22222222f;
+    std::int32_t integer;
+    asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(integer) : "f"(minutes) : "fpul");
+    shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(integer));
+}
 
 // @verified - d
 std::int32_t CheckLineSegmentXZIntersection(float firstX, float firstZ, float secondX, float secondZ, float targetY) {
@@ -577,12 +573,14 @@ std::int32_t IsAreaJumpStateFive() {
     return g_areaJumpState == 5;
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void CancelPendingAreaJump() {
     if (g_areaJumpState == 9 || g_areaJumpState == 1 || g_areaJumpState == 2) {
         g_initialAreaJumpSchedule = pendingAreaJumpSchedule;
         g_areaJumpState = 4;
     }
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void QueueAreaJumpToLocation(shen_name areaId, std::int32_t entryId, const Vector3 *position, std::int32_t yaw) {

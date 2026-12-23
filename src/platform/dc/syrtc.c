@@ -2,29 +2,12 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#define SYRTC_AICA_HI ((void *)0xa0710000)
-#define SYRTC_AICA_LO ((void *)0xa0710004)
-#define SYRTC_AICA_WRITE ((void *)0xa0710008)
+#include "syrtc_internal.h"
+
 #define SYRTC_CHAIN_VBLANK 0x900
 #define SYRTC_CHAIN_PRIORITY 92
-#define SYRTC_BASE_YEAR 1950
-#define SYRTC_MOON_EPOCH 0x5cb417d1
-#define SYRTC_MOON_PERIOD 2551423
-#define SYRTC_DAY_SECONDS 86400
 #define SYRTC_MODE_FORCE 1
 #define SYRTC_MODE_SERVER 2
-#define SYRTC_MODE_DEBUG 8
-
-typedef struct {
-    unsigned short year;
-    unsigned char month;
-    unsigned char day;
-    unsigned char hour;
-    unsigned char minute;
-    unsigned char second;
-    unsigned char dayofweek;
-    unsigned char ageofmoon;
-} SYRTCDATE;
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 const char *const sygRtcBuild = "\nsyRtc Ver 1.02 Build:Oct 21 2000 19:30:49\n";
@@ -39,20 +22,6 @@ unsigned long *sygRtcDbgLogMax;
 
 long syChainAddHandler(short code, void (*func)(void), unsigned long pri, void *arg);
 long syChainDeleteHandler(long chain);
-long syG2Read(void *src, void *dst, unsigned long size, long count, long srcinc, long dstinc);
-long syG2Write(void *src, void *dst, unsigned long size, long count, long srcinc, long dstinc);
-
-void syRtcExecServer(void);
-long syRtcDateToCount(SYRTCDATE *date, unsigned long *count);
-long syRtcCountToDate(unsigned long count, SYRTCDATE *date);
-unsigned long syRtcGetAndCheckCount(unsigned long count);
-unsigned long syRtcGetCountForce(void);
-long syRtcAicaGetCount(unsigned long *count);
-long syRtcAicaSetWriteFlag(void);
-long syRtcAicaSetDateLo(unsigned long count);
-long syRtcAicaSetDateHi(unsigned long count);
-unsigned char syRtcMakeDayOfWeek(unsigned short year, unsigned char month, unsigned char day);
-unsigned char syRtcMakeAgeOfMoon(SYRTCDATE *date);
 
 long syRtcInit(void) {
     sygRtcCount = syRtcGetCountForce();
@@ -146,6 +115,7 @@ long syRtcDateToCount(SYRTCDATE *date, unsigned long *count) {
     *count = ((total * 24 + date->hour) * 60 + date->minute) * 60 + date->second;
 }
 
+#if !SHENMUE_S2_GCC295
 long syRtcCountToDate(unsigned long count, SYRTCDATE *date) {
     unsigned long days[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
     unsigned long minute;
@@ -209,131 +179,6 @@ long syRtcCountToDate(unsigned long count, SYRTCDATE *date) {
     date->dayofweek = syRtcMakeDayOfWeek(date->year, date->month, date->day);
     date->ageofmoon = syRtcMakeAgeOfMoon(date);
 }
-
-unsigned long syRtcGetAndCheckCount(unsigned long count) {
-    unsigned long value[2];
-    unsigned long result;
-    long i;
-    long error;
-    result = count;
-    for (i = 0; i < 2; i++) {
-        if (syRtcAicaGetCount(&value[i]) != 0) {
-            value[i] = count;
-        }
-    }
-    error = 0;
-    for (i = 0; i < 1; i++) {
-        if (value[i] != value[i + 1]) {
-            error = 1;
-            break;
-        }
-    }
-    if (error == 0) {
-        result = value[0];
-    }
-    return result;
-}
-
-unsigned long syRtcGetCountForce(void) {
-    unsigned long prev;
-    unsigned long count;
-    long done;
-    long retry;
-    long i;
-    done = 0;
-    retry = 0;
-    do {
-        if (syRtcAicaGetCount(&prev) == 0) {
-            done = 1;
-        }
-    } while (done == 0 && retry++ < 50);
-    if (done == 0) {
-        return -1;
-    }
-    done = 0;
-    retry = 0;
-    do {
-        for (i = 0; i < 3; i++) {
-            if (syRtcAicaGetCount(&count) != 0) {
-                break;
-            }
-            if (prev != count) {
-                prev = count;
-                break;
-            }
-        }
-        if (i == 3) {
-            done = 1;
-        }
-    } while (done == 0 && retry++ < 50);
-    return count;
-}
-
-long syRtcAicaGetCount(unsigned long *count) {
-    unsigned long value[2];
-    if (syG2Read(SYRTC_AICA_HI, value, 4, 2, 1, 1) != 0) {
-        return -1;
-    }
-    *count = (value[0] << 16) | (value[1] & 0xffff);
-    return 0;
-}
-
-long syRtcAicaSetWriteFlag(void) {
-    short flag;
-    flag = 1;
-    syG2Write(&flag, SYRTC_AICA_WRITE, 4, 1, 0, 0);
-    return 0;
-}
-
-long syRtcAicaSetDateLo(unsigned long count) {
-    long units;
-    units = 1;
-    syG2Write(&count, SYRTC_AICA_LO, 4, units, 0, 0);
-    return 0;
-}
-
-long syRtcAicaSetDateHi(unsigned long count) {
-    long units;
-    units = 1;
-    syG2Write(&count, SYRTC_AICA_HI, 4, units, 0, 0);
-    return 0;
-}
-
-unsigned char syRtcMakeDayOfWeek(unsigned short year, unsigned char month, unsigned char day) {
-    if (month <= 2) {
-        year--;
-        month += 12;
-    }
-    return (year + year / 4 - 15 + (13 * month + 8) / 5 + day) % 7;
-}
-
-unsigned char syRtcMakeAgeOfMoon(SYRTCDATE *date) {
-    unsigned long count;
-    unsigned long phase;
-    syRtcDateToCount(date, &count);
-    if (count >= SYRTC_MOON_EPOCH) {
-        phase = (count - SYRTC_MOON_EPOCH) % SYRTC_MOON_PERIOD;
-    } else {
-        phase = (SYRTC_MOON_EPOCH - count) % SYRTC_MOON_PERIOD;
-        phase = SYRTC_MOON_PERIOD - phase;
-    }
-    return phase / SYRTC_DAY_SECONDS;
-}
-
-void syRtcDbgSetLogAddr(unsigned long *addr, unsigned long *max) {
-    if (sygRtcStat & SYRTC_MODE_DEBUG) {
-        sygRtcDbgLogAddr = addr;
-        sygRtcDbgLogMax = max;
-    }
-}
-
-void syRtcDbgWriteLog(unsigned long value) {
-    if (sygRtcStat & SYRTC_MODE_DEBUG) {
-        if (sygRtcDbgLogAddr < sygRtcDbgLogMax) {
-            *sygRtcDbgLogAddr = value;
-            sygRtcDbgLogAddr++;
-        }
-    }
-}
+#endif
 
 #endif

@@ -74,6 +74,10 @@ void DrawShadowVolumes(ShadowVolume *const *volumes, const ShadowDrawParameters 
     DrawShadowVolumesWithProjection(volumes, parameters, PrepareShadowVolumeProjection);
 }
 
+void DrawStackedShadowVolumes(ShadowVolume *const *volumes, const ShadowDrawParameters *parameters) {
+    DrawShadowVolumesWithProjection(volumes, parameters, PrepareStackedShadowVolumeProjection);
+}
+
 // @verified - d
 void DrawShadowVolumesWithProjection(ShadowVolume *const *volumes, const ShadowDrawParameters *parameters, ShadowProjectionCallback projection) {
     matrix_stack::Matrix4x4_Push(0);
@@ -122,11 +126,10 @@ void SetShadowVolumeProjectionDepth() {
 void DrawShadowVolume(const ShadowVolume *volume, const ShadowDrawParameters *parameters) {
     std::uint32_t *flags = reinterpret_cast<std::uint32_t *>(g_shadowEdgeFlags);
     const std::int32_t edges = volume->edgeCount;
-    std::uint32_t words = static_cast<std::uint32_t>(edges);
-    words >>= 2;
+    std::int32_t words = static_cast<std::uint32_t>(edges) >> 2;
     if (edges & 3)
         ++words;
-    for (std::int32_t index = 0; index < static_cast<std::int32_t>(words); ++index)
+    for (std::int32_t index = 0; index < words; ++index)
         *flags++ = 0;
     if ((parameters->flags & 1U) == 0U) {
         DrawDirectionalShadowVolumeVertices(volume->vertices, volume->vertexCount, parameters);
@@ -134,9 +137,9 @@ void DrawShadowVolume(const ShadowVolume *volume, const ShadowDrawParameters *pa
         const Vector3 *const vertices = volume->vertices;
         const ShadowVolumeFace *face = volume->faces;
         Vector3 *light = g_shadowFaceLightVectors;
-        const float x = g_shadowVolumeLightPosition.x;
-        const float y = g_shadowVolumeLightPosition.y;
-        const float z = g_shadowVolumeLightPosition.z;
+        float x = g_shadowVolumeLightPosition.x;
+        float y = g_shadowVolumeLightPosition.y;
+        float z = g_shadowVolumeLightPosition.z;
         std::uint32_t remaining = static_cast<std::uint32_t>(static_cast<std::int32_t>(volume->faceCount));
         while (remaining) {
             const Vector3 &vertex = vertices[face->vertices[0]];
@@ -188,18 +191,18 @@ void DrawShadowVolume(const ShadowVolume *volume, const ShadowDrawParameters *pa
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void DrawShadowVolumeFaces(ShadowVolumeFace *faces, std::int32_t count, ShadowVolumeEdge *edges, const ShadowDrawParameters *parameters) {
-    const Vector3 *lights[2];
-    lights[1] = g_shadowFaceLightVectors;
-    lights[0] = &g_shadowVolumeDirection;
-    const Vector3 **light = &lights[0];
+    const Vector3 *point = g_shadowFaceLightVectors;
+    const Vector3 *directional = &g_shadowVolumeDirection;
+    const Vector3 **light = &directional;
     if (parameters->flags & 1U)
-        light = &lights[1];
-    for (; count > 0; --count) {
+        light = &point;
+    for (std::int32_t remaining = count; remaining > 0; --remaining, ++faces, ++point) {
         if (am2Vector3Dot(&faces->normal, *light) < 0.0f) {
             const std::int16_t *edgeIndex = faces->edges;
             for (std::int32_t side = 3; side > 0; --side) {
-                const std::int16_t index = *edgeIndex++;
+                const std::int32_t index = *edgeIndex++;
                 std::uint8_t *const flag = g_shadowEdgeFlags + index;
                 if (*flag)
                     *flag = 2;
@@ -216,8 +219,6 @@ void DrawShadowVolumeFaces(ShadowVolumeFace *faces, std::int32_t count, ShadowVo
             if (nearType | farType)
                 DrawShadowVolumeClipWall(nearType, farType, faces->vertices, faces->edges);
         }
-        ++faces;
-        ++lights[1];
     }
 }
 #else

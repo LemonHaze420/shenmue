@@ -11,6 +11,9 @@
 #include "s2/save_screen_state_dc.hpp"
 #include "s2/title_sprite_dc.hpp"
 #include "s2/title_save_dc.hpp"
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/backup_hotplug_dc.hpp"
+#endif
 #include "s2/scene_state_dc.hpp"
 #include "s2/sound_dc.hpp"
 #include "s2/title_warning.hpp"
@@ -186,28 +189,53 @@ std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlaceme
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_S2_GCC295
+#define TITLE_DEBUG_NAME __attribute__((section(".rodata.titleDebugNames"), aligned(4)))
+#else
+#define TITLE_DEBUG_NAME
+#endif
+
+#if defined(SHENMUE_TARGET_S2_DC_US)
+static const char titleDebugNameAfterBurner[] TITLE_DEBUG_NAME = "AFTER BURNER ";
+static const char titleDebugNameHangOn[] TITLE_DEBUG_NAME = "   HANGON    ";
+static const char titleDebugNameSpaceHarrier[] TITLE_DEBUG_NAME = "  HARRIER    ";
+static const char titleDebugNameOutRun[] TITLE_DEBUG_NAME = "   OUTRUN    ";
+static const char titleDebugNameCredits[] TITLE_DEBUG_NAME = " STAFF ROLL  ";
+#else
+static const char titleDebugNameFreeBattle[] TITLE_DEBUG_NAME = " FREE BATTLE ";
+static const char titleDebugNameCredits[] TITLE_DEBUG_NAME = " STAFF ROLL  ";
+static const char titleDebugNameSpaceHarrier[] TITLE_DEBUG_NAME = "  HARRIER    ";
+static const char titleDebugNameHangOn[] TITLE_DEBUG_NAME = "   HANGON    ";
+static const char titleDebugNameAfterBurner[] TITLE_DEBUG_NAME = "AFTER BURNER ";
+static const char titleDebugNameOutRun[] TITLE_DEBUG_NAME = "   OUTRUN    ";
+static const char titleDebugNameOption[] TITLE_DEBUG_NAME = "   OPTION    ";
+static const char titleDebugNameTest[] TITLE_DEBUG_NAME = "  COLOR BAR  ";
+#endif
+static const char titleDebugNameGame[] TITLE_DEBUG_NAME = "             ";
+#undef TITLE_DEBUG_NAME
+
 #if defined(SHENMUE_TARGET_S2_DC_US)
 const TitleDebugModule titleDebugModules[6] = {
-    {SHEN_FIELD(name) "             ", SHEN_FIELD(module) SystemModule_Game, SHEN_FIELD(control) ControlTitleDebugSceneSelector,
+    {SHEN_FIELD(name) titleDebugNameGame, SHEN_FIELD(module) SystemModule_Game, SHEN_FIELD(control) ControlTitleDebugSceneSelector,
         SHEN_FIELD(initialize) InitializeTitleDebugGame},
-    {SHEN_FIELD(name) " STAFF ROLL  ", SHEN_FIELD(module) SystemModule_Credits, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "   OUTRUN    ", SHEN_FIELD(module) SystemModule_OutRun, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "  HARRIER    ", SHEN_FIELD(module) SystemModule_SpaceHarrier, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "   HANGON    ", SHEN_FIELD(module) SystemModule_HangOn, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "AFTER BURNER ", SHEN_FIELD(module) SystemModule_AfterBurner, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameCredits, SHEN_FIELD(module) SystemModule_Credits, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameOutRun, SHEN_FIELD(module) SystemModule_OutRun, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameSpaceHarrier, SHEN_FIELD(module) SystemModule_SpaceHarrier, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameHangOn, SHEN_FIELD(module) SystemModule_HangOn, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameAfterBurner, SHEN_FIELD(module) SystemModule_AfterBurner, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
 };
 #else
 const TitleDebugModule titleDebugModules[9] = {
-    {SHEN_FIELD(name) "             ", SHEN_FIELD(module) SystemModule_Game, SHEN_FIELD(control) ControlTitleDebugSceneSelector,
+    {SHEN_FIELD(name) titleDebugNameGame, SHEN_FIELD(module) SystemModule_Game, SHEN_FIELD(control) ControlTitleDebugSceneSelector,
         SHEN_FIELD(initialize) InitializeTitleDebugGame},
-    {SHEN_FIELD(name) "  COLOR BAR  ", SHEN_FIELD(module) SystemModule_Test, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "   OPTION    ", SHEN_FIELD(module) SystemModule_Option, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "   OUTRUN    ", SHEN_FIELD(module) SystemModule_OutRun, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "AFTER BURNER ", SHEN_FIELD(module) SystemModule_AfterBurner, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "   HANGON    ", SHEN_FIELD(module) SystemModule_HangOn, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) "  HARRIER    ", SHEN_FIELD(module) SystemModule_SpaceHarrier, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) " STAFF ROLL  ", SHEN_FIELD(module) SystemModule_Credits, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
-    {SHEN_FIELD(name) " FREE BATTLE ", SHEN_FIELD(module) SystemModule_Game, SHEN_FIELD(control) ControlTitleDebugTimeAttack,
+    {SHEN_FIELD(name) titleDebugNameTest, SHEN_FIELD(module) SystemModule_Test, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameOption, SHEN_FIELD(module) SystemModule_Option, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameOutRun, SHEN_FIELD(module) SystemModule_OutRun, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameAfterBurner, SHEN_FIELD(module) SystemModule_AfterBurner, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameHangOn, SHEN_FIELD(module) SystemModule_HangOn, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameSpaceHarrier, SHEN_FIELD(module) SystemModule_SpaceHarrier, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameCredits, SHEN_FIELD(module) SystemModule_Credits, SHEN_FIELD(control) 0, SHEN_FIELD(initialize) InitializeTitleDebugModule},
+    {SHEN_FIELD(name) titleDebugNameFreeBattle, SHEN_FIELD(module) SystemModule_Game, SHEN_FIELD(control) ControlTitleDebugTimeAttack,
         SHEN_FIELD(initialize) InitializeTitleDebugGame},
 };
 #endif
@@ -502,12 +530,49 @@ static const TitleTextureRectangle titleSaveGlyphs[37] = {
     {500, 437, 1000, 531}, {500, 343, 750, 437}, {500, 250, 750, 343}, {750, 250, 1000, 343}, {750, 343, 1000, 437},
     {0, 125, 1000, 250}, {0, 0, 1000, 125}};
 
+extern const TitleTextureRectangle titleSaveMapFrames[31] = {
+#include "s2/title_save_map_frames.inl"
+};
+
 static const TitleTextureRectangle titleSavePanels[6] = {
     {0, 796, 625, 1000}, {0, 593, 625, 796}, {0, 218, 750, 593}, {0, 0, 234, 218}, {234, 0, 468, 218},
     {773, 132, 1000, 1000}};
 
 static const TitleSaveSpriteSheet titleSaveSpriteSheets[2] = {{titleSavePanels, 10}, {titleSaveGlyphs, 11}};
-static const TitleSaveSprite titleSaveHeadings[2] = {{0, 0, {160.0f, 59.0f, -1.8f}}, {0, 1, {480.0f, 59.0f, -1.8f}}};
+static const TitleSaveSprite titleSaveSprites[2] = {
+    {0, 0, {160.0f, 59.0f, -1.8f}},
+    {0, 1, {480.0f, 59.0f, -1.8f}},
+};
+static const TitleSaveSprite titleSaveMapPanel = {0, 5, {512.0f, 224.0f, -1.8f}};
+static const TitleSaveSprite titleSaveDiscLabel = {1, 34, {103.0f, 149.0f, -1.5999999046325684f}};
+static const TitleSaveSprite titleSaveDiscNumber = {1, 0, {135.0f, 152.0f, -1.5999999046325684f}};
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
+static const TitleSaveSprite titleSaveDateLabel = {1, 31, {208.0f, 97.0f, -1.5999999046325684f}};
+#else
+static const TitleSaveSprite titleSaveDateLabel = {1, 31, {198.0f, 97.0f, -1.5999999046325684f}};
+#endif
+static const TitleSaveSprite titleSaveDateSuffix = {1, 33, {248.0f, 97.0f, -1.5999999046325684f}};
+static const TitleSaveSprite titleSaveSlotHighlight = {0, 3, {109.0f, 111.0f, -1.6999999284744263f}};
+static const TitleSaveSprite titleSaveSlotPanel = {0, 2, {243.0f, 131.0f, -1.8f}};
+static const TitleSaveSprite titleSaveEmptySlot = {1, 35, {283.0f, 131.0f, -1.5999999046325684f}};
+static const TitleSaveSprite titleSaveSlotLabel = {1, 16, {99.0f, 111.0f, -1.5999999046325684f}};
+static const TitleSaveSprite titleSaveSlotNumber = {1, 13, {147.0f, 111.0f, -1.5999999046325684f}};
+static const TitleSaveSprite titleSaveClearedSlot = {1, 0, {108.0f, 150.0f, -1.5999999046325684f}};
+
+struct TitleSaveArea {
+    std::uint32_t pattern;
+    std::int32_t index;
+};
+
+extern const TitleSaveArea titleSaveAreaAliases[] = {
+#include "s2/save_area_aliases.inl"
+    {0, -1},
+};
+
+extern const TitleSaveArea titleSaveAreas[] = {
+#include "s2/save_areas.inl"
+    {0, 0},
+};
 
 static void DrawTitleSaveSprite(std::int32_t sheet, std::int32_t rectangle, const Vector3 &position) {
     if (sheet > 1)
@@ -521,14 +586,301 @@ static void DrawTitleSaveSprite(std::int32_t sheet, std::int32_t rectangle, cons
 static void DrawTitleSaveElement(const TitleSaveSprite *sprite) {
     DrawTitleSaveSprite(sprite->sheet, sprite->rectangle, sprite->position);
 }
+
+#if SHENMUE_S2_GCC295
+static const Vector3 titleSaveMapPosition = {512.0f, 299.0f, -1.6999999284744263f};
+
+static void DrawSizedTitleSprite(const TitleTextureRectangle *rectangle, const Vector3 &position, std::int32_t texture, std::int16_t width,
+    std::int16_t height) {
+    InitializeTitlePacket(titleSpritePacket);
+    titleSpritePacket.quad.flags |= 0x400;
+    if (rectangle) {
+        titleSpritePacket.uv[0] = static_cast<float>(rectangle->left) * 0.001f;
+        titleSpritePacket.uv[1] = static_cast<float>(rectangle->top) * 0.001f;
+        titleSpritePacket.uv[2] = static_cast<float>(rectangle->right) * 0.001f;
+        titleSpritePacket.uv[3] = static_cast<float>(rectangle->bottom) * 0.001f;
+    }
+    AdjustScreenAspectRatio(titleSpritePacket.quad, HorizontalStretch, static_cast<std::int32_t>(position.x), static_cast<std::int32_t>(position.y),
+        width, height);
+    DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[texture], position.z);
+}
+
+static TitleSaveSprite titleSaveRowSprite = {};
+
+static void DrawTitleSaveRowSprite(const TitleSaveSprite *sprite, std::int32_t frame, float offset) {
+    titleSaveRowSprite = *sprite;
+    titleSaveRowSprite.rectangle = sprite->rectangle + frame;
+    titleSaveRowSprite.position.y = sprite->position.y + offset;
+    DrawTitleSaveSprite(titleSaveRowSprite.sheet, titleSaveRowSprite.rectangle, titleSaveRowSprite.position);
+}
+
+static void SelectTitleAreaTexture(std::int32_t texture, std::int32_t image, const void *file) {
+    const TextureChunk *chunk = static_cast<const TextureChunk *>(file);
+    std::int32_t index = 0;
+    if (!chunk)
+        return;
+    while (chunk->name && chunk->size) {
+        if (chunk->name == SHEN_NAME(TEXN)) {
+            if (image == index) {
+                ReplacePtxTexture(texture, chunk);
+                return;
+            }
+            ++index;
+        }
+        chunk = reinterpret_cast<const TextureChunk *>(reinterpret_cast<const std::uint8_t *>(chunk) + chunk->size);
+    }
+}
+
+static void DrawTitleLocalArea(std::int32_t image) {
+    if (image < 0) {
+        titleActiveSaveSelection->field3c = -1;
+        return;
+    }
+    if (image != titleActiveSaveSelection->field3c) {
+        SelectTitleAreaTexture(titleActiveSaveSelection->localAreaSprite, image, titleActiveSaveSelection->localAreaTask);
+        titleActiveSaveSelection->field3c = image;
+    }
+    if (titleActiveSaveSelection->localAreaSprite >= 0) {
+        LegacySpritePacket packet;
+        INIT_LEGACY_SPRITE_PACKET(packet);
+        packet.quad.flags |= 0x400;
+        AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 512, 235, 128, 32);
+        DrawLegacySpritePacket(packet, titleActiveSaveSelection->localAreaSprite, -1.5999999046325684f);
+    }
+}
+
+static void DrawTitleFileSelectAreaPreview(std::int32_t area) {
+    const TitleSaveArea *const entry = &titleSaveAreas[area];
+    const std::uint32_t pattern = entry->pattern;
+    std::int32_t image = -1;
+    switch (pattern) {
+    case SHEN_NAME4('0', '2', '0', '0'):
+        image = 2;
+        break;
+    case SHEN_NAME4('W', 'A', 'T', '0'):
+        image = 1;
+        break;
+    case SHEN_NAME4('K', 'R', 'F', '1'):
+        image = 3;
+        break;
+    case SHEN_NAME4('C', 'L', 'S', '1'):
+        image = 4;
+        break;
+    case SHEN_NAME4('C', 'L', 'S', '2'):
+        image = 5;
+        break;
+    default:
+        switch (static_cast<char>(pattern)) {
+        case 'A':
+            image = 0;
+            break;
+        case 'W':
+            image = 1;
+            break;
+        case 'Q':
+            image = 2;
+            break;
+        case 'K':
+            image = 3;
+            break;
+        }
+    }
+    std::int32_t location = image;
+    if (image == 5)
+        location = 4;
+    if (image < 0) {
+        titleActiveSaveSelection->field38 = -1;
+        return;
+    }
+    if (image != titleActiveSaveSelection->field38) {
+        if (titleActiveSaveSelection->imageSprite >= 0) {
+            SelectTitleAreaTexture(titleActiveSaveSelection->imageSprite, image, titleActiveSaveSelection->imageTask);
+            SelectTitleAreaTexture(titleActiveSaveSelection->areaSprite, location, titleActiveSaveSelection->areaTask);
+        }
+        titleActiveSaveSelection->field38 = image;
+    }
+    if (titleActiveSaveSelection->imageSprite >= 0) {
+        LegacySpritePacket packet;
+        if (image != -1) {
+            INIT_LEGACY_SPRITE_PACKET(packet);
+            packet.quad.flags |= 0x400;
+            AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 512, 149, 100, 100);
+            DrawLegacySpritePacket(packet, titleActiveSaveSelection->imageSprite, -1.6999999284744263f);
+            INIT_LEGACY_SPRITE_PACKET(packet);
+            packet.quad.flags |= 0x400;
+            AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 512, 213, 128, 32);
+            DrawLegacySpritePacket(packet, titleActiveSaveSelection->areaSprite, -1.6999999284744263f);
+        }
+        if (entry->index >= 0) {
+            DrawTitleLocalArea(area);
+            DrawSizedTitleSprite(&titleSaveMapFrames[entry->index], titleSaveMapPosition, 12, 100, 100);
+        }
+    }
+}
+
+static std::int32_t MatchSaveArea(std::uint32_t name, std::uint32_t pattern, std::int32_t *exact) {
+    std::int32_t matches = 0, wildcards = 0;
+    const std::uint32_t patternName = pattern, mapName = name;
+    for (std::int32_t i = 0; i < 4; ++i) {
+        if (reinterpret_cast<const char *>(&patternName)[i] == reinterpret_cast<const char *>(&mapName)[i])
+            ++matches;
+        else if (reinterpret_cast<const char *>(&patternName)[i] == '*')
+            ++wildcards;
+    }
+    *exact = matches;
+    return matches + wildcards;
+}
+
+static std::int32_t SaveMenuAreaIndex(std::uint32_t name) {
+    std::int32_t best = 0, area = -1, matches;
+    const TitleSaveArea *entry = titleSaveAreas;
+    std::int32_t index = 0;
+    while (entry->pattern) {
+        if (MatchSaveArea(name, entry->pattern, &matches) >= 4 && best < matches) {
+            best = matches;
+            area = index;
+        }
+        ++entry;
+        ++index;
+    }
+    if (best < 4) {
+        entry = titleSaveAreaAliases;
+        while (entry->pattern) {
+            if (MatchSaveArea(name, entry->pattern, &matches) >= 4 && best < matches) {
+                area = entry->index;
+                best = matches;
+            }
+            ++entry;
+        }
+    }
+    return area;
+}
+
+static const std::int16_t titleSaveDigitDivisors[4] = {1000, 100, 10, 1};
+
+static void DrawTitleSaveDigits(std::int32_t value, std::int32_t digits, std::int32_t leading, float x, float y) {
+    TitleSaveSprite sprite = {1, 0, {96.0f, 0.0f, -1.5999999046325684f}};
+    sprite.position.y = y;
+    sprite.position.x = x;
+    for (std::int32_t i = 4 - digits; i < 4; ++i) {
+        sprite.rectangle = value / titleSaveDigitDivisors[i];
+        value %= titleSaveDigitDivisors[i];
+        if (sprite.rectangle > 0)
+            leading = 1;
+        if (leading || i == 3)
+            DrawTitleSaveElement(&sprite);
+        sprite.position.x += 16.0f;
+    }
+}
+
+static void DrawTitleSaveDate(std::int32_t x, std::int32_t y, const std::uint8_t *date) {
+    TitleSaveSprite sprite;
+    sprite.sheet = 1;
+    sprite.rectangle = 0;
+    sprite.position.x = 96.0f;
+    sprite.position.y = 0.0f;
+    sprite.position.z = -1.5999999046325684f;
+    float &left = sprite.position.x;
+    TitleSaveSprite *const item = &sprite;
+    item->position.y = static_cast<float>(y);
+    left = static_cast<float>(x - 40);
+    item->rectangle = date[2] + 16;
+    DrawTitleSaveElement(item);
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    if (item->rectangle != 21)
+#endif
+    {
+        left = static_cast<float>(x - 10);
+        item->rectangle = 10;
+        DrawTitleSaveElement(item);
+    }
+    DrawTitleSaveDigits(date[3], 2, 0, static_cast<float>(x + 2), static_cast<float>(y));
+    left = static_cast<float>(x + 32);
+    item->rectangle = 11;
+    DrawTitleSaveElement(item);
+    std::int32_t year = *reinterpret_cast<const std::uint16_t *>(date);
+    if (year < 100)
+        year += 1900;
+    DrawTitleSaveDigits(year, 4, 0, static_cast<float>(x + 44), static_cast<float>(y));
+    DrawTitleSaveDigits(date[4], 2, 1, static_cast<float>(x + 118), static_cast<float>(y));
+    left = static_cast<float>(x + 146);
+    item->rectangle = 12;
+    DrawTitleSaveElement(item);
+    DrawTitleSaveDigits(date[5], 2, 1, static_cast<float>(x + 160), static_cast<float>(y));
+}
+
+static void DrawTitleSaveSlot(std::int32_t slot, std::int32_t game) {
+    const BackupSlotMetadata *const metadata = titleSaveSelection.slots[slot].metadata;
+    const float y = static_cast<float>(slot * 97);
+    DrawTitleSaveRowSprite(&titleSaveSlotLabel, 0, y);
+    DrawTitleSaveRowSprite(&titleSaveSlotNumber, slot, y);
+    const std::uint32_t flags = titleSaveSelection.slots[slot].flags;
+    if (slot == titleSaveSelection.selectedSlot) {
+        DrawTitleSaveRowSprite(&titleSaveSlotHighlight, 0, y);
+        if (flags & 2) {
+            if (game)
+                DrawTitleFileSelectAreaPreview(SaveMenuAreaIndex(SHEN_NAME(CLS2)));
+            else
+                DrawTitleFileSelectAreaPreview(SaveMenuAreaIndex(SHEN_NAME(CLS1)));
+        } else {
+            const std::int32_t area = SaveMenuAreaIndex(metadata->mapName);
+            if (area >= 0)
+                DrawTitleFileSelectAreaPreview(area);
+        }
+    } else {
+        DrawTitleSaveRowSprite(&titleSaveSlotHighlight, 1, y);
+    }
+    if ((flags & 1) == 0) {
+        DrawTitleSaveRowSprite(&titleSaveEmptySlot, 0, y);
+    } else {
+        if (flags & 2) {
+            DrawTitleSaveRowSprite(&titleSaveClearedSlot, 29, y);
+        } else {
+            DrawTitleSaveRowSprite(&titleSaveDiscLabel, 0, y);
+            DrawTitleSaveRowSprite(&titleSaveDiscNumber, metadata->discNumber, y);
+        }
+        DrawTitleSaveRowSprite(&titleSaveDateLabel, 0, y);
+        DrawTitleSaveRowSprite(&titleSaveDateSuffix, 0, y);
+        DrawTitleSaveRowSprite(&titleSaveDateLabel, 1, y + 42.0f);
+        DrawTitleSaveRowSprite(&titleSaveDateSuffix, 0, y + 42.0f);
+        const std::uint8_t *dates = reinterpret_cast<const std::uint8_t *>(metadata);
+        DrawTitleSaveDate(242, static_cast<std::int32_t>(116.0f + y), dates + 8);
+        DrawTitleSaveDate(242, static_cast<std::int32_t>(160.0f + y), dates);
+    }
+    DrawTitleSaveRowSprite(&titleSaveSlotPanel, 0, y);
+}
+
+void DrawTitleFileSelect(void *) {
+    const std::int32_t inserted = GetBackupInfo(GetTitleSaveBackupPort()) & 1;
+    std::int32_t background = 0;
+    if (titleActiveSaveSelection->result & 8)
+        background = 1;
+    if (titleActiveSaveSelection->result & 1) {
+        DrawTitleSaveElement(&titleSaveSprites[0]);
+        DrawTitleSaveElement(&titleSaveSprites[1]);
+        background |= 2;
+    }
+    if ((titleActiveSaveSelection->result & 4) && inserted) {
+        DrawTitleSaveElement(&titleSaveMapPanel);
+        for (std::int32_t slot = 0; slot < 3; ++slot)
+            DrawTitleSaveSlot(slot, titleActiveSaveSelection->phase != 0);
+        if (titleActiveSaveSelection->phase == 0)
+            DrawTitleInfoBar(12, -1);
+        else
+            DrawTitleInfoBar(4, -1);
+    }
+    DrawTitleBackgroundAndButtons(background);
+}
+#endif
+
 #endif
 
 // @verified - d
 void DrawTitleSaveSelection(void *) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (titleActiveSaveSelection->result & 1) {
-        DrawTitleSaveElement(&titleSaveHeadings[0]);
-        DrawTitleSaveElement(&titleSaveHeadings[1]);
+        DrawTitleSaveElement(&titleSaveSprites[0]);
+        DrawTitleSaveElement(&titleSaveSprites[1]);
     }
 #endif
     DrawTitleBackgroundAndButtons(1);
@@ -781,7 +1133,8 @@ void ControlTitleDebugTimeAttack() {
     }
     SetDebugScreenTextColour((static_cast<std::uint32_t>(titleTimeAttackAlpha) << 24U) | 0x00800000U);
     SetDebugScreenTextPosition(15, 23);
-    shenmue_s2_event_DebugLogToScreen("TIME ATTACK");
+    static const char timeAttack[] = "TIME ATTACK";
+    shenmue_s2_event_DebugLogToScreen(timeAttack);
     SetDebugScreenTextColour(UINT32_MAX);
 }
 #endif
@@ -1418,20 +1771,12 @@ void DrawTitleMenuWheel() {
         position.z = 1.2f;
 #endif
         angle = static_cast<std::int32_t>(static_cast<float>((g_titleMenuSelection - item) * sector)) + titleWheelRotation;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        orbitY = dc::sdk::njCos(angle);
-        scale = orbitY + 2.5f;
-        orbitY = orbitY * 70.0f + 200.0f;
-        orbitX = dc::sdk::njSin(angle) * (scale * 70.0f) + 320.0f;
-        scale = (scale * 0.2f + 0.2f) * 1.1111111640930176f;
-#else
         float radius = dc::sdk::njCos(angle);
         orbitY = radius;
         radius = orbitY + 2.5f;
         orbitY = orbitY * 70.0f + 200.0f;
         orbitX = dc::sdk::njSin(angle) * (radius * 70.0f) + 320.0f;
         scale = (radius * 0.2f + 0.2f) * 1.1111111640930176f;
-#endif
         if (item == g_titleMenuSelection)
             orb = &titleMenuOrbRectangles[0];
         position.x = scale * 10.0f + orbitX;

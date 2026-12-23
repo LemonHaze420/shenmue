@@ -152,113 +152,6 @@ void UpdateSunLensFlare() {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void UpdateSunFilmFade(float, float falloff) {
-    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    const float value = (64.0f * falloff) * falloff;
-    filmSetFadeColourTo(control->filmTask, static_cast<std::uint32_t>(static_cast<std::int32_t>(value)));
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::int32_t TestSunOcclusionCharacter(Character *character, void *) {
-    Vector3 position;
-    Vector3 origin;
-    Vector3 end;
-    Vector3 bonePosition;
-    Vector3 offset;
-    Vector3 *const originPoint = &origin;
-    *originPoint = *g_sunOcclusionOrigin;
-    Vector3 *const endPoint = &end;
-    *endPoint = *g_sunOcclusionEnd;
-    if (!IsOfThisVisibilityType(character, CVM_All))
-        return 1;
-    GetCharacterLocalPosition(character, &position);
-    origin.y = position.y;
-    end.y = position.y;
-    offset.x = position.x - originPoint->x;
-    offset.y = 0.0f;
-    offset.z = position.z - origin.z;
-    if (dc::sdk::njInnerProduct(&offset, endPoint) < 1.0f)
-        return 1;
-    MotionWork *const motion = charFindMotionwork(character);
-    if (!motion)
-        return 1;
-    if (!mtwkGetBonePosition(motion, static_cast<MotionBoneId>(6), &bonePosition))
-        return 1;
-    if (!TestFieldLineSphere(g_sunOcclusionOrigin, g_sunOcclusionEnd, &position, 1.69851339f))
-        return 1;
-    if (!TestFieldLineSphere(&origin, &end, &position, 0.5f))
-        return 1;
-    return 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::int32_t IsSunOccluded(const Vector3 *origin, const Vector3 *direction) {
-    Vector3 end;
-    if (am2Vector3Length(direction) > 10.0f)
-        dc::sdk::SetVectorLength(&end, direction, 10.0f);
-    else
-        end = *direction;
-    am2Vector3AddInPlace(&end, origin);
-    if (TestFieldWorldSegment(origin, &end))
-        return 1;
-    g_sunOcclusionOrigin = origin;
-    g_sunOcclusionEnd = direction;
-    return !ForEachLiveCharacterInMapOrder(0, TestSunOcclusionCharacter, 0);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void DrawLensFlareBillboard(std::int32_t index, float depth, float scale, float alpha) {
-    Matrix4x4 current;
-    Matrix4x4 billboard = {SHEN_FIELD(rows){{SHEN_FIELD(x) 1.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 1.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 1.0f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 1.0f}}};
-    const Vector4 &source = current.rows[3];
-    const float totalScale = scale * 0.15f;
-    Vector4 &target = billboard.rows[3];
-    matrix_stack::Matrix4x4_Push(0);
-    Matrix4x4::preTranslate(0.0f, 0.0f, depth);
-    matrix_stack::GetMatrix(&current);
-    target.x = source.x;
-    target.y = source.y;
-    target.z = source.z;
-    matrix_stack::LoadMatrix(&billboard);
-    Matrix4x4::Scale(totalScale, totalScale, totalScale);
-    dc::sdk::DrawSingleLightMT7MeshAlpha(g_lensFlareModels[index]->root->mesh, alpha);
-    PopCurrentMatrix(1);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void RotateLensFlareAlignment(const Vector3 *direction) {
-    Vector3 axis;
-    axis.x = 0.0f;
-    axis.y = 0.0f;
-    axis.z = 1.0f;
-    Vector3 aligned;
-    aligned.x = direction->x;
-    aligned.y = 0.0f;
-    aligned.z = direction->z;
-    am2Vector3NormalizeInPlace(&aligned);
-    Matrix4x4_BuildRotationMatrix(axis, aligned);
-    aligned.x = direction->y;
-    aligned.y = 0.0f;
-    aligned.z = __builtin_sqrtf(((direction->x) * (direction->x) + (direction->z * direction->z)));
-    Matrix4x4::RotateAroundZ_Wrapper(0x4000);
-    am2Vector3NormalizeInPlace(&aligned);
-    Matrix4x4_BuildRotationMatrix(axis, aligned);
-    Matrix4x4::RotateAroundZ_Wrapper(0xc000);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawSunLensFlare(void *parameter) {
     Vector3 screenPosition, view, alignment, eye, delta, projection, base;
     Vector2 screen;
@@ -374,6 +267,113 @@ void DrawSunLensFlare(void *parameter) {
     DrawLensFlareBillboard(9, length * 0.25f, 0.3f, alpha);
     DrawLensFlareBillboard(10, length * 0.3f, 0.3f, alpha);
     PopCurrentMatrix(1);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void UpdateSunFilmFade(float, float falloff) {
+    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    const float value = (64.0f * falloff) * falloff;
+    filmSetFadeColourTo(control->filmTask, static_cast<std::uint32_t>(static_cast<std::int32_t>(value)));
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+std::int32_t IsSunOccluded(const Vector3 *origin, const Vector3 *direction) {
+    Vector3 end;
+    if (am2Vector3Length(direction) > 10.0f)
+        dc::sdk::SetVectorLength(&end, direction, 10.0f);
+    else
+        end = *direction;
+    am2Vector3AddInPlace(&end, origin);
+    if (TestFieldWorldSegment(origin, &end))
+        return 1;
+    g_sunOcclusionOrigin = origin;
+    g_sunOcclusionEnd = direction;
+    return !ForEachLiveCharacterInMapOrder(0, TestSunOcclusionCharacter, 0);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t TestSunOcclusionCharacter(Character *character, void *) {
+    Vector3 position;
+    Vector3 origin;
+    Vector3 end;
+    Vector3 bonePosition;
+    Vector3 offset;
+    Vector3 *const originPoint = &origin;
+    *originPoint = *g_sunOcclusionOrigin;
+    Vector3 *const endPoint = &end;
+    *endPoint = *g_sunOcclusionEnd;
+    if (!IsOfThisVisibilityType(character, CVM_All))
+        return 1;
+    GetCharacterLocalPosition(character, &position);
+    origin.y = position.y;
+    end.y = position.y;
+    offset.x = position.x - originPoint->x;
+    offset.y = 0.0f;
+    offset.z = position.z - origin.z;
+    if (dc::sdk::njInnerProduct(&offset, endPoint) < 1.0f)
+        return 1;
+    MotionWork *const motion = charFindMotionwork(character);
+    if (!motion)
+        return 1;
+    if (!mtwkGetBonePosition(motion, static_cast<MotionBoneId>(6), &bonePosition))
+        return 1;
+    if (!TestFieldLineSphere(g_sunOcclusionOrigin, g_sunOcclusionEnd, &position, 1.69851339f))
+        return 1;
+    if (!TestFieldLineSphere(&origin, &end, &position, 0.5f))
+        return 1;
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void DrawLensFlareBillboard(std::int32_t index, float depth, float scale, float alpha) {
+    Matrix4x4 current;
+    Matrix4x4 billboard = {SHEN_FIELD(rows){{SHEN_FIELD(x) 1.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
+        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 1.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
+        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 1.0f, SHEN_FIELD(w) 0.0f},
+        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 1.0f}}};
+    const Vector4 &source = current.rows[3];
+    const float totalScale = scale * 0.15f;
+    Vector4 &target = billboard.rows[3];
+    matrix_stack::Matrix4x4_Push(0);
+    Matrix4x4::preTranslate(0.0f, 0.0f, depth);
+    matrix_stack::GetMatrix(&current);
+    target.x = source.x;
+    target.y = source.y;
+    target.z = source.z;
+    matrix_stack::LoadMatrix(&billboard);
+    Matrix4x4::Scale(totalScale, totalScale, totalScale);
+    dc::sdk::DrawSingleLightMT7MeshAlpha(g_lensFlareModels[index]->root->mesh, alpha);
+    PopCurrentMatrix(1);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void RotateLensFlareAlignment(const Vector3 *direction) {
+    Vector3 axis;
+    axis.x = 0.0f;
+    axis.y = 0.0f;
+    axis.z = 1.0f;
+    Vector3 aligned;
+    aligned.x = direction->x;
+    aligned.y = 0.0f;
+    aligned.z = direction->z;
+    am2Vector3NormalizeInPlace(&aligned);
+    Matrix4x4_BuildRotationMatrix(axis, aligned);
+    aligned.x = direction->y;
+    aligned.y = 0.0f;
+    aligned.z = __builtin_sqrtf(((direction->x) * (direction->x) + (direction->z * direction->z)));
+    Matrix4x4::RotateAroundZ_Wrapper(0x4000);
+    am2Vector3NormalizeInPlace(&aligned);
+    Matrix4x4_BuildRotationMatrix(axis, aligned);
+    Matrix4x4::RotateAroundZ_Wrapper(0xc000);
 }
 #endif
 

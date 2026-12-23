@@ -46,6 +46,11 @@ namespace player_detail {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool IsMovementGateExemptState(const PlayerModelState &state);
+
+static inline void AdvanceLookAroundHold(PlayerModelState &state) {
+    if (++state.lookAroundHoldFrames > 10000)
+        state.lookAroundHoldFrames = 10000;
+}
 #endif
 static LegacyInputSlot playerInputSnapshot;
 
@@ -127,9 +132,23 @@ void plymSampleInput(PlayerModelState &state) {
     if (IsPadControlEntryBound(GetMapPadControlEntry())) {
         state.padFlags |= 0x1000U;
         state.isLookAround = 0;
-    } else if (camCtrlGetState() == 22 && HasScenarioCharacterControl()) {
-        state.isLookAround = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        AdvanceLookAroundHold(state);
+#endif
+    } else {
+        if (camCtrlGetState() == 22 && HasScenarioCharacterControl())
+            state.isLookAround = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (state.isLookAround)
+            AdvanceLookAroundHold(state);
+        else
+            state.lookAroundHoldFrames = 0;
+#endif
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if ((state.flags & 2U) == 0)
+        state.lookAroundHoldFrames = 0;
+#endif
     playerInputSnapshot = *ctrlGetPadInputBuffer0(GetMapPadControlEntry());
     dc::InputSlot *input = &playerInputSnapshot;
     state.inputSnapshot = input;
@@ -235,7 +254,7 @@ void plymSampleInput(PlayerModelState &state) {
     input->held = (input->held & 0x0fffU) | heldDirection;
     plymUpdateDirectionHoldFrames(state);
 
-    const std::uint16_t held = input->held;
+    const std::int16_t held = input->held;
     reinterpret_cast<PackedStickDirection &>(state.packedDirection).x = 0;
     reinterpret_cast<PackedStickDirection &>(state.packedDirection).y = 0;
     if (!state.inputActive) {
@@ -262,8 +281,17 @@ void plymSampleInput(PlayerModelState &state) {
         state.analogHistory0 = input->triggers[1];
         state.lookZoomScale = input->triggers[0];
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (camCtrlIsFlag21Set())
         state.analogHistory0 = 0;
+#else
+    if ((state.flags & 2U) == 0) {
+        state.analogHistory0 = 0;
+        state.lookZoomScale = 0;
+    }
+    if (camCtrlGetContextVal() && (state.flags & 0x40000000U) == 0)
+        state.analogHistory0 = 0;
+#endif
     if (state.padFlags & 0x1000U) {
         if (state.lookZoomScale < previousLookZoom)
             state.lookZoomScale = LerpInteger(state.lookZoomScale, previousLookZoom, 0.4f);
@@ -953,7 +981,10 @@ void plymUpdateLookAround(PlayerModelState &state) {
     case 0:
         if (!request)
             break;
-        if (!(!(state.flags & 8U) && request == 2) && state.motionState)
+        if (state.flags & 8U) {
+            if (state.motionState)
+                break;
+        } else if (request != 2 && state.motionState)
             break;
         state.lookAroundState = 1;
         state.lookBaseYaw = state.yaw;

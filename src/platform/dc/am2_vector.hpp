@@ -26,6 +26,7 @@ float am2Vector3CrossLength(const shenmue::Vector3 *first, const shenmue::Vector
 void am2Vector3Scale(shenmue::Vector3 *output, const shenmue::Vector3 *value, float scale);
 float am2Vector3Length(const shenmue::Vector3 *value);
 float am2Vector3LengthSquared(const shenmue::Vector3 *value);
+float am2SquaredMagnitude(const shenmue::Vector3 *value);
 void am2Vector3SubtractInPlace(shenmue::Vector3 *value, const shenmue::Vector3 *subtrahend);
 void am2Vector3Subtract(shenmue::Vector3 *output, const shenmue::Vector3 *first, const shenmue::Vector3 *second);
 float am2Vector3NormalizeInPlace(shenmue::Vector3 *value);

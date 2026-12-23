@@ -791,11 +791,25 @@ void CopyAdvanceScale(MotionWork &work) {
     }
 }
 
+static inline void SetCopyStrideScale(MotionWork &work, float distance, float frameTravel, int totalFrames) {
+    std::uint8_t countdown = 8;
+    work.copyScaleCountdown = countdown;
+    const int halfCountdown = countdown / 2;
+    work.insideRectangleScale = (distance / frameTravel - static_cast<float>(halfCountdown)) / static_cast<float>(totalFrames - halfCountdown);
+    work.copyStepState = 1;
+}
+
 int CopyAdjustStride(MotionWork &work, const Vector3 &position, std::int32_t yaw, std::uint16_t motion, float stride) {
     if (work.copyFlags & MCF_Unknown40000)
         return 0;
     if ((work.copyFlags & (MCF_ExtraStepRequested | MCF_ExtraStepComplete)) == (MCF_ExtraStepRequested | MCF_ExtraStepComplete))
         return 0;
+    struct StepScales {
+        float selected, alternate;
+    } scales;
+    int rightFoot;
+    float approach;
+    float frameTravel;
     Vector3 rootTravel;
     Vector3 offset;
     offset.x = work.copySourcePosition.x - position.x;
@@ -823,10 +837,8 @@ int CopyAdjustStride(MotionWork &work, const Vector3 &position, std::int32_t yaw
                 totalFrames = frames * 2;
                 work.copyStepsRemaining = 4;
             }
-            const float frameTravel = travel / static_cast<float>(frames);
-            work.copyScaleCountdown = 8;
-            work.insideRectangleScale = (distance / frameTravel - 4.0f) / static_cast<float>(totalFrames - 4);
-            work.copyStepState = 1;
+            frameTravel = travel / static_cast<float>(frames);
+            SetCopyStrideScale(work, distance, frameTravel, totalFrames);
             break;
         } else {
             if (stride * 0.80000001f > distance) {
@@ -839,55 +851,53 @@ int CopyAdjustStride(MotionWork &work, const Vector3 &position, std::int32_t yaw
                 return 1;
             distance -= stride * 0.5f;
             int steps = static_cast<int>(distance / (travel * 0.5f)) + 1;
-            int rightFoot;
             if (work.copyFlags & MCF_LeadFoot)
                 rightFoot = 0;
             else
                 rightFoot = 1;
-            int right = rightFoot;
             bool extra;
             work.copyTravelYaw = static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(-offset.x, -offset.z));
             CopyChooseFinalFoot(work, yaw, 0);
             extra = false;
             if (steps & 1) {
-                if (((work.copyFlags & MCF_LeadFoot) && right) || (!(work.copyFlags & MCF_LeadFoot) && !right))
+                if (((work.copyFlags & MCF_LeadFoot) && rightFoot) || (!(work.copyFlags & MCF_LeadFoot) && !rightFoot))
                     extra = true;
             } else {
-                if (((work.copyFlags & MCF_LeadFoot) && !right) || (!(work.copyFlags & MCF_LeadFoot) && right))
+                if (((work.copyFlags & MCF_LeadFoot) && !rightFoot) || (!(work.copyFlags & MCF_LeadFoot) && rightFoot))
                     extra = true;
             }
             if (extra)
                 steps++;
-            float scale = distance / (static_cast<float>(steps) * (travel * 0.5f));
+            scales.selected = distance / (static_cast<float>(steps) * (travel * 0.5f));
             work.copyStepsRemaining = static_cast<std::uint8_t>(steps);
             work.copyScaleCountdown = 0;
             work.copyStepState = 1;
-            if (scale < 0.69999999f) {
+            if (scales.selected < 0.69999999f) {
                 steps = static_cast<int>(distance / (travel * 0.5f)) + 1;
-                float extraDistance = 0.0f;
-                if (stride > extraDistance) {
-                    right = !right;
+                approach = 0.0f;
+                if (stride > approach) {
+                    rightFoot = !rightFoot;
                     extra = false;
                     if (steps & 1) {
-                        if (((work.copyFlags & MCF_LeadFoot) && right) || (!(work.copyFlags & MCF_LeadFoot) && !right))
+                        if (((work.copyFlags & MCF_LeadFoot) && rightFoot) || (!(work.copyFlags & MCF_LeadFoot) && !rightFoot))
                             extra = true;
                     } else {
-                        if (((work.copyFlags & MCF_LeadFoot) && !right) || (!(work.copyFlags & MCF_LeadFoot) && right))
+                        if (((work.copyFlags & MCF_LeadFoot) && !rightFoot) || (!(work.copyFlags & MCF_LeadFoot) && rightFoot))
                             extra = true;
                     }
                     if (extra)
                         steps++;
-                    const float alternateScale = (distance - extraDistance) / (static_cast<float>(steps) * (travel * 0.5f));
-                    if (alternateScale > scale) {
-                        scale = alternateScale;
+                    scales.alternate = (distance - approach) / (static_cast<float>(steps) * (travel * 0.5f));
+                    if (scales.alternate > scales.selected) {
+                        scales.selected = scales.alternate;
                         work.copyStepsRemaining = static_cast<std::uint8_t>(steps);
-                        work.copyExtraStepDistance = extraDistance;
+                        work.copyExtraStepDistance = approach;
                         work.copyScaleCountdown = 0;
                         work.copyStepState = 2;
                     }
                 }
             }
-            work.insideRectangleScale = scale;
+            work.insideRectangleScale = scales.selected;
             if (work.insideRectangleScale < 1.0f) {
                 mtwkSetRigScale(&work, work.insideRectangleScale);
                 mtwkSetSpeed(&work, (1.4f - work.insideRectangleScale * 0.40000001f) * work.motionScale, LowerBody);
@@ -899,8 +909,9 @@ int CopyAdjustStride(MotionWork &work, const Vector3 &position, std::int32_t yaw
             if (work.copyOperationState == 5U) {
                 work.copyTravelYaw = static_cast<std::int16_t>(work.transitionStartFrame);
                 CopyChooseFinalFoot(work, yaw, 1);
-                float approach = 0.0f;
-                if (std::fabs(static_cast<float>(static_cast<std::int16_t>(work.copyTravelYaw - yaw))) >= 8192.0f)
+                if (std::fabs(static_cast<float>(static_cast<std::int16_t>(work.copyTravelYaw - yaw))) < 8192.0f)
+                    approach = 0.0f;
+                else
                     approach = stride * 0.60000002f * 0.60000002f;
                 if (!(travel + travel + approach > distance) || !(distance > travel * 1.5f + approach))
                     return 1;
@@ -915,10 +926,8 @@ int CopyAdjustStride(MotionWork &work, const Vector3 &position, std::int32_t yaw
                     totalFrames = frames * 2;
                     work.copyStepsRemaining = 4;
                 }
-                const float frameTravel = travel / static_cast<float>(frames);
-                work.copyScaleCountdown = 8;
-                work.insideRectangleScale = (distance / frameTravel - 4.0f) / static_cast<float>(totalFrames - 4);
-                work.copyStepState = 1;
+                frameTravel = travel / static_cast<float>(frames);
+                SetCopyStrideScale(work, distance, frameTravel, totalFrames);
                 break;
             } else {
                 if (stride * 0.80000001f > distance) {
@@ -927,62 +936,61 @@ int CopyAdjustStride(MotionWork &work, const Vector3 &position, std::int32_t yaw
                     work.copyStepState = 0;
                     break;
                 }
-                float approach = 0.0f;
-                if (std::fabs(static_cast<float>(static_cast<std::int16_t>(work.transitionStartFrame - yaw))) >= 8192.0f)
+                if (std::fabs(static_cast<float>(static_cast<std::int16_t>(work.transitionStartFrame - yaw))) < 8192.0f)
+                    approach = 0.0f;
+                else
                     approach = stride * 0.25f;
                 if (!(travel + travel + approach > distance))
                     return 1;
                 distance -= approach;
                 int steps = static_cast<int>(distance / (travel * 0.5f)) + 1;
-                int rightFoot;
                 if (work.copyFlags & MCF_LeadFoot)
                     rightFoot = 0;
                 else
                     rightFoot = 1;
-                int right = rightFoot;
                 bool extra;
                 work.copyTravelYaw = static_cast<std::int16_t>(work.transitionStartFrame);
                 CopyChooseFinalFoot(work, yaw, 1);
                 extra = false;
                 if (steps & 1) {
-                    if (((work.copyFlags & MCF_LeadFoot) && !right) || (!(work.copyFlags & MCF_LeadFoot) && right))
+                    if (((work.copyFlags & MCF_LeadFoot) && !rightFoot) || (!(work.copyFlags & MCF_LeadFoot) && rightFoot))
                         extra = true;
                 } else {
-                    if (((work.copyFlags & MCF_LeadFoot) && right) || (!(work.copyFlags & MCF_LeadFoot) && !right))
+                    if (((work.copyFlags & MCF_LeadFoot) && rightFoot) || (!(work.copyFlags & MCF_LeadFoot) && !rightFoot))
                         extra = true;
                 }
                 if (extra)
                     steps++;
-                float scale = distance / (static_cast<float>(steps) * (travel * 0.5f));
+                scales.selected = distance / (static_cast<float>(steps) * (travel * 0.5f));
                 work.copyStepsRemaining = static_cast<std::uint8_t>(steps);
                 work.copyScaleCountdown = 0;
                 work.copyStepState = 1;
-                if (scale < 0.69999999f) {
+                if (scales.selected < 0.69999999f) {
                     steps = static_cast<int>(distance / (travel * 0.5f)) + 1;
-                    float extraDistance = 0.0f;
-                    if (stride > extraDistance) {
-                        right = !right;
+                    approach = 0.0f;
+                    if (stride > approach) {
+                        rightFoot = !rightFoot;
                         extra = false;
                         if (steps & 1) {
-                            if (((work.copyFlags & MCF_LeadFoot) && !right) || (!(work.copyFlags & MCF_LeadFoot) && right))
+                            if (((work.copyFlags & MCF_LeadFoot) && !rightFoot) || (!(work.copyFlags & MCF_LeadFoot) && rightFoot))
                                 extra = true;
                         } else {
-                            if (((work.copyFlags & MCF_LeadFoot) && right) || (!(work.copyFlags & MCF_LeadFoot) && !right))
+                            if (((work.copyFlags & MCF_LeadFoot) && rightFoot) || (!(work.copyFlags & MCF_LeadFoot) && !rightFoot))
                                 extra = true;
                         }
                         if (extra)
                             steps++;
-                        const float alternateScale = (distance - extraDistance) / (static_cast<float>(steps) * (travel * 0.5f));
-                        if (alternateScale > scale) {
-                            scale = alternateScale;
+                        scales.alternate = (distance - approach) / (static_cast<float>(steps) * (travel * 0.5f));
+                        if (scales.alternate > scales.selected) {
+                            scales.selected = scales.alternate;
                             work.copyStepsRemaining = static_cast<std::uint8_t>(steps);
-                            work.copyExtraStepDistance = extraDistance;
+                            work.copyExtraStepDistance = approach;
                             work.copyScaleCountdown = 0;
                             work.copyStepState = 2;
                         }
                     }
                 }
-                work.insideRectangleScale = scale;
+                work.insideRectangleScale = scales.selected;
                 if (work.insideRectangleScale < 1.0f) {
                     mtwkSetRigScale(&work, work.insideRectangleScale);
                     mtwkSetSpeed(&work, (1.4f - work.insideRectangleScale * 0.40000001f) * work.motionScale, LowerBody);

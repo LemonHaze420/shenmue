@@ -13,22 +13,6 @@ namespace shenmue {
 namespace s2 {
 
 // @verified - d
-void SetReflectorBoardDirectionalLight(Vector3 &origin, const Vector3 &cameraPosition, std::uint32_t slot) {
-    if ((origin.x < 0.0f ? -origin.x : origin.x) < 0.00001f)
-        origin.x = 0.0f;
-    if ((origin.y < 0.0f ? -origin.y : origin.y) < 0.00001f)
-        origin.y = 0.0f;
-    if ((origin.z < 0.0f ? -origin.z : origin.z) < 0.00001f)
-        origin.z = 0.0f;
-    Vector3 direction;
-    direction.x = origin.x - cameraPosition.x;
-    direction.y = origin.y - cameraPosition.y;
-    direction.z = origin.z - cameraPosition.z;
-    am2Vector3NormalizeFast(&direction);
-    SetSelectedLightDirection(slot, direction);
-}
-
-// @verified - d
 void shenAssignAttachedLightFor(Vector3 &origin, const Vector3 &cameraPosition, std::int32_t yaw, std::uint32_t slot) {
     Vector3 target;
     Vector3 direction;
@@ -48,6 +32,22 @@ void shenAssignAttachedLightFor(Vector3 &origin, const Vector3 &cameraPosition, 
     direction.x = origin.x - projected.x;
     direction.y = origin.y - projected.y;
     direction.z = origin.z - projected.z;
+    am2Vector3NormalizeFast(&direction);
+    SetSelectedLightDirection(slot, direction);
+}
+
+// @verified - d
+void SetReflectorBoardDirectionalLight(Vector3 &origin, const Vector3 &cameraPosition, std::uint32_t slot) {
+    if ((origin.x < 0.0f ? -origin.x : origin.x) < 0.00001f)
+        origin.x = 0.0f;
+    if ((origin.y < 0.0f ? -origin.y : origin.y) < 0.00001f)
+        origin.y = 0.0f;
+    if ((origin.z < 0.0f ? -origin.z : origin.z) < 0.00001f)
+        origin.z = 0.0f;
+    Vector3 direction;
+    direction.x = origin.x - cameraPosition.x;
+    direction.y = origin.y - cameraPosition.y;
+    direction.z = origin.z - cameraPosition.z;
     am2Vector3NormalizeFast(&direction);
     SetSelectedLightDirection(slot, direction);
 }

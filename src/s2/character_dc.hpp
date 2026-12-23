@@ -109,7 +109,12 @@ struct Character {
     void (*collisionCheck)(void *);
     CharacterUpdateCallback applyScale;
     CharacterUpdateCallback prepareForDraw;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint16_t retainedLightState;
+#else
+    std::uint8_t retainedLightState;
+    std::int8_t retainedLightUpdate;
+#endif
     std::uint8_t retainedLightMode, retainedLightEnabled;
     std::int16_t lightIds[kCharacterLightCount];
     float lightWeights[kCharacterLightCount], lightIntensities[kCharacterLightCount];
@@ -152,7 +157,12 @@ SHENMUE_CHARACTER_LAYOUT(sizeof(CharacterPropertySlot) == 12);
 SHENMUE_CHARACTER_LAYOUT(sizeof(CharacterPropertyBlock) == 0x184);
 
 struct CharacterLightControl {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int16_t state;
+#else
+    std::uint8_t state;
+    std::int8_t updated;
+#endif
     std::int8_t mode, fadeLimit;
     std::int16_t ids[kCharacterLightCount];
     float weights[kCharacterLightCount], intensities[kCharacterLightCount];

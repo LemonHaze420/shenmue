@@ -1066,6 +1066,67 @@ std::int32_t mtwkApplyInterpolatedTransforms(MotionWork *work) {
     return 1;
 }
 
+Matrix4x4 mtwkBuildArmRebaseTransform(MotionWork *work) {
+    Vector3 axis;
+    Vector3 direction;
+    Vector3 anchor;
+    Matrix4x4 inverse;
+    Matrix4x4 matrix;
+    mtwkGetBonePosition(work, static_cast<MotionBoneId>(12), &anchor);
+    matrix_stack::CopyMatrix(&matrix, mtwkGetBoneTransform(work, 12));
+    const Vector3 *segment = work->ikTargetPosition;
+    axis.x = segment[1].x - segment[0].x;
+    axis.y = segment[1].y - segment[0].y;
+    axis.z = segment[1].z - segment[0].z;
+    const float length = Vector3::CalcMagnitude(axis);
+    direction.x = axis.x / length;
+    direction.y = axis.y / length;
+    direction.z = axis.z / length;
+    matrix.rows[0].x = direction.x;
+    matrix.rows[0].y = direction.y;
+    matrix.rows[0].z = direction.z;
+    matrix.rows[1].x = matrix.rows[2].y * matrix.rows[0].z - matrix.rows[2].z * matrix.rows[0].y;
+    matrix.rows[1].y = matrix.rows[2].z * matrix.rows[0].x - matrix.rows[2].x * matrix.rows[0].z;
+    matrix.rows[1].z = matrix.rows[2].x * matrix.rows[0].y - matrix.rows[2].y * matrix.rows[0].x;
+    axis.x = matrix.rows[1].x;
+    axis.y = matrix.rows[1].y;
+    axis.z = matrix.rows[1].z;
+    float magnitude = Vector3::CalcMagnitude(axis);
+    if (magnitude > 0.00000011920929f) {
+        matrix.rows[1].x = matrix.rows[1].x / magnitude;
+        matrix.rows[1].y = matrix.rows[1].y / magnitude;
+        matrix.rows[1].z = matrix.rows[1].z / magnitude;
+    }
+    matrix.rows[2].x = matrix.rows[0].y * matrix.rows[1].z - matrix.rows[0].z * matrix.rows[1].y;
+    matrix.rows[2].y = matrix.rows[0].z * matrix.rows[1].x - matrix.rows[0].x * matrix.rows[1].z;
+    matrix.rows[2].z = matrix.rows[0].x * matrix.rows[1].y - matrix.rows[0].y * matrix.rows[1].x;
+    axis.x = matrix.rows[2].x;
+    axis.y = matrix.rows[2].y;
+    axis.z = matrix.rows[2].z;
+    magnitude = Vector3::CalcMagnitude(axis);
+    if (magnitude > 0.00000011920929f) {
+        matrix.rows[2].x = matrix.rows[2].x / magnitude;
+        matrix.rows[2].y = matrix.rows[2].y / magnitude;
+        matrix.rows[2].z = matrix.rows[2].z / magnitude;
+    }
+    matrix_stack::Matrix4x4_Push();
+    matrix_stack::LoadMatrix(mtwkGetBoneTransform(work, 12));
+#if SHENMUE_S2_GCC295
+    matrix_stack::InvertMatrix(0);
+#else
+    matrix_stack::InvertMatrix(nullptr);
+#endif
+    matrix_stack::GetMatrix(&inverse);
+    matrix_stack::LoadMatrix(&matrix);
+    Matrix4x4::MultiplyWithPrePassMatrix(&inverse);
+    matrix_stack::GetMatrix(&matrix);
+    matrix.rows[3].x = anchor.x;
+    matrix.rows[3].y = anchor.y;
+    matrix.rows[3].z = anchor.z;
+    PopCurrentMatrix(1);
+    return matrix;
+}
+
 namespace {
 
 // @verified - d
@@ -1127,67 +1188,6 @@ void mtwkRebaseSolvedMatrices(MotionWork *work) {
         RebaseSolvedMatrix(reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeCWorld, work->transformStart);
     }
     PopCurrentMatrix(1);
-}
-
-Matrix4x4 mtwkBuildArmRebaseTransform(MotionWork *work) {
-    Vector3 axis;
-    Vector3 direction;
-    Vector3 anchor;
-    Matrix4x4 inverse;
-    Matrix4x4 matrix;
-    mtwkGetBonePosition(work, static_cast<MotionBoneId>(12), &anchor);
-    matrix_stack::CopyMatrix(&matrix, mtwkGetBoneTransform(work, 12));
-    const Vector3 *segment = work->ikTargetPosition;
-    axis.x = segment[1].x - segment[0].x;
-    axis.y = segment[1].y - segment[0].y;
-    axis.z = segment[1].z - segment[0].z;
-    const float length = Vector3::CalcMagnitude(axis);
-    direction.x = axis.x / length;
-    direction.y = axis.y / length;
-    direction.z = axis.z / length;
-    matrix.rows[0].x = direction.x;
-    matrix.rows[0].y = direction.y;
-    matrix.rows[0].z = direction.z;
-    matrix.rows[1].x = matrix.rows[2].y * matrix.rows[0].z - matrix.rows[2].z * matrix.rows[0].y;
-    matrix.rows[1].y = matrix.rows[2].z * matrix.rows[0].x - matrix.rows[2].x * matrix.rows[0].z;
-    matrix.rows[1].z = matrix.rows[2].x * matrix.rows[0].y - matrix.rows[2].y * matrix.rows[0].x;
-    axis.x = matrix.rows[1].x;
-    axis.y = matrix.rows[1].y;
-    axis.z = matrix.rows[1].z;
-    float magnitude = Vector3::CalcMagnitude(axis);
-    if (magnitude > 0.00000011920929f) {
-        matrix.rows[1].x = matrix.rows[1].x / magnitude;
-        matrix.rows[1].y = matrix.rows[1].y / magnitude;
-        matrix.rows[1].z = matrix.rows[1].z / magnitude;
-    }
-    matrix.rows[2].x = matrix.rows[0].y * matrix.rows[1].z - matrix.rows[0].z * matrix.rows[1].y;
-    matrix.rows[2].y = matrix.rows[0].z * matrix.rows[1].x - matrix.rows[0].x * matrix.rows[1].z;
-    matrix.rows[2].z = matrix.rows[0].x * matrix.rows[1].y - matrix.rows[0].y * matrix.rows[1].x;
-    axis.x = matrix.rows[2].x;
-    axis.y = matrix.rows[2].y;
-    axis.z = matrix.rows[2].z;
-    magnitude = Vector3::CalcMagnitude(axis);
-    if (magnitude > 0.00000011920929f) {
-        matrix.rows[2].x = matrix.rows[2].x / magnitude;
-        matrix.rows[2].y = matrix.rows[2].y / magnitude;
-        matrix.rows[2].z = matrix.rows[2].z / magnitude;
-    }
-    matrix_stack::Matrix4x4_Push();
-    matrix_stack::LoadMatrix(mtwkGetBoneTransform(work, 12));
-#if SHENMUE_S2_GCC295
-    matrix_stack::InvertMatrix(0);
-#else
-    matrix_stack::InvertMatrix(nullptr);
-#endif
-    matrix_stack::GetMatrix(&inverse);
-    matrix_stack::LoadMatrix(&matrix);
-    Matrix4x4::MultiplyWithPrePassMatrix(&inverse);
-    matrix_stack::GetMatrix(&matrix);
-    matrix.rows[3].x = anchor.x;
-    matrix.rows[3].y = anchor.y;
-    matrix.rows[3].z = anchor.z;
-    PopCurrentMatrix(1);
-    return matrix;
 }
 
 std::int32_t mtwkEvaluateMotionFrame(MotionWork *work) {

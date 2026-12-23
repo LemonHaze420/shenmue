@@ -51,8 +51,13 @@ struct NamedTextureCell {
 TX_LAYOUT(sizeof(NamedTextureCell) == 0x10);
 TX_LAYOUT(offsetof(NamedTextureCell, next) == 0x0c);
 
+#if SHENMUE_S2_GCC295
+// The SH-4 palette upload also reads the following 32 bytes of navigation data.
+TX_DATA std::uint16_t kDefaultTexturePalette[16] TX_INIT{0xffff, 0xf000, 0xf0f0, 0xfff0, 0xff00};
+#else
 TX_DATA std::uint16_t kDefaultTexturePalette[32] TX_INIT{
     0xffff, 0xf000, 0xf0f0, 0xfff0, 0xff00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xffff, 0xffff, 0, 0, 0, 0, 0, 0xbf80, 0, 0xbf80, 0, 0x3f80, 0, 0xbf80, 0, 0xbf80};
+#endif
 TX_DATA PaletteData kDefaultEffectPalette TX_INIT{
     SHEN_FIELD(index) 0, SHEN_FIELD(mode) 16, SHEN_FIELD(colours) kDefaultTexturePalette, SHEN_FIELD(colourCount) 32};
 

@@ -6,104 +6,106 @@
 
 namespace shenmue { namespace matrix_stack {
 
+namespace {
+
+struct MatrixValues {
+    float elements[4][4];
+};
+
+inline MatrixValues &Storage(Matrix4x4 *matrix) {
+    return *reinterpret_cast<MatrixValues *>(matrix);
+}
+
+} // namespace
+
 // @verified - d
 float FactorizeMatrix(Matrix4x4 *matrix, std::int8_t *permutation) {
-    const bool current = matrix == 0;
-    if (current) {
-#if SHENMUE_IS_S2
-        matrix = g_matrixStack.top.stack;
-        GetMatrix(matrix);
-#else
+    Matrix4x4 *const original = matrix;
+    if (!matrix)
         matrix = GetMatrix(0);
-#endif
-    }
+    std::int32_t row, column, pivotColumn, index;
+    float pivot, value;
     float scale[4];
     float determinant = 0.0f;
-    for (std::int32_t row = 0; row < 4; ++row) {
-        permutation[row] = static_cast<std::int8_t>(row);
-        float largest = 0.0f;
-        for (std::int32_t column = 0; column < 4; ++column) {
-            const float value = std::fabs(matrix->rows[row][column]);
-            if (value > largest)
-                largest = value;
+    for (pivotColumn = 0; pivotColumn < 4; ++pivotColumn) {
+        permutation[pivotColumn] = static_cast<std::int8_t>(pivotColumn);
+        pivot = 0.0f;
+        for (column = 0; column < 4; ++column) {
+            value = std::fabs(Storage(matrix).elements[pivotColumn][column]);
+            if (value > pivot)
+                pivot = value;
         }
-        if (largest == 0.0f)
-            return determinant;
-        scale[row] = 1.0f / largest;
+        if (pivot == 0.0f)
+            goto done;
+        scale[pivotColumn] = 1.0f / pivot;
     }
     determinant = 1.0f;
-    std::int32_t pivotIndex;
-    for (std::int32_t column = 0; column < 4; ++column) {
-        float largest = -1.0f;
-        for (std::int32_t row = column; row < 4; ++row) {
-            const std::int32_t index = permutation[row];
-            const float value = std::fabs(matrix->rows[index][column]) * scale[index];
-            if (value > largest) {
-                largest = value;
-                pivotIndex = row;
+    for (pivotColumn = 0; pivotColumn < 4; ++pivotColumn) {
+        pivot = -1.0f;
+        for (row = pivotColumn; row < 4; ++row) {
+            index = permutation[row];
+            value = std::fabs(Storage(matrix).elements[index][pivotColumn]) * scale[index];
+            if (value > pivot) {
+                pivot = value;
+                column = row;
             }
         }
-        const std::int8_t pivotRow = permutation[pivotIndex];
-        if (pivotIndex != column) {
-            permutation[pivotIndex] = permutation[column];
-            permutation[column] = pivotRow;
+        const std::int8_t pivotRow = permutation[column];
+        if (column != pivotColumn) {
+            permutation[column] = permutation[pivotColumn];
+            permutation[pivotColumn] = pivotRow;
             determinant = -determinant;
         }
-        const float pivot = matrix->rows[pivotRow][column];
+        pivot = Storage(matrix).elements[pivotRow][pivotColumn];
         determinant *= pivot;
         if (pivot == 0.0f)
-            return determinant;
-        for (std::int32_t row = column + 1; row < 4; ++row) {
-            const std::int8_t index = permutation[row];
-            const float multiplier = matrix->rows[index][column] / pivot;
-            matrix->rows[index][column] = multiplier;
-            for (std::int32_t trailing = column + 1; trailing < 4; ++trailing) {
-                const float product = multiplier * matrix->rows[pivotRow][trailing];
-                matrix->rows[index][trailing] -= product;
-            }
+            goto done;
+        for (row = pivotColumn + 1; row < 4; ++row) {
+            index = permutation[row];
+            value = Storage(matrix).elements[index][pivotColumn] /= pivot;
+            for (column = pivotColumn + 1; column < 4; ++column)
+                Storage(matrix).elements[index][column] -= value * Storage(matrix).elements[pivotRow][column];
         }
     }
-    if (current)
+    if (!original)
         LoadMatrix(matrix);
+done:
     return determinant;
 }
 
 // @verified - d
 float InvertMatrix(Matrix4x4 *matrix) {
-    const bool current = matrix == 0;
-    if (current) {
-#if SHENMUE_IS_S2
-        matrix = g_matrixStack.top.stack;
-        GetMatrix(matrix);
-#else
+    Matrix4x4 *const original = matrix;
+    if (!matrix)
         matrix = GetMatrix(0);
-#endif
-    }
     std::int8_t permutation[4];
     const float determinant = FactorizeMatrix(matrix, permutation);
     if (determinant == 0.0f)
         return determinant;
-    Matrix4x4 inverse;
-    for (std::int32_t column = 0; column < 4; ++column) {
-        for (std::int32_t row = 0; row < 4; ++row) {
-            float value = permutation[row] == column ? 1.0f : 0.0f;
-            for (std::int32_t previous = 0; previous < row; ++previous) {
-                const float product = matrix->rows[permutation[row]][previous] * inverse.rows[previous][column];
-                value -= product;
-            }
-            inverse.rows[row][column] = value;
+    MatrixValues inverse;
+    std::int8_t index;
+    for (std::int8_t column = 0; column < 4; ++column) {
+        for (std::int8_t row = 0; row < 4; ++row) {
+            index = permutation[row];
+            float value = index == column ? 1.0f : 0.0f;
+            for (std::int8_t previous = 0; previous < row; ++previous)
+                value -= Storage(matrix).elements[index][previous] * inverse.elements[previous][column];
+            inverse.elements[row][column] = value;
         }
-        for (std::int32_t row = 3; row >= 0; --row) {
-            float value = inverse.rows[row][column];
-            for (std::int32_t next = row + 1; next < 4; ++next) {
-                const float product = matrix->rows[permutation[row]][next] * inverse.rows[next][column];
-                value -= product;
-            }
-            inverse.rows[row][column] = value / matrix->rows[permutation[row]][row];
+        for (std::int8_t row = 3; row >= 0; --row) {
+            float value = inverse.elements[row][column];
+            index = permutation[row];
+            for (std::int8_t next = row + 1; next < 4; ++next)
+                value -= Storage(matrix).elements[index][next] * inverse.elements[next][column];
+            inverse.elements[row][column] = value / Storage(matrix).elements[index][row];
         }
     }
-    *matrix = inverse;
-    if (current)
+#if SHENMUE_IS_S2
+    CopyMatrix(matrix, reinterpret_cast<Matrix4x4 *>(&inverse));
+#else
+    *matrix = *reinterpret_cast<Matrix4x4 *>(&inverse);
+#endif
+    if (!original)
         LoadMatrix(matrix);
     return determinant;
 }

@@ -42,6 +42,9 @@
 #include "s2/party_companion.hpp"
 #include "s2/scenario_character_query_dc.hpp"
 #include "platform/dc/matrix.hpp"
+#if SHENMUE_S2_GCC295
+#include "platform/dc/mt7.hpp"
+#endif
 #include "platform/dc/screen.hpp"
 #include <float.h>
 #include <math.h>
@@ -209,7 +212,7 @@ float naviTriggerBlend;
 
 std::uint32_t naviTiltAngle = 0x31c7;
 
-float naviBackgroundWidthScale = 1.56f, naviBackgroundHeightScale = 1.3f;
+float naviBackgroundWidthScale = 1.5600001f, naviBackgroundHeightScale = 1.3f;
 
 std::uint8_t naviTrailStamp;
 
@@ -239,7 +242,7 @@ std::int32_t RasterizeWindowTextLine4bpp(std::byte *destination, std::int32_t wi
 
 namespace {
 
-LegacyIconSprite naviFloorLabelSprite = nativeNaviFloorLabelSprite;
+LegacyIconSprite naviFloorLabelSprite = {0, 0, 1, 1, 3, 0, 0, 0, 0x419, 16, 16, 5, {0}};
 
 } // namespace
 
@@ -247,7 +250,7 @@ LegacyIconSprite naviFloorLabelSprite = nativeNaviFloorLabelSprite;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-std::int32_t naviAreaConfigCount = 57;
+std::int32_t naviAreaConfigCount = sizeof(nativeNaviAreaConfigs) / sizeof(nativeNaviAreaConfigs[0]);
 
 // @verified - d
 std::int32_t navGetNumEntriesFor(shen_name map) {
@@ -270,7 +273,14 @@ void SelectNaviMapMarkers() {
             break;
         }
     }
-    GetQronNextStream();
+    std::int32_t floor = GetQronNextStream();
+    if (floor == -1000)
+        floor = 63;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    floor += 8;
+    if (floor > 63)
+        floor = 63;
+#endif
     std::uint32_t *marker = g_savedNaviMarkers;
     for (std::int32_t index = 0; index < 128; ++index, ++marker) {
         const std::uint32_t value = *marker & ~1U;
@@ -469,33 +479,32 @@ void AppendSavedNaviTrail(std::uint8_t x, std::uint8_t y) {
 }
 
 void ReplaySavedNaviTrail() {
+    const NativeNaviTrailStorage &trail = g_savedNaviTrail;
     std::int32_t remaining = 0;
     std::int32_t scanned = 0;
-    std::int32_t index = g_savedNaviTrail.next;
-    for (;;) {
-        --index;
-        if (scanned > 1023)
-            return;
+    std::int32_t index = trail.next - 1;
+    for (; scanned < 1024; ++scanned, --index) {
         if (index < 0)
             index = 1023;
         if (index < 1022) {
-            if (g_savedNaviTrail.count <= remaining++)
-                return;
-            SetNaviTrailPixel(g_savedNaviTrail.points[index].x, g_savedNaviTrail.points[index].y, 0);
+            if (remaining++ >= trail.count)
+                break;
+            SetNaviTrailPixel(trail.points[index].x, trail.points[index].y, 0);
         }
-        ++scanned;
     }
 }
 
 std::uint32_t CompactSavedNaviMarkers() {
+    std::int32_t count = 0;
     struct MarkerState {
         NativeNaviMarker markers[128];
     } compacted;
     std::memset(&compacted, 0, sizeof(compacted));
     NativeNaviMarker *output = compacted.markers;
-    std::int32_t count = 0;
     for (std::int32_t i = 0; i < 128; ++i) {
-        const std::uint32_t index = (g_savedNaviMarkerCursor + i) & 127;
+        std::int32_t index = i;
+        index += g_savedNaviMarkerCursor;
+        index &= 127;
         if (index < 128) {
             const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(g_savedNaviMarkers + index);
             if (marker.type) {
@@ -693,7 +702,11 @@ namespace {
 
 // @verified - d
 void BeginNaviClipping(const NaviTaskData &task) {
+#if SHENMUE_S2_GCC295
+    dc::sdk::SetMT7UserClipMode(2);
+#else
     dc::sdk::SetScreenUserClipMode(2);
+#endif
     dc::sdk::SetVertexListClipMode(0x16, 0);
     dc::sdk::SetVertexListClipping(3 - task.clipColumns, 12 - task.clipRows, 5, 14, 0x16);
 }
@@ -709,7 +722,11 @@ namespace {
 // @verified - d
 void EndNaviClipping(const NaviTaskData &task) {
     dc::sdk::SetVertexListClipping(3 - task.clipColumns, 12 - task.clipRows, 5, 14, 0x16);
+#if SHENMUE_S2_GCC295
+    dc::sdk::SetMT7UserClipMode(0);
+#else
     dc::sdk::SetScreenUserClipMode(0);
+#endif
 }
 
 } // namespace
@@ -987,7 +1004,7 @@ void PrepareNaviFrame(void *data) {
         }
 #else
         const std::int8_t *coordinates = reinterpret_cast<const std::int8_t *>(&g_savedNaviMarkers[slot]);
-        std::uint32_t marker = g_savedNaviMarkers[slot];
+        std::int32_t marker = g_savedNaviMarkers[slot];
         if ((marker & 1U) && ((marker >> 1) & 7U) && static_cast<std::int32_t>((marker >> 10) & 63U) == floor) {
             float markerX = coordinates[2], markerZ = coordinates[3];
             markerPoint.x = markerX * unitsX + offsetX;
@@ -1662,16 +1679,16 @@ void PublishNaviWindowLabel(NaviWindowState &work, const char *label, const char
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
-#define NAVI_UNKNOWN_LABEL "? ? ? "
+const char unknownWindowLabel[] = "? ? ? ";
 #else
-#define NAVI_UNKNOWN_LABEL "\241\251\241\251\241\251"
+const char unknownWindowLabel[] = "\241\251\241\251\241\251";
 #endif
 
 // @verified - d
 static bool BuildNaviWindowHeading(std::int32_t slot, std::int32_t category) {
     bool available = false;
     NativeNaviWindowState *const work = naviWindowWork;
-    const char *label = NAVI_UNKNOWN_LABEL;
+    const char *label = unknownWindowLabel;
     const char *secondary = "";
     if (NaviFolderEntryMask(category, 2)) {
         const NativeNaviFolderPage *const folder = navGetFolderPage(category);
@@ -1750,7 +1767,7 @@ static void BuildNaviWindowFolderLabels(NativeNaviWindowState &work, std::int32_
     if (!entries)
         return;
     for (std::int32_t row = 0; row < 5 && row + work.firstVisibleEntry < count; ++row) {
-        const char *label = NAVI_UNKNOWN_LABEL, *secondary = "\241\241";
+        const char *label = unknownWindowLabel, *secondary = "\241\241";
         const std::int32_t entry = row + work.firstVisibleEntry;
         if (available & (1U << entry)) {
             label = entries[entry].label;
@@ -1952,44 +1969,45 @@ InitializeNaviWindowResources() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     NativeNaviWindowState &window = *naviWindowWork;
     window.dummySpriteData = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "NV_DUMMY.SPR", SHEN_NAME(NVDY));
+    if (!window.dummySpriteData)
+        return 0;
+    TextureChunk *const scratch = static_cast<TextureChunk *>(HLib::AllocateTaskData(0x482c, SHEN_NAME(NTMP)));
+    std::int32_t result = 0;
+    if (scratch) {
+        for (std::int32_t index = 0; index < 2; ++index) {
+            const std::int32_t size = (index + 1) * 128;
+            ParseGuiPtx(scratch, size, size, SHEN_NAME4('N', 'V', 'T', 'P'), SHEN_NAME4('N', 'V', '0', 0) | ((index + '0') << 24), 0x302);
+            naviWindowPreviewTextures[index] = LoadAndFindTEXN_Wrapper(scratch);
+        }
+        HLib::FreeTaskData(scratch);
+        CreateNaviWindowLabelTextures(window);
+        BuildNaviWindowRootLabels(window);
+        LoadNaviWindowPageSource(&window);
+        RefreshNaviWindowPreview(&window);
+        result = 1;
+    }
+    return result;
 #else
     auto &window = naviWindow;
     std::size_t bytes = 0;
     (void)LoadLegacySprite("sprite", "NV_DUMMY.SPR", NWIN_DUMMY_FILE, window.dummySpriteData, bytes);
-#endif
     if (!window.dummySpriteData)
         return 0;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    std::byte *const ptx = static_cast<std::byte *>(HLib::AllocateTaskData(0x482c, SHEN_NAME(NTMP)));
-#else
     std::byte *const ptx = static_cast<std::byte *>(HLib::AllocateTaskData(GetTextureStorageSize(0x8081, 256, 256) + 48ULL, NWIN_TEXTURE_SCRATCH));
-#endif
     if (!ptx)
         return 0;
     for (std::uint32_t index = 0; index < 2; ++index) {
         const std::uint16_t size = static_cast<std::uint16_t>(128 + 128 * index);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-        ParseGuiPtx(reinterpret_cast<TextureChunk *>(ptx), size, size, SHEN_NAME4('N', 'V', 'T', 'P'),
-            SHEN_NAME4('N', 'V', '0', 0) | ((index + '0') << 24), 0x302);
-        naviWindowPreviewTextures[index] = LoadAndFindTEXN_Wrapper(reinterpret_cast<TextureChunk *>(ptx));
-#else
         ParseGuiPtx(ptx, size, size, NWIN_PREVIEW_TEXTURE.name, ((index + 48U) << 24U) | make_shen_name('N', 'V', '0', '\0'), 0x8081);
         naviWindowPreviewTextures[index] = static_cast<std::int32_t>(ReadTexnTexture(ptx));
-#endif
     }
     HLib::FreeTaskData(ptx);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    CreateNaviWindowLabelTextures(window);
-    BuildNaviWindowRootLabels(window);
-    LoadNaviWindowPageSource(&window);
-    RefreshNaviWindowPreview(&window);
-#else
     AllocateNaviWindowLabelTextures();
     BuildNaviWindowRootLabels(window);
     LoadNaviWindowPageSource();
     RefreshNaviWindowPreview();
-#endif
     return 1;
+#endif
 }
 
 } // namespace
@@ -2886,8 +2904,7 @@ static std::int32_t DoesNaviTrailTextureMatch(const TextureChunk *texture) {
 
 // @verified - d
 static void LoadNaviBackground() {
-    static const char backgroundSprite[] = "NVBACK.SPR";
-    TextureChunk *const data = static_cast<TextureChunk *>(shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &backgroundSprite[0], SHEN_NAME(HOKR)));
+    TextureChunk *const data = static_cast<TextureChunk *>(shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), naviBackgroundSprite, SHEN_NAME(HOKR)));
     if (data) {
         naviBackgroundTexture = LoadAndFindTEXN_Wrapper(data);
         HLib::FreeTaskData(data);
@@ -2924,12 +2941,10 @@ bool ConstructNaviMap(std::uint32_t configIndex) {
     if (configIndex < 32) {
         const char *const stem = nativeNaviMapConfigs[configIndex].spriteStem;
         if (stem) {
-            static const char naviMapSuffix[] = "NAV.SPR";
-            static const char naviSpriteDirectory[] = "sprite";
             char filename[32];
             std::strcpy(filename, stem);
-            std::strcat(filename, &naviMapSuffix[0]);
-            data = static_cast<TextureChunk *>(shenLoadFile(&naviSpriteDirectory[0], filename, SHEN_NAME(NAVI)));
+            std::strcat(filename, naviMapSuffix);
+            data = static_cast<TextureChunk *>(shenLoadFile(naviSpriteDirectory, filename, SHEN_NAME(NAVI)));
         } else {
             LoadNaviBackground();
             if (naviRetainedMap && CanReuseNaviTrailTexture(naviRetainedMap, g_currentMap)) {

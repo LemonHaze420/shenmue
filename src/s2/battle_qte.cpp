@@ -221,11 +221,7 @@ std::uint8_t completedCommands;
 
 std::uint32_t bufferedInput = 0;
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-std::int32_t firstInputFrame = 1;
-#else
 std::int32_t firstInputFrame = 0;
-#endif
 
 } // namespace
 
@@ -521,6 +517,10 @@ static void vfqInitBattleQteSequence(BattleQteTaskData &data) {
 // @verified - d
 void vfq_BattleQteMain_Callback(void *parameter) {
     BattleQteTaskData &data = *static_cast<BattleQteTaskData *>(parameter);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!g_renderCallbackState)
+        return;
+#endif
     if ((data.mode & 0xc0000000U) != 0 && data.active == 0) {
         if ((data.mode & 0x80000000U) != 0)
             FreeFBQTE();

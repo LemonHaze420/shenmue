@@ -66,7 +66,7 @@ SHENMUE_SDK_CONSTANT std::int32_t kSystemDisplayModes[21]{
 #endif
     0x31, 0x00, 0x04, 0x10, 0x14, 0x20, 0x28, 0x24, 0x30, 0x38, 0x34, 0x02, 0x06, 0x12, 0x16, 0x22, 0x2a, 0x26, 0x32, 0x3a, 0x36};
 #if SHENMUE_S2_GCC295
-SHENMUE_SDK_CONSTANT float kFixedAngleTurnRadians = 6.28318500518798828125f;
+SHENMUE_SDK_CONSTANT float kFixedAngleTurnRadians = 6.28318548202514648f;
 #else
 SHENMUE_SDK_CONSTANT float kFixedAngleTurnRadians = 0x1.921fb4p+2f;
 #endif
@@ -180,7 +180,8 @@ extern "C" std::uint32_t g_sdkUserVertexBufferBytes asm("__nj_usr_vertex_buffer_
 #if SHENMUE_IS_S2
 struct GraphicsState {
     std::uint8_t paletteDirty;
-    std::uint8_t unknown01[3];
+    std::uint8_t paletteMode;
+    std::uint8_t unknown02[2];
     std::int16_t paletteSlotCount;
     std::int16_t workspaceDepth;
     std::uint8_t unknown08[4];
@@ -198,8 +199,10 @@ struct GraphicsState {
     std::byte *workspaceBack;
     std::byte *workspaceBackSaved;
     std::byte *workspaceBackBase;
-#if SHENMUE_KIND != SHENMUE_KIND_GAMEJAM
+#if SHENMUE_S2_GCC295 || SHENMUE_KIND != SHENMUE_KIND_GAMEJAM
     std::int32_t unknown44;
+#endif
+#if SHENMUE_KIND != SHENMUE_KIND_GAMEJAM
     std::uint32_t *vertexListCursors[5];
     std::uint8_t unknown5C[4];
     std::uint32_t stripParameters;
@@ -247,10 +250,15 @@ extern Vector3 g_reflectorViewDirection;
 extern float g_reflectedLightIntensity;
 extern std::uint32_t g_vertexBufferBaselines[kVertexListCount];
 extern std::uint32_t g_systemMetrics[kSystemMetricsWords];
+#if SHENMUE_S2_GCC295
+extern std::uint32_t g_renderSubmissionActive;
+#else
 extern volatile std::uint32_t g_renderSubmissionActive;
+#endif
 extern std::uint32_t g_punchThroughBufferBytes;
 extern std::uint32_t g_printFlags;
 #if SHENMUE_IS_S2
+extern std::uint32_t g_userClipMode;
 extern std::uint32_t g_modifierVolumeMode;
 extern std::int32_t g_modifierVolumeListControl;
 extern std::int32_t g_printCharacterWidth;
@@ -264,7 +272,6 @@ std::int32_t GetModifierVolumeListControl();
 void SetPrintCharacterSize(std::int32_t width, std::int32_t height);
 #endif
 extern std::int32_t g_modelTextureIds[kTextureSlots];
-extern std::uint32_t g_polygonContextMode;
 extern std::uint32_t g_modelTextureIdBase;
 
 struct ModelPolygonContext {
@@ -405,7 +412,11 @@ std::uint32_t ArcTanFixed(float value);
 std::uint32_t ArcTan2Fixed(float y, float x);
 std::uint32_t ArcSinFixed(float value);
 void PrintText(std::int32_t x, std::int32_t y, const char *text);
+#if SHENMUE_S2_GCC295
+std::int32_t StartVibration(std::uint32_t port, const std::uint8_t *packet) asm("_pdTmrAlarm");
+#else
 std::int32_t StartVibration(std::uint32_t port, const std::uint8_t *packet);
+#endif
 void PurgeDataCache(void *memory, std::uint32_t blocks);
 }
 }

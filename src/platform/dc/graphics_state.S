@@ -289,4 +289,20 @@ _ShadeSingleLightVertices:
     .long	0
     .size _ShadeSingleLightVertices,.-_ShadeSingleLightVertices
 
+    .section .text.WaitForVblankCounter,"ax",@progbits
+    .align 2
+    .global _WaitForVblankCounter__Q27shenmue2s2Ul
+    .type _WaitForVblankCounter__Q27shenmue2s2Ul,@function
+_WaitForVblankCounter__Q27shenmue2s2Ul:
+    mov.l .LvblankCounter,r1
+.LwaitVblank:
+    mov.l @r1,r0
+    cmp/hi r0,r4
+    bt .LwaitVblank
+    rts
+    nop
+.LvblankCounter:
+    .long __Q27shenmue2s2.g_vblankCounter
+    .size _WaitForVblankCounter__Q27shenmue2s2Ul,.-_WaitForVblankCounter__Q27shenmue2s2Ul
+
 #endif

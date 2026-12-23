@@ -143,6 +143,17 @@ def reference_bytes(path, config):
     return data
 
 
+def function_symbols(path):
+    for line in path.read_text().splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = re.fullmatch(r"(\S+) = (0x[0-9a-fA-F]+); // type:(func|data) size:(0x[0-9a-fA-F]+)", line.strip())
+        if not match:
+            raise ValueError(f"Invalid symbol: {line}")
+        if match[3] == "func":
+            yield int(match[2], 16), match[1], int(match[4], 16)
+
+
 def reference_object(data, config, symbol_path, flags):
     strings = bytearray(b"\0")
 
@@ -166,13 +177,7 @@ def reference_object(data, config, symbol_path, flags):
     local_count = len(sections)
     names = set()
     previous_end = 0
-    for line in symbol_path.read_text().splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        match = re.fullmatch(r"(\S+) = (0x[0-9a-fA-F]+); // type:func size:(0x[0-9a-fA-F]+)", line)
-        if not match:
-            raise ValueError(f"Invalid function symbol: {line}")
-        name, address, size = match[1], int(match[2], 16), int(match[3], 16)
+    for address, name, size in sorted(function_symbols(symbol_path)):
         index = next((i for i, section in enumerate(config["sections"], 1)
                       if section["kind"] == "code" and section["start"] <= address < address + size <= section["end"]), None)
         if index is None or address < previous_end or name in names:
@@ -254,11 +259,9 @@ def compare_functions(reference, candidate, base, symbol_path, elf, lo=0, hi=1 <
         aliases.setdefault(function_key(name), []).append(name)
 
     counts = {"exact": 0, "instruction_equivalent": 0, "different": 0, "unpaired": 0}
-    for line in symbol_path.read_text().splitlines():
-        match = re.fullmatch(r"(\S+) = (0x[0-9a-fA-F]+); // type:func size:(0x[0-9a-fA-F]+)", line.strip())
-        if not match or not lo <= int(match[2], 16) < hi:
+    for address, name, size in function_symbols(symbol_path):
+        if not lo <= address < hi:
             continue
-        name, address, size = match[1], int(match[2], 16), int(match[3], 16)
         candidate_name = name
         if candidate_name not in ours:
             matches = aliases.get(function_key(name), [])
@@ -279,6 +282,39 @@ def compare_functions(reference, candidate, base, symbol_path, elf, lo=0, hi=1 <
     counts.update(total=total, exact_percent=round(100 * counts["exact"] / total, 2) if total else 0.0,
                   instruction_equivalent_percent=round(100 * (counts["exact"] + counts["instruction_equivalent"]) / total, 2) if total else 0.0,
                   instruction_comparison="Excludes PC-relative literal data; referenced addresses and constant values are not verified")
+    return counts
+
+
+def linked_name(name):
+    name = re.sub(r"\d+_GLOBAL_\.N\.(?:[A-Za-z0-9_.]*?_)?src_", "_GLOBAL_.N.src_", name)
+    return re.sub(r"(_GLOBAL_\.N\.src_[A-Za-z0-9_]*?\.cpp)[A-Za-z0-9]{6}", r"\1XXXXXX", name)
+
+
+def compare_linked_functions(reference, candidate, native, symbols, elf):
+    addresses = {}
+    for _, name, symbol in elf.symbols():
+        if symbol[3] & 15 == 2 and symbol[5] < len(elf.sections):
+            addresses.setdefault(linked_name(name), symbol[1])
+
+    def trim(blob):
+        return re.sub(b"(?:\x09\x00|\x00\x00)+$", b"", blob)
+
+    counts = dict(total=0, exact=0, unpaired=0, relocated=0, different=0)
+    for address, name, size in function_symbols(symbols):
+        if not native["game"]["start"] <= address < native["game"]["end"]:
+            continue
+        counts["total"] += 1
+        at = addresses.get(linked_name(name))
+        if at is None:
+            counts["unpaired"] += 1
+        elif at != address:
+            counts["relocated"] += 1
+        else:
+            start = address - native["base"]
+            end = start + size
+            exact = trim(reference[start:end]) == trim(candidate[start:end])
+            counts["exact" if exact else "different"] += 1
+    counts["exact_percent"] = round(100 * counts["exact"] / counts["total"], 2)
     return counts
 
 
@@ -322,30 +358,15 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--objdiff", type=Path)
     parser.add_argument("--summary-only", action="store_true", help="Compare bytes and functions without running objdiff")
-    parser.add_argument("--prepare-reference", action="store_true", help="Extract build resources from a verified reference")
+    parser.add_argument("--report-only", action="store_true", help="Measure the linked image without running objdiff or requiring a perfect match")
     args = parser.parse_args()
     try:
         import yaml
         config = yaml.safe_load(args.config.read_text())
         native = config["reference"]
         output = args.output_dir.resolve()
-        if args.prepare_reference:
-            reference = reference_bytes(args.reference, native)
-            font = native["debug_font"]
-            start = font["address"] - native["base"]
-            end = start + font["size"]
-            if start < 0 or end > len(reference):
-                raise ValueError("Debug font is outside the reference image")
-            contents = reference[start:end]
-            if hashlib.sha256(contents).hexdigest() != font["sha256"]:
-                raise ValueError("Debug font SHA256 mismatch")
-            destination = output / "debug_screen_font.bin"
-            if destination.resolve() in (args.reference.resolve(), args.config.resolve()):
-                raise ValueError("Resource output must not replace its input files")
-            write(destination, contents)
-            return 0
-        if not args.candidate or not args.elf or (not args.objdiff and not args.summary_only):
-            raise ValueError("Comparison requires --candidate, --elf and either --objdiff or --summary-only")
+        if not args.candidate or not args.elf or (not args.objdiff and not args.summary_only and not args.report_only):
+            raise ValueError("Comparison requires --candidate, --elf and --objdiff, --summary-only or --report-only")
         generated = [output / name for name in ("reference/1ST_READ.BIN", "expected.o", "current.o", "objdiff.json", "report.json", "image.json")]
         inputs = {p.resolve() for p in (args.config, args.reference, args.candidate, args.elf, args.config.parent / config["symbols"])}
         if inputs.intersection(p.resolve() for p in generated):
@@ -356,6 +377,19 @@ def main():
         if elf.header[1] != 2:
             raise ValueError("Expected a linked source executable")
         check_source_image(elf, candidate, native)
+        if args.report_only:
+            if len(candidate) != len(reference):
+                raise ValueError("Linked image size differs from reference")
+            result = compare(reference, candidate, native["base"])
+            result["game_functions"] = compare_linked_functions(reference, candidate, native, args.config.parent / config["symbols"], elf)
+            result["file_percent"] = round(100 * result["equal_bytes"] / len(reference), 2)
+            result["reference_sha256"] = hashlib.sha256(reference).hexdigest()
+            result["candidate_sha256"] = hashlib.sha256(candidate).hexdigest()
+            write(output / "image.json", json.dumps(result, indent=2) + "\n")
+            game = result["game_functions"]
+            print(f"[s2-dc] {result['file_percent']:.2f}% of file, {game['exact']}/{game['total']} exact game functions")
+            return 0
+
         expected, names = reference_object(reference, native, args.config.parent / config["symbols"], elf.header[7])
         write(output / "reference/1ST_READ.BIN", reference)
         write(output / "expected.o", expected)

@@ -1,6 +1,6 @@
 #include "s2/model_transform_dc.hpp"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
 
 #include "platform/dc/matrix.hpp"
 

@@ -3,6 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "s2/door_state_dc.hpp"
+#include "s2/clear_record_dc.hpp"
 #include "s2/scene_state_dc.hpp"
 #include <cstring>
 #include "s2/character_yaw_dc.hpp"
@@ -31,16 +32,17 @@ std::uint8_t unusedCtrlFlag;
 } // namespace
 
 // @verified - d
-void CaptureCurrentPlayerState(SavedAreaJumpLocation *location, std::byte *placement) {
+void CaptureCurrentPlayerState(SavedAreaJumpLocation *destination, std::byte *placement) {
+    SavedAreaJumpLocation &location = *destination;
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     const Character *const character = control->ryo;
     if (!character) {
-        std::memset(location, 0, 0x30);
+        ClearRecord(location);
         return;
     }
-    GetCharacterWorldPosition(character, &location->position);
-    location->yaw = GetCharacterWorldYaw(character);
-    location->layer = static_cast<std::uint8_t>(GetCharacterLayer(character));
+    GetCharacterWorldPosition(character, &location.position);
+    location.yaw = GetCharacterWorldYaw(character);
+    location.layer = static_cast<std::uint8_t>(GetCharacterLayer(character));
     std::memcpy(placement, g_areaJumpPlacement, 0x20);
 }
 
@@ -172,8 +174,7 @@ void SetAreaJumpPlacementFloat(std::int32_t offset, float value) {
     std::memcpy(g_areaJumpPlacement + offset, &value, 4);
 }
 
-// @verified - d
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_S2_GCC295
 void SetTemporaryAreaJumpAuthor(shen_name author) {
     g_doorRuntimeState.temporaryAuthor = author;
 }

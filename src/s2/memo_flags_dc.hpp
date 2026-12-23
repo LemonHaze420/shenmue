@@ -31,7 +31,16 @@ typedef char MemoPageStateSizeCheck[sizeof(MemoPageState) == 0x10 ? 1 : -1];
 extern MemoPageState *g_memoPageState;
 #endif
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern const short memoLineFlags[146][10];
+extern const ConditionalMemoLine conditionalMemoLines[14];
+#ifdef __cplusplus
+}
+#endif
+#elif defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US)
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -53,9 +62,6 @@ void LoadMemoLineFlags();
 void GetMemoBranchLine(std::int32_t index, MemoBranchLine *line);
 void InitializeMemoBranchTable();
 #endif
-#else
-extern const short memoLineFlags[146][10];
-extern const ConditionalMemoLine conditionalMemoLines[14];
 #endif
 
 #ifdef __cplusplus

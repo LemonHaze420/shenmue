@@ -2,46 +2,6 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .text.FUN_8c1fc1e0,"ax",@progbits
-    .align 5
-    .global FUN_8c1fc1e0
-    .type FUN_8c1fc1e0,@function
-FUN_8c1fc1e0:
-    mov.l	r8,@-r15
-    mov.l	r14,@-r15
-    sts.l	pr,@-r15
-    mov	r15,r14
-    mov	r4,r8
-    mov.l	.LFUN_8c1fc1e0_30,r1
-    jsr	@r1
-    nop
-    tst	r0,r0
-    bf	.LFUN_8c1fc1e0_20
-    mov.l	.LFUN_8c1fc1e0_34,r1
-    mov	r8,r4
-    jsr	@r1
-    nop
-    bra	.LFUN_8c1fc1e0_22
-    nop
-.LFUN_8c1fc1e0_20:
-    mov	#-1,r0
-.LFUN_8c1fc1e0_22:
-    mov	r14,r15
-    lds.l	@r15+,pr
-    mov.l	@r15+,r14
-    mov.l	@r15+,r8
-    rts
-    nop
-    nop
-.LFUN_8c1fc1e0_30:
-    .long	FUN_8c1fdca0
-.LFUN_8c1fc1e0_34:
-    .long	FUN_8c1feb00
-    .balign 32
-    .size FUN_8c1fc1e0,.-FUN_8c1fc1e0
-#endif
-
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     .section .text.FUN_8c1fe6e0,"ax",@progbits
     .align 5

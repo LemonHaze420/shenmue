@@ -7,7 +7,6 @@
 #include "platform/dc/sdk.hpp"
 #include "platform/dc/am2_vector.hpp"
 #include "common/native_sqrt.hpp"
-#include <cstring>
 
 namespace shenmue {
 namespace s2 {
@@ -67,30 +66,26 @@ void SolveOrientationAngles(OrientationArc *arc, const Vector2 *points, float ra
 
 std::int32_t GetOrientationArcHeading(const OrientationArc *arc, const Vector2 *position, const Vector2 *target) {
     const float *radius = &arc->radius;
-    std::int32_t heading;
+    std::int32_t result, heading;
     if (*radius > 0.0f) {
-        const float dx = position->x - arc->center.x;
-        std::uint32_t horizontal;
-        std::memcpy(&horizontal, &dx, sizeof(horizontal));
-        const float dz = position->y - arc->center.y;
-        std::uint32_t vertical;
-        std::memcpy(&vertical, &dz, sizeof(vertical));
-        heading = InverseFixedAtan2(dx, dz);
-        float x, z;
-        std::memcpy(&x, &horizontal, sizeof(x));
-        std::memcpy(&z, &vertical, sizeof(z));
-        float distance;
-        distance = shenmue::NativeSqrt(z * z + x * x);
+        Vector2 delta = {position->x - arc->center.x, position->y - arc->center.y};
+        heading = InverseFixedAtan2(delta.x, delta.y);
+        float distance = delta.x * delta.x + delta.y * delta.y;
+#if defined(__sh__)
+        asm("fsqrt %0" : "+f"(distance));
+#else
+        distance = shenmue::NativeSqrt(distance);
+#endif
         const float remaining = *radius - distance;
         heading = UnwrapAngleNear(arc->startAngle, arc->endAngle, heading);
         distance *= static_cast<float>(arc->endAngle - heading);
         distance *= 9.5873799e-05f;
         const std::int32_t turn = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(remaining, distance)) - 0x4000;
-        heading -= turn;
+        result = heading - turn;
     } else {
-        heading = InverseFixedAtan2(target->x - position->x, target->y - position->y);
+        result = InverseFixedAtan2(target->x - position->x, target->y - position->y);
     }
-    return heading;
+    return result;
 }
 
 } // namespace s2

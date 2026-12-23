@@ -658,9 +658,9 @@ OsageCollisionPoint osageDefaultCollisionPoints[28] = {
 
 namespace {
 
-OsageSpringParameters defaultOsagePrimarySpring = kDefaultOsageSpringParameters;
+OsageSpringParameters defaultOsagePrimarySpring = {0, 1.0f, 0.001f, 0.65f, 0.0f, 0.01f};
 
-OsageSpringParameters defaultOsageSecondarySpring = kDefaultOsageSpringParameters;
+OsageSpringParameters defaultOsageSecondarySpring = {0, 1.0f, 0.001f, 0.65f, 0.0f, 0.01f};
 
 OsageParameters defaultOsageParameters = {shen_name(OSAGE_COMPONENT), {0}, {reinterpret_cast<std::int32_t>(&defaultOsagePrimarySpring)},
     {reinterpret_cast<std::int32_t>(&defaultOsageSecondarySpring)}, 0, {}};
@@ -705,12 +705,14 @@ void UpdateCharacterOsage(MT7Node *model, Character *character);
 namespace {
 
 Vector2 O2(float x, float y);
-Vector3 O3(float x, float y, float z);
+inline Vector3 O3(float x, float y, float z);
 Vector3i OI(std::int32_t x, std::int32_t y, std::int32_t z);
 Vector4 O4(float x, float y, float z, float w);
 float OsageMin(float first, float second);
 float OsageMax(float first, float second);
+#if !SHENMUE_S2_GCC295
 float OsageDistance(const Vector3 *first, const Vector3 *second);
+#endif
 void OsageTranslate(float x, float y, float z);
 const OsageSpringParameters &SpringParameters(OsageNode &node);
 Vector3 Translation();
@@ -728,11 +730,19 @@ void Spring(OsageNode &node, float pitchRate, float yawRate, float pitchTarget, 
 void AdvancePhase(OsageNode &node, float pitch, float yaw);
 void Offsets(OsageNode &node);
 void ShiftOffsets(OsageNode &node);
+#if SHENMUE_S2_GCC295
+extern "C" void ParentConstraint(const Vector3 &origin, Vector3 &point, const Vector3 &parent, float distance) asm("_am2ParentConstraint");
+extern "C" void ClampDistance(const Vector3 &origin, Vector3 &point, float distance) asm("_am2ClampDistance");
+extern "C" bool ProjectSurface(const Vector4 *surface, Vector3 &point, std::int32_t count, float margin) asm("_am2ProjectSurface");
+extern "C" bool ProjectEnabled(const Vector4 *surfaces, const Vector3 &origin, Vector3 &point, float distance, float margin, std::int32_t mask) asm("_am2ProjectEnabled");
+extern "C" void AlignEndpoint(const Vector3 &origin, Vector3 &point) asm("_am2AlignEndpoint");
+#else
 void ClampDistance(const Vector3 &origin, Vector3 &point, float distance);
 bool ProjectSurface(const Vector4 *surface, Vector3 &point, std::int32_t count, float margin);
 bool ProjectEnabled(const Vector4 *surfaces, const Vector3 &origin, Vector3 &point, float distance, float margin, std::int32_t mask);
-void ParentConstraint(const Vector3 &origin, Vector3 &point, const Vector3 &parent, float distance);
 void AlignEndpoint(const Vector3 &origin, Vector3 &point);
+void ParentConstraint(const Vector3 &origin, Vector3 &point, const Vector3 &parent, float distance);
+#endif
 inline std::uint32_t Facing(OsageNode &node, std::int32_t index, std::uint32_t extra = 0) {
     if (node.linkFlags & 0x1f)
         return node.parent->facingAngle;
@@ -946,7 +956,7 @@ Vector2 O2(float x, float y) {
 
 namespace {
 
-Vector3 O3(float x, float y, float z) {
+inline Vector3 O3(float x, float y, float z) {
     Vector3 value = {x, y, z};
     return value;
 }
@@ -1005,7 +1015,7 @@ float OsageMax(float first, float second) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
 
 namespace {
 
@@ -2278,16 +2288,27 @@ bool ChildOwnsTransform(const Matrix4x4 *transform, MT7Node *child) {
 
 namespace {
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+inline std::uint32_t SpringCoordinateBits(const float &value) {
+    std::uint32_t bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+#endif
+
 void StrandSpringTransform(OsageNode &node, MT7Node *model) {
     Vector3 endpoint, oldOrigin, origin, direction, end, displacement;
     MT7Node *endpointNode;
     OsageWork *work;
     const OsageParameters *parameters;
     const OsageSpringParameters *spring, *secondary;
-    std::int32_t mode, directional;
+    std::int32_t mode;
     float length, radius, gravity, damping, stiffness, oldDistance, amount, bound, step;
-    std::int32_t mask;
+    std::int32_t directional, mask;
     OsageNode *link;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    oldDistance = 0.0f;
+#endif
     work = node.owner;
     endpointNode = model->child;
     if (!endpointNode)
@@ -2309,6 +2330,7 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
     stiffness = spring->stiffness;
     gravity = spring->gravity;
     mask = defaultCollisionMask;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     switch (work->character) {
     case SHEN_NAME4('S', 'Y', 'E', '_'):
     case SHEN_NAME4('S', 'Y', 'P', '_'):
@@ -2374,6 +2396,20 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
         directional = 0;
         break;
     }
+#else
+    directional = 0;
+    switch (work->character) {
+    case SHEN_NAME4('S', 'I', 'N', '_'):
+        directional = 1;
+        break;
+    case SHEN_NAME4('B', 'K', 'N', '_'):
+        mask = 31;
+        break;
+    case SHEN_NAME4('J', 'O', 'P', '_'):
+        mask = 511;
+        break;
+    }
+#endif
     if (!node.parent)
         oldDistance = am2Vector3Distance(&node.previous, &node.current);
     oldOrigin = node.current;
@@ -2393,9 +2429,9 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
         }
         i = 9;
         if (node.linkFlags & 0x1f) {
-            link = node.parent;
-            node.offsets[0].x = link->offsets[3].x;
-            node.offsets[0].y = link->offsets[3].y;
+            const OsageNode *const parent = node.parent;
+            node.offsets[0].x = parent->offsets[3].x;
+            node.offsets[0].y = parent->offsets[3].y;
         } else {
             bound = amount * 0.25f;
             step = bound * 0.066666f;
@@ -2407,7 +2443,12 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
                 if (std::fabs(node.offsets[i].x) < 1.1920929e-07f)
                     node.offsets[i].x = -step;
             } else if (node.offsets[0].x < -bound) {
-                node.offsets[i].x = dc::sdk::RandomFloat() * (step < 0 ? -step : step);
+#if SHENMUE_S2_GCC295
+                float random;
+                node.offsets[i].x = (random = dc::sdk::RandomFloat(), step < 0 ? -step * random : random * step);
+#else
+                node.offsets[i].x = (step < 0 ? -step : step) * dc::sdk::RandomFloat();
+#endif
                 if (std::fabs(node.offsets[i].x) < 1.1920929e-07f)
                     node.offsets[i].x = step;
             }
@@ -2421,7 +2462,12 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
                 if (std::fabs(node.offsets[i].y) < 1.1920929e-07f)
                     node.offsets[i].y = -step;
             } else if (node.offsets[0].y < -bound) {
-                node.offsets[i].y = dc::sdk::RandomFloat() * (step < 0 ? -step : step);
+#if SHENMUE_S2_GCC295
+                float random;
+                node.offsets[i].y = (random = dc::sdk::RandomFloat(), step < 0 ? -step * random : random * step);
+#else
+                node.offsets[i].y = (step < 0 ? -step : step) * dc::sdk::RandomFloat();
+#endif
                 if (std::fabs(node.offsets[i].y) < 1.1920929e-07f)
                     node.offsets[i].y = step;
             }
@@ -2432,11 +2478,16 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
         origin.y += node.offsets[0].y;
         origin.z += node.offsets[0].x * bound + step * -amount;
     }
-    displacement = work->wind;
-    amount = Noise(static_cast<std::uint16_t>(static_cast<std::int32_t>(node.pitchPhase * 8192.0f / 45.0f)));
-    origin.x += displacement.x * 0.01f * amount;
-    origin.z += displacement.z * 0.01f * amount;
-    node.pitchPhase += 0.15f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (node.kind == 120)
+#endif
+    {
+        displacement = work->wind;
+        amount = Noise(static_cast<std::uint16_t>(static_cast<std::int32_t>(node.pitchPhase * 8192.0f / 45.0f)));
+        origin.x += displacement.x * 0.01f * amount;
+        origin.z += displacement.z * 0.01f * amount;
+        node.pitchPhase += 0.15f;
+    }
     if (mode == 1) {
         node.euler.x = model->rotation.x;
         node.euler.y = model->rotation.y;
@@ -2550,7 +2601,8 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
     if (node.linkFlags & 0x1f)
         ParentConstraint(node.current, endpoint, node.parent->current, length);
     if (work->character == SHEN_NAME4('R', 'E', 'N', '_') && node.child && !(node.updateFlags & OsageUpdateWarmupMask)) {
-        const float dx = node.child->endpoint.x - endpoint.x, dy = node.child->endpoint.y - endpoint.y, dz = node.child->endpoint.z - endpoint.z;
+        const float &childX = node.child->endpoint.x, &childY = node.child->endpoint.y, &childZ = node.child->endpoint.z;
+        const float dx = childX - endpoint.x, dy = childY - endpoint.y, dz = childZ - endpoint.z;
         amount = dx * dx + dy * dy + dz * dz;
         amount = ((node.current.x - endpoint.x) * dx + (node.current.y - endpoint.y) * dy + (node.current.z - endpoint.z) * dz) / amount;
         if (amount > -0.6f) {
@@ -2562,15 +2614,50 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
     }
     std::int16_t collision = ProjectEnabled(work->collisionSurfaces, node.current, endpoint, length, radius, mask);
     if (useSecondarySurfaces) {
-        collision |= ProjectSurface(secondarySurfaces, endpoint, 2, radius);
+#if SHENMUE_S2_GCC295
+        const Vector4 *const surfaces = secondarySurfaces + 16;
+#else
+        const Vector4 *const surfaces = secondarySurfaces;
+#endif
+        collision |= ProjectSurface(surfaces, endpoint, 2, radius);
         ClampDistance(node.current, endpoint, length);
-        collision |= ProjectSurface(secondarySurfaces + 2, endpoint, 2, radius);
+        collision |= ProjectSurface(surfaces + 2, endpoint, 2, radius);
         ClampDistance(node.current, endpoint, length);
     }
     if (collision)
         node.updateFlags |= OsageUpdateCurrentFrame;
     if (node.updateFlags & OsageUpdateWarmupMask)
         node.previous = endpoint;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    // Accept normal coordinates and either signed zero.
+    std::uint32_t bits;
+    if (SpringCoordinateBits(endpoint.x) > 0x007fffffU) {
+        if (SpringCoordinateBits(endpoint.x) <= 0x7f7fffffU)
+            goto checkZ;
+    }
+    bits = SpringCoordinateBits(endpoint.x);
+    if (bits > 0x807fffffU) {
+        if (bits <= 0xff7fffffU)
+            goto checkZ;
+    }
+    if (bits != 0 && bits != 0x80000000U)
+        goto invalidEndpoint;
+checkZ:
+    if (SpringCoordinateBits(endpoint.z) > 0x007fffffU) {
+        if (SpringCoordinateBits(endpoint.z) <= 0x7f7fffffU)
+            goto validEndpoint;
+    }
+    bits = SpringCoordinateBits(endpoint.z);
+    if (bits > 0x807fffffU) {
+        if (bits <= 0xff7fffffU)
+            goto validEndpoint;
+    }
+    if (bits == 0 || bits == 0x80000000U)
+        goto validEndpoint;
+invalidEndpoint:
+    endpoint = node.current;
+validEndpoint:
+#endif
     node.endpoint = endpoint;
     matrix_stack::UnitCurrentMatrix();
     AlignEndpoint(node.current, endpoint);
@@ -2578,6 +2665,7 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
     if (node.kind == 133 && !(node.linkFlags & 0x1f)) {
         FacialDisplacement(work->owner, &displacement);
         switch (work->character) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case SHEN_NAME4('B', 'K', 'N', '_'): {
             const float scale = 1.0f - work->flags * 0.0294f;
             displacement.x *= scale;
@@ -2585,17 +2673,23 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
             displacement.z *= scale;
             break;
         }
+#endif
         case SHEN_NAME4('S', 'F', '2', '_'):
             displacement.x = displacement.y = displacement.z = 0.0f;
             break;
         }
         Matrix4x4::preTranslate(displacement.x, displacement.y, -displacement.z);
-        matrix_stack::Matrix4x4_Push(0);
-        matrix_stack::LoadMatrix(&node.parentTransform);
-        Matrix4x4::preTranslate(displacement.x, displacement.y, -displacement.z);
-        model->parent->transformOverride = &node.parentTransform;
-        matrix_stack::GetMatrix(&node.parentTransform);
-        PopCurrentMatrix(1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (model->parent->id == -1)
+#endif
+        {
+            matrix_stack::Matrix4x4_Push(0);
+            matrix_stack::LoadMatrix(&node.parentTransform);
+            Matrix4x4::preTranslate(displacement.x, displacement.y, -displacement.z);
+            model->parent->transformOverride = &node.parentTransform;
+            matrix_stack::GetMatrix(&node.parentTransform);
+            PopCurrentMatrix(1);
+        }
     }
     model->transformOverride = &node.transform;
     matrix_stack::GetMatrix(&node.transform);
@@ -2905,7 +2999,6 @@ void HairStrandTransform(OsageNode &node, Character *character) {
 
 namespace {
 
-// @verified - d
 void ObjectWindTransform(OsageNode &node, MT7Node *model) {
     MT7Node *endpointNode = model->child;
     OsageWork *work = node.owner;
@@ -2926,6 +3019,10 @@ void ObjectWindTransform(OsageNode &node, MT7Node *model) {
             margin = 0.0099999998f;
         else
             margin = 0.001f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (work->mode == 3)
+            limit = 5;
+#endif
     } else {
         limit = 4;
         margin = 0.0099999998f;
@@ -2988,6 +3085,34 @@ void ObjectWindTransform(OsageNode &node, MT7Node *model) {
                 }
             }
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (work->mode == 3) {
+            float height = GetCharacterLocalPositionY(work->owner);
+            height -= 0.01f;
+            if (height > endpoint.y) {
+                std::int32_t searching = 0;
+                while (!searching) {
+                    PlaceSpringEndpoint(node, model, endpointNode, value, length, &endpoint);
+                    if (height > endpoint.y) {
+                        value -= 10;
+                        if (value < -120)
+                            searching = 1;
+                    } else
+                        searching = 1;
+                }
+                while (searching) {
+                    PlaceSpringEndpoint(node, model, endpointNode, value, length, &endpoint);
+                    if (height > endpoint.y)
+                        searching = 0;
+                    else {
+                        value += 1;
+                        if (value > 0)
+                            searching = 0;
+                    }
+                }
+            }
+        }
+#endif
     } else {
         if (model->child) {
             if (node.linkFlags & 0x1f) {
@@ -3580,9 +3705,15 @@ void SimpleWindTransform(OsageNode &node, MT7Node *model) {
     bool hit;
     do {
         matrix_stack::LoadMatrix(&root);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         node.euler.x = model->rotation.x;
         node.euler.y = (static_cast<std::int32_t>(node.offsets[0].x * 8192.0f / 45.0f) & 0xffff) + model->rotation.y;
         node.euler.z = (static_cast<std::int32_t>(node.offsets[0].y * 8192.0f / 45.0f) & 0xffff) + model->rotation.z;
+#else
+        node.euler.x = (static_cast<std::int32_t>(node.offsets[0].x * 8192.0f / 45.0f) & 0xffff) + model->rotation.x;
+        node.euler.y = (static_cast<std::int32_t>(node.offsets[0].y * 8192.0f / 45.0f) & 0xffff) + model->rotation.y;
+        node.euler.z = model->rotation.z;
+#endif
         ViewSpaceFromEuler(model, node);
         matrix_stack::Matrix4x4_Push(0);
         Matrix4x4::preTranslate(length * end->position.x, length * end->position.y, length * end->position.z);
@@ -3994,6 +4125,7 @@ void ShiftOffsets(OsageNode &node) {
 
 #endif
 
+#if !SHENMUE_S2_GCC295
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 namespace {
@@ -4136,8 +4268,10 @@ bool ProjectEnabled(OsageWork &work, const Vector3 &origin, Vector3 &point, floa
 } // namespace
 
 #endif
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_S2_GCC295
 
 namespace {
 
@@ -4155,6 +4289,7 @@ void ParentConstraint(const Vector3 &origin, Vector3 &point, const Vector3 &pare
 
 } // namespace
 
+#endif
 #else
 
 namespace {
@@ -4176,6 +4311,7 @@ void ParentConstraint(const Vector3 &origin, Vector3 &point, const Vector3 &pare
 
 #endif
 
+#if !SHENMUE_S2_GCC295
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 namespace {
@@ -4211,6 +4347,7 @@ void AlignEndpoint(const Vector3 &origin, Vector3 &point) {
 
 } // namespace
 
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

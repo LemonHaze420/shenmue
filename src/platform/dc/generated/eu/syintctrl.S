@@ -543,9 +543,9 @@ FUN_8c205540:
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .text.FUN_8c205e40,"ax",@progbits
     .align 5
-    .global FUN_8c205e40
-    .type FUN_8c205e40,@function
-FUN_8c205e40:
+    .global syIntAdrChk_dumpline
+    .type syIntAdrChk_dumpline,@function
+syIntAdrChk_dumpline:
     mov.l	r8,@-r15
     mov.l	r9,@-r15
     mov.l	r10,@-r15
@@ -599,25 +599,25 @@ FUN_8c205e40:
     rts
     nop
 .LFUN_8c205e40_64:
-    .long	FUN_8c2073e0
+    .long	syIntAdrChk_prints
 .LFUN_8c205e40_68:
-    .long	_DAT_8c2c5960
+    .long	syIntChkDumpWork
 .LFUN_8c205e40_6c:
-    .long	FUN_8c206220
+    .long	syIntAdrChk_printh
 .LFUN_8c205e40_70:
-    .long	_DAT_8c2393d4
+    .long	_sygIntAdrChk_adress+0x1f0
 .LFUN_8c205e40_74:
-    .long	_DAT_8c2393cc
+    .long	_sygIntAdrChk_adress+0x1e8
     .balign 32, 0
-    .size FUN_8c205e40,.-FUN_8c205e40
+    .size syIntAdrChk_dumpline,.-syIntAdrChk_dumpline
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .text.FUN_8c205ec0,"ax",@progbits
     .align 5
-    .global FUN_8c205ec0
-    .type FUN_8c205ec0,@function
-FUN_8c205ec0:
+    .global syIntAdrChk_init
+    .type syIntAdrChk_init,@function
+syIntAdrChk_init:
     mov.l	r14,@-r15
     add	#-4,r15
     mov	r15,r14
@@ -794,15 +794,15 @@ FUN_8c205ec0:
 .LFUN_8c205ec0_144:
     .long	0xffe00000
     .balign 32
-    .size FUN_8c205ec0,.-FUN_8c205ec0
+    .size syIntAdrChk_init,.-syIntAdrChk_init
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .text.FUN_8c206020,"ax",@progbits
     .align 5
-    .global FUN_8c206020
-    .type FUN_8c206020,@function
-FUN_8c206020:
+    .global syIntAdrChk_putchar
+    .type syIntAdrChk_putchar,@function
+syIntAdrChk_putchar:
     mov.l	r14,@-r15
     mov	r15,r14
     exts.b	r4,r4
@@ -895,15 +895,15 @@ FUN_8c206020:
 .LFUN_8c206020_a4:
     .long	_DAT_8c2c5964
     .balign 32
-    .size FUN_8c206020,.-FUN_8c206020
+    .size syIntAdrChk_putchar,.-syIntAdrChk_putchar
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .text.FUN_8c2060e0,"ax",@progbits
     .align 5
-    .global FUN_8c2060e0
-    .type FUN_8c2060e0,@function
-FUN_8c2060e0:
+    .global syIntAdrChk_getchar
+    .type syIntAdrChk_getchar,@function
+syIntAdrChk_getchar:
     mov.l	r14,@-r15
     mov	r15,r14
     mov.l	.LFUN_8c2060e0_5c,r1
@@ -961,15 +961,15 @@ FUN_8c2060e0:
 .LFUN_8c2060e0_64:
     .long	_DAT_8c2c5964
     .balign 32
-    .size FUN_8c2060e0,.-FUN_8c2060e0
+    .size syIntAdrChk_getchar,.-syIntAdrChk_getchar
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .text.FUN_8c206160,"ax",@progbits
     .align 5
-    .global FUN_8c206160
-    .type FUN_8c206160,@function
-FUN_8c206160:
+    .global syIntAdrChk_finish
+    .type syIntAdrChk_finish,@function
+syIntAdrChk_finish:
     mov.l	r14,@-r15
     mov	r15,r14
     mov.l	.LFUN_8c206160_58,r1
@@ -1022,15 +1022,15 @@ FUN_8c206160:
 .LFUN_8c206160_60:
     .long	0xffc00004
     .balign 32
-    .size FUN_8c206160,.-FUN_8c206160
+    .size syIntAdrChk_finish,.-syIntAdrChk_finish
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .text.FUN_8c2073e0,"ax",@progbits
     .align 5
-    .global FUN_8c2073e0
-    .type FUN_8c2073e0,@function
-FUN_8c2073e0:
+    .global syIntAdrChk_prints
+    .type syIntAdrChk_prints,@function
+syIntAdrChk_prints:
     mov.l	r8,@-r15
     mov.l	r9,@-r15
     mov.l	r14,@-r15
@@ -1058,9 +1058,9 @@ FUN_8c2073e0:
     nop
     nop
 .LFUN_8c2073e0_30:
-    .long	FUN_8c206020
+    .long	syIntAdrChk_putchar
     .balign 32
-    .size FUN_8c2073e0,.-FUN_8c2073e0
+    .size syIntAdrChk_prints,.-syIntAdrChk_prints
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)

@@ -18,7 +18,7 @@ bool shenGetIsPlayerInMenu();
 bool plymCanEvaluateSearchTargets();
 #endif
 std::int32_t IsCtrlSpeakIconInactive();
-std::uint32_t IsSaveAllowed();
+std::int32_t IsSaveAllowed();
 std::int32_t HasScenarioCharacterControl();
 
 } // namespace s2

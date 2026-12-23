@@ -7,6 +7,7 @@
 #include <cstdint>
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "common/math.hpp"
+#include "s2/navi_map_data_dc.h"
 #endif
 
 namespace shenmue {
@@ -16,12 +17,6 @@ std::uint32_t SetNaviDisplayOverride(std::int32_t enabled);
 namespace HLib {
 struct Task;
 }
-struct NativeNaviMapConfig {
-    std::int16_t itemId, floorDefinition;
-    float scale, originX, originZ;
-    const char *spriteStem;
-};
-typedef char NativeNaviMapConfigSizeCheck[sizeof(NativeNaviMapConfig) == 0x14 ? 1 : -1];
 struct NativeNaviMarker {
     std::uint32_t active : 1, type : 3, area : 6, floor : 6;
     std::int8_t x, z;

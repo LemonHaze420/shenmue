@@ -202,6 +202,10 @@ void srchInitialize(SearchTaskData &search) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_S2_GCC295
+extern const char lockOnFilename[] = "lockon.bin";
+#endif
+
 // @verified - d
 SearchTarget *srchReadMapTargets() {
     char directory[64], filename[32];
@@ -566,11 +570,16 @@ void srchUpdate(SearchTaskData &search) {
                     if (delta > target->yawLimit)
                         continue;
                 }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                const float &screenX = screen.x, &screenY = screen.y;
+#endif
                 ProjectConversationActorToScreen(point, screen);
                 if (screen.z > 0.0f || (screen.x < 0.0f ? -screen.x : screen.x) > 180.0f || (screen.y < 0.0f ? -screen.y : screen.y) > 140.0f)
                     continue;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 distance = screen.x * screen.x + screen.y * screen.y;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#else
+                distance = screenX * screenX + screenY * screenY;
                 if (static_cast<char>(name) == 'K' && point.y - player.y > searchSegmentTestHeight) {
                     eye = player;
                     eye.y += 1.6f;
@@ -1510,11 +1519,7 @@ shen_name srchGetTargetName(std::uint32_t index) {
 }
 #endif
 
-// @verified - d
-bool ApplyQMarkerTranslation(MT7Node *node, std::uint32_t marker, Vector3 *position) {
-    bool found = false;
-    if (!node)
-        return false;
+static inline void PushSearchNodeTransform(MT7Node *node) {
     if (node->sibling)
         matrix_stack::Matrix4x4_Push(0);
     Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
@@ -1524,6 +1529,14 @@ bool ApplyQMarkerTranslation(MT7Node *node, std::uint32_t marker, Vector3 *posit
         Matrix4x4::RotateAroundZ_Wrapper(node->rotation.y);
     if (node->rotation.x)
         Matrix4x4::RotateAroundZ_Wrapper(node->rotation.x);
+}
+
+// @verified - d
+bool ApplyQMarkerTranslation(MT7Node *node, std::uint32_t marker, Vector3 *position) {
+    bool found = false;
+    if (!node)
+        return false;
+    PushSearchNodeTransform(node);
     if (marker == GetModelMarker(node)) {
         found = true;
         Matrix4x4::preTranslate(0.12f, -0.1f, 0.0f);
@@ -1538,6 +1551,28 @@ bool ApplyQMarkerTranslation(MT7Node *node, std::uint32_t marker, Vector3 *posit
     }
     return found;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool FindModelMarkerPosition(MT7Node *node, std::uint32_t marker, Vector3 *position) {
+    bool found = false;
+    if (!node)
+        return false;
+    PushSearchNodeTransform(node);
+    if (marker == GetModelMarker(node)) {
+        found = true;
+        matrix_stack::GetTranslation(position);
+    }
+    if (node->child && !found)
+        found = FindModelMarkerPosition(node->child, marker, position);
+    if (node->sibling) {
+        PopCurrentMatrix(1);
+        if (!found)
+            found = FindModelMarkerPosition(node->sibling, marker, position);
+    }
+    return found;
+}
+
+#endif
 
 // @verified - d
 void UpdateFollowPositions() {
@@ -1592,16 +1627,16 @@ void UpdateFollowPositions() {
             Matrix4x4::preTranslate(anchorPosition.x, anchorPosition.y, anchorPosition.z);
             matrix_stack::GetTranslation(&anchorPosition);
             if (node) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-                matrix_stack::LoadMatrix(transform);
-                ApplyQMarkerTranslation(node->child, (anchorCharacter & 0xffffff00U) | 'Q', &anchorPosition);
-#else
                 std::uint32_t marker = anchorCharacter;
                 matrix_stack::LoadMatrix(transform);
-                marker = (marker & 0xffffff00U) | 'Q';
+                reinterpret_cast<char *>(&marker)[0] = 'Q';
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                ApplyQMarkerTranslation(node->child, marker, &anchorPosition);
+#else
                 if (!ApplyQMarkerTranslation(node->child, marker, &anchorPosition)) {
                     matrix_stack::LoadMatrix(transform);
-                    ApplyQMarkerTranslation(node->child, (marker & 0xffffff00U) | 'L', &anchorPosition);
+                    reinterpret_cast<char *>(&marker)[0] = 'L';
+                    FindModelMarkerPosition(node->child, marker, &anchorPosition);
                 }
 #endif
             }

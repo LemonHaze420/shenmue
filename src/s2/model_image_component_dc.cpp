@@ -54,23 +54,14 @@ std::int32_t modelImageReadCount, modelImageReadStride;
 
 namespace {
 
-inline void RemoveImageString(ModelManagerTaskData *manager, char *value) {
-    const std::size_t bytes = std::strlen(value) + 1;
-    char *const next = value + bytes;
-    char *const end = manager->managerState + manager->entryCount;
-    std::memmove(value, next, end - next);
-    for (std::size_t rangeIndex110 = 0; rangeIndex110 < sizeof(manager->buckets) / sizeof((manager->buckets)[0]); ++rangeIndex110) {
-        ModelImageIndex *bucket = (manager->buckets)[rangeIndex110];
-
-        for (ModelImageIndex *image = bucket; image; image = image->next) {
-            if (image->name >= next)
-                image->name -= bytes;
-            for (std::int32_t index = 0; index < image->levelCount; ++index)
-                if (image->levels[index].filename >= next)
-                    image->levels[index].filename -= bytes;
-        }
+inline void ShiftImageStrings(ModelImageIndex *head, const char *next, std::size_t bytes) {
+    for (ModelImageIndex *image = head; image; image = image->next) {
+        if (image->name >= next)
+            image->name -= bytes;
+        for (std::int32_t index = 0; index < image->levelCount; ++index)
+            if (image->levels[index].filename >= next)
+                image->levels[index].filename -= bytes;
     }
-    manager->entryCount -= bytes;
 }
 
 } // namespace
@@ -419,33 +410,52 @@ void AssignModelImageDefinition(HLib::Task *task, const CharacterTableArgument *
 
 void ReleaseImageIndex(HLib::Task *task, const char *name) {
     std::int32_t index;
+    std::int32_t levelIndex;
     ModelImageIndex *const image = FindImageIndex(task, name);
     if (!image)
         return;
     for (index = 0; index < image->levelCount; ++index) {
-        ModelImageLevel *const levels = image->levels;
-        ModelImageLevel *const level = &levels[index];
+        ModelImageLevel *const level = &image->levels[index];
         if (level->model) {
             if (!FindRetainingModelPackage(level->model))
-                ReleaseMT7Model(levels[index].model);
+                ReleaseMT7Model(level->model);
             level->model = 0;
         }
     }
-    ModelManagerTaskData *const manager = static_cast<ModelManagerTaskData *>(HLib::GetTaskParameter(task));
-    RemoveImageString(manager, image->name);
-    for (index = 0; index < image->levelCount; ++index)
-        RemoveImageString(manager, image->levels[index].filename);
-    for (std::size_t rangeIndex113 = 0; rangeIndex113 < sizeof(manager->buckets) / sizeof((manager->buckets)[0]); ++rangeIndex113) {
-        ModelImageIndex *&bucket = (manager->buckets)[rangeIndex113];
 
-        ModelImageIndex **link = &bucket;
-        while (*link && *link != image)
+    ModelManagerTaskData *const manager = static_cast<ModelManagerTaskData *>(HLib::GetTaskParameter(task));
+    const std::int32_t bucketCount = sizeof(manager->buckets) / sizeof(manager->buckets[0]);
+    char *value = image->name;
+    std::size_t bytes = std::strlen(value) + 1;
+    std::size_t tail = manager->entryCount - (value - manager->managerState) - bytes;
+    std::memmove(value, value + bytes, tail);
+    value += bytes;
+    for (index = 0; index < bucketCount; ++index)
+        ShiftImageStrings(manager->buckets[index], value, bytes);
+    manager->entryCount -= bytes;
+
+    for (levelIndex = 0; levelIndex < image->levelCount; ++levelIndex) {
+        value = image->levels[levelIndex].filename;
+        bytes = std::strlen(value) + 1;
+        tail = manager->entryCount - (value - manager->managerState) - bytes;
+        std::memmove(value, value + bytes, tail);
+        value += bytes;
+        for (index = 0; index < bucketCount; ++index)
+            ShiftImageStrings(manager->buckets[index], value, bytes);
+        manager->entryCount -= bytes;
+    }
+
+    for (index = 0; index < bucketCount; ++index) {
+        ModelImageIndex **link = &manager->buckets[index];
+        while (*link) {
+            if (*link == image) {
+                *link = image->next;
+                goto release;
+            }
             link = &(*link)->next;
-        if (*link) {
-            *link = image->next;
-            break;
         }
     }
+release:
     if (image->levels)
         HLib::FreeTaskData(image->levels);
     HLib::FreeTaskData(image);
@@ -870,7 +880,11 @@ void IMGM_AssignMTWK(Character *character) {
     ImageModuleComponent *const image = static_cast<ImageModuleComponent *>(charFindComp(character, CHARACTER_IMAGE));
     if (image->forceFirst) {
         charaAssignCoreCallback(character, DrawImageCharacterCore);
+#if SHENMUE_S2_GCC295
+        imgmAssignUpdateCallback(character, reinterpret_cast<CharacterUpdateCallback>(imgmDrawModelNode));
+#else
         imgmAssignUpdateCallback(character, imgmDrawModelNode);
+#endif
     }
 }
 

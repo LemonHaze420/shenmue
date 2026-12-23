@@ -76,7 +76,11 @@ void ClearCharacterFacialModel(Character *character);
 std::uint32_t CountImageModelFrames(const MT7Node *node);
 std::uint32_t AdvanceImageModelFrame(MT7Node *root, std::uint32_t flags);
 void DrawImageCharacterCore(Character *character);
+#if SHENMUE_S2_GCC295
+void imgmDrawModelNode(const MT7Node *node);
+#else
 void imgmDrawModelNode(const MT7Node *node, float alpha);
+#endif
 bool mtwkSetSequenceFlags(Character *character);
 MT7Node *CloneImageSelection(MT7Model *source, std::uint32_t child, std::int32_t group, std::uint32_t variant);
 void ReleaseMT7ModelNodeTreeClone(MT7Node *root);

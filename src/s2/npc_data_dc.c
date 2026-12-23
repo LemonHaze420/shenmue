@@ -6,6 +6,16 @@
 
 NpcFileState g_npcFileState;
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+const char npcBuildTime[] = "Nov  6 2000 13:05:30";
+#elif defined(SHENMUE_TARGET_S2_DC_US)
+const char npcBuildTime[] = "Sep 12 2001 11:29:25";
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+const char npcBuildTime[] = "Oct 24 2001 16:35:57";
+#else
+const char npcBuildTime[] = "Jul 11 2001 22:40:13";
+#endif
+
 static const char npcDirectoryFormat[] = "scene/%02d/npc";
 
 static const char *npcDefaultBinaryFilenames[5] = {"NPC.BIN", "NPC.BIN", "NPC.BIN", "NPC_YUAN.BIN", "NPC.BIN"};
@@ -201,10 +211,12 @@ void npcInitData(void) {
     ClearNpcScheduleSeeds();
 }
 
+#if !SHENMUE_S2_GCC295 || SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ResetNpcScheduleState(void) {
     ResetNpcLoadState();
     ClearNpcScheduleSeeds();
 }
+#endif
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void InitializeNpcFlags(void) {
@@ -728,70 +740,6 @@ static const char *GetNpcHumanFilename(shen_name name) {
 PakGlobalData *npcGetHumanPak(long index) {
     if (index >= 0 && npcHumanSlots[index].state == NpcHumanPakAttached)
         return npcHumanSlots[index].pak;
-    return 0;
-}
-
-/* @verified - d */
-void SetNpcRouteMovementCount(long count) {
-    long remaining;
-    long index;
-    NpcRouteLiveEntry *entry;
-    if (count > 10)
-        count = 10;
-    else if (count < 1)
-        count = 1;
-    remaining = count;
-    npcRouteMovementMask = npcRouteMovementCursor = 0;
-    for (index = 0; index < 10 && remaining; ++index) {
-        if (RandomFloat() * 10.0f < (float)count || 10 - index == remaining) {
-            npcRouteMovementMask |= (unsigned short)(1U << index);
-            --remaining;
-        }
-    }
-    entry = GetNpcRouteEntryByIndex(0);
-    for (index = 0; index < npcAuthoredEntryCount; ++index, ++entry)
-        entry->flags &= 0xfcffffffU;
-}
-
-void SetNpcRouteTransitionMotion(NpcRouteLiveEntry *entry, const Vector3 *position, long yaw) {
-    NpcRouteStateContextPrefix *context;
-    unsigned short motion;
-    if (!entry->node)
-        return;
-    mtwkCopyTransition(entry->motionWork, position, yaw, 6, 3);
-    context = &entry->stateContext;
-    if (context->flags & 0x10U)
-        motion = SelectNpcRunningMotion(entry->node);
-    else
-        motion = SelectNpcWalkingMotion(entry->node);
-    mtwkSetTimeRelated(entry->motionWork, 1, 5, motion);
-}
-
-/* @verified - d */
-unsigned long SelectNpcRouteMovementSlot(void) {
-    const long mask = npcRouteMovementMask;
-    const long selected = (mask >> npcRouteMovementCursor) & 1;
-    npcRouteMovementCursor = (signed char)(npcRouteMovementCursor + 1);
-    if (npcRouteMovementCursor > 10)
-        npcRouteMovementCursor = 1;
-    else if (npcRouteMovementCursor < 1)
-        npcRouteMovementCursor = 10;
-    return selected;
-}
-
-/* @verified - d */
-long GetNpcSavedDateTimeFlag(void) {
-    return npcSavedDateTimeFlag;
-}
-
-/* @verified - d */
-void SetNpcSavedDateTimeFlag(void) {
-    npcSavedDateTimeFlag = 1;
-}
-
-/* @verified - d */
-long ClearNpcSavedDateTimeFlag(void) {
-    npcSavedDateTimeFlag = 0;
     return 0;
 }
 

@@ -10,6 +10,10 @@ const char g_mt7LibraryVersion[] = "NLOBJPUT Ver 0.99 COPYRIGHT (C) SEGA ENTERPR
 const char g_mt7LibraryDate[] = "Feb 19 2001 16:33:17";
 
 // @verified - d
+void MT7TexturePreparationNullsub(std::uint32_t *) {
+}
+
+// @verified - d
 const char *GetMT7LibraryDate() {
     return g_mt7LibraryDate;
 }

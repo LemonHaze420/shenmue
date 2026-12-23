@@ -1,6 +1,6 @@
 #include "s2/colour_bar_dc.hpp"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 #include "s2/file_loader_dc.hpp"
 #include "s2/hlib.hpp"

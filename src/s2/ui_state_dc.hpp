@@ -33,6 +33,7 @@ struct IconPadControls {
     PadControlEntry *current, *previous;
 };
 extern IconPadControls g_iconPads;
+extern const char unknownWindowLabel[];
 struct SleepActionState {
     std::uint8_t phase, retained01;
     std::int8_t targetSelection, currentSelection;
@@ -148,7 +149,7 @@ struct NativeUniqueItemAction {
     std::int32_t (*begin)();
     std::int32_t (*update)();
     void (*complete)();
-    void (*cancel)(std::int32_t force);
+    std::int32_t (*cancel)(std::int32_t force);
 };
 UI_LAYOUT(sizeof(NativeUniqueItemAction) == 0x14);
 UI_LAYOUT(offsetof(NativeUniqueItemAction, begin) == 4);
@@ -272,6 +273,11 @@ void CloseMoneyIcon();
 #endif
 void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode);
 void SetMoneyRelatedUIElement(std::int16_t maximum, std::int16_t duration, std::int16_t step);
+#if SHENMUE_S2_GCC295
+void SetMoneyRelatedUIElementCopy(std::int16_t maximum, std::int16_t duration, std::int16_t step);
+void SetMoneyRelatedUIElement_0Wrapper(std::int32_t maximum, std::int16_t duration, std::int32_t step, std::uint32_t flags);
+extern std::int32_t moneyIconFixedStep;
+#endif
 void SetMoneyRelatedUIElement_0(std::int32_t maximum, std::int16_t duration, std::int32_t step, std::uint32_t flags);
 bool GetShouldRenderIcons(RenderIconSlot slot);
 std::uint8_t GetParentMenu();

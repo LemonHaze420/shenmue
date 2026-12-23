@@ -3,6 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 namespace shenmue {
+#if !SHENMUE_S2_GCC295
 
 // @verified - d
 void Matrix4x4::MultiplyWithPrePassMatrix(const Matrix4x4 *matrix) {
@@ -12,10 +13,10 @@ void Matrix4x4::MultiplyWithPrePassMatrix(const Matrix4x4 *matrix) {
     matrix_stack::LoadMatrix(&product);
 }
 
-} // namespace shenmue
+#endif
 
-namespace shenmue {
 namespace s2 {
+#if !SHENMUE_S2_GCC295
 
 // @verified - d
 void SetCurrentMatrixTranslation(const Vector3 *translation) {
@@ -60,6 +61,7 @@ void MultiplyCurrentMatrixFromRight(const Matrix4x4 *matrix) {
         matrix_stack::TransformVector4(&current.rows[row], &product.rows[row]);
     matrix_stack::LoadMatrix(&product);
 }
+#endif
 
 // @verified - d
 float FixedAngleSin(std::uint16_t angle) {

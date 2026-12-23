@@ -81,10 +81,13 @@ struct CombatStatistics {
     std::int32_t stepElapsedSeconds;
     SHENMUE_PLAYER_ARRAY(std::byte, retainedTail, 0x3fc);
     SHENMUE_PLAYER_ARRAY(std::uint8_t, scenarioTalkOccurrences, 512);
-    SHENMUE_PLAYER_ARRAY(std::byte, retainedBattleHead, 0x3d8);
+    SHENMUE_PLAYER_ARRAY(std::byte, retainedBattleHead, 0x1d8);
+    SHENMUE_PLAYER_ARRAY(std::uint16_t, performedMoves, 128);
+    SHENMUE_PLAYER_ARRAY(std::uint16_t, receivedMoves, 128);
     SHENMUE_PLAYER_ARRAY(std::uint32_t, vfBattleBestTimes, 32);
     SHENMUE_PLAYER_ARRAY(std::uint8_t, vfBattleResults, 32);
-    SHENMUE_PLAYER_ARRAY(std::byte, retainedBattleTail, 0x92);
+    std::uint16_t streak;
+    SHENMUE_PLAYER_ARRAY(std::byte, retainedBattleTail, 0x90);
     std::uint16_t memoOpenCount;
     SHENMUE_PLAYER_ARRAY(std::byte, retainedTailEnd, 0x128);
 };
@@ -92,6 +95,8 @@ typedef char CombatStatisticsSizeCheck[sizeof(CombatStatistics) == 0x1000 ? 1 : 
 typedef char CombatStatisticsSentinelOffsetCheck[offsetof(CombatStatistics, sentinel) == 0x168 ? 1 : -1];
 typedef char CombatStatisticsMemoOpenCountOffsetCheck[offsetof(CombatStatistics, memoOpenCount) == 0xed6 ? 1 : -1];
 typedef char CombatStatisticsTalkOffsetCheck[offsetof(CombatStatistics, scenarioTalkOccurrences) == 0x7cc ? 1 : -1];
+typedef char CombatStatisticsMoveOffsetCheck[offsetof(CombatStatistics, performedMoves) == 0xba4 && offsetof(CombatStatistics, receivedMoves) == 0xca4 ? 1 : -1];
+typedef char CombatStatisticsStreakOffsetCheck[offsetof(CombatStatistics, streak) == 0xe44 ? 1 : -1];
 typedef char CombatStatisticsBattleOffsetCheck[offsetof(CombatStatistics, vfBattleBestTimes) == 0xda4 && offsetof(CombatStatistics, vfBattleResults) == 0xe24 ? 1 : -1];
 typedef char CombatStatisticsStepElapsedOffsetCheck[offsetof(CombatStatistics, stepElapsedSeconds) == 0x3cc ? 1 : -1];
 extern CombatStatistics g_combatStatistics;

@@ -10,7 +10,9 @@
 
 namespace shenmue { namespace dc { namespace sdk {
 
-std::uint32_t g_polygonContextMode = 0;
+#if !SHENMUE_S2_GCC295
+std::uint32_t g_userClipMode = 0;
+#endif
 std::uint32_t g_modelTextureIdBase = 0;
 
 // @verified - d
@@ -26,20 +28,20 @@ void WaitMT7Spin() {
     } while (count++ < 5000);
 }
 
-std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint32_t *material, std::uint32_t **next, std::int32_t remap) {
+std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint32_t *start, std::uint32_t **next, std::int32_t remap) {
     std::int32_t loadedTexture = 0;
     std::uint32_t result = 0;
     *next = 0;
     std::uint32_t *cursor;
-    if (!material) {
+    if (!start) {
         if (reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->state < 0 || !static_cast<std::uint32_t *>(mesh)[6])
             return result;
         cursor = static_cast<std::uint32_t *>(mesh) + 6;
     } else {
-        cursor = material;
+        cursor = start;
     }
     do {
-        material = cursor;
+        std::uint32_t *material = cursor;
         cursor += 20;
         const std::int32_t index = static_cast<std::int32_t>(material[8]);
         std::int32_t texture = index;
@@ -67,7 +69,7 @@ std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint
             material[1] |= 0x400000U;
         }
         const std::uint32_t word = (material[0] & 0xfffcffffU) | 0x8c0000U;
-        material[0] = word | (g_polygonContextMode << 16U);
+        material[0] = word | (g_userClipMode << 16U);
         if (texture >= 0)
             s2::BindTextureSurfacePacketState(material, texture);
         else
@@ -99,11 +101,13 @@ std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint
                             firstBlock = 0;
                         }
                     }
-                    material[3] = (material[3] & 0xf81fffffU) | (static_cast<std::uint32_t>(firstBlock) << 21U);
+                    material[3] &= 0xf81fffffU;
+                    material[3] |= static_cast<std::uint32_t>(firstBlock) << 21U;
                 }
             }
         } else if (((material[3] >> 27U) & 7U) - 5U < 2U) {
-            material[3] = (material[3] & 0xf81fffffU) | (material[15] << 21U);
+            material[3] &= 0xf81fffffU;
+            material[3] |= material[15] << 21U;
         }
         MT7TexturePreparationNullsub(material);
         cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
@@ -136,6 +140,16 @@ std::uint32_t PrepareMT7MeshUnmapped(void *mesh, const void *textures) {
 // @verified - d
 std::uint32_t PrepareMT7MeshMaterialMapped(void *mesh, const void *textures, std::uint32_t *material, std::uint32_t **next) {
     return PrepareMT7MeshMaterial(mesh, textures, material, next, 1);
+}
+
+// @verified - d
+std::uint32_t PrepareMT7Mesh(void *mesh, const void *textures) {
+    std::uint32_t *material = 0;
+    std::uint32_t result = 0;
+    do {
+        result |= PrepareMT7MeshMaterial(mesh, textures, material, &material, 1);
+    } while (material);
+    return result;
 }
 
 } } } // namespace shenmue::dc::sdk
@@ -262,10 +276,6 @@ void OffsetMT7MeshPaletteBlocks(void *mesh, std::int32_t offset) {
             cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
         } while (*cursor);
     }
-}
-
-// @verified - d
-void MT7TexturePreparationNullsub(std::uint32_t *) {
 }
 
 } } } // namespace shenmue::dc::sdk

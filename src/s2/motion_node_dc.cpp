@@ -3,6 +3,9 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "s2/hlib.hpp"
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/frame_dc.hpp"
+#endif
 #include "s2/model_dc.hpp"
 #include "s2/map_control_dc.hpp"
 #include "s2/motion_registry_dc.hpp"
@@ -152,6 +155,36 @@ void ApplyTimedMotionAtFrame(const TimedMotion *motion, MT7Node *node, float fra
 }
 #endif
 
+// @verified - d
+TimedNodeMotion *AllocateTimedNodeMotion() {
+    TimedNodeMotion *const motion = static_cast<TimedNodeMotion *>(HLib::AllocateTaskData(sizeof(TimedNodeMotion), MEMORY_TIMED_NODE_MOTION));
+    if (motion)
+        motion->mode = 0;
+    return motion;
+}
+
+void FreeTimedNodeMotion(TimedNodeMotion *motion) {
+    HLib::FreeTaskData(motion);
+}
+
+// @verified - d
+void InitializeTimedNodeMotion(TimedNodeMotion *motion, MT7Node *model, const TimedNodeMotionHeader *data) {
+    if (!data)
+        return;
+    motion->mode = 1;
+    motion->data = data;
+    motion->model = model;
+    motion->frame = 0.0f;
+    motion->begin = 0.0f;
+    motion->end = static_cast<float>(data->lastFrame);
+    motion->speed = motion_detail::F16ToF32(static_cast<std::int16_t>(data->speed));
+    motion->flags = 0;
+}
+
+TimedNodeMotion *CreateTimedNodeMotion() {
+    return AllocateTimedNodeMotion();
+}
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && (defined(SHENMUE_TARGET_S2_DC_JP_1001) || defined(SHENMUE_TARGET_S2_DC_US))
 std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, std::int32_t frame, float fraction, std::int32_t index) {
     using motion_detail::F16ToF32;
@@ -220,6 +253,7 @@ std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, s
     if (index >= data->nodeCount)
         return index;
     ++index;
+    std::int16_t delta;
     if (record->scaleOffset) {
         const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->scaleOffset) + frame * 3;
         node->scale.x = F16ToF32(samples[0]);
@@ -245,7 +279,7 @@ std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, s
         const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->rotation[0].offset);
         node->rotation.x = samples[frame];
         if (fraction != 0.0f) {
-            const std::int16_t delta = static_cast<std::int16_t>(samples[frame + 1] - samples[frame]);
+            delta = static_cast<std::int16_t>(samples[frame + 1] - samples[frame]);
             const std::int32_t previous = static_cast<std::int16_t>(node->rotation.x);
             const std::int16_t change = static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<float>(delta) * fraction));
             node->rotation.x = previous + change;
@@ -257,7 +291,7 @@ std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, s
         const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->rotation[1].offset);
         node->rotation.y = samples[frame];
         if (fraction != 0.0f) {
-            const std::int16_t delta = static_cast<std::int16_t>(samples[frame + 1] - samples[frame]);
+            delta = static_cast<std::int16_t>(samples[frame + 1] - samples[frame]);
             const std::int32_t previous = static_cast<std::int16_t>(node->rotation.y);
             const std::int16_t change = static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<float>(delta) * fraction));
             node->rotation.y = previous + change;
@@ -269,7 +303,7 @@ std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, s
         const std::int16_t *samples = reinterpret_cast<const std::int16_t *>(reinterpret_cast<const std::byte *>(data) + record->rotation[2].offset);
         node->rotation.z = samples[frame];
         if (fraction != 0.0f) {
-            const std::int16_t delta = static_cast<std::int16_t>(samples[frame + 1] - samples[frame]);
+            delta = static_cast<std::int16_t>(samples[frame + 1] - samples[frame]);
             const std::int32_t previous = static_cast<std::int16_t>(node->rotation.z);
             const std::int16_t change = static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<float>(delta) * fraction));
             node->rotation.z = previous + change;
@@ -421,55 +455,43 @@ bool TickTimedNodeMotion(TimedNodeMotion *motion) {
 #else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(frame) : "f"(motion->frame) : "fpul");
 #endif
-    SampleTimedNode(data, motion->model, frame, 0.0f, 0);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    const float frameValue = motion->frame;
-    if (motion->flags & TNMF_Reverse)
-        motion->frame = frameValue - motion->speed;
+#if SHENMUE_S2_GCC295
+    float fraction;
+    if (data->lastFrame <= frame)
+        fraction = 0.0f;
     else
-        motion->frame = frameValue + motion->speed;
+        fraction = motion->frame - static_cast<float>(frame);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    SampleTimedNode(data, motion->model, frame, fraction, 0);
+    float step;
+    if (g_renderCallbackState < 0)
+        step = motion->speed;
+    else if (g_renderCallbackState)
+        step = motion->speed * 1.2f;
+    else
+        step = 0.0f;
+    if (motion->flags & TNMF_Reverse)
+        motion->frame -= step;
+    else
+        motion->frame += step;
 #else
+    SampleTimedNode(data, motion->model, frame, 0.0f, 0);
     if (motion->flags & TNMF_Reverse)
         motion->frame -= motion->speed;
     else
         motion->frame += motion->speed;
 #endif
+#else
+    SampleTimedNode(data, motion->model, frame, 0.0f, 0);
+    const float frameValue = motion->frame;
+    if (motion->flags & TNMF_Reverse)
+        motion->frame = frameValue - motion->speed;
+    else
+        motion->frame = frameValue + motion->speed;
+#endif
     if (motion->mode == 2)
         return true;
     return false;
-}
-
-// @verified - d
-void TMNT_Callback(Character *character, void *data) {
-    TimedNodeMotion *const motion = static_cast<TimedNodeMotion *>(data);
-    if (character && motion && motion->mode)
-        TickTimedNodeMotion(motion);
-}
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-// @verified - d
-void DrawTimedNodeModel(const MT7Node *node, float alpha) {
-    charaApplyScale(node);
-}
-
-// @verified - d
-void PrepareTimedNodeModel(const MT7Node *node, float alpha) {
-    charaPrepareNodesForDraw(node, alpha);
-}
-#endif
-
-// @verified - d
-void AllocateTMNM(Character *character) {
-    TimedNodeMotion *const motion = static_cast<TimedNodeMotion *>(AllocateModelComponent(character, TASK_TMNM, sizeof(TimedNodeMotion), TMNT_Callback));
-    motion->mode = 0;
-    motion->flags = 0;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    imgmAssignUpdateCallback(character, DrawTimedNodeModel);
-    charaAssignPrepareForDrawCallback(character, PrepareTimedNodeModel);
-#else
-    imgmAssignUpdateCallback(character, reinterpret_cast<CharacterUpdateCallback>(charaApplyScale));
-    charaAssignPrepareForDrawCallback(character, charaPrepareNodesForDraw);
-#endif
 }
 
 // @verified - d
@@ -499,38 +521,29 @@ void ApplyPrefixedNodeMotionFrame(const TimedNodeMotionHeader *data, MT7Node *mo
 }
 
 // @verified - d
-TimedNodeMotion *AllocateTimedNodeMotion() {
-    TimedNodeMotion *const motion = static_cast<TimedNodeMotion *>(HLib::AllocateTaskData(sizeof(TimedNodeMotion), MEMORY_TIMED_NODE_MOTION));
-    if (motion)
-        motion->mode = 0;
-    return motion;
+void TMNT_Callback(Character *character, void *data) {
+    TimedNodeMotion *const motion = static_cast<TimedNodeMotion *>(data);
+    if (character && motion && motion->mode)
+        TickTimedNodeMotion(motion);
 }
 
-void FreeTimedNodeMotion(TimedNodeMotion *motion) {
-    HLib::FreeTaskData(motion);
+// @verified - d
+void AllocateTMNM(Character *character) {
+    TimedNodeMotion *const motion = static_cast<TimedNodeMotion *>(AllocateModelComponent(character, TASK_TMNM, sizeof(TimedNodeMotion), TMNT_Callback));
+    motion->mode = 0;
+    motion->flags = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    imgmAssignUpdateCallback(character, DrawTimedNodeModel);
+    charaAssignPrepareForDrawCallback(character, PrepareTimedNodeModel);
+#else
+    imgmAssignUpdateCallback(character, reinterpret_cast<CharacterUpdateCallback>(charaApplyScale));
+    charaAssignPrepareForDrawCallback(character, charaPrepareNodesForDraw);
+#endif
 }
 
 // @verified - d
 TimedNodeMotion *FindTimedNodeMotion(const Character *character) {
     return static_cast<TimedNodeMotion *>(charFindComp(character, TASK_TMNM));
-}
-
-// @verified - d
-void InitializeTimedNodeMotion(TimedNodeMotion *motion, MT7Node *model, const TimedNodeMotionHeader *data) {
-    if (!data)
-        return;
-    motion->mode = 1;
-    motion->data = data;
-    motion->model = model;
-    motion->frame = 0.0f;
-    motion->begin = 0.0f;
-    motion->end = static_cast<float>(data->lastFrame);
-    motion->speed = motion_detail::F16ToF32(static_cast<std::int16_t>(data->speed));
-    motion->flags = 0;
-}
-
-TimedNodeMotion *CreateTimedNodeMotion() {
-    return AllocateTimedNodeMotion();
 }
 
 // @verified - d

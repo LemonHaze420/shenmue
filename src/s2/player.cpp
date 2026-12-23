@@ -80,56 +80,44 @@ std::int16_t movingFrames{}, stationaryFrames{}, turningFrames{};
 
 // @verified - d
 void UpdatePlayerDisplayAlpha(PlayerModelState &state) {
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     const std::uint32_t restore = state.padFlags & 0x8000U;
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-    using enum CameraState;
-    const bool useSavedAlpha = (state.padFlags & 0x8000U) != 0;
-#endif
     state.padFlags &= ~0x8000U;
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    if (!(state.flags & 0x4000000U))
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-    if ((state.flags & 0x04000000U) == 0 || !state.characterNode)
-#endif
+    if (!(state.flags & 0x04000000U))
         return;
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
     const std::int32_t cameraState = camCtrlGetState();
     float alpha = state.character->alpha;
     if (cameraState == 22 && restore)
         alpha = state.savedDisplayAlpha;
     if (cameraState == 24 && restore)
         alpha = state.savedDisplayAlpha;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!cameraState) {
         if (alpha < 1.0f) {
-            alpha = ((1.0f - alpha) * (0.09000000357627869f) + (alpha));
-            if (alpha > 0.9800000190734863f)
+            alpha += (1.0f - alpha) * 0.09f;
+            if (alpha > 0.98f)
                 alpha = 1.0f;
+        }
+        if (restore)
+            alpha = state.savedDisplayAlpha;
+    }
+#else
+    if (!cameraState && restore)
+        alpha = state.savedDisplayAlpha;
+    alpha = (alpha < 0.0f ? 0.0f : alpha) < 1.0f ? (alpha < 0.0f ? 0.0f : alpha) : 1.0f;
 #endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+    state.character->alpha = alpha;
+#else
+    using enum CameraState;
+    const bool useSavedAlpha = (state.padFlags & 0x8000U) != 0;
+    state.padFlags &= ~0x8000U;
+    if ((state.flags & 0x04000000U) == 0 || !state.characterNode)
+        return;
     float alpha = state.characterNode->alpha;
     const CameraState cameraState = g_cameraControl ? g_cameraControl->state : Init;
     if ((cameraState == LookAround || cameraState == LockedOn || cameraState == Init) && useSavedAlpha) {
         alpha = state.field7c4;
-#endif
-        }
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-        if (restore)
-            alpha = state.savedDisplayAlpha;
     }
-    state.character->alpha = alpha;
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     modelSetCharaAlpha(state.characterNode, std::clamp(alpha, 0.0f, 1.0f));
 #endif
 }

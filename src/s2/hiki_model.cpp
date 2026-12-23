@@ -20,13 +20,6 @@ namespace shenmue { namespace s2 {
 float g_hikiOpacity;
 HikiWaveVertex g_hikiWaveVertices[HIKI_ALPHA_GRID_SIZE];
 std::uint32_t g_effectDiffuseMask;
-struct HikiTextureRecord {
-    KMSURFACEDESC surface;
-    std::byte retained20[8];
-    HikiTextureHeader header;
-    std::uint32_t flags;
-};
-typedef char HikiTextureLayout[sizeof(HikiTextureRecord) == sizeof(dc::sdk::TerrainChannel) ? 1 : -1];
 #else
 float g_hikiOpacity{};
 std::array<HikiWaveVertex, HIKI_ALPHA_GRID_SIZE> g_hikiWaveVertices{};
@@ -35,6 +28,29 @@ std::array<HikiTextureRecord, 4> g_hikiTextures{};
 
 // @verified - p
 void RelocateHikiModel(HikiModelNode &node, const void *image) {
+#if SHENMUE_IS_DC
+    if (node.entityOffset) {
+        node.entityOffset += reinterpret_cast<std::uintptr_t>(image);
+        if (reinterpret_cast<HikiModelEntity *>(node.entityOffset)->vertexOffset)
+            reinterpret_cast<HikiModelEntity *>(node.entityOffset)->vertexOffset += reinterpret_cast<std::uintptr_t>(image);
+        if (reinterpret_cast<HikiModelEntity *>(node.entityOffset)->chunkOffset)
+            reinterpret_cast<HikiModelEntity *>(node.entityOffset)->chunkOffset += reinterpret_cast<std::uintptr_t>(image);
+    }
+    if (node.childOffset) {
+        node.childOffset += reinterpret_cast<std::uintptr_t>(image);
+        RelocateHikiModel(*reinterpret_cast<HikiModelNode *>(node.childOffset), image);
+    }
+    if (node.siblingOffset) {
+        node.siblingOffset += reinterpret_cast<std::uintptr_t>(image);
+        RelocateHikiModel(*reinterpret_cast<HikiModelNode *>(node.siblingOffset), image);
+    }
+    if (node.parentOffset)
+        node.parentOffset += reinterpret_cast<std::uintptr_t>(image);
+    if (node.matrixOffset)
+        node.matrixOffset += reinterpret_cast<std::uintptr_t>(image);
+    if (node.taskDataOffset)
+        node.taskDataOffset += reinterpret_cast<std::uintptr_t>(image);
+#else
     const std::byte *const base = static_cast<const std::byte *>(image);
     if (node.entityOffset) {
         node.entityOffset = HLib::GetDynamicHeapOffset(base + node.entityOffset);
@@ -58,6 +74,7 @@ void RelocateHikiModel(HikiModelNode &node, const void *image) {
         node.matrixOffset = HLib::GetDynamicHeapOffset(base + node.matrixOffset);
     if (node.taskDataOffset)
         node.taskDataOffset = HLib::GetDynamicHeapOffset(base + node.taskDataOffset);
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -70,12 +87,9 @@ void ResetHikiTextures() {
 }
 #endif
 
+#if !SHENMUE_IS_DC
 // @verified - p
-#if SHENMUE_IS_DC
-void InitializeHikiWaveHeights(const float *heights, std::uint32_t diffuse) {
-#else
 void InitializeHikiWaveHeights(std::span<const float, HIKI_ALPHA_GRID_SIZE> heights, std::uint32_t diffuse) {
-#endif
     std::size_t destination = 0;
     for (std::size_t row = 1; row < 17; ++row) {
         for (std::size_t column = 0; column < 17; ++column) {
@@ -103,9 +117,7 @@ void InitializeHikiWaveHeights(std::span<const float, HIKI_ALPHA_GRID_SIZE> heig
 
 namespace {
 std::int64_t TruncateHikiOpacity(float value) {
-#if SHENMUE_IS_DC
-    return static_cast<std::int32_t>(value);
-#elif defined(_M_X64) || defined(__x86_64__)
+#if defined(_M_X64) || defined(__x86_64__)
     return _mm_cvttss_si64(_mm_set_ss(value));
 #else
     return value >= -0x1p63f && value < 0x1p63f ? static_cast<std::int64_t>(value) : std::numeric_limits<std::int64_t>::min();
@@ -114,11 +126,7 @@ std::int64_t TruncateHikiOpacity(float value) {
 }
 
 // @verified - p
-#if SHENMUE_IS_DC
-void ParseHikiData(const std::uint8_t *alpha) {
-#else
 void ParseHikiData(std::span<const std::uint8_t, HIKI_ALPHA_GRID_SIZE> alpha) {
-#endif
     const float opacityScale = g_hikiOpacity;
     std::size_t destination = 0;
     for (std::size_t row = 0; row < 17; ++row) {
@@ -137,8 +145,102 @@ void ParseHikiData(std::span<const std::uint8_t, HIKI_ALPHA_GRID_SIZE> alpha) {
     }
 }
 
+#else
+static std::uint32_t HikiOpacity(std::uint32_t value) {
+    return static_cast<std::uint32_t>((value & 0xffU) * g_hikiOpacity) << 24;
+}
+
+void ParseHikiData(const std::uint8_t *alpha) {
+    HikiWaveVertex *vertex = g_hikiWaveVertices;
+    const std::uint8_t *next;
+    std::int32_t row = 0;
+    next = alpha;
+    for (; row < 17; ++row) {
+        vertex->diffuse = (vertex->diffuse & 0xffffffU) | HikiOpacity(static_cast<std::int8_t>(*alpha++));
+        ++vertex;
+        vertex->diffuse = (vertex->diffuse & 0xffffffU) | HikiOpacity(static_cast<std::int8_t>(*alpha++));
+        ++vertex;
+        alpha += 15;
+    }
+    alpha = next + 2;
+    for (std::int32_t column = 0; column < 15; ++column) {
+        row = 0;
+        next = alpha + 1;
+        for (; row < 17; ++row) {
+            vertex->diffuse = (vertex->diffuse & 0xffffffU) | HikiOpacity(static_cast<std::int8_t>(*alpha++));
+            ++vertex;
+            alpha = reinterpret_cast<const std::uint8_t *>(reinterpret_cast<std::uintptr_t>(alpha) + 16);
+        }
+        alpha = next;
+    }
+}
+
+void SetHikiDiffuseMask(std::uint32_t mask) {
+    g_effectDiffuseMask = mask;
+}
+#endif
+
 // @verified - p
 void InitializeHikiTextureCoordinates(std::int32_t repeatU, std::int32_t repeatV, HikiModelEntity &entity) {
+#if SHENMUE_IS_DC
+    std::uint32_t *command = reinterpret_cast<std::uint32_t *>(entity.chunkOffset);
+    std::uint32_t coordinates[HIKI_ALPHA_GRID_SIZE];
+    std::uint32_t *first = coordinates;
+    for (std::int32_t row = 0; row < 17; ++row) {
+        for (std::int32_t column = 0; column < 17; ++column) {
+            const std::int16_t u = static_cast<std::int16_t>(static_cast<float>(row) * 256.0f / static_cast<float>(16 / repeatU));
+            const std::int16_t v = static_cast<std::int16_t>(static_cast<float>(column) * 256.0f / static_cast<float>(16 / repeatV));
+            *first++ = (static_cast<std::uint32_t>(u) << 16) | (v & 0xffffU);
+        }
+    }
+    first = coordinates;
+    std::uint32_t *remaining = coordinates + 17;
+    for (;;) {
+        std::int32_t type = *command;
+        const std::int32_t bytes = type >> 8;
+        type &= 0xff;
+        switch (type) {
+        case 7:
+            ++command;
+            *command++ = 256;
+            break;
+        case 0: case 1: case 2: case 3: case 4: case 5: {
+            command += 5;
+            std::uint32_t strips = *command++;
+            std::int32_t paired = 17;
+            while (strips-- > 0) {
+                std::uint32_t count = *command++;
+                if (static_cast<std::int32_t>(count) < 0)
+                    count = -count;
+                while (count-- > 0) {
+                    const std::uint32_t flags = *command++;
+                    if (paired > 0) {
+                        if (flags & 1U) {
+                            command += 5;
+                            *command = *first++;
+                            command += 9;
+                            *command = *remaining++;
+                            command += 3;
+                            --count;
+                        }
+                        --paired;
+                    } else if (flags & 1U) {
+                        command += 5;
+                        *command = *remaining++;
+                        command += 3;
+                    }
+                }
+            }
+            break;
+        }
+        case 255:
+            return;
+        default:
+            command = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(command) + bytes);
+            break;
+        }
+    }
+#else
     std::uint32_t coordinates[HIKI_ALPHA_GRID_SIZE];
     const float denominatorV = static_cast<float>(16 / repeatV);
     const float denominatorU = static_cast<float>(16 / repeatU);
@@ -185,17 +287,59 @@ void InitializeHikiTextureCoordinates(std::int32_t repeatU, std::int32_t repeatV
             command = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(command) + (static_cast<std::int32_t>(*command) >> 8));
         }
     }
+#endif
 }
 
 // @verified - p
 void ApplyHikiTexture(std::int32_t textureIndex, HikiModelEntity &entity) {
 #if SHENMUE_IS_DC
-    const HikiTextureRecord &texture = *reinterpret_cast<const HikiTextureRecord *>(&dc::sdk::g_terrainChannels[textureIndex]);
-    const HikiWaveVertex *vertex = g_hikiWaveVertices;
+    std::uint32_t *command = reinterpret_cast<std::uint32_t *>(entity.chunkOffset);
+    const std::uint32_t *vertex = reinterpret_cast<const std::uint32_t *>(g_hikiWaveVertices);
+    for (;;) {
+        std::int32_t type = *command;
+        const std::int32_t bytes = type >> 8;
+        type &= 0xff;
+        switch (type) {
+        case 0: case 1: case 2: case 3: case 4: case 5: {
+            const std::uint32_t flags = dc::sdk::g_terrainChannels[textureIndex].flags;
+            const std::uint32_t *header = dc::sdk::g_terrainChannels[textureIndex].context;
+            std::uint32_t *const start = command;
+            if (flags & 1U)
+                *command++ = (static_cast<std::uint32_t>(bytes) << 8) | 3U;
+            else
+                *command++ = (static_cast<std::uint32_t>(bytes) << 8) | 4U;
+            *command++ = *header++;
+            *command++ = *header++;
+            *command++ = *header++;
+            *command++ = *header++;
+            std::uint32_t strips = *command++;
+            while (strips-- > 0) {
+                std::uint32_t count = *command++;
+                if (static_cast<std::int32_t>(count) < 0)
+                    count = -count;
+                while (count-- > 0) {
+                    if (*command++ & 1U) {
+                        *command = *vertex++;
+                        command += 6;
+#if SHENMUE_S2_GCC295
+                        asm volatile("pref @%0" : : "r"(command) : "memory");
+#endif
+                        *command++ = *vertex++;
+                        *command++ = *vertex++;
+                    }
+                }
+            }
+            command = start;
+            break;
+        }
+        case 255:
+            return;
+        }
+        command = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(command) + bytes);
+    }
 #else
     const HikiTextureRecord &texture = g_hikiTextures[textureIndex];
     const HikiWaveVertex *vertex = g_hikiWaveVertices.data();
-#endif
     std::uint32_t *command = static_cast<std::uint32_t *>(HLib::GetPointerFromDynamicHeapOffsetBase(entity.chunkOffset));
     while (static_cast<std::uint8_t>(*command) != 255) {
         const std::int32_t bytes = static_cast<std::int32_t>(*command) >> 8;
@@ -208,11 +352,7 @@ void ApplyHikiTexture(std::int32_t textureIndex, HikiModelEntity &entity) {
                 std::uint32_t count = static_cast<std::uint32_t>(std::abs(static_cast<std::int32_t>(*data++)));
                 while (count--) {
                     if (*data++ & 1U) {
-#if SHENMUE_IS_DC
-                        data[0] = *reinterpret_cast<const std::uint32_t *>(&vertex->height);
-#else
                         data[0] = std::bit_cast<std::uint32_t>(vertex->height);
-#endif
                         data[6] = vertex->diffuse;
                         data[7] = vertex->specular;
                         data += 8;
@@ -223,17 +363,110 @@ void ApplyHikiTexture(std::int32_t textureIndex, HikiModelEntity &entity) {
         }
         command = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(command) + bytes);
     }
+#endif
 }
 
+#if SHENMUE_IS_DC
+#define SCROLL_HIKI_VERTEX(command, vertex, u, v, signU, signV, period)                                         \
+    {                                                                                                           \
+        *command = *vertex++;                                                                                   \
+        command += 5;                                                                                           \
+        const std::uint32_t uv = *command;                                                                      \
+        std::int16_t x = static_cast<std::int16_t>(uv >> 16);                                                   \
+        std::int16_t y = static_cast<std::int16_t>(uv);                                                         \
+        x += u;                                                                                                 \
+        y += v;                                                                                                 \
+        if (signU)                                                                                              \
+            x -= signU * period;                                                                                \
+        if (signV)                                                                                              \
+            y -= signV * period;                                                                                \
+        *command++ = ((static_cast<std::uint32_t>(x) << 16) & 0xffff0000U) | (y & 0xffffU);                     \
+        *command++ = *vertex++;                                                                                 \
+        *command++ = *vertex++;                                                                                 \
+    }
+
+void ScrollHikiTexture(std::int32_t textureIndex, std::int32_t u, std::int32_t v, HikiModelEntity &entity) {
+    std::uint32_t *command = reinterpret_cast<std::uint32_t *>(entity.chunkOffset);
+    std::int32_t period = 0;
+    const std::uint32_t *vertex = reinterpret_cast<const std::uint32_t *>(g_hikiWaveVertices);
+    for (;;) {
+        std::int32_t type = *command;
+        const std::int32_t bytes = type >> 8;
+        type &= 0xff;
+        switch (type) {
+        case 7:
+            ++command;
+            period = *command++;
+            break;
+        case 255:
+            return;
+        case 0: case 1: case 2: case 3: case 4: case 5: {
+            std::uint32_t *start;
+            const std::uint32_t flags = dc::sdk::g_terrainChannels[textureIndex].flags;
+            const std::uint32_t *header = dc::sdk::g_terrainChannels[textureIndex].context;
+            start = command;
+            std::int32_t signU = 0, signV = 0;
+            command += 13;
+            const std::int32_t limit = period;
+            const std::uint32_t first = *command;
+            std::int16_t firstU = static_cast<std::int16_t>(first >> 16);
+            std::int16_t firstV = static_cast<std::int16_t>(first);
+            firstU += u;
+            firstV += v;
+            if (firstU > limit)
+                signU = 1;
+            else if (firstU < 0)
+                signU = -1;
+            if (firstV > limit)
+                signV = 1;
+            else if (firstV < 0)
+                signV = -1;
+            command = start;
+            if (flags & 1U)
+                *command++ = (static_cast<std::uint32_t>(bytes) << 8) | 3U;
+            else
+                *command++ = (static_cast<std::uint32_t>(bytes) << 8) | 4U;
+            *command++ = *header++;
+            *command++ = *header++;
+            *command++ = *header++;
+            *command++ = *header++;
+            std::uint32_t strips = *command++;
+            std::int32_t paired = 17;
+            while (strips-- > 0) {
+                std::uint32_t count = *command++;
+                if (static_cast<std::int32_t>(count) < 0)
+                    count = -count;
+                while (count-- > 0) {
+                    if (paired > 0) {
+                        if (*command++ & 1U) {
+                            SCROLL_HIKI_VERTEX(command, vertex, u, v, signU, signV, period);
+                            ++command;
+                            SCROLL_HIKI_VERTEX(command, vertex, u, v, signU, signV, period);
+                            --count;
+                        }
+                        --paired;
+                    } else if (*command++ & 1U) {
+                        SCROLL_HIKI_VERTEX(command, vertex, u, v, signU, signV, period);
+                    }
+                }
+            }
+            command = start;
+            command = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(command) + bytes);
+            break;
+        }
+        default:
+            command = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(command) + bytes);
+            break;
+        }
+    }
+}
+
+#undef SCROLL_HIKI_VERTEX
+#else
 // @verified - p
 void ScrollHikiTexture(std::int32_t textureIndex, std::int16_t u, std::int16_t v, HikiModelEntity &entity) {
-#if SHENMUE_IS_DC
-    const HikiTextureRecord &texture = *reinterpret_cast<const HikiTextureRecord *>(&dc::sdk::g_terrainChannels[textureIndex]);
-    const HikiWaveVertex *vertex = g_hikiWaveVertices;
-#else
     const HikiTextureRecord &texture = g_hikiTextures[textureIndex];
     const HikiWaveVertex *vertex = g_hikiWaveVertices.data();
-#endif
     std::int32_t period = 0;
     std::uint32_t *command = static_cast<std::uint32_t *>(HLib::GetPointerFromDynamicHeapOffsetBase(entity.chunkOffset));
     for (;;) {
@@ -297,8 +530,9 @@ void ScrollHikiTexture(std::int32_t textureIndex, std::int16_t u, std::int16_t v
         }
     }
 }
+#endif
 
-#if SHENMUE_IS_DC
+#if SHENMUE_IS_DC && !SHENMUE_S2_GCC295
 HikiModelEntity *g_hikiCurrentEntity;
 void DrawLegacyEffectEntity(HikiModelEntity &entity) {
     g_hikiCurrentEntity = &entity;

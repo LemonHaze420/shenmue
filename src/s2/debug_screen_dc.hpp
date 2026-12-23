@@ -44,6 +44,9 @@ void SetDebugScreenFontPixels(const std::uint16_t *pixels);
 void SetDebugScreenTextColour(std::uint32_t colour);
 #endif
 void SetDebugScreenPrintDepth(float depth);
+#if SHENMUE_S2_GCC295
+void SetDebugScreenTileClipMode(std::uint32_t mode);
+#endif
 void SetDebugScreenPrintOrientation(std::int32_t orientation);
 void SetDebugScreenOpaqueList(std::int32_t enabled);
 void SetDebugScreenTextureMode();

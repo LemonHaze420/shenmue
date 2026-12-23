@@ -411,9 +411,6 @@ MotionRegistryEntry *g_battleMotionData = SHENMUE_MOTION_BANK_NULL;
 SHENMUE_MOTION_BANK_ARRAY(MotionPropBank, g_motionPropBanks, kMotionPropBankCount) SHENMUE_MOTION_BANK_INITIALIZER{};
 std::int8_t g_motionBankCount = 2;
 std::uint32_t g_registeredMotionBytes = 0;
-std::byte *g_fallbackMotionTable = SHENMUE_MOTION_BANK_NULL;
-std::int32_t *g_fallbackMotionSection3 = SHENMUE_MOTION_BANK_NULL, *g_fallbackMotionSection1 = SHENMUE_MOTION_BANK_NULL;
-std::int32_t *g_fallbackMotionSection2 = SHENMUE_MOTION_BANK_NULL, *g_fallbackMotionSection0 = SHENMUE_MOTION_BANK_NULL;
 MotionSnapshot *g_motionSnapshots = SHENMUE_MOTION_BANK_NULL;
 std::uint32_t g_motionSnapshotState = 0;
 
@@ -1152,10 +1149,10 @@ void mtwkGetArmHandPoseChanges(MotionWork *work, std::int32_t *shapes, std::int3
         frames[side] = 0;
         float time, blend;
         if (side == 0) {
-            std::int32_t flags = work->regionFlags[RightArm];
-            if (!(flags & independent))
-                flags = work->regionFlags[LowerBody];
-            if (flags & mirroredFlag)
+            if (work->regionFlags[RightArm] & independent) {
+                if (work->regionFlags[RightArm] & mirroredFlag)
+                    table = 1;
+            } else if (work->regionFlags[LowerBody] & mirroredFlag)
                 table = 1;
             if (work->regionFlags[RightArm] & transition) {
                 time = work->layerSampleFrame[RightArm] < 0.0f ? 0.0f : work->layerSampleFrame[RightArm];
@@ -1164,10 +1161,10 @@ void mtwkGetArmHandPoseChanges(MotionWork *work, std::int32_t *shapes, std::int3
             }
             blend = work->rightArmClock.playbackSpeed;
         } else {
-            std::int32_t flags = work->regionFlags[LeftArm];
-            if (!(flags & independent))
-                flags = work->regionFlags[LowerBody];
-            if (flags & mirroredFlag)
+            if (work->regionFlags[LeftArm] & independent) {
+                if (work->regionFlags[LeftArm] & mirroredFlag)
+                    table = 0;
+            } else if (work->regionFlags[LowerBody] & mirroredFlag)
                 table = 0;
             if (work->regionFlags[LeftArm] & transition) {
                 time = work->layerSampleFrame[LeftArm] < 0.0f ? 0.0f : work->layerSampleFrame[LeftArm];
@@ -1179,14 +1176,15 @@ void mtwkGetArmHandPoseChanges(MotionWork *work, std::int32_t *shapes, std::int3
         if (work->armHandTracks[side]) {
             if (blend < 0.00000011920929f)
                 blend = 1.0f;
-            std::int32_t count = work->armHandTracks[side][0];
+            std::int32_t count;
+            const std::int32_t baseCount = work->armHandTracks[side][0];
             const std::uint16_t *track;
             if (!table) {
+                count = baseCount;
                 track = work->armHandTracks[side] + 1;
             } else {
-                const std::int32_t mirroredCount = work->armHandTracks[side][count * 2 + 1];
-                track = work->armHandTracks[side] + count * 2 + 2;
-                count = mirroredCount;
+                count = work->armHandTracks[side][baseCount * 2 + 1];
+                track = &work->armHandTracks[side][baseCount * 2 + 2];
             }
             shapes[side] = 0;
             for (std::int32_t entry = 0; entry < count - 1; ++entry) {
@@ -1588,20 +1586,6 @@ void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint
             *armTrack = 0;
         *regionTrack = 0;
     }
-}
-
-// @verified - d
-void BindFallbackMotionTable(std::byte *data) {
-    g_fallbackMotionTable = data;
-    const std::int32_t *const offsets = reinterpret_cast<const std::int32_t *>(data);
-    g_fallbackMotionSection0 = reinterpret_cast<std::int32_t *>(data + offsets[0]);
-    g_fallbackMotionSection1 = reinterpret_cast<std::int32_t *>(data + offsets[1]);
-    g_fallbackMotionSection2 = reinterpret_cast<std::int32_t *>(data + offsets[2]);
-    g_fallbackMotionSection3 = reinterpret_cast<std::int32_t *>(data + offsets[3]);
-}
-
-std::byte *GetFallbackMotionTable() {
-    return g_fallbackMotionTable;
 }
 
 } // namespace s2

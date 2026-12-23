@@ -3401,8 +3401,8 @@ std::int64_t StartShowScreenOfId(std::uint32_t screenId) noexcept {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-std::uint32_t IsSaveAllowed() {
-    return currentSaveState;
+std::int32_t IsSaveAllowed() {
+    return static_cast<std::int32_t>(currentSaveState);
 }
 
 #else
@@ -6280,12 +6280,10 @@ std::int32_t ReadSystemSaveFile() {
 
 std::int32_t ReadGameSaveFile(std::int32_t slot) {
     std::int32_t result = LoadBackupFilePort0(slot);
-    if (!result) {
-        if (!ValidateBackupSaveImage(g_gameSaveData))
-            result = -6;
-        if (!result && !ValidateGameSaveHeader(reinterpret_cast<const BackupFileHeader *>(g_gameSaveData + 0x680)))
-            result = -6;
-    }
+    if (!result && !ValidateBackupSaveImage(g_gameSaveData))
+        result = -6;
+    if (!result && !ValidateGameSaveHeader(reinterpret_cast<const BackupFileHeader *>(g_gameSaveData + 0x680)))
+        result = -6;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!result && !ValidateSavePayloadChecksum(g_gameSaveData + 0x6e0, g_gameSaveData + 0x6a0))
         result = -6;
@@ -8101,6 +8099,12 @@ void SetScenarioSaveRestoreState(std::int32_t state) {
 std::int32_t GetScenarioSaveRestoreState() {
     return g_scenarioSaveRestoreState;
 }
+
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t GetSaveScreenBackupStatus() {
+    return GetBackupConnectionStatusPort0();
+}
+#endif
 
 #endif
 

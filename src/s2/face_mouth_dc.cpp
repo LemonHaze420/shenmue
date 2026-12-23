@@ -64,6 +64,13 @@ void PrepareFacialMouth(FacialModelData &face, std::int32_t expression, std::int
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t TryPrepareFacialMouth(FacialModelData &face, std::int32_t expression, std::int32_t duration, float scale) {
+    if (face.mouthDuration)
+        return 0;
+    PrepareFacialMouth(face, expression, duration, scale);
+    return 1;
+}
+
 std::int32_t IsFacialMouthIdle(const FacialModelData *face) {
     if (face->mouthDuration)
         return 0;
@@ -559,6 +566,434 @@ void PrepareLowerFace(FacialModelData &face, std::int32_t expression, std::int32
     }
     if (!face.mouthDuration)
         PrepareFacialMouth(face, face.mouthExpression, duration, scale);
+}
+
+// @verified - d
+void PrepareMouthClosed(FacialModelData &face, std::int32_t duration) {
+    SelectMouthModifiers(face);
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    count = face.groups[6].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[6].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z;
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[8].offset);
+    count = face.groups[8].count;
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z;
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    count = face.groups[7].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[7].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z;
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    if (face.groups[6].count)
+        face.flags |= 0x40U;
+    if (face.groups[8].count)
+        face.flags |= 0x100U;
+    reinterpret_cast<FacialModelFlagBits &>(face.flags).mouthOuterDirty =
+        BeginNeutralFacialGroup(reinterpret_cast<FacialMorphVertex *>(face.groups[9].offset), face.groups[9].count, static_cast<float>(duration));
+    if (face.groups[7].count)
+        face.flags |= 0x80U;
+}
+
+// @verified - d
+void PrepareMouthA(FacialModelData &face, std::int32_t duration, float scale) {
+    scale *= 0.8f;
+    SelectMouthModifiers(face);
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    float first = scale * 0.004f * face.shapeCoefficients[8];
+    const float width = 1.0f - scale * 0.05f * face.shapeCoefficients[10];
+    count = face.groups[6].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[6].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z - (0.9f - vertex->weight0) * first;
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    float second = scale * 0.011f * face.shapeCoefficients[9];
+    first = scale * 0.0033f * face.shapeCoefficients[9];
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[8].offset);
+    count = face.groups[8].count;
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x - first;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z - second * vertex->weight1;
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    first = scale * 0.0066f * face.shapeCoefficients[9];
+    second = first;
+    first *= 1.2f;
+    count = face.groups[7].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[7].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x - (vertex->weight0 + vertex->weight1) * second;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z - (vertex->weight0 + vertex->weight1) * first;
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    if (face.groups[6].count)
+        face.flags |= 0x40U;
+    if (face.groups[8].count)
+        face.flags |= 0x100U;
+    reinterpret_cast<FacialModelFlagBits &>(face.flags).mouthOuterDirty =
+        BeginNeutralFacialGroup(reinterpret_cast<FacialMorphVertex *>(face.groups[9].offset), face.groups[9].count, static_cast<float>(duration));
+    if (face.groups[7].count)
+        face.flags |= 0x80U;
+}
+
+// @verified - d
+void PrepareMouthI(FacialModelData &face, std::int32_t duration, float scale) {
+    scale *= 0.8f;
+    SelectMouthModifiers(face);
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    float offset, limit;
+    float first = scale * 0.002f * face.shapeCoefficients[8];
+    float retreat = scale * 0.005f * face.shapeCoefficients[11];
+    float width = scale * 0.1f * face.shapeCoefficients[10] + 1.0f;
+    count = face.groups[6].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[6].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        limit = 0.3f;
+        offset = vertex->weight0;
+        if (offset < limit)
+            offset = (limit - offset) * retreat;
+        else
+            offset = 0.0f;
+        vertex->target.x = vertex->neutral.x - offset * 4.0f;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z + first * vertex->weight0;
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    first = scale * 0.005f * face.shapeCoefficients[9];
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[8].offset);
+    count = face.groups[8].count;
+    for (index = 0; index < count; ++index, ++vertex) {
+        limit = 0.3f;
+        offset = vertex->weight1;
+        if (offset < limit)
+            offset = (limit - offset) * retreat;
+        else
+            offset = 0.0f;
+        vertex->target.x = vertex->neutral.x - offset * 4.0f;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z - first * vertex->weight1;
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    reinterpret_cast<FacialModelFlagBits &>(face.flags).mouthInnerDirty =
+        BeginNeutralFacialGroup(reinterpret_cast<FacialMorphVertex *>(face.groups[7].offset), face.groups[7].count, static_cast<float>(duration));
+    width = scale * 0.05f * face.shapeCoefficients[10] + 1.0f;
+    count = face.groups[9].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[9].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z;
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    if (face.groups[9].count)
+        face.flags |= 0x800U;
+    if (face.groups[6].count)
+        face.flags |= 0x40U;
+    if (face.groups[8].count)
+        face.flags |= 0x100U;
+}
+
+// @verified - d
+void PrepareMouthU(FacialModelData &face, std::int32_t duration, float scale) {
+    scale *= 0.8f;
+    SelectMouthModifiers(face);
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    float offset, limit;
+    float elevation = scale * 0.0015f * face.shapeCoefficients[8];
+    float advance = scale * 0.003f * face.shapeCoefficients[8];
+    float drop = scale * 0.005f * face.shapeCoefficients[11];
+    float width = 1.0f - scale * 0.3f * face.shapeCoefficients[10];
+    count = face.groups[6].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[6].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        limit = 0.3f;
+        offset = vertex->weight0;
+        if (offset < limit)
+            offset = (limit - offset) * drop;
+        else
+            offset = 0.0f;
+        vertex->target.x = advance * vertex->weight0 + vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z + elevation * vertex->weight0 - offset;
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    advance = scale * 0.003f * face.shapeCoefficients[9];
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[8].offset);
+    count = face.groups[8].count;
+    for (index = 0; index < count; ++index, ++vertex) {
+        offset = vertex->weight1;
+        if (offset < 0.3f)
+            offset = (0.3f - offset) * drop;
+        else
+            offset = 0.0f;
+        vertex->target.x = advance * vertex->weight1 + vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z - offset;
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    width = 1.0f - scale * 0.1f * face.shapeCoefficients[10];
+    count = face.groups[9].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[9].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z;
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    if (face.groups[9].count)
+        face.flags |= 0x800U;
+    if (face.groups[6].count)
+        face.flags |= 0x40U;
+    if (face.groups[8].count)
+        face.flags |= 0x100U;
+    reinterpret_cast<FacialModelFlagBits &>(face.flags).mouthInnerDirty =
+        BeginNeutralFacialGroup(reinterpret_cast<FacialMorphVertex *>(face.groups[7].offset), face.groups[7].count, static_cast<float>(duration));
+}
+
+// @verified - d
+void PrepareMouthE(FacialModelData &face, std::int32_t duration, float scale) {
+    scale *= 0.8f;
+    SelectMouthModifiers(face);
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    float offset, limit;
+    float first = scale * 0.0015f * face.shapeCoefficients[8];
+    float retreat = scale * 0.016f * face.shapeCoefficients[11];
+    float width = scale * 0.05f * face.shapeCoefficients[10] + 1.0f;
+    count = face.groups[6].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[6].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        limit = 0.3f;
+        offset = vertex->weight0;
+        if (offset < limit)
+            offset = (limit - offset) * retreat;
+        else
+            offset = 0.0f;
+        vertex->target.x = vertex->neutral.x - offset;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z + first * vertex->weight0;
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    first = scale * 0.007f * face.shapeCoefficients[9];
+    retreat += retreat;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[8].offset);
+    count = face.groups[8].count;
+    for (index = 0; index < count; ++index, ++vertex) {
+        limit = 0.3f;
+        offset = vertex->weight1;
+        if (offset < limit)
+            offset = (limit - offset) * retreat;
+        else
+            offset = 0.0f;
+        vertex->target.x = vertex->neutral.x - offset;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z - first * vertex->weight1;
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    first = scale * 0.004f * face.shapeCoefficients[9];
+    retreat = first;
+    count = face.groups[7].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[7].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x - (vertex->weight0 + vertex->weight1) * retreat;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z - (vertex->weight0 + vertex->weight1) * first;
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    width = scale * 0.05f * face.shapeCoefficients[10] + 1.0f;
+    count = face.groups[9].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[9].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z;
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    if (face.groups[9].count)
+        face.flags |= 0x800U;
+    if (face.groups[6].count)
+        face.flags |= 0x40U;
+    if (face.groups[8].count)
+        face.flags |= 0x100U;
+    if (face.groups[7].count)
+        face.flags |= 0x80U;
+}
+
+// @verified - d
+void PrepareMouthO(FacialModelData &face, std::int32_t duration, float scale) {
+    scale *= 0.8f;
+    SelectMouthModifiers(face);
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    float first = scale * 0.001f * face.shapeCoefficients[8];
+    float advance = scale * 0.003f * face.shapeCoefficients[8];
+    float width = 1.0f - scale * 0.4f * face.shapeCoefficients[10];
+    count = face.groups[6].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[6].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = advance * vertex->weight0 + vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z + (vertex->weight0 - 1.0f) * first;
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    first = scale * 0.005f * face.shapeCoefficients[9];
+    advance = scale * 0.003f * face.shapeCoefficients[9];
+    width = scale * 0.24f * face.shapeCoefficients[10];
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[8].offset);
+    count = face.groups[8].count;
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = advance * vertex->weight1 + vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * (1.0f - (vertex->weight1 + 1.0f) * width);
+        vertex->target.z = vertex->neutral.z - first * vertex->weight1;
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    width = 1.0f - scale * 0.1f * face.shapeCoefficients[10];
+    count = face.groups[9].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[9].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y * width;
+        vertex->target.z = vertex->neutral.z;
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    first = scale * 0.004f * face.shapeCoefficients[9];
+    advance = first * 0.5f;
+    count = face.groups[7].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[7].offset);
+    for (index = 0; index < count; ++vertex, ++index) {
+        vertex->target.x = vertex->neutral.x - (vertex->weight0 + vertex->weight1) * advance;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z - (vertex->weight0 + vertex->weight1) * first;
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    if (face.groups[6].count)
+        face.flags |= 0x40U;
+    if (face.groups[8].count)
+        face.flags |= 0x100U;
+    if (face.groups[9].count)
+        face.flags |= 0x800U;
+    if (face.groups[7].count)
+        face.flags |= 0x80U;
+}
+
+// @verified - d
+void PrepareMouthLeadIn(FacialModelData &face, std::int32_t duration, float scale) {
+    scale *= 0.8f;
+    SelectMouthModifiers(face);
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    count = face.groups[6].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[6].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z;
+        if (mouthModifierUpper)
+            mouthModifierUpper(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    float first = scale * 0.005f * face.shapeCoefficients[9];
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[8].offset);
+    count = face.groups[8].count;
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z - first * vertex->weight1;
+        if (mouthModifierLower)
+            mouthModifierLower(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    first = scale * 0.002f * face.shapeCoefficients[9];
+    const float half = first * 0.5f;
+    count = face.groups[7].count;
+    vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[7].offset);
+    for (index = 0; index < count; ++index, ++vertex) {
+        vertex->target.x = vertex->neutral.x - half * vertex->weight0;
+        vertex->target.y = vertex->neutral.y;
+        vertex->target.z = vertex->neutral.z - first * vertex->weight0;
+        if (mouthModifierInner)
+            mouthModifierInner(face, *vertex);
+        *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+        SnapshotFacialTarget(*vertex, static_cast<float>(duration));
+    }
+    if (face.groups[6].count)
+        face.flags |= 0x40U;
+    if (face.groups[8].count)
+        face.flags |= 0x100U;
+    reinterpret_cast<FacialModelFlagBits &>(face.flags).mouthOuterDirty =
+        BeginNeutralFacialGroup(reinterpret_cast<FacialMorphVertex *>(face.groups[9].offset), face.groups[9].count, static_cast<float>(duration));
+    if (face.groups[7].count)
+        face.flags |= 0x80U;
 }
 
 } // namespace s2

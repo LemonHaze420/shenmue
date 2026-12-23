@@ -37,7 +37,7 @@ FUN_8c1e24c0:
 .LFUN_8c1e24c0_30:
     .long	_DAT_8c307228
 .LFUN_8c1e24c0_34:
-    .long	_njGetSystemInfo+54
+    .long	_ConfigureVertexBuffer__Q37shenmue2dc3sdkllll
 .LFUN_8c1e24c0_38:
     .long	_njInitVertexBuffer
     nop
@@ -116,7 +116,7 @@ FUN_8c1e24c0:
 .LFUN_8c1e24c0_cc:
     .long	0xffd80008
 .LFUN_8c1e24c0_d0:
-    .long	_DAT_8c3071ec
+    .long	__Q37shenmue2dc3sdk.g_timerMicrosecondsPerTick
 .LFUN_8c1e24c0_d4:
     .long	0x3fa3d70a
     .long	0x00090009
@@ -165,7 +165,7 @@ FUN_8c1e24c0:
 .LFUN_8c1e24c0_138:
     .long	0xffd80010
 .LFUN_8c1e24c0_13c:
-    .long	_DAT_8c3071ec
+    .long	__Q37shenmue2dc3sdk.g_timerMicrosecondsPerTick
 .LFUN_8c1e24c0_140:
     .long	_DAT_8c2643ac+20
     .balign 32

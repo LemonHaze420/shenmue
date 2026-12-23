@@ -274,11 +274,7 @@ std::int32_t InterpolateNpcSplineNormalized(const Vector3 *points, std::int32_t 
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void NpcTransitionDrawNullsub(void *) {
-}
-
+void NpcTransitionDrawNullsub(void *);
 #else
 
 namespace npc_package_detail {
@@ -972,6 +968,10 @@ std::int32_t ComputeNpcRouteResetPitch(const Vector3 *previous, const Vector3 *n
     if (!(std::abs(point.y) < 0.001f && std::abs(point.z) < 0.001f))
         return 0x8000 - static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(point.y, point.z));
     return 0;
+}
+
+// @verified - d
+void NpcTransitionDrawNullsub(void *) {
 }
 
 #endif

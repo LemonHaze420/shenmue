@@ -42,6 +42,8 @@ namespace s2 {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+const char *fireFftVersion = "199910211756komori";
+
 void BuildFireSpectrum(const float *phases, float (*real)[33], float (*imaginary)[33], float phaseParameter, const float *falloff);
 void UpdateFireSpectrum(float *phases, const float *phaseRates, float (*real)[33], float (*imaginary)[33], float phaseParameter, const float *falloff);
 void InitializeFirePhases(float *phases);
@@ -778,18 +780,6 @@ void TwiddleFirePixels(std::uint16_t *pixels) {
 } // namespace
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
- // namespace
-
-// @verified - d
-void ProjectFireFftPoint(const Vector3 &point, Vector3 &output) {
-    Vector4 position;
-    matrix_stack::TransformPosition(&point, &position);
-    const float inverse = 1.0f / position.w;
-    output.x = position.x * inverse;
-    output.y = position.y * inverse;
-    output.z = inverse;
-}
-
 
 // @verified - d
 void UpdateFireFft(std::int32_t index, std::int32_t flags) {
@@ -903,48 +893,51 @@ void DrawFireFft(std::int32_t index, float alpha) {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 void UpdateFireSpectrum(float *phases, const float *phaseRates, float (*real)[33], float (*imaginary)[33], float phaseParameter, const float *falloff) {
-    for (std::int32_t row = 0; row < 16; ++row) {
-        for (std::int32_t column = 0; column < 16; ++column) {
-            switch (kFireFftPhaseModes[row][column]) {
+    std::int32_t line, index;
+    // The pipelined FFT reads one extra pair on the final iteration.
+    Vector2 values[33];
+    values[32].x = 0.0f;
+    values[32].y = 0.0f;
+    for (line = 0; line < 16; ++line) {
+        for (index = 0; index < 16; ++index) {
+            switch (kFireFftPhaseModes[line][index]) {
             case 0:
-                reinterpret_cast<float (*)[32]>(phases)[row][column] = 0.0f;
-                reinterpret_cast<float (*)[32]>(phases)[row][32 - column] = 0.0f;
+                (phases + 32 * line)[index] = 0.0f;
+                (phases + 32 * line)[32 - index] = 0.0f;
                 break;
             case 1:
-                reinterpret_cast<float (*)[32]>(phases)[row][column] = dc::sdk::kFftPhasePi;
-                reinterpret_cast<float (*)[32]>(phases)[row][32 - column] = dc::sdk::kFftPhasePi;
+                (phases + 32 * line)[index] = dc::sdk::kFftPhasePi;
+                (phases + 32 * line)[32 - index] = dc::sdk::kFftPhasePi;
                 break;
             default:
-                reinterpret_cast<float (*)[32]>(phases)[row][column] += reinterpret_cast<const float (*)[32]>(phaseRates)[row][column];
-                reinterpret_cast<float (*)[32]>(phases)[row][32 - column] += reinterpret_cast<const float (*)[32]>(phaseRates)[row][32 - column];
+                (phases + 32 * line)[index] += (phaseRates + 32 * line)[index];
+                (phases + 32 * line)[32 - index] += (phaseRates + 32 * line)[32 - index];
                 break;
             }
         }
     }
     BuildFireSpectrum(phases, real, imaginary, phaseParameter, falloff);
-    Vector2 values[32];
-    for (std::int32_t row = 0; row < 32; ++row) {
-        for (std::int32_t column = 0; column < 32; ++column) {
-            values[column].x = real[row][column];
-            values[column].y = imaginary[row][column];
+    for (line = 0; line < 32; ++line) {
+        for (index = 0; index < 32; ++index) {
+            values[index].x = real[line][index];
+            values[index].y = imaginary[line][index];
         }
         dc::sdk::FftInverse32(values);
-        for (std::int32_t column = 0; column < 32; ++column) {
-            real[row][column] = values[column].x;
-            imaginary[row][column] = values[column].y;
+        for (index = 0; index < 32; ++index) {
+            real[line][index] = values[index].x;
+            imaginary[line][index] = values[index].y;
         }
     }
-    for (std::int32_t column = 0; column < 32; ++column) {
-        for (std::int32_t row = 0; row < 32; ++row) {
-            values[row].x = real[row][column];
-            values[row].y = imaginary[row][column];
+    for (line = 0; line < 32; ++line) {
+        for (index = 0; index < 32; ++index) {
+            values[index].x = real[index][line];
+            values[index].y = imaginary[index][line];
         }
         dc::sdk::FftInverse32(values);
-        for (std::int32_t row = 0; row < 32; ++row) {
-            real[row][column] = values[row].x;
-            imaginary[row][column] = values[row].y;
+        for (index = 0; index < 32; ++index) {
+            real[index][line] = values[index].x;
+            imaginary[index][line] = values[index].y;
         }
     }
 }
@@ -952,13 +945,12 @@ void UpdateFireSpectrum(float *phases, const float *phaseRates, float (*real)[33
 
 // @verified - d
 void InitializeFirePhases(float *phases) {
-    float (*grid)[32] = reinterpret_cast<float (*)[32]>(phases);
     for (std::int32_t row = 0; row < 16; ++row) {
         for (std::int32_t column = 0; column < 16; ++column) {
             if (!row && !column)
                 continue;
-            grid[row][column] = dc::sdk::RandomFloat() * dc::sdk::kFftPhaseTurn;
-            grid[row][32 - column] = dc::sdk::RandomFloat() * dc::sdk::kFftPhaseTurn;
+            (phases + row * 32)[column] = dc::sdk::RandomFloat() * dc::sdk::kFftPhaseTurn;
+            (phases + row * 32)[32 - column] = dc::sdk::RandomFloat() * dc::sdk::kFftPhaseTurn;
         }
     }
 }
@@ -971,13 +963,12 @@ void InitializeFirePhases(float *phases) {
 
 // @verified - d
 void GenerateFirePhaseRates(float *steps, float scalar) {
-    float (*grid)[32] = reinterpret_cast<float (*)[32]>(steps);
     for (std::int32_t row = 0; row < 16; ++row) {
         for (std::int32_t column = 0; column < 16; ++column) {
             float distance = ::sqrtf(static_cast<float>(row * row + column * column));
-            grid[row][column] = distance * scalar;
+            (steps + row * 32)[column] = distance * scalar;
             distance = ::sqrtf(static_cast<float>(row * row + column * column));
-            grid[row][32 - column] = distance * scalar;
+            (steps + row * 32)[32 - column] = distance * scalar;
         }
     }
 }
@@ -1018,9 +1009,9 @@ void BuildFireSpectrum(const float *phases, float (*real)[33], float (*imaginary
         imaginary[32][column] = -imaginaryValue;
     }
     for (row = 1; row < 16; ++row) {
-        const float first = reinterpret_cast<const float (*)[32]>(phases)[row][0];
-        const float second = reinterpret_cast<const float (*)[32]>(phases)[row][32];
-        const float amplitude = reinterpret_cast<const float (*)[16]>(falloff)[row][0];
+        const float first = phases[row * 32];
+        const float second = phases[(row + 1) * 32];
+        const float amplitude = falloff[row * 16];
         SHENMUE_DC_FFT_SINCOS(first, sine, cosine);
         float realValue = cosine * amplitude;
         float imaginaryValue = sine * amplitude;
@@ -1038,9 +1029,9 @@ void BuildFireSpectrum(const float *phases, float (*real)[33], float (*imaginary
     }
     for (row = 1; row < 16; ++row) {
         for (column = 1; column < 16; ++column) {
-            const float first = reinterpret_cast<const float (*)[32]>(phases)[row][column];
-            const float second = reinterpret_cast<const float (*)[32]>(phases)[row][32 - column];
-            const float amplitude = reinterpret_cast<const float (*)[16]>(falloff)[row][column];
+            const float first = (phases + 32 * row)[column];
+            const float second = (phases + 32 * row)[32 - column];
+            const float amplitude = (falloff + 16 * row)[column];
             SHENMUE_DC_FFT_SINCOS(first, sine, cosine);
             float realValue = cosine * amplitude;
             float imaginaryValue = sine * amplitude;

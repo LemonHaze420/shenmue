@@ -280,6 +280,9 @@ started:
     WriteAicaWord(value, (volatile unsigned long *)0xa070289c);
     if (nlsndDmaInitialize() != 0)
         return -0x80;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_aicaStreamCommandResult = 0;
+#endif
     return 0;
 }
 
@@ -950,7 +953,7 @@ long SOND_ConfigureStreamSlots(short mono, short stereo, short mode) {
     WriteAicaWord(stereo, (volatile unsigned long *)0xa08000a4);
     available = ReadAicaWord((volatile unsigned long *)0xa080008c);
     if (channels != 0) {
-        if ((g_aicaStreamBufferBytes = ((long)(available - channels * 64) / channels) & 0x7fffffe0) > 0x4000)
+        if ((g_aicaStreamBufferBytes = ((available - channels * 64) / channels) & 0x7fffffe0) > 0x4000)
             g_aicaStreamBufferBytes = 0x4000;
         span = g_aicaStreamBufferBytes + 64;
         if ((reserved = ReadAicaWord(g_aicaMemoryTable)) & 31)
@@ -993,20 +996,5 @@ long SOND_ConfigureStreamSlots(short mono, short stereo, short mode) {
     SOND_ExecuteRawAicaCommand(0xa1);
     return 0;
 }
-
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-void set_imask(register int mask) {
-    int sr;
-    __asm__ volatile("stc sr,%0" : "=r"(sr));
-    sr = (sr & ~0xf0) | ((mask & 15) << 4);
-    __asm__ volatile("ldc %0,sr" : : "r"(sr));
-}
-
-unsigned int get_imask(void) {
-    unsigned int sr;
-    __asm__ volatile("stc sr,%0" : "=r"(sr));
-    return (sr & 0xf0) >> 4;
-}
-#endif
 
 #endif

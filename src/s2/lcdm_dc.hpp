@@ -70,7 +70,7 @@ static const std::int32_t LCDM_GLYPH_ROW_Y[3] = {0, 9, 1};
 extern HLib::Task *g_lcdmTask;
 extern LcdmTaskData *g_lcdmTaskData;
 extern std::uint32_t g_lcdPeripheralPort;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && !SHENMUE_S2_GCC295
 enum { LCDM_DIGIT_NAME_SIZE = 9 };
 #else
 enum { LCDM_DIGIT_NAME_SIZE = 8 };

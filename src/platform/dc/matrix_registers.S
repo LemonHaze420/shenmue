@@ -815,4 +815,318 @@ _shenmue_dc_unit_xmtrx3x3:
     frchg
     .size _shenmue_dc_unit_xmtrx3x3,.-_shenmue_dc_unit_xmtrx3x3
 
+    .macro matrix_function name
+    .section .text.\name,"ax",@progbits
+    .align 4
+    .global _\name
+    .type _\name,@function
+_\name:
+    .endm
+
+    .macro end_matrix_function name
+    .size _\name,.-_\name
+    .align 4
+    .endm
+
+    // Read all three components before touching the output. Source and destination can alias.
+    .macro transform_xyz name,load_w,bytes
+    matrix_function \name
+    fmov @r4+,fr4
+    fmov @r4+,fr5
+    fmov @r4+,fr6
+    \load_w fr7
+    ftrv xmtrx,fv4
+    add #\bytes,r5
+    .if \bytes == 16
+    fmov fr7,@-r5
+    .endif
+    fmov fr6,@-r5
+    fmov fr5,@-r5
+    rts
+    fmov fr4,@-r5
+    end_matrix_function \name
+    .endm
+
+    transform_xyz TransformPosition__Q27shenmue12matrix_stackPCQ27shenmuet8Vector3T1ZfPQ27shenmue7Vector4,fldi1,16
+    transform_xyz TransformPoint__Q27shenmue9Matrix4x4RCQ27shenmuet8Vector3T1ZfRQ27shenmuet8Vector3T1Zf,fldi1,12
+    transform_xyz Transform__Q27shenmue9Matrix4x4RCQ27shenmuet8Vector3T1ZfRQ27shenmuet8Vector3T1Zf,fldi0,12
+
+// Set the four columns of XMTRX using paired transfers to the alternate bank.
+    matrix_function UnitCurrentMatrix__Q27shenmue12matrix_stackv
+    fschg
+    fldi0 fr0
+    fldi0 fr1
+    fldi0 fr2
+    fldi1 fr3
+    fmov dr0,xd2
+    fmov dr0,xd6
+    fmov dr0,xd8
+    fmov dr0,xd12
+    fldi1 fr0
+    fmov dr0,xd0
+    fmov dr0,xd10
+    fmov dr2,xd4
+    fmov dr2,xd14
+    rts
+    fschg
+    end_matrix_function UnitCurrentMatrix__Q27shenmue12matrix_stackv
+
+// Save the last element in FPUL while fr15 holds each input component.
+    .macro combine_matrix op
+    frchg
+    flds fr15,fpul
+    .irp element,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14
+    fmov @r4+,fr15
+    \op fr15,fr\element
+    .endr
+    fsts fpul,fr15
+    flds fr0,fpul
+    fmov @r4+,fr0
+    \op fr0,fr15
+    fsts fpul,fr0
+    rts
+    frchg
+    .endm
+
+    matrix_function AddCurrentMatrix__Q27shenmue2s2PCQ27shenmue9Matrix4x4
+    combine_matrix fadd
+    end_matrix_function AddCurrentMatrix__Q27shenmue2s2PCQ27shenmue9Matrix4x4
+
+    matrix_function SubtractCurrentMatrix__Q27shenmue2s2PCQ27shenmue9Matrix4x4
+    combine_matrix fsub
+    end_matrix_function SubtractCurrentMatrix__Q27shenmue2s2PCQ27shenmue9Matrix4x4
+
+    matrix_function SetCurrentMatrixTranslation__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
+    frchg
+    fmov @r4+,fr12
+    fmov @r4+,fr13
+    fmov @r4+,fr14
+    rts
+    frchg
+    end_matrix_function SetCurrentMatrixTranslation__Q27shenmue2s2PCQ27shenmuet8Vector3T1Zf
+
+    matrix_function preTranslate__Q27shenmue9Matrix4x4fff
+    fldi1 fr7
+    ftrv xmtrx,fv4
+    fschg
+    fmov dr4,xd12
+    fmov dr6,xd14
+    rts
+    fschg
+    end_matrix_function preTranslate__Q27shenmue9Matrix4x4fff
+
+    .macro exchange_elements a,b
+    flds \a,fpul
+    fmov \b,\a
+    fsts fpul,\b
+    .endm
+
+    matrix_function AffineProjectionSwap__Q27shenmue9Matrix4x4
+    frchg
+    exchange_elements fr1,fr4
+    exchange_elements fr2,fr8
+    exchange_elements fr3,fr12
+    exchange_elements fr6,fr9
+    exchange_elements fr7,fr13
+    exchange_elements fr11,fr14
+    rts
+    frchg
+    end_matrix_function AffineProjectionSwap__Q27shenmue9Matrix4x4
+
+    // Invert the rigid transform in XMTRX. Form -R^T t while transposing the rotation.
+    matrix_function InvertRigidTransform__Q27shenmue9Matrix4x4
+    frchg
+    fldi0 fr3
+    fsub fr11,fr11
+    fldi0 fr7
+    fldi1 fr15
+    flds fr1,fpul
+    fipr fv12,fv0
+    fmov fr4,fr1
+    fipr fv12,fv4
+    fsts fpul,fr4
+    fipr fv12,fv8
+    fldi0 fr12
+    fsub fr14,fr14
+    fsub fr3,fr12
+    fldi0 fr13
+    fsub fr7,fr13
+    flds fr2,fpul
+    fsub fr11,fr14
+    fmov fr8,fr2
+    fsub fr3,fr3
+    fsts fpul,fr8
+    fsub fr7,fr7
+    flds fr6,fpul
+    fsub fr11,fr11
+    fmov fr9,fr6
+    fsts fpul,fr9
+    rts
+    frchg
+    end_matrix_function InvertRigidTransform__Q27shenmue9Matrix4x4
+
+    matrix_function NormalizeAndSetTransformMatrix__Q27shenmue9Matrix4x4
+    frchg
+    // Project translation onto the three original axes before transposing.
+    fipr fv12,fv0
+    fipr fv12,fv4
+    fipr fv12,fv8
+    fmov fr3,fr12
+    fsub fr3,fr3
+    fmov fr7,fr13
+    fsub fr7,fr7
+    fmov fr11,fr14
+    fsub fr11,fr11
+    fipr fv0,fv0
+    fneg fr12
+    fipr fv4,fv4
+    fneg fr13
+    fipr fv8,fv8
+    fneg fr14
+    fsrra fr3
+    fsrra fr7
+    fsrra fr11
+    // Interleave basis swaps with the remaining normalization multiplies.
+    fmul fr3,fr1
+    fmul fr7,fr4
+    fmul fr3,fr2
+    flds fr1,fpul
+    fmul fr11,fr8
+    fmov fr4,fr1
+    fmul fr7,fr6
+    fsts fpul,fr4
+    fmul fr11,fr9
+    flds fr2,fpul
+    fmul fr3,fr0
+    fmov fr8,fr2
+    fmul fr7,fr5
+    fsts fpul,fr8
+    fmul fr11,fr10
+    flds fr6,fpul
+    fmul fr3,fr12
+    fmov fr9,fr6
+    fmul fr7,fr13
+    fsts fpul,fr9
+    fmul fr11,fr14
+    fldi0 fr3
+    fsub fr7,fr7
+    fldi0 fr11
+    rts
+    frchg
+    end_matrix_function NormalizeAndSetTransformMatrix__Q27shenmue9Matrix4x4
+
+    matrix_function MultiplyWithPrePassMatrix__Q27shenmue9Matrix4x4PCQ27shenmue9Matrix4x4
+    fmov fr15,@-r15
+    fmov fr14,@-r15
+    fmov fr13,@-r15
+    flds fr12,fpul
+    fmov @r4+,fr0
+    fmov @r4+,fr1
+    fmov @r4+,fr2
+    fmov @r4+,fr3
+    fmov @r4+,fr4
+    fmov @r4+,fr5
+    fmov @r4+,fr6
+    ftrv xmtrx,fv0
+    fmov @r4+,fr7
+    fmov @r4+,fr8
+    fmov @r4+,fr9
+    fmov @r4+,fr10
+    ftrv xmtrx,fv4
+    fmov @r4+,fr11
+    fmov @r4+,fr12
+    fmov @r4+,fr13
+    fmov @r4+,fr14
+    ftrv xmtrx,fv8
+    fmov @r4+,fr15
+    ftrv xmtrx,fv12
+    frchg
+    fsts fpul,fr12
+    fmov @r15+,fr13
+    fmov @r15+,fr14
+    rts
+    fmov @r15+,fr15
+    end_matrix_function MultiplyWithPrePassMatrix__Q27shenmue9Matrix4x4PCQ27shenmue9Matrix4x4
+
+    matrix_function MultiplyCurrentMatrixFromRight__Q27shenmue2s2PCQ27shenmue9Matrix4x4
+    fmov fr15,@-r15
+    fmov fr14,@-r15
+    fmov fr13,@-r15
+    fmov fr12,@-r15
+    .irp element,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+    fmov @r4+,fr\element
+    .endr
+    frchg
+    ftrv xmtrx,fv0
+    ftrv xmtrx,fv4
+    ftrv xmtrx,fv8
+    ftrv xmtrx,fv12
+    frchg
+    fmov @r15+,fr12
+    fmov @r15+,fr13
+    fmov @r15+,fr14
+    rts
+    fmov @r15+,fr15
+    end_matrix_function MultiplyCurrentMatrixFromRight__Q27shenmue2s2PCQ27shenmue9Matrix4x4
+
+    matrix_function RotateXSinCos__Q27shenmue12matrix_stackff
+    fmov fr5,fr1
+    fmov fr4,fr2
+    fldi0 fr0
+    fldi0 fr3
+    fmov fr5,fr6
+    fmov fr4,fr5
+    fneg fr5
+    ftrv xmtrx,fv0
+    fldi0 fr4
+    fldi0 fr7
+    ftrv xmtrx,fv4
+    fschg
+    fmov dr0,xd4
+    fmov dr2,xd6
+    fmov dr4,xd8
+    fmov dr6,xd10
+    rts
+    fschg
+    end_matrix_function RotateXSinCos__Q27shenmue12matrix_stackff
+
+    matrix_function RotateYSinCos__Q27shenmue12matrix_stackff
+    fmov fr5,fr0
+    fmov fr4,fr2
+    fneg fr2
+    fmov fr0,fr6
+    fldi0 fr1
+    fldi0 fr3
+    ftrv xmtrx,fv0
+    fldi0 fr5
+    fldi0 fr7
+    ftrv xmtrx,fv4
+    fschg
+    fmov dr0,xd0
+    fmov dr2,xd2
+    fmov dr4,xd8
+    fmov dr6,xd10
+    rts
+    fschg
+    end_matrix_function RotateYSinCos__Q27shenmue12matrix_stackff
+
+    matrix_function RotateZSinCos__Q27shenmue12matrix_stackff
+    fmov fr4,fr1
+    fneg fr4
+    fmov fr5,fr0
+    fldi0 fr2
+    fldi0 fr3
+    ftrv xmtrx,fv0
+    fldi0 fr6
+    fldi0 fr7
+    ftrv xmtrx,fv4
+    fschg
+    fmov dr0,xd0
+    fmov dr2,xd2
+    fmov dr4,xd4
+    fmov dr6,xd6
+    rts
+    fschg
+    end_matrix_function RotateZSinCos__Q27shenmue12matrix_stackff
+
 #endif

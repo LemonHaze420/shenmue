@@ -433,6 +433,37 @@ void StageGameDisplayNode(GameDisplayWork *game, std::uint16_t nodeId, const Vec
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
+void gameSetObjectFlags(GameDisplayWork *game, std::uint32_t value, const Vector3 *position, float alpha, const Vector3 *scale) {
+    std::int32_t place;
+    for (place = 0; place < game->decimalShift; ++place)
+        value *= 10U;
+    if (value > game->maximumValue)
+        value = game->maximumValue;
+    bool significant = false;
+    std::uint32_t remaining = value;
+    for (place = 7; place >= 0; --place) {
+        std::uint32_t divisor = 1;
+        Vector3 digitPosition;
+        digitPosition.x = position->x;
+        digitPosition.y = position->y;
+        digitPosition.z = position->z;
+        for (std::int32_t step = 0; step < place; ++step) {
+            divisor *= 10U;
+            digitPosition.x += game->digitStep.x;
+            digitPosition.y += game->digitStep.y;
+            digitPosition.z += game->digitStep.z;
+        }
+        std::uint32_t digit = remaining / divisor;
+        remaining -= digit * divisor;
+        if (digit)
+            significant = true;
+        digit += game->baseNodeId;
+        if (significant || place == 0)
+            StageGameDisplayNode(game, digit, &digitPosition, alpha, scale);
+    }
+}
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 GameDisplayWork *ResetGameDisplayEntries(Character *character) {
@@ -526,42 +557,7 @@ GameDisplayWork *SetPosRotForGame(shen_name id, std::uint32_t baseNodeId, const 
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void gameSetObjectFlags(GameDisplayWork *game, std::uint32_t value, const Vector3 *position, float alpha, const Vector3 *scale) {
-    std::int32_t place;
-    for (place = 0; place < game->decimalShift; ++place)
-        value *= 10U;
-    if (value > game->maximumValue)
-        value = game->maximumValue;
-    bool significant = false;
-    std::uint32_t remaining = value;
-    for (place = 7; place >= 0; --place) {
-        std::uint32_t divisor = 1;
-        Vector3 digitPosition;
-        digitPosition.x = position->x;
-        digitPosition.y = position->y;
-        digitPosition.z = position->z;
-        for (std::int32_t step = 0; step < place; ++step) {
-            divisor *= 10U;
-            digitPosition.x += game->digitStep.x;
-            digitPosition.y += game->digitStep.y;
-            digitPosition.z += game->digitStep.z;
-        }
-        std::uint32_t digit = remaining / divisor;
-        remaining -= digit * divisor;
-        if (digit)
-            significant = true;
-        digit += game->baseNodeId;
-        if (significant || place == 0)
-            StageGameDisplayNode(game, digit, &digitPosition, alpha, scale);
-    }
-}
-#endif
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // @verified - p
 std::uint64_t gameSetObjectFlags(GameDisplayWork *game, std::uint32_t value, const Vector3 *position, float alpha, const Vector3 *scale) {

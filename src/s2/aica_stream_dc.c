@@ -12,7 +12,7 @@ static AicaDmaWork **g_aicaDmaQueueRead = 0;
 static void *g_aicaDmaHandle = 0;
 static long g_aicaDmaState = 0;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-static long g_aicaStreamCommandResult = 0;
+long g_aicaStreamCommandResult = 0;
 #endif
 static const AicaStreamConfiguration g_aicaStreamDefaultConfiguration = {
     0x44535053, 0x04000100, 1, 0, 0, 0x00ffffff, {0x1ff7, 0x1ff7, 0x1ff7}, 0x37, 0x7f, 0x1ff7, {0}, 4, 1, 0, 0x7800, {0xdf, 7, 0x1f, 0x3c, 0, 0}, 22050, {0},

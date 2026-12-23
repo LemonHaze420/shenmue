@@ -8,6 +8,7 @@
 #include "s2/map_control_dc.hpp"
 #include "s2/math.hpp"
 #include "s2/model_render_dc.hpp"
+#include "s2/modifier_vertices_dc.hpp"
 #include <cstring>
 #else
 #include "s2/flag.hpp"
@@ -1691,23 +1692,19 @@ void flagDrawDebugQuad(const Vector3 &first, const Vector3 &second, const Vector
     *reinterpret_cast<float *>(flagDebugModelCommands + 20) = dc::sdk::SinFixed(g_frameCounter << 10) * 0.25f + 0.5f;
     *reinterpret_cast<float *>(flagDebugModelCommands + 17) = 0.5f;
     *reinterpret_cast<float *>(flagDebugModelCommands + 18) = 0.0f;
-    ComputeTriangleNormal(first, second, third, normal);
-    std::uint32_t *vertex0 = flagDebugModelCommands + 28;
-    *reinterpret_cast<Vector3 *>(vertex0) = first;
-    *reinterpret_cast<Vector3 *>(vertex0 + 3) = normal;
-    std::uint32_t *vertex1 = flagDebugModelCommands + 36;
-    *reinterpret_cast<Vector3 *>(vertex1) = third;
-    *reinterpret_cast<Vector3 *>(vertex1 + 3) = normal;
-    std::uint32_t *vertex2 = flagDebugModelCommands + 44;
-    *reinterpret_cast<Vector3 *>(vertex2) = second;
-    *reinterpret_cast<Vector3 *>(vertex2 + 3) = normal;
-    std::uint32_t *vertex3 = flagDebugModelCommands + 52;
-    *reinterpret_cast<Vector3 *>(vertex3) = fourth;
-    *reinterpret_cast<Vector3 *>(vertex3 + 3) = normal;
-    *vertex0 |= 1U;
-    *vertex1 |= 1U;
-    *vertex2 |= 1U;
-    *vertex3 |= 1U;
+    dc::sdk::CalcReversedTriangleNormal(&first, &second, &third, &normal);
+    std::memcpy(flagDebugModelCommands + 28, &first, sizeof(Vector3));
+    std::memcpy(flagDebugModelCommands + 31, &normal, sizeof(Vector3));
+    std::memcpy(flagDebugModelCommands + 36, &third, sizeof(Vector3));
+    std::memcpy(flagDebugModelCommands + 39, &normal, sizeof(Vector3));
+    std::memcpy(flagDebugModelCommands + 44, &second, sizeof(Vector3));
+    std::memcpy(flagDebugModelCommands + 47, &normal, sizeof(Vector3));
+    std::memcpy(flagDebugModelCommands + 52, &fourth, sizeof(Vector3));
+    std::memcpy(flagDebugModelCommands + 55, &normal, sizeof(Vector3));
+    *(flagDebugModelCommands + 28) |= 1U;
+    *(flagDebugModelCommands + 36) |= 1U;
+    *(flagDebugModelCommands + 44) |= 1U;
+    *(flagDebugModelCommands + 52) |= 1U;
     dc::sdk::DrawSingleLightMT7Mesh(flagDebugModelCommands);
 }
 

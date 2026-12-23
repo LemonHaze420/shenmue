@@ -238,6 +238,10 @@ HandWatchControl *currentHandWatch = &handWatch;
 
 } // namespace
 
+static const std::uint8_t timeWatchAlignments[3] = {5, 9, 9};
+static const std::int16_t timeWatchDimensions[3] = {64, 16, 16};
+const float timeWatchScaleX[3] = {1.0f, 0.25f, 0.2f}, timeWatchScaleY[3] = {1.0f, 1.0f, 1.6f};
+static const float timeWatchDepths[3] = {4.0f, 5.0f, 6.0f};
 LegacyIconSprite g_timeWatchSprites[3];
 std::uint8_t g_clockAndCompassSuppressed;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -588,10 +592,14 @@ void HandWatch_Callback(void *) {
             handWatch.savedHelpMode = static_cast<std::uint16_t>(GetUiFlag(2));
             handWatch.savedHelpVisible = static_cast<std::uint16_t>(GetUiFlag(0));
             handWatch.savedHelpSelected = static_cast<std::uint16_t>(GetUiFlag(1));
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            CheckHelpIcon(1, 0, CheckHelpIconOp_Set);
+#else
             if (handWatch.savedHelpMode)
                 SetHelpIconMenuFlags(3);
             else
                 AddHelpIconMenuFlags(3);
+#endif
             handWatch.state = 2;
             currentHandWatch->flags |= 0x20U;
             break;
@@ -600,6 +608,14 @@ void HandWatch_Callback(void *) {
         return;
     case 2:
         UpdateWatchHandAngles(currentHandWatch->root);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (GetShouldRenderIcons(ItemSelect)) {
+            if (currentHandWatch->flags & 0x10U)
+                RequestHelpIconSelection(0x400);
+            else
+                RequestHelpIconSelection(0x600);
+        }
+#endif
         if (pressed & 0x200U) {
             currentHandWatch->state = 3;
         } else {
@@ -1232,7 +1248,7 @@ void ResetTimeHudRuntime() {
     g_clockAndCompassSuppressed = 0;
     for (std::int32_t index = 0; index < 3; ++index) {
         if (index == 0)
-            g_timeWatchSprites[0].icon = 0x802;
+            g_timeWatchSprites[index].icon = 0x802;
         else
             g_timeWatchSprites[index].icon = 0x611;
         g_timeWatchSprites[index].alignment = timeWatchAlignments[index];
@@ -2072,12 +2088,6 @@ void shenSetClockAndCompassRenderTo(std::uint8_t suppressed) {
     g_clockAndCompassSuppressed = suppressed;
 }
 
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-std::int32_t shenIsClockAndCompassRenderEnabled() {
-    return g_clockAndCompassSuppressed == 0;
-}
-#endif
-
 #else
 
 void shenSetClockAndCompassRenderTo(std::int32_t suppressed) noexcept {
@@ -2137,6 +2147,12 @@ std::uint32_t SetTimeHudVariant(std::uint32_t variant) {
         g_timeHudVariant = variant;
     return previous;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t shenIsClockAndCompassRenderEnabled() {
+    return g_clockAndCompassSuppressed == 0;
+}
+#endif
 
 #else
 

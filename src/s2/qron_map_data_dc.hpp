@@ -119,14 +119,20 @@ static const QronMapDefinition qronMapDefinitions[] = {
         SHEN_FIELD(connections) 0, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 1U},
     {SHEN_FIELD(areaId) AREA_QC00, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 12, SHEN_FIELD(minimumFloor) 0,
         SHEN_FIELD(connections) qronStairConnections + 20, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 1U},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {SHEN_FIELD(areaId) AREA_QC01, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 1, SHEN_FIELD(minimumFloor) 1,
         SHEN_FIELD(connections) qronStairConnections + 26, SHEN_FIELD(lightIndex) 6, SHEN_FIELD(flags) 48U},
+#else
+    {SHEN_FIELD(areaId) AREA_QC01, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 1, SHEN_FIELD(minimumFloor) 1,
+        SHEN_FIELD(connections) qronStairConnections + 26, SHEN_FIELD(lightIndex) 6, SHEN_FIELD(flags) 50U},
+#endif
     {SHEN_FIELD(areaId) AREA_QC06, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 6, SHEN_FIELD(minimumFloor) 6,
         SHEN_FIELD(connections) qronStairConnections + 29, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 0U},
     {SHEN_FIELD(areaId) AREA_QUG0, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 1, SHEN_FIELD(minimumFloor) -1,
         SHEN_FIELD(connections) qronStairConnections + 34, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 8U},
     {SHEN_FIELD(areaId) AREA_QD00, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 10, SHEN_FIELD(minimumFloor) 2,
         SHEN_FIELD(connections) qronStairConnections + 36, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 19U},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {SHEN_FIELD(areaId) AREA_QD01, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 1, SHEN_FIELD(minimumFloor) 1,
         SHEN_FIELD(connections) qronStairConnections + 40, SHEN_FIELD(lightIndex) 4, SHEN_FIELD(flags) 50U},
     {SHEN_FIELD(areaId) AREA_QE00, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 13, SHEN_FIELD(minimumFloor) 2,
@@ -137,12 +143,29 @@ static const QronMapDefinition qronMapDefinitions[] = {
         SHEN_FIELD(connections) qronStairConnections + 55, SHEN_FIELD(lightIndex) 2, SHEN_FIELD(flags) 0U},
     {SHEN_FIELD(areaId) AREA_QE09, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 2, SHEN_FIELD(minimumFloor) 2,
         SHEN_FIELD(connections) 0, SHEN_FIELD(lightIndex) 2, SHEN_FIELD(flags) 1U},
+#else
+    {SHEN_FIELD(areaId) AREA_QD01, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 1, SHEN_FIELD(minimumFloor) 1,
+        SHEN_FIELD(connections) qronStairConnections + 40, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 50U},
+    {SHEN_FIELD(areaId) AREA_QE00, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 13, SHEN_FIELD(minimumFloor) 2,
+        SHEN_FIELD(connections) qronStairConnections + 44, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 1U},
+    {SHEN_FIELD(areaId) AREA_QE01, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 1, SHEN_FIELD(minimumFloor) 1,
+        SHEN_FIELD(connections) qronStairConnections + 51, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 50U},
+    {SHEN_FIELD(areaId) AREA_QE06, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 6, SHEN_FIELD(minimumFloor) 6,
+        SHEN_FIELD(connections) qronStairConnections + 55, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 0U},
+    {SHEN_FIELD(areaId) AREA_QE09, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 2, SHEN_FIELD(minimumFloor) 2,
+        SHEN_FIELD(connections) 0, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 1U},
+#endif
     {SHEN_FIELD(areaId) AREA_QLBT, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 12, SHEN_FIELD(minimumFloor) 9,
         SHEN_FIELD(connections) 0, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 8U},
     {SHEN_FIELD(areaId) AREA_QF00, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 39, SHEN_FIELD(minimumFloor) 5,
         SHEN_FIELD(connections) qronStairConnections + 62, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 1U},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {SHEN_FIELD(areaId) AREA_QF01, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 1, SHEN_FIELD(minimumFloor) 1,
         SHEN_FIELD(connections) qronStairConnections + 84, SHEN_FIELD(lightIndex) 4, SHEN_FIELD(flags) 32U},
+#else
+    {SHEN_FIELD(areaId) AREA_QF01, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 1, SHEN_FIELD(minimumFloor) 1,
+        SHEN_FIELD(connections) qronStairConnections + 84, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 32U},
+#endif
     {SHEN_FIELD(areaId) AREA_QF02, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 4, SHEN_FIELD(minimumFloor) 2,
         SHEN_FIELD(connections) qronStairConnections + 75, SHEN_FIELD(lightIndex) -1, SHEN_FIELD(flags) 1U},
     {SHEN_FIELD(areaId) AREA_QF06, SHEN_FIELD(baseHeight) 100.0f, SHEN_FIELD(maximumFloor) 6, SHEN_FIELD(minimumFloor) 6,

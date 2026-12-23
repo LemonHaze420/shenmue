@@ -17,8 +17,9 @@ std::uint16_t FloatToShort(float value);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void InverseTransformPointByMatrix(const Matrix4x4 *transform, Vector3 *position);
 void TransformCharacterPoseByMatrix(const Matrix4x4 *transform, Vector3 *position, Vector3i *rotation);
-#endif
+#else
 std::int32_t ComputeTriangleNormal(const Vector3 &first, const Vector3 &second, const Vector3 &third, Vector3 &normal);
+#endif
 void NormalizeVector3(Vector3 *vector);
 void NormalizeVector4(Vector4 *vector);
 extern Matrix4x4 g_modelInverseTransform;

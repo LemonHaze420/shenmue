@@ -115,6 +115,7 @@ void LoadDigits() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+void ReleaseNamedTexture_Wrapper(std::int32_t index);
 void ReleaseLegacyHudText(LegacyHudText *text);
 
 std::int8_t LoadLegacyHudTextGlyph(const void *texture);
@@ -158,6 +159,9 @@ void InitTIMR() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+static char hudDigitFile[] = "LOADNUM.SPR";
+static char hudDigitDirectory[] = "sprite";
+
 LegacyHudText *CreateLegacyHudText() {
     std::int32_t failed = 1;
     LegacyHudText *result = 0;
@@ -166,61 +170,60 @@ LegacyHudText *CreateLegacyHudText() {
     shen_name token;
     std::uint32_t bytes;
     TextureChunk *allocation;
+    std::int32_t index;
+    std::byte *data;
     float unit = 1.0f;
-    goto allocate;
-initialize:
-    for (std::int32_t clearIndex = 0; clearIndex < static_cast<std::int32_t>(sizeof(*text)); ++clearIndex)
-        reinterpret_cast<std::byte *>(text)[clearIndex] = 0;
-    if (g_legacyHudTextReferences < 1) {
-        bytes = shenOpenFile("sprite", "LOADNUM.SPR");
-        allocation = static_cast<TextureChunk *>(HLib::AllocateTaskData(bytes, HUD_DIGIT_STORAGE));
-        if (!allocation)
-            goto done;
-        shenLoadFile("sprite", "LOADNUM.SPR", allocation, bytes);
-        ReadTitleSpriteTextures(allocation, bytes, g_legacyHudDigitTextures);
-    }
-    text->size = sizeof(*text);
-    text->allocationToken = token;
-    for (std::int32_t glyphIndex = 0; glyphIndex < 12; ++glyphIndex) {
-        text->text[glyphIndex] = 0;
-        text->glyphCache[glyphIndex] = 0;
-        text->glyphTextures[glyphIndex] = -1;
-    }
-    text->depth = unit;
-    text->colour = 0xffffffffU;
-    text->scaleX = unit;
-    text->scaleY = unit;
-    text->x = 350.0f;
-    text->y = 49.0f;
-    text->spacing = 0.0f;
-    text->release = ReleaseLegacyHudText;
-    text->draw = DrawLegacyHudText;
-    text->loadGlyph = LoadLegacyHudTextGlyph;
-    ++g_legacyHudTextReferences;
-    failed = 0;
-    result = text;
-    goto done;
-allocate:
-    task = HLib::GetCurrentTask();
-    if (task) {
+    do {
+        task = HLib::GetCurrentTask();
+        if (!task)
+            break;
         token = task->taskToken;
         text = static_cast<LegacyHudText *>(HLib::AllocateTaskData(sizeof(*text), token));
-        if (text)
-            goto initialize;
-    }
-done:
+        if (!text)
+            break;
+        data = reinterpret_cast<std::byte *>(text);
+        for (index = 0; index < static_cast<std::int32_t>(sizeof(*text)); ++index)
+            data[index] = 0;
+        if (g_legacyHudTextReferences < 1) {
+            bytes = shenOpenFile(hudDigitDirectory, hudDigitFile);
+            allocation = static_cast<TextureChunk *>(HLib::AllocateTaskData(bytes, HUD_DIGIT_STORAGE));
+            if (!allocation)
+                break;
+            shenLoadFile(hudDigitDirectory, hudDigitFile, allocation, bytes);
+            ReadTitleSpriteTextures(allocation, bytes, g_legacyHudDigitTextures);
+        }
+        text->size = sizeof(*text);
+        text->allocationToken = token;
+        for (index = 0; index < 12; ++index) {
+            text->text[index] = 0;
+            text->glyphCache[index] = 0;
+            text->glyphTextures[index] = -1;
+        }
+        text->depth = unit;
+        text->colour = 0xffffffffU;
+        text->scaleX = unit;
+        text->scaleY = unit;
+        text->x = 350.0f;
+        text->y = 49.0f;
+        text->spacing = 0.0f;
+        text->release = ReleaseLegacyHudText;
+        text->draw = DrawLegacyHudText;
+        text->loadGlyph = LoadLegacyHudTextGlyph;
+        ++g_legacyHudTextReferences;
+        failed = 0;
+        result = text;
+    } while (0);
     if (failed) {
         if (g_legacyHudTextReferences < 1) {
-            for (std::int32_t digitIndex = 0; digitIndex < 24; ++digitIndex) {
-                if (g_legacyHudDigitTextures[digitIndex] != -1) {
-                    ReleaseNamedTexture(g_legacyHudDigitTextures[digitIndex]);
-                    g_legacyHudDigitTextures[digitIndex] = -1;
+            for (index = 0; index < 24; ++index) {
+                if (g_legacyHudDigitTextures[index] != -1) {
+                    ReleaseNamedTexture_Wrapper(g_legacyHudDigitTextures[index]);
+                    g_legacyHudDigitTextures[index] = -1;
                 }
             }
         }
         if (text)
             HLib::FreeTaskData(text);
-        result = 0;
     }
     return result;
 }
@@ -325,20 +328,20 @@ void ReleaseLegacyHudText(LegacyHudText *text) {
     std::int32_t *texture = text->glyphTextures;
     for (index = 0; index < 12; ++index) {
         if (*texture != -1) {
-            ReleaseNamedTexture(*texture);
+            ReleaseNamedTexture_Wrapper(*texture);
             *texture++ = -1;
         }
     }
     if (--g_legacyHudTextReferences <= 0) {
         for (index = 0; index < 24; ++index) {
             if (g_legacyHudDigitTextures[index] != -1) {
-                ReleaseNamedTexture(g_legacyHudDigitTextures[index]);
+                ReleaseNamedTexture_Wrapper(g_legacyHudDigitTextures[index]);
                 g_legacyHudDigitTextures[index] = -1;
             }
         }
         for (index = 0; index < 16; ++index) {
             if (g_legacyHudGlyphs[index].texture != -1) {
-                ReleaseNamedTexture(g_legacyHudGlyphs[index].texture);
+                ReleaseNamedTexture_Wrapper(g_legacyHudGlyphs[index].texture);
                 g_legacyHudGlyphs[index].colourCode = 0;
                 g_legacyHudGlyphs[index].texture = -1;
             }
@@ -373,56 +376,7 @@ std::int64_t ReleaseLegacyHudText(LegacyHudText *text) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::int8_t LoadLegacyHudTextGlyph(const void *texture) {
-    std::int32_t index = 0;
-    LegacyHudGlyphSlot *slots = g_legacyHudGlyphs;
-    std::int32_t (*load)(const TextureChunk *) = LoadAndFindTEXN_Wrapper;
-    std::int32_t limit = 15;
-    std::int32_t handle;
-    std::byte *textureBase;
-    std::int32_t offset;
-    goto test;
-next:
-    ++index;
-test:
-    if (index > limit)
-        goto done;
-    offset = index * sizeof(LegacyHudGlyphSlot);
-    textureBase = reinterpret_cast<std::byte *>(slots) + offsetof(LegacyHudGlyphSlot, texture);
-    if (*reinterpret_cast<std::int32_t *>(textureBase + offset) != -1)
-        goto next;
-    handle = load(reinterpret_cast<const TextureChunk *>(texture));
-    if (handle != -1)
-        *reinterpret_cast<std::int32_t *>(textureBase + offset) = handle;
-    else
-        index = -2;
-done:
-    if (index == 16)
-        index = -2;
-    return static_cast<std::int8_t>(index + 1);
-}
-#else
-// @verified - d
-std::int8_t LoadLegacyHudTextGlyph(const void *texture) {
-    for (std::int32_t index = 0; index < 16; ++index) {
-        LegacyHudGlyphSlot &slot = g_legacyHudGlyphs[index];
-        if (slot.texture == -1) {
-            const std::int32_t handle = LoadAndFindTEXN_Wrapper(reinterpret_cast<const TextureChunk *>(texture));
-            if (handle == -1)
-                return -1;
-            slot.texture = handle;
-            return static_cast<std::int8_t>(index + 1);
-        }
-    }
-    return -1;
-}
-
-#endif
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // Sixteen process-owned glyph references, one-based byte identifiers.
 std::int64_t LoadLegacyHudTextGlyph(const void *texn) {
@@ -450,7 +404,7 @@ void DrawLegacyHudText(LegacyHudText *text) {
         ((text->colour & 0xf0000000U) >> 16) | ((text->colour & 0xf00000U) >> 12) | ((text->colour >> 8) & 0xf0) | ((text->colour & 0xf0) >> 4));
     for (std::int32_t index = 0; index < 12; ++index, ++texture) {
         if (*texture != -1 && (text->text[index] | (colour << 8)) != text->glyphCache[index]) {
-            ReleaseNamedTexture(*texture);
+            ReleaseNamedTexture_Wrapper(*texture);
             *texture = -1;
         }
     }
@@ -528,6 +482,25 @@ void DrawLegacyHudText(LegacyHudText *text) {
         }
         text->glyphCache[index] = glyph | (colour << 8);
     }
+}
+
+// @verified - d
+std::int8_t LoadLegacyHudTextGlyph(const void *texture) {
+    std::int32_t index;
+    std::int32_t handle;
+    for (index = 0; index < 16; ++index) {
+        if (g_legacyHudGlyphs[index].texture == -1) {
+            handle = LoadAndFindTEXN_Wrapper(reinterpret_cast<const TextureChunk *>(texture));
+            if (handle != -1)
+                g_legacyHudGlyphs[index].texture = handle;
+            else
+                index = -2;
+            break;
+        }
+    }
+    if (index == 16)
+        index = -2;
+    return static_cast<std::int8_t>(index + 1);
 }
 
 #else

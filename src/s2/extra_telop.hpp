@@ -8,9 +8,6 @@
 
 namespace shenmue { namespace s2 {
 
-const shen_name TASK_XTLP = SHEN_NAME(XTLP);
-const shen_name RESOURCE_TLPF = SHEN_NAME(TLPF);
-
 struct ExtraTelopDefinition {
     const char *text, *spriteName;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -54,7 +51,11 @@ extern HLib::Task *g_extraTelopTask;
 extern std::int32_t g_extraTelopMode, g_extraTelopPhase, g_extraTelopRemainingFrames, g_extraTelopGlyphCount;
 extern std::int32_t g_extraTelopTextures[8];
 extern ExtraTelopGlyph g_extraTelopGlyphs[8];
+#if SHENMUE_S2_GCC295
+extern char g_extraTelopText[12];
+#else
 extern char g_extraTelopText[24];
+#endif
 extern const char *g_extraTelopDisplayedText;
 std::int32_t ShowBigKanjiText(const char *text);
 void QueueExtraTelop(const char *text, std::int32_t mode);

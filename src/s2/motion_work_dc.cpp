@@ -344,7 +344,11 @@ std::int32_t PlayFootstepForNode(std::uint32_t flags, Character *character);
 
 std::int32_t g_motionUseOverride = 0;
 
+#if SHENMUE_S2_GCC295
+std::uint32_t g_motionRigError = 0xffffffffU;
+#else
 std::uint32_t g_motionRigError = 0;
+#endif
 
 namespace {
 
@@ -465,6 +469,14 @@ bool mtwkRequestClampedPositionTransition(MotionWork *work, const Vector3 *posit
     }
     mtwkCopyTransition(work, &target, yaw, 6, copyType);
     return true;
+}
+
+bool mtwkGetPositionTransitionSource(const MotionWork *work, Vector3 *position) {
+    if (work && position && (work->sequenceFlags & MSF_PositionTransition)) {
+        *position = work->copySourcePosition;
+        return true;
+    }
+    return false;
 }
 #endif
 
@@ -1330,7 +1342,12 @@ bool mtwkGetControllerTargetPosition(const MotionWork *work, std::uint32_t contr
     return true;
 }
 
-// @verified - d
+static inline void StoreConstraintBlendSource(MotionWork *work, std::uint32_t controller, const Vector3 *position) {
+    const std::size_t offset = controller * sizeof(Vector3);
+    std::byte *const base = reinterpret_cast<std::byte *>(work) + offset;
+    *reinterpret_cast<Vector3 *>(base + offsetof(MotionWork, constraintBlendSource)) = *position;
+}
+
 bool mtwkSetBoneTarget(MotionWork *work, std::int32_t selector, const Vector3 *position) {
     const std::int32_t controller = ParentBoneId(static_cast<std::uint32_t>(selector));
     if (controller == -1)
@@ -1340,7 +1357,7 @@ bool mtwkSetBoneTarget(MotionWork *work, std::int32_t selector, const Vector3 *p
         work->latchedConstraintTarget[controller] = 0;
         return false;
     }
-    work->constraintBlendSource[controller] = *position;
+    StoreConstraintBlendSource(work, controller, position);
     work->activeConstraintTarget[controller] = &work->constraintBlendSource[controller];
     work->latchedConstraintTarget[controller] = 0;
     return true;
@@ -1352,13 +1369,12 @@ bool mtwkSetControllerTarget(MotionWork *work, std::uint32_t controller, const V
         work->latchedConstraintTarget[controller] = 0;
         return false;
     }
-    work->constraintBlendSource[controller] = *position;
+    StoreConstraintBlendSource(work, controller, position);
     work->activeConstraintTarget[controller] = &work->constraintBlendSource[controller];
     work->latchedConstraintTarget[controller] = 0;
     return true;
 }
 
-// @verified - d
 bool mtwkLatchBoneTarget(MotionWork *work, std::int32_t selector, const Vector3 *position) {
     const std::int32_t controller = ParentBoneId(static_cast<std::uint32_t>(selector));
     if (controller == -1)
@@ -1368,20 +1384,19 @@ bool mtwkLatchBoneTarget(MotionWork *work, std::int32_t selector, const Vector3 
         work->latchedConstraintTarget[controller] = 0;
         return false;
     }
-    work->constraintBlendSource[controller] = *position;
+    StoreConstraintBlendSource(work, controller, position);
     work->activeConstraintTarget[controller] = 0;
     work->latchedConstraintTarget[controller] = &work->constraintBlendSource[controller];
     return true;
 }
 
-// @verified - d
 bool mtwkLatchControllerTarget(MotionWork *work, std::uint32_t controller, const Vector3 *position) {
     if (!position) {
         work->activeConstraintTarget[controller] = 0;
         work->latchedConstraintTarget[controller] = 0;
         return false;
     }
-    work->constraintBlendSource[controller] = *position;
+    StoreConstraintBlendSource(work, controller, position);
     work->activeConstraintTarget[controller] = 0;
     work->latchedConstraintTarget[controller] = &work->constraintBlendSource[controller];
     return true;

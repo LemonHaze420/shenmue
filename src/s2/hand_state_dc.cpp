@@ -37,15 +37,12 @@
 namespace shenmue {
 namespace s2 {
 
-namespace {
-
-std::int16_t HandSignedAngle(std::uint16_t bits);
-
-} // namespace
-
 extern const char handModelSuffixes[2][8];
 const char handModelSuffixes[2][8] = {"_TL.MT7", "_TR.MT7"};
 static const char handDirectModelSuffixes[2][8] = {"_UL.MT7", "_UR.MT7"};
+#if SHENMUE_S2_GCC295
+extern const char handMotionSuffix[] = "_HM.BIN";
+#endif
 
 std::int32_t CompareCharacterTableTokens(const char *left, const char *right);
 
@@ -85,13 +82,11 @@ CharacterHandComponent *GetCharacterHand(Character *character, std::int32_t side
 
 void GetHandPrimaryNodeRotation(const CharacterHandComponent &hand, Vector3i &rotation);
 
-MT7Model *QueryHandModelCacheNullsub(const char *);
+MT7Model *FindPreloadedCharacterImageNullsub(const char *);
 
 std::uint32_t GetNumHandModelChunks(const HandMeshHeader *mesh);
 
 void SetHandPrimaryRotation(CharacterHandComponent *hand, std::int32_t x, std::int32_t y, std::int32_t z);
-
-#define SHENMUE_HAND_ANGLE HandSignedAngle
 
 HandPoseBank handPoseBanks SHENMUE_HAND_INITIALIZE{};
 
@@ -120,16 +115,6 @@ std::uint8_t g_searchHandSolveStatus = 0, g_searchHandPreviousSolveStatus = 0;
 std::int16_t handGripMeshWords;
 
 std::int32_t gripDisabled = 0;
-
-namespace {
-
-std::int16_t HandSignedAngle(std::uint16_t bits) {
-    std::int16_t value;
-    std::memcpy(&value, &bits, sizeof(value));
-    return value;
-}
-
-} // namespace
 
 // @verified - d
 void ColdMapInitializationNullsub() {
@@ -1409,7 +1394,6 @@ std::uint32_t GetLoadedSecondaryHandModelFlags(Character *character) {
     return flags;
 }
 
-// @verified - d
 std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *hand) {
     PakGlobalData *package = GetPakLoadFlags() ? GetPakLoadTaskDataPointer() : 0;
     HandPoseState &state = hand->pose;
@@ -1429,7 +1413,7 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
             char directory[32], filename[16];
             std::sprintf(directory, "scene/%02d/model/hand", static_cast<int>(g_actNumber));
             std::strcpy(filename, hand->filename);
-            MT7Model *model = QueryHandModelCacheNullsub(filename);
+            MT7Model *model = FindPreloadedCharacterImageNullsub(filename);
             if (!model) {
                 package = 0;
                 while ((package = GetNextReadyModelPackage(package))) {
@@ -1454,7 +1438,7 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
             }
             if (hand->pose.secondaryEnabled) {
                 filename[4] = 'X';
-                model = QueryHandModelCacheNullsub(filename);
+                model = FindPreloadedCharacterImageNullsub(filename);
                 if (!model && package)
                     model = LoadGameModel(package, filename);
                 if (model) {
@@ -1470,8 +1454,8 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
         }
         const MT7Node *const node = hand->primaryNode;
         if (node && node->mesh) {
-            state.meshWordCount = static_cast<std::int16_t>(GetNumHandModelChunks(reinterpret_cast<const HandMeshHeader *>(hand->primaryNode->mesh)));
-            state.meshBackup = reinterpret_cast<const std::uint32_t *>(hand->primaryNode->mesh);
+            state.meshWordCount = static_cast<std::int16_t>(GetNumHandModelChunks(reinterpret_cast<const HandMeshHeader *>(node->mesh)));
+            state.meshBackup = reinterpret_cast<const std::uint32_t *>(node->mesh);
             state.meshCopy = static_cast<std::uint32_t *>(HLib::AllocateTaskData(state.meshWordCount * 4, HAND_MESH_MEMORY));
             if (state.meshBackup && state.meshCopy)
                 result = 1;
@@ -1483,9 +1467,8 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
         for (std::int32_t index = 0; index < state.meshWordCount; ++index)
             *destination++ = *source++;
     }
-    const shen_name *const chunk = reinterpret_cast<const shen_name *>(hand->primaryNode + 1);
-    if (*chunk == HAND_MODEL_CHUNK)
-        hand->pose.modelData = reinterpret_cast<const std::byte *>(chunk);
+    if (reinterpret_cast<const MT7NodeDataHeader *>(hand->primaryNode + 1)->type == HAND_MODEL_CHUNK)
+        hand->pose.modelData = reinterpret_cast<const std::byte *>(hand->primaryNode + 1);
     SetCharacterHandRegionEnabled(hand, 0, 0, 1);
     SetHandPrimaryRotation(hand, 0, 0, 0);
     hand->pose.previousRegion = 0;
@@ -1709,7 +1692,6 @@ std::int32_t hndlDrawSecondaryHand(CharacterHandComponent *hand, float alpha) {
 #undef SHENMUE_HAND_INITIALIZE
 #undef SHENMUE_HAND_MAX_FLOAT
 #undef SHENMUE_HAND_FMA
-#undef SHENMUE_HAND_ANGLE
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {

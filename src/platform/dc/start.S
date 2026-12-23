@@ -9,16 +9,20 @@
     .type _start,@function
 // @verified - d
 _start:
-    mova .Lbss_size,r0
+    mova .Lbss,r0
     xor r3,r3
     mov.l @r0+,r1
     mov.l @r0,r2
-    tst r1,r1
-    bt .Lregisters
+    cmp/eq r1,r2
+    bt .Lloader
+    sub r2,r1
+    neg r1,r1
+    shlr2 r1
 .Lclear_bss:
     dt r1
     bf/s .Lclear_bss
-    mov.b r3,@-r2
+    mov.l r3,@-r2
+.Lloader:
     mov.l .Lloader_word,r1
     mov.l .Lloader_flag,r2
     mov #-1,r3
@@ -26,11 +30,8 @@ _start:
     xor r0,r0
     cmp/eq r1,r3
     movt r0
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     mov #1,r0
-#endif
     mov.l r0,@r2
-.Lregisters:
     xor r1,r1
     xor r2,r2
     xor r3,r3
@@ -90,11 +91,48 @@ _start:
     .align 2
 .Lloader_word: .long 0x8c000070
 .Lloader_flag: .long _shenmue_dc_loader_sentinel
-.Lentry: .long _shenmue_dc_runtime_entry
-.Lbss_size: .long __dc_bss_size
+.Lentry: .long _shenmue_dc_entry
+.Lbss: .long __dc_bss_begin
     .long __dc_bss_end
 .Lstack: .long __dc_stack_top
     .size _start,.-_start
+
+    .section .text.dc_event_call,"ax"
+    .global _dc_call_event
+    .type _dc_call_event,@function
+_dc_call_event:
+    mov.l .Lfunctions,r0
+    shll2 r4
+    mov.l .Larguments,r5
+    mov.l @(r0,r4),r0
+    mov.l .Lreceiver,r4
+    jmp @r0
+    mov.l @r4,r4
+    .size _dc_call_event,.-_dc_call_event
+
+    .align 2
+    .global _dc_call_event_result
+    .type _dc_call_event_result,@function
+_dc_call_event_result:
+    mov.l .Lfunctions,r0
+    shll2 r4
+    mov.l .Larguments,r5
+    mov.l @(r0,r4),r0
+    mov.l .Lreceiver,r4
+    sts.l pr,@-r15
+    jsr @r0
+    mov.l @r4,r4
+    mov.l .Lresult,r1
+    lds.l @r15+,pr
+    mov.l @r1,r0
+    rts
+    fmov.s @r1,fr0
+    .align 4
+.Lfunctions: .long __dc_event_functions
+.Larguments: .long __dc_event_arguments
+.Lreceiver: .long __dc_event_receiver
+.Lresult: .long __dc_event_result
+    .size _dc_call_event_result,.-_dc_call_event_result
 
     .section .rodata.dc_take,"a"
     .asciz SHENMUE_TAKE
@@ -102,31 +140,3 @@ _start:
     .global _shenmue_dc_loader_sentinel
 _shenmue_dc_loader_sentinel:
     .long 0
-
-    .section .text.dc_runtime_start,"ax"
-    .global _shenmue_dc_runtime_entry
-    .type _shenmue_dc_runtime_entry,@function
-_shenmue_dc_runtime_entry:
-    sts.l pr,@-r15
-    mov.l r8,@-r15
-    sts fpscr,r8
-    mov r8,r4
-    mov.l .Lset_fpscr,r1
-    jsr @r1
-    nop
-    lds r8,fpscr
-    mov.l .Lruntime_initialize,r0
-    jsr @r0
-    nop
-    mov.l .Lmain,r0
-    jsr @r0
-    nop
-    mov.l @r15+,r8
-    lds.l @r15+,pr
-    rts
-    nop
-    .align 2
-.Lset_fpscr: .long ___set_fpscr
-.Lruntime_initialize: .long _shenmue_dc_runtime_initialize
-.Lmain: .long _shenmue_dc_entry
-    .size _shenmue_dc_runtime_entry,.-_shenmue_dc_runtime_entry

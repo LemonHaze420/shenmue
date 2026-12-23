@@ -1140,16 +1140,25 @@ static void DrawHelpMarker(std::int32_t row, float x, float offset) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-static const std::uint32_t helpAreaTopics[16][2] = {{SHEN_NAME4('A', 'R', 'P', '0'), 29}, {SHEN_NAME4('W', 'S', 'P', '0'), 29},
-    {SHEN_NAME4('W', 'K', 'P', '0'), 29}, {SHEN_NAME4('W', 'K', 'P', '1'), 29}, {SHEN_NAME4('W', 'T', 'P', '0'), 29}, {SHEN_NAME4('W', 'T', 'P', '1'), 29},
-    {SHEN_NAME4('W', 'T', 'P', '2'), 29}, {SHEN_NAME4('W', 'T', 'P', '3'), 29}, {SHEN_NAME4('W', 'T', 'P', '4'), 29}, {SHEN_NAME4('W', 'R', 'P', '0'), 29},
-    {SHEN_NAME4('Q', 'B', '1', '0'), 29}, {SHEN_NAME4('Q', 'B', '1', '1'), 29}, {SHEN_NAME4('W', 'E', 'G', '0'), 37}, {SHEN_NAME4('W', 'E', 'S', '1'), 37},
-    {SHEN_NAME4('Q', 'A', '2', '2'), 37}, {0, 0}};
+static const std::uint32_t helpAreaTopics[] = {
+    SHEN_NAME4('A', 'R', 'P', '0'), 29, SHEN_NAME4('W', 'S', 'P', '0'), 29, SHEN_NAME4('W', 'K', 'P', '0'), 29,
+    SHEN_NAME4('W', 'K', 'P', '1'), 29, SHEN_NAME4('W', 'T', 'P', '0'), 29, SHEN_NAME4('W', 'T', 'P', '1'), 29,
+    SHEN_NAME4('W', 'T', 'P', '2'), 29, SHEN_NAME4('W', 'T', 'P', '3'), 29, SHEN_NAME4('W', 'T', 'P', '4'), 29,
+    SHEN_NAME4('W', 'R', 'P', '0'), 29, SHEN_NAME4('Q', 'B', '1', '0'), 29, SHEN_NAME4('Q', 'B', '1', '1'), 29,
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SHEN_NAME4('W', 'E', 'G', '0'), 37, SHEN_NAME4('W', 'E', 'S', '1'), 37, SHEN_NAME4('Q', 'A', '2', '2'), 37,
+#else
+    SHEN_NAME4('W', 'E', 'G', '2'), 55, SHEN_NAME4('W', 'E', 'G', '0'), 37, SHEN_NAME4('W', 'E', 'S', '1'), 55,
+    SHEN_NAME4('Q', 'A', '2', '2'), 55, SHEN_NAME4('W', 'T', 'R', '0'), 57, SHEN_NAME4('A', 'R', 'Z', '0'), 58,
+    SHEN_NAME4('W', 'E', 'T', '0'), 58,
+#endif
+    0,
+};
 
 static void SelectHelpTopicForArea() {
-    for (const std::uint32_t (*rule)[2] = helpAreaTopics; (*rule)[0]; ++rule) {
-        if (scenIsInArea((*rule)[0])) {
-            helpIconIndex = static_cast<std::uint8_t>((*rule)[1]);
+    for (const std::uint32_t *rule = helpAreaTopics; *rule; rule += 2) {
+        if (scenIsInArea(rule[0])) {
+            helpIconIndex = static_cast<std::uint8_t>(rule[1]);
             break;
         }
     }
@@ -1234,9 +1243,11 @@ static void DrawNativeHelpPanel(void *) {
             case 11:
                 DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x - 12.0f, 0.0f);
                 break;
-            case 12:
-                DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x + 12.0f, 0.0f);
+            case 12: {
+                const float markerX = helpFormatButtons[index].x + 12.0f;
+                DrawHelpMarker(helpFormatButtons[index].row, markerX, 0.0f);
                 break;
+            }
             case 13:
                 DrawHelpMarker(helpFormatButtons[index].row, helpFormatButtons[index].x, -12.0f);
                 break;

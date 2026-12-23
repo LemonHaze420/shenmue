@@ -6,6 +6,7 @@
 
 #include "platform/dc/mt7.hpp"
 #include "s2/texture_cache_dc.hpp"
+#include "s2/pvr_chunk_names_dc.hpp"
 #include "platform/dc/screen.hpp"
 
 #define TX_INIT =
@@ -441,6 +442,10 @@ std::int16_t ConvertARGB4444ToGrey(std::int16_t colour) {
     colour = static_cast<std::int16_t>(red + green + blue | colour);
     return colour;
 }
+
+typedef std::int16_t (*TextureGreyConverter)(std::int16_t);
+extern const TextureGreyConverter textureGreyConverters[] = {ConvertRGB565ToGrey, ConvertARGB1555ToGrey, ConvertARGB4444ToGrey};
+extern PvrChunkNames kTextureChunkNames = {kPvrtChunkName, kGbixChunkName};
 
 // @verified - d
 std::int32_t LoadAndFindTEXN_Wrapper(const TextureChunk *chunk) {

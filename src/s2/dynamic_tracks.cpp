@@ -32,7 +32,6 @@ std::uint64_t dynaEvaluate(const void *data, std::int32_t track, std::int32_t fr
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-MapInfoChunk *GetCurrentDynamicMap();
 void dynaEvaluate(const void *data, std::int32_t track, std::int32_t frame, float *position, Vector3i *rotation);
 
 #define DYNAMIC_VALUE(T, source) (*reinterpret_cast<const T *>(source))
@@ -146,19 +145,6 @@ std::uint64_t dynaEvaluate(const void *data, std::int32_t track, std::int32_t fr
 std::uint64_t dynaReadEvaluate(std::int32_t track, std::int32_t frame, float *position, Vector3i *rotation, const std::uint8_t name[4]) {
     return dynaEvaluate(dynaRead(name) + 8, track, frame, position, rotation);
 }
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-MapInfoChunk *GetCurrentDynamicMap() {
-    return FindNativeChunk("DYNA", GetCurrentMapInfo());
-}
-
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 namespace event_runtime_detail {
 

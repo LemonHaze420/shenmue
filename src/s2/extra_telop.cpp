@@ -127,7 +127,11 @@ std::int32_t g_extraTelopTextures[8];
 
 ExtraTelopGlyph g_extraTelopGlyphs[8] = {};
 
+#if SHENMUE_S2_GCC295
+char g_extraTelopText[12];
+#else
 char g_extraTelopText[24];
+#endif
 
 const char *g_extraTelopDisplayedText = 0;
 
@@ -976,11 +980,21 @@ std::int32_t UpdateSixGlyphExtraTelop() {
     case 3: {
         const std::int32_t frame = g_extraTelopRemainingFrames - 1;
         g_extraTelopOffsets[g_extraTelopActiveGlyph] *= 0.5f;
-        LegacyIconSprite &sprite = g_extraTelopSprites[g_extraTelopActiveGlyph];
-        sprite.y = (sprite.y + 340.0f) * 0.5f;
-        sprite.rotation = static_cast<std::uint32_t>(frame * 0x3000);
-        sprite.scaleX = sprite.scaleY = static_cast<float>(frame) * 0.5f + 1.0f;
+        g_extraTelopSprites[g_extraTelopActiveGlyph].y = (g_extraTelopSprites[g_extraTelopActiveGlyph].y + 340.0f) * 0.5f;
+        g_extraTelopSprites[g_extraTelopActiveGlyph].rotation = static_cast<std::uint32_t>(frame * 0x3000);
+        g_extraTelopSprites[g_extraTelopActiveGlyph].scaleX = g_extraTelopSprites[g_extraTelopActiveGlyph].scaleY = static_cast<float>(frame) * 0.5f + 1.0f;
         g_extraTelopColours[g_extraTelopActiveGlyph] = (static_cast<std::uint32_t>(0xff - frame * 16) << 24) | 0xffffffU;
+        break;
+    }
+    case 5:
+    case 6:
+    case 7: {
+        for (index = 0; index < 6; ++index)
+            g_extraTelopOffsets[index] = distances[index] / static_cast<float>(frames[g_extraTelopPhase]) * static_cast<float>(g_extraTelopRemainingFrames);
+        if (g_extraTelopPhase != 7)
+            overlay = static_cast<std::uint8_t>(static_cast<std::int32_t>(95.0f - static_cast<float>(g_extraTelopRemainingFrames) * 11.875f));
+        else
+            overlay = static_cast<std::uint8_t>(static_cast<std::int32_t>(255.0f - static_cast<float>(g_extraTelopRemainingFrames) * 31.875f));
         break;
     }
     case 2:
@@ -995,25 +1009,14 @@ std::int32_t UpdateSixGlyphExtraTelop() {
             overlay = static_cast<std::uint8_t>(g_extraTelopRemainingFrames * 12);
         break;
     }
-    case 5:
-    case 6:
-    case 7: {
-        const std::int32_t duration = frames[g_extraTelopPhase];
-        for (index = 0; index < 6; ++index)
-            g_extraTelopOffsets[index] = distances[index] / static_cast<float>(duration) * static_cast<float>(g_extraTelopRemainingFrames);
-        if (g_extraTelopPhase == 7)
-            overlay = static_cast<std::uint8_t>(static_cast<std::int32_t>(255.0f - static_cast<float>(g_extraTelopRemainingFrames) * 31.875f));
-        else
-            overlay = static_cast<std::uint8_t>(static_cast<std::int32_t>(95.0f - static_cast<float>(g_extraTelopRemainingFrames) * 11.875f));
+    case 9:
         break;
     }
-    }
     for (index = 0; index < 6; ++index) {
-        LegacyIconSprite &sprite = g_extraTelopSprites[index];
-        const float x = sprite.x;
-        sprite.x += g_extraTelopOffsets[index];
+        const float x = g_extraTelopSprites[index].x;
+        g_extraTelopSprites[index].x += g_extraTelopOffsets[index];
         PublishExtraTelopGlyph(index, g_extraTelopColours[index]);
-        sprite.x = x;
+        g_extraTelopSprites[index].x = x;
     }
     DrawMainIconOverlay(0x01010101U * overlay, 1.0f);
     if (--g_extraTelopRemainingFrames != 0)
@@ -1021,8 +1024,8 @@ std::int32_t UpdateSixGlyphExtraTelop() {
     switch (g_extraTelopPhase) {
     case 0:
         g_extraTelopSprites[0].x = 180.0f;
-        g_extraTelopOffsets[0] = 540.0f;
         g_extraTelopSprites[0].y = -240.0f;
+        g_extraTelopOffsets[0] = 540.0f;
         break;
     case 1:
     case 3:
@@ -1030,10 +1033,10 @@ std::int32_t UpdateSixGlyphExtraTelop() {
         ExecuteAicaCommand(0x208ab, 0, 0);
         break;
     case 2:
-        ++g_extraTelopActiveGlyph;
         g_extraTelopSprites[1].x = 460.0f;
-        g_extraTelopOffsets[1] = -540.0f;
         g_extraTelopSprites[1].y = -240.0f;
+        g_extraTelopOffsets[1] = -540.0f;
+        ++g_extraTelopActiveGlyph;
         break;
     case 4:
         PositionExtraTelopGlyphs();
@@ -1046,15 +1049,19 @@ std::int32_t UpdateSixGlyphExtraTelop() {
     case 6:
         ExecuteAicaCommand(0x1100ab, 0, 0);
         break;
+    case 8:
+        break;
     case 9:
         return 1;
     }
-    g_extraTelopRemainingFrames = frames[++g_extraTelopPhase];
+    ++g_extraTelopPhase;
+    g_extraTelopRemainingFrames = frames[g_extraTelopPhase];
     return 0;
 }
 
 std::int32_t UpdateFiveGlyphExtraTelop() {
     std::int32_t index;
+    std::int32_t alpha;
     --g_extraTelopRemainingFrames;
     switch (g_extraTelopPhase) {
     case 0:
@@ -1075,7 +1082,7 @@ std::int32_t UpdateFiveGlyphExtraTelop() {
         break;
     case 2: {
         g_extraTelopSprites[0].scaleX = g_extraTelopSprites[0].scaleY = static_cast<float>(g_extraTelopRemainingFrames) * 0.8f + 1.5f;
-        std::int32_t alpha = 255 - g_extraTelopRemainingFrames * 16;
+        alpha = 255 - g_extraTelopRemainingFrames * 16;
         if (alpha < 0)
             alpha = 0;
         g_extraTelopColours[0] = (static_cast<std::uint32_t>(alpha) << 24) | 0xffffffU;
@@ -1099,7 +1106,7 @@ std::int32_t UpdateFiveGlyphExtraTelop() {
     }
     case 4:
         if (g_extraTelopRemainingFrames < 230) {
-            std::int32_t alpha = static_cast<std::int32_t>(g_extraTelopColours[0] >> 24) - 16;
+            alpha = static_cast<std::int32_t>(g_extraTelopColours[0] >> 24) - 16;
             if (alpha < 0)
                 alpha = 0;
             g_extraTelopColours[0] = (static_cast<std::uint32_t>(alpha) << 24) | 0xffffffU;
@@ -1114,11 +1121,11 @@ std::int32_t UpdateFiveGlyphExtraTelop() {
         if (g_extraTelopRemainingFrames == 0) {
             ExecuteAicaCommand(0x208ab, 0, 0);
             g_extraTelopColours[g_extraTelopActiveGlyph] = 0xffffffffU;
-            if (++g_extraTelopActiveGlyph != 5) {
-                g_extraTelopRemainingFrames = 15;
-            } else {
+            if (++g_extraTelopActiveGlyph == 5) {
                 g_extraTelopRemainingFrames = 45;
                 ++g_extraTelopPhase;
+            } else {
+                g_extraTelopRemainingFrames = 15;
             }
         }
         break;
@@ -1128,11 +1135,10 @@ std::int32_t UpdateFiveGlyphExtraTelop() {
         break;
     }
     for (index = 0; index < 5; ++index) {
-        LegacyIconSprite &sprite = g_extraTelopSprites[index];
-        const float y = sprite.y;
-        sprite.y += g_extraTelopOffsets[index];
+        const float y = g_extraTelopSprites[index].y;
+        g_extraTelopSprites[index].y += g_extraTelopOffsets[index];
         PublishExtraTelopGlyph(index, g_extraTelopColours[index]);
-        sprite.y = y;
+        g_extraTelopSprites[index].y = y;
     }
     return 0;
 }

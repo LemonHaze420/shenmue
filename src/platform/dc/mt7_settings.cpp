@@ -3,17 +3,174 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "platform/dc/matrix.hpp"
+#include "platform/dc/ninja.hpp"
 #include "s2/event_matrix_dc.hpp"
-#include "s2/model_dc.hpp"
+#include "s2/model_render_dc.hpp"
+#include "s2/modifier_vertices_dc.hpp"
 
-namespace shenmue {
-namespace dc {
-namespace sdk {
+namespace shenmue { namespace dc { namespace sdk {
+
+// @verified - d
+void InitializeMT7Materials() {
+    g_mt7LightingParameters.ambient = g_mt7AmbientIntensity;
+    g_mt7PaletteData = 0;
+    for (std::int32_t row = 0; row < static_cast<std::int32_t>(kMT7SpecularRows); ++row) {
+        for (std::int32_t sample = 0; sample < static_cast<std::int32_t>(kMT7SpecularSamples); ++sample) {
+            float value = static_cast<float>(sample) * 0.29289299249649048f;
+            value /= 127.0f;
+            value += 0.70710700750350952f;
+            float result = 1.0f;
+            g_mt7SpecularLookup[row][sample] = 0.0f;
+            value *= value;
+            value += value;
+            value -= result;
+            value *= value;
+            if (row < 2) {
+                g_mt7SpecularLookup[row][sample] = value;
+            } else {
+                for (std::int32_t exponent = 0; exponent < row; ++exponent)
+                    result *= value;
+                g_mt7SpecularLookup[row][sample] = result;
+            }
+        }
+    }
+}
+
+// @verified - d
+void ComposeMT7ScreenTransform() {
+    matrix_stack::GetMatrixPairs(&g_mt7ScreenComposeMatrix);
+    MultiplyMT7WorkMatrix(&g_mt7UnmirroredScreenTransform);
+    matrix_stack::GetMatrixPairs(&g_mt7ScreenTransform);
+    matrix_stack::LoadMatrixPairs(&g_mt7ScreenComposeMatrix);
+}
+
+// @verified - d
+void SetMT7ReflectedDirection(const Vector3 *direction) {
+    if (direction) {
+        Vector3 negative;
+        negative.x = -direction->x;
+        negative.y = -direction->y;
+        negative.z = -direction->z;
+        Matrix4x4::Transform(negative, g_mt7ReflectedWorldDirection);
+        g_mt7ReflectedDirection = &g_mt7ReflectedModelDirection;
+    } else {
+        g_mt7ReflectedDirection = 0;
+    }
+}
+
+void DrawSingleLightMT7Mesh(void *mesh) {
+    const std::uint32_t flags = reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags;
+    if (g_mt7ReflectedDirection) {
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::InvertRigidTransform();
+        Matrix4x4::Transform(g_mt7ReflectedWorldDirection, *g_mt7ReflectedDirection);
+        s2::PopCurrentMatrix(1);
+        const float scale = g_graphicsState.modelScale;
+        g_mt7ReflectedDirection->x /= scale;
+        g_mt7ReflectedDirection->y /= scale;
+        g_mt7ReflectedDirection->z /= scale;
+    }
+    if (!(flags & 2U))
+        PrepareMT7SingleLight();
+    matrix_stack::Matrix4x4_Push(0);
+    MultiplyMT7WorkMatrix(&g_mt7ScreenTransform);
+    SubmitSingleLightMT7Mesh(mesh);
+}
+
+// @verified - d
+void DrawSingleLightMT7PrePassMesh(void *mesh) {
+    if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
+        PrepareMT7PrePassSingleLight();
+    PrepareMT7PrePassProjection();
+    SubmitSingleLightMT7Mesh(mesh);
+}
+
+void DrawSingleLightMT7MeshAlpha(void *mesh, float alpha) {
+    if (g_mt7ReflectedDirection) {
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::InvertRigidTransform();
+        Matrix4x4::Transform(g_mt7ReflectedWorldDirection, *g_mt7ReflectedDirection);
+        s2::PopCurrentMatrix(1);
+        const float scale = g_graphicsState.modelScale;
+        g_mt7ReflectedDirection->x /= scale;
+        g_mt7ReflectedDirection->y /= scale;
+        g_mt7ReflectedDirection->z /= scale;
+    }
+    if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
+        PrepareMT7SingleLight();
+    matrix_stack::Matrix4x4_Push(0);
+    MultiplyMT7WorkMatrix(&g_mt7ScreenTransform);
+    SubmitSingleLightMT7MeshAlpha(mesh, alpha);
+}
+
+// @verified - d
+void DrawSingleLightMT7PrePassMeshAlpha(void *mesh, float alpha) {
+    if (!(reinterpret_cast<const s2::MT7MeshHeader *>(mesh)->flags & 2U))
+        PrepareMT7PrePassSingleLight();
+    PrepareMT7PrePassProjection();
+    SubmitSingleLightMT7MeshAlpha(mesh, alpha);
+}
 
 // @verified - d
 void SetMT7AmbientIntensity(float value) {
     g_mt7AmbientIntensity = value;
     g_mt7LightingParameters.ambient = value;
+}
+
+// @verified - d
+void SetMT7ViewAxis(float x, float y, float z) {
+    g_mt7ViewDirection.x = g_mt7SingleLightDirection.x + x;
+    g_mt7ViewDirection.y = g_mt7SingleLightDirection.y + y;
+    g_mt7ViewDirection.z = g_mt7SingleLightDirection.z + z;
+    g_mt7ViewAxis.x = x;
+    g_mt7ViewAxis.y = y;
+    g_mt7ViewAxis.z = z;
+}
+
+// @verified - d
+void SetMT7ViewAxis(const Vector3 *axis) {
+    SetMT7ViewAxis(axis->x, axis->y, axis->z);
+}
+
+// @verified - d
+void SetMT7SingleLightDirection(const Vector3 *direction) {
+    SetMT7SingleLightDirection(direction->x, direction->y, direction->z);
+}
+
+// @verified - d
+void SetMT7SingleLightDirection(float x, float y, float z) {
+    g_mt7SingleLightDirection.x = x;
+    g_mt7SingleLightDirection.y = y;
+    g_mt7SingleLightDirection.z = z;
+    g_mt7SingleLightDirection.w = z + 1.0f;
+    g_mt7ViewDirection.x = x;
+    g_mt7ViewDirection.y = y;
+    g_mt7ViewDirection.z = g_mt7SingleLightDirection.w;
+    g_mt7ViewAxis.x = 0.0f;
+    g_mt7ViewAxis.y = 0.0f;
+    g_mt7ViewAxis.z = 1.0f;
+}
+
+// @verified - d
+void SetMT7MaterialChannels(float red, float green, float blue) {
+    g_mt7DiffuseChannels.x = red;
+    g_mt7DiffuseChannels.y = green;
+    g_mt7DiffuseChannels.z = blue;
+    reinterpret_cast<Vector3 &>(g_mt7SpecularChannels) = reinterpret_cast<const Vector3 &>(g_mt7DiffuseChannels);
+}
+
+// @verified - d
+void SetMT7DiffuseChannels(float red, float green, float blue) {
+    g_mt7DiffuseChannels.x = red;
+    g_mt7DiffuseChannels.y = green;
+    g_mt7DiffuseChannels.z = blue;
+}
+
+// @verified - d
+void SetMT7SpecularChannels(float red, float green, float blue) {
+    g_mt7SpecularChannels.x = red;
+    g_mt7SpecularChannels.y = green;
+    g_mt7SpecularChannels.z = blue;
 }
 
 // @verified - d
@@ -105,8 +262,32 @@ std::uint32_t GetMT7MeshTrailer(const s2::MT7MeshHeader *mesh) {
     return reinterpret_cast<const std::uint32_t *>(command)[1];
 }
 
-} // namespace sdk
-} // namespace dc
-} // namespace shenmue
+// @verified - d
+void PrepareMT7SingleLight() {
+    Matrix4x4::AffineProjectionSwap();
+    Matrix4x4::Transform(reinterpret_cast<const Vector3 &>(g_mt7SingleLightDirection), g_mt7LightingParameters.lightDirection);
+    Matrix4x4::Transform(g_mt7ViewDirection, g_mt7LightingParameters.viewDirection);
+    SetVectorLength(&g_mt7LightingParameters.viewDirection, &g_mt7LightingParameters.viewDirection, kMT7ViewDirectionLength);
+    Matrix4x4::AffineProjectionSwap();
+}
+
+// @verified - d
+void PrepareMT7PrePassSingleLight() {
+    matrix_stack::SetActiveStack(matrix_stack::Temporary1);
+    Matrix4x4::AffineProjectionSwap();
+    Matrix4x4::Transform(g_mt7ViewAxis, g_mt7LightingParameters.viewDirection);
+    Matrix4x4::AffineProjectionSwap();
+    matrix_stack::SetActiveStack(matrix_stack::Primary);
+    Matrix4x4::AffineProjectionSwap();
+    Matrix4x4::Transform(reinterpret_cast<const Vector3 &>(g_mt7SingleLightDirection), g_mt7LightingParameters.lightDirection);
+    g_mt7LightingParameters.viewDirection.x += g_mt7SingleLightDirection.x;
+    g_mt7LightingParameters.viewDirection.y += g_mt7SingleLightDirection.y;
+    g_mt7LightingParameters.viewDirection.z += g_mt7SingleLightDirection.z;
+    Matrix4x4::Transform(g_mt7LightingParameters.viewDirection, g_mt7LightingParameters.viewDirection);
+    SetVectorLength(&g_mt7LightingParameters.viewDirection, &g_mt7LightingParameters.viewDirection, kMT7ViewDirectionLength);
+    Matrix4x4::AffineProjectionSwap();
+}
+
+} } } // namespace shenmue::dc::sdk
 
 #endif

@@ -1474,6 +1474,7 @@ namespace {
 #endif
 bool ProbeAreaControlRow(const NpcAreaControlRow &row, NpcAreaProbe &probe) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+    float rowLength;
     float playerRadius = npcPlayerRadius;
     if (playerRadius < 0.40000001f)
         playerRadius = 0.40000001f;
@@ -1505,9 +1506,10 @@ bool ProbeAreaControlRow(const NpcAreaControlRow &row, NpcAreaProbe &probe) {
         segment.y = 0.0f;
         segment.z -= position.z;
         const std::int16_t axis = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-segment.x, -segment.z));
-        const float rowLength = row.length;
+        rowLength = row.length;
         const float nextRadius = AreaLaneWidth(*HeapPointer<NpcAreaControlRow>(row.forwardOffset));
-        const float laneRadius = (nextRadius < radius ? nextRadius : radius) + playerRadius;
+        float laneRadius = nextRadius < radius ? nextRadius : radius;
+        laneRadius += playerRadius;
         const std::int16_t difference = static_cast<std::int16_t>(yaw - axis);
 #else
         const std::int16_t axis = static_cast<std::int16_t>(SHENMUE_AREA_PROBE_ATAN(-(next->position.x - row.position.x), -(next->position.z - row.position.z)));
@@ -1537,7 +1539,8 @@ bool ProbeAreaControlRow(const NpcAreaControlRow &row, NpcAreaProbe &probe) {
 #endif
                 probe.rowIndex = static_cast<std::int8_t>(row.index);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-                probe.linkedRowIndex = static_cast<std::int8_t>(HeapPointer<NpcAreaControlRow>(row.forwardOffset)->index);
+                std::int8_t &linkedIndex = probe.linkedRowIndex;
+                linkedIndex = static_cast<std::int8_t>(HeapPointer<NpcAreaControlRow>(row.forwardOffset)->index);
 #else
                 probe.linkedRowIndex = static_cast<std::int8_t>(next->index);
 #endif
@@ -1546,15 +1549,21 @@ bool ProbeAreaControlRow(const NpcAreaControlRow &row, NpcAreaProbe &probe) {
         }
     }
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-    if (!(radius + playerRadius > distance))
+    if (radius + playerRadius > distance) {
+        probe.lateralDistance = distance;
+        probe.rowParameter = 0.0f;
+        probe.rowIndex = static_cast<std::int8_t>(row.index);
+        return true;
+    }
+    return false;
 #else
     if (radius + playerRadius <= distance)
-#endif
         return false;
     probe.lateralDistance = distance;
     probe.rowParameter = 0.0f;
     probe.rowIndex = static_cast<std::int8_t>(row.index);
     return true;
+#endif
 }
 
 }
@@ -3167,7 +3176,6 @@ void FinishAreaRoute(NpcRouteLiveEntry &entry) {
 
 namespace {
 
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 bool HasOccupiedPartner(const NpcAreaRouteState *state, const NpcRouteLiveEntry *entry) {
     bool occupied = false;
@@ -3202,62 +3210,24 @@ bool HasOccupiedPartner(const NpcAreaRouteState *state, const NpcRouteLiveEntry 
     } else {
         std::int32_t adjacent;
         for (index = 0; index < 4; ++index) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (owners[selected].adjacentOwners[index] == selected)
                 continue;
             if ((adjacent = owners[selected].adjacentOwners[index]) == -1)
                 break;
-            if (adjacent < state->ownerRowCount && (owners[adjacent].runtimeMask & 2U))
-                occupied = true;
-        }
-    }
-    return occupied;
-}
 #else
-bool HasOccupiedPartner(const NpcAreaRouteState *state, const NpcRouteLiveEntry *entry) {
-    bool occupied = false;
-    std::int32_t flag = 0;
-    const NpcAreaOwnerRow *const owners = reinterpret_cast<const NpcAreaOwnerRow *>(static_cast<std::uintptr_t>(state->ownerRowsOffset));
-    std::int32_t selected = 0;
-    if (entry->nextOwnerRowIndex != -1)
-        selected = entry->nextOwnerRowIndex;
-    else if (entry->ownerRowIndex != -1)
-        selected = entry->ownerRowIndex;
-    std::int32_t index = 0;
-    if (owners[selected].flags & 0x20U) {
-        if (owners[selected].flags & 1U) {
-            if ((owners[selected].flags & 2U) == 0)
-                flag = 1;
-        }
-        for (index = 0; index < state->ownerRowCount; ++index) {
-            if (index == selected)
-                continue;
-            if (flag) {
-                if ((owners[index].flags & 1) != 0) {
-                    if ((owners[index].flags & 2) == 0)
-                        continue;
-                }
-            } else {
-                if ((owners[index].flags & 1) == 0 || (owners[index].flags & 2) != 0)
-                    continue;
-            }
-            if (owners[index].runtimeMask & 2)
-                occupied = true;
-        }
-    } else {
-        const std::int8_t *const adjacentOwners = owners[selected].adjacentOwners;
-        for (; index < 4; ++index) {
-            const std::int32_t adjacent = adjacentOwners[index];
+            adjacent = owners[selected].adjacentOwners[index];
             if (adjacent == selected)
                 continue;
             if (adjacent == -1)
                 break;
+#endif
             if (adjacent < state->ownerRowCount && (owners[adjacent].runtimeMask & 2U))
                 occupied = true;
         }
     }
     return occupied;
 }
-#endif
 
 } // namespace
 
@@ -3770,8 +3740,10 @@ namespace {
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiveEntry *entry) {
+    const bool advancing = false;
 #else
-std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiveEntry *entry, bool) {
+std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiveEntry *entry, bool advance) {
+    const bool advancing = SHENMUE_S2_GCC295 && advance;
 #endif
     const NpcAreaOwnerRow *const owners = reinterpret_cast<const NpcAreaOwnerRow *>(static_cast<std::uintptr_t>(state->ownerRowsOffset));
     if (!entry->node)
@@ -3784,7 +3756,7 @@ std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiv
     else
         return 0;
     const std::uint32_t action = static_cast<std::uint8_t>(owners[selected].actionKind);
-    std::uint16_t motion;
+    std::uint32_t motion;
     switch (action) {
     case 0:
     default:
@@ -3815,7 +3787,7 @@ std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiv
         break;
     }
     if (state->animationScriptOffset) {
-        const std::uint16_t baseMotion = motion;
+        const std::uint32_t baseMotion = motion;
         const std::byte *script;
         if (!entry->specialAnimationContext) {
             std::int32_t found = 0;
@@ -3868,6 +3840,7 @@ std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiv
             }
             if (entry->specialAnimationContext) {
                 script = reinterpret_cast<const std::byte *>(entry->specialAnimationContext);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || !SHENMUE_S2_GCC295
                 if (entry->commandFlags & 0x200U) {
                     motion = static_cast<std::uint16_t>(SelectNpcAreaTransitionMotion(entry));
                     if (!motion)
@@ -3881,6 +3854,10 @@ std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiv
                         }
                     }
                 } else {
+#else
+                const std::byte *const definition = script;
+                {
+#endif
                     if (HasOccupiedPartner(state, entry)) {
                         while (static_cast<char>(*script) != 'J') {
                             script = NextInstruction(script);
@@ -3896,7 +3873,11 @@ std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiv
                     }
                     if (!script) {
                         script = reinterpret_cast<const std::byte *>(entry->specialAnimationContext);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || !SHENMUE_S2_GCC295
                         if (GetMaximumWeatherRainForecast(60) >= 0.15f) {
+#else
+                        if (!(npcHalfHourWeatherForecast < 0.15f)) {
+#endif
                             while (static_cast<char>(*script) != 'I') {
                                 script = NextInstruction(script);
                                 if (static_cast<char>(*script) == 'a') {
@@ -3923,6 +3904,42 @@ std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiv
                     motion = BeginAnimationInstruction(entry, script);
                 } else
                     entry->specialAnimationContext = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM && SHENMUE_S2_GCC295
+                if (entry->commandFlags & 0x200U) {
+                    std::uint32_t transition = SelectNpcAreaTransitionMotion(entry);
+                    const std::uint32_t flags = GetNpcAreaSpecialMotionFlags(*entry) & 1U;
+                    transition &= 0xffffU;
+                    if (flags)
+                        motion = transition ? transition : motion;
+                    else
+                        motion = transition ? transition : SelectNpcSpecialMotion(entry, static_cast<std::int8_t>(entry->scriptRecord[5]),
+                            static_cast<std::int8_t>(entry->scriptRecord[4]), static_cast<std::int8_t>(entry->scriptRecord[8]));
+                    script = definition;
+                    while (static_cast<char>(*script) != 'J') {
+                        script = NextInstruction(script);
+                        if (static_cast<char>(*script) == 'a') {
+                            script = 0;
+                            break;
+                        }
+                    }
+                    if (flags && !script) {
+                        script = definition;
+                        while (static_cast<char>(*script) != 'N') {
+                            script = NextInstruction(script);
+                            if (static_cast<char>(*script) == 'a') {
+                                script = 0;
+                                break;
+                            }
+                        }
+                    }
+                    if (script) {
+                        script = NextInstruction(script);
+                        motion = BeginAnimationInstruction(entry, script);
+                    }
+                    else
+                        entry->specialAnimationContext = 0;
+                }
+#endif
             }
         } else {
             script = reinterpret_cast<const std::byte *>(entry->specialAnimationContext);
@@ -3930,37 +3947,55 @@ std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiv
             for (;;) {
                 script = FindInstructionEnd(script);
                 if (static_cast<char>(*script) == 'r') {
-                    cursor = script;
-                    script = NextInstruction(script);
-                    continue;
-                }
-                if (static_cast<char>(*script) == 'p') {
-                    if (--entry->animationRepeats) {
-                        motion = ScriptWord(reinterpret_cast<const std::byte *>(entry->specialAnimationContext) + 2);
-                        break;
-                    }
-                    script = NextInstruction(cursor);
-                    if (static_cast<char>(*script) != 'p') {
-                        motion = BeginAnimationInstruction(entry, script);
-                        break;
-                    }
-                    cursor = script;
-                    if (--entry->animationRepeatGroups) {
+                    if (advancing) {
                         script = FindInstructionStart(script);
                         script = NextInstruction(script);
                         motion = BeginAnimationInstruction(entry, script);
                         break;
                     }
+                    cursor = script;
                     script = NextInstruction(script);
                     continue;
                 }
-                if (static_cast<char>(*script) == 'n' || static_cast<char>(*script) == 'i' || static_cast<char>(*script) == 'j') {
-                    if (static_cast<char>(*cursor) == 'M' && --entry->animationRepeats) {
+                if (static_cast<char>(*script) == 'p') {
+                    if (!advancing)
+                        --entry->animationRepeats;
+                    if (entry->animationRepeats) {
                         motion = ScriptWord(reinterpret_cast<const std::byte *>(entry->specialAnimationContext) + 2);
                         break;
                     }
                     script = NextInstruction(cursor);
+                    if (static_cast<char>(*script) == 'p') {
+                        if (!advancing)
+                            --entry->animationRepeatGroups;
+                        if (entry->animationRepeatGroups) {
+                            script = FindInstructionStart(script);
+                            script = NextInstruction(script);
+                            motion = BeginAnimationInstruction(entry, script);
+                            break;
+                        }
+                        cursor = script;
+                        script = NextInstruction(script);
+                        continue;
+                    }
                     motion = BeginAnimationInstruction(entry, script);
+                    break;
+                }
+                if (static_cast<char>(*script) == 'n' || static_cast<char>(*script) == 'i' || static_cast<char>(*script) == 'j') {
+                    if (static_cast<char>(*cursor) == 'M') {
+                        if (!advancing)
+                            --entry->animationRepeats;
+                        if (entry->animationRepeats) {
+                            motion = ScriptWord(reinterpret_cast<const std::byte *>(entry->specialAnimationContext) + 2);
+                            break;
+                        }
+                        script = NextInstruction(cursor);
+                        motion = BeginAnimationInstruction(entry, script);
+                        break;
+                    } else {
+                        script = NextInstruction(cursor);
+                        motion = BeginAnimationInstruction(entry, script);
+                    }
                 }
                 break;
             }
@@ -3970,8 +4005,9 @@ std::uint16_t ResolveNpcAreaOwnerAnimation(NpcAreaRouteState *state, NpcRouteLiv
             motion = baseMotion;
         }
     }
-    entry->currentMotionId = RemapNpcMotionForRig(charGetMotionRigType(entry->node), motion);
-    return entry->currentMotionId;
+    motion = RemapNpcMotionForRig(charGetMotionRigType(entry->node), motion);
+    entry->currentMotionId = motion;
+    return motion;
 }
 
 } // namespace
@@ -8255,14 +8291,19 @@ std::int32_t AdmitNpcAreaEntry(NpcAreaRouteState *state, NpcRouteLiveEntry *entr
     return 1;
 }
 
+static inline void StopAreaLane(NpcAreaRouteState *state, NpcRouteLiveEntry *entry, std::int32_t displaced) {
+    entry->commandFlags &= ~2U;
+    if (!displaced)
+        QueueAreaMotion(entry, 0);
+    else
+        DisplaceAreaLane(*state, *entry, true, false);
+}
+
+// @verified - d
 std::int32_t StepAreaControlLane(NpcAreaRouteState *state, NpcRouteLiveEntry *entry, std::int32_t displaced) {
     NpcAreaControlRow *const controls = ControlRows(*state);
     if (entry->commandFlags & 0x40U) {
-        entry->commandFlags &= ~2U;
-        if (!displaced)
-            QueueAreaMotion(entry, 0);
-        else
-            DisplaceAreaLane(*state, *entry, true, false);
+        StopAreaLane(state, entry, displaced);
         entry->routeMotionState = 13;
         return 0;
     }
@@ -8297,27 +8338,20 @@ std::int32_t StepAreaControlLane(NpcAreaRouteState *state, NpcRouteLiveEntry *en
     }
     if ((entry->opcodeFlags & 2U) && (entry->commandFlags & 0x20U)) {
         ReserveAreaLane(*state, *entry);
-        entry->commandFlags &= ~2U;
-        if (!displaced)
-            QueueAreaMotion(entry, 0);
-        else
-            DisplaceAreaLane(*state, *entry, true, false);
+        StopAreaLane(state, entry, displaced);
         entry->routeMotionState = 13;
         return 0;
     }
     if (!ReserveAreaLane(*state, *entry) || AreaProbeAhead(*state, *entry)) {
-        entry->commandFlags &= ~2U;
-        if (!displaced)
-            QueueAreaMotion(entry, 0);
-        else
-            DisplaceAreaLane(*state, *entry, true, false);
+        StopAreaLane(state, entry, displaced);
         entry->routeMotionState = 13;
+    waiting:
         return 0;
     }
     if (displaced)
         DisplaceAreaLane(*state, *entry, true, true);
     if (!AreaTargetReached(*state, *entry))
-        return 0;
+        goto waiting;
     if (entry->opcodeFlags & 2U) {
         entry->controlRowIndex = entry->nextControlRowIndex;
         if (entry->opcodeFlags & 1U) {
@@ -8361,17 +8395,13 @@ std::int32_t StepAreaControlLane(NpcAreaRouteState *state, NpcRouteLiveEntry *en
     return 1;
 }
 
+// @verified - d
 std::int32_t StepAreaOwnerLane(NpcAreaRouteState *state, NpcRouteLiveEntry *entry, std::int32_t displaced) {
     NpcAreaControlRow *const controls = ControlRows(*state);
     NpcAreaOwnerRow *const owners = OwnerRows(*state);
     if (entry->commandFlags & 0x40U) {
         ReserveAreaLane(*state, *entry);
-        entry->commandFlags &= ~2U;
-    stop:
-        if (!displaced)
-            QueueAreaMotion(entry, 0);
-        else
-            DisplaceAreaLane(*state, *entry, true, false);
+        StopAreaLane(state, entry, displaced);
         entry->routeMotionState = 14;
         return 0;
     }
@@ -8405,27 +8435,25 @@ std::int32_t StepAreaOwnerLane(NpcAreaRouteState *state, NpcRouteLiveEntry *entr
     }
     if ((entry->opcodeFlags & 2U) && (entry->commandFlags & 0x20U)) {
         ReserveAreaLane(*state, *entry);
-        entry->commandFlags &= ~2U;
-        goto stop;
+        StopAreaLane(state, entry, displaced);
+        entry->routeMotionState = 14;
+        return 0;
     }
     if (AreaProbeAhead(*state, *entry)) {
-        entry->commandFlags &= ~2U;
-        if (!displaced)
-            QueueAreaMotion(entry, 0);
-        else
-            DisplaceAreaLane(*state, *entry, true, false);
+        StopAreaLane(state, entry, displaced);
         entry->routeMotionState = 14;
         StopNpcAreaRoute(entry);
         return 0;
     }
-    if (ReserveAreaLane(*state, *entry)) {
-        if (displaced)
-            DisplaceAreaLane(*state, *entry, true, true);
-        if (!AreaTargetReached(*state, *entry)) {
-            ReserveAreaLane(*state, *entry);
-            if (!displaced)
-                return 0;
-        } else if (!displaced) {
+    if (!ReserveAreaLane(*state, *entry)) {
+        StopAreaLane(state, entry, displaced);
+        entry->routeMotionState = 14;
+        return 0;
+    }
+    if (displaced)
+        DisplaceAreaLane(*state, *entry, true, true);
+    if (AreaTargetReached(*state, *entry)) {
+        if (!displaced) {
             entry->commandFlags |= 2U;
             QueueAreaOwnerArrival(state, entry, owners);
         } else {
@@ -8433,12 +8461,14 @@ std::int32_t StepAreaOwnerLane(NpcAreaRouteState *state, NpcRouteLiveEntry *entr
             DisplaceAreaLane(*state, *entry, true, false);
             entry->routeMotionState = 14;
         }
-        if (displaced)
+    } else {
+        ReserveAreaLane(*state, *entry);
+        if (!displaced)
             return 0;
-        return 1;
     }
-    entry->commandFlags &= ~2U;
-    goto stop;
+    if (displaced)
+        return 0;
+    return 1;
 }
 
 std::int32_t HoldAreaLane(NpcAreaRouteState *state, NpcRouteLiveEntry *entry, std::int32_t owner) {
@@ -9266,8 +9296,7 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
                 loop = 0;
                 break;
             }
-            entry->controlRowIndex = -1;
-            entry->nextControlRowIndex = -1;
+            entry->nextControlRowIndex = entry->controlRowIndex = -1;
             entry->commandFlags |= 2U;
             {
                 const std::uint8_t action = owners[entry->nextOwnerRowIndex].actionKind;
@@ -9374,8 +9403,7 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
                             reinterpret_cast<NpcAreaControlRow *>(static_cast<std::uintptr_t>(controls[entry->nextControlRowIndex].backwardOffset))->index;
                         entry->opcodeFlags |= 1U;
                     }
-                    entry->ownerRowIndex = -1;
-                    entry->nextOwnerRowIndex = -1;
+                    entry->nextOwnerRowIndex = entry->ownerRowIndex = -1;
                     entry->opcodeFlags &= ~2U;
                     entry->commandFlags &= ~0x20U;
                     owners[entry->primarySlotIndex].runtimeMask &= ~1U;
@@ -9386,8 +9414,7 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
                     break;
                 }
                 if (AreaTargetReached(*state, *entry)) {
-                    entry->controlRowIndex = -1;
-                    entry->nextControlRowIndex = -1;
+                    entry->nextControlRowIndex = entry->controlRowIndex = -1;
                     entry->commandFlags |= 2U;
                     const std::uint8_t action = owners[entry->nextOwnerRowIndex].actionKind;
                     if (owners[entry->nextOwnerRowIndex].flags & 4U)
@@ -9632,26 +9659,26 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
                 distance = Vector3::CalcMagnitude(delta);
                 if (distance > 2.5f && (entry->commandFlags & 0x200U)) {
                     entry->commandFlags &= ~0x200U;
-                    interaction = 2;
                     if (entry->retained2d0 && !entry->waitDuration) {
                         loop = FinishAreaOwnerAnimation(*state, *entry);
                         break;
                     }
+                    interaction = 2;
                 } else if (1.5f > distance && !(entry->commandFlags & 0x200U) && !(owners[entry->ownerRowIndex].flags & 0x40U)) {
                     entry->commandFlags |= 0x200U;
                     entry->areaLookFrames = 0;
                     interaction = 1;
                 } else if (!(entry->commandFlags & 0x200U)) {
-                    if (HasOccupiedPartner(state, entry)) {
-                        if (!(entry->commandFlags & 0x400U))
-                            interaction = 1;
-                    } else if (entry->commandFlags & 0x400U) {
-                        interaction = 2;
-                        if (entry->retained2d0 && !entry->waitDuration) {
-                            loop = FinishAreaOwnerAnimation(*state, *entry);
-                            break;
+                    if (!HasOccupiedPartner(state, entry)) {
+                        if (entry->commandFlags & 0x400U) {
+                            if (entry->retained2d0 && !entry->waitDuration) {
+                                loop = FinishAreaOwnerAnimation(*state, *entry);
+                                break;
+                            }
+                            interaction = 2;
                         }
-                    }
+                    } else if (!(entry->commandFlags & 0x400U))
+                        interaction = 1;
                 }
                 if (interaction) {
                     if (interaction == 1) {
@@ -9662,10 +9689,10 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
                             entry->specialAnimationContext = 0;
                             ApplyAreaOwnerAnimation(*state, *entry, ResolveNpcAreaOwnerAnimation(state, entry));
                         }
-                        goto applied;
+                    } else if (interaction == 2) {
+                        entry->specialAnimationContext = 0;
+                        ApplyAreaOwnerAnimation(*state, *entry, ResolveNpcAreaOwnerAnimation(state, entry));
                     }
-                    entry->specialAnimationContext = 0;
-                    ApplyAreaOwnerAnimation(*state, *entry, ResolveNpcAreaOwnerAnimation(state, entry));
                     goto applied;
                 }
                 if (entry->commandFlags & 0x200U) {
@@ -9715,9 +9742,9 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
         }
         case 18: {
             if (npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)]) {
-                const std::int32_t frame = entry->animationFrame + 1;
-                entry->animationFrame = frame;
-                entry->animationFrame = static_cast<std::int16_t>(frame) == npcMotionClipFrameCounts[static_cast<std::int8_t>(entry->retained324)] ? 0 : frame;
+                ++entry->animationFrame;
+                std::int16_t &frame = entry->animationFrame;
+                frame = frame == npcMotionClipFrameCounts[static_cast<std::int8_t>(entry->retained324)] ? 0 : frame;
             }
             Character *const node = entry->node;
             if (!node || !npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)]) {
@@ -9739,7 +9766,7 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
                 entry->node->drawDistance = distance;
             mtwkSetDrawOverrideData(entry->motionWork,
                 npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)] +
-                    entry->animationFrame * npcMotionClipBoneCounts[static_cast<std::int8_t>(entry->retained324)]);
+                    npcMotionClipBoneCounts[static_cast<std::int8_t>(entry->retained324)] * entry->animationFrame);
             loop = 0;
             break;
         }
@@ -9874,7 +9901,7 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
             ccmClearFlags(entry->node, 4);
             entry->commandFlags |= 1U;
         }
-        if ((entry->commandFlags & 0x4eU) == 2U && !mtwkSetExtraFlag(entry->motionWork, 58, 1)) {
+        if ((entry->commandFlags & 6U) == 2U && !(entry->commandFlags & 0x48U) && !mtwkSetExtraFlag(entry->motionWork, 58, 1)) {
             if (entry->nextControlRowIndex != -1) {
                 if (entry->ownerRowIndex != -1)
                     AreaLinkedPosition(owners[entry->ownerRowIndex], target);
@@ -9916,7 +9943,7 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
             entry->worldPosition.x += npcRouteOrigin.x;
             entry->worldPosition.z += npcRouteOrigin.z;
         }
-        if ((entry->commandFlags & 0x46U) == 2U) {
+        if ((entry->commandFlags & 6U) == 2U && !(entry->commandFlags & 0x40U)) {
             if (entry->nextControlRowIndex != -1) {
                 if (entry->ownerRowIndex != -1)
                     AreaLinkedPosition(owners[entry->ownerRowIndex], target);
@@ -10492,7 +10519,7 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
                 offset.x -= position.x;
                 offset.z -= position.z;
                 if (motion != mtwkGetAnimationId(entry->motionWork, LowerBody) || !mtwkIsMotionNonLooping(entry->motionWork, 0) ||
-                    offset.x * offset.x + offset.z * offset.z > 0.039999999f)
+                    offset.x * offset.x + offset.z * offset.z > 0.2f * 0.2f)
                     ApplyAreaOwnerAnimation(*state, *entry, motion);
             }
         ownerApplied:
@@ -10502,9 +10529,9 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
             break;
         case 18: {
             if (npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)]) {
-                const std::int32_t frame = entry->animationFrame + 1;
-                entry->animationFrame = frame;
-                entry->animationFrame = static_cast<std::int16_t>(frame) == npcMotionClipFrameCounts[static_cast<std::int8_t>(entry->retained324)] ? 0 : frame;
+                ++entry->animationFrame;
+                std::int16_t &frame = entry->animationFrame;
+                frame = frame == npcMotionClipFrameCounts[static_cast<std::int8_t>(entry->retained324)] ? 0 : frame;
             }
             Character *const node = entry->node;
             if (!node || !npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)]) {
@@ -10519,27 +10546,26 @@ std::int32_t TickNpcCrowdAreaState(NpcAreaRouteState *state, NpcRouteLiveEntry *
             *view++ = *source++;
             *view++ = *source++;
             *view = *source;
-            const float length = Vector3::CalcMagnitude(position);
-            if (0.0000099999997f > length)
+            distance = Vector3::CalcMagnitude(position);
+            if (0.0000099999997f > distance)
                 entry->node->drawDistance = 0.0f;
             else
-                entry->node->drawDistance = length;
+                entry->node->drawDistance = distance;
             mtwkSetDrawOverrideData(entry->motionWork,
                 npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)] +
-                    entry->animationFrame * npcMotionClipBoneCounts[static_cast<std::int8_t>(entry->retained324)]);
+                    npcMotionClipBoneCounts[static_cast<std::int8_t>(entry->retained324)] * entry->animationFrame);
             loop = 0;
             break;
         }
         case 19:
             entry->commandFlags &= ~2U;
             if (entry->node) {
-                if (!mtwkSetRegionFlag(entry->motionWork, 65, 1, LowerBody)) {
+                if (mtwkSetRegionFlag(entry->motionWork, 65, 1, LowerBody)) {
+                    entry->commandFlags &= ~8U;
+                    entry->flags &= ~0x100U;
+                    entry->routeMotionState = 20;
+                } else
                     loop = 0;
-                    break;
-                }
-                entry->commandFlags &= ~8U;
-                entry->flags &= ~0x100U;
-                entry->routeMotionState = 20;
                 break;
             }
             entry->commandFlags &= ~8U;

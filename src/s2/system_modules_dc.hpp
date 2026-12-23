@@ -15,6 +15,21 @@ void EventRuntimeNullsub();
 void EventSystemNullsub();
 void EventSystemAlternateNullsub();
 
+#if !SHENMUE_S2_GCC295
+extern "C" void syIntEnableInt(std::uint32_t mask);
+#endif
+
+inline void SetArcadeInterruptMask(std::uint32_t level) {
+#if SHENMUE_S2_GCC295
+    std::uint32_t status;
+    asm volatile("stc sr,%0" : "=r"(status));
+    status = (status & ~0xf0U) | level;
+    asm volatile("ldc %0,sr" : : "r"(status));
+#else
+    syIntEnableInt(level >> 4);
+#endif
+}
+
 struct SystemModuleDefinition {
     HLib::TaskCallback callback;
     const char *filename;

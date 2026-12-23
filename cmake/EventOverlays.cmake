@@ -165,11 +165,7 @@ ExternalProject_Get_Property(shenmue_event_newlib SOURCE_DIR)
 set(_event_newlib_source "${SOURCE_DIR}/newlib/libc")
 endif()
 
-if(SHENMUE_BUILD_S2_DC_COMPILER)
-  return()
-endif()
-
-if(SHENMUE_DC_EVENT_TARGET MATCHES "^S2_(US|EU)$")
+if(SHENMUE_BUILD_S2_DC_COMPILER OR SHENMUE_DC_EVENT_TARGET MATCHES "^S2_(US|EU)$")
   set(SHENMUE_EVENT_RUNTIME_TOOLCHAIN_CACHE "${SHENMUE_EVENT_TOOLCHAIN_CACHE}" CACHE PATH "Existing GCC 2.95.3 and newlib 1.9.0 build cache")
   set(_event_runtime_gcc_build "${SHENMUE_EVENT_RUNTIME_TOOLCHAIN_CACHE}/event-gcc-2.95.3/src/shenmue_event_runtime_gcc-build/gcc")
   if(SHENMUE_EVENT_RUNTIME_TOOLCHAIN_CACHE AND EXISTS "${_event_runtime_gcc_build}/cc1")
@@ -188,6 +184,10 @@ if(SHENMUE_DC_EVENT_TARGET MATCHES "^S2_(US|EU)$")
     ExternalProject_Get_Property(shenmue_event_newlib_190 SOURCE_DIR)
     set(_event_newlib_190_source "${SOURCE_DIR}/newlib/libc")
   endif()
+endif()
+
+if(SHENMUE_BUILD_S2_DC_COMPILER)
+  return()
 endif()
 
 set(_event_cccp "${_event_gcc_build}/cccp")

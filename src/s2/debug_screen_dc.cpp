@@ -3,6 +3,7 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#include "platform/dc/matrix.hpp"
 #include "platform/dc/mt7.hpp"
 #include "platform/dc/sdk.hpp"
 #include <cstdarg>
@@ -42,6 +43,13 @@ void SetDebugScreenPrintDepth(float depth) {
     g_debugScreenPrintDepth = 1.0f / depth;
 }
 
+#if SHENMUE_S2_GCC295
+void SetDebugScreenTileClipMode(std::uint32_t mode) {
+    const std::uint32_t command = g_debugScreenPrintHeader.command & ~0x30000U;
+    g_debugScreenPrintHeader.command = (mode << 16) | command;
+}
+#endif
+
 // @verified - d
 void SetDebugScreenPrintOrientation(std::int32_t orientation) {
     g_debugScreenPrintOrientation = orientation;
@@ -79,13 +87,11 @@ void SetDebugScreenOpaqueList(std::int32_t enabled) {
 
 // @verified - d
 void InitializeDebugScreenPrint() {
-    g_debugScreenPrintX = 0;
-    g_debugScreenPrintY = 0;
+    g_debugScreenPrintY = g_debugScreenPrintX = 0;
     g_debugScreenLineOrigin = 0;
     g_debugScreenFontTextureIndex = -1;
     g_debugScreenFontGlyphSize = 8;
-    dc::sdk::g_printCharacterWidth = 8;
-    dc::sdk::g_printCharacterHeight = 8;
+    dc::sdk::g_printCharacterHeight = dc::sdk::g_printCharacterWidth = 8;
     dc::sdk::g_printFlags = 0;
     g_debugScreenFontUvOrigin = 0.0f;
     g_debugScreenFontUvWidth = 1.0f;
@@ -99,61 +105,87 @@ void InitializeDebugScreenPrint() {
     ResetDebugScreenPrintHeader();
 }
 
+static inline void FlushDebugScreenQueue(volatile std::uint32_t *output) {
+#if SHENMUE_S2_GCC295
+    // A store-queue PREF consumes one 32-byte packet.
+    struct QueueBlock {
+        std::uint32_t words[8];
+    };
+    asm volatile("pref @%0" : : "r"(output), "m"(*reinterpret_cast<volatile QueueBlock *>(output)));
+#else
+    asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
+}
+
 // @verified - d
 volatile std::uint32_t *WriteDebugScreenGlyph(std::int32_t x, std::int32_t y, std::int8_t character, volatile std::uint32_t *output) {
+    const float depth = g_debugScreenPrintDepth;
     if (g_debugScreenPrintOrientation) {
-        const std::int32_t rotatedX = -y - dc::sdk::g_printCharacterHeight + dc::sdk::g_mt7DisplayHeight;
-        const float right = static_cast<float>(rotatedX) + static_cast<float>(dc::sdk::g_printCharacterHeight);
-        const float bottom = static_cast<float>(x) + static_cast<float>(dc::sdk::g_printCharacterWidth);
+        const std::int32_t column = x;
+        x = -y - dc::sdk::g_printCharacterHeight + dc::sdk::g_mt7DisplayWidth;
+        y = column;
+        const float right = static_cast<float>(x) + static_cast<float>(dc::sdk::g_printCharacterHeight);
+        const float bottom = static_cast<float>(y) + static_cast<float>(dc::sdk::g_printCharacterWidth);
         const std::uint32_t firstUv = static_cast<std::uint32_t>(static_cast<std::int32_t>(g_debugScreenFontUvs[character]));
         const std::uint32_t lastUv = static_cast<std::uint32_t>(static_cast<std::int32_t>(g_debugScreenFontUvs[character + 1]));
+        volatile float *vertex = reinterpret_cast<volatile float *>(output);
         output[0] = 0xf0000000U;
-        output[1] = floatAsU32(static_cast<float>(rotatedX));
-        output[2] = floatAsU32(static_cast<float>(x));
-        output[3] = floatAsU32(g_debugScreenPrintDepth);
-        output[4] = floatAsU32(right);
-        output[5] = floatAsU32(static_cast<float>(x));
-        output[6] = floatAsU32(g_debugScreenPrintDepth);
-        output[7] = floatAsU32(right);
-        asm volatile("pref @%0" : : "r"(output) : "memory");
+        vertex[1] = static_cast<float>(x);
+        vertex[2] = static_cast<float>(y);
+        vertex[3] = depth;
+        vertex[4] = right;
+        vertex[5] = static_cast<float>(y);
+        vertex[6] = depth;
+        vertex[7] = right;
+        FlushDebugScreenQueue(output);
         output += 8;
-        output[0] = floatAsU32(bottom);
-        // The rotated native path writes these lanes in the already submitted queue half.
-        output[-7] = floatAsU32(g_debugScreenPrintDepth);
-        output[-6] = floatAsU32(static_cast<float>(rotatedX));
-        output[-5] = floatAsU32(bottom);
+#if SHENMUE_S2_GCC295
+        vertex = reinterpret_cast<volatile float *>(output);
+        vertex[0] = bottom;
+#else
+        // In the rotated path GCC 2.95 retains the first packet's base for the next three stores.
+        reinterpret_cast<volatile float *>(output)[0] = bottom;
+#endif
+        vertex[1] = depth;
+        vertex[2] = static_cast<float>(x);
+        vertex[3] = bottom;
         const std::uint32_t value = static_cast<std::uint32_t>(static_cast<std::int32_t>(character));
         output[4] = (value << 24) | (value << 16) | (value << 8) | value;
         output[5] = lastUv;
         output[6] = firstUv;
         output[7] = firstUv | 0x3f800000U;
+        FlushDebugScreenQueue(output);
+        output += 8;
     } else {
         const float right = static_cast<float>(x) + static_cast<float>(dc::sdk::g_printCharacterWidth);
         const float bottom = static_cast<float>(y) + static_cast<float>(dc::sdk::g_printCharacterHeight);
         const std::uint32_t firstUv = static_cast<std::uint32_t>(static_cast<std::int32_t>(g_debugScreenFontUvs[character]));
         const std::uint32_t lastUv = static_cast<std::uint32_t>(static_cast<std::int32_t>(g_debugScreenFontUvs[character + 1]));
+        volatile float *vertex = reinterpret_cast<volatile float *>(output);
         output[0] = 0xf0000000U;
-        output[1] = floatAsU32(static_cast<float>(x));
-        output[2] = floatAsU32(static_cast<float>(y));
-        output[3] = floatAsU32(g_debugScreenPrintDepth);
-        output[4] = floatAsU32(right);
-        output[5] = floatAsU32(static_cast<float>(y));
-        output[6] = floatAsU32(g_debugScreenPrintDepth);
-        output[7] = floatAsU32(right);
-        asm volatile("pref @%0" : : "r"(output) : "memory");
+        vertex[1] = static_cast<float>(x);
+        vertex[2] = static_cast<float>(y);
+        vertex[3] = depth;
+        vertex[4] = right;
+        vertex[5] = static_cast<float>(y);
+        vertex[6] = depth;
+        vertex[7] = right;
+        FlushDebugScreenQueue(output);
         output += 8;
-        output[0] = floatAsU32(bottom);
-        output[1] = floatAsU32(g_debugScreenPrintDepth);
-        output[2] = floatAsU32(static_cast<float>(x));
-        output[3] = floatAsU32(bottom);
+        vertex = reinterpret_cast<volatile float *>(output);
+        vertex[0] = bottom;
+        vertex[1] = depth;
+        vertex[2] = static_cast<float>(x);
+        vertex[3] = bottom;
         const std::uint32_t value = static_cast<std::uint32_t>(static_cast<std::int32_t>(character));
         output[4] = (value << 24) | (value << 16) | (value << 8) | value;
         output[5] = firstUv;
         output[6] = firstUv | 0x3f800000U;
         output[7] = lastUv | 0x3f800000U;
+        FlushDebugScreenQueue(output);
+        output += 8;
     }
-    asm volatile("pref @%0" : : "r"(output) : "memory");
-    return output + 8;
+    return output;
 }
 
 // @verified - d
@@ -162,8 +194,9 @@ void DrawDebugScreenString(const char *text) {
     const std::uint32_t address = dc::sdk::g_sdkVertexBufferPointers[list];
     std::int32_t x = g_debugScreenPrintX, y = g_debugScreenPrintY;
     const bool retainOrigin = (dc::sdk::g_printFlags & 1U) != 0;
-    *reinterpret_cast<volatile std::uint32_t *>(kDebugScreenStoreQueueControl0) = address >> 24;
-    *reinterpret_cast<volatile std::uint32_t *>(kDebugScreenStoreQueueControl1) = address >> 24;
+    volatile std::uint32_t *control = reinterpret_cast<volatile std::uint32_t *>(kDebugScreenStoreQueueControl0);
+    control[0] = address >> 24;
+    control[1] = address >> 24;
     volatile std::uint32_t *output = reinterpret_cast<volatile std::uint32_t *>((address & kDebugScreenVertexAddressMask) | kDebugScreenStoreQueueAlias);
     output[0] = g_debugScreenPrintHeader.command;
     output[1] = g_debugScreenPrintHeader.mode;
@@ -172,16 +205,23 @@ void DrawDebugScreenString(const char *text) {
     output[4] = g_debugScreenPrintHeader.colour;
     asm volatile("pref @%0" : : "r"(output) : "memory");
     output += 8;
-    for (; *text; ++text) {
-        if (*text == ' ')
+    while (*text) {
+        if (*text == ' ') {
             x += dc::sdk::g_printCharacterWidth;
-        else if (*text == '\n') {
-            x = retainOrigin ? g_debugScreenLineOrigin : 0;
+            ++text;
+        } else if (*text == '\n') {
+            x = 0;
+            if (retainOrigin)
+                x = g_debugScreenLineOrigin;
             y += dc::sdk::g_printCharacterHeight;
-        } else if (*text == '\r')
-            x = retainOrigin ? g_debugScreenLineOrigin : 0;
-        else {
-            output = WriteDebugScreenGlyph(x, y, static_cast<std::int8_t>(*text), output);
+            ++text;
+        } else if (*text == '\r') {
+            x = 0;
+            if (retainOrigin)
+                x = g_debugScreenLineOrigin;
+            ++text;
+        } else {
+            output = WriteDebugScreenGlyph(x, y, static_cast<std::int8_t>(*text++), output);
             x += dc::sdk::g_printCharacterWidth;
         }
     }
@@ -193,15 +233,15 @@ void DrawDebugScreenString(const char *text) {
 
 // @verified - d
 void SetDebugScreenTextPosition(std::int32_t column, std::int32_t line) {
-    if (g_debugScreenPrintOrientation) {
-        g_debugScreenPrintX = static_cast<std::int32_t>(static_cast<float>(column * dc::sdk::g_printCharacterWidth) + dc::sdk::g_mt7ViewportY);
-        g_debugScreenLineOrigin = g_debugScreenPrintX;
-        const float origin = dc::sdk::g_mt7ViewportX + dc::sdk::g_mt7ViewportWidth;
-        g_debugScreenPrintY = static_cast<std::int32_t>(static_cast<float>(line * dc::sdk::g_printCharacterHeight + dc::sdk::g_mt7DisplayHeight) - origin);
+    if (!g_debugScreenPrintOrientation) {
+        g_debugScreenLineOrigin = g_debugScreenPrintX =
+            static_cast<std::int32_t>(static_cast<float>(column * dc::sdk::g_printCharacterWidth) + matrix_stack::g_projectionViewportOriginX);
+        g_debugScreenPrintY = static_cast<std::int32_t>(static_cast<float>(line * dc::sdk::g_printCharacterHeight) + matrix_stack::g_projectionViewportOriginY);
     } else {
-        g_debugScreenPrintX = static_cast<std::int32_t>(static_cast<float>(column * dc::sdk::g_printCharacterWidth) + dc::sdk::g_mt7ViewportX);
-        g_debugScreenLineOrigin = g_debugScreenPrintX;
-        g_debugScreenPrintY = static_cast<std::int32_t>(static_cast<float>(line * dc::sdk::g_printCharacterHeight) + dc::sdk::g_mt7ViewportY);
+        g_debugScreenLineOrigin = g_debugScreenPrintX =
+            static_cast<std::int32_t>(static_cast<float>(column * dc::sdk::g_printCharacterWidth) + matrix_stack::g_projectionViewportOriginY);
+        g_debugScreenPrintY = static_cast<std::int32_t>(static_cast<float>(line * dc::sdk::g_printCharacterHeight + dc::sdk::g_mt7DisplayWidth) -
+            (matrix_stack::g_projectionViewportOriginX + matrix_stack::g_projectionViewportWidth));
     }
 }
 

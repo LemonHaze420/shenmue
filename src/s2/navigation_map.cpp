@@ -73,8 +73,11 @@ void LoadNavigationMap() {
         directory, "scene/%02d/%c%c%c%c", g_actNumber, g_currentMap & 0xff, (g_currentMap >> 8) & 0xff, (g_currentMap >> 16) & 0xff, g_currentMap >> 24);
     TextureChunk *const marker = static_cast<TextureChunk *>(shenLoadFile(directory, "NAVIMAP.SPR", SHEN_NAME(NMAP)));
     const TextureChunk *const map = reinterpret_cast<const TextureChunk *>(reinterpret_cast<const std::byte *>(marker) + marker->size);
-    const std::int32_t markerTexture = LoadAndFindTEXN_Wrapper(marker);
-    const std::int32_t mapTexture = LoadAndFindTEXN_Wrapper(map);
+    struct NavigationTextures {
+        std::int32_t marker, map;
+    } textures;
+    textures.marker = LoadAndFindTEXN_Wrapper(marker);
+    textures.map = LoadAndFindTEXN_Wrapper(map);
     HLib::FreeTaskData(marker);
     INIT_NAVIGATION_PACKET(navigationMarkerPacket, loaded);
     navigationMarkerPacket.quad.flags |= 0x400U;
@@ -82,7 +85,7 @@ void LoadNavigationMap() {
         navigationMarkerPacket.quad.corners[index * 2] = navigationMarkerCorners[index][0] + 512.0f;
         (&navigationMarkerPacket.quad.corners[1])[index * 2] = navigationMarkerCorners[index][1] + 512.0f;
     }
-    navigationMarkerLayer.texture = markerTexture;
+    navigationMarkerLayer.texture = textures.marker;
     navigationMarkerLayer.depth = 2.0f;
     INIT_NAVIGATION_PACKET(navigationMapPacket, 0);
     navigationMapPacket.quad.flags |= 0x400U;
@@ -90,7 +93,7 @@ void LoadNavigationMap() {
         navigationMapPacket.quad.corners[index * 2] = navigationMapCorners[index][0] + 512.0f;
         (&navigationMapPacket.quad.corners[1])[index * 2] = navigationMapCorners[index][1] + 512.0f;
     }
-    navigationMapLayer.texture = mapTexture;
+    navigationMapLayer.texture = textures.map;
     navigationMapLayer.depth = 1.0f;
     navigationMarkerBlinkFrame = 0;
     navigationMapLoaded = 1;

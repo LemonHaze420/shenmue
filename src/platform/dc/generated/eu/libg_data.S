@@ -3,48 +3,6 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c233e18,"aw",@progbits
-    .align 3
-    .global _DAT_8c233e18
-    .type _DAT_8c233e18,@object
-_DAT_8c233e18:
-    .long	0x00000000
-    .long	0x00000001
-    .long	0x00000002
-    .long	0x00000003
-    .size _DAT_8c233e18,.-_DAT_8c233e18
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c234370,"aw",@progbits
-    .align 4
-    .global _DAT_8c234370
-    .type _DAT_8c234370,@object
-_DAT_8c234370:
-    .long	0x00000000
-    .long	0x08000000
-    .long	0x10000000
-    .long	0x18000000
-    .size _DAT_8c234370,.-_DAT_8c234370
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2383fc,"aw",@progbits
-    .align 2
-    .global _DAT_8c2383fc
-    .type _DAT_8c2383fc,@object
-_DAT_8c2383fc:
-    .long	0x20727041
-    .long	0x32203931
-    .long	0x20303030
-    .long	0x313a3531
-    .long	0x30353a32
-    .long	0x00000000
-    .long	0x00000000
-    .size _DAT_8c2383fc,.-_DAT_8c2383fc
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .data.DAT_8c2385c4,"aw",@progbits
     .align 2
     .global _DAT_8c2385c4
@@ -73,79 +31,6 @@ _DAT_8c2385c8:
 _DAT_8c2385d0:
     .long	0x00005c2f
     .size _DAT_8c2385d0,.-_DAT_8c2385d0
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c238624,"aw",@progbits
-    .align 2
-    .global _DAT_8c238624
-    .type _DAT_8c238624,@object
-_DAT_8c238624:
-    .long	0x10210000
-    .long	0x30632042
-    .long	0x50a54084
-    .long	0x70e760c6
-    .long	0x91298108
-    .long	0xb16ba14a
-    .long	0xd1adc18c
-    .long	0xf1efe1ce
-    .long	0x02101231
-    .long	0x22523273
-    .long	0x429452b5
-    .long	0x62d672f7
-    .long	0x83189339
-    .long	0xa35ab37b
-    .long	0xc39cd3bd
-    .long	0xe3def3ff
-    .long	0x34432462
-    .long	0x14010420
-    .long	0x74c764e6
-    .long	0x548544a4
-    .long	0xb54ba56a
-    .long	0x95098528
-    .long	0xf5cfe5ee
-    .long	0xd58dc5ac
-    .long	0x26723653
-    .long	0x06301611
-    .long	0x66f676d7
-    .long	0x46b45695
-    .long	0xa77ab75b
-    .long	0x87389719
-    .long	0xe7fef7df
-    .long	0xc7bcd79d
-    .long	0x58e548c4
-    .long	0x78a76886
-    .long	0x18610840
-    .long	0x38232802
-    .long	0xd9edc9cc
-    .long	0xf9afe98e
-    .long	0x99698948
-    .long	0xb92ba90a
-    .long	0x4ad45af5
-    .long	0x6a967ab7
-    .long	0x0a501a71
-    .long	0x2a123a33
-    .long	0xcbdcdbfd
-    .long	0xeb9efbbf
-    .long	0x8b589b79
-    .long	0xab1abb3b
-    .long	0x7c876ca6
-    .long	0x5cc54ce4
-    .long	0x3c032c22
-    .long	0x1c410c60
-    .long	0xfd8fedae
-    .long	0xddcdcdec
-    .long	0xbd0bad2a
-    .long	0x9d498d68
-    .long	0x6eb67e97
-    .long	0x4ef45ed5
-    .long	0x2e323e13
-    .long	0x0e701e51
-    .long	0xefbeff9f
-    .long	0xcffcdfdd
-    .long	0xaf3abf1b
-    .long	0x8f789f59
-    .size _DAT_8c238624,.-_DAT_8c238624
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -210,22 +95,6 @@ _DAT_8c238860:
     .long	0x31312031
     .long	0x3a34343a
     .long	0x000a3133
-    .long	0x03020001
-    .long	0x02030100
-    .long	0x00010203
-    .long	0x01000302
-    .long	0xff0100ff
-    .long	0x02ffffff
-    .long	0xffffff03
-    .long	0xff0504ff
-    .long	0x06ffffff
-    .long	0xffffff07
-    .long	0x00000000
-    .long	0x06060000
-    .long	0x06060606
-    .long	0x0c0c0c0c
-    .long	0x12120c0c
-    .long	0x12121212
     .size _DAT_8c238860,.-_DAT_8c238860
 #endif
 
@@ -350,157 +219,6 @@ _DAT_8c238a24:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2392f8,"aw",@progbits
-    .align 2
-    .global _DAT_8c2392f8
-    .type _DAT_8c2392f8,@object
-_DAT_8c2392f8:
-    .long	0x2d200a0d
-    .long	0x41202d2d
-    .long	0x45524444
-    .long	0x43205353
-    .long	0x4b434548
-    .long	0x54205245
-    .long	0x20504152
-    .long	0x202d2d2d
-    .long	0x00000a0d
-    .size _DAT_8c2392f8,.-_DAT_8c2392f8
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c23931c,"aw",@progbits
-    .align 2
-    .global _DAT_8c23931c
-    .type _DAT_8c23931c,@object
-_DAT_8c23931c:
-    .long	0x2d305246
-    .long	0x20203a37
-    .long	0x00002020
-    .size _DAT_8c23931c,.-_DAT_8c23931c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239328,"aw",@progbits
-    .align 2
-    .global _DAT_8c239328
-    .type _DAT_8c239328,@object
-_DAT_8c239328:
-    .long	0x2d385246
-    .long	0x203a3531
-    .long	0x00002020
-    .size _DAT_8c239328,.-_DAT_8c239328
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239334,"aw",@progbits
-    .align 2
-    .global _DAT_8c239334
-    .type _DAT_8c239334,@object
-_DAT_8c239334:
-    .long	0x2d305246
-    .long	0x29422837
-    .long	0x0000203a
-    .size _DAT_8c239334,.-_DAT_8c239334
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239340,"aw",@progbits
-    .align 2
-    .global _DAT_8c239340
-    .type _DAT_8c239340,@object
-_DAT_8c239340:
-    .long	0x2d385246
-    .long	0x42283531
-    .long	0x00003a29
-    .long	0x4c555046
-    .long	0x0000203a
-    .long	0x53504620
-    .long	0x203a5243
-    .long	0x00000000
-    .long	0x30520a0d
-    .long	0x203a372d
-    .long	0x20202020
-    .long	0x00000000
-    .long	0x312d3852
-    .long	0x20203a35
-    .long	0x00002020
-    .long	0x30520a0d
-    .long	0x4228372d
-    .long	0x20203a29
-    .long	0x00000000
-    .long	0x4c43414d
-    .long	0x0000203a
-    .long	0x43414d20
-    .long	0x00203a48
-    .long	0x42560a0d
-    .long	0x00203a52
-    .long	0x52424720
-    .long	0x0000203a
-    .long	0x52424420
-    .long	0x0000203a
-    .long	0x52500a0d
-    .long	0x0000203a
-    .long	0x3a435020
-    .long	0x00000020
-    .long	0x3a525320
-    .long	0x00000020
-    .size _DAT_8c239340,.-_DAT_8c239340
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2393cc,"aw",@progbits
-    .align 2
-    .global _DAT_8c2393cc
-    .type _DAT_8c2393cc,@object
-_DAT_8c2393cc:
-    .long	0x00000a0d
-    .long	0x0000003a
-    .size _DAT_8c2393cc,.-_DAT_8c2393cc
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2393d4,"aw",@progbits
-    .align 2
-    .global _DAT_8c2393d4
-    .type _DAT_8c2393d4,@object
-_DAT_8c2393d4:
-    .long	0x00000020
-    .long	0x61656c50
-    .long	0x202c6573
-    .long	0x636e6163
-    .long	0x74206c65
-    .long	0x69206568
-    .long	0x7265746e
-    .long	0x74707572
-    .long	0x6f726620
-    .long	0x4441206d
-    .long	0x53534552
-    .long	0x45484320
-    .long	0x52454b43
-    .long	0x200a0d2c
-    .long	0x6e656874
-    .long	0x74696820
-    .long	0x54455220
-    .long	0x204e5255
-    .long	0x2e79656b
-    .long	0x00000000
-    .long	0x61656c50
-    .long	0x202c6573
-    .long	0x636e6163
-    .long	0x74206c65
-    .long	0x69206568
-    .long	0x7265746e
-    .long	0x74707572
-    .long	0x6f726620
-    .long	0x4441206d
-    .long	0x53534552
-    .long	0x45484320
-    .long	0x52454b43
-    .long	0x0000002e
-    .size _DAT_8c2393d4,.-_DAT_8c2393d4
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .data.DAT_8c2394fc,"aw",@progbits
     .align 2
     .global _DAT_8c2394fc
@@ -585,161 +303,7 @@ _DAT_8c2395ac:
     .long	0x00000073
     .long	0x68746944
     .long	0x00007265
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000080
-    .long	0x00000080
-    .long	0x00000100
-    .long	0x00000400
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000080
-    .long	0x00000080
-    .long	0x00000200
-    .long	0x00000800
-    .long	0x00000006
-    .long	0x00000008
-    .long	0x00000010
-    .long	0x00000030
-    .long	0x000000b0
-    .long	0x000002b0
-    .long	0x00000ab0
-    .long	0x00002ab0
-    .long	0x0000aab0
-    .long	0x0002aab0
-    .long	0x000aaab0
-    .long	0x00000002
-    .long	0x00000008
-    .long	0x00000020
-    .long	0x00000080
-    .long	0x00000200
-    .long	0x00000800
-    .long	0x00002000
-    .long	0x00008000
-    .long	0x00020000
-    .long	0x00080000
-    .long	0x00200000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x000000ac
-    .long	0x000002ac
-    .long	0x00000aac
-    .long	0x00002aac
     .size _DAT_8c2395ac,.-_DAT_8c2395ac
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2396e8,"aw",@progbits
-    .align 2
-    .global _DAT_8c2396e8
-    .type _DAT_8c2396e8,@object
-_DAT_8c2396e8:
-    .long	0x00000000
-    .long	0x00000001
-    .long	0x00000004
-    .long	0x00000010
-    .long	0x00000040
-    .long	0x00000100
-    .long	0x00000400
-    .long	0x00001000
-    .long	0x00004000
-    .long	0x00010000
-    .long	0x00040000
-    .size _DAT_8c2396e8,.-_DAT_8c2396e8
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239714,"aw",@progbits
-    .align 2
-    .global _DAT_8c239714
-    .type _DAT_8c239714,@object
-_DAT_8c239714:
-    .long	0x00000001
-    .long	0x00000002
-    .long	0x00000006
-    .long	0x00000016
-    .long	0x00000056
-    .long	0x00000156
-    .long	0x00000556
-    .long	0x00001556
-    .long	0x00005556
-    .long	0x00015556
-    .long	0x00055556
-    .size _DAT_8c239714,.-_DAT_8c239714
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239740,"aw",@progbits
-    .align 2
-    .global _DAT_8c239740
-    .type _DAT_8c239740,@object
-_DAT_8c239740:
-    .long	0x00000003
-    .long	0x00000004
-    .long	0x00000008
-    .long	0x00000018
-    .long	0x00000058
-    .long	0x00000158
-    .long	0x00000558
-    .long	0x00001558
-    .long	0x00005558
-    .long	0x00015558
-    .long	0x00055558
-    .size _DAT_8c239740,.-_DAT_8c239740
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c23976c,"aw",@progbits
-    .align 2
-    .global _DAT_8c23976c
-    .type _DAT_8c23976c,@object
-_DAT_8c23976c:
-    .long	0x00000001
-    .long	0x00000004
-    .long	0x00000010
-    .long	0x00000040
-    .long	0x00000100
-    .long	0x00000400
-    .long	0x00001000
-    .long	0x00004000
-    .long	0x00010000
-    .long	0x00040000
-    .long	0x00100000
-    .size _DAT_8c23976c,.-_DAT_8c23976c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239798,"aw",@progbits
-    .align 3
-    .global _DAT_8c239798
-    .type _DAT_8c239798,@object
-_DAT_8c239798:
-    .long	0x00000001
-    .long	0x00000002
-    .long	0x00000004
-    .long	0x0000000c
-    .long	0x0000002c
-    .long	0x000000ac
-    .long	0x000002ac
-    .long	0x00000aac
-    .long	0x00002aac
-    .long	0x0000aaac
-    .long	0x0002aaac
-    .long	0x00000001
-    .long	0x00000002
-    .long	0x00000008
-    .long	0x00000020
-    .long	0x00000080
-    .long	0x00000200
-    .long	0x00000800
-    .long	0x00002000
-    .long	0x00008000
-    .long	0x00020000
-    .long	0x00080000
-    .size _DAT_8c239798,.-_DAT_8c239798
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -870,161 +434,6 @@ _DAT_8c239904:
     .long	0x34313a36
     .long	0x00000000
     .size _DAT_8c239904,.-_DAT_8c239904
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2399c0,"aw",@progbits
-    .align 3
-    .global _DAT_8c2399c0
-    .type _DAT_8c2399c0,@object
-_DAT_8c2399c0:
-    .long	0x666e492d
-    .long	0x00000000
-    .size _DAT_8c2399c0,.-_DAT_8c2399c0
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2399c8,"aw",@progbits
-    .align 2
-    .global _DAT_8c2399c8
-    .type _DAT_8c2399c8,@object
-_DAT_8c2399c8:
-    .long	0x00666e49
-    .long	0x4e614e51
-    .long	0x00000000
-    .long	0x4e614e53
-    .long	0x00000000
-    .size _DAT_8c2399c8,.-_DAT_8c2399c8
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2399dc,"aw",@progbits
-    .align 2
-    .global _DAT_8c2399dc
-    .type _DAT_8c2399dc,@object
-_DAT_8c2399dc:
-    .long	0x33323130
-    .long	0x37363534
-    .long	0x62613938
-    .long	0x66656463
-    .long	0x00000000
-    .size _DAT_8c2399dc,.-_DAT_8c2399dc
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2399f0,"aw",@progbits
-    .align 2
-    .global _DAT_8c2399f0
-    .type _DAT_8c2399f0,@object
-_DAT_8c2399f0:
-    .long	0x00000025
-    .size _DAT_8c2399f0,.-_DAT_8c2399f0
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c2399f4,"aw",@progbits
-    .align 2
-    .global _DAT_8c2399f4
-    .type _DAT_8c2399f4,@object
-_DAT_8c2399f4:
-    .long	0x6c756e28
-    .long	0x0000296c
-    .long	0x33323130
-    .long	0x37363534
-    .long	0x42413938
-    .long	0x46454443
-    .long	0x00000000
-    .size _DAT_8c2399f4,.-_DAT_8c2399f4
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239b14,"aw",@progbits
-    .align 2
-    .global _DAT_8c239b14
-    .type _DAT_8c239b14,@object
-_DAT_8c239b14:
-    .long	0x646f6d66
-    .long	0x00000066
-    .long	0x3f800000
-    .long	0x4c000000
-    .long	0x3f800000
-    .long	0x3d2aaaab
-    .long	0xbab60b61
-    .long	0x37d00d01
-    .long	0xb493f27c
-    .long	0x310f74f6
-    .long	0xad47d74e
-    .long	0x3f000000
-    .long	0xbe2aaaab
-    .long	0x3c088889
-    .long	0xb9500d01
-    .long	0x3638ef1b
-    .long	0xb2d72f34
-    .long	0x2f2ec9d3
-    .long	0x3f800000
-    .size _DAT_8c239b14,.-_DAT_8c239b14
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239b60,"aw",@progbits
-    .align 3
-    .global _DAT_8c239b60
-    .type _DAT_8c239b60,@object
-_DAT_8c239b60:
-    .long	0x00000000
-    .long	0x80000000
-    .size _DAT_8c239b60,.-_DAT_8c239b60
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c239e80,"aw",@progbits
-    .align 3
-    .global _DAT_8c239e80
-    .type _DAT_8c239e80,@object
-_DAT_8c239e80:
-    .long	0x3fc90f00
-    .long	0x40490f00
-    .long	0x4096cb00
-    .long	0x40c90f00
-    .long	0x40fb5300
-    .long	0x4116cb00
-    .long	0x412fed00
-    .long	0x41490f00
-    .long	0x41623100
-    .long	0x417b5300
-    .long	0x418a3a00
-    .long	0x4196cb00
-    .long	0x41a35c00
-    .long	0x41afed00
-    .long	0x41bc7e00
-    .long	0x41c90f00
-    .long	0x41d5a000
-    .long	0x41e23100
-    .long	0x41eec200
-    .long	0x41fb5300
-    .long	0x4203f200
-    .long	0x420a3a00
-    .long	0x42108300
-    .long	0x4216cb00
-    .long	0x421d1400
-    .long	0x42235c00
-    .long	0x4229a500
-    .long	0x422fed00
-    .long	0x42363600
-    .long	0x423c7e00
-    .long	0x4242c700
-    .long	0x42490f00
-    .long	0x00000000
-    .long	0x3f000000
-    .long	0x43800000
-    .long	0x3f22f984
-    .long	0x3fc90f80
-    .long	0x37354443
-    .long	0x37354400
-    .long	0x2e85a308
-    .long	0x2e85a300
-    .long	0x248d3132
-    .size _DAT_8c239e80,.-_DAT_8c239e80
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -1384,17 +793,6 @@ _DAT_8c26131c:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c26135c,"aw",@progbits
-    .align 2
-    .global _DAT_8c26135c
-    .type _DAT_8c26135c,@object
-_DAT_8c26135c:
-    .long	0x00000000
-    .long	0x00000000
-    .size _DAT_8c26135c,.-_DAT_8c26135c
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .data.DAT_8c261530,"aw",@progbits
     .align 4
     .global _DAT_8c261530
@@ -1454,79 +852,6 @@ _DAT_8c261590:
 _DAT_8c261594:
     .long	0x00000000
     .size _DAT_8c261594,.-_DAT_8c261594
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c26159c,"aw",@progbits
-    .align 2
-    .global _DAT_8c26159c
-    .type _DAT_8c26159c,@object
-_DAT_8c26159c:
-    .long	0x4f430a0d
-    .long	0x49525950
-    .long	0x20544847
-    .long	0x20202020
-    .long	0x28202020
-    .long	0x4e202943
-    .long	0x20204345
-    .long	0x20202020
-    .long	0x6f432020
-    .long	0x726f7072
-    .long	0x6f697461
-    .long	0x3931206e
-    .long	0x0a0d3839
-    .long	0x6c410a0d
-    .long	0x6972206c
-    .long	0x73746867
-    .long	0x73657220
-    .long	0x65767265
-    .long	0x79622064
-    .long	0x43454e20
-    .long	0x726f4320
-    .long	0x61726f70
-    .long	0x6e6f6974
-    .long	0x6854202e
-    .long	0x70207369
-    .long	0x72676f72
-    .long	0x6d206d61
-    .long	0x20747375
-    .long	0x0a0d6562
-    .long	0x64657375
-    .long	0x6c6f7320
-    .long	0x20796c65
-    .long	0x20726f66
-    .long	0x20656874
-    .long	0x70727570
-    .long	0x2065736f
-    .long	0x20726f66
-    .long	0x63696877
-    .long	0x74692068
-    .long	0x73617720
-    .long	0x72756620
-    .long	0x6873696e
-    .long	0x62206465
-    .long	0x454e2079
-    .long	0x430a0d43
-    .long	0x6f70726f
-    .long	0x69746172
-    .long	0x202e6e6f
-    .long	0x70206f4e
-    .long	0x20747261
-    .long	0x7420666f
-    .long	0x20736968
-    .long	0x676f7270
-    .long	0x206d6172
-    .long	0x2079616d
-    .long	0x72206562
-    .long	0x6f727065
-    .long	0x65637564
-    .long	0x726f2064
-    .long	0x69640a0d
-    .long	0x6f6c6373
-    .long	0x20646573
-    .long	0x6f206f74
-    .long	0x72656874
-    .size _DAT_8c26159c,.-_DAT_8c26159c
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -1683,22 +1008,6 @@ _DAT_8c2618c0:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .data.DAT_8c261964,"aw",@progbits
-    .align 2
-    .global _DAT_8c261964
-    .type _DAT_8c261964,@object
-_DAT_8c261964:
-    .long	0x00000001
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .long	0x00000000
-    .size _DAT_8c261964,.-_DAT_8c261964
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .bss.DAT_8c2c1e1c,"aw",@nobits
     .align 2
     .global _DAT_8c2c1e1c
@@ -1714,7 +1023,7 @@ _DAT_8c2c1e1c:
     .global _DAT_8c2c1e44
     .type _DAT_8c2c1e44,@object
 _DAT_8c2c1e44:
-    .space	124
+    .space	32
     .size _DAT_8c2c1e44,.-_DAT_8c2c1e44
 #endif
 
@@ -2001,11 +1310,11 @@ _DAT_8c2c595c:
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .bss.DAT_8c2c5960,"aw",@nobits
     .align 2
-    .global _DAT_8c2c5960
-    .type _DAT_8c2c5960,@object
-_DAT_8c2c5960:
+    .global syIntChkDumpWork
+    .type syIntChkDumpWork,@object
+syIntChkDumpWork:
     .space	4
-    .size _DAT_8c2c5960,.-_DAT_8c2c5960
+    .size syIntChkDumpWork,.-syIntChkDumpWork
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -2144,7 +1453,7 @@ _DAT_8c2c5a44:
     .global _DAT_8c2c5a58
     .type _DAT_8c2c5a58,@object
 _DAT_8c2c5a58:
-    .space	256
+    .space	2048 * 24
     .size _DAT_8c2c5a58,.-_DAT_8c2c5a58
 #endif
 
@@ -2154,7 +1463,7 @@ _DAT_8c2c5a58:
     .global _DAT_8c2d1a58
     .type _DAT_8c2d1a58,@object
 _DAT_8c2d1a58:
-    .space	256
+    .space	1024 * 76
     .size _DAT_8c2d1a58,.-_DAT_8c2d1a58
 #endif
 
@@ -2279,16 +1588,6 @@ _DAT_8c2e4c80:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .bss.DAT_8c2e4c94,"aw",@nobits
-    .align 2
-    .global _DAT_8c2e4c94
-    .type _DAT_8c2e4c94,@object
-_DAT_8c2e4c94:
-    .space	8
-    .size _DAT_8c2e4c94,.-_DAT_8c2e4c94
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .bss.DAT_8c30c73c,"aw",@nobits
     .align 2
     .global _DAT_8c30c73c
@@ -2316,16 +1615,6 @@ _DAT_8c30c740:
 _DAT_8c30c818:
     .space	4
     .size _DAT_8c30c818,.-_DAT_8c30c818
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .bss.DAT_8c30c81c,"aw",@nobits
-    .align 2
-    .global _DAT_8c30c81c
-    .type _DAT_8c30c81c,@object
-_DAT_8c30c81c:
-    .space	4
-    .size _DAT_8c30c81c,.-_DAT_8c30c81c
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -2366,26 +1655,6 @@ _DAT_8c30c858:
 _DAT_8c30c8c8:
     .space	4
     .size _DAT_8c30c8c8,.-_DAT_8c30c8c8
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .bss.DAT_8c30c8cc,"aw",@nobits
-    .align 2
-    .global _DAT_8c30c8cc
-    .type _DAT_8c30c8cc,@object
-_DAT_8c30c8cc:
-    .space	4
-    .size _DAT_8c30c8cc,.-_DAT_8c30c8cc
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .bss.DAT_8c30cadc,"aw",@nobits
-    .align 2
-    .global _DAT_8c30cadc
-    .type _DAT_8c30cadc,@object
-_DAT_8c30cadc:
-    .space	60
-    .size _DAT_8c30cadc,.-_DAT_8c30cadc
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -2624,8 +1893,13 @@ _DAT_8c311f6c:
     .global _DAT_8c311f70
     .type _DAT_8c311f70,@object
 _DAT_8c311f70:
-    .space	256
+    .space	68
     .size _DAT_8c311f70,.-_DAT_8c311f70
+    .global _pdgVmsWork
+    .type _pdgVmsWork,@object
+_pdgVmsWork:
+    .space 8 * 192
+    .size _pdgVmsWork,.-_pdgVmsWork
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -2866,16 +2140,6 @@ _DAT_8c316cdc:
 _DAT_8c3170dc:
     .space	256
     .size _DAT_8c3170dc,.-_DAT_8c3170dc
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .bss.DAT_8c3174dc,"aw",@nobits
-    .align 2
-    .global _DAT_8c3174dc
-    .type _DAT_8c3174dc,@object
-_DAT_8c3174dc:
-    .space	256
-    .size _DAT_8c3174dc,.-_DAT_8c3174dc
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -3294,18 +2558,8 @@ _DAT_8c31c5c8:
     .global _DAT_8c31c5ec
     .type _DAT_8c31c5ec,@object
 _DAT_8c31c5ec:
-    .space	48
+    .space	44
     .size _DAT_8c31c5ec,.-_DAT_8c31c5ec
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .bss.DAT_8c31c624,"aw",@nobits
-    .align 2
-    .global _DAT_8c31c624
-    .type _DAT_8c31c624,@object
-_DAT_8c31c624:
-    .space	4
-    .size _DAT_8c31c624,.-_DAT_8c31c624
 #endif
 
 #endif

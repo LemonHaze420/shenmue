@@ -210,12 +210,23 @@ constexpr std::array<std::array<const char *, 2>, 2> mapRegionFallbacks{{{"AR15"
 
 // g_stFloorTitleTable: floor/sub-title sprites keyed by area and entry.
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+const char floorTitleQA00[] = "L_QA00.GZ";
+#endif
+const char floorTitleAR01[] = "L_AR01.GZ";
+const char floorTitleAR004[] = "L_AR004.GZ";
+const char floorTitleWS001[] = "L_WS001.GZ";
+
 const FloorTitleEntry floorTitles[6] = {
-    {SHEN_NAME4('W', 'S', '0', '0'), 1, "L_WS001.GZ"},
-    {SHEN_NAME4('A', 'R', '0', '3'), 4, "L_AR004.GZ"},
-    {SHEN_NAME4('A', 'R', '0', '1'), 0, "L_AR01.GZ"},
-    {SHEN_NAME4('A', '0', '0', '0'), 0, "L_AR01.GZ"},
-    {SHEN_NAME4('0', '0', '0', '4'), 0, "L_AR01.GZ"},
+    {SHEN_NAME4('W', 'S', '0', '0'), 1, floorTitleWS001},
+    {SHEN_NAME4('A', 'R', '0', '3'), 4, floorTitleAR004},
+    {SHEN_NAME4('A', 'R', '0', '1'), 0, floorTitleAR01},
+    {SHEN_NAME4('A', '0', '0', '0'), 0, floorTitleAR01},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {SHEN_NAME4('0', '0', '0', '4'), 0, floorTitleAR01},
+#else
+    {SHEN_NAME4('Q', '1', '0', '0'), 1, floorTitleQA00},
+#endif
     {0, 0, 0},
 };
 const FloorTitleEntry *floorTitleCursor;
@@ -927,12 +938,17 @@ void EV_ReleaseLoadTitleFade() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-int ResolveQronLoadLocation(std::uint32_t *subarea);
+std::int32_t ResolveQronLoadLocation(std::uint32_t *subarea);
 bool IsCurrentAreaQA11();
 
 void DoLoadStuff(std::uint32_t author, bool nextStream) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const LoadTitleEntry *title = 0;
+    std::uint32_t subarea = 0;
+#else
     std::uint32_t subarea = 0;
     const LoadTitleEntry *title = 0;
+#endif
     if (nextStream)
         g_loadTitleStream = GetQronNextStream();
     else
@@ -961,8 +977,11 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
     g_loadTitleFlags |= 0x20U;
 #endif
     MapInfoChunk *const mapInfo = GetCurrentMapInfo();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const MapInfoChunk *const scene = FindNativeChunk("LSCN", mapInfo);
+    loadTitleScene = scene;
+#else
     loadTitleScene = FindNativeChunk("LSCN", mapInfo);
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (GetInternalFlag(0x3fd))
         g_loadTitleFlags |= 4U;
 #endif
@@ -1032,14 +1051,16 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
     switch (g_currentMap) {
     case SHEN_NAME4('1', '0', '0', '0'):
     case SHEN_NAME4('2', '0', '0', '0'):
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    case SHEN_NAME4('O', 'M', 'A', 'K'):
-#endif
         g_loadTitleFlags |= 4U;
         break;
     case SHEN_NAME4('M', 'F', '0', '1'):
         g_loadTitleFadeMode = 8;
         break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case SHEN_NAME4('O', 'M', 'A', 'K'):
+        g_loadTitleFlags |= 4U;
+        break;
+#endif
     }
     switch (author) {
     case SHEN_NAME4('R', 'T', 'R', '2'):

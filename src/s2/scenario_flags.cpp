@@ -396,8 +396,13 @@ static void stepSetDefaultStats(const std::int32_t *) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static std::int32_t stepRandomizeStats(const std::int32_t *arguments) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t end = 0;
+#else
+    const std::int32_t end = -1;
+#endif
     std::int32_t index = 1;
-    while (arguments[index]) {
+    while (arguments[index] != end) {
         const std::int16_t stat = static_cast<std::int16_t>(arguments[index]);
         const float random = dc::sdk::RandomFloat();
         const std::int32_t value = static_cast<std::int32_t>(static_cast<float>(arguments[0]) * random);

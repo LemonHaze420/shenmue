@@ -6,7 +6,8 @@
 
 namespace shenmue { namespace s2 {
 
-bool IsAnyItemSelectActive();
+std::int32_t IsAnyItemSelectActive();
+std::int32_t CloseItemLookInputSlot(std::int32_t force);
 
 } } // namespace shenmue::s2
 

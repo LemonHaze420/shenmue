@@ -82,7 +82,12 @@ static_assert(sizeof(TemporaryMatrixStacks) == 0x180);
 #endif
 
 extern MatrixStackTable g_matrixStack asm("_shenmue_dc_matrix_stack");
+#if SHENMUE_S2_GCC295
+extern Matrix4x4 g_temporaryMatrixStack1[3];
+extern Matrix4x4 g_temporaryMatrixStack2[3];
+#else
 extern TemporaryMatrixStacks g_temporaryMatrixStacks asm("_shenmue_dc_temporary_matrix_stacks");
+#endif
 extern std::uint8_t g_CurrentMatrixStackIdx asm("_shenmue_dc_current_matrix_stack");
 Matrix4x4 *MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memory, std::int32_t capacity);
 Matrix4x4 *MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size);

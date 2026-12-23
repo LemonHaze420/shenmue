@@ -56,60 +56,6 @@ std::int32_t g_characterMirroredTransformEnabled;
 const shen_name CHARACTER_MIRROR_STORAGE = SHEN_NAME4('M', 'I', 'R', 'M');
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void SetScenarioCharacterDrawControl(shen_name name, std::int32_t mode, std::int32_t argument) {
-    Character *character;
-    if (name) {
-        const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-        character = scenFindChara(control->scenarioTask, name);
-    } else {
-        character = 0;
-    }
-    switch (mode) {
-    case 0:
-        SetCharacterDrawControlEnabled(character, 0);
-        break;
-    case 1:
-        SetCharacterDrawControlEnabled(character, 1);
-        break;
-    case 2:
-        SetCharacterDrawControlEnabled(character, argument > 0);
-        break;
-    case 3:
-    default:
-        break;
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-ReflectorBoardWork *SetScenarioReflectorBoardValues(shen_name name, const Vector4 *values) {
-    const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    return SetReflectorBoardValues(scenFindChara(control->scenarioTask, name), values);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void SetScenarioReflectorBoardMode(shen_name name, std::int32_t sector) {
-    const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    ResetReflectorBoardMode(scenFindChara(control->scenarioTask, name), sector);
-}
-#endif
-
-// @verified - d
-void EV_SetMapModelAlternateTraversalEnabled(std::uint32_t enabled, std::int32_t index) {
-    SetMapModelAlternateTraversalEnabled(enabled, index);
-}
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void EV_SetCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3i *rotation) {
-    SetCharacterMirrorPlane(plane, rotation);
-}
-#endif
-
 void ResetCharacterMirrorAdmission() {
     g_characterMirroredTransformEnabled = 0;
     dc::sdk::SetMirroredModelDrawMode(0);
@@ -178,30 +124,30 @@ void ProjectOntoCharacterMirrorPlane(const CharacterMirrorPlane *plane) {
     Matrix4x4::MultiplyWithPrePassMatrix(&projection);
 }
 
+// @verified - d
 void ProjectAlongDirectionOntoCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3 *origin, const Vector3 *target) {
     Matrix4x4 projection;
     Vector3 direction;
     direction.x = target->x - origin->x;
     direction.y = target->y - origin->y;
     direction.z = target->z - origin->z;
-    const float x = plane->normal.x, y = plane->normal.y, z = plane->normal.z;
-    const float scale = 1.0f / (x * direction.x + y * direction.y + z * direction.z);
-    float factor = scale * x;
+    const float scale = 1.0f / (plane->normal.x * direction.x + plane->normal.y * direction.y + plane->normal.z * direction.z);
+    float factor = scale * plane->normal.x;
     projection.rows[0].x = 1.0f - factor * direction.x;
     projection.rows[0].y = -direction.y * factor;
     projection.rows[0].z = -direction.z * factor;
-    factor = scale * y;
+    factor = scale * plane->normal.y;
     projection.rows[1].x = -direction.x * factor;
     projection.rows[1].y = 1.0f - direction.y * factor;
     projection.rows[1].z = -direction.z * factor;
-    factor = scale * z;
+    factor = scale * plane->normal.z;
     projection.rows[2].x = -direction.x * factor;
     projection.rows[2].y = -direction.y * factor;
     projection.rows[2].z = 1.0f - direction.z * factor;
-    const float distance = am2Vector3Dot(&plane->position, &plane->normal) * scale;
-    projection.rows[3].x = direction.x * distance;
-    projection.rows[3].y = direction.y * distance;
-    projection.rows[3].z = direction.z * distance;
+    factor = am2Vector3Dot(&plane->position, &plane->normal) * scale;
+    projection.rows[3].x = direction.x * factor;
+    projection.rows[3].y = direction.y * factor;
+    projection.rows[3].z = direction.z * factor;
     projection.rows[0].w = 0.0f;
     projection.rows[1].w = 0.0f;
     projection.rows[2].w = 0.0f;
@@ -261,12 +207,6 @@ void DrawKnifeCharacter(Character *character) {
     }
 }
 #endif
-
-// @verified - d
-void SetScenarioCharacterType(shen_name name, std::int32_t type) {
-    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    SetCharacterType(scenFindChara(control->scenarioTask, name), type);
-}
 
 // @verified - d
 const Matrix4x4 *GetCharacterMirrorMatrix() {

@@ -208,22 +208,29 @@ void FindMapWallEndpoints(const std::byte *vertices, Vector3 &first, Vector3 &se
     }
 }
 
-// @verified - d
 void PlaceMapWallEndpoints(const Vector3 &position, std::int32_t yaw, float scale, Vector3 &first, Vector3 &second) {
     if (scale != 1.0f) {
         const float x = (second.x - first.x) * 0.5f + first.x;
         const float z = (second.z - first.z) * 0.5f + first.z;
         float deltaX = first.x - x, deltaZ = first.z - z;
-        first.x = deltaX * scale + x;
-        first.z = deltaZ * scale + z;
+        deltaX = deltaX * scale + x;
+        deltaZ = deltaZ * scale + z;
+        first.x = deltaX;
+        first.z = deltaZ;
         deltaX = second.x - x;
         deltaZ = second.z - z;
-        second.x = deltaX * scale + x;
-        second.z = deltaZ * scale + z;
+        deltaX = deltaX * scale + x;
+        deltaZ = deltaZ * scale + z;
+        second.x = deltaX;
+        second.z = deltaZ;
     }
     if (yaw) {
         const std::int32_t angle = static_cast<std::int32_t>(0U - static_cast<std::uint32_t>(yaw));
+#if SHENMUE_S2_GCC295
+        const float sine = dc::sdk::SinFixed(angle);
+#else
         const float sine = dc::sdk::njSin(angle);
+#endif
         const float cosine = dc::sdk::CosFixed(angle);
         const float x = (second.x - first.x) * 0.5f + first.x;
         const float z = (second.z - first.z) * 0.5f + first.z;

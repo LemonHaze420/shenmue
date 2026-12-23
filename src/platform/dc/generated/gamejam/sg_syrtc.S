@@ -3,11 +3,100 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .text.FUN_0c1ef7c0,"ax",@progbits
+
+/* RTC 1.02 uses the earlier counter checks and logs both AICA words. */
+    .section .text.syRtcGetAndCheckCount,"ax",@progbits
     .align 5
-    .global FUN_0c1ef7c0
-    .type FUN_0c1ef7c0,@function
-FUN_0c1ef7c0:
+    .global _syRtcGetAndCheckCount
+    .type _syRtcGetAndCheckCount,@function
+_syRtcGetAndCheckCount:
+    mov.l	r8,@-r15
+    mov.l	r9,@-r15
+    mov.l	r10,@-r15
+    mov.l	r11,@-r15
+    mov.l	r12,@-r15
+    mov.l	r13,@-r15
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    add	#-12,r15
+    mov	r15,r14
+    mov	r4,r11
+    mov.l	r11,@(8,r14)
+    mov	#0,r9
+    mov	r14,r10
+    mov.l	.L_syRtcGetAndCheckCount_a4,r13
+    mov	#1,r12
+.L_syRtcGetAndCheckCount_20:
+    mov	r9,r8
+    shll2	r8
+    mov	r8,r4
+    add	r10,r4
+    jsr	@r13
+    nop
+    tst	r0,r0
+    bt	.L_syRtcGetAndCheckCount_34
+    mov	r8,r0
+    mov.l	r11,@(r0,r10)
+.L_syRtcGetAndCheckCount_34:
+    add	#1,r9
+    cmp/gt	r12,r9
+    bf	.L_syRtcGetAndCheckCount_20
+    mov	#0,r7
+    mov	#0,r9
+    mov	r14,r1
+    mov.l	@r14,r2
+    mov.l	@(4,r1),r1
+    bra	.L_syRtcGetAndCheckCount_7a
+    nop
+    .balign 32
+.L_syRtcGetAndCheckCount_60:
+    add	#1,r9
+    cmp/pl	r9
+    bt	.L_syRtcGetAndCheckCount_80
+    mov	r9,r2
+    shll2	r2
+    mov	r14,r3
+    mov	r9,r1
+    add	#1,r1
+    shll2	r1
+    mov	r2,r0
+    mov.l	@(r0,r3),r2
+    mov	r1,r0
+    mov.l	@(r0,r3),r1
+.L_syRtcGetAndCheckCount_7a:
+    cmp/eq	r1,r2
+    bt	.L_syRtcGetAndCheckCount_60
+    mov	#1,r7
+.L_syRtcGetAndCheckCount_80:
+    tst	r7,r7
+    bf	.L_syRtcGetAndCheckCount_88
+    mov.l	@r14,r1
+    mov.l	r1,@(8,r14)
+.L_syRtcGetAndCheckCount_88:
+    mov.l	@(8,r14),r0
+    add	#12,r14
+    mov	r14,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r14
+    mov.l	@r15+,r13
+    mov.l	@r15+,r12
+    mov.l	@r15+,r11
+    mov.l	@r15+,r10
+    mov.l	@r15+,r9
+    mov.l	@r15+,r8
+    rts
+    nop
+    nop
+.L_syRtcGetAndCheckCount_a4:
+    .long	_syRtcAicaGetCount
+    .balign 32
+    .size _syRtcGetAndCheckCount,.-_syRtcGetAndCheckCount
+
+    .section .text.syRtcGetCountForce,"ax",@progbits
+    .align 5
+    .global _syRtcGetCountForce
+    .type _syRtcGetCountForce,@function
+_syRtcGetCountForce:
     mov.l	r8,@-r15
     mov.l	r9,@-r15
     mov.l	r10,@-r15
@@ -21,76 +110,67 @@ FUN_0c1ef7c0:
     mov	#0,r9
     mov	#0,r12
     mov	r14,r8
-    mov.l	.LFUN_0c1ef7c0_a8,r11
+    mov.l	.L_syRtcGetCountForce_a8,r11
     mov	#49,r10
-.LFUN_0c1ef7c0_1e:
+.L_syRtcGetCountForce_1e:
     mov	r8,r4
     jsr	@r11
     nop
     tst	r0,r0
-    bf	.LFUN_0c1ef7c0_2a
+    bf	.L_syRtcGetCountForce_2a
     mov	#1,r9
-.LFUN_0c1ef7c0_2a:
+.L_syRtcGetCountForce_2a:
     tst	r9,r9
-    bf	.LFUN_0c1ef7c0_32
+    bf	.L_syRtcGetCountForce_32
     cmp/gt	r10,r12
-    bf	.LFUN_0c1ef7c0_1e
-.LFUN_0c1ef7c0_32:
+    bf	.L_syRtcGetCountForce_1e
+.L_syRtcGetCountForce_32:
     tst	r9,r9
-    bf	.LFUN_0c1ef7c0_3c
+    bf	.L_syRtcGetCountForce_3c
     mov	#-1,r0
-    bra	.LFUN_0c1ef7c0_90
+    bra	.L_syRtcGetCountForce_90
     nop
-.LFUN_0c1ef7c0_3c:
+.L_syRtcGetCountForce_3c:
     mov	#0,r9
     mov	#0,r12
     mov	#2,r11
-    mov.l	.LFUN_0c1ef7c0_a8,r10
+    mov.l	.L_syRtcGetCountForce_a8,r10
     mov	#49,r13
-.LFUN_0c1ef7c0_46:
+.L_syRtcGetCountForce_46:
     mov	#0,r8
-    bra	.LFUN_0c1ef7c0_66
+    bra	.L_syRtcGetCountForce_66
     nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-.LFUN_0c1ef7c0_60:
+    .balign 32
+.L_syRtcGetCountForce_60:
     mov.l	@(4,r14),r1
     mov.l	r1,@r14
     add	#1,r8
-.LFUN_0c1ef7c0_66:
+.L_syRtcGetCountForce_66:
     cmp/gt	r11,r8
-    bt	.LFUN_0c1ef7c0_7e
+    bt	.L_syRtcGetCountForce_7e
     mov	r14,r4
     add	#4,r4
     jsr	@r10
     nop
     tst	r0,r0
-    bf	.LFUN_0c1ef7c0_7e
+    bf	.L_syRtcGetCountForce_7e
     mov.l	@r14,r2
     mov.l	@(4,r14),r1
     cmp/eq	r1,r2
-    bt	.LFUN_0c1ef7c0_60
-.LFUN_0c1ef7c0_7e:
+    bt	.L_syRtcGetCountForce_60
+.L_syRtcGetCountForce_7e:
     mov	r8,r0
     cmp/eq	#3,r0
-    bf	.LFUN_0c1ef7c0_86
+    bf	.L_syRtcGetCountForce_86
     mov	#1,r9
-.LFUN_0c1ef7c0_86:
+.L_syRtcGetCountForce_86:
     tst	r9,r9
-    bf	.LFUN_0c1ef7c0_8e
+    bf	.L_syRtcGetCountForce_8e
     cmp/gt	r13,r12
-    bf	.LFUN_0c1ef7c0_46
-.LFUN_0c1ef7c0_8e:
+    bf	.L_syRtcGetCountForce_46
+.L_syRtcGetCountForce_8e:
     mov.l	@(4,r14),r0
-.LFUN_0c1ef7c0_90:
+.L_syRtcGetCountForce_90:
     add	#8,r14
     mov	r14,r15
     lds.l	@r15+,pr
@@ -103,18 +183,16 @@ FUN_0c1ef7c0:
     mov.l	@r15+,r8
     rts
     nop
-.LFUN_0c1ef7c0_a8:
-    .long	FUN_0c1ef880
+.L_syRtcGetCountForce_a8:
+    .long	_syRtcAicaGetCount
     .balign 32
-    .size FUN_0c1ef7c0,.-FUN_0c1ef7c0
-#endif
+    .size _syRtcGetCountForce,.-_syRtcGetCountForce
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .text.FUN_0c1ef880,"ax",@progbits
+    .section .text.syRtcAicaGetCount,"ax",@progbits
     .align 5
-    .global FUN_0c1ef880
-    .type FUN_0c1ef880,@function
-FUN_0c1ef880:
+    .global _syRtcAicaGetCount
+    .type _syRtcAicaGetCount,@function
+_syRtcAicaGetCount:
     mov.l	r8,@-r15
     mov.l	r9,@-r15
     mov.l	r14,@-r15
@@ -127,8 +205,8 @@ FUN_0c1ef880:
     mov	#1,r1
     mov.l	r1,@r15
     mov.l	r1,@(4,r15)
-    mov.l	.LFUN_0c1ef880_74,r1
-    mov.l	.LFUN_0c1ef880_78,r4
+    mov.l	.L_syRtcAicaGetCount_74,r1
+    mov.l	.L_syRtcAicaGetCount_78,r4
     mov	r9,r5
     mov	#4,r6
     mov	#2,r7
@@ -136,14 +214,14 @@ FUN_0c1ef880:
     nop
     add	#8,r15
     tst	r0,r0
-    bf	.LFUN_0c1ef880_60
+    bf	.L_syRtcAicaGetCount_60
     mov.l	@r14,r1
     shll16	r1
     mov.l	@(4,r9),r2
     extu.w	r2,r2
     or	r2,r1
     mov.l	r1,@r8
-    mov.l	.LFUN_0c1ef880_7c,r8
+    mov.l	.L_syRtcAicaGetCount_7c,r8
     mov.l	@r14,r4
     jsr	@r8
     nop
@@ -151,21 +229,12 @@ FUN_0c1ef880:
     jsr	@r8
     nop
     mov	#0,r0
-    bra	.LFUN_0c1ef880_62
+    bra	.L_syRtcAicaGetCount_62
     nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-.LFUN_0c1ef880_60:
+    .balign 32
+.L_syRtcAicaGetCount_60:
     mov	#-1,r0
-.LFUN_0c1ef880_62:
+.L_syRtcAicaGetCount_62:
     add	#8,r14
     mov	r14,r15
     lds.l	@r15+,pr
@@ -175,51 +244,13 @@ FUN_0c1ef880:
     rts
     nop
     nop
-.LFUN_0c1ef880_74:
+.L_syRtcAicaGetCount_74:
     .long	_syG2Read
-.LFUN_0c1ef880_78:
+.L_syRtcAicaGetCount_78:
     .long	0xa0710000
-.LFUN_0c1ef880_7c:
-    .long	FUN_0c1efb00
-    .size FUN_0c1ef880,.-FUN_0c1ef880
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    .section .text.FUN_0c1ef900,"ax",@progbits
-    .align 5
-    .global FUN_0c1ef900
-    .type FUN_0c1ef900,@function
-FUN_0c1ef900:
-    mov.l	r14,@-r15
-    sts.l	pr,@-r15
-    add	#-4,r15
-    mov	r15,r14
-    mov	#1,r7
-    mov.w	r7,@r14
-    add	#-8,r15
-    mov.l	.LFUN_0c1ef900_30,r5
-    mov	#0,r1
-    mov.l	r1,@r15
-    mov.l	r1,@(4,r15)
-    mov.l	.LFUN_0c1ef900_34,r1
-    mov	r14,r4
-    mov	#4,r6
-    jsr	@r1
-    nop
-    mov	#0,r0
-    add	#4,r14
-    mov	r14,r15
-    lds.l	@r15+,pr
-    mov.l	@r15+,r14
-    rts
-    nop
-    nop
-.LFUN_0c1ef900_30:
-    .long	0xa0710008
-.LFUN_0c1ef900_34:
-    .long	_syG2Write
-    .balign 32
-    .size FUN_0c1ef900,.-FUN_0c1ef900
+.L_syRtcAicaGetCount_7c:
+    .long	_syRtcDbgWriteLog
+    .size _syRtcAicaGetCount,.-_syRtcAicaGetCount
 #endif
 
 #endif

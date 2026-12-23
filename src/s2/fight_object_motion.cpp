@@ -1235,7 +1235,7 @@ void vfResolveActorStageObjectPenetration(VFActor *actor, VOBJ_t *owner) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-bool vfclIsActorPushBlocked(FightActorRuntimePrefix *actor, float x, float z) {
+std::uint32_t vfclIsActorPushBlocked(FightActorRuntimePrefix *actor, float x, float z) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const Vector3 &centre = actor->game->collision->samples[actor->groupIndex].points[0];
     Vector3 point;
@@ -1918,6 +1918,8 @@ void UpdateStageObjectBody(VOBJ_t *owner, StageObjectProbe &probe) {
 
 namespace {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
 #define OBJECT_MAGNITUDE(value) ((value) < 0 ? -(value) : (value))
 struct StageObjectBounceView {
     std::byte retained00[0x48];
@@ -2025,6 +2027,68 @@ void CalculateStageObjectPoint(VOBJ_t *owner, StageObjectProbe &probe) {
 
 #undef OBJECT_BOUNCE
 #undef OBJECT_MAGNITUDE
+
+#else
+
+void CalculateStageObjectPoint(VOBJ_t *owner, StageObjectProbe &probe) {
+    Matrix4x4 matrix;
+    owner->object.contactPosition.x += owner->object.reactionRotation.y;
+    owner->object.contactPosition.z += owner->object.reactionRotation.z;
+    const FightStageObjectDefinition *definition = owner->object.definition;
+    float ground = flddGetIntersectionFor(0, owner->object.position) + definition->groundOffset;
+    ground += definition->positionOffset.y;
+    owner->object.contactPosition.x += owner->object.velocity.x;
+    owner->object.contactPosition.y += owner->object.velocity.y;
+    owner->object.contactPosition.z += owner->object.velocity.z;
+    owner->object.position.x += owner->object.velocity.x;
+    owner->object.position.y += owner->object.velocity.y;
+    owner->object.position.z += owner->object.velocity.z;
+    if (owner->object.velocity.y == 0.0f) {
+        owner->object.velocity.x *= .6f;
+        owner->object.velocity.z *= .6f;
+        if (owner->object.yaw) {
+            const std::int16_t angle = static_cast<std::int16_t>(owner->object.rotation.z);
+            const std::int16_t first = static_cast<std::int16_t>(angle & 0xc000);
+            const std::int16_t second = static_cast<std::int16_t>(first + 0x4000);
+            const std::int16_t firstDelta = static_cast<std::int16_t>(first - angle);
+            const std::int16_t secondDelta = static_cast<std::int16_t>(second - angle);
+            if (std::fabs(float(firstDelta)) < std::fabs(float(secondDelta)))
+                owner->object.yaw = firstDelta / 2;
+            else
+                owner->object.yaw = secondDelta / 2;
+            if (std::fabs(float(owner->object.yaw) / 182.04445f) < 2.5f)
+                owner->object.yaw = 0;
+        }
+    } else if (owner->object.position.y <= ground) {
+        vfClAicaReact(owner->object.definition->groundSound, &owner->object.contactPosition);
+        owner->object.velocity.x *= .8f;
+        owner->object.velocity.y *= -.5f;
+        owner->object.velocity.z *= .8f;
+        if (std::fabs(owner->object.velocity.y) <= .065333337f)
+            owner->object.velocity.x = owner->object.velocity.y = owner->object.velocity.z = 0;
+    } else {
+        owner->object.velocity.y -= .032666668f;
+        const float degrees = (float(owner->object.yaw) / 182.04445f) * .95f;
+        const std::int16_t yaw = static_cast<std::int16_t>(static_cast<std::int32_t>(degrees * 8192.0f / 45.0f));
+        if (std::fabs(float(yaw)) > 256.0f)
+            owner->object.yaw = yaw;
+    }
+    if (owner->object.position.y <= ground) {
+        owner->object.contactPosition.y += ground - owner->object.position.y;
+        owner->object.position.y = ground;
+    }
+    if (owner->object.yaw) {
+        matrix_stack::UnitCurrentMatrix();
+        Matrix4x4::SetViewMatrixFromEuler(owner->object.rotation.x, owner->object.rotation.y, owner->object.rotation.z);
+        Matrix4x4::RotateAroundZ_Wrapper(owner->object.yaw);
+        matrix_stack::GetMatrix(&matrix);
+        ExtractObjectPlanarEuler(matrix, owner->object.rotation);
+        vfRotateStageObjectAboutOffset(owner, owner->object.definition->positionOffset);
+    }
+    probe.flags |= 0x10;
+}
+
+#endif
 
 } // namespace
 
@@ -2993,7 +3057,13 @@ void vfclTriggerStageObjectHitReaction(FightRuntimePrefix *game) {
     float vertical;
     std::uint8_t parameter;
     std::int32_t airborne = 0;
-    for (std::uint8_t i = 0; i < 6; i++) {
+    std::uint8_t i = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const float baseSpeed = 0.5f;
+#else
+    float baseSpeed = 0.5f;
+#endif
+    for (; i < 6; i++) {
         if (game->characters[i]) {
             actor = game->actors[i];
             if (actor->hitStateFlags & 0xc0000) {
@@ -3048,8 +3118,8 @@ void vfclTriggerStageObjectHitReaction(FightRuntimePrefix *game) {
                 angle = dc::sdk::ArcTan2Fixed(
                     actor->contactPosition.x - owner->object.contactPosition.x, actor->contactPosition.z - owner->object.contactPosition.z);
             vfStageObjectAssignVelocityXYZ(static_cast<std::uint8_t>(owner->object.index),
-                -CalculateFixedSine(angle) * (owner->object.definition->responseCoefficient * -0.0166f + 0.5f), vertical,
-                -CalculateFixedCosine(angle) * (owner->object.definition->responseCoefficient * -0.0166f + 0.5f));
+                -CalculateFixedSine(angle) * (owner->object.definition->responseCoefficient * -0.0166f + baseSpeed), vertical,
+                -CalculateFixedCosine(angle) * (owner->object.definition->responseCoefficient * -0.0166f + baseSpeed));
             owner->object.yaw = owner->object.definition->launchYaw;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (owner->object.definition->index == 7) {

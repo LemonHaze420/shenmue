@@ -4,16 +4,29 @@
 
 #include "platform/dc/mt7.hpp"
 #include "platform/dc/sdk.hpp"
+#include "s2/pvr_chunk_names_dc.hpp"
 #include <cstring>
 
 extern "C" {
 int kmStartVertexStrip(KMVERTEXBUFFDESC *buffer);
+#if SHENMUE_S2_GCC295
+int kmSetModifierRenderState(KMVERTEXCONTEXT *context);
+int kmGarbageCollectTexture();
+#endif
 int kmSetVertex(KMVERTEXBUFFDESC *buffer, void *vertex, KMVERTEXTYPE type, Sint32 size);
 extern KMVERTEXBUFFDESC g_ninjaVertexBuffer asm("__nj_vertex_buffer_");
 }
 
 namespace shenmue {
 namespace s2 {
+
+#if SHENMUE_S2_GCC295
+std::uint32_t g_vertexPacketSizes[] = {
+    sizeof(KMVERTEX0),  sizeof(KMVERTEX1),  sizeof(KMVERTEX2),  sizeof(KMVERTEX3),  sizeof(KMVERTEX4),  sizeof(KMVERTEX5),
+    sizeof(KMVERTEX6),  sizeof(KMVERTEX7),  sizeof(KMVERTEX8),  sizeof(KMVERTEX9),  sizeof(KMVERTEX10), sizeof(KMVERTEX11),
+    sizeof(KMVERTEX12), sizeof(KMVERTEX13), sizeof(KMVERTEX14), sizeof(KMVERTEX15), sizeof(KMVERTEX16), sizeof(KMVERTEX17)
+};
+#endif
 
 TextureCacheSurface *g_textureCacheSurfaces = 0;
 
@@ -33,11 +46,7 @@ std::uint8_t *g_lastLoadedTexturePixels = 0;
 
 TextureCacheSurface g_defaultTextureSurface;
 
-const char kPvrtChunkName[] = "PVRT";
-
-const char kGbixChunkName[] = "GBIX";
-
-const char *const kPvrChunkNames[2] = {kPvrtChunkName, kGbixChunkName};
+PvrChunkNames kPvrChunkNames = {kPvrtChunkName, kGbixChunkName};
 
 PvrTextureHeader g_pvrTextureHeader;
 
@@ -120,6 +129,15 @@ std::int32_t ReloadTextureIndexRequest(std::int32_t index, const NamedTextureReq
     return ReloadTextureIndex(index, requests[request].image.pixels);
 }
 
+namespace {
+
+inline TextureCacheSurface *GetTextureCacheSurface(std::int32_t index) {
+    const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(g_textureCacheSurfaces);
+    return reinterpret_cast<TextureCacheSurface *>(index * sizeof(TextureCacheSurface) + base);
+}
+
+} // namespace
+
 std::int32_t CopyTextureIndexPixels(std::int32_t index, std::uint32_t *pixels) {
     if (index >= 0)
         index += dc::sdk::g_modelTextureIdBase;
@@ -128,11 +146,9 @@ std::int32_t CopyTextureIndexPixels(std::int32_t index, std::uint32_t *pixels) {
     index = g_textureIndexMap[index].surface;
     if (g_textureCacheSurfaces[index].creationStatus != 0)
         return 0;
-    TextureCacheSurface *surface = g_textureCacheSurfaces;
-    surface = &surface[index];
+    const TextureCacheSurface *const surface = GetTextureCacheSurface(index);
     const std::uint32_t *source = reinterpret_cast<const std::uint32_t *>(reinterpret_cast<std::uintptr_t>(surface->surface.pSurface) + 0xa4000000U);
-    std::int32_t count = surface->surface.Height;
-    count *= surface->surface.Width;
+    const std::int32_t count = surface->surface.Height * surface->surface.Width;
     for (std::int32_t texel = 0; texel < count; texel += 2)
         *pixels++ = *source++;
     return 1;
@@ -157,7 +173,7 @@ std::int32_t AllocateTextureCacheSurface() {
         const std::uint32_t mask = g_textureCacheSlotMasks[word];
         if (mask == UINT32_MAX)
             continue;
-        for (std::int32_t offset = 0, bit = 1;; bit += bit, ++offset) {
+        for (std::uint32_t offset = 0, bit = 1;; bit <<= 1, ++offset) {
             if (!(mask & bit)) {
                 g_textureCacheSlotMasks[word] |= bit;
                 return (word << 5) + offset;
@@ -186,6 +202,17 @@ void BindTextureIndexPacketState(std::uint32_t *material, std::int32_t index) {
     material[2] = word;
     material[3] = tcw;
 }
+
+#if SHENMUE_S2_GCC295
+void CollectTextureCacheGarbage() {
+    kmGarbageCollectTexture();
+    TextureCacheSurface *surface = g_textureCacheSurfaces;
+    for (std::int32_t index = 0; index < g_textureCacheSurfaceCount; ++index, ++surface) {
+        if (!surface->creationStatus)
+            BuildTextureSurfacePacketState(surface);
+    }
+}
+#endif
 
 // @verified - d
 void SetTextureSourceCallback(TextureSourceCallback callback) {
@@ -234,7 +261,9 @@ void CreateTextureSurfacesFromOffsets(const NamedTextureRequest *requests, const
     }
 }
 
-std::int32_t LoadPvrTexture(const std::byte *data) {
+namespace {
+
+inline const std::byte *ReadPvrTextureHeader(const std::byte *data) {
     std::int32_t isGbix = 0;
     char signature[5];
     const char *source = reinterpret_cast<const char *>(data);
@@ -246,15 +275,23 @@ std::int32_t LoadPvrTexture(const std::byte *data) {
     if (!std::strcmp(signature, kPvrChunkNames[1]))
         isGbix = 1;
     const std::byte *pixels;
+    const PvrTextureHeader *const header = reinterpret_cast<const PvrTextureHeader *>(data);
     if (isGbix == 1) {
         g_pvrTextureHeader = *reinterpret_cast<const PvrTextureHeader *>(data + 12);
         pixels = data + 28;
     } else {
-        g_pvrTextureHeader = *reinterpret_cast<const PvrTextureHeader *>(data);
+        g_pvrTextureHeader = *header;
         pixels = data + 16;
     }
     if ((g_pvrTextureHeader.type & 0xff00) == 0xa00)
         g_pvrTextureHeader.type = (g_pvrTextureHeader.type & 0xff) | 0x900;
+    return pixels;
+}
+
+} // namespace
+
+std::int32_t LoadPvrTexture(const std::byte *data) {
+    const std::byte *const pixels = ReadPvrTextureHeader(data);
     if (kmCreateTextureSurface(&g_textureCacheSurfaces[g_textureCreationCount].surface, g_pvrTextureHeader.width, g_pvrTextureHeader.height,
                                static_cast<KMTEXTURETYPE>(g_pvrTextureHeader.type)))
         return -1;
@@ -266,26 +303,7 @@ std::int32_t LoadPvrTexture(const std::byte *data) {
 }
 
 std::int32_t LoadPvrTextureAt(const std::byte *data, std::int32_t index) {
-    std::int32_t isGbix = 0;
-    char signature[5];
-    const char *source = reinterpret_cast<const char *>(data);
-    signature[0] = *source++;
-    signature[1] = *source++;
-    signature[2] = *source++;
-    signature[3] = *source;
-    signature[4] = 0;
-    if (!std::strcmp(signature, kPvrChunkNames[1]))
-        isGbix = 1;
-    const std::byte *pixels;
-    if (isGbix == 1) {
-        g_pvrTextureHeader = *reinterpret_cast<const PvrTextureHeader *>(data + 12);
-        pixels = data + 28;
-    } else {
-        g_pvrTextureHeader = *reinterpret_cast<const PvrTextureHeader *>(data);
-        pixels = data + 16;
-    }
-    if ((g_pvrTextureHeader.type & 0xff00) == 0xa00)
-        g_pvrTextureHeader.type = (g_pvrTextureHeader.type & 0xff) | 0x900;
+    const std::byte *const pixels = ReadPvrTextureHeader(data);
     if (kmCreateTextureSurface(&g_textureCacheSurfaces[index].surface, g_pvrTextureHeader.width, g_pvrTextureHeader.height,
                                static_cast<KMTEXTURETYPE>(g_pvrTextureHeader.type))) {
         asm volatile("trapa #0x30");
@@ -325,9 +343,9 @@ void BindTextureCacheSurface(std::int32_t index) {
         std::uint32_t tsp = context->TSPPARAMBUFFER;
         std::uint32_t texture = context->TexturePARAMBUFFER;
         tsp &= ~63U;
-        const TextureCacheSurface &surface = g_textureCacheSurfaces[index];
-        context->TSPPARAMBUFFER = tsp | surface.tsp;
-        context->TexturePARAMBUFFER = (texture & 0x800000U) | surface.tcw;
+        const TextureCacheSurface *const surface = GetTextureCacheSurface(index);
+        context->TSPPARAMBUFFER = tsp | surface->tsp;
+        context->TexturePARAMBUFFER = (texture & 0x800000U) | surface->tcw;
         g_boundTextureCacheSurface = index;
     }
 }
@@ -340,7 +358,7 @@ std::int32_t CreateTextureCacheSlot(std::int32_t width, std::int32_t height, std
         g_textureCreationCount = index + 1;
     kmCreateTextureSurface(&g_textureCacheSurfaces[index].surface, width, height, static_cast<KMTEXTURETYPE>(type));
     UpdateTextureSurfacePacketState(index);
-    TextureCacheSurface *const surface = &g_textureCacheSurfaces[index];
+    TextureCacheSurface *const surface = GetTextureCacheSurface(index);
     surface->references = 1;
     surface->index = 0;
     return index;
@@ -430,11 +448,10 @@ void ReleaseTextureCacheSurfaces() {
     g_textureCreationCount = 0;
 }
 
-// @verified - d
 void InitializeDefaultTextureSurface() {
-    kmCreateTextureSurface(
-        &g_defaultTextureSurface.surface, kDefaultTextureImage.width, kDefaultTextureImage.height, static_cast<KMTEXTURETYPE>(kDefaultTextureImage.type));
-    kmLoadTexture(&g_defaultTextureSurface.surface, static_cast<Uint32 *>(const_cast<void *>(kDefaultTextureImage.pixels)));
+    const TextureImage &image = kDefaultTextureImage;
+    kmCreateTextureSurface(&g_defaultTextureSurface.surface, image.width, image.height, static_cast<KMTEXTURETYPE>(image.type));
+    kmLoadTexture(&g_defaultTextureSurface.surface, static_cast<Uint32 *>(const_cast<void *>(image.pixels)));
     BuildTextureSurfacePacketState(&g_defaultTextureSurface);
 }
 
@@ -671,6 +688,54 @@ void DrawTextureModifierStrip(std::int32_t count, const TextureModifierVertex *v
     kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_11, sizeof(KMVERTEX11));
 }
 
+#if SHENMUE_S2_GCC295
+static KMVERTEXCONTEXT modifierVolumeFirstContext;
+static KMVERTEXCONTEXT modifierVolumeLastContext;
+static KMVERTEXCONTEXT modifierVolumeNormalContext;
+static KMVERTEXCONTEXT modifierPolygonContext;
+
+void InitializeModifierPolygonContext(KMVERTEXCONTEXT *context) {
+    context->RenderState = 0x03f3ffff;
+    context->ParamType = KM_POLYGON;
+    context->ListType = KM_OPAQUE_POLYGON;
+    context->ColorType = KM_PACKEDCOLOR;
+    context->bUseSpecular = FALSE;
+    context->UVFormat = KM_32BITUV;
+    context->DepthMode = KM_GREATER;
+    context->CullingMode = KM_NOCULLING;
+    context->reserved00 = 0;
+    context->ShadingMode = KM_NOTEXTUREGOURAUD;
+    context->SelectModifier = KM_MODIFIER_A;
+    context->bZWriteDisable = FALSE;
+    context->SRCBlendingMode = KM_SRCALPHA;
+    context->DSTBlendingMode = KM_INVSRCALPHA;
+    context->bSRCSel = FALSE;
+    context->bDSTSel = FALSE;
+    context->FogMode = KM_NOFOG;
+    context->bUseSpecular = FALSE;
+    context->bUseAlpha = FALSE;
+    context->ClampUV = KM_NOCLAMP;
+    context->FilterMode = KM_POINT_SAMPLE;
+    context->bSuperSample = FALSE;
+    context->MipMapAdjust = KM_MIPMAP_D_ADJUST_1_00;
+    context->TextureShadingMode = KM_MODULATE_ALPHA;
+    context->pTextureSurfaceDesc = 0;
+    context->bColorClamp = FALSE;
+    context->PaletteBank = 0;
+    context->fFaceColorAlpha = 1.0f;
+    context->fFaceColorRed = 1.0f;
+    context->fFaceColorGreen = 1.0f;
+    context->fFaceColorBlue = 1.0f;
+    context->fOffsetColorAlpha = 1.0f;
+    context->fOffsetColorRed = 1.0f;
+    context->fOffsetColorGreen = 1.0f;
+    context->fOffsetColorBlue = 1.0f;
+    kmProcessVertexRenderState(context);
+    kmSetVertexRenderState(context);
+    kmSetModifierRenderState(context);
+}
+#endif
+
 // @verified - d
 void InitializeModifierVolumeFirstContext(KMVERTEXCONTEXT *context) {
     context->RenderState = 0x03f3ffff;
@@ -844,6 +909,82 @@ void SetModifierVolumeNormalTexture(KMVERTEXCONTEXT *context, std::int32_t index
     kmProcessVertexRenderState(context);
     kmSetVertexRenderState(context);
 }
+
+#if SHENMUE_S2_GCC295
+void InitializeModifierVolumeContexts() {
+    InitializeModifierPolygonContext(&modifierPolygonContext);
+    SetModifierVolumeFirstTexture(&modifierVolumeFirstContext, 0);
+    SetModifierVolumeLastTexture(&modifierVolumeLastContext, 0);
+    SetModifierVolumeNormalTexture(&modifierVolumeNormalContext, 0);
+}
+
+struct ModifierTriangle {
+    float ax, ay, az;
+    float bx, by, bz;
+    float cx, cy, cz;
+};
+
+static inline void SubmitModifierTriangle(KMVERTEX17 &vertex, const ModifierTriangle *triangle) {
+    vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+    vertex.fAX = triangle->ax;
+    vertex.fAY = triangle->ay;
+    vertex.fAZ = triangle->az;
+    vertex.fBX = triangle->bx;
+    vertex.fBY = triangle->by;
+    vertex.fBZ = triangle->bz;
+    vertex.fCX = triangle->cx;
+    vertex.fCY = triangle->cy;
+    vertex.fCZ = triangle->cz;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_17, sizeof(KMVERTEX17));
+}
+
+void DrawModifierVolume(const ModifierTriangle *triangles, std::int32_t count) {
+    KMVERTEX17 vertex;
+    kmSetVertexRenderState(&modifierVolumeFirstContext);
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    SubmitModifierTriangle(vertex, triangles);
+    ++triangles;
+    --count;
+    kmSetVertexRenderState(&modifierVolumeNormalContext);
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    while (count > 1) {
+        SubmitModifierTriangle(vertex, triangles);
+        ++triangles;
+        --count;
+    }
+    kmSetVertexRenderState(&modifierVolumeLastContext);
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    SubmitModifierTriangle(vertex, triangles);
+}
+
+struct ModifierPolygonVertex {
+    float x, y, z;
+    std::uint32_t bcol0, bcol1;
+};
+
+void DrawModifierPolygonStrip(std::int32_t count, const ModifierPolygonVertex *vertices) {
+    KMVERTEX9 vertex;
+    kmSetVertexRenderState(&modifierPolygonContext);
+    kmSetModifierRenderState(&modifierPolygonContext);
+    kmStartVertexStrip(&g_ninjaVertexBuffer);
+    for (std::int32_t index = 0; index < count - 1; ++index, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.uBaseRGB0m.dwPacked = vertices->bcol0;
+        vertex.uBaseRGB1m.dwPacked = vertices->bcol1;
+        kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_09, sizeof(KMVERTEX9));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.uBaseRGB0m.dwPacked = vertices->bcol0;
+    vertex.uBaseRGB1m.dwPacked = vertices->bcol1;
+    kmSetVertex(&g_ninjaVertexBuffer, &vertex, KM_VERTEXTYPE_09, sizeof(KMVERTEX9));
+}
+#endif
 
 } // namespace s2
 } // namespace shenmue

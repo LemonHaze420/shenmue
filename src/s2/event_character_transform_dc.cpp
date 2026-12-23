@@ -223,27 +223,6 @@ std::int32_t RotateCharacter(Character *character, std::uint32_t flags, const Ve
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 bool charRequestMotion(Character *character, std::int32_t motion, MotionRegion region);
 std::uint32_t charSetMotionRegionFlag(Character *character, std::uint32_t flag, std::int32_t operation, MotionRegion region);
-
-std::int32_t ExecuteMotionworkUtility(Character *character, std::uint32_t yaw, float angle, std::uint32_t flags, const void *motionData) {
-    const std::uint32_t currentYaw = static_cast<std::uint32_t>(shenGetRotYFromNode(character));
-    angle *= 8192.0f;
-    angle /= 45.0f;
-    const std::uint32_t angleMask = 0xffffU;
-    const std::uint32_t delta = static_cast<std::uint32_t>(static_cast<std::int32_t>(angle)) & angleMask;
-    shenSetRotY(character, static_cast<std::int32_t>((currentYaw + delta) & angleMask));
-    if (!charSetMotionRegionFlag(character, 65, 1, static_cast<MotionRegion>(0)))
-        return 0;
-    shenSetRotY(character, static_cast<std::int32_t>(yaw));
-    if (flags & EventTransformFlags::CustomIdleMotion) {
-        const volatile std::uint16_t *motions = static_cast<const std::uint16_t *>(motionData);
-        if (!motions)
-            motions = scenarioTurnAnimations;
-        charRequestMotion(character, motions[7], static_cast<MotionRegion>(0));
-    } else {
-        charRequestMotion(character, scenarioTurnAnimations[7], static_cast<MotionRegion>(0));
-    }
-    return 0x10000;
-}
 #endif
 
 float AssignCharacterMotionYaw(Character *character, std::int32_t yaw, const std::uint16_t *customMotions, std::uint32_t flags) {
@@ -254,14 +233,12 @@ float AssignCharacterMotionYaw(Character *character, std::int32_t yaw, const std
     float duration;
     if (!direction) {
         if (flags & EventTransformFlags::CustomIdleMotion) {
-            if (customMotions) {
+            if (!customMotions)
+                duration = static_cast<float>(GetMotionFrameCount(scenarioTurnAnimations[7]));
+            else
                 duration = static_cast<float>(GetMotionFrameCount(customMotions[7]));
-            } else {
-                const volatile std::uint16_t *const defaultMotions = scenarioTurnAnimations;
-                duration = static_cast<float>(GetMotionFrameCount(defaultMotions[7]));
-            }
         } else {
-            duration = static_cast<float>(GetMotionFrameCount(scenarioTurnAnimations[7]));
+            duration = static_cast<float>(GetMotionFrameCount(0xf003));
         }
         difference = static_cast<std::int32_t>(static_cast<std::uint32_t>(yaw) - charGetMotionWorkYaw(character));
     } else {
@@ -272,12 +249,11 @@ float AssignCharacterMotionYaw(Character *character, std::int32_t yaw, const std
             duration = static_cast<float>(GetMotionFrameCount(animation));
         } else {
             MotionWork *const work = charFindMotionwork(character);
-            const std::uint16_t *const animation = customMotions + direction - 1;
-            mtwkRequestMotion(work, *animation, static_cast<MotionRegion>(0));
-            duration = static_cast<float>(GetMotionFrameCount(*animation));
+            mtwkRequestMotion(work, customMotions[direction - 1], static_cast<MotionRegion>(0));
+            duration = static_cast<float>(GetMotionFrameCount(customMotions[direction - 1]));
         }
         const std::int32_t currentYaw = charGetMotionWorkYaw(character);
-        const std::uint16_t base = static_cast<std::uint16_t>(static_cast<std::uint32_t>(scenarioTurnYawOffsets[direction - 1]) + currentYaw);
+        const std::uint32_t base = (static_cast<std::uint32_t>(scenarioTurnYawOffsets[direction - 1]) + currentYaw) & 0xffffU;
         yaw = static_cast<std::int32_t>(static_cast<std::uint32_t>(yaw) - base);
         difference = yaw;
     }
@@ -506,6 +482,28 @@ std::int32_t TurnScenarioCharacterTowardPosition(
 std::int32_t scenMotionworkUtil(shen_name name, std::uint32_t yaw, float angle, std::uint32_t flags, const void *motionData) {
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     return ExecuteMotionworkUtility(scenFindChara(control->scenarioTask, name), yaw, angle, flags, motionData);
+}
+
+std::int32_t ExecuteMotionworkUtility(Character *character, std::uint32_t yaw, float angle, std::uint32_t flags, const void *motionData) {
+    std::uint32_t currentYaw = static_cast<std::uint32_t>(shenGetRotYFromNode(character));
+    angle *= 8192.0f;
+    angle /= 45.0f;
+    const std::uint32_t angleMask = 0xffffU;
+    const std::uint32_t delta = static_cast<std::uint32_t>(static_cast<std::int32_t>(angle)) & angleMask;
+    currentYaw = (currentYaw + delta) & angleMask;
+    shenSetRotY(character, static_cast<std::int32_t>(currentYaw));
+    if (charSetMotionRegionFlag(character, 65, 1, static_cast<MotionRegion>(0))) {
+        shenSetRotY(character, static_cast<std::int32_t>(yaw));
+        if (flags & EventTransformFlags::CustomIdleMotion) {
+            if (!motionData)
+                charRequestMotion(character, scenarioTurnAnimations[7], static_cast<MotionRegion>(0));
+            else
+                charRequestMotion(character, static_cast<const std::uint16_t *>(motionData)[7], static_cast<MotionRegion>(0));
+        } else
+            charRequestMotion(character, 0xf003, static_cast<MotionRegion>(0));
+        return 0x10000;
+    }
+    return 0;
 }
 #endif
 

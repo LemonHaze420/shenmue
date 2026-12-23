@@ -3,6 +3,7 @@
 #include "s2/character_control_dc.hpp"
 
 #include "s2/character_components_dc.hpp"
+#include "s2/character_pose_dc.hpp"
 #include "s2/character_control_constructor_dc.hpp"
 #include "s2/character_collision_task_dc.hpp"
 #include "s2/field_event_dc.hpp"
@@ -918,19 +919,29 @@ std::int32_t GatherCharacterControls(CharacterControlModel **controls) {
     BeginMapCharacterIteration(&iterator, 0);
     Character *character;
     while ((character = iterator.character) != 0) {
-        CharacterControlModel *const control = static_cast<CharacterControlModel *>(charFindComp(character, CHARACTER_CONTROL));
-        if (control) {
-            const std::uint32_t flags = control->flags;
-            control->flags &= ~0x10000400U;
-            if (!(flags & 0x400U) && (flags & CCMF_UpdateHeight) && (flags & CCMF_VoxelSweep) && IsModelComponentEnabled(character, CHARACTER_CONTROL) &&
-                HasCharacterMotionWork(character) && IsCharacterValid(character) && IsOfThisVisibilityType(character, CVM_All) &&
-                !(0.1f > GetCharacterAlpha(character))) {
-                if (count >= static_cast<std::int32_t>(kMaximumCharacterCollisionCount))
-                    break;
-                control->owner = character;
-                controls[count++] = control;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (IsCharacterActive(character)) {
+#endif
+            CharacterControlModel *const control = static_cast<CharacterControlModel *>(charFindComp(character, CHARACTER_CONTROL));
+            if (control) {
+                const std::uint32_t flags = control->flags;
+                control->flags &= ~0x10000400U;
+                if (!(flags & 0x400U) && (flags & CCMF_UpdateHeight) && (flags & CCMF_VoxelSweep) && IsModelComponentEnabled(character, CHARACTER_CONTROL) &&
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                    HasCharacterMotionWork(character) && IsCharacterValid(character) && IsOfThisVisibilityType(character, CVM_All) &&
+                    !(0.1f > GetCharacterAlpha(character))) {
+#else
+                    ((flags & CCMF_SearchBlocked) || IsCharacterValid(character))) {
+#endif
+                    if (count >= static_cast<std::int32_t>(kMaximumCharacterCollisionCount))
+                        break;
+                    control->owner = character;
+                    controls[count++] = control;
+                }
             }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         }
+#endif
         NextMapCharacter(&iterator);
     }
     controls[count] = 0;
@@ -1082,6 +1093,26 @@ bool CheckCharacterSphereIntersection(const Vector3 &point, float radius) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t CountCharacterSphereIntersections(const Vector3 &point, float radius) {
+    CharacterControlModel *controls[kMaximumCharacterCollisionCount];
+    std::int32_t count = GatherCharacterControls(controls);
+    if (!count)
+        return 0;
+    count = 0;
+    CharacterControlModel **entry = controls;
+    for (CharacterControlModel *control = *entry; control; control = *++entry) {
+        Vector3 delta;
+        am2Vector3Subtract(&delta, &point, &control->collisionCenter);
+        const float distanceSquared = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+        const float combinedRadius = control->collisionCenterRadius + radius;
+        if (combinedRadius * combinedRadius - distanceSquared > 0.0f)
+            ++count;
+    }
+    return count;
+}
+#endif
+
 // @verified - d
 bool CheckCharacterCylinderIntersection(const Vector3 &start, const Vector3 &end) {
     ClearCharacterQueryPointFound();
@@ -1143,9 +1174,18 @@ std::int32_t CheckPointInCylinder(const Vector3 *start, const Vector3 *end) {
     CharacterControlModel **entry = controls;
     for (CharacterControlModel *control = *entry; control; control = *++entry) {
         Vector3 center;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        center.x = control->collisionCenter.x;
+        center.y = control->collisionCenter.y;
+        center.z = control->collisionCenter.z;
+        center.y -= 1.25f;
+        const float radius = control->collisionCenterRadius * 0.85f;
+        const bool hit = CheckSegmentCylinder(start, end, &center, radius, 3.25f);
+#else
         GetCharacterWorldPosition(control->owner, &center);
         center.y -= 1.25f;
         const bool hit = CheckSegmentCylinder(start, end, &center, control->collisionRadius * 0.75f, 3.25f);
+#endif
         center.y += 1.25f;
         if (hit) {
             float distance = (center.x - start->x) * (center.x - start->x) + (center.z - start->z) * (center.z - start->z);
@@ -1162,6 +1202,7 @@ std::int32_t CheckPointInCylinder(const Vector3 *start, const Vector3 *end) {
 std::int32_t FindNearestCharacterCylinderPoint(const Vector3 *start, const Vector3 *end, Vector3 *point) {
     CharacterControlModel *controls[kMaximumCharacterCollisionCount];
     Vector3 base;
+    Vector3 top;
     Vector3 hit;
     ClearCharacterQueryPointFound();
     if (!GatherCharacterControls(controls))
@@ -1169,10 +1210,26 @@ std::int32_t FindNearestCharacterCylinderPoint(const Vector3 *start, const Vecto
     float nearest = FLT_MAX;
     CharacterControlModel **entry = controls;
     for (CharacterControlModel *control = *entry; control; control = *++entry) {
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        base.x = control->collisionCenter.x;
+        base.y = control->collisionCenter.y;
+        base.z = control->collisionCenter.z;
+#else
         GetCharacterWorldPosition(control->owner, &base);
-        Vector3 top = base;
+#endif
+        top.x = base.x;
+#if SHENMUE_S2_GCC295 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        top.y = base.y;
         top.y += 2.0f;
+#else
+        top.y = base.y + 2.0f;
+#endif
+        top.z = base.z;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (TestPointInOrientedCylinder(start, end, &base, control->collisionCenterRadius * 0.85f, &top, &hit)) {
+#else
         if (TestPointInOrientedCylinder(start, end, &base, 0.75f * control->collisionRadius, &top, &hit)) {
+#endif
             float distance = (hit.x - start->x) * (hit.x - start->x) + (hit.z - start->z) * (hit.z - start->z);
             if (distance < nearest) {
                 nearest = distance;

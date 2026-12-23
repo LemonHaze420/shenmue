@@ -448,10 +448,10 @@ bool OpenSelectedItemLook(std::int32_t item, std::int32_t mode) {
 
 
 // @verified - d
-bool IsAnyItemSelectActive() {
+std::int32_t IsAnyItemSelectActive() {
     if (GetCurrentItemSelectState() & 1U)
-        return true;
-    return false;
+        return 1;
+    return 0;
 }
 
 
@@ -687,7 +687,7 @@ static void icsuMoveRotateAdjustItemScale() {
     if (!g_itemLookShortcutRequest && (GetItemStateFlags(static_cast<std::uint32_t>(item)) & 2U))
 #endif
         accept |= 0x400U;
-    RequestHelpIconSelection(prompt | accept);
+    RequestHelpIconSelection(accept | prompt);
     if (pressed & accept) {
         ExecuteAicaCommand(0x500ab, 0, 0);
         CloseItemLook();
@@ -864,11 +864,11 @@ void CloseItemLook() {
 }
 
 
-bool CloseItemLookInputSlot(std::int32_t force) {
+std::int32_t CloseItemLookInputSlot(std::int32_t force) {
     if (!IsAnyItemSelectActive() || !force)
-        return false;
+        return 0;
     CloseItemLook();
-    return true;
+    return 1;
 }
 
 
@@ -1179,16 +1179,6 @@ void ReleaseWfResources(NativeWfTaskData &wf) {
             ReleaseNamedTexture_Wrapper(wf.textures[index]);
         wf.textures[index] = -1;
     }
-}
-
-
-const char *GetSpecialWfScrollLabel() {
-    const NativeWfScrollDefinition *definition = wfSpecialScrollDefinitions;
-    for (std::int32_t index = 0; index < 2; ++index, ++definition) {
-        if (GetItemState(static_cast<std::uint32_t>(3000 + definition->itemOffset)))
-            return shenGetAmtOf(static_cast<std::uint32_t>(3000 + definition->itemOffset));
-    }
-    return "\241\251\241\251\241\251\241\251";
 }
 #endif
 

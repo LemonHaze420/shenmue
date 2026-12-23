@@ -50,7 +50,12 @@ struct TitleTextureRectangle {
 typedef char TitleSpriteLayoutCheck2[(sizeof(TitleTextureRectangle) == 8) ? 1 : -1];
 static const TitleTextureRectangle titleOptionPanelRectangles[11] = {{0, 796, 625, 1000}, {0, 593, 625, 796}, {625, 796, 988, 1000}, {625, 593, 988, 790},
     {0, 417, 341, 593}, {343, 417, 683, 593}, {0, 242, 400, 417}, {683, 457, 722, 593}, {722, 457, 761, 593}, {761, 457, 800, 593}, {800, 457, 839, 593}};
-static const TitleTextureRectangle titleOptionLabelRectangles[15] = {{0, 875, 410, 1000}, {410, 875, 1000, 1000}, {0, 750, 566, 875}, {566, 750, 1000, 875},
+static const TitleTextureRectangle titleOptionLabelRectangles[15] = {
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    {0, 875, 437, 1000}, {437, 875, 1000, 1000}, {0, 750, 750, 875}, {566, 750, 1000, 875},
+#else
+    {0, 875, 410, 1000}, {410, 875, 1000, 1000}, {0, 750, 566, 875}, {566, 750, 1000, 875},
+#endif
     {625, 625, 1000, 750}, {0, 625, 625, 750}, {0, 500, 625, 625}, {0, 375, 625, 500}, {0, 250, 625, 375}, {0, 125, 625, 250}, {0, 0, 625, 125},
     {625, 375, 1000, 500}, {625, 250, 1000, 375}, {625, 125, 1000, 250}, {625, 0, 1000, 125}};
 struct TitleOptionLabel {
@@ -61,20 +66,31 @@ struct TitleOptionChoiceStyle {
 };
 typedef char TitleSpriteLayoutCheck3[(sizeof(TitleOptionLabel) == 4) ? 1 : -1];
 typedef char TitleSpriteLayoutCheck4[(sizeof(TitleOptionChoiceStyle) == 4) ? 1 : -1];
+// The trigger and control rows follow the target-specific TitleOption order.
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const TitleOptionLabel titleOptionLabels[5] = {{0, 105}, {4, 96}, {1, 151}, {2, 145}, {3, 111}};
+#else
+static const TitleOptionLabel titleOptionLabels[5] = {{0, 105}, {4, 96}, {2, 145}, {1, 151}, {3, 111}};
+#endif
 static const std::int8_t titleOptionLimits[5] = {4, 2, 2, 2, 2};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const std::int8_t titleOptionDialogueInfo[4][2] = {{7, -1}, {9, 10}, {8, -1}, {11, -1}};
+static const std::int8_t titleOptionItemInfo[4][2] = {{7, -1}, {5, -1}, {6, -1}, {16, -1}};
 static const std::int16_t titleOptionValueLabels[3][2] = {{11, 12}, {6, 5}, {13, 14}};
+#else
+static const std::int8_t titleOptionDialogueInfo[4][2] = {{7, -1}, {9, 8}, {8, -1}, {10, -1}};
+static const std::int8_t titleOptionItemInfo[4][2] = {{7, -1}, {5, -1}, {11, -1}, {6, -1}};
+static const std::int16_t titleOptionValueLabels[3][2] = {{11, 12}, {13, 14}, {6, 5}};
+#endif
 static const std::int16_t titleOptionArrowPositions[2] = {402, 422};
 static const TitleOptionChoiceStyle titleOptionChoiceStyles[4] = {{4, 7}, {5, 10}, {5, 9}, {4, 8}};
 static const std::int8_t titleOptionDialogueLabels[4] = {7, 9, 8, 10};
-static const std::int8_t titleOptionDialogueInfo[4][2] = {{7, -1}, {9, 10}, {8, -1}, {11, -1}};
-static const std::int8_t titleOptionItemInfo[4][2] = {{7, -1}, {5, -1}, {6, -1}, {16, -1}};
 extern const TitleOptionChoiceStyle *titleOptionChoiceCursor;
 void DrawTitleOptionSprite(std::int32_t texture, std::int32_t rectangle, const Vector3 &position);
 void DrawTitleOptionValue(const std::int16_t *labels, std::int32_t value, float y);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-static const std::int16_t titleTextureDimensions[15][2] = {{1024, 512}, {512, 32}, {512, 128}, {256, 256}, {256, 128}, {128, 128}, {256, 256}, {512, 256},
-    {512, 256}, {256, 256}, {512, 512}, {512, 512}, {512, 128}, {64, 64}, {512, 128}};
+static const std::int16_t titleTextureDimensions[14][2] = {{1024, 512}, {512, 32}, {512, 128}, {256, 256}, {256, 128}, {128, 128}, {256, 256}, {512, 256},
+    {512, 256}, {256, 256}, {512, 512}, {512, 512}, {512, 128}, {64, 64}};
 static const std::int32_t titleMenuBackgroundTexture = 10;
 static const std::int32_t titleControllerIconsTexture = 13;
 static const std::int32_t titleInfoBarTexture = 12;

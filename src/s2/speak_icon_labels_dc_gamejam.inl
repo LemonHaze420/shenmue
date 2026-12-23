@@ -292,7 +292,7 @@ static const char ctrlSpeakLabelBytes[] =
     "\xb6\xc0\x00\x00\xa5\xc1\xa5\xe7\xa5\xa6\xa5\xbd\xa5\xf3\xa5\xe1\xa5\xa4\x00\x00\xec\xe4\xc2\xb9\xcc\xc0\x00\x00\xa5\xe9\xa5\xf3"
     "\xa5\xc6\xa5\xa4\x00\x00\x00\x00\xcd\xf5\xc4\xeb\x00\x00\x00\x00\xa5\xc0\xa5\xdf\xa5\xa4\x00\x00\xa4\xc0\xa4\xdf\xa4\xa4\x00";
 
-static const CtrlSpeakLabel ctrlSpeakLabels[CTRL_SPEAK_CHOICE_COUNT]= {
+static const CtrlSpeakLabel ctrlSpeakLabels[CTRL_SPEAK_CHOICE_COUNT + 3] = {
     {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 9336, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 9328},
     {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 9320, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 9308},
     {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 9300, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 9284},
@@ -756,4 +756,7 @@ static const CtrlSpeakLabel ctrlSpeakLabels[CTRL_SPEAK_CHOICE_COUNT]= {
     {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 64, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 52},
     {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 40, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 28},
     {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 16, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 0},
+    {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 9336, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 9328},
+    {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 9336, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 9328},
+    {SHEN_FIELD(primary) ctrlSpeakLabelBytes + 9336, SHEN_FIELD(alternate) ctrlSpeakLabelBytes + 9328},
 };

@@ -6,11 +6,19 @@
 #include <cstdint>
 #endif
 namespace shenmue {
+#if SHENMUE_IS_S2
+namespace s2 {
+struct TextureImage;
+}
+#endif
 namespace dc {
 namespace sdk {
 void SubmitScreenTextureStrip(const float *vertices, std::int32_t texture, std::uint32_t flags, std::int32_t blendMode);
 #if SHENMUE_IS_S2
 void ResetScreenTextureState();
+void SetScreenTextureTransformEnabled(std::int32_t enabled);
+std::int32_t LoadScreenTextureReference(std::int32_t index, const s2::TextureImage *image);
+void ReleaseScreenTextureReference(std::int32_t index);
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern std::int32_t g_screenTextureTransformEnabled;

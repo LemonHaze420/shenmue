@@ -13,7 +13,6 @@
 #define SHENMUE_HAND_NULL 0
 #define SHENMUE_HAND_INITIALIZE =
 #define SHENMUE_HAND_MAX_FLOAT FLT_MAX
-#define SHENMUE_HAND_FMA(a, b, c) ((a) * (b) + (c))
 #include "s2/file_loader_dc.hpp"
 #include "s2/pak_dc.hpp"
 #include <cstdio>
@@ -55,7 +54,7 @@ std::int32_t g_handPoseEvaluationFrame;
 #define SHENMUE_HAND_ANGLE HandSignedAngle
 #define SHENMUE_HAND_ANGLE HandSignedAngle
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_S2_GCC295
 // @verified - d
 void BuildHandJointTransform(float positionX, float positionY, float positionZ, std::int32_t x, std::int32_t y, std::int32_t z) {
     Vector2 yValues, xValues, zValues;
@@ -94,7 +93,6 @@ void BuildHandJointTransform(float positionX, float positionY, float positionZ, 
     std::memcpy(&transform, rows, sizeof(transform));
     Matrix4x4::Multiply(&transform);
 }
-#endif
 
 // @verified - d
 void PublishHandJointMatrix(std::int32_t joint) {
@@ -109,6 +107,7 @@ void PublishHandJointMatrix(std::int32_t joint) {
             : "fr0", "fr1", "fr2", "fr3", "memory");
     }
 }
+#endif
 
 std::int32_t InterpolateHandPoseChannel(std::int32_t count, const HandCubicKeyframe *keys, std::int32_t frame) {
     std::int32_t upper = count;
@@ -124,25 +123,16 @@ std::int32_t InterpolateHandPoseChannel(std::int32_t count, const HandCubicKeyfr
     if (!upper)
         angle = keys[0].degrees;
     else if (upper == count)
-        angle = (keys + upper)[-1].degrees;
-    else if ((keys + upper)[-1].frame == frame)
-        angle = (keys + upper)[-1].degrees;
+        angle = keys[upper - 1].degrees;
+    else if (keys[upper - 1].frame == frame)
+        angle = keys[upper - 1].degrees;
     else {
-        const HandCubicKeyframe &last = keys[upper];
-        const HandCubicKeyframe &first = (&last)[-1];
-        const float duration = static_cast<float>(last.frame - first.frame);
-        const float t = static_cast<float>(frame - first.frame) / duration;
+        const float duration = static_cast<float>(keys[upper].frame - keys[upper - 1].frame);
+        const float t = static_cast<float>(frame - keys[upper - 1].frame) / duration;
         const float square = t * t;
         const float cube = square * t;
-        const float twiceCube = cube + cube;
-        const float threeSquare = square * 3.0f;
-        const float firstBasis = (twiceCube - threeSquare) + 1.0f;
-        const float firstDegrees = first.degrees;
-        const float lastBasis = SHENMUE_HAND_FMA(cube, -2.0f, threeSquare);
-        angle = SHENMUE_HAND_FMA(firstBasis, firstDegrees, lastBasis * last.degrees);
-        const float firstSlope = (cube - (square + square)) + t;
-        const float tangent = SHENMUE_HAND_FMA(firstSlope, first.outgoing, (cube - square) * last.incoming);
-        angle = SHENMUE_HAND_FMA(tangent, duration, angle);
+        angle = ((cube + cube - square * 3.0f + 1.0f) * keys[upper - 1].degrees + (-2.0f * cube + square * 3.0f) * keys[upper].degrees)
+            + ((cube - (square + square) + t) * keys[upper - 1].outgoing + (cube - square) * keys[upper].incoming) * duration;
     }
     const float fixed = (65536.0f * angle) / 360.0f;
     std::int32_t result;
@@ -241,10 +231,10 @@ void ParseHandPoseJoint() {
             values[2] = InterpolateHandPoseChannel(g_handPoseChannelCursor[2].keyCount, g_handPoseChannelCursor[2].keys, g_handPoseEvaluationFrame);
         g_handPoseChannelCursor += 3;
     }
-    std::int16_t *output = g_handPoseOutputAngles[id];
-    output[0] = static_cast<std::int16_t>(values[0]) - static_cast<std::int16_t>(base[0]);
-    output[1] = static_cast<std::int16_t>(values[1]) - static_cast<std::int16_t>(base[1]);
-    output[2] = static_cast<std::int16_t>(values[2]) - static_cast<std::int16_t>(base[2]);
+    std::int16_t (*const output)[3] = g_handPoseOutputAngles;
+    output[id][0] = static_cast<std::int16_t>(values[0]) - static_cast<std::int16_t>(base[0]);
+    output[id][1] = static_cast<std::int16_t>(values[1]) - static_cast<std::int16_t>(base[1]);
+    output[id][2] = static_cast<std::int16_t>(values[2]) - static_cast<std::int16_t>(base[2]);
     ++g_handPoseJointCursor;
     while (children-- > 0)
         ParseHandPoseJoint();

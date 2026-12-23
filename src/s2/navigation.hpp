@@ -22,35 +22,8 @@ struct NaviAreaConfig {
     shen_name map;
     std::int32_t configIndex;
 };
-struct NativeNaviFloorImage {
-    std::int16_t x, z, width, textureIndex;
-    std::uint64_t floorMask;
-};
-struct NativeNaviFloorDefinition {
-    const char *filename;
-    std::int32_t imageCount;
-    const NativeNaviFloorImage *images;
-    std::uint64_t floorMask;
-};
-typedef char NativeNaviFloorImageCheck[sizeof(NativeNaviFloorImage) == 0x10 ? 1 : -1];
-typedef char NativeNaviFloorDefinitionCheck[sizeof(NativeNaviFloorDefinition) == 0x14 ? 1 : -1];
 typedef char NativeNaviTaskDataSizeCheck[sizeof(NaviTaskData) == 0x24 ? 1 : -1];
 typedef char NativeNaviTaskDataPositionCheck[offsetof(NaviTaskData, position) == 0x10 ? 1 : -1];
-struct NativeNaviFolderEntry {
-    std::int16_t itemId, textureSize;
-    Vector2 offset;
-    const char *label, *secondaryLabel;
-    std::uint16_t flags, retained16;
-};
-struct NativeNaviFolderPage {
-    shen_name area;
-    float scaleX, scaleY;
-    const NativeNaviFolderEntry *entries;
-    float originX, originY;
-    const char *sprite, *label, *secondaryLabel;
-};
-typedef char NativeNaviFolderEntrySizeCheck[sizeof(NativeNaviFolderEntry) == 0x18 ? 1 : -1];
-typedef char NativeNaviFolderPageSizeCheck[sizeof(NativeNaviFolderPage) == 0x24 ? 1 : -1];
 const NativeNaviFolderPage *navGetFolderPage(std::uint32_t page);
 const NativeNaviFolderEntry *navGetFolderEntries(std::uint32_t page);
 std::int32_t NaviFolderEntryCount(std::uint32_t page, std::uint16_t excluded);

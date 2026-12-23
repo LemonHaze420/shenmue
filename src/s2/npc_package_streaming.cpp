@@ -1801,39 +1801,37 @@ bool ResumeNpcTimedMotion(NpcRouteLiveEntry *entry) {
         mtwkSetRegionEvalTime(entry->motionWork, static_cast<float>(frame), LowerBody);
     }
 #endif
-    if (entry->timedMotionHandle->motion) {
-        MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-        entry->timedMotionHandle->character = scenFindChara(control->scenarioTask, entry->timedMotionHandle->name);
-        Character *const character = entry->timedMotionHandle->character;
-        if (!character)
-            goto fail;
-        EV_SetCharDisplay(character, static_cast<CharaVisibilityMode>(3), 1);
-        Vector3 offset = entry->timedMotionHandle->offset;
-        matrix_stack::PushUnitMatrix();
-        Matrix4x4::SetViewMatrixFromEuler(0, entry->rotation.y, 0);
-        Matrix4x4::TransformPoint(offset, offset);
-        PopCurrentMatrix(1);
-        am2Vector3AddInPlace(&offset, &entry->worldPosition);
-        offset.x -= npcRouteOrigin.x;
-        offset.z -= npcRouteOrigin.z;
+    if (!entry->timedMotionHandle->motion)
+        return true;
+    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    entry->timedMotionHandle->character = scenFindChara(control->scenarioTask, entry->timedMotionHandle->name);
+    Character *const character = entry->timedMotionHandle->character;
+    if (!character)
+        return false;
+    EV_SetCharDisplay(character, static_cast<CharaVisibilityMode>(3), 1);
+    Vector3 offset = entry->timedMotionHandle->offset;
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4::SetViewMatrixFromEuler(0, entry->rotation.y, 0);
+    Matrix4x4::TransformPoint(offset, offset);
+    PopCurrentMatrix(1);
+    am2Vector3AddInPlace(&offset, &entry->worldPosition);
+    offset.x -= npcRouteOrigin.x;
+    offset.z -= npcRouteOrigin.z;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        offset = entry->worldPosition;
-        offset.x -= npcRouteOrigin.x;
-        offset.z -= npcRouteOrigin.z;
+    offset = entry->worldPosition;
+    offset.x -= npcRouteOrigin.x;
+    offset.z -= npcRouteOrigin.z;
 #endif
-        SetCharacterWorldPosition(entry->timedMotionHandle->character, &offset);
-        charaSetWorldRot(entry->timedMotionHandle->character, entry->rotation);
-        InitializeTimedNodeMotion(&entry->timedMotionHandle->animation, entry->timedMotionHandle->character->model,
-            reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(entry->timedMotionHandle->motion)));
+    SetCharacterWorldPosition(entry->timedMotionHandle->character, &offset);
+    charaSetWorldRot(entry->timedMotionHandle->character, entry->rotation);
+    InitializeTimedNodeMotion(&entry->timedMotionHandle->animation, entry->timedMotionHandle->character->model,
+        reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(entry->timedMotionHandle->motion)));
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        entry->timedMotionHandle->animation.frame = static_cast<float>(frame);
-        TickTimedNodeMotion(&entry->timedMotionHandle->animation);
-        entry->timedMotionHandle->animation.frame = static_cast<float>(frame);
+    entry->timedMotionHandle->animation.frame = static_cast<float>(frame);
+    TickTimedNodeMotion(&entry->timedMotionHandle->animation);
+    entry->timedMotionHandle->animation.frame = static_cast<float>(frame);
 #endif
-    }
     return true;
-fail:
-    return false;
 }
 #endif
 
@@ -3718,7 +3716,6 @@ std::int32_t ReleaseNpcForRouteReload(shen_name name) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
 std::int32_t EV_npcStreamOrLoadHuman(shen_name name) {
     NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
     if (entry) {
@@ -3726,6 +3723,10 @@ std::int32_t EV_npcStreamOrLoadHuman(shen_name name) {
         RequestNpcStreamLoad(entry);
     } else
         npcLastHumanLoadResult = npcLoadHuman(name, name, 0);
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState > 2)
+        return 0;
+#endif
     return npcLastHumanLoadResult;
 }
 
@@ -3750,7 +3751,6 @@ std::uint64_t EV_npcStreamOrLoadHuman(shen_name character) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
 std::int32_t ReleaseNpcForRouteReloadAndStoreCount(shen_name name) {
     NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
     if (entry) {
@@ -3758,6 +3758,10 @@ std::int32_t ReleaseNpcForRouteReloadAndStoreCount(shen_name name) {
         RequestNpcStreamLoad(entry);
     } else
         npcLastHumanLoadResult = npcLoadHuman(name, name, 0x40000000U);
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState > 2)
+        return 0;
+#endif
     return npcLastHumanLoadResult;
 }
 
@@ -10388,7 +10392,7 @@ std::int32_t npcStartPlayEntityAtPos(shen_name name, shen_name pointName, const 
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if defined(SHENMUE_TARGET_S2_DC_EU)
+#if !SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
 extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_npcStreamOrLoadHuman(std::uint32_t name) {
     return shenmue::s2::EV_npcStreamOrLoadHuman(shenmue::shen_name(name));
 }

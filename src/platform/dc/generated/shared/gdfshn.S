@@ -305,7 +305,6 @@ FUN_8c1ef720:
     .balign 32
     .size FUN_8c1ef720,.-FUN_8c1ef720
 
-#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU) || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     .section .text.FUN_8c1efcc0,"ax",@progbits
     .align 5
     .global FUN_8c1efcc0
@@ -498,7 +497,6 @@ FUN_8c1efcc0:
 .LFUN_8c1efcc0_15c:
     .long	0x00ee6b28
     .size FUN_8c1efcc0,.-FUN_8c1efcc0
-#endif
 
     .section .text.FUN_8c1efe20,"ax",@progbits
     .align 5

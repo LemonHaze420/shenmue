@@ -23,7 +23,6 @@
 #include "s2/character_yaw_dc.hpp"
 #include "s2/math.hpp"
 #include "s2/event_matrix_dc.hpp"
-#define SHENMUE_CHARACTER_POSE_NULL 0
 #include "s2/map_load_dc.hpp"
 #include "s2/air_dc.hpp"
 #include "s2/camera_dc.hpp"
@@ -64,7 +63,6 @@
 #include "s2/area_event.hpp"
 #include "s2/scenario_control_dc.hpp"
 #include "common/math.hpp"
-#include "common/native_sqrt.hpp"
 #include "s2/game_save_area.hpp"
 #include "s2/input_dc.hpp"
 #include "s2/system_modules_dc.hpp"
@@ -100,7 +98,6 @@ HLib::Task *GetCharacterHandlerTask(Character *character);
 void SetDirtAngle(std::int32_t angle);
 std::int32_t CompareCharacterTableTokens(const char *left, const char *right);
 const std::uint32_t *ApplyCharacterTableNodeRecord(CharacterNode *node, std::uint32_t *fields, const std::uint32_t *source);
-MapInfoChunk *GetCurrentDynamicMap();
 FileState *g_mapInfoFile;
 void ReadMapDisabledLayers(const MapInfoChunk *chunk);
 void LoadMap(std::int32_t act, shen_name area, MapInfoChunk *mapInfo);
@@ -824,15 +821,12 @@ void LoadCharacters(const void *data, std::int32_t entry, shen_name allocationNa
 
 static const char sceneMapDirectory[] = "scene/%02d/%c%c%c%c";
 static const char mapInfoFilename[] = "MAPINFO.BIN";
-static const char endChunkName[] = "END";
-static const char blocksChunkName[] = "BLKS";
-static const char disabledLayersChunkName[] = "MAPD";
-static const char dirtChunkName[] = "DIRT";
-static const char scenarioChunkName[] = "SCNF";
-static const char regionChunkName[] = "REGD";
-static const char eventCameraChunkName[] = "ECAM";
-static const char sceneExtensionChunkName[] = "SCEX";
-static const char collisionChunkName[] = "COLS";
+static const char endChunkName[5] = "END";
+static const char blocksChunkName[5] = "BLKS";
+static const char disabledLayersChunkName[5] = "MAPD";
+static const char dirtChunkName[5] = "DIRT";
+static const char scenarioChunkName[5] = "SCNF";
+static const char regionChunkName[5] = "REGD";
 
 // @verified - d
 void *SceneMapinfoReader(std::int32_t actNumber, shen_name areaName) {
@@ -892,145 +886,6 @@ void EventBase_Wrapper(void *mapInfo) {
     }
 }
 #endif
-
-// @verified - d
-const std::uint32_t *ParseCharacterTableRecord(CharacterTableRecord *record, const char *const *tokens, const std::uint32_t *source) {
-    record->source = source;
-    const char *const token = reinterpret_cast<const char *>(source) + *source;
-    ++source;
-    std::uint32_t argumentMask = *source++;
-    std::int32_t index = 0;
-    while (*tokens && CompareCharacterTableTokens(token, *tokens)) {
-        ++tokens;
-        ++index;
-    }
-    record->tokenIndex = index;
-    CharacterTableArgument *argument = record->arguments;
-    index = 0;
-    for (; argumentMask; argumentMask >>= 3) {
-        argument->source = source;
-        switch (argumentMask & 7U) {
-        case 1:
-            argument->type = CharacterTableArgumentType_Float;
-            argument->value.floating = *reinterpret_cast<const float *>(source++);
-            break;
-        case 2:
-            argument->type = CharacterTableArgumentType_Integer;
-            argument->value.bits = *source++;
-            break;
-        case 3:
-            argument->type = CharacterTableArgumentType_String;
-            argument->value.string = reinterpret_cast<const char *>(source);
-            argument->value.string += *source;
-            ++source;
-            break;
-        case 4:
-            argument->type = CharacterTableArgumentType_Records;
-            argument->value.bits = *source++;
-            source += argument->value.bits;
-            break;
-        }
-        ++argument;
-        ++index;
-    }
-    record->count = index;
-    return source;
-}
-
-MapInfoChunk *GetCurrentEventCameraChunk() {
-    return FindNativeChunk(eventCameraChunkName, GetCurrentMapInfo());
-}
-
-// @verified - d
-const std::byte *dynaRead(const std::uint8_t name[4]) {
-    const std::byte *const package = FindPackageDynamicMap(name);
-    if (package)
-        return package;
-    MapInfoChunk *first = GetCurrentDynamicMap();
-    ++first;
-    return reinterpret_cast<const std::byte *>(FindNativeChunk(reinterpret_cast<const char *>(name), first));
-}
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-MapInfoChunk *GetCurrentSceneExtensionChunk() {
-    return FindNativeChunk(sceneExtensionChunkName, GetCurrentMapInfo());
-}
-
-MapInfoChunk *GetCurrentCollisionChunk() {
-    return FindNativeChunk(collisionChunkName, GetCurrentMapInfo());
-}
-
-float RoundToTenUnitStep(float value, float unit) {
-    volatile float step = unit * 10.0f;
-    if (!(value > 0.0f))
-        value -= unit * 5.0f;
-    else
-        value += unit * 5.0f;
-    return dc::sdk::TruncateFloat(value / step) * step;
-}
-#endif
-
-// @verified - d
-void InverseTransformCharacterPoseByMatrix(const Matrix4x4 *transform, Vector3 *position, Vector3i *rotation) {
-    matrix_stack::Matrix4x4_Push();
-    matrix_stack::LoadMatrix(transform);
-    matrix_stack::InvertMatrix(SHENMUE_CHARACTER_POSE_NULL);
-    Matrix4x4::preTranslate(position->x, position->y, position->z);
-    Matrix4x4::SetViewMatrixFromEuler(rotation->x, rotation->y, rotation->z);
-    Matrix4x4 composed;
-    matrix_stack::GetMatrix(&composed);
-    matrix_stack::GetTranslation(position);
-    PopCurrentMatrix(1);
-    ExtractMatrixEulerAnglesFixed(&composed, rotation);
-}
-
-// @verified - d
-std::int32_t CalculateCircleIntersections(const Vector2 *first, const Vector2 *second, Vector2 *intersections, float firstRadius, float secondRadius) {
-    Vector3 local;
-    Vector3 point;
-    Vector3 delta;
-    delta.x = second->x - first->x;
-    delta.y = 0.0f;
-    delta.z = second->y - first->y;
-    float distance;
-    distance = NativeSqrt(delta.x * delta.x + delta.z * delta.z);
-    if (distance == 0.0f)
-        return 0;
-    float along = distance + (firstRadius * firstRadius - secondRadius * secondRadius) / distance;
-    along *= 0.5f;
-    float heightSquared = firstRadius;
-    heightSquared *= firstRadius;
-    heightSquared -= along * along;
-    matrix_stack::PushUnitMatrix();
-    Matrix4x4::preTranslate(first->x, 0.0f, first->y);
-    matrix_stack::RotateYSinCos(-delta.z / distance, delta.x / distance);
-    std::int32_t count;
-    if (heightSquared > 0.0f) {
-        count = 2;
-        local.x = along;
-        local.y = 0.0f;
-        local.z = NativeSqrt(heightSquared);
-        Matrix4x4::TransformPoint(local, point);
-        intersections[0].x = point.x;
-        intersections[0].y = point.z;
-        local.z = -local.z;
-        Matrix4x4::TransformPoint(local, point);
-        intersections[1].x = point.x;
-        intersections[1].y = point.z;
-    } else if (heightSquared < 0.0f) {
-        count = 0;
-    } else {
-        count = 1;
-        local.x = along;
-        local.y = 0.0f;
-        local.z = 0.0f;
-        Matrix4x4::TransformPoint(local, point);
-        intersections[0].x = point.x;
-        intersections[0].y = point.z;
-    }
-    PopCurrentMatrix(1);
-    return count;
-}
 
 } // namespace s2
 } // namespace shenmue

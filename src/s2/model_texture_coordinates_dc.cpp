@@ -23,32 +23,37 @@ void nlSetTexanimUV(float u, float v) {
 void ApplyTexAnimUVs(void *mesh) {
     MT7MeshHeader *const header = static_cast<MT7MeshHeader *>(mesh);
     float u = modelTextureOffset.x, v = modelTextureOffset.y;
+    std::uint32_t *flags = &header->flags;
     if (header->flags & 0x200U)
         u += header->flags & 0x100U ? 1.0f : -1.0f;
     if (header->flags & 0x2000U)
         v += header->flags & 0x1000U ? 1.0f : -1.0f;
-    header->flags &= 0xffff00ffU;
-    std::uint32_t uRange = 0, vRange = 0;
+    std::uint32_t vRange = 0, uRange = 0;
+    *flags &= 0xffff00ffU;
     std::uint32_t *cursor = reinterpret_cast<std::uint32_t *>(header + 1);
-    while (*cursor) {
+    for (;;) {
         std::uint32_t primitive = *cursor;
+        if (!primitive)
+            break;
         if (static_cast<std::int32_t>(primitive) < 0) {
             cursor[2] &= 0xfffe7fffU;
             cursor += sizeof(MT7MeshMaterialCommand) / sizeof(*cursor);
-            primitive = *cursor;
+            primitive = *cursor++;
+        } else {
+            ++cursor;
         }
-        std::uint32_t count = cursor[1];
-        cursor += 2;
+        std::uint32_t count = *cursor++;
         if (primitive & MT7PrimitiveTriangleList)
             count *= 3U;
-        while (count--) {
+        while (count-- > 0) {
+            MT7PacketVertex *vertex = reinterpret_cast<MT7PacketVertex *>(cursor);
+            std::uint32_t *data = cursor;
             if (*cursor & 1U) {
-                MT7PacketVertex *const vertex = reinterpret_cast<MT7PacketVertex *>(cursor);
                 vertex->u += u;
                 uRange |= vertex->u < 0.0f ? 0x100U : vertex->u < 1.0f ? 0x10U : 1U;
                 vertex->v += v;
                 vRange |= vertex->v < 0.0f ? 0x100U : vertex->v < 1.0f ? 0x10U : 1U;
-                cursor[7] |= 1U;
+                data[7] |= 1U;
                 cursor += sizeof(MT7PacketVertex) / sizeof(*cursor);
             } else {
                 cursor += 2;
@@ -56,13 +61,13 @@ void ApplyTexAnimUVs(void *mesh) {
         }
     }
     if (uRange == 0x100U)
-        header->flags |= 0x300U;
+        *flags |= 0x300U;
     else if (uRange == 1U)
-        header->flags |= 0x200U;
+        *flags |= 0x200U;
     if (vRange == 0x100U)
-        header->flags |= 0x3000U;
+        *flags |= 0x3000U;
     else if (vRange == 1U)
-        header->flags |= 0x2000U;
+        *flags |= 0x2000U;
 }
 
 // @verified - d

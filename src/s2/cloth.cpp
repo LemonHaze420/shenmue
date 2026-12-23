@@ -12,6 +12,12 @@
 #include "s2/scenario_dc.hpp"
 #include "s2/scenario_character_query_dc.hpp"
 #include "s2/flag_wind_dc.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/author_control_state_dc.hpp"
+#include "s2/camera_dc.hpp"
+#include "s2/map_event_character_dc.hpp"
+#include "s2/scene_state_dc.hpp"
+#endif
 #include "s2/weather_wind_dc.hpp"
 #include "s2/event_vector_dc.hpp"
 #include "platform/dc/sdk.hpp"
@@ -115,6 +121,9 @@ float clothAnkleOffset = -0.06f;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t GetQuickIconLoadingReleaseState();
+#endif
 void UpdateClothBoneCapsules(ClothComponent *cloth, const std::byte *records);
 static float clmdComputeMinimumCapsuleRadius(const ClothComponent *cloth);
 ClothComponent *clmdGetComponent(Character *character);
@@ -239,9 +248,15 @@ void mtAssignClothFlags(Character *character, std::uint8_t mode) {
     cloth->parameters = 0;
     cloth->windVelocity.x = cloth->windVelocity.y = cloth->windVelocity.z = 0.0f;
     cloth->windStrength = 0.0f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    cloth->waveStrength = 0.0f;
+#endif
     cloth->oscillation = static_cast<std::int32_t>(dc::sdk::RandomFloat() * 65535.0f);
     cloth->oscillationRotation = static_cast<std::int32_t>(dc::sdk::RandomFloat() * 65535.0f);
     cloth->windOffset.x = cloth->windOffset.y = cloth->windOffset.z = 0.0f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    cloth->collisionDistanceScale = 0.7f;
+#endif
     const std::int32_t offset = *reinterpret_cast<const std::int32_t *>(source + 0x14);
     if (offset) {
         const std::int32_t *const header = reinterpret_cast<const std::int32_t *>(source + offset);
@@ -328,8 +343,13 @@ static const ClothCapsuleSource clothBonesMode1[] = {
     {150, 0, 10, 130, 28, 13},
     {300, 0, -5, 120, 28, 13},
     {45, -15, -15, 135, 24, 11},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {165, -20, -10, 134, 24, 11},
     {310, -25, 0, 135, 24, 11},
+#else
+    {165, -10, 0, 140, 24, 11},
+    {320, 0, 10, 140, 24, 11},
+#endif
     {55, 0, -5, 135, 29, 14},
     {185, -15, -5, 134, 29, 14},
     {310, -25, -20, 135, 29, 14},
@@ -451,6 +471,7 @@ static const ClothCapsuleSource clothBonesMode15[] = {
 static const ClothCapsuleSource clothBonesMode17[] = {
     {5, -145, 35, 140, 22, 9},
     {5, -145, -35, 140, 22, 9},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {65, 0, -25, 140, 23, 10},
     {135, 0, -25, 140, 23, 10},
     {175, 0, -5, 140, 23, 10},
@@ -469,6 +490,26 @@ static const ClothCapsuleSource clothBonesMode17[] = {
     {215, -25, 15, 150, 29, 14},
     {355, 5, 0, 170, 29, 14},
     {585, 20, 0, 170, 29, 14},
+#else
+    {65, 0, 0, 120, 23, 10},
+    {145, 0, 0, 120, 23, 10},
+    {205, 0, 0, 120, 23, 10},
+    {315, 0, 0, 120, 23, 10},
+    {385, 0, 0, 120, 23, 10},
+    {100, 0, 0, 120, 24, 11},
+    {200, -5, 0, 120, 24, 11},
+    {300, -35, 0, 140, 24, 11},
+    {465, -30, 0, 140, 24, 11},
+    {65, 0, 0, 120, 28, 13},
+    {145, 0, 0, 120, 28, 13},
+    {205, 0, 0, 120, 28, 13},
+    {315, 0, 0, 120, 28, 13},
+    {385, 0, 0, 120, 28, 13},
+    {100, 0, 0, 120, 29, 14},
+    {200, -5, 0, 120, 29, 14},
+    {300, -35, 0, 140, 29, 14},
+    {465, -30, 0, 140, 29, 14},
+#endif
     {0, 0, 0, 0, 44, 255},
 };
 
@@ -495,6 +536,30 @@ static const ClothCapsuleSource clothBonesMode20[] = {
     {450, 0, 10, 170, 29, 14},
     {0, 0, 0, 0, 44, 255},
 };
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const ClothCapsuleSource clothBonesMode26[] = {
+    {-25, 20, -15, 127, 23, 10},
+    {25, -5, 5, 135, 23, 10},
+    {120, -10, -35, 140, 23, 10},
+    {220, -20, -35, 140, 23, 10},
+    {300, -20, -35, 140, 23, 10},
+    {45, -35, -35, 140, 24, 11},
+    {190, -40, -35, 145, 24, 11},
+    {315, -25, -35, 151, 24, 11},
+    {440, 15, -35, 150, 24, 11},
+    {-25, 20, 15, 127, 28, 13},
+    {25, -5, -5, 135, 28, 13},
+    {120, -10, 35, 140, 28, 13},
+    {220, -20, 35, 140, 28, 13},
+    {300, -20, 35, 140, 28, 13},
+    {45, -35, 35, 140, 29, 14},
+    {190, -40, 35, 145, 29, 14},
+    {315, -25, 35, 151, 29, 14},
+    {440, 15, 35, 150, 29, 14},
+    {0, 0, 0, 0, 44, 255},
+};
+#endif
 
 } // namespace
 
@@ -608,6 +673,21 @@ void ResetClothObjects(Character *character) {
 void UpdateWindReactiveNode(Character *character, void *payload) {
     ClothComponent *const cloth = static_cast<ClothComponent *>(payload);
     std::uint8_t index;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const shen_name kun = SHEN_NAME4('K', 'U', 'N', '_');
+    Vector3 camera, position;
+    if (!authGetLoaded() && !GetQuickIconLoadingReleaseState() && IsPlayerControlEnabled()) {
+        GetCharacterWorldPosition(character, &position);
+        camCtrlGetNextCamPos(&camera);
+        const float dx = position.x - camera.x;
+        const float dz = position.z - camera.z;
+        if (dx * dx + dz * dz > *reinterpret_cast<const float *>(cloth->parameters + 0x1c))
+            cloth->mode |= 0x800U;
+        else
+            cloth->mode &= 0xf7ffU;
+    } else
+        cloth->mode &= 0xf7ffU;
+#endif
     if (!(cloth->mode & 4U) && ((cloth->mode ^ cloth->previousMode) & 4U))
         cloth->mode |= 0x10U;
     if (!(cloth->mode & 2U) && ((cloth->mode ^ cloth->previousMode) & 2U))
@@ -648,6 +728,9 @@ void UpdateWindReactiveNode(Character *character, void *payload) {
                 cloth->windVelocity.z = direction.z * cloth->windStrength;
                 cloth->oscillation += clothOscillationStep;
                 cloth->oscillationRotation += clothOscillationRotationStep;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                cloth->waveStrength = cloth->windStrength;
+#endif
             }
         } else {
             float speed = GetEffectiveWindSpeed(GetWind());
@@ -662,8 +745,36 @@ void UpdateWindReactiveNode(Character *character, void *payload) {
             cloth->windVelocity.z = cloth->windStrength * dc::sdk::CosFixed(direction);
             cloth->oscillation += clothOscillationStep;
             cloth->oscillationRotation += clothOscillationRotationStep;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            cloth->waveStrength = cloth->windStrength;
+            if (cloth->character == kun)
+                cloth->windStrength = 0.0f;
+#endif
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (cloth->character == kun) {
+        std::byte *const parameters = cloth->parameters;
+        const std::uint16_t animation = mtwkGetAnimationId(cloth->motionWork, static_cast<MotionRegion>(0));
+        if (g_currentMap == SHEN_NAME4('A', 'K', 'S', '1') ||
+            (g_currentMap == SHEN_NAME4('W', 'T', '0', '0') &&
+             (animation == 0xe3b4U || animation == 0xe3b2U || animation == 0xe3b3U || animation == 0xe299U))) {
+            parameters[0x16] = 1;
+            parameters[0x17] = 3;
+            parameters[0x19] = 1;
+            parameters[0x18] = 2;
+            cloth->mode |= 0x100U;
+            cloth->mode |= 0x200U;
+        } else if (cloth->assignMode == 0) {
+            parameters[0x16] = cloth->savedParameters[0];
+            parameters[0x17] = cloth->savedParameters[1];
+            parameters[0x19] = cloth->retainedParameterState;
+            parameters[0x18] = cloth->savedParameters[2];
+            cloth->mode &= 0x00ffU;
+            cloth->mode |= static_cast<std::uint8_t>(cloth->parameters[0x1a]) << 8;
+        }
+    }
+#endif
     cloth->updatedClothCount = 0;
 }
 
@@ -2251,6 +2362,9 @@ void clmdUtil(Character *character, std::uint8_t mode) {
     parameters[0x18] = static_cast<std::byte>(cloth->savedParameters[2]);
     cloth->mode &= 0x00ffU;
     cloth->mode |= static_cast<std::uint8_t>(cloth->parameters[0x1a]) << 8;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    cloth->collisionDistanceScale = 0.7f;
+#endif
     for (int index = 0; index < cloth->clothCount; ++index) {
         ClothObject *const object = cloth->cloths[index];
         ClothVertexState *vertex = object->vertices + object->columns;
@@ -2260,12 +2374,20 @@ void clmdUtil(Character *character, std::uint8_t mode) {
     }
     switch (mode) {
     case 1:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        parameters[0x16] = 3;
+#endif
         ReadClothCapsules(cloth, reinterpret_cast<const std::byte *>(clothBonesMode1));
         cloth->mode |= 0x200U;
         cloth->mode |= 0x100U;
         clothAnkleOffset = -0.06f;
         return;
     case 3:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        parameters[0x16] = 1;
+        parameters[0x17] = 0;
+        parameters[0x18] = 0;
+#endif
         CLMD(character, 1);
         cloth->mode |= 0x200U;
         return;
@@ -2319,7 +2441,11 @@ void clmdUtil(Character *character, std::uint8_t mode) {
         return;
     case 14:
         parameters[0x16] = 3;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         parameters[0x17] = 4;
+#else
+        parameters[0x17] = 1;
+#endif
         cloth->mode |= 0x100U;
         cloth->mode |= 0x200U;
         cloth->windOffset.y = 0.3f;
@@ -2346,6 +2472,9 @@ void clmdUtil(Character *character, std::uint8_t mode) {
         ReadClothCapsules(cloth, reinterpret_cast<const std::byte *>(clothBonesMode17));
         cloth->mode |= 0x100U;
         cloth->mode |= 0x200U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        cloth->collisionDistanceScale = 0.25f;
+#endif
         return;
     case 18:
         parameters[0x16] = 5;
@@ -2370,6 +2499,38 @@ void clmdUtil(Character *character, std::uint8_t mode) {
         cloth->mode |= 0x100U;
         cloth->windOffset.y = 0.15f;
         return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 23:
+        CLMD(character, 2);
+        return;
+    case 24:
+        CLMD(character, 1);
+        parameters[0x18] = 4;
+        return;
+    case 25:
+        CLMD(character, 1);
+        return;
+    case 26:
+        ReadClothCapsules(cloth, reinterpret_cast<const std::byte *>(clothBonesMode26));
+        cloth->mode |= 0x100U;
+        return;
+    case 27:
+        CLMD(character, 2);
+        cloth->mode |= 0x100U;
+        parameters[0x16] = 3;
+        return;
+    case 28:
+        CLMD(character, 1);
+        cloth->mode |= 0x100U;
+        parameters[0x16] = 3;
+        return;
+    case 29:
+        parameters[0x18] = 2;
+        parameters[0x16] = 3;
+        parameters[0x17] = 1;
+        cloth->mode |= 0x100U;
+        return;
+#endif
     default:
         return;
     }
@@ -2613,6 +2774,14 @@ void clmdInitializeGrid(ClothObject &object) {
 
 namespace {
 
+static inline void NormalizeClothDirection(Vector3 *direction) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    am2Vector3NormalizeInPlace(direction);
+#else
+    am2Vector3NormalizeFast(direction);
+#endif
+}
+
 void clmdUpdateDynamics(ClothObject &object) {
     Vector3 firstForce, secondForce, reference, root, paired, first, second, normal, offset;
     float forceScale = 0.054444447f;
@@ -2711,12 +2880,12 @@ void clmdUpdateDynamics(ClothObject &object) {
         for (std::uint32_t level = 1; level < object.rows; ++level) {
             if (!parameters[23] || level == 1) {
                 first = firstForce;
-                am2Vector3NormalizeInPlace(&first);
+                NormalizeClothDirection(&first);
                 matrix_stack::UnitCurrentMatrix();
                 Matrix4x4_BuildRotationMatrix(second, first);
             } else if (level == static_cast<std::uint8_t>(parameters[24])) {
                 first = secondForce;
-                am2Vector3NormalizeInPlace(&first);
+                NormalizeClothDirection(&first);
                 matrix_stack::UnitCurrentMatrix();
                 Matrix4x4_BuildRotationMatrix(second, first);
             }
@@ -2725,7 +2894,7 @@ void clmdUpdateDynamics(ClothObject &object) {
                 binding->normalEndpoint.x -= binding->position.x;
                 binding->normalEndpoint.y -= binding->position.y + static_cast<float>(level) * 0.1f;
                 binding->normalEndpoint.z -= binding->position.z;
-                am2Vector3NormalizeInPlace(&binding->normalEndpoint);
+                NormalizeClothDirection(&binding->normalEndpoint);
                 Matrix4x4::Transform(binding->normalEndpoint, normal);
                 binding->normalEndpoint.x = normal.x + binding->position.x;
                 binding->normalEndpoint.y = normal.y + binding->position.y;
@@ -2743,25 +2912,35 @@ void clmdUpdateDynamics(ClothObject &object) {
             object.flags &= ~0x40U;
     }
     clmdSolveRows(object, firstForce, secondForce);
-    ClothComponent *const owner = object.owner;
-    std::uint8_t threshold = 13;
-    if (!(object.flags & 0x80U))
-        threshold = 6;
-    if (owner->assignMode == 2)
-        threshold = 0;
-    float scale = 1.0f / static_cast<float>(object.rows);
-    if (object.columns < threshold)
-        scale *= static_cast<float>(object.columns) / static_cast<float>(static_cast<std::int32_t>(threshold));
-    vertex = object.vertices + object.columns;
-    for (row = 1; row < object.rows; ++row) {
-        const float amplitude = scale * static_cast<float>(row);
-        for (std::int32_t column = 0; column < object.columns; ++column, ++vertex) {
-            binding = vertex->current;
-            const float sine = CalculateFixedSine(owner->oscillationRotation + -clothWavePhaseStep * column);
-            offset.x = (binding->normalEndpoint.x - binding->position.x) * owner->windStrength * sine;
-            offset.z = (binding->normalEndpoint.z - binding->position.z) * owner->windStrength * sine;
-            binding->position.x += offset.x * amplitude;
-            binding->position.z += offset.z * amplitude;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (object.flags & 0x200U)
+#endif
+    {
+        std::uint8_t threshold = 13;
+        ClothComponent *const owner = object.owner;
+        if (!(object.flags & 0x80U))
+            threshold = 6;
+        if (owner->assignMode == 2)
+            threshold = 0;
+        float scale = 1.0f / static_cast<float>(object.rows);
+        if (object.columns < threshold)
+            scale *= static_cast<float>(object.columns) / static_cast<float>(static_cast<std::int32_t>(threshold));
+        vertex = object.vertices + object.columns;
+        for (row = 1; row < object.rows; ++row) {
+            const float amplitude = scale * static_cast<float>(row);
+            for (std::int32_t column = 0; column < object.columns; ++column, ++vertex) {
+                binding = vertex->current;
+                const float sine = CalculateFixedSine(owner->oscillationRotation + -clothWavePhaseStep * column);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                offset.x = (binding->normalEndpoint.x - binding->position.x) * owner->windStrength * sine;
+                offset.z = (binding->normalEndpoint.z - binding->position.z) * owner->windStrength * sine;
+#else
+                offset.x = (binding->normalEndpoint.x - binding->position.x) * owner->waveStrength * sine;
+                offset.z = (binding->normalEndpoint.z - binding->position.z) * owner->waveStrength * sine;
+#endif
+                binding->position.x += offset.x * amplitude;
+                binding->position.z += offset.z * amplitude;
+            }
         }
     }
     if (object.flags & 0x40U)
@@ -2900,13 +3079,18 @@ void clmdInitializePins(ClothObject &object) {
 namespace {
 
 std::int32_t clmdTriangleNormal(const Vector3 *first, const Vector3 *second, const Vector3 *third, Vector3 *normal) {
-    const Vector3 edge = Vec(second->x - first->x, second->y - first->y, second->z - first->z);
-    const Vector3 next = Vec(third->x - second->x, third->y - second->y, third->z - second->z);
-    *normal = Vec(next.z * edge.y - next.y * edge.z, next.x * edge.z - next.z * edge.x, next.y * edge.x - next.x * edge.y);
-    const float squared = (normal->y * normal->y + normal->x * normal->x) + normal->z * normal->z;
+    Vector3 edge, next;
+    edge.x = second->x - first->x;
+    edge.y = second->y - first->y;
+    edge.z = second->z - first->z;
+    next.x = third->x - second->x;
+    next.y = third->y - second->y;
+    next.z = third->z - second->z;
+    dc::sdk::njOuterProduct(&edge, &next, normal);
+    const float squared = dc::sdk::njInnerProduct(normal, normal);
     if (squared == 0.0f)
         return 0;
-    const float reciprocal = 1.0f / std::sqrt(squared);
+    const float reciprocal = dc::sdk::InverseSqrt(squared);
     normal->x *= reciprocal;
     normal->y *= reciprocal;
     normal->z *= reciprocal;
@@ -2928,37 +3112,33 @@ void clmdFindColumnLinks(ClothObject &object) {
         scores[i] = 0.0f;
     std::byte *cursor = static_cast<std::byte *>(object.node->parent->mesh) + 0x68;
     for (;;) {
-        std::int8_t flags = static_cast<std::int8_t>(*cursor);
-        for (;;) {
-            cursor += 4;
-            std::uint8_t count = static_cast<std::uint8_t>(*cursor);
-            cursor += 4;
-            if (flags & 8)
-                count = static_cast<std::uint8_t>(count * 3);
-            for (i = 0; i < count; ++i) {
-                if (CLOTH_VALUE(std::uint32_t, cursor, 0) & 1U) {
-                    for (std::uint8_t column = 0; column < object.columns; ++column) {
-                        ClothVertexBinding *const binding = &object.bindings[column];
-                        if (0.000025f > GetSquaredEuclideanDistance(&binding->position, reinterpret_cast<Vector3 *>(cursor))) {
-                            const float score = GetVector3DotProduct(binding->normalEndpoint, CLOTH_VALUE(Vector3, cursor, 12));
-                            if (score > scores[column]) {
-                                object.columnLinks[column] = cursor;
-                                scores[column] = score;
-                            }
+        const std::int8_t flags = static_cast<std::int8_t>(*cursor);
+        cursor += 4;
+        std::uint8_t count = static_cast<std::uint8_t>(*cursor);
+        cursor += 4;
+        if (flags & 8)
+            count = static_cast<std::uint8_t>(count * 3);
+        for (i = 0; i < count; ++i) {
+            if (CLOTH_VALUE(std::uint32_t, cursor, 0) & 1U) {
+                for (std::uint8_t column = 0; column < object.columns; ++column) {
+                    ClothVertexBinding *const binding = &object.bindings[column];
+                    if (0.000025f > GetSquaredEuclideanDistance(&binding->position, reinterpret_cast<Vector3 *>(cursor))) {
+                        const float score = GetVector3DotProduct(binding->normalEndpoint, CLOTH_VALUE(Vector3, cursor, 12));
+                        if (score > scores[column]) {
+                            object.columnLinks[column] = cursor;
+                            scores[column] = score;
                         }
                     }
-                    cursor += 32;
-                } else
-                    cursor += 8;
-            }
-            const std::int32_t next = CLOTH_VALUE(const std::int32_t, cursor, 0);
-            if (!next)
-                return;
-            if (next >= 0)
-                break;
-            cursor += 80;
-            flags = static_cast<std::int8_t>(*cursor);
+                }
+                cursor += 32;
+            } else
+                cursor += 8;
         }
+        const std::int32_t next = CLOTH_VALUE(const std::int32_t, cursor, 0);
+        if (!next)
+            return;
+        if (next < 0)
+            cursor += 80;
     }
 }
 

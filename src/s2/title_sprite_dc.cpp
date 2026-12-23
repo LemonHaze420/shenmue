@@ -9,6 +9,9 @@
 #include "s2/hlib.hpp"
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/legacy_sprite_slot.hpp"
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/load_title_dc.hpp"
+#endif
 #include "s2/scene_data.hpp"
 #include "s2/texture_dc.hpp"
 #include "s2/title_dc.hpp"
@@ -140,12 +143,21 @@ void DrawTitleLogo(std::int32_t texture, float alpha) {
 
 // @verified - d
 void DrawTitlePressStart(LegacySpritePacket packet, std::int32_t frame) {
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const float backgroundDepth = -1.9f, promptDepth = -1.8f;
+#else
+    const float backgroundDepth = 1.1f, promptDepth = 1.2f;
     const std::int32_t mode = GetTitleMenuUIState();
+#endif
     AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, 240, 1024, 512);
-    DrawLegacySpritePacket(packet, titleSpriteTextures[0], 1.1f);
+    DrawLegacySpritePacket(packet, titleSpriteTextures[0], backgroundDepth);
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_gamePauseState && frame > 15) {
+#else
     if (mode == 0 && frame > 15) {
+#endif
         AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, 380, 512, 32);
-        DrawLegacySpritePacket(packet, titleSpriteTextures[1], 1.2f);
+        DrawLegacySpritePacket(packet, titleSpriteTextures[1], promptDepth);
     }
 }
 

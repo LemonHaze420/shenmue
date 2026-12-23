@@ -65,6 +65,14 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
     return result;
 }
 #else
+static inline void StoreFieldSphereIntersection(FieldIntersectionState *state, std::int16_t polygon, std::int32_t flags) {
+    state->polygon = polygon;
+    state->plane = g_currentFieldPlane;
+    reinterpret_cast<std::uint8_t *>(&state->found)[0] = 1;
+    state->part = g_currentFieldPart;
+    state->flags = flags;
+}
+
 // @verified - d
 std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *position, float radius) {
     std::int16_t *cell;
@@ -89,7 +97,7 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
             FieldDataRoot *const data = g_currentFieldData;
             const FieldDataPolygon *const record = &data->polygons[*polygon];
             polygonFlags = static_cast<std::int16_t>(record->flags);
-            if ((flags & polygonFlags) != required)
+            if ((polygonFlags & flags) != required)
                 continue;
             FieldPlane *const plane = &g_currentFieldPlane;
             const float *normal = &data->normals[record->normalIndex].x;
@@ -101,7 +109,7 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
             float amount = nx * output->x + ny * output->y + nz * output->z - distance;
             if (0.0f > amount)
                 continue;
-            const float horizontal = nz * nz + nx * nx;
+            float horizontal = nx * nx + nz * nz;
             amount /= -horizontal;
             hit->x = output->x + nx * amount;
             hit->y = output->y;
@@ -112,33 +120,34 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
             plane->vertices = indices;
             const Vector3 *const vertices = data->vertices;
             std::int32_t count = indices[0] == indices[3] ? 3 : 4;
+            float ex, ey, ez;
             for (std::int32_t index = 0; index < count; ++index) {
                 const Vector3 *const first = &vertices[indices[index]];
                 const Vector3 *const second = &vertices[indices[(index + 1) & 3]];
-                const float ex = second->x - first->x, ey = second->y - first->y, ez = second->z - first->z;
-                const float ox = hit->x - first->x, oy = hit->y - first->y, oz = hit->z - first->z;
-                if (kFieldPolygonTolerance > nx * (ey * oz - ez * oy) + (ez * ox - ex * oz) * ny + nz * (ex * oy - ey * ox))
+                ex = second->x - first->x;
+                ey = second->y - first->y;
+                ez = second->z - first->z;
+                // The edge test reuses the projection scalars for the offset from the first vertex.
+                distance = hit->x - first->x;
+                amount = hit->y - first->y;
+                horizontal = hit->z - first->z;
+                const float ox = distance, oy = amount, oz = horizontal;
+                if (kFieldPolygonTolerance > nx * (ey * oz - ez * oy) + ny * (ez * ox - ex * oz) + nz * (ex * oy - ey * ox))
                     count = 0;
             }
             if (count) {
                 result = 1;
-                g_fieldIntersection.polygon = *polygon;
-                g_fieldIntersection.plane = g_currentFieldPlane;
-                reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = result;
-                g_fieldIntersection.part = g_currentFieldPart;
-                g_fieldIntersection.flags = polygonFlags;
+                StoreFieldSphereIntersection(&g_fieldIntersection, *polygon, polygonFlags);
                 g_fieldIntersection.position = *hit;
                 output->x = hit->x + nx * radius;
                 output->z = hit->z + nz * radius;
             } else if (ResolveFieldPolygonSphereOverlap(hit, output, &contact, radius)) {
-                g_fieldIntersection.polygon = *polygon;
-                g_fieldIntersection.plane = g_currentFieldPlane;
-                reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 1;
-                g_fieldIntersection.part = g_currentFieldPart;
-                g_fieldIntersection.flags = polygonFlags;
+                StoreFieldSphereIntersection(&g_fieldIntersection, *polygon, polygonFlags);
                 g_fieldIntersection.position = contact;
-                const float dx = contact.x - hit->x, dz = contact.z - hit->z;
-                const std::int16_t angle = static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(contact.y - hit->y, NativeSqrt(dz * dz + dx * dx)));
+                ex = contact.x - hit->x;
+                ey = contact.y - hit->y;
+                ez = contact.z - hit->z;
+                const std::int16_t angle = static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(ey, NativeSqrt(ex * ex + ez * ez)));
                 if ((angle < 0 ? -angle : angle) > 0x38d)
                     continue;
                 result = 1;

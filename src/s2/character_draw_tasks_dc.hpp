@@ -90,7 +90,7 @@ void InvalidateCharacterLighting(Character *character);
 #endif
 extern HLib::Task *characterDrawTask;
 extern std::int32_t characterHumanDrawLimit, characterObjectDrawLimit, npcPoolSizingModeOrOverride, characterLightAuthorOverride;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_S2_GCC295
 extern float characterMinimumRed, characterMinimumGreen, characterMinimumBlue;
 #endif
 extern std::uint32_t characterClipPointCount;

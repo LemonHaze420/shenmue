@@ -301,7 +301,6 @@ std::uint8_t vfMotnNibbleGet(std::uint8_t code);
 
 float GetBattleQteParameter(std::int32_t index);
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32_t initializationMode) {
     std::byte *save = payload;
     std::int32_t i, j;
@@ -317,9 +316,11 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
     reinterpret_cast<NativePlayerStats *>(save)->assistScale = g_nativePlayerStats.assistScale;
     reinterpret_cast<NativePlayerStats *>(save)->gameConfigurationFlags = g_nativePlayerStats.gameConfigurationFlags;
     reinterpret_cast<NativePlayerStats *>(save)->contextActionMode = g_nativePlayerStats.contextActionMode;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<NativePlayerStats *>(save)->optionA = g_nativePlayerStats.optionA;
     reinterpret_cast<NativePlayerStats *>(save)->optionB = g_nativePlayerStats.optionB;
     reinterpret_cast<NativePlayerStats *>(save)->actionState = g_nativePlayerStats.actionState;
+#endif
     NativeMoveSkillBank *banks[3] = {&g_moveSkillBank1, &g_moveSkillBank2, &g_moveSkillBank3};
     NativeMoveSkillBank **bank = banks;
     std::int32_t trainedMoves = 0;
@@ -333,7 +334,11 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
         reinterpret_cast<SavedGamePayload *>(save)->moves[i].count = (*bank)->count;
         reinterpret_cast<SavedGamePayload *>(save)->moves[i].selected = (*bank)->selected;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     CaptureSaveBufferBlocks(save + 0x4c0, save + 0x218, save + 0x2a0);
+#else
+    CaptureSaveBufferBlocks(save + 0x4bc, save + 0x214, save + 0x29c);
+#endif
     for (i = 0; i < 0x180; ++i)
         reinterpret_cast<SavedGamePayload *>(save)->keyItems[i] = g_keyItemStock[i];
     for (i = 0; i < 0x200; ++i)
@@ -346,6 +351,7 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
         reinterpret_cast<SavedGamePayload *>(save)->pawns[i] = g_pawnStock[i];
     for (i = 0; i < 0x1c; ++i)
         reinterpret_cast<SavedGamePayload *>(save)->moveItems[i] = g_moveStock[i];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     for (i = 0; i < 0x10; ++i)
         reinterpret_cast<SavedGamePayload *>(save)->resetWords[i] = g_playerRetainedResetWords[i];
     for (i = 0; i < 0x1a; ++i)
@@ -402,68 +408,7 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
     *reinterpret_cast<std::uint32_t *>(payload + 0xea4) = g_minigameScores[0];
     *reinterpret_cast<std::uint32_t *>(payload + 0xea8) = g_minigameScores[5];
     SaveScenarioGameplayFlags(reinterpret_cast<ScenarioGameplayFlagState *>(payload + 0x1cf4));
-    CaptureSaveSystemTime(metadata);
-    CaptureSaveGameTime(metadata + 8);
-    std::int32_t scene, entry;
-    shen_name map;
-    GetSceneInfos(&scene, &map, &entry);
-    std::uint16_t *saves = reinterpret_cast<std::uint16_t *>(metadata + 0x10);
-    const std::int16_t previous = *saves;
-    *saves = previous + 1;
-    if (*saves == 0)
-        *saves = previous;
-    *reinterpret_cast<std::int16_t *>(metadata + 0x14) = static_cast<std::int32_t>(GetCurrentStep()) / 100;
-    metadata[0x25] = static_cast<std::byte>(static_cast<std::int32_t>(GetCurrentStep()) % 100);
-    *reinterpret_cast<std::int16_t *>(metadata + 0x16) = scene;
-    *reinterpret_cast<shen_name *>(metadata + 0x18) = map;
-    *reinterpret_cast<std::int32_t *>(metadata + 0x1c) = entry;
-    *reinterpret_cast<std::uint32_t *>(metadata + 0x20) = CalculateSavePayloadChecksum(payload, 0x1e00);
-    metadata[0x24] = static_cast<std::byte>(IsSaveAllowed());
-    std::int16_t *version = reinterpret_cast<std::int16_t *>(metadata + 0x12);
-    std::int32_t act = static_cast<std::int16_t>(g_loadedActNumber);
-    if (static_cast<std::uint8_t>(metadata[0x24]) == 4)
-        ++act;
-    *version = act;
-}
 #else
-void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32_t initializationMode) {
-    std::byte *save = payload;
-    std::int32_t i, j;
-    reinterpret_cast<NativePlayerStats *>(save)->savedFlags = g_nativePlayerStats.savedFlags;
-    for (i = 0; i < 4; ++i)
-        reinterpret_cast<NativePlayerStats *>(save)->statFlags[i] = g_nativePlayerStats.statFlags[i];
-    reinterpret_cast<NativePlayerStats *>(save)->retained = g_nativePlayerStats.retained;
-    reinterpret_cast<NativePlayerStats *>(save)->cash = g_nativePlayerStats.cash;
-    reinterpret_cast<NativePlayerStats *>(save)->segaCoins = g_nativePlayerStats.segaCoins;
-    reinterpret_cast<NativePlayerStats *>(save)->alternateHealth = g_nativePlayerStats.alternateHealth;
-    reinterpret_cast<NativePlayerStats *>(save)->defaultHealth = g_nativePlayerStats.defaultHealth;
-    reinterpret_cast<NativePlayerStats *>(save)->reactionCameraScale = g_nativePlayerStats.reactionCameraScale;
-    reinterpret_cast<NativePlayerStats *>(save)->assistScale = g_nativePlayerStats.assistScale;
-    reinterpret_cast<NativePlayerStats *>(save)->gameConfigurationFlags = g_nativePlayerStats.gameConfigurationFlags;
-    reinterpret_cast<NativePlayerStats *>(save)->contextActionMode = g_nativePlayerStats.contextActionMode;
-    NativeMoveSkillBank *banks[3] = {&g_moveSkillBank1, &g_moveSkillBank2, &g_moveSkillBank3};
-    NativeMoveSkillBank **bank = banks;
-    for (i = 0; i < 3; ++i, ++bank) {
-        for (j = 0; j < (*bank)->count; ++j) {
-            reinterpret_cast<SavedGamePayload *>(save)->moves[i].proficiency[j] = (*bank)->proficiency[j];
-            reinterpret_cast<SavedGamePayload *>(save)->moves[i].usage[j] = (*bank)->usage[j];
-        }
-        reinterpret_cast<SavedGamePayload *>(save)->moves[i].count = (*bank)->count;
-        reinterpret_cast<SavedGamePayload *>(save)->moves[i].selected = (*bank)->selected;
-    }
-    CaptureSaveBufferBlocks(save + 0x4bc, save + 0x214, save + 0x29c);
-    for (i = 0; i < 0x180; ++i)
-        reinterpret_cast<SavedGamePayload *>(save)->keyItems[i] = g_keyItemStock[i];
-    for (i = 0; i < 0x200; ++i)
-        reinterpret_cast<SavedGamePayload *>(save)->capsules[i] = g_capsuleStock[i];
-    for (i = 0; i < 0x40; ++i)
-        reinterpret_cast<SavedGamePayload *>(save)->photos[i] = g_photoStock[i];
-    for (i = 0; i < 0x80; ++i)
-        reinterpret_cast<SavedGamePayload *>(save)->maps[i] = g_mapStock[i];
-    for (i = 0; i < 0x10; ++i)
-        reinterpret_cast<SavedGamePayload *>(save)->pawns[i] = g_pawnStock[i];
-    for (i = 0; i < 0x1c; ++i)
-        reinterpret_cast<SavedGamePayload *>(save)->moveItems[i] = g_moveStock[i];
     for (i = 0; i < 0x1a; ++i)
         reinterpret_cast<SavedGamePayload *>(save)->minigameScores[i] = g_minigameScores[i];
     reinterpret_cast<SavedGamePayload *>(save)->outRunRankings = *reinterpret_cast<const SavedArcadeRankings *>(g_outRunRankings);
@@ -503,6 +448,7 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
     SaveNaviMarkers(reinterpret_cast<std::uint32_t *>(save + 0xff8));
     SaveNaviTrail(save + 0x11f8);
     CaptureAreaJumpPersistentState(save + 0x1bf8);
+#endif
     CaptureSaveSystemTime(metadata);
     CaptureSaveGameTime(metadata + 8);
     std::int32_t scene, entry;
@@ -518,7 +464,11 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
     *reinterpret_cast<std::int16_t *>(metadata + 0x16) = scene;
     *reinterpret_cast<shen_name *>(metadata + 0x18) = map;
     *reinterpret_cast<std::int32_t *>(metadata + 0x1c) = entry;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    *reinterpret_cast<std::uint32_t *>(metadata + 0x20) = CalculateSavePayloadChecksum(payload, 0x1e00);
+#else
     *reinterpret_cast<std::uint32_t *>(metadata + 0x20) = CalculateSavePayloadChecksum(payload, 0x1d20);
+#endif
     metadata[0x24] = static_cast<std::byte>(IsSaveAllowed());
     std::int16_t *version = reinterpret_cast<std::int16_t *>(metadata + 0x12);
     std::int32_t act = static_cast<std::int16_t>(g_loadedActNumber);
@@ -526,7 +476,6 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
         ++act;
     *version = act;
 }
-#endif
 
 void SetBattleQteParameters(float average, std::uint8_t successes, std::uint8_t failures);
 

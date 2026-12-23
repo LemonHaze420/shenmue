@@ -474,19 +474,6 @@ void SetStreetFightLevel(std::uint8_t level) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void CreateFightStrikeLabels() {
-    g_pFightStage->battleFlags |= 0x20000U;
-    char strikes[] = "\xbb\xc4\xa4\xea";
-    char left[] = "\xc8\xaf";
-    MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    g_vfStrikeLabelSprite = SetupUIElement(control->retainedTaskD, strikes, 64, 65535, 0xf000, 1);
-    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    g_vfStrikesLeftLabelSprite = SetupUIElement(control->retainedTaskD, left, 64, 65535, 0xf000, 1);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void FreeFightLoadSprites() {
     FreeLoadSprites();
 }
@@ -535,21 +522,10 @@ void ResetFightHudGlobals() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-extern std::uint32_t g_vfBattleBestTimes[32];
-extern std::uint8_t g_vfBattleResults[32];
-#endif
-
 void vfRecordBattleResult(std::uint8_t battle) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_combatStatistics.vfBattleResults[battle] = g_nativePlayerStats.actionState;
-    if (!*(g_combatStatistics.vfBattleBestTimes + battle) || static_cast<std::uint32_t>(accumulatedFightBlur) < g_combatStatistics.vfBattleBestTimes[battle])
-        *(g_combatStatistics.vfBattleBestTimes + battle) = accumulatedFightBlur;
-#else
-    g_vfBattleResults[battle] = g_nativePlayerStats.actionState;
-    if (!*(g_vfBattleBestTimes + battle) || static_cast<std::uint32_t>(accumulatedFightBlur) < g_vfBattleBestTimes[battle])
-        *(g_vfBattleBestTimes + battle) = accumulatedFightBlur;
-#endif
+    if (!g_combatStatistics.vfBattleBestTimes[battle] || static_cast<std::uint32_t>(accumulatedFightBlur) < g_combatStatistics.vfBattleBestTimes[battle])
+        g_combatStatistics.vfBattleBestTimes[battle] = accumulatedFightBlur;
     ApplyMoveProficiencyUsage();
 }
 #endif
@@ -596,7 +572,6 @@ void PublishFightRespawn(std::uint16_t hp, std::uint8_t style, std::uint16_t spa
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 std::uint8_t PublishFightFormation(Character *character, void *blocker, std::uint8_t poolMode, std::uint8_t team, std::uint16_t hp, std::uint8_t style,
     std::uint16_t spawnWord0, std::int32_t spawnWord1, float x, float y, float z) {
     const std::uint8_t enemyIndex = g_pFightStage->enemySlotCount;
@@ -651,12 +626,11 @@ std::uint8_t PublishFightFormation(Character *character, void *blocker, std::uin
             slot.positionState = 0;
             slot.fightEntryIndex = enemyIndex;
             slot.quadrant = -1;
-            slot.reflectorColour.x = 0.0f;
-            slot.reflectorColour.y = 0.0f;
-            slot.reflectorColour.z = 0.0f;
-            slot.reflectorColour.w = 0.0f;
-            g_activeFightData[enemyIndex].character = character;
-            g_activeFightData[enemyIndex].status = 0;
+            slot.reflectorColour.w = slot.reflectorColour.z = slot.reflectorColour.y = slot.reflectorColour.x = 0.0f;
+            Character *&active = g_activeFightData[enemyIndex].character;
+            std::uint8_t &status = g_activeFightData[enemyIndex].status;
+            active = character;
+            status = 0;
             g_activeFightData[enemyIndex].initialHp = 100;
             g_activeFightData[enemyIndex].hp = hp;
             ++g_pFightStage->enemySlotCount;
@@ -2777,13 +2751,13 @@ std::int32_t vfmDispatchControl(std::uint8_t operation, shen_name name, std::uin
             g_is_vfm_active = 1;
             result = 1;
         } else if (!action) {
-            result = 0;
             if (g_is_vfm_active) {
                 result = 1;
                 FreeBattleGaugeSprites();
                 FreeLoadSprites();
                 g_is_vfm_active = 0;
-            }
+            } else
+                result = 0;
         } else
             result = g_is_vfm_active;
         break;

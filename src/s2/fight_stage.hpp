@@ -264,6 +264,7 @@ void vfRefreshContactReactionState(FightActorRuntimePrefix *actor);
 void vfRotateFightVector(std::int16_t yaw, const Vector3 *input, Vector3 *output);
 bool vfIsWithinFightFloor(const Vector3 &position);
 bool vfDidCrossFightFrame(FightActorRuntimePrefix *actor, float frame);
+bool VmAngleWithin(std::int16_t a, std::int16_t b, std::int16_t distance);
 float FightIntersectionDistance(FightActorRuntimePrefix *actor, std::uint32_t yaw, float length);
 extern std::uint32_t g_vfIntersectionTagSource;
 std::uint32_t vfGetMoveCategoryMaskFor(FightActorRuntimePrefix *actor);

@@ -2431,62 +2431,6 @@ FUN_8c2036e0:
 #endif
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    .section .text.FUN_8c205500,"ax",@progbits
-    .align 5
-    .global FUN_8c205500
-    .type FUN_8c205500,@function
-FUN_8c205500:
-    mov.l	r8,@-r15
-    mov.l	r14,@-r15
-    mov	r15,r14
-    mov	r4,r8
-    mov	#0,r0
-    mov	#0,r3
-    cmp/hs	r5,r0
-    bt	.LFUN_8c205500_3c
-    mov.l	.LFUN_8c205500_4c,r4
-    mov.w	.LFUN_8c205500_48,r6
-    mov	#7,r7
-.LFUN_8c205500_16:
-    mov.b	@r8+,r1
-    shll8	r1
-    xor	r1,r0
-    mov	#0,r2
-.LFUN_8c205500_1e:
-    tst	r4,r0
-    bt	.LFUN_8c205500_2e
-    mov	r0,r1
-    add	r1,r1
-    mov	r1,r0
-    xor	r6,r0
-    bra	.LFUN_8c205500_30
-    nop
-.LFUN_8c205500_2e:
-    add	r0,r0
-.LFUN_8c205500_30:
-    add	#1,r2
-    cmp/gt	r7,r2
-    bf	.LFUN_8c205500_1e
-    add	#1,r3
-    cmp/hs	r5,r3
-    bf	.LFUN_8c205500_16
-.LFUN_8c205500_3c:
-    extu.w	r0,r0
-    mov	r14,r15
-    mov.l	@r15+,r14
-    mov.l	@r15+,r8
-    rts
-    nop
-.LFUN_8c205500_48:
-    .short	0x1021
-    nop
-.LFUN_8c205500_4c:
-    .long	0x00008000
-    .balign 32, 0
-    .size FUN_8c205500,.-FUN_8c205500
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
     .section .text.FUN_8c205620,"ax",@progbits
     .align 5
     .global FUN_8c205620

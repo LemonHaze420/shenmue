@@ -58,8 +58,13 @@ SHENMUE_SCNC_CHECK(sizeof(ScenarioDialogueCue) == 0x10);
 SHENMUE_SCNC_CHECK(offsetof(ScenarioDialogueCue, payload) == 4);
 SHENMUE_SCNC_CHECK(offsetof(ScenarioDialogueCue, speaker) == 8);
 SHENMUE_SCNC_CHECK(offsetof(ScenarioDialogueCue, retained0c) == 0x0c);
-SHENMUE_SCNC_CONSTANT std::size_t kScenarioAdmissionPositionCount = kScenarioTalkGameJam ? 32 : 31;
 SHENMUE_SCNC_CONSTANT std::size_t kScenarioAdmissionCount = 32, kScenarioDialogueCueCount = 101;
+#if SHENMUE_S2_GCC295
+// The last admission name is a terminator with no corresponding position.
+SHENMUE_SCNC_CONSTANT std::size_t kScenarioAdmissionPositionCount = kScenarioAdmissionCount - 1;
+#else
+SHENMUE_SCNC_CONSTANT std::size_t kScenarioAdmissionPositionCount = kScenarioTalkGameJam ? 32 : 31;
+#endif
 extern std::int32_t g_scenarioFreeTalkPhase;
 extern shen_name g_scenarioCharacterAdmissionNames[kScenarioAdmissionCount];
 extern Vector3 g_scenarioAdmissionPositions[kScenarioAdmissionPositionCount];

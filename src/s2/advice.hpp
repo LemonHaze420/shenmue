@@ -79,7 +79,7 @@ struct AdviceButton {
 typedef char AdviceLayoutCheck1[(sizeof(AdviceButton) == 4) ? 1 : -1];
 typedef char AdviceLayoutCheck2[(offsetof(AdviceButton, column) == 2) ? 1 : -1];
 typedef char AdviceLayoutCheck3[(offsetof(AdviceButton, line) == 3) ? 1 : -1];
-#if defined(SHENMUE_TARGET_S2_DC_US)
+#if (defined(SHENMUE_TARGET_S2_DC_US) || (SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)))
 struct AdviceIcon {
     std::int8_t line, icon;
     float x;
@@ -87,8 +87,8 @@ struct AdviceIcon {
 typedef char AdviceIconLayoutCheck1[(sizeof(AdviceIcon) == 8) ? 1 : -1];
 typedef char AdviceIconLayoutCheck2[(offsetof(AdviceIcon, x) == 4) ? 1 : -1];
 static const std::uint16_t adviceButtonIcons[10] = {768, 774, 776, 777, 778, 779, 772, 773, 2049, 0};
-static const std::uint32_t adviceButtonColours[10] = {0xff0f0f0fU, 0xff0f0f0fU, 0xff3f0000U, 0xff00003fU, 0xff3f3f00U,
-    0xff003f00U, 0xbf000000U, 0xbf000000U, 0xff0f0f0fU, 0xff000000U};
+static const std::uint32_t adviceButtonColours[11] = {0xff0f0f0fU, 0xff0f0f0fU, 0xff3f0000U, 0xff00003fU, 0xff3f3f00U,
+    0xff003f00U, 0xbf000000U, 0xbf000000U, 0xff0f0f0fU, 0xff000000U, 0xff000000U};
 #else
 static const std::uint16_t adviceButtonIcons[10] = {768, 774, 772, 773, 776, 777, 778, 779, 2049, 0};
 static const std::uint32_t adviceButtonColours[10] = {0xff0f0f0fU, 0xff0f0f0fU, 0xbf000000U, 0xbf000000U, 0xff3f0000U,
@@ -96,7 +96,7 @@ static const std::uint32_t adviceButtonColours[10] = {0xff0f0f0fU, 0xff0f0f0fU, 
 #endif
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
 extern "C" const char *adviceMessages[];
-#else
+#elif !(SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU))
 static const char *const adviceMessages[19] = {
     "\xa1\xda\xc5\xb4\xba\xbd\xbe\xb8\xa4\xce\xc3\xa3\xbf\xcd\xa1\xdb\x09\x33\x5e\x53\xcc\xe1\xa4\xeb\x30\x30\xa5\xd0"
     "\xa5\xc8\xa5\xeb\xc3\xe6\xa4\xcb\xa1\xa2\xa3\xd1\xa3\xd4\xa3\xc5\xa4\xac\xc8\xaf\xc0\xb8\xa4\xb7\xa4\xde\xa4\xb9"

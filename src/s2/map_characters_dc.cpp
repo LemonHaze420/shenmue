@@ -101,9 +101,9 @@ void SetupDefaultFogParams();
 void npcInit();
 #endif
 
-void ResetModelDrawState();
+void ResetCharacterMirrorAdmission();
 void resetHandcuffTask();
-void telCodeInit();
+void ResetTelephoneCordTask();
 bool SNDP_SoundProgramReader(const MapInfoChunk *chunk, std::int32_t act, shen_name area);
 void SNDD_Reader(const MapInfoChunk *chunk, std::int32_t act, std::int32_t entry);
 void KanaFontLoad(const char *name);
@@ -130,7 +130,7 @@ void tree_Callback_Enqueue(char index);
 #else
 void tree_Callback_Enqueue(std::uint8_t index);
 #endif
-void blurInit();
+void ResetFightHudGlobals();
 void fightInit(std::int32_t mode);
 void Queue_EI_Startup_EventFade1();
 HLib::Task *QueueObjectDrawTask(std::uint8_t index);
@@ -157,7 +157,6 @@ void MapControlTask_Callback(void *data) {
         CleanupMapControlCharacters();
 }
 
-// @verified - d
 void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
     char directory[64];
     std::uint32_t name[2];
@@ -244,9 +243,9 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     LoadShadowSprite();
 #endif
-    ResetModelDrawState();
+    ResetCharacterMirrorAdmission();
     resetHandcuffTask();
-    telCodeInit();
+    ResetTelephoneCordTask();
     MAPINFORead(control->mapInfo);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SM_Init_Enqueue(0);
@@ -304,7 +303,7 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
     tree_Callback_Enqueue(8);
     ReadMapCharacterTable("CHRD", g_entryPoint);
     QueueWeatherExecution(FindNativeChunk("WTHR", static_cast<MapInfoChunk *>(control->mapInfo)));
-    blurInit();
+    ResetFightHudGlobals();
     fightInit(0);
     WaitForNextTask_0(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask, 1, 0);
     if (FindNativeChunk("EVFD", static_cast<MapInfoChunk *>(control->mapInfo)))
@@ -612,6 +611,7 @@ std::int32_t GetDirtAngle() {
     return reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->sunLocation;
 }
 
+#if !SHENMUE_S2_GCC295 || SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void InitializeMapModelNullsub() {
 }
@@ -658,6 +658,8 @@ std::int32_t UNUSED_TaskNullsub2() {
 
 void UNUSED_TaskNullsub3() {
 }
+#endif
+
 #endif
 
 } // namespace s2

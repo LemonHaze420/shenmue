@@ -90,7 +90,7 @@ std::uint32_t SetPlayerGameFlags(std::uint32_t mode, void *parameter) {
     switch (mode) {
     case 0:
         SetPlayerControlEnabled(1);
-        SetPlayerSpecialMode(-1);
+        plymEndSpecialMode(-1);
         break;
     case 2:
         mask = 4;

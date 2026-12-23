@@ -12,6 +12,7 @@
 #include "s2/frame_dc.hpp"
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #include "s2/opening_staff_roll.hpp"
+#include "s2/title_sprite_dc.hpp"
 #include "s2/scene_data.hpp"
 #include "s2/directory_cache.hpp"
 #include <cri_adxf.h>
@@ -381,74 +382,125 @@ struct OpeningStaffRollTaskData {
     std::int32_t textures[3];
     float alpha;
     std::int32_t item, phase;
+#if SHENMUE_S2_GCC295
+    std::int32_t clock;
+#else
     float clock;
+#endif
 };
 
-static HLib::Task *openingStaffRollTask;
+static HLib::Task *openingStaffRollTask = 0;
+static std::int32_t openingStaffRollCount = sizeof(OPENING_STAFF_ROLL_INTERVALS) / sizeof(OPENING_STAFF_ROLL_INTERVALS[0]);
+
+static void DrawOpeningStaffRollItem(const OpeningStaffRollTaskData *data, std::int32_t item, std::uint32_t colour) {
+    LegacySpritePacket packet;
+#if SHENMUE_S2_GCC295
+    INIT_LEGACY_SPRITE_PACKET(packet);
+#else
+    packet = {};
+    packet.uv[2] = packet.uv[3] = 1.0f;
+#endif
+    packet.colour = colour;
+    packet.quad.flags |= 0x400;
+    std::int32_t texture;
+    if (item != 10 && item != 11) {
+        float left;
+        if (item < 5)
+            left = 0.0f;
+        else
+            left = 0.546875f;
+        const float right = left + (item / 5 ? 0.453125f : 0.546875f);
+        float top, bottom;
+        switch (item) {
+        case 3:
+            bottom = 0.375f;
+            top = 0.625f;
+            break;
+        case 4:
+            bottom = 0.25f;
+            top = bottom + 0.125f;
+            break;
+        default:
+            top = 1.0f - static_cast<float>(item % 5) * 0.125f;
+            bottom = top - 0.125f;
+        }
+        const std::int32_t side = OPENING_STAFF_ROLL_SIDES[item];
+        packet.uv[0] = left;
+        packet.uv[1] = bottom;
+        packet.uv[2] = right;
+        packet.uv[3] = top;
+        AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(OPENING_STAFF_ROLL_ALIGNMENTS[side]),
+            static_cast<std::int32_t>(OPENING_STAFF_ROLL_POSITIONS[side][0]), static_cast<std::int32_t>(OPENING_STAFF_ROLL_POSITIONS[side][1]),
+            static_cast<std::int32_t>((right - left) * 512.0f), static_cast<std::int32_t>((top - bottom) * 512.0f));
+        texture = 0;
+    } else if (item == 10) {
+        AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, 176, 512, 128);
+        texture = 1;
+    } else {
+        AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, 304, 512, 128);
+        texture = 2;
+    }
+    if (data->textures[texture] >= 0)
+        DrawLegacySpritePacket(packet, data->textures[texture], 0.1f);
+}
 
 static void DrawOpeningStaffRoll(void *parameter) {
     const OpeningStaffRollTaskData *const data = reinterpret_cast<const OpeningStaffRollTaskData *>(parameter);
-    const std::uint32_t colour = (static_cast<std::uint32_t>(data->alpha * 255.0f) << 24) | 0x00ffffffU;
+    const std::uint32_t alpha = static_cast<std::int32_t>(data->alpha * 255.0f);
+    std::uint32_t colour = alpha << 24;
+    colour |= 0x00ffffffU;
     for (std::int32_t index = 0; index < 2; ++index) {
+#if SHENMUE_S2_GCC295
+        const std::int32_t item = OPENING_STAFF_ROLL_ITEMS[data->item][index];
+#else
         const std::int32_t item = OPENING_STAFF_ROLL_ITEMS[data->item + 1][index];
-        if (item == -1)
-            continue;
-        LegacySpritePacket packet = {};
-        packet.quad.flags = 0x400;
-        packet.colour = colour;
-        packet.uv[2] = packet.uv[3] = 1.0f;
-        std::int32_t texture = 0;
-        if (item == 10 || item == 11) {
-            AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, item == 10 ? 176 : 304, 512, 128);
-            texture = item == 10 ? 1 : 2;
-        } else {
-            const float left = item >= 5 ? 0.546875f : 0.0f;
-            const float right = (item / 5 ? 0.453125f : 0.546875f) + left;
-            const float top = item == 3 ? 0.625f : item == 4 ? 0.375f : 1.0f - static_cast<float>(item % 5) * 0.125f;
-            const float bottom = item == 3 ? 0.375f : item == 4 ? 0.25f : top - 0.125f;
-            packet.uv[0] = left; packet.uv[1] = bottom; packet.uv[2] = right; packet.uv[3] = top;
-            const std::int32_t side = OPENING_STAFF_ROLL_SIDES[item];
-            AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(OPENING_STAFF_ROLL_ALIGNMENTS[side]),
-                static_cast<std::int32_t>(OPENING_STAFF_ROLL_POSITIONS[side][0]), static_cast<std::int32_t>(OPENING_STAFF_ROLL_POSITIONS[side][1]),
-                static_cast<std::int32_t>((right - left) * 512.0f), static_cast<std::int32_t>((top - bottom) * 512.0f));
-        }
-        if (data->textures[texture] >= 0)
-            DrawLegacySpritePacket(packet, data->textures[texture], 0.1f);
+#endif
+        if (item != -1)
+            DrawOpeningStaffRollItem(data, item, colour);
     }
 }
 
 static void OP_StaffRoll_Callback(void *parameter) {
     OpeningStaffRollTaskData *const data = static_cast<OpeningStaffRollTaskData *>(parameter);
+    const std::int32_t frame = data->clock;
     if (data->item < 0) {
         HLib::DestroyCurrentTask();
         openingStaffRollTask = 0;
         return;
     }
-    if (data->clock >= 0.0f) {
-        if (data->clock >= OPENING_STAFF_ROLL_INTERVALS[data->item][1] && data->phase == 3) {
+    if (frame >= 0) {
+        if (frame >= OPENING_STAFF_ROLL_INTERVALS[data->item][1] && data->phase == 3) {
             data->phase = 1;
             data->alpha = 1.0f;
-        } else if (data->clock >= OPENING_STAFF_ROLL_INTERVALS[data->item][0] && data->phase == 2) {
+        } else if (frame >= OPENING_STAFF_ROLL_INTERVALS[data->item][0] && data->phase == 2) {
             data->phase = 0;
             data->alpha = 0.0f;
         }
     }
-    if (data->phase == 0) {
+    switch (data->phase) {
+    case 0:
         data->alpha += 0.033333335f;
         if (data->alpha > 1.0f) {
             data->alpha = 1.0f;
             data->phase = 3;
         }
-    } else if (data->phase == 1 && data->alpha > 0.0f) {
-        data->alpha -= 0.033333335f;
-        if (data->alpha < 0.0f) {
-            data->alpha = 0.0f;
-            data->phase = 2;
-            if (++data->item >= 8)
-                data->item = -1;
+        break;
+    case 1:
+        if (data->alpha > 0.0f) {
+            data->alpha -= 0.033333335f;
+            if (data->alpha < 0.0f) {
+                if (++data->item >= openingStaffRollCount)
+                    data->item = -1;
+                data->alpha = 0.0f;
+                data->phase = 2;
+            }
         }
+        break;
+    case 2:
+    case 3:
+        break;
     }
-    data->clock += 1.0f;
+    ++data->clock;
     HLib::ExecuteCallbackNow(DrawOpeningStaffRoll, data);
 }
 
@@ -463,10 +515,14 @@ void Queue_OP_StaffRoll() {
     data->alpha = 0.0f;
     data->item = 0;
     data->phase = 2;
-    data->clock = -68.0f;
+    data->clock = -68;
     void *const allocation = shenLoadFile(Filepath_Gen(4), "OPST.SPR", SHEN_NAME4('O', 'P', 'S', 'S'));
     if (allocation) {
+#if SHENMUE_S2_GCC295
+        ReadTitleSpriteTextures(allocation, HLib::GetTaskDataSize(allocation), data->textures);
+#else
         LoadTextureChunks(reinterpret_cast<const TextureChunk *>(allocation), HLib::GetTaskDataSize(allocation), data->textures);
+#endif
         HLib::FreeTaskData(allocation);
     }
 }

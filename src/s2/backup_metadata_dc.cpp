@@ -193,6 +193,10 @@ std::uint32_t ProbeLocalSaveFiles(BackupSlotMetadata *metadata) {
 }
 #endif
 
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" std::int32_t buGetDiskFree(std::int32_t port, std::int32_t mode);
+#endif
+
 // @verified - d
 void RefreshBackupHotplugData(BackupHotplugData *data, std::int32_t index) {
     switch (GetBackupConnectionStatus(index)) {
@@ -206,6 +210,29 @@ void RefreshBackupHotplugData(BackupHotplugData *data, std::int32_t index) {
         data->flags[index] = 1U;
         break;
     }
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (index == 0) {
+        std::memset(data->saves, 0, 3 * sizeof(BackupSlotMetadata));
+        std::memset(data->imported, 0, sizeof(data->imported));
+        if ((data->flags[index] & 3U) == 1U) {
+            // Retail reserves four blocks for the system file and eighteen for a game save.
+            std::int32_t required = 22;
+            data->flags[index] |= ReadImportedSaveMetadata(index, data->imported);
+            data->flags[index] |= ProbeLocalSaveFiles(data->saves);
+            for (std::int32_t slot = 0; slot < 4; ++slot) {
+                BackupSlotMetadata *cached = &g_cachedBackupSlots[slot];
+                const std::byte *entry = reinterpret_cast<const std::byte *>(data) + slot * sizeof(BackupSlotMetadata);
+                *cached = *reinterpret_cast<const BackupSlotMetadata *>(entry + offsetof(BackupHotplugData, saves));
+            }
+            if (data->flags[index] & 0x100U)
+                required -= 4;
+            if (data->flags[index] & 0xe00U)
+                required -= 18;
+            if (buGetDiskFree(index, 0) >= required)
+                data->flags[index] |= 0x80U;
+        }
+    }
+#else
     if (index == 0)
         std::memset(data->imported, 0, sizeof(data->imported));
     data->flags[index] |= ReadImportedSaveMetadata(index, data->imported);
@@ -228,6 +255,7 @@ void RefreshBackupHotplugData(BackupHotplugData *data, std::int32_t index) {
                 data->flags[index] |= 0x80U;
         }
     }
+#endif
     if (index == 0)
         HPLG_NotifyCallbacks(data);
 }

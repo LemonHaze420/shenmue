@@ -1315,7 +1315,9 @@ float g_weatherLighting = 0.0f, g_weatherSceneLighting = 0.0f;
 
 std::int32_t g_currentActiveLight;
 
-LightRuntimeEntry disabledLight(0, 0, 0x071c, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 0.6f, 0.0f, 2.0f, 0.0f, 0.0f, -1.0f, 0.0f);
+LightRuntimeEntry disabledLight = {
+    {0, 0}, 0x071c, {{1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 2.0f}}, 0.6f, {0.0f, 2.0f, 0.0f}, {0.0f, -1.0f}, 0.0f,
+};
 
 typedef char LightRuntimeArraySizeCheck[sizeof(g_lightRuntimeEntries) == 0x3800 ? 1 : -1];
 

@@ -196,6 +196,10 @@ void SetupObjectXForms(Character *character, void *payload) {
         rotation.z = attachment->rotation[2];
         TransformCharacterPoseByMatrix(source, &position, &rotation);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetCharacterWorldPosition(character, &position);
+    charaSetWorldRot(character, rotation);
+#endif
     if (attachment->sourceCharacter) {
         if (attachment->multiplySourceAlpha)
             character->alpha = attachment->sourceCharacter->alpha * character->alpha;
@@ -204,8 +208,13 @@ void SetupObjectXForms(Character *character, void *payload) {
         if (!IsOfThisVisibilityType(attachment->sourceCharacter, CVM_All))
             character->alpha = 0.0f;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetCharacterWorldPosition(character, &position);
     charaSetWorldRot(character, rotation);
+#else
+    else
+        character->alpha = 1.0f;
+#endif
 }
 
 #else

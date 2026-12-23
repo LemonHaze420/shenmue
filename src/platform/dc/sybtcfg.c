@@ -14,7 +14,7 @@ const char *syBtCfggBuild = "\nsyBtCfg Ver 1.03 Build:Oct 21 2000 19:30:14\n";
 const char *syBtCfggBuild = "\nsyBtCfg Ver 1.03 Build:Feb 20 2001 11:44:25\n";
 #endif
 
-long fmMngInit(long partition);
+long fmMngInit(long partition, void *work);
 long fmMngFormat(long mode);
 long fmMngRead(long block, unsigned char *buffer);
 long fmMngWrite(long block, unsigned char *buffer);
@@ -29,7 +29,7 @@ long syBtCfgSet(long mode, void *work) {
     long result;
     long count;
     long i;
-    result = fmMngInit(SYBTCFG_FM_PARTITION);
+    result = fmMngInit(SYBTCFG_FM_PARTITION, work);
     if (result == SYBTCFG_FM_UNFORMATTED) {
         result = fmMngFormat(0);
     }

@@ -130,26 +130,7 @@ void InvertModelWorkTransform() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::int32_t ComputeTriangleNormal(const Vector3 &first, const Vector3 &second, const Vector3 &third, Vector3 &normal) {
-    const Vector3 incoming = {second.x - first.x, second.y - first.y, second.z - first.z};
-    const Vector3 outgoing = {third.x - second.x, third.y - second.y, third.z - second.z};
-    dc::sdk::njOuterProduct(&outgoing, &incoming, &normal);
-    const float squaredLength = dc::sdk::njInnerProduct(&normal, &normal);
-    if (squaredLength == 0.0f)
-        return 0;
-    const float reciprocal = dc::sdk::njInvertSqrt(squaredLength);
-    normal.x *= reciprocal;
-    normal.y *= reciprocal;
-    normal.z *= reciprocal;
-    return 1;
-}
-#endif
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // @verified - p
 std::int32_t ComputeTriangleNormal(const Vector3 &first, const Vector3 &second, const Vector3 &third, Vector3 &normal) {
@@ -174,8 +155,13 @@ std::int32_t ComputeTriangleNormal(const Vector3 &first, const Vector3 &second, 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void Matrix4x4_ApplyNormalizedAngleRotation(const Vector3 &axis, std::int32_t angle) {
+#if SHENMUE_S2_GCC295
+    const float sine = dc::sdk::SinFixed(angle);
+    const float cosine = dc::sdk::CosFixed(angle);
+#else
     const float sine = dc::sdk::njSin(angle);
     const float cosine = dc::sdk::njCos(angle);
+#endif
     Matrix4x4_BuildAndApplyRotationMatrix(axis, sine, cosine);
 }
 #endif
@@ -187,7 +173,10 @@ void Matrix4x4_ApplyNormalizedAngleRotation(const Vector3 &axis, std::int32_t an
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void Matrix4x4_ApplyAngleRotationToVector(const Vector3 &axis, std::int32_t angle) {
-    Vector3 normalized = axis;
+    Vector3 normalized;
+    normalized.x = axis.x;
+    normalized.y = axis.y;
+    normalized.z = axis.z;
     dc::sdk::njUnitVector(&normalized);
     Matrix4x4_ApplyNormalizedAngleRotation(normalized, angle);
 }
@@ -306,7 +295,6 @@ void Matrix4x4_BuildAndApplyRotationMatrix(const Vector3 &axis, float sine, floa
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void NormalizeVector3(Vector3 *vector);
-std::int32_t ComputeTriangleNormal(const Vector3 &first, const Vector3 &second, const Vector3 &third, Vector3 &normal);
 void Matrix4x4_ApplyNormalizedAngleRotation(const Vector3 &axis, std::int32_t angle);
 void Matrix4x4_ApplyAngleRotationToVector(const Vector3 &axis, std::int32_t angle);
 void Matrix4x4_BuildAndApplyRotationMatrix(const Vector3 &axis, float sine, float cosine);
@@ -345,23 +333,19 @@ std::int16_t InverseFixedAtan2(float first, float direction);
 std::int32_t Vector3_ToFixed16EulerAngles(const Vector3 &direction, Vector3s &angles);
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
 
 // @verified - d
 float FixedAngleTangent(std::int32_t angle) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
     Vector2 values;
     CalculateFixedSinCos(static_cast<std::uint32_t>(angle), &values);
     const float sine = values.x, cosine = values.y;
-#else
-    float sine, cosine;
-    asm volatile("lds %2,FPUL\n\tfsca FPUL,dr4\n\tfmov fr4,%0\n\tfmov fr5,%1" : "=f"(sine), "=f"(cosine) : "r"(angle) : "fr4", "fr5", "fpul");
-#endif
     return cosine == 0.0f ? 0.0f : sine / cosine;
 }
 
 #endif
 
+#if !SHENMUE_S2_GCC295
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
@@ -403,6 +387,8 @@ float GetSquaredDistanceXZ(const Vector3 *first, const Vector3 *second) {
 
 #endif
 
+#endif
+
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // @verified - p
@@ -416,11 +402,13 @@ float GetSquaredEuclideanDistance(const Vector3 *first, const Vector3 *second) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_S2_GCC295
 
 // @verified - d
 std::int32_t InverseFixedAtan2(float first, float direction) {
     return static_cast<std::int16_t>(atan2_fixed16(-first, -direction));
 }
+#endif
 
 #else
 
@@ -449,6 +437,7 @@ std::int32_t Vector3_ToFixed16EulerAngles(const Vector3 &direction, Vector3s &an
 
 #endif
 
+#if !SHENMUE_S2_GCC295
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
@@ -551,6 +540,8 @@ void TransformCharacterPoseByMatrix(const Matrix4x4 *transform, Vector3 *positio
 
 #endif
 
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
@@ -576,12 +567,23 @@ float GetPlanarDistance(const Vector3 *first, const Vector3 *second) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_S2_GCC295
+std::int32_t ComputeInverseAngleRatio(float ratio) {
+    if (::fabsf(ratio) > 1.0f) {
+        if (ratio > 0.0f)
+            return 0;
+        return 0x8000;
+    }
+    return (0x4000U - ComputeNormalizedAngleRatio(ratio)) & 0xffffU;
+}
+#else
 // @verified - d
 std::int32_t ComputeInverseAngleRatio(float ratio) {
     if (__builtin_fabsf(ratio) > 1.0f)
         return ratio > 0.0f ? 0 : 0x8000;
     return (0x4000U - dc::sdk::ArcSinFixed(ratio)) & 0xffffU;
 }
+#endif
 
 #else
 

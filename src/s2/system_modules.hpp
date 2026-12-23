@@ -63,7 +63,12 @@ enum {
     SystemModule_External22 = 22,
     SystemModule_External23 = 23,
     SystemModule_Null24 = 24,
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    SystemModule_PalDisplay = 25,
+    SystemModule_Count = 26,
+#else
     SystemModule_Count = 25,
+#endif
 
 };
 #else

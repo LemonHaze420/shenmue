@@ -156,6 +156,7 @@ void FreeColdArchive() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_S2_GCC295
 
 const ColdArchiveSection *GetColdArchiveSectionDescriptor(std::uint32_t index) {
     if (index >= kColdArchiveSectionCount)
@@ -165,6 +166,7 @@ const ColdArchiveSection *GetColdArchiveSectionDescriptor(std::uint32_t index) {
     return reinterpret_cast<const ColdArchiveSection *>(base + directoryOffset) + index;
 }
 
+#endif
 #else
 
 const ColdArchiveSection *GetColdArchiveSectionDescriptor(std::uint32_t index) {

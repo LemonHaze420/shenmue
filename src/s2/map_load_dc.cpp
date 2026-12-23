@@ -352,6 +352,10 @@ void LoadMapPacks(std::int32_t count, const char *directory) {
 void LoadMapPackages(std::int32_t count, const char *directory) {
     if (!count)
         count = 1;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t budget = GetPakLoadBudget();
+    SetupPakSpace(-1);
+#endif
     for (std::int32_t index = 0; index < count; ++index) {
         char name[64];
         std::sprintf(name, "MPK%02d", static_cast<int>(index));
@@ -362,12 +366,16 @@ void LoadMapPackages(std::int32_t count, const char *directory) {
 #endif
         pakLoadFlush();
     }
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetupPakSpace(budget);
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void LoadMap(std::int32_t act, shen_name area, MapInfoChunk *mapInfo) {
-    const volatile std::int32_t count = ReadMapPackCount(FindNativeChunk("MAPR", mapInfo));
-    const shen_name *const overrideArea = ReadMapAreaOverride(FindNativeChunk("MAPP", mapInfo));
+    const std::int32_t count = ReadMapPackCount(FindNativeChunk("MAPR", mapInfo));
+    const char *const overrideArea = reinterpret_cast<const char *>(ReadMapAreaOverride(FindNativeChunk("MAPP", mapInfo)));
     const bool entryLayers = ReadEntryMapLayers(FindNativeChunk("MAPE", mapInfo));
     const std::int32_t packageMode = ReadMapPackageMode(FindNativeChunk("MAPT", mapInfo));
     const MapRenderProfile &profile = MatchMapRenderProfile(area);
@@ -387,13 +395,13 @@ void LoadMap(std::int32_t act, shen_name area, MapInfoChunk *mapInfo) {
 
     char directory[64];
     shen_name directoryArea = area;
-    char *const areaBytes = reinterpret_cast<char *>(&directoryArea);
     if (overrideArea) {
-        const char *const source = reinterpret_cast<const char *>(overrideArea);
         for (index = 0; index <= 3; ++index)
-            areaBytes[index] = source[index];
+            reinterpret_cast<char *>(&directoryArea)[index] = overrideArea[index];
     }
-    std::sprintf(directory, "scene/%02d/%c%c%c%c", static_cast<int>(act), areaBytes[0], areaBytes[1], areaBytes[2], areaBytes[3]);
+    std::sprintf(directory, "scene/%02d/%c%c%c%c", static_cast<int>(act),
+        reinterpret_cast<const char *>(&directoryArea)[0], reinterpret_cast<const char *>(&directoryArea)[1],
+        reinterpret_cast<const char *>(&directoryArea)[2], reinterpret_cast<const char *>(&directoryArea)[3]);
     if (entryLayers) {
         LoadEntryMapLayers(directory);
         return;

@@ -24,8 +24,13 @@ void InitializeMemoryAndHLib();
 void Initialization();
 void InitializeSprites(std::int32_t useCurrentArea, std::int32_t initializeCommonTextures);
 void InitializeTextureCellStorage();
+#if SHENMUE_S2_GCC295
+void InitializeSystemLibrariesNullsub() asm("_pdLcdInit");
+void ShutdownSystemLibrariesNullsub() asm("_pdLcdExit");
+#else
 void InitializeSystemLibrariesNullsub();
 void ShutdownSystemLibrariesNullsub();
+#endif
 void ResetSceneRuntime();
 void FinishAica();
 

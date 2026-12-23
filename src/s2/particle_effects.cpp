@@ -641,8 +641,16 @@ float g_shipSprayLocalX, g_shipSprayLocalY, g_shipSprayLocalZ;
 Vector3 g_shipSprayLocalPosition;
 #endif
 std::int32_t g_hikiTextureIndex;
-void *g_hikiAllocation0, *g_hikiAllocation1, *g_hikiRetainedView;
-std::int32_t g_hikiYaw, g_hikiYawReserved, g_hikiScrollU, g_hikiScrollV;
+std::uint8_t *g_hikiAllocation0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t g_hikiYaw, g_hikiYawReserved;
+#endif
+std::int32_t g_hikiScrollU, g_hikiScrollV;
+HikiModelNode *g_hikiRetainedView;
+std::uint32_t *g_hikiAllocation1;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+HLib::Task *g_hikiTask;
+#endif
 #endif
 
 namespace {
@@ -783,6 +791,11 @@ void FreeParticleEffect(std::int32_t type, std::uint32_t index) {
             HLib::FreeTaskData(fire->trail);
         if (fire->instances)
             HLib::FreeTaskData(fire->instances);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (g_fireFftOwners[index])
+            HLib::FreeTaskData(g_fireFftOwners[index]);
+        InitializeFireFft(index, g_fireFftOwners[index] = 0);
+#endif
         ClearEffectRegistry(2, fire->slot);
         HLib::FreeTaskData(fire);
         g_fireEffects[index] = 0;
@@ -2485,6 +2498,9 @@ void ResetHikiTaskData() {
     g_hikiAllocation0 = 0;
     g_hikiAllocation1 = 0;
     g_hikiRetainedView = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_hikiTask = 0;
+#endif
 }
 #endif
 
@@ -2512,8 +2528,13 @@ void AssignHikiTextureScroll(std::int32_t u, std::int32_t v) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AssignHikiYaw(std::int32_t yaw, std::int32_t reserved) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_hikiYaw = yaw;
     g_hikiYawReserved = reserved;
+#else
+    g_hikiScrollU = yaw;
+    g_hikiScrollV = reserved;
+#endif
 }
 #endif
 
@@ -2992,8 +3013,9 @@ std::int32_t CreateSakuraEffect(const Vector3 *position, const Vector3 *spawnVol
     effect->particles = particles;
     const std::int32_t slot = AllocateParticleEffectSlot(0, -1, SakuraControlCallback, effect, shen_name(SHEN_NAME(TRCR)));
     effect->slot = slot;
+    Vector3 &volume = effect->spawnVariance;
     effect->position = *position;
-    effect->spawnVariance = *spawnVolume;
+    volume = *spawnVolume;
     effect->velocity = velocity;
     effect->velocityVariance = velocityVariance;
     effect->width = 0.03f;
@@ -3008,7 +3030,7 @@ std::int32_t CreateSakuraEffect(const Vector3 *position, const Vector3 *spawnVol
     dc::sdk::SetParticleChannelCallback(slot, InitializeSakuraParticle);
     dc::sdk::SetParticleChannelSize(slot, effect->width, effect->height);
     dc::sdk::SetParticleChannelPositionRange(
-        slot, effect->position.x, effect->position.y, effect->position.z, effect->spawnVariance.x, effect->spawnVariance.y, effect->spawnVariance.z);
+        slot, effect->position.x, effect->position.y, effect->position.z, volume.x, volume.y, volume.z);
     dc::sdk::SetParticleChannelVelocityRange(
         slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x, effect->velocityVariance.y, effect->velocityVariance.z);
     dc::sdk::SetParticleChannelSpawnProbability(slot, effect->birthRate);
@@ -7418,9 +7440,14 @@ const shen_name CHUNK_GBIX = 0x58494247U;
 
 } // namespace
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-void SetParticleChannelTextureFromPack(std::int32_t channel, PakChunkHeader *chunk) {
-    std::byte *const base = reinterpret_cast<std::byte *>(chunk);
+void SetParticleChannelTextureFromPack(std::int32_t channel, PakChunkHeader *pack) {
+    std::byte *const base = reinterpret_cast<std::byte *>(pack);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte *texture;
+#else
+    std::byte *texture = 0;
+#endif
+    PakChunkHeader *chunk = pack;
     for (;;) {
         switch (chunk->name) {
         case CHUNK_TEXL:
@@ -7445,6 +7472,10 @@ void SetParticleChannelTextureFromPack(std::int32_t channel, PakChunkHeader *chu
             break;
         chunk = reinterpret_cast<PakChunkHeader *>(reinterpret_cast<std::byte *>(chunk) + chunk->size);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!texture)
+        return;
+#endif
     if (*reinterpret_cast<const std::uint32_t *>(texture) == CHUNK_GBIX)
         texture += 12;
     dc::sdk::SetParticleChannelTexture(channel, *reinterpret_cast<const std::int16_t *>(texture + 12), *reinterpret_cast<const std::int16_t *>(texture + 14),
@@ -7494,16 +7525,14 @@ void MoveDropParticle(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) {
         const float distance = am2Vector3NormalizeInPlace(&direction);
         if (!(dropLightRanges[index] > distance))
             continue;
-        if (dropLightKinds[index] == 3U) {
-            particle->colour = 0x8090ffa0U;
-            break;
+        if (dropLightKinds[index] != 3U) {
+            float dot = dropLightDirections[index].x * direction.x + dropLightDirections[index].y * direction.y;
+            dot = -(dropLightDirections[index].z * direction.z + dot);
+            if (!(dot > dropLightConeCosines[index]))
+                continue;
         }
-        float dot = dropLightDirections[index].x * direction.x + dropLightDirections[index].y * direction.y;
-        dot = -(dropLightDirections[index].z * direction.z + dot);
-        if (dot > dropLightConeCosines[index]) {
-            particle->colour = 0x8090ffa0U;
-            break;
-        }
+        particle->colour = 0x8090ffa0U;
+        break;
     }
     if (particle->position.y < 7.0f) {
         particle->flags &= 0x7fffffffU;
@@ -8900,19 +8929,19 @@ static void MoveDakuSprayParticle(dc::sdk::Particle *particle, dc::sdk::Particle
         particle->flags &= ~0x80000000U;
         particle->update = dc::sdk::SpawnInactiveParticle;
     }
-    particle->colour = (particle->colour & 0x00ffffffU) | (static_cast<std::uint32_t>(alpha * 255.0f) << 24);
+    particle->colour = (static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha * 255.0f)) << 24) | (particle->colour & 0xffffffU);
 }
 
-static void InitializeDakuParticle(dc::sdk::Particle *particle, std::int32_t index) {
+static void InitializeDakuParticle(std::int32_t index, dc::sdk::Particle *particle) {
     particle->flags |= 0x80000000U;
     particle->update = MoveDakuSprayParticle;
     particle->colour = g_dakuSprayColours[index];
     particle->scale = 1.0f;
 }
 
-static void InitializeDakuSprayParticle0(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(particle, 0); }
-static void InitializeDakuSprayParticle1(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(particle, 1); }
-static void InitializeDakuSprayParticle2(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(particle, 2); }
+static void InitializeDakuSprayParticle0(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(0, particle); }
+static void InitializeDakuSprayParticle1(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(1, particle); }
+static void InitializeDakuSprayParticle2(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(2, particle); }
 
 static void DakuSprayControlCallback(void *) {
     const Vector3 local = {};
@@ -8989,29 +9018,32 @@ void InitializeDakuSpray() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 
-static HLib::Task *hikiTask;
-
 static void Hiki_Callback(void *) {
-    if (g_hikiOpacity < 0.0001)
+    if (g_hikiOpacity < 0.0001f)
         return;
-    HikiModelNode *const model = static_cast<HikiModelNode *>(g_hikiRetainedView);
-    HikiModelEntity *const entity = static_cast<HikiModelEntity *>(HLib::GetPointerFromDynamicHeapOffsetBase(model->entityOffset));
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!g_renderCallbackState)
+        return;
+#endif
     matrix_stack::Matrix4x4_Push(0);
     Matrix4x4::preTranslate(hikiSegmentOrigin.x, hikiSegmentOrigin.y + 0.01f, hikiSegmentOrigin.z);
     Matrix4x4::RotateAroundY_Wrapper(hikiSegmentYaw);
     Matrix4x4::preTranslate(hikiSegmentOffset.x, hikiSegmentOffset.y, hikiSegmentOffset.z);
-    for (std::int32_t index = 0; index <= hikiSegmentCount; ++index) {
-        if (index) {
-            ParseHikiData(reinterpret_cast<const std::uint8_t *>(g_hikiAllocation0) + HIKI_ALPHA_GRID_SIZE * index);
-            ApplyHikiTexture(g_hikiTextureIndex, *entity);
+    for (std::int32_t index = 0; index < hikiSegmentCount + 1; ++index) {
+        if (!index) {
+            InitializeHikiWaveHeights(0xffffffffU);
+            SetHikiDiffuseMask(HIKI_DIFFUSE_MASK);
+            ParseHikiData(g_hikiAllocation0);
+            ScrollHikiTexture(g_hikiTextureIndex, g_hikiScrollU, g_hikiScrollV, *reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset));
+            DrawLegacyEffectEntity(*reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset));
+            Matrix4x4::preTranslate(0.0f, 0.0f, -hikiSegmentSpacing);
         } else {
-            InitializeHikiWaveHeights(GetWaveHeights(), 0xffffffffU);
-            ParseHikiData(reinterpret_cast<const std::uint8_t *>(g_hikiAllocation0));
-            ScrollHikiTexture(g_hikiTextureIndex, g_hikiScrollU, g_hikiScrollV, *entity);
+            ParseHikiData(g_hikiAllocation0 + HIKI_ALPHA_GRID_SIZE * index);
+            ApplyHikiTexture(g_hikiTextureIndex, *reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset));
+            SetHikiDiffuseMask(HIKI_DIFFUSE_MASK);
+            DrawLegacyEffectEntity(*reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset));
+            Matrix4x4::preTranslate(0.0f, 0.0f, -hikiSegmentSpacing);
         }
-        g_effectDiffuseMask = HIKI_DIFFUSE_MASK;
-        DrawLegacyEffectEntity(*entity);
-        Matrix4x4::preTranslate(0.0f, 0.0f, -hikiSegmentSpacing);
     }
     PopCurrentMatrix(1);
 }
@@ -9024,30 +9056,30 @@ void HIKI_Enqueue() {
     void *const image = shenLoadFile("MISC", "SIRANAMI.PVR", token);
     if (!image)
         return;
-    std::uint32_t *const pvr = static_cast<std::uint32_t *>(image);
-    dc::sdk::SetTerrainChannelTexture(g_hikiTextureIndex, pvr[5], static_cast<std::int16_t>(pvr[6]), static_cast<std::int16_t>(pvr[6] >> 16), pvr + 7, 6);
+    const std::int16_t *const header = reinterpret_cast<const std::int16_t *>(static_cast<std::byte *>(image) + 12);
+    dc::sdk::SetTerrainChannelTexture(g_hikiTextureIndex, *reinterpret_cast<const std::uint32_t *>(header + 4), header[6], header[7],
+        static_cast<std::uint32_t *>(image) + 7, 6);
     HLib::FreeTaskData(image);
-    g_hikiAllocation1 = shenLoadFile("MISC", "TRSEA4.MT6", token);
+    g_hikiAllocation1 = static_cast<std::uint32_t *>(shenLoadFile("MISC", "TRSEA4.MT6", token));
     if (!g_hikiAllocation1)
         return;
-    HikiModelNode *const model = reinterpret_cast<HikiModelNode *>(static_cast<std::byte *>(g_hikiAllocation1) + static_cast<std::uint32_t *>(g_hikiAllocation1)[2]);
-    g_hikiRetainedView = model;
-    if (!model)
+    g_hikiRetainedView = reinterpret_cast<HikiModelNode *>(reinterpret_cast<std::byte *>(g_hikiAllocation1) + g_hikiAllocation1[2]);
+    if (!g_hikiRetainedView)
         return;
-    RelocateHikiModel(*model, g_hikiAllocation1);
+    RelocateHikiModel(*g_hikiRetainedView, g_hikiAllocation1);
     g_hikiScrollU = 0;
     g_hikiScrollV = -6;
-    HikiModelEntity *const entity = static_cast<HikiModelEntity *>(HLib::GetPointerFromDynamicHeapOffsetBase(model->entityOffset));
+    HikiModelEntity *const entity = reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset);
     InitializeHikiTextureCoordinates(4, 4, *entity);
     hikiSegmentOrigin.x = hikiSegmentOrigin.y = hikiSegmentOrigin.z = 0.0f;
     hikiSegmentYaw = 0;
     hikiSegmentOffset.x = hikiSegmentOffset.y = 0.0f;
     hikiSegmentOffset.z = 12.0f;
     hikiSegmentSpacing = 64.0f;
-    hikiSegmentCount = 2;
-    g_hikiAllocation0 = shenLoadFile("MISC", "ALPHTBL2.BIN", token);
+    hikiSegmentCount = (g_currentMap & 0xffU) == 'K' ? 1 : 2;
+    g_hikiAllocation0 = static_cast<std::uint8_t *>(shenLoadFile("MISC", hikiSegmentCount == 1 ? "ALPHTBL1.BIN" : "ALPHTBL2.BIN", token));
     if (g_hikiAllocation0)
-        hikiTask = HLib::EnqueueTaskWithoutParameter(Hiki_Callback, 13, 8, token);
+        g_hikiTask = HLib::EnqueueTaskWithoutParameter(Hiki_Callback, 13, 8, token);
 }
 
 #endif

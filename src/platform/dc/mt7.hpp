@@ -34,43 +34,8 @@ typedef char MT7DisplayModeWidthOffsetCheck[offsetof(MT7SystemDisplayMode, width
 static_assert(sizeof(MT7SystemDisplayMode) == 12);
 static_assert(offsetof(MT7SystemDisplayMode, width) == 8);
 #endif
-SHENMUE_MT7_DATA MT7SystemDisplayMode kMT7SystemDisplayModes[28] SHENMUE_MT7_INITIALIZER{
-    {SHEN_FIELD(videoStandard) 1, SHEN_FIELD(hardwareMode) 1, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0, SHEN_FIELD(width) 320, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 4, SHEN_FIELD(width) 320, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0x10, SHEN_FIELD(width) 640, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0x14, SHEN_FIELD(width) 640, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0x20, SHEN_FIELD(width) 320, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0x28, SHEN_FIELD(width) 320, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0x24, SHEN_FIELD(width) 320, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0x30, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0x38, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 0, SHEN_FIELD(hardwareMode) 0x34, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 2, SHEN_FIELD(width) 320, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 6, SHEN_FIELD(width) 320, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x12, SHEN_FIELD(width) 640, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x16, SHEN_FIELD(width) 640, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x22, SHEN_FIELD(width) 320, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x2a, SHEN_FIELD(width) 320, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x26, SHEN_FIELD(width) 320, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x32, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x3a, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x36, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 1, SHEN_FIELD(hardwareMode) 1, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 1, SHEN_FIELD(hardwareMode) 1, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 1, SHEN_FIELD(hardwareMode) 1, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x7a, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x52, SHEN_FIELD(width) 640, SHEN_FIELD(height) 240},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x7a, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-    {SHEN_FIELD(videoStandard) 2, SHEN_FIELD(hardwareMode) 0x76, SHEN_FIELD(width) 640, SHEN_FIELD(height) 480},
-};
-SHENMUE_MT7_DATA std::int32_t kMT7FramebufferFormats[6] SHENMUE_MT7_INITIALIZER{0, 1, -1, 3, 4, 5};
-#if SHENMUE_S2_GCC295
-static const float kMT7PALHeightScales[5] = {1.033f, 1.066f, 1.1f, 1.133f, 1.166f};
-#else
-SHENMUE_MT7_DATA float kMT7PALHeightScales[5]{std::bit_cast<float>(0x3f843958U), std::bit_cast<float>(0x3f8872b0U), std::bit_cast<float>(0x3f8ccccdU),
-    std::bit_cast<float>(0x3f910625U), std::bit_cast<float>(0x3f953f7dU)};
-#endif
+extern const MT7SystemDisplayMode kMT7SystemDisplayModes[28];
+extern const std::int32_t kMT7FramebufferFormats[6];
 
 struct MT7LightingParameters {
     Vector3 viewDirection;
@@ -127,6 +92,14 @@ extern float g_mt7ProjectionOffsetX, g_mt7ProjectionOffsetY;
 void SetMT7ProjectionOffset(float x, float y);
 extern float g_mt7HorizontalClipCoefficient, g_mt7VerticalClipCoefficient;
 extern float g_mt7HorizontalClipScale, g_mt7VerticalClipScale, g_mt7ProjectionExtent;
+#if SHENMUE_S2_GCC295
+struct DisplayState {
+    std::int32_t mode;
+    std::int16_t width, height, dither, supersampling;
+};
+
+extern DisplayState g_display;
+#endif
 extern std::int16_t g_mt7DisplayWidth, g_mt7DisplayHeight, g_mt7Supersampling;
 extern std::uint32_t g_mt7ExtendedPAL, g_mt7PALHeightRatio;
 extern std::int32_t g_mt7FramebufferFormat;
@@ -169,6 +142,8 @@ void SetMT7ViewAxis(const Vector3 *axis);
 void SetMT7SingleLightDirection(float x, float y, float z);
 void SetMT7SingleLightDirection(const Vector3 *direction);
 void SetMT7MaterialChannels(float red, float green, float blue);
+void SetMT7DiffuseChannels(float red, float green, float blue);
+void SetMT7SpecularChannels(float red, float green, float blue);
 void SetMT7ReflectedDirection(const Vector3 *direction);
 void SetMT7AlphaBlendMode(std::uint32_t source, std::uint32_t destination);
 void SetMT7MaterialBlendMode(std::uint32_t source, std::uint32_t destination);

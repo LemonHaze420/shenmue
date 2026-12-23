@@ -609,34 +609,42 @@ std::int32_t GetStraightItemWindowShape(std::int32_t cell, std::int32_t columns)
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawLegacyWindowHorizontal(float x, float y, std::int32_t columns, std::int32_t edgeType, std::int32_t flipped, float depth, std::int32_t flags) {
     float cursor = x + 3.0f;
+    const float top = y;
     const ItemWindowShape shapeForCell = itemWindowShapes[edgeType];
     const float verticalOffset = itemWindowEdgeOffsets[flipped];
-    const float edgeDepth = depth + ((flags & 0x1000) ? 0.001f : 1.0f);
+    const float offset = (flags & 0x1000) ? 0.001f : 1.0f;
+    const float edgeDepth = depth + offset;
     for (std::int32_t index = 0; index <= columns; ++index) {
-        const std::int32_t cell = edgeType && flipped ? columns - index : index;
-        const std::int32_t shape = shapeForCell(cell, columns);
-        LegacyIconSprite sprite = itemWindowEdges[shape];
-        sprite.depth = depth;
-        const float halfWidth = static_cast<float>(sprite.width) * 0.5f;
+        std::int32_t shape;
+        if (edgeType && flipped)
+            shape = shapeForCell(columns - index, columns);
+        else
+            shape = shapeForCell(index, columns);
+        const LegacyIconSprite &source = itemWindowEdges[shape];
+        LegacyIconSprite edge = source;
+        LegacyIconSprite *const sprite = &edge;
+        sprite->depth = depth;
+        const float halfWidth = static_cast<float>(sprite->width) * 0.5f;
         cursor += halfWidth;
-        sprite.y = y;
-        sprite.x = cursor;
-        sprite.flags = static_cast<std::uint16_t>(flags);
+        sprite->y = top;
+        sprite->x = cursor;
+        sprite->flags = static_cast<std::uint16_t>(flags);
         if (edgeType) {
             if (flipped)
-                sprite.flags = static_cast<std::uint16_t>(flags | 0x300);
+                sprite->flags = static_cast<std::uint16_t>(flags | 0x300);
             if (shape == 0 || shape == 2)
-                sprite.y += verticalOffset;
+                sprite->y += verticalOffset;
         } else if (index == 0) {
-            sprite.flags |= 0x300U;
+            sprite->flags |= 0x300U;
         }
-        if (index == 0 || index == columns) {
-            sprite.depth = edgeDepth;
-            sprite.x = index == 0 ? cursor + 3.0f : cursor - 3.0f;
+        if (index != 0 && index != columns) {
+            sprite->x = cursor;
         } else {
-            sprite.x = cursor;
+            sprite->depth = edgeDepth;
+            const float edgeX = index == 0 ? cursor + 3.0f : cursor - 3.0f;
+            sprite->x = edgeX;
         }
-        PrepareDrawWithMode(sprite);
+        PrepareDrawWithMode(*sprite);
         cursor += halfWidth;
     }
 }
@@ -1194,10 +1202,11 @@ void ReleaseTempTextures() {
 
 std::int32_t FindBorrowedSpriteSlot(std::int32_t slot);
 
-const TempTextureWork &GetBorrowedSpriteTexture(std::int32_t index, std::int32_t texture) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+TempTextureWork *GetBorrowedSpriteTexture(std::int32_t index, std::int32_t texture) {
     TempTextureWork *work = &titleCommonTempWork;
     const BorrowedLegacySpriteSlot *slot = 0;
+    if (!work)
+        return 0;
     const std::int32_t found = FindBorrowedSpriteSlot(index);
     if (found >= 0)
         slot = &borrowedSpriteSlots[found];
@@ -1206,18 +1215,17 @@ const TempTextureWork &GetBorrowedSpriteTexture(std::int32_t index, std::int32_t
         work->height = 0;
         work->texture = -1;
         work->flags = 0;
-        return *work;
+        return work;
     }
     const std::int32_t offset = static_cast<std::int32_t>(static_cast<std::uint32_t>(texture) * 4U);
-    const std::uint16_t *const rectangles = slot->rectangles;
+    const std::uint16_t *const rect = slot->rectangles + offset;
     if (slot->texture >= 0) {
-        const std::uint16_t *const rect = rectangles + offset;
         work->width = rect[2];
         work->height = rect[3];
         work->texture = slot->texture;
-        work->uv[0] = rectangles[offset] * slot->inverseWidth;
+        work->uv[0] = rect[0] * slot->inverseWidth;
         work->uv[1] = 1.0f - ((rect[1] + rect[3]) * slot->inverseHeight);
-        work->uv[2] = (rectangles[offset] + rect[2]) * slot->inverseWidth;
+        work->uv[2] = (rect[0] + rect[2]) * slot->inverseWidth;
         work->uv[3] = 1.0f - (rect[1] * slot->inverseHeight);
         work->flags = TTF_Loaded | TTF_Region;
     } else {
@@ -1226,28 +1234,7 @@ const TempTextureWork &GetBorrowedSpriteTexture(std::int32_t index, std::int32_t
         work->texture = -1;
         work->flags = 0;
     }
-    return *work;
-#else
-    const std::int32_t found = FindBorrowedSpriteSlot(index);
-    const BorrowedLegacySpriteSlot *slot = found >= 0 ? &borrowedSpriteSlots[found] : SPRITE_NULL;
-    if (!slot || slot->texture < 0) {
-        titleCommonTempWork.width = 0;
-        titleCommonTempWork.height = 0;
-        titleCommonTempWork.texture = -1;
-        titleCommonTempWork.flags = 0;
-        return titleCommonTempWork;
-    }
-    const std::uint16_t *const rect = slot->rectangles + texture * 4;
-    titleCommonTempWork.width = rect[2];
-    titleCommonTempWork.height = rect[3];
-    titleCommonTempWork.texture = slot->texture;
-    titleCommonTempWork.uv[0] = rect[0] * slot->inverseWidth;
-    titleCommonTempWork.uv[1] = 1.0f - ((rect[1] + rect[3]) * slot->inverseHeight);
-    titleCommonTempWork.uv[2] = (rect[0] + rect[2]) * slot->inverseWidth;
-    titleCommonTempWork.uv[3] = 1.0f - (rect[1] * slot->inverseHeight);
-    titleCommonTempWork.flags = TTF_Loaded | TTF_Region;
-    return titleCommonTempWork;
-#endif
+    return work;
 }
 
 #endif
@@ -1262,7 +1249,7 @@ const TempTextureWork &GetTempSpriteTexture(std::int32_t index, std::int32_t tex
 #else
     if (index > 31) {
 #endif
-        work = const_cast<TempTextureWork *>(&GetBorrowedSpriteTexture(index, texture));
+        work = GetBorrowedSpriteTexture(index, texture);
         if (work->flags & TTF_Loaded)
             return *work;
     }

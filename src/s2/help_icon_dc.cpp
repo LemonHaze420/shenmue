@@ -34,54 +34,22 @@ void MarkHelpIconsForRemoval(std::uint32_t mask) {
     helpIconDeferredRemoval |= mask & helpIconPersistent.selected;
 }
 
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-// @verified - d
-void ConfigureHelpDirectionBlink(std::uint32_t visible) {
-    std::int32_t count = 0;
-    std::uint32_t missing = 0;
-    for (std::uint32_t index = 0; index < 4; ++index) {
-        if (visible & (1U << (index + 12)))
-            ++count;
-        else
-            missing = kHelpDirectionMissingOrder[index];
-    }
-    if (!count)
-        return;
-    if (count == 3) {
-        for (std::uint32_t index = 0; index < 4; ++index) {
-            HelpDirectionBlink &blink = helpDirectionBlinks[kHelpDirectionRingOrder[(missing + index) % 4]];
-            blink.onFrames = kHelpDirectionOnFrames[2][index];
-            blink.offFrames = blink.onFrames;
-            blink.remaining = kHelpDirectionPhases[2][index];
-            blink.mode = index == 1 ? 2 : blink.remaining != 0;
-        }
-        return;
-    }
-    std::int32_t selected = 0;
-    for (std::uint32_t index = 0; index < 4; ++index) {
-        HelpDirectionBlink &blink = helpDirectionBlinks[index];
-        blink.mode = 0;
-        if (!(visible & (1U << (index + 12))))
-            continue;
-        blink.onFrames = kHelpDirectionOnFrames[count - 1][selected];
-        blink.offFrames = blink.onFrames;
-        blink.remaining = kHelpDirectionPhases[count - 1][selected];
-        blink.mode = 1;
-        ++selected;
-    }
-}
-#else
+static std::int32_t helpDirectionOnFrames[4][4] = {{6, 0, 0, 0}, {5, 5, 0, 0}, {5, 8, 5, 0}, {5, 5, 5, 5}};
+static std::int32_t helpDirectionPhases[4][4] = {{6, 0, 0, 0}, {5, -5, 0, 0}, {5, 8, -5, 0}, {-5, 5, -3, 3}};
+
 // @verified - d
 void ConfigureHelpDirectionBlink(std::uint32_t visible) {
     HelpDirectionBlink *ring[4] = {&helpDirectionBlinks[0], &helpDirectionBlinks[3], &helpDirectionBlinks[1], &helpDirectionBlinks[2]};
     std::int32_t order[4] = {0, 2, 3, 1};
     std::int32_t count = 0, missing = 0;
     std::int32_t index;
+    HelpDirectionBlink *blink;
     for (index = 12; index < 16; ++index) {
         if (visible & (1 << index))
             ++count;
         else {
-            missing = order[index - 12] + 1;
+            missing = order[index - 12];
+            ++missing;
             missing %= 4;
         }
     }
@@ -89,10 +57,10 @@ void ConfigureHelpDirectionBlink(std::uint32_t visible) {
         return;
     if (count == 3) {
         for (index = 0; index < 4; ++index) {
-            HelpDirectionBlink *const blink = ring[(missing + index) % 4];
-            blink->onFrames = kHelpDirectionOnFrames[count - 1][index];
-            blink->offFrames = kHelpDirectionOnFrames[count - 1][index];
-            blink->remaining = kHelpDirectionPhases[count - 1][index];
+            blink = ring[(missing + index) % 4];
+            blink->onFrames = helpDirectionOnFrames[count - 1][index];
+            blink->offFrames = helpDirectionOnFrames[count - 1][index];
+            blink->remaining = helpDirectionPhases[count - 1][index];
             if (index == 1)
                 blink->mode = 2;
             else if (blink->remaining)
@@ -103,19 +71,18 @@ void ConfigureHelpDirectionBlink(std::uint32_t visible) {
         return;
     }
     std::int32_t selected = 0;
-    HelpDirectionBlink *blink = helpDirectionBlinks;
+    blink = helpDirectionBlinks;
     for (index = 0; index < 4; ++index, ++blink) {
         blink->mode = 0;
         if (visible & (1 << (index + 12))) {
-            blink->onFrames = kHelpDirectionOnFrames[count - 1][selected];
-            blink->offFrames = kHelpDirectionOnFrames[count - 1][selected];
-            blink->remaining = kHelpDirectionPhases[count - 1][selected];
+            blink->onFrames = helpDirectionOnFrames[count - 1][selected];
+            blink->offFrames = helpDirectionOnFrames[count - 1][selected];
+            blink->remaining = helpDirectionPhases[count - 1][selected];
             blink->mode = 1;
             ++selected;
         }
     }
 }
-#endif
 
 // @verified - d
 void CheckHelpIcon(std::uint32_t visible, std::uint32_t selected, CheckHelpIconOp operation) {

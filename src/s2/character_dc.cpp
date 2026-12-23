@@ -279,7 +279,7 @@ std::int32_t characterPluralControlOffState = 2;
 
 std::int32_t npcPoolSizingModeOrOverride = -5, characterLightAuthorOverride = 0;
 
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_S2_GCC295
 float characterMinimumRed = 0.2f, characterMinimumGreen = 0.2f, characterMinimumBlue = 0.2f;
 #endif
 
@@ -3444,7 +3444,7 @@ void SetupCharacterLightFrame() {
     GetGlobalLighting(minimum);
     Vector4 *const normalized = &characterAmbientLighting;
 #endif
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_S2_GCC295
     if (minimum->y < characterMinimumRed)
         minimum->y = characterMinimumRed;
     if (minimum->z < characterMinimumGreen)
@@ -3505,15 +3505,15 @@ void UpdateCharacterLighting(Character *character) {
             control->intensities[0] = 1.0f;
             control->ids[1] = -1;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            reinterpret_cast<std::int8_t *>(control)[1] = 0;
+            control->updated = 0;
 #endif
         }
         return;
     }
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (reinterpret_cast<std::int8_t *>(control)[1] <= 0)
+    if (control->updated <= 0)
         control->ids[0] = -1;
-    reinterpret_cast<std::int8_t *>(control)[1] = 1;
+    control->updated = 1;
 #endif
     std::int16_t rankedIds[kCharacterLightCount];
     float rankedScores[kCharacterLightCount], rankedAttenuation[kCharacterLightCount];
@@ -3776,7 +3776,7 @@ void DrawLights(Character *character) {
     std::int16_t *const ids = control->ids;
     float *const weights = control->weights;
     float *const intensities = control->intensities;
-    const std::int32_t mode = *reinterpret_cast<const std::uint8_t *>(control) & 1U;
+    const std::int32_t mode = control->state & 1U;
     std::int32_t i, j;
     float intensity, level;
     LightRuntimeEntry *light;
@@ -4319,7 +4319,8 @@ Character *EnqueueCharacterHandler(std::int8_t index, HLib::Task **outputTask) {
     character->name = CHARACTER_ENTITY;
     CharacterNode *const node = &character->node;
     node->parent = 0;
-    node->position.x = node->position.y = node->position.z = 0.0f;
+    Vector3 &position = node->position;
+    position.x = position.y = position.z = 0.0f;
     node->rotation.x = node->rotation.y = node->rotation.z = 0;
     node->layer = 0;
     node->collision = 0;
@@ -4344,11 +4345,17 @@ Character *EnqueueCharacterHandler(std::int8_t index, HLib::Task **outputTask) {
     character->auxiliaryComponentStorage = 0;
     character->retainedComponentState[0] = -1;
     character->retainedComponentState[1] = -1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    character->retainedRenderByte = 0;
+#endif
     character->radius = 1.8f;
     character->componentAllocationBytes = sizeof(Character);
     character->resourceOwner = __typeof__(character->resourceOwner)();
     character->alpha = 1.0f;
     character->retainedLightState = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    character->retainedLightUpdate = 0;
+#endif
     character->retainedLightEnabled = 1;
     character->retainedLightMode = 1;
     for (std::int32_t index = 0; index < 6; ++index) {
@@ -4759,7 +4766,7 @@ void coliPositionAdd(Character *character, const Vector3 *delta) {
     }
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
 // @verified - d
 void InverseRotateVectorByCharacterNode(const CharacterNode *node, Vector3 *vector) {
     matrix_stack::GetMatrix(&g_characterNodeSavedTransform);
@@ -5285,10 +5292,10 @@ std::int32_t GatherCharacterDrawLists(Character *character, void *payload) {
 }
 
 void InvalidateCharacterLighting(Character *character) {
-    std::uint32_t *const control = GetControllerForNode(character);
+    CharacterLightControl *const control = reinterpret_cast<CharacterLightControl *>(GetControllerForNode(character));
     if (control) {
-        reinterpret_cast<std::int16_t *>(control)[2] = -1;
-        reinterpret_cast<std::int8_t *>(control)[1] = -1;
+        control->ids[0] = -1;
+        control->updated = -1;
     }
 }
 
@@ -5355,6 +5362,7 @@ void CharDrawObject_Callback(void *) {
 }
 
 #else
+// @verified - d
 void CharDrawHuman_Callback(void *) {
     if (!authGetLoaded() && (GetCurrentWeatherInstruction() & 3U) == 3U) {
         characterLightAuthorOverride = mapAllowsAuthorSpawn;
@@ -5366,22 +5374,24 @@ void CharDrawHuman_Callback(void *) {
     if (g_worldDrawingEnabled) {
         CharacterDrawTaskParameters *const data = static_cast<CharacterDrawTaskParameters *>(HLib::GetTaskParameter(characterDrawTask));
         std::int32_t count = (32000 - static_cast<std::int32_t>(g_frameMicroseconds - characterHumanDrawBudget)) * npcUpdatedLastTick /
-            static_cast<std::int32_t>(characterHumanDrawBudget) - 1;
+            static_cast<std::int32_t>(characterHumanDrawBudget);
         const std::uint32_t started = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+        --count;
         if (count < 6)
             count = 6;
         ForEachLiveCharacterInMapOrder(data, GatherCharacterDrawLists, 0);
-        if (characterHumanDrawLimit >= 0)
-            count = characterHumanDrawLimit;
-        else if (npcPoolSizingModeOrOverride >= 0) {
-            npcPoolTarget = (count + 1) * 2;
-            if (scenFindMapRegionName(0) == SHEN_NAME(WSKB)) {
-                npcPoolTarget = npcPoolSizingModeOrOverride;
-                count = 49;
+        if (characterHumanDrawLimit < 0) {
+            if (npcPoolSizingModeOrOverride >= 0) {
+                npcPoolTarget = (count + 1) * 2;
+                if (scenFindMapRegionName(0) == SHEN_NAME(WSKB)) {
+                    npcPoolTarget = npcPoolSizingModeOrOverride;
+                    count = 49;
+                }
+                if (g_currentMap == SHEN_NAME4('A', 'R', '0', '1'))
+                    npcPoolTarget = npcPoolSizingModeOrOverride;
             }
-            if (g_currentMap == SHEN_NAME(AR01))
-                npcPoolTarget = npcPoolSizingModeOrOverride;
-        }
+        } else
+            count = characterHumanDrawLimit;
         DrawHumanList(data, count);
         const std::uint32_t elapsed = started - *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
         characterHumanDrawBudget = static_cast<float>(elapsed) * 0.08f;
@@ -5792,6 +5802,7 @@ std::uint16_t GetCharacterComponentAllocationBytes(const Character *character) {
     return 0;
 }
 
+#if !SHENMUE_S2_GCC295
 // @verified - d
 bool InsertNameTree(NameTreeNode **root, NameTreeNode *node) {
     node->higher = 0;
@@ -5838,6 +5849,7 @@ NameTreeNode *FindNameTree(NameTreeNode *root, shen_name name) {
         root = static_cast<std::int32_t>(name) > static_cast<std::int32_t>(root->name) ? root->higher : root->lower;
     return root;
 }
+#endif
 
 // @verified - d
 shen_name GetCharacterResourceOwner(const Character *character) {
@@ -6209,18 +6221,21 @@ void SetNewNpcBatchCountOverride(std::int32_t mode, std::int32_t count) {
 }
 
 void SetChildObjectFlagByIndex(Character *character, std::uint8_t mode) {
-    if (mode >= 5 || !character->model)
+    if (mode > 4)
         return;
-    MT7Node *const right = FindMT7Node(character->model, 5);
+    MT7Node *const model = character->model;
+    if (!model)
+        return;
+    MT7Node *const right = FindMT7Node(model, 5);
     if (!right)
         return;
-    MT7Node *const left = FindMT7Node(character->model, 10);
+    MT7Node *const left = FindMT7Node(model, 10);
     if (!left)
         return;
-    std::uint32_t *const rightFlags = reinterpret_cast<std::uint32_t *>(right) + 0x21;
-    std::uint32_t *const leftFlags = reinterpret_cast<std::uint32_t *>(left) + 0x21;
-    *rightFlags = (*rightFlags & 0xffffU) | (static_cast<std::uint32_t>(mode) << 16);
-    *leftFlags = (*leftFlags & 0xffffU) | (static_cast<std::uint32_t>(mode) << 16);
+    std::uint32_t *const rightFlags = reinterpret_cast<std::uint32_t *>(right);
+    std::uint32_t *const leftFlags = reinterpret_cast<std::uint32_t *>(left);
+    rightFlags[0x21] = (rightFlags[0x21] & 0xffffU) | (static_cast<std::uint32_t>(mode) << 16);
+    leftFlags[0x21] = (leftFlags[0x21] & 0xffffU) | (static_cast<std::uint32_t>(mode) << 16);
 }
 
 #endif

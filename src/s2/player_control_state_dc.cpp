@@ -61,7 +61,6 @@ std::int32_t plymGetSpecialFlag() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 std::int32_t plymBeginSpecialMode() {
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
     PlayerModelState *const model = runtime->model;
@@ -69,7 +68,8 @@ std::int32_t plymBeginSpecialMode() {
         return -1;
     runtime->flags |= 0x40000U;
     runtime->flags |= 0x80000U;
-    model->specialModeFlags = 0x1001U;
+    model->specialModeFlags = 0;
+    model->specialModeFlags |= 0x1001U;
     model->specialModeState = 0;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     model->specialModeTurnSide = 0;
@@ -84,10 +84,16 @@ std::int32_t plymBeginSpecialMode() {
 #endif
     plymSetSpecialModeTargetCharacter(GetActiveScenarioCharacter());
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (static_cast<std::int8_t>(model->motionInputState) == 10 && model->specialModeTargetCharacter == SHEN_NAME(SIN_))
-        plymRequestSpecialModeTarget(model->specialModeTargetCharacter);
-    if (model->authorTargetState == 1 && model->specialModeTargetCharacter == SHEN_NAME(SIN_))
-        plymRequestSpecialModeTarget(model->specialModeTargetCharacter);
+    if (static_cast<std::int8_t>(model->motionInputState) == 10) {
+        const shen_name target = model->specialModeTargetCharacter;
+        if (target == SHEN_NAME(SIN_))
+            plymRequestSpecialModeTarget(target);
+    }
+    if (model->authorTargetState == 1) {
+        const shen_name target = model->specialModeTargetCharacter;
+        if (target == SHEN_NAME(SIN_))
+            plymRequestSpecialModeTarget(target);
+    }
 #endif
     return 0;
 }
@@ -431,14 +437,14 @@ std::int32_t plymScheduleCycleFlagCallback(std::int16_t minute) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void plymAdvanceTime(std::int8_t hours, std::int8_t minutes) {
-    PlayerModelState *const model = g_playerRuntimePointer->model;
+    PlayerModelState *model = g_playerRuntimePointer->model;
     if (!model || model->heldStateMode)
         return;
-    model->timeAdvanceTargetHour = static_cast<std::int8_t>(hours);
-    model->timeAdvanceTargetMinute = static_cast<std::int8_t>(minutes);
+    model->timeAdvanceTargetHour = hours;
+    model->timeAdvanceTargetMinute = minutes;
     model->heldStateMode = 5;
     model->heldStateStep = 0;
-    model->heldStateFlags &= 0xfeffU;
+    model->heldStateFlags &= ~0x100;
 }
 #endif
 

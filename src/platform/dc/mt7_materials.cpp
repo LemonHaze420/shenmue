@@ -18,6 +18,7 @@ Vector4 g_mt7SpecularChannels = {x : 0.0f, y : 1.0f, z : 1.0f, w : 1.0f};
 #endif
 Callback g_mt7VertexColourCallback = 0;
 std::uint32_t g_mt7AlphaBlendMask = 0;
+#if !SHENMUE_S2_GCC295
 const std::uint8_t g_mt7VertexAngleLookup[128] = {
     0,
     0,
@@ -148,6 +149,7 @@ const std::uint8_t g_mt7VertexAngleLookup[128] = {
     32,
     32,
 };
+#endif
 
 std::byte g_mt7PacketScratch[0x70] __attribute__((aligned(32))) = {};
 

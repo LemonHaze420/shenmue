@@ -1614,7 +1614,6 @@ namespace player_detail {
 std::int16_t camCtrlGetPitchYawWithOffsetsFrom(const PlayerModelState &state);
 void plymAdjustControllerGroundTarget(std::uint32_t controller, Vector3 *position, MotionWork *work, void *user);
 
-// @verified - d
 void plymAdjustControllerGroundTarget(std::uint32_t controller, Vector3 *position, MotionWork *work, void *) {
     PlayerMovementState *const movement = reinterpret_cast<PlayerMovementState *>(&g_playerRuntimePointer->model->retainedSecondaryController);
     PlayerModelState *const model = g_playerRuntimePointer->model;
@@ -1629,16 +1628,30 @@ void plymAdjustControllerGroundTarget(std::uint32_t controller, Vector3 *positio
         return;
     Vector3 probe;
     Vector3 root;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    Vector2s normal;
+#endif
     Vector3 local;
     Vector3 location;
     mtwkGetRootPosition(work, &root);
     probe.x = position->x;
     probe.y = position->y - 0.117f + 1.5f;
     probe.z = position->z;
-    float height = FindFieldIntersectionHeight(&probe);
-    if (height == -FLT_MAX)
-        height = root.y;
-    height -= root.y;
+    float ground = FindFieldIntersectionHeight(&probe);
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (ground != -FLT_MAX) {
+        transformIntersectionResult(&normal);
+        const std::int32_t pitch = normal.x < 0 ? -static_cast<std::int32_t>(normal.x) : normal.x;
+        if (ground > (static_cast<float>(pitch) / 8192.0f + 1.0f) * 0.45f + root.y)
+            ground = root.y;
+    } else {
+        ground = root.y;
+    }
+#else
+    if (ground == -FLT_MAX)
+        ground = root.y;
+#endif
+    float height = ground - root.y;
     if (0.0f > height)
         height = 0.0f;
     float offset = position->y - 0.117f - root.y;
@@ -1648,12 +1661,11 @@ void plymAdjustControllerGroundTarget(std::uint32_t controller, Vector3 *positio
         movement->controllerVerticalOffset[1] = offset;
     if (height > 0.1f)
         offset *= 0.0f > (0.5f - height) / 0.40000001f ? 0.0f : (0.5f - height) / 0.40000001f;
-    float blend;
     if (controller == 6)
-        blend = movement->controllerGroundBlend[0] = InterpolateTo(height, movement->controllerGroundBlend[0], 0.75f);
+        height = movement->controllerGroundBlend[0] = InterpolateTo(height, movement->controllerGroundBlend[0], 0.75f);
     else
-        blend = movement->controllerGroundBlend[1] = InterpolateTo(height, movement->controllerGroundBlend[1], 0.75f);
-    const float y = blend + root.y + 0.117f + offset;
+        height = movement->controllerGroundBlend[1] = InterpolateTo(height, movement->controllerGroundBlend[1], 0.75f);
+    const float y = height + root.y + 0.117f + offset;
     position->y = y;
     GetCharacterWorldPosition(movement->character, &location);
     matrix_stack::PushUnitMatrix();
@@ -2710,16 +2722,26 @@ std::uint32_t CheckPlayerMotionRequest(PlayerMotionRequest &request) {
         case 0xf009:
         case 0xf02a:
         case 0xf02b:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            flags = request.playerMotionFlags;
+            if (flags & 2U) {
+                if ((flags & 1U) == 0)
+                    return 1;
+            }
+#endif
             return 0;
         }
         if (tracked)
             return 1;
         flags = request.playerMotionFlags;
-        if (!(flags & 2U))
+        if (flags & 2U) {
+            if (flags & 1U)
+                return 0;
+            return 1;
+        }
+        if (requested == 0xf003)
             return 0;
-        if (flags & 1U)
-            return 0;
-        return 1;
+        break;
     case 3:
         if (tracked)
             return 1;
@@ -2750,13 +2772,13 @@ std::uint32_t CheckPlayerMotionRequest(PlayerMotionRequest &request) {
             return 1;
         if (requested == 0xf003)
             return 1;
-        return 0;
+        break;
     case 0:
         if (tracked)
             return 1;
         if (requested == 0xf003)
             return 1;
-        return 0;
+        break;
     case 4:
         if (tracked)
             return 1;
@@ -2766,7 +2788,11 @@ std::uint32_t CheckPlayerMotionRequest(PlayerMotionRequest &request) {
     case 9:
         if (tracked)
             return 1;
-        if (current != 0xf024 && requested != 0xf003 && frame > request.previousFrameCount * 0.5f)
+        if (current != 0xf024 &&
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            current != 0xf029 &&
+#endif
+            requested != 0xf003 && frame > request.previousFrameCount * 0.5f)
             return 0;
         switch (current) {
         case 0xf020 ... 0xf023:
@@ -2776,6 +2802,10 @@ std::uint32_t CheckPlayerMotionRequest(PlayerMotionRequest &request) {
             case 0xf005:
             case 0xf006:
             case 0xf035 ... 0xf03d:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                if ((request.flags & 8U) && frame < 10.0f)
+                    return 1;
+#endif
                 if (frame > 2.0f)
                     return 0;
             }
@@ -3503,7 +3533,7 @@ void ConfigurePlayerIdleRequest(PlayerMotionRequest &request) {
         } while (0);
         SampleNativeMotionRoot(static_cast<std::uint16_t>(request.previousMotion), mtwkGetRigBoneId(request.motionWork), -1.0f, &position);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        const float distance = (position.z < 0.0f ? -position.z : position.z) / request.previousFrameCount;
+        float distance = (position.z < 0.0f ? -position.z : position.z) / request.previousFrameCount;
 #else
         const float distance = (position.z < 0.0f ? -position.z : position.z) / (request.previousFrameCount - 1.0f);
 #endif
@@ -3514,7 +3544,7 @@ void ConfigurePlayerIdleRequest(PlayerMotionRequest &request) {
         PopCurrentMatrix(1);
         am2Vector3Scale(&offset, &direction, distance * 4.0f);
         am2Vector3Add(&target, &position, &offset);
-        const float radius = GetCharacterCollisionRadius(request.character);
+        float radius = GetCharacterCollisionRadius(request.character);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         target.y += 0.5f;
         position.y += 0.5f;
@@ -3609,7 +3639,6 @@ static std::int32_t GetPlayerGaitRank(std::uint32_t motion) {
 }
 
 
-// @verified - d
 void UpdatePlayerCollisionSpeedScale(PlayerMovementState &movement) {
     MotionWork *work = movement.motion;
     if (std::fabs(movement.movementResult) < 0.00000011920929f)
@@ -3623,16 +3652,34 @@ void UpdatePlayerCollisionSpeedScale(PlayerMovementState &movement) {
     SampleNativeMotionRoot(motion, mtwkGetRigBoneId(work), -1.0f, &terminal);
     float step = (terminal.z < 0.0f ? -terminal.z : terminal.z) / static_cast<float>(GetMotionFrameCount(motion) - 1);
     float ratio = movement.movementResult / step;
-    ratio = (ratio < 0.42500001f ? 0.42500001f : ratio) < 1.625f ? (ratio < 0.42500001f ? 0.42500001f : ratio) : 1.625f;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const float minimum = 0.60000002f;
+    const float slowFactor = 0.9375f;
+#else
+    const float minimum = 0.42500001f;
+    const float slowFactor = 0.58823526f;
+#endif
+    ratio = (ratio < minimum ? minimum : ratio) < 1.625f ? (ratio < minimum ? minimum : ratio) : 1.625f;
     float factor;
     if (!(ratio < 1.0f))
         factor = 0.96153849f;
     else
-        factor = 0.58823526f;
+        factor = slowFactor;
     float speed;
+#if SHENMUE_S2_GCC295
+    __asm__("fsqrt %0" : "=f"(speed) : "0"(ratio / factor));
+#else
     speed = NativeSqrt(ratio / factor);
+#endif
     float rig = speed * factor;
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    speed /= movement.secondScale;
+    if (g_renderCallbackState >= 0)
+        speed /= 1.2f;
+    speed = InterpolateTo(speed, movement.previousFirstScale, 0.30000001f);
+#else
     speed = InterpolateTo(speed / movement.secondScale, movement.previousFirstScale, 0.30000001f);
+#endif
     rig = InterpolateTo(rig, movement.previousRigScale, 0.30000001f);
     movement.firstScale = speed;
     movement.verticalMotionScale = rig;

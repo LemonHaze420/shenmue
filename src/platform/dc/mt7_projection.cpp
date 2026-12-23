@@ -16,8 +16,10 @@ Vector4 g_mt7ProjectionFrustumPlanes[4];
 float g_mt7ProjectionOffsetX = 0.0f, g_mt7ProjectionOffsetY = 0.0f;
 float g_mt7HorizontalClipCoefficient = 0.0f, g_mt7VerticalClipCoefficient = 0.0f;
 float g_mt7HorizontalClipScale = 0.0f, g_mt7VerticalClipScale = 0.0f, g_mt7ProjectionExtent = 0.0f;
+#if !SHENMUE_S2_GCC295
 std::int16_t g_mt7DisplayWidth = 0, g_mt7DisplayHeight = 0, g_mt7Supersampling = 0;
 std::uint32_t g_mt7ExtendedPAL = 0, g_mt7PALHeightRatio = 0;
+#endif
 std::int32_t g_mt7FramebufferFormat = 0;
 float g_mt7ViewportX = 0.0f, g_mt7ViewportY = 0.0f, g_mt7ViewportWidth = 0.0f, g_mt7ViewportHeight = 0.0f;
 
@@ -50,27 +52,44 @@ void SetMT7PixelClipping(float x, float y, float width, float height) {
         bottom = 0;
     else if (bottom >= g_mt7DisplayHeight)
         bottom = g_mt7DisplayHeight;
+    float scale = 1.0f;
     if (g_mt7ExtendedPAL == 1) {
-        float scale = 1.0f;
-        if (g_mt7PALHeightRatio < 5)
-            scale = kMT7PALHeightScales[g_mt7PALHeightRatio];
-        top = static_cast<std::int32_t>(static_cast<float>(top) * scale);
-        if (g_mt7FramebufferFormat != 4) {
-            --right;
-            --bottom;
+        switch (g_mt7PALHeightRatio) {
+        case 0:
+            scale = 1.033f;
+            break;
+        case 1:
+            scale = 1.066f;
+            break;
+        case 2:
+            scale = 1.100f;
+            break;
+        case 3:
+            scale = 1.133f;
+            break;
+        case 4:
+            scale = 1.166f;
+            break;
         }
-        bottom = static_cast<std::int32_t>(static_cast<float>(bottom) * scale);
-    } else if (g_mt7FramebufferFormat != 4) {
-        --right;
-        --bottom;
+        if (g_mt7FramebufferFormat == 4)
+            kmSetPixelClipping(left, static_cast<std::int32_t>(top * scale), right, static_cast<std::int32_t>(bottom * scale));
+        else
+            kmSetPixelClipping(left, static_cast<std::int32_t>(top * scale), right - 1, static_cast<std::int32_t>((bottom - 1) * scale));
+    } else if (g_mt7FramebufferFormat == 4) {
+        kmSetPixelClipping(left, top, right, bottom);
+    } else {
+        kmSetPixelClipping(left, top, right - 1, bottom - 1);
     }
-    kmSetPixelClipping(left, top, right, bottom);
 }
 
 // @verified - d
 void SetMT7Viewport(float x, float y, float width, float height) {
     float effectiveY = y, effectiveHeight = height;
+#if SHENMUE_S2_GCC295
+    if (g_display.supersampling && g_display.height * 2 <= 480) {
+#else
     if (g_mt7Supersampling && g_mt7DisplayHeight * 2 <= 480) {
+#endif
         effectiveY = y + y;
         effectiveHeight = height + height;
     }
@@ -89,24 +108,32 @@ void SetMT7Viewport(float x, float y, float width, float height) {
     }
     g_mt7HorizontalClipScale = g_mt7HorizontalClipCoefficient * matrix_stack::g_projectionViewportWidth;
     g_mt7VerticalClipScale = g_mt7VerticalClipCoefficient * matrix_stack::g_projectionViewportHeight;
-    g_mt7ProjectionExtent = g_mt7HorizontalClipScale > g_mt7VerticalClipScale ? g_mt7HorizontalClipScale : g_mt7VerticalClipScale;
+    if (g_mt7HorizontalClipScale > g_mt7VerticalClipScale)
+        g_mt7ProjectionExtent = g_mt7HorizontalClipScale;
+    else
+        g_mt7ProjectionExtent = g_mt7VerticalClipScale;
     BuildMT7ViewportTransform(&g_mt7ViewportTransform);
     SetMT7PixelClipping(x, y, width, height);
 }
 
 // @verified - d
 void BuildMT7ViewportTransform(Matrix4x4 *matrix) {
-    const float halfWidth = matrix_stack::g_projectionViewportWidth * 0.5f;
-    const float halfHeight = -matrix_stack::g_projectionViewportHeight * 0.5f;
-    const float x = halfWidth + matrix_stack::g_projectionViewportOriginX;
-    float y = matrix_stack::g_projectionViewportOriginY;
-    const float half = 0.5f;
-    const float height = matrix_stack::g_projectionViewportHeight;
-    asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(y) : "f"(height), "f"(half) : "fr0");
-    *matrix = (Matrix4x4){SHEN_FIELD(rows){{SHEN_FIELD(x) halfWidth, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) halfHeight, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) - 0.5f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) x, SHEN_FIELD(y) y, SHEN_FIELD(z) half, SHEN_FIELD(w) 1.0f}}};
+    matrix->rows[0].x = matrix_stack::g_projectionViewportWidth * 0.5f;
+    matrix->rows[0].y = 0.0f;
+    matrix->rows[0].z = 0.0f;
+    matrix->rows[0].w = 0.0f;
+    matrix->rows[1].x = 0.0f;
+    matrix->rows[1].y = -matrix_stack::g_projectionViewportHeight * 0.5f;
+    matrix->rows[1].z = 0.0f;
+    matrix->rows[1].w = 0.0f;
+    matrix->rows[2].x = 0.0f;
+    matrix->rows[2].y = 0.0f;
+    matrix->rows[2].z = -0.5f;
+    matrix->rows[2].w = 0.0f;
+    matrix->rows[3].x = matrix_stack::g_projectionViewportWidth * 0.5f + matrix_stack::g_projectionViewportOriginX;
+    matrix->rows[3].y = matrix_stack::g_projectionViewportHeight * 0.5f + matrix_stack::g_projectionViewportOriginY;
+    matrix->rows[3].z = 0.5f;
+    matrix->rows[3].w = 1.0f;
 }
 
 // @verified - d

@@ -16,7 +16,16 @@ namespace dc {
 namespace sdk {
 // @verified - d
 void SetLightModelColour(std::uint32_t index, const Vector4 *colour) {
+#if SHENMUE_S2_GCC295
+    float *const light = reinterpret_cast<float *>(g_lightRecords[index]);
+    const float *channels = &colour->x;
+    light[0x14 / 4] = *channels++;
+    light[0x18 / 4] = *channels++;
+    light[0x1c / 4] = *channels++;
+    light[0x20 / 4] = *channels;
+#else
     std::memcpy(&g_lightRecords[index][0x14 / 4], colour, sizeof(*colour));
+#endif
 }
 
 // @verified - d
@@ -53,8 +62,9 @@ void LoadCommonIconSprites(PakGlobalData *package) {
     for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(g_commonIconTextures) / sizeof(g_commonIconTextures[0])); ++index) {
         g_commonIconTextures[index] = -1;
     }
-    const std::uint32_t bytes = GetPakFileSize(package, "COMICON.SPR", PACKAGE_BINARY_EXTENSION);
-    const void *const texture = FileLoader(package, "COMICON.SPR", PACKAGE_BINARY_EXTENSION);
+    static const char commonIconSpriteFile[] = "COMICON.SPR";
+    const std::uint32_t bytes = GetPakFileSize(package, commonIconSpriteFile, PACKAGE_BINARY_EXTENSION);
+    const void *const texture = FileLoader(package, commonIconSpriteFile, PACKAGE_BINARY_EXTENSION);
     SetNamedTextureBank(2);
     g_commonIconTextureCount = ReadTitleSpriteTextures(texture, bytes, g_commonIconTextures);
 }

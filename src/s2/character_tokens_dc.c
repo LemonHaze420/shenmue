@@ -1,9 +1,7 @@
 #include "shenmue.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 const char *characterEntryTokens[4] = {"Flags", "Group", "CommonMotionWork", 0};
-#endif
 const char displayFlag[5] = "DISP";
 const char killFlag[5] = "KILL";
 const char mapEventFlag[6] = "MAPEV";
@@ -22,7 +20,6 @@ const char *characterComponentTokens[] = {"Player", "Image", "Entry", "Flags", "
 #endif
     0};
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-const char *characterEntryTokens[4] = {"Flags", "Group", "CommonMotionWork", 0};
 const char clothOff[4] = "OFF";
 const char leftHandModel[11] = "RYO_TL.MT7";
 const char rightHandModel[11] = "RYO_TR.MT7";

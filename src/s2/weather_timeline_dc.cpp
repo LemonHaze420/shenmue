@@ -98,23 +98,6 @@ void BindWeatherDefinitionChunks(std::byte *data) {
 }
 
 // @verified - d
-void InitializeWeatherParameters() {
-    g_weatherDefinitionFile.original = 0;
-    g_weatherDefinitionFile.data = 0;
-    g_weatherDefinitionFile.cloudNodes = 0;
-    g_weatherDefinitionFile.rainNodes = 0;
-    g_weatherDefinitionFile.snowNodes = 0;
-    g_weatherDefinitionFile.cloudCount = 0;
-    g_weatherDefinitionFile.rainCount = 0;
-    g_weatherDefinitionFile.snowCount = 0;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    g_weatherDefinitionFile.forecastNodes = 0;
-    g_weatherDefinitionFile.forecastCount = 0;
-#endif
-    LoadWeatherDefinitionFile();
-}
-
-// @verified - d
 void LoadWeatherDefinitionFile() {
     std::byte *const data = static_cast<std::byte *>(CopyColdArchiveSection(2, false, WEATHER_DATA_STORAGE));
     g_weatherDefinitionFile.size = static_cast<std::uint32_t>(HLib::GetTaskDataSize(data));
@@ -135,6 +118,23 @@ void SelectWeatherDefinitionFile(std::uint32_t original) {
     }
     BindWeatherDefinitionChunks(g_weatherDefinitionFile.data);
     g_weatherDefinitionFile.original = original;
+}
+
+// @verified - d
+void InitializeWeatherParameters() {
+    g_weatherDefinitionFile.original = 0;
+    g_weatherDefinitionFile.data = 0;
+    g_weatherDefinitionFile.cloudNodes = 0;
+    g_weatherDefinitionFile.rainNodes = 0;
+    g_weatherDefinitionFile.snowNodes = 0;
+    g_weatherDefinitionFile.cloudCount = 0;
+    g_weatherDefinitionFile.rainCount = 0;
+    g_weatherDefinitionFile.snowCount = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_weatherDefinitionFile.forecastNodes = 0;
+    g_weatherDefinitionFile.forecastCount = 0;
+#endif
+    LoadWeatherDefinitionFile();
 }
 
 

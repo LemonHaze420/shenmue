@@ -50,11 +50,13 @@ template <typename Target, typename Source> Target MathValueBits(Source value) {
 #endif
 
 #if SHENMUE_IS_DC
+#if !SHENMUE_S2_GCC295
 // @verified - d
 void CalculateFixedSinCos(std::uint32_t angle, Vector2 *output) {
     output->y = dc::sdk::njCos(static_cast<std::int32_t>(angle));
     output->x = dc::sdk::njSin(static_cast<std::int32_t>(angle));
 }
+#endif
 
 // @verified - d
 float CalculateDistanceBetweenPoints(const Vector3 *first, const Vector3 *second) {
@@ -70,18 +72,17 @@ float CalculateDistanceBetweenPoints(const Vector3 *first, const Vector3 *second
     return dc::sdk::njScalor(&delta);
 #endif
 }
+
+#if !SHENMUE_S2_GCC295
 // @verified - d
 float CalculatePlanarDistanceBetweenPoints(const Vector3 *first, const Vector3 *second) {
     const float x = first->x - second->x;
     const float z = first->z - second->z;
     float distance = x * x + z * z;
-#if SHENMUE_S2_GCC295
-    distance = ::sqrtf(distance);
-#else
     distance = __builtin_sqrtf(distance);
-#endif
     return distance;
 }
+#endif
 
 // @verified - d
 float CalculateDistanceSquaredBetweenPoints(const Vector3 *first, const Vector3 *second) {
@@ -134,19 +135,14 @@ std::uint16_t atan_fixed16(float value) {
 
 #endif
 
-#if SHENMUE_IS_DC && (SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
 // @verified - d
 float CalculatePlanarMagnitude(float x, float z) {
     float magnitude = x * x + z * z;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
     magnitude = SHENMUE_MATH_SQRT(magnitude);
-#else
-    magnitude = __builtin_sqrtf(magnitude);
-#endif
     return magnitude;
 }
 #endif
-
 
 Matrix4x4 Matrix4x4::Multiply(const Matrix4x4 &left, const Matrix4x4 &right) {
 #if SHENMUE_S2_GCC295
@@ -290,6 +286,7 @@ template <typename T> float Vector3T<T>::NormalizeInPlace(Vector3T<T> &value) SH
 }
 #endif
 
+#if !SHENMUE_S2_GCC295
 // @verified - p
 template <typename T> float Vector3T<T>::CalcMagnitude(const Vector3T<T> &vector) SHENMUE_MATH_FLOAT_TYPE {
 #if SHENMUE_IS_DC
@@ -298,6 +295,7 @@ template <typename T> float Vector3T<T>::CalcMagnitude(const Vector3T<T> &vector
     return SHENMUE_MATH_SQRT((vector.x * vector.x + vector.y * vector.y) + vector.z * vector.z);
 #endif
 }
+#endif
 
 template struct Vector3T<float>;
 
@@ -451,9 +449,17 @@ float fast_ldexpf(float value, std::int32_t exponent) {
 #endif
 
 // Native splits off a multiple of ln 2 and evaluates the remainder with the continued fraction 2 + r^2/(6 + r^2/(10 + r^2/14)).
+#if SHENMUE_S2_GCC295
+float fast_expf_approx(float reduced) {
+    const float rounded = reduced / kLn2 + (reduced >= 0.0f ? 0.5f : -0.5f);
+    std::int32_t exponent;
+    asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(exponent) : "f"(rounded) : "fpul");
+    reduced -= static_cast<float>(exponent) * kLn2;
+#else
 float fast_expf_approx(float value) {
     const std::int32_t exponent = TruncateToInt32(value / kLn2 + (value >= 0.0f ? 0.5f : -0.5f));
     const float reduced = value - static_cast<float>(exponent) * kLn2;
+#endif
     const float squared = reduced * reduced;
     float fraction = squared / 14.0f;
     for (std::int32_t term = 10; term >= 6; term -= 4)
@@ -464,6 +470,32 @@ float fast_expf_approx(float value) {
 
 // Native squares for whole exponents, returns 0 for other negative bases and otherwise uses exp(log(base) * exponent).
 float fast_powf_approx(float base, float exponent) {
+#if SHENMUE_S2_GCC295
+    std::int32_t whole = static_cast<std::int32_t>(exponent);
+    if (base == 0.0f) {
+        if (!(exponent > 0.0f))
+            return 1.0f;
+        return 0.0f;
+    }
+    if (exponent == static_cast<float>(whole)) {
+        if (whole < 0) {
+            whole = static_cast<std::int32_t>(0U - static_cast<std::uint32_t>(whole));
+            base = 1.0f / base;
+        }
+        float result = 1.0f;
+        for (;;) {
+            if (whole & 1)
+                result *= base;
+            if (!(whole /= 2))
+                break;
+            base *= base;
+        }
+        return result;
+    }
+    if (0.0f > base)
+        return 0.0f;
+    return fast_expf_approx(exponent * fast_logf_approx(base));
+#else
     std::int32_t whole = TruncateToInt32(exponent);
     if (base == 0.0f)
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -489,6 +521,7 @@ float fast_powf_approx(float base, float exponent) {
     if (0.0f > base)
         return 0.0f;
     return fast_expf_approx(fast_logf_approx(base) * exponent);
+#endif
 }
 
 std::uint32_t *RadixSortIndicesBy4ByteKey(const float *keys, std::uint32_t count, std::uint32_t *&indices, std::uint32_t *&scratch) SHENMUE_MATH_NOEXCEPT {

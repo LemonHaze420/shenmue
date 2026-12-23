@@ -337,7 +337,12 @@ void UpdateTargetFacingTransition(MotionWork *work) {
     Vector3 direction;
     Vector3i rotation;
     float distance;
-    switch (work->targetFacingState) {
+    const std::int32_t state = work->targetFacingState;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (state < 1 || state > 7)
+        return;
+#endif
+    switch (state) {
     case 1:
         GetCharacterWorldPosition(g_transitionCharacter, &position);
         GetCharacterWorldRotation(g_transitionCharacter, &rotation);

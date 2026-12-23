@@ -11,7 +11,7 @@
 namespace shenmue {
 namespace s2 {
 
-std::int32_t g_loadTitleStream;
+int g_loadTitleStream;
 std::int16_t g_loadFloorWidth;
 std::int16_t g_loadTitleWidth;
 std::int8_t g_loadTitleYearTens, g_loadTitleYearUnits, g_loadTitleMonthTens, g_loadTitleMonthUnits, g_loadTitleDayTens, g_loadTitleDayUnits;

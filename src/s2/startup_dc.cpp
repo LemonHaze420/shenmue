@@ -5,7 +5,11 @@
 namespace shenmue {
 namespace s2 {
 
+#if SHENMUE_S2_GCC295
+shen_name g_currentTaskName = SHEN_NAME4('T', 'A', 'K', 'E');
+#else
 shen_name g_currentTaskName;
+#endif
 
 } // namespace s2
 } // namespace shenmue

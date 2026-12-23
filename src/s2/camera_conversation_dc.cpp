@@ -435,6 +435,12 @@ ConversationCameraState *g_conversationCameraState = &g_conversationCamera;
 
 std::byte customConversationCameraParameters[sizeof(conversationMovingShotParameters[0])] = {};
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const std::uint32_t movingShotDistanceMask = 0x8000U;
+#else
+static const std::uint32_t movingShotDistanceMask = 0;
+#endif
+
 ConversationCameraDescriptor conversationCameraDescriptors[] = {
     {SHEN_FIELD(flags) 0x401U, SHEN_FIELD(parameters) conversationStaticShotParameters[0], SHEN_FIELD(id) 1},
     {SHEN_FIELD(flags) 0x401U, SHEN_FIELD(parameters) conversationStaticShotParameters[1], SHEN_FIELD(id) 2},
@@ -475,12 +481,12 @@ ConversationCameraDescriptor conversationCameraDescriptors[] = {
     {SHEN_FIELD(flags) 0xa802U, SHEN_FIELD(parameters) conversationMovingShotParameters[18], SHEN_FIELD(id) 119},
     {SHEN_FIELD(flags) 0xa802U, SHEN_FIELD(parameters) conversationMovingShotParameters[19], SHEN_FIELD(id) 120},
     {SHEN_FIELD(flags) 0xa802U, SHEN_FIELD(parameters) conversationMovingShotParameters[20], SHEN_FIELD(id) 121},
-    {SHEN_FIELD(flags) 0x48802U, SHEN_FIELD(parameters) conversationMovingShotParameters[21], SHEN_FIELD(id) 122},
-    {SHEN_FIELD(flags) 0x48802U, SHEN_FIELD(parameters) conversationMovingShotParameters[22], SHEN_FIELD(id) 123},
-    {SHEN_FIELD(flags) 0x48802U, SHEN_FIELD(parameters) conversationMovingShotParameters[23], SHEN_FIELD(id) 124},
-    {SHEN_FIELD(flags) 0x49002U, SHEN_FIELD(parameters) conversationMovingShotParameters[24], SHEN_FIELD(id) 125},
-    {SHEN_FIELD(flags) 0x49002U, SHEN_FIELD(parameters) conversationMovingShotParameters[25], SHEN_FIELD(id) 126},
-    {SHEN_FIELD(flags) 0x49002U, SHEN_FIELD(parameters) conversationMovingShotParameters[26], SHEN_FIELD(id) 127},
+    {SHEN_FIELD(flags) 0x40802U | movingShotDistanceMask, SHEN_FIELD(parameters) conversationMovingShotParameters[21], SHEN_FIELD(id) 122},
+    {SHEN_FIELD(flags) 0x40802U | movingShotDistanceMask, SHEN_FIELD(parameters) conversationMovingShotParameters[22], SHEN_FIELD(id) 123},
+    {SHEN_FIELD(flags) 0x40802U | movingShotDistanceMask, SHEN_FIELD(parameters) conversationMovingShotParameters[23], SHEN_FIELD(id) 124},
+    {SHEN_FIELD(flags) 0x41002U | movingShotDistanceMask, SHEN_FIELD(parameters) conversationMovingShotParameters[24], SHEN_FIELD(id) 125},
+    {SHEN_FIELD(flags) 0x41002U | movingShotDistanceMask, SHEN_FIELD(parameters) conversationMovingShotParameters[25], SHEN_FIELD(id) 126},
+    {SHEN_FIELD(flags) 0x41002U | movingShotDistanceMask, SHEN_FIELD(parameters) conversationMovingShotParameters[26], SHEN_FIELD(id) 127},
     {SHEN_FIELD(flags) 0x3004402U, SHEN_FIELD(parameters) conversationMovingShotParameters[27], SHEN_FIELD(id) 128},
     {SHEN_FIELD(flags) 0x3000802U, SHEN_FIELD(parameters) conversationMovingShotParameters[28], SHEN_FIELD(id) 129},
     {SHEN_FIELD(flags) 0x1004402U, SHEN_FIELD(parameters) conversationMovingShotParameters[29], SHEN_FIELD(id) 130},
@@ -5406,12 +5412,12 @@ std::int32_t camCtrlGetIdealCameraPosition(CameraRuntime &camera) {
         am2Vector3AddInPlace(&target, &delta);
     }
 #endif
-    if (FindNearestRayIntersection(&hit, &position, &target)) {
+    if (FindFieldSegmentOffsetInWorld(&hit, &position, &target)) {
         if (CalculateDistanceBetweenPoints(&target, &hit) < 0.1f) {
             am2Vector3Subtract(&delta, &hit, &target);
             dc::sdk::SetVectorLength(&delta, &delta, 0.01f);
             am2Vector3Add(&start, &hit, &delta);
-            if (FindNearestRayIntersection(&precise, &position, &start))
+            if (FindFieldSegmentOffsetInWorld(&precise, &position, &start))
                 hit = precise;
         }
         TransformIntersectionNormal(&normal);
@@ -5451,12 +5457,12 @@ std::int32_t camCtrlGetIdealCameraPosition(CameraRuntime &camera) {
         Matrix4x4::TransformPoint(rightEnd, rightEnd);
         Matrix4x4::TransformPoint(leftEnd, leftEnd);
         PopCurrentMatrix(1);
-        if (FindNearestRayIntersection(&hit, &rightStart, &rightEnd)) {
+        if (FindFieldSegmentOffsetInWorld(&hit, &rightStart, &rightEnd)) {
             rightDistance = CalculateDistanceBetweenPoints(&rightEnd, &hit);
             if (rightDistance < 0.1f)
                 rightDistance = distance;
         }
-        if (FindNearestRayIntersection(&hit, &leftStart, &leftEnd)) {
+        if (FindFieldSegmentOffsetInWorld(&hit, &leftStart, &leftEnd)) {
             leftDistance = CalculateDistanceBetweenPoints(&leftEnd, &hit);
             if (leftDistance < 0.1f)
                 leftDistance = distance;
@@ -5816,11 +5822,17 @@ void camCtrlSetCamSnapAngY(CameraRuntime &camera) {
 #define CAMERA_MAX(a, b) ((a) < (b) ? (b) : (a))
 #define CAMERA_ABS(value) ((value) < 0 ? -(value) : (value))
 
+// @verified - d
 void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const float maxHeightLift = 0.7f;
+#else
+    const float maxHeightLift = 0.8f;
+#endif
     Vector3 anchor;
     Vector2s base, look;
     Vector3 eyeTarget, target;
-    float pitchRatio, zoom, zoomLift, zoomOrbit = 0.0f, heightLift, distance, blend, current, weight;
+    float pitchRatio, zoom, zoomLift, zoomOrbit = 0.0f, heightLift, distance, blend, current, weight, orbitRange;
     std::int32_t inputState, zoomScale;
     std::int16_t previous, fov;
     bool restorePrevious = false;
@@ -5895,12 +5907,8 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
         camCtrlGetIdealCameraPosition(camera);
         camCtrlInterpolateApplyCameraAngY(camera);
         if (camera.orbitDistance < 3.1f) {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-            heightLift = (3.1f - camera.orbitDistance) / 3.1f * 0.7f;
-#else
-            heightLift = (3.1f - camera.orbitDistance) / 3.1f * 0.8f;
-#endif
-            heightLift = CAMERA_MIN(heightLift, 0.7f);
+            heightLift = (3.1f - camera.orbitDistance) / 3.1f * maxHeightLift;
+            heightLift = CAMERA_MIN(heightLift, maxHeightLift);
             heightLift *= 1.0f - zoom;
             if (camera.nextRotation.x < 0)
                 heightLift *= 1.0f - CAMERA_ABS(pitchRatio);
@@ -5922,16 +5930,11 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
         PopCurrentMatrix(1);
     }
     if (camera.nextRotation.x < 0) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         float nearest = 0.11f, farthest = 3.1f;
-        const float limit = nearest + (farthest - nearest) * (1.0f - CAMERA_ABS(pitchRatio));
-        if (distance > limit)
-            distance = limit;
-#else
-        float nearest = 0.11f, farthest = 3.1f;
-        const float limit = nearest + (farthest - nearest) * (1.0f - CAMERA_ABS(pitchRatio));
-        distance = CAMERA_MIN(distance, limit);
-#endif
+        const float span = farthest - nearest;
+        orbitRange = nearest + span * (1.0f - CAMERA_ABS(pitchRatio));
+        if (distance > orbitRange)
+            distance = orbitRange;
     } else if (camera.nextRotation.x > 0) {
         const float floor = anchor.y + 0.55f;
         if (floor > dc::sdk::SinFixed(-camera.nextRotation.x) * distance + target.y) {
@@ -5969,8 +5972,8 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
         zoomLift += CAMERA_ABS(pitchRatio) * 0.7f;
     }
     if (distance < 3.1f) {
-        heightLift = (3.1f - distance) / 3.1f * 0.7f;
-        heightLift = CAMERA_MIN(heightLift, 0.7f);
+        heightLift = (3.1f - distance) / 3.1f * maxHeightLift;
+        heightLift = CAMERA_MIN(heightLift, maxHeightLift);
         heightLift *= 1.0f - blend;
         if (camera.nextRotation.x < 0)
             heightLift *= 1.0f - CAMERA_ABS(pitchRatio);
@@ -5984,7 +5987,8 @@ void camCtrlHandleLookAroundCam(CameraRuntime &camera) {
     current = ctrlGetLookOverlayWeight();
     weight = 1.0f;
     if (zoom > 0.0f) {
-        weight = (camera.orbitDistance - zoomOrbit) / 3.1f;
+        orbitRange = camera.orbitDistance - zoomOrbit;
+        weight = orbitRange / 3.1f;
         weight = CAMERA_MIN(CAMERA_MAX(weight, 0.0f), 1.0f);
     }
     if (current > weight) {
@@ -6166,6 +6170,7 @@ void UpdateLockedOnCamera() {
     if (state.phase) {
         Vector3 pivot = state.lookTarget;
         Vector3 position, target;
+        float sine, cosine;
         std::int32_t yawTarget, angle;
         if (g_searchCameraZoomScale < 0.0f) {
             angle = 0;
@@ -6234,9 +6239,9 @@ void UpdateLockedOnCamera() {
         dx = position.x - pivot.x;
         dy = position.y - pivot.y;
         dz = position.z - pivot.z;
-        const float sine = dc::sdk::SinFixed(g_searchCameraPitch);
-        const float cosine = dc::sdk::CosFixed(g_searchCameraPitch);
-        float distance = NativeSqrt(dy * dy + dx * dx + dz * dz);
+        sine = dc::sdk::SinFixed(g_searchCameraPitch);
+        cosine = dc::sdk::CosFixed(g_searchCameraPitch);
+        float distance = NativeSqrt(dx * dx + dy * dy + dz * dz);
         Matrix4x4::preTranslate(cosine * dx, dy, cosine * dz);
         matrix_stack::GetTranslation(&position);
         position.y += sine * distance;
@@ -6246,7 +6251,7 @@ void UpdateLockedOnCamera() {
         dx = target.x - pivot.x;
         dy = target.y - pivot.y;
         dz = target.z - pivot.z;
-        distance = NativeSqrt(dy * dy + dx * dx + dz * dz);
+        distance = NativeSqrt(dx * dx + dy * dy + dz * dz);
         Matrix4x4::preTranslate(cosine * dx, dy, cosine * dz);
         matrix_stack::GetTranslation(&target);
         target.y += sine * distance;

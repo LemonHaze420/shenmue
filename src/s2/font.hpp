@@ -17,9 +17,26 @@ struct FontRuntimeData {
     void *kanaData;
     void *kanjiData;
     void *ryouData;
+#if SHENMUE_S2_GCC295
+    struct FontName {
+        std::uint32_t words[4];
+
+        void clear() {
+            words[0] = 0;
+            words[1] = 0;
+            words[2] = 0;
+            words[3] = 0;
+        }
+
+        operator char *() { return reinterpret_cast<char *>(words); }
+    };
+
+    FontName kanjiName, kanaName, ryouName;
+#else
     char kanjiName[16];
     char kanaName[16];
     char ryouName[16];
+#endif
 };
 
 #if SHENMUE_IS_DC

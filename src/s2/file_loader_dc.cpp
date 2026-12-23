@@ -1,10 +1,6 @@
 #include "s2/file_loader_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#include "platform/dc/am2_vector.hpp"
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "s2/directory_cache.hpp"
 #include "s2/hlib.hpp"
@@ -38,7 +34,6 @@ namespace s2 {
 void CloseAllFiles();
 std::int32_t SelectDiscDirectory(const char *directory, std::int32_t mode);
 std::uint32_t GetFilePosition(const FileState *file);
-std::int32_t shenLoadFile(const char *directory, const char *filename, void *destination, std::uint32_t size);
 void *shenLoadFile(const char *directory, const char *filename, shen_name allocationName);
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -48,21 +43,25 @@ std::int32_t g_discFileResult = 0;
 std::int32_t g_discDirectoryError = 0;
 std::int32_t g_simmCompressedFileActive;
 std::int32_t g_simmError = 0;
-const void *g_simmRoots[2] = {reinterpret_cast<const void *>(0x0d000000), 0};
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static const std::uintptr_t kSimmBase = 0x8d000000;
+#else
+static const std::uintptr_t kSimmBase = 0x0d000000;
+#endif
+static const std::uintptr_t kSimmInflateWork = kSimmBase + 0xc00000;
+static const std::uintptr_t kSimmInflateOutput = kSimmInflateWork + 0x4000;
+const void *g_simmRoots[2] = {reinterpret_cast<const void *>(kSimmBase), 0};
 std::int32_t g_ryoModelVariant = 0;
 
 namespace {
 
-SHENMUE_LOADER_ALIGN std::byte discSectorBuffers[4][GDD_FS_SCTSIZE] SHENMUE_LOADER_INIT{};
+// InitializeDiscFileSystem aligns the first of four sector buffers within this storage.
+std::byte discSectorBuffers[SHENMUE_LOADER_FILE_COUNT * GDD_FS_SCTSIZE + 32] SHENMUE_LOADER_INIT{};
 char discDirectoryPath[128] SHENMUE_LOADER_INIT{};
 DiscFileLocation discFileLocation SHENMUE_LOADER_INIT{};
 extern "C" std::uint32_t shenmue_dc_loader_sentinel;
 extern "C" void gdFsFinish();
-AreaTableEntry initialAreaTable = initialAreaTableEntry;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-const char legacyModelExtension[] = ".MT5";
-const char convertedModelExtension[] = ".MT7";
-#endif
+AreaTableEntry initialAreaTable = {UINT32_MAX, 0, 0, {0}};
 
 } // namespace
 
@@ -79,7 +78,11 @@ char g_lastFileName[16] __attribute__((section(".data.dc_file_name"))) SHENMUE_L
 
 namespace {
 
+#if defined(__sh__) || defined(__SH4__)
+extern "C" std::byte discWork[GDFS_WORK_SIZE(12)];
+#else
 SHENMUE_LOADER_ALIGN std::byte discWork[GDFS_WORK_SIZE(12)] SHENMUE_LOADER_INIT{};
+#endif
 
 SHENMUE_LOADER_ALIGN std::byte discDirectoryStorage[GDFS_DIRREC_SIZE(512)] SHENMUE_LOADER_INIT{};
 
@@ -160,7 +163,7 @@ void CheckDiscTray() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::byte *simmDecompressedData = reinterpret_cast<std::byte *>(0x0dc04000);
+std::byte *simmDecompressedData = reinterpret_cast<std::byte *>(kSimmInflateOutput);
 #endif
 
 // @verified - d
@@ -372,7 +375,7 @@ DiscFileLocation *FindDiscFileLocation(const char *directory, const char *filena
         ++length;
     if (length && path[length - 1] == '/')
         path[length - 1] = '\0';
-    DiscFileLocation *const location = &discFileLocation;
+    DiscFileLocation *location = &discFileLocation;
     NormalizeDiscFilename(filename, normalized);
     std::int32_t index = 0;
     while (normalized[index]) {
@@ -389,15 +392,18 @@ DiscFileLocation *FindDiscFileLocation(const char *directory, const char *filena
                 location->kind = 3;
                 location->sectorOrCompression = 0;
                 location->memory.data = SIMM_GetEntryData(g_simmRoots[index], path, name);
-            } else if (kind == 3) {
+                location->memory.size = size;
+                SHENMUE_LOADER_STRCPY(location->memory.filename, name);
+                return location;
+            }
+            if (kind == 3) {
                 location->kind = 3;
                 location->sectorOrCompression = 1;
                 location->memory.data = SIMM_GetEntryData(g_simmRoots[index], path, name);
-            } else
-                continue;
-            location->memory.size = size;
-            SHENMUE_LOADER_STRCPY(location->memory.filename, name);
-            return location;
+                location->memory.size = size;
+                SHENMUE_LOADER_STRCPY(location->memory.filename, name);
+                return location;
+            }
         }
     }
     if (SelectDiscDirectory(path, 1)) {
@@ -474,7 +480,8 @@ std::int32_t OpenFileFromLocation(FileState *file, const DiscFileLocation *locat
             file->flags |= DiscFileInUse | DiscFileMemory | DiscFileCompressed;
             file->size = bytes;
             file->remaining = bytes;
-            am2Inflate(location->memory.data, reinterpret_cast<void *>(0x0dc04000), reinterpret_cast<void *>(0x0dc00000), reinterpret_cast<void *>(0x0dc04000), location->memory.size + 4);
+            am2Inflate(location->memory.data, reinterpret_cast<void *>(kSimmInflateOutput), reinterpret_cast<void *>(kSimmInflateWork),
+                reinterpret_cast<void *>(kSimmInflateOutput), location->memory.size + 4);
             file->handle = simmDecompressedData + static_cast<std::uint32_t>(sectorOffset) * 0x800;
         } else {
             file->flags |= DiscFileInUse | DiscFileMemory;
@@ -489,14 +496,15 @@ std::int32_t OpenFileFromLocation(FileState *file, const DiscFileLocation *locat
             bytes = maximumBytes;
         file->handle = gdFsOpen(location->disc.filename, SHENMUE_LOADER_NULL);
         if (!file->handle) {
+            std::int32_t status;
             for (;;) {
-                sectorOffset = gdFsGetDrvStat();
-                if (sectorOffset == 6)
+                status = gdFsGetDrvStat();
+                if (status == 6)
                     ResetDiscAndExit();
-                if (sectorOffset == 2)
+                if (status == 2)
                     break;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-                if (sectorOffset == 9)
+                if (status == 9)
                     ShowDataReadError(1);
 #endif
                 gdFsReqDrvStat();
@@ -711,138 +719,6 @@ AreaTableEntry *GetAreaTableEntry(shen_name area) {
     return entry;
 }
 #endif
-
-// @verified - d
-std::int32_t shenLoadFile(const char *directory, const char *filename, void *destination, std::uint32_t size) {
-    char normalized[16];
-    SHENMUE_LOADER_STRCPY(normalized, filename);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, ".MT5"))
-        SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
-#else
-    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, legacyModelExtension))
-        SHENMUE_LOADER_MEMCPY(extension, convertedModelExtension, 5);
-#endif
-    FileState *const file = Archive_GetNextUnusedFileState();
-    if (!file || !OpenFile(file, directory, normalized))
-        return 0;
-    CopyFileToHLibMemory(file, destination, size);
-    FileStatAndProcessIfExists(file);
-    CloseFile(file);
-    return 1;
-}
-
-// @verified - d
-void *shenLoadFile(const char *directory, const char *filename, shen_name allocationName) {
-    char normalized[16];
-    void *memory = SHENMUE_LOADER_NULL;
-    SHENMUE_LOADER_STRCPY(normalized, filename);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, ".MT5"))
-        SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
-#else
-    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, legacyModelExtension))
-        SHENMUE_LOADER_MEMCPY(extension, convertedModelExtension, 5);
-#endif
-    const std::uint32_t size = shenOpenFile(directory, normalized);
-    if (size && (memory = HLib::AllocateTaskData(size, allocationName)) != SHENMUE_LOADER_NULL) {
-        FileState *const file = Archive_GetNextUnusedFileState();
-        if (!file || !OpenFile(file, directory, normalized)) {
-            HLib::FreeTaskData(memory);
-            return SHENMUE_LOADER_NULL;
-        } else {
-            CopyFileToHLibMemory(file, memory, size);
-            FileStatAndProcessIfExists(file);
-            CloseFile(file);
-        }
-    }
-    return memory;
-}
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void *shenLoadCompressedFile(const char *directory, const char *filename, shen_name allocationName) {
-    char normalized[16];
-    SHENMUE_LOADER_STRCPY(normalized, filename);
-    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, ".MT5"))
-        SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
-    const std::uint32_t size = shenOpenFile(directory, normalized);
-    void *const compressed = HLib::AllocateStaticOrDynamicBlock(size, allocationName);
-    if (!compressed)
-        return SHENMUE_LOADER_NULL;
-    void *const scratch = HLib::AllocateStaticOrDynamicBlock(0x4000, COMPRESSED_FILE_WORK);
-    if (scratch) {
-        if (shenLoadFile(directory, normalized, compressed, size)) {
-            const std::uint32_t outputBytes = am2ReadUnalignedLe32(compressed, static_cast<std::int32_t>(size));
-            if (outputBytes != 0) {
-                void *const output = HLib::AllocateTaskData(outputBytes, allocationName);
-                if (output) {
-                    am2Inflate(compressed, output, scratch, static_cast<std::byte *>(scratch) + 0x4000, outputBytes);
-                    HLib::FreeTaskData(compressed);
-                    HLib::FreeTaskData(scratch);
-                    return output;
-                }
-            }
-        }
-        HLib::FreeTaskData(scratch);
-    }
-    HLib::FreeTaskData(compressed);
-    return SHENMUE_LOADER_NULL;
-}
-#else
-void *shenLoadCompressedFile(const char *directory, const char *filename, shen_name allocationName) {
-    char normalized[20];
-    SHENMUE_LOADER_STRCPY(normalized, filename);
-    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, ".MT5"))
-        SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
-    const std::uint32_t size = shenOpenFile(directory, normalized);
-    void *const compressed = HLib::AllocateStaticOrDynamicBlock(size, allocationName);
-    if (!compressed)
-        return SHENMUE_LOADER_NULL;
-    void *const scratch = HLib::AllocateStaticOrDynamicBlock(0x4000, COMPRESSED_FILE_WORK);
-    if (scratch) {
-        if (shenLoadFile(directory, normalized, compressed, size)) {
-            std::uint32_t outputBytes;
-            SHENMUE_LOADER_MEMCPY(&outputBytes, SHENMUE_LOADER_CONST_BYTES(compressed) + size - 4U, sizeof(outputBytes));
-            if (outputBytes != 0) {
-                void *const output = HLib::AllocateTaskData(outputBytes, allocationName);
-                if (output) {
-                    DecompressMemoryFile(compressed, output, outputBytes);
-                    HLib::FreeTaskData(compressed);
-                    HLib::FreeTaskData(scratch);
-                    return output;
-                }
-            }
-        }
-        HLib::FreeTaskData(scratch);
-    }
-    HLib::FreeTaskData(compressed);
-    return SHENMUE_LOADER_NULL;
-}
-#endif
-
-// @verified - d
-void *ReadFile(const char *directory, const char *filename, shen_name allocationName) {
-    char normalized[16];
-    SHENMUE_LOADER_STRCPY(normalized, filename);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, ".MT5"))
-        SHENMUE_LOADER_MEMCPY(extension, ".MT7", 5);
-#else
-    if (char *const extension = SHENMUE_LOADER_STRSTR(normalized, legacyModelExtension))
-        SHENMUE_LOADER_MEMCPY(extension, convertedModelExtension, 5);
-#endif
-    const std::uint32_t size = shenOpenFile(directory, normalized);
-    if (!size)
-        return SHENMUE_LOADER_NULL;
-    void *const memory = HLib::AllocateStaticOrDynamicBlock(size, allocationName);
-    if (!memory)
-        return SHENMUE_LOADER_NULL;
-    if (!shenLoadFile(directory, normalized, memory, size)) {
-        HLib::FreeTaskData(memory);
-        return SHENMUE_LOADER_NULL;
-    }
-    return memory;
-}
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 int shenFileExists(const char *directory, const char *filename) {

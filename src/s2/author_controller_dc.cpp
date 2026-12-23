@@ -702,6 +702,10 @@ std::uint32_t GetScenarioTextControlCode(std::uint32_t mode, std::uint16_t chara
         character = StripWindowCharacterHighBits(character);
     if (character == kScenarioTextEscape || character == kScenarioTextColourMode1 || character == kScenarioTextColourMode0)
         return character;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (character == kScenarioTextColourMode3)
+        return character;
+#endif
     return 0;
 }
 
@@ -723,6 +727,10 @@ void SCNF_RenderWindowText(WindowSlot *window, ScenarioWindowTextState *state) {
             if (current.currentCharacterWidth == 2) {
                 if (IsScenarioTextLineBreak(current.legacyEncodingMode, current.currentCharacter)) {
                     GetWindowWritePosition(window, &column, &row);
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+                    if (row && !column)
+                        continue;
+#endif
                     AdvanceWindowLine(window);
                     continue;
                 }
@@ -767,6 +775,16 @@ void SCNF_RenderWindowText(WindowSlot *window, ScenarioWindowTextState *state) {
                         continue;
                     state->scenarioStateFlags |= SSF_TextComplete;
                     return;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                case kScenarioTextColourMode3:
+                    if (escape != kScenarioTextEscape) {
+                        escape = 0;
+                        break;
+                    }
+                    SetWindowColourMode(window, 3);
+                    escape = 0;
+                    continue;
+#endif
                 default:
                     escape = control;
                     break;
@@ -797,6 +815,10 @@ static void SCNF_RenderWindowTextAlternate(WindowSlot *window, ScenarioWindowTex
             if (current.currentCharacterWidth == 2) {
                 if (IsScenarioTextLineBreak(current.legacyEncodingMode, current.currentCharacter)) {
                     GetWindowWritePosition(window, &column, &row);
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+                    if (row && !column)
+                        continue;
+#endif
                     AdvanceWindowLine(window);
                     continue;
                 }
@@ -841,6 +863,16 @@ static void SCNF_RenderWindowTextAlternate(WindowSlot *window, ScenarioWindowTex
                         continue;
                     state->scenarioStateFlags |= SSF_TextComplete;
                     return;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                case kScenarioTextColourMode3:
+                    if (escape != kScenarioTextEscape) {
+                        escape = 0;
+                        break;
+                    }
+                    SetWindowColourMode(window, 3);
+                    escape = 0;
+                    continue;
+#endif
                 default:
                     escape = control;
                     break;

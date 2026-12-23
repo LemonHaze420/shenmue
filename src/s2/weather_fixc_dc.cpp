@@ -486,54 +486,63 @@ std::int32_t GetWeatherDrawBudgetEnabled() {
     return weatherDrawBudgetEnabled;
 }
 
-struct WeatherDrawBudgetCoefficients {
-    float rain, ripple;
-};
+// Each mode has one coefficient for both rain groups and another for ripples.
+static const float weatherParticleDrawCosts[2][2] = {
+    {1.7391303777694702f, 3.3333332538604736f},
+    {2.090909004211426f, 3.8888888359069824f}};
 
-static const WeatherDrawBudgetCoefficients weatherParticleDrawCosts[2] = {{SHEN_FIELD(rain) 1.7391303777694702f, SHEN_FIELD(ripple) 3.3333332538604736f},
-    {SHEN_FIELD(rain) 2.090909004211426f, SHEN_FIELD(ripple) 3.8888888359069824f}};
-
-static const WeatherDrawBudgetCoefficients weatherParticleDrawRates[2] = {{SHEN_FIELD(rain) 0.574999988079071f, SHEN_FIELD(ripple) 0.30000001192092896f},
-    {SHEN_FIELD(rain) 0.47826087474823f, SHEN_FIELD(ripple) 0.2571428716182709f}};
+static const float weatherParticleDrawRates[2][2] = {
+    {0.574999988079071f, 0.30000001192092896f},
+    {0.47826087474823f, 0.2571428716182709f}};
 
 void AdjustWeatherDrawBudget(WeatherRainOwner *owner, std::int32_t mode) {
+    WeatherParticleGroup *group;
     if (!weatherDrawBudgetEnabled)
         return;
+#if SHENMUE_S2_GCC295
+    const std::uint32_t now = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+    const std::uint32_t elapsed = g_previousFrameTimer - now;
+#else
     const std::uint32_t now = *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister);
     const std::uint32_t elapsed = g_frameTimerStart - now;
-    float remaining = 32583.328125f;
-    remaining -= static_cast<float>(elapsed) / 12.5f;
+#endif
+    const float used = static_cast<float>(elapsed) / 12.5f;
+    float remaining = 32583.328125f - used;
     if (remaining < 0.0f) {
-        if (WeatherParticleGroup *group = owner->rain0) {
+        if (owner->rain0) {
+            group = owner->rain0;
             if (group->rainDrawCount > 90)
                 group->rainDrawCount = 90;
             if (group->rainDrawCount > group->rainCapacity)
                 group->rainDrawCount = group->rainCapacity;
         }
-        if (WeatherParticleGroup *group = owner->rain1) {
+        if (owner->rain1) {
+            group = owner->rain1;
             if (group->rainDrawCount > 200)
                 group->rainDrawCount = 200;
             if (group->rainDrawCount > group->rainCapacity)
                 group->rainDrawCount = group->rainCapacity;
         }
-        if (WeatherParticleGroup *group = owner->rippleGroup)
-            group->rippleDrawCount = 0;
+        if (owner->rippleGroup)
+            owner->rippleGroup->rippleDrawCount = 0;
     } else {
-        const WeatherDrawBudgetCoefficients *drawCost = &weatherParticleDrawCosts[mode];
-        const WeatherDrawBudgetCoefficients *drawRate = &weatherParticleDrawRates[mode];
-        if (WeatherParticleGroup *group = owner->rain0) {
-            if (static_cast<float>(group->rainDrawCount) > 0.0f) {
-                const float cost = static_cast<float>(group->rainDrawCount) * drawCost->rain;
+        const float *drawCost = weatherParticleDrawCosts[mode];
+        const float *drawRate = weatherParticleDrawRates[mode];
+        if (owner->rain0) {
+            group = owner->rain0;
+            float cost = static_cast<float>(group->rainDrawCount);
+            if (cost > 0.0f) {
+                cost *= *drawCost;
                 if (remaining > cost) {
                     remaining -= cost;
                 } else {
-                    const float capacity = remaining * drawRate->rain;
+                    const float capacity = *drawRate * remaining;
                     std::int32_t count = static_cast<std::int32_t>(capacity);
                     if (count > 90)
                         count = 90;
-                    if (count >= group->rainCapacity)
+                    if (group->rainCapacity <= count)
                         count = group->rainCapacity - 1;
-                    if (count < group->rainDrawCount)
+                    if (group->rainDrawCount > count)
                         group->rainDrawCount = count;
                     remaining = 0.0f;
                 }
@@ -541,47 +550,50 @@ void AdjustWeatherDrawBudget(WeatherRainOwner *owner, std::int32_t mode) {
             if (group->rainDrawCount > group->rainCapacity)
                 group->rainDrawCount = group->rainCapacity;
         }
-        if (WeatherParticleGroup *group = owner->rain1) {
-            const float cost = static_cast<float>(group->rainDrawCount) * drawCost->rain;
+        if (owner->rain1) {
+            group = owner->rain1;
+            float cost = static_cast<float>(group->rainDrawCount);
+            cost *= *drawCost;
             if (cost > 0.0f) {
-                if (remaining > 0.0f) {
-                    if (remaining > cost) {
-                        remaining -= cost;
-                    } else {
-                        const float capacity = remaining * drawRate->rain;
-                        std::int32_t count = static_cast<std::int32_t>(capacity);
-                        if (count > 200)
-                            count = 200;
-                        if (count >= group->rainCapacity)
-                            count = group->rainCapacity - 1;
-                        if (count < group->rainDrawCount)
-                            group->rainDrawCount = count;
-                        remaining = 0.0f;
-                    }
-                } else if (group->rainDrawCount > 200) {
-                    group->rainDrawCount = 200;
+                if (remaining <= 0.0f) {
+                    if (group->rainDrawCount > 200)
+                        group->rainDrawCount = 200;
+                } else if (remaining > cost) {
+                    remaining -= cost;
+                } else {
+                    const float capacity = *drawRate * remaining;
+                    std::int32_t count = static_cast<std::int32_t>(capacity);
+                    if (count > 200)
+                        count = 200;
+                    if (group->rainCapacity <= count)
+                        count = group->rainCapacity - 1;
+                    if (group->rainDrawCount > count)
+                        group->rainDrawCount = count;
+                    remaining = 0.0f;
                 }
             }
             if (group->rainDrawCount > group->rainCapacity)
                 group->rainDrawCount = group->rainCapacity;
         }
-        if (WeatherParticleGroup *group = owner->rippleGroup) {
-            const float cost = static_cast<float>(group->rippleDrawCount) * drawCost->ripple;
+        ++drawCost;
+        ++drawRate;
+        if (owner->rippleGroup) {
+            group = owner->rippleGroup;
+            float cost = static_cast<float>(group->rippleDrawCount);
+            cost *= *drawCost;
             if (cost > 0.0f) {
-                if (remaining > 0.0f) {
-                    if (remaining > cost) {
-                        remaining -= cost;
-                    } else {
-                        const float capacity = remaining * drawRate->ripple;
-                        std::int32_t count = static_cast<std::int32_t>(capacity);
-                        if (count >= group->rippleCapacity)
-                            count = group->rippleCapacity - 1;
-                        if (count < group->rippleDrawCount)
-                            group->rippleDrawCount = count;
-                        remaining = 0.0f;
-                    }
-                } else {
+                if (remaining <= 0.0f) {
                     group->rippleDrawCount = 0;
+                } else if (remaining > cost) {
+                    remaining -= cost;
+                } else {
+                    const float capacity = *drawRate * remaining;
+                    std::int32_t count = static_cast<std::int32_t>(capacity);
+                    if (group->rippleCapacity <= count)
+                        count = group->rippleCapacity - 1;
+                    if (group->rippleDrawCount > count)
+                        group->rippleDrawCount = count;
+                    remaining = 0.0f;
                 }
             }
             if (group->rippleDrawCount > group->rippleCapacity)
@@ -1076,6 +1088,48 @@ void ApplyWeatherRippleOwnerClipMode1(
 }
 #endif
 
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t GetWeatherRainOwnerClipMode0(
+    const WeatherRainOwner *owner, Vector2 *first, Vector2 *second, Vector2 *third, Vector2 *fourth, float *clipY0, float *clipY1) {
+    if (!owner->rain0)
+        return 0;
+    const WeatherParticleGroup *group = owner->rain0;
+    *clipY1 = group->clipA.clipY1;
+    *clipY0 = group->clipA.clipY0;
+    first->x = group->clipA.x[0];
+    first->y = group->clipA.z[0];
+    second->x = group->clipA.x[1];
+    second->y = group->clipA.z[1];
+    third->x = group->clipA.x[2];
+    third->y = group->clipA.z[2];
+    fourth->x = group->clipA.x[3];
+    fourth->y = group->clipA.z[3];
+    if (*clipY1 == -100000.0f)
+        return 0;
+    return 1;
+}
+
+std::int32_t GetWeatherRainOwnerClipMode1(
+    const WeatherRainOwner *owner, Vector2 *first, Vector2 *second, Vector2 *third, Vector2 *fourth, float *clipY0, float *clipY1) {
+    if (!owner->rain0)
+        return 0;
+    const WeatherParticleGroup *group = owner->rain0;
+    *clipY1 = group->clipB.clipY1;
+    *clipY0 = group->clipB.clipY0;
+    first->x = group->clipB.x[0];
+    first->y = group->clipB.z[0];
+    second->x = group->clipB.x[1];
+    second->y = group->clipB.z[1];
+    third->x = group->clipB.x[2];
+    third->y = group->clipB.z[2];
+    fourth->x = group->clipB.x[3];
+    fourth->y = group->clipB.z[3];
+    if (*clipY1 == -100000.0f)
+        return 0;
+    return 1;
+}
+
+#else
 void GetWeatherRainOwnerClipMode0(
     const WeatherRainOwner *owner, Vector2 *first, Vector2 *second, Vector2 *third, Vector2 *fourth, float *clipY0, float *clipY1) {
     const WeatherParticleGroup *group;
@@ -1096,6 +1150,8 @@ void GetWeatherRainOwnerClipMode0(
     fourth->x = group->clipA.x[3];
     fourth->y = group->clipA.z[3];
 }
+
+#endif
 
 // @verified - d
 bool WeatherFixcHasWind(const WeatherFixcOwner *owner, WeatherWind *wind) {
@@ -1137,9 +1193,13 @@ void AdvanceWeatherInteractionCamera(WeatherInteractionCamera *camera) {
     camera->previousBackwardDirection.z = backwards->z;
     camCtrlGetNextCamPos(next);
     camCtrlGetTargetPosition(target);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     backwards->x = target->x - next->x;
     backwards->y = target->y - next->y;
     backwards->z = target->z - next->z;
+#else
+    camCtrlGetBackwardsDir(backwards);
+#endif
     am2Vector3NormalizeInPlace(backwards);
 }
 

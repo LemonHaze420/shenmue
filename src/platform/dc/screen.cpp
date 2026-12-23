@@ -188,6 +188,44 @@ void ResetScreenTextureState() {
     g_screenTextureError = 0;
     g_screenTextureTransformEnabled = 0;
 }
+
+void SetScreenTextureTransformEnabled(std::int32_t enabled) {
+    g_screenTextureTransformEnabled = enabled;
+}
+
+std::int32_t LoadScreenTextureReference(std::int32_t index, const s2::TextureImage *image) {
+    if (!s2::g_textureIndexMap[index].references)
+        s2::g_textureIndexMap[index].surface = s2::AllocateTextureCacheSurface();
+    ++s2::g_textureIndexMap[index].references;
+    index = s2::g_textureIndexMap[index].surface;
+    s2::TextureCacheSurface &surface = s2::g_textureCacheSurfaces[index];
+    if (!surface.references) {
+        if (s2::CreateTextureCacheSurface(image, index, image->pixels)) {
+            g_screenTextureError = 1;
+            return 1;
+        }
+        s2::UpdateTextureSurfacePacketState(index);
+        surface.index = index;
+    }
+    ++surface.references;
+    return 0;
+}
+
+void ReleaseScreenTextureReference(std::int32_t index) {
+    if (s2::g_textureIndexMap[index].references && !--s2::g_textureIndexMap[index].references) {
+        const std::int32_t slot = s2::g_textureIndexMap[index].surface;
+        s2::TextureCacheSurface &surface = s2::g_textureCacheSurfaces[slot];
+        if (!surface.creationStatus && kmFreeTexture(&surface.surface)) {
+            g_screenTextureError = 2;
+            for (;;) {
+            }
+        }
+        surface.references = 0;
+        surface.index = -1;
+        s2::FreeTextureCacheSurface(slot);
+        s2::g_textureIndexMap[index].surface = -1;
+    }
+}
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -210,9 +248,12 @@ void SetVertexListClipMode(std::uint32_t, std::uint32_t mode) {
 // @verified - d
 void SetVertexListClipping(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom, std::uint32_t lists) {
     KMVERTEXBUFFDESC *const descriptor = &_nj_vertex_buffer_;
-    for (std::uint32_t list = 0; list < 5; ++list, lists >>= 1)
-        if (lists & 1U)
+    std::int32_t mask = static_cast<std::int32_t>(lists);
+    for (std::int32_t list = 0; list < 5; ++list) {
+        if (mask & 1)
             kmSetUserClipping(descriptor, list, left, top, right, bottom);
+        mask >>= 1;
+    }
 }
 #endif
 

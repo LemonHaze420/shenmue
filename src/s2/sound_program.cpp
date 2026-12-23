@@ -79,9 +79,6 @@ extern "C" {
 std::int32_t syCfgInit(void *buffer);
 std::int32_t syCfgExit();
 std::int32_t syCfgGetSoundMode(std::int32_t *mode);
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-std::int32_t syCfgGetLanguage(std::int32_t *language);
-#endif
 std::int32_t syCfgSetSoundMode(std::int32_t mode);
 }
 #include "s2/math.hpp"
@@ -3636,37 +3633,6 @@ void EVT_AT_FadeBGM(std::int32_t frames, std::int32_t mode, std::int32_t delay) 
     data->time = static_cast<float>(delay);
     (void)RegisterEventTask(task);
 }
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-std::int32_t g_systemLanguage;
-
-void InitializeSystemLanguage() {
-    void *const configuration = HLib::AllocateTaskData(0x4000, SHEN_NAME4('B', 'R', 'O', 'M'));
-    syCfgInit(configuration);
-    syCfgGetLanguage(&g_systemLanguage);
-    syCfgExit();
-    HLib::FreeTaskData(configuration);
-}
-
-std::int32_t GetGameLanguage() {
-    std::int32_t language = 0;
-    switch (g_systemLanguage) {
-    case 2:
-        language = 1;
-        break;
-    case 3:
-        language = 2;
-        break;
-    case 4:
-        language = 3;
-        break;
-    }
-    return language;
-}
-#endif
-
 #endif
 
 } // namespace s2

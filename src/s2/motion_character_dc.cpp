@@ -22,6 +22,7 @@
 #include "s2/hand_dc.hpp"
 #include "s2/hand_pose_dc.hpp"
 #include "s2/hand_motion.hpp"
+#include "platform/dc/am2_vector.hpp"
 #include "platform/dc/matrix.hpp"
 #include "platform/dc/sdk.hpp"
 #include "common/native_sqrt.hpp"
@@ -598,6 +599,78 @@ void MotionWorkUpdate(Character *character, void *payload) {
 #endif
 }
 
+void mtwkDrawCharacterCore(Character *character) {
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return;
+#endif
+    MotionWork *work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
+    IKRig &rig = reinterpret_cast<MotionWorkBindings *>(work)->rig;
+    g_characterSkinBoneSources[0] = &rig.chest.upperChestWorld;
+    g_characterSkinBoneSources[1] = &rig.rightArm.shoulderWorld;
+    g_characterSkinBoneSources[2] = &rig.rightArm.upperArmWorld;
+    g_characterSkinBoneSources[3] = &rig.leftArm.shoulderWorld;
+    g_characterSkinBoneSources[4] = &rig.leftArm.upperArmWorld;
+    g_characterSkinBoneSources[5] = &rig.rightArm.wristWorld;
+    g_characterSkinBoneSources[6] = &rig.leftArm.wristWorld;
+    Vector3 root;
+    Vector3 position;
+    Vector3i rotation;
+    if (g_motionDrawOverridesEnabled) {
+        mtwkGetBonePosition(work, static_cast<MotionBoneId>(0), &root);
+        Matrix4x4::TransformPoint(root, root);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        const float distance = Vector3::CalcMagnitude(root);
+#else
+        const float distance = am2SquaredMagnitude(&root);
+#endif
+        if (g_motionVertexLinkDistance > distance && 0.0f > root.z)
+            g_characterVertexBlendEnabled = 1;
+        else
+            g_characterVertexBlendEnabled = 0;
+    }
+    g_motionDrawOverrideFlags = mtwkGetCustomOverrideFlags(work);
+    MT7Node *const model = character->model;
+    if (model) {
+        const CharacterUpdateCallback callback = GetMotionCallback(character);
+        do {
+            PrepareClothForDraw(character);
+        } while (0);
+        UpdateClothNodeTree(model);
+        UpdateCharacterOsage(model, character);
+        if (IsCharacterMirroredForDraw(character)) {
+            if (g_loadingFlag)
+                BindMotionControllerMatricesToModelNodes(work, model);
+            callback(model, character->alpha);
+            DrawMotionParts(character, work);
+            mtwkBindMirroredControllerMatricesToModelNodes(work, model);
+            work->sequenceFlags &= ~MSF_ModelMatricesBound;
+            dc::sdk::SetMirroredModelDrawMode(1);
+            callback(model, 1.0f);
+            dc::sdk::SetMirroredModelDrawMode(0);
+            BindMotionControllerMatricesToModelNodes(work, model);
+        } else {
+            work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
+            if (work->drawOverrideData) {
+                GetCharacterWorldPosition(character, &position);
+                GetCharacterWorldRotation(character, &rotation);
+                matrix_stack::Matrix4x4_Push();
+                Matrix4x4::preTranslate(position.x, position.y, position.z);
+                Matrix4x4::SetViewMatrixFromEuler(rotation.x, rotation.y, rotation.z);
+                const float alpha = character->alpha;
+                DrawCharacterMatrixFrames(model, alpha, reinterpret_cast<const Matrix4x4 *>(work->drawOverrideData));
+                PopCurrentMatrix(1);
+            } else {
+                callback(model, character->alpha);
+                DrawMotionParts(character, work);
+            }
+        }
+    }
+    if (g_motionDrawOverridesEnabled)
+        g_characterVertexBlendEnabled = 1;
+    g_motionDrawOverrideFlags = 0;
+}
+
 // @verified - d
 void DrawMotionParts(Character *character, MotionWork *work) {
     const std::uint16_t *track;
@@ -696,6 +769,10 @@ void DrawMotionParts(Character *character, MotionWork *work) {
 
 void DrawShenmueEntity(void *parameter) {
     Character *const character = static_cast<Character *>(parameter);
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!g_renderCallbackState)
+        return;
+#endif
     MT7Node *const model = character->model;
     if (!model)
         return;

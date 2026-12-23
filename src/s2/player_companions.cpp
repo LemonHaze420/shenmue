@@ -30,6 +30,7 @@ namespace s2 {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AllocateFIXO(Character *character);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void InitializeObject(MT7Node *root);
 extern shen_name g_doorEntrySubject;
 #endif
 
@@ -157,12 +158,9 @@ void modelFree(Character *character, void *payload) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const char ryoBagModel[] = "RYBG2H2G.MT7";
+
 std::int32_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mode) {
-#else
-std::int64_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mode) {
-#endif
     shen_name name;
     const char *filename;
     RyoBagForm *form;
@@ -170,7 +168,11 @@ std::int64_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mod
     default:
     case 1:
         name = SHEN_NAME(RCKO);
-        filename = "RYBG2H2G.MT7";
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        filename = ryoBagModel;
+#else
+        filename = "RYBG2H3G.MT7";
+#endif
         break;
     case 2:
         name = SHEN_NAME(RCKF);
@@ -198,6 +200,9 @@ std::int64_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mod
     SetCharacterAlpha(character, 1.0f);
     EV_SetCharDisplay(character, CVM_DisplayEnabled, 0);
     imgmAssignUpdateCallback(character, charaPrepareNodesForDraw);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    InitializeObject(model->root);
+#endif
     form->name = name;
     form->model = model;
     state.helperCharacter = character;
@@ -263,44 +268,57 @@ void plymSelectRyoBagMode(PlayerModelState &state) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void plymReleaseRyoBag(PlayerModelState &state, MotionWork *motion) {
+static inline void DetachRyoBag(PlayerModelState &state, MotionWork *motion) {
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (state.helperCharacter)
+        ResetCharaFixo(state.helperCharacter);
+#else
     ResetCharaFixo(state.helperCharacter);
+#endif
     mtwkInitFlags(motion, 0);
     ctrlAssignCharaHandlerFor(state);
     SetupHandPoseScript(state.character);
+}
+
+#if SHENMUE_S2_GCC295
+inline
+#endif
+void plymReleaseRyoBag(PlayerModelState &state, MotionWork *motion) {
+    DetachRyoBag(state, motion);
     state.helperFlags &= ~2U;
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 void plymApplyPendingRyoBagMode(PlayerModelState &state) {
     MotionWork *const motion = state.motion;
     if (state.pendingHelperMode == -1 || !motion || !(state.padFlags & 2U))
         return;
     const std::int8_t pending = state.pendingHelperMode;
     state.pendingHelperMode = -1;
-    if (static_cast<std::int8_t>(state.activeHelperMode) != 0 && pending != 0 && static_cast<std::int8_t>(state.activeHelperMode) != pending) {
-        ResetCharaFixo(state.helperCharacter);
-        mtwkInitFlags(motion, 0);
-        ctrlAssignCharaHandlerFor(state);
-        SetupHandPoseScript(state.character);
-        state.helperFlags &= ~2U;
-    }
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (pending != 0 && static_cast<std::int8_t>(state.activeHelperMode) != 0 && static_cast<std::int8_t>(state.activeHelperMode) != pending)
+#else
+    if (static_cast<std::int8_t>(state.activeHelperMode) != 0 && pending != 0 && static_cast<std::int8_t>(state.activeHelperMode) != pending)
+#endif
+        plymReleaseRyoBag(state, motion);
     switch (pending) {
     case 0:
-        ResetCharaFixo(state.helperCharacter);
-        mtwkInitFlags(motion, 0);
-        ctrlAssignCharaHandlerFor(state);
-        SetupHandPoseScript(state.character);
+        DetachRyoBag(state, motion);
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        state.activeHelperMode = pending;
+#endif
         state.helperFlags &= ~2U;
         break;
     case 1: {
         mtwkRequestMotion(motion, 0xf007, static_cast<MotionRegion>(4));
         plymCreateRyoBagCharacter(state, pending);
         Vector3 position;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        position.x = -0.092499994f;
+#else
         position.x = -0.105f;
+#endif
         position.y = 0.19f;
         position.z = -0.067000002f;
         const std::int32_t rotation[3] = {58892, 44638, 51628};

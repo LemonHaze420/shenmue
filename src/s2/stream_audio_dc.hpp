@@ -42,6 +42,7 @@ AudioPartition *MountAudioPartition(const char *directory, const char *filename,
 void ReleaseAudioPartition(AudioPartition *partition);
 void InitializeStreamingAudio();
 void FinishStreamingAudio();
+void UpdateStreamingAudio();
 } } // namespace shenmue::s2
 #undef SHENMUE_AUDIO_NULL
 #undef SHENMUE_AUDIO_NOEXCEPT

@@ -4,6 +4,9 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/ui_state_dc.hpp"
+#if SHENMUE_TARGET_S2_DC_EU
+#include "s2/easy_option_data_dc.hpp"
+#endif
 #include "s2/money_icon.hpp"
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/inventory_dc.hpp"
@@ -342,7 +345,7 @@ struct NativeItemSelectorActionCallbacks {
     std::int32_t (*begin)();
     std::int32_t (*update)();
     void (*complete)();
-    void (*cancel)(std::int32_t);
+    std::int32_t (*cancel)(std::int32_t);
 };
 
 struct ConversationBuffer;
@@ -362,30 +365,22 @@ static bool NavigateLegacyItemSelector(NativeItemSelectorState &state, std::uint
 static void NavigateItemSelectorInventory(NativeItemSelectorState &state, std::uint16_t pressed);
 static void FinishItemSelector();
 static std::int32_t BeginSelectorWatch();
-static std::int32_t UpdateSelectorWatch();
 static std::int32_t CancelSelectorFullMap(std::int32_t);
 static std::int32_t BeginSelectorItemLook();
-static std::int32_t UpdateSelectorItemLook();
-static void CancelSelectorItemLook(std::int32_t force);
 static std::int32_t BeginSelectorSave();
-static std::int32_t UpdateSelectorSave();
 static void CompleteSelectorSave();
 static std::int32_t BeginSelectorEasyOptions();
-static std::int32_t UpdateSelectorEasyOptions();
 static std::int32_t UpdateSelectorMoves();
 static std::int32_t CancelSelectorMoves(std::int32_t force);
 static std::int32_t BeginSelectorCollection();
 static std::int32_t BeginSelectorPhotos();
 static std::int32_t UpdateSelectorCollection();
 static std::int32_t UpdateSelectorPhotos();
-static std::int32_t BeginSelectorPawn();
-static std::int32_t UpdateSelectorPawn();
 static std::int32_t FindUniqueItemActionIndex(std::int32_t item);
 void ResolveUniqueItemAction(std::uint32_t mode);
 void ICIT_UniqAction_Callback(void *);
 static void ReturnToItemSelectorList();
 static std::int32_t BeginSelectorMemo();
-static void CancelNativeSelectorMemo(std::int32_t force);
 static void PrepareItemSelectorCamera(NativeItemSelectorCamera *camera);
 static void CloseItemSelectorCamera(NativeItemSelectorCamera *camera);
 static bool AdvanceItemSelectorCamera(NativeItemSelectorCamera *camera);
@@ -456,7 +451,7 @@ static void MarkItemSelectorPlayerMoved();
 void InitializeItemSelectorWindow();
 static std::int32_t CheckMainIconItemSelection();
 static std::int32_t CheckMainIconShortcut();
-static std::int32_t IsMainIconInputAdmitted();
+std::int32_t IsMainIconInputAdmitted();
 void ResetMainIconState();
 void InitMainIcon_Callback(void *);
 void SetItemSelectorClosingState();
@@ -646,13 +641,29 @@ void CancelWazamakiMenu(std::int32_t);
 #endif
 
 static const NativeItemSelectorActionCallbacks itemSelectorActions[12] = {
-    {BeginSelectorMemo, reinterpret_cast<std::int32_t (*)()>(UpdateSelectorMemo), 0, CancelNativeSelectorMemo}, {BeginSelectorWatch, UpdateSelectorWatch, 0, 0},
-    {OpenFullMapMenu, UpdateFullMapMenu, CloseFullMapMenu, (void (*)(std::int32_t))CancelSelectorFullMap},
-    {BeginSelectorItemLook, UpdateSelectorItemLook, 0, CancelSelectorItemLook}, {BeginSelectorSave, UpdateSelectorSave, CompleteSelectorSave, 0},
-    {BeginSelectorEasyOptions, UpdateSelectorEasyOptions, 0, 0}, {0, UpdateSelectorMoves, 0, (void (*)(std::int32_t))CancelSelectorMoves},
-    {BeginSelectorCollection, UpdateSelectorCollection, 0, (void (*)(std::int32_t))CloseLegacyCollectionMenu}, {BeginSelectorPhotos, UpdateSelectorPhotos, 0, 0},
-    {OpenNaviWindow, UpdateNaviWindow, 0, (void (*)(std::int32_t))CloseNaviWindow}, {BeginSelectorPawn, UpdateSelectorPawn, 0, 0},
-    {OpenWfScrollMenu, GetwfMainControlState, 0, (void (*)(std::int32_t))CloseWfScrollMenu}};
+    {BeginSelectorMemo, IsItemSelectable, 0, CancelSelectorMemo},
+    {BeginSelectorWatch, IsHandWatchActive, 0, 0},
+    {OpenFullMapMenu, UpdateFullMapMenu, CloseFullMapMenu, CancelSelectorFullMap},
+    {BeginSelectorItemLook, IsAnyItemSelectActive, 0, CloseItemLookInputSlot}, {BeginSelectorSave, IsSaveAllowed, CompleteSelectorSave, 0},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {BeginSelectorEasyOptions, IsEasyOptionActive, 0, 0},
+#else
+    {BeginSelectorEasyOptions, IsEasyOptionActive, 0, AbortEasyOptionState},
+#endif
+    {0, UpdateSelectorMoves, 0, CancelSelectorMoves},
+    {BeginSelectorCollection, UpdateSelectorCollection, 0, CloseLegacyCollectionMenu},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {BeginSelectorPhotos, UpdateSelectorPhotos, 0, 0},
+#else
+    {BeginSelectorPhotos, UpdateSelectorPhotos, 0, CloseLegacyCollectionMenu},
+#endif
+    {OpenNaviWindow, UpdateNaviWindow, 0, CloseNaviWindow},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {OpenPawnWindow, IsPawnWindowOpen, 0, 0},
+#else
+    {OpenPawnWindow, IsPawnWindowOpen, 0, ClosePawnWindow},
+#endif
+    {OpenWfScrollMenu, GetwfMainControlState, 0, CloseWfScrollMenu}};
 
 bool ParseGuiPtx(TextureChunk *texture, std::int32_t height, std::int32_t width, std::uint32_t idLow, std::uint32_t idHigh, std::uint32_t format);
 std::int32_t ReplacePtxTexture(std::int32_t index, const TextureChunk *texture);
@@ -702,6 +713,9 @@ static LegacyIconSprite selectorDateDigit = {0, 0, 1, 1, 0, 1024, 0, 0, 0x50f, 1
 static const IconInputSlotClose iconInputSlotClosers[7] = {
     (IconInputSlotClose)RetireAllIconInputSlots, CloseItemSelectIcon, CloseSpeakIcon, ResetQuickIconState, AbortMoneyIcon, CloseItemEffect, 0};
 
+static const char ctrlSpeakModeLabels[][12] = {"YN_CANCEL", "YN_RETURN", "YN_NORMAL", "AS_B_CANCEL", "AS_RETURN", "AS_NORMAL"};
+extern const char *const ctrlSpeakModeNames[] = {
+    ctrlSpeakModeLabels[5], ctrlSpeakModeLabels[4], ctrlSpeakModeLabels[3], ctrlSpeakModeLabels[2], ctrlSpeakModeLabels[1], ctrlSpeakModeLabels[0]};
 static std::uint32_t ctrlSpeakPulseAngle = 0;
 static float ctrlSpeakResizeFrame = 0, ctrlSpeakRadialScale = 0, ctrlSpeakRetainedMotion = 0;
 static std::int32_t ctrlSpeakSelectionAnimationFrame = 0;
@@ -711,7 +725,7 @@ static std::uint16_t selectorMarkers[5] = {45, 42, 55, 56, 62}, selectorRingIcon
 static LegacyIconSprite sleepActionArrowSprites[4] = {}, sleepActionTextSprites[4] = {};
 static const std::int16_t sleepArrowX[4] = {0, -61, 0, 62}, sleepArrowY[4] = {-49, 0, 50, 0};
 static const std::int16_t sleepTextX[4] = {0, -55, 0, 56}, sleepTextY[4] = {-44, 0, 43, 0};
-static const float sleepArrowDepth[4] = {1.0f, 2.0f, 1.0f, 3.0f}, sleepTextDepth[4] = {4.0f, 4.0f, 5.0f, 5.0f};
+static const float sleepArrowDepth[4] = {1.0f, 2.0f, 1.0f, 3.0f};
 static std::int16_t helpIconPulseValue = 0, helpIconPulseStep = 0;
 static std::int32_t helpIconBlinkFrames = 0, helpIconBlinkVisible = 0;
 static std::int32_t helpIconHudDelay = 0, helpIconRefreshDelay = 0;
@@ -1099,8 +1113,10 @@ void ImportInheritedInventory(const std::uint8_t *items) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ImportInheritedInventory(const std::uint8_t *items) {
-    const std::int16_t mappings[12][2] = {
+    static const std::int16_t inheritedItemMappings[12][2] = {
         {4, 3}, {3, 2}, {5, 4}, {6, 5}, {8, 8005}, {7, 6}, {10, 8006}, {11, 8007}, {12, 8008}, {13, 8009}, {14, 8010}, {15, 8011}};
+    std::int16_t mappings[12][2];
+    ::memcpy(mappings, inheritedItemMappings, sizeof(mappings));
     for (std::int32_t index = 0; index < 12; ++index)
         if (items[mappings[index][0]])
             AddInventoryItem(static_cast<std::uint32_t>(mappings[index][1]), items[mappings[index][0]], 0);
@@ -1331,17 +1347,26 @@ static void DrawItemSelectorLowerActions(const Vector2 &position, float depth) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_EU
+extern "C" const char *const *const itemSelectorLanguages[4];
+#else
+extern "C" const char *const itemSelectorLabels[9];
+#endif
+
 static void RefreshItemSelectorLabel() {
-    static const char *const itemSelectorLabels[8] = {"\xa5\xbb\xa1\xbc\xa5\xd6", "\xc0\xdf\xc4\xea", "\xc1\xb4\xb5\xbb\xb4\xac\xca\xaa",
-        "\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3", "\xa5\xa2\xa5\xeb\xa5\xd0\xa5\xe0", "\xa5\xde\xa5\xc3\xa5\xd7",
-        "\xbc\xc1\xb2\xb0\xa5\xd1\xa5\xf3\xa5\xd5\xa5\xec\xa5\xc3\xa5\xc8", "\xb4\xac\xca\xaa"};
     NativeItemSelectorState &state = g_itemSelectorState;
     const std::int32_t menu = state.activeMenu;
     itemEffectLabelTexture = -1;
     if (menu == 8)
         PrepareLegacyInventoryItemLabel(&itemEffectLabelTexture, static_cast<std::uint32_t>(state.selectedItem));
     else {
+#if SHENMUE_TARGET_S2_DC_EU
+        PublishLegacyItemLabel(itemSelectorLanguages[GetGameLanguage()][menu], 512, commonItemTexture, 0);
+#elif SHENMUE_TARGET_S2_DC_US
+        PublishLegacyItemLabel(itemSelectorLabels[menu], 512, commonItemTexture, 0);
+#else
         PublishLegacyItemLabel(itemSelectorLabels[menu], 512, commonItemTexture, 1);
+#endif
         itemEffectLabelTexture = static_cast<std::int16_t>(commonItemTexture);
     }
 }
@@ -1684,13 +1709,6 @@ static std::int32_t BeginSelectorWatch() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-static std::int32_t UpdateSelectorWatch() {
-    return IsWristwatchOpenable();
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 static std::int32_t CancelSelectorFullMap(std::int32_t) {
     CloseFullMapMenu();
     return 1;
@@ -1710,21 +1728,6 @@ static std::int32_t BeginSelectorItemLook() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-static std::int32_t UpdateSelectorItemLook() {
-    return (GetCurrentItemSelectState() & 1U) != 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static void CancelSelectorItemLook(std::int32_t force) {
-    if ((GetCurrentItemSelectState() & 1U) && force)
-        CloseItemLook();
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 static std::int32_t BeginSelectorSave() {
     if (IsSaveAllowed() || !EV_CanDoAreaJump())
         return 0;
@@ -1732,13 +1735,6 @@ static std::int32_t BeginSelectorSave() {
     StartShowScreenOfId(10);
     CheckHelpIcon(0, 0, CheckHelpIconOp_Set);
     return 1;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t UpdateSelectorSave() {
-    return static_cast<std::int32_t>(IsSaveAllowed());
 }
 #endif
 
@@ -1758,13 +1754,6 @@ static void CompleteSelectorSave() {
 static std::int32_t BeginSelectorEasyOptions() {
     SetNewEasyOptionState(0);
     return 1;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t UpdateSelectorEasyOptions() {
-    return IsEasyOptionActive();
 }
 #endif
 
@@ -1814,20 +1803,6 @@ static std::int32_t UpdateSelectorCollection() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static std::int32_t UpdateSelectorPhotos() {
     return UpdateLegacyCollectionMenu() == 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t BeginSelectorPawn() {
-    return OpenPawnWindow(0.0f);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t UpdateSelectorPawn() {
-    return IsPawnWindowOpen();
 }
 #endif
 
@@ -1904,13 +1879,6 @@ static void ReturnToItemSelectorList() {
 // @verified - d
 static std::int32_t BeginSelectorMemo() {
     return RefreshPadTask(1, 1);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static void CancelNativeSelectorMemo(std::int32_t force) {
-    CancelSelectorMemo(force);
 }
 #endif
 
@@ -3241,9 +3209,15 @@ static void PrepareSpeakTextSlots() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void PrepareSpeakTextSlot(std::int8_t slot) {
 #if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
-    static const CtrlSpeakLabel alternate[2] = {{"YES", 0}, {"NO", 0}};
+    static const char speakNo[] = "NO";
+    static const char speakYes[] = "YES";
+    static const CtrlSpeakLabel alternate[2] = {{speakYes, 0}, {speakNo, 0}};
 #else
-    static const CtrlSpeakLabel alternate[2] = {{"\xa4\xcf\xa4\xa4", "\xa5\xcf\xa5\xa4"}, {"\xa4\xa4\xa4\xa4\xa4\xa8", "\xa5\xa4\xa5\xa4\xa5\xa8"}};
+    static const char speakNoKatakana[] = "\xa5\xa4\xa5\xa4\xa5\xa8";
+    static const char speakNo[] = "\xa4\xa4\xa4\xa4\xa4\xa8";
+    static const char speakYesKatakana[] = "\xa5\xcf\xa5\xa4";
+    static const char speakYes[] = "\xa4\xcf\xa4\xa4";
+    static const CtrlSpeakLabel alternate[2] = {{speakYes, speakYesKatakana}, {speakNo, speakNoKatakana}};
 #endif
     const CtrlSpeakLabel *label;
     if (static_cast<std::int16_t>(ctrlSpeakMode) > 2)
@@ -3292,7 +3266,11 @@ std::int32_t AcquireCtrlSpeakTextHandle(const char *text, std::int32_t centered)
     std::int32_t handle = -1;
     const std::int32_t slot = FindFreeSpeakTextSlot();
     if (slot >= 0) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        PublishLegacyItemLabel(text, 256, ctrlSpeakTexturePoolHandles[slot], 0);
+#else
         PublishLegacyItemLabel(text, 256, ctrlSpeakTexturePoolHandles[slot], centered);
+#endif
         handle = ctrlSpeakTexturePoolHandles[slot];
         ctrlSpeakTexturePoolFlags[slot] |= 1U;
     }
@@ -3755,7 +3733,8 @@ static void DrawNativeMoneyAmount(const LegacyMoneyLayout *layout, std::int32_t 
             count = 3;
         digitX += width * 0.5f;
         for (std::int32_t index = 0; index < count; ++index) {
-            symbol.icon = moneyAmountCurrencyIcons[index];
+            const std::uint16_t glyph = moneyAmountCurrencyIcons[index];
+            symbol.icon = glyph;
             PrepareDrawSimple(symbol, colour);
             symbol.x -= width;
         }
@@ -3849,7 +3828,14 @@ static void AnimateMoneyUiElement(void *) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void ChooseMoneyOptions(std::uint32_t flags) {
-    static const char *const moneyOptionLabels[2] = {"\xa5\xad\xa5\xe3\xa5\xf3\xa5\xbb\xa5\xeb", "\xa3\xcd\xa3\xc1\xa3\xd8\xa3\xc2\xa3\xc5\xa3\xd4"};
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    static const char moneyMaxBet[] = "MAX";
+    static const char moneyCancel[] = "Cancel";
+#else
+    static const char moneyMaxBet[] = "\xa3\xcd\xa3\xc1\xa3\xd8\xa3\xc2\xa3\xc5\xa3\xd4";
+    static const char moneyCancel[] = "\xa5\xad\xa5\xe3\xa5\xf3\xa5\xbb\xa5\xeb";
+#endif
+    static const char *const moneyOptionLabels[2] = {moneyCancel, moneyMaxBet};
     for (std::int32_t index = 0; index < 2; ++index) {
         if (flags & MONEY_TEXT_OPTION_FLAGS[index]) {
             if (static_cast<std::int16_t>(moneyIconTextSprites[index].icon) != -1)
@@ -3931,13 +3917,30 @@ void SetMoneyRelatedUIElementCopy(std::int16_t maximum, std::int16_t duration, s
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 std::uint32_t AnimateMoneyAmount(std::int32_t initial, std::int32_t target, std::int32_t modeIndex) UI_NOEXCEPT {
     moneyIconFlags = 0x34;
     moneyIconDrawMode = static_cast<std::uint8_t>(MONEY_ANIMATION_MODES[modeIndex]);
     moneyIconFrames = 75.0f;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int32_t limit;
+    switch (static_cast<std::int8_t>(moneyIconDrawMode)) {
+    case 0:
+        limit = 99999999;
+        break;
+    default:
+        limit = 999999;
+        break;
+    }
+    moneyIconDisplay = initial;
+    if (moneyIconDisplay >= limit)
+        moneyIconDisplay = limit;
+    moneyIconTarget = target;
+    if (moneyIconTarget >= limit)
+        moneyIconTarget = limit;
+#else
     moneyIconDisplay = initial;
     moneyIconTarget = target;
+#endif
     SetMoneyIconPhase(2);
     return ToggleRenderIcons(UI_ICON(MoneyMessage), true);
 }
@@ -8764,9 +8767,23 @@ void InspectCtrlSpeakChoicesNullsub(const std::int16_t *choices) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float GetCtrlSpeakChoiceWidth(const std::uint16_t *choice, std::int32_t form) {
+#if !SHENMUE_TARGET_S2_DC_US && !SHENMUE_TARGET_S2_DC_EU
     std::int32_t characterWidths[2] = {28, 14};
+#endif
     std::int16_t width = 128;
     if (*choice != 0xffff) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        static const char missingChoiceText[] = " ";
+        const char *text = ctrlSpeakLabels[*choice].primary;
+        if (!text)
+            text = missingChoiceText;
+        std::int32_t threshold = 7;
+        std::int32_t length = static_cast<std::int32_t>(std::strlen(text));
+        if (length > threshold) {
+            length -= threshold;
+            width += length * 14;
+        }
+#else
         const char *text;
         if (form) {
             text = ctrlSpeakLabels[*choice].alternate;
@@ -8782,9 +8799,13 @@ float GetCtrlSpeakChoiceWidth(const std::uint16_t *choice, std::int32_t form) {
             }
         }
         const std::int32_t threshold = ctrlSpeakLabelBaseCharacters[form];
-        const std::int32_t length = static_cast<std::int32_t>(std::strlen(text));
-        if ((length >> 1) > threshold)
-            width = static_cast<std::int16_t>(((length >> 1) - threshold) * characterWidths[form] + width);
+        std::int32_t length = static_cast<std::int32_t>(std::strlen(text));
+        length >>= 1;
+        if (length > threshold) {
+            length -= threshold;
+            width += length * characterWidths[form];
+        }
+#endif
     }
     return static_cast<float>(width);
 }
@@ -8950,6 +8971,7 @@ static void DrawCtrlSpeakSelector(void *) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void CtrlSpeakIcon_Callback(void *) {
     ctrlSpeakPulseAngle = (ctrlSpeakPulseAngle + 1638U) & 0xffffU;
     switch (ctrlSpeakIconState) {
@@ -8964,10 +8986,11 @@ void CtrlSpeakIcon_Callback(void *) {
             ctrlSpeakSavedLoadingFlags = g_loadingFlag;
             if (g_loadingFlag & 0x20U)
                 FinishLoading();
+            float &selectorX = ctrlSpeakSelectorPosition.x;
             ctrlSpeakRadialScale = 0.0f;
             ctrlSpeakRetainedMotion = 10.0f;
             ctrlSpeakSelectionAnimationFrame = -1;
-            ctrlSpeakSelectorPosition.x = ctrlSpeakRightOriginX;
+            selectorX = ctrlSpeakRightOriginX;
         }
         break;
     case 1:
@@ -9007,9 +9030,10 @@ void CtrlSpeakIcon_Callback(void *) {
             ProcessSpeakSelection();
         break;
     case 5: {
+        std::int32_t slot;
         float interpolation = ctrlSpeakResizeFrame / 5.0f;
         interpolation = 1.0f - interpolation;
-        for (std::int32_t slot = 0; slot < 4; ++slot) {
+        for (slot = 0; slot < 4; ++slot) {
             if (ctrlSpeakChoiceWidthDeltas[slot])
                 ctrlSpeakChoiceWidths[slot] = static_cast<std::int16_t>(static_cast<std::int32_t>(
                     static_cast<float>(ctrlSpeakTargetChoiceWidths[slot]) - static_cast<float>(ctrlSpeakChoiceWidthDeltas[slot]) * interpolation));
@@ -9018,9 +9042,10 @@ void CtrlSpeakIcon_Callback(void *) {
         }
         ctrlSpeakResizeFrame += 1.0f;
         if (ctrlSpeakResizeFrame > 5.0f) {
-            for (std::int32_t slot = 0; slot < 4; ++slot)
+            for (slot = 0; slot < 4; ++slot) {
                 ctrlSpeakChoiceWidths[slot] = ctrlSpeakTargetChoiceWidths[slot];
-            ctrlSpeakIconState = 2;
+                ctrlSpeakIconState = 2;
+            }
         }
         if (ctrlSpeakChoiceWidths[1] != ctrlSpeakChoiceWidths[3]) {
             if (ctrlSpeakChoiceWidths[1] > ctrlSpeakChoiceWidths[3])
@@ -9066,7 +9091,40 @@ static void ReleaseSleepActionLabels() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static const char *const sleepActionTextLabels[4] = {"\xec\xa8\xea\xc7", "\xda\xce\xea\xc3", "\xd6\xdb\xef\xd5\xea\xc7", "\xec\xa7\xed\xe1"};
+#if SHENMUE_TARGET_S2_DC_EU || SHENMUE_TARGET_S2_DC_US
+static const char sleepCancelEn[] = "Cancel";
+static const char sleepSaveEn[] = "Save";
+static const char sleepSettingsEn[] = "Settings";
+static const char sleepRestEn[] = "Sleep";
+#endif
+#if SHENMUE_TARGET_S2_DC_EU
+std::int32_t GetGameLanguage();
+static const char sleepCancelDe[] = "Abbrech.";
+static const char sleepSaveDe[] = "Speicher";
+static const char sleepSettingsDe[] = "Einst.";
+static const char sleepRestDe[] = "Schlaf";
+static const char sleepCancelFr[] = "Annuler";
+static const char sleepSaveFr[] = "Sauveg.";
+static const char sleepSettingsFr[] = "Config.";
+static const char sleepRestFr[] = "Dormir";
+static const char sleepCancelEs[] = "Cancelar";
+static const char sleepSaveEs[] = "Guardar";
+static const char sleepSettingsEs[] = "Configu.";
+static const char sleepRestEs[] = "M. sleep";
+static const char *const sleepCancelLabels[4] = {sleepCancelEn, sleepCancelDe, sleepCancelFr, sleepCancelEs};
+static const char *const sleepSaveLabels[4] = {sleepSaveEn, sleepSaveDe, sleepSaveFr, sleepSaveEs};
+static const char *const sleepSettingsLabels[4] = {sleepSettingsEn, sleepSettingsDe, sleepSettingsFr, sleepSettingsEs};
+static const char *const sleepRestLabels[4] = {sleepRestEn, sleepRestDe, sleepRestFr, sleepRestEs};
+static const char *const *const sleepActionTextLabels[4] = {sleepRestLabels, sleepSaveLabels, sleepCancelLabels, sleepSettingsLabels};
+#elif SHENMUE_TARGET_S2_DC_US
+static const char *const sleepActionTextLabels[4] = {sleepRestEn, sleepSaveEn, sleepCancelEn, sleepSettingsEn};
+#else
+static const char sleepSettingsJp[] = "\xec\xa7\xed\xe1";
+static const char sleepCancelJp[] = "\xd6\xdb\xef\xd5\xea\xc7";
+static const char sleepSaveJp[] = "\xda\xce\xea\xc3";
+static const char sleepRestJp[] = "\xec\xa8\xea\xc7";
+static const char *const sleepActionTextLabels[4] = {sleepRestJp, sleepSaveJp, sleepCancelJp, sleepSettingsJp};
+#endif
 static const std::int32_t sleepActionTextBits[4] = {0, 1, 4, 3};
 #endif
 
@@ -9078,8 +9136,16 @@ static void ChooseSleepActionText(std::uint32_t flags) {
             ReleaseCtrlSpeakTextHandle(static_cast<std::int16_t>(sleepActionTextSprites[slot].icon));
             sleepActionTextSprites[slot].icon = static_cast<std::uint16_t>(-1);
         }
-        if (flags & (1U << sleepActionTextBits[slot]))
+        if (flags & (1U << sleepActionTextBits[slot])) {
+#if SHENMUE_TARGET_S2_DC_EU
+            const std::int32_t language = GetGameLanguage();
+            sleepActionTextSprites[slot].icon = static_cast<std::uint16_t>(AcquireCtrlSpeakTextHandle(sleepActionTextLabels[slot][language], 0));
+#elif SHENMUE_TARGET_S2_DC_US
+            sleepActionTextSprites[slot].icon = static_cast<std::uint16_t>(AcquireCtrlSpeakTextHandle(sleepActionTextLabels[slot], 0));
+#else
             sleepActionTextSprites[slot].icon = static_cast<std::uint16_t>(AcquireCtrlSpeakTextHandle(sleepActionTextLabels[slot], 1));
+#endif
+        }
     }
 }
 #endif
@@ -9262,7 +9328,7 @@ static void InitializeSleepActionIcon() {
         sleepActionArrowSprites[slot].height = 64;
         sleepActionArrowSprites[slot].scaleX = 1.2f;
         sleepActionArrowSprites[slot].scaleY = 1.2f;
-        sleepActionArrowSprites[slot].rotation = static_cast<std::uint16_t>(static_cast<std::int32_t>(static_cast<float>((360 - slot * 90) * 0x2000) / 45.0f));
+        sleepActionArrowSprites[slot].rotation = static_cast<std::int32_t>(static_cast<float>((360 - slot * 90) * 0x2000) / 45.0f) & 0xffff;
         sleepActionArrowSprites[slot].depth = sleepArrowDepth[slot] + 1.0f;
         sleepActionArrowSprites[slot].alignment = 5;
         sleepActionTextSprites[slot].icon = 0xffff;
@@ -9274,7 +9340,7 @@ static void InitializeSleepActionIcon() {
         sleepActionTextSprites[slot].scaleX = 1.0f;
         sleepActionTextSprites[slot].scaleY = 1.0f;
         sleepActionTextSprites[slot].rotation = 0;
-        sleepActionTextSprites[slot].depth = sleepTextDepth[slot] + 1.0f;
+        sleepActionTextSprites[slot].depth = ctrlSpeakLabelDepths[slot] + 1.0f;
         sleepActionTextSprites[slot].alignment = 5;
     }
     sleepActionFlags = 0;
@@ -9638,7 +9704,7 @@ static void DrawHelpDirectionGlows(std::int32_t x, std::int32_t y, std::uint16_t
     } while (0);
     packet.quad.flags |= 0x400U;
     const HelpDirectionBlink *blink = helpDirectionBlinks;
-    std::int16_t alpha = helpIconPulseValue * 4;
+    std::uint16_t alpha = helpIconPulseValue * 4;
     if (alpha > 255)
         alpha = 255;
     const std::uint32_t pulseColour = (alpha << 24) | 0xc00000U;
@@ -10114,7 +10180,7 @@ static std::int32_t CheckMainIconShortcut() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-static std::int32_t IsMainIconInputAdmitted() {
+std::int32_t IsMainIconInputAdmitted() {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return static_cast<std::uint32_t>(mainIconDelay) >> 31;
 #else
@@ -10243,11 +10309,15 @@ static std::int32_t GetItemSelectorSelectedItem(std::int32_t itemId) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 std::uint32_t RefreshItemSelectorInventory(std::uint32_t bank) {
     std::int32_t restricted = 0;
     const std::int32_t limit = static_cast<std::int32_t>(GetMaxItemsForItemType(bank));
+#if SHENMUE_S2_GCC295
+    static const std::uint8_t *const itemSelectorStockBanks[3] = {g_keyItemStock, g_capsuleStock, g_photoStock};
+    const std::uint8_t *stock = itemSelectorStockBanks[bank];
+#else
     const std::uint8_t *stock = inventoryStockBanks[bank];
+#endif
     std::int32_t index;
     for (index = 0; index < 64; ++index)
         g_itemSelectorOwnedMask[index] = 0;
@@ -10256,7 +10326,8 @@ std::uint32_t RefreshItemSelectorInventory(std::uint32_t bank) {
     std::uint32_t count = 0;
     for (index = 0; index < limit; ++index, ++stock) {
         if (*stock && (!restricted || (GetInventoryItemFlags(bank, index) & 2U))) {
-            g_itemSelectorOwnedMask[index / 8] |= static_cast<std::uint8_t>(1 << (index & 7));
+            const std::int32_t byte = index / 8;
+            g_itemSelectorOwnedMask[byte] |= static_cast<std::uint8_t>(1 << (index & 7));
             ++count;
         }
     }
@@ -11122,12 +11193,6 @@ HLib::Task *GUI_Tasks_Enqueue() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-std::int32_t GetMainIconInputAdmitted() {
-    return IsMainIconInputAdmitted();
-}
-
-#endif
 
 } // namespace s2
 } // namespace shenmue

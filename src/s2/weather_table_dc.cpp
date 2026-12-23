@@ -13,66 +13,6 @@ namespace s2 {
 std::int32_t InterpolateWeatherInteger(std::int32_t first, std::int32_t second, float blend);
 
 // @verified - d
-float InterpolateWeatherValue(float first, float second, float blend) {
-    float difference = second - first;
-    if (std::fabs(difference) < 1.1920928955078125e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= blend;
-        if (std::fabs(difference) < 1.1920928955078125e-07f)
-            difference = 0.0f;
-    }
-    return difference + first;
-}
-
-// @verified - d
-std::uint32_t InterpolateWeatherColour(std::int32_t first, std::int32_t second, float blend) {
-    std::int32_t initial, alpha, red, green, blue;
-    float difference;
-    initial = (first >> 24) & 0xff;
-    difference = static_cast<float>(((second >> 24) & 0xff) - initial);
-    if (std::fabs(difference) < 1.1920928955078125e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= blend;
-        if (std::fabs(difference) < 1.1920928955078125e-07f)
-            difference = 0.0f;
-    }
-    alpha = static_cast<std::int32_t>(difference) + initial;
-    initial = (first >> 16) & 0xff;
-    difference = static_cast<float>(((second >> 16) & 0xff) - initial);
-    if (std::fabs(difference) < 1.1920928955078125e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= blend;
-        if (std::fabs(difference) < 1.1920928955078125e-07f)
-            difference = 0.0f;
-    }
-    red = static_cast<std::int32_t>(difference) + initial;
-    initial = (first >> 8) & 0xff;
-    difference = static_cast<float>(((second >> 8) & 0xff) - initial);
-    if (std::fabs(difference) < 1.1920928955078125e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= blend;
-        if (std::fabs(difference) < 1.1920928955078125e-07f)
-            difference = 0.0f;
-    }
-    green = static_cast<std::int32_t>(difference) + initial;
-    initial = first & 0xff;
-    difference = static_cast<float>((second & 0xff) - initial);
-    if (std::fabs(difference) < 1.1920928955078125e-07f) {
-        difference = 0.0f;
-    } else {
-        difference *= blend;
-        if (std::fabs(difference) < 1.1920928955078125e-07f)
-            difference = 0.0f;
-    }
-    blue = static_cast<std::int32_t>(difference) + initial;
-    return (alpha << 24) | (red << 16) | (green << 8) | blue;
-}
-
-// @verified - d
 std::uint32_t AddWeatherColours(std::uint32_t first, std::uint32_t second) {
     std::uint32_t alpha = (first >> 24) + (second >> 24);
     std::uint32_t red = ((first >> 16) & 0xffU) + ((second >> 16) & 0xffU);

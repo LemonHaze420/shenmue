@@ -6,8 +6,12 @@
 #include "s2/pause.hpp"
 #include "s2/window.hpp"
 #include "s2/warning.hpp"
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/file_loader_dc.hpp"
+#include "s2/event_overlay.hpp"
+#endif
 #include "s2/legacy_sprite_dc.hpp"
-#if defined(SHENMUE_TARGET_S2_DC_US)
+#if (defined(SHENMUE_TARGET_S2_DC_US) || (SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)))
 #include "s2/player_config_dc.hpp"
 #endif
 #else
@@ -31,6 +35,10 @@
 
 namespace shenmue {
 namespace s2 {
+
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t GetGameLanguage();
+#endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
@@ -114,6 +122,10 @@ void StepAdviceColour() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_S2_GCC295 && (defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU))
+static float adviceRowOffsets[11] = {-176.0f, -139.0f, -102.0f, -65.0f, -28.0f, 9.0f, 46.0f, 83.0f, 120.0f, 157.0f, 204.0f};
+#endif
+
 namespace {
 
 void DrawAdvice(void *);
@@ -123,6 +135,19 @@ void AdviceControl_Callback(void *);
 void FightAdviceControlTaskCallback(void *);
 
 std::uint32_t adviceCurrentColour, adviceTargetColour = 0;
+
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+unsigned char adviceText[0x12c0] = {};
+
+const char *GetAdviceMessage(std::uint8_t index) {
+    typedef std::uint32_t (*AdviceEntry)();
+    AdviceEntry entry = reinterpret_cast<AdviceEntry>(reinterpret_cast<std::uintptr_t>(adviceText));
+    PrepareEventExecution();
+    std::uint32_t offset = entry();
+    const std::uint32_t *const offsets = reinterpret_cast<const std::uint32_t *>(adviceText + offset);
+    return reinterpret_cast<const char *>(adviceText) + offsets[index];
+}
+#endif
 
 AdviceControlMode adviceMode;
 
@@ -136,7 +161,7 @@ char *adviceLineCursor;
 
 std::int16_t adviceTextureRow;
 
-#if defined(SHENMUE_TARGET_S2_DC_US)
+#if (defined(SHENMUE_TARGET_S2_DC_US) || (SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)))
 LegacyIconSprite adviceButtonSprite;
 
 std::uint8_t adviceLineCount, adviceTabCount, adviceCharacters, adviceIconCount;
@@ -154,7 +179,32 @@ std::uint32_t adviceIconCount = 0;
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_US)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+void Queue_ADV_CtrlAdvice() {
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    const std::uint8_t language = GetGameLanguage();
+#endif
+    advicePhase = 0;
+    adviceMode = AdviceControlMode_None;
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    if (language == 2)
+        shenLoadFile("misc", "f_adv.bin", adviceText, UINT32_MAX);
+    else if (language == 1)
+        shenLoadFile("misc", "g_adv.bin", adviceText, UINT32_MAX);
+    else if (language == 3)
+        shenLoadFile("misc", "s_adv.bin", adviceText, UINT32_MAX);
+    else
+        shenLoadFile("misc", "us_adv.bin", adviceText, UINT32_MAX);
+#endif
+    HLib::EnqueueTaskWithoutParameter(AdviceControl_Callback, 15, 0, TASK_ADVICE_CONTROL);
+    adviceCurrentColour = adviceTargetColour = 0;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (defined(SHENMUE_TARGET_S2_DC_US) || (SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)))
 
 namespace {
 
@@ -299,7 +349,11 @@ void AdviceControl_Callback(void *) {
         if (static_cast<std::int32_t>(adviceMode) > 0) {
             KanjiFontLoad("DC_KANJI.FON");
             wndSetFlag(0, 1);
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+            adviceCurrentMessage = GetAdviceMessage(static_cast<std::uint8_t>(adviceMode - 1));
+#else
             adviceCurrentMessage = adviceMessages[static_cast<std::int32_t>(adviceMode) - 1];
+#endif
             advicePhase = 1;
             adviceTargetColour = 0x76000000U;
         }
@@ -307,7 +361,7 @@ void AdviceControl_Callback(void *) {
     case 1:
         adviceLineCursor = adviceLine;
         adviceTextureRow = 0;
-#if defined(SHENMUE_TARGET_S2_DC_US)
+#if (defined(SHENMUE_TARGET_S2_DC_US) || (SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)))
         adviceLineCount = 0;
         adviceTabCount = 0;
 #else
@@ -450,18 +504,6 @@ std::int64_t FightAdviceControlCallback() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-void Queue_ADV_CtrlAdvice() {
-    advicePhase = 0;
-    adviceMode = AdviceControlMode_None;
-    HLib::EnqueueTaskWithoutParameter(AdviceControl_Callback, 15, 0, TASK_ADVICE_CONTROL);
-    adviceCurrentColour = adviceTargetColour = 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
 void AssignAdviceControlMode(AdviceControlMode mode) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (static_cast<std::int32_t>(mode) > 19)
@@ -527,7 +569,7 @@ void ReleaseAdviceControlOwners() noexcept {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_US)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (defined(SHENMUE_TARGET_S2_DC_US) || (SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)))
 
 void FormatAdviceHelpText(const char *text) {
     char character;

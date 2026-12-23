@@ -30,7 +30,9 @@ WeatherClipSet weatherClipSets[2];
 
 namespace event_runtime_detail {
 ScenarioWindowRecord *scenarioWindowRecord = 0;
+#if !SHENMUE_S2_GCC295
 ScenarioWindowRecord **g_pSCNW = 0;
+#endif
 } // namespace event_runtime_detail
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -351,7 +353,16 @@ ScenarioWindowRecord *AllocateSCNW(HLib::Task *task) {
     record->retained08 = 0;
     record->task = task;
     event_runtime_detail::scenarioWindowRecord = record;
+#if SHENMUE_S2_GCC295
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const std::uintptr_t windowSlot = 0x0c0201f4;
+#else
+    const std::uintptr_t windowSlot = 0x8c0201f4;
+#endif
+    *reinterpret_cast<ScenarioWindowRecord ***>(windowSlot) = &event_runtime_detail::scenarioWindowRecord;
+#else
     event_runtime_detail::g_pSCNW = &event_runtime_detail::scenarioWindowRecord;
+#endif
     return record;
 }
 

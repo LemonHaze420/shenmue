@@ -38,48 +38,6 @@ namespace std {}
 
 // The cache-control tails must execute through P2, with no cached stack accesses while CCR changes.
 asm("\n"
-    "    .section .text.s2_dc_copy_event_words,\"ax\",@progbits\n"
-    "    .align 2\n"
-    "    .global s2_dc_copy_event_words\n"
-    "    .type s2_dc_copy_event_words,@function\n"
-    "s2_dc_copy_event_words:\n"
-    "    add #3,r6\n"
-    "    shlr2 r6\n"
-    ".Levent_copy_words:\n"
-    "    mov.l @r5+,r0\n"
-    "    dt r6\n"
-    "    mov.l r0,@r4\n"
-    "    bf/s .Levent_copy_words\n"
-    "    add #4,r4\n"
-    "    rts\n"
-    "    nop\n"
-    "    .size s2_dc_copy_event_words,.-s2_dc_copy_event_words\n"
-    "\n"
-    "    .align 2\n"
-    "    .global s2_dc_copy_event_aligned\n"
-    "    .type s2_dc_copy_event_aligned,@function\n"
-    "s2_dc_copy_event_aligned:\n"
-    "    add #31,r6\n"
-    "    mov #-5,r0\n"
-    "    add #32,r4\n"
-    "    shld r0,r6\n"
-    "    fschg\n"
-    ".Levent_copy_aligned:\n"
-    "    fmov @r5+,dr0\n"
-    "    fmov @r5+,dr2\n"
-    "    fmov @r5+,dr4\n"
-    "    fmov @r5+,dr6\n"
-    "    dt r6\n"
-    "    fmov dr6,@-r4\n"
-    "    fmov dr4,@-r4\n"
-    "    fmov dr2,@-r4\n"
-    "    fmov dr0,@-r4\n"
-    "    bf/s .Levent_copy_aligned\n"
-    "    add #64,r4\n"
-    "    rts\n"
-    "    fschg\n"
-    "    .size s2_dc_copy_event_aligned,.-s2_dc_copy_event_aligned\n"
-    "\n"
     "    .section .text.s2_dc_flush_event_operand_cache,\"ax\",@progbits\n"
     "    .align 2\n"
     "    .global s2_dc_flush_event_operand_cache\n"
@@ -250,18 +208,8 @@ bool LoadAreaFunc_Wrapper_0(const char *name, std::int32_t force) {
     return true;
 }
 
-inline void SetEventInterruptMask(std::uint32_t level) {
-    std::uint32_t status;
-    asm volatile("stc sr,%0" : "=r"(status));
-    status = (status & ~0xf0U) | level;
-    asm volatile("ldc %0,sr" : : "r"(status));
-}
-
 inline void RunEventOverlay(std::uint32_t slot, std::uintptr_t argument) {
-    SetEventInterruptMask(0xe0U);
-    FlushEventOperandCache();
-    SetEventCacheControl(0x105);
-    SetEventInterruptMask(0);
+    PrepareEventExecution();
     reinterpret_cast<ScriptAreaMainFunction>(eventExecutionRegions[slot])(argument);
 }
 
@@ -308,24 +256,8 @@ void InitializeEventExecutionRegions() {
     std::memset(reinterpret_cast<void *>(eventExecutionRegions[3]), 0, 0x18000);
 }
 
+#if !SHENMUE_IS_S2
 const void *InstallEventOverlay(const void *payload, const char *stem, std::size_t length, EventFunctionType functionType) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    void *const destination = GetEventExecutionRegion(functionType);
-    if (!destination)
-        return SHENMUE_EVENT_NULL;
-    if (reinterpret_cast<std::uintptr_t>(payload) & 7U)
-        CopyEventOverlayWords(destination, payload, length);
-    else
-        CopyEventOverlayAligned(destination, payload, length);
-    char eventFile[16];
-    char suffix[8];
-    ::strncpy(eventFile, stem, 8);
-    eventFile[8] = '\0';
-    ::sprintf(suffix, ".EV%01d", static_cast<std::int32_t>(functionType));
-    ::strcat(eventFile, suffix);
-    shenLoadEventFrom(eventFile, functionType);
-    return payload;
-#else
     void *const destination = GetEventExecutionRegion(functionType);
     if (!destination)
         return SHENMUE_EVENT_NULL;
@@ -337,8 +269,8 @@ const void *InstallEventOverlay(const void *payload, const char *stem, std::size
     ::sprintf(eventFile, "%.8s.EV%01u", stem, static_cast<unsigned>(functionType));
     shenLoadEventFrom(eventFile, functionType);
     return payload;
-#endif
 }
+#endif
 
 void ExecuteEventOverlay(std::uint32_t slot, std::uintptr_t argument) {
     RunEventOverlay(slot, argument);

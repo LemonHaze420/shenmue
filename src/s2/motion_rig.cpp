@@ -621,13 +621,26 @@ float SampleMotionRigChannelAdvance(MotionRigChannel &channel) {
     }
 }
 
+// @verified - d
 float DecodeMotnFloat(std::uint16_t value) {
-    volatile float result = 0.0f;
+#if SHENMUE_S2_GCC295
+    union {
+        float decoded;
+        std::uint32_t bits;
+    } word = {0.0f};
+    float &decoded = word.decoded;
+    std::uint32_t &bits = word.bits;
+    if (value) {
+        bits = (static_cast<std::uint32_t>(value & 0x8000U) << 16U) | ((static_cast<std::uint32_t>(value & 0x7fffU) << 13U) + 0x38000000U);
+        return decoded;
+    }
+    return decoded;
+#else
     if (!value)
         return 0.0f;
-    *reinterpret_cast<volatile std::uint32_t *>(&result) =
-        (static_cast<std::uint32_t>(value & 0x8000U) << 16U) | ((static_cast<std::uint32_t>(value & 0x7fffU) << 13U) + 0x38000000U);
-    return result;
+    const std::uint32_t bits = (static_cast<std::uint32_t>(value & 0x8000U) << 16U) | ((static_cast<std::uint32_t>(value & 0x7fffU) << 13U) + 0x38000000U);
+    return std::bit_cast<float>(bits);
+#endif
 }
 
 // @verified - d

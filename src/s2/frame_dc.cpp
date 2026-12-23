@@ -318,16 +318,21 @@ std::int64_t ResetUnusedReloadState();
 namespace {
 
 // @verified - d
-void FrameInterruptNullsub() {
-}
-
-// @verified - d
 std::uint32_t GetAdditionalVertexBufferUsage() {
+#if SHENMUE_S2_GCC295
+    std::int32_t used = dc::sdk::g_systemMetrics[0];
+    used -= dc::sdk::g_systemMetrics[5];
+    if (used < 0)
+        used = -used;
+    return used;
+#else
     return 0;
+#endif
 }
 
 } // namespace
 
+#if !SHENMUE_S2_GCC295
 // @verified - d
 void InitializeSystemLibrariesNullsub() {
 }
@@ -335,6 +340,7 @@ void InitializeSystemLibrariesNullsub() {
 // @verified - d
 void ShutdownSystemLibrariesNullsub() {
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 AudioPartition *MountAudioPartitionDefault(const char *directory, const char *filename, std::int32_t entries);
@@ -771,7 +777,7 @@ void UpdateRoomAnimations(const Vector3 *origin, std::uint32_t yaw) {
         }
         }
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        const float distance = am2Vector3LengthSquared(&roomPlacements[index].position);
+        const float distance = am2SquaredMagnitude(&roomPlacements[index].position);
         if (roomDrawRadius < distance)
             roomDrawRadius = distance;
 #endif
@@ -1364,14 +1370,16 @@ inline void SetInterruptMask(std::int32_t mask) {
 // @verified - d
 void FrameInterruptCallback() {
     ++*const_cast<std::uint32_t *>(&g_vblankCounter);
-    FrameInterruptNullsub();
+    UpdateStreamingAudio();
 }
 
+#if !SHENMUE_S2_GCC295
 // @verified - d
 void WaitForVblankCounter(std::uint32_t counter) {
     while (g_vblankCounter < counter) {
     }
 }
+#endif
 
 // @verified - d
 void SetFrameInterruptCallback(FrameInterrupt callback) {
@@ -1415,8 +1423,10 @@ void FramePostUpdateCallback() {
 
 void RootTaskCallback(void *) {
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    if (g_videoMode == 'P' && g_palPresentationOverride <= 0) {
-        if (g_palPresentationOverride < 0) {
+    if (g_videoMode == 'P') {
+        if (g_palPresentationOverride > 0) {
+            g_renderCallbackState = -1;
+        } else if (g_palPresentationOverride < 0) {
             g_renderCallbackState = 0;
             g_palPresentationOverride = 0;
         } else if (g_renderCallbackState < 0) {
@@ -1429,7 +1439,7 @@ void RootTaskCallback(void *) {
     }
     if (g_renderCallbackState) {
 #endif
-    const std::uint32_t timer = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+    const std::uint32_t timer = *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister);
     const std::uint32_t historyIndex = g_frameCounter & 31U;
     g_frameMicrosecondsHistory[historyIndex] = static_cast<float>(g_previousFrameTimer - timer) / 12.5f;
     g_frameMicroseconds = g_frameMicrosecondsHistory[historyIndex];
@@ -1554,6 +1564,12 @@ void InitializeMemoryAndHLib() {
         dc::sdk::InitializeSystem(9, 0x80, 1);
         break;
     }
+#if SHENMUE_S2_GCC295 && (defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU))
+    volatile std::uint32_t *vram = reinterpret_cast<volatile std::uint32_t *>(0xa4000000U);
+    std::uint32_t words = 8 * 1024 * 1024 / sizeof(*vram);
+    while (words-- > 0)
+        *vram++ = 0;
+#endif
     syHwInit2();
     {
         volatile std::uint32_t *timer = reinterpret_cast<volatile std::uint32_t *>(kTimerStartRegister);
@@ -1619,7 +1635,11 @@ void Initialization() {
     matrix_stack::SetActiveStack(matrix_stack::Temporary2);
     matrix_stack::SetActiveStack(matrix_stack::Primary);
     matrix_stack::SetupStack();
+#if SHENMUE_S2_GCC295
+    matrix_stack::UnitCurrentMatrix();
+#else
     dc::sdk::InitializeMatrixConstantsNullsub();
+#endif
     dc::sdk::njSetBackColor(0xff000000, 0xff000000, 0xff000000);
     dc::sdk::SubmitFrame();
     std::uint32_t status;
@@ -1639,7 +1659,7 @@ void Initialization() {
     InitializeStreamingAudio();
     ResetUnusedReloadState();
     LoadFonts();
-    scenInitCallbacks();
+    InitializeEventExecutionRegions();
 #else
     dc::sdk::SubmitFrame();
     kmResetRenderer();
@@ -1656,7 +1676,7 @@ void Initialization() {
     dc::sdk::SubmitFrame();
     InitializeStreamingAudio();
     dc::sdk::SubmitFrame();
-    scenInitCallbacks();
+    InitializeEventExecutionRegions();
 #endif
 }
 
@@ -1686,10 +1706,6 @@ std::int32_t IsMagicRoomLoadingModels() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if defined(SHENMUE_TARGET_S2_DC_EU)
 std::int32_t g_renderCallbackState;
-
-std::int32_t GetRenderCallbackState() {
-    return g_renderCallbackState;
-}
 #endif
 
 #endif

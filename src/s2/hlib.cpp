@@ -84,30 +84,26 @@ constexpr std::uint32_t kTask = SHEN_NAME(TASK);
 #endif
 
 #if SHENMUE_S2_GCC295
-std::byte *const dynamicHeap = reinterpret_cast<std::byte *>(DYNAMIC_HEAP_ADDRESS);
-#elif SHENMUE_IS_DC
+Task taskStorage[kTaskCount];
+Task *moduleTaskQueue[16];
+#else
+#if SHENMUE_IS_DC
 std::span<std::byte, DYNAMIC_HEAP_SIZE> dynamicHeap{reinterpret_cast<std::byte *>(DYNAMIC_HEAP_ADDRESS), DYNAMIC_HEAP_SIZE};
 #else
 alignas(32) std::array<std::byte, DYNAMIC_HEAP_SIZE> dynamicHeap{};
 #endif
-#if SHENMUE_S2_GCC295
-SHENMUE_HLIB_ALIGN StaticStorageEntry staticStorage[kStaticStorageCount];
-SHENMUE_HLIB_ALIGN StaticStorageEntry zeroEntry;
-Task taskStorage[kTaskCount];
-Task *moduleTaskQueue[16];
-#else
 alignas(32) std::array<StaticStorageEntry, kStaticStorageCount> staticStorage{};
 alignas(32) StaticStorageEntry zeroEntry{};
 Task rootTask{};
 std::array<Task, kTaskCount - 1> taskQueue{};
 std::array<Task *, 16> moduleTaskQueue{};
-#endif
 TaskData *dynamicFirstFree = SHENMUE_HLIB_NULL;
 TaskData *dynamicListHead = SHENMUE_HLIB_NULL;
 TaskData *dynamicFirstBlock = SHENMUE_HLIB_NULL;
 TaskData *dynamicListTail = SHENMUE_HLIB_NULL;
 TaskData *permanentFirstBlock = SHENMUE_HLIB_NULL;
 TaskData *permanentListTail = SHENMUE_HLIB_NULL;
+#endif
 #if SHENMUE_IS_DC
 struct TaskQueuePauseState {
 #if SHENMUE_IS_DC
@@ -236,6 +232,12 @@ void markTaskHierarchyForCleanup(Task *task) {
 
 Task *CurrentTask = SHENMUE_HLIB_NULL;
 Task *NextTask = SHENMUE_HLIB_NULL;
+#if SHENMUE_S2_GCC295
+extern TaskData *dynamicFirstFree;
+extern TaskData *dynamicListHead;
+extern TaskData *permanentFirstBlock;
+extern TaskData *permanentListTail;
+#else
 std::byte *DynamicHeapBase = SHENMUE_HLIB_NULL;
 
 void InitializeAllocator() {
@@ -253,9 +255,6 @@ void InitializeAllocator() {
     zeroEntry.data[3] = static_cast<std::byte>('Z');
 
     SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-        StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
         setEntry(&storage.header, static_cast<std::uint32_t>(' '), 0, static_cast<std::uint32_t>(HLIB_FREE_TOKEN), 0);
 #else
@@ -269,11 +268,7 @@ void InitializeAllocator() {
 #if !SHENMUE_IS_DC
     SHENMUE_HLIB_MEMSET(SHENMUE_HLIB_HEAP, 0, dynamicHeap.size());
 #endif
-#if SHENMUE_S2_GCC295
-    TaskData *const first = reinterpret_cast<TaskData *>(SHENMUE_HLIB_HEAP);
-#else
     auto *const first = reinterpret_cast<TaskData *>(SHENMUE_HLIB_HEAP);
-#endif
     TaskData *const free = addBytes(first, sizeof(TaskData));
     TaskData *const tail = addBytes(first, DYNAMIC_HEAP_SIZE - sizeof(TaskData));
 
@@ -313,9 +308,6 @@ void *AllocateTaskData(std::size_t size, shen_name name) {
 
     if (!SHENMUE_IS_DC && size <= 0x20) {
         SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-            StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
             TaskData &entry = storage.header;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             if (static_cast<std::uint32_t>(entry.status) != static_cast<std::uint32_t>(HLIB_USED_TOKEN)) {
@@ -398,9 +390,6 @@ void *AllocateStaticOrDynamicBlock(std::size_t size, shen_name name) {
     if (!SHENMUE_IS_DC && size <= 0x20) {
         allocationSize = 0x20;
         SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-            StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
             TaskData &entry = storage.header;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             if (static_cast<std::uint32_t>(entry.status) != static_cast<std::uint32_t>(HLIB_USED_TOKEN)) {
@@ -463,6 +452,7 @@ void *AllocateStaticOrDynamicBlock(std::size_t size, shen_name name) {
 #endif
     return SHENMUE_HLIB_NULL;
 }
+#endif
 
 std::intptr_t AllocateHeapSpace(void *taskData, std::size_t size, shen_name name) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -574,6 +564,7 @@ void ReportAllocationFailure(std::size_t, shen_name, TaskData *) {
 }
 #endif
 
+#if !SHENMUE_S2_GCC295
 std::intptr_t FreeTaskData(void *taskData) {
     return FreeHeapSpace(taskData, 0);
 }
@@ -605,9 +596,6 @@ std::intptr_t FreeHeapSpace(void *taskData, std::int32_t taskName) {
 
     if (entry->contentSize <= 0x60) {
         SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-            StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
             if (dataFromHeader(&storage.header) == taskData) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
                 storage.header.name = static_cast<std::uint32_t>(HLIB_FREE_TOKEN);
@@ -659,6 +647,7 @@ std::intptr_t FreeHeapSpace(void *taskData, std::int32_t taskName) {
     entry->contentSize = size;
     return 1;
 }
+#endif
 
 static void *GetNextTaskData(void *taskData);
 
@@ -862,6 +851,7 @@ void SetHeapUpperBound(void *taskData) {
 }
 #endif
 
+#if !SHENMUE_S2_GCC295
 void *FreeUnusedHeapMem() {
 #if SHENMUE_IS_DC
     TaskData *entry = dynamicFirstFree;
@@ -881,9 +871,6 @@ void *FreeUnusedHeapMem() {
         }
     }
     SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-        StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
         setEntry(&storage.header, static_cast<std::uint32_t>(' '), 0, HLIB_FREE_TOKEN.name, 0);
     }
     return reinterpret_cast<void *>(reinterpret_cast<std::uintptr_t>(staticStorage.data()) + sizeof(staticStorage) + offsetof(TaskData, status));
@@ -906,6 +893,7 @@ void ClearTaskDataMark(void *taskData) {
     if (taskData)
         headerFromData(taskData)->alignment &= ~0x10;
 }
+#endif
 
 void *GetDynamicUseStoragePtr() {
 #if SHENMUE_IS_DC
@@ -985,6 +973,7 @@ void *FindTaskDataByName(std::uint32_t name) {
 }
 #endif
 
+#if !SHENMUE_S2_GCC295
 bool ShrinkTaskData(void *taskData, std::size_t size) {
     if (!taskData)
         return false;
@@ -1027,6 +1016,7 @@ bool ShrinkTaskData(void *taskData, std::size_t size) {
     }
     return true;
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void InitializeTasks(TaskCallback callback) {

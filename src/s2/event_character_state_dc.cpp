@@ -143,11 +143,12 @@ void *charFindComp(const Character *character, shen_name token);
 void (*charaAssignCoreCallback(Character *character, void (*callback)(Character *)))(Character *);
 void *charFindComp(const Character *character, shen_name token);
 
-// @verified - d
+#if !SHENMUE_S2_GCC295
 void SetMapModelSlotEnabled(std::int32_t enabled, std::int32_t index) {
     if (index < 32)
         g_mapModelSlots[index].enabled = static_cast<std::uint32_t>(enabled);
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d

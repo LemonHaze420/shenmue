@@ -85,12 +85,6 @@ std::int32_t GetCurrentWindPhaseAccumulator(const WeatherWind *wind);
 void GetWindDirection(const WeatherWind *wind, Vector3 *direction);
 std::int32_t GetWindTargetPhase(const WeatherWind *wind);
 float GetCurrentWindSpeed(const WeatherWind *wind);
-struct WindowSlot;
-namespace HLib {
-struct Task;
-}
-void SetWindowOrigin(WindowSlot *window, std::int16_t x, std::int16_t y);
-std::uint32_t wndGetFlag(HLib::Task *task);
 void SetWindScaleDenominator(WeatherWind *wind, float denominator);
 
 } // namespace s2

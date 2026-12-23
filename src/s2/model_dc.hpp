@@ -68,7 +68,8 @@ struct MT7MeshMaterialCommand {
     std::uint32_t flags;
     std::byte retainedState04[0x0c];
     Vector3 centre;
-    std::byte retainedState1c[8];
+    float radius;
+    std::byte retainedState20[4];
     std::int8_t vertexFormat;
     std::byte retainedFormatState[0x27];
     std::uint32_t vertexBytes;
@@ -95,6 +96,7 @@ SHENMUE_MODEL_LAYOUT(offsetof(MT7PacketVertex, v) == 0x1c);
 SHENMUE_MODEL_LAYOUT(sizeof(MT7MeshMaterialCommand) == 0x50);
 SHENMUE_MODEL_LAYOUT(offsetof(MT7MeshHeader, centre) == 8);
 SHENMUE_MODEL_LAYOUT(offsetof(MT7MeshMaterialCommand, centre) == 0x10);
+SHENMUE_MODEL_LAYOUT(offsetof(MT7MeshMaterialCommand, radius) == 0x1c);
 SHENMUE_MODEL_LAYOUT(offsetof(MT7MeshMaterialCommand, vertexFormat) == 0x24);
 SHENMUE_MODEL_LAYOUT(offsetof(MT7MeshMaterialCommand, vertexBytes) == 0x4c);
 struct MT7NodeDeformationData {

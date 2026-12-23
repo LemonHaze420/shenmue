@@ -12,6 +12,7 @@ namespace s2 {
 
 __attribute__((aligned(32))) Matrix4x4 g_characterNodeSavedTransform;
 
+#if !SHENMUE_S2_GCC295
 // @verified - d
 void ApplyRecursiveCharacterNodeTransforms(const CharacterNode *node) {
     if (node->parent)
@@ -81,6 +82,7 @@ void shenApplyTranslationToAll(CharacterNode *node, const Vector3 &position) {
         node->position[index] = local;
     }
 }
+#endif
 
 // @verified - d
 void SetCharacterNodeWorldRotation(CharacterNode *node, const Vector3i &rotation) {

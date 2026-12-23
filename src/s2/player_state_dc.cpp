@@ -78,6 +78,12 @@ void PlayerModuleNullsubE() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void PlayerModuleNullsubF() {
 }
+
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t PlayerModuleNullsubG() {
+    return 0;
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

@@ -317,26 +317,7 @@ ElevatorResourceRecord g_elevatorResources[] = {
 ElevatorResourceRecord *g_elevatorPersistentTables[] = {
     g_elevatorResources, g_elevatorResources + 5, g_elevatorResources + 7,
     g_elevatorResources + 9, g_elevatorResources + 11, g_elevatorResources + 17, 0};
-
-void RestoreElevatorPersistentState(const std::int8_t *input) {
-    if (!*input)
-        return;
-    ++input;
-    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
-        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
-            record->currentFloor = *input++;
-    }
-}
-
-void CaptureElevatorPersistentState(std::int8_t *output) {
-    *output++ = 1;
-    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
-        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
-            *output++ = static_cast<std::int8_t>(record->currentFloor);
-    }
-}
 #endif
-
 
 #endif
 
@@ -541,6 +522,26 @@ void elevator_task_Enqueue() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void RestoreElevatorPersistentState(const std::int8_t *input) {
+    if (!*input)
+        return;
+    ++input;
+    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
+        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
+            record->currentFloor = *input++;
+    }
+}
+
+void CaptureElevatorPersistentState(std::int8_t *output) {
+    *output++ = 1;
+    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
+        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
+            *output++ = static_cast<std::int8_t>(record->currentFloor);
+    }
+}
+#endif
 
 // @verified - d
 void UpdateAllElevatorTransforms() {
@@ -1226,6 +1227,19 @@ void DrawElevatorNode(MT7Node *root, std::int32_t id) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void DrawElevator(void *parameter) {
+    ElevatorTaskPayload *const payload = static_cast<ElevatorTaskPayload *>(parameter);
+    DrawElevatorSingle(payload);
+    if ((payload->flags & 0x100U) && (GetQronCurrentFlags() & 0x40U) && (g_currentMap == AREA_QA00 || g_currentMap == AREA_QD00)) {
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::preTranslate(0.0f, 3.6f, 0.0f);
+        DrawElevatorSingle(payload);
+        PopCurrentMatrix(1);
+    }
+}
+#endif
+
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void DrawElevator(void *parameter) {
@@ -1387,19 +1401,6 @@ void DrawElevatorSingle(void *parameter) {
     PopCurrentMatrix(1);
     UpdateGlobalLighting(saved);
 }
-
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-void DrawElevator(void *parameter) {
-    ElevatorTaskPayload *const payload = static_cast<ElevatorTaskPayload *>(parameter);
-    DrawElevatorSingle(payload);
-    if ((payload->flags & 0x100U) && (GetQronCurrentFlags() & 0x40U) && (g_currentMap == AREA_QA00 || g_currentMap == AREA_QD00)) {
-        matrix_stack::Matrix4x4_Push(0);
-        Matrix4x4::preTranslate(0.0f, 3.6f, 0.0f);
-        DrawElevatorSingle(payload);
-        PopCurrentMatrix(1);
-    }
-}
-#endif
 
 #endif
 

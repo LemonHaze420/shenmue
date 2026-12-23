@@ -2,9 +2,10 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 
+#include <ctype.h>
+
 #define SYB2_BOOT_SYSTEM_ID 0x8c008000
 #define SYB2_CURRENT_SYSTEM_ID 0x8c008100
-#define SYB2_ISDIGIT(c) ((_ctype + 1)[(c)] & 4)
 
 typedef struct {
     long number;
@@ -13,7 +14,6 @@ typedef struct {
     char terminator;
 } SYB2SYSTEMID;
 
-extern const char _ctype[];
 void *memcpy();
 
 static long syBtReadSystemID(const char *src, SYB2SYSTEMID *id);
@@ -54,14 +54,14 @@ static long syBtParseDiscNumber(const char *src, long *total, long *number) {
     totalValue = 0;
     numberValue = 0;
     for (i = 0; i < 2 && src[i] != '/'; i++) {
-        if (!SYB2_ISDIGIT(src[i])) {
+        if (!isdigit(src[i])) {
             valid = 0;
         }
         numberValue = numberValue * 10 + (src[i] - '0');
     }
     i++;
     for (count = 0; count < 2 && src[i] != ' '; i++, count++) {
-        if (!SYB2_ISDIGIT(src[i])) {
+        if (!isdigit(src[i])) {
             valid = 0;
         }
         totalValue = totalValue * 10 + (src[i] - '0');

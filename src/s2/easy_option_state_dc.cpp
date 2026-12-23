@@ -32,10 +32,10 @@ void SetNewEasyOptionState(std::int32_t mode) {
 #endif
 
 // @verified - d
-bool IsEasyOptionActive() {
+std::int32_t IsEasyOptionActive() {
     if (g_easyOptionState.active)
-        return true;
-    return false;
+        return 1;
+    return 0;
 }
 
 } // namespace s2
@@ -45,6 +45,9 @@ bool IsEasyOptionActive() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/easy_option_data_dc.hpp"
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/frame_dc.hpp"
+#endif
 #include "platform/dc/mt7.hpp"
 #include "s2/pad_control_dc.hpp"
 #include "s2/legacy_sprite_dc.hpp"
@@ -52,6 +55,7 @@ bool IsEasyOptionActive() {
 #include "s2/texture_dc.hpp"
 #include "s2/player_config_dc.hpp"
 #include "s2/sound_dc.hpp"
+#include "s2/sound_program.hpp"
 #include "s2/help_icon_dc.hpp"
 #include "s2/npc_data_dc.hpp"
 #include "s2/date_time.hpp"
@@ -65,6 +69,13 @@ extern "C" void njPolygonCullingMode(int mode);
 
 namespace shenmue {
 namespace s2 {
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+static const std::int32_t easyOptionFontMode = 0;
+static const std::int32_t easyOptionDescriptionWidth = 1024;
+#else
+static const std::int32_t easyOptionFontMode = 1;
+static const std::int32_t easyOptionDescriptionWidth = 512;
+#endif
 static std::int8_t easyOptionDraft[4] = {};
 struct EasyOptionPadControls {
     PadControlEntry *previous;
@@ -75,7 +86,8 @@ static std::int16_t easyOptionLabelTextures[18] = {}, easyOptionDescriptionTextu
 static std::uint32_t easyOptionPreviousNpcState = 0;
 static ItemEffectPosition easyOptionPosition = {};
 static LegacyIconSprite easyOptionTextSprite = {}, easyOptionButtonSprite = {};
-static EasyOptionCaption easyOptionValueCaption = {}, easyOptionDescriptionCaption = {};
+static EasyOptionCaption easyOptionValueCaption = {8, -1, 2, 300, 0, 0, 0};
+static EasyOptionCaption easyOptionDescriptionCaption = {0, -1, 0, 184, 280, 1, 0};
 void ReleaseNamedTexture_Wrapper(std::int32_t index);
 
 // @verified - d
@@ -107,10 +119,21 @@ static void ReleaseEasyOptionTextures() {
 // @verified - d
 static void LoadEasyOptionLabels() {
     for (std::int32_t index = 0; index < 18; ++index) {
-        const EasyOptionLabel *label = &easyOptionLabels[index];
-        TextureChunk *const ptx = SetupPtxTexture(label->width * 64, SHEN_NAME4('E', 'Z', '0', '0'), (index + 0x30) << 24 | SHEN_NAME4('E', 'Z', '1', 0));
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        const std::int32_t width = easyOptionLabelLanguages[GetGameLanguage()][index].width * 64;
+#else
+        const std::int32_t width = easyOptionLabels[index].width * 64;
+#endif
+        TextureChunk *const ptx = SetupPtxTexture(width, SHEN_NAME4('E', 'Z', '0', '0'), (index + 0x30) << 24 | SHEN_NAME4('E', 'Z', '1', 0));
         if (ptx) {
-            RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(ptx + 1), label->width * 64, label->text, 1, 1);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            const std::int32_t textWidth = easyOptionLabelLanguages[GetGameLanguage()][index].width * 64;
+            RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(ptx + 1), textWidth,
+                easyOptionLabelLanguages[GetGameLanguage()][index].text, easyOptionFontMode, 1);
+#else
+            RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(ptx + 1), easyOptionLabels[index].width * 64,
+                easyOptionLabels[index].text, easyOptionFontMode, 1);
+#endif
             easyOptionLabelTextures[index] = static_cast<std::int16_t>(LoadAndFindTEXN_Wrapper(ptx));
         }
     }
@@ -126,27 +149,42 @@ static void ReloadEasyOptionTextures() {
 
 static void RefreshEasyOptionDescriptions() {
     const std::int8_t row = g_easyOptionState.selectedRow;
+    std::int16_t *textures = easyOptionDescriptionTextures;
     ReleaseEasyOptionDescriptions();
     if (row) {
-        const char *const *text = easyOptionDescriptions + 4 + (row - 1) * 2;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        const char *const *text = easyOptionHelpLanguages[GetGameLanguage()] + (row - 1) * 2;
+#else
+        const char *const *text = easyOptionDescriptionLines + (row - 1) * 2;
+#endif
         for (std::int32_t index = 0; index <= 1; ++index) {
-            const std::uint32_t name = (index + 0x30U) << 24U | SHEN_NAME4('E', 'Z', '1', 0);
-            TextureChunk *const ptx = SetupPtxTexture(512, SHEN_NAME4('E', 'Z', 'E', 'X'), name);
+            TextureChunk *const ptx = SetupPtxTexture(easyOptionDescriptionWidth, SHEN_NAME4('E', 'Z', 'E', 'X'),
+                (index + 0x30U) << 24U | SHEN_NAME4('E', 'Z', '1', 0));
             if (ptx) {
-                RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(ptx + 1), 512, text[index], 1, 1);
-                easyOptionDescriptionTextures[index] = static_cast<std::int16_t>(LoadAndFindTEXN_Wrapper(ptx));
+                RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(ptx + 1), easyOptionDescriptionWidth, text[index], easyOptionFontMode, 1);
+                textures[index] = static_cast<std::int16_t>(LoadAndFindTEXN_Wrapper(ptx));
             }
         }
     } else {
         const std::int8_t *indices = easyOptionDialogueDescriptionIndices[easyOptionDraft[0]];
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        GetGameLanguage();
+#endif
         for (std::int32_t index = 0; index <= 1; ++index) {
-            const std::int8_t description = indices[index];
-            const char *text = easyOptionDescriptions[description == -1 ? 2 : description];
-            const std::uint32_t name = (index + 0x30U) << 24U | SHEN_NAME4('E', 'Z', '1', 0);
-            TextureChunk *const ptx = SetupPtxTexture(512, SHEN_NAME4('E', 'Z', 'E', 'X'), name);
+            const char *text = easyOptionSkipText;
+            if (indices[index] != -1) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                const std::int32_t language = GetGameLanguage();
+                text = easyOptionDialogueLanguages[language][indices[index]];
+#else
+                text = easyOptionDescriptions[indices[index]];
+#endif
+            }
+            TextureChunk *const ptx = SetupPtxTexture(easyOptionDescriptionWidth, SHEN_NAME4('E', 'Z', 'E', 'X'),
+                (index + 0x30U) << 24U | SHEN_NAME4('E', 'Z', '1', 0));
             if (ptx) {
-                RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(ptx + 1), 512, text, 1, 1);
-                easyOptionDescriptionTextures[index] = static_cast<std::int16_t>(LoadAndFindTEXN_Wrapper(ptx));
+                RasterizeWindowTextLine4bpp(reinterpret_cast<std::byte *>(ptx + 1), easyOptionDescriptionWidth, text, easyOptionFontMode, 1);
+                textures[index] = static_cast<std::int16_t>(LoadAndFindTEXN_Wrapper(ptx));
             }
         }
     }
@@ -223,7 +261,11 @@ static void DrawEasyOptionCaption(const EasyOptionCaption &caption, const Vector
     for (std::int32_t index = 0; index < 2; ++index) {
         const std::int8_t label = (&caption.first)[index];
         if (label >= 0) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            sprite->width = easyOptionLabelLanguages[GetGameLanguage()][label].width * 64;
+#else
             sprite->width = easyOptionLabels[label].width * 64;
+#endif
             sprite->icon = static_cast<std::uint16_t>(easyOptionLabelTextures[label]);
             DrawEasyOptionTextSprite(*sprite);
             sprite->y += 40.0f;
@@ -255,7 +297,7 @@ static void DrawEasyOptionDescriptionText(const EasyOptionCaption &caption, cons
     LegacyIconSprite *sprite = &easyOptionTextSprite;
     sprite->x = static_cast<float>(caption.x) + origin.x;
     sprite->y = static_cast<float>(caption.y - 20) + origin.y;
-    sprite->width = 512;
+    sprite->width = easyOptionDescriptionWidth;
     for (std::int32_t index = 0; index < 2; ++index) {
         sprite->icon = static_cast<std::uint16_t>(easyOptionDescriptionTextures[index]);
         if ((&caption.first)[index] >= 0) {
@@ -267,25 +309,33 @@ static void DrawEasyOptionDescriptionText(const EasyOptionCaption &caption, cons
 
 // @verified - d
 static void DrawEasyOptionArrow(std::int16_t x, std::int16_t y, std::int32_t left) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!g_renderCallbackState)
+        return;
+#endif
     NJS_POLYGON_VTX vertices[4];
     std::int32_t count;
     NJS_POLYGON_VTX *vertex = vertices;
     for (count = 4; count != 0; --count) {
         vertex->z = 0.009708738f;
-        vertex->col = ((*reinterpret_cast<volatile std::uint16_t *>(&easyOptionPulse) + 51) << 16) | 0xbf000000U;
+        const std::int16_t intensity = *static_cast<volatile std::int16_t *>(&easyOptionPulse) + 51;
+        vertex->col = (static_cast<std::uint32_t>(intensity) << 16) | 0xbf000000U;
         ++vertex;
     }
-    NJS_POLYGON_VTX *edge = vertices, *centre = vertices;
-    if (left)
-        ++edge;
-    else
-        ++centre;
+    NJS_POLYGON_VTX *centre;
+    if (left) {
+        centre = vertices;
+        vertex = vertices + 1;
+    } else {
+        centre = vertices + 1;
+        vertex = vertices;
+    }
     vertices[0].x = vertices[2].x = static_cast<float>(x - 16);
     vertices[1].x = vertices[3].x = static_cast<float>(x + 16);
     centre[0].y = static_cast<float>(y);
     centre[2].y = static_cast<float>(y);
-    edge[0].y = static_cast<float>(y - 16);
-    edge[2].y = static_cast<float>(y + 16);
+    vertex[0].y = static_cast<float>(y - 16);
+    vertex[2].y = static_cast<float>(y + 16);
     dc::sdk::SetMT7PolygonFogMode(2);
     DrawTranslucentPolygon(4, vertices);
     dc::sdk::SetMT7PolygonFogMode(0);
@@ -323,41 +373,55 @@ static void DrawEasyOptionMenu() {
 }
 
 static void UpdateEasyOptionSelectionInput() {
-    std::uint16_t repeated = ctrlGetPadInputBuffer0(easyOptionPadControls.current)->repeatedPresses;
+    EasyOptionState *state = &g_easyOptionState;
+    std::int32_t repeated = ctrlGetPadInputBuffer0(easyOptionPadControls.current)->repeatedPresses;
     const std::uint16_t pressed = ctrlGetPadInputBuffer0(easyOptionPadControls.current)->pressedPriority;
-    const std::int8_t previousRow = g_easyOptionState.selectedRow;
-    const std::uint8_t previousValue = g_easyOptionState.previousValue;
-    g_easyOptionState.previousValue = easyOptionDraft[g_easyOptionState.selectedRow];
-    std::uint8_t mask = 3;
-    if (g_easyOptionState.selectedRow) {
+    const std::int8_t previousValue = state->previousValue;
+    const std::int8_t previousRow = state->selectedRow;
+    state->previousValue = easyOptionDraft[state->selectedRow];
+    std::int32_t mask = 3;
+    if (state->selectedRow) {
         mask = 1;
-        repeated &= g_easyOptionState.previousValue ? 0x7fffU : 0xbfffU;
+        if (state->previousValue)
+            repeated &= 0x7fffU;
+        else
+            repeated &= 0xbfffU;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (pressed & 0x600U) {
-        g_easyOptionState.active = 4;
+#else
+    if (pressed & 0x400U) {
+#endif
+        state->active = 4;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         ApplyEasyOptionConfiguration();
-        shenExecuteAICACommand(0x900ab, 0, 0);
+#endif
+        ExecuteAicaCommand(0x900ab, 0, 0);
     } else {
         if (repeated & 0x3000U) {
             if (repeated & 0x1000U) {
-                if (--g_easyOptionState.selectedRow < 1)
-                    g_easyOptionState.selectedRow = 0;
-            } else if ((repeated & 0x2000U) && ++g_easyOptionState.selectedRow > 3)
-                g_easyOptionState.selectedRow = 3;
-            g_easyOptionState.previousValue = easyOptionDraft[g_easyOptionState.selectedRow] & (g_easyOptionState.selectedRow ? 1U : 3U);
+                if (--state->selectedRow < 1)
+                    state->selectedRow = 0;
+            } else if ((repeated & 0x2000U) && ++state->selectedRow > 3)
+                state->selectedRow = 3;
+            state->previousValue = easyOptionDraft[state->selectedRow];
+            if (!state->selectedRow)
+                state->previousValue &= 3;
+            else
+                state->previousValue &= 1;
         } else if (repeated & 0xc000U) {
             if (repeated & 0x4000U)
-                --g_easyOptionState.previousValue;
+                --state->previousValue;
             if (repeated & 0x8000U)
-                ++g_easyOptionState.previousValue;
-            g_easyOptionState.previousValue &= mask;
+                ++state->previousValue;
+            state->previousValue &= mask;
         }
-        easyOptionDraft[g_easyOptionState.selectedRow] = g_easyOptionState.previousValue;
+        easyOptionDraft[state->selectedRow] = state->previousValue;
     }
-    if (((previousRow ^ g_easyOptionState.selectedRow) | (previousValue ^ g_easyOptionState.previousValue)) != 0) {
+    if (((previousRow ^ state->selectedRow) | (previousValue ^ state->previousValue)) != 0) {
         RefreshEasyOptionDialogueCaption();
         RefreshEasyOptionDescriptions();
-        shenExecuteAICACommand(0x200ab, 0, 0);
+        ExecuteAicaCommand(0x200ab, 0, 0);
     }
 }
 
@@ -500,6 +564,22 @@ static void EasyOptionTaskCallback(void *) {
     }
     if (state->showsOptions)
         DrawEasyOptionMenu();
+}
+
+std::int32_t AbortEasyOptionState(std::int32_t requested) {
+    EasyOptionState *state = &g_easyOptionState;
+    if (requested && (GetCurrentItemSelectState() & 0x80U)) {
+        state->active = 0;
+        state->showsOptions = 0;
+        ReleaseEasyOptionTextures();
+        icsToggleIconState(7, 0);
+        EV_NPC_NewLoadSw(g_easyOptionPreviousNpcState);
+        if (easyOptionPadControls.previous && IsPadControlEntryBound(easyOptionPadControls.current))
+            BindPadControlEntry(easyOptionPadControls.previous);
+        shenSetClockAndCompassRenderTo(0);
+        return 1;
+    }
+    return 0;
 }
 
 static std::int32_t IsEasyOptionLoadBusy() {

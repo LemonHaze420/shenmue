@@ -572,10 +572,15 @@ void plymProbeMovementCollision(PlayerModelState &state) {
                     state.nearestCharaProbeDistance = leftDistance;
                 }
             }
-        } else if (rightCharacter && (!leftCharacter || rightDistance <= leftDistance)) {
-            state.nearestCollisionCharacter = rightCharacter;
-            state.nearestCharaProbeDistance = rightDistance;
-        } else {
+        } else if (rightCharacter) {
+            if (leftCharacter && rightDistance > leftDistance) {
+                state.nearestCollisionCharacter = leftCharacter;
+                state.nearestCharaProbeDistance = leftDistance;
+            } else {
+                state.nearestCollisionCharacter = rightCharacter;
+                state.nearestCharaProbeDistance = rightDistance;
+            }
+        } else if (leftCharacter) {
             state.nearestCollisionCharacter = leftCharacter;
             state.nearestCharaProbeDistance = leftDistance;
         }
@@ -2973,8 +2978,13 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
         movement.upperBodyStepIndex = upperStep;
     movement.stepDirection = 0;
     if (steps > 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        const float stepStart = -0.15000001f;
+#else
+        const float stepStart = -0.30000001f;
+#endif
         if (direction == 1) {
-            if (local.z > -0.15000001f && static_cast<float>(steps - 1) * 0.30000001f > local.z && footStep < steps && height < steps)
+            if (local.z > stepStart && static_cast<float>(steps - 1) * 0.30000001f > local.z && footStep < steps && height < steps)
                 movement.stepDirection = direction;
         } else if (direction == -1) {
             if (local.z > -0.075000003f && static_cast<float>(steps) * 0.30000001f > local.z && footStep > 0 && height > 0)

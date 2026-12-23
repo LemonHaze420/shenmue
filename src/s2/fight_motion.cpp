@@ -128,6 +128,10 @@
 namespace shenmue {
 namespace s2 {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern const float guardImpactMultipliers[16];
+#endif
+
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // Native round-result counters: observed results followed by their authored caps.
@@ -959,35 +963,32 @@ void vfInitSfxSlotState(FightRuntimePrefix *game);
 
 namespace {
 
-static const std::uint16_t fightEventVoiceBank0[15] = {46, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#define FIGHT_RETAIL_VOICES(first, second)
+#else
+#define FIGHT_RETAIL_VOICES(first, second) first, second
+#endif
 
-static const std::uint16_t fightEventVoiceBank1[15] = {85, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0};
+static const std::uint16_t fightEventVoiceBank0[] = {46, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3380, 0)};
+static const std::uint16_t fightEventVoiceBank1[] = {85, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3382, 0)};
+static const std::uint16_t fightEventVoiceBank2[] = {43, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3383, 0)};
+static const std::uint16_t fightEventVoiceBank3[] = {44, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3387, 0)};
+static const std::uint16_t fightEventVoiceBank4[] = {48, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3388, 0)};
+static const std::uint16_t fightEventVoiceBank5[] = {45, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3386, 0)};
+static const std::uint16_t fightEventVoiceBank6[] = {51, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(0, 0)};
+static const std::uint16_t fightEventVoiceBank7[] = {50, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(0, 0)};
+static const std::uint16_t fightEventVoiceBank8[] = {49, 584, 97, 309, 2343, 0, 0, 0, 0, 0, 0, 0, 0, 0, FIGHT_RETAIL_VOICES(0, 0)};
+static const std::uint16_t fightEventVoiceBank9[] = {50, 109, 580, 307, 2348, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2814, 0, FIGHT_RETAIL_VOICES(3388, 0)};
+static const std::uint16_t fightEventVoiceBank10[] = {53, 582, 576, 2593, 2345, 2519, 2505, 2493, 2553, 2621, 2623, 2625, 2627, 2816, 0, FIGHT_RETAIL_VOICES(3393, 3414)};
+static const std::uint16_t fightEventVoiceBank11[] = {53, 581, 577, 2594, 2347, 2520, 2507, 2495, 2550, 2622, 2624, 2626, 2628, 2817, 0, FIGHT_RETAIL_VOICES(3394, 3411)};
+static const std::uint16_t fightEventVoiceBank12[] = {54, 583, 578, 2595, 2344, 2522, 2508, 2496, 2554, 2622, 2624, 2626, 2628, 2817, 0, FIGHT_RETAIL_VOICES(3397, 3413)};
 
-static const std::uint16_t fightEventVoiceBank2[15] = {43, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0};
+#undef FIGHT_RETAIL_VOICES
 
-static const std::uint16_t fightEventVoiceBank3[15] = {44, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0};
-
-static const std::uint16_t fightEventVoiceBank4[15] = {48, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0};
-
-static const std::uint16_t fightEventVoiceBank5[15] = {45, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0};
-
-static const std::uint16_t fightEventVoiceBank6[15] = {51, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0};
-
-static const std::uint16_t fightEventVoiceBank7[15] = {50, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0};
-
-static const std::uint16_t fightEventVoiceBank8[14] = {49, 584, 97, 309, 2343, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-
-static const std::uint16_t fightEventVoiceBank9[15] = {50, 109, 580, 307, 2348, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2814, 0};
-
-static const std::uint16_t fightEventVoiceBank10[15] = {53, 582, 576, 2593, 2345, 2519, 2505, 2493, 2553, 2621, 2623, 2625, 2627, 2816, 0};
-
-static const std::uint16_t fightEventVoiceBank11[15] = {53, 581, 577, 2594, 2347, 2520, 2507, 2495, 2550, 2622, 2624, 2626, 2628, 2817, 0};
-
-static const std::uint16_t fightEventVoiceBank12[15] = {54, 583, 578, 2595, 2344, 2522, 2508, 2496, 2554, 2622, 2624, 2626, 2628, 2817, 0};
-
-static const std::uint16_t *const fightEventVoices[17] = {0, fightEventVoiceBank0, fightEventVoiceBank1, fightEventVoiceBank2, fightEventVoiceBank3,
+static const std::uint16_t *const fightEventVoices[20] = {0, fightEventVoiceBank0, fightEventVoiceBank1, fightEventVoiceBank2, fightEventVoiceBank3,
     fightEventVoiceBank4, fightEventVoiceBank5, fightEventVoiceBank6, fightEventVoiceBank7, fightEventVoiceBank8, fightEventVoiceBank8, fightEventVoiceBank8,
-    fightEventVoiceBank8, fightEventVoiceBank9, fightEventVoiceBank10, fightEventVoiceBank11, fightEventVoiceBank12};
+    fightEventVoiceBank8, fightEventVoiceBank9, fightEventVoiceBank10, fightEventVoiceBank11, fightEventVoiceBank12,
+    fightEventVoiceBank12, fightEventVoiceBank12, fightEventVoiceBank12};
 
 static const std::uint8_t mirroredMoveIds[44] = {0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 13, 15, 14, 16, 17, 18, 19, 20, 21, 23, 22, 25, 24, 27, 26, 28, 29,
     31, 30, 33, 32, 34, 35, 37, 36, 38, 39, 40, 41, 42, 0};
@@ -1716,6 +1717,21 @@ void vfDrawFightLoadSprite(std::int32_t index, std::int32_t x, std::int32_t y, f
     DrawLegacySpritePacket(packet, g_fightLoadSprites[index].textureIndex, depth);
 }
 
+// @verified - d
+void SetupLoadSprite() {
+    char glyph[] = "\241\247";
+    for (std::int32_t index = 0; index < 6; ++index)
+        g_fightLoadSprites[index].textureIndex = -1;
+    SetFightLoadSprite(0, glyph, 32, 32);
+    for (std::int32_t index = 0; index < 24; ++index)
+        g_fightLoadDigits[index] = -1;
+    const std::uint32_t size = shenOpenFile("sprite", "LOADNUM.SPR");
+    void *const allocation = HLib::AllocateTaskData(size, SHEN_NAME(LDTD));
+    shenLoadFile("sprite", "LOADNUM.SPR", allocation, size);
+    ReadTitleSpriteTextures(allocation, size, g_fightLoadDigits);
+    HLib::FreeTaskData(allocation);
+}
+
 #else
 
 // One fight load-sprite record placed at its authored size, coloured by the timer rule, then the native sprite nullsub.
@@ -1868,6 +1884,24 @@ void adjustStreetFighterHUD() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+
+// @verified - d
+void CreateFightStrikeLabels() {
+    g_pFightStage->battleFlags |= 0x20000U;
+    char strikes[] = "\xbb\xc4\xa4\xea";
+    char left[] = "\xc8\xaf";
+    MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    g_vfStrikeLabelSprite = SetupUIElement(control->retainedTaskD, strikes, 64, 65535, 0xf000, 1);
+    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    g_vfStrikesLeftLabelSprite = SetupUIElement(control->retainedTaskD, left, 64, 65535, 0xf000, 1);
+}
+
+// @verified - d
+void CreateFightLoadMessage() {
+    char message[] = "\xc8\xaf";
+    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    g_vfStrikesLeftLabelSprite = SetupUIElement(control->retainedTaskD, message, 64, 65535, 0xf000, 1);
+}
 
 // @verified - d
 void constructNumStrikesLeft() {
@@ -3146,6 +3180,7 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
     bool preserve = false;
     std::uint32_t kind = 0;
     std::int16_t angle = 0, step = 0, limit = 0;
+    std::int16_t animation;
     Vector3 delta, rotated;
     if (actor->moveFlags & 0x400000U)
         return;
@@ -3185,7 +3220,8 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
                 return;
             if (actor->groundContactFlags & 1U)
                 return;
-            if (static_cast<std::uint16_t>((actor->currentAnimation & 0xfffU) - 58) < 2)
+            animation = actor->currentAnimation & 0xfffU;
+            if (animation == 58 || animation == 59)
                 return;
             kind = 1;
         }
@@ -3260,7 +3296,11 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
 #endif
     switch (kind) {
     case 0:
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (!(hit & 0x8000U))
+#else
         if (!(otherHit & 0x8000U))
+#endif
             break;
         angle = contact - static_cast<std::int16_t>(actor->temporaryFacingAngle);
         limit = windows[0][0];
@@ -3300,11 +3340,12 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
         angle = contact - static_cast<std::int16_t>(actor->facingAngle);
         limit = windows[5][0];
         const std::uint16_t frame = MOTION_VALUE(std::uint16_t, actor, 0x290);
-        std::int16_t remaining = static_cast<std::int16_t>((frame >> 2) + (frame >> 1));
-        remaining -= static_cast<std::int32_t>(actor->animationTime - MOTION_VALUE(float, actor, 0x26c));
-        if (remaining <= 0)
-            remaining = 1;
-        step = angle / remaining;
+        animation = frame >> 2;
+        animation += frame >> 1;
+        animation -= static_cast<std::int32_t>(actor->animationTime - MOTION_VALUE(float, actor, 0x26c));
+        if (animation <= 0)
+            animation = 1;
+        step = angle / animation;
         preserve = false;
         break;
     }
@@ -3339,15 +3380,15 @@ void vfclUpdatePairingFacing(FightActorRuntimePrefix *actor) {
         degrees = 179.0f;
     if (!(degrees > -179.0f))
         degrees = -179.0f;
-    const std::int16_t rotation = static_cast<std::int16_t>(static_cast<std::int32_t>((degrees * 8192.0f) / 45.0f));
+    angle = static_cast<std::int16_t>(static_cast<std::int32_t>((degrees * 8192.0f) / 45.0f));
     if (!(actor->moveFlags & 4U) || (MOTION_VALUE(std::uint8_t, actor, 0x2c0) & 1U) == 0) {
         delta.x = actor->position.x - actor->contactPosition.x;
         delta.z = actor->position.z - actor->contactPosition.z;
-        vfRotateFightVector(-rotation, &delta, &rotated);
+        vfRotateFightVector(-angle, &delta, &rotated);
         actor->position.x = actor->contactPosition.x + rotated.x;
         actor->position.z = actor->contactPosition.z + rotated.z;
     }
-    actor->facingAngle += rotation;
+    actor->facingAngle += angle;
 }
 
 #else
@@ -6219,13 +6260,23 @@ std::int32_t ToggleFightFrameHitFlags(FightActorRuntimePrefix *actor) {
 
 namespace {
 
-// @verified - d
 std::int32_t ApplyFightFrameGuardDamage(FightActorRuntimePrefix *actor) {
     if (actor->game->elapsedFrames) {
-        const std::int32_t strength = FRAME_VALUE(std::uint8_t, 3);
-        const float amount = static_cast<float>(strength) * vfclCalculateGuardKnockbackFactor(actor->secondActor, 1.0f);
-        const std::uint8_t damage = static_cast<std::uint8_t>(amount + 0.5f);
+        std::uint8_t damage = FRAME_VALUE(std::uint8_t, 3);
+        const float amount = static_cast<float>(damage) * vfclCalculateGuardKnockbackFactor(actor->secondActor, 1.0f);
+        damage = static_cast<std::uint8_t>(amount + 0.5f);
         MOTION_VALUE(std::uint16_t, actor, 0x3a2) += static_cast<std::int32_t>(MOTION_VALUE(float, actor, 0x270) * (amount * 0.5f + 0.5f));
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        const std::byte *profile = static_cast<std::byte *>(actor->slot);
+        profile += 0x175;
+        if (static_cast<std::uint32_t>(static_cast<std::int8_t>(*profile)) == 3U) {
+            const std::uint16_t animation = actor->currentAnimation & 0xfffU;
+            if ((actor->secondaryMotionFlags & 0x10U) || animation == 68 || animation == 67) {
+                const std::uint8_t index = vfMotnNibbleGet(67);
+                MOTION_VALUE(float, actor, 0x9dc) = guardImpactMultipliers[index];
+            }
+        }
+#endif
         MOTION_VALUE(std::uint16_t, actor, 0x3a8) += damage;
         vfHandleImpactSfxAndDefeat(actor, damage, 0);
     }
@@ -6500,7 +6551,7 @@ std::int32_t SetFightFrameContactAction(FightActorRuntimePrefix *actor) {
 namespace {
 
 std::int32_t QueueFightFrameBufferedReaction(FightActorRuntimePrefix *actor) {
-    std::uint16_t mask, held = 0;
+    std::uint16_t forward, back = 0, mask = 0, held = 0;
     std::uint8_t cursor = MOTION_VALUE(std::uint8_t, actor, 0x598);
     const std::uint8_t end = MOTION_VALUE(std::uint8_t, actor, 0x59a);
     std::int32_t state = cursor == end ? 2 : 0;
@@ -6520,12 +6571,14 @@ std::int32_t QueueFightFrameBufferedReaction(FightActorRuntimePrefix *actor) {
                 break;
             }
         }
+        if (state != 1)
+            state = 2;
     }
-    if (state != 1)
-        state = 2;
     while (state != 5) {
         switch (state) {
         case 1: {
+            forward = 32;
+            back = 16;
             held &= 0xf0U;
             const std::uint16_t requested = FRAME_VALUE(std::uint16_t, 4);
             mask = FRAME_VALUE(std::uint16_t, 6);
@@ -6534,18 +6587,27 @@ std::int32_t QueueFightFrameBufferedReaction(FightActorRuntimePrefix *actor) {
                 break;
             }
             if (requested & 0x400U)
-                mask = 32;
+                mask = forward;
             else if (requested & 0x800U)
-                mask = 16;
+                mask = back;
             else
                 mask = requested;
-            state = held & mask ? 4 : 2;
+            if (!(held & mask))
+                state = 2;
+            else
+                state = 4;
             break;
         }
         case 2:
             state = 5;
             break;
         case 3:
+            if (!mask) {
+                if (mask & 0x400U)
+                    mask |= forward;
+                if (mask & 0x800U)
+                    mask |= back;
+            }
         case 4:
             MOTION_VALUE(std::uint16_t, actor, 0x27e) = 31;
             MOTION_VALUE(std::uint16_t, actor, 0x2d8) = FRAME_VALUE(std::uint16_t, 10);

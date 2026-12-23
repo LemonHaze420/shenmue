@@ -31,6 +31,9 @@ typedef struct AicaBankUploadWork {
 extern AicaBankRegion g_aicaBankRegions[8] __asm__("__Q27shenmue2s2.g_aicaBankRegions");
 extern AicaStreamSlot g_aicaStreamSlots[8] __asm__("__Q27shenmue2s2.g_aicaStreamSlots");
 extern long g_aicaStreamBufferBytes __asm__("__Q27shenmue2s2.g_aicaStreamBufferBytes");
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern long g_aicaStreamCommandResult;
+#endif
 
 long syG2Read(const void *source, void *destination, long width, long count, long sourceIncrement, long destinationIncrement);
 long syG2Write(const void *source, void *destination, long width, long count, long sourceIncrement, long destinationIncrement);

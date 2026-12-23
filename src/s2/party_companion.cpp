@@ -354,7 +354,10 @@ std::int32_t RecordPartyPlayerTrail(PartyCompanion &party, const Vector3 &positi
             append = 1;
     }
     if (append) {
-        party.trail[party.trailWriteIndex] = position;
+        const std::int32_t index = party.trailWriteIndex;
+        const std::size_t offset = index * sizeof(Vector3);
+        std::byte *base = reinterpret_cast<std::byte *>(&party);
+        *reinterpret_cast<Vector3 *>(base + offset + offsetof(PartyCompanion, trail)) = position;
         if (++party.trailWriteIndex > 31)
             party.trailWriteIndex = 0;
         if (++party.trailCount > 32)
@@ -5170,36 +5173,27 @@ std::int32_t SetPartyCompanionFlag2000(shen_name name, std::int32_t enabled) {
     std::int32_t previous = static_cast<std::int32_t>(party->flags) >> 13;
     previous &= 1;
     if (enabled) {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        if (previous == 0) {
-            const volatile std::uint32_t &flags = party->flags;
-            party->flags = flags | 0x2000U;
-            if (mtwkSetExtraFlag(party->motionWork, 58, 1))
-                mtwkCopyTransition(party->motionWork, 0, party->yaw, 13, 0);
-            TouchCameraMathWork(reinterpret_cast<void *>(name));
+        if (previous)
+            return previous;
+        party->flags |= 0x2000U;
+        if (mtwkSetExtraFlag(party->motionWork, 58, 1))
+            mtwkCopyTransition(party->motionWork, 0, party->yaw, 13, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (static_cast<std::int8_t>(party->motionState) == 5 && party->doorId && party->doorPhase > 0) {
+            party->doorPhase = 0;
+            ReleaseDoor(party->doorId, ctrlGetScenarioCharaName(party->character));
         }
-        return previous;
-#else
-        if (!previous) {
-            party->flags |= 0x2000U;
-            if (mtwkSetExtraFlag(party->motionWork, 58, 1))
-                mtwkCopyTransition(party->motionWork, 0, party->yaw, 13, 0);
-            if (static_cast<std::int8_t>(party->motionState) == 5 && party->doorId && party->doorPhase > 0) {
-                party->doorPhase = 0;
-                ReleaseDoor(party->doorId, ctrlGetScenarioCharaName(party->character));
-            }
-            TouchCameraMathWork(reinterpret_cast<void *>(name));
-        }
-        return previous;
 #endif
+        TouchCameraMathWork(reinterpret_cast<void *>(name));
+    } else {
+        if (!previous)
+            return 0;
+        party->flags &= ~0x2000U;
+        party->behaviorState = 0;
+        party->motionState = 0;
+        party->motionPhase = 0;
+        TouchCameraMathWork(reinterpret_cast<void *>(name));
     }
-    if (!previous)
-        return 0;
-    party->flags &= ~0x2000U;
-    party->behaviorState = 0;
-    party->motionState = 0;
-    party->motionPhase = 0;
-    TouchCameraMathWork(reinterpret_cast<void *>(name));
     return previous;
 }
 

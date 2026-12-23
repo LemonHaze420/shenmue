@@ -120,9 +120,9 @@ void GetSearchHandWristAngles(MotionWork *work, short *angles) {
     }
 }
 
+/* @verified - d */
 int BeginSearchHand(Character *character, long handSelection, unsigned long jointTable) {
     long region, joint;
-    HandIKConfig *configs;
     unsigned long models;
     CharacterHandComponent *hand;
     if (!character)
@@ -147,9 +147,8 @@ int BeginSearchHand(Character *character, long handSelection, unsigned long join
     memset(&g_searchHandConfigurations[1], 0, sizeof(HandIKConfig));
     g_searchHandConfigurations[0].mode = HandIK_HoldTransform;
     g_searchHandConfigurations[1].mode = HandIK_HoldTransform;
-    configs = g_searchHandConfigurations;
-    configs[0].localTargetOffset = g_searchHandDefaultTargetOffset;
-    configs[1].localTargetOffset = g_searchHandDefaultTargetOffset;
+    g_searchHandConfigurations[0].localTargetOffset = g_searchHandDefaultTargetOffset;
+    g_searchHandConfigurations[1].localTargetOffset = g_searchHandDefaultTargetOffset;
     g_searchHandConfigurations[0].jointTable = (unsigned char)jointTable;
     g_searchHandConfigurations[1].jointTable = (unsigned char)jointTable;
     g_searchHandConfigurations[0].pathBias = 0;
@@ -816,18 +815,22 @@ static __inline__ HandIKConfig *SearchHandConfig(unsigned char side) {
     return &g_searchHandConfigurations[side];
 }
 
+/* @verified - d */
 int AdvancePath(Vector3 *position, Matrix4x4 *target, unsigned char side) {
     CharacterHandComponent *hand;
-    unsigned short ticks;
+    int ticks;
     int threshold;
+    float time;
     Vector3 axisX, axisZ;
     if (!position || !target || !(SearchHandConfig(side)->flags & HandIKPathActive))
         return 0;
     if (g_searchHandConfigurations[side].beginPoseCommand) {
         hand = GetCharacterHand(g_searchHandCharacter, side);
         ticks = g_searchHandConfigurations[side].ticksRemaining;
-        if (g_searchHandConfigurations[side].flags & HandIKFastCommandTiming)
-            ticks = (unsigned)(ticks + g_searchHandConfigurations[side].commandDelay) >> 2;
+        if (g_searchHandConfigurations[side].flags & HandIKFastCommandTiming) {
+            ticks += g_searchHandConfigurations[side].commandDelay;
+            ticks /= 4;
+        }
         if (hand)
             ParseHandPoseCommand(hand, g_searchHandConfigurations[side].beginPoseCommand, ticks);
         g_searchHandConfigurations[side].beginPoseCommand = 0;
@@ -852,38 +855,34 @@ int AdvancePath(Vector3 *position, Matrix4x4 *target, unsigned char side) {
             g_searchHandConfigurations[side].endPoseCommand = 0;
         }
     }
-    SampleBasis(target,
-        Ease((float)(g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].ticksRemaining) /
-                g_searchHandConfigurations[side].totalTicks,
-            g_searchHandConfigurations[side].pathBias),
-        side);
+    time = (float)(g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].ticksRemaining) /
+        g_searchHandConfigurations[side].totalTicks;
+    time = Ease(time, g_searchHandConfigurations[side].pathBias);
+    SampleBasis(target, time, side);
     if (g_searchHandConfigurations[side].flags & HandIKRotatingTarget) {
-        RotateTransformSearchHandPoint(position,
-            Ease((float)(g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].ticksRemaining) /
-                    g_searchHandConfigurations[side].totalTicks,
-                g_searchHandConfigurations[side].pathBias),
-            side);
+        time = (float)(g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].ticksRemaining) /
+            g_searchHandConfigurations[side].totalTicks;
+        time = Ease(time, g_searchHandConfigurations[side].pathBias);
+        RotateTransformSearchHandPoint(position, time, side);
         axisX = HandMatrixRow(target, 0);
         SearchHandConfig(side)->destinationAxisX = axisX;
         axisZ = HandMatrixRow(target, 2);
         SearchHandConfig(side)->destinationAxisZ = axisZ;
         SearchHandConfig(side)->destination = *position;
     } else if (g_searchHandConfigurations[side].blendTicksRemaining) {
-        LerpSearchHandPath(position,
-            Ease((float)(g_searchHandConfigurations[side].blendTotalTicks - g_searchHandConfigurations[side].blendTicksRemaining) /
-                    g_searchHandConfigurations[side].blendTotalTicks,
-                g_searchHandConfigurations[side].pathBias),
-            side);
+        time = (float)(g_searchHandConfigurations[side].blendTotalTicks - g_searchHandConfigurations[side].blendTicksRemaining) /
+            g_searchHandConfigurations[side].blendTotalTicks;
+        time = Ease(time, g_searchHandConfigurations[side].pathBias);
+        LerpSearchHandPath(position, time, side);
         --g_searchHandConfigurations[side].blendTicksRemaining;
         --g_searchHandConfigurations[side].ticksRemaining;
         return 1;
     } else {
-        SamplePath(position,
-            Ease((float)(g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].blendTotalTicks -
-                     g_searchHandConfigurations[side].ticksRemaining) /
-                    (float)(g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].blendTotalTicks),
-                g_searchHandConfigurations[side].pathBias),
-            side);
+        time = (float)(g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].blendTotalTicks -
+                   g_searchHandConfigurations[side].ticksRemaining) /
+            (float)(g_searchHandConfigurations[side].totalTicks - g_searchHandConfigurations[side].blendTotalTicks);
+        time = Ease(time, g_searchHandConfigurations[side].pathBias);
+        SamplePath(position, time, side);
     }
     if (g_searchHandConfigurations[side].ticksRemaining) {
         --g_searchHandConfigurations[side].ticksRemaining;
@@ -1373,21 +1372,6 @@ void TickSearchHandPose(void) {
     --g_searchHandConfigurations[searchHandSide].ticksRemaining;
 }
 
-static __inline__ void ApplySearchChestTransform(void) {
-    Matrix4x4 relative;
-    LoadMatrix(&searchHandChestReference);
-    InvertMatrix(0);
-    Matrix4x4_MultiplyWithPrePassMatrix(&searchHandChestPrevious);
-    GetMatrix(&relative);
-    UnitCurrentMatrix();
-    Matrix4x4_preTranslate(searchHandChestPosition.x, searchHandChestPosition.y, searchHandChestPosition.z);
-    Matrix4x4_RotateAroundY(searchHandChestRotation.y);
-    Matrix4x4_RotateAroundX(searchHandChestRotation.x);
-    Matrix4x4_RotateAroundX(0x4000);
-    Matrix4x4_RotateAroundY(0x4000);
-    Matrix4x4_MultiplyWithPrePassMatrix(&relative);
-}
-
 void srchArmEvaluate(MotionArmRig *arm, unsigned long interpolationMode, const float *angles) {
     const float(*dimensions)[6] = g_motionConstData.dimensions;
     Vector3 axis;
@@ -1432,8 +1416,19 @@ void MotionCommonCallback(long mode, long interpolationMode) {
     IKRig *rig;
     searchHandSide = (unsigned char)(mode - 1);
     if (g_searchHandChestOverrideEnabled) {
+        Matrix4x4 relative;
         GetMatrix(&searchHandChestPrevious);
-        ApplySearchChestTransform();
+        LoadMatrix(&searchHandChestReference);
+        InvertMatrix(0);
+        Matrix4x4_MultiplyWithPrePassMatrix(&searchHandChestPrevious);
+        GetMatrix(&relative);
+        UnitCurrentMatrix();
+        Matrix4x4_preTranslate(searchHandChestPosition.x, searchHandChestPosition.y, searchHandChestPosition.z);
+        Matrix4x4_RotateAroundY(searchHandChestRotation.y);
+        Matrix4x4_RotateAroundX(searchHandChestRotation.x);
+        Matrix4x4_RotateAroundX(0x4000);
+        Matrix4x4_RotateAroundY(0x4000);
+        Matrix4x4_MultiplyWithPrePassMatrix(&relative);
         rig = &((MotionWorkBindings *)g_searchHandMotionWork)->rig;
         GetMatrix(&rig->chest.upperChestWorld);
     }

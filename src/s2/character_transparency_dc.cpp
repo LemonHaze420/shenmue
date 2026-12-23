@@ -24,13 +24,42 @@ extern "C" void ApplyMT7BlendedVerticesAsm(const MT7Node *node, const void *tabl
 #endif
 
 // @verified - d
+void setSearchIKFlag(float blend) {
+    g_searchHandBlend = blend;
+}
+
+// @verified - d
 float SearchIK_GetMaxBlend() {
     return g_searchHandBlend;
 }
 
 // @verified - d
-void setSearchIKFlag(float blend) {
-    g_searchHandBlend = blend;
+void mtUpdateTransparencyCallback(const MT7Node *node, float alpha) {
+    matrix_stack::Matrix4x4_Push(0);
+    am2StoreXmtrx(&g_characterModelMatrix);
+    g_characterTransparencyAlpha = alpha;
+    if (g_motionDrawOverrideFlags) {
+        g_characterSearchMeshSuppressed = 1;
+        g_characterTransparencyAlpha = g_searchHandBlend;
+    } else {
+        g_characterSearchMeshSuppressed = 0;
+    }
+    if (static_cast<std::int16_t>(dc::sdk::g_lightRecords[0][0]) == 1 && static_cast<std::int16_t>(dc::sdk::g_lightRecords[15][0]) != 1) {
+        if (g_characterTransparencyAlpha < 1.0f)
+            g_characterTransparencyMeshCallback = DrawSingleLightCharacterMeshAlpha;
+        else
+            g_characterTransparencyMeshCallback = dc::sdk::DrawSingleLightMT7Mesh;
+    } else {
+        if (g_characterTransparencyAlpha < 1.0f)
+            g_characterTransparencyMeshCallback = DrawLitCharacterMeshAlpha;
+        else
+            g_characterTransparencyMeshCallback = dc::sdk::DrawLitMT7Mesh;
+    }
+    DrawCharacterTransparencyHierarchy(node);
+    PopCurrentMatrix(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 // @verified - d
@@ -209,35 +238,6 @@ void DrawCharacterTransparencyHierarchy(const MT7Node *node) {
         PopCurrentMatrix(1);
         DrawCharacterTransparencyHierarchy(node->sibling);
     }
-}
-
-// @verified - d
-void mtUpdateTransparencyCallback(const MT7Node *node, float alpha) {
-    matrix_stack::Matrix4x4_Push(0);
-    am2StoreXmtrx(&g_characterModelMatrix);
-    g_characterTransparencyAlpha = alpha;
-    if (g_motionDrawOverrideFlags) {
-        g_characterSearchMeshSuppressed = 1;
-        g_characterTransparencyAlpha = g_searchHandBlend;
-    } else {
-        g_characterSearchMeshSuppressed = 0;
-    }
-    if (static_cast<std::int16_t>(dc::sdk::g_lightRecords[0][0]) == 1 && static_cast<std::int16_t>(dc::sdk::g_lightRecords[15][0]) != 1) {
-        if (g_characterTransparencyAlpha < 1.0f)
-            g_characterTransparencyMeshCallback = DrawSingleLightCharacterMeshAlpha;
-        else
-            g_characterTransparencyMeshCallback = dc::sdk::DrawSingleLightMT7Mesh;
-    } else {
-        if (g_characterTransparencyAlpha < 1.0f)
-            g_characterTransparencyMeshCallback = DrawLitCharacterMeshAlpha;
-        else
-            g_characterTransparencyMeshCallback = dc::sdk::DrawLitMT7Mesh;
-    }
-    DrawCharacterTransparencyHierarchy(node);
-    PopCurrentMatrix(1);
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    g_modelDrawScale = 1.0f;
-#endif
 }
 
 } // namespace s2

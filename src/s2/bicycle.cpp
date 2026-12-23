@@ -528,6 +528,7 @@ static std::int32_t UpdateBicycleRiderMotion(PlayerModelState *player) {
     std::int32_t placed = 0;
     switch (mtwkGetAnimationId(motion, static_cast<MotionRegion>(0))) {
     case 0xfa16: {
+        const Vector3 *offsets = bicycleWheelOffsets;
         seat.x = 0.0f;
         seat.y = 1.1494f;
         seat.z = -0.2254f;
@@ -562,8 +563,7 @@ static std::int32_t UpdateBicycleRiderMotion(PlayerModelState *player) {
         matrix_stack::TranslateVector(&handlebar);
         Matrix4x4::RotateAroundY_Wrapper(yaw);
         Matrix4x4::RotateAroundX_Wrapper(pitch);
-        const Vector3 *const front = &bicycleWheelOffsets[1];
-        Matrix4x4::preTranslate(-front->x, -front->y, -front->z);
+        Matrix4x4::preTranslate(-offsets[1].x, -offsets[1].y, -offsets[1].z);
         matrix_stack::GetTranslation(&bicycle->position);
         PopCurrentMatrix(1);
         bicycle->rotation.x = pitch;

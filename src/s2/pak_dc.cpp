@@ -961,6 +961,29 @@ static void *LoadPackageLightData(void *data) {
     return data;
 }
 
+const void *InstallEventOverlay(const void *payload, const char *stem, std::size_t length, EventFunctionType functionType) {
+    void *const destination = GetEventExecutionRegion(functionType);
+    if (!destination)
+        return 0;
+    if (reinterpret_cast<std::uintptr_t>(payload) & 7U)
+        CopyEventOverlayWords(destination, payload, length);
+    else
+        CopyEventOverlayAligned(destination, payload, length);
+    char eventFile[16];
+    char suffix[8];
+#if SHENMUE_S2_GCC295
+    // GetPakEntryName copies at most eight bytes into a zero-initialized 12-byte buffer.
+    ::strcpy(eventFile, stem);
+#else
+    ::strncpy(eventFile, stem, 8);
+    eventFile[8] = '\0';
+#endif
+    ::sprintf(suffix, ".EV%01d", static_cast<std::int32_t>(functionType));
+    ::strcat(eventFile, suffix);
+    shenLoadEventFrom(eventFile, functionType);
+    return payload;
+}
+
 static std::uint32_t LoadPackageMotionBank(void *data) {
     return RegisterMotionBank(data);
 }
@@ -1364,19 +1387,19 @@ PakGlobalData *LoadMapPackage(const char *directory, const char *name, std::uint
             return &pakSlots[index];
     }
     PakGlobalData *const slot = AllocatePakSlot(name, 0, 0, 0, allocation);
-    if (!slot)
-        return 0;
-    work->pakBuffer = slot;
-    std::strcpy(work->path, directory);
-    if (std::strlen(work->path) > 1 && work->path[std::strlen(work->path) - 1] == '/')
-        work->path[std::strlen(work->path) - 1] = '\0';
-    if (!(work->loadFlags & 4U)) {
-        OpenPakLooseRead(work, slot, work->path, BuildPakFilename(name, "PKF"));
-    } else {
-        slot->flags |= PakPksPhase;
-        OpenPakLooseRead(work, slot, work->path, BuildPakFilename(name, "PKS"));
+    if (slot) {
+        work->pakBuffer = slot;
+        std::strcpy(work->path, directory);
+        if (std::strlen(work->path) > 1 && work->path[std::strlen(work->path) - 1] == '/')
+            work->path[std::strlen(work->path) - 1] = '\0';
+        if (!(work->loadFlags & 4U)) {
+            OpenPakLooseRead(work, slot, work->path, BuildPakFilename(name, "PKF"));
+        } else {
+            slot->flags |= PakPksPhase;
+            OpenPakLooseRead(work, slot, work->path, BuildPakFilename(name, "PKS"));
+        }
+        HLib::ResolveDeferredCallback(pakLoadTask);
     }
-    HLib::ResolveDeferredCallback(pakLoadTask);
     return slot;
 }
 
@@ -1433,12 +1456,13 @@ std::int32_t FreePakSlot(PakGlobalData *slot) {
 void FreePakLoadTask() {
     if (!pakLoadTask)
         return;
+    std::int32_t index;
     pakLoadFlush();
-    for (std::int32_t index = 0; index < static_cast<std::int32_t>(kPakSlotCount); ++index) {
-        if (pakSlots[index].name && static_cast<std::int8_t>(static_cast<std::int8_t>(pakSlots[index].flags << 3) >> 7) == 0)
+    for (index = 0; index < static_cast<std::int32_t>(kPakSlotCount); ++index) {
+        if (pakSlots[index].name && static_cast<std::int8_t>(static_cast<std::int8_t>((pakSlots + index)->flags << 3) >> 7) == 0)
             FreePakSlot(&pakSlots[index]);
     }
-    for (std::int32_t index = 0; index < 4; ++index) {
+    for (index = 0; index < 4; ++index) {
         if (pakPartitions[index].afs) {
             while (UnmountPakAfsPartition(&pakPartitions[index])) {
             }
@@ -1511,9 +1535,9 @@ std::intptr_t EV_pakUtils(std::int32_t category, std::uint32_t mode, std::uintpt
                 return 1;
             return 0;
         case PakPackageOp::IsLoaded:
-            if (!FindPakByEntryName(reinterpret_cast<const char *>(source)))
-                return 0;
-            return 1;
+            if (FindPakByEntryName(reinterpret_cast<const char *>(source)))
+                return 1;
+            return 0;
         case PakPackageOp::Free:
             package = FindPakByEntryName(reinterpret_cast<const char *>(source));
             FreePakSlot(package);
@@ -1577,9 +1601,9 @@ std::intptr_t EV_pakUtils(std::int32_t category, std::uint32_t mode, std::uintpt
             package = FindPakByEntryName(reinterpret_cast<const char *>(source));
             if (!package)
                 return 0;
-            if (GetPakLoadTaskDataPointer() != package)
-                return 0;
-            break;
+            if (GetPakLoadTaskDataPointer() == package)
+                return 1;
+            return 0;
         case PakTaskOp::SetCurrentNamed:
             package = FindPakByEntryName(reinterpret_cast<const char *>(source));
             SetNewPakLoadedBuffer(package);
@@ -1598,12 +1622,14 @@ std::intptr_t EV_pakUtils(std::int32_t category, std::uint32_t mode, std::uintpt
         package = FindPakByEntryName(reinterpret_cast<const char *>(target));
         if (package)
             return 0;
-        if (!RequestMapPackage(reinterpret_cast<const char *>(source), reinterpret_cast<const char *>(target), mode))
-            return 0;
-        break;
+        if (RequestMapPackage(reinterpret_cast<const char *>(source), reinterpret_cast<const char *>(target), mode))
+            return 1;
+        return 0;
     case PakCategory::LoadAfsWithMode:
         package = FindPakInAfs(reinterpret_cast<PakAfsPartition *>(source), static_cast<std::int32_t>(target), secondaryIndex);
-        if (package || GetPakLoadBuffer())
+        if (package)
+            return 0;
+        if (GetPakLoadBuffer())
             return 0;
         RequestPakFromAfs(reinterpret_cast<PakAfsPartition *>(source), static_cast<std::int32_t>(target), secondaryIndex, mode);
         break;
@@ -1711,6 +1737,25 @@ PakAfsPartition *MountPakAfs(const char *directory, const char *filename) {
     return &pakPartitions[index];
 }
 #endif
+
+// @verified - d
+std::int32_t UnmountPakAfsPartition(PakAfsPartition *partition) {
+    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(partition);
+    if (address >= reinterpret_cast<std::uintptr_t>(pakPartitions) && address <= reinterpret_cast<std::uintptr_t>(pakPartitions + 3)) {
+        std::int32_t index = 0;
+        while (index < 4 && partition != pakPartitions + index)
+            ++index;
+        AudioPartition *const afs = partition->afs;
+        if (afs) {
+            --partition->references;
+            if (partition->references < 1)
+                ReleaseAudioPartition(afs);
+            ResetPakAfsPartition(partition);
+            return partition->references;
+        }
+    }
+    return 0;
+}
 
 // @verified - d
 std::int32_t IsPakSlotIdle(const PakGlobalData *package) {

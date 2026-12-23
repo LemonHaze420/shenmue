@@ -221,7 +221,7 @@ std::int32_t BakeMT7GeometryLightMesh(void *meshData, std::int32_t lightCount, c
             delta.x = centre.x - data->position.x;
             delta.y = centre.y - data->position.y;
             delta.z = centre.z - data->position.z;
-            if (Vector3::CalcMagnitude(delta) > data->range + radius)
+            if (am2Vector3Length(&delta) > data->range + radius)
                 continue;
         }
         }
@@ -249,17 +249,14 @@ std::int32_t BakeMT7GeometryLightMesh(void *meshData, std::int32_t lightCount, c
         flags = *command;
         if (!flags)
             break;
-        if (static_cast<std::int32_t>(flags) < 0) {
-            command += 9;
-            shader = static_cast<std::int32_t>(*command);
-            *command++ = static_cast<std::uint32_t>(-3);
-            intensity = *reinterpret_cast<const float *>(command++);
-            material = reinterpret_cast<const Vector4 *>(command);
-            command += 9;
-            flags = *command++;
-        } else {
-            command++;
+        if (flags & 0x80000000U) {
+            shader = static_cast<std::int32_t>(command[9]);
+            command[9] = static_cast<std::uint32_t>(-3);
+            intensity = *reinterpret_cast<const float *>(command + 10);
+            material = reinterpret_cast<const Vector4 *>(command + 11);
+            command += 20;
         }
+        flags = *command++;
         std::uint32_t count = *command++;
         if (flags & 8U)
             count *= 3;

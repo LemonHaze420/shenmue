@@ -734,43 +734,30 @@ namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void DrawBlurBranch(FigurePose *figure, std::uint8_t mode, float time) {
+    MT7Node *node;
     MT7Node *const root = figure->targetRootInstance;
     if (static_cast<std::uint8_t>(mode - 8U) < 2) {
-        MT7Node *node;
-        do {
-            node = FindMT7Node(root, 5);
-        } while (0);
+        node = FindMT7Node(root, 5);
         if (node)
             node = FindMT7Node(root, 5);
         DrawMT7ProceduralBranch(node, -1, time);
-        do {
+        node = FindMT7Node(root, 10);
+        if (node)
             node = FindMT7Node(root, 10);
-        } while (0);
-        if (node)
-            do {
-                node = FindMT7Node(root, 10);
-            } while (0);
         DrawMT7ProceduralBranch(node, -1, time);
-        if (figure->mode == 9) {
-            do {
+        const std::uint8_t pose = static_cast<std::uint8_t>(figure->mode);
+        if (pose == 9) {
+            node = FindMT7Node(root, 16);
+            if (node)
                 node = FindMT7Node(root, 16);
-            } while (0);
-            if (node)
-                do {
-                    node = FindMT7Node(root, 16);
-                } while (0);
             DrawMT7ProceduralBranch(node, -1, time);
-            do {
-                node = FindMT7Node(root, 21);
-            } while (0);
+            node = FindMT7Node(root, 21);
             if (node)
-                do {
-                    node = FindMT7Node(root, 21);
-                } while (0);
+                node = FindMT7Node(root, 21);
             DrawMT7ProceduralBranch(node, -1, time);
         }
     } else {
-        MT7Node *const node = FindMT7Node(root, blurBranchNodes[mode][0]);
+        node = FindMT7Node(root, blurBranchNodes[mode][0]);
         if (node)
             DrawMT7ProceduralBranch(node, blurBranchNodes[mode][1], time);
     }

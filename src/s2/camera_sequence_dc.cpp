@@ -246,7 +246,23 @@ MapInfoChunk *GetCurrentEventCameraChunk();
 CameraSplineState g_cameraSplineStorage;
 CameraSplineState *g_currentCameraSplines = &g_cameraSplineStorage;
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_S2_GCC295
+std::int32_t CubicHermiteEvaluate(float *out, float time, std::int32_t count, const float *times, const float *values, const float *coefficients);
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
+static float EvaluateHermiteSegment(std::int32_t key, float time, const float *times, const float *values, const float *coefficients) {
+    const float next = times[key] - time;
+    const float elapsed = time - times[key - 1];
+    const float nextSquared = next * next;
+    const float elapsedSquared = elapsed * elapsed;
+    const float nextCubed = nextSquared * next;
+    const float elapsedCubed = elapsedSquared * elapsed;
+    const float span = times[key] - times[key - 1];
+    const float spanCubed = (span * span) * span;
+    return (((nextCubed * values[key - 1] + elapsedCubed * values[key]) + (elapsed * nextSquared) * coefficients[key * 2]) +
+               (elapsedSquared * next) * coefficients[key * 2 + 1]) /
+        spanCubed;
+}
+
 static std::int32_t CubicHermiteEvaluate(float *out, float time, std::int32_t count, const float *times, const float *values, const float *coefficients) {
     if (time < times[0] || count < 2) {
         *out = values[0];
@@ -259,17 +275,7 @@ static std::int32_t CubicHermiteEvaluate(float *out, float time, std::int32_t co
         *out = values[count - 1];
         return 0;
     }
-    const float next = times[key] - time;
-    const float elapsed = time - times[key - 1];
-    const float nextSquared = next * next;
-    const float elapsedSquared = elapsed * elapsed;
-    const float nextCubed = nextSquared * next;
-    const float elapsedCubed = elapsedSquared * elapsed;
-    const float span = times[key] - times[key - 1];
-    const float spanCubed = (span * span) * span;
-    *out = (((nextCubed * values[key - 1] + elapsedCubed * values[key]) + (elapsed * nextSquared) * coefficients[key * 2]) +
-               (elapsedSquared * next) * coefficients[key * 2 + 1]) /
-        spanCubed;
+    *out = EvaluateHermiteSegment(key, time, times, values, coefficients);
     return key;
 }
 #endif
@@ -330,6 +336,130 @@ std::int32_t InitializeAuthorSplineTrack(
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_EU
+enum PalCutMode {
+    PAL_HOLD_SHORT_SEGMENT = 0,
+    PAL_CHECK_ADJACENT_DISTANCE = 1,
+    PAL_CHECK_PREVIOUS_DURATION = 9
+};
+
+static std::int32_t palWideThreshold;
+static PalCutMode palCutMode;
+
+static std::int32_t EvaluatePalHermiteSegment(float *out, float time, std::int32_t count, const float *times, const float *values, const float *coefficients) {
+    if (time < times[0] || count < 2) {
+        *out = values[0];
+        return -1;
+    }
+    std::int32_t key = 1;
+    while (key < count && !(time < times[key]))
+        ++key;
+    if (key == count) {
+        *out = values[count - 1];
+        return 0;
+    }
+    const float span = times[key] - times[key - 1];
+    const float spanCubed = span * (span * span);
+    const float next = times[key] - time;
+    const float nextSquared = next * next;
+    const float nextCubed = next * nextSquared;
+    const float elapsed = time - times[key - 1];
+    const float elapsedSquared = elapsed * elapsed;
+    const float elapsedCubed = elapsed * elapsedSquared;
+    const float first = nextSquared * elapsed;
+    const float second = elapsedSquared * next;
+    *out = (nextCubed * values[key - 1] + first * coefficients[key * 2] + second * coefficients[key * 2 + 1] + elapsedCubed * values[key]) / spanCubed;
+    if (time > 0.04f) {
+        const float duration = times[key] - times[key - 1];
+        const float distance = values[key] - values[key - 1];
+        // At either end of the track, use the endpoint for the missing neighbour.
+        std::int32_t previous = key - 2;
+        if (previous < 0)
+            ++previous;
+        const float previousDuration = times[key - 1] - times[previous];
+        const float previousDistance = values[key - 1] - values[previous];
+        std::int32_t following = key + 1;
+        if (following >= count)
+            --following;
+        const float nextDuration = times[following] - times[key];
+        const float nextDistance = values[following] - values[key];
+        float limit = 1.0f;
+        if (palWideThreshold)
+            limit = 5.0f;
+        if (duration < 0.04f) {
+            switch (palCutMode) {
+            case PAL_HOLD_SHORT_SEGMENT:
+                *out = values[key - 1];
+                break;
+            case PAL_CHECK_ADJACENT_DISTANCE:
+                if ((distance < 0.0f ? -distance > limit : distance > limit) ||
+                    (previousDuration < 0.04f && (previousDistance < 0.0f ? -previousDistance > limit : previousDistance > limit)) ||
+                    (nextDuration < 0.04f && (nextDistance < 0.0f ? -nextDistance > limit : nextDistance > limit)))
+                    *out = values[key - 1];
+                break;
+            default:
+                if (previousDuration > 0.04f)
+                    *out = values[key - 1];
+                break;
+            }
+        }
+    }
+    return key;
+}
+
+static std::int32_t EvaluatePalKeyframes(CameraSplineTrack &track, float time, float *out) {
+    if (g_renderCallbackState > 0)
+        time += static_cast<float>(g_renderCallbackState) * 0.00625f;
+    switch (static_cast<std::uint32_t>(g_currentMap)) {
+    case SHEN_NAME4('K', 'M', 'Z', '3'):
+    case SHEN_NAME4('K', 'S', 'H', '1'):
+    case SHEN_NAME4('0', '2', '5', '0'):
+    case SHEN_NAME4('W', 'E', 'T', '0'):
+    case SHEN_NAME4('K', 'R', 'K', '2'):
+    case SHEN_NAME4('K', 'M', 'Z', '1'):
+    case SHEN_NAME4('K', 'M', 'Z', '2'):
+    case SHEN_NAME4('K', 'M', 'Z', '4'):
+    case SHEN_NAME4('0', '0', '0', '4'):
+    case SHEN_NAME4('K', 'R', 'K', '4'):
+    case SHEN_NAME4('K', 'R', 'K', '6'):
+    case SHEN_NAME4('Q', 'F', 'R', 'R'):
+        palCutMode = PAL_HOLD_SHORT_SEGMENT;
+        break;
+    case SHEN_NAME4('0', '0', '0', '7'):
+        palCutMode = PAL_CHECK_ADJACENT_DISTANCE;
+        break;
+    default:
+        palCutMode = PAL_CHECK_PREVIOUS_DURATION;
+        break;
+    }
+    for (;;) {
+        std::int32_t result;
+        if (g_renderCallbackState < 0)
+            result = CubicHermiteEvaluate(
+                out, time, static_cast<std::int32_t>(track.segmentCount), track.times + track.firstKey, track.values + track.firstKey, track.coefficients);
+        else
+            result = EvaluatePalHermiteSegment(
+                out, time, static_cast<std::int32_t>(track.segmentCount), track.times + track.firstKey, track.values + track.firstKey, track.coefficients);
+        if (result)
+            return result;
+        const std::int32_t next = track.firstKey + static_cast<std::int32_t>(track.segmentCount);
+        if (next >= track.count)
+            return 0;
+        track.firstKey = next;
+        track.segmentCount = AllocSpline(track);
+    }
+}
+
+std::int32_t DoWideKeyframeCubicHermiteInterpolation(CameraSplineTrack &track, float time, float *out) {
+    palWideThreshold = 1;
+    return EvaluatePalKeyframes(track, time, out);
+}
+
+std::int32_t DoKeyframeCubicHermiteInterpolation(CameraSplineTrack &track, float time, float *out) {
+    palWideThreshold = 0;
+    return EvaluatePalKeyframes(track, time, out);
+}
+#else
 std::int32_t DoKeyframeCubicHermiteInterpolation(CameraSplineTrack &track, float time, float *out) {
     for (;;) {
         const std::int32_t result = CubicHermiteEvaluate(
@@ -343,6 +473,7 @@ std::int32_t DoKeyframeCubicHermiteInterpolation(CameraSplineTrack &track, float
         track.segmentCount = AllocSpline(track);
     }
 }
+#endif
 #endif
 
 // @verified - d
@@ -1053,7 +1184,7 @@ void camCtrlSetDefaultOrbitDistance(float distance) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::uint32_t camCtrlIsFlag21Set() {
     return (static_cast<std::int32_t>(g_cameraControl->flags) >> 21) & 1;
 }
