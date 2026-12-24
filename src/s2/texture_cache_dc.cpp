@@ -306,7 +306,11 @@ std::int32_t LoadPvrTextureAt(const std::byte *data, std::int32_t index) {
     const std::byte *const pixels = ReadPvrTextureHeader(data);
     if (kmCreateTextureSurface(&g_textureCacheSurfaces[index].surface, g_pvrTextureHeader.width, g_pvrTextureHeader.height,
                                static_cast<KMTEXTURETYPE>(g_pvrTextureHeader.type))) {
+#if SHENMUE_DC_HOST
+        __builtin_trap();
+#else
         asm volatile("trapa #0x30");
+#endif
         return -1;
     }
     UpdateTextureSurfacePacketState(index);

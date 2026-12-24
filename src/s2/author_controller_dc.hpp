@@ -18,12 +18,12 @@ namespace s2 {
 
 struct Character;
 struct AuthActorContext;
-typedef std::int32_t (*AuthCommandHandler)(std::int32_t phase, const std::int32_t *arguments, AuthActorContext *context);
+typedef std::int32_t (* SHENMUE_DC_PTR32 AuthCommandHandler)(std::int32_t phase, const std::int32_t *arguments, AuthActorContext *context);
 struct AuthActiveCommand {
     std::int32_t channel;
     AuthCommandHandler handler;
-    const std::int32_t *arguments;
-    AuthActorContext *context;
+    const std::int32_t * SHENMUE_DC_PTR32 arguments;
+    AuthActorContext * SHENMUE_DC_PTR32 context;
 };
 struct AuthSplineSet {
     std::int32_t frame;
@@ -46,17 +46,17 @@ struct AuthActorContext {
     std::uint32_t motionType;
 };
 struct AuthorController {
-    HLib::Task *task;
+    HLib::Task * SHENMUE_DC_PTR32 task;
     std::int8_t loaded, restartTrack, needsInitAuthorMask, track;
-    const std::byte *data, *sequence, *camera, *motion, *strings, *lips;
-    const std::byte *currentInstruction, *firstInstruction;
+    const std::byte * SHENMUE_DC_PTR32 data, * SHENMUE_DC_PTR32 sequence, * SHENMUE_DC_PTR32 camera, * SHENMUE_DC_PTR32 motion, * SHENMUE_DC_PTR32 strings, * SHENMUE_DC_PTR32 lips;
+    const std::byte * SHENMUE_DC_PTR32 currentInstruction, * SHENMUE_DC_PTR32 firstInstruction;
     std::uint32_t retained28;
     std::int32_t currentFrame;
     std::uint32_t framesRemaining;
     std::int32_t authorStopped;
     std::uint32_t skipToNext, skipCountdownFinished, finished;
     std::int32_t dialogueFrames;
-    Character *dialogueCharacter;
+    Character * SHENMUE_DC_PTR32 dialogueCharacter;
     std::uint32_t dialogueState;
     std::int32_t audioCountdown[17];
     AuthActiveCommand activeCommands[70];
@@ -67,7 +67,7 @@ struct AuthorController {
     std::uint16_t retained8788, retained878a;
 };
 struct AuthSubcontrollerSlot {
-    HLib::Task *task;
+    HLib::Task * SHENMUE_DC_PTR32 task;
     shen_name subject;
 };
 SHENMUE_AUTH_CHECK(sizeof(AuthorController) == 0x878c);
@@ -141,7 +141,7 @@ SHENMUE_AUTH_CHECK(offsetof(AuthDynamicCommand, operation) == 4);
 SHENMUE_AUTH_CHECK(offsetof(AuthDynamicCommand, length) == 6);
 struct AuthEyeTaskData {
     std::int32_t state;
-    const AuthDynamicCommand *command;
+    const AuthDynamicCommand * SHENMUE_DC_PTR32 command;
 };
 SHENMUE_AUTH_CHECK(sizeof(AuthEyeTaskData) == 8);
 SHENMUE_AUTH_CHECK(offsetof(AuthEyeTaskData, command) == 4);
@@ -163,7 +163,7 @@ SHENMUE_AUTH_CONSTANT std::uint32_t kAuthorDynamicTags[26] = {
     SHEN_NAME4('W', 'R', 'S', 'T'), SHEN_NAME4('F', 'P', 'L', 'U')};
 struct AuthorTableEntry;
 void InitializeAuthorDynamicData(const AuthorTableEntry *entry);
-typedef const AuthDynamicCommand *(*AuthDynamicCommandHandler)(const AuthDynamicCommand *command);
+typedef const AuthDynamicCommand *(* SHENMUE_DC_PTR32 AuthDynamicCommandHandler)(const AuthDynamicCommand *command);
 const AuthDynamicCommand *AuthorDynamicStageControl(const AuthDynamicCommand *command);
 const AuthDynamicCommand *AuthorDynamicLightingControl(const AuthDynamicCommand *command);
 const AuthDynamicCommand *AuthorDynamicCharacterDisplay(const AuthDynamicCommand *command);

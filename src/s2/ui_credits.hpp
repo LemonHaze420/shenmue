@@ -7,11 +7,11 @@ struct _adx_fs;
 namespace shenmue { namespace s2 {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 struct StaffRollState {
-    std::byte *begin, *cursor, *initial, *end;
+    std::byte * SHENMUE_DC_PTR32 begin, * SHENMUE_DC_PTR32 cursor, * SHENMUE_DC_PTR32 initial, * SHENMUE_DC_PTR32 end;
     std::int32_t phase, finished;
-    HLib::Task *film;
+    HLib::Task * SHENMUE_DC_PTR32 film;
     std::int32_t killPages;
-    std::byte *resource;
+    std::byte * SHENMUE_DC_PTR32 resource;
     std::int32_t signatureTexture;
 };
 struct StaffRollPage {

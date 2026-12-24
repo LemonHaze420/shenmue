@@ -151,7 +151,7 @@ void charaCollisionDistanceChecks(void *data);
 
 float GetCharacterDisplayRadius(const Character *character);
 
-bool InsertNameTree(NameTreeNode **root, NameTreeNode *node);
+bool InsertNameTree(NameTreeNode * SHENMUE_DC_PTR32 *root, NameTreeNode *node);
 
 NameTreeNode *FindNameTree(NameTreeNode *root, shen_name name);
 
@@ -4370,7 +4370,11 @@ Character *EnqueueCharacterHandler(std::int8_t index, HLib::Task **outputTask) {
 #endif
     character->radius = 1.8f;
     character->componentAllocationBytes = sizeof(Character);
+#if SHENMUE_DC_HOST
+    character->resourceOwner = shen_name();
+#else
     character->resourceOwner = __typeof__(character->resourceOwner)();
+#endif
     character->alpha = 1.0f;
     character->retainedLightState = 1;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -4413,7 +4417,11 @@ void FreeModelComponents(Character *character) {
         HLib::FreeTaskData(block);
         block = previous;
     }
+#if SHENMUE_DC_HOST
+    character->name = shen_name();
+#else
     character->name = __typeof__(character->name)();
+#endif
 }
 
 // @verified - d
@@ -4485,7 +4493,7 @@ void *AllocateModelComponent(Character *character, shen_name token, std::uint32_
     component->tree.name = token;
     InsertNameTree(&character->tokenTree, &component->tree);
     component->next = 0;
-    ModelComponentHeader **link = &character->modelComponents;
+    ModelComponentHeader * SHENMUE_DC_PTR32 *link = &character->modelComponents;
     while (*link)
         link = &(*link)->next;
     *link = component;
@@ -4786,7 +4794,7 @@ void coliPositionAdd(Character *character, const Vector3 *delta) {
     }
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void InverseRotateVectorByCharacterNode(const CharacterNode *node, Vector3 *vector) {
     matrix_stack::GetMatrix(&g_characterNodeSavedTransform);
@@ -4925,7 +4933,11 @@ void scenCreateModel(Character *character, const CharacterTableArgument *argumen
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             type = static_cast<std::int32_t>(value);
 #else
+#if SHENMUE_DC_HOST
+            type = static_cast<std::int32_t>(value);
+#else
             asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(type) : "f"(value) : "fpul");
+#endif
 #endif
             if (type > 11)
                 type = 0;
@@ -4954,7 +4966,11 @@ void scenCreateModel(Character *character, const CharacterTableArgument *argumen
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             angle = static_cast<std::int32_t>(degrees);
 #else
+#if SHENMUE_DC_HOST
+            angle = static_cast<std::int32_t>(degrees);
+#else
             asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(angle) : "f"(degrees) : "fpul");
+#endif
 #endif
             SetCharacterShadowYaw(character, static_cast<std::uint16_t>(angle));
             break;
@@ -5622,7 +5638,7 @@ void AllocateCharacterPropertyBlock(Character *character) {
     if (!character)
         return;
     std::int32_t index = 0;
-    CharacterPropertyBlock **link = reinterpret_cast<CharacterPropertyBlock **>(&character->auxiliaryComponentStorage);
+    CharacterPropertyBlock * SHENMUE_DC_PTR32 *link = reinterpret_cast<CharacterPropertyBlock * SHENMUE_DC_PTR32 *>(&character->auxiliaryComponentStorage);
     if (*link) {
         do {
             link = &(*link)->next;
@@ -5822,9 +5838,9 @@ std::uint16_t GetCharacterComponentAllocationBytes(const Character *character) {
     return 0;
 }
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
-bool InsertNameTree(NameTreeNode **root, NameTreeNode *node) {
+bool InsertNameTree(NameTreeNode * SHENMUE_DC_PTR32 *root, NameTreeNode *node) {
     node->higher = 0;
     node->lower = 0;
     while (*root) {
@@ -5837,7 +5853,7 @@ bool InsertNameTree(NameTreeNode **root, NameTreeNode *node) {
 }
 
 // @verified - d
-bool RemoveNameTree(NameTreeNode **root, NameTreeNode *node) {
+bool RemoveNameTree(NameTreeNode * SHENMUE_DC_PTR32 *root, NameTreeNode *node) {
     for (;;) {
         NameTreeNode *const current = *root;
         if (current == node) {
@@ -5846,7 +5862,7 @@ bool RemoveNameTree(NameTreeNode **root, NameTreeNode *node) {
             } else if (!node->lower) {
                 *root = node->higher;
             } else {
-                NameTreeNode **replacementLink = &node->lower;
+                NameTreeNode * SHENMUE_DC_PTR32 *replacementLink = &node->lower;
                 while ((*replacementLink)->higher)
                     replacementLink = &(*replacementLink)->higher;
                 NameTreeNode *const replacement = *replacementLink;
@@ -5972,7 +5988,7 @@ bool IsFacialReplacementSelected(const Character *character) {
     if (character) {
         const FacialModelData *const face = reinterpret_cast<const FacialModelData *>(character->facialModel);
         if (face) {
-            MT7Node *const *const selected = reinterpret_cast<MT7Node *const *>(static_cast<std::uint32_t>(face->modelOffset));
+            MT7Node * SHENMUE_DC_PTR32 const *const selected = reinterpret_cast<MT7Node * SHENMUE_DC_PTR32 const *>(static_cast<std::uint32_t>(face->modelOffset));
             if (selected)
                 selectedReplacement = static_cast<std::uint32_t>(face->reserved14) == reinterpret_cast<std::uintptr_t>(*selected);
         }
@@ -5986,7 +6002,7 @@ void SelectCharacterFacialNode(Character *character, std::int32_t replacement) {
         return;
     FacialModelData *const face = static_cast<FacialModelData *>(character->facialModel);
     if (face && face->modelOffset) {
-        MT7Node **const selected = reinterpret_cast<MT7Node **>(static_cast<std::uint32_t>(face->modelOffset));
+        MT7Node * SHENMUE_DC_PTR32 *const selected = reinterpret_cast<MT7Node * SHENMUE_DC_PTR32 *>(static_cast<std::uint32_t>(face->modelOffset));
         *selected = reinterpret_cast<MT7Node *>(static_cast<std::uint32_t>(replacement ? face->reserved14 : face->reserved10));
         if (character->model)
             SetMT7Parents(character->model, 0);
@@ -6017,7 +6033,11 @@ void AT_SetEyeCtrl(Character *character, float transitionFrames, float leftWeigh
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     duration = static_cast<std::int32_t>(transitionFrames);
 #else
+#if SHENMUE_DC_HOST
+    duration = static_cast<std::int32_t>(transitionFrames);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(duration) : "f"(transitionFrames) : "fpul");
+#endif
 #endif
     face->eyelidDuration = duration;
 }

@@ -2,6 +2,9 @@
 #include "d3t/steam.hpp"
 #endif
 
+#if SHENMUE_ENHANCEMENT_S1_PERSPECTIVE_SKY
+#include "s1/enhancements/perspective_sky.hpp"
+#endif
 #include "s1/frame_pipeline.hpp"
 #include "enhancements/misc_mods.hpp"
 #include "s1/d3t/namespace.hpp"
@@ -29,7 +32,7 @@
 #include "s1/timing.hpp"
 #include "s1/ui_runtime.hpp"
 #include "s1/window.hpp"
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 #include "platform/host.hpp"
 #endif
 #include "s1/archive_data.hpp"
@@ -123,7 +126,7 @@ bool g_pausedRenderState = false;
 
 } // namespace
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 void SubmitAndReleasePipelineContext() {
     if (!DX11::g_ppD3DDeviceContext)
         return;
@@ -194,7 +197,7 @@ void ProcessMessages() {
     constexpr float kThirtyFramesPerSecond = 0.03333333507180214f;
     TexSortWrapper(g_bEnableFrameTimeSmoothing ? fFrameTimeMs : kThirtyFramesPerSecond);
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     g_shouldQuit = g_shouldQuit || host::QuitRequested();
 #endif
     if (g_shouldQuit)
@@ -211,7 +214,7 @@ void ProcessMessages() {
     if (g_getAspectRatioModeFunction)
         g_getAspectRatioModeFunction();
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     g_RenderDeviceContext = g_NuklearInitialized ? d3t_DXGetPipelineContext(1) : nullptr;
 #else
     g_RenderDeviceContext = nullptr;
@@ -233,6 +236,9 @@ void ProcessMessages() {
 } // namespace d3t
 
 [[noreturn]] void Shutdown() {
+#if SHENMUE_ENHANCEMENT_S1_PERSPECTIVE_SKY
+    ReleasePerspectiveSky();
+#endif
 #if defined(SHENMUE_STEAM)
     ::shenmue::d3t::ShutdownSteamStorage();
 #endif
@@ -243,13 +249,13 @@ void ProcessMessages() {
     ShutdownThreads();
     ReleaseAicaRam();
     ReleaseRGBA8TextureResources();
-#if !defined(_WIN32) && !defined(SHENMUE_GFX_DXVK_NATIVE)
+#if !defined(_WIN32) && !defined(SHENMUE_D3T_LINUX)
     d3t_DestroyAllShaders();
     ReleaseD3TPipelineStateCaches();
     FreeBuffers();
 #endif
     ReleaseLargeDataBuffer();
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     ShutdownDX11();
 #endif
     ReleaseRenderHandleLogs();
@@ -294,7 +300,7 @@ void GetWindowCoords(std::uint32_t height, bool windowed) {
 
 
 void SetNewWindowDimensions(std::uint32_t width, std::uint32_t height) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     d3t::DirectXUpdateWindowDimensions(width, height);
 #endif
     if (g_screenWindow.texture2D[0]) {
@@ -349,7 +355,7 @@ void DispatchRenderPipeline(void *renderContext, void *frameInfo) {
 
 void RenderPipeline(std::int64_t unused, std::int32_t deferred, std::int32_t renderType) {
     static_cast<void>(unused);
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     D3TDeviceContext *const context = d3t_DXGetPipelineContext(deferred != 0 ? 1 : 0);
     DX11::g_ppD3DDeviceContext = context;
 
@@ -440,7 +446,7 @@ void Matrix4x4_Create(CameraConstantBlock &block) {
 
 
 void UploadModernRendererDebugConstants(D3TDeviceContext *context) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     ModernRendererDebugConstants *const mapped = static_cast<ModernRendererDebugConstants *>(MapTempConstantBufferForWriteDiscard(context, 3, 9, 36));
     if (mapped) {
         *mapped = g_modernRendererDebugConstants;
@@ -457,7 +463,7 @@ void UploadModernRendererDebugConstants(D3TDeviceContext *context) {
 }
 
 void InitGameBuffers() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     if (!g_sdOverrideSkinningRoot || g_perspectiveProjection == 1 || g_forcePrimaryCachedModel)
         return;
     D3TDeviceContext *const context = d3t_DXGetPipelineContext(1);
@@ -500,7 +506,7 @@ void InitGameBuffers() {
 
 
 void RecomputeMatricesAndWaitSortTextureStack() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     if (!g_mainSkinningRoot)
         return;
     if (g_perspectiveProjection == 1) {
@@ -547,7 +553,7 @@ void RecomputeMatricesAndWaitSortTextureStack() {
 }
 
 void BeginSceneFrameSubmission() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     SubmitAndReleasePipelineContext();
 #ifdef SHENMUE_RT_ARCADE
     RTArcade_Tick();
@@ -558,7 +564,7 @@ void BeginSceneFrameSubmission() {
     g_modernDayFraction = (static_cast<float>(1000 * seconds) + g_currentDeltaTimeSim) / 86400000.0f;
     ProcessHmdlResourceTransitions(1);
     RecomputeMatricesAndWaitSortTextureStack();
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     AcquireScenePipelineContext();
     InitGameBuffers();
     if (DX11::g_ppD3DDeviceContext)
@@ -567,7 +573,7 @@ void BeginSceneFrameSubmission() {
 }
 
 void BeginSceneCompositionSubmission() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     SubmitAndReleasePipelineContext();
     AcquireScenePipelineContext();
 #endif
@@ -595,7 +601,7 @@ void ManageFramePacing() {
 } // namespace
 
 void FinishSceneFrameSubmission() {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     D3TDeviceContext *context = DX11::g_ppD3DDeviceContext;
     if (context && g_superSampling + 1.0f > 1.0f) {
         const std::uint32_t output = g_superSamplingTextureActive ? g_superSamplingTexture2D : g_legacyFullScreenTexture2D;
@@ -641,7 +647,7 @@ void FinishSceneFrameSubmission() {
     if (g_pfnDrawNuklear)
         g_pfnDrawNuklear();
     Do_contrast_Pass();
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     if (g_pfnDrawNuklear && g_RenderDeviceContext) {
         DX11::WaitForCommandListFinish(g_RenderDeviceContext);
         g_RenderDeviceContext = nullptr;
@@ -753,7 +759,7 @@ void RenderScreen() {
             IsPostProcessPass() ? g_postFxTexture : (g_superSamplingTextureActive ? g_superSamplingTexture2D : g_legacyFullScreenTexture2D),
         };
         DrawFullPass_Quad(&pass, DrawPassOpType::GammaCorrect);
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
         DX11::WaitForCommandListFinish(DX11::g_ppD3DDeviceContext);
 #endif
         DX11::g_ppD3DDeviceContext = nullptr;
@@ -762,7 +768,7 @@ void RenderScreen() {
     if (g_pfnDrawNuklear) {
         g_pfnDrawNuklear();
         if (g_pfnDrawNuklear && g_RenderDeviceContext) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
             DX11::WaitForCommandListFinish(g_RenderDeviceContext);
 #endif
             g_RenderDeviceContext = nullptr;
@@ -788,7 +794,7 @@ void PresentLatestFrame() {
 #endif
         b60fps = 0;
     }
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     d3t_PresentFrame(renderMode);
     g_hasPresentedGameFrame = true;
     if (g_shouldResetWindow) {

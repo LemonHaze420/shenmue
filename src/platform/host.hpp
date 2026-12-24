@@ -26,15 +26,17 @@ struct InputSnapshot {
     bool focused{}, changed{};
 };
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_GFX_DXVK_NATIVE) || defined(SHENMUE_GFX_OPENGL)
 bool Initialize();
+void Shutdown();
 void PollInput(InputSnapshot &input, bool consumeEvents = true);
 std::int32_t ConsumeEnterPresses();
 void ReadController(std::size_t index, Controller &controller);
 void SetStatus(const char *text);
 void RequestQuit();
 bool QuitRequested();
-void *CreateWindow(std::int32_t width, std::int32_t height);
+bool KeyName(std::int32_t key, char *name, std::size_t size);
+void *CreateWindow(std::int32_t width, std::int32_t height, const char *title);
 void ResizeWindow(std::int32_t width, std::int32_t height);
 #endif
 

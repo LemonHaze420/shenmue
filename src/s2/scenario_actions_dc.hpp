@@ -16,8 +16,8 @@ struct Character;
 struct ScenarioActionQueue {
     shen_name name;
     std::uint32_t count;
-    std::byte *read;
-    std::byte *write;
+    std::byte * SHENMUE_DC_PTR32 read;
+    std::byte * SHENMUE_DC_PTR32 write;
     std::byte storage[0x70];
 };
 typedef char Layout_scenario_actions_dc_0[(sizeof(ScenarioActionQueue) == 0x80) ? 1 : -1];

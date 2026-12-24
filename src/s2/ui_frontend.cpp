@@ -380,8 +380,9 @@ std::int64_t PressStartSelected() {
 
 std::int64_t PressStartInput() {
 #if SHEN_AUTO_TEST_ENABLED
-    return 0;
-#else
+    if (!auto_test::NewGameScene())
+        return 0;
+#endif
     const std::uint16_t pressed = g_inputBuffer[0].pressedPriority;
     if (pressStartRuntime.frozen || (!enterPressed && (pressed & 0x0400U) == 0))
         return 0;
@@ -393,7 +394,6 @@ std::int64_t PressStartInput() {
     enterPressed = false;
     g_inputBuffer[0].pressedPriority &= 0xfbffU;
     return 0;
-#endif
 }
 
 std::int32_t legacyPressStartState{};

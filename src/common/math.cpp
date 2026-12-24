@@ -34,7 +34,11 @@ template <typename Target, typename Source> Target MathValueBits(Source value) {
 #define SHENMUE_MATH_FABS ::fabsf
 #define SHENMUE_MATH_SQRT ::sqrtf
 #define SHENMUE_MATH_ATAN ::atanf
+#if SHENMUE_DC_HOST
+#define SHENMUE_MATH_ISNAN __builtin_isnan
+#else
 #define SHENMUE_MATH_ISNAN ::isnanf
+#endif
 #define SHENMUE_MATH_INT_MIN (-2147483647 - 1)
 #define SHENMUE_MATH_INT_MAX 2147483647
 #else
@@ -50,7 +54,7 @@ template <typename Target, typename Source> Target MathValueBits(Source value) {
 #endif
 
 #if SHENMUE_IS_DC
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void CalculateFixedSinCos(std::uint32_t angle, Vector2 *output) {
     output->y = dc::sdk::njCos(static_cast<std::int32_t>(angle));
@@ -73,7 +77,7 @@ float CalculateDistanceBetweenPoints(const Vector3 *first, const Vector3 *second
 #endif
 }
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 float CalculatePlanarDistanceBetweenPoints(const Vector3 *first, const Vector3 *second) {
     const float x = first->x - second->x;
@@ -96,7 +100,7 @@ float CalculateDistanceSquaredBetweenPoints(const Vector3 *first, const Vector3 
 
 #endif
 
-#if SHENMUE_IS_DC && !SHENMUE_IS_S2
+#if SHENMUE_IS_DC && (!SHENMUE_IS_S2 || !MATCHING)
 // @verified - d
 float CalculateFixedSine(std::uint32_t angle) {
     return dc::sdk::njSin(static_cast<std::int32_t>(angle));
@@ -135,7 +139,7 @@ std::uint16_t atan_fixed16(float value) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 float CalculatePlanarMagnitude(float x, float z) {
     float magnitude = x * x + z * z;
@@ -267,7 +271,7 @@ std::int16_t asin_fixed16(float value) {
 
 // Native Vector3_NormalizeInPlace: scale the vector to unit length unless its length is zero (or NaN). The length stays in the return
 // register, which callers such as Vector3_SubtractInto pass on.
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || SHENMUE_DC_HOST
 // @verified - p
 template <typename T> float Vector3T<T>::NormalizeInPlace(Vector3T<T> &value) SHENMUE_MATH_FLOAT_TYPE {
 #if SHENMUE_IS_DC
@@ -286,7 +290,7 @@ template <typename T> float Vector3T<T>::NormalizeInPlace(Vector3T<T> &value) SH
 }
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - p
 template <typename T> float Vector3T<T>::CalcMagnitude(const Vector3T<T> &vector) SHENMUE_MATH_FLOAT_TYPE {
 #if SHENMUE_IS_DC

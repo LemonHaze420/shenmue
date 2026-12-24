@@ -1053,8 +1053,11 @@ std::int64_t PressStartSelected() {
 
 std::int64_t PressStartInput() {
 #if SHEN_AUTO_TEST_ENABLED
-    return 0;
-#else
+    if (!auto_test::NewGameScene())
+        return 0;
+    if (!g_pressStartIntroActive && g_frontendAutomationStage == FrontendAutomationStage::PressStart)
+        QueueFrontendAutomationInput(0x400U);
+#endif
     if (g_pressStartIntroActive) {
         if ((g_inputState.slots[0].pressedPriority & 0xfec6U) != 0)
             PressStart_EndIntro();
@@ -1076,7 +1079,6 @@ std::int64_t PressStartInput() {
     }
     g_mainMenuOpened = 1;
     return 0;
-#endif
 }
 
 

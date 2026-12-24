@@ -15,8 +15,8 @@ typedef char Layout_party_placement_native[(sizeof(PartyPlacementNode) == 0x64) 
 struct PartyCompanion {
     std::uint32_t flags;
     shen_name name;
-    Character *character;
-    MotionWork *motionWork;
+    Character * SHENMUE_DC_PTR32 character;
+    MotionWork * SHENMUE_DC_PTR32 motionWork;
     std::uint8_t behaviorState, motionState;
     std::int8_t mode;
     std::uint8_t motionPhase;
@@ -33,9 +33,9 @@ struct PartyCompanion {
     float speedScale;
 #endif
     PlayerMovementState embeddedMovement;
-    PlayerMovementState *movement;
+    PlayerMovementState * SHENMUE_DC_PTR32 movement;
     PartyPlacementNode placement, trailPlacement, avoidancePlacement;
-    PartyPlacementNode *selectedPlacement;
+    PartyPlacementNode * SHENMUE_DC_PTR32 selectedPlacement;
     std::int8_t trailWriteIndex, trailCount;
     std::uint16_t retained2fa;
     Vector3 trail[32], previousPlayerPosition;
@@ -51,7 +51,7 @@ struct PartyCompanion {
     std::int8_t doorPhase, stairDirection;
     std::uint16_t retained496;
     float followDistance, obstacleDistance;
-    Character *obstacleCharacter;
+    Character * SHENMUE_DC_PTR32 obstacleCharacter;
     std::int32_t routeMarker;
     std::int16_t routeYaw;
     std::uint16_t retained4aa;

@@ -399,7 +399,7 @@ void Motionwork_PelvisOverride(void *parameters) {
         blend = 1.0f;
     if (work->motionFlags & 2U) {
         for (std::int32_t axis = 0; axis < 3; ++axis) {
-            sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]);
+            sampled[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel * SHENMUE_DC_PTR32 *>(target)[axis + 1]);
             rest[axis] = pva[axis].w;
             output->data()[axis] = rest[axis] * (1.0f - blend) + sampled[axis] * blend;
         }
@@ -434,7 +434,7 @@ void cbEvaluateTargetPosOverride(void *parameters) {
     if (g_motionInitFlags & motionInitBaking)
         blend = 1.0f;
     float root[3], blended[3], difference[3], rest[3];
-    MotionRigChannel **rootChannels = reinterpret_cast<MotionWorkBindings *>(work)->targets[0].channels;
+    MotionRigChannel * SHENMUE_DC_PTR32 *rootChannels = reinterpret_cast<MotionWorkBindings *>(work)->targets[0].channels;
     std::int32_t axis = 0;
     root[axis] = blended[axis] = SampleMotionRigChannelAdvance(*rootChannels[axis]);
     root[1] = blended[1] = 0.0f;
@@ -446,7 +446,7 @@ void cbEvaluateTargetPosOverride(void *parameters) {
         blended[2] = (1.0f - blend) * rest[2] + root[2] * blend;
     }
     for (axis = 0; axis < 3; ++axis) {
-        difference[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel **>(target)[axis + 1]) - root[axis];
+        difference[axis] = SampleMotionRigChannelAdvance(*reinterpret_cast<MotionRigChannel * SHENMUE_DC_PTR32 *>(target)[axis + 1]) - root[axis];
         rest[axis] = pva[axis].w;
         output->data()[axis] = (1.0f - blend) * rest[axis] + blend * difference[axis] + blended[axis];
     }

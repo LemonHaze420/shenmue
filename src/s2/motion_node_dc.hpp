@@ -28,8 +28,8 @@ struct TimedNodeMotionRecord {
 };
 struct TimedNodeMotion {
     std::uint32_t mode;
-    const TimedNodeMotionHeader *data;
-    MT7Node *model;
+    const TimedNodeMotionHeader * SHENMUE_DC_PTR32 data;
+    MT7Node * SHENMUE_DC_PTR32 model;
     float frame, speed, begin, end;
     std::uint16_t flags, retained;
 };

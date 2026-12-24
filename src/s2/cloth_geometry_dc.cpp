@@ -157,7 +157,7 @@ void AllocateClothNodeTree(ClothComponent *cloth, MT7Node *model) {
             binding->flags = 1;
             previous->flags = 1;
         }
-        object->columnLinks = static_cast<void **>(HLib::AllocateTaskData(object->columns * sizeof(void *), MEMORY_CLOTH_COLUMNS));
+        object->columnLinks = static_cast<void * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(object->columns * sizeof(void *), MEMORY_CLOTH_COLUMNS));
         HLib::AssignDynamicAlignmentForTaskData(object->columnLinks);
         for (index = 0; index < object->columns; ++index)
             object->columnLinks[index] = 0;

@@ -23,12 +23,16 @@
 #include <cstdlib>
 #include <cstring>
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 #define WIN32_LEAN_AND_MEAN
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#if defined(SHENMUE_GFX_OPENGL)
+#include "platform/gl/device.hpp"
+#else
 #include <d3d11.h>
+#endif
 #endif
 
 #if defined(_WIN32) && defined(NDEBUG)
@@ -606,7 +610,7 @@ void SetCurrentRenderFlag(std::uint32_t setting, std::int32_t value) {
 
 // The D3T draw DoShadowPass inlines for each of its four passes.
 void DrawShadowTriangles(std::uint32_t startVertex) {
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     D3TDeviceContext *const context = DX11::g_ppD3DDeviceContext;
     const auto vertexCount = static_cast<std::uint32_t>(g_shadowTriangleVertexCount);
     DX11_ResetMappedResources(context);
@@ -1041,7 +1045,7 @@ void DoShadowPass() {
     if (void *const mapped = GetWriteMappedBufferPointer(context, g_shadowVideoBuffer, (startVertex != 0) + 1, 12U * static_cast<std::uint32_t>(startVertex)))
         std::memcpy(mapped, g_shadowTriangleVertices.data(), 12 * static_cast<std::size_t>(vertexCount));
     DX11_CopySceneNodeToGPU(context, g_shadowVideoBuffer);
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     if (context->resourceCache[0]) {
         static_cast<ID3D11DeviceContext *>(context->deviceContext)->Unmap(reinterpret_cast<ID3D11Resource *>(context->resourceCache[0]), 0);
         context->resourceCache[0] = 0;

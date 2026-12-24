@@ -44,7 +44,7 @@ struct ScenarioEventContextStorage {
 };
 struct ScenarioDialogueCue {
     float triggerTime;
-    const void *payload;
+    const void * SHENMUE_DC_PTR32 payload;
     shen_name speaker;
     std::uint32_t retained0c;
 };

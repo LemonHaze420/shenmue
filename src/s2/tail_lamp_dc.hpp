@@ -14,13 +14,13 @@ static const std::uint32_t tailLampLightSlot = 13, tailLampNoLightSlot = 17;
 static const Vector4 tailLampColour= {SHEN_FIELD(x) 1.0f, SHEN_FIELD(y) 1.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f};
 
 struct TailLampWork {
-    MT7Model *model;
+    MT7Model * SHENMUE_DC_PTR32 model;
     std::uint32_t lightSlot, active;
     std::int32_t lifetime;
 };
 struct TailLampDrawWork {
     Matrix4x4 transform;
-    MT7Node *root;
+    MT7Node * SHENMUE_DC_PTR32 root;
     float alpha, fadeDelta;
 };
 typedef char Layout_tail_lamp_dc_0[(sizeof(TailLampWork) == 0x10) ? 1 : -1];

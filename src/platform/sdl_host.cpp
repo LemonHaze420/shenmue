@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 namespace shenmue::host {
 namespace {
@@ -118,6 +119,21 @@ void SampleController(std::size_t index) {
 }
 } // namespace
 
+void Shutdown() {
+    if (!initialized)
+        return;
+    for (SDL_GameController *&controller : controllers) {
+        if (controller)
+            SDL_GameControllerClose(controller);
+        controller = nullptr;
+    }
+    if (window)
+        SDL_DestroyWindow(window);
+    window = nullptr;
+    SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER);
+    initialized = false;
+}
+
 bool Initialize() {
     if (initialized)
         return true;
@@ -126,25 +142,34 @@ bool Initialize() {
         return false;
     }
     initialized = true;
-    std::atexit([] {
-        for (SDL_GameController *controller : controllers)
-            if (controller)
-                SDL_GameControllerClose(controller);
-        if (window)
-            SDL_DestroyWindow(window);
-        SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER);
-    });
+    std::atexit(Shutdown);
+#if !defined(SHENMUE_GFX_OPENGL)
     SDL_setenv("DXVK_WSI_DRIVER", "SDL2", 0);
+#endif
     OpenControllers();
     return true;
 }
 
-void *CreateWindow(std::int32_t width, std::int32_t height) {
+void *CreateWindow(std::int32_t width, std::int32_t height, const char *title) {
     if (!Initialize())
         return nullptr;
+#if defined(SHENMUE_GFX_OPENGL)
+#if defined(SHENMUE_D3T_LINUX)
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+#endif
+#if SHEN_AUTO_TEST_ENABLED
+    constexpr auto graphics = SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN;
+#else
+    constexpr auto graphics = SDL_WINDOW_OPENGL;
+#endif
+#else
+    constexpr auto graphics = SDL_WINDOW_VULKAN;
+#endif
     if (!window)
-        window = SDL_CreateWindow("What's Shenmue", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height,
-            SDL_WINDOW_VULKAN | SDL_WINDOW_ALLOW_HIGHDPI);
+        window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, graphics | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!window)
         std::fprintf(stderr, "Cannot create the game window: %s\n", SDL_GetError());
     else
@@ -229,7 +254,32 @@ void SetStatus(const char *text) {
         SDL_SetWindowTitle(window, text);
 }
 
-void RequestQuit() { quit = true; }
-bool QuitRequested() { return quit; }
+void RequestQuit() {
+    quit = true;
+}
+bool QuitRequested() {
+    return quit;
+}
+
+bool KeyName(std::int32_t key, char *name, std::size_t size) {
+    constexpr std::array<std::array<const char *, 2>, 14> windowsNames{{{"Return", "ENTER"}, {"Escape", "ESC"}, {"Backspace", "BACKSPACE"}, {"Tab", "TAB"},
+        {"Space", "SPACE"}, {"Left Shift", "SHIFT"}, {"Right Shift", "RIGHT SHIFT"}, {"Left Ctrl", "CTRL"}, {"Left Alt", "ALT"}, {"CapsLock", "CAPS LOCK"},
+        {"ScrollLock", "SCROLL LOCK"}, {"Numlock", "Num Lock"}, {"PageUp", "Page Up"}, {"PageDown", "Page Down"}}};
+    for (std::int32_t code = 0; code < SDL_NUM_SCANCODES; ++code) {
+        SDL_Keysym keysym{};
+        keysym.scancode = static_cast<SDL_Scancode>(code);
+        if (VirtualKey(keysym) != key)
+            continue;
+        const char *text = SDL_GetScancodeName(keysym.scancode);
+        if (!text || !*text)
+            return false;
+        for (const std::array<const char *, 2> &rename : windowsNames)
+            if (std::strcmp(text, rename[0]) == 0)
+                text = rename[1];
+        std::snprintf(name, size, "%s", text);
+        return true;
+    }
+    return false;
+}
 
 } // namespace shenmue::host

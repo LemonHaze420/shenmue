@@ -63,7 +63,11 @@ static void trapSerialInit(std::int32_t baud) {
     if (baud == 0x180 || baud == 0x9600)
         *reinterpret_cast<std::uint8_t *>(0xffe80004) = 40;
     else
+#if SHENMUE_DC_HOST
+        __builtin_trap();
+#else
         asm volatile("trapa #0x20");
+#endif
     for (volatile std::int32_t delay = 0; delay <= 99999; ++delay) {
     }
     *reinterpret_cast<std::uint16_t *>(0xffe80018) = 0;
@@ -138,8 +142,12 @@ void start_trap_info_log(const char *message) {
     if (!trapLogStarted) {
         trapSerialInit(0x9600);
         trapLogStarted = 1;
+#if SHENMUE_DC_HOST
+        start_trap_info_log("--- start\n");
+#else
         start_trap_info_log("--- start
 ");
+#endif
     }
     while (*message)
         trapSerialPutReady(static_cast<std::uint8_t>(*message++));
@@ -158,10 +166,18 @@ void trap_info_printf(const char *format, ...) {
 void AM2_assert_trap(const char *file, std::int32_t line) {
     trapAssertFile = file;
     trapAssertLine = line;
+#if SHENMUE_DC_HOST
+    std::sprintf(trapLogMessage, "ASSERT at %s(%d)\n", file, line);
+#else
     std::sprintf(trapLogMessage, "ASSERT at %s(%d)
 ", file, line);
+#endif
     start_trap_info_log(trapLogMessage);
+#if SHENMUE_DC_HOST
+    __builtin_trap();
+#else
     asm volatile("trapa #0x30");
+#endif
 }
 
 // @verified - d

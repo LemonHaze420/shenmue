@@ -50,9 +50,16 @@ constexpr std::size_t kMallocArenaSize = 0x1200000;
 constexpr std::size_t kSmallBlockCount = 322;
 constexpr std::int32_t kHLib = SHEN_NAME(HLib);
 
-alignas(32) std::array<std::byte, kArenaSize> g_arena{};
-alignas(32) std::array<HLib::TaskData, kSmallBlockCount * 2> g_smallBlocks{};
-alignas(32) std::array<HLib::TaskData, 2> g_zero{};
+struct HLibStaticHeap {
+    alignas(32) std::array<std::byte, kArenaSize> arena;
+    alignas(32) std::array<HLib::TaskData, kSmallBlockCount * 2> smallBlocks;
+    alignas(32) std::array<HLib::TaskData, 2> zero;
+};
+
+HLibStaticHeap g_staticHeap{};
+std::array<std::byte, kArenaSize> &g_arena = g_staticHeap.arena;
+std::array<HLib::TaskData, kSmallBlockCount * 2> &g_smallBlocks = g_staticHeap.smallBlocks;
+std::array<HLib::TaskData, 2> &g_zero = g_staticHeap.zero;
 
 void *g_mallocArena = nullptr;
 

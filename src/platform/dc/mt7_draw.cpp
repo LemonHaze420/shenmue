@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "platform/dc/mt7.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

@@ -1,0 +1,78 @@
+    .SECTION P,CODE,ALIGN=4
+    .IMPORT _shenmue_vf_signed_divmod
+    .EXPORT _shenmue_vf_signed_divmod_adapter
+    .ALIGN 4
+_shenmue_vf_signed_divmod_adapter:
+    MOV.L R2,@-R15
+    MOV.L R3,@-R15
+    MOV.L R4,@-R15
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    STS.L PR,@-R15
+    STS.L MACH,@-R15
+    STS.L MACL,@-R15
+    ADD #-8,R15
+    MOV R1,R4
+    MOV R0,R5
+    MOV R15,R6
+    MOV R15,R7
+    ADD #4,R7
+    MOV.L LsignedDivmod,R3
+    JSR @R3
+    NOP
+    MOV.L @(4,R15),R1
+    MOV.L @R15,R0
+    ADD #8,R15
+    LDS.L @R15+,MACL
+    LDS.L @R15+,MACH
+    LDS.L @R15+,PR
+    MOV.L @R15+,R7
+    MOV.L @R15+,R6
+    MOV.L @R15+,R5
+    MOV.L @R15+,R4
+    MOV.L @R15+,R3
+    RTS
+    MOV.L @R15+,R2
+    .ALIGN 4
+LsignedDivmod:
+    .DATA.L _shenmue_vf_signed_divmod
+    .IMPORT _shenmue_vf_unsigned_divmod
+    .EXPORT _shenmue_vf_unsigned_divmod_adapter
+    .ALIGN 4
+_shenmue_vf_unsigned_divmod_adapter:
+    MOV.L R2,@-R15
+    MOV.L R3,@-R15
+    MOV.L R4,@-R15
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    STS.L PR,@-R15
+    STS.L MACH,@-R15
+    STS.L MACL,@-R15
+    ADD #-8,R15
+    MOV R1,R4
+    MOV R0,R5
+    MOV R15,R6
+    MOV R15,R7
+    ADD #4,R7
+    MOV.L LunsignedDivmod,R3
+    JSR @R3
+    NOP
+    MOV.L @(4,R15),R1
+    MOV.L @R15,R0
+    ADD #8,R15
+    LDS.L @R15+,MACL
+    LDS.L @R15+,MACH
+    LDS.L @R15+,PR
+    MOV.L @R15+,R7
+    MOV.L @R15+,R6
+    MOV.L @R15+,R5
+    MOV.L @R15+,R4
+    MOV.L @R15+,R3
+    RTS
+    MOV.L @R15+,R2
+    .ALIGN 4
+LunsignedDivmod:
+    .DATA.L _shenmue_vf_unsigned_divmod
+    .END

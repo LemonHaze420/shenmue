@@ -7,7 +7,7 @@
 #include "d3t/buffer.hpp"
 #include "d3t/texture.hpp"
 #include "d3t/shader_load.hpp"
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 #include "d3t/image_texture_loader.hpp"
 #endif
 #include <algorithm>
@@ -81,7 +81,7 @@ bool ReplaceWithDecodedTexture(std::uint32_t textureHandle, const void *loadedDa
     }
     const auto *const bytes = static_cast<const std::uint8_t *>(loadedData);
 
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     if (loadedSize >= 4 && std::memcmp(bytes, "DDS ", 4) == 0)
         return ReplaceDecodedImage(textureHandle, loadedData, loadedSize, linearColour);
 #endif

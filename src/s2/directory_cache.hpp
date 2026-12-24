@@ -21,9 +21,9 @@ inline constexpr shen_name DIRECTORY_CACHE_MEMORY{SHEN_NAME(DIRE)};
 // only the cleared pointer, the compared path and the retained flag are observable.
 struct DirectoryCacheEntry {
 #if SHENMUE_IS_DC
-    void *allocation;
+    void * SHENMUE_DC_PTR32 allocation;
     char path[32];
-    void *directory;
+    void * SHENMUE_DC_PTR32 directory;
     std::int32_t retained;
 #else
     void *directory;

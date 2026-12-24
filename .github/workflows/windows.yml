@@ -21,6 +21,7 @@ permissions:
 
 jobs:
   hangon:
+    name: Build HangOn
     if: github.ref == 'refs/heads/master'
     runs-on: windows-2022
     timeout-minutes: 30
@@ -76,7 +77,7 @@ jobs:
             --title "HangOn ($($env:GITHUB_SHA.Substring(0, 7)))" `
             --notes "Automated HangOn build." `
             --target $env:GITHUB_SHA `
-            --prerelease --latest=false
+            --latest=false
           if ($LASTEXITCODE -ne 0) { throw "Release failed" }
 
   build:
@@ -149,7 +150,7 @@ jobs:
           if-no-files-found: error
 
   release-pc:
-    name: Release PC binaries
+    name: Publish
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: windows-2022
@@ -181,6 +182,7 @@ jobs:
           ./.github/scripts/release-pc.ps1 -InputDirectory dist/pc -OutputDirectory dist -Commit $env:GITHUB_SHA -Publish
 
   data:
+    name: Tests
     needs: hangon
     runs-on: [self-hosted, Windows, X64, shenmue-data]
     timeout-minutes: 120

@@ -9,7 +9,7 @@
 namespace shenmue { namespace s2 {
 
 struct ExtraTelopDefinition {
-    const char *text, *spriteName;
+    const char * SHENMUE_DC_PTR32 text, * SHENMUE_DC_PTR32 spriteName;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int16_t glyphSize;
 #else

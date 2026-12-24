@@ -7,7 +7,7 @@
 namespace shenmue {
 namespace s2 {
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 __attribute__((aligned(32))) Matrix4x4 mapCommandMatrix = {}, mapAlphaCommandMatrix = {};
 
 // @verified - d
@@ -22,7 +22,7 @@ void CacheAlphaMapCommandMatrix() {
 #endif
 
 // @verified - d
-void DrawMapCommandCells(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells, MapModelClipRecord *const *routing,
+void DrawMapCommandCells(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells, MapModelClipRecord * SHENMUE_DC_PTR32 const *routing,
     std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ) {
     CacheMapCommandMatrix();
     std::int32_t start = 0;
@@ -48,7 +48,7 @@ void DrawMapCommandCells(std::int32_t visibleCount, const MapCellOffset *visible
 }
 
 // @verified - d
-void DrawMapCommandCellsDepth(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells, MapModelClipRecord *const *routing,
+void DrawMapCommandCellsDepth(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells, MapModelClipRecord * SHENMUE_DC_PTR32 const *routing,
     std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ) {
     CacheMapCommandMatrix();
     std::int32_t start = 0;
@@ -74,7 +74,7 @@ void DrawMapCommandCellsDepth(std::int32_t visibleCount, const MapCellOffset *vi
 }
 
 // @verified - d
-void DrawMapCommandCellsAlpha(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells, MapModelClipRecord *const *routing,
+void DrawMapCommandCellsAlpha(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells, MapModelClipRecord * SHENMUE_DC_PTR32 const *routing,
     std::int32_t cellCount, std::int16_t cellX, std::int16_t cellZ, float alpha) {
     CacheAlphaMapCommandMatrix();
     std::int32_t start = 0;

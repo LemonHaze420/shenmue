@@ -7,9 +7,13 @@
 #include <cmath>
 #include <cstring>
 
+#if SHENMUE_DC_HOST
+
+#else
 inline void *operator new(std::size_t, void *storage) {
     return storage;
 }
+#endif
 
 namespace shenmue {
 namespace dc {

@@ -40,7 +40,7 @@ inline constexpr shen_name SUBTITLE_SPRITE_FILE{SHEN_NAME(LDGJ)};
 
 // SBTS storage bound to the task by AllocateTASK.
 struct SubtitleSpriteWork {
-    HLib::Task *task;
+    HLib::Task * SHENMUE_DC_PTR32 task;
     LegacySpritePacket sprite;
     float x;
     float y;
@@ -113,7 +113,7 @@ struct FloorTitleEntry {
     const char *area;
 #endif
     std::int32_t entry;
-    const char *sprite;
+    const char * SHENMUE_DC_PTR32 sprite;
 };
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ReleaseLoadTitleFade();

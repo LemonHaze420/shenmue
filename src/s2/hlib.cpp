@@ -1,3 +1,7 @@
+#if SHENMUE_DC_HOST
+extern "C" void s2_host_update_timer();
+#include <cstdio>
+#endif
 #include "s2/hlib.hpp"
 #if !SHENMUE_S2_GCC295
 #include "s2/frame_pacing.hpp"
@@ -25,7 +29,11 @@
 #define SHENMUE_HLIB_VALUE(type, value) type(value)
 #define SHENMUE_HLIB_HEAP dynamicHeap
 #define SHENMUE_HLIB_MEMSET ::memset
+#if SHENMUE_DC_HOST
+#define SHENMUE_HLIB_STATIC_ITERATION for (StaticStorageEntry &storage : staticStorage)
+#else
 #define SHENMUE_HLIB_STATIC_ITERATION for (std::size_t storageIndex = 0; storageIndex < kStaticStorageCount; ++storageIndex)
+#endif
 #define SHENMUE_HLIB_INT_MIN (-2147483647 - 1)
 #define SHENMUE_HLIB_INT_MAX 2147483647
 namespace shenmue {
@@ -83,7 +91,14 @@ const std::uint32_t kTask =
 constexpr std::uint32_t kTask = SHEN_NAME(TASK);
 #endif
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+Task taskStorage[kTaskCount];
+Task *moduleTaskQueue[16];
+#else
+#if SHENMUE_DC_HOST
+std::byte *const dynamicHeap = reinterpret_cast<std::byte *>(DYNAMIC_HEAP_ADDRESS);
+SHENMUE_HLIB_ALIGN StaticStorageEntry staticStorage[kStaticStorageCount];
+SHENMUE_HLIB_ALIGN StaticStorageEntry zeroEntry;
 Task taskStorage[kTaskCount];
 Task *moduleTaskQueue[16];
 #else
@@ -97,6 +112,7 @@ alignas(32) StaticStorageEntry zeroEntry{};
 Task rootTask{};
 std::array<Task, kTaskCount - 1> taskQueue{};
 std::array<Task *, 16> moduleTaskQueue{};
+#endif
 TaskData *dynamicFirstFree = SHENMUE_HLIB_NULL;
 TaskData *dynamicListHead = SHENMUE_HLIB_NULL;
 TaskData *dynamicFirstBlock = SHENMUE_HLIB_NULL;
@@ -232,7 +248,7 @@ void markTaskHierarchyForCleanup(Task *task) {
 
 Task *CurrentTask = SHENMUE_HLIB_NULL;
 Task *NextTask = SHENMUE_HLIB_NULL;
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 extern TaskData *dynamicFirstFree;
 extern TaskData *dynamicListHead;
 extern TaskData *permanentFirstBlock;
@@ -564,7 +580,7 @@ void ReportAllocationFailure(std::size_t, shen_name, TaskData *) {
 }
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 std::intptr_t FreeTaskData(void *taskData) {
     return FreeHeapSpace(taskData, 0);
 }
@@ -851,7 +867,7 @@ void SetHeapUpperBound(void *taskData) {
 }
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 void *FreeUnusedHeapMem() {
 #if SHENMUE_IS_DC
     TaskData *entry = dynamicFirstFree;
@@ -973,7 +989,7 @@ void *FindTaskDataByName(std::uint32_t name) {
 }
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 bool ShrinkTaskData(void *taskData, std::size_t size) {
     if (!taskData)
         return false;
@@ -2141,6 +2157,11 @@ void ExecuteTasks() {
     HLib::CurrentTask = &HLib::taskStorage[0];
     for (;;) {
         g_currentTaskName = static_cast<std::uint32_t>(HLib::CurrentTask->taskToken);
+#if SHENMUE_DC_HOST
+        s2_host_update_timer();
+        static unsigned traceCount;
+        if (traceCount++ < 64) std::fprintf(stderr, "TASK token=%08x callback=%08x data=%08x\n", g_currentTaskName, static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(HLib::CurrentTask->activeCallback)), static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(HLib::CurrentTask->taskData)));
+#endif
         HLib::CurrentTask->activeCallback(HLib::CurrentTask->taskData);
         HLib::CurrentTask = HLib::CurrentTask->nextInQueue;
     }

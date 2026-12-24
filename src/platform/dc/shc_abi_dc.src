@@ -1,0 +1,200 @@
+    .SECTION P,CODE,ALIGN=4
+    .IMPORT _SignedDivide
+    .IMPORT _SignedModulo
+    .IMPORT _njUnitMatrix
+
+    .EXPORT _InitializeTransformConstants
+    .ALIGN 4
+_InitializeTransformConstants:
+    STC.L SR,@-R15
+    STS.L PR,@-R15
+    MOV.L R0,@-R15
+    MOV.L R4,@-R15
+    MOV.L R5,@-R15
+    MOV.L Lshc_unit_matrix,R0
+    JSR @R0
+    MOV #0,R4
+    FLDI1 FR0
+    FLDI0 FR1
+    FLDI0 FR2
+    FLDI1 FR3
+    MOV.L @R15+,R5
+    MOV.L @R15+,R4
+    MOV.L @R15+,R0
+    LDS.L @R15+,PR
+    LDC.L @R15+,SR
+    RTS
+    NOP
+    .ALIGN 4
+Lshc_unit_matrix:
+    .DATA.L _njUnitMatrix
+
+    .EXPORT _shenmue_dc_signed_divide
+    .ALIGN 4
+_shenmue_dc_signed_divide:
+    MOV.L R1,@-R15
+    MOV.L R2,@-R15
+    MOV.L R3,@-R15
+    MOV.L R4,@-R15
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    STS.L PR,@-R15
+    STS.L MACH,@-R15
+    STS.L MACL,@-R15
+    MOV R1,R4
+    MOV R0,R5
+    MOV.L Lshc_divide_impl,R3
+    JSR @R3
+    NOP
+    LDS.L @R15+,MACL
+    LDS.L @R15+,MACH
+    LDS.L @R15+,PR
+    MOV.L @R15+,R7
+    MOV.L @R15+,R6
+    MOV.L @R15+,R5
+    MOV.L @R15+,R4
+    MOV.L @R15+,R3
+    MOV.L @R15+,R2
+    MOV.L @R15+,R1
+    RTS
+    NOP
+    .ALIGN 4
+Lshc_divide_impl:
+    .DATA.L _SignedDivide
+
+    .EXPORT _shenmue_dc_signed_modulo
+    .ALIGN 4
+_shenmue_dc_signed_modulo:
+    MOV.L R1,@-R15
+    MOV.L R2,@-R15
+    MOV.L R3,@-R15
+    MOV.L R4,@-R15
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    STS.L PR,@-R15
+    STS.L MACH,@-R15
+    STS.L MACL,@-R15
+    MOV R1,R4
+    MOV R0,R5
+    MOV.L Lshc_modulo_impl,R3
+    JSR @R3
+    NOP
+    LDS.L @R15+,MACL
+    LDS.L @R15+,MACH
+    LDS.L @R15+,PR
+    MOV.L @R15+,R7
+    MOV.L @R15+,R6
+    MOV.L @R15+,R5
+    MOV.L @R15+,R4
+    MOV.L @R15+,R3
+    MOV.L @R15+,R2
+    MOV.L @R15+,R1
+    RTS
+    NOP
+    .ALIGN 4
+Lshc_modulo_impl:
+    .DATA.L _SignedModulo
+
+    .EXPORT _shenmue_dc_execute_scn3
+    .ALIGN 4
+_shenmue_dc_execute_scn3:
+    MOV.L @R15,R2
+    MOV R4,R1
+    MOV.L R8,@-R15
+    MOV R2,R8
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    STS.L PR,@-R15
+    STS.L FPSCR,@-R15
+    STS.L FPUL,@-R15
+    STS FPSCR,R2
+    MOV.L Lshc_single_precision_mask,R3
+    AND R3,R2
+    LDS R2,FPSCR
+    FMOV.S FR12,@-R15
+    FMOV.S FR13,@-R15
+    FMOV.S FR14,@-R15
+    FMOV.S FR15,@-R15
+    ADD #-8,R15
+    MOV.L R8,@R15
+    MOV R5,R4
+    MOV R6,R5
+    JSR @R1
+    MOV R7,R6
+    ADD #8,R15
+    MOV.L @(20,R15),R2
+    MOV.L Lshc_single_precision_mask,R3
+    AND R3,R2
+    LDS R2,FPSCR
+    FMOV.S @R15+,FR15
+    FMOV.S @R15+,FR14
+    FMOV.S @R15+,FR13
+    FMOV.S @R15+,FR12
+    LDS.L @R15+,FPUL
+    LDS.L @R15+,FPSCR
+    LDS.L @R15+,PR
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+Lshc_single_precision_mask:
+    .DATA.L H'FFE7FFFF
+
+    .EXPORT _ShcPurgeCacheLine
+    .ALIGN 4
+_ShcPurgeCacheLine:
+    OCBP @R4
+    RTS
+    NOP
+
+    .EXPORT _ShcNop8
+    .ALIGN 4
+_ShcNop8:
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    RTS
+    NOP
+
+    .EXPORT _ShcNop9
+    .ALIGN 4
+_ShcNop9:
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    RTS
+    NOP
+        .EXPORT _ShcReadFr0
+    .ALIGN 4
+_ShcReadFr0:
+    RTS
+    NOP
+
+    .EXPORT _ShcReadFr4
+    .ALIGN 4
+_ShcReadFr4:
+    RTS
+    FMOV FR4,FR0
+    .END

@@ -2078,8 +2078,16 @@ void PrepareDrawSimple(const LegacyIconSprite &sprite, std::uint32_t colour) {
     packet.reservedTail = 0;
     std::int32_t x;
     std::int32_t y;
+#if SHENMUE_DC_HOST
+    x = static_cast<std::int32_t>(sprite.x);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(x) : "f"(sprite.x) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    y = static_cast<std::int32_t>(sprite.y);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(y) : "f"(sprite.y) : "fpul");
+#endif
     TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(sprite.alignment), x, y, sprite.width, sprite.height, sprite.scaleX, sprite.scaleY,
         SPRITE_BITS(std::int32_t, sprite.rotation));
     for (std::int32_t index = 0; index < 4; ++index)
@@ -2227,8 +2235,16 @@ void PrepareDrawTextureWithMode(const LegacyIconSprite &sprite) {
 #else
     std::int32_t x;
     std::int32_t y;
+#if SHENMUE_DC_HOST
+    x = static_cast<std::int32_t>(sprite.x);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(x) : "f"(sprite.x) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    y = static_cast<std::int32_t>(sprite.y);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(y) : "f"(sprite.y) : "fpul");
+#endif
     TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(sprite.alignment), x, y, sprite.width, sprite.height, sprite.scaleX, sprite.scaleY,
         SPRITE_BITS(std::int32_t, sprite.rotation));
 #endif

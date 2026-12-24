@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+extern "C" __attribute__((noreturn)) void s2_host_reject_sh4_module(const char *);
+#endif
 #include "s2/system_modules_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -60,7 +63,11 @@ void ChangeModuleTask_Init(void *);
 void ChangeModuleTask_Init(void *);
 std::int32_t g_gamePauseState = 0;
 NativeArcadeSession g_arcadeSession;
+#if SHENMUE_DC_HOST
+static const std::uint32_t s2_after_burner_imports[1024] = {};
+#else
 extern "C" const std::uint32_t s2_after_burner_imports[];
+#endif
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 NativeHangOnBuffers g_hangOnModuleBuffers = {0, 0, 0x00ab0000, 0x100, s2_after_burner_imports + 74};
 #else
@@ -79,7 +86,7 @@ void PalDisplayModule(void *);
 void ResetPalPresentationOverride();
 #endif
 #endif
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 extern "C" void ClearArcadeMemory(void *destination, std::uint32_t size) asm("s2_dc_clear_aligned");
 extern "C" char _dc_segment[];
 extern "C" char *const unusedMemoryLimit = _dc_segment + 0x1fcffe0;
@@ -108,8 +115,16 @@ std::int32_t kmSetEORCallback(void (*callback)(void *), void *parameter);
 std::int32_t kmRenderTexture(KMSURFACEDESC *surface);
 std::int32_t kmSetGlobalClipping(std::int32_t width, std::int32_t height);
 std::int32_t kmChangeDisplayFilterMode(std::uint32_t format, std::uint32_t dither, std::uint32_t antiAlias);
+#if !(SHENMUE_DC_HOST && defined(SHENMUE_TARGET_S2_DC_EU))
 std::int32_t kmSetDisplayMode(std::uint32_t mode, std::int32_t format, std::uint32_t dither, std::uint32_t antiAlias);
+#else
+using dc::sdk::kmSetDisplayMode;
+#endif
+#if !(SHENMUE_DC_HOST && defined(SHENMUE_TARGET_S2_DC_EU))
 std::int32_t kmSetSystemConfiguration(void *configuration);
+#else
+using dc::sdk::kmSetSystemConfiguration;
+#endif
 std::int32_t kmSetUserClipping(KMVERTEXBUFFDESC *buffer, std::int32_t type, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
 std::int32_t kmSetAutoSortMode(std::int32_t enabled);
 std::int32_t kmSetHSyncCallback(void (*callback)(void *), void *parameter);
@@ -117,7 +132,13 @@ std::int32_t kmSetHSyncLine(std::int32_t line);
 std::int32_t kmGetCurrentScanline(std::int32_t *line);
 std::int32_t kmSetEndOfVertexCallback(void (*callback)(void *), void *parameter);
 std::int32_t kmResetRenderer();
+#if SHENMUE_DC_HOST
+static void CopyBytes(void *destination, const void *source, std::int32_t bytes) {
+    std::memcpy(destination, source, bytes);
+}
+#else
 void CopyBytes(void *destination, const void *source, std::int32_t bytes) asm("s2_dc_copy_bytes");
+#endif
 std::int32_t syCblCheck();
 extern std::uint8_t kmiDeviceExtension[];
 }
@@ -245,12 +266,15 @@ void OutRunInterruptNullsub() {
 #endif
 
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 extern "C" const std::uint32_t s2_out_run_imports[];
 extern "C" const std::uint32_t s2_harrier_imports[];
 extern "C" void s2_arcade_initialize_aica(const std::uint32_t *, std::uint32_t);
 #else
 void BindArcadeHostImports(bool outRun) {
+#if SHENMUE_DC_HOST
+    s2_host_reject_sh4_module(outRun ? "OutRun" : "Space Harrier");
+#endif
     typedef std::int32_t (*UploadBank)(const std::uint32_t *, std::int32_t);
     const std::uintptr_t imports[kArcadeHostImportCount] = {reinterpret_cast<std::uintptr_t>(dc::sdk::kmRender),
         reinterpret_cast<std::uintptr_t>(dc::sdk::kmFlipFrameBuffer), reinterpret_cast<std::uintptr_t>(&dc::sdk::g_renderSubmissionActive),
@@ -471,13 +495,13 @@ void GameOutRunModuleCallback(void *taskData) {
             shenLoadFile(&directory[0], &sprash[0], reinterpret_cast<void *>(kArcadeRam + 0x980000), 0xffffffffU);
             shenLoadFile(&directory[0], &magical[0], reinterpret_cast<void *>(kArcadeRam + 0x9f0000), 0xffffffffU);
             shenLoadFile(&directory[0], &lastWave[0], reinterpret_cast<void *>(kArcadeRam + 0xb30000), 0xffffffffU);
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
             std::memcpy(arena, s2_out_run_imports, 0x1000);
 #else
             BindArcadeHostImports(true);
 #endif
             SOND_FinishAicaDriver();
-#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && !SHENMUE_DC_HOST
             s2_arcade_initialize_aica(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0xa80000), 0);
 #else
             SOND_InitializeAicaDriver(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0xa80000), 0);
@@ -747,7 +771,7 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
             ++entry;
             am2Inflate(archive + entry->dataOffset, reinterpret_cast<void *>(kArcadeRam + 0x810000), reinterpret_cast<void *>(kArcadeRam + 0x500000), reinterpret_cast<void *>(kArcadeRam + 0x504000), 0x10000);
             am2Inflate(archive + entry[1].dataOffset, reinterpret_cast<void *>(kArcadeRam + 0x820000), reinterpret_cast<void *>(kArcadeRam + 0x500000), reinterpret_cast<void *>(kArcadeRam + 0x504000), 0x200000);
-#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && !SHENMUE_DC_HOST
             SOND_FinishAicaDriver();
             dc::sdk::SubmitFrame();
             s2_arcade_initialize_aica(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0x810000), 0);
@@ -755,7 +779,7 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
             SOND_InitializeAicaDriver(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0x810000), 0);
 #endif
             SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0x820000), 0);
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
             std::memcpy(arena, s2_harrier_imports, kArcadeHostImportCount * sizeof(std::uintptr_t));
 #else
             BindArcadeHostImports(false);
@@ -1332,7 +1356,7 @@ void GameAfterBurnerModuleCallback(void *taskData) {
             shenLoadFile(&directory[0], &cgData[0], reinterpret_cast<void *>(0x0c500000), 0xffffffffU);
             shenLoadFile(&directory[0], &programFile[0], reinterpret_cast<void *>(kArcadeProgramRegion), 0xffffffffU);
 #endif
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
             std::memcpy(arena, s2_after_burner_imports, 0x1000);
 #else
             BindArcadeHostImports(false);

@@ -8,12 +8,12 @@ namespace s2 {
 struct SaveBackupImageDescriptor {
     char shortDescription[18], longDescription[34];
     std::uint8_t applicationId[16];
-    const std::uint16_t *palette;
-    const std::byte *icons;
+    const std::uint16_t * SHENMUE_DC_PTR32 palette;
+    const std::byte * SHENMUE_DC_PTR32 icons;
     std::uint16_t iconCount, iconSpeed;
-    const void *eyecatch;
+    const void * SHENMUE_DC_PTR32 eyecatch;
     std::uint16_t eyecatchType, retained56;
-    const void *data;
+    const void * SHENMUE_DC_PTR32 data;
     std::uint32_t bytes;
 };
 typedef char SaveBackupImageDescriptorSizeCheck[sizeof(SaveBackupImageDescriptor) == 0x60 ? 1 : -1];

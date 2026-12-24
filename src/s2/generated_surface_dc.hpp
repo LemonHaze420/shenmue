@@ -17,7 +17,7 @@ struct GeneratedTextureSurface {
     std::uint8_t layout, pixelMode;
     std::int16_t mapCount;
     std::int16_t slots[2];
-    void *pixels;
+    void * SHENMUE_DC_PTR32 pixels;
     std::uint8_t activeSlot;
     std::byte retained11[3];
 };

@@ -12,9 +12,9 @@ namespace s2 {
 #endif
 
 typedef struct ConditionalMemoLine {
-    long flags[2];
-    const char *text[2];
-    const char *ruby[2];
+    SHENMUE_DC_LONG flags[2];
+    const char * SHENMUE_DC_PTR32 text[2];
+    const char * SHENMUE_DC_PTR32 ruby[2];
 } ConditionalMemoLine;
 typedef char Layout_memo_flags_dc_0[(sizeof(ConditionalMemoLine) == 24) ? 1 : -1];
 typedef char Layout_memo_flags_dc_1[(offsetof(ConditionalMemoLine, text) == 8) ? 1 : -1];

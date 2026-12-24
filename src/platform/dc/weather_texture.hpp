@@ -11,7 +11,7 @@ namespace shenmue { namespace dc {
 
 struct WeatherTextureSurfaces {
     NJS_TEXSURFACE surfaces[2];
-    NJS_TEXSURFACE *active[2];
+    NJS_TEXSURFACE * SHENMUE_DC_PTR32 active[2];
     std::uint32_t dimensions[2][2];
 };
 typedef char WeatherTextureLayout314[(sizeof(WeatherTextureSurfaces) == 0x68) ? 1 : -1];

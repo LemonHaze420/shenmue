@@ -10,7 +10,7 @@ struct ClothParameterRecord {
     shen_name character;
     union {
         std::int32_t boneOffset;
-        const std::uint8_t *boneRecords;
+        const std::uint8_t * SHENMUE_DC_PTR32 boneRecords;
     };
     std::uint32_t retainedWords[10];
 };

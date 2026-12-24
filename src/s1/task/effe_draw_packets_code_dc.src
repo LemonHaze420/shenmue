@@ -1,0 +1,1382 @@
+    .IMPORT _g_matrixStack
+    .IMPORT __nj_vertex_buffer_
+    .IMPORT _g_weatherFrameStep
+    .IMPORT _njSetMatrix
+    .IMPORT _shenmue_dc_weather_multiply
+    .IMPORT _shenmue_dc_weather_pop
+    .IMPORT _shenmue_dc_weather_previous
+    .IMPORT _shenmue_dc_weather_push
+
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _EFFE_DrawWeatherNodes
+_EFFE_DrawWeatherNodes:
+    mov.l r14, @-r15
+    mov.l r13, @-r15
+    mov.l r12, @-r15
+    mov.l r11, @-r15
+    mov.l r10, @-r15
+    mov.l r9, @-r15
+    mov.l r8, @-r15
+    fmov.s fr15, @-r15
+    fmov.s fr14, @-r15
+    mova Lweather_viewport_size, r0
+    fmov.s fr13, @-r15
+    mov r4, r11
+    fmov.s fr12, @-r15
+    sts.l PR, @-r15
+    fmov.s @r0+, fr0
+    fmov.s @r0+, fr1
+    fmov.s @r0+, fr2
+    mova Lweather_literal18, r0
+    fmul fr2, fr1
+    fmov.s fr1, @-r0
+    fmul fr2, fr0
+    fneg fr1
+    fmov.s fr0, @-r0
+    mova Lweather_literal19, r0
+    fmov.s fr1, @r0
+    add #-H'14, r0
+    fmov.s fr0, @r0
+    mov.l Lweather_literal20, r1
+    jsr @r1
+    mov r0, r4
+    mov.l Lweather_literal21, r1
+    mov.l Lweather_literal22, r4
+    jsr @r1
+    mov.l @r4, r4
+    mova Lweather_projection_matrix, r0
+    mov.l Lweather_literal23, r1
+    mov #0, r5
+    jsr @r1
+    mov r0, r4
+    fschg
+    mova Lweather_literal24, r0
+    fmov.s fr5, @-r0
+    mov.l Lweather_literal25, r1
+    fmov.s fr1, @-r0
+    fschg
+    jsr @r1
+    nop
+    mova Lweather_literal26, r0
+    mov.l @r0+, r7
+    mov.l @r7, r3
+    mov.l r3, @-r15
+    mov.l @r3, r6
+    mov.l @r0+, r2
+    mov.l r2, @-r15
+    and r2, r6
+    mov.l @r0+, r5
+    or r5, r6
+    ldc r6, r1_bank
+    mov.l @(H'8,r3), r6
+    and r2, r6
+    or r5, r6
+    ldc r6, r2_bank
+    mov r11, r14
+Lweather_branch47:
+    add #8, r14
+    mov.l @r14, r1
+    shll r1
+    bf Lweather_branch27
+    mov.l @(H'10,r14), r13
+    tst r13, r13
+    bt Lweather_branch27
+    mov.l @(H'4,r14), r9
+    mova Lweather_projection_scales, r0
+    fmov.s @r0, fr12
+    add #12, r0
+    fmov.s @r0, fr13
+    mov r14, r0
+    add #68, r0
+    fmov.s @r0+, fr8
+    fmul fr8, fr12
+    fmov.s @r0, fr9
+    fmul fr9, fr13
+    shll r1
+    stc r2_bank, r12
+    mov #1, r7
+    mov #12, r3
+    bt Lweather_branch28
+    stc r1_bank, r12
+    mov #0, r7
+    mov #16, r3
+Lweather_branch28:
+    ldc r7, r3_bank
+    mov.l Lweather_literal29, r7
+    mov.l r3, @(H'0,r7)
+    mov.l r3, @(H'4,r7)
+    mov r14, r0
+    add #64, r0
+    mov.l @r0, r3
+    add #-H'10, r0
+    mov r0, r4
+    add #20, r12
+    mov.l r3, @-r12
+    add #12, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    pref @r12
+    add #32, r12
+    shll r1
+    bf Lweather_branch30
+    mova Lweather_callbacks_only, r0
+    mov #32, r6
+    bra Lweather_branch31
+    mov r1, r2
+    .ALIGN 4
+Lweather_literal29:
+    .DATA.L H'FF000038
+Lweather_branch30:
+    mov #-H'1C, r4
+    shld r4, r1
+    shll2 r1
+    mova Lweather_constructors, r0
+    mov.l @(r0,r1), r0
+    mov #0, r8
+Lweather_branch31:
+    jsr @r0
+    mov.l @(H'4,r9), r1
+    stc r3_bank, r1
+    cmp/pl r1
+    bt Lweather_branch32
+    bra Lweather_branch27
+    ldc r12, r1_bank
+Lweather_branch32:
+    ldc r12, r2_bank
+Lweather_branch27:
+    add #124, r14
+    mov.l @r14, r1
+    shll r1
+    bf Lweather_branch33
+    mov.l @(H'10,r14), r13
+    tst r13, r13
+    bt Lweather_branch33
+    mov.l @(H'4,r14), r9
+    mova Lweather_projection_scales, r0
+    fmov.s @r0, fr12
+    mov r14, r0
+    add #68, r0
+    fmov.s @r0, fr8
+    fmul fr8, fr12
+    shll r1
+    stc r2_bank, r12
+    mov #1, r7
+    mov #12, r3
+    bt Lweather_branch34
+    stc r1_bank, r12
+    mov #0, r7
+    mov #16, r3
+Lweather_branch34:
+    ldc r7, r3_bank
+    mov.l Lweather_literal35, r7
+    mov.l r3, @(H'0,r7)
+    mov.l r3, @(H'4,r7)
+    mov r14, r0
+    add #64, r0
+    mov.l @r0, r3
+    add #-H'10, r0
+    mov r0, r4
+    add #20, r12
+    mov.l r3, @-r12
+    add #12, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    pref @r12
+    add #32, r12
+    shll r1
+    bf Lweather_branch36
+    mova Lweather_callbacks_only, r0
+    mov #32, r6
+    bra Lweather_branch37
+    mov r1, r2
+    .ALIGN 4
+Lweather_literal35:
+    .DATA.L H'FF000038
+Lweather_branch36:
+    mov #-H'1C, r4
+    shld r4, r1
+    shll2 r1
+    mova Lweather_constructors, r0
+    mov.l @(r0,r1), r0
+    mov #0, r8
+Lweather_branch37:
+    jsr @r0
+    mov.l @(H'4,r9), r1
+    stc r3_bank, r1
+    cmp/pl r1
+    bt Lweather_branch38
+    bra Lweather_branch33
+    ldc r12, r1_bank
+Lweather_branch38:
+    ldc r12, r2_bank
+Lweather_branch33:
+    add #-H'1B, r14
+    add #127, r14
+    mov.l @r14, r1
+    shll r1
+    bf Lweather_branch39
+    mov.l @(H'10,r14), r13
+    tst r13, r13
+    bt Lweather_branch39
+    mov.l @(H'4,r14), r9
+    mova Lweather_projection_scales, r0
+    fmov.s @r0, fr12
+    mov r14, r0
+    add #48, r0
+    fmov.s @r0, fr12
+    shll r1
+    stc r2_bank, r12
+    mov #1, r7
+    mov #12, r3
+    bt Lweather_branch40
+    stc r1_bank, r12
+    mov #0, r7
+    mov #16, r3
+Lweather_branch40:
+    ldc r7, r3_bank
+    mov.l Lweather_literal41, r7
+    mov.l r3, @(H'0,r7)
+    mov.l r3, @(H'4,r7)
+    mov r14, r0
+    add #44, r0
+    mov.l @r0, r3
+    add #-H'10, r0
+    mov r0, r4
+    add #20, r12
+    mov.l r3, @-r12
+    add #12, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l r7, @-r12
+    pref @r12
+    add #32, r12
+    shll r1
+    bf Lweather_branch42
+    mova Lweather_callbacks_only, r0
+    mov #44, r8
+    bra Lweather_branch43
+    mov r1, r2
+    .ALIGN 4
+Lweather_literal41:
+    .DATA.L H'FF000038
+Lweather_branch42:
+    mov #-H'1C, r4
+    shld r4, r1
+    shll2 r1
+    mova Lweather_constructors, r0
+    mov.l @(r0,r1), r0
+    mov #0, r8
+Lweather_branch43:
+    jsr @r0
+    mov.l @(H'4,r9), r1
+    stc r3_bank, r1
+    cmp/pl r1
+    bt Lweather_branch44
+    bra Lweather_branch39
+    ldc r12, r1_bank
+Lweather_branch44:
+    ldc r12, r2_bank
+Lweather_branch39:
+    mov.l @r11, r11
+    mov.l Lweather_literal45, r0
+    cmp/eq r11, r0
+    bt Lweather_branch46
+    bra Lweather_branch47
+    mov r11, r14
+    .ALIGN 4
+Lweather_literal45:
+    .DATA.L H'0
+Lweather_branch46:
+    mov.l Lweather_literal48, r1
+    jsr @r1
+    mov #1, r4
+    stc r1_bank, r12
+    mov.l @r15+, r2
+    neg r2, r4
+    and r2, r12
+    mov.l @r15+, r3
+    mov.l @r3, r1
+    and r4, r1
+    or r1, r12
+    stc r2_bank, r12
+    mov.l @(H'8,r3), r1
+    and r2, r12
+    and r4, r1
+    or r1, r12
+    mov.l r12, @(H'8,r3)
+    mov.l Lweather_literal49, r7
+    mov #12, r3
+    mov.l r3, @(H'0,r7)
+    mov.l r3, @(H'4,r7)
+    lds.l @r15+,PR
+    fmov.s @r15+, fr12
+    fmov.s @r15+, fr13
+    fmov.s @r15+, fr14
+    fmov.s @r15+, fr15
+    mov.l @r15+, r8
+    mov.l @r15+, r9
+    mov.l @r15+, r10
+    mov.l @r15+, r11
+    mov.l @r15+, r12
+    mov.l @r15+, r13
+    rts
+    mov.l @r15+, r14
+    .ALIGN 4
+Lweather_literal49:
+    .DATA.L H'FF000038
+    .ALIGN 4
+Lweather_literal26:
+    .DATA.L __nj_vertex_buffer_
+    .DATA.L H'03FFFFFF
+    .DATA.L H'E0000000
+    .ALIGN 4
+Lweather_literal22:
+    .DATA.L _g_matrixStack+44
+    .ALIGN 4
+Lweather_literal20:
+    .DATA.L _shenmue_dc_weather_push
+    .ALIGN 4
+Lweather_literal48:
+    .DATA.L _shenmue_dc_weather_pop
+    .ALIGN 4
+Lweather_literal21:
+    .DATA.L _shenmue_dc_weather_multiply
+    .ALIGN 4
+Lweather_literal25:
+    .DATA.L _shenmue_dc_weather_previous
+    .ALIGN 4
+Lweather_literal23:
+    .DATA.L _njSetMatrix
+    .ALIGN 4
+Lweather_viewport_size:
+    .DATA.L H'44200000
+    .ALIGN 4
+Lweather_value148:
+    .DATA.L H'43F00000
+    .ALIGN 4
+Lweather_value149:
+    .DATA.L H'3F000000
+    .ALIGN 4
+Lweather_viewport_matrix:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value87:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value88:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value89:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value90:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_literal19:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value91:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value92:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value93:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value94:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value95:
+    .DATA.L H'BF000000
+    .ALIGN 4
+Lweather_value96:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value97:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value98:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_literal18:
+    .DATA.L H'3F000000
+    .ALIGN 4
+Lweather_value99:
+    .DATA.L H'3F800000
+    .ALIGN 4
+Lweather_projection_scales:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value100:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value101:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value102:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_literal24:
+    .DATA.L H'90009
+    .ALIGN 4
+Lweather_constructors:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_value133:
+    .DATA.L Lweather_rain
+    .ALIGN 4
+Lweather_value134:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_value135:
+    .DATA.L Lweather_ripple
+    .ALIGN 4
+Lweather_value136:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_value137:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_value138:
+    .DATA.L Lweather_snow
+    .ALIGN 4
+Lweather_value139:
+    .DATA.L Lweather_snow
+    .ALIGN 4
+Lweather_value140:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_value141:
+    .DATA.L Lweather_rain_without_callback
+    .ALIGN 4
+Lweather_value142:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_value143:
+    .DATA.L Lweather_ripple_without_callback
+    .ALIGN 4
+Lweather_value144:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_value145:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_value146:
+    .DATA.L Lweather_snow_without_callback
+    .ALIGN 4
+Lweather_value147:
+    .DATA.L Lweather_snow_without_callback
+    .ALIGN 4
+Lweather_projection_matrix:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value103:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value104:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value105:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value106:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value107:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value108:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value109:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value110:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value111:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value112:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value113:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value114:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value115:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value116:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value117:
+    .DATA.L H'0
+Lweather_callbacks_only:
+    sts.l PR, @-r15
+    mov.l Lweather_literal50, r10
+    shll r2
+    bt Lweather_branch51
+    fschg
+    fmov.s fr1, @-r10
+    fmov.s fr3, @-r10
+    fmov.s fr5, @-r10
+    fmov.s fr7, @-r10
+    fmov.s fr9, @-r10
+    fmov.s fr11, @-r10
+    fmov.s fr13, @-r10
+    fmov.s fr15, @-r10
+    fschg
+Lweather_branch53:
+    mov r11, r5
+    jsr @r1
+    mov r9, r4
+    add r8, r9
+    pref @r9
+    mov.l Lweather_literal52, r10
+    fschg
+    fmov.s @r10+, fr15
+    fmov.s @r10+, fr13
+    fmov.s @r10+, fr11
+    fmov.s @r10+, fr9
+    fmov.s @r10+, fr7
+    fmov.s @r10+, fr5
+    fmov.s @r10+, fr3
+    fmov.s @r10+, fr1
+    fschg
+    dt r13
+    bt/s Lweather_branch51
+    mov.l @(H'4,r9), r1
+    bra Lweather_branch53
+    nop
+    .ALIGN 4
+Lweather_literal50:
+    .DATA.L Lweather_nullsub
+    .ALIGN 4
+Lweather_literal52:
+    .DATA.L Lweather_callback_matrix
+Lweather_branch51:
+    lds.l @r15+,PR
+    rts
+    nop
+    .ALIGN 4
+Lweather_callback_matrix:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value118:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value119:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value120:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value121:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value122:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value123:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value124:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value125:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value126:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value127:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value128:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value129:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value130:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value131:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value132:
+    .DATA.L H'0
+Lweather_nullsub:
+    rts
+    nop
+Lweather_snow_without_callback:
+    mov #1, r8
+Lweather_snow:
+    sts.l PR, @-r15
+    mov.l Lweather_literal54, r7
+    fmov.s @r7, fr13
+Lweather_branch61:
+    tst r8, r8
+    bf/s Lweather_branch55
+    mov r11, r5
+    jsr @r1
+    mov r9, r4
+Lweather_branch55:
+    mov.l @r9, r0
+    shll r0
+    bt Lweather_branch56
+    dt r13
+    bra Lweather_branch57
+    add #32, r9
+Lweather_branch56:
+    add #8, r9
+    fmov.s @r9+, fr4
+    fmov.s @r9+, fr5
+    fmov.s @r9+, fr6
+    fldi1 fr7
+    ftrv xmtrx, fv4
+    fldi1 fr14
+    fcmp/gt fr13, fr7
+    bf/s Lweather_branch58
+    add #-H'C, r9
+    fdiv fr7, fr14
+    fmov fr12, fr8
+    mov #-H'1, r7
+    mov.l r7, @r12
+    fmul fr14, fr4
+    mova Lweather_literal59, r0
+    fmov.s @r0, fr6
+    fcmp/gt fr6, fr4
+    bt Lweather_branch58
+    fmul fr14, fr5
+    mova Lweather_literal60, r0
+    fmov.s @r0, fr6
+    fcmp/gt fr6, fr5
+    bt Lweather_branch58
+    fldi0 fr6
+    fcmp/gt fr6, fr4
+    bf Lweather_branch58
+    fcmp/gt fr6, fr5
+    bf Lweather_branch58
+    fmov fr14, fr7
+    add #4, r12
+    fmul fr7, fr8
+    fmov.s fr4, @r12
+    add #4, r12
+    fmov.s fr5, @r12
+    add #4, r12
+    fmov.s fr7, @r12
+    add #4, r12
+    fsub fr8, fr5
+    fmov.s fr4, @r12
+    add #4, r12
+    fmov.s fr5, @r12
+    add #4, r12
+    fmov.s fr7, @r12
+    mova Lweather_snow_uv, r0
+    add #4, r12
+    fadd fr8, fr4
+    fmov.s fr4, @r12
+    add #-H'1C, r12
+    pref @r12
+    add #32, r12
+    fmov.s fr5, @r12
+    add #4, r12
+    fmov.s fr7, @r12
+    add #4, r12
+    fadd fr8, fr5
+    fmov.s fr4, @r12
+    add #4, r12
+    fmov.s fr5, @r12
+    add #8, r12
+    mov.l @r0+, r7
+    mov.l r7, @r12
+    add #4, r12
+    mov.l @r0+, r7
+    mov.l r7, @r12
+    add #4, r12
+    mov.l @r0, r7
+    mov.l r7, @r12
+    add #-H'1C, r12
+    pref @r12
+    add #32, r12
+Lweather_branch58:
+    dt r13
+    add #24, r9
+Lweather_branch57:
+    pref @r9
+    bf/s Lweather_branch61
+    mov.l @(H'4,r9), r1
+    lds.l @r15+,PR
+    rts
+    nop
+    .ALIGN 4
+Lweather_literal54:
+    .DATA.L _g_weatherFrameStep
+    .ALIGN 4
+Lweather_literal59:
+    .DATA.L H'44200000
+    .ALIGN 4
+Lweather_literal60:
+    .DATA.L H'43F00000
+    .ALIGN 4
+Lweather_snow_uv:
+    .DATA.L H'3F80
+    .ALIGN 4
+Lweather_value150:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value151:
+    .DATA.L H'3F800000
+Lweather_rain_without_callback:
+    mov #1, r8
+Lweather_rain:
+    sts.l PR, @-r15
+    fmov fr8, fr12
+    fmov fr9, fr13
+    mov.l Lweather_literal62, r10
+    fschg
+    fmov.s fr1, @-r10
+    fmov.s fr3, @-r10
+    fmov.s fr5, @-r10
+    fmov.s fr7, @-r10
+    fmov.s fr9, @-r10
+    fmov.s fr11, @-r10
+    fmov.s fr13, @-r10
+    fmov.s fr15, @-r10
+    fschg
+Lweather_branch73:
+    tst r8, r8
+    bf/s Lweather_branch63
+    mov r11, r5
+    jsr @r1
+    mov r9, r4
+Lweather_branch63:
+    mov.l @r9, r0
+    shll r0
+    bt Lweather_branch64
+    add #32, r9
+    bra Lweather_branch65
+    pref @r9
+    .ALIGN 4
+Lweather_literal62:
+    .DATA.L Lweather_ripple_without_callback
+Lweather_branch64:
+    add #8, r9
+    mov r9, r2
+    fmov.s @r2+, fr4
+    fmov.s @r2+, fr5
+    fmov.s @r2+, fr6
+    fldi1 fr7
+    mov r14, r2
+    add #76, r2
+    ftrv xmtrx, fv4
+    lds.l @r2+,FPUL
+    fschg
+    fmov fr4, fr13
+    fmov fr6, fr15
+    fschg
+    .DATA.W H'F4FD
+    fldi0 fr0
+    fldi0 fr3
+    fldi0 fr7
+    fmov fr5, fr1
+    fmov fr4, fr2
+    fmov fr2, fr5
+    fneg fr5
+    fmov fr1, fr6
+    ftrv xmtrx, fv0
+    fldi0 fr4
+    ftrv xmtrx, fv4
+    lds.l @r2+,FPUL
+    fschg
+    fmov fr0, fr5
+    fmov fr2, fr7
+    fmov fr4, fr9
+    fmov fr6, fr11
+    fschg
+    .DATA.W H'F4FD
+    fldi0 fr1
+    fldi0 fr3
+    fldi0 fr7
+    fmov fr5, fr0
+    fmov fr4, fr2
+    fneg fr2
+    fmov fr0, fr6
+    ftrv xmtrx, fv0
+    fldi0 fr5
+    ftrv xmtrx, fv4
+    lds.l @r2+,FPUL
+    fschg
+    fmov fr0, fr1
+    fmov fr2, fr3
+    fmov fr4, fr9
+    fmov fr6, fr11
+    fschg
+    .DATA.W H'F4FD
+    fldi0 fr2
+    fldi0 fr3
+    fldi0 fr7
+    fmov fr5, fr0
+    fmov fr4, fr1
+    fneg fr4
+    fmov fr0, fr6
+    ftrv xmtrx, fv0
+    fldi0 fr6
+    ftrv xmtrx, fv4
+    mov.l Lweather_literal66, r6
+    fschg
+    fmov fr0, fr1
+    fmov fr2, fr3
+    fmov fr4, fr5
+    fmov fr6, fr7
+    fschg
+    mov r14, r7
+    fldi0 fr0
+    add #64, r7
+    mov.l @r7, r7
+    fsub fr12, fr0
+    fldi0 fr2
+    fmov fr13, fr1
+    fmov fr0, fr4
+    fmov fr1, fr5
+    fmov fr2, fr6
+    fldi1 fr7
+    ftrv xmtrx, fv4
+    add #24, r12
+    mov.l r7, @r12
+    fldi1 fr15
+    fmov.s @r6, fr6
+    add #-H'8, r12
+    fcmp/gt fr6, fr7
+    bt/s Lweather_branch67
+    add #24, r9
+    add #-H'10, r12
+    pref @r9
+    bra Lweather_branch65
+    nop
+Lweather_branch67:
+    fdiv fr7, fr15
+    pref @r9
+    fsub fr13, fr1
+    fsub fr13, fr1
+    fmov.s fr15, @-r12
+    fmul fr15, fr5
+    fmov.s fr5, @-r12
+    fmul fr15, fr4
+    fmov.s fr4, @-r12
+    mov.l r12, @-r12
+    mov r12, r10
+    fmov fr0, fr4
+    fmov fr1, fr5
+    fmov fr2, fr6
+    fldi1 fr7
+    ftrv xmtrx, fv4
+    add #56, r12
+    mov.l r7, @r12
+    fldi1 fr15
+    fmov.s @r6, fr6
+    add #-H'8, r12
+    fcmp/gt fr6, fr7
+    bt Lweather_branch68
+    mov #-H'1, r6
+    mov.l r6, @r10
+    pref @r10
+    add #-H'30, r12
+    bra Lweather_branch65
+    nop
+Lweather_branch68:
+    pref @r10
+    fdiv fr7, fr15
+    fadd fr12, fr0
+    fadd fr12, fr0
+    fadd fr13, fr1
+    fadd fr13, fr1
+    fmov.s fr15, @-r12
+    fmul fr15, fr5
+    fmov.s fr5, @-r12
+    fmul fr15, fr4
+    fmov.s fr4, @-r12
+    mov.l r12, @-r12
+    mov r12, r10
+    fmov fr0, fr4
+    fmov fr1, fr5
+    fmov fr2, fr6
+    fldi1 fr7
+    ftrv xmtrx, fv4
+    add #56, r12
+    mov.l r7, @r12
+    fldi1 fr15
+    fmov.s @r6, fr6
+    add #-H'8, r12
+    fcmp/gt fr6, fr7
+    bt Lweather_branch69
+    mov #-H'1, r6
+    mov.l r6, @r10
+    pref @r10
+    add #-H'50, r12
+    bra Lweather_branch65
+    nop
+Lweather_branch69:
+    pref @r10
+    fdiv fr7, fr15
+    fsub fr13, fr1
+    fsub fr13, fr1
+    fldi1 fr3
+    ftrv xmtrx, fv0
+    fldi1 fr14
+    fmov.s @r6, fr2
+    fcmp/gt fr2, fr3
+    bt Lweather_branch70
+    mov r12, r10
+    add #-H'10, r10
+    mov #-H'1, r6
+    mov.l r6, @r10
+    pref @r10
+    add #-H'50, r12
+    bra Lweather_branch65
+    nop
+Lweather_branch70:
+    fdiv fr3, fr14
+    fmov.s fr15, @-r12
+    fmul fr15, fr5
+    fmov.s fr5, @-r12
+    fmul fr15, fr4
+    fmov.s fr4, @-r12
+    mov.l r12, @-r12
+    pref @r12
+    mov #-H'1, r6
+    add #56, r12
+    mov.l r7, @r12
+    add #-H'8, r12
+    fmov.s fr14, @-r12
+    fmul fr14, fr1
+    fmov.s fr1, @-r12
+    fmul fr14, fr0
+    fmov.s fr0, @-r12
+    mov.l r6, @-r12
+    pref @r12
+    add #32, r12
+Lweather_branch65:
+    mov.l Lweather_literal71, r10
+    fschg
+    fmov.s @r10+, fr15
+    fmov.s @r10+, fr13
+    fmov.s @r10+, fr11
+    fmov.s @r10+, fr9
+    fmov.s @r10+, fr7
+    fmov.s @r10+, fr5
+    fmov.s @r10+, fr3
+    fmov.s @r10+, fr1
+    fschg
+    dt r13
+    bt/s Lweather_branch72
+    mov.l @(H'4,r9), r1
+    bra Lweather_branch73
+    nop
+    .ALIGN 4
+Lweather_literal71:
+    .DATA.L Lweather_rain_callback_matrix
+Lweather_branch72:
+    lds.l @r15+,PR
+    rts
+    nop
+    .ALIGN 4
+Lweather_literal66:
+    .DATA.L _g_weatherFrameStep
+    .ALIGN 4
+Lweather_rain_callback_matrix:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value152:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value153:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value154:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value155:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value156:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value157:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value158:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value159:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value160:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value161:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value162:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value163:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value164:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value165:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value166:
+    .DATA.L H'0
+Lweather_ripple_without_callback:
+    mov #1, r8
+Lweather_ripple:
+    sts.l PR, @-r15
+    mov.l Lweather_literal74, r10
+    fschg
+    fmov.s fr1, @-r10
+    fmov.s fr3, @-r10
+    fmov.s fr5, @-r10
+    fmov.s fr7, @-r10
+    fmov.s fr9, @-r10
+    fmov.s fr11, @-r10
+    fmov.s fr13, @-r10
+    fmov.s fr15, @-r10
+    fschg
+Lweather_branch86:
+    tst r8, r8
+    bf Lweather_branch75
+    mov r11, r5
+    jsr @r1
+    mov r9, r4
+Lweather_branch75:
+    mov.l @r9, r0
+    shll r0
+    bt Lweather_branch76
+    add #44, r9
+    bra Lweather_branch77
+    pref @r9
+    .ALIGN 4
+Lweather_literal74:
+    .DATA.L Lweather_ripple_callback_matrix+64
+Lweather_branch76:
+    fldi1 fr8
+    fldi0 fr9
+    add #8, r9
+    mov r9, r2
+    fmov.s @r2+, fr4
+    fmov.s @r2+, fr5
+    fmov.s @r2+, fr6
+    fldi1 fr7
+    ftrv xmtrx, fv4
+    add #0, r2
+    lds.l @r2+,FPUL
+    mov r9, r4
+    add #28, r4
+    pref @r4
+    fschg
+    fmov fr4, fr13
+    fmov fr6, fr15
+    fschg
+    .DATA.W H'F4FD
+    fldi0 fr0
+    fldi0 fr3
+    fldi0 fr7
+    fmov fr5, fr1
+    fmov fr4, fr2
+    fmov fr2, fr5
+    fneg fr5
+    fmov fr1, fr6
+    ftrv xmtrx, fv0
+    fldi0 fr4
+    ftrv xmtrx, fv4
+    lds.l @r2+,FPUL
+    fschg
+    fmov fr0, fr5
+    fmov fr2, fr7
+    fmov fr4, fr9
+    fmov fr6, fr11
+    fschg
+    .DATA.W H'F4FD
+    fldi0 fr1
+    fldi0 fr3
+    fldi0 fr7
+    fmov fr5, fr0
+    fmov fr4, fr2
+    fneg fr2
+    fmov fr0, fr6
+    ftrv xmtrx, fv0
+    fldi0 fr5
+    ftrv xmtrx, fv4
+    lds.l @r2+,FPUL
+    fschg
+    fmov fr0, fr1
+    fmov fr2, fr3
+    fmov fr4, fr9
+    fmov fr6, fr11
+    fschg
+    .DATA.W H'F4FD
+    fldi0 fr2
+    fldi0 fr3
+    fldi0 fr7
+    fmov fr5, fr0
+    fmov fr4, fr1
+    fneg fr4
+    fmov fr0, fr6
+    ftrv xmtrx, fv0
+    fldi0 fr6
+    ftrv xmtrx, fv4
+    mov.l Lweather_literal78, r6
+    fschg
+    fmov fr0, fr1
+    fmov fr2, fr3
+    fmov fr4, fr5
+    fmov fr6, fr7
+    fschg
+    fmov.s fr12, @-r15
+    fmov.s @r4, fr15
+    fmul fr15, fr12
+    add #-H'4, r4
+    mov.l @r4, r7
+    mov.l @r7, r7
+    fldi0 fr0
+    fldi0 fr1
+    fldi0 fr2
+    fsub fr12, fr0
+    fadd fr12, fr1
+    fmov fr0, fr4
+    fmov fr1, fr5
+    fmov fr2, fr6
+    fldi1 fr7
+    ftrv xmtrx, fv4
+    add #28, r12
+    mov.l r7, @-r12
+    fmov.s fr8, @-r12
+    fmov.s fr8, @-r12
+    fldi1 fr15
+    fmov.s @r6, fr6
+    fcmp/gt fr6, fr7
+    bt/s Lweather_branch79
+    add #36, r9
+    add #-H'10, r12
+    pref @r9
+    bra Lweather_branch80
+    nop
+Lweather_branch79:
+    fdiv fr7, fr15
+    pref @r9
+    fsub fr12, fr1
+    fsub fr12, fr1
+    fmov.s fr15, @-r12
+    fmul fr15, fr5
+    fmov.s fr5, @-r12
+    fmul fr15, fr4
+    fmov.s fr4, @-r12
+    mov.l r12, @-r12
+    mov r12, r10
+    fmov fr0, fr4
+    fmov fr1, fr5
+    fmov fr2, fr6
+    fldi1 fr7
+    ftrv xmtrx, fv4
+    add #60, r12
+    mov.l r7, @-r12
+    fmov.s fr9, @-r12
+    fmov.s fr8, @-r12
+    fldi1 fr15
+    fmov.s @r6, fr6
+    fcmp/gt fr6, fr7
+    bt Lweather_branch81
+    mov #-H'1, r6
+    mov.l r6, @r10
+    pref @r10
+    add #-H'30, r12
+    bra Lweather_branch80
+    nop
+Lweather_branch81:
+    pref @r10
+    fdiv fr7, fr15
+    fadd fr12, fr0
+    fadd fr12, fr0
+    fadd fr12, fr1
+    fadd fr12, fr1
+    fmov.s fr15, @-r12
+    fmul fr15, fr5
+    fmov.s fr5, @-r12
+    fmul fr15, fr4
+    fmov.s fr4, @-r12
+    mov.l r12, @-r12
+    mov r12, r10
+    fmov fr0, fr4
+    fmov fr1, fr5
+    fmov fr2, fr6
+    fldi1 fr7
+    ftrv xmtrx, fv4
+    add #60, r12
+    mov.l r7, @-r12
+    fmov.s fr8, @-r12
+    fmov.s fr9, @-r12
+    fldi1 fr15
+    fmov.s @r6, fr6
+    fcmp/gt fr6, fr7
+    bt Lweather_branch82
+    mov #-H'1, r6
+    mov.l r6, @r10
+    pref @r10
+    add #-H'50, r12
+    bra Lweather_branch80
+    nop
+Lweather_branch82:
+    pref @r10
+    fdiv fr7, fr15
+    fsub fr12, fr1
+    fsub fr12, fr1
+    fldi1 fr3
+    ftrv xmtrx, fv0
+    fldi1 fr14
+    fmov.s @r6, fr2
+    fcmp/gt fr2, fr3
+    bt Lweather_branch83
+    mov r12, r10
+    add #-H'10, r10
+    mov #-H'1, r6
+    mov.l r6, @r10
+    pref @r10
+    add #-H'50, r12
+    bra Lweather_branch80
+    nop
+Lweather_branch83:
+    fdiv fr3, fr14
+    fmov.s fr15, @-r12
+    fmul fr15, fr5
+    fmov.s fr5, @-r12
+    fmul fr15, fr4
+    fmov.s fr4, @-r12
+    mov.l r12, @-r12
+    pref @r12
+    mov #-H'1, r6
+    add #60, r12
+    mov.l r7, @-r12
+    fmov.s fr9, @-r12
+    fmov.s fr9, @-r12
+    fmov.s fr14, @-r12
+    fmul fr14, fr1
+    fmov.s fr1, @-r12
+    fmul fr14, fr0
+    fmov.s fr0, @-r12
+    mov.l r6, @-r12
+    pref @r12
+    add #32, r12
+Lweather_branch80:
+    fmov.s @r15+, fr12
+Lweather_branch77:
+    mov.l Lweather_literal84, r10
+    fschg
+    fmov.s @r10+, fr15
+    fmov.s @r10+, fr13
+    fmov.s @r10+, fr11
+    fmov.s @r10+, fr9
+    fmov.s @r10+, fr7
+    fmov.s @r10+, fr5
+    fmov.s @r10+, fr3
+    fmov.s @r10+, fr1
+    fschg
+    dt r13
+    bt/s Lweather_branch85
+    mov.l @(H'4,r9), r1
+    bra Lweather_branch86
+    nop
+    .ALIGN 4
+Lweather_literal84:
+    .DATA.L Lweather_ripple_callback_matrix
+Lweather_branch85:
+    lds.l @r15+,PR
+    rts
+    nop
+    .ALIGN 4
+Lweather_literal78:
+    .DATA.L _g_weatherFrameStep
+    .ALIGN 4
+Lweather_ripple_callback_matrix:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value167:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value168:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value169:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value170:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value171:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value172:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value173:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value174:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value175:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value176:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value177:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value178:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value179:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value180:
+    .DATA.L H'0
+    .ALIGN 4
+Lweather_value181:
+    .DATA.L H'0
+    .END

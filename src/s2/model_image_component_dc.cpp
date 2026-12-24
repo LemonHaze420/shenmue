@@ -166,7 +166,7 @@ void BeginModelImageFileReads() {
 }
 
 // @verified - d
-void QueueModelImageFileRead(MT7Model **destination, const char *directory, const char *filename) {
+void QueueModelImageFileRead(MT7Model * SHENMUE_DC_PTR32 *destination, const char *directory, const char *filename) {
     ModelImageFileRead *read = reinterpret_cast<ModelImageFileRead *>(allocateInGlobalHeap(sizeof(ModelImageFileRead)));
     read->destination = destination;
     std::strcpy(read->directory, directory);
@@ -490,7 +490,11 @@ void UpdateImageDistance(HLib::Task *task, ModelManagerEntry *entry, Vector3 *po
             SetImageDistance(task, entry, distance > 2147483648.0f ? 0x7fffffffU : static_cast<std::uint32_t>(static_cast<std::int32_t>(distance)));
 #else
             std::int32_t value;
+#if SHENMUE_DC_HOST
+            value = static_cast<std::int32_t>(distance);
+#else
             asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(value) : "f"(distance) : "fpul");
+#endif
             SetImageDistance(task, entry, distance > 2147483648.0f ? 0x7fffffffU : static_cast<std::uint32_t>(value));
 #endif
         }
@@ -662,13 +666,13 @@ void ConfigureImageModuleVariants(ImageModuleComponent *image, HLib::Task *manag
     image->manager = manager;
     if (!count) {
         image->count = 1;
-        image->entries = static_cast<ModelManagerEntry **>(HLib::AllocateTaskData(sizeof(ModelManagerEntry *), MEMORY_HIMG));
+        image->entries = static_cast<ModelManagerEntry * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(sizeof(ModelManagerEntry *), MEMORY_HIMG));
         image->entries[0] = AllocateImageEntry(manager, name);
         SetImageEntrySelection(image->entries[0], 0, 63, 0);
         SetImageDistance(manager, image->entries[0], 1);
     } else {
         image->count = static_cast<std::uint8_t>(count);
-        image->entries = static_cast<ModelManagerEntry **>(HLib::AllocateTaskData(static_cast<std::uint32_t>(count) * 4U, MEMORY_HIMG));
+        image->entries = static_cast<ModelManagerEntry * SHENMUE_DC_PTR32 *>(HLib::AllocateTaskData(static_cast<std::uint32_t>(count) * 4U, MEMORY_HIMG));
         for (std::int32_t index = 0; index < count; ++index) {
             image->entries[index] = AllocateImageEntry(manager, name);
             SetImageEntrySelection(image->entries[index], static_cast<std::uint32_t>(index + 1), 63, 0);
@@ -767,7 +771,11 @@ void AssignCharacterTableImage(Character *character, HLib::Task *manager, const 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
                 variants = static_cast<std::int32_t>(value);
 #else
+#if SHENMUE_DC_HOST
+                variants = static_cast<std::int32_t>(value);
+#else
                 asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(variants) : "f"(value) : "fpul");
+#endif
 #endif
                 group = static_cast<std::uint32_t>(variants);
                 break;
@@ -777,7 +785,11 @@ void AssignCharacterTableImage(Character *character, HLib::Task *manager, const 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
                 remaining = static_cast<std::int32_t>(value);
 #else
+#if SHENMUE_DC_HOST
+                remaining = static_cast<std::int32_t>(value);
+#else
                 asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(remaining) : "f"(value) : "fpul");
+#endif
 #endif
                 break;
             }

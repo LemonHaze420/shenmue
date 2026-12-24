@@ -18,7 +18,11 @@ namespace HLib {
 struct Task;
 }
 struct NativeNaviMarker {
+#if SHENMUE_DC_HOST
+    std::uint16_t active : 1, type : 3, area : 6, floor : 6;
+#else
     std::uint32_t active : 1, type : 3, area : 6, floor : 6;
+#endif
     std::int8_t x, z;
 };
 typedef char NativeNaviMarkerSizeCheck[sizeof(NativeNaviMarker) == 4 ? 1 : -1];
@@ -84,7 +88,7 @@ struct NaviFloorImage {
 };
 
 struct NaviFloorDefinition {
-    const char *filename;
+    const char * SHENMUE_DC_PTR32 filename;
     std::int32_t imageCount;
     std::int32_t reserved0c;
     const NaviFloorImage *images;

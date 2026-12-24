@@ -66,7 +66,11 @@ void StoreSplineBezierCoefficients(float *coefficients, std::int32_t count, cons
 std::int32_t AllocSPLI(float *coefficients, std::int32_t count, const float *times, const float *values, const float *slopes) {
     count = TruncateSplineAtRepeatedTime(count, times);
     if (count >= kStackSplineKeyLimit)
+#if SHENMUE_DC_HOST
+        __builtin_trap();
+#else
         asm volatile("trapa #0x31" : : : "memory");
+#endif
     if (count < 2)
         return count;
     float *const scratch = static_cast<float *>(__builtin_alloca(static_cast<std::uint32_t>(count) * 28U));

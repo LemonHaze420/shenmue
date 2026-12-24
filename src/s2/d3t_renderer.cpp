@@ -49,6 +49,14 @@
 #include <dxgi.h>
 #include <d3d11.h>
 #include <dwmapi.h>
+#elif defined(SHENMUE_D3T_LINUX)
+#if defined(SHENMUE_GFX_OPENGL)
+#include "platform/gl/device.hpp"
+#else
+#include <dxgi.h>
+#include <d3d11.h>
+#endif
+#include "platform/host.hpp"
 #endif
 
     namespace shenmue::s2 {
@@ -69,7 +77,7 @@ namespace {
 
 // @verified - p
 void CopyOrResolveTexture(d3t::D3TDeviceContext *context, std::uint32_t sourceTexture, std::uint32_t destinationTexture) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     d3t::D3TTextureBackendView source{};
     d3t::D3TTextureBackendView destination{};
     d3t::Texture2DDescription sourceDescription{};
@@ -113,7 +121,7 @@ bool ReleaseTexture2DHandle(const std::uint32_t *texture) {
 
 // @verified - p
 void CaptureBackbuffer_SetupImmutableDXTex2D() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     d3t::Texture2DDescription backBuffer{};
     if (!d3t::GetTexture2DDescription(d3t::CreateNewTexture2D(), &backBuffer))
         return;
@@ -127,7 +135,7 @@ void CaptureBackbuffer_SetupImmutableDXTex2D() {
 
 // @verified - p
 void AllocateAndCopyTexture() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     CopyOrResolveTexture(d3t::DX11::g_ppD3DDeviceContext, d3t::CreateNewTexture2D(), g_backBufferCaptureTexture2D);
 #endif
 }
@@ -485,6 +493,56 @@ LRESULT CALLBACK WindowProcedure(HWND window, UINT message, WPARAM wParam, LPARA
 void RequestGameQuit() { shouldQuit = true; }
 #endif
 
+#elif defined(SHENMUE_D3T_LINUX)
+namespace {
+
+void *windowHandle = nullptr;
+bool shouldQuit = false;
+bool inputEnabled = true;
+host::InputSnapshot hostInput{};
+
+void ResetS2Window() {
+    const S2UserConfiguration280 &configuration = GetRuntimeUserConfiguration();
+    const d3t::DisplayModeInfo *resolution = GetS2DisplayResolution(configuration.displayOutput, configuration.resolutionIndex);
+    if (!resolution)
+        resolution = GetS2DisplayResolution(GetS2PrimaryDisplayIndex(), GetS2DesktopResolutionIndex(configuration.displayOutput));
+    if (!windowHandle || !resolution)
+        return;
+    host::ResizeWindow(static_cast<std::int32_t>(resolution->width), static_cast<std::int32_t>(resolution->height));
+    resetWindowPending = false;
+    shen_render_resize(resolution->width, resolution->height);
+    if (g_backBufferCaptureTexture2D) {
+        d3t::InitTexture2DResource(g_backBufferCaptureTexture2D);
+        CaptureBackbuffer_SetupImmutableDXTex2D();
+    }
+    InitializeWindowInput(resolution->width, resolution->height);
+    InitGeneralTextureResources();
+}
+
+void HandleHostNuklearInput(const host::InputSnapshot &input) {
+    if (!g_NuklearInitialized)
+        return;
+    const float width = static_cast<float>(input.width > 0 ? input.width : 1);
+    const float height = static_cast<float>(input.height > 0 ? input.height : 1);
+    const float buffer = static_cast<float>(g_uiScreenWidth);
+    const float aspect =
+        static_cast<float>(static_cast<std::int32_t>(d3t::g_originalScreenHeight)) / static_cast<float>(static_cast<std::int32_t>(d3t::g_originalScreenWidth));
+    const float x = ((static_cast<float>(input.mouseX) / width) * buffer) / ((1.0f / (1080.0f / buffer)) * aspect) - g_currentUIViewportRect.x;
+    const float y = (static_cast<float>(input.mouseY) / height) * 1080.0f - g_currentUIViewportRect.y;
+    g_nuklearMessageX = x;
+    g_nuklearMessageY = y;
+    nk_input_motion(&GNuklearWindow, static_cast<int>(x), static_cast<int>(y));
+    nk_input_button(&GNuklearWindow, NK_BUTTON_LEFT, static_cast<int>(x), static_cast<int>(y), input.keys[256]);
+    nk_input_button(&GNuklearWindow, NK_BUTTON_RIGHT, static_cast<int>(x), static_cast<int>(y), input.keys[257]);
+    nk_input_button(&GNuklearWindow, NK_BUTTON_MIDDLE, static_cast<int>(x), static_cast<int>(y), input.keys[258]);
+    nk_input_scroll(&GNuklearWindow, input.wheel);
+}
+
+} // namespace
+#if SHENMUE_MODS_ENABLED && SHENMUE_ENHANCEMENT_MISC_MODS_ENDING_HANDOFF
+void RequestGameQuit() { shouldQuit = true; }
+#endif
+
 #endif
 
 float g_uiClientWidth = 0.0f, g_uiClientHeight = 0.0f, g_uiWindowWidth = 0.0f, g_uiWindowHeight = 0.0f;
@@ -624,6 +682,10 @@ std::int32_t CreateDXTextureForNuklearBufferForScreen() {
         g_uiWindowWidth = static_cast<float>(rectangle.right - rectangle.left);
         g_uiWindowHeight = static_cast<float>(result);
     }
+#elif defined(SHENMUE_D3T_LINUX)
+    g_uiClientWidth = g_uiWindowWidth = static_cast<float>(hostInput.width);
+    g_uiClientHeight = g_uiWindowHeight = static_cast<float>(hostInput.height);
+    result = hostInput.height;
 #endif
     if (g_NuklearInitialized && g_uiClientWidth > static_cast<float>(g_uiScreenWidth)) {
         g_uiScreenWidth = static_cast<std::uint32_t>(g_uiClientWidth);
@@ -633,7 +695,7 @@ std::int32_t CreateDXTextureForNuklearBufferForScreen() {
 }
 
 bool IsD3TWindowInputEnabled() noexcept {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     return inputEnabled;
 #else
 
@@ -646,7 +708,28 @@ bool InitializeD3TRenderer(std::uint32_t width, std::uint32_t height, bool hidde
     InitializeInputBindings();
     ReadRendererUserSettings();
     SnapshotUserConfiguration();
-#if !defined(_WIN32)
+#if defined(SHENMUE_D3T_LINUX)
+    static_cast<void>(hidden);
+    InitializeWindowInput(width, height);
+    if (!host::Initialize())
+        return false;
+    windowHandle = host::CreateWindow(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), "Shenmue II");
+    if (!windowHandle)
+        return false;
+    inputEnabled = true;
+    const d3t::DisplayModeInfo displayMode{width, height, 60, 1, {}};
+    shen_render_open(&displayMode, windowHandle);
+    if (!d3t::GetNativeSwapChain() || !d3t::g_D3DDevice) {
+        ShutdownD3TRenderer();
+        return false;
+    }
+    d3t::CreateTemp2x2Textures();
+    CaptureBackbuffer_SetupImmutableDXTex2D();
+    d3t::DX11::g_ppD3DDeviceContext = d3t::DXGetPipelineContext(0);
+    host::PollInput(hostInput);
+    resetWindowPending = false;
+    return true;
+#elif !defined(_WIN32)
     static_cast<void>(width);
     static_cast<void>(height);
     static_cast<void>(hidden);
@@ -690,14 +773,14 @@ bool InitializeD3TRenderer(std::uint32_t width, std::uint32_t height, bool hidde
     d3t::DX11::g_ppD3DDeviceContext = d3t::DXGetPipelineContext(0);
     ShowWindow(windowHandle, hidden ? SW_HIDE : SW_SHOW);
     validationHiddenWindow = hidden;
-    resetWindowPending = false;
+    resetWindowPending = !hidden;
     UpdateWindow(windowHandle);
     return true;
 #endif
 }
 
 bool BeginD3TRenderPass(bool clearTargets) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 
 
     d3t::DX11::g_ppD3DDeviceContext = d3t::DXGetPipelineContext(0);
@@ -715,7 +798,7 @@ bool BeginD3TRenderPass(bool clearTargets) {
 }
 
 void ExecuteCurrentCommandList() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     auto *&context = d3t::DX11::g_ppD3DDeviceContext;
     if (context) {
         d3t::DX11::WaitForCommandListFinish(context);
@@ -726,9 +809,22 @@ void ExecuteCurrentCommandList() {
 
 bool ProcessD3TMessages() {
     PublishS2AudioOutputAcknowledgement();
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(SHENMUE_D3T_LINUX)
     g_frameGlareIntensity = g_configuredGlareIntensity;
     return false;
+#else
+#if defined(SHENMUE_D3T_LINUX)
+    UpdateMouseForNuklear();
+    const bool wasFocused = inputEnabled;
+    host::PollInput(hostInput);
+    inputEnabled = hostInput.focused;
+    if (wasFocused && !inputEnabled)
+        ClearWindowInput();
+    HandleHostWindowInput(hostInput);
+    HandleHostNuklearInput(hostInput);
+    for (std::int32_t presses = host::ConsumeEnterPresses(); presses > 0; --presses)
+        NotifyUIEnterPressed();
+    shouldQuit = shouldQuit || host::QuitRequested();
 #else
     MSG message{};
     UpdateMouseForNuklear();
@@ -740,6 +836,7 @@ bool ProcessD3TMessages() {
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
+#endif
     if (g_NuklearInitialized) {
         nk_mouse &mouse = GNuklearWindow.input.mouse;
         mouse.grab = 0;
@@ -748,9 +845,11 @@ bool ProcessD3TMessages() {
             mouse.ungrab = 0;
         }
     }
+#if defined(_WIN32)
     if (!inputEnabled && windowHandle && GetForegroundWindow() == windowHandle) {
         inputEnabled = true;
     }
+#endif
     d3t::ProcessRemappings();
     d3t::ExecuteADynamicFunctionOnce();
     d3t::TexSortWrapper(GetFrameTime());
@@ -812,7 +911,7 @@ void PresentD3TFrame(std::int32_t renderMode) {
         renderMode = 2;
         presentAt60Hz = false;
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     shen_render_present(renderMode);
     if (resetWindowPending)
         ResetS2Window();
@@ -832,6 +931,11 @@ void ShutdownD3TRenderer() {
         windowHandle = nullptr;
         inputEnabled = false;
     }
+#elif defined(SHENMUE_D3T_LINUX)
+    ExecuteCurrentCommandList();
+    shen_render_close();
+    windowHandle = nullptr;
+    inputEnabled = false;
 #endif
     ReleaseS2Displays();
 }

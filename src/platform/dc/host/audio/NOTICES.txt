@@ -1,0 +1,22 @@
+Native GameJam AHX speech decoding
+
+MPEG Layer-II decoding:
+minimp3 by lieff and contributors.
+Repository: https://github.com/lieff/minimp3
+Pinned commit: 48e3a085f0e1a99446b34614e1e7f17f09dc2e82
+License: CC0 1.0 Universal; complete text in vendor/LICENSE.minimp3.
+The upstream header is retained unmodified in vendor/minimp3.h.
+
+AHX format reference:
+vgmstream contributors.
+Repository: https://github.com/vgmstream/vgmstream
+Pinned format-reference commit: 5bc6ae578876b1e75bec581c8eb264b2cc8a9c66.
+Sources: src/meta/ahx.c and src/coding/mpeg_custom_utils_ahx.c in that repository.
+Complete upstream notice: vendor/LICENSE.vgmstream.
+The AHX bridge implements bounded unencrypted DC AHX frame-bit accounting and
+padding restoration, using the documented allocation/scalefactor/quantizer layout.
+It does not embed a runtime transcoder or invoke a helper process for playback.
+
+ADX and Yamaha SPSD audio continue through the existing decoder paths.
+GameJam audio is read from external game data. This host decoder is not claimed
+to be recovered original CRI code or sample-exact to that original decoder.

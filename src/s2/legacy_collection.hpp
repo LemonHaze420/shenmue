@@ -19,7 +19,7 @@ struct LegacyCollectionWork {
     std::int32_t selectedItem, firstItem, phase;
     std::uint32_t flags;
     std::int32_t count;
-    LegacyCollectionWindow *window;
+    LegacyCollectionWindow * SHENMUE_DC_PTR32 window;
     std::int32_t page;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t reserved20, previousNpcLoad;

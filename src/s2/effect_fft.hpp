@@ -15,8 +15,8 @@ struct FireFftSurface {
 struct FireFftPrefix {
     std::uint32_t flags;
     float width, height;
-    std::uint16_t *pixels;
-    const std::uint16_t *palette;
+    std::uint16_t * SHENMUE_DC_PTR32 pixels;
+    const std::uint16_t * SHENMUE_DC_PTR32 palette;
     FireFftSurface surfaces[2];
     std::uint32_t context[5];
     std::uint32_t tick;

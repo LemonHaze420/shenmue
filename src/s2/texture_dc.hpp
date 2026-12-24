@@ -20,7 +20,7 @@ namespace s2 {
 struct TextureImage {
     std::int16_t width, height;
     std::uint32_t type;
-    const void *pixels;
+    const void * SHENMUE_DC_PTR32 pixels;
 };
 TX_LAYOUT(sizeof(TextureImage) == 0x0c);
 struct NamedTextureRequest {
@@ -46,7 +46,7 @@ struct NamedTextureCell {
     std::uint16_t references;
     std::uint32_t nameLow;
     std::uint32_t nameHigh;
-    NamedTextureCell *next;
+    NamedTextureCell * SHENMUE_DC_PTR32 next;
 };
 TX_LAYOUT(sizeof(NamedTextureCell) == 0x10);
 TX_LAYOUT(offsetof(NamedTextureCell, next) == 0x0c);

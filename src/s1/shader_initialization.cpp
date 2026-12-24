@@ -25,9 +25,13 @@
 #include <cstdlib>
 #include <cstring>
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 #define WIN32_LEAN_AND_MEAN
+#if defined(SHENMUE_GFX_OPENGL)
+#include "platform/gl/device.hpp"
+#else
 #include <d3d11.h>
+#endif
 #endif
 
 namespace shenmue::s1::ui_runtime_detail {
@@ -118,11 +122,11 @@ std::int64_t ClearEffectABuffer() {
     }
     WriteRenderState(state, 4, g_abufferClearPixelShader);
     d3t::SetupForDepthBufferPass(context);
-#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     DX11_ResetMappedResources(context);
     DX11_UnmapAndSyncShaderBindings(context);
     DX11_SetupShadersForDXAndSetViewports(context);
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     auto *native = static_cast<ID3D11DeviceContext *>(context->deviceContext);
     if (native)
         native->Draw(4, 0);
@@ -164,11 +168,11 @@ std::int64_t ComposeEffectABuffer() {
         WriteRenderState(state, kPixelViewFlags8, std::uint32_t{0});
     }
     d3t::SetupForDepthBufferPass(context);
-#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(SHENMUE_D3T_LINUX)
     DX11_ResetMappedResources(context);
     DX11_UnmapAndSyncShaderBindings(context);
     DX11_SetupShadersForDXAndSetViewports(context);
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     auto *const native = static_cast<ID3D11DeviceContext *>(context->deviceContext);
     if (native)
         native->Draw(4, 0);

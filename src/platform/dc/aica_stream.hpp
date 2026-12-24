@@ -55,8 +55,8 @@ typedef char AicaStreamPropertySizeCheck[(sizeof(AicaStreamConfigurationProperty
 struct AicaDmaWork {
     std::int32_t state;
 #if SHENMUE_IS_S2
-    const void *source;
-    void *destination;
+    const void * SHENMUE_DC_PTR32 source;
+    void * SHENMUE_DC_PTR32 destination;
     std::uint32_t bytes;
 #else
     std::uint8_t retained04[12];

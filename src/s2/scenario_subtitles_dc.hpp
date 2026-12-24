@@ -14,10 +14,10 @@ namespace shenmue {
 namespace s2 {
 
 struct ScenarioTextDecoder {
-    const std::uint8_t *cursor;
+    const std::uint8_t * SHENMUE_DC_PTR32 cursor;
     std::uint32_t legacyEncodingMode;
-    std::int32_t (*isLeadByte)(std::uint32_t character);
-    std::int32_t (*isTrailByte)(std::uint32_t character);
+    std::int32_t (* SHENMUE_DC_PTR32 isLeadByte)(std::uint32_t character);
+    std::int32_t (* SHENMUE_DC_PTR32 isTrailByte)(std::uint32_t character);
     std::uint16_t pendingPrefix;
     std::uint16_t retained12;
     std::uint32_t currentCharacterWidth;

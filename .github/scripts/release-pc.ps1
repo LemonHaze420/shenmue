@@ -120,7 +120,7 @@ $archives = @(
 )
 
 gh release create $tag @archives --repo $Repository --title "Shenmue PC ($($Commit.Substring(0, 7)))" `
-  --notes-file (Join-Path $OutputDirectory 'release-notes.txt') --target $Commit --prerelease --latest=false
+  --notes-file (Join-Path $OutputDirectory 'release-notes.txt') --target $Commit --latest=false
 if ($LASTEXITCODE -ne 0) {
   throw 'PC release failed'
 }

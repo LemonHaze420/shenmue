@@ -1,9 +1,12 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/event_matrix_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 namespace shenmue {
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 
 // @verified - d
 void Matrix4x4::MultiplyWithPrePassMatrix(const Matrix4x4 *matrix) {
@@ -16,7 +19,7 @@ void Matrix4x4::MultiplyWithPrePassMatrix(const Matrix4x4 *matrix) {
 #endif
 
 namespace s2 {
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 
 // @verified - d
 void SetCurrentMatrixTranslation(const Vector3 *translation) {
@@ -77,7 +80,11 @@ float FixedAngleSin(std::uint16_t angle) {
     const float tangent = reduced / (1.0f - fraction);
     const float doubled = tangent + tangent;
     float denominator = 1.0f;
+#if SHENMUE_DC_HOST
+    denominator = ::fmaf(tangent, tangent, denominator);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%1,%0" : "+f"(denominator) : "f"(tangent) : "fr0");
+#endif
     const float result = doubled / denominator;
     return (quadrant & 1) ? -result : result;
 }
@@ -96,9 +103,21 @@ void Matrix4x4_BuildAndApplyRotationMatrix(const Vector3 &axis, float sine, floa
     const float xs = x * sine, ys = y * sine, zs = z * sine;
     float xx = x * x, yy = y * y, zz = z * z;
     const float inverseX = 1.0f - xx, inverseY = 1.0f - yy, inverseZ = 1.0f - zz;
+#if SHENMUE_DC_HOST
+    xx = ::fmaf(inverseX, cosine, xx);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(xx) : "f"(inverseX), "f"(cosine) : "fr0");
+#endif
+#if SHENMUE_DC_HOST
+    yy = ::fmaf(inverseY, cosine, yy);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(yy) : "f"(inverseY), "f"(cosine) : "fr0");
+#endif
+#if SHENMUE_DC_HOST
+    zz = ::fmaf(inverseZ, cosine, zz);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(zz) : "f"(inverseZ), "f"(cosine) : "fr0");
+#endif
     const Matrix4x4 rotation = {{
         {SHEN_FIELD(x) xx, SHEN_FIELD(y) xy + zs, SHEN_FIELD(z) zx - ys, SHEN_FIELD(w) 0.0f},
         {SHEN_FIELD(x) xy - zs, SHEN_FIELD(y) yy, SHEN_FIELD(z) yz + xs, SHEN_FIELD(w) 0.0f},

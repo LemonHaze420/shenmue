@@ -8,6 +8,9 @@
 #include "d3t/texture.hpp"
 #include "d3t/fvf.hpp"
 #include "common/archive_data.hpp"
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#include <d3d11_4.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -24,13 +27,17 @@
 #include <string>
 #include <thread>
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#if defined(SHENMUE_GFX_OPENGL)
+#include "platform/gl/device.hpp"
+#else
 #include <d3d11.h>
 #include <d3d11_1.h>
 #include <dxgi.h>
 #include <windows.h>
+#endif
 #if defined(_WIN32)
 #include <wincodec.h>
 #endif
@@ -50,7 +57,7 @@ namespace {
 std::uint64_t g_presentFrameCount = 0;
 }
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 
 ID3D11DeviceContext *g_immediateContext = nullptr;
 
@@ -133,6 +140,43 @@ bool WriteMappedFramePng(const std::string &filename, const D3D11_TEXTURE2D_DESC
     const std::filesystem::path path(filename);
     // Presentation ignores back-buffer alpha, which translucent passes leave below 255; record the displayed RGB only.
     return SUCCEEDED(DirectX::SaveToWICFile(image, DirectX::WIC_FLAGS_NONE, GUID_ContainerFormatPng, path.c_str(), &GUID_WICPixelFormat24bppBGR));
+#elif defined(SHENMUE_D3T_LINUX)
+    const DXGI_FORMAT format = description.Format;
+    const bool bgra = format == DXGI_FORMAT_B8G8R8A8_UNORM || format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB || format == DXGI_FORMAT_B8G8R8X8_UNORM ||
+        format == DXGI_FORMAT_B8G8R8X8_UNORM_SRGB;
+    const bool rgba = format == DXGI_FORMAT_R8G8B8A8_UNORM || format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    const bool rgb10 = format == DXGI_FORMAT_R10G10B10A2_UNORM;
+    if (!bgra && !rgba && !rgb10)
+        return false;
+    std::string pixels(static_cast<std::size_t>(description.Width) * description.Height * 3U, '\0');
+    for (std::uint32_t y = 0; y < description.Height; ++y) {
+        const std::uint8_t *const row = static_cast<const std::uint8_t *>(mapped.pData) + static_cast<std::size_t>(y) * mapped.RowPitch;
+        for (std::uint32_t x = 0; x < description.Width; ++x) {
+            char *const output = pixels.data() + (static_cast<std::size_t>(y) * description.Width + x) * 3U;
+            const std::uint8_t *const input = row + x * 4U;
+            if (rgb10) {
+                std::uint32_t value;
+                std::memcpy(&value, input, sizeof(value));
+                for (std::uint32_t channel = 0; channel < 3; ++channel)
+                    output[channel] = static_cast<char>(((value >> (channel * 10U)) & 0x3ffU) >> 2U);
+            } else {
+                output[0] = static_cast<char>(input[bgra ? 2 : 0]);
+                output[1] = static_cast<char>(input[1]);
+                output[2] = static_cast<char>(input[bgra ? 0 : 2]);
+            }
+        }
+    }
+    int length = 0;
+    unsigned char *const png = stbi_write_png_to_mem(reinterpret_cast<const unsigned char *>(pixels.data()), static_cast<int>(description.Width) * 3,
+        static_cast<int>(description.Width), static_cast<int>(description.Height), 3, &length);
+    if (!png)
+        return false;
+    FILE *const file = std::fopen(filename.c_str(), "wb");
+    const bool written = file && std::fwrite(png, 1, static_cast<std::size_t>(length), file) == static_cast<std::size_t>(length);
+    if (file)
+        std::fclose(file);
+    std::free(png);
+    return written;
 #else
     static_cast<void>(filename);
     static_cast<void>(description);
@@ -201,7 +245,7 @@ ID3D11RenderTargetView *ResolveRenderTarget(std::uint32_t texture, std::uint32_t
     if (!GetTexture2DBackendView(texture, &view) || (flags & 2U)) {
         return nullptr;
     }
-    if (view.mipLevels <= 1U) {
+    if (view.mipLevels <= 1U && view.arraySize <= 1U) {
         return static_cast<ID3D11RenderTargetView *>(view.view);
     }
     auto **views = static_cast<ID3D11RenderTargetView **>(view.view);
@@ -336,12 +380,14 @@ void CreateUserDefinedAnnotations() {
         ID3D11DeviceContext *deferred = nullptr;
         g_device->CreateDeferredContext(0, &deferred);
         context.deferredDeviceContext = deferred;
+#if !defined(SHENMUE_GFX_OPENGL)
         if (deferred != nullptr) {
             ID3DUserDefinedAnnotation *annotation = nullptr;
             if (SUCCEEDED(deferred->QueryInterface(__uuidof(ID3DUserDefinedAnnotation), reinterpret_cast<void **>(&annotation)))) {
                 context.deferredUserAnnotation = annotation;
             }
         }
+#endif
     }
 }
 
@@ -556,6 +602,10 @@ void DX11_D3D11CreateDeviceAndSwapChain(const DisplayModeInfo *config, void *win
     g_originalScreenHeight = config->height;
     g_originalScreenWidth = config->width;
 
+    g_defaultTextureFormat = 3;
+#if defined(SHENMUE_GFX_OPENGL)
+    HRESULT result = shenmue::gl::CreateDeviceAndSwapChain(windowHandle, config->width, config->height, &g_swapChain, &g_device, &g_immediateContext);
+#else
     DXGI_SWAP_CHAIN_DESC swapChainDescription{};
     swapChainDescription.BufferDesc.Width = config->width;
     swapChainDescription.BufferDesc.Height = config->height;
@@ -569,7 +619,6 @@ void DX11_D3D11CreateDeviceAndSwapChain(const DisplayModeInfo *config, void *win
     swapChainDescription.Windowed = TRUE;
     swapChainDescription.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
 
-    g_defaultTextureFormat = 3;
     constexpr D3D_FEATURE_LEVEL featureLevels[]{
         D3D_FEATURE_LEVEL_11_0,
         D3D_FEATURE_LEVEL_10_0,
@@ -584,15 +633,27 @@ void DX11_D3D11CreateDeviceAndSwapChain(const DisplayModeInfo *config, void *win
         result = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createFlags, &fallback, 1, D3D11_SDK_VERSION, &swapChainDescription,
             &g_swapChain, &g_device, &selectedFeatureLevel, &g_immediateContext);
     }
+#endif
     if (FAILED(result)) {
         return;
     }
     g_D3DDevice = g_device;
+#if defined(SHENMUE_GFX_DXVK_NATIVE)
+    ID3D11Multithread *multithread = nullptr;
+    if (SUCCEEDED(g_immediateContext->QueryInterface(__uuidof(ID3D11Multithread), reinterpret_cast<void **>(&multithread)))) {
+        multithread->SetMultithreadProtected(TRUE);
+        multithread->Release();
+    }
+#endif
 
     CreateUserDefinedAnnotations();
     CreateConstantBuffers();
     CreateVertexBuffers();
+#if defined(SHENMUE_GFX_OPENGL)
+    g_backBuffer = g_swapChain->GetBuffer();
+#else
     g_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(&g_backBuffer));
+#endif
     g_device->CreateRenderTargetView(g_backBuffer, nullptr, &g_backBufferRenderTarget);
     g_device->CreateShaderResourceView(g_backBuffer, nullptr, &g_backBufferShaderResource);
     CreateNewSRVTexture();
@@ -624,9 +685,11 @@ void DX11_D3D11CreateDeviceAndSwapChain(const DisplayModeInfo *config, void *win
     if (rasterState != nullptr)
         rasterState->Release();
 
+#if !defined(SHENMUE_GFX_OPENGL)
     if (FAILED(g_immediateContext->QueryInterface(__uuidof(ID3DUserDefinedAnnotation), reinterpret_cast<void **>(&g_immediateAnnotation)))) {
         g_immediateAnnotation = nullptr;
     }
+#endif
     D3D11_QUERY_DESC queryDescription{D3D11_QUERY_OCCLUSION, 0};
     for (ID3D11Query *&query : g_occlusionQueries) {
         if (FAILED(g_device->CreateQuery(&queryDescription, &query))) {
@@ -718,7 +781,7 @@ void UnmapAndClearViews(D3TDeviceContext *context, std::uint32_t texture2D, std:
     }
     if ((view.bindFlags & 4U) == 0)
         return;
-    if (view.mipLevels <= 1U) {
+    if (view.mipLevels <= 1U && view.arraySize <= 1U) {
         native->ClearRenderTargetView(static_cast<ID3D11RenderTargetView *>(view.view), clearValue);
         return;
     }
@@ -1038,7 +1101,11 @@ void DirectXUpdateWindowDimensions(std::uint32_t width, std::uint32_t height) {
     }
     g_immediateContext->ClearState();
     g_swapChain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0);
+#if defined(SHENMUE_GFX_OPENGL)
+    g_backBuffer = g_swapChain->GetBuffer();
+#else
     g_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(&g_backBuffer));
+#endif
     g_device->CreateRenderTargetView(g_backBuffer, nullptr, &g_backBufferRenderTarget);
     g_device->CreateShaderResourceView(g_backBuffer, nullptr, &g_backBufferShaderResource);
     CreateNewSRVTexture();
@@ -1157,7 +1224,7 @@ bool WriteCapturedFrameJpeg(const char *filename, const FramePixelCapture &captu
 }
 #endif
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 // @verified - p
 void SetupPipelineSampleMask(D3TDeviceContext *context, std::uint8_t opacity) {
     D3TRenderState &state = GetRenderState(*context);

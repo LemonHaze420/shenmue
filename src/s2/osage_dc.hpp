@@ -29,23 +29,23 @@ struct OsageParameters {
     shen_name token;
     union {
         std::int32_t collisionOffset;
-        OsageCollisionPoint *collisionPoints;
+        OsageCollisionPoint * SHENMUE_DC_PTR32 collisionPoints;
     };
     union {
         std::int32_t primaryOffset;
-        OsageSpringParameters *primary;
+        OsageSpringParameters * SHENMUE_DC_PTR32 primary;
     };
     union {
         std::int32_t secondaryOffset;
-        OsageSpringParameters *secondary;
+        OsageSpringParameters * SHENMUE_DC_PTR32 secondary;
     };
     std::uint8_t secondaryDepth;
     std::byte retainedDepthState[3];
 };
 struct OsageNode {
     shen_name token;
-    OsageWork *owner;
-    MT7Node *node;
+    OsageWork * SHENMUE_DC_PTR32 owner;
+    MT7Node * SHENMUE_DC_PTR32 node;
     std::int16_t kind;
     std::uint8_t linkFlags, updateFlags;
     Matrix4x4 transform;
@@ -58,21 +58,21 @@ struct OsageNode {
     float pitchScale, yawScale, pitchPhase, yawPhase;
     Vector2 offsets[10];
     std::int32_t smoothingCountdown;
-    OsageNode *parent, *child, *next;
+    OsageNode * SHENMUE_DC_PTR32 parent, * SHENMUE_DC_PTR32 child, * SHENMUE_DC_PTR32 next;
     std::int16_t vertexBindings[32];
-    void *meshAllocation, *originalMesh;
+    void * SHENMUE_DC_PTR32 meshAllocation, * SHENMUE_DC_PTR32 originalMesh;
 };
 struct OsageWork {
     shen_name character;
     std::uint8_t flags, mode;
     std::byte retainedModeState[2];
-    Character *owner, *collisionOwner;
+    Character * SHENMUE_DC_PTR32 owner, * SHENMUE_DC_PTR32 collisionOwner;
     std::uint32_t referenceAngles[5];
-    OsageCollisionPoint *collisionPoints, *secondaryCollisionPoints;
+    OsageCollisionPoint * SHENMUE_DC_PTR32 collisionPoints, * SHENMUE_DC_PTR32 secondaryCollisionPoints;
     Vector4 collisionSurfaces[28];
     float motionScale, distanceLimit;
-    OsageNode *nodes;
-    OsageParameters *parameters;
+    OsageNode * SHENMUE_DC_PTR32 nodes;
+    OsageParameters * SHENMUE_DC_PTR32 parameters;
     float windSpeedScaled, windSpeedNext;
     Vector3 wind;
 };

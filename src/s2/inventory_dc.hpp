@@ -17,8 +17,8 @@ struct InventoryItemDefinition {
     std::uint16_t id;
     std::int16_t minimumDistance;
     std::int16_t maximumDistance;
-    const char *model;
-    const char *label;
+    const char * SHENMUE_DC_PTR32 model;
+    const char * SHENMUE_DC_PTR32 label;
     std::uint32_t flags;
 };
 INV_LAYOUT(sizeof(InventoryItemDefinition) == 0x14);

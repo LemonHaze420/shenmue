@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/hand_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -54,7 +57,7 @@ std::int32_t g_handPoseEvaluationFrame;
 #define SHENMUE_HAND_ANGLE HandSignedAngle
 #define SHENMUE_HAND_ANGLE HandSignedAngle
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void BuildHandJointTransform(float positionX, float positionY, float positionZ, std::int32_t x, std::int32_t y, std::int32_t z) {
     Vector2 yValues, xValues, zValues;
@@ -97,6 +100,11 @@ void BuildHandJointTransform(float positionX, float positionY, float positionZ, 
 // @verified - d
 void PublishHandJointMatrix(std::int32_t joint) {
     matrix_stack::GetTranslation(g_handPoseJointPositions + joint);
+#if SHENMUE_DC_HOST
+    const Matrix4x4 source = g_handPoseJointCursor->inverseBind;
+    for (int row = 0; row < 4; ++row)
+        host_math::Transform(source.rows[row], g_handPoseMatrixOutput[joint].rows[row]);
+#else
     const float *source = g_handPoseJointCursor->inverseBind.rows[0].data();
     float *destination = g_handPoseMatrixOutput[joint].rows[0].data();
     for (std::int32_t row = 0; row < 4; ++row) {
@@ -106,6 +114,7 @@ void PublishHandJointMatrix(std::int32_t joint) {
             :
             : "fr0", "fr1", "fr2", "fr3", "memory");
     }
+#endif
 }
 #endif
 
@@ -139,7 +148,11 @@ std::int32_t InterpolateHandPoseChannel(std::int32_t count, const HandCubicKeyfr
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     result = static_cast<std::int32_t>(fixed);
 #else
+#if SHENMUE_DC_HOST
+    result = static_cast<std::int32_t>(fixed);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(result) : "f"(fixed) : "fpul");
+#endif
 #endif
     return result;
 }

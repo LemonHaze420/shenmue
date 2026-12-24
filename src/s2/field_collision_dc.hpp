@@ -35,19 +35,19 @@ struct FieldDataMetadata {
     float retained;
 };
 struct FieldDataRoot {
-    Vector3 *vertices;
-    Vector3 *normals;
-    float *planeDistances;
-    FieldDataPolygon *polygons;
-    FieldDataGridConfig *grid;
-    std::int16_t **polygonLists;
-    FieldDataMetadata *metadata;
-    void **auxiliaryLists;
+    Vector3 * SHENMUE_DC_PTR32 vertices;
+    Vector3 * SHENMUE_DC_PTR32 normals;
+    float * SHENMUE_DC_PTR32 planeDistances;
+    FieldDataPolygon * SHENMUE_DC_PTR32 polygons;
+    FieldDataGridConfig * SHENMUE_DC_PTR32 grid;
+    std::int16_t * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 polygonLists;
+    FieldDataMetadata * SHENMUE_DC_PTR32 metadata;
+    void * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 auxiliaryLists;
 };
 struct FieldDataRuntimePart {
     shen_name name;
     std::int32_t partClass;
-    FieldDataRoot *data;
+    FieldDataRoot * SHENMUE_DC_PTR32 data;
     std::int32_t enabled;
     std::int32_t transformed;
     std::byte retained14[4];
@@ -62,13 +62,13 @@ struct FieldDataRuntimePart {
 struct FieldPlane {
     Vector3 normal;
     float distance;
-    const std::int16_t *vertices;
+    const std::int16_t * SHENMUE_DC_PTR32 vertices;
 };
 struct FieldIntersectionState {
     std::uint16_t found;
     std::int16_t polygon, flags;
     std::uint16_t retained;
-    FieldDataRuntimePart *part;
+    FieldDataRuntimePart * SHENMUE_DC_PTR32 part;
     FieldPlane plane;
     Vector3 position;
 };

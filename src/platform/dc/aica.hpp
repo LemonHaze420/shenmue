@@ -21,7 +21,11 @@ static const std::uint32_t kAicaPollLimit = 0x400000;
 static const std::size_t kAicaBankCount = 8;
 struct AicaBankRegion {
     std::int32_t bankId;
+#if SHENMUE_DC_HOST
+    std::uint32_t address;
+#else
     std::uintptr_t address;
+#endif
     std::uint32_t size;
 };
 
@@ -29,13 +33,18 @@ struct AicaStreamSlot {
     std::int8_t state;
     std::uint8_t flags;
     std::int16_t bitsPerSample;
+#if SHENMUE_DC_HOST
+    std::uint32_t leftBuffer;
+    std::uint32_t rightBuffer;
+#else
     std::uintptr_t leftBuffer;
     std::uintptr_t rightBuffer;
+#endif
     std::uint32_t sampleRate;
-    volatile std::uint32_t *bufferState;
-    volatile std::uint32_t *playState;
+    volatile std::uint32_t * SHENMUE_DC_PTR32 bufferState;
+    volatile std::uint32_t * SHENMUE_DC_PTR32 playState;
 #if SHENMUE_IS_S2
-    volatile std::uint32_t *hardware;
+    volatile std::uint32_t * SHENMUE_DC_PTR32 hardware;
 #endif
 };
 
@@ -73,9 +82,15 @@ struct AicaBankUploadWork {
     std::uint32_t allocationBytes;
     std::uint32_t remainingBytes;
     std::uint32_t shiftedBytes;
-    const std::uint32_t *source;
+#if SHENMUE_DC_HOST
+    const std::uint32_t * SHENMUE_DC_PTR32 source;
+    std::uint32_t destination;
+    std::uint32_t beginAddress;
+#else
+    const std::uint32_t * SHENMUE_DC_PTR32 source;
     std::uintptr_t destination;
     std::uintptr_t beginAddress;
+#endif
 };
 typedef char AicaLayoutCheck9[(sizeof(AicaBankUploadWork) == 0x20) ? 1 : -1];
 typedef char AicaLayoutCheck10[(offsetof(AicaBankUploadWork, source) == 0x14) ? 1 : -1];

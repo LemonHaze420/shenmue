@@ -1,4 +1,7 @@
 #include "s2/event_overlay.hpp"
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/events/event_loader.hpp"
+#endif
 
 #if SHENMUE_IS_DC
 
@@ -36,6 +39,41 @@ namespace std {}
 #include "s2/load_title.hpp"
 #endif
 
+#if SHENMUE_DC_HOST
+extern "C" void CopyEventOverlayWords(void *destination, const void *source, std::size_t bytes) {
+    unsigned char *output = static_cast<unsigned char *>(destination);
+    const unsigned char *input = static_cast<const unsigned char *>(source);
+    std::size_t count = (bytes + 3U) >> 2;
+    do {
+        std::uint32_t word;
+        std::memcpy(&word, input, 4);
+        std::memcpy(output, &word, 4);
+        output += 4;
+        input += 4;
+    } while (--count);
+}
+
+extern "C" void CopyEventOverlayAligned(void *destination, const void *source, std::size_t bytes) {
+    unsigned char *output = static_cast<unsigned char *>(destination);
+    const unsigned char *input = static_cast<const unsigned char *>(source);
+    std::size_t count = (bytes + 31U) >> 5;
+    do {
+        std::uint64_t block[4];
+        std::memcpy(block, input, 32);
+        std::memcpy(output, block, 32);
+        output += 32;
+        input += 32;
+    } while (--count);
+}
+
+extern "C" void FlushEventOperandCache() {
+    s2_host_flush_code_cache();
+}
+
+extern "C" void SetEventCacheControl(std::uint32_t control) {
+    s2_host_set_cache_control(control);
+}
+#else
 // The cache-control tails must execute through P2, with no cached stack accesses while CCR changes.
 asm("\n"
     "    .section .text.s2_dc_flush_event_operand_cache,\"ax\",@progbits\n"
@@ -134,6 +172,7 @@ asm("\n"
     "    rts\n"
     "    nop\n"
     "    .size s2_dc_set_event_cache_control,.-s2_dc_set_event_cache_control\n");
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -204,13 +243,21 @@ bool LoadAreaFunc_Wrapper_0(const char *name, std::int32_t force) {
         std::strcpy(directory, Filepath_Gen(FilepathGenMode::SceneDirectory));
     if (!shenLoadFile(directory, name, reinterpret_cast<void *>(eventExecutionRegions[slot]), UINT32_MAX))
         return false;
+#if SHENMUE_DC_HOST
+    if (!s2_host_install_event(slot, name, reinterpret_cast<const void *>(eventExecutionRegions[slot]), 0))
+        return false;
+#endif
     std::strncpy(g_eventOverlaySlots[slot].name, name, sizeof(g_eventOverlaySlots[slot].name));
     return true;
 }
 
 inline void RunEventOverlay(std::uint32_t slot, std::uintptr_t argument) {
     PrepareEventExecution();
+#if SHENMUE_DC_HOST
+    s2_host_run_event(slot, argument);
+#else
     reinterpret_cast<ScriptAreaMainFunction>(eventExecutionRegions[slot])(argument);
+#endif
 }
 
 // @verified - d
@@ -254,6 +301,9 @@ void InitializeEventExecutionRegions() {
     std::memset(reinterpret_cast<void *>(eventExecutionRegions[1]), 0, 0x10000);
     std::memset(reinterpret_cast<void *>(eventExecutionRegions[2]), 0, 0x10000);
     std::memset(reinterpret_cast<void *>(eventExecutionRegions[3]), 0, 0x18000);
+#if SHENMUE_DC_HOST
+    s2_host_reset_event_dispatch();
+#endif
 }
 
 #if !SHENMUE_IS_S2
@@ -267,6 +317,10 @@ const void *InstallEventOverlay(const void *payload, const char *stem, std::size
         CopyEventOverlayWords(destination, payload, length);
     char eventFile[16];
     ::sprintf(eventFile, "%.8s.EV%01u", stem, static_cast<unsigned>(functionType));
+#if SHENMUE_DC_HOST
+    if (!s2_host_install_event(static_cast<unsigned>(functionType), eventFile, payload, static_cast<unsigned>(length)))
+        return SHENMUE_EVENT_NULL;
+#endif
     shenLoadEventFrom(eventFile, functionType);
     return payload;
 }

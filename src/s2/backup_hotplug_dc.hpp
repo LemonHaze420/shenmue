@@ -21,8 +21,8 @@ struct BackupSlotMetadata {
 };
 
 struct BackupListenerNode {
-    BackupListenerNode *previous;
-    BackupListenerNode *next;
+    BackupListenerNode * SHENMUE_DC_PTR32 previous;
+    BackupListenerNode * SHENMUE_DC_PTR32 next;
     HLib::TaskCallback callback;
 };
 
@@ -32,7 +32,7 @@ struct BackupHotplugData {
     std::uint32_t flags[4];
     std::uint32_t retainedState;
     BackupListenerNode listeners[16];
-    BackupListenerNode *lastListener;
+    BackupListenerNode * SHENMUE_DC_PTR32 lastListener;
 };
 
 typedef char Layout_backup_hotplug_dc_0[(sizeof(BackupSlotMetadata) == 0x40) ? 1 : -1];

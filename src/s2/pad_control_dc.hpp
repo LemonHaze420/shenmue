@@ -13,7 +13,7 @@ struct PadControlEntry {
 };
 struct PadControlTaskData {
     PadControlEntry entries[16];
-    PadControlEntry *currentBoundEntry;
+    PadControlEntry * SHENMUE_DC_PTR32 currentBoundEntry;
 };
 typedef char Layout_pad_control_dc_0[(sizeof(PadControlEntry) == 0x18) ? 1 : -1];
 typedef char Layout_pad_control_dc_1[(offsetof(PadControlEntry, input) == 4) ? 1 : -1];

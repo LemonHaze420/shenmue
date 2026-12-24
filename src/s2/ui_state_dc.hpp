@@ -30,7 +30,7 @@ extern std::uint8_t mainIconPhase;
 extern std::uint32_t mainIconPhase;
 #endif
 struct IconPadControls {
-    PadControlEntry *current, *previous;
+    PadControlEntry * SHENMUE_DC_PTR32 current, * SHENMUE_DC_PTR32 previous;
 };
 extern IconPadControls g_iconPads;
 extern const char unknownWindowLabel[];
@@ -45,7 +45,7 @@ UI_LAYOUT(offsetof(SleepActionState, inputMode) == 5);
 UI_LAYOUT(offsetof(SleepActionState, x) == 8);
 UI_LAYOUT(offsetof(SleepActionState, depth) == 0x18);
 struct SleepActionPadControls {
-    PadControlEntry *previous, *current;
+    PadControlEntry * SHENMUE_DC_PTR32 previous, * SHENMUE_DC_PTR32 current;
 };
 extern SleepActionState g_sleepAction;
 extern SleepActionPadControls g_sleepActionPads;
@@ -137,7 +137,7 @@ struct NativeItemSelectorState {
     std::uint16_t retained0a;
     std::int32_t activeMenu;
     std::uint32_t actionResult, glowColour, exitFlags;
-    void *context;
+    void * SHENMUE_DC_PTR32 context;
     std::int32_t selectedItem, selectedIndex;
 };
 UI_LAYOUT(sizeof(NativeItemSelectorState) == 0x28);
@@ -164,9 +164,9 @@ struct NativeItemLookState {
     Vector3 eventPosition;
     std::int32_t lightYaw, cameraState, perspective, playerVisible, playerDisplay;
     Vector3 eye, target;
-    MT7Node *root;
-    MT7Model *model;
-    PadControlEntry *previousPad, *pad;
+    MT7Node * SHENMUE_DC_PTR32 root;
+    MT7Model * SHENMUE_DC_PTR32 model;
+    PadControlEntry * SHENMUE_DC_PTR32 previousPad, * SHENMUE_DC_PTR32 pad;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t weatherMode, mode;
 #endif

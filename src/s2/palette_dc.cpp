@@ -144,6 +144,7 @@ namespace sdk {
 extern "C" std::int32_t kmSetPaletteMode(std::uint32_t mode);
 extern "C" std::int32_t kmSetPaletteData(const std::uint32_t *colours);
 
+#if !SHENMUE_DC_HOST
 // @verified - d
 extern "C" void FlushPaletteData() {
     if (g_graphicsState.paletteDirty) {
@@ -160,6 +161,7 @@ extern "C" void njSetPaletteMode(std::uint32_t mode) {
     g_graphicsState.paletteMode = static_cast<std::uint8_t>(mode);
     kmSetPaletteMode(kPaletteModes[mode]);
 }
+#endif
 
 } // namespace sdk
 } // namespace dc

@@ -8,7 +8,7 @@ namespace shenmue {
 namespace s2 {
 
 struct CtrlSpeakLabel {
-    const char *primary, *alternate;
+    const char * SHENMUE_DC_PTR32 primary, * SHENMUE_DC_PTR32 alternate;
 };
 typedef char Layout_speak_icon_setup_dc_0[(sizeof(CtrlSpeakLabel) == 8) ? 1 : -1];
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM

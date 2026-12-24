@@ -38,26 +38,26 @@ struct ShenPlayerData {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t state;
 #endif
-    FlagRecord *firstRecord;
-    FlagRecord *triggerRecord;
+    FlagRecord * SHENMUE_DC_PTR32 firstRecord;
+    FlagRecord * SHENMUE_DC_PTR32 triggerRecord;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    FlagRecord *requiredRecord;
+    FlagRecord * SHENMUE_DC_PTR32 requiredRecord;
 #endif
     std::int32_t idleEvaluations;
-    PakGlobalData *pendingPack;
+    PakGlobalData * SHENMUE_DC_PTR32 pendingPack;
     std::int32_t pendingEventType;
-    SearchTarget *targets;
+    SearchTarget * SHENMUE_DC_PTR32 targets;
     shen_name context;
-    FlagRecord *record;
-    FlagRecord *deadlineRecord;
+    FlagRecord * SHENMUE_DC_PTR32 record;
+    FlagRecord * SHENMUE_DC_PTR32 deadlineRecord;
     std::int32_t updateCount;
     std::int32_t queryId;
     shen_name callbackContext;
-    FlagRecord *deferredRecord;
+    FlagRecord * SHENMUE_DC_PTR32 deferredRecord;
     std::int32_t messageFrames;
-    ConversationBuffer *voice;
+    ConversationBuffer * SHENMUE_DC_PTR32 voice;
     std::int32_t callDepth;
-    FlagRecord *returnRecords[10];
+    FlagRecord * SHENMUE_DC_PTR32 returnRecords[10];
 };
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char Ownerflag_context_dchppLayoutCheck0[(sizeof(ShenPlayerData) == 0x7c) ? 1 : -1];

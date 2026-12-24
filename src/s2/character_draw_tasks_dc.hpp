@@ -32,7 +32,7 @@ static const float kCharacterLightRangeMargin = 1.4f, kCharacterLightDistanceBia
 static const float kCharacterLightFallbackThreshold = 0.01f, kCharacterLightMinimumAmbient = 0.3333f;
 struct CharacterDrawRecord {
     float distance;
-    Character *character;
+    Character * SHENMUE_DC_PTR32 character;
 };
 
 
@@ -50,7 +50,7 @@ struct CharacterDrawTaskParameters {
     Character *objects[kObjectDrawListCapacity + 1];
 #endif
     std::int32_t objectCount;
-    Character *player;
+    Character * SHENMUE_DC_PTR32 player;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t previousActiveLight;
     Vector4 globalLighting, normalizedLighting, minimumGlobalLighting;

@@ -1,3 +1,7 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/door_header.h"
+#include <cstdlib>
+#endif
 #include "s2/file_loader_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -27,6 +31,10 @@
 #include "s2/initialization_dc.hpp"
 #include "s2/debug_screen_dc.hpp"
 #include <cstring>
+#if SHENMUE_DC_HOST
+
+extern "C" unsigned s2_host_read_table_header(const void *table);
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -489,7 +497,7 @@ std::int32_t OpenFileFromLocation(FileState *file, const DiscFileLocation *locat
             file->flags |= DiscFileInUse | DiscFileMemory;
             file->size = bytes;
             file->remaining = bytes;
-            file->handle = const_cast<std::byte *>(location->memory.data + static_cast<std::uint32_t>(sectorOffset) * 0x800);
+            file->handle = const_cast<std::byte * SHENMUE_DC_PTR32 >(location->memory.data + static_cast<std::uint32_t>(sectorOffset) * 0x800);
         }
     } else {
         bytes = location->disc.size;

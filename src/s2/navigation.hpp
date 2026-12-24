@@ -9,9 +9,9 @@
 namespace shenmue {
 namespace s2 {
 struct NaviTaskData {
-    const NativeNaviMapConfig *config;
+    const NativeNaviMapConfig * SHENMUE_DC_PTR32 config;
     std::uint32_t retained04;
-    const void *definition;
+    const void * SHENMUE_DC_PTR32 definition;
     std::int32_t stream;
     Vector3 position;
     std::int16_t clipColumns, clipRows;

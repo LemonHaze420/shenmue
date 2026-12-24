@@ -9,7 +9,7 @@
 #include "s1/ui_runtime.hpp"
 #include "d3t/dx11_renderer.hpp"
 #include "d3t/ui_nuklear.hpp"
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
 #include "platform/host.hpp"
 #endif
 
@@ -483,7 +483,7 @@ void CreateSMWindow() {
     ResetWindow();
     g_shouldResetWindow = false;
 }
-#elif defined(SHENMUE_GFX_DXVK_NATIVE)
+#elif defined(SHENMUE_D3T_LINUX)
 extern std::int32_t g_NuklearInitialized;
 void *g_windowHandle = nullptr;
 IDXGISwapChain *g_swapChain = nullptr;
@@ -521,7 +521,7 @@ void ResetWindow() {
 void CreateSMWindow() {
     const DisplayModeInfo *const display = GetScreenResolution();
     g_windowHandle = host::CreateWindow(display ? static_cast<std::int32_t>(display->width) : 1280,
-        display ? static_cast<std::int32_t>(display->height) : 720);
+        display ? static_cast<std::int32_t>(display->height) : 720, SHENMUE_TITLE == SHENMUE_TITLE_WHATS ? "What's Shenmue" : "Shenmue I");
     host::InputSnapshot input;
     host::PollInput(input);
     HandleHostWindowInput(input);

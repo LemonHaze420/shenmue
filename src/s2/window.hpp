@@ -440,9 +440,9 @@ void RecoverWindowSurface(WindowSlot *window);
 struct WindowSlot {
     std::uint32_t flags;
     std::int32_t firstLine;
-    void **surface;
-    std::uint8_t *lineFlags;
-    std::uint8_t *shadowPixels;
+    void * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 surface;
+    std::uint8_t * SHENMUE_DC_PTR32 lineFlags;
+    std::uint8_t * SHENMUE_DC_PTR32 shadowPixels;
     std::int16_t bytePitch, textureHeight;
     float x, y;
     std::uint32_t retained20;
@@ -450,11 +450,11 @@ struct WindowSlot {
     float u, v;
     std::int16_t field34, field36, width, height;
     std::int16_t columns, rows;
-    std::uint8_t *glyphFlags, *glyphBytes;
+    std::uint8_t * SHENMUE_DC_PTR32 glyphFlags, * SHENMUE_DC_PTR32 glyphBytes;
     std::int16_t column, row;
     SHENMUE_WINDOW_ARRAY(std::uint8_t, lineWidths, 4);
-    void *allocation, *callbackState;
-    void (*callback)(WindowSlot *, std::int32_t, void *);
+    void * SHENMUE_DC_PTR32 allocation, * SHENMUE_DC_PTR32 callbackState;
+    void (* SHENMUE_DC_PTR32 callback)(WindowSlot *, std::int32_t, void *);
     std::int32_t colourMode;
 };
 SHENMUE_WINDOW_CHECK(sizeofWindowSlotCheck, sizeof(WindowSlot) == 0x60);

@@ -44,7 +44,7 @@ struct ShipSprayEmitter {
     float widthOffset;
     std::int32_t slot;
     std::int32_t count;
-    void *particles;
+    void * SHENMUE_DC_PTR32 particles;
 };
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 typedef char ShipSprayLayout868[(sizeof(ShipSprayEmitter) == 0x4c) ? 1 : -1];

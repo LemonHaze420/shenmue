@@ -27,18 +27,18 @@ enum ScenarioSubtitleFlag {
 };
 struct ScenarioCharacterAssignment {
     NameTreeNode tree;
-    ScenarioCharacterAssignment *bucketNext;
-    Character *character;
+    ScenarioCharacterAssignment * SHENMUE_DC_PTR32 bucketNext;
+    Character * SHENMUE_DC_PTR32 character;
 };
 struct WindowSlot;
 struct ScenarioWindowRecord;
 struct ScenarioTaskData {
     shen_name name;
-    ScenarioWindowRecord *scenarioWindow;
-    void *scenarioEventRuntime, *scenarioControl;
-    NameTreeNode *characterTree;
-    ScenarioCharacterAssignment *characterBuckets[13];
-    WindowSlot *windowDialog;
+    ScenarioWindowRecord * SHENMUE_DC_PTR32 scenarioWindow;
+    void * SHENMUE_DC_PTR32 scenarioEventRuntime, * SHENMUE_DC_PTR32 scenarioControl;
+    NameTreeNode * SHENMUE_DC_PTR32 characterTree;
+    ScenarioCharacterAssignment * SHENMUE_DC_PTR32 characterBuckets[13];
+    WindowSlot * SHENMUE_DC_PTR32 windowDialog;
     ScenarioWindowTextState windowTextState;
     char subtitleText[0xbc];
     std::byte retainedScenarioData[0x100];

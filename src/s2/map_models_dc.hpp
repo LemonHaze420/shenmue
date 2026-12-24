@@ -16,7 +16,7 @@ struct MapModelClipRecord {
     Vector3 centre;
     float radius;
     std::int16_t cellX, cellZ;
-    const void *object;
+    const void * SHENMUE_DC_PTR32 object;
     std::uint32_t commandType;
     float modelScale;
 };
@@ -32,24 +32,24 @@ struct MapFieldDepthWall {
     Vector3 first, second;
 };
 struct MapFieldDepthSlot {
-    Vector4 *dangerSpheres;
+    Vector4 * SHENMUE_DC_PTR32 dangerSpheres;
     std::int32_t dangerCount;
     std::uint32_t enabled;
     std::int32_t dangerCellCount;
-    MapModelCommandCell *dangerCells;
-    MapFieldDepthWall *walls;
+    MapModelCommandCell * SHENMUE_DC_PTR32 dangerCells;
+    MapFieldDepthWall * SHENMUE_DC_PTR32 walls;
     std::int32_t wallCount;
-    MapFieldDepthWall *cameraWalls;
+    MapFieldDepthWall * SHENMUE_DC_PTR32 cameraWalls;
     std::int32_t cameraWallCount;
 };
 struct MapModelRuntimeSlot {
     std::uint32_t enabled;
-    MapModelClipRecord *clipRecords;
+    MapModelClipRecord * SHENMUE_DC_PTR32 clipRecords;
     std::uint32_t ownsReader;
-    MT7Model *reader;
+    MT7Model * SHENMUE_DC_PTR32 reader;
     std::uint32_t commandCellCount;
-    MapModelCommandCell *commandCells;
-    MapModelClipRecord **commandRouting;
+    MapModelCommandCell * SHENMUE_DC_PTR32 commandCells;
+    MapModelClipRecord * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 commandRouting;
     Vector3 position;
     std::uint32_t rotationY;
     std::uint32_t usesCommandRouting;
@@ -63,7 +63,7 @@ struct MapModelRuntimeSlot {
     std::uint32_t type4RecordCount;
     std::uint32_t wallRecordCount;
     std::uint32_t wallCRecordCount;
-    void *auxiliaryAllocation;
+    void * SHENMUE_DC_PTR32 auxiliaryAllocation;
     std::uint32_t renderMode;
     std::uint32_t drawMode;
     float alpha;

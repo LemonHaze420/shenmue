@@ -50,7 +50,7 @@ SHENMUE_MOTION_WORK_CONSTANT std::uint16_t kMotionOverrideTargetPositionOffset =
 SHENMUE_MOTION_WORK_CONSTANT std::uint16_t kMotionHeadRigOffset = 0x11a8, kMotionHeadWorldMatrixOffset = 0x360, kMotionHeadEyeOffset = 0x3a0;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct MotionWork;
-typedef void (*MotionTargetCallback)(std::uint32_t controller, Vector3 *position, MotionWork *work, void *user);
+typedef void (* SHENMUE_DC_PTR32 MotionTargetCallback)(std::uint32_t controller, Vector3 *position, MotionWork *work, void *user);
 static const std::uint8_t motionTargetSlots[9] = {0, 4, 6, 7, 8, 2, 3, 1, 5};
 bool mtwkAssignTargetCallback(MotionWork *work, MotionTargetCallback callback, std::int32_t selector);
 bool mtwkAssignTargetParameter(MotionWork *work, void *parameter, std::int32_t selector);
@@ -62,17 +62,17 @@ bool mtwkSetConstraintAngle(MotionWork *work, std::int32_t angle);
 std::uint32_t mtwkGetProjectionAngle(const MotionWork *work, std::int32_t slot);
 #endif
 struct MotionTargetParameters {
-    Vector3 *output;
-    MotionRigChannel *channels[3];
-    Vector4 *pva;
-    const std::uint32_t *controller;
+    Vector3 * SHENMUE_DC_PTR32 output;
+    MotionRigChannel * SHENMUE_DC_PTR32 channels[3];
+    Vector4 * SHENMUE_DC_PTR32 pva;
+    const std::uint32_t * SHENMUE_DC_PTR32 controller;
     MotionTargetCallback callback;
-    void *user;
+    void * SHENMUE_DC_PTR32 user;
 };
 struct MotionRotationParameters {
-    MotionRigChannel *channels[3];
-    MotionRotationBasis *basis;
-    float *blendAlpha;
+    MotionRigChannel * SHENMUE_DC_PTR32 channels[3];
+    MotionRotationBasis * SHENMUE_DC_PTR32 basis;
+    float * SHENMUE_DC_PTR32 blendAlpha;
 };
 struct MotionWorkBindings {
     IKRig rig;
@@ -103,7 +103,7 @@ struct MotionWork {
     MotionRegionClock leftArmClock;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     std::byte retainedLeftArmControllers[0x8a8];
-    MotionOverrideRig *overrides;
+    MotionOverrideRig * SHENMUE_DC_PTR32 overrides;
 #else
     std::byte retainedLeftArmControllers[0x8ac];
 #endif
@@ -200,12 +200,12 @@ struct MotionWork {
 #endif
     float clusterRadius;
     Vector3 clusterCenter;
-    const Vector3 *activeConstraintTarget[9], *latchedConstraintTarget[9];
+    const Vector3 * SHENMUE_DC_PTR32 activeConstraintTarget[9], * SHENMUE_DC_PTR32 latchedConstraintTarget[9];
     float retainedCollisionValues[3];
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-    const Matrix4x4 *transformStart;
+    const Matrix4x4 * SHENMUE_DC_PTR32 transformStart;
     std::byte retainedCollisionState[4];
-    const Vector3 *ikTargetPosition;
+    const Vector3 * SHENMUE_DC_PTR32 ikTargetPosition;
     std::uint8_t copyOperationState, copyPhase, transitionSubstate, transitionClass;
     std::uint8_t copyDelayFrames, copyScaleCountdown, copyStepsRemaining, copyStepState;
     std::uint8_t copyRegionSelector, transitionVariant;
@@ -247,10 +247,10 @@ struct MotionWork {
     std::int16_t targetFacingYaw, targetFacingYawDelta;
     float chestBlendScale, chestRotationOverrideBlendTime;
     Vector3 targetFacingPosition;
-    const Matrix4x4 *drawOverrideData;
+    const Matrix4x4 * SHENMUE_DC_PTR32 drawOverrideData;
     std::byte retainedExecutionStateTail[4];
-    const std::uint16_t *armHandTracks[2];
-    const std::uint16_t *regionTrack[5], *previousRegionTrack[5];
+    const std::uint16_t * SHENMUE_DC_PTR32 armHandTracks[2];
+    const std::uint16_t * SHENMUE_DC_PTR32 regionTrack[5], * SHENMUE_DC_PTR32 previousRegionTrack[5];
     std::byte retainedHandTrackState[4];
 #else
     std::byte retainedExecutionState[0x58];
@@ -261,7 +261,7 @@ struct MotionWork {
     Vector3 constraintBlendSource[9];
     std::uint32_t executionFlags;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-    Character *transformSource;
+    Character * SHENMUE_DC_PTR32 transformSource;
     std::int32_t transformSourceIndex;
     Vector3 transformOffsetPosition;
     Vector3i transformOffsetRotation;

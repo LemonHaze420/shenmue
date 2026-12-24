@@ -1,0 +1,2031 @@
+    .IMPORT _AllocateMnrBReservation
+    .IMPORT _BeginActiveAnimation
+    .IMPORT _BeginMnrBRectangle
+    .IMPORT _BeginPositionApproach
+    .IMPORT _CHAR_GetPosition
+    .IMPORT _CHAR_SetWorldPosition
+    .IMPORT _CHAR_SetWorldYaw
+    .IMPORT _CalculateCycleMotionSpeed
+    .IMPORT _CalculateFixedCosine
+    .IMPORT _CalculateFixedSine
+    .IMPORT _CalculatePlanarMagnitude
+    .IMPORT _FindCycleByIdentifier
+    .IMPORT _FindMnrBEntry
+    .IMPORT _GetMnrBQueuePosition
+    .IMPORT _GetTransformForFACE_ForSpecificChara
+    .IMPORT _HLib_GetTaskDataForTask
+    .IMPORT _HoldForConversation
+    .IMPORT _MAPCTRL_GetPadCaptureEntry
+    .IMPORT _MOTI_GetCurrentAnimationId
+    .IMPORT _MOTI_IsAnimationComplete
+    .IMPORT _MOTI_SetPendingAnimation
+    .IMPORT _MOTI_SetPlaybackRate
+    .IMPORT _MOTM_SetBudgeted
+    .IMPORT _MOTN_getMOTM
+    .IMPORT _MapProbe_UpdateIntersectionStateAtPoint
+    .IMPORT _Matrix4x4_TransformMatrixAndCalculateEulerAngles
+    .IMPORT _PADC_GetInput
+    .IMPORT _RandomFloat
+    .IMPORT _RandomInt
+    .IMPORT _RemoveMnrBReservation
+    .IMPORT _SetupMnrBSchedule
+    .IMPORT _Shenmue_Atan2Fixed
+    .IMPORT _TickMnrBQueue
+    .IMPORT _UpdateFlags
+    .IMPORT _g_mapControlTask
+    .IMPORT _g_mnrBEntries
+    .IMPORT _g_mnrBFile
+    .IMPORT _g_playerMnrBCycle
+    .IMPORT _shenmue_dc_signed_modulo
+
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _BeginMnrBCommand
+_BeginMnrBCommand:
+    mov.l	r14,@-r15
+    mov.l	r13,@-r15
+    mov.l	r12,@-r15
+    mov	r4,r12
+    mov.l	r11,@-r15
+    mov	r7,r11
+    sts.l	pr,@-r15
+    add	#-8,r15
+    mov.l	r5,@(4,r15)
+    mov.l	r6,@r15
+    mov.l	@(4,r15),r14
+    mov.l	Llive_cycle_mnrb_begin_command_point7,r3
+    mov.l	@r14,r14
+    add	#-4,r14
+    jsr	@r3
+    mov	r7,r4
+    mov.l	@r14,r0
+    cmp/eq	#23,r0
+    bt.s	Llive_cycle_mnrb_begin_command_point0
+    mov	#1,r4
+    cmp/eq	#24,r0
+    bt	Llive_cycle_mnrb_begin_command_point1
+    bra	Llive_cycle_mnrb_begin_command_point3
+    nop
+Llive_cycle_mnrb_begin_command_point0:
+    mov.w	Llive_cycle_mnrb_begin_command_point6,r0
+    mov	r14,r5
+    mov	r4,r13
+    mov	r11,r7
+    mov.l	r14,@(r0,r12)
+    mov.l	@r15,r6
+    mov.l	Llive_cycle_mnrb_begin_command_point8,r3
+    jsr	@r3
+    mov	r12,r4
+    bra	Llive_cycle_mnrb_begin_command_point2
+    nop
+Llive_cycle_mnrb_begin_command_point1:
+    mov.w	Llive_cycle_mnrb_begin_command_point6,r0
+    mov	r14,r5
+    mov	r4,r13
+    mov	r11,r7
+    mov.l	r14,@(r0,r12)
+    mov.l	@r15,r6
+    mov.l	Llive_cycle_mnrb_begin_command_point9,r3
+    jsr	@r3
+    mov	r12,r4
+Llive_cycle_mnrb_begin_command_point2:
+    bra	Llive_cycle_mnrb_begin_command_point4
+    add	r0,r14
+Llive_cycle_mnrb_begin_command_point3:
+    mov	#0,r13
+Llive_cycle_mnrb_begin_command_point4:
+    tst	r13,r13
+    bt	Llive_cycle_mnrb_begin_command_point5
+    mov.l	@(4,r15),r3
+    mov.l	r14,@r3
+Llive_cycle_mnrb_begin_command_point5:
+    add	#8,r15
+    mov	r13,r0
+    lds.l	@r15+,pr
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 48
+Llive_cycle_mnrb_begin_command_point6:
+    .DATA.W H'B0
+    .RES.B 12
+Llive_cycle_mnrb_begin_command_point7:
+    .DATA.L _shenmue_dc_cycle_process_mnrb_player_entry
+Llive_cycle_mnrb_begin_command_point8:
+    .DATA.L _shenmue_dc_cycle_begin_use_mnrb
+Llive_cycle_mnrb_begin_command_point9:
+    .DATA.L _SetupMnrBSchedule
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .RES.B 2
+    .EXPORT _TickMnrBCommand
+_TickMnrBCommand:
+    mov.l	r14,@-r15
+    mov.l	r13,@-r15
+    mov	r4,r13
+    mov.l	r12,@-r15
+    mov	r5,r12
+    mov.l	r11,@-r15
+    mov	r12,r5
+    sts.l	pr,@-r15
+    add	#-8,r15
+    mov.l	r6,@r15
+    mov.l	r7,@(4,r15)
+    mov.l	Llive_cycle_mnrb_tick_command_point0,r3
+    jsr	@r3
+    mov.l	@(4,r13),r4
+    mov.l	@(4,r13),r0
+    mov	#1,r4
+    mov.l	@r0,r0
+    cmp/eq	#23,r0
+    bt.s	Llive_cycle_mnrb_tick_command_point1
+    mov	#0,r11
+    cmp/eq	#24,r0
+    bt	Llive_cycle_mnrb_tick_command_point2
+    bra	Llive_cycle_mnrb_tick_command_point3
+    nop
+    .RES.B 26
+Llive_cycle_mnrb_tick_command_point0:
+    .DATA.L _shenmue_dc_cycle_update_mnrb_player_entry
+Llive_cycle_mnrb_tick_command_point1:
+    mov.l	@r15,r5
+    mov	r4,r14
+    mov.l	Llive_cycle_mnrb_tick_command_point5,r3
+    mov	r12,r6
+    jsr	@r3
+    mov.l	@(4,r13),r4
+    tst	r0,r0
+    bt	Llive_cycle_mnrb_tick_command_point4
+    mov.l	@(4,r15),r3
+    mov.l	r11,@r3
+    bra	Llive_cycle_mnrb_tick_command_point4
+    nop
+Llive_cycle_mnrb_tick_command_point2:
+    mov.l	@r15,r5
+    mov	r4,r14
+    mov.l	Llive_cycle_mnrb_tick_command_point6,r3
+    mov	r12,r6
+    jsr	@r3
+    mov.l	@(4,r13),r4
+    tst	r0,r0
+    bt	Llive_cycle_mnrb_tick_command_point4
+    mov.l	@(4,r15),r3
+    mov.l	r11,@r3
+    bra	Llive_cycle_mnrb_tick_command_point4
+    nop
+Llive_cycle_mnrb_tick_command_point3:
+    mov	r11,r14
+Llive_cycle_mnrb_tick_command_point4:
+    add	#8,r15
+    mov	r14,r0
+    lds.l	@r15+,pr
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 230
+Llive_cycle_mnrb_tick_command_point5:
+    .DATA.L _shenmue_dc_cycle_tick_use_mnrb
+Llive_cycle_mnrb_tick_command_point6:
+    .DATA.L _shenmue_dc_cycle_tick_schedule_mnrb
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _ApplyMnrBAnimation
+_ApplyMnrBAnimation:
+    mov.l	r14,@-r15
+    mov	r4,r0
+    sts.l	pr,@-r15
+    cmp/eq	#23,r0
+    add	#-12,r15
+    mov.l	r5,@(4,r15)
+    mov.l	r6,@(8,r15)
+    mov.l	r7,@r15
+    bt.s	Llive_cycle_mnrb_apply_animation_point0
+    mov	#1,r5
+    cmp/eq	#24,r0
+    bt	Llive_cycle_mnrb_apply_animation_point1
+    bra	Llive_cycle_mnrb_apply_animation_point2
+    nop
+Llive_cycle_mnrb_apply_animation_point0:
+    mov	r5,r14
+    mov.l	Llive_cycle_mnrb_apply_animation_point4,r3
+    mov.l	@(8,r15),r5
+    mov.l	@r15,r6
+    jsr	@r3
+    mov.l	@(4,r15),r4
+    bra	Llive_cycle_mnrb_apply_animation_point3
+    nop
+Llive_cycle_mnrb_apply_animation_point1:
+    mov	r5,r14
+    mov.l	Llive_cycle_mnrb_apply_animation_point5,r3
+    mov.l	@(8,r15),r5
+    mov.l	@r15,r6
+    jsr	@r3
+    mov.l	@(4,r15),r4
+    bra	Llive_cycle_mnrb_apply_animation_point3
+    nop
+Llive_cycle_mnrb_apply_animation_point2:
+    mov	#0,r14
+Llive_cycle_mnrb_apply_animation_point3:
+    add	#12,r15
+    mov	r14,r0
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+    .RES.B 84
+Llive_cycle_mnrb_apply_animation_point4:
+    .DATA.L _shenmue_dc_cycle_apply_use_mnrb_animation
+Llive_cycle_mnrb_apply_animation_point5:
+    .DATA.L _shenmue_dc_cycle_apply_schedule_mnrb_animation
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _ApplyMnrBPosition
+_ApplyMnrBPosition:
+    mov.l	r14,@-r15
+    mov	r4,r0
+    sts.l	pr,@-r15
+    cmp/eq	#23,r0
+    add	#-8,r15
+    mov.l	r5,@(4,r15)
+    mov.l	r6,@r15
+    bt.s	Llive_cycle_mnrb_apply_position_point0
+    mov	#1,r5
+    cmp/eq	#24,r0
+    bt	Llive_cycle_mnrb_apply_position_point1
+    bra	Llive_cycle_mnrb_apply_position_point2
+    nop
+Llive_cycle_mnrb_apply_position_point0:
+    mov	r5,r14
+    mov.l	Llive_cycle_mnrb_apply_position_point4,r3
+    mov.l	@r15,r5
+    jsr	@r3
+    mov.l	@(4,r15),r4
+    bra	Llive_cycle_mnrb_apply_position_point3
+    nop
+Llive_cycle_mnrb_apply_position_point1:
+    mov	r5,r14
+    mov.l	Llive_cycle_mnrb_apply_position_point5,r3
+    mov.l	@r15,r5
+    jsr	@r3
+    mov.l	@(4,r15),r4
+    bra	Llive_cycle_mnrb_apply_position_point3
+    nop
+Llive_cycle_mnrb_apply_position_point2:
+    mov	#0,r14
+Llive_cycle_mnrb_apply_position_point3:
+    add	#8,r15
+    mov	r14,r0
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+    .RES.B 26
+Llive_cycle_mnrb_apply_position_point4:
+    .DATA.L _shenmue_dc_cycle_apply_use_mnrb_position
+Llive_cycle_mnrb_apply_position_point5:
+    .DATA.L _shenmue_dc_cycle_schedule_mnrb_position_noop
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_process_mnrb_player_entry
+_shenmue_dc_cycle_process_mnrb_player_entry:
+    mov.l	r14,@-r15
+    mov.l	r13,@-r15
+    mov.l	r12,@-r15
+    mov.l	r11,@-r15
+    mov.l	r10,@-r15
+    mov.l	r9,@-r15
+    mov.l	r8,@-r15
+    fmov.s	fr15,@-r15
+    fmov.s	fr14,@-r15
+    sts.l	pr,@-r15
+    add	#-64,r15
+    mov.l	r4,@r15
+    mov.l	Llive_cycle_mnrb_process_player_point12,r3
+    mov.l	Llive_cycle_mnrb_process_player_point11,r14
+    mov.l	@r3,r4
+    tst	r4,r4
+    bf	Llive_cycle_mnrb_process_player_point2
+    bra	Llive_cycle_mnrb_process_player_point8
+    nop
+Llive_cycle_mnrb_process_player_point2:
+    mov.l	@r14,r0
+    cmp/eq	#1,r0
+    bt	Llive_cycle_mnrb_process_player_point3
+    bra	Llive_cycle_mnrb_process_player_point8
+    nop
+Llive_cycle_mnrb_process_player_point3:
+    mov.l	@(8,r4),r3
+    mov	#0,r12
+    mov.l	Llive_cycle_mnrb_process_player_point13,r8
+    mov	r12,r2
+    cmp/hs	r3,r2
+    mova	Llive_cycle_mnrb_process_player_point14,r0
+    mov	r12,r9
+    fldi1	fr14
+    mov	#23,r10
+    bt.s	Llive_cycle_mnrb_process_player_point8
+    fmov.s	@r0,fr15
+Llive_cycle_mnrb_process_player_point4:
+    mov	r9,r13
+    shll	r13
+    mov	r9,r3
+    add	r3,r13
+    mov.l	@r8,r2
+    shll2	r13
+    shll	r13
+    add	r2,r13
+    mov.l	@(4,r13),r13
+    tst	r13,r13
+    bt	Llive_cycle_mnrb_process_player_point7
+    mov	r9,r2
+    shll	r2
+    mov	r9,r3
+    add	r3,r2
+    shll2	r2
+    shll	r2
+    mov.l	r2,@(4,r15)
+    mov.l	@(8,r13),r3
+    cmp/pl	r3
+    bf.s	Llive_cycle_mnrb_process_player_point7
+    mov	r12,r11
+Llive_cycle_mnrb_process_player_point5:
+    mov.l	@(12,r13),r0
+    mov	r11,r4
+    shll2	r4
+    bsr	Llive_cycle_mnrb_process_player_call0
+    mov.l	@(r0,r4),r4
+    mov	r0,r4
+    tst	r4,r4
+    bt	Llive_cycle_mnrb_process_player_point6
+    mov.w	Llive_cycle_mnrb_process_player_point9,r0
+    mov.l	@(r0,r4),r3
+    tst	r3,r3
+    bt	Llive_cycle_mnrb_process_player_point6
+    mov.l	@(r0,r4),r0
+    mov.l	@(12,r0),r0
+    cmp/eq	#6,r0
+    bf	Llive_cycle_mnrb_process_player_point6
+    mov.w	Llive_cycle_mnrb_process_player_point10,r0
+    mov.l	@(r0,r4),r0
+    cmp/eq	#1,r0
+    bf	Llive_cycle_mnrb_process_player_point6
+    mov.w	Llive_cycle_mnrb_process_player_point10,r0
+    mov	#2,r2
+    mov	#1,r5
+    mov.l	r2,@(r0,r4)
+    mov.l	Llive_cycle_mnrb_process_player_point15,r3
+    jsr	@r3
+    mov	r5,r4
+    mov.w	Llive_cycle_mnrb_process_player_point10,r1
+    add	r14,r1
+    mov.l	r0,@r1
+    mov.l	Llive_cycle_mnrb_process_player_point16,r3
+    mov.l	Llive_cycle_mnrb_process_player_point17,r2
+    jsr	@r2
+    mov.l	@r3,r4
+    mov.l	@r0,r1
+    mov	#108,r0
+    mov.l	r1,@(r0,r14)
+    mov.l	Llive_cycle_mnrb_process_player_point18,r3
+    jsr	@r3
+    mov	r1,r4
+    mov	#112,r1
+    mov	r14,r5
+    add	r14,r1
+    mov.l	r0,@r1
+    mov	#108,r0
+    mov.l	Llive_cycle_mnrb_process_player_point19,r3
+    add	#36,r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov	#60,r0
+    mov.l	r10,@r14
+    fmov.s	fr15,@(r0,r14)
+    mov	#64,r0
+    fmov.s	fr15,@(r0,r14)
+    mov	#68,r0
+    fmov.s	fr15,@(r0,r14)
+    mov	#72,r0
+    fmov.s	fr14,@(r0,r14)
+    mov	#24,r0
+    mov.l	r10,@(8,r15)
+    mov.l	@r8,r3
+    mov.l	@(4,r15),r2
+    add	r3,r2
+    mov.l	@r2,r1
+    mov.l	r1,@(12,r15)
+    mov.l	r12,@(16,r15)
+    mov.l	@(20,r13),r3
+    fmov.s	@r3,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov	#4,r0
+    mov.l	@(20,r13),r3
+    fmov.s	@(r0,r3),fr3
+    mov	#28,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#8,r0
+    mov.l	@(20,r13),r3
+    fmov.s	@(r0,r3),fr3
+    mov	#32,r0
+    fmov.s	fr3,@(r0,r15)
+    mov.l	r12,@(36,r15)
+    mov.l	@r15,r7
+    mov	r15,r5
+    add	#8,r5
+    mov	#1,r6
+    bsr	Llive_cycle_mnrb_process_player_call1
+    mov	r14,r4
+Llive_cycle_mnrb_process_player_point6:
+    mov.l	@(8,r13),r2
+    add	#1,r11
+    cmp/ge	r2,r11
+    bf	Llive_cycle_mnrb_process_player_point5
+Llive_cycle_mnrb_process_player_point7:
+    mov.l	Llive_cycle_mnrb_process_player_point12,r3
+    add	#1,r9
+    mov.l	@r3,r2
+    mov.l	@(8,r2),r1
+    cmp/hs	r1,r9
+    bf	Llive_cycle_mnrb_process_player_point4
+Llive_cycle_mnrb_process_player_point8:
+    add	#64,r15
+    lds.l	@r15+,pr
+    fmov.s	@r15+,fr14
+    fmov.s	@r15+,fr15
+    mov.l	@r15+,r8
+    mov.l	@r15+,r9
+    mov.l	@r15+,r10
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+Llive_cycle_mnrb_process_player_point9:
+    .DATA.W H'80
+Llive_cycle_mnrb_process_player_point10:
+    .DATA.W H'9C
+    .RES.B 2
+Llive_cycle_mnrb_process_player_point11:
+    .DATA.L _g_playerMnrBCycle+0
+Llive_cycle_mnrb_process_player_point12:
+    .DATA.L _g_mnrBFile
+Llive_cycle_mnrb_process_player_point13:
+    .DATA.L _g_mnrBEntries
+Llive_cycle_mnrb_process_player_point14:
+    .DATA.L H'7CF0BDC2
+Llive_cycle_mnrb_process_player_point15:
+    .DATA.L _UpdateFlags
+Llive_cycle_mnrb_process_player_point16:
+    .DATA.L _g_mapControlTask
+Llive_cycle_mnrb_process_player_point17:
+    .DATA.L _HLib_GetTaskDataForTask
+Llive_cycle_mnrb_process_player_point18:
+    .DATA.L _MOTN_getMOTM
+Llive_cycle_mnrb_process_player_point19:
+    .DATA.L _CHAR_GetPosition
+Llive_cycle_mnrb_process_player_call0:
+    mov.l Llive_cycle_mnrb_process_player_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_process_player_call0_target:
+    .DATA.L _FindCycleByIdentifier
+Llive_cycle_mnrb_process_player_call1:
+    mov.l Llive_cycle_mnrb_process_player_call1_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_process_player_call1_target:
+    .DATA.L _shenmue_dc_cycle_begin_use_mnrb
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_update_mnrb_player_entry
+_shenmue_dc_cycle_update_mnrb_player_entry:
+    mov.l	r14,@-r15
+    mov.l	r13,@-r15
+    mov.l	r12,@-r15
+    mov.l	r11,@-r15
+    sts.l	pr,@-r15
+    add	#-8,r15
+    mov.l	r5,@r15
+    mov.l	Llive_cycle_mnrb_update_player_point14,r14
+    mov.w	Llive_cycle_mnrb_update_player_point10,r0
+    mov.l	@(r0,r14),r11
+    mov.l	@r14,r0
+    cmp/eq	#23,r0
+    bt.s	Llive_cycle_mnrb_update_player_point1
+    mov	r4,r12
+    bra	Llive_cycle_mnrb_update_player_point19
+    nop
+Llive_cycle_mnrb_update_player_point1:
+    mov.w	Llive_cycle_mnrb_update_player_point11,r0
+    mov.l	@(r0,r14),r0
+    shlr16	r0
+    exts.w	r0,r0
+    cmp/eq	#0,r0
+    bt	Llive_cycle_mnrb_update_player_point2
+    bra	Llive_cycle_mnrb_update_player_point19
+    nop
+Llive_cycle_mnrb_update_player_point2:
+    tst	r12,r12
+    bf	Llive_cycle_mnrb_update_player_point3
+    bra	Llive_cycle_mnrb_update_player_point19
+    nop
+Llive_cycle_mnrb_update_player_point3:
+    mov.w	Llive_cycle_mnrb_update_player_point12,r0
+    mov.l	@(r0,r12),r0
+    mov.l	@(12,r0),r0
+    cmp/eq	#6,r0
+    bf	Llive_cycle_mnrb_update_player_point19
+    mov.w	Llive_cycle_mnrb_update_player_point13,r0
+    mov.l	@(r0,r12),r0
+    cmp/eq	#2,r0
+    bf	Llive_cycle_mnrb_update_player_point19
+    mov.w	Llive_cycle_mnrb_update_player_point11,r0
+    mov.w	@(r0,r14),r0
+    extu.w	r0,r0
+    cmp/eq	#5,r0
+    bt.s	Llive_cycle_mnrb_update_player_point4
+    mov.l	r0,@(4,r15)
+    cmp/eq	#8,r0
+    bt	Llive_cycle_mnrb_update_player_point4
+    mov.l	@r15,r6
+    mov	#1,r5
+    bsr	Llive_cycle_mnrb_update_player_call1
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_mnrb_update_player_point16
+Llive_cycle_mnrb_update_player_point4:
+    mov.l	@(12,r11),r13
+    tst	r13,r13
+    bt	Llive_cycle_mnrb_update_player_point7
+Llive_cycle_mnrb_update_player_point5:
+    mov.l	@(8,r13),r2
+    cmp/eq	r14,r2
+    bf	Llive_cycle_mnrb_update_player_point6
+    mov	r13,r5
+    bsr	Llive_cycle_mnrb_update_player_call0
+    mov	r11,r4
+Llive_cycle_mnrb_update_player_point6:
+    mov.l	@(4,r13),r13
+    tst	r13,r13
+    bf	Llive_cycle_mnrb_update_player_point5
+Llive_cycle_mnrb_update_player_point7:
+    mov.l	@(12,r11),r2
+    tst	r2,r2
+    bf.s	Llive_cycle_mnrb_update_player_point8
+    mov	#0,r13
+    mov.w	Llive_cycle_mnrb_update_player_point13,r0
+    mov.l	r13,@(r0,r12)
+Llive_cycle_mnrb_update_player_point8:
+    mov	#1,r3
+    mov	r3,r4
+    mov.l	r3,@r14
+    mov.w	Llive_cycle_mnrb_update_player_point11,r0
+    mov.l	r13,@(r0,r14)
+    mov.l	Llive_cycle_mnrb_update_player_point15,r3
+    jsr	@r3
+    mov	#-1,r5
+    mov.w	Llive_cycle_mnrb_update_player_point13,r2
+    add	r14,r2
+    mov.l	@r2,r2
+    cmp/eq	r0,r2
+    bt	Llive_cycle_mnrb_update_player_point9
+    mov.l	Llive_cycle_mnrb_update_player_point15,r2
+    mov	#0,r5
+    jsr	@r2
+    mov	#1,r4
+Llive_cycle_mnrb_update_player_point9:
+    mov.w	Llive_cycle_mnrb_update_player_point13,r0
+    bra	Llive_cycle_mnrb_update_player_point19
+    mov.l	r13,@(r0,r12)
+Llive_cycle_mnrb_update_player_point10:
+    .DATA.W H'B8
+Llive_cycle_mnrb_update_player_point11:
+    .DATA.W H'BC
+Llive_cycle_mnrb_update_player_point12:
+    .DATA.W H'80
+Llive_cycle_mnrb_update_player_point13:
+    .DATA.W H'9C
+    .RES.B 2
+Llive_cycle_mnrb_update_player_point14:
+    .DATA.L _g_playerMnrBCycle+0
+Llive_cycle_mnrb_update_player_point15:
+    .DATA.L _UpdateFlags
+Llive_cycle_mnrb_update_player_point16:
+    mov.w	Llive_cycle_mnrb_update_player_point20,r0
+    mov.w	@(r0,r14),r0
+    extu.w	r0,r0
+    cmp/eq	#2,r0
+    bf	Llive_cycle_mnrb_update_player_point17
+    mov.l	Llive_cycle_mnrb_update_player_point22,r2
+    jsr	@r2
+    nop
+    mov.l	Llive_cycle_mnrb_update_player_point23,r3
+    jsr	@r3
+    mov	r0,r4
+    mov.w	@(8,r0),r0
+    mov.w	Llive_cycle_mnrb_update_player_point21,r3
+    extu.w	r0,r0
+    tst	r3,r0
+    bt	Llive_cycle_mnrb_update_player_point17
+    mov.w	Llive_cycle_mnrb_update_player_point20,r0
+    mov	#6,r1
+    mov.l	r1,@(r0,r14)
+Llive_cycle_mnrb_update_player_point17:
+    mov.l	Llive_cycle_mnrb_update_player_point24,r3
+    mov	r14,r5
+    mov	#108,r0
+    add	#36,r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov	#80,r0
+    mov.l	Llive_cycle_mnrb_update_player_point25,r3
+    mov.l	@(r0,r14),r5
+    mov	#108,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov.l	Llive_cycle_mnrb_update_player_point26,r3
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov.l	@(4,r14),r2
+    cmp/eq	r2,r0
+    bt	Llive_cycle_mnrb_update_player_point18
+    mov.l	Llive_cycle_mnrb_update_player_point27,r2
+    mov.l	@(4,r14),r5
+    jsr	@r2
+    mov	r14,r4
+Llive_cycle_mnrb_update_player_point18:
+    add	#8,r15
+    mov.l	Llive_cycle_mnrb_update_player_point28,r3
+    lds.l	@r15+,pr
+    mov	#92,r0
+    fmov.s	@(r0,r14),fr4
+    mov	#112,r0
+    mov.l	@r15+,r11
+    mov.l	@(r0,r14),r4
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    jmp	@r3
+    mov.l	@r15+,r14
+Llive_cycle_mnrb_update_player_point19:
+    add	#8,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 98
+Llive_cycle_mnrb_update_player_point20:
+    .DATA.W H'BC
+Llive_cycle_mnrb_update_player_point21:
+    .DATA.W H'200
+Llive_cycle_mnrb_update_player_point22:
+    .DATA.L _MAPCTRL_GetPadCaptureEntry
+Llive_cycle_mnrb_update_player_point23:
+    .DATA.L _PADC_GetInput
+Llive_cycle_mnrb_update_player_point24:
+    .DATA.L _CHAR_SetWorldPosition
+Llive_cycle_mnrb_update_player_point25:
+    .DATA.L _CHAR_SetWorldYaw
+Llive_cycle_mnrb_update_player_point26:
+    .DATA.L _MOTI_GetCurrentAnimationId
+Llive_cycle_mnrb_update_player_point27:
+    .DATA.L _BeginActiveAnimation
+Llive_cycle_mnrb_update_player_point28:
+    .DATA.L _MOTI_SetPlaybackRate
+Llive_cycle_mnrb_update_player_call0:
+    mov.l Llive_cycle_mnrb_update_player_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_update_player_call0_target:
+    .DATA.L _RemoveMnrBReservation
+Llive_cycle_mnrb_update_player_call1:
+    mov.l Llive_cycle_mnrb_update_player_call1_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_update_player_call1_target:
+    .DATA.L _shenmue_dc_cycle_tick_use_mnrb
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_begin_use_mnrb
+_shenmue_dc_cycle_begin_use_mnrb:
+    mov.l	r14,@-r15
+    mov	r4,r14
+    mov.l	r13,@-r15
+    mov	r5,r13
+    sts.l	pr,@-r15
+    add	#-8,r15
+    mov.l	r6,@r15
+    mov.l	r7,@(4,r15)
+    bsr	Llive_cycle_mnrb_begin_use_call0
+    mov.l	@(4,r13),r4
+    mov	r0,r4
+    mov.w	Llive_cycle_mnrb_begin_use_point4,r0
+    tst	r4,r4
+    mov	#0,r5
+    bt.s	Llive_cycle_mnrb_begin_use_point2
+    mov.l	r5,@(r0,r14)
+    mov.w	Llive_cycle_mnrb_begin_use_point5,r0
+    mov.l	r4,@(r0,r14)
+    add	#4,r0
+    mov.l	@(4,r4),r3
+    mov.l	@r3,r2
+    shll16	r2
+    mov.l	r2,@(r0,r14)
+    add	#4,r0
+    mov.l	r13,@(r0,r14)
+    add	#4,r0
+    mov.l	r5,@(r0,r14)
+    mov.l	@(4,r4),r0
+    mov.l	@r0,r0
+    cmp/eq	#0,r0
+    bt	Llive_cycle_mnrb_begin_use_point3
+    cmp/eq	#1,r0
+    bf	Llive_cycle_mnrb_begin_use_point3
+    mov.l	Llive_cycle_mnrb_begin_use_point6,r3
+    mov	r13,r5
+    mov.l	@r15,r6
+    mov.l	@(4,r15),r7
+    jsr	@r3
+    mov	r14,r4
+    bra	Llive_cycle_mnrb_begin_use_point3
+    nop
+Llive_cycle_mnrb_begin_use_point2:
+    mov.w	Llive_cycle_mnrb_begin_use_point5,r0
+    mov	#-1,r3
+    mov.l	r4,@(r0,r14)
+    add	#4,r0
+    mov.l	r3,@(r0,r14)
+    add	#4,r0
+    mov.l	r13,@(r0,r14)
+    add	#4,r0
+    mov.l	r5,@(r0,r14)
+Llive_cycle_mnrb_begin_use_point3:
+    add	#8,r15
+    lds.l	@r15+,pr
+    mov	#56,r0
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 160
+Llive_cycle_mnrb_begin_use_point4:
+    .DATA.W H'D8
+Llive_cycle_mnrb_begin_use_point5:
+    .DATA.W H'B8
+    .RES.B 4
+Llive_cycle_mnrb_begin_use_point6:
+    .DATA.L _shenmue_dc_cycle_initialize_mnrb_queue
+Llive_cycle_mnrb_begin_use_call0:
+    mov.l Llive_cycle_mnrb_begin_use_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_begin_use_call0_target:
+    .DATA.L _FindMnrBEntry
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_tick_use_mnrb
+_shenmue_dc_cycle_tick_use_mnrb:
+    mov.w	Llive_cycle_mnrb_tick_use_point4,r0
+    sts.l	pr,@-r15
+    mov.l	@(r0,r4),r0
+    shlr16	r0
+    exts.w	r0,r0
+    cmp/eq	#0,r0
+    bt	Llive_cycle_mnrb_tick_use_point3
+    cmp/eq	#1,r0
+    bf	Llive_cycle_mnrb_tick_use_point2
+    bsr	Llive_cycle_mnrb_tick_use_call0
+    nop
+    bra	Llive_cycle_mnrb_tick_use_point3
+    mov	r0,r7
+Llive_cycle_mnrb_tick_use_point2:
+    mov	#1,r7
+Llive_cycle_mnrb_tick_use_point3:
+    lds.l	@r15+,pr
+    rts
+    mov	r7,r0
+    .RES.B 130
+Llive_cycle_mnrb_tick_use_point4:
+    .DATA.W H'BC
+Llive_cycle_mnrb_tick_use_call0:
+    mov.l Llive_cycle_mnrb_tick_use_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_tick_use_call0_target:
+    .DATA.L _TickMnrBQueue
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .RES.B 2
+    .EXPORT _shenmue_dc_cycle_tick_schedule_mnrb
+_shenmue_dc_cycle_tick_schedule_mnrb:
+    mov.w	Llive_cycle_mnrb_tick_schedule_point4,r0
+    sts.l	pr,@-r15
+    mov.l	@(r0,r4),r0
+    shlr16	r0
+    exts.w	r0,r0
+    cmp/eq	#0,r0
+    bt	Llive_cycle_mnrb_tick_schedule_point3
+    cmp/eq	#1,r0
+    bf	Llive_cycle_mnrb_tick_schedule_point2
+    bsr	Llive_cycle_mnrb_tick_schedule_call0
+    nop
+    bra	Llive_cycle_mnrb_tick_schedule_point3
+    mov	r0,r7
+Llive_cycle_mnrb_tick_schedule_point2:
+    mov	#1,r7
+Llive_cycle_mnrb_tick_schedule_point3:
+    lds.l	@r15+,pr
+    rts
+    mov	r7,r0
+    .RES.B 78
+Llive_cycle_mnrb_tick_schedule_point4:
+    .DATA.W H'BC
+Llive_cycle_mnrb_tick_schedule_call0:
+    mov.l Llive_cycle_mnrb_tick_schedule_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_tick_schedule_call0_target:
+    .DATA.L _shenmue_dc_cycle_tick_mnrb_wait
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .RES.B 2
+    .EXPORT _shenmue_dc_cycle_apply_use_mnrb_animation
+_shenmue_dc_cycle_apply_use_mnrb_animation:
+    add	#-4,r15
+    mov.l	r6,@r15
+    mov.w	Llive_cycle_mnrb_use_animation_point5,r0
+    mov.l	@(r0,r4),r0
+    shlr16	r0
+    exts.w	r0,r0
+    cmp/eq	#1,r0
+    bf	Llive_cycle_mnrb_use_animation_point3
+    mov.w	Llive_cycle_mnrb_use_animation_point4,r5
+    mov.w	Llive_cycle_mnrb_use_animation_point6,r2
+    add	r4,r5
+    mov.l	@(4,r5),r3
+    extu.w	r3,r3
+    cmp/eq	r2,r3
+    bf	Llive_cycle_mnrb_use_animation_point1
+    mov.l	@(32,r5),r0
+    cmp/eq	#1,r0
+    bf	Llive_cycle_mnrb_use_animation_point1
+    bra	Llive_cycle_mnrb_use_animation_point2
+    mov	#0,r5
+Llive_cycle_mnrb_use_animation_point1:
+    mov	#1,r5
+Llive_cycle_mnrb_use_animation_point2:
+    mov.l	Llive_cycle_mnrb_use_animation_point7,r3
+    mov.l	@r15,r4
+    jmp	@r3
+    add	#4,r15
+Llive_cycle_mnrb_use_animation_point3:
+    rts
+    add	#4,r15
+    .RES.B 66
+Llive_cycle_mnrb_use_animation_point4:
+    .DATA.W H'B8
+Llive_cycle_mnrb_use_animation_point5:
+    .DATA.W H'BC
+Llive_cycle_mnrb_use_animation_point6:
+    .DATA.W H'101
+    .RES.B 4
+Llive_cycle_mnrb_use_animation_point7:
+    .DATA.L _MOTM_SetBudgeted
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_apply_schedule_mnrb_animation
+_shenmue_dc_cycle_apply_schedule_mnrb_animation:
+    sts.l	pr,@-r15
+    mov	#112,r0
+    add	#-12,r15
+    mov.l	r4,@r15
+    mov.l	r6,@(4,r15)
+    mov.l	@r15,r3
+    mov.l	@(r0,r3),r2
+    tst	r2,r2
+    bt.s	Llive_cycle_mnrb_schedule_animation_point1
+    mov.l	r2,@(8,r15)
+    mov.l	Llive_cycle_mnrb_schedule_animation_point3,r3
+    jsr	@r3
+    mov.l	@(8,r15),r4
+    tst	r0,r0
+    bt	Llive_cycle_mnrb_schedule_animation_point2
+    mov.l	@r15,r3
+    mov	#112,r0
+    mov.l	@(r0,r3),r2
+    mov.l	Llive_cycle_mnrb_schedule_animation_point4,r3
+    mov.l	@r2,r1
+    tst	r3,r1
+    bf	Llive_cycle_mnrb_schedule_animation_point2
+Llive_cycle_mnrb_schedule_animation_point1:
+    mov.l	Llive_cycle_mnrb_schedule_animation_point5,r3
+    mov	#1,r5
+    mov.l	@(4,r15),r4
+    add	#12,r15
+    jmp	@r3
+    lds.l	@r15+,pr
+Llive_cycle_mnrb_schedule_animation_point2:
+    add	#12,r15
+    lds.l	@r15+,pr
+    rts
+    nop
+    .RES.B 4
+Llive_cycle_mnrb_schedule_animation_point3:
+    .DATA.L _MOTI_IsAnimationComplete
+Llive_cycle_mnrb_schedule_animation_point4:
+    .DATA.L H'10000
+Llive_cycle_mnrb_schedule_animation_point5:
+    .DATA.L _MOTM_SetBudgeted
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_apply_use_mnrb_position
+_shenmue_dc_cycle_apply_use_mnrb_position:
+    mov.l	r14,@-r15
+    mov	r4,r14
+    sts.l	pr,@-r15
+    add	#-4,r15
+    mov.l	r5,@r15
+    mov.w	Llive_cycle_mnrb_use_position_point2,r4
+    mov.w	Llive_cycle_mnrb_use_position_point3,r2
+    add	r14,r4
+    mov.l	@(4,r4),r3
+    extu.w	r3,r3
+    cmp/eq	r2,r3
+    bf	Llive_cycle_mnrb_use_position_point1
+    mov.l	@(32,r4),r0
+    cmp/eq	#1,r0
+    bf	Llive_cycle_mnrb_use_position_point1
+    mov.l	Llive_cycle_mnrb_use_position_point4,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov.l	@r15,r4
+    mov.l	@r15,r4
+    add	#4,r15
+    lds.l	@r15+,pr
+    mov	#80,r0
+    mov.l	Llive_cycle_mnrb_use_position_point5,r3
+    mov.l	@(r0,r14),r5
+    jmp	@r3
+    mov.l	@r15+,r14
+Llive_cycle_mnrb_use_position_point1:
+    add	#4,r15
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+    .RES.B 2
+Llive_cycle_mnrb_use_position_point2:
+    .DATA.W H'B8
+    .RES.B 2
+Llive_cycle_mnrb_use_position_point3:
+    .DATA.W H'101
+    .RES.B 8
+Llive_cycle_mnrb_use_position_point4:
+    .DATA.L _CHAR_SetWorldPosition
+Llive_cycle_mnrb_use_position_point5:
+    .DATA.L _CHAR_SetWorldYaw
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_schedule_mnrb_position_noop
+_shenmue_dc_cycle_schedule_mnrb_position_noop:
+    rts
+    nop
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _shenmue_dc_cycle_initialize_mnrb_queue
+_shenmue_dc_cycle_initialize_mnrb_queue:
+    mov.l	r14,@-r15
+    mov.l	r13,@-r15
+    mov.l	r12,@-r15
+    mov.l	r11,@-r15
+    mov	r4,r11
+    mov.l	r10,@-r15
+    mov.l	r9,@-r15
+    mov	r5,r9
+    fmov.s	fr15,@-r15
+    fmov.s	fr14,@-r15
+    fmov.s	fr13,@-r15
+    fmov.s	fr12,@-r15
+    sts.l	pr,@-r15
+    add	#-60,r15
+    mov.l	r7,@r15
+    mov.w	Llive_cycle_mnrb_queue_init_point4,r0
+    mov.l	@(r0,r11),r10
+    mov	#4,r0
+    mov.l	@(4,r10),r13
+    mov.l	@(12,r10),r14
+    mov.l	@(20,r13),r3
+    fmov.s	@(r0,r13),fr4
+    mov	#48,r0
+    fmov.s	@r3,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov	#4,r0
+    mov.l	@(20,r13),r3
+    fmov.s	@(r0,r3),fr3
+    mov	#52,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#8,r0
+    mov.l	@(20,r13),r3
+    fmov.s	@(r0,r3),fr3
+    mov	#56,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#36,r0
+    mov.l	@(20,r13),r3
+    add	#12,r3
+    fmov.s	@r3,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov	#4,r0
+    mov.l	@(20,r13),r3
+    add	#12,r3
+    fmov.s	@(r0,r3),fr3
+    mov	#40,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#8,r0
+    mov.l	@(20,r13),r3
+    add	#12,r3
+    fmov.s	@(r0,r3),fr3
+    mov	#44,r0
+    fmov.s	fr3,@(r0,r15)
+    mov.l	@(8,r9),r3
+    mov.l	@(8,r10),r2
+    cmp/ge	r3,r2
+    bf	Llive_cycle_mnrb_queue_init_point2
+    bra	Llive_cycle_mnrb_queue_init_point17
+    nop
+Llive_cycle_mnrb_queue_init_point2:
+    mov	r15,r5
+    mov	r15,r4
+    add	#36,r5
+    mov	r14,r6
+    bsr	Llive_cycle_mnrb_queue_init_call1
+    add	#48,r4
+    tst	r0,r0
+    bf	Llive_cycle_mnrb_queue_init_point3
+    bra	Llive_cycle_mnrb_queue_init_point17
+    nop
+Llive_cycle_mnrb_queue_init_point3:
+    mov	#48,r0
+    mov	r15,r12
+    fmov.s	@(r0,r15),fr3
+    mov	#36,r0
+    fmov.s	@(r0,r15),fr2
+    mov	#4,r0
+    add	#24,r12
+    fsub	fr3,fr2
+    fmov.s	fr2,@r12
+    fldi0	fr3
+    fmov.s	fr3,@(r0,r12)
+    mov	#56,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#44,r0
+    fmov.s	@(r0,r15),fr2
+    mov	#8,r0
+    fsub	fr3,fr2
+    fmov.s	fr2,@(r0,r12)
+    mov.l	Llive_cycle_mnrb_queue_init_point5,r3
+    fmov	fr2,fr5
+    jsr	@r3
+    fmov.s	@r12,fr4
+    mov.l	r0,@(20,r15)
+    mova	Llive_cycle_mnrb_queue_init_point6,r0
+    fmov.s	@r0,fr14
+    mov	#8,r0
+    fmov.s	@(r0,r12),fr15
+    mov	#36,r0
+    fmov.s	@(r0,r11),fr7
+    mov	#36,r0
+    fmov.s	@(r0,r15),fr9
+    mov	#44,r0
+    fmov.s	@(r0,r11),fr5
+    mov	#44,r0
+    fmov.s	@(r0,r15),fr8
+    mov	#48,r0
+    fmov.s	@(r0,r15),fr6
+    mov	#56,r0
+    fmov.s	@(r0,r15),fr4
+    fsub	fr5,fr8
+    fsub	fr7,fr9
+    fsub	fr5,fr4
+    fsub	fr7,fr6
+    fmov	fr8,fr3
+    fmul	fr8,fr3
+    fmov	fr9,fr0
+    fmov	fr4,fr2
+    fmul	fr4,fr2
+    fmac	fr0,fr9,fr3
+    fmov	fr6,fr0
+    fmac	fr0,fr6,fr2
+    fcmp/gt	fr3,fr2
+    bf.s	Llive_cycle_mnrb_queue_init_point9
+    fmov.s	@r12,fr13
+    mov.l	Llive_cycle_mnrb_queue_init_point7,r2
+    fmov	fr15,fr5
+    jsr	@r2
+    fmov	fr13,fr4
+    mov.l	Llive_cycle_mnrb_queue_init_point8,r3
+    jsr	@r3
+    fmov	fr0,fr12
+    fmul	fr0,fr12
+    bra	Llive_cycle_mnrb_queue_init_point10
+    fmul	fr14,fr12
+Llive_cycle_mnrb_queue_init_point4:
+    .DATA.W H'B8
+    .RES.B 2
+Llive_cycle_mnrb_queue_init_point5:
+    .DATA.L _Shenmue_Atan2Fixed
+Llive_cycle_mnrb_queue_init_point6:
+    .DATA.L H'3F000000
+Llive_cycle_mnrb_queue_init_point7:
+    .DATA.L _CalculatePlanarMagnitude
+Llive_cycle_mnrb_queue_init_point8:
+    .DATA.L _RandomFloat
+Llive_cycle_mnrb_queue_init_point9:
+    mov.l	Llive_cycle_mnrb_queue_init_point21,r2
+    fmov	fr15,fr5
+    jsr	@r2
+    fmov	fr13,fr4
+    mov.l	Llive_cycle_mnrb_queue_init_point22,r3
+    jsr	@r3
+    fmov	fr0,fr12
+    fmov	fr0,fr3
+    fmov	fr14,fr0
+    fmov	fr14,fr2
+    fmac	fr0,fr3,fr2
+    fmul	fr2,fr12
+Llive_cycle_mnrb_queue_init_point10:
+    mov	#8,r0
+    fmov.s	fr12,@(r0,r15)
+    mov.l	Llive_cycle_mnrb_queue_init_point23,r3
+    jsr	@r3
+    mov.l	@(20,r15),r4
+    mov	#8,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#56,r0
+    fmul	fr3,fr0
+    fmov.s	@(r0,r15),fr3
+    mov	#16,r0
+    fsub	fr0,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov.l	Llive_cycle_mnrb_queue_init_point24,r3
+    jsr	@r3
+    mov.l	@(20,r15),r4
+    mov	#8,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#48,r0
+    fmul	fr3,fr0
+    fmov.s	@(r0,r15),fr3
+    mov	#8,r0
+    fsub	fr0,fr3
+    fmov.s	fr3,@(r0,r15)
+    mov.l	@(20,r15),r3
+    mov.w	Llive_cycle_mnrb_queue_init_point19,r2
+    add	r2,r3
+    extu.w	r3,r3
+    bsr	Llive_cycle_mnrb_queue_init_call2
+    mov.l	r3,@(20,r15)
+    mov.l	@(8,r10),r3
+    tst	r14,r14
+    mov	r0,r4
+    add	#1,r3
+    bt.s	Llive_cycle_mnrb_queue_init_point13
+    mov.l	r3,@(8,r10)
+Llive_cycle_mnrb_queue_init_point11:
+    mov.l	@(4,r14),r1
+    tst	r1,r1
+    bt	Llive_cycle_mnrb_queue_init_point12
+    mov.l	@(4,r14),r14
+    tst	r14,r14
+    bf	Llive_cycle_mnrb_queue_init_point11
+Llive_cycle_mnrb_queue_init_point12:
+    tst	r14,r14
+    bt	Llive_cycle_mnrb_queue_init_point13
+    bra	Llive_cycle_mnrb_queue_init_point14
+    mov.l	r4,@(4,r14)
+Llive_cycle_mnrb_queue_init_point13:
+    mov.l	r4,@(12,r10)
+Llive_cycle_mnrb_queue_init_point14:
+    mov	#0,r2
+    mov.l	r14,@r4
+    mov.l	r2,@(4,r4)
+    mov.l	r11,@(8,r4)
+    mov.l	@(12,r9),r3
+    cmp/pl	r3
+    bf	Llive_cycle_mnrb_queue_init_point15
+    mov.l	@(12,r9),r1
+    bra	Llive_cycle_mnrb_queue_init_point16
+    mov.l	r1,@(24,r4)
+Llive_cycle_mnrb_queue_init_point15:
+    mov.l	@r15,r2
+    sub	r3,r2
+    mov.l	r2,@(24,r4)
+Llive_cycle_mnrb_queue_init_point16:
+    mov	#8,r0
+    mov	r15,r5
+    fmov.s	@(r0,r15),fr3
+    mov	#12,r0
+    add	#4,r5
+    fmov.s	fr3,@(r0,r4)
+    mov	#4,r0
+    mov.l	@(20,r13),r3
+    fmov.s	@(r0,r3),fr3
+    mov	#16,r0
+    fmov.s	fr3,@(r0,r4)
+    mov	#16,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#20,r0
+    fmov.s	fr3,@(r0,r4)
+    mova	Llive_cycle_mnrb_queue_init_point25,r0
+    fmov.s	@r0,fr4
+    bsr	Llive_cycle_mnrb_queue_init_call0
+    mov	r11,r4
+    mov.w	Llive_cycle_mnrb_queue_init_point20,r0
+    mov.l	Llive_cycle_mnrb_queue_init_point26,r2
+    bra	Llive_cycle_mnrb_queue_init_point18
+    mov.l	r2,@(r0,r11)
+Llive_cycle_mnrb_queue_init_point17:
+    mov.w	Llive_cycle_mnrb_queue_init_point20,r0
+    mov.l	Llive_cycle_mnrb_queue_init_point27,r1
+    mov.l	r1,@(r0,r11)
+Llive_cycle_mnrb_queue_init_point18:
+    add	#60,r15
+    lds.l	@r15+,pr
+    fmov.s	@r15+,fr12
+    fmov.s	@r15+,fr13
+    fmov.s	@r15+,fr14
+    fmov.s	@r15+,fr15
+    mov.l	@r15+,r9
+    mov.l	@r15+,r10
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+Llive_cycle_mnrb_queue_init_point19:
+    .DATA.W H'4000
+Llive_cycle_mnrb_queue_init_point20:
+    .DATA.W H'BC
+    .RES.B 2
+Llive_cycle_mnrb_queue_init_point21:
+    .DATA.L _CalculatePlanarMagnitude
+Llive_cycle_mnrb_queue_init_point22:
+    .DATA.L _RandomFloat
+Llive_cycle_mnrb_queue_init_point23:
+    .DATA.L _CalculateFixedCosine
+Llive_cycle_mnrb_queue_init_point24:
+    .DATA.L _CalculateFixedSine
+Llive_cycle_mnrb_queue_init_point25:
+    .DATA.L H'47800000
+Llive_cycle_mnrb_queue_init_point26:
+    .DATA.L H'10101
+Llive_cycle_mnrb_queue_init_point27:
+    .DATA.L H'10104
+Llive_cycle_mnrb_queue_init_point28:
+    .DATA.L H'6E432FE6
+Llive_cycle_mnrb_queue_init_call0:
+    mov.l Llive_cycle_mnrb_queue_init_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_queue_init_call0_target:
+    .DATA.L _InitializeMnrBRectangle
+Llive_cycle_mnrb_queue_init_call1:
+    mov.l Llive_cycle_mnrb_queue_init_call1_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_queue_init_call1_target:
+    .DATA.L _GetMnrBQueuePosition
+Llive_cycle_mnrb_queue_init_call2:
+    mov.l Llive_cycle_mnrb_queue_init_call2_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_queue_init_call2_target:
+    .DATA.L _AllocateMnrBReservation
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .RES.B 2
+    .EXPORT _shenmue_dc_cycle_tick_mnrb_wait
+_shenmue_dc_cycle_tick_mnrb_wait:
+    mov.l	r14,@-r15
+    mov	r4,r14
+    mov.l	r13,@-r15
+    mov.l	r12,@-r15
+    mov.l	r11,@-r15
+    mov.l	r10,@-r15
+    mov.l	r9,@-r15
+    mov.l	r8,@-r15
+    sts.l	pr,@-r15
+    add	#-44,r15
+    mov.l	r5,@(4,r15)
+    mov.w	Llive_cycle_mnrb_wait_tick_point7,r0
+    mov.l	@(r0,r14),r9
+    mov	#80,r0
+    mov.l	@(r0,r14),r3
+    mov	#84,r0
+    mov.l	@(4,r9),r4
+    tst	r9,r9
+    mov.l	r3,@(r0,r14)
+    bf.s	Llive_cycle_mnrb_wait_tick_point0
+    mov	#1,r12
+    bra	Llive_cycle_mnrb_wait_tick_point57
+    nop
+Llive_cycle_mnrb_wait_tick_point0:
+    tst	r4,r4
+    bf	Llive_cycle_mnrb_wait_tick_point1
+    bra	Llive_cycle_mnrb_wait_tick_point57
+    nop
+Llive_cycle_mnrb_wait_tick_point1:
+    mov.w	Llive_cycle_mnrb_wait_tick_point6,r0
+    mov.l	@(r0,r14),r3
+    cmp/ge	r3,r6
+    bf	Llive_cycle_mnrb_wait_tick_point2
+    bra	Llive_cycle_mnrb_wait_tick_point57
+    nop
+Llive_cycle_mnrb_wait_tick_point2:
+    mov.l	@(32,r4),r1
+    cmp/hs	r1,r6
+    bt	Llive_cycle_mnrb_wait_tick_point3
+    bra	Llive_cycle_mnrb_wait_tick_point57
+    nop
+Llive_cycle_mnrb_wait_tick_point3:
+    mov.l	@(36,r4),r2
+    cmp/hi	r2,r6
+    bf	Llive_cycle_mnrb_wait_tick_point4
+    bra	Llive_cycle_mnrb_wait_tick_point57
+    nop
+Llive_cycle_mnrb_wait_tick_point4:
+    mov.w	Llive_cycle_mnrb_wait_tick_point8,r0
+    mov	#0,r10
+    mov.w	Llive_cycle_mnrb_wait_tick_point9,r1
+    mov.w	@(r0,r14),r0
+    extu.w	r0,r0
+    cmp/eq	r1,r0
+    bt.s	Llive_cycle_mnrb_wait_tick_point11
+    mov	r10,r11
+    mov.w	Llive_cycle_mnrb_wait_tick_point10,r1
+    cmp/eq	r1,r0
+    bf	Llive_cycle_mnrb_wait_tick_point5
+    bra	Llive_cycle_mnrb_wait_tick_point54
+    nop
+Llive_cycle_mnrb_wait_tick_point5:
+    bra	Llive_cycle_mnrb_wait_tick_point58
+    nop
+Llive_cycle_mnrb_wait_tick_point6:
+    .DATA.W H'CC
+Llive_cycle_mnrb_wait_tick_point7:
+    .DATA.W H'B8
+    .RES.B 4
+Llive_cycle_mnrb_wait_tick_point8:
+    .DATA.W H'BC
+Llive_cycle_mnrb_wait_tick_point9:
+    .DATA.W H'101
+Llive_cycle_mnrb_wait_tick_point10:
+    .DATA.W H'102
+    .RES.B 28
+Llive_cycle_mnrb_wait_tick_point11:
+    mov	#108,r0
+    mov.l	@(r0,r14),r3
+    tst	r3,r3
+    bt	Llive_cycle_mnrb_wait_tick_point12
+    mov	#80,r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point25,r3
+    mov.l	@(r0,r14),r5
+    mov	#108,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+Llive_cycle_mnrb_wait_tick_point12:
+    mov.w	Llive_cycle_mnrb_wait_tick_point20,r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point26,r2
+    mov.l	r2,@(r0,r14)
+    mov.l	@(12,r9),r13
+    mov.w	Llive_cycle_mnrb_wait_tick_point21,r4
+    tst	r13,r13
+    bf	Llive_cycle_mnrb_wait_tick_point13
+    bra	Llive_cycle_mnrb_wait_tick_point40
+    nop
+Llive_cycle_mnrb_wait_tick_point13:
+    mov.w	Llive_cycle_mnrb_wait_tick_point22,r3
+    mov.l	@(8,r13),r5
+    add	r3,r5
+    mov.l	@(4,r5),r2
+    extu.w	r2,r2
+    cmp/eq	r4,r2
+    bf	Llive_cycle_mnrb_wait_tick_point14
+    mov.l	@(12,r5),r2
+    tst	r2,r2
+    bt	Llive_cycle_mnrb_wait_tick_point15
+Llive_cycle_mnrb_wait_tick_point14:
+    mov.l	@(4,r13),r13
+    tst	r13,r13
+    bf	Llive_cycle_mnrb_wait_tick_point13
+Llive_cycle_mnrb_wait_tick_point15:
+    tst	r13,r13
+    bf	Llive_cycle_mnrb_wait_tick_point16
+    bra	Llive_cycle_mnrb_wait_tick_point40
+    nop
+Llive_cycle_mnrb_wait_tick_point16:
+    mov	#44,r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point27,r3
+    fmov.s	@(r0,r14),fr3
+    mov	#20,r0
+    fmov.s	@(r0,r13),fr5
+    mov	#36,r0
+    fsub	fr3,fr5
+    fmov.s	@(r0,r14),fr3
+    mov	#12,r0
+    fmov.s	@(r0,r13),fr4
+    jsr	@r3
+    fsub	fr3,fr4
+    mov	#84,r1
+    mov	r0,r2
+    add	r14,r1
+    mov.l	r0,@r1
+    mov	#80,r0
+    mov.w	@(r0,r14),r3
+    add	#116,r0
+    sub	r3,r2
+    mov.l	@(r0,r14),r3
+    tst	r3,r3
+    bf.s	Llive_cycle_mnrb_wait_tick_point17
+    extu.w	r2,r5
+    mov.l	Llive_cycle_mnrb_wait_tick_point28,r3
+    jsr	@r3
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_mnrb_wait_tick_point17
+    bra	Llive_cycle_mnrb_wait_tick_point39
+    nop
+Llive_cycle_mnrb_wait_tick_point17:
+    mov.w	Llive_cycle_mnrb_wait_tick_point23,r0
+    mov.l	r10,@(r0,r14)
+    mov.l	@(8,r13),r3
+    mov.l	r12,@(r0,r3)
+    add	#-4,r0
+    mov.l	@(r0,r14),r13
+    mov.l	@(20,r13),r13
+    tst	r13,r13
+    bf	Llive_cycle_mnrb_wait_tick_point18
+    mov.w	Llive_cycle_mnrb_wait_tick_point24,r0
+    mov.l	@(r0,r14),r13
+    mov.l	@(24,r13),r13
+Llive_cycle_mnrb_wait_tick_point18:
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    tst	r3,r3
+    bf	Llive_cycle_mnrb_wait_tick_point19
+    bra	Llive_cycle_mnrb_wait_tick_point53
+    nop
+Llive_cycle_mnrb_wait_tick_point19:
+    mov	#108,r0
+    mov.l	@(r0,r14),r3
+    tst	r3,r3
+    bt	Llive_cycle_mnrb_wait_tick_point37
+    mov.l	Llive_cycle_mnrb_wait_tick_point29,r3
+    mov	#27,r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    tst	r0,r0
+    bt.s	Llive_cycle_mnrb_wait_tick_point32
+    mov	r0,r4
+    mov.l	Llive_cycle_mnrb_wait_tick_point30,r3
+    mov	r15,r5
+    mov	r15,r6
+    jsr	@r3
+    add	#32,r5
+    mov	#32,r0
+    mov	r15,r4
+    fmov.s	@(r0,r15),fr3
+    mov	#8,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#40,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#16,r0
+    fmov.s	fr3,@(r0,r15)
+    mov.l	Llive_cycle_mnrb_wait_tick_point31,r3
+    jsr	@r3
+    add	#8,r4
+    mov	#36,r0
+    fmov.s	@(r0,r15),fr3
+    bra	Llive_cycle_mnrb_wait_tick_point33
+    fsub	fr0,fr3
+Llive_cycle_mnrb_wait_tick_point20:
+    .DATA.W H'BC
+Llive_cycle_mnrb_wait_tick_point21:
+    .DATA.W H'102
+Llive_cycle_mnrb_wait_tick_point22:
+    .DATA.W H'B8
+Llive_cycle_mnrb_wait_tick_point23:
+    .DATA.W H'C4
+Llive_cycle_mnrb_wait_tick_point24:
+    .DATA.W H'80
+Llive_cycle_mnrb_wait_tick_point25:
+    .DATA.L _CHAR_SetWorldYaw
+Llive_cycle_mnrb_wait_tick_point26:
+    .DATA.L H'10102
+Llive_cycle_mnrb_wait_tick_point27:
+    .DATA.L _Shenmue_Atan2Fixed
+Llive_cycle_mnrb_wait_tick_point28:
+    .DATA.L _BeginMnrBRectangle
+Llive_cycle_mnrb_wait_tick_point29:
+    .DATA.L _GetTransformForFACE_ForSpecificChara
+Llive_cycle_mnrb_wait_tick_point30:
+    .DATA.L _Matrix4x4_TransformMatrixAndCalculateEulerAngles
+Llive_cycle_mnrb_wait_tick_point31:
+    .DATA.L _MapProbe_UpdateIntersectionStateAtPoint
+Llive_cycle_mnrb_wait_tick_point32:
+    mova	Llive_cycle_mnrb_wait_tick_point43,r0
+    fmov.s	@r0,fr3
+Llive_cycle_mnrb_wait_tick_point33:
+    mov	#36,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#108,r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point44,r3
+    mov	#34,r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    tst	r0,r0
+    bt.s	Llive_cycle_mnrb_wait_tick_point34
+    mov	r0,r4
+    mov.l	Llive_cycle_mnrb_wait_tick_point45,r3
+    mov	r15,r5
+    mov	r15,r6
+    jsr	@r3
+    add	#20,r5
+    mov	#20,r0
+    mov	r15,r4
+    fmov.s	@(r0,r15),fr3
+    mov	#8,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#28,r0
+    fmov.s	@(r0,r15),fr3
+    mov	#16,r0
+    fmov.s	fr3,@(r0,r15)
+    mov.l	Llive_cycle_mnrb_wait_tick_point46,r3
+    jsr	@r3
+    add	#8,r4
+    mov	#24,r0
+    fmov.s	@(r0,r15),fr3
+    bra	Llive_cycle_mnrb_wait_tick_point35
+    fsub	fr0,fr3
+Llive_cycle_mnrb_wait_tick_point34:
+    mova	Llive_cycle_mnrb_wait_tick_point43,r0
+    fmov.s	@r0,fr3
+Llive_cycle_mnrb_wait_tick_point35:
+    mov	#24,r0
+    fmov.s	fr3,@(r0,r15)
+    mov	#36,r0
+    fmov.s	@(r0,r15),fr4
+    fmov	fr3,fr5
+    fmul	fr5,fr3
+    fmov	fr4,fr2
+    fmul	fr4,fr2
+    fcmp/gt	fr3,fr2
+    bf	Llive_cycle_mnrb_wait_tick_point36
+    mov	#112,r0
+    mov.l	@(r0,r14),r2
+    mov	#7,r3
+    mov.w	Llive_cycle_mnrb_wait_tick_point41,r0
+    mov.l	r3,@(r0,r2)
+    bra	Llive_cycle_mnrb_wait_tick_point38
+    nop
+Llive_cycle_mnrb_wait_tick_point36:
+    mov	#112,r0
+    mov.l	@(r0,r14),r1
+    mov	#6,r3
+    mov.w	Llive_cycle_mnrb_wait_tick_point41,r0
+    bra	Llive_cycle_mnrb_wait_tick_point38
+    mov.l	r3,@(r0,r1)
+Llive_cycle_mnrb_wait_tick_point37:
+    mov	#112,r0
+    mov.l	@(r0,r14),r1
+    mov	#10,r3
+    mov.w	Llive_cycle_mnrb_wait_tick_point41,r0
+    mov.l	r3,@(r0,r1)
+Llive_cycle_mnrb_wait_tick_point38:
+    mov	#112,r0
+    mov.l	@(r0,r14),r2
+    mov	r12,r0
+    mov.b	r0,@(8,r2)
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    mov	#42,r0
+    mov	#8,r2
+    mov.w	r2,@(r0,r3)
+    mov	#24,r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point47,r3
+    fmov.s	@(r0,r14),fr4
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov.l	Llive_cycle_mnrb_wait_tick_point48,r3
+    mov	#112,r0
+    mov	r13,r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    bra	Llive_cycle_mnrb_wait_tick_point53
+    nop
+Llive_cycle_mnrb_wait_tick_point39:
+    mov.w	Llive_cycle_mnrb_wait_tick_point42,r0
+    bra	Llive_cycle_mnrb_wait_tick_point58
+    mov.l	r12,@(r0,r14)
+Llive_cycle_mnrb_wait_tick_point40:
+    mov.w	Llive_cycle_mnrb_wait_tick_point42,r0
+    mov.l	r10,@(r0,r14)
+    add	#-4,r0
+    mov.l	@(r0,r14),r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point49,r3
+    mov	r0,r8
+    jsr	@r3
+    add	#12,r8
+    mov.l	Llive_cycle_mnrb_wait_tick_point50,r2
+    mov	r0,r1
+    jsr	@r2
+    mov	#2,r0
+    mov	r0,r13
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    shll2	r13
+    add	r8,r13
+    tst	r3,r3
+    bt.s	Llive_cycle_mnrb_wait_tick_point53
+    mov.l	@r13,r13
+    mov.l	Llive_cycle_mnrb_wait_tick_point49,r3
+    jsr	@r3
+    nop
+    mov.l	Llive_cycle_mnrb_wait_tick_point50,r2
+    mov	r0,r1
+    jsr	@r2
+    mov	#2,r0
+    tst	r0,r0
+    bt	Llive_cycle_mnrb_wait_tick_point51
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    mov	#7,r2
+    mov.l	@r3,r0
+    or	#128,r0
+    mov.l	r0,@r3
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    mov.w	Llive_cycle_mnrb_wait_tick_point41,r0
+    mov.l	r2,@(r0,r3)
+    bra	Llive_cycle_mnrb_wait_tick_point52
+    nop
+Llive_cycle_mnrb_wait_tick_point41:
+    .DATA.W H'2B0
+Llive_cycle_mnrb_wait_tick_point42:
+    .DATA.W H'C4
+    .RES.B 2
+Llive_cycle_mnrb_wait_tick_point43:
+    .DATA.L H'47800000
+Llive_cycle_mnrb_wait_tick_point44:
+    .DATA.L _GetTransformForFACE_ForSpecificChara
+Llive_cycle_mnrb_wait_tick_point45:
+    .DATA.L _Matrix4x4_TransformMatrixAndCalculateEulerAngles
+Llive_cycle_mnrb_wait_tick_point46:
+    .DATA.L _MapProbe_UpdateIntersectionStateAtPoint
+Llive_cycle_mnrb_wait_tick_point47:
+    .DATA.L _MOTI_SetPlaybackRate
+Llive_cycle_mnrb_wait_tick_point48:
+    .DATA.L _MOTI_SetPendingAnimation
+Llive_cycle_mnrb_wait_tick_point49:
+    .DATA.L _RandomInt
+Llive_cycle_mnrb_wait_tick_point50:
+    .DATA.L _shenmue_dc_signed_modulo
+Llive_cycle_mnrb_wait_tick_point51:
+    mov	#112,r0
+    mov.l	@(r0,r14),r1
+    mov	#6,r3
+    mov.w	Llive_cycle_mnrb_wait_tick_point59,r0
+    mov.l	r3,@(r0,r1)
+Llive_cycle_mnrb_wait_tick_point52:
+    mov	#112,r0
+    mov.l	@(r0,r14),r2
+    mov	r12,r0
+    mov.b	r0,@(8,r2)
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    mov	#42,r0
+    mov	#8,r2
+    mov.w	r2,@(r0,r3)
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    mov.w	Llive_cycle_mnrb_wait_tick_point60,r0
+    mov.l	r10,@(r0,r3)
+    mov	#24,r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point62,r3
+    fmov.s	@(r0,r14),fr4
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov.l	Llive_cycle_mnrb_wait_tick_point63,r3
+    mov	#112,r0
+    mov	r13,r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+Llive_cycle_mnrb_wait_tick_point53:
+    bra	Llive_cycle_mnrb_wait_tick_point58
+    mov.l	r13,@(4,r14)
+Llive_cycle_mnrb_wait_tick_point54:
+    mov.l	@(4,r15),r3
+    tst	r3,r3
+    bt	Llive_cycle_mnrb_wait_tick_point55
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    tst	r3,r3
+    bt	Llive_cycle_mnrb_wait_tick_point55
+    mov.l	Llive_cycle_mnrb_wait_tick_point64,r3
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    tst	r0,r0
+    bt	Llive_cycle_mnrb_wait_tick_point56
+    mov	#112,r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point65,r2
+    mov.l	@(r0,r14),r3
+    mov.l	@r3,r1
+    tst	r2,r1
+    bf	Llive_cycle_mnrb_wait_tick_point56
+Llive_cycle_mnrb_wait_tick_point55:
+    mov	#84,r0
+    mov	#80,r3
+    mov.l	@(r0,r14),r0
+    add	r14,r3
+    mov.l	r0,@r3
+    mov.w	Llive_cycle_mnrb_wait_tick_point61,r0
+    mov.l	Llive_cycle_mnrb_wait_tick_point66,r2
+    mov.l	r2,@(r0,r14)
+Llive_cycle_mnrb_wait_tick_point56:
+    mov.l	@(4,r15),r3
+    tst	r3,r3
+    bt	Llive_cycle_mnrb_wait_tick_point58
+    mov.l	Llive_cycle_mnrb_wait_tick_point67,r3
+    jsr	@r3
+    mov	r14,r4
+    bra	Llive_cycle_mnrb_wait_tick_point58
+    nop
+Llive_cycle_mnrb_wait_tick_point57:
+    mov	r12,r11
+Llive_cycle_mnrb_wait_tick_point58:
+    add	#44,r15
+    mov	r11,r0
+    lds.l	@r15+,pr
+    mov.l	@r15+,r8
+    mov.l	@r15+,r9
+    mov.l	@r15+,r10
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 74
+Llive_cycle_mnrb_wait_tick_point59:
+    .DATA.W H'2B0
+Llive_cycle_mnrb_wait_tick_point60:
+    .DATA.W H'2D0
+Llive_cycle_mnrb_wait_tick_point61:
+    .DATA.W H'BC
+    .RES.B 2
+Llive_cycle_mnrb_wait_tick_point62:
+    .DATA.L _MOTI_SetPlaybackRate
+Llive_cycle_mnrb_wait_tick_point63:
+    .DATA.L _MOTI_SetPendingAnimation
+Llive_cycle_mnrb_wait_tick_point64:
+    .DATA.L _MOTI_IsAnimationComplete
+Llive_cycle_mnrb_wait_tick_point65:
+    .DATA.L H'10000
+Llive_cycle_mnrb_wait_tick_point66:
+    .DATA.L H'10101
+Llive_cycle_mnrb_wait_tick_point67:
+    .DATA.L _HoldForConversation
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .EXPORT _InitializeMnrBRectangle
+_InitializeMnrBRectangle:
+    mov.l	r14,@-r15
+    mov	#112,r0
+    mov.l	r13,@-r15
+    mov	r4,r14
+    mov.l	r12,@-r15
+    mov	r5,r13
+    mov.l	r11,@-r15
+    mov	#1,r11
+    mov.l	r10,@-r15
+    mov.l	r9,@-r15
+    fmov.s	fr15,@-r15
+    fmov.s	fr14,@-r15
+    sts.l	pr,@-r15
+    add	#-4,r15
+    fmov.s	fr4,@r15
+    mov.l	@(r0,r14),r3
+    tst	r3,r3
+    bt.s	Llive_cycle_mnrb_rectangle_init_point2
+    mov	r11,r10
+    mov.w	Llive_cycle_mnrb_rectangle_init_point6,r0
+    mov.l	Llive_cycle_mnrb_rectangle_init_point10,r3
+    mov.l	@(r0,r14),r5
+    mov	#112,r0
+    mov.l	@(36,r5),r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    fmov	fr0,fr2
+    mov	#88,r0
+    fldi0	fr3
+    fcmp/eq	fr3,fr2
+    bf.s	Llive_cycle_mnrb_rectangle_init_point3
+    fmov.s	fr0,@(r0,r14)
+    mova	Llive_cycle_mnrb_rectangle_init_point11,r0
+    fmov.s	@r0,fr2
+    mov	#88,r0
+    bra	Llive_cycle_mnrb_rectangle_init_point3
+    fmov.s	fr2,@(r0,r14)
+Llive_cycle_mnrb_rectangle_init_point2:
+    mova	Llive_cycle_mnrb_rectangle_init_point11,r0
+    fmov.s	@r0,fr3
+    mov	#88,r0
+    fmov.s	fr3,@(r0,r14)
+Llive_cycle_mnrb_rectangle_init_point3:
+    mov.w	Llive_cycle_mnrb_rectangle_init_point7,r0
+    tst	r13,r13
+    fmov.s	@r15,fr3
+    bt.s	Llive_cycle_mnrb_rectangle_init_point5
+    fmov.s	fr3,@(r0,r14)
+    mov	#36,r0
+    mov.l	Llive_cycle_mnrb_rectangle_init_point12,r3
+    fmov.s	@(r0,r14),fr3
+    mov	#4,r0
+    fmov.s	@(r0,r13),fr15
+    mov	#44,r0
+    fsub	fr3,fr15
+    fmov.s	@(r0,r14),fr3
+    mov	#12,r0
+    fmov.s	@(r0,r13),fr14
+    fsub	fr3,fr14
+    fmov	fr14,fr5
+    jsr	@r3
+    fmov	fr15,fr4
+    mova	Llive_cycle_mnrb_rectangle_init_point13,r0
+    fmov.s	@r0,fr3
+    fcmp/gt	fr0,fr3
+    bf	Llive_cycle_mnrb_rectangle_init_point4
+    mov	#80,r0
+    mov.l	@(16,r13),r12
+    mov.l	@(r0,r14),r3
+    mov	r12,r5
+    sub	r3,r5
+    bra	Llive_cycle_mnrb_rectangle_init_point5
+    mov	#2,r9
+Llive_cycle_mnrb_rectangle_init_point4:
+    mov.l	Llive_cycle_mnrb_rectangle_init_point14,r2
+    fmov	fr14,fr5
+    jsr	@r2
+    fmov	fr15,fr4
+    mov	r0,r12
+    mov	#80,r0
+    mov.w	@(r0,r14),r3
+    mov	r12,r5
+    mov	#0,r9
+    sub	r3,r5
+    extu.w	r5,r5
+Llive_cycle_mnrb_rectangle_init_point5:
+    bsr	Llive_cycle_mnrb_rectangle_init_call0
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_mnrb_rectangle_init_point15
+    mov.w	Llive_cycle_mnrb_rectangle_init_point8,r0
+    mov.l	r9,@(r0,r14)
+    mov	#4,r0
+    fmov.s	@(r0,r13),fr3
+    mov	#48,r0
+    fmov.s	fr3,@(r0,r14)
+    mov	#8,r0
+    fmov.s	@(r0,r13),fr3
+    mov	#52,r0
+    fmov.s	fr3,@(r0,r14)
+    mov	#12,r0
+    fmov.s	@(r0,r13),fr3
+    mov	#56,r0
+    fmov.s	fr3,@(r0,r14)
+    mov	#84,r0
+    mov.l	@(16,r13),r3
+    mov.l	r3,@(r0,r14)
+    mov.w	Llive_cycle_mnrb_rectangle_init_point9,r0
+    bra	Llive_cycle_mnrb_rectangle_init_point17
+    mov.l	r12,@(r0,r14)
+Llive_cycle_mnrb_rectangle_init_point6:
+    .DATA.W H'80
+Llive_cycle_mnrb_rectangle_init_point7:
+    .DATA.W H'DC
+Llive_cycle_mnrb_rectangle_init_point8:
+    .DATA.W H'D8
+Llive_cycle_mnrb_rectangle_init_point9:
+    .DATA.W H'E0
+Llive_cycle_mnrb_rectangle_init_point10:
+    .DATA.L _CalculateCycleMotionSpeed
+Llive_cycle_mnrb_rectangle_init_point11:
+    .DATA.L H'3D2AAAAA
+Llive_cycle_mnrb_rectangle_init_point12:
+    .DATA.L _CalculatePlanarMagnitude
+Llive_cycle_mnrb_rectangle_init_point13:
+    .DATA.L H'3DCCCCCC
+Llive_cycle_mnrb_rectangle_init_point14:
+    .DATA.L _Shenmue_Atan2Fixed
+Llive_cycle_mnrb_rectangle_init_point15:
+    mov.w	Llive_cycle_mnrb_rectangle_init_point18,r0
+    mov	r13,r5
+    mov.l	r11,@(r0,r14)
+    mov.l	Llive_cycle_mnrb_rectangle_init_point21,r3
+    fmov.s	@r15,fr4
+    jsr	@r3
+    mov	r14,r4
+    mov	r0,r10
+    mov	#112,r0
+    mov.l	@(r0,r14),r2
+    tst	r2,r2
+    bt	Llive_cycle_mnrb_rectangle_init_point16
+    mov.l	@(r0,r14),r3
+    mov	r11,r0
+    mov	#5,r2
+    mov.b	r0,@(8,r3)
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    mov	#42,r0
+    mov.w	r2,@(r0,r3)
+    mov	#24,r0
+    mov.l	Llive_cycle_mnrb_rectangle_init_point22,r3
+    fmov.s	@(r0,r14),fr4
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    mov	#112,r0
+    mov.l	@(r0,r14),r2
+    mova	Llive_cycle_mnrb_rectangle_init_point23,r0
+    fmov.s	@r0,fr3
+    mov	#64,r0
+    fmov.s	fr3,@(r0,r2)
+    mov	#112,r0
+    mov.l	@(r0,r14),r3
+    mov	#10,r2
+    mov.w	Llive_cycle_mnrb_rectangle_init_point19,r0
+    mov.l	r2,@(r0,r3)
+    mov.w	Llive_cycle_mnrb_rectangle_init_point20,r0
+    mov.l	Llive_cycle_mnrb_rectangle_init_point24,r3
+    mov.l	@(r0,r14),r5
+    mov	#112,r0
+    mov.l	@(36,r5),r5
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+Llive_cycle_mnrb_rectangle_init_point16:
+    mov.w	Llive_cycle_mnrb_rectangle_init_point20,r0
+    mov.l	@(r0,r14),r2
+    mov.l	@(36,r2),r3
+    mov.l	r3,@(4,r14)
+Llive_cycle_mnrb_rectangle_init_point17:
+    add	#4,r15
+    mov	r10,r0
+    lds.l	@r15+,pr
+    fmov.s	@r15+,fr14
+    fmov.s	@r15+,fr15
+    mov.l	@r15+,r9
+    mov.l	@r15+,r10
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+Llive_cycle_mnrb_rectangle_init_point18:
+    .DATA.W H'D8
+Llive_cycle_mnrb_rectangle_init_point19:
+    .DATA.W H'2B0
+Llive_cycle_mnrb_rectangle_init_point20:
+    .DATA.W H'80
+    .RES.B 2
+Llive_cycle_mnrb_rectangle_init_point21:
+    .DATA.L _BeginPositionApproach
+Llive_cycle_mnrb_rectangle_init_point22:
+    .DATA.L _MOTI_SetPlaybackRate
+Llive_cycle_mnrb_rectangle_init_point23:
+    .DATA.L H'40800000
+Llive_cycle_mnrb_rectangle_init_point24:
+    .DATA.L _MOTI_SetPendingAnimation
+Llive_cycle_mnrb_rectangle_init_point25:
+    .DATA.L H'2FD62FE6
+Llive_cycle_mnrb_rectangle_init_point26:
+    .DATA.L H'2FC66D43
+Llive_cycle_mnrb_rectangle_init_call0:
+    mov.l Llive_cycle_mnrb_rectangle_init_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_mnrb_rectangle_init_call0_target:
+    .DATA.L _BeginMnrBRectangle
+    .END

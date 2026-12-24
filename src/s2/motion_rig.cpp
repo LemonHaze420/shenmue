@@ -105,7 +105,7 @@ void EvaluateJointRotation(MotionRigAxis *axes, MotionRotationBasis &basis, Moti
 }
 
 void EvaluateTargetCallback(MotionCallback &callback, Vector3 &output) {
-    *static_cast<Vector3 **>(callback.parameters) = &output;
+    *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(callback.parameters) = &output;
     callback.evaluate(callback.parameters);
 }
 
@@ -866,7 +866,7 @@ void SolveArmIK2Bone_FKBlend(MotionArmRig &arm, std::uint32_t interpolationMode)
         matrix_stack::GetMatrix(&saved);
         PopCurrentMatrix(2);
         if (arm.target.callback.evaluate) {
-            *static_cast<Vector3 **>(arm.target.callback.parameters) = &target;
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(arm.target.callback.parameters) = &target;
             arm.target.callback.evaluate(arm.target.callback.parameters);
         } else {
             target.x = SampleMotionRigChannelAdvance(arm.target.axes[0].channel);
@@ -893,7 +893,7 @@ void SolveArmIK2Bone_FKBlend(MotionArmRig &arm, std::uint32_t interpolationMode)
     float distance;
     if (!g_motionUseOverride) {
         if (arm.target.callback.evaluate) {
-            *static_cast<Vector3 **>(arm.target.callback.parameters) = &local;
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(arm.target.callback.parameters) = &local;
             arm.target.callback.evaluate(arm.target.callback.parameters);
         } else {
             local.x = SampleMotionRigChannelAdvance(arm.target.axes[0].channel);
@@ -1257,7 +1257,7 @@ void TranslatePelvisFromChannels(MotionBaseRig &base, std::uint32_t interpolatio
     matrix_stack::PushUnitMatrix();
     Vector3 offset;
     if (base.pelvisPositionCallback.evaluate) {
-        *static_cast<Vector3 **>(base.pelvisPositionCallback.parameters) = &offset;
+        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(base.pelvisPositionCallback.parameters) = &offset;
         base.pelvisPositionCallback.evaluate(base.pelvisPositionCallback.parameters);
     } else {
         offset.x = SampleMotionRigChannelAdvance(base.pelvisPosition[0].channel);
@@ -1313,7 +1313,7 @@ void SolveBase(MotionBaseRig &base, std::uint32_t interpolationMode) {
     matrix_stack::GetMatrix(&saved);
     g_motionCurrentAnimTime = left;
     if (base.leftFoot.callback.evaluate) {
-        *static_cast<Vector3 **>(base.leftFoot.callback.parameters) = &leftTarget;
+        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(base.leftFoot.callback.parameters) = &leftTarget;
         base.leftFoot.callback.evaluate(base.leftFoot.callback.parameters);
         Matrix4x4::TransformPoint(leftTarget, leftTarget);
     } else {
@@ -1324,7 +1324,7 @@ void SolveBase(MotionBaseRig &base, std::uint32_t interpolationMode) {
     }
     g_motionCurrentAnimTime = right;
     if (base.rightFoot.callback.evaluate) {
-        *static_cast<Vector3 **>(base.rightFoot.callback.parameters) = &rightTarget;
+        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(base.rightFoot.callback.parameters) = &rightTarget;
         base.rightFoot.callback.evaluate(base.rightFoot.callback.parameters);
         Matrix4x4::TransformPoint(rightTarget, rightTarget);
     } else {
@@ -1336,7 +1336,7 @@ void SolveBase(MotionBaseRig &base, std::uint32_t interpolationMode) {
     g_motionCurrentAnimTime = time;
     if (g_motionUseOverride) {
         if (base.overridePelvisTarget->callback.evaluate) {
-            *static_cast<Vector3 **>(base.overridePelvisTarget->callback.parameters) = &pelvisTarget;
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(base.overridePelvisTarget->callback.parameters) = &pelvisTarget;
             base.overridePelvisTarget->callback.evaluate(base.overridePelvisTarget->callback.parameters);
         } else {
             pelvisTarget.x = SampleMotionRigChannelAdvance(base.overridePelvisTarget->axes[0].channel);
@@ -1346,7 +1346,7 @@ void SolveBase(MotionBaseRig &base, std::uint32_t interpolationMode) {
         Matrix4x4::TransformPoint(pelvisTarget, pelvisTarget);
     }
     if (base.pelvisPositionCallback.evaluate) {
-        *static_cast<Vector3 **>(base.pelvisPositionCallback.parameters) = &offset;
+        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(base.pelvisPositionCallback.parameters) = &offset;
         base.pelvisPositionCallback.evaluate(base.pelvisPositionCallback.parameters);
         Matrix4x4::preTranslate(offset.x, offset.y, offset.z);
     } else {
@@ -1556,7 +1556,7 @@ void SolveChestLookAt(MotionChestRig &chest, std::uint32_t interpolationMode) {
         matrix_stack::GetMatrix(&saved);
         PopCurrentMatrix(1);
         if (chest.target.callback.evaluate) {
-            *static_cast<Vector3 **>(chest.target.callback.parameters) = &target;
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(chest.target.callback.parameters) = &target;
             chest.target.callback.evaluate(chest.target.callback.parameters);
         } else {
             target.x = SampleMotionRigChannelAdvance(chest.target.axes[0].channel);
@@ -1574,7 +1574,7 @@ void SolveChestLookAt(MotionChestRig &chest, std::uint32_t interpolationMode) {
     SHENMUE_RIG_EVALUATE_JOINT(chest.rotation.axes, chest.rotation.basis, chest.rotation.callback, chest.poseMode)
     if (!g_motionUseOverride) {
         if (chest.target.callback.evaluate) {
-            *static_cast<Vector3 **>(chest.target.callback.parameters) = &local;
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(chest.target.callback.parameters) = &local;
             chest.target.callback.evaluate(chest.target.callback.parameters);
         } else {
             local.x = SampleMotionRigChannelAdvance(chest.target.axes[0].channel);
@@ -1714,7 +1714,7 @@ void SolveHeadLookAt(MotionHeadRig &head, std::uint32_t interpolationMode) {
         matrix_stack::GetMatrix(&saved);
         PopCurrentMatrix(2);
         if (head.aimTargetNode->callback.evaluate) {
-            *static_cast<Vector3 **>(head.aimTargetNode->callback.parameters) = &aimTarget;
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(head.aimTargetNode->callback.parameters) = &aimTarget;
             head.aimTargetNode->callback.evaluate(head.aimTargetNode->callback.parameters);
         } else {
             aimTarget.x = SampleMotionRigChannelAdvance(head.aimTargetNode->axes[0].channel);
@@ -1746,7 +1746,7 @@ void SolveHeadLookAt(MotionHeadRig &head, std::uint32_t interpolationMode) {
         Matrix4x4::preTranslate(head.midRotation.axes[0].dimensions[0], head.midRotation.axes[1].dimensions[0], 0.0f);
     SHENMUE_RIG_EVALUATE_JOINT(head.midRotation.axes, head.midRotation.basis, head.midRotation.callback, head.poseMode)
     if (head.target.callback.evaluate) {
-        *static_cast<Vector3 **>(head.target.callback.parameters) = &local;
+        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(head.target.callback.parameters) = &local;
         head.target.callback.evaluate(head.target.callback.parameters);
     } else {
         local.x = SampleMotionRigChannelAdvance(head.target.axes[0].channel);
@@ -1963,7 +1963,7 @@ void SampleTargetChannels(MotionRigTarget &target, Vector3 &point) {
 
 // A target callback receives its output pointer in the first parameter word.
 void EvaluateTargetCallback(MotionCallback &callback, Vector3 *output) {
-    *static_cast<Vector3 **>(callback.parameters) = output;
+    *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(callback.parameters) = output;
     callback.evaluate(callback.parameters);
 }
 
@@ -3337,7 +3337,7 @@ void ReadRightLegChannels(MotionBaseRig &base, std::int32_t useOverride) {
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 // @verified - p
-void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void **armTrack, void **regionTrack) {
+void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void * SHENMUE_DC_PTR32 *armTrack, void * SHENMUE_DC_PTR32 *regionTrack) {
     context->version = DecodeMotnFloat(header[0]);
     const std::uint16_t flags = header[1];
     context->flags = flags;
@@ -3366,7 +3366,7 @@ void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint
     }
     SetMotionStreamFlags(12, motionInitStream, contextFlags);
     if (contextFlags & 0x4000U) {
-        std::uint16_t *const arm = const_cast<std::uint16_t *>(g_motionKeyData);
+        std::uint16_t *const arm = const_cast<std::uint16_t * SHENMUE_DC_PTR32 >(g_motionKeyData);
         if (armTrack)
             *armTrack = arm;
         if (contextFlags & 0x8000U) {
@@ -3382,7 +3382,7 @@ void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint
         return;
     if (armTrack)
         *armTrack = 0;
-    *regionTrack = const_cast<std::uint16_t *>(g_motionKeyData);
+    *regionTrack = const_cast<std::uint16_t * SHENMUE_DC_PTR32 >(g_motionKeyData);
 }
 #endif
 
@@ -3574,7 +3574,7 @@ float ChannelsToWorld_PVA(MotionRigAxis *axes, const Vector4 (&pva)[3], MotionCa
     if (callback.evaluate) {
         for (axis = 0; axis < 3; ++axis)
             ReadMotionKeyBlock(axes[axis].channel);
-        *static_cast<Vector3 **>(callback.parameters) = &position;
+        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(callback.parameters) = &position;
         callback.evaluate(callback.parameters);
         Matrix4x4::TransformPoint(position, position);
         tangentIn.x = tangentOut.x = 0.0f;
@@ -3661,7 +3661,7 @@ void EvaluateObjectMotionAndTransform(MotionRigAxis *axes, Vector4 (&pva)[3], Mo
     float position[3], tangentIn[3], tangentOut[3];
     std::int32_t axis;
     if (callback.evaluate) {
-        *static_cast<float **>(callback.parameters) = position;
+        *static_cast<float * SHENMUE_DC_PTR32 *>(callback.parameters) = position;
         callback.evaluate(callback.parameters);
         Matrix4x4::TransformPoint(*reinterpret_cast<Vector3 *>(position), *reinterpret_cast<Vector3 *>(position));
         tangentIn[0] = tangentOut[0] = 0.0f;

@@ -278,7 +278,7 @@ void SetNpcScriptRouteSpeed(NpcRouteStateContext *context, shen_name character, 
 
 struct NpcRouteAvoidanceCandidate {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    void *source;
+    void * SHENMUE_DC_PTR32 source;
     std::int32_t kind;
     float distance;
     std::int32_t yaw, yawDistance;
@@ -288,7 +288,7 @@ struct NpcRouteAvoidanceCandidate {
     float x, z, radius, clearance, distance;
     Vector3 position;
 #endif
-    NpcRouteAvoidanceCandidate *previous, *next;
+    NpcRouteAvoidanceCandidate * SHENMUE_DC_PTR32 previous, * SHENMUE_DC_PTR32 next;
 };
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -8665,7 +8665,9 @@ void TickNpcRouteApproach() {
 
 #else
 
+#if !SHENMUE_DC_HOST
 extern "C" std::int32_t QueryNpcMoveObstruction(NpcRouteLiveEntry *entry, const Vector3 *target, std::int16_t angle, float probeRadius, float probeLength);
+#endif
 
 void TickNpcRouteApproach() {
     bool complete = false;

@@ -1,0 +1,3 @@
+    .EXPORT _g_simmStartupData
+_g_simmStartupData: .EQU H'0CD00000
+    .END

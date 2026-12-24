@@ -10,7 +10,7 @@ namespace s2 {
 struct PropReaderSlot {
     std::int16_t previous;
     std::int16_t next;
-    MT7Model *reader;
+    MT7Model * SHENMUE_DC_PTR32 reader;
 };
 typedef char Layout_prop_dc_0[(sizeof(PropReaderSlot) == 8) ? 1 : -1];
 typedef char Layout_prop_dc_1[(offsetof(PropReaderSlot, reader) == 4) ? 1 : -1];
@@ -25,10 +25,10 @@ typedef char Layout_prop_dc_2[(sizeof(MT7MeshPrimitive) == 0x50) ? 1 : -1];
 extern PropReaderSlot g_propReaderSlots[17];
 struct FlagWindObject;
 struct PropState {
-    MT7Node *root;
+    MT7Node * SHENMUE_DC_PTR32 root;
     std::uint32_t lightingTraversalResult;
     Vector3 position;
-    FlagWindObject *flagWind;
+    FlagWindObject * SHENMUE_DC_PTR32 flagWind;
 };
 extern PropState g_propState;
 extern Matrix4x4 g_propDrawBase;

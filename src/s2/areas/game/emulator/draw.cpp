@@ -11,8 +11,12 @@
 #include <array>
 #include <cstdlib>
 #include <cstring>
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
+#if defined(SHENMUE_GFX_OPENGL)
+#include "platform/gl/device.hpp"
+#else
 #include <d3d11.h>
+#endif
 #endif
 
 namespace shenmue::s2 {
@@ -75,7 +79,7 @@ void DrawEmulatorVertices(const void *data, std::uint32_t stride, std::uint32_t 
     if (void *const mapped = d3t::GetMappedConstantBuffer(&context, 0, size))
         std::memcpy(mapped, data, size);
     UpdateShaderParams();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     d3t::DX11_ResetMappedResources(&context);
     d3t::DX11_UnmapAndSyncShaderBindings(&context);
     d3t::DX11_SetupShadersForDXAndSetViewports(&context);

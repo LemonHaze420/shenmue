@@ -11,12 +11,12 @@ namespace s2 {
 #define MODEL_COMPONENT_GAME SHEN_NAME4('G', 'A', 'M', 'E')
 struct GameDisplayEntry {
     Vector3 position;
-    MT7Node *node;
+    MT7Node * SHENMUE_DC_PTR32 node;
     float alpha;
     Vector3 scale;
 };
 struct GameDisplayWork {
-    MT7Node *inserted;
+    MT7Node * SHENMUE_DC_PTR32 inserted;
     std::int32_t stagedCount;
     std::uint32_t baseNodeId;
     Vector3 digitStep;

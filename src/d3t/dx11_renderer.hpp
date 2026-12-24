@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <vector>
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 struct ID3D11DeviceContext;
 #endif
 
@@ -24,7 +24,7 @@ extern std::uint32_t g_originalScreenWidth;
 extern std::uint32_t g_defaultTextureFormat;
 std::uint64_t GetNumRenderedFrames() noexcept;
 
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 extern ID3D11DeviceContext *g_immediateContext;
 
 struct FramePixelCapture {

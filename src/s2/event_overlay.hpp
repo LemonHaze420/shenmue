@@ -19,9 +19,17 @@ struct EventOverlaySlot {
 #if SHENMUE_S2_GCC295
 inline void SetEventInterruptMask(std::uint32_t level) {
     std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status = (status & ~0xf0U) | level;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
     asm volatile("ldc %0,sr" : : "r"(status));
+#endif
 }
 
 inline void PrepareEventExecution() {
@@ -43,7 +51,12 @@ const std::size_t EVENT_FUNCTION_COUNT = SHENMUE_EV_SCRIPT_FUNC_COUNT;
 #else
 inline constexpr std::size_t EVENT_FUNCTION_COUNT = SHENMUE_EV_SCRIPT_FUNC_COUNT;
 #endif
-extern std::uintptr_t g_eventFunctionTable[EVENT_FUNCTION_COUNT] asm("_shenmue_s2_event_function_table");
+#if SHENMUE_DC_HOST
+typedef void (*SHENMUE_DC_PTR32 EventFunctionAddress)();
+#else
+typedef std::uintptr_t EventFunctionAddress;
+#endif
+extern EventFunctionAddress g_eventFunctionTable[EVENT_FUNCTION_COUNT] asm("_shenmue_s2_event_function_table");
 std::int32_t shenGetAreaSlotByName(const char *name);
 void scenFreeEventByIndex(std::uint32_t slot);
 #endif

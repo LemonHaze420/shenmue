@@ -43,7 +43,7 @@ struct ConversationOffset {
 struct ConversationDialogueRecord {
     std::uint32_t command;
     float duration;
-    Character *speaker, *listener;
+    Character * SHENMUE_DC_PTR32 speaker, * SHENMUE_DC_PTR32 listener;
 };
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct ConversationCameraState {
@@ -51,7 +51,7 @@ struct ConversationCameraState {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t descriptorFlags;
 #endif
-    Character *root, *specialTarget, *packetSpeaker, *packetListener, *targetActor, *eyeActor;
+    Character * SHENMUE_DC_PTR32 root, * SHENMUE_DC_PTR32 specialTarget, * SHENMUE_DC_PTR32 packetSpeaker, * SHENMUE_DC_PTR32 packetListener, * SHENMUE_DC_PTR32 targetActor, * SHENMUE_DC_PTR32 eyeActor;
     shen_name rootScenarioName, specialTargetName, targetScenarioName, eyeScenarioName;
     std::uint8_t shotGenerationCount, retained31;
     std::int16_t shotDurationFrames, shotFrame, retained36;
@@ -91,20 +91,20 @@ struct ConversationCameraState {
     std::int16_t lookDelayFrames, lookTurnFrames;
     std::int8_t orientationClass;
     std::uint8_t retained13d[3];
-    const ConversationDialogueRecord *source, *preparedStream;
-    const ConversationDialogueRecord *shots[24];
+    const ConversationDialogueRecord * SHENMUE_DC_PTR32 source, * SHENMUE_DC_PTR32 preparedStream;
+    const ConversationDialogueRecord * SHENMUE_DC_PTR32 shots[24];
     std::int8_t shotCount, memberCount, shotIndex;
     std::uint8_t retained1ab;
-    Character *members[5];
+    Character * SHENMUE_DC_PTR32 members[5];
     std::uint8_t memberSeen[5], shotFlags[24], currentShotFlags;
     std::uint8_t retained1de[2];
-    Character *eyeAnchors[24], *targetAnchors[24], *partners[24];
+    Character * SHENMUE_DC_PTR32 eyeAnchors[24], * SHENMUE_DC_PTR32 targetAnchors[24], * SHENMUE_DC_PTR32 partners[24];
     ConversationParticipantAlpha alphaParticipants[6];
     ConversationCandidateState candidates[96];
     std::int8_t candidateCount;
     std::byte retainedCandidateState[3];
     ConversationShotHistory history[4];
-    ConversationShotHistory *previousHistory;
+    ConversationShotHistory * SHENMUE_DC_PTR32 previousHistory;
     std::int8_t historyIndex;
     std::byte retained4f9[0x1b];
     std::int16_t entryBlendFrames, specialOverrideFrames, activationFrames, overrideElapsed;
@@ -159,7 +159,7 @@ typedef char Layout_camera_conversation_dc_6[(offsetof(ConversationCameraState, 
 typedef char Layout_camera_conversation_dc_7[(offsetof(ConversationCameraState, fixedPosition) == (kConversationCameraGameJam ? 0x51c : 0x52c)) ? 1 : -1];
 struct ConversationCameraDescriptor {
     std::uint32_t flags;
-    const void *parameters;
+    const void * SHENMUE_DC_PTR32 parameters;
     std::uint32_t id;
 };
 typedef char Layout_camera_conversation_dc_8[(sizeof(ConversationCameraDescriptor) == 12) ? 1 : -1];
@@ -170,7 +170,11 @@ extern ConversationCameraState *g_conversationCameraState;
 struct Character;
 static const std::size_t kConversationCameraMemberOffset = kConversationCameraGameJam ? 0x1ac : 0x1bc;
 typedef char Layout_camera_conversation_dc_9[(offsetof(ConversationCameraState, memberCount) == (kConversationCameraGameJam ? 0x1a9 : 0x1b9)) ? 1 : -1];
+#if SHENMUE_DC_HOST
+typedef char Layout_camera_conversation_dc_10[(kConversationCameraMemberOffset + 127 * sizeof(std::uint32_t) <= sizeof(ConversationCameraState)) ? 1 : -1];
+#else
 typedef char Layout_camera_conversation_dc_10[(kConversationCameraMemberOffset + 127 * sizeof(std::uintptr_t) <= sizeof(ConversationCameraState)) ? 1 : -1];
+#endif
 bool IsConversationCameraCharacter(const Character *character);
 float UnprojectViewPointToWorld(float x, float y, float depth, Vector3 *world);
 float ProjectConversationActorToScreen(const Vector3 &world, Vector3 &screen);

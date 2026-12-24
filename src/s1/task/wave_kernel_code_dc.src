@@ -1,0 +1,3516 @@
+    .IMPORT _CAME_GetEyePosition
+    .IMPORT _HLib_AllocHeapMemBlock
+    .IMPORT _HLib_DestroyTask
+    .IMPORT _HLib_FreeTaskDataDefault
+    .IMPORT _LoadMatrix
+    .IMPORT _MT5_DrawBuiltInOpaque
+    .IMPORT _MT5_TestPrimaryClipSphere
+    .IMPORT _Matrix4x4_Pop
+    .IMPORT _Matrix4x4_Push
+    .IMPORT _Matrix4x4_RotateAroundY_Wrapper
+    .IMPORT _Matrix4x4_preTranslate
+    .IMPORT _PAKF_CreateModelFromChunk
+    .IMPORT _PAKF_ReleaseModelInstance
+    .IMPORT _ReadFile
+    .IMPORT _SinFixed
+    .IMPORT _SubmitRenderCallback
+    .IMPORT _WaveBuildRectangularPolygons
+    .IMPORT _WaveDivide
+    .IMPORT _WaveEvaluate
+    .IMPORT _WaveRemainder
+    .IMPORT _Wave_EnqueueTask
+    .IMPORT _Wave_NormalizeVector
+    .IMPORT _g_waveLayerOrigin
+    .IMPORT _g_waveLayerTask
+    .IMPORT _g_waveLayerYaw
+    .IMPORT _g_waveRuntime
+    .IMPORT _g_waveTestAmplitude
+    .IMPORT _g_waveTestPhaseStep
+    .IMPORT _g_waveTestUvStep
+
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+LsemanticLiteral0:
+    .DATA.W H'80
+    .RES.B 2
+    .ALIGN 4
+LsemanticLiteral1:
+    .DATA.L _g_waveRuntime+8
+    .ALIGN 4
+LsemanticLiteral2:
+    .DATA.L H'45564157
+    .ALIGN 4
+LsemanticLiteral3:
+    .DATA.L _HLib_AllocHeapMemBlock
+    .ALIGN 4
+LsemanticLiteral4:
+    .DATA.L _g_waveRuntime+56
+    .ALIGN 4
+LsemanticLiteral5:
+    .DATA.L _HLib_FreeTaskDataDefault
+    .ALIGN 4
+LsemanticLiteral6:
+    .DATA.L _g_waveRuntime+60
+    .ALIGN 4
+LsemanticLiteral7:
+    .DATA.L _g_waveRuntime+64
+LsemanticLiteral8:
+    .DATA.W H'80
+    .ALIGN 4
+LsemanticLiteral9:
+    .DATA.L _g_waveRuntime+0
+    .ALIGN 4
+LsemanticLiteral10:
+    .DATA.L _g_waveRuntime+4
+    .ALIGN 4
+LsemanticLiteral11:
+    .DATA.L H'420D6666
+    .ALIGN 4
+LsemanticLiteral12:
+    .DATA.L _g_waveRuntime+8
+    .ALIGN 4
+LsemanticLiteral13:
+    .DATA.L _g_waveRuntime+12
+LsemanticLiteral14:
+    .DATA.W H'100
+LsemanticLiteral15:
+    .DATA.W H'FF
+    .RES.B 2
+    .ALIGN 4
+LsemanticLiteral16:
+    .DATA.L _g_waveRuntime+114
+    .ALIGN 4
+LsemanticLiteral17:
+    .DATA.L _g_waveRuntime+116
+    .ALIGN 4
+LsemanticLiteral18:
+    .DATA.L H'FFFF
+    .ALIGN 4
+LsemanticLiteral19:
+    .DATA.L _g_waveRuntime+100
+    .ALIGN 4
+LsemanticLiteral20:
+    .DATA.L _g_waveRuntime+36
+    .ALIGN 4
+LsemanticLiteral21:
+    .DATA.L H'8000
+    .ALIGN 4
+LsemanticLiteral23:
+    .DATA.L _g_waveRuntime+108
+    .ALIGN 4
+LsemanticLiteral24:
+    .DATA.L _g_waveRuntime+110
+    .ALIGN 4
+LsemanticLiteral25:
+    .DATA.L _g_waveRuntime+112
+    .ALIGN 4
+LsemanticLiteral26:
+    .DATA.L _g_waveRuntime+36
+    .ALIGN 4
+LsemanticLiteral27:
+    .DATA.L H'42480000
+    .ALIGN 4
+LsemanticLiteral28:
+    .DATA.L _g_waveRuntime+32
+    .ALIGN 4
+LsemanticLiteral29:
+    .DATA.L _g_waveRuntime+100
+    .ALIGN 4
+LsemanticLiteral30:
+    .DATA.L _g_waveRuntime+110
+    .ALIGN 4
+LsemanticLiteral31:
+    .DATA.L _g_waveRuntime+36
+    .ALIGN 4
+LsemanticLiteral32:
+    .DATA.L _g_waveRuntime+108
+    .ALIGN 4
+LsemanticLiteral33:
+    .DATA.L _g_waveRuntime+112
+    .ALIGN 4
+LsemanticLiteral34:
+    .DATA.L LwaveSignedRemainder
+LsemanticLiteral35:
+    .DATA.W H'8000
+    .ALIGN 4
+LsemanticLiteral36:
+    .DATA.L _g_waveRuntime+114
+    .ALIGN 4
+LsemanticLiteral37:
+    .DATA.L LwaveSignedDivide
+    .ALIGN 4
+LsemanticLiteral38:
+    .DATA.L _g_waveRuntime+116
+    .ALIGN 4
+LsemanticLiteral39:
+    .DATA.L _g_waveRuntime+60
+    .ALIGN 4
+LsemanticLiteral40:
+    .DATA.L _g_waveRuntime+64
+    .ALIGN 4
+LsemanticLiteral41:
+    .DATA.L _g_waveRuntime+32
+    .ALIGN 4
+LsemanticLiteral42:
+    .DATA.L _g_waveRuntime+100
+    .ALIGN 4
+LsemanticLiteral43:
+    .DATA.L _g_waveRuntime+110
+    .ALIGN 4
+LsemanticLiteral44:
+    .DATA.L _g_waveRuntime+36
+    .ALIGN 4
+LsemanticLiteral45:
+    .DATA.L _g_waveRuntime+108
+    .ALIGN 4
+LsemanticLiteral46:
+    .DATA.L _g_waveRuntime+112
+    .ALIGN 4
+LsemanticLiteral47:
+    .DATA.L LwaveSignedRemainder
+LsemanticLiteral48:
+    .DATA.W H'8000
+    .ALIGN 4
+LsemanticLiteral49:
+    .DATA.L _g_waveRuntime+114
+    .ALIGN 4
+LsemanticLiteral50:
+    .DATA.L LwaveSignedDivide
+    .ALIGN 4
+LsemanticLiteral51:
+    .DATA.L _g_waveRuntime+116
+    .ALIGN 4
+LsemanticLiteral52:
+    .DATA.L LwaveSignedRemainder
+LsemanticLiteral53:
+    .DATA.W H'93
+    .RES.B 2
+    .ALIGN 4
+LsemanticLiteral54:
+    .DATA.L _SinFixed
+    .ALIGN 4
+LsemanticLiteral55:
+    .DATA.L H'3EBD70A3
+    .ALIGN 4
+LsemanticLiteral56:
+    .DATA.L H'3E999999
+    .ALIGN 4
+LsemanticLiteral57:
+    .DATA.L H'3E199999
+    .ALIGN 4
+LsemanticLiteral58:
+    .DATA.L H'3E3851EB
+    .ALIGN 4
+LsemanticLiteral59:
+    .DATA.L _g_waveRuntime+64
+    .ALIGN 4
+LsemanticLiteral60:
+    .DATA.L _g_waveRuntime+12
+    .ALIGN 4
+LsemanticLiteral61:
+    .DATA.L _g_waveRuntime+8
+    .ALIGN 4
+LsemanticLiteral62:
+    .DATA.L _g_waveRuntime+168
+    .ALIGN 4
+LsemanticLiteral63:
+    .DATA.L H'3F000000
+    .ALIGN 4
+LsemanticLiteral64:
+    .DATA.L _g_waveRuntime+16
+    .ALIGN 4
+LsemanticLiteral65:
+    .DATA.L _g_waveRuntime+68
+    .ALIGN 4
+LsemanticLiteral66:
+    .DATA.L H'41200000
+    .ALIGN 4
+LsemanticLiteral67:
+    .DATA.L _g_waveRuntime+96
+    .ALIGN 4
+LsemanticLiteral68:
+    .DATA.L _g_waveRuntime+56
+    .ALIGN 4
+LsemanticLiteral69:
+    .DATA.L H'40000000
+    .ALIGN 4
+LsemanticLiteral70:
+    .DATA.L _g_waveRuntime+8
+    .ALIGN 4
+LsemanticLiteral71:
+    .DATA.L _g_waveRuntime+12
+    .ALIGN 4
+LsemanticLiteral72:
+    .DATA.L _g_waveRuntime+114
+    .ALIGN 4
+LsemanticLiteral73:
+    .DATA.L _g_waveRuntime+60
+    .ALIGN 4
+LsemanticLiteral74:
+    .DATA.L _g_waveRuntime+116
+    .ALIGN 4
+LsemanticLiteral75:
+    .DATA.L _g_waveRuntime+32
+    .ALIGN 4
+LsemanticLiteral76:
+    .DATA.L H'C1C80000
+    .ALIGN 4
+LsemanticLiteral77:
+    .DATA.L H'41C80000
+    .ALIGN 4
+LsemanticLiteral78:
+    .DATA.L _g_waveRuntime+12
+    .ALIGN 4
+LsemanticLiteral79:
+    .DATA.L H'42480000
+    .ALIGN 4
+LsemanticLiteral80:
+    .DATA.L _g_waveRuntime+8
+    .ALIGN 4
+LsemanticLiteral81:
+    .DATA.L _g_waveRuntime+8
+    .ALIGN 4
+LsemanticLiteral82:
+    .DATA.L _g_waveRuntime+72
+    .ALIGN 4
+LsemanticLiteral83:
+    .DATA.L _g_waveRuntime+84
+    .ALIGN 4
+LsemanticLiteral84:
+    .DATA.L _g_waveRuntime+88
+    .ALIGN 4
+LsemanticLiteral85:
+    .DATA.L H'42480000
+    .ALIGN 4
+LsemanticLiteral86:
+    .DATA.L H'C1C80000
+    .ALIGN 4
+LsemanticLiteral87:
+    .DATA.L _g_waveRuntime+168
+    .ALIGN 4
+LsemanticLiteral88:
+    .DATA.L _g_waveRuntime+92
+    .ALIGN 4
+LsemanticLiteral89:
+    .DATA.L H'40600000
+    .ALIGN 4
+LsemanticLiteral90:
+    .DATA.L H'459C3F3B
+    .ALIGN 4
+LsemanticLiteral91:
+    .DATA.L H'420D6666
+    .ALIGN 4
+LsemanticLiteral92:
+    .DATA.L _MT5_TestPrimaryClipSphere
+    .ALIGN 4
+LsemanticLiteral93:
+    .DATA.L _Matrix4x4_Push
+    .ALIGN 4
+LsemanticLiteral94:
+    .DATA.L _LoadMatrix
+    .ALIGN 4
+LsemanticLiteral95:
+    .DATA.L _g_waveRuntime+20
+    .ALIGN 4
+LsemanticLiteral96:
+    .DATA.L _MT5_DrawBuiltInOpaque
+    .ALIGN 4
+LsemanticLiteral97:
+    .DATA.L _Matrix4x4_Pop
+    .ALIGN 4
+LsemanticLiteral98:
+    .DATA.L _g_waveRuntime+128
+    .ALIGN 4
+LsemanticLiteral99:
+    .DATA.L _g_waveRuntime+120
+    .ALIGN 4
+LsemanticLiteral100:
+    .DATA.L _g_waveRuntime+124
+    .ALIGN 4
+LsemanticLiteral101:
+    .DATA.L _g_waveRuntime+72
+    .ALIGN 4
+LsemanticLiteral102:
+    .DATA.L H'41C80000
+    .ALIGN 4
+LsemanticLiteral103:
+    .DATA.L H'42480000
+    .ALIGN 4
+LsemanticLiteral104:
+    .DATA.L _g_waveRuntime+84
+    .ALIGN 4
+LsemanticLiteral105:
+    .DATA.L _g_waveRuntime+88
+    .ALIGN 4
+LsemanticLiteral106:
+    .DATA.L _CAME_GetEyePosition
+    .ALIGN 4
+LsemanticLiteral107:
+    .DATA.L H'C0800000
+    .ALIGN 4
+LsemanticLiteral108:
+    .DATA.L _g_waveRuntime+28
+    .ALIGN 4
+LsemanticLiteral109:
+    .DATA.L _Matrix4x4_preTranslate
+    .ALIGN 4
+LsemanticLiteral110:
+    .DATA.L _g_waveRuntime+68
+    .ALIGN 4
+LsemanticLiteral111:
+    .DATA.L _g_waveRuntime+24
+    .ALIGN 4
+LsemanticLiteral113:
+    .DATA.L _SubmitRenderCallback
+    .ALIGN 4
+LsemanticLiteral114:
+    .DATA.L _g_waveRuntime+72
+    .ALIGN 4
+LsemanticLiteral115:
+    .DATA.L H'41C80000
+    .ALIGN 4
+LsemanticLiteral116:
+    .DATA.L H'42480000
+    .ALIGN 4
+LsemanticLiteral117:
+    .DATA.L _g_waveRuntime+84
+    .ALIGN 4
+LsemanticLiteral118:
+    .DATA.L _g_waveRuntime+88
+    .ALIGN 4
+LsemanticLiteral119:
+    .DATA.L _CAME_GetEyePosition
+    .ALIGN 4
+LsemanticLiteral120:
+    .DATA.L H'420D6666
+    .ALIGN 4
+LsemanticLiteral121:
+    .DATA.L _MT5_DrawBuiltInOpaque
+    .ALIGN 4
+LsemanticLiteral122:
+    .DATA.L _MT5_TestPrimaryClipSphere
+    .ALIGN 4
+LsemanticLiteral123:
+    .DATA.L _Matrix4x4_Push
+    .ALIGN 4
+LsemanticLiteral124:
+    .DATA.L _LoadMatrix
+    .ALIGN 4
+LsemanticLiteral125:
+    .DATA.L _g_waveRuntime+20
+    .ALIGN 4
+LsemanticLiteral126:
+    .DATA.L _g_waveRuntime+68
+    .ALIGN 4
+LsemanticLiteral127:
+    .DATA.L _Matrix4x4_preTranslate
+    .ALIGN 4
+LsemanticLiteral128:
+    .DATA.L _g_waveRuntime+24
+    .ALIGN 4
+LsemanticLiteral129:
+    .DATA.L _Matrix4x4_Pop
+    .ALIGN 4
+LsemanticLiteral130:
+    .DATA.L H'C1C80000
+    .ALIGN 4
+LsemanticLiteral131:
+    .DATA.L H'C0066666
+    .ALIGN 4
+LsemanticLiteral132:
+    .DATA.L H'C3570000
+    .ALIGN 4
+LsemanticLiteral133:
+    .DATA.L _g_waveTestUvStep
+    .ALIGN 4
+LsemanticLiteral134:
+    .DATA.L _g_waveTestPhaseStep
+    .ALIGN 4
+LsemanticLiteral135:
+    .DATA.L _g_waveTestAmplitude
+    .ALIGN 4
+LsemanticLiteral137:
+    .DATA.L _SubmitRenderCallback
+LsemanticStep2321:
+    mov.l r14, @-r15
+LsemanticStep2322:
+    mov #H'4C, r0
+LsemanticStep2323:
+    mov.l r13, @-r15
+LsemanticStep2324:
+    mov #H'2, r3
+LsemanticStep2325:
+    mov.l r12, @-r15
+LsemanticStep2326:
+    mov.l r11, @-r15
+LsemanticStep2327:
+    mov.l r10, @-r15
+LsemanticStep2328:
+    mov.l r9, @-r15
+LsemanticStep2329:
+    mov.l r8, @-r15
+LsemanticStep2330:
+    fmov.s fr15, @-r15
+LsemanticStep2331:
+    fmov.s fr14, @-r15
+LsemanticStep2332:
+    sts.l pr, @-r15
+LsemanticStep2333:
+    add #-H'24, r15
+LsemanticStep2334:
+    mov.l r4, @(H'C,r15)
+LsemanticStep2335:
+    mov.l r5, @(H'4,r15)
+LsemanticStep2336:
+    mov.l r7, @(H'8,r15)
+LsemanticStep2337:
+    mov.l @(r0,r15), r12
+LsemanticStep2338:
+    cmp/ge r3, r12
+LsemanticStep2339:
+    bf/s LsemanticStep2387
+LsemanticStep2340:
+    mov r6, r11
+LsemanticStep2341:
+    mov #H'0, r8
+LsemanticStep2342:
+    mov r12, r1
+LsemanticStep2343:
+    mov r8, r2
+LsemanticStep2344:
+    mov.l LsemanticLiteral139, r3
+LsemanticStep2345:
+    mov.l r8, @r3
+LsemanticStep2346:
+    mov.l @(H'8,r15), r9
+LsemanticStep2347:
+    cmp/gt r9, r2
+LsemanticStep2348:
+    addc r2, r9
+LsemanticStep2349:
+    mov r12, r2
+LsemanticStep2350:
+    shar r9
+LsemanticStep2351:
+    add #-H'1, r2
+LsemanticStep2352:
+    add #-H'1, r9
+LsemanticStep2353:
+    mul.l r2, r9
+LsemanticStep2354:
+    shll r1
+LsemanticStep2355:
+    mov r12, r2
+LsemanticStep2356:
+    add r2, r1
+LsemanticStep2357:
+    shll2 r1
+LsemanticStep2358:
+    sts MACL,r9
+LsemanticStep2359:
+    add #H'2, r1
+LsemanticStep2360:
+    add #H'1, r9
+LsemanticStep2361:
+    mov r9, r0
+LsemanticStep2362:
+    add #-H'1, r0
+LsemanticStep2363:
+    mul.l r0, r1
+LsemanticStep2364:
+    sts MACL,r1
+LsemanticStep2365:
+    mul.l r9, r12
+LsemanticStep2366:
+    mov.l r1, @(H'10,r15)
+LsemanticStep2367:
+    add #H'78, r1
+LsemanticStep2368:
+    shll r1
+LsemanticStep2369:
+    sts MACL,r2
+LsemanticStep2370:
+    mov.l r2, @r15
+LsemanticStep2371:
+    mov r2, r0
+LsemanticStep2372:
+    shll r2
+LsemanticStep2373:
+    shll2 r0
+LsemanticStep2374:
+    add r0, r2
+LsemanticStep2375:
+    shll2 r2
+LsemanticStep2376:
+    add r2, r1
+LsemanticStep2377:
+    mov.w LsemanticLiteral138, r2
+LsemanticStep2378:
+    add r2, r1
+LsemanticStep2379:
+    mov.l r1, @(H'14,r15)
+LsemanticStep2380:
+    mov.l LsemanticLiteral140, r5
+LsemanticStep2381:
+    mov.l LsemanticLiteral141, r3
+LsemanticStep2382:
+    jsr @r3
+LsemanticStep2383:
+    mov r1, r4
+LsemanticStep2384:
+    mov r0, r14
+LsemanticStep2385:
+    tst r14, r14
+LsemanticStep2386:
+    bf LsemanticStep2389
+LsemanticStep2387:
+    bra LsemanticStep2616
+LsemanticStep2388:
+    mov #H'0, r0
+LsemanticLiteral138:
+    .DATA.W H'130
+    .RES.B 2
+    .ALIGN 4
+LsemanticLiteral139:
+    .DATA.L _g_waveRuntime+96
+    .ALIGN 4
+LsemanticLiteral140:
+    .DATA.L H'45564157
+    .ALIGN 4
+LsemanticLiteral141:
+    .DATA.L _HLib_AllocHeapMemBlock
+LsemanticStep2389:
+    mov r14, r10
+LsemanticStep2390:
+    add #H'30, r10
+LsemanticStep2391:
+    mov.l r10, @r14
+LsemanticStep2392:
+    mov.l r8, @(H'4,r14)
+LsemanticStep2393:
+    mov.l @(H'C,r15), r3
+LsemanticStep2394:
+    mov.l @r3, r2
+LsemanticStep2395:
+    mov.l r2, @r10
+LsemanticStep2396:
+    mov.l @(H'4,r3), r2
+LsemanticStep2397:
+    mov.l r2, @(H'4,r10)
+LsemanticStep2398:
+    mov.l @(H'8,r3), r2
+LsemanticStep2399:
+    mov.l r2, @(H'8,r10)
+LsemanticStep2400:
+    mov.l @(H'C,r3), r2
+LsemanticStep2401:
+    mov.l r2, @(H'C,r10)
+LsemanticStep2402:
+    mov.l @(H'10,r3), r2
+LsemanticStep2403:
+    mov.l r2, @(H'10,r10)
+LsemanticStep2404:
+    mov.l @(H'14,r3), r2
+LsemanticStep2405:
+    mov.l r2, @(H'14,r10)
+LsemanticStep2406:
+    mov.l @(H'18,r3), r2
+LsemanticStep2407:
+    mov.l r2, @(H'18,r10)
+LsemanticStep2408:
+    mov.l @(H'1C,r3), r2
+LsemanticStep2409:
+    mov.l r2, @(H'1C,r10)
+LsemanticStep2410:
+    mov.l @(H'20,r3), r2
+LsemanticStep2411:
+    mov.l r2, @(H'20,r10)
+LsemanticStep2412:
+    mov.l @(H'24,r3), r2
+LsemanticStep2413:
+    mov.l r2, @(H'24,r10)
+LsemanticStep2414:
+    mov.l @(H'28,r3), r2
+LsemanticStep2415:
+    mov.l r2, @(H'28,r10)
+LsemanticStep2416:
+    mov.l @(H'2C,r3), r2
+LsemanticStep2417:
+    mov.l r2, @(H'2C,r10)
+LsemanticStep2418:
+    mov.l @(H'30,r3), r2
+LsemanticStep2419:
+    mov.l r2, @(H'30,r10)
+LsemanticStep2420:
+    mov.l @(H'34,r3), r2
+LsemanticStep2421:
+    mov.l r2, @(H'34,r10)
+LsemanticStep2422:
+    mov #H'10, r0
+LsemanticStep2423:
+    mov.l @(H'38,r3), r2
+LsemanticStep2424:
+    mov.l r2, @(H'38,r10)
+LsemanticStep2425:
+    mov.l @(H'3C,r3), r2
+LsemanticStep2426:
+    mov.l r2, @(H'3C,r10)
+LsemanticStep2427:
+    mov.w LsemanticLiteral142, r13
+LsemanticStep2428:
+    add r14, r13
+LsemanticStep2429:
+    mov.l r13, @(H'4,r10)
+LsemanticStep2430:
+    mov.l r8, @r13
+LsemanticStep2431:
+    mov.w LsemanticLiteral143, r3
+LsemanticStep2432:
+    add r14, r3
+LsemanticStep2433:
+    mov.l r3, @(H'4,r13)
+LsemanticStep2434:
+    mov.l @r15, r2
+LsemanticStep2435:
+    mov.l r2, @(H'8,r13)
+LsemanticStep2436:
+    mov.l @r15, r3
+LsemanticStep2437:
+    mov r3, r2
+LsemanticStep2438:
+    shll2 r2
+LsemanticStep2439:
+    shll r3
+LsemanticStep2440:
+    add r2, r3
+LsemanticStep2441:
+    mov.w LsemanticLiteral143, r2
+LsemanticStep2442:
+    shll2 r3
+LsemanticStep2443:
+    add r14, r3
+LsemanticStep2444:
+    add r2, r3
+LsemanticStep2445:
+    mov.l r3, @(H'C,r13)
+LsemanticStep2446:
+    fldi0 fr14
+LsemanticStep2447:
+    fmov fr14, @(r0,r13)
+LsemanticStep2448:
+    mov #H'4, r0
+LsemanticStep2449:
+    fmov.s @(r0,r11), fr3
+LsemanticStep2450:
+    mov #H'14, r0
+LsemanticStep2451:
+    fmov fr3, @(r0,r13)
+LsemanticStep2452:
+    mov #H'18, r0
+LsemanticStep2453:
+    mov r15, r3
+LsemanticStep2454:
+    add #H'18, r3
+LsemanticStep2455:
+    mov r15, r4
+LsemanticStep2456:
+    fmov fr14, @(r0,r13)
+LsemanticStep2457:
+    mov.l @r11, r1
+LsemanticStep2458:
+    mov.l r1, @r3
+LsemanticStep2459:
+    mov.l @(H'4,r11), r1
+LsemanticStep2460:
+    mov.l r1, @(H'4,r3)
+LsemanticStep2461:
+    mov.l @(H'8,r11), r1
+LsemanticStep2462:
+    mov.l r1, @(H'8,r3)
+LsemanticStep2463:
+    mov.l LsemanticLiteral146, r3
+LsemanticStep2464:
+    jsr @r3
+LsemanticStep2465:
+    add #H'18, r4
+LsemanticStep2466:
+    mov.l @(H'8,r15), r2
+LsemanticStep2467:
+    mov r15, r1
+LsemanticStep2468:
+    add #H'18, r1
+LsemanticStep2469:
+    mov r15, r4
+LsemanticStep2470:
+    add #-H'1, r2
+LsemanticStep2471:
+    fmov fr0, fr15
+LsemanticStep2472:
+    mov r2, r3
+LsemanticStep2473:
+    shll r2
+LsemanticStep2474:
+    add r3, r2
+LsemanticStep2475:
+    shll2 r2
+LsemanticStep2476:
+    add r11, r2
+LsemanticStep2477:
+    mov.l @r2, r3
+LsemanticStep2478:
+    mov.l r3, @r1
+LsemanticStep2479:
+    mov.l @(H'4,r2), r3
+LsemanticStep2480:
+    mov.l r3, @(H'4,r1)
+LsemanticStep2481:
+    mov.l @(H'8,r2), r3
+LsemanticStep2482:
+    mov.l r3, @(H'8,r1)
+LsemanticStep2483:
+    mov.l LsemanticLiteral146, r2
+LsemanticStep2484:
+    jsr @r2
+LsemanticStep2485:
+    add #H'18, r4
+LsemanticStep2486:
+    fmov fr0, fr4
+LsemanticStep2487:
+    fcmp/gt fr15, fr4
+LsemanticStep2488:
+    bf/s LsemanticStep2491
+LsemanticStep2489:
+    mov #H'1C, r0
+LsemanticStep2490:
+    fmov fr4, fr15
+LsemanticStep2491:
+    fmov fr15, @(r0,r13)
+LsemanticStep2492:
+    mov #H'4, r0
+LsemanticStep2493:
+    fmov.s @(r0,r11), fr3
+LsemanticStep2494:
+    mov #H'24, r0
+LsemanticStep2495:
+    fmov.s @(r0,r10), fr2
+LsemanticStep2496:
+    fadd fr3, fr2
+LsemanticStep2497:
+    fmov fr2, @(r0,r10)
+LsemanticStep2498:
+    mov #H'20, r0
+LsemanticStep2499:
+    fmov.s @(r0,r10), fr3
+LsemanticStep2500:
+    mov #H'28, r0
+LsemanticStep2501:
+    mov.l LsemanticLiteral147, r4
+LsemanticStep2502:
+    fmov.s fr3, @r4
+LsemanticStep2503:
+    fmov.s @(r0,r10), fr3
+LsemanticStep2504:
+    mov #H'8, r0
+LsemanticStep2505:
+    fmov fr3, @(r0,r4)
+LsemanticStep2506:
+    mov #H'50, r0
+LsemanticStep2507:
+    mov.l @(r0,r15), r3
+LsemanticStep2508:
+    tst r3, r3
+LsemanticStep2509:
+    bt/s LsemanticStep2514
+LsemanticStep2510:
+    mov r12, r7
+LsemanticStep2511:
+    mov #H'4, r0
+LsemanticStep2512:
+    fmov.s @(r0,r11), fr3
+LsemanticStep2513:
+    fmov fr3, @(r0,r4)
+LsemanticStep2514:
+    mov.l @(H'8,r15), r6
+LsemanticStep2515:
+    mov r11, r5
+LsemanticStep2516:
+    bsr LsemanticStep2628
+LsemanticStep2517:
+    mov.l @(H'4,r13), r4
+LsemanticStep2518:
+    mov.l @(H'4,r13), r2
+LsemanticStep2519:
+    mov r12, r6
+LsemanticStep2520:
+    mov r9, r7
+LsemanticStep2521:
+    mov.l r2, @(H'8,r14)
+LsemanticStep2522:
+    mov.l r12, @(H'10,r14)
+LsemanticStep2523:
+    mov.l r9, @(H'14,r14)
+LsemanticStep2524:
+    mov.l @(H'C,r15), r5
+LsemanticStep2525:
+    mov.l LsemanticLiteral148, r3
+LsemanticStep2526:
+    jsr @r3
+LsemanticStep2527:
+    mov.l @(H'C,r13), r4
+LsemanticStep2528:
+    mov.l @(H'4,r15), r2
+LsemanticStep2529:
+    tst r2, r2
+LsemanticStep2530:
+    bt LsemanticStep2615
+LsemanticStep2531:
+    mov r14, r10
+LsemanticStep2532:
+    add #H'70, r10
+LsemanticStep2533:
+    mov.l r10, @(H'4,r14)
+LsemanticStep2534:
+    mov.l @(H'4,r15), r3
+LsemanticStep2535:
+    mov.l @r3, r2
+LsemanticStep2536:
+    mov.l r2, @r10
+LsemanticStep2537:
+    mov.l @(H'4,r3), r2
+LsemanticStep2538:
+    mov.l r2, @(H'4,r10)
+LsemanticStep2539:
+    mov.l @(H'8,r3), r2
+LsemanticStep2540:
+    mov.l r2, @(H'8,r10)
+LsemanticStep2541:
+    mov.l @(H'C,r3), r2
+LsemanticStep2542:
+    mov.l r2, @(H'C,r10)
+LsemanticStep2543:
+    mov.l @(H'10,r3), r2
+LsemanticStep2544:
+    mov.l r2, @(H'10,r10)
+LsemanticStep2545:
+    mov.l @(H'14,r3), r2
+LsemanticStep2546:
+    mov.l r2, @(H'14,r10)
+LsemanticStep2547:
+    mov.l @(H'18,r3), r2
+LsemanticStep2548:
+    mov.l r2, @(H'18,r10)
+LsemanticStep2549:
+    mov.l @(H'1C,r3), r2
+LsemanticStep2550:
+    mov.l r2, @(H'1C,r10)
+LsemanticStep2551:
+    mov.l @(H'20,r3), r2
+LsemanticStep2552:
+    mov.l r2, @(H'20,r10)
+LsemanticStep2553:
+    mov.l @(H'24,r3), r2
+LsemanticStep2554:
+    mov.l r2, @(H'24,r10)
+LsemanticStep2555:
+    mov.l @(H'28,r3), r2
+LsemanticStep2556:
+    mov.l r2, @(H'28,r10)
+LsemanticStep2557:
+    mov.l @(H'2C,r3), r2
+LsemanticStep2558:
+    mov.l r2, @(H'2C,r10)
+LsemanticStep2559:
+    mov.l @(H'30,r3), r2
+LsemanticStep2560:
+    mov.l r2, @(H'30,r10)
+LsemanticStep2561:
+    mov.l @(H'34,r3), r2
+LsemanticStep2562:
+    mov.l r2, @(H'34,r10)
+LsemanticStep2563:
+    mov.l @(H'38,r3), r2
+LsemanticStep2564:
+    mov.l r2, @(H'38,r10)
+LsemanticStep2565:
+    mov.l @(H'3C,r3), r2
+LsemanticStep2566:
+    mov.l r2, @(H'3C,r10)
+LsemanticStep2567:
+    mov.w LsemanticLiteral144, r13
+LsemanticStep2568:
+    add r14, r13
+LsemanticStep2569:
+    mov.l r13, @(H'4,r10)
+LsemanticStep2570:
+    mov.l r8, @r13
+LsemanticStep2571:
+    mov.w LsemanticLiteral143, r3
+LsemanticStep2572:
+    add r14, r3
+LsemanticStep2573:
+    mov.l r3, @(H'4,r13)
+LsemanticStep2574:
+    mov.l @r15, r2
+LsemanticStep2575:
+    mov.l r2, @(H'8,r13)
+LsemanticStep2576:
+    mov.l @(H'8,r14), r3
+LsemanticStep2577:
+    mov.l r3, @(H'4,r13)
+LsemanticStep2578:
+    mov.l @r15, r3
+LsemanticStep2579:
+    mov.l @(H'10,r15), r2
+LsemanticStep2580:
+    mov r3, r1
+LsemanticStep2581:
+    shll r3
+LsemanticStep2582:
+    shll2 r1
+LsemanticStep2583:
+    add r1, r3
+LsemanticStep2584:
+    shll2 r3
+LsemanticStep2585:
+    add #H'38, r2
+LsemanticStep2586:
+    add r3, r2
+LsemanticStep2587:
+    mov.w LsemanticLiteral145, r3
+LsemanticStep2588:
+    add r14, r2
+LsemanticStep2589:
+    add r3, r2
+LsemanticStep2590:
+    mov.l r2, @(H'C,r13)
+LsemanticStep2591:
+    bra LsemanticStep2593
+LsemanticStep2592:
+    nop
+LsemanticLiteral142:
+    .DATA.W H'B0
+LsemanticLiteral143:
+    .DATA.W H'130
+LsemanticLiteral144:
+    .DATA.W H'F0
+LsemanticLiteral145:
+    .DATA.W H'170
+    .ALIGN 4
+LsemanticLiteral146:
+    .DATA.L _Wave_NormalizeVector
+    .ALIGN 4
+LsemanticLiteral147:
+    .DATA.L _g_waveRuntime+72
+    .ALIGN 4
+LsemanticLiteral148:
+    .DATA.L _WaveBuildRectangularPolygons
+LsemanticStep2593:
+    mov #H'10, r0
+LsemanticStep2594:
+    mov r12, r6
+LsemanticStep2595:
+    fmov fr14, @(r0,r13)
+LsemanticStep2596:
+    mov #H'4, r0
+LsemanticStep2597:
+    fmov.s @(r0,r11), fr3
+LsemanticStep2598:
+    mov #H'14, r0
+LsemanticStep2599:
+    mov r9, r7
+LsemanticStep2600:
+    fmov fr3, @(r0,r13)
+LsemanticStep2601:
+    mov #H'18, r0
+LsemanticStep2602:
+    fmov fr14, @(r0,r13)
+LsemanticStep2603:
+    mov #H'1C, r0
+LsemanticStep2604:
+    fmov fr15, @(r0,r13)
+LsemanticStep2605:
+    mov.l @(H'4,r15), r5
+LsemanticStep2606:
+    mov.l LsemanticLiteral149, r2
+LsemanticStep2607:
+    jsr @r2
+LsemanticStep2608:
+    mov.l @(H'C,r13), r4
+LsemanticStep2609:
+    mov #H'4, r0
+LsemanticStep2610:
+    fmov.s @(r0,r11), fr3
+LsemanticStep2611:
+    mov #H'24, r0
+LsemanticStep2612:
+    fmov.s @(r0,r10), fr2
+LsemanticStep2613:
+    fadd fr3, fr2
+LsemanticStep2614:
+    fmov fr2, @(r0,r10)
+LsemanticStep2615:
+    mov r14, r0
+LsemanticStep2616:
+    add #H'24, r15
+LsemanticStep2617:
+    lds.l @r15+,pr
+LsemanticStep2618:
+    fmov.s @r15+, fr14
+LsemanticStep2619:
+    fmov.s @r15+, fr15
+LsemanticStep2620:
+    mov.l @r15+, r8
+LsemanticStep2621:
+    mov.l @r15+, r9
+LsemanticStep2622:
+    mov.l @r15+, r10
+LsemanticStep2623:
+    mov.l @r15+, r11
+LsemanticStep2624:
+    mov.l @r15+, r12
+LsemanticStep2625:
+    mov.l @r15+, r13
+LsemanticStep2626:
+    rts
+LsemanticStep2627:
+    mov.l @r15+, r14
+LsemanticStep2628:
+    mov.l r14, @-r15
+LsemanticStep2629:
+    mov r7, r14
+LsemanticStep2630:
+    add #-H'1, r14
+LsemanticStep2631:
+    mov.l r12, @-r15
+LsemanticStep2632:
+    mov #H'0, r3
+LsemanticStep2633:
+    mov.l r11, @-r15
+LsemanticStep2634:
+    cmp/gt r6, r3
+LsemanticStep2635:
+    mov.l r10, @-r15
+LsemanticStep2636:
+    addc r3, r6
+LsemanticStep2637:
+    fmov.s fr15, @-r15
+LsemanticStep2638:
+    shar r6
+LsemanticStep2639:
+    fmov.s fr12, @-r15
+LsemanticStep2640:
+    lds r14,fpul
+LsemanticStep2641:
+    mov r6, r11
+LsemanticStep2642:
+    fldi1 fr10
+LsemanticStep2643:
+    mov r3, r12
+LsemanticStep2644:
+    fmov fr10, fr5
+LsemanticStep2645:
+    mov r3, r6
+LsemanticStep2646:
+    float fpul, fr3
+LsemanticStep2647:
+    add #-H'1, r11
+LsemanticStep2648:
+    add #-H'C, r15
+LsemanticStep2649:
+    fdiv fr3, fr5
+LsemanticStep2650:
+    bra LsemanticStep2738
+LsemanticStep2651:
+    mov #H'1, r10
+LsemanticStep2652:
+    mov #H'8, r0
+LsemanticStep2653:
+    fmov.s @r5, fr8
+LsemanticStep2654:
+    fmov.s @(r0,r5), fr7
+LsemanticStep2655:
+    add #H'C, r5
+LsemanticStep2656:
+    fmov.s @(r0,r5), fr6
+LsemanticStep2657:
+    mov #H'4, r0
+LsemanticStep2658:
+    fmov.s @r5, fr9
+LsemanticStep2659:
+    add #H'C, r5
+LsemanticStep2660:
+    fmov.s @r5, fr3
+LsemanticStep2661:
+    mov r5, r7
+LsemanticStep2662:
+    add #H'C, r7
+LsemanticStep2663:
+    fsub fr8, fr3
+LsemanticStep2664:
+    fmul fr5, fr3
+LsemanticStep2665:
+    fmov fr3, @(r0,r15)
+LsemanticStep2666:
+    mov #H'8, r0
+LsemanticStep2667:
+    fmov.s @(r0,r5), fr3
+LsemanticStep2668:
+    mov #H'8, r0
+LsemanticStep2669:
+    fsub fr7, fr3
+LsemanticStep2670:
+    fmul fr5, fr3
+LsemanticStep2671:
+    fmov.s fr3, @r15
+LsemanticStep2672:
+    fmov.s @(r0,r7), fr2
+LsemanticStep2673:
+    mov #H'8, r0
+LsemanticStep2674:
+    fmov.s @r7, fr3
+LsemanticStep2675:
+    fsub fr6, fr2
+LsemanticStep2676:
+    fsub fr9, fr3
+LsemanticStep2677:
+    fmul fr5, fr2
+LsemanticStep2678:
+    fmov fr3, fr12
+LsemanticStep2679:
+    fmul fr5, fr12
+LsemanticStep2680:
+    fmov fr2, @(r0,r15)
+LsemanticStep2681:
+    bra LsemanticStep2735
+LsemanticStep2682:
+    mov r6, r1
+LsemanticStep2683:
+    fmov fr9, fr3
+LsemanticStep2684:
+    fsub fr8, fr3
+LsemanticStep2685:
+    fmov fr6, fr2
+LsemanticStep2686:
+    fsub fr7, fr2
+LsemanticStep2687:
+    fmov fr8, fr15
+LsemanticStep2688:
+    fmov fr7, fr11
+LsemanticStep2689:
+    fmov fr3, fr1
+LsemanticStep2690:
+    fmul fr5, fr1
+LsemanticStep2691:
+    fmov fr2, fr0
+LsemanticStep2692:
+    fmul fr5, fr0
+LsemanticStep2693:
+    bra LsemanticStep2710
+LsemanticStep2694:
+    mov r6, r7
+LsemanticStep2695:
+    fmov.s fr15, @r4
+LsemanticStep2696:
+    add #H'4, r4
+LsemanticStep2697:
+    fmov.s fr4, @r4
+LsemanticStep2698:
+    add #H'4, r4
+LsemanticStep2699:
+    fmov.s fr11, @r4
+LsemanticStep2700:
+    add #H'4, r4
+LsemanticStep2701:
+    fmov.s fr4, @r4
+LsemanticStep2702:
+    add #H'4, r4
+LsemanticStep2703:
+    fadd fr0, fr11
+LsemanticStep2704:
+    fmov.s fr10, @r4
+LsemanticStep2705:
+    fadd fr1, fr15
+LsemanticStep2706:
+    add #H'4, r4
+LsemanticStep2707:
+    fmov.s fr4, @r4
+LsemanticStep2708:
+    add #H'1, r7
+LsemanticStep2709:
+    add #H'4, r4
+LsemanticStep2710:
+    cmp/ge r14, r7
+LsemanticStep2711:
+    bf/s LsemanticStep2695
+LsemanticStep2712:
+    fldi0 fr4
+LsemanticStep2713:
+    fmov.s fr9, @r4
+LsemanticStep2714:
+    add #H'4, r4
+LsemanticStep2715:
+    fmov.s fr4, @r4
+LsemanticStep2716:
+    mov #H'4, r0
+LsemanticStep2717:
+    add #H'4, r4
+LsemanticStep2718:
+    fadd fr12, fr9
+LsemanticStep2719:
+    fmov.s fr6, @r4
+LsemanticStep2720:
+    add #H'4, r4
+LsemanticStep2721:
+    fmov.s fr4, @r4
+LsemanticStep2722:
+    add #H'4, r4
+LsemanticStep2723:
+    fmov.s fr10, @r4
+LsemanticStep2724:
+    add #H'4, r4
+LsemanticStep2725:
+    fmov.s fr4, @r4
+LsemanticStep2726:
+    add #H'1, r1
+LsemanticStep2727:
+    fmov.s @(r0,r15), fr3
+LsemanticStep2728:
+    mov #H'8, r0
+LsemanticStep2729:
+    fmov.s @(r0,r15), fr1
+LsemanticStep2730:
+    add #H'4, r4
+LsemanticStep2731:
+    fmov.s @r15, fr2
+LsemanticStep2732:
+    fadd fr3, fr8
+LsemanticStep2733:
+    fadd fr1, fr6
+LsemanticStep2734:
+    fadd fr2, fr7
+LsemanticStep2735:
+    cmp/ge r14, r1
+LsemanticStep2736:
+    bf LsemanticStep2683
+LsemanticStep2737:
+    add #H'1, r12
+LsemanticStep2738:
+    cmp/ge r11, r12
+LsemanticStep2739:
+    bf LsemanticStep2652
+LsemanticStep2740:
+    tst r10, r10
+LsemanticStep2741:
+    bt LsemanticStep2750
+LsemanticStep2742:
+    mov #H'8, r0
+LsemanticStep2743:
+    fmov.s @r5, fr8
+LsemanticStep2744:
+    fmov.s @(r0,r5), fr7
+LsemanticStep2745:
+    add #H'C, r5
+LsemanticStep2746:
+    fmov.s @r5, fr9
+LsemanticStep2747:
+    mov r6, r10
+LsemanticStep2748:
+    bra LsemanticStep2681
+LsemanticStep2749:
+    fmov.s @(r0,r5), fr6
+LsemanticStep2750:
+    add #H'C, r15
+LsemanticStep2751:
+    fmov.s @r15+, fr12
+LsemanticStep2752:
+    fmov.s @r15+, fr15
+LsemanticStep2753:
+    mov.l @r15+, r10
+LsemanticStep2754:
+    mov.l @r15+, r11
+LsemanticStep2755:
+    mov.l @r15+, r12
+LsemanticStep2756:
+    rts
+LsemanticStep2757:
+    mov.l @r15+, r14
+    .RES.B 2
+    .ALIGN 4
+LsemanticLiteral149:
+    .DATA.L _WaveBuildRectangularPolygons
+LsemanticStep2758:
+    mov.l r14, @-r15
+LsemanticStep2759:
+    mov.l r13, @-r15
+LsemanticStep2760:
+    mov.l r12, @-r15
+LsemanticStep2761:
+    mov.l r11, @-r15
+LsemanticStep2762:
+    mov r4, r11
+LsemanticStep2763:
+    mov.l r10, @-r15
+LsemanticStep2764:
+    tst r11, r11
+LsemanticStep2765:
+    mov.l r9, @-r15
+LsemanticStep2766:
+    mov.l r8, @-r15
+LsemanticStep2767:
+    fmov.s fr15, @-r15
+LsemanticStep2768:
+    sts.l pr, @-r15
+LsemanticStep2769:
+    add #-H'C, r15
+LsemanticStep2770:
+    bt LsemanticStep2848
+LsemanticStep2771:
+    mova LsemanticLiteral152, r0
+LsemanticStep2772:
+    mov.l @(H'20,r11), r2
+LsemanticStep2773:
+    mov.l @(H'1C,r11), r3
+LsemanticStep2774:
+    mov #H'0, r8
+LsemanticStep2775:
+    mov #H'0, r13
+LsemanticStep2776:
+    add r3, r2
+LsemanticStep2777:
+    mov.l r2, @(H'20,r11)
+LsemanticStep2778:
+    mov r2, r4
+LsemanticStep2779:
+    fmov.s @r0, fr3
+LsemanticStep2780:
+    mov #H'18, r0
+LsemanticStep2781:
+    fmov.s @(r0,r11), fr15
+LsemanticStep2782:
+    add r4, r8
+LsemanticStep2783:
+    mov.l @(H'10,r11), r12
+LsemanticStep2784:
+    fmul fr3, fr15
+LsemanticStep2785:
+    mov.l @(H'14,r11), r10
+LsemanticStep2786:
+    mov r12, r2
+LsemanticStep2787:
+    mov r12, r3
+LsemanticStep2788:
+    shll2 r2
+LsemanticStep2789:
+    mov.l r13, @r15
+LsemanticStep2790:
+    shll r3
+LsemanticStep2791:
+    cmp/pl r12
+LsemanticStep2792:
+    add r2, r3
+LsemanticStep2793:
+    mov.l r8, @(H'8,r15)
+LsemanticStep2794:
+    mov.l @(H'8,r11), r9
+LsemanticStep2795:
+    shll2 r3
+LsemanticStep2796:
+    bf/s LsemanticStep2822
+LsemanticStep2797:
+    mov.l r3, @(H'4,r15)
+LsemanticStep2798:
+    mov.l LsemanticLiteral153, r3
+LsemanticStep2799:
+    mov r9, r14
+LsemanticStep2800:
+    add #H'4, r14
+LsemanticStep2801:
+    jsr @r3
+LsemanticStep2802:
+    mov r8, r4
+LsemanticStep2803:
+    fmov fr0, fr4
+LsemanticStep2804:
+    fmul fr15, fr4
+LsemanticStep2805:
+    cmp/pl r10
+LsemanticStep2806:
+    bf/s LsemanticStep2814
+LsemanticStep2807:
+    mov r13, r4
+LsemanticStep2808:
+    add #H'1, r4
+LsemanticStep2809:
+    fmov.s fr4, @r14
+LsemanticStep2810:
+    mov.l @(H'4,r15), r3
+LsemanticStep2811:
+    cmp/ge r10, r4
+LsemanticStep2812:
+    bf/s LsemanticStep2808
+LsemanticStep2813:
+    add r3, r14
+LsemanticStep2814:
+    mov.l @r15, r3
+LsemanticStep2815:
+    add #H'1, r3
+LsemanticStep2816:
+    cmp/ge r12, r3
+LsemanticStep2817:
+    mov.l r3, @r15
+LsemanticStep2818:
+    mov.w LsemanticLiteral150, r2
+LsemanticStep2819:
+    add r2, r8
+LsemanticStep2820:
+    bf/s LsemanticStep2798
+LsemanticStep2821:
+    add #H'18, r9
+LsemanticStep2822:
+    mov.l @(H'8,r11), r14
+LsemanticStep2823:
+    cmp/pl r10
+LsemanticStep2824:
+    mov.w LsemanticLiteral151, r8
+LsemanticStep2825:
+    mov r13, r9
+LsemanticStep2826:
+    add #H'4, r14
+LsemanticStep2827:
+    bf/s LsemanticStep2848
+LsemanticStep2828:
+    mov.l @(H'8,r15), r11
+LsemanticStep2829:
+    mov.l LsemanticLiteral153, r2
+LsemanticStep2830:
+    jsr @r2
+LsemanticStep2831:
+    mov r11, r4
+LsemanticStep2832:
+    fmov fr0, fr4
+LsemanticStep2833:
+    fmul fr15, fr4
+LsemanticStep2834:
+    cmp/pl r12
+LsemanticStep2835:
+    bf/s LsemanticStep2844
+LsemanticStep2836:
+    mov r13, r4
+LsemanticStep2837:
+    fmov.s @r14, fr3
+LsemanticStep2838:
+    add #H'1, r4
+LsemanticStep2839:
+    cmp/ge r12, r4
+LsemanticStep2840:
+    fadd fr4, fr3
+LsemanticStep2841:
+    fmov.s fr3, @r14
+LsemanticStep2842:
+    bf/s LsemanticStep2837
+LsemanticStep2843:
+    add #H'18, r14
+LsemanticStep2844:
+    add #H'1, r9
+LsemanticStep2845:
+    cmp/ge r10, r9
+LsemanticStep2846:
+    bf/s LsemanticStep2829
+LsemanticStep2847:
+    add r8, r11
+LsemanticStep2848:
+    add #H'C, r15
+LsemanticStep2849:
+    lds.l @r15+,pr
+LsemanticStep2850:
+    fmov.s @r15+, fr15
+LsemanticStep2851:
+    mov.l @r15+, r8
+LsemanticStep2852:
+    mov.l @r15+, r9
+LsemanticStep2853:
+    mov.l @r15+, r10
+LsemanticStep2854:
+    mov.l @r15+, r11
+LsemanticStep2855:
+    mov.l @r15+, r12
+LsemanticStep2856:
+    mov.l @r15+, r13
+LsemanticStep2857:
+    rts
+LsemanticStep2858:
+    mov.l @r15+, r14
+LsemanticLiteral150:
+    .DATA.W H'1E0
+LsemanticLiteral151:
+    .DATA.W H'258
+    .RES.B 2
+    .ALIGN 4
+LsemanticLiteral152:
+    .DATA.L H'3F000000
+    .ALIGN 4
+LsemanticLiteral153:
+    .DATA.L _WaveEvaluate
+    .EXPORT _Wave_ReleaseRecord
+_Wave_ReleaseRecord:
+    mov.l r14, @-r15
+LsemanticStep3013:
+    mov r4, r14
+LsemanticStep3014:
+    mov.l r13, @-r15
+LsemanticStep3015:
+    mov #H'0, r13
+LsemanticStep3016:
+    mov.l r12, @-r15
+LsemanticStep3017:
+    mov.l r11, @-r15
+LsemanticStep3018:
+    mov.l r10, @-r15
+LsemanticStep3019:
+    mov.l r9, @-r15
+LsemanticStep3020:
+    mov r13, r9
+LsemanticStep3021:
+    mov.l r8, @-r15
+LsemanticStep3022:
+    mov.l LsemanticLiteral156, r3
+LsemanticStep3023:
+    sts.l pr, @-r15
+LsemanticStep3024:
+    mov.l LsemanticLiteral157, r8
+LsemanticStep3025:
+    mov.l LsemanticLiteral158, r10
+LsemanticStep3026:
+    mov.l LsemanticLiteral159, r11
+LsemanticStep3027:
+    mov.l @r3, r12
+LsemanticStep3028:
+    tst r12, r12
+LsemanticStep3029:
+    bt LsemanticStep3116
+LsemanticStep3030:
+    cmp/eq r14, r12
+LsemanticStep3031:
+    bf LsemanticStep3113
+LsemanticStep3032:
+    mov.l @(H'24,r14), r2
+LsemanticStep3033:
+    tst r2, r2
+LsemanticStep3034:
+    bt LsemanticStep3037
+LsemanticStep3035:
+    jsr @r8
+LsemanticStep3036:
+    mov.l @(H'24,r14), r4
+LsemanticStep3037:
+    mov.l @(H'28,r14), r3
+LsemanticStep3038:
+    tst r3, r3
+LsemanticStep3039:
+    bt LsemanticStep3042
+LsemanticStep3040:
+    jsr @r8
+LsemanticStep3041:
+    mov.l @(H'28,r14), r4
+LsemanticStep3042:
+    tst r9, r9
+LsemanticStep3043:
+    bt LsemanticStep3047
+LsemanticStep3044:
+    mov.l @(H'C,r12), r2
+LsemanticStep3045:
+    bra LsemanticStep3050
+LsemanticStep3046:
+    mov.l r2, @(H'C,r9)
+LsemanticStep3047:
+    mov.l LsemanticLiteral156, r3
+LsemanticStep3048:
+    mov.l @(H'C,r12), r1
+LsemanticStep3049:
+    mov.l r1, @r3
+LsemanticStep3050:
+    mov.l @r11, r2
+LsemanticStep3051:
+    tst r2, r2
+LsemanticStep3052:
+    bf LsemanticStep3061
+LsemanticStep3053:
+    mov.l LsemanticLiteral160, r0
+LsemanticStep3054:
+    mov.l @r0, r2
+LsemanticStep3055:
+    tst r2, r2
+LsemanticStep3056:
+    bt LsemanticStep3061
+LsemanticStep3057:
+    mov.l LsemanticLiteral161, r3
+LsemanticStep3058:
+    mov.l LsemanticLiteral160, r2
+LsemanticStep3059:
+    jsr @r3
+LsemanticStep3060:
+    mov.l @r2, r4
+LsemanticStep3061:
+    mov.l @r11, r4
+LsemanticStep3062:
+    tst r4, r4
+LsemanticStep3063:
+    bt/s LsemanticStep3109
+LsemanticStep3064:
+    mov r13, r5
+LsemanticStep3065:
+    mov.l @(H'2C,r14), r3
+LsemanticStep3066:
+    tst r3, r3
+LsemanticStep3067:
+    bt LsemanticStep3085
+LsemanticStep3068:
+    mov.l @(H'2C,r14), r3
+LsemanticStep3069:
+    cmp/eq r3, r4
+LsemanticStep3070:
+    bt LsemanticStep3076
+LsemanticStep3071:
+    mov r4, r5
+LsemanticStep3072:
+    mov.l @(H'2C,r14), r3
+LsemanticStep3073:
+    mov.l @(H'C,r4), r4
+LsemanticStep3074:
+    cmp/eq r3, r4
+LsemanticStep3075:
+    bf LsemanticStep3071
+LsemanticStep3076:
+    tst r5, r5
+LsemanticStep3077:
+    bt LsemanticStep3084
+LsemanticStep3078:
+    mov.l @(H'C,r4), r2
+LsemanticStep3079:
+    mov.l r2, @(H'C,r5)
+LsemanticStep3080:
+    jsr @r10
+LsemanticStep3081:
+    mov.l @(H'2C,r14), r4
+LsemanticStep3082:
+    bra LsemanticStep3085
+LsemanticStep3083:
+    nop
+LsemanticStep3084:
+    mov.l r13, @r11
+LsemanticStep3085:
+    mov.l @r11, r4
+LsemanticStep3086:
+    tst r4, r4
+LsemanticStep3087:
+    bt/s LsemanticStep3109
+LsemanticStep3088:
+    mov r13, r5
+LsemanticStep3089:
+    mov.l @(H'30,r14), r3
+LsemanticStep3090:
+    tst r3, r3
+LsemanticStep3091:
+    bt LsemanticStep3109
+LsemanticStep3092:
+    mov.l @(H'30,r14), r3
+LsemanticStep3093:
+    cmp/eq r3, r4
+LsemanticStep3094:
+    bt LsemanticStep3100
+LsemanticStep3095:
+    mov r4, r5
+LsemanticStep3096:
+    mov.l @(H'30,r14), r3
+LsemanticStep3097:
+    mov.l @(H'C,r4), r4
+LsemanticStep3098:
+    cmp/eq r3, r4
+LsemanticStep3099:
+    bf LsemanticStep3095
+LsemanticStep3100:
+    tst r5, r5
+LsemanticStep3101:
+    bt LsemanticStep3108
+LsemanticStep3102:
+    mov.l @(H'C,r4), r2
+LsemanticStep3103:
+    mov.l r2, @(H'C,r5)
+LsemanticStep3104:
+    jsr @r10
+LsemanticStep3105:
+    mov.l @(H'30,r14), r4
+LsemanticStep3106:
+    bra LsemanticStep3109
+LsemanticStep3107:
+    nop
+LsemanticStep3108:
+    mov.l r13, @r11
+LsemanticStep3109:
+    jsr @r10
+LsemanticStep3110:
+    mov r14, r4
+LsemanticStep3111:
+    bra LsemanticStep3116
+LsemanticStep3112:
+    nop
+LsemanticStep3113:
+    mov r12, r9
+LsemanticStep3114:
+    bra LsemanticStep3028
+LsemanticStep3115:
+    mov.l @(H'C,r12), r12
+LsemanticStep3116:
+    lds.l @r15+,pr
+LsemanticStep3117:
+    mov.l @r15+, r8
+LsemanticStep3118:
+    mov.l @r15+, r9
+LsemanticStep3119:
+    mov.l @r15+, r10
+LsemanticStep3120:
+    mov.l @r15+, r11
+LsemanticStep3121:
+    mov.l @r15+, r12
+LsemanticStep3122:
+    mov.l @r15+, r13
+LsemanticStep3123:
+    rts
+LsemanticStep3124:
+    mov.l @r15+, r14
+LsemanticStep3125:
+    mov.l r14, @-r15
+LsemanticStep3126:
+    mov.l r13, @-r15
+LsemanticStep3127:
+    mov.l r12, @-r15
+LsemanticStep3128:
+    mov.l r11, @-r15
+LsemanticStep3129:
+    mov.l r10, @-r15
+LsemanticStep3130:
+    mov.l r9, @-r15
+LsemanticStep3131:
+    mov.l r8, @-r15
+LsemanticStep3132:
+    mov.l LsemanticLiteral159, r3
+LsemanticStep3133:
+    sts.l pr, @-r15
+LsemanticStep3134:
+    mov.l @r3, r14
+LsemanticStep3135:
+    mov.l LsemanticLiteral165, r11
+LsemanticStep3136:
+    mov.l LsemanticLiteral166, r12
+LsemanticStep3137:
+    tst r14, r14
+LsemanticStep3138:
+    mov.l LsemanticLiteral167, r13
+LsemanticStep3139:
+    mov.l LsemanticLiteral162, r8
+LsemanticStep3140:
+    mov.l LsemanticLiteral163, r9
+LsemanticStep3141:
+    mov.l LsemanticLiteral164, r10
+LsemanticStep3142:
+    bt LsemanticStep3166
+LsemanticStep3143:
+    jsr @r12
+LsemanticStep3144:
+    mov #H'0, r4
+LsemanticStep3145:
+    mov #H'8, r0
+LsemanticStep3146:
+    fmov.s @(r0,r13), fr6
+LsemanticStep3147:
+    mov #H'4, r0
+LsemanticStep3148:
+    fmov.s @(r0,r13), fr3
+LsemanticStep3149:
+    mov #H'14, r0
+LsemanticStep3150:
+    fmov.s @(r0,r14), fr5
+LsemanticStep3151:
+    fadd fr3, fr5
+LsemanticStep3152:
+    jsr @r11
+LsemanticStep3153:
+    fmov.s @r13, fr4
+LsemanticStep3154:
+    fmov.s @r9, fr3
+LsemanticStep3155:
+    ftrc fr3, fpul
+LsemanticStep3156:
+    jsr @r10
+LsemanticStep3157:
+    sts fpul,r4
+LsemanticStep3158:
+    jsr @r8
+LsemanticStep3159:
+    mov.l @r14, r4
+LsemanticStep3160:
+    mov.l LsemanticLiteral168, r3
+LsemanticStep3161:
+    jsr @r3
+LsemanticStep3162:
+    mov #H'1, r4
+LsemanticStep3163:
+    mov.l @(H'C,r14), r14
+LsemanticStep3164:
+    tst r14, r14
+LsemanticStep3165:
+    bf LsemanticStep3143
+LsemanticStep3166:
+    lds.l @r15+,pr
+LsemanticStep3167:
+    mov.l @r15+, r8
+LsemanticStep3168:
+    mov.l @r15+, r9
+LsemanticStep3169:
+    mov.l @r15+, r10
+LsemanticStep3170:
+    mov.l @r15+, r11
+LsemanticStep3171:
+    mov.l @r15+, r12
+LsemanticStep3172:
+    mov.l @r15+, r13
+LsemanticStep3173:
+    rts
+LsemanticStep3174:
+    mov.l @r15+, r14
+    .RES.B 2
+    .ALIGN 4
+LsemanticLiteral156:
+    .DATA.L _g_waveRuntime+168
+    .ALIGN 4
+LsemanticLiteral157:
+    .DATA.L _PAKF_ReleaseModelInstance
+    .ALIGN 4
+LsemanticLiteral158:
+    .DATA.L _HLib_FreeTaskDataDefault
+    .ALIGN 4
+LsemanticLiteral159:
+    .DATA.L _g_waveRuntime+172
+    .ALIGN 4
+LsemanticLiteral160:
+    .DATA.L _g_waveLayerTask
+    .ALIGN 4
+LsemanticLiteral161:
+    .DATA.L _HLib_DestroyTask
+    .ALIGN 4
+LsemanticLiteral162:
+    .DATA.L _MT5_DrawBuiltInOpaque
+    .ALIGN 4
+LsemanticLiteral163:
+    .DATA.L _g_waveLayerYaw
+    .ALIGN 4
+LsemanticLiteral164:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+    .ALIGN 4
+LsemanticLiteral165:
+    .DATA.L _Matrix4x4_preTranslate
+    .ALIGN 4
+LsemanticLiteral166:
+    .DATA.L _Matrix4x4_Push
+    .ALIGN 4
+LsemanticLiteral167:
+    .DATA.L _g_waveLayerOrigin
+    .ALIGN 4
+LsemanticLiteral168:
+    .DATA.L _Matrix4x4_Pop
+LsemanticStep3175:
+    mov.l r14, @-r15
+LsemanticStep3176:
+    mov.l r13, @-r15
+LsemanticStep3177:
+    mov.l r12, @-r15
+LsemanticStep3178:
+    mov.l r11, @-r15
+LsemanticStep3179:
+    mov.l r10, @-r15
+LsemanticStep3180:
+    mov.l r9, @-r15
+LsemanticStep3181:
+    mov.l r8, @-r15
+LsemanticStep3182:
+    fmov.s fr12, @-r15
+LsemanticStep3183:
+    mov.l LsemanticLiteral171, r3
+LsemanticStep3184:
+    sts.l pr, @-r15
+LsemanticStep3185:
+    mov.l @r3, r14
+LsemanticStep3186:
+    mov.w LsemanticLiteral169, r10
+LsemanticStep3187:
+    mov.l LsemanticLiteral172, r9
+LsemanticStep3188:
+    tst r14, r14
+LsemanticStep3189:
+    add #-H'C, r15
+LsemanticStep3190:
+    bf/s LsemanticStep3194
+LsemanticStep3191:
+    mov #H'0, r13
+LsemanticStep3192:
+    bra LsemanticStep3389
+LsemanticStep3193:
+    nop
+LsemanticStep3194:
+    mov.l @(H'8,r14), r3
+LsemanticStep3195:
+    tst r3, r3
+LsemanticStep3196:
+    bf LsemanticStep3199
+LsemanticStep3197:
+    bra LsemanticStep3384
+LsemanticStep3198:
+    nop
+LsemanticStep3199:
+    mov #H'28, r0
+LsemanticStep3200:
+    mov.w @(r0,r14), r4
+LsemanticStep3201:
+    mov #H'2A, r0
+LsemanticStep3202:
+    mov.w @(r0,r14), r0
+LsemanticStep3203:
+    cmp/eq #H'1,r0
+LsemanticStep3204:
+    bf LsemanticStep3297
+LsemanticStep3205:
+    mov.l @(H'18,r14), r2
+LsemanticStep3206:
+    tst r2, r2
+LsemanticStep3207:
+    bt LsemanticStep3297
+LsemanticStep3208:
+    mov #H'20, r0
+LsemanticStep3209:
+    mov.l @(H'10,r14), r2
+LsemanticStep3210:
+    mov.w LsemanticLiteral170, r3
+LsemanticStep3211:
+    add r3, r2
+LsemanticStep3212:
+    mov r2, r11
+LsemanticStep3213:
+    mov.l r2, @(H'10,r14)
+LsemanticStep3214:
+    mov.l @(H'1C,r14), r1
+LsemanticStep3215:
+    mov.l r1, @r15
+LsemanticStep3216:
+    mov.w @(r0,r14), r0
+LsemanticStep3217:
+    mov.l @(H'18,r14), r12
+LsemanticStep3218:
+    mov.w r0, @(H'8,r15)
+LsemanticStep3219:
+    mov #H'22, r0
+LsemanticStep3220:
+    mov.w @(r0,r14), r0
+LsemanticStep3221:
+    mov.w r0, @(H'4,r15)
+LsemanticStep3222:
+    mov.l @r15, r1
+LsemanticStep3223:
+    cmp/pl r1
+LsemanticStep3224:
+    bf/s LsemanticStep3262
+LsemanticStep3225:
+    mov r13, r8
+LsemanticStep3226:
+    mov.l @r12, r3
+LsemanticStep3227:
+    tst r3, r3
+LsemanticStep3228:
+    bt LsemanticStep3254
+LsemanticStep3229:
+    mov.w @(H'8,r15), r0
+LsemanticStep3230:
+    mov r0, r3
+LsemanticStep3231:
+    lds r3,fpul
+LsemanticStep3232:
+    float fpul, fr3
+LsemanticStep3233:
+    fmov fr3, fr12
+LsemanticStep3234:
+    jsr @r9
+LsemanticStep3235:
+    mov r11, r4
+LsemanticStep3236:
+    fmul fr0, fr12
+LsemanticStep3237:
+    add r10, r11
+LsemanticStep3238:
+    ftrc fr12, fpul
+LsemanticStep3239:
+    sts fpul,r0
+LsemanticStep3240:
+    mov.w r0, @(H'4,r12)
+LsemanticStep3241:
+    mov.w @(H'4,r15), r0
+LsemanticStep3242:
+    mov r0, r3
+LsemanticStep3243:
+    lds r3,fpul
+LsemanticStep3244:
+    float fpul, fr3
+LsemanticStep3245:
+    fmov fr3, fr12
+LsemanticStep3246:
+    jsr @r9
+LsemanticStep3247:
+    mov r11, r4
+LsemanticStep3248:
+    fmul fr0, fr12
+LsemanticStep3249:
+    ftrc fr12, fpul
+LsemanticStep3250:
+    sts fpul,r0
+LsemanticStep3251:
+    mov.w r0, @(H'6,r12)
+LsemanticStep3252:
+    bra LsemanticStep3257
+LsemanticStep3253:
+    add r10, r11
+LsemanticStep3254:
+    mov r13, r0
+LsemanticStep3255:
+    mov.w r0, @(H'4,r12)
+LsemanticStep3256:
+    mov.w r0, @(H'6,r12)
+LsemanticStep3257:
+    mov.l @r15, r3
+LsemanticStep3258:
+    add #H'1, r8
+LsemanticStep3259:
+    cmp/ge r3, r8
+LsemanticStep3260:
+    bf/s LsemanticStep3226
+LsemanticStep3261:
+    add #H'8, r12
+LsemanticStep3262:
+    mov.l @(H'8,r14), r4
+LsemanticStep3263:
+    mov.l @(H'18,r14), r8
+LsemanticStep3264:
+    mov.w @r4+, r11
+LsemanticStep3265:
+    cmp/pl r11
+LsemanticStep3266:
+    bf/s LsemanticStep3384
+LsemanticStep3267:
+    mov r13, r12
+LsemanticStep3268:
+    mov.w @r4+, r5
+LsemanticStep3269:
+    cmp/pz r5
+LsemanticStep3270:
+    bt/s LsemanticStep3273
+LsemanticStep3271:
+    mov r13, r7
+LsemanticStep3272:
+    neg r5, r5
+LsemanticStep3273:
+    cmp/pl r5
+LsemanticStep3274:
+    bf LsemanticStep3292
+LsemanticStep3275:
+    mov.w @r4+, r6
+LsemanticStep3276:
+    add #H'1, r7
+LsemanticStep3277:
+    shll2 r6
+LsemanticStep3278:
+    mov.w @r4, r2
+LsemanticStep3279:
+    shll r6
+LsemanticStep3280:
+    cmp/ge r5, r7
+LsemanticStep3281:
+    add r8, r6
+LsemanticStep3282:
+    mov.w @(H'4,r6), r0
+LsemanticStep3283:
+    add r0, r2
+LsemanticStep3284:
+    mov.w r2, @r4
+LsemanticStep3285:
+    add #H'2, r4
+LsemanticStep3286:
+    mov.w @r4, r2
+LsemanticStep3287:
+    mov.w @(H'6,r6), r0
+LsemanticStep3288:
+    add r0, r2
+LsemanticStep3289:
+    mov.w r2, @r4
+LsemanticStep3290:
+    bf/s LsemanticStep3275
+LsemanticStep3291:
+    add #H'2, r4
+LsemanticStep3292:
+    add #H'1, r12
+LsemanticStep3293:
+    cmp/ge r11, r12
+LsemanticStep3294:
+    bf LsemanticStep3268
+LsemanticStep3295:
+    bra LsemanticStep3384
+LsemanticStep3296:
+    nop
+LsemanticLiteral169:
+    .DATA.W H'100
+LsemanticLiteral170:
+    .DATA.W H'400
+    .ALIGN 4
+LsemanticLiteral171:
+    .DATA.L _g_waveRuntime+172
+    .ALIGN 4
+LsemanticLiteral172:
+    .DATA.L _SinFixed
+LsemanticStep3297:
+    mov #H'20, r0
+LsemanticStep3298:
+    mov.w @(r0,r14), r7
+LsemanticStep3299:
+    mov #H'22, r0
+LsemanticStep3300:
+    mov.w @(r0,r14), r6
+LsemanticStep3301:
+    mov #H'24, r0
+LsemanticStep3302:
+    mov.w @(r0,r14), r3
+LsemanticStep3303:
+    exts.w r4, r5
+LsemanticStep3304:
+    shll r5
+LsemanticStep3305:
+    add r7, r3
+LsemanticStep3306:
+    mov.w r3, @(r0,r14)
+LsemanticStep3307:
+    mov #H'26, r0
+LsemanticStep3308:
+    mov.w @(r0,r14), r2
+LsemanticStep3309:
+    add r6, r2
+LsemanticStep3310:
+    mov.w r2, @(r0,r14)
+LsemanticStep3311:
+    mov #H'24, r0
+LsemanticStep3312:
+    mov.w @(r0,r14), r3
+LsemanticStep3313:
+    cmp/gt r5, r3
+LsemanticStep3314:
+    bf LsemanticStep3319
+LsemanticStep3315:
+    mov.w @(r0,r14), r2
+LsemanticStep3316:
+    sub r4, r7
+LsemanticStep3317:
+    sub r4, r2
+LsemanticStep3318:
+    mov.w r2, @(r0,r14)
+LsemanticStep3319:
+    mov #H'26, r0
+LsemanticStep3320:
+    mov.w @(r0,r14), r3
+LsemanticStep3321:
+    cmp/gt r5, r3
+LsemanticStep3322:
+    bf LsemanticStep3327
+LsemanticStep3323:
+    mov.w @(r0,r14), r2
+LsemanticStep3324:
+    sub r4, r6
+LsemanticStep3325:
+    sub r4, r2
+LsemanticStep3326:
+    mov.w r2, @(r0,r14)
+LsemanticStep3327:
+    mov.l @(H'4,r14), r0
+LsemanticStep3328:
+    mov.l @(H'8,r14), r4
+LsemanticStep3329:
+    cmp/eq #H'1C,r0
+LsemanticStep3330:
+    bf/s LsemanticStep3359
+LsemanticStep3331:
+    mov.w @r4+, r12
+LsemanticStep3332:
+    cmp/pl r12
+LsemanticStep3333:
+    bf/s LsemanticStep3384
+LsemanticStep3334:
+    mov r13, r8
+LsemanticStep3335:
+    mov.w @r4+, r5
+LsemanticStep3336:
+    cmp/pz r5
+LsemanticStep3337:
+    bt/s LsemanticStep3340
+LsemanticStep3338:
+    mov r13, r11
+LsemanticStep3339:
+    neg r5, r5
+LsemanticStep3340:
+    cmp/pl r5
+LsemanticStep3341:
+    bf LsemanticStep3354
+LsemanticStep3342:
+    add #H'2, r4
+LsemanticStep3343:
+    mov.w @r4, r2
+LsemanticStep3344:
+    add #H'1, r11
+LsemanticStep3345:
+    cmp/ge r5, r11
+LsemanticStep3346:
+    add r7, r2
+LsemanticStep3347:
+    mov.w r2, @r4
+LsemanticStep3348:
+    add #H'2, r4
+LsemanticStep3349:
+    mov.w @r4, r2
+LsemanticStep3350:
+    add r6, r2
+LsemanticStep3351:
+    mov.w r2, @r4
+LsemanticStep3352:
+    bf/s LsemanticStep3342
+LsemanticStep3353:
+    add #H'6, r4
+LsemanticStep3354:
+    add #H'1, r8
+LsemanticStep3355:
+    cmp/ge r12, r8
+LsemanticStep3356:
+    bf LsemanticStep3335
+LsemanticStep3357:
+    bra LsemanticStep3384
+LsemanticStep3358:
+    nop
+LsemanticStep3359:
+    cmp/pl r12
+LsemanticStep3360:
+    bf/s LsemanticStep3384
+LsemanticStep3361:
+    mov r13, r8
+LsemanticStep3362:
+    mov.w @r4+, r5
+LsemanticStep3363:
+    cmp/pz r5
+LsemanticStep3364:
+    bt/s LsemanticStep3367
+LsemanticStep3365:
+    mov r13, r11
+LsemanticStep3366:
+    neg r5, r5
+LsemanticStep3367:
+    cmp/pl r5
+LsemanticStep3368:
+    bf LsemanticStep3381
+LsemanticStep3369:
+    add #H'2, r4
+LsemanticStep3370:
+    mov.w @r4, r2
+LsemanticStep3371:
+    add #H'1, r11
+LsemanticStep3372:
+    cmp/ge r5, r11
+LsemanticStep3373:
+    add r7, r2
+LsemanticStep3374:
+    mov.w r2, @r4
+LsemanticStep3375:
+    add #H'2, r4
+LsemanticStep3376:
+    mov.w @r4, r2
+LsemanticStep3377:
+    add r6, r2
+LsemanticStep3378:
+    mov.w r2, @r4
+LsemanticStep3379:
+    bf/s LsemanticStep3369
+LsemanticStep3380:
+    add #H'2, r4
+LsemanticStep3381:
+    add #H'1, r8
+LsemanticStep3382:
+    cmp/ge r12, r8
+LsemanticStep3383:
+    bf LsemanticStep3362
+LsemanticStep3384:
+    mov.l @(H'C,r14), r14
+LsemanticStep3385:
+    tst r14, r14
+LsemanticStep3386:
+    bt LsemanticStep3389
+LsemanticStep3387:
+    bra LsemanticStep3194
+LsemanticStep3388:
+    nop
+LsemanticStep3389:
+    mov.l LsemanticLiteral174, r2
+LsemanticStep3390:
+    mov.l LsemanticLiteral173, r4
+LsemanticStep3391:
+    jsr @r2
+LsemanticStep3392:
+    mov #H'0, r5
+LsemanticStep3393:
+    mov.l LsemanticLiteral175, r3
+LsemanticStep3394:
+    mov.l @r3, r4
+LsemanticStep3395:
+    tst r4, r4
+LsemanticStep3396:
+    bt LsemanticStep3409
+LsemanticStep3397:
+    add #H'C, r15
+LsemanticStep3398:
+    mov.l LsemanticLiteral176, r1
+LsemanticStep3399:
+    lds.l @r15+,pr
+LsemanticStep3400:
+    fmov.s @r15+, fr12
+LsemanticStep3401:
+    mov.l @r15+, r8
+LsemanticStep3402:
+    mov.l @r15+, r9
+LsemanticStep3403:
+    mov.l @r15+, r10
+LsemanticStep3404:
+    mov.l @r15+, r11
+LsemanticStep3405:
+    mov.l @r15+, r12
+LsemanticStep3406:
+    mov.l @r15+, r13
+LsemanticStep3407:
+    jmp @r1
+LsemanticStep3408:
+    mov.l @r15+, r14
+LsemanticStep3409:
+    add #H'C, r15
+LsemanticStep3410:
+    lds.l @r15+,pr
+LsemanticStep3411:
+    fmov.s @r15+, fr12
+LsemanticStep3412:
+    mov.l @r15+, r8
+LsemanticStep3413:
+    mov.l @r15+, r9
+LsemanticStep3414:
+    mov.l @r15+, r10
+LsemanticStep3415:
+    mov.l @r15+, r11
+LsemanticStep3416:
+    mov.l @r15+, r12
+LsemanticStep3417:
+    mov.l @r15+, r13
+LsemanticStep3418:
+    rts
+LsemanticStep3419:
+    mov.l @r15+, r14
+LsemanticStep3420:
+    mov.l r14, @-r15
+LsemanticStep3421:
+    mov #H'C, r0
+LsemanticStep3422:
+    mov.l r13, @-r15
+LsemanticStep3423:
+    sts.l pr, @-r15
+LsemanticStep3424:
+    add #-H'14, r15
+LsemanticStep3425:
+    mov.l r4, @r15
+LsemanticStep3426:
+    fmov fr4, @(r0,r15)
+LsemanticStep3427:
+    mov r5, r0
+LsemanticStep3428:
+    mov.w r0, @(H'10,r15)
+LsemanticStep3429:
+    mov r6, r0
+LsemanticStep3430:
+    mov.w r0, @(H'8,r15)
+LsemanticStep3431:
+    mov r7, r0
+LsemanticStep3432:
+    mov.w r0, @(H'4,r15)
+LsemanticStep3433:
+    mov.l @r15, r3
+LsemanticStep3434:
+    tst r3, r3
+LsemanticStep3435:
+    bf LsemanticStep3438
+LsemanticStep3436:
+    bra LsemanticStep3515
+LsemanticStep3437:
+    mov #H'2, r0
+LsemanticStep3438:
+    mov.l LsemanticLiteral178, r3
+LsemanticStep3439:
+    mov.l LsemanticLiteral177, r5
+LsemanticStep3440:
+    jsr @r3
+LsemanticStep3441:
+    mov #H'2C, r4
+LsemanticStep3442:
+    mov r0, r14
+LsemanticStep3443:
+    tst r14, r14
+LsemanticStep3444:
+    bf LsemanticStep3447
+LsemanticStep3445:
+    bra LsemanticStep3515
+LsemanticStep3446:
+    mov #H'1, r0
+LsemanticStep3447:
+    mov #H'20, r1
+LsemanticStep3448:
+    mov.l @r15, r3
+LsemanticStep3449:
+    add r14, r1
+LsemanticStep3450:
+    mov #H'22, r2
+LsemanticStep3451:
+    mov.l r3, @r14
+LsemanticStep3452:
+    mov.w @(H'8,r15), r0
+LsemanticStep3453:
+    add r14, r2
+LsemanticStep3454:
+    mov #H'0, r13
+LsemanticStep3455:
+    mov.w r0, @r1
+LsemanticStep3456:
+    mov #H'2A, r1
+LsemanticStep3457:
+    mov.w @(H'4,r15), r0
+LsemanticStep3458:
+    add r14, r1
+LsemanticStep3459:
+    mov.w r0, @r2
+LsemanticStep3460:
+    mov.w @(H'10,r15), r0
+LsemanticStep3461:
+    mov.w r0, @r1
+LsemanticStep3462:
+    mov #H'C, r0
+LsemanticStep3463:
+    fmov.s @(r0,r15), fr3
+LsemanticStep3464:
+    mov #H'14, r0
+LsemanticStep3465:
+    fmov fr3, @(r0,r14)
+LsemanticStep3466:
+    mov #H'24, r0
+LsemanticStep3467:
+    mov.w r13, @(r0,r14)
+LsemanticStep3468:
+    mov #H'26, r0
+LsemanticStep3469:
+    mov.w r13, @(r0,r14)
+LsemanticStep3470:
+    mov.l r13, @(H'8,r14)
+LsemanticStep3471:
+    mov.l r13, @(H'C,r14)
+LsemanticStep3472:
+    mov.l r13, @(H'18,r14)
+LsemanticStep3473:
+    mov.l LsemanticLiteral179, r3
+LsemanticStep3474:
+    mov.l r14, @r3
+LsemanticStep3475:
+    bsr LsemanticStep3790
+LsemanticStep3476:
+    mov r14, r4
+LsemanticStep3477:
+    mov.l LsemanticLiteral180, r5
+LsemanticStep3478:
+    mov.l @r5, r4
+LsemanticStep3479:
+    tst r4, r4
+LsemanticStep3480:
+    bf LsemanticStep3490
+LsemanticStep3481:
+    mov.l r14, @r5
+LsemanticStep3482:
+    mov #H'2, r6
+LsemanticStep3483:
+    mov.l LsemanticLiteral181, r4
+LsemanticStep3484:
+    mov.l LsemanticLiteral182, r2
+LsemanticStep3485:
+    jsr @r2
+LsemanticStep3486:
+    mov #H'C, r5
+LsemanticStep3487:
+    mov.l LsemanticLiteral183, r3
+LsemanticStep3488:
+    bra LsemanticStep3514
+LsemanticStep3489:
+    mov.l r0, @r3
+LsemanticStep3490:
+    mov.l @(H'C,r4), r3
+LsemanticStep3491:
+    tst r3, r3
+LsemanticStep3492:
+    bt/s LsemanticStep3502
+LsemanticStep3493:
+    mov r13, r5
+LsemanticStep3494:
+    mov.l @(H'C,r4), r4
+LsemanticStep3495:
+    mov.l @(H'C,r4), r3
+LsemanticStep3496:
+    tst r3, r3
+LsemanticStep3497:
+    bt/s LsemanticStep3502
+LsemanticStep3498:
+    add #H'1, r5
+LsemanticStep3499:
+    mov #H'64, r3
+LsemanticStep3500:
+    cmp/ge r3, r5
+LsemanticStep3501:
+    bf LsemanticStep3494
+LsemanticStep3502:
+    mov #H'63, r1
+LsemanticStep3503:
+    cmp/gt r1, r5
+LsemanticStep3504:
+    bf LsemanticStep3513
+LsemanticStep3505:
+    mov.l LsemanticLiteral184, r2
+LsemanticStep3506:
+    jsr @r2
+LsemanticStep3507:
+    mov.l @r14, r4
+LsemanticStep3508:
+    mov.l LsemanticLiteral184, r3
+LsemanticStep3509:
+    jsr @r3
+LsemanticStep3510:
+    mov r14, r4
+LsemanticStep3511:
+    bra LsemanticStep3515
+LsemanticStep3512:
+    mov #H'3, r0
+LsemanticStep3513:
+    mov.l r14, @(H'C,r4)
+LsemanticStep3514:
+    mov #H'0, r0
+LsemanticStep3515:
+    add #H'14, r15
+LsemanticStep3516:
+    lds.l @r15+,pr
+LsemanticStep3517:
+    mov.l @r15+, r13
+LsemanticStep3518:
+    rts
+LsemanticStep3519:
+    mov.l @r15+, r14
+    .EXPORT _Wave_LoadOverlay
+_Wave_LoadOverlay:
+    sts.l pr, @-r15
+LsemanticStep3521:
+    mov r6, r0
+LsemanticStep3522:
+    add #-H'C, r15
+LsemanticStep3523:
+    fmov.s fr4, @r15
+LsemanticStep3524:
+    mov.w r0, @(H'4,r15)
+LsemanticStep3525:
+    mov r7, r0
+LsemanticStep3526:
+    mov.l LsemanticLiteral177, r6
+LsemanticStep3527:
+    mov.l LsemanticLiteral185, r3
+LsemanticStep3528:
+    jsr @r3
+LsemanticStep3529:
+    mov.w r0, @(H'8,r15)
+LsemanticStep3530:
+    mov.l LsemanticLiteral186, r2
+LsemanticStep3531:
+    mov r0, r4
+LsemanticStep3532:
+    jsr @r2
+LsemanticStep3533:
+    mov #H'0, r5
+LsemanticStep3534:
+    mov r0, r4
+LsemanticStep3535:
+    mov.w @(H'10,r15), r0
+LsemanticStep3536:
+    fmov.s @r15, fr4
+LsemanticStep3537:
+    mov r0, r7
+LsemanticStep3538:
+    mov.w @(H'8,r15), r0
+LsemanticStep3539:
+    mov r0, r6
+LsemanticStep3540:
+    mov.w @(H'4,r15), r0
+LsemanticStep3541:
+    add #H'C, r15
+LsemanticStep3542:
+    mov r0, r5
+LsemanticStep3543:
+    bra LsemanticStep3420
+LsemanticStep3544:
+    lds.l @r15+,pr
+    .ALIGN 4
+LsemanticLiteral173:
+    .DATA.L LsemanticStep3125
+    .ALIGN 4
+LsemanticLiteral174:
+    .DATA.L _SubmitRenderCallback
+    .ALIGN 4
+LsemanticLiteral175:
+    .DATA.L _g_waveRuntime+168
+    .ALIGN 4
+LsemanticLiteral176:
+    .DATA.L LsemanticStep2758
+    .ALIGN 4
+LsemanticLiteral177:
+    .DATA.L H'45564157
+    .ALIGN 4
+LsemanticLiteral178:
+    .DATA.L _HLib_AllocHeapMemBlock
+    .ALIGN 4
+LsemanticLiteral179:
+    .DATA.L _g_waveRuntime+176
+    .ALIGN 4
+LsemanticLiteral180:
+    .DATA.L _g_waveRuntime+172
+    .ALIGN 4
+LsemanticLiteral181:
+    .DATA.L LsemanticStep3175
+    .ALIGN 4
+LsemanticLiteral182:
+    .DATA.L _Wave_EnqueueTask
+    .ALIGN 4
+LsemanticLiteral183:
+    .DATA.L _g_waveLayerTask
+    .ALIGN 4
+LsemanticLiteral184:
+    .DATA.L _HLib_FreeTaskDataDefault
+    .ALIGN 4
+LsemanticLiteral185:
+    .DATA.L _ReadFile
+    .ALIGN 4
+LsemanticLiteral186:
+    .DATA.L _PAKF_CreateModelFromChunk
+    .EXPORT _Wave_CreateRecord
+_Wave_CreateRecord:
+    mov.l r14, @-r15
+LsemanticStep3546:
+    mov #H'10, r0
+LsemanticStep3547:
+    mov.l r13, @-r15
+LsemanticStep3548:
+    mov.l r12, @-r15
+LsemanticStep3549:
+    sts.l pr, @-r15
+LsemanticStep3550:
+    add #-H'18, r15
+LsemanticStep3551:
+    mov.l r4, @(H'C,r15)
+LsemanticStep3552:
+    mov.l r6, @r15
+LsemanticStep3553:
+    mov.l r7, @(H'8,r15)
+LsemanticStep3554:
+    fmov fr4, @(r0,r15)
+LsemanticStep3555:
+    mov #H'4, r0
+LsemanticStep3556:
+    fmov fr5, @(r0,r15)
+LsemanticStep3557:
+    mov.l LsemanticLiteral187, r6
+LsemanticStep3558:
+    mov.l LsemanticLiteral188, r3
+LsemanticStep3559:
+    jsr @r3
+LsemanticStep3560:
+    mov.l @(H'C,r15), r4
+LsemanticStep3561:
+    mov.l LsemanticLiteral189, r2
+LsemanticStep3562:
+    mov r0, r4
+LsemanticStep3563:
+    jsr @r2
+LsemanticStep3564:
+    mov #H'0, r5
+LsemanticStep3565:
+    mov r0, r13
+LsemanticStep3566:
+    mov.l r0, @(H'14,r15)
+LsemanticStep3567:
+    mov.l @(H'4,r13), r4
+LsemanticStep3568:
+    tst r4, r4
+LsemanticStep3569:
+    bf LsemanticStep3580
+LsemanticStep3570:
+    mov.l @(H'2C,r13), r2
+LsemanticStep3571:
+    tst r2, r2
+LsemanticStep3572:
+    bt LsemanticStep3580
+LsemanticStep3573:
+    mov.l @(H'2C,r13), r13
+LsemanticStep3574:
+    mov.l @(H'4,r13), r4
+LsemanticStep3575:
+    tst r4, r4
+LsemanticStep3576:
+    bf LsemanticStep3580
+LsemanticStep3577:
+    mov.l @(H'2C,r13), r2
+LsemanticStep3578:
+    tst r2, r2
+LsemanticStep3579:
+    bf LsemanticStep3573
+LsemanticStep3580:
+    mov.l @r15, r3
+LsemanticStep3581:
+    tst r3, r3
+LsemanticStep3582:
+    bt/s LsemanticStep3610
+LsemanticStep3583:
+    mov #H'0, r12
+LsemanticStep3584:
+    mov.l LsemanticLiteral188, r3
+LsemanticStep3585:
+    mov.l @r15, r5
+LsemanticStep3586:
+    mov.l LsemanticLiteral187, r6
+LsemanticStep3587:
+    jsr @r3
+LsemanticStep3588:
+    mov.l @(H'C,r15), r4
+LsemanticStep3589:
+    mov.l LsemanticLiteral189, r2
+LsemanticStep3590:
+    mov r0, r4
+LsemanticStep3591:
+    jsr @r2
+LsemanticStep3592:
+    mov #H'0, r5
+LsemanticStep3593:
+    mov r0, r5
+LsemanticStep3594:
+    mov.l r0, @r15
+LsemanticStep3595:
+    mov.l @(H'4,r5), r4
+LsemanticStep3596:
+    tst r4, r4
+LsemanticStep3597:
+    bf LsemanticStep3611
+LsemanticStep3598:
+    mov.l @(H'2C,r5), r2
+LsemanticStep3599:
+    tst r2, r2
+LsemanticStep3600:
+    bt LsemanticStep3611
+LsemanticStep3601:
+    mov.l @(H'2C,r5), r5
+LsemanticStep3602:
+    mov.l @(H'4,r5), r4
+LsemanticStep3603:
+    tst r4, r4
+LsemanticStep3604:
+    bf LsemanticStep3611
+LsemanticStep3605:
+    mov.l @(H'2C,r5), r2
+LsemanticStep3606:
+    tst r2, r2
+LsemanticStep3607:
+    bf LsemanticStep3601
+LsemanticStep3608:
+    bra LsemanticStep3611
+LsemanticStep3609:
+    nop
+LsemanticStep3610:
+    mov r12, r5
+LsemanticStep3611:
+    mov.l LsemanticLiteral190, r3
+LsemanticStep3612:
+    mov.l @r3, r2
+LsemanticStep3613:
+    tst r2, r2
+LsemanticStep3614:
+    bf LsemanticStep3626
+LsemanticStep3615:
+    mov #H'1, r2
+LsemanticStep3616:
+    mov.l r2, @-r15
+LsemanticStep3617:
+    mov.l @(H'30,r15), r1
+LsemanticStep3618:
+    mov.l r1, @-r15
+LsemanticStep3619:
+    mov.l LsemanticLiteral191, r1
+LsemanticStep3620:
+    mov.l @(H'10,r15), r6
+LsemanticStep3621:
+    mov.l @(H'30,r15), r7
+LsemanticStep3622:
+    jsr @r1
+LsemanticStep3623:
+    mov r13, r4
+LsemanticStep3624:
+    bra LsemanticStep3634
+LsemanticStep3625:
+    nop
+LsemanticStep3626:
+    mov.l r12, @-r15
+LsemanticStep3627:
+    mov.l @(H'30,r15), r2
+LsemanticStep3628:
+    mov.l r2, @-r15
+LsemanticStep3629:
+    mov.l LsemanticLiteral191, r2
+LsemanticStep3630:
+    mov.l @(H'10,r15), r6
+LsemanticStep3631:
+    mov.l @(H'30,r15), r7
+LsemanticStep3632:
+    jsr @r2
+LsemanticStep3633:
+    mov r13, r4
+LsemanticStep3634:
+    mov r0, r14
+LsemanticStep3635:
+    tst r14, r14
+LsemanticStep3636:
+    bt/s LsemanticStep3690
+LsemanticStep3637:
+    add #H'8, r15
+LsemanticStep3638:
+    mov.l LsemanticLiteral190, r4
+LsemanticStep3639:
+    mov.l @r4, r2
+LsemanticStep3640:
+    tst r2, r2
+LsemanticStep3641:
+    bt LsemanticStep3648
+LsemanticStep3642:
+    mov.l @r4, r3
+LsemanticStep3643:
+    mov r3, r4
+LsemanticStep3644:
+    add #H'C, r4
+LsemanticStep3645:
+    mov.l @r4, r2
+LsemanticStep3646:
+    tst r2, r2
+LsemanticStep3647:
+    bf LsemanticStep3642
+LsemanticStep3648:
+    mov #H'10, r0
+LsemanticStep3649:
+    fmov.s @(r0,r15), fr3
+LsemanticStep3650:
+    mov #H'18, r0
+LsemanticStep3651:
+    fmov fr3, @(r0,r14)
+LsemanticStep3652:
+    mov #H'3C, r0
+LsemanticStep3653:
+    mov.l @(H'30,r15), r3
+LsemanticStep3654:
+    mov.l r3, @(H'1C,r14)
+LsemanticStep3655:
+    mov.l r12, @(H'20,r14)
+LsemanticStep3656:
+    mov.l r12, @(H'C,r14)
+LsemanticStep3657:
+    mov.l r14, @r4
+LsemanticStep3658:
+    mov.w @(r0,r15), r7
+LsemanticStep3659:
+    mov #H'38, r0
+LsemanticStep3660:
+    mov.w @(r0,r15), r6
+LsemanticStep3661:
+    mov #H'34, r0
+LsemanticStep3662:
+    mov.w @(r0,r15), r5
+LsemanticStep3663:
+    mov #H'4, r0
+LsemanticStep3664:
+    fmov.s @(r0,r15), fr4
+LsemanticStep3665:
+    bsr LsemanticStep3420
+LsemanticStep3666:
+    mov.l @r14, r4
+LsemanticStep3667:
+    mov #H'48, r0
+LsemanticStep3668:
+    mov.l LsemanticLiteral192, r3
+LsemanticStep3669:
+    mov.l @r3, r2
+LsemanticStep3670:
+    mov.l r2, @(H'2C,r14)
+LsemanticStep3671:
+    mov.w @(r0,r15), r7
+LsemanticStep3672:
+    mov #H'44, r0
+LsemanticStep3673:
+    mov.w @(r0,r15), r6
+LsemanticStep3674:
+    mov #H'40, r0
+LsemanticStep3675:
+    mov.w @(r0,r15), r5
+LsemanticStep3676:
+    mova LsemanticLiteral193, r0
+LsemanticStep3677:
+    fmov.s @r0, fr3
+LsemanticStep3678:
+    mov #H'4, r0
+LsemanticStep3679:
+    fmov.s @(r0,r15), fr4
+LsemanticStep3680:
+    fadd fr3, fr4
+LsemanticStep3681:
+    bsr LsemanticStep3420
+LsemanticStep3682:
+    mov.l @(H'4,r14), r4
+LsemanticStep3683:
+    mov.l LsemanticLiteral192, r2
+LsemanticStep3684:
+    mov.l @r2, r3
+LsemanticStep3685:
+    mov.l r3, @(H'30,r14)
+LsemanticStep3686:
+    mov.l @(H'14,r15), r1
+LsemanticStep3687:
+    mov.l r1, @(H'24,r14)
+LsemanticStep3688:
+    mov.l @r15, r3
+LsemanticStep3689:
+    mov.l r3, @(H'28,r14)
+LsemanticStep3690:
+    add #H'18, r15
+LsemanticStep3691:
+    mov r14, r0
+LsemanticStep3692:
+    lds.l @r15+,pr
+LsemanticStep3693:
+    mov.l @r15+, r12
+LsemanticStep3694:
+    mov.l @r15+, r13
+LsemanticStep3695:
+    rts
+LsemanticStep3696:
+    mov.l @r15+, r14
+    .ALIGN 4
+LsemanticLiteral187:
+    .DATA.L H'45564157
+    .ALIGN 4
+LsemanticLiteral188:
+    .DATA.L _ReadFile
+    .ALIGN 4
+LsemanticLiteral189:
+    .DATA.L _PAKF_CreateModelFromChunk
+    .ALIGN 4
+LsemanticLiteral190:
+    .DATA.L _g_waveRuntime+168
+    .ALIGN 4
+LsemanticLiteral191:
+    .DATA.L LsemanticStep2321
+    .ALIGN 4
+LsemanticLiteral192:
+    .DATA.L _g_waveRuntime+176
+    .ALIGN 4
+LsemanticLiteral193:
+    .DATA.L H'BC23D70A
+LsemanticStep3697:
+    mov.l @r4, r5
+LsemanticStep3698:
+    mov #H'28, r0
+LsemanticStep3699:
+    sts.l pr, @-r15
+LsemanticStep3700:
+    mov.w LsemanticLiteral194, r3
+LsemanticStep3701:
+    tst r5, r5
+LsemanticStep3702:
+    bt/s LsemanticStep3787
+LsemanticStep3703:
+    mov.w r3, @(r0,r4)
+LsemanticStep3704:
+    mov.l @(H'4,r5), r6
+LsemanticStep3705:
+    tst r6, r6
+LsemanticStep3706:
+    bf LsemanticStep3717
+LsemanticStep3707:
+    mov.l @(H'2C,r5), r2
+LsemanticStep3708:
+    tst r2, r2
+LsemanticStep3709:
+    bt LsemanticStep3717
+LsemanticStep3710:
+    mov.l @(H'2C,r5), r5
+LsemanticStep3711:
+    mov.l @(H'4,r5), r6
+LsemanticStep3712:
+    tst r6, r6
+LsemanticStep3713:
+    bf LsemanticStep3717
+LsemanticStep3714:
+    mov.l @(H'2C,r5), r2
+LsemanticStep3715:
+    tst r2, r2
+LsemanticStep3716:
+    bf LsemanticStep3710
+LsemanticStep3717:
+    tst r6, r6
+LsemanticStep3718:
+    bt LsemanticStep3787
+LsemanticStep3719:
+    mov.l @(H'C,r6), r2
+LsemanticStep3720:
+    tst r2, r2
+LsemanticStep3721:
+    bt LsemanticStep3787
+LsemanticStep3722:
+    mov.l @(H'C,r6), r5
+LsemanticStep3723:
+    mov.l LsemanticLiteral195, r7
+LsemanticStep3724:
+    mov.w @r5, r3
+LsemanticStep3725:
+    cmp/eq r7, r3
+LsemanticStep3726:
+    bt LsemanticStep3787
+LsemanticStep3727:
+    mov.w @r5+, r6
+LsemanticStep3728:
+    extu.w r6, r0
+LsemanticStep3729:
+    cmp/eq #H'0,r0
+LsemanticStep3730:
+    bt LsemanticStep3784
+LsemanticStep3731:
+    cmp/eq #H'8,r0
+LsemanticStep3732:
+    bt LsemanticStep3743
+LsemanticStep3733:
+    cmp/eq #H'9,r0
+LsemanticStep3734:
+    bt LsemanticStep3743
+LsemanticStep3735:
+    cmp/eq #H'B,r0
+LsemanticStep3736:
+    bt LsemanticStep3745
+LsemanticStep3737:
+    cmp/eq #H'11,r0
+LsemanticStep3738:
+    bt LsemanticStep3770
+LsemanticStep3739:
+    cmp/eq #H'1C,r0
+LsemanticStep3740:
+    bt LsemanticStep3770
+LsemanticStep3741:
+    bra LsemanticStep3776
+LsemanticStep3742:
+    nop
+LsemanticStep3743:
+    bra LsemanticStep3784
+LsemanticStep3744:
+    add #H'2, r5
+LsemanticStep3745:
+    mov.w @r5+, r6
+LsemanticStep3746:
+    exts.w r6, r2
+LsemanticStep3747:
+    tst r2, r2
+LsemanticStep3748:
+    bt LsemanticStep3767
+LsemanticStep3749:
+    mov #H'20, r0
+LsemanticStep3750:
+    mov.l LsemanticLiteral196, r3
+LsemanticStep3751:
+    mov.w @(r0,r4), r1
+LsemanticStep3752:
+    add r2, r1
+LsemanticStep3753:
+    jsr @r3
+LsemanticStep3754:
+    mov r2, r0
+LsemanticStep3755:
+    mov #H'20, r1
+LsemanticStep3756:
+    add r4, r1
+LsemanticStep3757:
+    mov.w r0, @r1
+LsemanticStep3758:
+    mov #H'22, r0
+LsemanticStep3759:
+    mov.w @(r0,r4), r1
+LsemanticStep3760:
+    mov.l LsemanticLiteral196, r3
+LsemanticStep3761:
+    add r2, r1
+LsemanticStep3762:
+    jsr @r3
+LsemanticStep3763:
+    mov r2, r0
+LsemanticStep3764:
+    mov #H'22, r1
+LsemanticStep3765:
+    add r4, r1
+LsemanticStep3766:
+    mov.w r0, @r1
+LsemanticStep3767:
+    mov #H'28, r0
+LsemanticStep3768:
+    bra LsemanticStep3784
+LsemanticStep3769:
+    mov.w r6, @(r0,r4)
+LsemanticStep3770:
+    lds.l @r15+,pr
+LsemanticStep3771:
+    extu.w r6, r6
+LsemanticStep3772:
+    add #H'2, r5
+LsemanticStep3773:
+    mov.l r6, @(H'4,r4)
+LsemanticStep3774:
+    rts
+LsemanticStep3775:
+    mov.l r5, @(H'8,r4)
+LsemanticStep3776:
+    mov.w @r5, r2
+LsemanticStep3777:
+    mov #H'0, r3
+LsemanticStep3778:
+    cmp/gt r2, r3
+LsemanticStep3779:
+    addc r3, r2
+LsemanticStep3780:
+    shar r2
+LsemanticStep3781:
+    add #H'1, r2
+LsemanticStep3782:
+    shll r2
+LsemanticStep3783:
+    add r2, r5
+LsemanticStep3784:
+    mov.w @r5, r3
+LsemanticStep3785:
+    cmp/eq r7, r3
+LsemanticStep3786:
+    bf LsemanticStep3727
+LsemanticStep3787:
+    lds.l @r15+,pr
+LsemanticStep3788:
+    rts
+LsemanticStep3789:
+    nop
+LsemanticLiteral194:
+    .DATA.W H'100
+    .ALIGN 4
+LsemanticLiteral195:
+    .DATA.L H'8000
+    .ALIGN 4
+LsemanticLiteral196:
+    .DATA.L LwaveSignedRemainder
+LsemanticStep3790:
+    mov.l r14, @-r15
+LsemanticStep3791:
+    mov.l r13, @-r15
+LsemanticStep3792:
+    mov.l r12, @-r15
+LsemanticStep3793:
+    mov.l r10, @-r15
+LsemanticStep3794:
+    mov.l r9, @-r15
+LsemanticStep3795:
+    mov.l r8, @-r15
+LsemanticStep3796:
+    sts.l pr, @-r15
+LsemanticStep3797:
+    bsr LsemanticStep3697
+LsemanticStep3798:
+    mov r4, r13
+LsemanticStep3799:
+    mov #H'2A, r0
+LsemanticStep3800:
+    mov.w @(r0,r13), r0
+LsemanticStep3801:
+    cmp/eq #H'1,r0
+LsemanticStep3802:
+    bf/s LsemanticStep3890
+LsemanticStep3803:
+    mov #H'0, r14
+LsemanticStep3804:
+    mov.l @(H'4,r13), r0
+LsemanticStep3805:
+    tst r0, r0
+LsemanticStep3806:
+    movt r0
+LsemanticStep3807:
+    or #H'11,r0
+LsemanticStep3808:
+    tst r0, r0
+LsemanticStep3809:
+    bt LsemanticStep3890
+LsemanticStep3810:
+    mov.l @(H'8,r13), r2
+LsemanticStep3811:
+    tst r2, r2
+LsemanticStep3812:
+    bt LsemanticStep3892
+LsemanticStep3813:
+    mov.l @(H'8,r13), r5
+LsemanticStep3814:
+    mov r14, r12
+LsemanticStep3815:
+    mov.w @r5+, r7
+LsemanticStep3816:
+    cmp/pl r7
+LsemanticStep3817:
+    bf/s LsemanticStep3835
+LsemanticStep3818:
+    mov r14, r6
+LsemanticStep3819:
+    mov.w @r5+, r4
+LsemanticStep3820:
+    exts.w r4, r3
+LsemanticStep3821:
+    cmp/pz r3
+LsemanticStep3822:
+    bt LsemanticStep3824
+LsemanticStep3823:
+    neg r4, r4
+LsemanticStep3824:
+    exts.w r4, r3
+LsemanticStep3825:
+    mov r3, r2
+LsemanticStep3826:
+    shll r3
+LsemanticStep3827:
+    add r2, r3
+LsemanticStep3828:
+    add #H'1, r6
+LsemanticStep3829:
+    shll r3
+LsemanticStep3830:
+    cmp/ge r7, r6
+LsemanticStep3831:
+    add r3, r5
+LsemanticStep3832:
+    exts.w r4, r4
+LsemanticStep3833:
+    bf/s LsemanticStep3819
+LsemanticStep3834:
+    add r4, r12
+LsemanticStep3835:
+    mov.l LsemanticLiteral198, r2
+LsemanticStep3836:
+    mov r12, r4
+LsemanticStep3837:
+    mov.l LsemanticLiteral197, r5
+LsemanticStep3838:
+    shll2 r4
+LsemanticStep3839:
+    jsr @r2
+LsemanticStep3840:
+    shll r4
+LsemanticStep3841:
+    mov r0, r7
+LsemanticStep3842:
+    tst r7, r7
+LsemanticStep3843:
+    bt LsemanticStep3885
+LsemanticStep3844:
+    mov r14, r9
+LsemanticStep3845:
+    mov.l r7, @(H'18,r13)
+LsemanticStep3846:
+    mov.l r12, @(H'1C,r13)
+LsemanticStep3847:
+    mov.l @(H'8,r13), r5
+LsemanticStep3848:
+    mov.w @r5+, r8
+LsemanticStep3849:
+    cmp/pl r8
+LsemanticStep3850:
+    bf/s LsemanticStep3892
+LsemanticStep3851:
+    mov #H'1, r10
+LsemanticStep3852:
+    mov.w @r5+, r4
+LsemanticStep3853:
+    cmp/pz r4
+LsemanticStep3854:
+    bt/s LsemanticStep3857
+LsemanticStep3855:
+    mov r14, r1
+LsemanticStep3856:
+    neg r4, r4
+LsemanticStep3857:
+    cmp/pl r4
+LsemanticStep3858:
+    bf LsemanticStep3880
+LsemanticStep3859:
+    mov.w @r5+, r12
+LsemanticStep3860:
+    mov.w @r5+, r6
+LsemanticStep3861:
+    tst r6, r6
+LsemanticStep3862:
+    bt/s LsemanticStep3868
+LsemanticStep3863:
+    add #H'2, r5
+LsemanticStep3864:
+    mov #H'28, r0
+LsemanticStep3865:
+    mov.w @(r0,r13), r2
+LsemanticStep3866:
+    cmp/eq r2, r6
+LsemanticStep3867:
+    bf LsemanticStep3873
+LsemanticStep3868:
+    shll2 r12
+LsemanticStep3869:
+    shll r12
+LsemanticStep3870:
+    add r7, r12
+LsemanticStep3871:
+    bra LsemanticStep3877
+LsemanticStep3872:
+    mov.l r14, @r12
+LsemanticStep3873:
+    shll2 r12
+LsemanticStep3874:
+    shll r12
+LsemanticStep3875:
+    add r7, r12
+LsemanticStep3876:
+    mov.l r10, @r12
+LsemanticStep3877:
+    add #H'1, r1
+LsemanticStep3878:
+    cmp/ge r4, r1
+LsemanticStep3879:
+    bf LsemanticStep3859
+LsemanticStep3880:
+    add #H'1, r9
+LsemanticStep3881:
+    cmp/ge r8, r9
+LsemanticStep3882:
+    bf LsemanticStep3852
+LsemanticStep3883:
+    bra LsemanticStep3892
+LsemanticStep3884:
+    nop
+LsemanticStep3885:
+    mov #H'20, r0
+LsemanticStep3886:
+    mov.w r14, @(r0,r13)
+LsemanticStep3887:
+    mov #H'22, r0
+LsemanticStep3888:
+    bra LsemanticStep3892
+LsemanticStep3889:
+    mov.w r14, @(r0,r13)
+LsemanticStep3890:
+    mov #H'2A, r0
+LsemanticStep3891:
+    mov.w r14, @(r0,r13)
+LsemanticStep3892:
+    lds.l @r15+,pr
+LsemanticStep3893:
+    mov.l @r15+, r8
+LsemanticStep3894:
+    mov.l @r15+, r9
+LsemanticStep3895:
+    mov.l @r15+, r10
+LsemanticStep3896:
+    mov.l @r15+, r12
+LsemanticStep3897:
+    mov.l @r15+, r13
+LsemanticStep3898:
+    rts
+LsemanticStep3899:
+    mov.l @r15+, r14
+    .ALIGN 4
+LsemanticLiteral197:
+    .DATA.L H'45564157
+    .ALIGN 4
+LsemanticLiteral198:
+    .DATA.L _HLib_AllocHeapMemBlock
+    .ALIGN 4
+LwaveSignedDivide:
+    mov.l r2,@-r15
+    mov.l r3,@-r15
+    mov.l r4,@-r15
+    mov.l r5,@-r15
+    mov.l r6,@-r15
+    mov.l r7,@-r15
+    sts.l pr,@-r15
+    sts.l macl,@-r15
+    mov r1,r4
+    mov r0,r5
+    mov.l LwaveSignedDivideFunction,r2
+    jsr @r2
+    nop
+    mov r0,r1
+    lds.l @r15+,macl
+    lds.l @r15+,pr
+    mov.l @r15+,r7
+    mov.l @r15+,r6
+    mov.l @r15+,r5
+    mov.l @r15+,r4
+    mov.l @r15+,r3
+    rts
+    mov.l @r15+,r2
+    .ALIGN 4
+LwaveSignedDivideFunction:
+    .DATA.L _WaveDivide
+    .ALIGN 4
+LwaveSignedRemainder:
+    mov.l r2,@-r15
+    mov.l r3,@-r15
+    mov.l r4,@-r15
+    mov.l r5,@-r15
+    mov.l r6,@-r15
+    mov.l r7,@-r15
+    sts.l pr,@-r15
+    sts.l macl,@-r15
+    mov r1,r4
+    mov r0,r5
+    mov.l LwaveSignedRemainderFunction,r2
+    jsr @r2
+    nop
+    mov r0,r1
+    lds.l @r15+,macl
+    lds.l @r15+,pr
+    mov.l @r15+,r7
+    mov.l @r15+,r6
+    mov.l @r15+,r5
+    mov.l @r15+,r4
+    mov.l @r15+,r3
+    rts
+    mov.l @r15+,r2
+    .ALIGN 4
+LwaveSignedRemainderFunction:
+    .DATA.L _WaveRemainder
+    .END

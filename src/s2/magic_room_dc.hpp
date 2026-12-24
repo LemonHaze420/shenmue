@@ -47,7 +47,7 @@ struct MagicRoomPlacement {
     Vector3 position;
     std::uint16_t extraRotationX, yaw, extraRotationZ, modelIndex;
     float halfWidth, height, halfDepth;
-    MT7Model *modelHandle;
+    MT7Model * SHENMUE_DC_PTR32 modelHandle;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     float fadeAlpha;
 #endif
@@ -116,7 +116,7 @@ struct MagicRoomDescriptor {
 struct MagicRoomFloorGroup {
     std::int32_t entryCount, retained04;
     Vector2 heightRange;
-    const MagicRoomDescriptor *entries;
+    const MagicRoomDescriptor * SHENMUE_DC_PTR32 entries;
 };
 typedef char MagicRoomNativeLayout0[(sizeof(MagicRoomDescriptor) == 0x38) ? 1 : -1];
 typedef char MagicRoomNativeLayout1[(sizeof(MagicRoomFloorGroup) == 0x14) ? 1 : -1];

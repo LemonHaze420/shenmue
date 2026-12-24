@@ -9,7 +9,7 @@ namespace shenmue {
 namespace s2 {
 
 // @verified - d
-void DrawMapCommandRecords(MapModelClipRecord *const *records, std::int32_t count) {
+void DrawMapCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count) {
     do {
         const MapModelClipRecord *record = *records++;
         const MT7Node *node = reinterpret_cast<const MT7Node *>(record->object);
@@ -34,7 +34,7 @@ void DrawMapCommandRecords(MapModelClipRecord *const *records, std::int32_t coun
 }
 
 // @verified - d
-void DrawMapDepthCommandRecords(MapModelClipRecord *const *records, std::int32_t count) {
+void DrawMapDepthCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count) {
     do {
         const MapModelClipRecord *record = *records++;
         const MT7Node *node = reinterpret_cast<const MT7Node *>(record->object);
@@ -60,7 +60,7 @@ void DrawMapDepthCommandRecords(MapModelClipRecord *const *records, std::int32_t
 }
 
 // @verified - d
-void DrawMapScreenCommandRecords(MapModelClipRecord *const *records, std::int32_t count) {
+void DrawMapScreenCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count) {
     do {
         const MapModelClipRecord *record = *records++;
         const MT7Node *node = reinterpret_cast<const MT7Node *>(record->object);
@@ -85,7 +85,7 @@ void DrawMapScreenCommandRecords(MapModelClipRecord *const *records, std::int32_
 }
 
 // @verified - d
-void DrawMapAlphaCommandRecords(MapModelClipRecord *const *records, std::int32_t count, float alpha) {
+void DrawMapAlphaCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count, float alpha) {
     do {
         const MapModelClipRecord *record = *records++;
         const MT7Node *node = reinterpret_cast<const MT7Node *>(record->object);
@@ -111,7 +111,7 @@ void DrawMapAlphaCommandRecords(MapModelClipRecord *const *records, std::int32_t
 }
 
 // @verified - d
-void DrawMapScreenAlphaCommandRecords(MapModelClipRecord *const *records, std::int32_t count, float alpha) {
+void DrawMapScreenAlphaCommandRecords(MapModelClipRecord * SHENMUE_DC_PTR32 const *records, std::int32_t count, float alpha) {
     do {
         const MapModelClipRecord *record = *records++;
         const MT7Node *node = reinterpret_cast<const MT7Node *>(record->object);

@@ -3115,7 +3115,11 @@ std::int32_t Submit(const AicaBackendRequest &request) noexcept {
                 return -3;
             if (size > allocations[request.bank])
                 return -6;
+#if defined(SHENMUE_DC_HOST) && SHENMUE_DC_HOST
+            if (static_cast<unsigned>(memory.loadedBankUnits) + units > (modern ? 64U : 255U))
+#else
             if (static_cast<unsigned>(memory.loadedBankUnits) + units > 64)
+#endif
                 return -5;
             std::vector<std::uint8_t> &destination = banks[request.bank];
             destination.resize(allocations[request.bank]);

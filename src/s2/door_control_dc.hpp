@@ -11,18 +11,18 @@ namespace shenmue {
 namespace s2 {
 std::int32_t drGetAnswerSide(std::uint32_t *subject);
 
-typedef void(__attribute__((renesas)) * DoorSubjectCallback)(std::uint32_t subject);
+typedef void(__attribute__((renesas)) * SHENMUE_DC_PTR32  DoorSubjectCallback)(std::uint32_t subject);
 
 struct DoorDefinitionTable {
     std::uint32_t retainedHeader;
     std::int32_t count;
 };
 struct DoorTaskEntry {
-    const shen_name *sourcePair;
+    const shen_name * SHENMUE_DC_PTR32 sourcePair;
     std::uint16_t flags;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     std::uint16_t animationId;
-    MT7Node *primary, *secondary;
+    MT7Node * SHENMUE_DC_PTR32 primary, * SHENMUE_DC_PTR32 secondary;
     shen_name claimant;
     MT7Node motionNode;
     TimedNodeMotion motion;
@@ -44,7 +44,7 @@ struct DoorTaskEntry {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     float collisionMargin;
 #endif
-    DoorTaskEntry *previous, *next;
+    DoorTaskEntry * SHENMUE_DC_PTR32 previous, * SHENMUE_DC_PTR32 next;
 #else
     std::byte retained78[0x16c];
 #endif

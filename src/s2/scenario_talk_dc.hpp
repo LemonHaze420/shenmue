@@ -120,10 +120,10 @@ struct FreeTalkRegistration {
     std::int8_t availability, searchState;
     std::uint32_t meshIndex;
     float distance;
-    Character *character;
-    MotionWork *motionWork;
-    ScenarioFreeTalkCharacter *component;
-    FreeTalkRegistration *next, *previous;
+    Character * SHENMUE_DC_PTR32 character;
+    MotionWork * SHENMUE_DC_PTR32 motionWork;
+    ScenarioFreeTalkCharacter * SHENMUE_DC_PTR32 component;
+    FreeTalkRegistration * SHENMUE_DC_PTR32 next, * SHENMUE_DC_PTR32 previous;
 };
 struct FreeTalkCharacterState {
     union {
@@ -147,8 +147,8 @@ struct FreeTalkCharacterState {
 };
 struct FreeTalkLocalState {
     FreeTalkCharacterState saved;
-    FreeTalkRegistration *registration;
-    const std::byte *defaultRoot, *alternateRoot;
+    FreeTalkRegistration * SHENMUE_DC_PTR32 registration;
+    const std::byte * SHENMUE_DC_PTR32 defaultRoot, * SHENMUE_DC_PTR32 alternateRoot;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t requestedRoot;
     std::uint32_t retainedRootState;
@@ -189,25 +189,25 @@ struct ScenarioFreeTalkCharacter {
 #endif
     std::int16_t promptTimeout;
     std::int16_t requestedSection;
-    const std::byte *participants, *locations, *vectors;
+    const std::byte * SHENMUE_DC_PTR32 participants, * SHENMUE_DC_PTR32 locations, * SHENMUE_DC_PTR32 vectors;
     union {
         std::uint32_t retained2c;
-        const Vector3 *selectedApproachPoint;
+        const Vector3 * SHENMUE_DC_PTR32 selectedApproachPoint;
     };
-    const char *voicePath;
-    const std::byte *keyValues, *script, *lineTable;
+    const char * SHENMUE_DC_PTR32 voicePath;
+    const std::byte * SHENMUE_DC_PTR32 keyValues, * SHENMUE_DC_PTR32 script, * SHENMUE_DC_PTR32 lineTable;
     union {
         std::byte retained40[12];
         struct {
-            const std::byte *firstLine, *dialoguePreparation;
+            const std::byte * SHENMUE_DC_PTR32 firstLine, * SHENMUE_DC_PTR32 dialoguePreparation;
             std::uint32_t playerSpeaking;
         } dialogue;
     };
-    const std::byte *source;
+    const std::byte * SHENMUE_DC_PTR32 source;
     union {
         std::byte retained50[kScenarioTalkGameJam ? 32 : 24];
         struct {
-            const std::byte *cursor, *savedCursor, *returnCursor, *pendingCursor;
+            const std::byte * SHENMUE_DC_PTR32 cursor, * SHENMUE_DC_PTR32 savedCursor, * SHENMUE_DC_PTR32 returnCursor, * SHENMUE_DC_PTR32 pendingCursor;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             std::uint8_t directionMode, retained61;
             std::int16_t minimumYaw, maximumYaw, startFrames, followFrames, endFrames, actionFrames, retained6e;
@@ -219,7 +219,7 @@ struct ScenarioFreeTalkCharacter {
 #endif
         } runtime;
     };
-    FreeTalkCharacterState *state;
+    FreeTalkCharacterState * SHENMUE_DC_PTR32 state;
     FreeTalkLocalState localState;
 };
 SHENMUE_SCNT_CHECK(sizeof(FreeTalkRegistration) == 0x24);
@@ -260,7 +260,7 @@ extern FreeTalkCharacterState g_savedFreeTalkStates[kSavedFreeTalkStateCount];
 void ExpandFreeTalkRecord(const std::byte *source, ScenarioFreeTalkCharacter *record);
 bool AttachScenarioFreeTalkCharacter(Character *character, const std::byte *source);
 struct ScenarioEventContextPrefix {
-    HLib::Task *scenarioTask;
+    HLib::Task * SHENMUE_DC_PTR32 scenarioTask;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t flags;
 #else
@@ -277,9 +277,9 @@ struct ScenarioEventContextPrefix {
         std::byte retained1c[8];
         std::uint32_t previousCharacter;
     };
-    Character *freeTalkCharacter;
-    const std::byte *freeTalkData;
-    PadControlEntry *padControlData, *inputState;
+    Character * SHENMUE_DC_PTR32 freeTalkCharacter;
+    const std::byte * SHENMUE_DC_PTR32 freeTalkData;
+    PadControlEntry * SHENMUE_DC_PTR32 padControlData, * SHENMUE_DC_PTR32 inputState;
     std::int32_t residentCharacterCount;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     shen_name pendingFaceCharacter;

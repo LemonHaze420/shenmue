@@ -1,4 +1,4 @@
-if(SHENMUE_GFX_DXVK_NATIVE)
+if(SHENMUE_GFX_DXVK_NATIVE OR SHENMUE_GFX_OPENGL)
   find_path(SHENMUE_VKD3D_SHADER_INCLUDE_DIR vkd3d_shader.h PATH_SUFFIXES vkd3d REQUIRED)
   find_library(SHENMUE_VKD3D_SHADER_LIBRARY NAMES vkd3d-shader REQUIRED)
   add_executable(shenmue_shader_compiler tools/gfx/compile-shader.c)
@@ -41,17 +41,19 @@ foreach(source IN LISTS shader_sources)
     set(path "/shaders/${name}")
   endif()
   set(header "${shader_output_directory}/${identifier}.h")
-  if(SHENMUE_GFX_DXVK_NATIVE)
+  if(SHENMUE_GFX_DXVK_NATIVE OR SHENMUE_GFX_OPENGL)
     add_custom_command(OUTPUT "${header}"
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${shader_output_directory}"
       COMMAND shenmue_shader_compiler "${source}" "${header}" "${identifier}" "${profile}" "${shader_directory}"
       DEPENDS "${source}" ${shader_includes} shenmue_shader_compiler
       VERBATIM)
   else()
+    file(TO_NATIVE_PATH "${source}" shader_compiler_source)
+    file(TO_NATIVE_PATH "${shader_directory}" shader_compiler_include)
     add_custom_command(OUTPUT "${header}"
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${shader_output_directory}"
       COMMAND "${SHENMUE_FXC}" /nologo /T "${profile}" /E main /O3 /Gis /D SHENMUE_GFX_STANDALONE=1
-        /I "${shader_directory}" /Vn "${identifier}" /Fh "${header}" "${source}"
+        /I "${shader_compiler_include}" /Vn "${identifier}" /Fh "${header}" "${shader_compiler_source}"
       DEPENDS "${source}" ${shader_includes}
       VERBATIM)
   endif()
@@ -60,6 +62,15 @@ foreach(source IN LISTS shader_sources)
   string(APPEND shader_entries "    {\"${path}\", ${stage}, ${identifier}, sizeof(${identifier})},\n")
 endforeach()
 set(shader_aliases
+  "engine/BRDF_LUT_ps.hlsl=engine/debugdraw_ps.hlsl"
+  "engine/BRDF_LUT_vs.hlsl=engine/debugdraw_vs.hlsl"
+  "engine/depth_clear_vs.hlsl=engine/debugdraw_vs.hlsl"
+  "engine/envprobe_ps.hlsl=engine/debugdraw_ps.hlsl"
+  "engine/envprobe_vs.hlsl=engine/debugdraw_vs.hlsl"
+  "engine/prefilter_envmap_ps.hlsl=engine/debugdraw_ps.hlsl"
+  "engine/prefilter_envmap_vs.hlsl=engine/debugdraw_vs.hlsl"
+  "engine/prefilter_irrmap_ps.hlsl=engine/debugdraw_ps.hlsl"
+  "engine/prefilter_irrmap_vs.hlsl=engine/debugdraw_vs.hlsl"
   "engine/simple_ps.hlsl=engine/debugdraw_ps.hlsl"
   "engine/simple_vs.hlsl=engine/debugdraw_vs.hlsl"
   "engine/texturedquad_gammacorrect_vs.hlsl=engine/texturedquad_vs.hlsl"

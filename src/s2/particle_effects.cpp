@@ -195,10 +195,14 @@
 #include <emmintrin.h>
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) && defined(_WIN32)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) && (defined(_WIN32) || defined(SHENMUE_D3T_LINUX))
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#if defined(SHENMUE_GFX_OPENGL)
+#include "platform/gl/device.hpp"
+#else
 #include <d3d11.h>
+#endif
 #endif
 
 
@@ -952,6 +956,10 @@ std::int32_t GetParticleEffectVisibility(std::int32_t type, std::uint32_t index)
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void SetParticleEffectPosition(std::int32_t type, std::uint32_t index, const Vector3 *position, const Vector3 *variance) {
+#if SHENMUE_DC_HOST
+    if (index == UINT32_MAX)
+        return;
+#endif
     SmokeEffect *effect = 0;
     switch (type) {
     case 0:
@@ -5271,7 +5279,7 @@ void DoRainParticleEffect() {
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 WeatherParticleVertex *GetWeatherParticleVertexBuffer(std::int32_t count) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
     if (!context)
         return nullptr;
@@ -5426,7 +5434,7 @@ void DispatchWeatherParticleLayer(
     } else {
         weatherParticleNeedsUpdate = 0;
         weatherParticleRender = weatherParticleRenderFunctions[(flags >> 25U) & 7U];
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
         d3t::D3TDeviceContext *const context = d3t::DX11::g_ppD3DDeviceContext;
         if (context) {
             LegacyEffectGpuFlags gpuFlags{};
@@ -5441,7 +5449,7 @@ void DispatchWeatherParticleLayer(
     }
     PublishWeatherParticleCallback(0);
     weatherParticleRender();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     if (d3t::DX11::g_ppD3DDeviceContext)
         RestoreLegacyEffectRenderFlags(d3t::GetRenderState(*d3t::DX11::g_ppD3DDeviceContext));
 #endif
@@ -6653,7 +6661,7 @@ void DrawEmitter(void *data) {
         if (draw)
             EndSmokeDraw();
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
     if (d3t::DX11::g_ppD3DDeviceContext)
         RestoreLegacyEffectRenderFlags(d3t::GetRenderState(*d3t::DX11::g_ppD3DDeviceContext));
 #endif

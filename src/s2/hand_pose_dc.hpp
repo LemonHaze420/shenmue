@@ -18,15 +18,15 @@ namespace s2 {
 
 #define CHARACTER_HAND_POSE (::shenmue::shen_name(SHEN_NAME4('M', 'H', 'N', 'D')))
 struct MhndHand {
-    MT7Node *node;
+    MT7Node * SHENMUE_DC_PTR32 node;
     std::int32_t side, shape, frames;
     Vector3i current[4], target[4], step[4];
 };
 struct MhndPoseScript;
-typedef void (*MhndPoseScriptCallback)(Character *, MhndPoseScript *, MhndHand *);
+typedef void (* SHENMUE_DC_PTR32 MhndPoseScriptCallback)(Character *, MhndPoseScript *, MhndHand *);
 struct MhndPoseScript {
     std::int32_t state, mode, wait;
-    const std::int32_t *cursor, *loopStart, *loopBack;
+    const std::int32_t * SHENMUE_DC_PTR32 cursor, * SHENMUE_DC_PTR32 loopStart, * SHENMUE_DC_PTR32 loopBack;
     std::int32_t loopCount;
     MhndPoseScriptCallback callback;
     std::uint32_t idleShape;

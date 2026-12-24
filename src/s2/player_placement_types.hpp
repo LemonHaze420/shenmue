@@ -11,7 +11,7 @@ struct PlayerPlacementNode {
 #if SHENMUE_IS_PC
     std::uint32_t reserved004;
 #endif
-    Character *character;
+    Character * SHENMUE_DC_PTR32 character;
     Vector3 position, previousPosition, delta;
     std::int16_t targetYaw, characterBearingYaw;
     float distance, minimumDistance;
@@ -20,7 +20,7 @@ struct PlayerPlacementNode {
     Vector3 targetPosition, targetCharacterPosition;
     std::int16_t stationaryFrames;
     std::uint16_t reserved066;
-    PlayerPlacementNode *next;
+    PlayerPlacementNode * SHENMUE_DC_PTR32 next;
 };
 
 } } // namespace shenmue::s2

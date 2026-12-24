@@ -22,9 +22,17 @@ extern "C" void syIntEnableInt(std::uint32_t mask);
 inline void SetArcadeInterruptMask(std::uint32_t level) {
 #if SHENMUE_S2_GCC295
     std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status = (status & ~0xf0U) | level;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
     asm volatile("ldc %0,sr" : : "r"(status));
+#endif
 #else
     syIntEnableInt(level >> 4);
 #endif
@@ -32,8 +40,8 @@ inline void SetArcadeInterruptMask(std::uint32_t level) {
 
 struct SystemModuleDefinition {
     HLib::TaskCallback callback;
-    const char *filename;
-    void *executionRegion;
+    const char * SHENMUE_DC_PTR32 filename;
+    void * SHENMUE_DC_PTR32 executionRegion;
 };
 typedef char SystemModuleDefinitionSizeCheck[sizeof(SystemModuleDefinition) == 0x0c ? 1 : -1];
 

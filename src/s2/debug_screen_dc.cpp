@@ -111,9 +111,17 @@ static inline void FlushDebugScreenQueue(volatile std::uint32_t *output) {
     struct QueueBlock {
         std::uint32_t words[8];
     };
+#if SHENMUE_DC_HOST
+    s2_host_flush_store_queue(output);
+#else
     asm volatile("pref @%0" : : "r"(output), "m"(*reinterpret_cast<volatile QueueBlock *>(output)));
+#endif
+#else
+#if SHENMUE_DC_HOST
+    s2_host_flush_store_queue(output);
 #else
     asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
 #endif
 }
 
@@ -203,7 +211,11 @@ void DrawDebugScreenString(const char *text) {
     output[2] = g_debugScreenPrintHeader.textureMode;
     output[3] = g_debugScreenPrintHeader.texture;
     output[4] = g_debugScreenPrintHeader.colour;
+#if SHENMUE_DC_HOST
+    s2_host_flush_store_queue(output);
+#else
     asm volatile("pref @%0" : : "r"(output) : "memory");
+#endif
     output += 8;
     while (*text) {
         if (*text == ' ') {

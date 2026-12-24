@@ -43,7 +43,7 @@ struct TextureModifierVertex {
     std::uint32_t bcol1;
     std::uint32_t ocol1;
 };
-typedef const void *(*TextureSourceCallback)(const TextureImage *);
+typedef const void *(* SHENMUE_DC_PTR32 TextureSourceCallback)(const TextureImage *);
 TC_LAYOUT(sizeof(KMSURFACEDESC) == 0x20);
 TC_LAYOUT(sizeof(TextureCacheSurface) == 0x3c);
 TC_LAYOUT(sizeof(TextureModifierVertex) == 0x2c);

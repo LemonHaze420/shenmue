@@ -1,0 +1,7068 @@
+    .IMPORT _MOTN_FindAnimationExtraRecord
+    .IMPORT _MOTN_GetNodePosition
+    .IMPORT _RandomFloat
+    .IMPORT _VFCL_GetCachedMotionNodes
+    .IMPORT _VFCL_MoveActorContact
+    .IMPORT _VFCL_SweptProbeDistance
+    .IMPORT _g_vfContactReactionCode
+    .IMPORT _kVfActorMoveCategories
+    .IMPORT _kVfAlternateReactionVariants
+    .IMPORT _kVfContactResponses
+    .IMPORT _kVfContactSelectionMasks
+    .IMPORT _kVfDefaultReactionAnimations
+    .IMPORT _kVfHitImpulseParameters
+    .IMPORT _kVfReactionAnimationBanks
+    .IMPORT _kVfReactionVariants
+    .IMPORT _kVfSpecialReactionAnimations
+    .IMPORT _shenExecuteAICACommand
+    .IMPORT _vfAssignVoiceFor
+    .IMPORT _vfDisableHitStageObject
+    .IMPORT _vfGetGuardLevelDifference
+    .IMPORT _vfHandleImpactSfxAndDefeat
+    .IMPORT _vfMaybeAssignVoice
+    .IMPORT _vfPushHitStageObject
+    .IMPORT _vfTryQueueVoiceReaction
+
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+LcontactLiteral0:
+    .DATA.L H'3ECCCCCD
+LcontactLiteral1:
+    .DATA.L H'3F266666
+Lcontact_filter_attack_masks:
+    tst r4, r4
+LcontactStep0:
+    bt LcontactStep4
+LcontactStep1:
+    mov r14, r0
+LcontactStep2:
+    mov r13, r14
+LcontactStep3:
+    mov r0, r13
+LcontactStep4:
+    mov.l LcontactLiteral2, r0
+LcontactStep5:
+    mov.l @(r0,r14), r5
+LcontactStep6:
+    mov.l @(r0,r13), r6
+LcontactStep7:
+    mov.l LcontactLiteral3, r0
+LcontactStep8:
+    mov.b @(r0,r13), r7
+LcontactStep9:
+    mov #H'0, r1
+LcontactStep10:
+    mov.l LcontactLiteral4, r0
+LcontactStep11:
+    mov.l r1, @(r0,r14)
+LcontactStep12:
+    mov.l LcontactLiteral5, r0
+LcontactStep13:
+    tst r0, r6
+LcontactStep14:
+    bt LcontactStep109
+LcontactStep15:
+    mov.l LcontactLiteral6, r0
+LcontactStep16:
+    tst r0, r6
+LcontactStep17:
+    bf LcontactStep109
+LcontactStep18:
+    mov.l LcontactLiteral7, r0
+LcontactStep19:
+    tst r0, r5
+LcontactStep20:
+    bt LcontactStep36
+LcontactStep21:
+    mov.l LcontactLiteral8, r0
+LcontactStep22:
+    mov.w @(r0,r14), r1
+LcontactStep23:
+    tst r1, r1
+LcontactStep24:
+    bt LcontactStep36
+LcontactStep25:
+    mov r7, r0
+LcontactStep26:
+    cmp/eq #H'4,r0
+LcontactStep27:
+    bt LcontactStep36
+LcontactStep28:
+    cmp/eq #H'5,r0
+LcontactStep29:
+    bt LcontactStep36
+LcontactStep30:
+    mov.l LcontactLiteral9, r0
+LcontactStep31:
+    fmov.s @(r0,r14), fr7
+LcontactStep32:
+    mov.l LcontactLiteral10, r1
+LcontactStep33:
+    fmov.s @r1, fr8
+LcontactStep34:
+    bra LcontactStep66
+LcontactStep35:
+    fadd fr7, fr8
+    .RES.B 2
+LcontactLiteral2:
+    .DATA.L H'388
+LcontactLiteral3:
+    .DATA.L H'311
+LcontactLiteral4:
+    .DATA.L H'838
+LcontactLiteral5:
+    .DATA.L H'100
+LcontactLiteral6:
+    .DATA.L H'2
+LcontactLiteral7:
+    .DATA.L H'4000
+LcontactLiteral8:
+    .DATA.L H'41A
+LcontactLiteral9:
+    .DATA.L H'43C
+LcontactLiteral10:
+    .DATA.L LcontactLiteral0
+LcontactStep36:
+    mov.l LcontactLiteral13, r0
+LcontactStep37:
+    mov.w @(r0,r14), r1
+LcontactStep38:
+    tst r1, r1
+LcontactStep39:
+    bf LcontactStep109
+LcontactStep40:
+    mov.l LcontactLiteral14, r0
+LcontactStep41:
+    tst r0, r5
+LcontactStep42:
+    bf LcontactStep109
+LcontactStep43:
+    mov r7, r0
+LcontactStep44:
+    cmp/eq #H'6,r0
+LcontactStep45:
+    bt LcontactStep54
+LcontactStep46:
+    cmp/eq #H'5,r0
+LcontactStep47:
+    bt LcontactStep50
+LcontactStep48:
+    cmp/eq #H'2,r0
+LcontactStep49:
+    bf LcontactStep109
+LcontactStep50:
+    mov.l LcontactLiteral15, r0
+LcontactStep51:
+    tst r0, r5
+LcontactStep52:
+    bf/s LcontactStep107
+LcontactStep53:
+    mov #-H'1, r7
+LcontactStep54:
+    mov.l LcontactLiteral16, r0
+LcontactStep55:
+    fmov.s @(r0,r14), fr0
+LcontactStep56:
+    mov.l LcontactLiteral17, r0
+LcontactStep57:
+    fmov.s @(r0,r14), fr1
+LcontactStep58:
+    fcmp/gt fr1, fr0
+LcontactStep59:
+    bt/s LcontactStep107
+LcontactStep60:
+    mov #-H'1, r7
+LcontactStep61:
+    mov.l LcontactLiteral18, r0
+LcontactStep62:
+    fmov.s @(r0,r14), fr7
+LcontactStep63:
+    mov.l LcontactLiteral19, r1
+LcontactStep64:
+    fmov.s @r1, fr8
+LcontactStep65:
+    fadd fr7, fr8
+LcontactStep66:
+    fadd fr7, fr8
+LcontactStep67:
+    mov #H'0, r7
+LcontactStep68:
+    mov.l r11, @-r15
+LcontactStep69:
+    mov.l r10, @-r15
+LcontactStep70:
+    mov.l r9, @-r15
+LcontactStep71:
+    mov.l r8, @-r15
+LcontactStep72:
+    sts.l pr, @-r15
+LcontactStep73:
+    add #-H'C, r15
+LcontactStep74:
+    mov r15, r8
+LcontactStep75:
+    mov.w LcontactLiteral11, r0
+LcontactStep76:
+    mov.l @(r0,r14), r4
+LcontactStep77:
+    mov.l LcontactLiteral20, r0
+LcontactStep78:
+    jsr @r0
+LcontactStep79:
+    nop
+LcontactStep80:
+    mov r0, r9
+LcontactStep81:
+    mov.w LcontactLiteral12, r0
+LcontactStep82:
+    mov.l @(r0,r14), r10
+LcontactStep83:
+    add #H'10, r10
+LcontactStep84:
+    mov #H'13, r11
+LcontactStep85:
+    mov.l LcontactLiteral21, r0
+LcontactStep86:
+    mov.b @r10, r4
+LcontactStep87:
+    mov r9, r5
+LcontactStep88:
+    jsr @r0
+LcontactStep89:
+    mov r8, r6
+LcontactStep90:
+    mov #H'4, r0
+LcontactStep91:
+    fmov.s @(r0,r8), fr7
+LcontactStep92:
+    fcmp/gt fr7, fr8
+LcontactStep93:
+    bf LcontactStep98
+LcontactStep94:
+    mov #H'2, r0
+LcontactStep95:
+    mov.w @(r0,r10), r1
+LcontactStep96:
+    extu.w r1, r1
+LcontactStep97:
+    or r1, r7
+LcontactStep98:
+    dt r11
+LcontactStep99:
+    bf/s LcontactStep85
+LcontactStep100:
+    add #H'14, r10
+LcontactStep101:
+    add #H'C, r15
+LcontactStep102:
+    lds.l @r15+,pr
+LcontactStep103:
+    mov.l @r15+, r8
+LcontactStep104:
+    mov.l @r15+, r9
+LcontactStep105:
+    mov.l @r15+, r10
+LcontactStep106:
+    mov.l @r15+, r11
+LcontactStep107:
+    mov.l LcontactLiteral22, r0
+LcontactStep108:
+    mov.l r7, @(r0,r14)
+LcontactStep109:
+    tst r4, r4
+LcontactStep110:
+    bt LcontactStep114
+LcontactStep111:
+    mov r14, r0
+LcontactStep112:
+    mov r13, r14
+LcontactStep113:
+    mov r0, r13
+LcontactStep114:
+    rts
+LcontactStep115:
+    nop
+LcontactLiteral11:
+    .DATA.W H'14
+LcontactLiteral12:
+    .DATA.W H'AFC
+LcontactLiteral13:
+    .DATA.L H'41A
+LcontactLiteral14:
+    .DATA.L H'4000
+LcontactLiteral15:
+    .DATA.L H'1000
+LcontactLiteral16:
+    .DATA.L H'164
+LcontactLiteral17:
+    .DATA.L H'1B8
+LcontactLiteral18:
+    .DATA.L H'43C
+LcontactLiteral19:
+    .DATA.L LcontactLiteral1
+LcontactLiteral20:
+    .DATA.L _VFCL_GetCachedMotionNodes
+LcontactLiteral21:
+    .DATA.L _MOTN_GetNodePosition
+LcontactLiteral22:
+    .DATA.L H'838
+    .EXPORT _VFCL_ResolveAttack
+_VFCL_ResolveAttack:
+Lcontact_resolve_attack:
+    mov.l r10, @-r15
+LcontactStep116:
+    mov.l r12, @-r15
+LcontactStep117:
+    mov.l r13, @-r15
+LcontactStep118:
+    mov.l r14, @-r15
+LcontactStep119:
+    mov.l r9, @-r15
+LcontactStep120:
+    mov.l r8, @-r15
+LcontactStep121:
+    sts.l pr, @-r15
+LcontactStep122:
+    mov r4, r12
+LcontactStep123:
+    mov r5, r8
+LcontactStep124:
+    mov r6, r9
+LcontactStep125:
+    mov.l @(H'4,r12), r4
+LcontactStep126:
+    shll2 r5
+LcontactStep127:
+    shll2 r6
+LcontactStep128:
+    mov r4, r0
+LcontactStep129:
+    add #H'58, r0
+LcontactStep130:
+    mov.l @(r0,r5), r1
+LcontactStep131:
+    mov.l @(r0,r6), r2
+LcontactStep132:
+    tst r1, r2
+LcontactStep133:
+    bf LcontactStep136
+LcontactStep134:
+    bra LcontactStep256
+LcontactStep135:
+    nop
+LcontactStep136:
+    mov.l LcontactLiteral23, r1
+LcontactStep137:
+    mov r4, r0
+LcontactStep138:
+    add r1, r0
+LcontactStep139:
+    mov.l @(r0,r5), r14
+LcontactStep140:
+    mov.l @(r0,r6), r13
+LcontactStep141:
+    mov.l LcontactLiteral24, r0
+LcontactStep142:
+    mov.l @(r0,r14), r1
+LcontactStep143:
+    mov.l @(r0,r13), r2
+LcontactStep144:
+    or r1, r2
+LcontactStep145:
+    mov.l LcontactLiteral25, r0
+LcontactStep146:
+    tst r0, r2
+LcontactStep147:
+    bf LcontactStep168
+LcontactStep148:
+    mov.l LcontactLiteral26, r0
+LcontactStep149:
+    mov.l @(r0,r14), r5
+LcontactStep150:
+    mov.l @(r0,r13), r1
+LcontactStep151:
+    mov.l LcontactLiteral27, r0
+LcontactStep152:
+    mov r1, r6
+LcontactStep153:
+    or r5, r1
+LcontactStep154:
+    tst r0, r1
+LcontactStep155:
+    bt LcontactStep168
+LcontactStep156:
+    tst r0, r5
+LcontactStep157:
+    bt LcontactStep163
+LcontactStep158:
+    mov.l LcontactLiteral28, r0
+LcontactStep159:
+    tst r0, r5
+LcontactStep160:
+    bf LcontactStep168
+LcontactStep161:
+    bra LcontactStep256
+LcontactStep162:
+    nop
+LcontactLiteral23:
+    .DATA.L H'8C
+LcontactLiteral24:
+    .DATA.L H'398
+LcontactLiteral25:
+    .DATA.L H'800
+LcontactLiteral26:
+    .DATA.L H'388
+LcontactLiteral27:
+    .DATA.L H'40000
+LcontactLiteral28:
+    .DATA.L H'100
+LcontactStep163:
+    mov.l LcontactLiteral29, r0
+LcontactStep164:
+    tst r0, r6
+LcontactStep165:
+    bf LcontactStep168
+LcontactStep166:
+    bra LcontactStep256
+LcontactStep167:
+    nop
+    .RES.B 2
+LcontactLiteral29:
+    .DATA.L H'100
+LcontactStep168:
+    bsr Lcontact_filter_attack_masks
+LcontactStep169:
+    mov #H'0, r4
+LcontactStep170:
+    bsr Lcontact_filter_attack_masks
+LcontactStep171:
+    mov #H'1, r5
+LcontactStep172:
+    mov.l LcontactLiteral30, r0
+LcontactStep173:
+    mov r8, r4
+LcontactStep174:
+    jsr @r0
+LcontactStep175:
+    mov r9, r5
+LcontactStep176:
+    mov.l r0, @-r15
+LcontactStep177:
+    mov.l LcontactLiteral30, r1
+LcontactStep178:
+    mov r9, r4
+LcontactStep179:
+    jsr @r1
+LcontactStep180:
+    mov r8, r5
+LcontactStep181:
+    mov r0, r4
+LcontactStep182:
+    mov.l @r15+, r3
+LcontactStep183:
+    mov #H'0, r7
+LcontactStep184:
+    tst r3, r3
+LcontactStep185:
+    bt LcontactStep223
+LcontactStep186:
+    tst r4, r4
+LcontactStep187:
+    bf LcontactStep190
+LcontactStep188:
+    bra LcontactStep227
+LcontactStep189:
+    mov #H'2, r7
+LcontactLiteral30:
+    .DATA.L Lcontact_attack_connects
+LcontactStep190:
+    mov.l LcontactLiteral31, r0
+LcontactStep191:
+    mov.l @(r0,r14), r1
+LcontactStep192:
+    mov.l @(r0,r13), r2
+LcontactStep193:
+    xor r2, r1
+LcontactStep194:
+    mov.l LcontactLiteral32, r0
+LcontactStep195:
+    tst r0, r1
+LcontactStep196:
+    bf LcontactStep217
+LcontactStep197:
+    mov.l LcontactLiteral33, r0
+LcontactStep198:
+    mov.b @(r0,r14), r3
+LcontactStep199:
+    mov.b @(r0,r13), r4
+LcontactStep200:
+    cmp/gt r4, r3
+LcontactStep201:
+    bt/s LcontactStep227
+LcontactStep202:
+    mov #H'2, r7
+LcontactStep203:
+    cmp/gt r3, r4
+LcontactStep204:
+    bt/s LcontactStep227
+LcontactStep205:
+    mov #H'1, r7
+LcontactStep206:
+    mov.l LcontactLiteral34, r0
+LcontactStep207:
+    mov.w @(r0,r14), r3
+LcontactStep208:
+    mov.w @(r0,r13), r4
+LcontactStep209:
+    cmp/gt r3, r4
+LcontactStep210:
+    bt/s LcontactStep227
+LcontactStep211:
+    mov #H'2, r7
+LcontactStep212:
+    cmp/gt r4, r3
+LcontactStep213:
+    bt/s LcontactStep227
+LcontactStep214:
+    mov #H'1, r7
+LcontactStep215:
+    bra LcontactStep227
+LcontactStep216:
+    mov #H'3, r7
+    .RES.B 2
+LcontactLiteral31:
+    .DATA.L H'350
+LcontactLiteral32:
+    .DATA.L H'8000
+LcontactLiteral33:
+    .DATA.L H'312
+LcontactLiteral34:
+    .DATA.L H'2F8
+LcontactStep217:
+    mov.l LcontactLiteral35, r0
+LcontactStep218:
+    tst r0, r2
+LcontactStep219:
+    bt/s LcontactStep227
+LcontactStep220:
+    mov #H'2, r7
+LcontactStep221:
+    bra LcontactStep227
+LcontactStep222:
+    mov #H'1, r7
+LcontactLiteral35:
+    .DATA.L H'8000
+LcontactStep223:
+    tst r4, r4
+LcontactStep224:
+    bt LcontactStep227
+LcontactStep225:
+    bra LcontactStep227
+LcontactStep226:
+    mov #H'1, r7
+LcontactLiteral36:
+    .DATA.L LcontactStep256
+LcontactLiteral37:
+    .DATA.L LcontactStep246
+LcontactLiteral38:
+    .DATA.L LcontactStep252
+LcontactLiteral39:
+    .DATA.L LcontactStep236
+LcontactStep227:
+    mov #H'4, r0
+LcontactStep228:
+    cmp/ge r0, r7
+LcontactStep229:
+    bt LcontactStep227
+LcontactStep230:
+    mov.l LcontactLiteral40, r0
+LcontactStep231:
+    shll2 r7
+LcontactStep232:
+    mov.l @(r0,r7), r1
+LcontactStep233:
+    mov.l LcontactLiteral41, r10
+LcontactStep234:
+    jmp @r1
+LcontactStep235:
+    nop
+    .RES.B 2
+LcontactLiteral40:
+    .DATA.L LcontactLiteral36
+LcontactLiteral41:
+    .DATA.L Lcontact_dispatch_impact
+LcontactStep236:
+    mov r12, r4
+LcontactStep237:
+    mov r8, r5
+LcontactStep238:
+    jsr @r10
+LcontactStep239:
+    mov r9, r6
+LcontactStep240:
+    mov r12, r4
+LcontactStep241:
+    mov r9, r5
+LcontactStep242:
+    jsr @r10
+LcontactStep243:
+    mov r8, r6
+LcontactStep244:
+    bra LcontactStep256
+LcontactStep245:
+    nop
+LcontactStep246:
+    mov r12, r4
+LcontactStep247:
+    mov r9, r5
+LcontactStep248:
+    jsr @r10
+LcontactStep249:
+    mov r8, r6
+LcontactStep250:
+    bra LcontactStep256
+LcontactStep251:
+    nop
+LcontactStep252:
+    mov r12, r4
+LcontactStep253:
+    mov r8, r5
+LcontactStep254:
+    jsr @r10
+LcontactStep255:
+    mov r9, r6
+LcontactStep256:
+    lds.l @r15+,pr
+LcontactStep257:
+    mov.l @r15+, r8
+LcontactStep258:
+    mov.l @r15+, r9
+LcontactStep259:
+    mov.l @r15+, r14
+LcontactStep260:
+    mov.l @r15+, r13
+LcontactStep261:
+    mov.l @r15+, r12
+LcontactStep262:
+    rts
+LcontactStep263:
+    mov.l @r15+, r10
+    .EXPORT _VFCL_ResolvePush
+_VFCL_ResolvePush:
+Lcontact_resolve_push:
+    mov.l r12, @-r15
+LcontactStep264:
+    mov r4, r12
+LcontactStep265:
+    mov.l @(H'4,r12), r7
+LcontactStep266:
+    shll2 r5
+LcontactStep267:
+    shll2 r6
+LcontactStep268:
+    add r7, r5
+LcontactStep269:
+    add r7, r6
+LcontactStep270:
+    mov.w LcontactLiteral43, r0
+LcontactStep271:
+    mov.l @(r0,r5), r1
+LcontactStep272:
+    mov.l @(r0,r6), r2
+LcontactStep273:
+    tst r1, r2
+LcontactStep274:
+    bt LcontactStep360
+LcontactStep275:
+    fmov.s fr15, @-r15
+LcontactStep276:
+    fmov.s fr14, @-r15
+LcontactStep277:
+    fmov.s fr13, @-r15
+LcontactStep278:
+    fmov.s fr12, @-r15
+LcontactStep279:
+    mov.l r14, @-r15
+LcontactStep280:
+    mov.l r13, @-r15
+LcontactStep281:
+    mov.l r11, @-r15
+LcontactStep282:
+    mov.l r10, @-r15
+LcontactStep283:
+    mov.l r9, @-r15
+LcontactStep284:
+    mov.l r8, @-r15
+LcontactStep285:
+    sts.l pr, @-r15
+LcontactStep286:
+    mov.w LcontactLiteral44, r0
+LcontactStep287:
+    mov.l @(r0,r5), r14
+LcontactStep288:
+    mov.l @(r0,r6), r13
+LcontactStep289:
+    mov.l r14, @(H'8,r12)
+LcontactStep290:
+    bsr Lcontact_classify_contact
+LcontactStep291:
+    mov.l r13, @(H'C,r12)
+LcontactStep292:
+    mov.l @(H'10,r12), r0
+LcontactStep293:
+    tst #H'1,r0
+LcontactStep294:
+    bf LcontactStep347
+LcontactStep295:
+    nop
+LcontactStep296:
+    bsr Lcontact_select_contact_masks
+LcontactStep297:
+    mov #H'0, r4
+LcontactStep298:
+    bsr Lcontact_select_contact_masks
+LcontactStep299:
+    mov #H'1, r4
+LcontactStep300:
+    bsr Lcontact_calculate_probe_overlap
+LcontactStep301:
+    mov #H'0, r4
+LcontactStep302:
+    bsr Lcontact_calculate_probe_overlap
+LcontactStep303:
+    mov #H'1, r4
+LcontactStep304:
+    mov #H'34, r1
+LcontactStep305:
+    add r12, r1
+LcontactStep306:
+    fmov.s @r1+, fr5
+LcontactStep307:
+    fmov.s @r1, fr1
+LcontactStep308:
+    fcmp/gt fr5, fr1
+LcontactStep309:
+    bf/s LcontactStep313
+LcontactStep310:
+    mov #H'3C, r1
+LcontactStep311:
+    fmov.s fr1, @-r1
+LcontactStep312:
+    fmov fr1, fr5
+LcontactStep313:
+    add r12, r1
+LcontactStep314:
+    fmov.s @r1+, fr6
+LcontactStep315:
+    fmov.s @r1, fr1
+LcontactStep316:
+    fcmp/gt fr6, fr1
+LcontactStep317:
+    bf/s LcontactStep321
+LcontactStep318:
+    fldi0 fr7
+LcontactStep319:
+    fmov.s fr1, @-r1
+LcontactStep320:
+    fmov fr1, fr6
+LcontactStep321:
+    mov.l LcontactLiteral45, r1
+LcontactStep322:
+    add r14, r1
+LcontactStep323:
+    fmov.s @r1+, fr0
+LcontactStep324:
+    fmov.s @r1+, fr1
+LcontactStep325:
+    fmov.s @r1+, fr2
+LcontactStep326:
+    fmov.s @r1+, fr3
+LcontactStep327:
+    fmov fr0, fr4
+LcontactStep328:
+    fadd fr1, fr4
+LcontactStep329:
+    fadd fr2, fr4
+LcontactStep330:
+    fadd fr3, fr4
+LcontactStep331:
+    fmov.s fr2, @-r1
+LcontactStep332:
+    fmov.s fr1, @-r1
+LcontactStep333:
+    fmov.s fr0, @-r1
+LcontactStep334:
+    bra LcontactStep336
+LcontactStep335:
+    nop
+    .RES.B 2
+LcontactLiteral42:
+    .DATA.L H'40800000
+LcontactStep336:
+    mov.l LcontactLiteral46, r0
+LcontactStep337:
+    fmov.s @r0, fr1
+LcontactStep338:
+    fdiv fr1, fr4
+LcontactStep339:
+    mov.l LcontactLiteral47, r0
+LcontactStep340:
+    fmov fr4, @(r0,r14)
+LcontactStep341:
+    fadd fr5, fr6
+LcontactStep342:
+    fadd fr3, fr6
+LcontactStep343:
+    fcmp/eq fr7, fr6
+LcontactStep344:
+    bt LcontactStep347
+LcontactStep345:
+    bsr Lcontact_resolve_penetration
+LcontactStep346:
+    nop
+LcontactStep347:
+    bsr Lcontact_measure_push_basis
+LcontactStep348:
+    nop
+LcontactStep349:
+    lds.l @r15+,pr
+LcontactStep350:
+    mov.l @r15+, r8
+LcontactStep351:
+    mov.l @r15+, r9
+LcontactStep352:
+    mov.l @r15+, r10
+LcontactStep353:
+    mov.l @r15+, r11
+LcontactStep354:
+    mov.l @r15+, r13
+LcontactStep355:
+    mov.l @r15+, r14
+LcontactStep356:
+    fmov.s @r15+, fr12
+LcontactStep357:
+    fmov.s @r15+, fr13
+LcontactStep358:
+    fmov.s @r15+, fr14
+LcontactStep359:
+    fmov.s @r15+, fr15
+LcontactStep360:
+    rts
+LcontactStep361:
+    mov.l @r15+, r12
+LcontactLiteral43:
+    .DATA.W H'58
+LcontactLiteral44:
+    .DATA.W H'8C
+LcontactLiteral45:
+    .DATA.L H'9F0
+LcontactLiteral46:
+    .DATA.L LcontactLiteral42
+LcontactLiteral47:
+    .DATA.L H'9EC
+Lcontact_select_contact_masks:
+    shll2 r4
+LcontactStep362:
+    add r12, r4
+LcontactStep363:
+    mov.l @(H'8,r4), r6
+LcontactStep364:
+    mov #H'0, r7
+LcontactStep365:
+    mov.w LcontactLiteral48, r0
+LcontactStep366:
+    mov.l LcontactLiteral52, r1
+LcontactStep367:
+    mov.l @(r0,r6), r2
+LcontactStep368:
+    tst r1, r2
+LcontactStep369:
+    bt LcontactStep383
+LcontactStep370:
+    mov.w LcontactLiteral49, r0
+LcontactStep371:
+    mov.w @(r0,r6), r1
+LcontactStep372:
+    mov.w LcontactLiteral50, r0
+LcontactStep373:
+    mov.w @(r0,r6), r2
+LcontactStep374:
+    cmp/gt r1, r2
+LcontactStep375:
+    bf LcontactStep383
+LcontactStep376:
+    mov.w LcontactLiteral51, r0
+LcontactStep377:
+    mov.b @(r0,r6), r0
+LcontactStep378:
+    cmp/eq #H'29,r0
+LcontactStep379:
+    bt LcontactStep383
+LcontactStep380:
+    mov.l LcontactLiteral53, r1
+LcontactStep381:
+    shll2 r0
+LcontactStep382:
+    mov.l @(r0,r1), r7
+LcontactStep383:
+    mov #H'2C, r0
+LcontactStep384:
+    rts
+LcontactStep385:
+    mov.l r7, @(r0,r4)
+LcontactLiteral48:
+    .DATA.W H'388
+LcontactLiteral49:
+    .DATA.W H'46C
+LcontactLiteral50:
+    .DATA.W H'2F8
+LcontactLiteral51:
+    .DATA.W H'310
+    .RES.B 2
+LcontactLiteral52:
+    .DATA.L H'100
+LcontactLiteral53:
+    .DATA.L _kVfActorMoveCategories
+Lcontact_classify_contact:
+    mov #H'0, r7
+LcontactStep386:
+    mov.w LcontactLiteral54, r0
+LcontactStep387:
+    mov.l @(r0,r14), r5
+LcontactStep388:
+    mov.l @(r0,r13), r4
+LcontactStep389:
+    mov r5, r1
+LcontactStep390:
+    and r4, r1
+LcontactStep391:
+    mov.l LcontactLiteral57, r0
+LcontactStep392:
+    tst r0, r1
+LcontactStep393:
+    bt LcontactStep408
+LcontactStep394:
+    mov.w LcontactLiteral55, r0
+LcontactStep395:
+    mov.w @(r0,r14), r1
+LcontactStep396:
+    mov.w @(r0,r13), r2
+LcontactStep397:
+    mov.l LcontactLiteral58, r3
+LcontactStep398:
+    mov.w @r3+, r0
+LcontactStep399:
+    cmp/eq #-H'1,r0
+LcontactStep400:
+    bt LcontactStep408
+LcontactStep401:
+    cmp/eq r0, r1
+LcontactStep402:
+    bt LcontactStep405
+LcontactStep403:
+    cmp/eq r0, r2
+LcontactStep404:
+    bf LcontactStep398
+LcontactStep405:
+    mov.w LcontactLiteral56, r0
+LcontactStep406:
+    bra LcontactStep440
+LcontactStep407:
+    or r0, r7
+LcontactLiteral54:
+    .DATA.W H'388
+LcontactLiteral55:
+    .DATA.W H'460
+LcontactLiteral56:
+    .DATA.W H'2
+LcontactLiteral57:
+    .DATA.L H'100
+LcontactLiteral58:
+    .DATA.L _kVfContactSelectionMasks
+LcontactStep408:
+    mov r5, r1
+LcontactStep409:
+    or r4, r1
+LcontactStep410:
+    mov.l LcontactLiteral59, r0
+LcontactStep411:
+    and r0, r1
+LcontactStep412:
+    cmp/eq r0, r1
+LcontactStep413:
+    bf LcontactStep417
+LcontactStep414:
+    mov #H'1, r0
+LcontactStep415:
+    bra LcontactStep440
+LcontactStep416:
+    or r0, r7
+    .RES.B 2
+LcontactLiteral59:
+    .DATA.L H'C0000
+LcontactStep417:
+    mov r5, r1
+LcontactStep418:
+    xor r4, r1
+LcontactStep419:
+    mov.l LcontactLiteral61, r0
+LcontactStep420:
+    tst r0, r1
+LcontactStep421:
+    bt LcontactStep433
+LcontactStep422:
+    mov.w LcontactLiteral60, r0
+LcontactStep423:
+    mov.b @(r0,r14), r1
+LcontactStep424:
+    mov.b @(r0,r13), r2
+LcontactStep425:
+    mov #H'29, r0
+LcontactStep426:
+    cmp/eq r0, r1
+LcontactStep427:
+    bt LcontactStep433
+LcontactStep428:
+    cmp/eq r0, r2
+LcontactStep429:
+    bt LcontactStep433
+LcontactStep430:
+    mov #H'2, r0
+LcontactStep431:
+    bra LcontactStep440
+LcontactStep432:
+    or r0, r7
+LcontactLiteral60:
+    .DATA.W H'310
+    .RES.B 2
+LcontactLiteral61:
+    .DATA.L H'100
+LcontactStep433:
+    mov r5, r1
+LcontactStep434:
+    and r4, r1
+LcontactStep435:
+    mov.l LcontactLiteral62, r0
+LcontactStep436:
+    tst r0, r1
+LcontactStep437:
+    bt LcontactStep440
+LcontactStep438:
+    mov #H'4, r0
+LcontactStep439:
+    or r0, r7
+LcontactStep440:
+    mov r5, r3
+LcontactStep441:
+    or r4, r3
+LcontactStep442:
+    mov.l LcontactLiteral63, r0
+LcontactStep443:
+    tst r0, r3
+LcontactStep444:
+    bt LcontactStep447
+LcontactStep445:
+    mov #H'8, r0
+LcontactStep446:
+    or r0, r7
+LcontactStep447:
+    mov #H'0, r6
+LcontactStep448:
+    mov #H'5, r0
+LcontactStep449:
+    tst r0, r7
+LcontactStep450:
+    bf LcontactStep517
+LcontactStep451:
+    mov.l LcontactLiteral64, r0
+LcontactStep452:
+    tst r0, r3
+LcontactStep453:
+    bf LcontactStep486
+LcontactStep454:
+    mov.l LcontactLiteral65, r0
+LcontactStep455:
+    mov.l @(r0,r14), r1
+LcontactStep456:
+    tst r1, r1
+LcontactStep457:
+    bt LcontactStep460
+LcontactStep458:
+    bra LcontactStep517
+LcontactStep459:
+    mov #H'1, r6
+    .RES.B 2
+LcontactLiteral62:
+    .DATA.L H'100
+LcontactLiteral63:
+    .DATA.L H'4000
+LcontactLiteral64:
+    .DATA.L H'10000
+LcontactLiteral65:
+    .DATA.L H'9C0
+LcontactStep460:
+    mov.l @(r0,r13), r1
+LcontactStep461:
+    tst r1, r1
+LcontactStep462:
+    bt LcontactStep465
+LcontactStep463:
+    bra LcontactStep517
+LcontactStep464:
+    mov #H'2, r6
+LcontactStep465:
+    mov.l LcontactLiteral66, r0
+LcontactStep466:
+    mov.l @(r0,r14), r1
+LcontactStep467:
+    mov.l @(r0,r13), r2
+LcontactStep468:
+    mov.l LcontactLiteral67, r0
+LcontactStep469:
+    tst r0, r1
+LcontactStep470:
+    bt LcontactStep473
+LcontactStep471:
+    bra LcontactStep517
+LcontactStep472:
+    mov #H'1, r6
+    .RES.B 2
+LcontactLiteral66:
+    .DATA.L H'388
+LcontactLiteral67:
+    .DATA.L H'C0000
+LcontactStep473:
+    tst r0, r2
+LcontactStep474:
+    bt LcontactStep477
+LcontactStep475:
+    bra LcontactStep517
+LcontactStep476:
+    mov #H'2, r6
+LcontactStep477:
+    mov #H'2, r0
+LcontactStep478:
+    tst r0, r7
+LcontactStep479:
+    bt LcontactStep517
+LcontactStep480:
+    mov.l LcontactLiteral68, r0
+LcontactStep481:
+    tst r0, r5
+LcontactStep482:
+    bt/s LcontactStep517
+LcontactStep483:
+    mov #H'4, r6
+LcontactStep484:
+    bra LcontactStep517
+LcontactStep485:
+    mov #H'3, r6
+    .RES.B 2
+LcontactLiteral68:
+    .DATA.L H'100
+LcontactStep486:
+    tst r5, r0
+LcontactStep487:
+    bt LcontactStep502
+LcontactStep488:
+    mov.l LcontactLiteral69, r0
+LcontactStep489:
+    tst r5, r0
+LcontactStep490:
+    bf LcontactStep500
+LcontactStep491:
+    mov.l LcontactLiteral70, r0
+LcontactStep492:
+    tst r4, r0
+LcontactStep493:
+    bt LcontactStep500
+LcontactStep494:
+    mov.l LcontactLiteral71, r0
+LcontactStep495:
+    mov.l @(r0,r13), r1
+LcontactStep496:
+    mov.l LcontactLiteral72, r0
+LcontactStep497:
+    tst r1, r0
+LcontactStep498:
+    bt LcontactStep500
+LcontactStep499:
+    mov #H'5, r6
+LcontactStep500:
+    bra LcontactStep517
+LcontactStep501:
+    mov #H'1, r6
+LcontactLiteral69:
+    .DATA.L H'8000
+LcontactLiteral70:
+    .DATA.L H'400000
+LcontactLiteral71:
+    .DATA.L H'350
+LcontactLiteral72:
+    .DATA.L H'1010
+LcontactStep502:
+    mov.l LcontactLiteral73, r0
+LcontactStep503:
+    tst r4, r0
+LcontactStep504:
+    bf LcontactStep515
+LcontactStep505:
+    mov.l LcontactLiteral74, r0
+LcontactStep506:
+    tst r5, r0
+LcontactStep507:
+    bt LcontactStep515
+LcontactStep508:
+    mov.l LcontactLiteral75, r0
+LcontactStep509:
+    mov.l @(r0,r14), r1
+LcontactStep510:
+    mov.l LcontactLiteral76, r0
+LcontactStep511:
+    tst r0, r1
+LcontactStep512:
+    bt LcontactStep515
+LcontactStep513:
+    bra LcontactStep517
+LcontactStep514:
+    mov #H'6, r6
+    .RES.B 2
+LcontactLiteral73:
+    .DATA.L H'8000
+LcontactLiteral74:
+    .DATA.L H'400000
+LcontactLiteral75:
+    .DATA.L H'350
+LcontactLiteral76:
+    .DATA.L H'1010
+LcontactStep515:
+    bra LcontactStep517
+LcontactStep516:
+    mov #H'2, r6
+LcontactStep517:
+    mov.l r7, @(H'10,r12)
+LcontactStep518:
+    mov.l r6, @(H'14,r12)
+LcontactStep519:
+    shll2 r6
+LcontactStep520:
+    shll2 r6
+LcontactStep521:
+    mov.l LcontactLiteral77, r1
+LcontactStep522:
+    add r6, r1
+LcontactStep523:
+    mov.l @r1+, r2
+LcontactStep524:
+    mov.l @r1+, r3
+LcontactStep525:
+    fmov.s @r1+, fr0
+LcontactStep526:
+    fmov.s @r1, fr1
+LcontactStep527:
+    mov.l r2, @(H'1C,r12)
+LcontactStep528:
+    mov.l r3, @(H'20,r12)
+LcontactStep529:
+    mov #H'24, r0
+LcontactStep530:
+    fmov fr0, @(r0,r12)
+LcontactStep531:
+    add #H'4, r0
+LcontactStep532:
+    rts
+LcontactStep533:
+    fmov fr1, @(r0,r12)
+    .RES.B 2
+LcontactLiteral77:
+    .DATA.L _kVfContactResponses
+Lcontact_measure_push_basis:
+    mov.l LcontactLiteral78, r1
+LcontactStep534:
+    mov r1, r2
+LcontactStep535:
+    add r14, r1
+LcontactStep536:
+    fmov.s @r1+, fr11
+LcontactStep537:
+    fmov.s @r1+, fr7
+LcontactStep538:
+    fmov.s @r1, fr10
+LcontactStep539:
+    mov.l LcontactLiteral79, r0
+LcontactStep540:
+    fmov.s @(r0,r14), fr0
+LcontactStep541:
+    fsub fr0, fr7
+LcontactStep542:
+    add r13, r2
+LcontactStep543:
+    fmov.s @r2+, fr9
+LcontactStep544:
+    fmov.s @r2+, fr6
+LcontactStep545:
+    fmov.s @r2, fr8
+LcontactStep546:
+    fmov.s @(r0,r13), fr0
+LcontactStep547:
+    fsub fr0, fr6
+LcontactStep548:
+    fmov fr9, fr0
+LcontactStep549:
+    fsub fr11, fr0
+LcontactStep550:
+    fmov fr0, fr11
+LcontactStep551:
+    fadd fr6, fr7
+LcontactStep552:
+    fmov fr8, fr0
+LcontactStep553:
+    fsub fr10, fr0
+LcontactStep554:
+    fmov fr0, fr10
+LcontactStep555:
+    fmov fr11, fr5
+LcontactStep556:
+    fmul fr5, fr5
+LcontactStep557:
+    fmov fr10, fr0
+LcontactStep558:
+    fmac fr0, fr10, fr5
+LcontactStep559:
+    fsqrt fr5
+LcontactStep560:
+    fldi0 fr0
+LcontactStep561:
+    fcmp/eq fr0, fr5
+LcontactStep562:
+    bf LcontactStep565
+LcontactStep563:
+    bra LcontactStep567
+LcontactStep564:
+    fldi0 fr4
+LcontactLiteral78:
+    .DATA.L H'160
+LcontactLiteral79:
+    .DATA.L H'43C
+LcontactStep565:
+    fldi1 fr4
+LcontactStep566:
+    fdiv fr5, fr4
+LcontactStep567:
+    mov.b @(H'0,r13), r0
+LcontactStep568:
+    mov r0, r7
+LcontactStep569:
+    shll2 r7
+LcontactStep570:
+    bra LcontactStep572
+LcontactStep571:
+    nop
+    .RES.B 2
+LcontactLiteral80:
+    .DATA.L H'3F19999A
+LcontactStep572:
+    mov.l LcontactLiteral83, r0
+LcontactStep573:
+    fmov.s @r0, fr0
+LcontactStep574:
+    fmul fr4, fr11
+LcontactStep575:
+    fmul fr4, fr10
+LcontactStep576:
+    fcmp/gt fr5, fr0
+LcontactStep577:
+    bf LcontactStep607
+LcontactStep578:
+    bra LcontactStep580
+LcontactStep579:
+    nop
+LcontactLiteral81:
+    .DATA.L H'400CCCCD
+LcontactStep580:
+    mov.l LcontactLiteral84, r0
+LcontactStep581:
+    fmov.s @r0, fr0
+LcontactStep582:
+    fcmp/gt fr7, fr0
+LcontactStep583:
+    bt LcontactStep615
+LcontactStep584:
+    bra LcontactStep586
+LcontactStep585:
+    nop
+LcontactLiteral82:
+    .DATA.L H'3D4CCCCD
+LcontactStep586:
+    mov.l LcontactLiteral85, r0
+LcontactStep587:
+    fmov.s @r0, fr0
+LcontactStep588:
+    fcmp/gt fr0, fr5
+LcontactStep589:
+    bt LcontactStep615
+LcontactStep590:
+    mov.l LcontactLiteral86, r3
+LcontactStep591:
+    add r7, r3
+LcontactStep592:
+    add r14, r3
+LcontactStep593:
+    fmov.s @r3, fr1
+LcontactStep594:
+    fmov fr1, fr2
+LcontactStep595:
+    fmul fr11, fr1
+LcontactStep596:
+    fldi0 fr0
+LcontactStep597:
+    fcmp/gt fr1, fr0
+LcontactStep598:
+    bf LcontactStep607
+LcontactStep599:
+    fneg fr2
+LcontactStep600:
+    fmov fr2, fr11
+LcontactStep601:
+    mov.l LcontactLiteral87, r4
+LcontactStep602:
+    add r1, r4
+LcontactStep603:
+    add r14, r4
+LcontactStep604:
+    fmov.s @r4, fr10
+LcontactStep605:
+    bra LcontactStep607
+LcontactStep606:
+    fneg fr10
+    .RES.B 2
+LcontactLiteral83:
+    .DATA.L LcontactLiteral80
+LcontactLiteral84:
+    .DATA.L LcontactLiteral81
+LcontactLiteral85:
+    .DATA.L LcontactLiteral82
+LcontactLiteral86:
+    .DATA.L H'9CC
+LcontactLiteral87:
+    .DATA.L H'9DC
+LcontactStep607:
+    mov.l LcontactLiteral88, r3
+LcontactStep608:
+    mov.l LcontactLiteral89, r4
+LcontactStep609:
+    add r7, r3
+LcontactStep610:
+    add r7, r4
+LcontactStep611:
+    add r14, r3
+LcontactStep612:
+    add r14, r4
+LcontactStep613:
+    fmov.s fr11, @r3
+LcontactStep614:
+    fmov.s fr10, @r4
+LcontactStep615:
+    rts
+LcontactStep616:
+    nop
+LcontactLiteral88:
+    .DATA.L H'9CC
+LcontactLiteral89:
+    .DATA.L H'9DC
+Lcontact_resolve_penetration:
+    sts.l pr, @-r15
+LcontactStep617:
+    mov.l @(H'10,r12), r0
+LcontactStep618:
+    tst #H'8,r0
+LcontactStep619:
+    bt LcontactStep622
+LcontactStep620:
+    bsr Lcontact_measure_push_basis
+LcontactStep621:
+    nop
+LcontactStep622:
+    mov.l @(H'14,r12), r7
+LcontactStep623:
+    mov r7, r0
+LcontactStep624:
+    cmp/eq #H'5,r0
+LcontactStep625:
+    movt r1
+LcontactStep626:
+    cmp/eq #H'6,r0
+LcontactStep627:
+    movt r2
+LcontactStep628:
+    or r1, r2
+LcontactStep629:
+    tst r2, r2
+LcontactStep630:
+    bt LcontactStep661
+LcontactStep631:
+    mov.w LcontactLiteral91, r0
+LcontactStep632:
+    fmov.s @(r0,r12), fr9
+LcontactStep633:
+    mov.l LcontactLiteral92, r0
+LcontactStep634:
+    fmov.s @(r0,r14), fr8
+LcontactStep635:
+    fadd fr8, fr9
+LcontactStep636:
+    bra LcontactStep638
+LcontactStep637:
+    nop
+LcontactLiteral90:
+    .DATA.L H'3E4CCCCD
+LcontactStep638:
+    mov.l LcontactLiteral93, r0
+LcontactStep639:
+    fmov.s @r0, fr0
+LcontactStep640:
+    mov.l LcontactLiteral94, r0
+LcontactStep641:
+    fmov.s @(r0,r14), fr1
+LcontactStep642:
+    fadd fr0, fr1
+LcontactStep643:
+    fcmp/gt fr9, fr1
+LcontactStep644:
+    bf LcontactStep646
+LcontactStep645:
+    fmov fr1, fr9
+LcontactStep646:
+    mov.l LcontactLiteral95, r0
+LcontactStep647:
+    fmov fr9, @(r0,r14)
+LcontactStep648:
+    mov r7, r0
+LcontactStep649:
+    cmp/eq #H'6,r0
+LcontactStep650:
+    bf/s LcontactStep654
+LcontactStep651:
+    fmov fr9, fr10
+LcontactStep652:
+    bra LcontactStep656
+LcontactStep653:
+    fldi0 fr11
+LcontactLiteral91:
+    .DATA.W H'3C
+    .RES.B 2
+LcontactLiteral92:
+    .DATA.L H'9EC
+LcontactLiteral93:
+    .DATA.L LcontactLiteral90
+LcontactLiteral94:
+    .DATA.L H'43C
+LcontactLiteral95:
+    .DATA.L H'9F0
+LcontactStep654:
+    fldi0 fr10
+LcontactStep655:
+    fmov fr9, fr11
+LcontactStep656:
+    fldi0 fr12
+LcontactStep657:
+    fmov fr12, fr13
+LcontactStep658:
+    fmov fr12, fr14
+LcontactStep659:
+    bra LcontactStep759
+LcontactStep660:
+    fmov fr12, fr15
+LcontactStep661:
+    mov.l LcontactLiteral103, r1
+LcontactStep662:
+    mov r1, r2
+LcontactStep663:
+    add r13, r1
+LcontactStep664:
+    add r14, r2
+LcontactStep665:
+    mov #H'8, r0
+LcontactStep666:
+    fmov.s @r1, fr12
+LcontactStep667:
+    fmov.s @(r0,r1), fr13
+LcontactStep668:
+    fmov.s @r2, fr0
+LcontactStep669:
+    fmov.s @(r0,r2), fr1
+LcontactStep670:
+    fsub fr0, fr12
+LcontactStep671:
+    fsub fr1, fr13
+LcontactStep672:
+    mov.b @(H'0,r13), r0
+LcontactStep673:
+    mov r0, r1
+LcontactStep674:
+    shll2 r0
+LcontactStep675:
+    mov.l LcontactLiteral104, r2
+LcontactStep676:
+    add r2, r0
+LcontactStep677:
+    fmov.s @(r0,r14), fr14
+LcontactStep678:
+    shll2 r1
+LcontactStep679:
+    mov.l LcontactLiteral105, r0
+LcontactStep680:
+    add r1, r0
+LcontactStep681:
+    fmov.s @(r0,r14), fr15
+LcontactStep682:
+    mov.l LcontactLiteral106, r0
+LcontactStep683:
+    mov.l @(r0,r14), r1
+LcontactStep684:
+    mov.l @(r0,r13), r2
+LcontactStep685:
+    or r1, r2
+LcontactStep686:
+    mov.l LcontactLiteral107, r0
+LcontactStep687:
+    tst r0, r2
+LcontactStep688:
+    bf LcontactStep723
+LcontactStep689:
+    bra LcontactStep691
+LcontactStep690:
+    nop
+    .RES.B 2
+LcontactLiteral96:
+    .DATA.L H'BF19999A
+LcontactStep691:
+    mov.l LcontactLiteral108, r0
+LcontactStep692:
+    fmov.s @r0, fr2
+LcontactStep693:
+    fmov fr12, fr0
+LcontactStep694:
+    fmac fr0, fr14, fr2
+LcontactStep695:
+    fmov fr13, fr0
+LcontactStep696:
+    fmac fr0, fr15, fr2
+LcontactStep697:
+    mov.w LcontactLiteral98, r0
+LcontactStep698:
+    add r13, r0
+LcontactStep699:
+    fmov.s @r0+, fr1
+LcontactStep700:
+    fmov.s @r0, fr0
+LcontactStep701:
+    fmul fr14, fr1
+LcontactStep702:
+    fmac fr0, fr15, fr1
+LcontactStep703:
+    fneg fr14
+LcontactStep704:
+    fneg fr15
+LcontactStep705:
+    mov.w LcontactLiteral98, r0
+LcontactStep706:
+    add r14, r0
+LcontactStep707:
+    fmov.s @r0+, fr5
+LcontactStep708:
+    fmov.s @r0, fr0
+LcontactStep709:
+    fmul fr14, fr5
+LcontactStep710:
+    fmac fr0, fr15, fr5
+LcontactStep711:
+    fmul fr1, fr5
+LcontactStep712:
+    fldi0 fr0
+LcontactStep713:
+    fcmp/gt fr5, fr0
+LcontactStep714:
+    bf LcontactStep716
+LcontactStep715:
+    fmov fr2, fr2
+LcontactStep716:
+    fcmp/gt fr2, fr0
+LcontactStep717:
+    bf LcontactStep723
+LcontactStep718:
+    fneg fr2
+LcontactStep719:
+    mov.w LcontactLiteral99, r0
+LcontactStep720:
+    fmov.s @(r0,r12), fr0
+LcontactStep721:
+    fadd fr2, fr0
+LcontactStep722:
+    fmov fr0, @(r0,r12)
+LcontactStep723:
+    mov.b @(H'0,r13), r0
+LcontactStep724:
+    mov r0, r7
+LcontactStep725:
+    mov.w LcontactLiteral100, r0
+LcontactStep726:
+    add r12, r0
+LcontactStep727:
+    fmov.s @r0+, fr0
+LcontactStep728:
+    fmov.s @r0+, fr4
+LcontactStep729:
+    fneg fr0
+LcontactStep730:
+    mov.l LcontactLiteral109, r0
+LcontactStep731:
+    fmov.s @(r0,r12), fr5
+LcontactStep732:
+    fmov fr5, fr1
+LcontactStep733:
+    fmul fr0, fr1
+LcontactStep734:
+    mov.l LcontactLiteral110, r0
+LcontactStep735:
+    fmov.s @(r0,r14), fr0
+LcontactStep736:
+    fmul fr1, fr0
+LcontactStep737:
+    fmov fr0, fr1
+LcontactStep738:
+    mov.l LcontactLiteral104, r0
+LcontactStep739:
+    shll2 r7
+LcontactStep740:
+    add r7, r0
+LcontactStep741:
+    fmov.s @(r0,r14), fr2
+LcontactStep742:
+    fmov fr2, fr12
+LcontactStep743:
+    fmul fr1, fr12
+LcontactStep744:
+    fldi0 fr10
+LcontactStep745:
+    mov.l LcontactLiteral105, r0
+LcontactStep746:
+    add r7, r0
+LcontactStep747:
+    fmov.s @(r0,r14), fr3
+LcontactStep748:
+    fmov fr3, fr13
+LcontactStep749:
+    fmul fr1, fr13
+LcontactStep750:
+    fmul fr5, fr4
+LcontactStep751:
+    mov.l LcontactLiteral110, r0
+LcontactStep752:
+    fmov.s @(r0,r13), fr1
+LcontactStep753:
+    fmul fr4, fr1
+LcontactStep754:
+    fmul fr1, fr2
+LcontactStep755:
+    fmov fr2, fr14
+LcontactStep756:
+    fldi0 fr11
+LcontactStep757:
+    fmul fr1, fr3
+LcontactStep758:
+    fmov fr3, fr15
+LcontactStep759:
+    mov.l LcontactLiteral111, r0
+LcontactStep760:
+    mov r14, r4
+LcontactStep761:
+    fmov fr12, fr4
+LcontactStep762:
+    jsr @r0
+LcontactStep763:
+    fmov fr13, fr5
+LcontactStep764:
+    mov.l LcontactLiteral111, r0
+LcontactStep765:
+    mov r13, r4
+LcontactStep766:
+    fmov fr14, fr4
+LcontactStep767:
+    jsr @r0
+LcontactStep768:
+    fmov fr15, fr5
+LcontactStep769:
+    mov.w LcontactLiteral101, r0
+LcontactStep770:
+    fmov.s @(r0,r12), fr0
+LcontactStep771:
+    bra LcontactStep773
+LcontactStep772:
+    nop
+LcontactLiteral97:
+    .DATA.L H'3D4CCCCD
+LcontactStep773:
+    mov.l LcontactLiteral112, r0
+LcontactStep774:
+    fmov.s @r0, fr1
+LcontactStep775:
+    fcmp/gt fr0, fr1
+LcontactStep776:
+    bf LcontactStep780
+LcontactStep777:
+    mov.w LcontactLiteral102, r0
+LcontactStep778:
+    mov #H'0, r1
+LcontactStep779:
+    mov.l r1, @(r0,r14)
+LcontactStep780:
+    lds.l @r15+,pr
+LcontactStep781:
+    rts
+LcontactStep782:
+    nop
+LcontactLiteral98:
+    .DATA.W H'2C4
+LcontactLiteral99:
+    .DATA.W H'34
+LcontactLiteral100:
+    .DATA.W H'24
+LcontactLiteral101:
+    .DATA.W H'3C
+LcontactLiteral102:
+    .DATA.W H'9F0
+    .RES.B 2
+LcontactLiteral103:
+    .DATA.L H'160
+LcontactLiteral104:
+    .DATA.L H'9CC
+LcontactLiteral105:
+    .DATA.L H'9DC
+LcontactLiteral106:
+    .DATA.L H'388
+LcontactLiteral107:
+    .DATA.L H'10
+LcontactLiteral108:
+    .DATA.L LcontactLiteral96
+LcontactLiteral109:
+    .DATA.L H'34
+LcontactLiteral110:
+    .DATA.L H'2CC
+LcontactLiteral111:
+    .DATA.L _VFCL_MoveActorContact
+LcontactLiteral112:
+    .DATA.L LcontactLiteral97
+Lcontact_calculate_probe_overlap:
+    tst r4, r4
+LcontactStep783:
+    bt/s LcontactStep788
+LcontactStep784:
+    mov r4, r11
+LcontactStep785:
+    mov r14, r0
+LcontactStep786:
+    mov r13, r14
+LcontactStep787:
+    mov r0, r13
+LcontactStep788:
+    fldi0 fr15
+LcontactStep789:
+    fldi0 fr14
+LcontactStep790:
+    mov #H'13, r10
+LcontactStep791:
+    mov.w LcontactLiteral113, r2
+LcontactStep792:
+    add r14, r2
+LcontactStep793:
+    mov #H'0, r1
+LcontactStep794:
+    dt r10
+LcontactStep795:
+    mov.l r1, @r2
+LcontactStep796:
+    bf/s LcontactStep794
+LcontactStep797:
+    add #H'4, r2
+LcontactStep798:
+    mov #H'54, r2
+LcontactStep799:
+    mov r11, r0
+LcontactStep800:
+    shll2 r0
+LcontactStep801:
+    add r2, r0
+LcontactStep802:
+    mov.l r1, @(r0,r12)
+LcontactStep803:
+    mov #H'0, r10
+LcontactStep804:
+    mov.w LcontactLiteral114, r0
+LcontactStep805:
+    mov.l @(r0,r13), r8
+LcontactStep806:
+    mov.l LcontactLiteral115, r0
+LcontactStep807:
+    fmov.s @(r0,r8), fr12
+LcontactStep808:
+    mov #H'2C, r0
+LcontactStep809:
+    mov r11, r1
+LcontactStep810:
+    mov #H'1, r2
+LcontactStep811:
+    sub r1, r2
+LcontactStep812:
+    shll2 r1
+LcontactStep813:
+    shll2 r2
+LcontactStep814:
+    add r12, r0
+LcontactStep815:
+    mov.l @(r0,r1), r3
+LcontactStep816:
+    mov.l @(r0,r2), r4
+LcontactStep817:
+    mov #H'1, r6
+LcontactStep818:
+    shld r10, r6
+LcontactStep819:
+    tst r4, r6
+LcontactStep820:
+    bt LcontactStep822
+LcontactStep821:
+    mov #-H'1, r3
+LcontactStep822:
+    mov.l r3, @(H'18,r12)
+LcontactStep823:
+    mov.w LcontactLiteral114, r0
+LcontactStep824:
+    mov.l @(r0,r14), r9
+LcontactStep825:
+    mov #H'0, r7
+LcontactStep826:
+    mov #H'C, r0
+LcontactStep827:
+    fmov.s @(r0,r9), fr13
+LcontactStep828:
+    mov #H'3, r0
+LcontactStep829:
+    mul.l r0, r7
+LcontactStep830:
+    mov #H'7C, r3
+LcontactStep831:
+    sts MACL,r1
+LcontactStep832:
+    mul.l r0, r10
+LcontactStep833:
+    add r3, r1
+LcontactStep834:
+    sts MACL,r2
+LcontactStep835:
+    add r14, r1
+LcontactStep836:
+    add r3, r2
+LcontactStep837:
+    add r13, r2
+LcontactStep838:
+    fmov.s @r2+, fr3
+LcontactStep839:
+    fmov.s @r2+, fr4
+LcontactStep840:
+    fmov.s @r2+, fr5
+LcontactStep841:
+    fmov.s @r1+, fr0
+LcontactStep842:
+    fmov.s @r1+, fr1
+LcontactStep843:
+    fmov.s @r1+, fr2
+LcontactStep844:
+    fsub fr0, fr3
+LcontactStep845:
+    fsub fr1, fr4
+LcontactStep846:
+    fsub fr2, fr5
+LcontactStep847:
+    mov.l @(H'18,r12), r1
+LcontactStep848:
+    mov #H'1, r5
+LcontactStep849:
+    shld r7, r5
+LcontactStep850:
+    tst r5, r1
+LcontactStep851:
+    movt r4
+LcontactStep852:
+    mov.l @(H'14,r12), r0
+LcontactStep853:
+    cmp/eq #H'5,r0
+LcontactStep854:
+    movt r2
+LcontactStep855:
+    or r2, r4
+LcontactStep856:
+    cmp/eq #H'6,r0
+LcontactStep857:
+    movt r2
+LcontactStep858:
+    or r2, r4
+LcontactStep859:
+    tst r4, r4
+LcontactStep860:
+    bt LcontactStep867
+LcontactStep861:
+    fmul fr3, fr3
+LcontactStep862:
+    fmul fr4, fr4
+LcontactStep863:
+    fmul fr5, fr5
+LcontactStep864:
+    fadd fr3, fr5
+LcontactStep865:
+    bra LcontactStep886
+LcontactStep866:
+    fadd fr4, fr5
+LcontactLiteral113:
+    .DATA.W H'928
+LcontactLiteral114:
+    .DATA.W H'AFC
+    .RES.B 2
+LcontactLiteral115:
+    .DATA.L H'C
+LcontactStep867:
+    mov.l r5, @-r15
+LcontactStep868:
+    mov.l r6, @-r15
+LcontactStep869:
+    mov.l r7, @-r15
+LcontactStep870:
+    fmov.s fr11, @-r15
+LcontactStep871:
+    sts.l pr, @-r15
+LcontactStep872:
+    mov r14, r4
+LcontactStep873:
+    mov r13, r5
+LcontactStep874:
+    mov r7, r6
+LcontactStep875:
+    mov r10, r7
+LcontactStep876:
+    mov.l LcontactLiteral119, r0
+LcontactStep877:
+    shlr2 r6
+LcontactStep878:
+    jsr @r0
+LcontactStep879:
+    shlr2 r7
+LcontactStep880:
+    fmov fr0, fr5
+LcontactStep881:
+    lds.l @r15+,pr
+LcontactStep882:
+    fmov.s @r15+, fr11
+LcontactStep883:
+    mov.l @r15+, r7
+LcontactStep884:
+    mov.l @r15+, r6
+LcontactStep885:
+    mov.l @r15+, r5
+LcontactStep886:
+    fmov fr12, fr2
+LcontactStep887:
+    fadd fr13, fr2
+LcontactStep888:
+    fmov fr2, fr11
+LcontactStep889:
+    fmul fr2, fr2
+LcontactStep890:
+    fcmp/gt fr5, fr2
+LcontactStep891:
+    bf LcontactStep948
+LcontactStep892:
+    mov r7, r1
+LcontactStep893:
+    mov.w LcontactLiteral117, r0
+LcontactStep894:
+    add r1, r0
+LcontactStep895:
+    mov.l @(r0,r14), r4
+LcontactStep896:
+    or r6, r4
+LcontactStep897:
+    mov.l r4, @(r0,r14)
+LcontactStep898:
+    mov.w LcontactLiteral118, r0
+LcontactStep899:
+    mov.w @(r0,r8), r1
+LcontactStep900:
+    mov #H'54, r0
+LcontactStep901:
+    mov r11, r2
+LcontactStep902:
+    shll2 r2
+LcontactStep903:
+    add r2, r0
+LcontactStep904:
+    mov.l @(r0,r12), r4
+LcontactStep905:
+    or r1, r4
+LcontactStep906:
+    mov.l r4, @(r0,r12)
+LcontactStep907:
+    mov.l @(H'14,r12), r0
+LcontactStep908:
+    cmp/eq #H'5,r0
+LcontactStep909:
+    movt r4
+LcontactStep910:
+    cmp/eq #H'6,r0
+LcontactStep911:
+    movt r1
+LcontactStep912:
+    or r1, r4
+LcontactStep913:
+    tst r4, r4
+LcontactStep914:
+    bt LcontactStep920
+LcontactStep915:
+    fsqrt fr5
+LcontactStep916:
+    fsub fr5, fr11
+LcontactStep917:
+    fcmp/gt fr14, fr11
+LcontactStep918:
+    bf LcontactStep948
+LcontactStep919:
+    fmov fr11, fr14
+LcontactStep920:
+    mov.l @(H'18,r12), r4
+LcontactStep921:
+    tst r5, r4
+LcontactStep922:
+    bf LcontactStep948
+LcontactStep923:
+    fsqrt fr5
+LcontactStep924:
+    fsub fr5, fr11
+LcontactStep925:
+    mov #H'1C, r0
+LcontactStep926:
+    mov r11, r1
+LcontactStep927:
+    mov #H'1, r2
+LcontactStep928:
+    sub r1, r2
+LcontactStep929:
+    shll2 r1
+LcontactStep930:
+    shll2 r2
+LcontactStep931:
+    add r12, r0
+LcontactStep932:
+    mov.l @(r0,r1), r4
+LcontactStep933:
+    mov.l @(r0,r2), r3
+LcontactStep934:
+    tst r4, r5
+LcontactStep935:
+    movt r1
+LcontactStep936:
+    tst r3, r6
+LcontactStep937:
+    movt r2
+LcontactStep938:
+    tst r1, r2
+LcontactStep939:
+    bt LcontactStep945
+LcontactStep940:
+    bra LcontactStep942
+LcontactStep941:
+    nop
+    .RES.B 2
+LcontactLiteral116:
+    .DATA.L H'3B03126F
+LcontactStep942:
+    mov.l LcontactLiteral120, r0
+LcontactStep943:
+    fmov.s @r0, fr0
+LcontactStep944:
+    fmul fr0, fr11
+LcontactStep945:
+    fcmp/gt fr15, fr11
+LcontactStep946:
+    bf LcontactStep948
+LcontactStep947:
+    fmov fr11, fr15
+LcontactStep948:
+    add #H'4, r7
+LcontactStep949:
+    mov #H'4C, r0
+LcontactStep950:
+    cmp/ge r0, r7
+LcontactStep951:
+    bt/s LcontactStep955
+LcontactStep952:
+    mov #H'14, r1
+LcontactStep953:
+    bra LcontactStep826
+LcontactStep954:
+    add r1, r9
+LcontactLiteral117:
+    .DATA.W H'928
+LcontactLiteral118:
+    .DATA.W H'12
+    .RES.B 2
+LcontactLiteral119:
+    .DATA.L _VFCL_SweptProbeDistance
+LcontactLiteral120:
+    .DATA.L LcontactLiteral116
+LcontactStep955:
+    add #H'4, r10
+LcontactStep956:
+    mov #H'4C, r0
+LcontactStep957:
+    cmp/ge r0, r10
+LcontactStep958:
+    bt/s LcontactStep962
+LcontactStep959:
+    mov #H'14, r1
+LcontactStep960:
+    bra LcontactStep806
+LcontactStep961:
+    add r1, r8
+LcontactStep962:
+    tst r11, r11
+LcontactStep963:
+    bt LcontactStep967
+LcontactStep964:
+    mov r14, r0
+LcontactStep965:
+    mov r13, r14
+LcontactStep966:
+    mov r0, r13
+LcontactStep967:
+    mov.l LcontactLiteral121, r0
+LcontactStep968:
+    mov r11, r1
+LcontactStep969:
+    shll2 r1
+LcontactStep970:
+    add r1, r0
+LcontactStep971:
+    fmov fr15, @(r0,r12)
+LcontactStep972:
+    mov.l LcontactLiteral122, r0
+LcontactStep973:
+    add r1, r0
+LcontactStep974:
+    rts
+LcontactStep975:
+    fmov fr14, @(r0,r12)
+    .RES.B 2
+LcontactLiteral121:
+    .DATA.L H'34
+LcontactLiteral122:
+    .DATA.L H'3C
+Lcontact_attack_connects:
+    mov.l r14, @-r15
+LcontactStep976:
+    mov.l r13, @-r15
+LcontactStep977:
+    mov r5, r3
+LcontactStep978:
+    mov.l @(H'4,r12), r1
+LcontactStep979:
+    shll2 r4
+LcontactStep980:
+    shll2 r5
+LcontactStep981:
+    add r1, r4
+LcontactStep982:
+    add r1, r5
+LcontactStep983:
+    mov.l LcontactLiteral126, r0
+LcontactStep984:
+    mov.l @(r0,r4), r14
+LcontactStep985:
+    mov.l @(r0,r5), r13
+LcontactStep986:
+    mov #H'1, r7
+LcontactStep987:
+    shld r3, r7
+LcontactStep988:
+    mov.l @(H'4,r13), r1
+LcontactStep989:
+    mov.l LcontactLiteral127, r0
+LcontactStep990:
+    tst r0, r1
+LcontactStep991:
+    bf LcontactStep1007
+LcontactStep992:
+    mov.w LcontactLiteral123, r0
+LcontactStep993:
+    mov.w LcontactLiteral124, r2
+LcontactStep994:
+    mov.l @(r0,r14), r1
+LcontactStep995:
+    tst r1, r2
+LcontactStep996:
+    bt LcontactStep1007
+LcontactStep997:
+    mov.w LcontactLiteral123, r0
+LcontactStep998:
+    mov.l LcontactLiteral128, r2
+LcontactStep999:
+    mov.l @(r0,r13), r1
+LcontactStep1000:
+    tst r1, r2
+LcontactStep1001:
+    bt LcontactStep1014
+LcontactStep1002:
+    mov.l LcontactLiteral129, r0
+LcontactStep1003:
+    mov.l LcontactLiteral130, r2
+LcontactStep1004:
+    mov.l @(r0,r13), r1
+LcontactStep1005:
+    tst r1, r2
+LcontactStep1006:
+    bf LcontactStep1014
+LcontactStep1007:
+    mov.w LcontactLiteral125, r0
+LcontactStep1008:
+    not r7, r2
+LcontactStep1009:
+    mov.b @(r0,r14), r1
+LcontactStep1010:
+    and r2, r1
+LcontactStep1011:
+    mov.b r1, @(r0,r14)
+LcontactStep1012:
+    bra LcontactStep1121
+LcontactStep1013:
+    mov #H'0, r0
+LcontactLiteral123:
+    .DATA.W H'388
+LcontactLiteral124:
+    .DATA.W H'100
+LcontactLiteral125:
+    .DATA.W H'840
+LcontactLiteral126:
+    .DATA.L H'8C
+LcontactLiteral127:
+    .DATA.L H'40000
+LcontactLiteral128:
+    .DATA.L H'80000
+LcontactLiteral129:
+    .DATA.L H'398
+LcontactLiteral130:
+    .DATA.L H'800
+LcontactStep1014:
+    mov.w LcontactLiteral131, r0
+LcontactStep1015:
+    mov.w @(r0,r14), r2
+LcontactStep1016:
+    mov.w LcontactLiteral132, r0
+LcontactStep1017:
+    mov.w @(r0,r14), r1
+LcontactStep1018:
+    cmp/eq r1, r2
+LcontactStep1019:
+    bt LcontactStep1025
+LcontactStep1020:
+    mov.l LcontactLiteral146, r0
+LcontactStep1021:
+    not r7, r2
+LcontactStep1022:
+    mov.b @(r0,r14), r1
+LcontactStep1023:
+    and r2, r1
+LcontactStep1024:
+    mov.b r1, @(r0,r14)
+LcontactStep1025:
+    mov.w LcontactLiteral133, r0
+LcontactStep1026:
+    mov.b @(r0,r14), r1
+LcontactStep1027:
+    tst r1, r7
+LcontactStep1028:
+    bf/s LcontactStep1121
+LcontactStep1029:
+    mov #H'0, r0
+LcontactStep1030:
+    mov.w LcontactLiteral134, r0
+LcontactStep1031:
+    mov.w @(r0,r14), r1
+LcontactStep1032:
+    mov.w LcontactLiteral135, r0
+LcontactStep1033:
+    mov.w @(r0,r14), r2
+LcontactStep1034:
+    cmp/gt r1, r2
+LcontactStep1035:
+    bt/s LcontactStep1121
+LcontactStep1036:
+    mov #H'0, r0
+LcontactStep1037:
+    mov.l r7, @-r15
+LcontactStep1038:
+    mov #H'0, r6
+LcontactStep1039:
+    mov.w LcontactLiteral136, r0
+LcontactStep1040:
+    mov.l LcontactLiteral147, r2
+LcontactStep1041:
+    mov.b @(r0,r14), r0
+LcontactStep1042:
+    shll2 r0
+LcontactStep1043:
+    mov.l @(r0,r2), r5
+LcontactStep1044:
+    mov.w LcontactLiteral137, r0
+LcontactStep1045:
+    mov.l @(r0,r14), r4
+LcontactStep1046:
+    add #H'12, r4
+LcontactStep1047:
+    mov #H'0, r3
+LcontactStep1048:
+    mov.w @r4, r1
+LcontactStep1049:
+    extu.w r1, r1
+LcontactStep1050:
+    tst r5, r1
+LcontactStep1051:
+    bt LcontactStep1073
+LcontactStep1052:
+    mov #H'0, r2
+LcontactStep1053:
+    mov.w LcontactLiteral137, r0
+LcontactStep1054:
+    mov.l @(r0,r14), r7
+LcontactStep1055:
+    add #H'12, r7
+LcontactStep1056:
+    mov.w LcontactLiteral138, r1
+LcontactStep1057:
+    add r14, r1
+LcontactStep1058:
+    mov r3, r0
+LcontactStep1059:
+    shll2 r0
+LcontactStep1060:
+    mov.l @(r0,r1), r0
+LcontactStep1061:
+    mov #H'1, r1
+LcontactStep1062:
+    shld r2, r1
+LcontactStep1063:
+    tst r0, r1
+LcontactStep1064:
+    bt/s LcontactStep1069
+LcontactStep1065:
+    mov #H'13, r1
+LcontactStep1066:
+    mov.w @r7, r0
+LcontactStep1067:
+    extu.w r0, r0
+LcontactStep1068:
+    or r0, r6
+LcontactStep1069:
+    add #H'1, r2
+LcontactStep1070:
+    cmp/ge r1, r2
+LcontactStep1071:
+    bf/s LcontactStep1056
+LcontactStep1072:
+    add #H'14, r7
+LcontactStep1073:
+    mov #H'13, r0
+LcontactStep1074:
+    add #H'1, r3
+LcontactStep1075:
+    cmp/ge r0, r3
+LcontactStep1076:
+    bf/s LcontactStep1048
+LcontactStep1077:
+    add #H'14, r4
+LcontactStep1078:
+    mov.l @r15+, r7
+LcontactStep1079:
+    mov.w LcontactLiteral139, r0
+LcontactStep1080:
+    mov.l @(r0,r13), r1
+LcontactStep1081:
+    mov.w LcontactLiteral140, r0
+LcontactStep1082:
+    not r1, r1
+LcontactStep1083:
+    and r1, r6
+LcontactStep1084:
+    mov.l r6, @(r0,r13)
+LcontactStep1085:
+    tst r6, r6
+LcontactStep1086:
+    bt/s LcontactStep1121
+LcontactStep1087:
+    mov #H'0, r0
+LcontactStep1088:
+    mov.w LcontactLiteral133, r0
+LcontactStep1089:
+    mov.b @(r0,r14), r1
+LcontactStep1090:
+    or r7, r1
+LcontactStep1091:
+    mov.b r1, @(r0,r14)
+LcontactStep1092:
+    mov.w LcontactLiteral141, r0
+LcontactStep1093:
+    mov.w LcontactLiteral142, r4
+LcontactStep1094:
+    mov #H'8, r2
+LcontactStep1095:
+    mov.l @(r0,r14), r3
+LcontactStep1096:
+    add r14, r4
+LcontactStep1097:
+    tst r2, r3
+LcontactStep1098:
+    bt LcontactStep1102
+LcontactStep1099:
+    mov.l @r4, r0
+LcontactStep1100:
+    or r2, r0
+LcontactStep1101:
+    mov.l r0, @r4
+LcontactStep1102:
+    mov #H'2, r2
+LcontactStep1103:
+    tst r2, r3
+LcontactStep1104:
+    bt LcontactStep1116
+LcontactStep1105:
+    mov.w LcontactLiteral143, r0
+LcontactStep1106:
+    mov.w LcontactLiteral144, r1
+LcontactStep1107:
+    add r14, r0
+LcontactStep1108:
+    add r14, r1
+LcontactStep1109:
+    mov.b @r0, r0
+LcontactStep1110:
+    mov.w @r1, r1
+LcontactStep1111:
+    cmp/eq r0, r1
+LcontactStep1112:
+    bf LcontactStep1116
+LcontactStep1113:
+    mov.l @r4, r0
+LcontactStep1114:
+    or r2, r0
+LcontactStep1115:
+    mov.l r0, @r4
+LcontactStep1116:
+    mov.w LcontactLiteral143, r0
+LcontactStep1117:
+    mov.b @(r0,r14), r1
+LcontactStep1118:
+    mov.w LcontactLiteral145, r0
+LcontactStep1119:
+    mov.b r1, @(r0,r13)
+LcontactStep1120:
+    mov #H'1, r0
+LcontactStep1121:
+    mov.l @r15+, r13
+LcontactStep1122:
+    rts
+LcontactStep1123:
+    mov.l @r15+, r14
+LcontactLiteral131:
+    .DATA.W H'460
+LcontactLiteral132:
+    .DATA.W H'464
+LcontactLiteral133:
+    .DATA.W H'840
+LcontactLiteral134:
+    .DATA.W H'46C
+LcontactLiteral135:
+    .DATA.W H'2F8
+LcontactLiteral136:
+    .DATA.W H'310
+LcontactLiteral137:
+    .DATA.W H'AFC
+LcontactLiteral138:
+    .DATA.W H'928
+LcontactLiteral139:
+    .DATA.W H'838
+LcontactLiteral140:
+    .DATA.W H'83C
+LcontactLiteral141:
+    .DATA.W H'A7C
+LcontactLiteral142:
+    .DATA.W H'A80
+LcontactLiteral143:
+    .DATA.W H'A1F
+LcontactLiteral144:
+    .DATA.W H'A88
+LcontactLiteral145:
+    .DATA.W H'A20
+    .RES.B 2
+LcontactLiteral146:
+    .DATA.L H'840
+LcontactLiteral147:
+    .DATA.L _kVfActorMoveCategories
+    .EXPORT _VFCL_ApplyImpact
+_VFCL_ApplyImpact:
+Lcontact_apply_impact:
+    mov.l r14, @-r15
+LcontactStep1124:
+    mov r4, r14
+LcontactStep1125:
+    mov.l r13, @-r15
+LcontactStep1126:
+    mov r5, r13
+LcontactStep1127:
+    mov.l r12, @-r15
+LcontactStep1128:
+    mov.l r11, @-r15
+LcontactStep1129:
+    mov.l r10, @-r15
+LcontactStep1130:
+    mov.l r9, @-r15
+LcontactStep1131:
+    mov.l r8, @-r15
+LcontactStep1132:
+    fmov.s fr15, @-r15
+LcontactStep1133:
+    fmov.s fr14, @-r15
+LcontactStep1134:
+    fmov.s fr13, @-r15
+LcontactStep1135:
+    fmov.s fr12, @-r15
+LcontactStep1136:
+    mov.w LcontactLiteral148, r0
+LcontactStep1137:
+    sts.l pr, @-r15
+LcontactStep1138:
+    mov.l @(r0,r14), r6
+LcontactStep1139:
+    mov.l @(r0,r13), r5
+LcontactStep1140:
+    add #H'10, r0
+LcontactStep1141:
+    mov.l @(r0,r13), r7
+LcontactStep1142:
+    add #H'7A, r0
+LcontactStep1143:
+    mov.w @(r0,r14), r3
+LcontactStep1144:
+    add #-H'4, r15
+LcontactStep1145:
+    mov.l @(H'18,r13), r8
+LcontactStep1146:
+    add #H'1, r3
+LcontactStep1147:
+    mov.w r3, @(r0,r14)
+LcontactStep1148:
+    mov.w LcontactLiteral149, r0
+LcontactStep1149:
+    add r14, r0
+LcontactStep1150:
+    mov.b @(H'3,r0), r0
+LcontactStep1151:
+    cmp/eq #H'16,r0
+LcontactStep1152:
+    bf LcontactStep1155
+LcontactStep1153:
+    bra LcontactStep1770
+LcontactStep1154:
+    nop
+LcontactStep1155:
+    mov.w LcontactLiteral150, r0
+LcontactStep1156:
+    mov.b @(r0,r14), r4
+LcontactStep1157:
+    add #H'73, r0
+LcontactStep1158:
+    add r14, r0
+LcontactStep1159:
+    mov.b @(H'3,r0), r0
+LcontactStep1160:
+    cmp/eq #H'21,r0
+LcontactStep1161:
+    bt/s LcontactStep1217
+LcontactStep1162:
+    extu.b r4, r4
+LcontactStep1163:
+    tst r4, r4
+LcontactStep1164:
+    bf LcontactStep1171
+LcontactStep1165:
+    mov #H'8, r1
+LcontactStep1166:
+    tst r5, r1
+LcontactStep1167:
+    bt LcontactStep1171
+LcontactStep1168:
+    mov.w LcontactLiteral151, r2
+LcontactStep1169:
+    tst r5, r2
+LcontactStep1170:
+    bt LcontactStep1217
+LcontactStep1171:
+    mov.w LcontactLiteral152, r0
+LcontactStep1172:
+    mov.l LcontactLiteral157, r3
+LcontactStep1173:
+    mov.l @(r0,r13), r1
+LcontactStep1174:
+    tst r3, r1
+LcontactStep1175:
+    bt LcontactStep1182
+LcontactStep1176:
+    mov.w LcontactLiteral153, r0
+LcontactStep1177:
+    mov.w @(r0,r14), r1
+LcontactStep1178:
+    add #-H'1, r1
+LcontactStep1179:
+    mov.w r1, @(r0,r14)
+LcontactStep1180:
+    bra LcontactStep1770
+LcontactStep1181:
+    nop
+LcontactStep1182:
+    mov.l LcontactLiteral158, r3
+LcontactStep1183:
+    tst r5, r3
+LcontactStep1184:
+    bt/s LcontactStep1222
+LcontactStep1185:
+    mov #H'2, r12
+LcontactStep1186:
+    mov r7, r1
+LcontactStep1187:
+    tst r12, r1
+LcontactStep1188:
+    bf LcontactStep1222
+LcontactStep1189:
+    mov.l LcontactLiteral159, r2
+LcontactStep1190:
+    tst r2, r7
+LcontactStep1191:
+    bt LcontactStep1206
+LcontactStep1192:
+    mov.w LcontactLiteral154, r0
+LcontactStep1193:
+    mov #H'4, r3
+LcontactStep1194:
+    mov.b @(r0,r13), r1
+LcontactStep1195:
+    extu.b r1, r1
+LcontactStep1196:
+    cmp/gt r3, r1
+LcontactStep1197:
+    bt LcontactStep1222
+LcontactStep1198:
+    mov r4, r0
+LcontactStep1199:
+    cmp/eq #H'4,r0
+LcontactStep1200:
+    bt LcontactStep1222
+LcontactStep1201:
+    mov.w LcontactLiteral153, r0
+LcontactStep1202:
+    mov.w @(r0,r14), r3
+LcontactStep1203:
+    add #-H'1, r3
+LcontactStep1204:
+    bra LcontactStep1770
+LcontactStep1205:
+    mov.w r3, @(r0,r14)
+LcontactStep1206:
+    mov.w LcontactLiteral156, r0
+LcontactStep1207:
+    mov.w LcontactLiteral155, r3
+LcontactStep1208:
+    mov.l @(r0,r13), r1
+LcontactStep1209:
+    tst r3, r1
+LcontactStep1210:
+    bt LcontactStep1214
+LcontactStep1211:
+    mov #H'2, r2
+LcontactStep1212:
+    tst r5, r2
+LcontactStep1213:
+    bt LcontactStep1222
+LcontactStep1214:
+    mov r4, r0
+LcontactStep1215:
+    cmp/eq #H'4,r0
+LcontactStep1216:
+    bt LcontactStep1222
+LcontactStep1217:
+    mov.w LcontactLiteral153, r0
+LcontactStep1218:
+    mov.w @(r0,r14), r2
+LcontactStep1219:
+    add #-H'1, r2
+LcontactStep1220:
+    bra LcontactStep1770
+LcontactStep1221:
+    mov.w r2, @(r0,r14)
+LcontactLiteral148:
+    .DATA.W H'388
+LcontactLiteral149:
+    .DATA.W H'384
+LcontactLiteral150:
+    .DATA.W H'311
+LcontactLiteral151:
+    .DATA.W H'104
+LcontactLiteral152:
+    .DATA.W H'354
+LcontactLiteral153:
+    .DATA.W H'412
+LcontactLiteral154:
+    .DATA.W H'2E4
+LcontactLiteral155:
+    .DATA.W H'100
+LcontactLiteral156:
+    .DATA.W H'350
+LcontactLiteral157:
+    .DATA.L H'2000000
+LcontactLiteral158:
+    .DATA.L H'18000
+LcontactLiteral159:
+    .DATA.L H'10000000
+LcontactStep1222:
+    mov.w LcontactLiteral160, r0
+LcontactStep1223:
+    mov.w @(r0,r14), r3
+LcontactStep1224:
+    mov.w LcontactLiteral161, r0
+LcontactStep1225:
+    mov.w @(r0,r14), r9
+LcontactStep1226:
+    add #-H'8, r0
+LcontactStep1227:
+    add r3, r9
+LcontactStep1228:
+    mov.b @(r0,r14), r3
+LcontactStep1229:
+    mova LcontactLiteral174, r0
+LcontactStep1230:
+    extu.b r3, r3
+LcontactStep1231:
+    fmov.s @r0, fr3
+LcontactStep1232:
+    lds r3,fpul
+LcontactStep1233:
+    mova LcontactLiteral175, r0
+LcontactStep1234:
+    fmov.s @r0, fr1
+LcontactStep1235:
+    mov.w LcontactLiteral162, r0
+LcontactStep1236:
+    float fpul, fr14
+LcontactStep1237:
+    mov.b @(r0,r14), r3
+LcontactStep1238:
+    mov.l LcontactLiteral176, r0
+LcontactStep1239:
+    extu.b r3, r3
+LcontactStep1240:
+    shll2 r3
+LcontactStep1241:
+    fmov fr14, fr2
+LcontactStep1242:
+    fmul fr3, fr2
+LcontactStep1243:
+    shll2 r3
+LcontactStep1244:
+    shll r3
+LcontactStep1245:
+    fsqrt fr2
+LcontactStep1246:
+    fmov fr2, fr15
+LcontactStep1247:
+    fmul fr1, fr15
+LcontactStep1248:
+    fmov.s @(r0,r3), fr2
+LcontactStep1249:
+    mov.w LcontactLiteral163, r0
+LcontactStep1250:
+    fmov fr2, @(r0,r14)
+LcontactStep1251:
+    fmov.s @(r0,r14), fr2
+LcontactStep1252:
+    mova LcontactLiteral177, r0
+LcontactStep1253:
+    fmul fr2, fr15
+LcontactStep1254:
+    mov #H'10, r3
+LcontactStep1255:
+    tst r6, r3
+LcontactStep1256:
+    bt/s LcontactStep1277
+LcontactStep1257:
+    fmov.s @r0, fr13
+LcontactStep1258:
+    mov.w LcontactLiteral164, r1
+LcontactStep1259:
+    tst r6, r1
+LcontactStep1260:
+    bt LcontactStep1277
+LcontactStep1261:
+    mov.w LcontactLiteral165, r0
+LcontactStep1262:
+    mov.w LcontactLiteral166, r3
+LcontactStep1263:
+    mov.w @(r0,r14), r6
+LcontactStep1264:
+    sub r9, r6
+LcontactStep1265:
+    add r3, r6
+LcontactStep1266:
+    exts.w r6, r6
+LcontactStep1267:
+    cmp/pz r6
+LcontactStep1268:
+    bf LcontactStep1277
+LcontactStep1269:
+    mov.w LcontactLiteral167, r0
+LcontactStep1270:
+    fmov.s @(r0,r14), fr3
+LcontactStep1271:
+    fdiv fr13, fr3
+LcontactStep1272:
+    fmov fr3, @(r0,r14)
+LcontactStep1273:
+    add #H'8, r0
+LcontactStep1274:
+    fmov.s @(r0,r14), fr3
+LcontactStep1275:
+    fdiv fr13, fr3
+LcontactStep1276:
+    fmov fr3, @(r0,r14)
+LcontactStep1277:
+    mov.b @(H'1,r13), r0
+LcontactStep1278:
+    mov #H'5, r7
+LcontactStep1279:
+    mov.w LcontactLiteral168, r3
+LcontactStep1280:
+    mov #H'0, r10
+LcontactStep1281:
+    mov r0, r6
+LcontactStep1282:
+    mov.w LcontactLiteral169, r0
+LcontactStep1283:
+    add r13, r3
+LcontactStep1284:
+    shll r6
+LcontactStep1285:
+    add r3, r6
+LcontactStep1286:
+    mov.w @(r0,r13), r3
+LcontactStep1287:
+    mov.w @r6, r6
+LcontactStep1288:
+    sub r3, r6
+LcontactStep1289:
+    mov.w LcontactLiteral170, r3
+LcontactStep1290:
+    exts.w r6, r6
+LcontactStep1291:
+    lds r6,fpul
+LcontactStep1292:
+    tst r5, r3
+LcontactStep1293:
+    float fpul, fr3
+LcontactStep1294:
+    fabs fr3
+LcontactStep1295:
+    ftrc fr3, fpul
+LcontactStep1296:
+    sts fpul,r6
+LcontactStep1297:
+    bt/s LcontactStep1370
+LcontactStep1298:
+    mov #H'1, r11
+LcontactStep1299:
+    mov.w LcontactLiteral170, r3
+LcontactStep1300:
+    exts.w r6, r6
+LcontactStep1301:
+    cmp/ge r3, r6
+LcontactStep1302:
+    bt LcontactStep1370
+LcontactStep1303:
+    mov.w LcontactLiteral171, r0
+LcontactStep1304:
+    mov #H'8, r3
+LcontactStep1305:
+    tst r3, r5
+LcontactStep1306:
+    mov.w @(r0,r14), r1
+LcontactStep1307:
+    mov.w r1, @r15
+LcontactStep1308:
+    mov.w @r15, r6
+LcontactStep1309:
+    bf/s LcontactStep1330
+LcontactStep1310:
+    extu.w r6, r6
+LcontactStep1311:
+    mov r4, r0
+LcontactStep1312:
+    cmp/eq #H'2,r0
+LcontactStep1313:
+    bt LcontactStep1325
+LcontactStep1314:
+    mov r4, r0
+LcontactStep1315:
+    cmp/eq #H'5,r0
+LcontactStep1316:
+    bt LcontactStep1325
+LcontactStep1317:
+    mov r4, r0
+LcontactStep1318:
+    cmp/eq #H'6,r0
+LcontactStep1319:
+    bt LcontactStep1325
+LcontactStep1320:
+    mov.w @r15, r2
+LcontactStep1321:
+    mov.w LcontactLiteral172, r1
+LcontactStep1322:
+    extu.w r2, r2
+LcontactStep1323:
+    tst r1, r2
+LcontactStep1324:
+    bt LcontactStep1348
+LcontactStep1325:
+    mov.w LcontactLiteral164, r2
+LcontactStep1326:
+    tst r2, r6
+LcontactStep1327:
+    bf LcontactStep1363
+LcontactStep1328:
+    bra LcontactStep1371
+LcontactStep1329:
+    mov r11, r4
+LcontactStep1330:
+    mov.w LcontactLiteral173, r0
+LcontactStep1331:
+    mov.l @(r0,r14), r2
+LcontactStep1332:
+    tst r12, r2
+LcontactStep1333:
+    bt LcontactStep1336
+LcontactStep1334:
+    bra LcontactStep1371
+LcontactStep1335:
+    mov r7, r4
+LcontactLiteral160:
+    .DATA.W H'1CC
+LcontactLiteral161:
+    .DATA.W H'31A
+LcontactLiteral162:
+    .DATA.W H'32E
+LcontactLiteral163:
+    .DATA.W H'A10
+LcontactLiteral164:
+    .DATA.W H'1000
+LcontactLiteral165:
+    .DATA.W H'1DC
+LcontactLiteral166:
+    .DATA.W H'4000
+LcontactLiteral167:
+    .DATA.W H'47C
+LcontactLiteral168:
+    .DATA.W H'1D4
+LcontactLiteral169:
+    .DATA.W H'1D2
+LcontactLiteral170:
+    .DATA.W H'2000
+LcontactLiteral171:
+    .DATA.W H'318
+LcontactLiteral172:
+    .DATA.W H'200
+LcontactLiteral173:
+    .DATA.W H'330
+LcontactLiteral174:
+    .DATA.L H'3D088887
+LcontactLiteral175:
+    .DATA.L H'3D999999
+LcontactLiteral176:
+    .DATA.L _kVfHitImpulseParameters
+LcontactLiteral177:
+    .DATA.L H'40000000
+LcontactStep1336:
+    mov r4, r0
+LcontactStep1337:
+    cmp/eq #H'5,r0
+LcontactStep1338:
+    bt LcontactStep1345
+LcontactStep1339:
+    mov r4, r0
+LcontactStep1340:
+    cmp/eq #H'6,r0
+LcontactStep1341:
+    bt LcontactStep1345
+LcontactStep1342:
+    mov r4, r0
+LcontactStep1343:
+    cmp/eq #H'2,r0
+LcontactStep1344:
+    bf LcontactStep1355
+LcontactStep1345:
+    mov.w LcontactLiteral178, r3
+LcontactStep1346:
+    tst r6, r3
+LcontactStep1347:
+    bf LcontactStep1350
+LcontactStep1348:
+    bra LcontactStep1371
+LcontactStep1349:
+    mov r10, r4
+LcontactStep1350:
+    mov.w LcontactLiteral179, r2
+LcontactStep1351:
+    tst r2, r6
+LcontactStep1352:
+    bf LcontactStep1363
+LcontactStep1353:
+    bra LcontactStep1371
+LcontactStep1354:
+    mov r11, r4
+LcontactStep1355:
+    mov.w LcontactLiteral180, r2
+LcontactStep1356:
+    tst r6, r2
+LcontactStep1357:
+    bt LcontactStep1360
+LcontactStep1358:
+    bra LcontactStep1371
+LcontactStep1359:
+    mov #H'4, r4
+LcontactStep1360:
+    mov.w LcontactLiteral179, r3
+LcontactStep1361:
+    tst r3, r6
+LcontactStep1362:
+    bt LcontactStep1365
+LcontactStep1363:
+    bra LcontactStep1371
+LcontactStep1364:
+    mov r12, r4
+LcontactStep1365:
+    mov r4, r0
+LcontactStep1366:
+    cmp/eq #H'1,r0
+LcontactStep1367:
+    bf LcontactStep1370
+LcontactStep1368:
+    bra LcontactStep1371
+LcontactStep1369:
+    mov #H'3, r4
+LcontactStep1370:
+    mov r11, r4
+LcontactStep1371:
+    extu.b r4, r0
+LcontactStep1372:
+    cmp/eq #H'0,r0
+LcontactStep1373:
+    bt/s LcontactStep1427
+LcontactStep1374:
+    mov r10, r5
+LcontactStep1375:
+    cmp/eq #H'1,r0
+LcontactStep1376:
+    bt LcontactStep1419
+LcontactStep1377:
+    cmp/eq #H'2,r0
+LcontactStep1378:
+    bt LcontactStep1407
+LcontactStep1379:
+    cmp/eq #H'3,r0
+LcontactStep1380:
+    bt LcontactStep1415
+LcontactStep1381:
+    cmp/eq #H'4,r0
+LcontactStep1382:
+    bt LcontactStep1422
+LcontactStep1383:
+    cmp/eq #H'5,r0
+LcontactStep1384:
+    bf LcontactStep1438
+LcontactStep1385:
+    mov.w LcontactLiteral181, r0
+LcontactStep1386:
+    mov #H'5, r5
+LcontactStep1387:
+    mov.l @(r0,r14), r2
+LcontactStep1388:
+    add #H'44, r0
+LcontactStep1389:
+    mov.l r2, @(r0,r13)
+LcontactStep1390:
+    mov.w @(r0,r13), r4
+LcontactStep1391:
+    mov.l LcontactLiteral186, r2
+LcontactStep1392:
+    mov.w LcontactLiteral182, r3
+LcontactStep1393:
+    jsr @r2
+LcontactStep1394:
+    and r3, r4
+LcontactStep1395:
+    mov r0, r4
+LcontactStep1396:
+    mov.w LcontactLiteral183, r1
+LcontactStep1397:
+    mov.l LcontactLiteral187, r3
+LcontactStep1398:
+    mov.w @(H'2,r4), r0
+LcontactStep1399:
+    add r14, r1
+LcontactStep1400:
+    add #H'1, r4
+LcontactStep1401:
+    add r3, r0
+LcontactStep1402:
+    mov.l r0, @r1
+LcontactStep1403:
+    mov.w LcontactLiteral184, r0
+LcontactStep1404:
+    mov.b @r4, r2
+LcontactStep1405:
+    bra LcontactStep1770
+LcontactStep1406:
+    mov.b r2, @(r0,r14)
+LcontactStep1407:
+    mova LcontactLiteral188, r0
+LcontactStep1408:
+    fmov.s @r0, fr4
+LcontactStep1409:
+    mov #H'3, r3
+LcontactStep1410:
+    mov.w LcontactLiteral185, r0
+LcontactStep1411:
+    fmul fr4, fr15
+LcontactStep1412:
+    fmul fr4, fr14
+LcontactStep1413:
+    bra LcontactStep1438
+LcontactStep1414:
+    mov.l r3, @(r0,r14)
+LcontactStep1415:
+    mova LcontactLiteral189, r0
+LcontactStep1416:
+    fmov.s @r0, fr4
+LcontactStep1417:
+    fmul fr4, fr15
+LcontactStep1418:
+    fmul fr4, fr14
+LcontactStep1419:
+    mov.w LcontactLiteral185, r0
+LcontactStep1420:
+    bra LcontactStep1438
+LcontactStep1421:
+    mov.l r7, @(r0,r14)
+LcontactStep1422:
+    mov.l LcontactLiteral190, r3
+LcontactStep1423:
+    mov #H'3, r2
+LcontactStep1424:
+    mov.l r2, @r3
+LcontactStep1425:
+    bra LcontactStep1437
+LcontactStep1426:
+    nop
+LcontactLiteral178:
+    .DATA.W H'200
+LcontactLiteral179:
+    .DATA.W H'1000
+LcontactLiteral180:
+    .DATA.W H'2000
+LcontactLiteral181:
+    .DATA.W H'334
+LcontactLiteral182:
+    .DATA.W H'FFF
+LcontactLiteral183:
+    .DATA.W H'378
+LcontactLiteral184:
+    .DATA.W H'312
+LcontactLiteral185:
+    .DATA.W H'A08
+    .RES.B 2
+LcontactLiteral186:
+    .DATA.L _MOTN_FindAnimationExtraRecord
+LcontactLiteral187:
+    .DATA.L H'11000000
+LcontactLiteral188:
+    .DATA.L H'3F000000
+LcontactLiteral189:
+    .DATA.L H'3F400000
+LcontactLiteral190:
+    .DATA.L _g_vfContactReactionCode
+LcontactStep1427:
+    mov.w LcontactLiteral191, r0
+LcontactStep1428:
+    mov.w @(r0,r14), r3
+LcontactStep1429:
+    add #-H'1, r3
+LcontactStep1430:
+    mov.w r3, @(r0,r14)
+LcontactStep1431:
+    add #H'2, r0
+LcontactStep1432:
+    mov.w @(r0,r14), r2
+LcontactStep1433:
+    add #H'1, r2
+LcontactStep1434:
+    mov.w r2, @(r0,r14)
+LcontactStep1435:
+    mov.l LcontactLiteral205, r3
+LcontactStep1436:
+    mov.l r10, @r3
+LcontactStep1437:
+    mov r11, r5
+LcontactStep1438:
+    mov.w LcontactLiteral192, r0
+LcontactStep1439:
+    extu.b r5, r5
+LcontactStep1440:
+    tst r5, r5
+LcontactStep1441:
+    mov.b r10, @(r0,r14)
+LcontactStep1442:
+    add #-H'6, r0
+LcontactStep1443:
+    bf/s LcontactStep1530
+LcontactStep1444:
+    fmov fr15, @(r0,r14)
+LcontactStep1445:
+    mov.w LcontactLiteral193, r0
+LcontactStep1446:
+    mov.l LcontactLiteral206, r3
+LcontactStep1447:
+    mov.l @(r0,r14), r2
+LcontactStep1448:
+    tst r3, r2
+LcontactStep1449:
+    bt LcontactStep1455
+LcontactStep1450:
+    mov.w LcontactLiteral194, r0
+LcontactStep1451:
+    mov.l LcontactLiteral207, r2
+LcontactStep1452:
+    mov.l @(r0,r13), r1
+LcontactStep1453:
+    or r2, r1
+LcontactStep1454:
+    mov.l r1, @(r0,r13)
+LcontactStep1455:
+    mov.w LcontactLiteral195, r0
+LcontactStep1456:
+    mov.l LcontactLiteral208, r3
+LcontactStep1457:
+    mov.l r3, @(r0,r14)
+LcontactStep1458:
+    mov.w LcontactLiteral196, r0
+LcontactStep1459:
+    mov.w @(r0,r14), r2
+LcontactStep1460:
+    extu.w r2, r2
+LcontactStep1461:
+    tst r11, r2
+LcontactStep1462:
+    bt LcontactStep1471
+LcontactStep1463:
+    mov.w LcontactLiteral197, r0
+LcontactStep1464:
+    mov.l @(r0,r14), r1
+LcontactStep1465:
+    add #-H'14, r0
+LcontactStep1466:
+    mov.l r1, @(r0,r14)
+LcontactStep1467:
+    add #H'8, r0
+LcontactStep1468:
+    mov.w @(r0,r14), r3
+LcontactStep1469:
+    add #-H'4, r0
+LcontactStep1470:
+    mov.w r3, @(r0,r14)
+LcontactStep1471:
+    mov.w LcontactLiteral198, r0
+LcontactStep1472:
+    mov.l r14, @(r0,r13)
+LcontactStep1473:
+    mov.l LcontactLiteral209, r3
+LcontactStep1474:
+    fmov fr14, fr3
+LcontactStep1475:
+    lds r3,fpul
+LcontactStep1476:
+    fsts fpul, fr2
+LcontactStep1477:
+    fcmp/gt fr3, fr2
+LcontactStep1478:
+    bt LcontactStep1481
+LcontactStep1479:
+    fadd fr2, fr2
+LcontactStep1480:
+    fsub fr2, fr3
+LcontactStep1481:
+    ftrc fr3, fpul
+LcontactStep1482:
+    mov r13, r5
+LcontactStep1483:
+    sts fpul,r6
+LcontactStep1484:
+    bsr Lcontact_compute_hit_impulse
+LcontactStep1485:
+    mov r14, r4
+LcontactStep1486:
+    lds r0,fpul
+LcontactStep1487:
+    fldi0 fr2
+LcontactStep1488:
+    float fpul, fr3
+LcontactStep1489:
+    fcmp/gt fr3, fr2
+LcontactStep1490:
+    bf/s LcontactStep1497
+LcontactStep1491:
+    fmov fr3, fr4
+LcontactStep1492:
+    mova LcontactLiteral210, r0
+LcontactStep1493:
+    fmov fr4, fr14
+LcontactStep1494:
+    fmov.s @r0, fr3
+LcontactStep1495:
+    bra LcontactStep1498
+LcontactStep1496:
+    fadd fr3, fr14
+LcontactStep1497:
+    fmov fr4, fr14
+LcontactStep1498:
+    mov r14, r4
+LcontactStep1499:
+    mov r13, r5
+LcontactStep1500:
+    bsr Lcontact_play_hit_cue
+LcontactStep1501:
+    fmov fr14, fr4
+LcontactStep1502:
+    fmov fr15, fr5
+LcontactStep1503:
+    mov r14, r4
+LcontactStep1504:
+    mov r13, r5
+LcontactStep1505:
+    bsr Lcontact_assign_knockback
+LcontactStep1506:
+    fmov fr14, fr4
+LcontactStep1507:
+    mov.w @(H'2,r13), r0
+LcontactStep1508:
+    tst r0, r0
+LcontactStep1509:
+    bt LcontactStep1512
+LcontactStep1510:
+    bra LcontactStep1653
+LcontactStep1511:
+    nop
+LcontactStep1512:
+    mov.w LcontactLiteral200, r0
+LcontactStep1513:
+    mov.w LcontactLiteral199, r3
+LcontactStep1514:
+    mov.l @(r0,r13), r2
+LcontactStep1515:
+    mov.w LcontactLiteral201, r1
+LcontactStep1516:
+    and r3, r2
+LcontactStep1517:
+    cmp/eq r1, r2
+LcontactStep1518:
+    bt LcontactStep1521
+LcontactStep1519:
+    bra LcontactStep1653
+LcontactStep1520:
+    nop
+LcontactStep1521:
+    mov.l @(r0,r13), r2
+LcontactStep1522:
+    mov.w LcontactLiteral202, r3
+LcontactStep1523:
+    and r3, r2
+LcontactStep1524:
+    mov.l r2, @(r0,r13)
+LcontactStep1525:
+    mov.l @(r0,r13), r1
+LcontactStep1526:
+    mov.w LcontactLiteral203, r2
+LcontactStep1527:
+    or r2, r1
+LcontactStep1528:
+    bra LcontactStep1653
+LcontactStep1529:
+    mov.l r1, @(r0,r13)
+LcontactStep1530:
+    mov.l @(H'8,r13), r0
+LcontactStep1531:
+    tst #H'C,r0
+LcontactStep1532:
+    bf LcontactStep1546
+LcontactStep1533:
+    mov.w LcontactLiteral204, r0
+LcontactStep1534:
+    mov r13, r5
+LcontactStep1535:
+    mov.l r10, @(r0,r14)
+LcontactStep1536:
+    mov.w LcontactLiteral195, r0
+LcontactStep1537:
+    mov.l LcontactLiteral211, r3
+LcontactStep1538:
+    mov.l r3, @(r0,r14)
+LcontactStep1539:
+    bsr Lcontact_select_reaction_animation
+LcontactStep1540:
+    mov r14, r4
+LcontactStep1541:
+    mov.l LcontactLiteral205, r1
+LcontactStep1542:
+    mov.l LcontactLiteral212, r3
+LcontactStep1543:
+    mov.l @r1, r2
+LcontactStep1544:
+    bra LcontactStep1556
+LcontactStep1545:
+    nop
+LcontactLiteral191:
+    .DATA.W H'412
+LcontactLiteral192:
+    .DATA.W H'A1E
+LcontactLiteral193:
+    .DATA.W H'350
+LcontactLiteral194:
+    .DATA.W H'398
+LcontactLiteral195:
+    .DATA.W H'37C
+LcontactLiteral196:
+    .DATA.W H'670
+LcontactLiteral197:
+    .DATA.W H'674
+LcontactLiteral198:
+    .DATA.W H'B18
+LcontactLiteral199:
+    .DATA.W H'FFF
+LcontactLiteral200:
+    .DATA.W H'378
+LcontactLiteral201:
+    .DATA.W H'38A
+LcontactLiteral202:
+    .DATA.W H'F000
+LcontactLiteral203:
+    .DATA.W H'4F6
+LcontactLiteral204:
+    .DATA.W H'A08
+    .RES.B 2
+LcontactLiteral205:
+    .DATA.L _g_vfContactReactionCode
+LcontactLiteral206:
+    .DATA.L H'80000
+LcontactLiteral207:
+    .DATA.L H'1000000
+LcontactLiteral208:
+    .DATA.L H'14000001
+LcontactLiteral209:
+    .DATA.L H'4F000000
+LcontactLiteral210:
+    .DATA.L H'4F800000
+LcontactLiteral211:
+    .DATA.L H'14000002
+LcontactLiteral212:
+    .DATA.L H'E000000
+LcontactStep1546:
+    mov.w LcontactLiteral213, r0
+LcontactStep1547:
+    mov r13, r5
+LcontactStep1548:
+    mov.l r12, @(r0,r14)
+LcontactStep1549:
+    mov.l LcontactLiteral223, r3
+LcontactStep1550:
+    mov.l r12, @r3
+LcontactStep1551:
+    bsr Lcontact_select_reaction_animation
+LcontactStep1552:
+    mov r14, r4
+LcontactStep1553:
+    mov.l LcontactLiteral223, r1
+LcontactStep1554:
+    mov.l LcontactLiteral224, r3
+LcontactStep1555:
+    mov.l @r1, r2
+LcontactStep1556:
+    mov.w LcontactLiteral214, r0
+LcontactStep1557:
+    add r3, r2
+LcontactStep1558:
+    mov.l r2, @(r0,r13)
+LcontactStep1559:
+    mov.w LcontactLiteral215, r0
+LcontactStep1560:
+    mov.w @(r0,r14), r3
+LcontactStep1561:
+    add #H'6, r0
+LcontactStep1562:
+    mov.w r3, @(r0,r13)
+LcontactStep1563:
+    mov.w LcontactLiteral216, r0
+LcontactStep1564:
+    mov.w @(r0,r14), r2
+LcontactStep1565:
+    extu.w r2, r2
+LcontactStep1566:
+    tst r12, r2
+LcontactStep1567:
+    bt/s LcontactStep1577
+LcontactStep1568:
+    mov #H'20, r4
+LcontactStep1569:
+    mov.w LcontactLiteral217, r0
+LcontactStep1570:
+    mov.l @(r0,r14), r1
+LcontactStep1571:
+    add #-H'14, r0
+LcontactStep1572:
+    mov.l r1, @(r0,r14)
+LcontactStep1573:
+    add #H'8, r0
+LcontactStep1574:
+    mov.w @(r0,r14), r3
+LcontactStep1575:
+    add #-H'4, r0
+LcontactStep1576:
+    mov.w r3, @(r0,r14)
+LcontactStep1577:
+    mov.w LcontactLiteral218, r0
+LcontactStep1578:
+    mov.l @(r0,r13), r3
+LcontactStep1579:
+    tst r4, r3
+LcontactStep1580:
+    bt LcontactStep1585
+LcontactStep1581:
+    mov.w LcontactLiteral219, r0
+LcontactStep1582:
+    mov.l @(r0,r13), r3
+LcontactStep1583:
+    or r4, r3
+LcontactStep1584:
+    mov.l r3, @(r0,r13)
+LcontactStep1585:
+    mov.w LcontactLiteral220, r0
+LcontactStep1586:
+    mov.b @(r0,r14), r12
+LcontactStep1587:
+    extu.b r12, r3
+LcontactStep1588:
+    tst r3, r3
+LcontactStep1589:
+    bf LcontactStep1602
+LcontactStep1590:
+    mova LcontactLiteral225, r0
+LcontactStep1591:
+    fmov fr14, fr2
+LcontactStep1592:
+    fmov.s @r0, fr3
+LcontactStep1593:
+    mov #H'16, r4
+LcontactStep1594:
+    fmul fr3, fr2
+LcontactStep1595:
+    ftrc fr2, fpul
+LcontactStep1596:
+    sts fpul,r12
+LcontactStep1597:
+    add #H'6, r12
+LcontactStep1598:
+    extu.b r12, r3
+LcontactStep1599:
+    cmp/gt r4, r3
+LcontactStep1600:
+    bf LcontactStep1602
+LcontactStep1601:
+    mov r4, r12
+LcontactStep1602:
+    mov.w LcontactLiteral221, r0
+LcontactStep1603:
+    mov.b @(r0,r8), r3
+LcontactStep1604:
+    tst r3, r3
+LcontactStep1605:
+    bf LcontactStep1610
+LcontactStep1606:
+    mov.l LcontactLiteral226, r3
+LcontactStep1607:
+    mov #H'1, r5
+LcontactStep1608:
+    jsr @r3
+LcontactStep1609:
+    mov r13, r4
+LcontactStep1610:
+    extu.b r12, r12
+LcontactStep1611:
+    mov.w LcontactLiteral222, r0
+LcontactStep1612:
+    shlr r12
+LcontactStep1613:
+    mov.l LcontactLiteral227, r3
+LcontactStep1614:
+    extu.b r12, r12
+LcontactStep1615:
+    fmov.s @(r0,r14), fr2
+LcontactStep1616:
+    lds r12,fpul
+LcontactStep1617:
+    mov r14, r5
+LcontactStep1618:
+    float fpul, fr3
+LcontactStep1619:
+    fmul fr3, fr2
+LcontactStep1620:
+    ftrc fr2, fpul
+LcontactStep1621:
+    sts fpul,r12
+LcontactStep1622:
+    jsr @r3
+LcontactStep1623:
+    mov r13, r4
+LcontactStep1624:
+    mov r0, r5
+LcontactStep1625:
+    exts.b r5, r4
+LcontactStep1626:
+    cmp/pl r4
+LcontactStep1627:
+    bf LcontactStep1634
+LcontactStep1628:
+    exts.b r12, r3
+LcontactStep1629:
+    cmp/gt r4, r3
+LcontactStep1630:
+    bf LcontactStep1633
+LcontactStep1631:
+    bra LcontactStep1634
+LcontactStep1632:
+    sub r5, r12
+LcontactLiteral213:
+    .DATA.W H'A08
+LcontactLiteral214:
+    .DATA.W H'378
+LcontactLiteral215:
+    .DATA.W H'410
+LcontactLiteral216:
+    .DATA.W H'670
+LcontactLiteral217:
+    .DATA.W H'674
+LcontactLiteral218:
+    .DATA.W H'A7C
+LcontactLiteral219:
+    .DATA.W H'A80
+LcontactLiteral220:
+    .DATA.W H'34C
+LcontactLiteral221:
+    .DATA.W H'144
+LcontactLiteral222:
+    .DATA.W H'2CC
+    .RES.B 2
+LcontactLiteral223:
+    .DATA.L _g_vfContactReactionCode
+LcontactLiteral224:
+    .DATA.L H'2A000000
+LcontactLiteral225:
+    .DATA.L H'3F199999
+LcontactLiteral226:
+    .DATA.L _vfTryQueueVoiceReaction
+LcontactLiteral227:
+    .DATA.L _vfGetGuardLevelDifference
+LcontactStep1633:
+    mov r11, r12
+LcontactStep1634:
+    extu.b r12, r2
+LcontactStep1635:
+    mov.w LcontactLiteral228, r0
+LcontactStep1636:
+    add #H'8, r12
+LcontactStep1637:
+    extu.b r12, r12
+LcontactStep1638:
+    mov.w r2, @(r0,r13)
+LcontactStep1639:
+    shlr r12
+LcontactStep1640:
+    mov.w LcontactLiteral229, r0
+LcontactStep1641:
+    extu.b r12, r3
+LcontactStep1642:
+    lds r3,fpul
+LcontactStep1643:
+    fmov.s @(r0,r13), fr2
+LcontactStep1644:
+    mov #H'28, r0
+LcontactStep1645:
+    float fpul, fr3
+LcontactStep1646:
+    fmul fr3, fr2
+LcontactStep1647:
+    ftrc fr2, fpul
+LcontactStep1648:
+    sts fpul,r4
+LcontactStep1649:
+    mov.b r4, @(r0,r8)
+LcontactStep1650:
+    mov.w LcontactLiteral230, r0
+LcontactStep1651:
+    mov.w r10, @(r0,r14)
+LcontactStep1652:
+    fldi0 fr14
+LcontactStep1653:
+    mov.w LcontactLiteral231, r0
+LcontactStep1654:
+    mov.b @(r0,r14), r3
+LcontactStep1655:
+    tst r3, r3
+LcontactStep1656:
+    bf LcontactStep1770
+LcontactStep1657:
+    mova LcontactLiteral239, r0
+LcontactStep1658:
+    mov.l LcontactLiteral243, r12
+LcontactStep1659:
+    fmov.s @r0, fr0
+LcontactStep1660:
+    mov.w LcontactLiteral232, r0
+LcontactStep1661:
+    fmov.s @(r0,r13), fr3
+LcontactStep1662:
+    mova LcontactLiteral240, r0
+LcontactStep1663:
+    fmov.s @r0, fr4
+LcontactStep1664:
+    mova LcontactLiteral241, r0
+LcontactStep1665:
+    fadd fr0, fr3
+LcontactStep1666:
+    fmov.s @r0, fr0
+LcontactStep1667:
+    mova LcontactLiteral242, r0
+LcontactStep1668:
+    fmac fr0, fr3, fr4
+LcontactStep1669:
+    fmov.s @r0, fr3
+LcontactStep1670:
+    mov.w LcontactLiteral233, r0
+LcontactStep1671:
+    fmov.s @(r0,r14), fr2
+LcontactStep1672:
+    add #H'4, r0
+LcontactStep1673:
+    fmov fr4, fr1
+LcontactStep1674:
+    fmul fr3, fr2
+LcontactStep1675:
+    fmov fr2, fr4
+LcontactStep1676:
+    fdiv fr1, fr4
+LcontactStep1677:
+    fsqrt fr4
+LcontactStep1678:
+    fmov fr4, fr15
+LcontactStep1679:
+    jsr @r12
+LcontactStep1680:
+    mov.w @(r0,r14), r4
+LcontactStep1681:
+    fmov fr0, fr12
+LcontactStep1682:
+    fmul fr15, fr12
+LcontactStep1683:
+    mov.w LcontactLiteral230, r0
+LcontactStep1684:
+    mov.l LcontactLiteral244, r11
+LcontactStep1685:
+    jsr @r11
+LcontactStep1686:
+    mov.w @(r0,r14), r4
+LcontactStep1687:
+    mov.w LcontactLiteral234, r0
+LcontactStep1688:
+    exts.w r9, r10
+LcontactStep1689:
+    fmov fr15, fr3
+LcontactStep1690:
+    fmov fr0, fr15
+LcontactStep1691:
+    add r13, r0
+LcontactStep1692:
+    fmul fr3, fr15
+LcontactStep1693:
+    mov.b @(H'3,r0), r0
+LcontactStep1694:
+    cmp/eq #H'C,r0
+LcontactStep1695:
+    bf/s LcontactStep1722
+LcontactStep1696:
+    neg r10, r10
+LcontactStep1697:
+    mov.l @(H'18,r13), r2
+LcontactStep1698:
+    mov #H'1C, r0
+LcontactStep1699:
+    fmov.s @(r0,r2), fr3
+LcontactStep1700:
+    mov.w LcontactLiteral235, r0
+LcontactStep1701:
+    fmul fr12, fr3
+LcontactStep1702:
+    fmov fr3, @(r0,r13)
+LcontactStep1703:
+    mov #H'1C, r0
+LcontactStep1704:
+    mov.l @(H'18,r13), r3
+LcontactStep1705:
+    fmov.s @(r0,r3), fr3
+LcontactStep1706:
+    fmov.s fr3, @-r15
+LcontactStep1707:
+    jsr @r12
+LcontactStep1708:
+    mov r10, r4
+LcontactStep1709:
+    fmov.s @r15+, fr3
+LcontactStep1710:
+    mov.w LcontactLiteral236, r0
+LcontactStep1711:
+    fmul fr0, fr3
+LcontactStep1712:
+    fmul fr15, fr3
+LcontactStep1713:
+    fmov fr3, @(r0,r13)
+LcontactStep1714:
+    mov #H'1C, r0
+LcontactStep1715:
+    mov.l @(H'18,r13), r3
+LcontactStep1716:
+    fmov.s @(r0,r3), fr3
+LcontactStep1717:
+    fmov.s fr3, @-r15
+LcontactStep1718:
+    jsr @r11
+LcontactStep1719:
+    mov r10, r4
+LcontactStep1720:
+    bra LcontactStep1739
+LcontactStep1721:
+    fmov.s @r15+, fr3
+LcontactStep1722:
+    mov.w LcontactLiteral229, r0
+LcontactStep1723:
+    fmov.s @(r0,r13), fr3
+LcontactStep1724:
+    mov.w LcontactLiteral235, r0
+LcontactStep1725:
+    fmul fr12, fr3
+LcontactStep1726:
+    fmov fr3, @(r0,r13)
+LcontactStep1727:
+    jsr @r12
+LcontactStep1728:
+    mov r10, r4
+LcontactStep1729:
+    mov.w LcontactLiteral229, r0
+LcontactStep1730:
+    fmov.s @(r0,r13), fr3
+LcontactStep1731:
+    mov.w LcontactLiteral236, r0
+LcontactStep1732:
+    fmul fr0, fr3
+LcontactStep1733:
+    fmul fr15, fr3
+LcontactStep1734:
+    fmov fr3, @(r0,r13)
+LcontactStep1735:
+    jsr @r11
+LcontactStep1736:
+    mov r10, r4
+LcontactStep1737:
+    mov.w LcontactLiteral229, r0
+LcontactStep1738:
+    fmov.s @(r0,r13), fr3
+LcontactStep1739:
+    fmul fr0, fr3
+LcontactStep1740:
+    mov.w LcontactLiteral237, r0
+LcontactStep1741:
+    add #H'4, r15
+LcontactStep1742:
+    ftrc fr14, fpul
+LcontactStep1743:
+    lds.l @r15+,pr
+LcontactStep1744:
+    mov r13, r4
+LcontactStep1745:
+    fmul fr15, fr3
+LcontactStep1746:
+    fneg fr3
+LcontactStep1747:
+    fmov fr3, @(r0,r13)
+LcontactStep1748:
+    add #-H'8, r0
+LcontactStep1749:
+    fmov.s @(r0,r14), fr3
+LcontactStep1750:
+    fmul fr13, fr3
+LcontactStep1751:
+    fmov fr3, @(r0,r14)
+LcontactStep1752:
+    add #H'8, r0
+LcontactStep1753:
+    fmov.s @(r0,r14), fr2
+LcontactStep1754:
+    fmul fr13, fr2
+LcontactStep1755:
+    fmov fr2, @(r0,r14)
+LcontactStep1756:
+    fmov.s @r15+, fr12
+LcontactStep1757:
+    sts fpul,r5
+LcontactStep1758:
+    fmov.s @r15+, fr13
+LcontactStep1759:
+    mov.l LcontactLiteral245, r3
+LcontactStep1760:
+    fmov.s @r15+, fr14
+LcontactStep1761:
+    fmov.s @r15+, fr15
+LcontactStep1762:
+    mov.l @r15+, r8
+LcontactStep1763:
+    mov.l @r15+, r9
+LcontactStep1764:
+    mov.l @r15+, r10
+LcontactStep1765:
+    mov.l @r15+, r11
+LcontactStep1766:
+    mov.l @r15+, r12
+LcontactStep1767:
+    mov.l @r15+, r13
+LcontactStep1768:
+    jmp @r3
+LcontactStep1769:
+    mov.l @r15+, r14
+LcontactStep1770:
+    add #H'4, r15
+LcontactStep1771:
+    lds.l @r15+,pr
+LcontactStep1772:
+    fmov.s @r15+, fr12
+LcontactStep1773:
+    fmov.s @r15+, fr13
+LcontactStep1774:
+    fmov.s @r15+, fr14
+LcontactStep1775:
+    fmov.s @r15+, fr15
+LcontactStep1776:
+    mov.l @r15+, r8
+LcontactStep1777:
+    mov.l @r15+, r9
+LcontactStep1778:
+    mov.l @r15+, r10
+LcontactStep1779:
+    mov.l @r15+, r11
+LcontactStep1780:
+    mov.l @r15+, r12
+LcontactStep1781:
+    mov.l @r15+, r13
+LcontactStep1782:
+    rts
+LcontactStep1783:
+    mov.l @r15+, r14
+Lcontact_dispatch_impact:
+    mov.l @(H'4,r4), r7
+LcontactStep1784:
+    extu.b r5, r0
+LcontactStep1785:
+    mov.w LcontactLiteral238, r4
+LcontactStep1786:
+    shll2 r0
+LcontactStep1787:
+    add #-H'4, r15
+LcontactStep1788:
+    add r7, r4
+LcontactStep1789:
+    mov.l @(r0,r4), r3
+LcontactStep1790:
+    extu.b r6, r0
+LcontactStep1791:
+    shll2 r0
+LcontactStep1792:
+    mov.l r3, @r15
+LcontactStep1793:
+    mov.l @(r0,r4), r5
+LcontactStep1794:
+    mov r3, r4
+LcontactStep1795:
+    bra Lcontact_apply_impact
+LcontactStep1796:
+    add #H'4, r15
+LcontactLiteral228:
+    .DATA.W H'3E0
+LcontactLiteral229:
+    .DATA.W H'2CC
+LcontactLiteral230:
+    .DATA.W H'A1C
+LcontactLiteral231:
+    .DATA.W H'A1E
+LcontactLiteral232:
+    .DATA.W H'454
+LcontactLiteral233:
+    .DATA.W H'A18
+LcontactLiteral234:
+    .DATA.W H'378
+LcontactLiteral235:
+    .DATA.W H'498
+LcontactLiteral236:
+    .DATA.W H'494
+LcontactLiteral237:
+    .DATA.W H'49C
+LcontactLiteral238:
+    .DATA.W H'8C
+LcontactLiteral239:
+    .DATA.L H'C2700000
+LcontactLiteral240:
+    .DATA.L H'42700000
+LcontactLiteral241:
+    .DATA.L H'3F199999
+LcontactLiteral242:
+    .DATA.L H'40A00000
+LcontactLiteral243:
+    .DATA.L _shenmue_dc_vfcl_sin
+LcontactLiteral244:
+    .DATA.L _shenmue_dc_vfcl_cos
+LcontactLiteral245:
+    .DATA.L _vfHandleImpactSfxAndDefeat
+    .EXPORT _vfSelectContactReaction
+_vfSelectContactReaction:
+Lcontact_select_reaction_animation:
+    mov.l r14, @-r15
+LcontactStep1797:
+    mov.l r13, @-r15
+LcontactStep1798:
+    mov r4, r13
+LcontactStep1799:
+    mov.l r12, @-r15
+LcontactStep1800:
+    mov.l r11, @-r15
+LcontactStep1801:
+    mov r5, r11
+LcontactStep1802:
+    mov.l r10, @-r15
+LcontactStep1803:
+    mov.l r9, @-r15
+LcontactStep1804:
+    mov.l r8, @-r15
+LcontactStep1805:
+    fmov.s fr15, @-r15
+LcontactStep1806:
+    fmov.s fr14, @-r15
+LcontactStep1807:
+    mov.w LcontactLiteral246, r0
+LcontactStep1808:
+    mov.l @(H'18,r13), r8
+LcontactStep1809:
+    mov.l @(r0,r11), r3
+LcontactStep1810:
+    mov #H'29, r0
+LcontactStep1811:
+    sts.l pr, @-r15
+LcontactStep1812:
+    add #-H'10, r15
+LcontactStep1813:
+    mov.l r3, @r15
+LcontactStep1814:
+    mov.b @(r0,r8), r0
+LcontactStep1815:
+    mov.l LcontactLiteral253, r14
+LcontactStep1816:
+    extu.b r0, r0
+LcontactStep1817:
+    cmp/eq #H'2,r0
+LcontactStep1818:
+    bf LcontactStep1846
+LcontactStep1819:
+    mov.l LcontactLiteral253, r3
+LcontactStep1820:
+    mov.l @r3, r2
+LcontactStep1821:
+    tst r2, r2
+LcontactStep1822:
+    bf LcontactStep1846
+LcontactStep1823:
+    mov.w LcontactLiteral247, r0
+LcontactStep1824:
+    mov.b @(r0,r13), r0
+LcontactStep1825:
+    extu.b r0, r0
+LcontactStep1826:
+    cmp/eq #H'1,r0
+LcontactStep1827:
+    bt LcontactStep1836
+LcontactStep1828:
+    cmp/eq #H'2,r0
+LcontactStep1829:
+    bt LcontactStep1839
+LcontactStep1830:
+    cmp/eq #H'5,r0
+LcontactStep1831:
+    bt LcontactStep1839
+LcontactStep1832:
+    cmp/eq #H'6,r0
+LcontactStep1833:
+    bt LcontactStep1839
+LcontactStep1834:
+    bra LcontactStep1843
+LcontactStep1835:
+    nop
+LcontactStep1836:
+    mov.w LcontactLiteral248, r3
+LcontactStep1837:
+    bra LcontactStep2123
+LcontactStep1838:
+    mov.l r3, @r14
+LcontactStep1839:
+    mov.w LcontactLiteral249, r1
+LcontactStep1840:
+    mov.l r1, @r14
+LcontactStep1841:
+    bra LcontactStep2123
+LcontactStep1842:
+    nop
+LcontactStep1843:
+    mov.w LcontactLiteral250, r2
+LcontactStep1844:
+    bra LcontactStep2123
+LcontactStep1845:
+    mov.l r2, @r14
+LcontactStep1846:
+    mov.w LcontactLiteral251, r0
+LcontactStep1847:
+    mov #H'0, r9
+LcontactStep1848:
+    mov.w @(r0,r13), r0
+LcontactStep1849:
+    mov.w r0, @(H'4,r15)
+LcontactStep1850:
+    mov.w @(H'4,r15), r0
+LcontactStep1851:
+    mov r0, r3
+LcontactStep1852:
+    mov.l LcontactLiteral254, r0
+LcontactStep1853:
+    extu.b r3, r3
+LcontactStep1854:
+    shll2 r3
+LcontactStep1855:
+    mov.l @(r0,r3), r3
+LcontactStep1856:
+    mov.l r3, @(H'C,r15)
+LcontactStep1857:
+    mov.w LcontactLiteral252, r2
+LcontactStep1858:
+    mov.l @r15, r1
+LcontactStep1859:
+    and r2, r1
+LcontactStep1860:
+    mov.l r1, @(H'8,r15)
+LcontactStep1861:
+    mov.l @r14, r0
+LcontactStep1862:
+    cmp/eq #H'9,r0
+LcontactStep1863:
+    bf/s LcontactStep1872
+LcontactStep1864:
+    mov #H'1, r12
+LcontactStep1865:
+    tst r1, r1
+LcontactStep1866:
+    bf/s LcontactStep1870
+LcontactStep1867:
+    mov #H'48, r5
+LcontactStep1868:
+    bra LcontactStep2004
+LcontactStep1869:
+    nop
+LcontactStep1870:
+    bra LcontactStep2004
+LcontactStep1871:
+    mov #H'4A, r5
+LcontactLiteral246:
+    .DATA.W H'388
+LcontactLiteral247:
+    .DATA.W H'311
+LcontactLiteral248:
+    .DATA.W H'52C
+LcontactLiteral249:
+    .DATA.W H'52E
+LcontactLiteral250:
+    .DATA.W H'52D
+LcontactLiteral251:
+    .DATA.W H'318
+LcontactLiteral252:
+    .DATA.W H'800
+    .RES.B 2
+LcontactLiteral253:
+    .DATA.L _g_vfContactReactionCode
+LcontactLiteral254:
+    .DATA.L _kVfReactionAnimationBanks
+LcontactStep1872:
+    mov.l @r15, r0
+LcontactStep1873:
+    mov.w LcontactLiteral255, r3
+LcontactStep1874:
+    tst r3, r0
+LcontactStep1875:
+    bt/s LcontactStep1894
+LcontactStep1876:
+    mov r9, r10
+LcontactStep1877:
+    mov.l LcontactLiteral265, r2
+LcontactStep1878:
+    mov.l r2, @(H'C,r15)
+LcontactStep1879:
+    mov.w LcontactLiteral256, r0
+LcontactStep1880:
+    mov.b @(r0,r8), r0
+LcontactStep1881:
+    cmp/eq #H'1,r0
+LcontactStep1882:
+    bf LcontactStep1894
+LcontactStep1883:
+    mov.w @(H'2,r11), r0
+LcontactStep1884:
+    tst r0, r0
+LcontactStep1885:
+    bf LcontactStep1894
+LcontactStep1886:
+    mov.l LcontactLiteral266, r3
+LcontactStep1887:
+    mov #H'D, r5
+LcontactStep1888:
+    jsr @r3
+LcontactStep1889:
+    mov r8, r4
+LcontactStep1890:
+    mov.l LcontactLiteral266, r2
+LcontactStep1891:
+    mov #H'9, r5
+LcontactStep1892:
+    jsr @r2
+LcontactStep1893:
+    mov r8, r4
+LcontactStep1894:
+    mov.w @(H'4,r15), r0
+LcontactStep1895:
+    mov.l LcontactLiteral267, r3
+LcontactStep1896:
+    extu.w r0, r0
+LcontactStep1897:
+    tst r3, r0
+LcontactStep1898:
+    bt/s LcontactStep1901
+LcontactStep1899:
+    mov r9, r4
+LcontactStep1900:
+    mov r12, r4
+LcontactStep1901:
+    mov.l @(H'4,r13), r0
+LcontactStep1902:
+    tst #H'40,r0
+LcontactStep1903:
+    bt/s LcontactStep1906
+LcontactStep1904:
+    mov.l @(H'4,r11), r0
+LcontactStep1905:
+    xor r12, r4
+LcontactStep1906:
+    tst #H'40,r0
+LcontactStep1907:
+    bt LcontactStep1909
+LcontactStep1908:
+    xor r12, r4
+LcontactStep1909:
+    mov.l @r15, r2
+LcontactStep1910:
+    mov.l LcontactLiteral268, r3
+LcontactStep1911:
+    tst r3, r2
+LcontactStep1912:
+    bt LcontactStep1914
+LcontactStep1913:
+    xor r12, r4
+LcontactStep1914:
+    mov.w LcontactLiteral258, r0
+LcontactStep1915:
+    add r4, r10
+LcontactStep1916:
+    mov.w LcontactLiteral257, r5
+LcontactStep1917:
+    mov.w @(r0,r13), r3
+LcontactStep1918:
+    mov.w LcontactLiteral259, r0
+LcontactStep1919:
+    mov.w @(r0,r13), r4
+LcontactStep1920:
+    mov.w LcontactLiteral260, r0
+LcontactStep1921:
+    add r3, r4
+LcontactStep1922:
+    mov.l LcontactLiteral269, r3
+LcontactStep1923:
+    mov.w @(r0,r11), r2
+LcontactStep1924:
+    mov.w LcontactLiteral261, r0
+LcontactStep1925:
+    sub r2, r4
+LcontactStep1926:
+    mov.l @(r0,r11), r2
+LcontactStep1927:
+    tst r3, r2
+LcontactStep1928:
+    bt/s LcontactStep1933
+LcontactStep1929:
+    add r5, r4
+LcontactStep1930:
+    mov.w LcontactLiteral262, r0
+LcontactStep1931:
+    mov.w @(r0,r13), r2
+LcontactStep1932:
+    add r2, r4
+LcontactStep1933:
+    mov.l @r15, r3
+LcontactStep1934:
+    tst r3, r5
+LcontactStep1935:
+    bt LcontactStep1941
+LcontactStep1936:
+    mov.l @(H'8,r15), r1
+LcontactStep1937:
+    tst r1, r1
+LcontactStep1938:
+    bt LcontactStep1941
+LcontactStep1939:
+    mov.l LcontactLiteral267, r2
+LcontactStep1940:
+    xor r2, r4
+LcontactStep1941:
+    exts.w r4, r4
+LcontactStep1942:
+    mov r4, r3
+LcontactStep1943:
+    cmp/pz r3
+LcontactStep1944:
+    bf/s LcontactStep1958
+LcontactStep1945:
+    mov.l r4, @r15
+LcontactStep1946:
+    mov.w LcontactLiteral256, r0
+LcontactStep1947:
+    mov.b @(r0,r8), r0
+LcontactStep1948:
+    cmp/eq #H'1,r0
+LcontactStep1949:
+    bf LcontactStep1957
+LcontactStep1950:
+    mov.w @(H'2,r11), r0
+LcontactStep1951:
+    tst r0, r0
+LcontactStep1952:
+    bf LcontactStep1957
+LcontactStep1953:
+    mov.l LcontactLiteral270, r2
+LcontactStep1954:
+    mov #H'15, r5
+LcontactStep1955:
+    jsr @r2
+LcontactStep1956:
+    mov r8, r4
+LcontactStep1957:
+    add #H'2, r10
+LcontactStep1958:
+    mov.w LcontactLiteral263, r3
+LcontactStep1959:
+    mov r9, r4
+LcontactStep1960:
+    mov.l @r15, r2
+LcontactStep1961:
+    mov #H'4, r6
+LcontactStep1962:
+    cmp/ge r3, r2
+LcontactStep1963:
+    bt/s LcontactStep1976
+LcontactStep1964:
+    mov #H'6, r5
+LcontactStep1965:
+    mov.l @r15, r1
+LcontactStep1966:
+    mov.w LcontactLiteral264, r2
+LcontactStep1967:
+    cmp/gt r2, r1
+LcontactStep1968:
+    bf LcontactStep1976
+LcontactStep1969:
+    mov.l @(H'4,r11), r0
+LcontactStep1970:
+    tst #H'40,r0
+LcontactStep1971:
+    bt LcontactStep1974
+LcontactStep1972:
+    bra LcontactStep1990
+LcontactStep1973:
+    mov r5, r4
+LcontactStep1974:
+    bra LcontactStep1990
+LcontactStep1975:
+    mov r6, r4
+LcontactLiteral255:
+    .DATA.W H'1000
+LcontactLiteral256:
+    .DATA.W H'144
+LcontactLiteral257:
+    .DATA.W H'4000
+LcontactLiteral258:
+    .DATA.W H'1CC
+LcontactLiteral259:
+    .DATA.W H'31A
+LcontactLiteral260:
+    .DATA.W H'1D2
+LcontactLiteral261:
+    .DATA.W H'398
+LcontactLiteral262:
+    .DATA.W H'A9A
+LcontactLiteral263:
+    .DATA.W H'2000
+LcontactLiteral264:
+    .DATA.W H'E000
+LcontactLiteral265:
+    .DATA.L _kVfDefaultReactionAnimations
+LcontactLiteral266:
+    .DATA.L _vfMaybeAssignVoice
+LcontactLiteral267:
+    .DATA.L H'8000
+LcontactLiteral268:
+    .DATA.L H'200000
+LcontactLiteral269:
+    .DATA.L H'1000000
+LcontactLiteral270:
+    .DATA.L _vfAssignVoiceFor
+LcontactStep1976:
+    mov.l @r15, r3
+LcontactStep1977:
+    mov.w LcontactLiteral271, r2
+LcontactStep1978:
+    cmp/gt r2, r3
+LcontactStep1979:
+    bf LcontactStep1990
+LcontactStep1980:
+    mov.l @r15, r1
+LcontactStep1981:
+    mov.l LcontactLiteral274, r3
+LcontactStep1982:
+    cmp/ge r3, r1
+LcontactStep1983:
+    bt LcontactStep1990
+LcontactStep1984:
+    mov.l @(H'4,r11), r0
+LcontactStep1985:
+    tst #H'40,r0
+LcontactStep1986:
+    bt LcontactStep1989
+LcontactStep1987:
+    bra LcontactStep1990
+LcontactStep1988:
+    mov r6, r4
+LcontactStep1989:
+    mov r5, r4
+LcontactStep1990:
+    mov.l @r14, r6
+LcontactStep1991:
+    exts.w r4, r3
+LcontactStep1992:
+    shll2 r6
+LcontactStep1993:
+    shll r6
+LcontactStep1994:
+    tst r3, r3
+LcontactStep1995:
+    bf LcontactStep1999
+LcontactStep1996:
+    mov r6, r5
+LcontactStep1997:
+    bra LcontactStep2004
+LcontactStep1998:
+    add r10, r5
+LcontactStep1999:
+    mov r10, r5
+LcontactStep2000:
+    and r12, r5
+LcontactStep2001:
+    exts.w r4, r4
+LcontactStep2002:
+    add r6, r5
+LcontactStep2003:
+    add r4, r5
+LcontactStep2004:
+    mov.l @(H'C,r15), r0
+LcontactStep2005:
+    shll r5
+LcontactStep2006:
+    mov.w @(r0,r5), r3
+LcontactStep2007:
+    extu.w r3, r3
+LcontactStep2008:
+    mov r3, r2
+LcontactStep2009:
+    tst r2, r2
+LcontactStep2010:
+    bt/s LcontactStep2109
+LcontactStep2011:
+    mov.l r3, @r14
+LcontactStep2012:
+    mova LcontactLiteral275, r0
+LcontactStep2013:
+    mov r9, r4
+LcontactStep2014:
+    fmov.s @r0, fr14
+LcontactStep2015:
+    mova LcontactLiteral276, r0
+LcontactStep2016:
+    fmov.s @r0, fr15
+LcontactStep2017:
+    mov #H'C, r6
+LcontactStep2018:
+    mov r9, r5
+LcontactStep2019:
+    mov.l LcontactLiteral277, r0
+LcontactStep2020:
+    mov r4, r3
+LcontactStep2021:
+    shll r3
+LcontactStep2022:
+    mov.w @(r0,r3), r2
+LcontactStep2023:
+    mov.l @r14, r3
+LcontactStep2024:
+    extu.w r2, r2
+LcontactStep2025:
+    cmp/eq r2, r3
+LcontactStep2026:
+    bf/s LcontactStep2104
+LcontactStep2027:
+    mov r4, r10
+LcontactStep2028:
+    mov.l LcontactLiteral278, r2
+LcontactStep2029:
+    jsr @r2
+LcontactStep2030:
+    nop
+LcontactStep2031:
+    fmov fr0, fr4
+LcontactStep2032:
+    fmul fr14, fr4
+LcontactStep2033:
+    fcmp/gt fr15, fr4
+LcontactStep2034:
+    bf LcontactStep2040
+LcontactStep2035:
+    mova LcontactLiteral279, r0
+LcontactStep2036:
+    fmov fr4, fr3
+LcontactStep2037:
+    fmov.s @r0, fr2
+LcontactStep2038:
+    bra LcontactStep2041
+LcontactStep2039:
+    fadd fr2, fr3
+LcontactStep2040:
+    fmov fr4, fr3
+LcontactStep2041:
+    ftrc fr3, fpul
+LcontactStep2042:
+    mov.l @(H'8,r13), r0
+LcontactStep2043:
+    sts fpul,r4
+LcontactStep2044:
+    shll r4
+LcontactStep2045:
+    add r4, r10
+LcontactStep2046:
+    mov r10, r4
+LcontactStep2047:
+    shll r4
+LcontactStep2048:
+    tst #H'8,r0
+LcontactStep2049:
+    bt LcontactStep2056
+LcontactStep2050:
+    mov.l LcontactLiteral280, r0
+LcontactStep2051:
+    mov.w @(r0,r4), r3
+LcontactStep2052:
+    extu.w r3, r3
+LcontactStep2053:
+    mov.l r3, @r14
+LcontactStep2054:
+    bra LcontactStep2060
+LcontactStep2055:
+    nop
+LcontactStep2056:
+    mov.l LcontactLiteral277, r0
+LcontactStep2057:
+    mov.w @(r0,r4), r3
+LcontactStep2058:
+    extu.w r3, r3
+LcontactStep2059:
+    mov.l r3, @r14
+LcontactStep2060:
+    mov #H'29, r0
+LcontactStep2061:
+    mov.b @(r0,r8), r0
+LcontactStep2062:
+    extu.b r0, r0
+LcontactStep2063:
+    cmp/eq #H'2,r0
+LcontactStep2064:
+    bt LcontactStep2109
+LcontactStep2065:
+    mov.w LcontactLiteral272, r0
+LcontactStep2066:
+    mov #H'1E, r2
+LcontactStep2067:
+    mov r10, r4
+LcontactStep2068:
+    add #H'1, r4
+LcontactStep2069:
+    mov.w r2, @(r0,r13)
+LcontactStep2070:
+    shll r4
+LcontactStep2071:
+    mov.l @(H'8,r13), r0
+LcontactStep2072:
+    tst #H'8,r0
+LcontactStep2073:
+    bt LcontactStep2081
+LcontactStep2074:
+    mov.l LcontactLiteral280, r0
+LcontactStep2075:
+    mov.w LcontactLiteral273, r2
+LcontactStep2076:
+    mov.w @(r0,r4), r3
+LcontactStep2077:
+    add r13, r2
+LcontactStep2078:
+    mov.w r3, @r2
+LcontactStep2079:
+    bra LcontactStep2086
+LcontactStep2080:
+    nop
+LcontactLiteral271:
+    .DATA.W H'6000
+LcontactLiteral272:
+    .DATA.W H'2E6
+LcontactLiteral273:
+    .DATA.W H'406
+LcontactLiteral274:
+    .DATA.L H'A000
+LcontactLiteral275:
+    .DATA.L H'40400000
+LcontactLiteral276:
+    .DATA.L H'4F000000
+LcontactLiteral277:
+    .DATA.L _kVfReactionVariants
+LcontactLiteral278:
+    .DATA.L _RandomFloat
+LcontactLiteral279:
+    .DATA.L H'CF800000
+LcontactLiteral280:
+    .DATA.L _kVfAlternateReactionVariants
+LcontactStep2081:
+    mov.l LcontactLiteral287, r0
+LcontactStep2082:
+    mov.w LcontactLiteral281, r2
+LcontactStep2083:
+    mov.w @(r0,r4), r3
+LcontactStep2084:
+    add r13, r2
+LcontactStep2085:
+    mov.w r3, @r2
+LcontactStep2086:
+    mov.l @(H'4,r13), r0
+LcontactStep2087:
+    tst #H'40,r0
+LcontactStep2088:
+    bt/s LcontactStep2091
+LcontactStep2089:
+    mov r9, r4
+LcontactStep2090:
+    mov r12, r4
+LcontactStep2091:
+    mov.l @(H'4,r11), r2
+LcontactStep2092:
+    mov.w LcontactLiteral282, r3
+LcontactStep2093:
+    tst r3, r2
+LcontactStep2094:
+    bt LcontactStep2096
+LcontactStep2095:
+    xor r12, r4
+LcontactStep2096:
+    mov r4, r0
+LcontactStep2097:
+    cmp/eq #H'1,r0
+LcontactStep2098:
+    bf LcontactStep2109
+LcontactStep2099:
+    mov.l @r14, r2
+LcontactStep2100:
+    mov.l LcontactLiteral288, r3
+LcontactStep2101:
+    xor r3, r2
+LcontactStep2102:
+    bra LcontactStep2109
+LcontactStep2103:
+    mov.l r2, @r14
+LcontactStep2104:
+    add #H'1, r5
+LcontactStep2105:
+    extu.b r5, r3
+LcontactStep2106:
+    cmp/ge r6, r3
+LcontactStep2107:
+    bf/s LcontactStep2019
+LcontactStep2108:
+    add #H'6, r4
+LcontactStep2109:
+    add #H'10, r15
+LcontactStep2110:
+    mov r11, r5
+LcontactStep2111:
+    lds.l @r15+,pr
+LcontactStep2112:
+    mov r13, r4
+LcontactStep2113:
+    fmov.s @r15+, fr14
+LcontactStep2114:
+    fmov.s @r15+, fr15
+LcontactStep2115:
+    mov.l @r15+, r8
+LcontactStep2116:
+    mov.l @r15+, r9
+LcontactStep2117:
+    mov.l @r15+, r10
+LcontactStep2118:
+    mov.l @r15+, r11
+LcontactStep2119:
+    mov.l @r15+, r12
+LcontactStep2120:
+    mov.l @r15+, r13
+LcontactStep2121:
+    bra Lcontact_adjust_reaction_for_height
+LcontactStep2122:
+    mov.l @r15+, r14
+LcontactStep2123:
+    add #H'10, r15
+LcontactStep2124:
+    lds.l @r15+,pr
+LcontactStep2125:
+    fmov.s @r15+, fr14
+LcontactStep2126:
+    fmov.s @r15+, fr15
+LcontactStep2127:
+    mov.l @r15+, r8
+LcontactStep2128:
+    mov.l @r15+, r9
+LcontactStep2129:
+    mov.l @r15+, r10
+LcontactStep2130:
+    mov.l @r15+, r11
+LcontactStep2131:
+    mov.l @r15+, r12
+LcontactStep2132:
+    mov.l @r15+, r13
+LcontactStep2133:
+    rts
+LcontactStep2134:
+    mov.l @r15+, r14
+Lcontact_compute_hit_impulse:
+    mov.l r14, @-r15
+LcontactStep2135:
+    mov.l r13, @-r15
+LcontactStep2136:
+    lds r6,fpul
+LcontactStep2137:
+    add #-H'4, r15
+LcontactStep2138:
+    fldi0 fr2
+LcontactStep2139:
+    mov.w LcontactLiteral283, r0
+LcontactStep2140:
+    float fpul, fr3
+LcontactStep2141:
+    mov.l @(r0,r5), r7
+LcontactStep2142:
+    fcmp/gt fr3, fr2
+LcontactStep2143:
+    bf/s LcontactStep2148
+LcontactStep2144:
+    fmov fr3, fr4
+LcontactStep2145:
+    mova LcontactLiteral289, r0
+LcontactStep2146:
+    fmov.s @r0, fr3
+LcontactStep2147:
+    fadd fr3, fr4
+LcontactStep2148:
+    mova LcontactLiteral290, r0
+LcontactStep2149:
+    mov.l LcontactLiteral293, r3
+LcontactStep2150:
+    fmov.s @r0, fr6
+LcontactStep2151:
+    mova LcontactLiteral291, r0
+LcontactStep2152:
+    mov.l @(H'4,r5), r2
+LcontactStep2153:
+    fmov.s @r0, fr5
+LcontactStep2154:
+    mov.l LcontactLiteral292, r6
+LcontactStep2155:
+    tst r3, r2
+LcontactStep2156:
+    bt/s LcontactStep2174
+LcontactStep2157:
+    and r7, r6
+LcontactStep2158:
+    tst r6, r6
+LcontactStep2159:
+    bt LcontactStep2164
+LcontactStep2160:
+    mova LcontactLiteral294, r0
+LcontactStep2161:
+    fmov.s @r0, fr3
+LcontactStep2162:
+    bra LcontactStep2169
+LcontactStep2163:
+    fmul fr3, fr4
+LcontactStep2164:
+    fmul fr6, fr4
+LcontactStep2165:
+    mov.l @(H'4,r5), r1
+LcontactStep2166:
+    mov.l LcontactLiteral295, r2
+LcontactStep2167:
+    and r2, r1
+LcontactStep2168:
+    mov.l r1, @(H'4,r5)
+LcontactStep2169:
+    fcmp/gt fr5, fr4
+LcontactStep2170:
+    bt/s LcontactStep2200
+LcontactStep2171:
+    fmov fr4, fr6
+LcontactStep2172:
+    bra LcontactStep2311
+LcontactStep2173:
+    fmov fr6, fr3
+LcontactStep2174:
+    mov.w LcontactLiteral284, r2
+LcontactStep2175:
+    tst r7, r2
+LcontactStep2176:
+    bt LcontactStep2189
+LcontactStep2177:
+    fmul fr6, fr4
+LcontactStep2178:
+    mov.w LcontactLiteral285, r0
+LcontactStep2179:
+    mov #H'6, r2
+LcontactStep2180:
+    mov.l r2, @(r0,r4)
+LcontactStep2181:
+    mov.w LcontactLiteral286, r0
+LcontactStep2182:
+    fcmp/gt fr5, fr4
+LcontactStep2183:
+    mov.l LcontactLiteral296, r3
+LcontactStep2184:
+    mov.l r3, @(r0,r4)
+LcontactStep2185:
+    bt/s LcontactStep2200
+LcontactStep2186:
+    fmov fr4, fr6
+LcontactStep2187:
+    bra LcontactStep2311
+LcontactStep2188:
+    fmov fr6, fr3
+LcontactLiteral281:
+    .DATA.W H'406
+LcontactLiteral282:
+    .DATA.W H'400
+LcontactLiteral283:
+    .DATA.W H'388
+LcontactLiteral284:
+    .DATA.W H'100
+LcontactLiteral285:
+    .DATA.W H'A08
+LcontactLiteral286:
+    .DATA.W H'37C
+    .RES.B 2
+LcontactLiteral287:
+    .DATA.L _kVfReactionVariants
+LcontactLiteral288:
+    .DATA.L H'8000
+LcontactLiteral289:
+    .DATA.L H'4F800000
+LcontactLiteral290:
+    .DATA.L H'3FC00000
+LcontactLiteral291:
+    .DATA.L H'4F000000
+LcontactLiteral292:
+    .DATA.L H'14000
+LcontactLiteral293:
+    .DATA.L H'20000000
+LcontactLiteral294:
+    .DATA.L H'3FE00000
+LcontactLiteral295:
+    .DATA.L H'DFFFFFFF
+LcontactLiteral296:
+    .DATA.L H'14000004
+LcontactStep2189:
+    mov #H'10, r14
+LcontactStep2190:
+    and r7, r14
+LcontactStep2191:
+    tst r14, r14
+LcontactStep2192:
+    bt LcontactStep2206
+LcontactStep2193:
+    mov.w LcontactLiteral297, r3
+LcontactStep2194:
+    tst r7, r3
+LcontactStep2195:
+    bf LcontactStep2206
+LcontactStep2196:
+    fmul fr6, fr4
+LcontactStep2197:
+    fcmp/gt fr5, fr4
+LcontactStep2198:
+    bf/s LcontactStep2204
+LcontactStep2199:
+    fmov fr4, fr6
+LcontactStep2200:
+    mova LcontactLiteral308, r0
+LcontactStep2201:
+    fmov.s @r0, fr3
+LcontactStep2202:
+    bra LcontactStep2258
+LcontactStep2203:
+    fmov fr6, fr2
+LcontactStep2204:
+    bra LcontactStep2311
+LcontactStep2205:
+    fmov fr6, fr3
+LcontactStep2206:
+    mova LcontactLiteral309, r0
+LcontactStep2207:
+    mov.w LcontactLiteral298, r3
+LcontactStep2208:
+    fmov.s @r0, fr6
+LcontactStep2209:
+    mov.w LcontactLiteral299, r0
+LcontactStep2210:
+    mov.l @(r0,r5), r2
+LcontactStep2211:
+    tst r3, r2
+LcontactStep2212:
+    bt LcontactStep2232
+LcontactStep2213:
+    mov #H'1, r2
+LcontactStep2214:
+    tst r7, r2
+LcontactStep2215:
+    bt LcontactStep2232
+LcontactStep2216:
+    mova LcontactLiteral310, r0
+LcontactStep2217:
+    fmov fr6, fr0
+LcontactStep2218:
+    fmov.s @r0, fr1
+LcontactStep2219:
+    mov #H'25, r3
+LcontactStep2220:
+    mov.w LcontactLiteral300, r0
+LcontactStep2221:
+    fmac fr0, fr4, fr1
+LcontactStep2222:
+    fcmp/gt fr5, fr1
+LcontactStep2223:
+    bf/s LcontactStep2230
+LcontactStep2224:
+    mov.l r3, @(r0,r4)
+LcontactStep2225:
+    mova LcontactLiteral308, r0
+LcontactStep2226:
+    fmov fr1, fr2
+LcontactStep2227:
+    fmov.s @r0, fr3
+LcontactStep2228:
+    bra LcontactStep2258
+LcontactStep2229:
+    nop
+LcontactStep2230:
+    bra LcontactStep2311
+LcontactStep2231:
+    fmov fr1, fr3
+LcontactStep2232:
+    tst r6, r6
+LcontactStep2233:
+    bf LcontactStep2263
+LcontactStep2234:
+    mov.w LcontactLiteral301, r0
+LcontactStep2235:
+    mov.w @(r0,r4), r3
+LcontactStep2236:
+    mov.w LcontactLiteral302, r0
+LcontactStep2237:
+    mov.w @(r0,r4), r2
+LcontactStep2238:
+    mov.w LcontactLiteral303, r0
+LcontactStep2239:
+    add r3, r2
+LcontactStep2240:
+    mov.w LcontactLiteral297, r3
+LcontactStep2241:
+    mov.w @(r0,r5), r1
+LcontactStep2242:
+    sub r1, r2
+LcontactStep2243:
+    add r3, r2
+LcontactStep2244:
+    mov.w r2, @r15
+LcontactStep2245:
+    exts.w r2, r2
+LcontactStep2246:
+    cmp/pz r2
+LcontactStep2247:
+    bf LcontactStep2263
+LcontactStep2248:
+    fmul fr6, fr4
+LcontactStep2249:
+    mov.w LcontactLiteral300, r0
+LcontactStep2250:
+    mov #H'25, r1
+LcontactStep2251:
+    mov.l r1, @(r0,r4)
+LcontactStep2252:
+    fcmp/gt fr5, fr4
+LcontactStep2253:
+    bf/s LcontactStep2261
+LcontactStep2254:
+    fmov fr4, fr6
+LcontactStep2255:
+    mova LcontactLiteral308, r0
+LcontactStep2256:
+    fmov fr6, fr2
+LcontactStep2257:
+    fmov.s @r0, fr3
+LcontactStep2258:
+    fadd fr3, fr2
+LcontactStep2259:
+    bra LcontactStep2311
+LcontactStep2260:
+    fmov fr2, fr3
+LcontactStep2261:
+    bra LcontactStep2311
+LcontactStep2262:
+    fmov fr6, fr3
+LcontactStep2263:
+    mov.w LcontactLiteral304, r0
+LcontactStep2264:
+    mov.l @(r0,r5), r3
+LcontactStep2265:
+    mov.w LcontactLiteral305, r0
+LcontactStep2266:
+    mov.l @(r0,r4), r13
+LcontactStep2267:
+    mov.w LcontactLiteral306, r0
+LcontactStep2268:
+    and r3, r13
+LcontactStep2269:
+    mov.b @(r0,r4), r0
+LcontactStep2270:
+    extu.b r0, r0
+LcontactStep2271:
+    cmp/eq #H'4,r0
+LcontactStep2272:
+    bt LcontactStep2294
+LcontactStep2273:
+    mov.w LcontactLiteral307, r0
+LcontactStep2274:
+    mov.b @(r0,r5), r0
+LcontactStep2275:
+    extu.b r0, r0
+LcontactStep2276:
+    cmp/eq #H'1,r0
+LcontactStep2277:
+    bf LcontactStep2301
+LcontactStep2278:
+    mov.w LcontactLiteral297, r2
+LcontactStep2279:
+    tst r7, r2
+LcontactStep2280:
+    bf LcontactStep2301
+LcontactStep2281:
+    mov.l LcontactLiteral311, r1
+LcontactStep2282:
+    tst r1, r7
+LcontactStep2283:
+    bt LcontactStep2290
+LcontactStep2284:
+    tst r14, r14
+LcontactStep2285:
+    bf LcontactStep2301
+LcontactStep2286:
+    tst r13, r13
+LcontactStep2287:
+    bt LcontactStep2301
+LcontactStep2288:
+    bra LcontactStep2301
+LcontactStep2289:
+    fmul fr6, fr4
+LcontactLiteral297:
+    .DATA.W H'4000
+LcontactLiteral298:
+    .DATA.W H'100
+LcontactLiteral299:
+    .DATA.W H'350
+LcontactLiteral300:
+    .DATA.W H'A08
+LcontactLiteral301:
+    .DATA.W H'1CC
+LcontactLiteral302:
+    .DATA.W H'31A
+LcontactLiteral303:
+    .DATA.W H'1D2
+LcontactLiteral304:
+    .DATA.W H'83C
+LcontactLiteral305:
+    .DATA.W H'A00
+LcontactLiteral306:
+    .DATA.W H'311
+LcontactLiteral307:
+    .DATA.W H'418
+LcontactLiteral308:
+    .DATA.L H'CF800000
+LcontactLiteral309:
+    .DATA.L H'3FA00000
+LcontactLiteral310:
+    .DATA.L H'40000000
+LcontactLiteral311:
+    .DATA.L H'80000
+LcontactStep2290:
+    tst r13, r13
+LcontactStep2291:
+    bf LcontactStep2301
+LcontactStep2292:
+    bra LcontactStep2301
+LcontactStep2293:
+    fmul fr6, fr4
+LcontactStep2294:
+    tst r6, r6
+LcontactStep2295:
+    bt LcontactStep2301
+LcontactStep2296:
+    tst r13, r13
+LcontactStep2297:
+    bf LcontactStep2301
+LcontactStep2298:
+    mova LcontactLiteral316, r0
+LcontactStep2299:
+    fmov.s @r0, fr3
+LcontactStep2300:
+    fmul fr3, fr4
+LcontactStep2301:
+    fcmp/gt fr5, fr4
+LcontactStep2302:
+    bf/s LcontactStep2310
+LcontactStep2303:
+    fmov fr4, fr6
+LcontactStep2304:
+    mova LcontactLiteral317, r0
+LcontactStep2305:
+    fmov fr6, fr2
+LcontactStep2306:
+    fmov.s @r0, fr3
+LcontactStep2307:
+    fadd fr3, fr2
+LcontactStep2308:
+    bra LcontactStep2311
+LcontactStep2309:
+    fmov fr2, fr3
+LcontactStep2310:
+    fmov fr6, fr3
+LcontactStep2311:
+    ftrc fr3, fpul
+LcontactStep2312:
+    add #H'4, r15
+LcontactStep2313:
+    mov.l @r15+, r13
+LcontactStep2314:
+    sts fpul,r6
+LcontactStep2315:
+    mov r6, r0
+LcontactStep2316:
+    rts
+LcontactStep2317:
+    mov.l @r15+, r14
+Lcontact_play_hit_cue:
+    mov.l r14, @-r15
+LcontactStep2318:
+    fldi0 fr3
+LcontactStep2319:
+    fcmp/eq fr3, fr4
+LcontactStep2320:
+    sts.l pr, @-r15
+LcontactStep2321:
+    bt LcontactStep2381
+LcontactStep2322:
+    mov.w LcontactLiteral312, r0
+LcontactStep2323:
+    mov.l LcontactLiteral318, r3
+LcontactStep2324:
+    mov.l @(r0,r4), r2
+LcontactStep2325:
+    tst r3, r2
+LcontactStep2326:
+    bt LcontactStep2331
+LcontactStep2327:
+    mov.l @(r0,r4), r1
+LcontactStep2328:
+    mov.w LcontactLiteral313, r2
+LcontactStep2329:
+    tst r2, r1
+LcontactStep2330:
+    bt LcontactStep2381
+LcontactStep2331:
+    mov.w LcontactLiteral314, r0
+LcontactStep2332:
+    mov.l LcontactLiteral319, r14
+LcontactStep2333:
+    mov.b @(r0,r4), r5
+LcontactStep2334:
+    extu.b r5, r5
+LcontactStep2335:
+    tst r5, r5
+LcontactStep2336:
+    bt LcontactStep2344
+LcontactStep2337:
+    mov.l LcontactLiteral320, r4
+LcontactStep2338:
+    mov #H'0, r6
+LcontactStep2339:
+    jsr @r14
+LcontactStep2340:
+    mov r6, r5
+LcontactStep2341:
+    lds.l @r15+,pr
+LcontactStep2342:
+    rts
+LcontactStep2343:
+    mov.l @r15+, r14
+LcontactStep2344:
+    mova LcontactLiteral321, r0
+LcontactStep2345:
+    fmov.s @r0, fr3
+LcontactStep2346:
+    fcmp/gt fr4, fr3
+LcontactStep2347:
+    bt/s LcontactStep2350
+LcontactStep2348:
+    mov #H'0, r5
+LcontactStep2349:
+    add #H'1, r5
+LcontactStep2350:
+    mova LcontactLiteral322, r0
+LcontactStep2351:
+    fmov.s @r0, fr3
+LcontactStep2352:
+    fcmp/gt fr4, fr3
+LcontactStep2353:
+    bt LcontactStep2355
+LcontactStep2354:
+    add #H'1, r5
+LcontactStep2355:
+    mov.w LcontactLiteral315, r0
+LcontactStep2356:
+    mov.b @(r0,r4), r6
+LcontactStep2357:
+    extu.b r6, r0
+LcontactStep2358:
+    cmp/eq #H'5,r0
+LcontactStep2359:
+    bt/s LcontactStep2364
+LcontactStep2360:
+    mov r0, r6
+LcontactStep2361:
+    mov r6, r0
+LcontactStep2362:
+    cmp/eq #H'6,r0
+LcontactStep2363:
+    bf LcontactStep2377
+LcontactStep2364:
+    tst r5, r5
+LcontactStep2365:
+    bf LcontactStep2370
+LcontactStep2366:
+    mov.l LcontactLiteral323, r4
+LcontactStep2367:
+    mov #H'0, r6
+LcontactStep2368:
+    bra LcontactStep2373
+LcontactStep2369:
+    mov r6, r5
+LcontactStep2370:
+    mov.l LcontactLiteral324, r4
+LcontactStep2371:
+    mov #H'0, r6
+LcontactStep2372:
+    mov r6, r5
+LcontactStep2373:
+    jsr @r14
+LcontactStep2374:
+    nop
+LcontactStep2375:
+    bra LcontactStep2381
+LcontactStep2376:
+    nop
+LcontactStep2377:
+    mov.l LcontactLiteral325, r4
+LcontactStep2378:
+    mov #H'0, r6
+LcontactStep2379:
+    jsr @r14
+LcontactStep2380:
+    mov r6, r5
+LcontactStep2381:
+    lds.l @r15+,pr
+LcontactStep2382:
+    rts
+LcontactStep2383:
+    mov.l @r15+, r14
+LcontactLiteral312:
+    .DATA.W H'388
+LcontactLiteral313:
+    .DATA.W H'100
+LcontactLiteral314:
+    .DATA.W H'313
+LcontactLiteral315:
+    .DATA.W H'310
+    .RES.B 2
+LcontactLiteral316:
+    .DATA.L H'3F400000
+LcontactLiteral317:
+    .DATA.L H'CF800000
+LcontactLiteral318:
+    .DATA.L H'40000
+LcontactLiteral319:
+    .DATA.L _shenExecuteAICACommand
+LcontactLiteral320:
+    .DATA.L H'476AB
+LcontactLiteral321:
+    .DATA.L H'41A00000
+LcontactLiteral322:
+    .DATA.L H'42200000
+LcontactLiteral323:
+    .DATA.L H'C76AB
+LcontactLiteral324:
+    .DATA.L H'D76AB
+LcontactLiteral325:
+    .DATA.L H'276AB
+Lcontact_assign_knockback:
+    mov.l r14, @-r15
+LcontactStep2384:
+    mov r4, r14
+LcontactStep2385:
+    mov.l r13, @-r15
+LcontactStep2386:
+    mov r5, r13
+LcontactStep2387:
+    mov.l r12, @-r15
+LcontactStep2388:
+    mov.l r11, @-r15
+LcontactStep2389:
+    mov.l r10, @-r15
+LcontactStep2390:
+    mov.l r9, @-r15
+LcontactStep2391:
+    mov.l r8, @-r15
+LcontactStep2392:
+    mov #H'0, r8
+LcontactStep2393:
+    fmov.s fr15, @-r15
+LcontactStep2394:
+    fmov.s fr14, @-r15
+LcontactStep2395:
+    fmov.s fr13, @-r15
+LcontactStep2396:
+    sts.l pr, @-r15
+LcontactStep2397:
+    mov.l @(H'18,r14), r3
+LcontactStep2398:
+    fmov fr4, fr15
+LcontactStep2399:
+    add #-H'C, r15
+LcontactStep2400:
+    fmov fr5, fr14
+LcontactStep2401:
+    mov.l r3, @r15
+LcontactStep2402:
+    mov.w LcontactLiteral326, r0
+LcontactStep2403:
+    mov.l @(r0,r14), r2
+LcontactStep2404:
+    mov.l r2, @(H'8,r15)
+LcontactStep2405:
+    mov.w LcontactLiteral326, r0
+LcontactStep2406:
+    mov.w LcontactLiteral327, r3
+LcontactStep2407:
+    mov.l @(r0,r13), r11
+LcontactStep2408:
+    add #-H'70, r0
+LcontactStep2409:
+    mov.w @(r0,r14), r4
+LcontactStep2410:
+    add #-H'7, r0
+LcontactStep2411:
+    mov.b @(r0,r14), r5
+LcontactStep2412:
+    mov.w LcontactLiteral328, r0
+LcontactStep2413:
+    extu.w r4, r4
+LcontactStep2414:
+    extu.b r5, r5
+LcontactStep2415:
+    mov.l @(r0,r13), r2
+LcontactStep2416:
+    tst r3, r2
+LcontactStep2417:
+    bt/s LcontactStep2421
+LcontactStep2418:
+    mov #H'1, r10
+LcontactStep2419:
+    bra LcontactStep2465
+LcontactStep2420:
+    mov #H'5, r12
+LcontactStep2421:
+    mov.l LcontactLiteral333, r1
+LcontactStep2422:
+    tst r11, r1
+LcontactStep2423:
+    bt LcontactStep2426
+LcontactStep2424:
+    bra LcontactStep2465
+LcontactStep2425:
+    mov r8, r12
+LcontactStep2426:
+    mov.w LcontactLiteral329, r2
+LcontactStep2427:
+    tst r11, r2
+LcontactStep2428:
+    bt LcontactStep2435
+LcontactStep2429:
+    mov.l @(H'8,r15), r1
+LcontactStep2430:
+    mov.l LcontactLiteral334, r2
+LcontactStep2431:
+    tst r2, r1
+LcontactStep2432:
+    bt LcontactStep2435
+LcontactStep2433:
+    bra LcontactStep2465
+LcontactStep2434:
+    mov r10, r12
+LcontactStep2435:
+    mov.w LcontactLiteral330, r2
+LcontactStep2436:
+    tst r11, r2
+LcontactStep2437:
+    bf LcontactStep2462
+LcontactStep2438:
+    mov.w LcontactLiteral329, r1
+LcontactStep2439:
+    tst r4, r1
+LcontactStep2440:
+    bf LcontactStep2462
+LcontactStep2441:
+    mov.w LcontactLiteral331, r3
+LcontactStep2442:
+    tst r4, r3
+LcontactStep2443:
+    bf LcontactStep2457
+LcontactStep2444:
+    mova LcontactLiteral335, r0
+LcontactStep2445:
+    fmov.s @r0, fr3
+LcontactStep2446:
+    fcmp/gt fr15, fr3
+LcontactStep2447:
+    bf LcontactStep2462
+LcontactStep2448:
+    mov.w LcontactLiteral332, r3
+LcontactStep2449:
+    tst r3, r4
+LcontactStep2450:
+    bt LcontactStep2454
+LcontactStep2451:
+    mov #H'8, r1
+LcontactStep2452:
+    tst r11, r1
+LcontactStep2453:
+    bf LcontactStep2462
+LcontactStep2454:
+    mov r5, r0
+LcontactStep2455:
+    cmp/eq #H'1,r0
+LcontactStep2456:
+    bt LcontactStep2459
+LcontactStep2457:
+    bra LcontactStep2465
+LcontactStep2458:
+    mov #H'3, r12
+LcontactStep2459:
+    mov.l LcontactLiteral336, r2
+LcontactStep2460:
+    tst r11, r2
+LcontactStep2461:
+    bt LcontactStep2464
+LcontactStep2462:
+    bra LcontactStep2465
+LcontactStep2463:
+    mov #H'2, r12
+LcontactLiteral326:
+    .DATA.W H'388
+LcontactLiteral327:
+    .DATA.W H'800
+LcontactLiteral328:
+    .DATA.W H'398
+LcontactLiteral329:
+    .DATA.W H'4000
+LcontactLiteral330:
+    .DATA.W H'1010
+LcontactLiteral331:
+    .DATA.W H'400
+LcontactLiteral332:
+    .DATA.W H'100
+LcontactLiteral333:
+    .DATA.L H'10000
+LcontactLiteral334:
+    .DATA.L H'400000
+LcontactLiteral335:
+    .DATA.L H'41F00000
+LcontactLiteral336:
+    .DATA.L H'1000000
+LcontactStep2464:
+    mov #H'3, r12
+LcontactStep2465:
+    mov.w LcontactLiteral337, r0
+LcontactStep2466:
+    mov.l LcontactLiteral339, r3
+LcontactStep2467:
+    mov.l @(r0,r13), r2
+LcontactStep2468:
+    tst r3, r2
+LcontactStep2469:
+    bt LcontactStep2471
+LcontactStep2470:
+    mov #H'2, r12
+LcontactStep2471:
+    mov r12, r0
+LcontactStep2472:
+    cmp/eq #H'2,r0
+LcontactStep2473:
+    bf LcontactStep2490
+LcontactStep2474:
+    mov.l @(H'8,r13), r0
+LcontactStep2475:
+    tst #H'2,r0
+LcontactStep2476:
+    bt LcontactStep2478
+LcontactStep2477:
+    mov #H'3, r12
+LcontactStep2478:
+    mov r12, r0
+LcontactStep2479:
+    cmp/eq #H'2,r0
+LcontactStep2480:
+    bf LcontactStep2490
+LcontactStep2481:
+    mov.w @(H'2,r14), r0
+LcontactStep2482:
+    extu.w r0, r0
+LcontactStep2483:
+    cmp/eq #H'14,r0
+LcontactStep2484:
+    bt LcontactStep2489
+LcontactStep2485:
+    mov.w @(H'2,r13), r0
+LcontactStep2486:
+    extu.w r0, r0
+LcontactStep2487:
+    cmp/eq #H'14,r0
+LcontactStep2488:
+    bf LcontactStep2490
+LcontactStep2489:
+    mov #H'3, r12
+LcontactStep2490:
+    ftrc fr15, fpul
+LcontactStep2491:
+    tst r12, r12
+LcontactStep2492:
+    sts fpul,r0
+LcontactStep2493:
+    bt/s LcontactStep2544
+LcontactStep2494:
+    mov.w r0, @(H'4,r15)
+LcontactStep2495:
+    mov r12, r0
+LcontactStep2496:
+    cmp/eq #H'1,r0
+LcontactStep2497:
+    bt LcontactStep2544
+LcontactStep2498:
+    mov.w @(H'4,r15), r0
+LcontactStep2499:
+    mov.l @(H'18,r14), r2
+LcontactStep2500:
+    mov r0, r4
+LcontactStep2501:
+    mov #H'50, r0
+LcontactStep2502:
+    mov.b @(r0,r2), r1
+LcontactStep2503:
+    mov.b @r13, r3
+LcontactStep2504:
+    cmp/eq r1, r3
+LcontactStep2505:
+    bf/s LcontactStep2522
+LcontactStep2506:
+    fldi1 fr4
+LcontactStep2507:
+    mov.l @r15, r2
+LcontactStep2508:
+    exts.w r4, r3
+LcontactStep2509:
+    mov #H'48, r0
+LcontactStep2510:
+    lds r3,fpul
+LcontactStep2511:
+    fmov.s @(r0,r2), fr2
+LcontactStep2512:
+    fneg fr2
+LcontactStep2513:
+    float fpul, fr3
+LcontactStep2514:
+    fadd fr4, fr2
+LcontactStep2515:
+    fmul fr2, fr3
+LcontactStep2516:
+    ftrc fr3, fpul
+LcontactStep2517:
+    sts fpul,r4
+LcontactStep2518:
+    exts.w r4, r3
+LcontactStep2519:
+    cmp/ge r10, r3
+LcontactStep2520:
+    bt LcontactStep2522
+LcontactStep2521:
+    mov r10, r4
+LcontactStep2522:
+    mov.l @(H'18,r14), r2
+LcontactStep2523:
+    mov #H'50, r0
+LcontactStep2524:
+    mov.b @r14, r3
+LcontactStep2525:
+    mov.b @(r0,r2), r1
+LcontactStep2526:
+    cmp/eq r1, r3
+LcontactStep2527:
+    bf LcontactStep2538
+LcontactStep2528:
+    exts.w r4, r3
+LcontactStep2529:
+    mov.l @r15, r2
+LcontactStep2530:
+    lds r3,fpul
+LcontactStep2531:
+    mov #H'44, r0
+LcontactStep2532:
+    fmov.s @(r0,r2), fr2
+LcontactStep2533:
+    float fpul, fr3
+LcontactStep2534:
+    fadd fr4, fr2
+LcontactStep2535:
+    fmul fr2, fr3
+LcontactStep2536:
+    ftrc fr3, fpul
+LcontactStep2537:
+    sts fpul,r4
+LcontactStep2538:
+    mov.w LcontactLiteral338, r0
+LcontactStep2539:
+    exts.w r4, r4
+LcontactStep2540:
+    mov.w @(r0,r13), r3
+LcontactStep2541:
+    cmp/gt r4, r3
+LcontactStep2542:
+    bt LcontactStep2544
+LcontactStep2543:
+    mov #H'4, r12
+LcontactStep2544:
+    mov.w LcontactLiteral337, r0
+LcontactStep2545:
+    mov.l LcontactLiteral340, r3
+LcontactStep2546:
+    mov.l @(r0,r13), r2
+LcontactStep2547:
+    tst r3, r2
+LcontactStep2548:
+    bt LcontactStep2586
+LcontactStep2549:
+    mov r12, r0
+LcontactStep2550:
+    cmp/eq #H'2,r0
+LcontactStep2551:
+    bt LcontactStep2583
+LcontactStep2552:
+    cmp/eq #H'3,r0
+LcontactStep2553:
+    bt LcontactStep2558
+LcontactStep2554:
+    cmp/eq #H'4,r0
+LcontactStep2555:
+    bt LcontactStep2583
+LcontactStep2556:
+    bra LcontactStep2583
+LcontactStep2557:
+    nop
+LcontactLiteral337:
+    .DATA.W H'398
+LcontactLiteral338:
+    .DATA.W H'3BC
+LcontactLiteral339:
+    .DATA.L H'1000000
+LcontactLiteral340:
+    .DATA.L H'800000
+LcontactStep2558:
+    mov r5, r0
+LcontactStep2559:
+    cmp/eq #H'0,r0
+LcontactStep2560:
+    bt LcontactStep2573
+LcontactStep2561:
+    cmp/eq #H'1,r0
+LcontactStep2562:
+    bt LcontactStep2573
+LcontactStep2563:
+    cmp/eq #H'2,r0
+LcontactStep2564:
+    bt LcontactStep2578
+LcontactStep2565:
+    cmp/eq #H'3,r0
+LcontactStep2566:
+    bt LcontactStep2573
+LcontactStep2567:
+    cmp/eq #H'5,r0
+LcontactStep2568:
+    bt LcontactStep2578
+LcontactStep2569:
+    cmp/eq #H'6,r0
+LcontactStep2570:
+    bt LcontactStep2578
+LcontactStep2571:
+    bra LcontactStep2586
+LcontactStep2572:
+    nop
+LcontactStep2573:
+    mov.l LcontactLiteral345, r2
+LcontactStep2574:
+    jsr @r2
+LcontactStep2575:
+    mov r13, r4
+LcontactStep2576:
+    bra LcontactStep2586
+LcontactStep2577:
+    nop
+LcontactStep2578:
+    mov.l LcontactLiteral346, r2
+LcontactStep2579:
+    jsr @r2
+LcontactStep2580:
+    mov r13, r4
+LcontactStep2581:
+    bra LcontactStep2586
+LcontactStep2582:
+    nop
+LcontactStep2583:
+    mov.l LcontactLiteral346, r2
+LcontactStep2584:
+    jsr @r2
+LcontactStep2585:
+    mov r13, r4
+LcontactStep2586:
+    mova LcontactLiteral348, r0
+LcontactStep2587:
+    mov.l LcontactLiteral347, r9
+LcontactStep2588:
+    fmov.s @r0, fr3
+LcontactStep2589:
+    mov r12, r0
+LcontactStep2590:
+    cmp/eq #H'0,r0
+LcontactStep2591:
+    fmov fr15, fr13
+LcontactStep2592:
+    bf/s LcontactStep2596
+LcontactStep2593:
+    fadd fr3, fr13
+LcontactStep2594:
+    bra LcontactStep2914
+LcontactStep2595:
+    nop
+LcontactStep2596:
+    cmp/eq #H'1,r0
+LcontactStep2597:
+    bt LcontactStep2614
+LcontactStep2598:
+    cmp/eq #H'2,r0
+LcontactStep2599:
+    bt LcontactStep2616
+LcontactStep2600:
+    cmp/eq #H'3,r0
+LcontactStep2601:
+    bf LcontactStep2604
+LcontactStep2602:
+    bra LcontactStep2801
+LcontactStep2603:
+    nop
+LcontactStep2604:
+    cmp/eq #H'4,r0
+LcontactStep2605:
+    bf LcontactStep2608
+LcontactStep2606:
+    bra LcontactStep2946
+LcontactStep2607:
+    nop
+LcontactStep2608:
+    cmp/eq #H'5,r0
+LcontactStep2609:
+    bf LcontactStep2612
+LcontactStep2610:
+    bra LcontactStep2971
+LcontactStep2611:
+    nop
+LcontactStep2612:
+    bra LcontactStep3030
+LcontactStep2613:
+    nop
+LcontactStep2614:
+    mov.w LcontactLiteral341, r0
+LcontactStep2615:
+    mov.b r10, @(r0,r13)
+LcontactStep2616:
+    mov.l @(H'8,r15), r2
+LcontactStep2617:
+    mov.l LcontactLiteral349, r3
+LcontactStep2618:
+    tst r3, r2
+LcontactStep2619:
+    bt LcontactStep2628
+LcontactStep2620:
+    mov #H'10, r2
+LcontactStep2621:
+    tst r11, r2
+LcontactStep2622:
+    bf LcontactStep2628
+LcontactStep2623:
+    mov.w LcontactLiteral342, r0
+LcontactStep2624:
+    tst r11, r0
+LcontactStep2625:
+    bt LcontactStep2628
+LcontactStep2626:
+    bra LcontactStep2914
+LcontactStep2627:
+    nop
+LcontactStep2628:
+    mov #H'7, r2
+LcontactStep2629:
+    mov r13, r5
+LcontactStep2630:
+    mov.l r2, @r9
+LcontactStep2631:
+    bsr Lcontact_select_reaction_animation
+LcontactStep2632:
+    mov r14, r4
+LcontactStep2633:
+    mov r13, r5
+LcontactStep2634:
+    bsr Lcontact_adjust_reaction_for_height
+LcontactStep2635:
+    mov r14, r4
+LcontactStep2636:
+    mov.l @r9, r2
+LcontactStep2637:
+    mov.l LcontactLiteral350, r3
+LcontactStep2638:
+    mov.w LcontactLiteral343, r0
+LcontactStep2639:
+    add r3, r2
+LcontactStep2640:
+    mov.l r2, @(r0,r13)
+LcontactStep2641:
+    mova LcontactLiteral351, r0
+LcontactStep2642:
+    fmov.s @r0, fr3
+LcontactStep2643:
+    fcmp/gt fr3, fr15
+LcontactStep2644:
+    bf LcontactStep2652
+LcontactStep2645:
+    mov.w LcontactLiteral344, r0
+LcontactStep2646:
+    fmov.s @(r0,r14), fr3
+LcontactStep2647:
+    fmul fr13, fr3
+LcontactStep2648:
+    ftrc fr3, fpul
+LcontactStep2649:
+    sts fpul,r4
+LcontactStep2650:
+    bra LcontactStep2653
+LcontactStep2651:
+    extu.w r4, r4
+LcontactLiteral341:
+    .DATA.W H'419
+LcontactLiteral342:
+    .DATA.W H'800
+LcontactLiteral343:
+    .DATA.W H'378
+LcontactLiteral344:
+    .DATA.W H'2CC
+LcontactLiteral345:
+    .DATA.L _vfPushHitStageObject
+LcontactLiteral346:
+    .DATA.L _vfDisableHitStageObject
+LcontactLiteral347:
+    .DATA.L _g_vfContactReactionCode
+LcontactLiteral348:
+    .DATA.L H'C1600000
+LcontactLiteral349:
+    .DATA.L H'400000
+LcontactLiteral350:
+    .DATA.L H'C000000
+LcontactLiteral351:
+    .DATA.L H'41600000
+LcontactStep2652:
+    mov r10, r4
+LcontactStep2653:
+    mov.w LcontactLiteral352, r0
+LcontactStep2654:
+    mov #H'2, r3
+LcontactStep2655:
+    mov #H'11, r5
+LcontactStep2656:
+    mov.w r4, @(r0,r13)
+LcontactStep2657:
+    mov.w LcontactLiteral353, r0
+LcontactStep2658:
+    mov.l @(r0,r13), r2
+LcontactStep2659:
+    or r3, r2
+LcontactStep2660:
+    mov.l r2, @(r0,r13)
+LcontactStep2661:
+    mov.w LcontactLiteral354, r2
+LcontactStep2662:
+    mov.l LcontactLiteral364, r1
+LcontactStep2663:
+    mov.l @r9, r4
+LcontactStep2664:
+    jsr @r1
+LcontactStep2665:
+    and r2, r4
+LcontactStep2666:
+    mov r0, r4
+LcontactStep2667:
+    tst r4, r4
+LcontactStep2668:
+    bt LcontactStep2698
+LcontactStep2669:
+    mov.w LcontactLiteral355, r1
+LcontactStep2670:
+    mov.w @(H'2,r4), r0
+LcontactStep2671:
+    add r14, r1
+LcontactStep2672:
+    mov.w r0, @r1
+LcontactStep2673:
+    mov.b @(H'4,r4), r0
+LcontactStep2674:
+    shll8 r0
+LcontactStep2675:
+    mov r0, r3
+LcontactStep2676:
+    mov.b @(H'5,r4), r0
+LcontactStep2677:
+    extu.b r0, r0
+LcontactStep2678:
+    or r0, r3
+LcontactStep2679:
+    mov.b @(H'6,r4), r0
+LcontactStep2680:
+    exts.w r3, r3
+LcontactStep2681:
+    shll8 r0
+LcontactStep2682:
+    mov r0, r2
+LcontactStep2683:
+    mov.b @(H'7,r4), r0
+LcontactStep2684:
+    shll16 r3
+LcontactStep2685:
+    extu.b r0, r0
+LcontactStep2686:
+    or r0, r2
+LcontactStep2687:
+    extu.w r2, r2
+LcontactStep2688:
+    or r2, r3
+LcontactStep2689:
+    lds r3,fpul
+LcontactStep2690:
+    mova LcontactLiteral365, r0
+LcontactStep2691:
+    fmov.s @r0, fr2
+LcontactStep2692:
+    mov.w LcontactLiteral356, r0
+LcontactStep2693:
+    float fpul, fr3
+LcontactStep2694:
+    fdiv fr2, fr3
+LcontactStep2695:
+    fmul fr14, fr3
+LcontactStep2696:
+    bra LcontactStep3030
+LcontactStep2697:
+    fmov fr3, @(r0,r14)
+LcontactStep2698:
+    mov.w LcontactLiteral357, r0
+LcontactStep2699:
+    mov #H'10, r2
+LcontactStep2700:
+    mov.l LcontactLiteral366, r3
+LcontactStep2701:
+    mov.b @(r0,r14), r4
+LcontactStep2702:
+    extu.b r4, r4
+LcontactStep2703:
+    mov r4, r12
+LcontactStep2704:
+    shll2 r12
+LcontactStep2705:
+    shll2 r12
+LcontactStep2706:
+    shll r12
+LcontactStep2707:
+    tst r2, r11
+LcontactStep2708:
+    bf/s LcontactStep2733
+LcontactStep2709:
+    add r3, r12
+LcontactStep2710:
+    mov.w LcontactLiteral358, r0
+LcontactStep2711:
+    mov.l @(r0,r14), r0
+LcontactStep2712:
+    cmp/eq #H'6,r0
+LcontactStep2713:
+    bt LcontactStep2722
+LcontactStep2714:
+    mov.w @(H'18,r12), r0
+LcontactStep2715:
+    mov r0, r3
+LcontactStep2716:
+    lds r3,fpul
+LcontactStep2717:
+    mov.w LcontactLiteral359, r0
+LcontactStep2718:
+    float fpul, fr3
+LcontactStep2719:
+    fmov fr3, @(r0,r14)
+LcontactStep2720:
+    bra LcontactStep2729
+LcontactStep2721:
+    mov #H'8, r0
+LcontactStep2722:
+    mov.w @(H'1A,r12), r0
+LcontactStep2723:
+    mov r0, r3
+LcontactStep2724:
+    lds r3,fpul
+LcontactStep2725:
+    mov.w LcontactLiteral359, r0
+LcontactStep2726:
+    float fpul, fr3
+LcontactStep2727:
+    fmov fr3, @(r0,r14)
+LcontactStep2728:
+    mov #H'C, r0
+LcontactStep2729:
+    fmov.s @(r0,r12), fr3
+LcontactStep2730:
+    mov.w LcontactLiteral360, r0
+LcontactStep2731:
+    bra LcontactStep2755
+LcontactStep2732:
+    fmov fr3, @(r0,r14)
+LcontactStep2733:
+    mov.w LcontactLiteral358, r0
+LcontactStep2734:
+    mov.l @(r0,r14), r0
+LcontactStep2735:
+    cmp/eq #H'6,r0
+LcontactStep2736:
+    bt LcontactStep2745
+LcontactStep2737:
+    mov.w @(H'1C,r12), r0
+LcontactStep2738:
+    mov r0, r3
+LcontactStep2739:
+    lds r3,fpul
+LcontactStep2740:
+    mov.w LcontactLiteral359, r0
+LcontactStep2741:
+    float fpul, fr3
+LcontactStep2742:
+    fmov fr3, @(r0,r14)
+LcontactStep2743:
+    bra LcontactStep2752
+LcontactStep2744:
+    mov #H'10, r0
+LcontactStep2745:
+    mov.w @(H'1E,r12), r0
+LcontactStep2746:
+    mov r0, r3
+LcontactStep2747:
+    lds r3,fpul
+LcontactStep2748:
+    mov.w LcontactLiteral359, r0
+LcontactStep2749:
+    float fpul, fr3
+LcontactStep2750:
+    fmov fr3, @(r0,r14)
+LcontactStep2751:
+    mov #H'14, r0
+LcontactStep2752:
+    fmov.s @(r0,r12), fr3
+LcontactStep2753:
+    mov.w LcontactLiteral360, r0
+LcontactStep2754:
+    fmov fr3, @(r0,r14)
+LcontactStep2755:
+    mov.w LcontactLiteral359, r0
+LcontactStep2756:
+    fmov.s @(r0,r14), fr3
+LcontactStep2757:
+    add #H'8, r0
+LcontactStep2758:
+    ftrc fr3, fpul
+LcontactStep2759:
+    sts fpul,r3
+LcontactStep2760:
+    mov.w r3, @(r0,r14)
+LcontactStep2761:
+    add #-H'C, r0
+LcontactStep2762:
+    fmov.s @(r0,r14), fr3
+LcontactStep2763:
+    add #H'8, r0
+LcontactStep2764:
+    fmul fr14, fr3
+LcontactStep2765:
+    fmov fr3, @(r0,r14)
+LcontactStep2766:
+    mov.w LcontactLiteral361, r0
+LcontactStep2767:
+    mov.b @(r0,r13), r4
+LcontactStep2768:
+    extu.b r4, r4
+LcontactStep2769:
+    cmp/hi r10, r4
+LcontactStep2770:
+    bt LcontactStep2773
+LcontactStep2771:
+    bra LcontactStep3030
+LcontactStep2772:
+    nop
+LcontactStep2773:
+    mov.w LcontactLiteral362, r2
+LcontactStep2774:
+    add #-H'1, r4
+LcontactStep2775:
+    mov.w LcontactLiteral355, r0
+LcontactStep2776:
+    mul.l r2, r4
+LcontactStep2777:
+    mov.w @(r0,r14), r3
+LcontactStep2778:
+    mov.w @(r0,r14), r5
+LcontactStep2779:
+    sts MACL,r4
+LcontactStep2780:
+    sub r4, r3
+LcontactStep2781:
+    mov.w LcontactLiteral363, r4
+LcontactStep2782:
+    cmp/hi r4, r5
+LcontactStep2783:
+    bf/s LcontactStep2787
+LcontactStep2784:
+    mov.w r3, @(r0,r14)
+LcontactStep2785:
+    bra LcontactStep2788
+LcontactStep2786:
+    mov r4, r5
+LcontactLiteral352:
+    .DATA.W H'3E0
+LcontactLiteral353:
+    .DATA.W H'830
+LcontactLiteral354:
+    .DATA.W H'FFF
+LcontactLiteral355:
+    .DATA.W H'A1C
+LcontactLiteral356:
+    .DATA.W H'A18
+LcontactLiteral357:
+    .DATA.W H'32E
+LcontactLiteral358:
+    .DATA.W H'A08
+LcontactLiteral359:
+    .DATA.W H'A14
+LcontactLiteral360:
+    .DATA.W H'A10
+LcontactLiteral361:
+    .DATA.W H'419
+LcontactLiteral362:
+    .DATA.W H'580
+LcontactLiteral363:
+    .DATA.W H'1000
+    .RES.B 2
+LcontactLiteral364:
+    .DATA.L _MOTN_FindAnimationExtraRecord
+LcontactLiteral365:
+    .DATA.L H'47800000
+LcontactLiteral366:
+    .DATA.L _kVfHitImpulseParameters
+LcontactStep2787:
+    mov r8, r5
+LcontactStep2788:
+    mov.w @(r0,r14), r3
+LcontactStep2789:
+    exts.w r5, r2
+LcontactStep2790:
+    cmp/gt r3, r2
+LcontactStep2791:
+    bf LcontactStep2793
+LcontactStep2792:
+    mov.w r5, @(r0,r14)
+LcontactStep2793:
+    mov.w @(r0,r14), r3
+LcontactStep2794:
+    mov.w LcontactLiteral367, r4
+LcontactStep2795:
+    cmp/gt r4, r3
+LcontactStep2796:
+    bt LcontactStep2799
+LcontactStep2797:
+    bra LcontactStep3030
+LcontactStep2798:
+    nop
+LcontactStep2799:
+    bra LcontactStep3030
+LcontactStep2800:
+    mov.w r4, @(r0,r14)
+LcontactStep2801:
+    mov.w LcontactLiteral368, r0
+LcontactStep2802:
+    mov r14, r5
+LcontactStep2803:
+    mov.l @(r0,r14), r0
+LcontactStep2804:
+    and #H'1F,r0
+LcontactStep2805:
+    mov.l r0, @r9
+LcontactStep2806:
+    mov.l LcontactLiteral375, r2
+LcontactStep2807:
+    jsr @r2
+LcontactStep2808:
+    mov r13, r4
+LcontactStep2809:
+    mov #H'A, r3
+LcontactStep2810:
+    exts.b r0, r0
+LcontactStep2811:
+    cmp/gt r3, r0
+LcontactStep2812:
+    bf/s LcontactStep2816
+LcontactStep2813:
+    mov r13, r5
+LcontactStep2814:
+    mov #H'4, r1
+LcontactStep2815:
+    mov.l r1, @r9
+LcontactStep2816:
+    bsr Lcontact_select_reaction_animation
+LcontactStep2817:
+    mov r14, r4
+LcontactStep2818:
+    mov.l @r9, r2
+LcontactStep2819:
+    mov.l LcontactLiteral376, r3
+LcontactStep2820:
+    mov.w LcontactLiteral369, r0
+LcontactStep2821:
+    add r3, r2
+LcontactStep2822:
+    mov.l r2, @(r0,r13)
+LcontactStep2823:
+    add #-H'2B, r0
+LcontactStep2824:
+    mov.b @(r0,r14), r12
+LcontactStep2825:
+    extu.b r12, r0
+LcontactStep2826:
+    cmp/eq #H'6,r0
+LcontactStep2827:
+    bf/s LcontactStep2832
+LcontactStep2828:
+    mov r0, r12
+LcontactStep2829:
+    mov.w LcontactLiteral370, r0
+LcontactStep2830:
+    mov.b @(r0,r14), r12
+LcontactStep2831:
+    extu.b r12, r12
+LcontactStep2832:
+    mov.w LcontactLiteral371, r0
+LcontactStep2833:
+    mov.l @r15, r3
+LcontactStep2834:
+    mov.b @(r0,r3), r2
+LcontactStep2835:
+    tst r2, r2
+LcontactStep2836:
+    bf LcontactStep2841
+LcontactStep2837:
+    mov.l LcontactLiteral377, r2
+LcontactStep2838:
+    mov #H'0, r5
+LcontactStep2839:
+    jsr @r2
+LcontactStep2840:
+    mov r13, r4
+LcontactStep2841:
+    tst r12, r12
+LcontactStep2842:
+    bf LcontactStep2861
+LcontactStep2843:
+    mova LcontactLiteral378, r0
+LcontactStep2844:
+    fmov.s @r0, fr4
+LcontactStep2845:
+    mova LcontactLiteral379, r0
+LcontactStep2846:
+    fmov.s @r0, fr0
+LcontactStep2847:
+    mova LcontactLiteral380, r0
+LcontactStep2848:
+    fmov.s @r0, fr3
+LcontactStep2849:
+    fmac fr0, fr15, fr4
+LcontactStep2850:
+    fcmp/gt fr3, fr4
+LcontactStep2851:
+    bf LcontactStep2858
+LcontactStep2852:
+    mova LcontactLiteral381, r0
+LcontactStep2853:
+    fmov fr4, fr2
+LcontactStep2854:
+    fmov.s @r0, fr3
+LcontactStep2855:
+    fadd fr3, fr2
+LcontactStep2856:
+    bra LcontactStep2859
+LcontactStep2857:
+    fmov fr2, fr3
+LcontactStep2858:
+    fmov fr4, fr3
+LcontactStep2859:
+    ftrc fr3, fpul
+LcontactStep2860:
+    sts fpul,r12
+LcontactStep2861:
+    shlr r12
+LcontactStep2862:
+    lds r12,fpul
+LcontactStep2863:
+    cmp/pz r12
+LcontactStep2864:
+    bt/s LcontactStep2870
+LcontactStep2865:
+    float fpul, fr3
+LcontactStep2866:
+    mov.l LcontactLiteral382, r2
+LcontactStep2867:
+    lds r2,fpul
+LcontactStep2868:
+    fsts fpul, fr2
+LcontactStep2869:
+    fadd fr2, fr3
+LcontactStep2870:
+    mov.w LcontactLiteral372, r0
+LcontactStep2871:
+    fmov.s @(r0,r14), fr1
+LcontactStep2872:
+    mov.w LcontactLiteral373, r0
+LcontactStep2873:
+    fmul fr3, fr1
+LcontactStep2874:
+    ftrc fr1, fpul
+LcontactStep2875:
+    sts fpul,r6
+LcontactStep2876:
+    extu.w r6, r6
+LcontactStep2877:
+    mov.w r6, @(r0,r13)
+LcontactStep2878:
+    mov r6, r4
+LcontactStep2879:
+    mov.w LcontactLiteral368, r0
+LcontactStep2880:
+    add #H'8, r4
+LcontactStep2881:
+    mov.l @(r0,r14), r0
+LcontactStep2882:
+    cmp/eq #H'25,r0
+LcontactStep2883:
+    bt/s LcontactStep2888
+LcontactStep2884:
+    mov r0, r5
+LcontactStep2885:
+    mov r5, r0
+LcontactStep2886:
+    cmp/eq #H'6,r0
+LcontactStep2887:
+    bf LcontactStep2890
+LcontactStep2888:
+    mov r6, r4
+LcontactStep2889:
+    add #-H'2, r4
+LcontactStep2890:
+    shlr r4
+LcontactStep2891:
+    add #H'1, r4
+LcontactStep2892:
+    lds r4,fpul
+LcontactStep2893:
+    cmp/pz r4
+LcontactStep2894:
+    bt/s LcontactStep2900
+LcontactStep2895:
+    float fpul, fr3
+LcontactStep2896:
+    mov.l LcontactLiteral382, r3
+LcontactStep2897:
+    lds r3,fpul
+LcontactStep2898:
+    fsts fpul, fr2
+LcontactStep2899:
+    fadd fr2, fr3
+LcontactStep2900:
+    mov.w LcontactLiteral372, r0
+LcontactStep2901:
+    mov.l @r15, r2
+LcontactStep2902:
+    fmov.s @(r0,r14), fr1
+LcontactStep2903:
+    mov #H'28, r0
+LcontactStep2904:
+    fmul fr3, fr1
+LcontactStep2905:
+    ftrc fr1, fpul
+LcontactStep2906:
+    sts fpul,r3
+LcontactStep2907:
+    extu.w r3, r4
+LcontactStep2908:
+    mov.b r4, @(r0,r2)
+LcontactStep2909:
+    mov.w LcontactLiteral374, r0
+LcontactStep2910:
+    mov.w r8, @(r0,r14)
+LcontactStep2911:
+    add #-H'4, r0
+LcontactStep2912:
+    bra LcontactStep3030
+LcontactStep2913:
+    fmov fr14, @(r0,r14)
+LcontactLiteral367:
+    .DATA.W H'3600
+LcontactLiteral368:
+    .DATA.W H'A08
+LcontactLiteral369:
+    .DATA.W H'378
+LcontactLiteral370:
+    .DATA.W H'34E
+LcontactLiteral371:
+    .DATA.W H'144
+LcontactLiteral372:
+    .DATA.W H'2CC
+LcontactLiteral373:
+    .DATA.W H'3E0
+LcontactLiteral374:
+    .DATA.W H'A1C
+    .RES.B 2
+LcontactLiteral375:
+    .DATA.L _vfGetGuardLevelDifference
+LcontactLiteral376:
+    .DATA.L H'F000000
+LcontactLiteral377:
+    .DATA.L _vfTryQueueVoiceReaction
+LcontactLiteral378:
+    .DATA.L H'40C00000
+LcontactLiteral379:
+    .DATA.L H'3F4CCCCC
+LcontactLiteral380:
+    .DATA.L H'4F000000
+LcontactLiteral381:
+    .DATA.L H'CF800000
+LcontactLiteral382:
+    .DATA.L H'4F800000
+LcontactStep2914:
+    mov #H'9, r2
+LcontactStep2915:
+    mov r13, r5
+LcontactStep2916:
+    mov.l r2, @r9
+LcontactStep2917:
+    bsr Lcontact_select_reaction_animation
+LcontactStep2918:
+    mov r14, r4
+LcontactStep2919:
+    mov.l @r9, r2
+LcontactStep2920:
+    mov.l LcontactLiteral391, r3
+LcontactStep2921:
+    mov.w LcontactLiteral383, r0
+LcontactStep2922:
+    add r3, r2
+LcontactStep2923:
+    mov.l r2, @(r0,r13)
+LcontactStep2924:
+    mova LcontactLiteral392, r0
+LcontactStep2925:
+    fmov.s @r0, fr3
+LcontactStep2926:
+    fcmp/gt fr3, fr15
+LcontactStep2927:
+    bf LcontactStep2935
+LcontactStep2928:
+    mov.w LcontactLiteral384, r0
+LcontactStep2929:
+    fmov.s @(r0,r14), fr3
+LcontactStep2930:
+    fmul fr13, fr3
+LcontactStep2931:
+    ftrc fr3, fpul
+LcontactStep2932:
+    sts fpul,r4
+LcontactStep2933:
+    bra LcontactStep2936
+LcontactStep2934:
+    extu.w r4, r4
+LcontactStep2935:
+    mov r10, r4
+LcontactStep2936:
+    mov.w LcontactLiteral385, r0
+LcontactStep2937:
+    mov.w r4, @(r0,r14)
+LcontactStep2938:
+    mov.w @(H'4,r15), r0
+LcontactStep2939:
+    mov.l LcontactLiteral393, r3
+LcontactStep2940:
+    mov r0, r5
+LcontactStep2941:
+    jsr @r3
+LcontactStep2942:
+    mov r13, r4
+LcontactStep2943:
+    mov.w LcontactLiteral386, r0
+LcontactStep2944:
+    bra LcontactStep3030
+LcontactStep2945:
+    mov.b r10, @(r0,r14)
+LcontactStep2946:
+    mov #H'8, r2
+LcontactStep2947:
+    mov r13, r5
+LcontactStep2948:
+    mov.l r2, @r9
+LcontactStep2949:
+    bsr Lcontact_select_reaction_animation
+LcontactStep2950:
+    mov r14, r4
+LcontactStep2951:
+    mov.l @r9, r2
+LcontactStep2952:
+    mov.l LcontactLiteral394, r3
+LcontactStep2953:
+    mov.w LcontactLiteral383, r0
+LcontactStep2954:
+    add r3, r2
+LcontactStep2955:
+    mov.l r2, @(r0,r13)
+LcontactStep2956:
+    mov.w LcontactLiteral387, r0
+LcontactStep2957:
+    mov.w r8, @(r0,r14)
+LcontactStep2958:
+    add #-H'4, r0
+LcontactStep2959:
+    fmov fr14, @(r0,r14)
+LcontactStep2960:
+    mov.w LcontactLiteral389, r0
+LcontactStep2961:
+    mov.w LcontactLiteral388, r2
+LcontactStep2962:
+    mov.l @(r0,r13), r1
+LcontactStep2963:
+    tst r2, r1
+LcontactStep2964:
+    bt LcontactStep3030
+LcontactStep2965:
+    mov.w LcontactLiteral383, r0
+LcontactStep2966:
+    mov.l LcontactLiteral395, r1
+LcontactStep2967:
+    mov.l @(H'24,r13), r3
+LcontactStep2968:
+    mov.l r1, @(r0,r3)
+LcontactStep2969:
+    bra LcontactStep3030
+LcontactStep2970:
+    nop
+LcontactStep2971:
+    mov.w LcontactLiteral390, r0
+LcontactStep2972:
+    mov.b @(r0,r14), r0
+LcontactStep2973:
+    extu.b r0, r0
+LcontactStep2974:
+    cmp/eq #H'0,r0
+LcontactStep2975:
+    bt LcontactStep2988
+LcontactStep2976:
+    cmp/eq #H'1,r0
+LcontactStep2977:
+    bt LcontactStep2990
+LcontactStep2978:
+    cmp/eq #H'2,r0
+LcontactStep2979:
+    bt LcontactStep2992
+LcontactStep2980:
+    cmp/eq #H'3,r0
+LcontactStep2981:
+    bt LcontactStep2990
+LcontactStep2982:
+    cmp/eq #H'5,r0
+LcontactStep2983:
+    bt LcontactStep2992
+LcontactStep2984:
+    cmp/eq #H'6,r0
+LcontactStep2985:
+    bt LcontactStep2992
+LcontactStep2986:
+    bra LcontactStep2994
+LcontactStep2987:
+    nop
+LcontactStep2988:
+    bra LcontactStep2995
+LcontactStep2989:
+    mov r8, r4
+LcontactStep2990:
+    bra LcontactStep2995
+LcontactStep2991:
+    mov r10, r4
+LcontactStep2992:
+    bra LcontactStep2995
+LcontactStep2993:
+    mov #H'2, r4
+LcontactStep2994:
+    mov #H'3, r4
+LcontactStep2995:
+    mov #H'3, r2
+LcontactStep2996:
+    extu.b r4, r3
+LcontactStep2997:
+    cmp/ge r2, r3
+LcontactStep2998:
+    bt LcontactStep3030
+LcontactStep2999:
+    mov.l LcontactLiteral396, r0
+LcontactStep3000:
+    extu.b r4, r4
+LcontactStep3001:
+    shll r4
+LcontactStep3002:
+    mov.l LcontactLiteral397, r3
+LcontactStep3003:
+    mov.w @(r0,r4), r1
+LcontactStep3004:
+    mov r13, r4
+LcontactStep3005:
+    mov.w LcontactLiteral383, r0
+LcontactStep3006:
+    extu.w r1, r1
+LcontactStep3007:
+    add r3, r1
+LcontactStep3008:
+    mov.l r1, @(r0,r13)
+LcontactStep3009:
+    mov.w LcontactLiteral387, r0
+LcontactStep3010:
+    mov.w r8, @(r0,r14)
+LcontactStep3011:
+    add #-H'4, r0
+LcontactStep3012:
+    fldi0 fr3
+LcontactStep3013:
+    fmov fr3, @(r0,r14)
+LcontactStep3014:
+    mov.w @(H'4,r15), r0
+LcontactStep3015:
+    add #H'C, r15
+LcontactStep3016:
+    lds.l @r15+,pr
+LcontactStep3017:
+    mov.l LcontactLiteral393, r2
+LcontactStep3018:
+    mov r0, r5
+LcontactStep3019:
+    fmov.s @r15+, fr13
+LcontactStep3020:
+    fmov.s @r15+, fr14
+LcontactStep3021:
+    fmov.s @r15+, fr15
+LcontactStep3022:
+    mov.l @r15+, r8
+LcontactStep3023:
+    mov.l @r15+, r9
+LcontactStep3024:
+    mov.l @r15+, r10
+LcontactStep3025:
+    mov.l @r15+, r11
+LcontactStep3026:
+    mov.l @r15+, r12
+LcontactStep3027:
+    mov.l @r15+, r13
+LcontactStep3028:
+    jmp @r2
+LcontactStep3029:
+    mov.l @r15+, r14
+LcontactLiteral383:
+    .DATA.W H'378
+LcontactLiteral384:
+    .DATA.W H'2CC
+LcontactLiteral385:
+    .DATA.W H'3E0
+LcontactLiteral386:
+    .DATA.W H'A1E
+LcontactLiteral387:
+    .DATA.W H'A1C
+LcontactLiteral388:
+    .DATA.W H'800
+LcontactLiteral389:
+    .DATA.W H'398
+LcontactLiteral390:
+    .DATA.W H'311
+LcontactLiteral391:
+    .DATA.L H'C010000
+LcontactLiteral392:
+    .DATA.L H'41600000
+LcontactLiteral393:
+    .DATA.L _vfHandleImpactSfxAndDefeat
+LcontactLiteral394:
+    .DATA.L H'24000000
+LcontactLiteral395:
+    .DATA.L H'1000000
+LcontactLiteral396:
+    .DATA.L _kVfSpecialReactionAnimations
+LcontactLiteral397:
+    .DATA.L H'10000000
+LcontactStep3030:
+    add #H'C, r15
+LcontactStep3031:
+    lds.l @r15+,pr
+LcontactStep3032:
+    fmov.s @r15+, fr13
+LcontactStep3033:
+    fmov.s @r15+, fr14
+LcontactStep3034:
+    fmov.s @r15+, fr15
+LcontactStep3035:
+    mov.l @r15+, r8
+LcontactStep3036:
+    mov.l @r15+, r9
+LcontactStep3037:
+    mov.l @r15+, r10
+LcontactStep3038:
+    mov.l @r15+, r11
+LcontactStep3039:
+    mov.l @r15+, r12
+LcontactStep3040:
+    mov.l @r15+, r13
+LcontactStep3041:
+    rts
+LcontactStep3042:
+    mov.l @r15+, r14
+Lcontact_adjust_reaction_for_height:
+    mov.l LcontactLiteral403, r6
+LcontactStep3043:
+    mov.w LcontactLiteral398, r3
+LcontactStep3044:
+    mov.l @r6, r2
+LcontactStep3045:
+    cmp/eq r3, r2
+LcontactStep3046:
+    bf LcontactStep3070
+LcontactStep3047:
+    mova LcontactLiteral404, r0
+LcontactStep3048:
+    fmov.s @r0, fr3
+LcontactStep3049:
+    mov.w LcontactLiteral399, r0
+LcontactStep3050:
+    fmov.s @(r0,r4), fr2
+LcontactStep3051:
+    mov.w LcontactLiteral400, r0
+LcontactStep3052:
+    fadd fr3, fr2
+LcontactStep3053:
+    fmov.s @(r0,r5), fr1
+LcontactStep3054:
+    fcmp/gt fr2, fr1
+LcontactStep3055:
+    bt LcontactStep3070
+LcontactStep3056:
+    mova LcontactLiteral405, r0
+LcontactStep3057:
+    fmov.s @r0, fr3
+LcontactStep3058:
+    mov.w LcontactLiteral399, r0
+LcontactStep3059:
+    fmov.s @(r0,r4), fr2
+LcontactStep3060:
+    mov.w LcontactLiteral400, r0
+LcontactStep3061:
+    fadd fr3, fr2
+LcontactStep3062:
+    fmov.s @(r0,r5), fr1
+LcontactStep3063:
+    fcmp/gt fr2, fr1
+LcontactStep3064:
+    bt LcontactStep3068
+LcontactStep3065:
+    mov.w LcontactLiteral401, r4
+LcontactStep3066:
+    bra LcontactStep3069
+LcontactStep3067:
+    nop
+LcontactStep3068:
+    mov.w LcontactLiteral402, r4
+LcontactStep3069:
+    mov.l r4, @r6
+LcontactStep3070:
+    rts
+LcontactStep3071:
+    nop
+LcontactLiteral398:
+    .DATA.W H'207
+LcontactLiteral399:
+    .DATA.W H'43C
+LcontactLiteral400:
+    .DATA.W H'164
+LcontactLiteral401:
+    .DATA.W H'209
+LcontactLiteral402:
+    .DATA.W H'10E
+LcontactLiteral403:
+    .DATA.L _g_vfContactReactionCode
+LcontactLiteral404:
+    .DATA.L H'3F666666
+LcontactLiteral405:
+    .DATA.L H'3F199999
+    .ALIGN 4
+    .EXPORT _shenmue_dc_vfcl_sin
+_shenmue_dc_vfcl_sin:
+    lds r4,fpul
+    .DATA.W H'F4FD
+    rts
+    fmov fr4,fr0
+    .EXPORT _shenmue_dc_vfcl_cos
+_shenmue_dc_vfcl_cos:
+    lds r4,fpul
+    .DATA.W H'F4FD
+    rts
+    fmov fr5,fr0
+    .END

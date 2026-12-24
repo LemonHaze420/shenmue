@@ -41,7 +41,7 @@ SHENMUE_TREE_CONSTANT std::int32_t TREE_SWAY_X_PERCENT = 30;
 
 
 struct TreeSwayRecord {
-    MT7Node *tree;
+    MT7Node * SHENMUE_DC_PTR32 tree;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     MT7Node branchCopies[2];
 #else

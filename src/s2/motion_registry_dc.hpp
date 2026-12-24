@@ -57,7 +57,11 @@ void ClearRetiredMotionRanges();
 
 struct MotionPropEntry {
     std::uint32_t id;
+#if SHENMUE_DC_HOST
+    std::uint32_t model;
+#else
     std::uintptr_t model;
+#endif
 };
 struct MotionPropHeader {
     std::int32_t count;
@@ -81,9 +85,9 @@ std::uint32_t RegisterMotionPropBank(void *data);
 std::int32_t ReleaseMotionPropBank(std::uint32_t handle);
 struct MotionPropBank {
     std::int32_t handle;
-    std::byte *data;
-    MotionPropBank *previous;
-    MotionPropBank *next;
+    std::byte * SHENMUE_DC_PTR32 data;
+    MotionPropBank * SHENMUE_DC_PTR32 previous;
+    MotionPropBank * SHENMUE_DC_PTR32 next;
 };
 SHENMUE_MOTION_REGISTRY_LAYOUT(sizeof(MotionPropBank) == 0x10);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

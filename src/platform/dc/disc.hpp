@@ -38,10 +38,10 @@ struct FileState {
 #endif
     std::uint32_t size;
     std::uint32_t remaining;
-    void *handle;
+    void * SHENMUE_DC_PTR32 handle;
     std::uint32_t pendingBytes;
-    std::byte *destination;
-    std::byte *sectorBuffer;
+    std::byte * SHENMUE_DC_PTR32 destination;
+    std::byte * SHENMUE_DC_PTR32 sectorBuffer;
 };
 
 #if SHENMUE_S2_GCC295

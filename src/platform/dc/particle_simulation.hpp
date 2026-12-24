@@ -16,7 +16,7 @@ extern ParticleTextureSurface g_particleTextureSurfaces[16];
 extern KMSURFACEDESC g_particleTextureSurfaces[16];
 #endif
 struct Particle;
-typedef void (*ParticleUpdate)(Particle *, ParticleChannel *);
+typedef void (* SHENMUE_DC_PTR32 ParticleUpdate)(Particle *, ParticleChannel *);
 struct Particle {
     std::uint32_t flags;
     Vector3 position;

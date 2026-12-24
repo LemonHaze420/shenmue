@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+extern "C" void s2_host_wait_vblank();
+#endif
 #include "s2/frame_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -47,6 +50,7 @@
 #include "s2/calendar_dc.hpp"
 #include "s2/arcade_rankings_dc.hpp"
 #include "s2/texture_dc.hpp"
+#include "s2/weather_data_dc.hpp"
 #include "platform/dc/weather_texture.hpp"
 #include "s2/scene_data.hpp"
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1196,7 +1200,6 @@ void SuspendMagicRoom(std::int32_t suspend) {
 }
 #endif
 
-// @verified - d
 void SetSceneFolders() {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     enum { StreamFiles = 240, MiscFiles = 35, SpriteFiles = 160, ItemFiles = 20,
@@ -1357,17 +1360,29 @@ bool SetTargetFramerate(std::uint32_t framesPerSecond) {
 
 inline std::int32_t GetInterruptMask() {
     std::int32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status &= 0xf0;
     return status >> 4;
 }
 
 inline void SetInterruptMask(std::int32_t mask) {
     std::int32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status &= ~0xf0;
     status |= mask << 4;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
     asm volatile("ldc %0,sr" : : "r"(status) : "memory");
+#endif
 }
 
 // @verified - d
@@ -1376,10 +1391,13 @@ void FrameInterruptCallback() {
     UpdateStreamingAudio();
 }
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void WaitForVblankCounter(std::uint32_t counter) {
     while (g_vblankCounter < counter) {
+#if SHENMUE_DC_HOST
+        s2_host_wait_vblank();
+#endif
     }
 }
 #endif
@@ -1388,9 +1406,17 @@ void WaitForVblankCounter(std::uint32_t counter) {
 void SetFrameInterruptCallback(FrameInterrupt callback) {
     const std::int32_t previousMask = GetInterruptMask();
     std::int32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status |= 0xf0;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
     asm volatile("ldc %0,sr" : : "r"(status) : "memory");
+#endif
     g_frameInterrupt = callback;
     SetInterruptMask(previousMask);
 }
@@ -1406,13 +1432,25 @@ void InitializeFrameInterrupt() {
     g_frameInterrupt = SHENMUE_FRAME_NULL;
     const std::int32_t previousMask = GetInterruptMask();
     std::int32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status |= 0xf0;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
     asm volatile("ldc %0,sr" : : "r"(status) : "memory");
+#endif
     const std::int32_t handle = syChainAddHandler(0x900, DispatchFrameInterrupt, 0x38, SHENMUE_FRAME_NULL);
     SetInterruptMask(previousMask);
     if (!handle)
+#if SHENMUE_DC_HOST
+        __builtin_trap();
+#else
         asm volatile("trapa #0x33");
+#endif
 }
 
 void ShutdownFrameInterruptNullsub() {
@@ -1540,10 +1578,22 @@ void InitializeMemoryAndHLib() {
         *reinterpret_cast<volatile std::uint8_t *>(kTimerStartRegister) |= 1U;
     }
     std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status |= 0xf0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+    std::fprintf(stderr, "BOOTSTEP: syHwInit();\n");
+#else
     asm volatile("ldc %0,sr" : : "r"(status) : "memory");
+#endif
     syHwInit();
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: InitializeFrameTiming();\n");
+#endif
     InitializeFrameTiming();
     g_discTrayFrames = 0;
     switch (static_cast<std::uint32_t>(syCblCheck())) {
@@ -1567,7 +1617,7 @@ void InitializeMemoryAndHLib() {
         dc::sdk::InitializeSystem(9, 0x80, 1);
         break;
     }
-#if SHENMUE_S2_GCC295 && (defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU))
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST && (defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU))
     volatile std::uint32_t *vram = reinterpret_cast<volatile std::uint32_t *>(0xa4000000U);
     std::uint32_t words = 8 * 1024 * 1024 / sizeof(*vram);
     while (words-- > 0)
@@ -1583,20 +1633,44 @@ void InitializeMemoryAndHLib() {
         *reinterpret_cast<volatile std::uint8_t *>(kTimerStartRegister) |= 1U;
     }
     typedef void (*CacheConfigurator)(std::uint32_t);
+#if SHENMUE_DC_HOST
+    const CacheConfigurator configureCache = &ConfigureCpuCache;
+#else
     const CacheConfigurator configureCache = reinterpret_cast<CacheConfigurator>(reinterpret_cast<std::uintptr_t>(&ConfigureCpuCache) | kUncachedAlias);
+#endif
     configureCache(0x105);
     std::uint32_t restoredStatus;
+#if SHENMUE_DC_HOST
+    restoredStatus = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(restoredStatus));
+#endif
     restoredStatus &= ~0xf0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(restoredStatus);
+#else
     asm volatile("ldc %0,sr" : : "r"(restoredStatus) : "memory");
+#endif
     *reinterpret_cast<volatile std::uint32_t *>(kG2DsTimeoutRegister) = 0x1b;
     *reinterpret_cast<volatile std::uint32_t *>(kG2TrTimeoutRegister) = 0x27a;
     dc::sdk::InitializeRenderingMode();
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: InitializeSprites(0, 0);\n");
+#endif
     InitializeSprites(0, 0);
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: InitializePeripheralInput();\n");
+#endif
     InitializePeripheralInput();
     dc::sdk::RegisterWeatherTaskCallback(FramePostUpdateCallback);
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: dc::sdk::InitializeMT7Materials();\n");
+#endif
     dc::sdk::InitializeMT7Materials();
     InitializeSystemLibrariesNullsub();
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: InitializeBackupMemory();\n");
+#endif
     InitializeBackupMemory();
     syRtcInit();
     matrix_stack::MatrixStack_InitTransformMatrixStack(primaryMatrixStorage, 32);
@@ -1607,11 +1681,23 @@ void InitializeMemoryAndHLib() {
     dc::sdk::njSetBackColor(0xff000000, 0xff000000, 0xff000000);
     InitializeTextureCellStorage();
     InitializeLightRuntimeTables();
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: InitializeDiscFileSystem();\n");
+#endif
     InitializeDiscFileSystem();
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: InitializeFrameInterrupt();\n");
+#endif
     InitializeFrameInterrupt();
     SetFrameInterruptCallback(FrameInterruptCallback);
     InitializeInputSlots();
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: HLib::InitializeAllocator();\n");
+#endif
     HLib::InitializeAllocator();
+#if SHENMUE_DC_HOST
+    std::fprintf(stderr, "BOOTSTEP: HLib::InitializeTasks(RootTaskInitialize);\n");
+#endif
     HLib::InitializeTasks(RootTaskInitialize);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     InitializeSystemLanguage();
@@ -1648,17 +1734,33 @@ void Initialization() {
     dc::sdk::SubmitFrame();
     std::uint32_t status;
     do {
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
         asm volatile("stc sr,%0" : "=r"(status));
+#endif
         status |= 0xf0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
         asm volatile("ldc %0,sr" : : "r"(status) : "memory");
+#endif
     } while (0);
     SetFrameInterruptCallback(FrameInterruptCallback);
     dc::sdk::RegisterWeatherTaskCallback(FramePostUpdateCallback);
     ConfigureCpuCache(0x105);
     std::uint32_t restoredStatus;
+#if SHENMUE_DC_HOST
+    restoredStatus = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(restoredStatus));
+#endif
     restoredStatus &= ~0xf0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(restoredStatus);
+#else
     asm volatile("ldc %0,sr" : : "r"(restoredStatus) : "memory");
+#endif
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     InitializeInputSlots();
     InitAica();

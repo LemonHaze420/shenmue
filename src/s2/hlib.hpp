@@ -43,11 +43,11 @@ struct TaskData {
     std::int32_t unknown_04;
     std::uint64_t contentSize;
 #endif
-    TaskData *previous;
-    TaskData *next;
+    TaskData * SHENMUE_DC_PTR32 previous;
+    TaskData * SHENMUE_DC_PTR32 next;
     shen_name status;
     std::int32_t alignment;
-    void *pointer;
+    void * SHENMUE_DC_PTR32 pointer;
 #if SHENMUE_IS_DC
     std::int32_t unknown_1c;
 #else
@@ -62,10 +62,10 @@ struct StaticStorageEntry {
 
 #if SHENMUE_S2_GCC295
 typedef StaticStorageEntry StorageEntry;
-typedef void (*TaskCallback)(void *taskData);
+typedef void (* SHENMUE_DC_PTR32 TaskCallback)(void *taskData);
 #else
 using StorageEntry = StaticStorageEntry;
-using TaskCallback = void (*)(void *taskData);
+using TaskCallback = void (* SHENMUE_DC_PTR32 )(void *taskData);
 #endif
 
 struct CompiledEventSchedule {
@@ -92,6 +92,9 @@ struct TimedTaskSchedule {
 #endif
 };
 
+#if SHENMUE_DC_HOST
+#pragma pack(push, 4)
+#endif
 struct Task {
     TaskCallback activeCallback;
     std::int32_t taskToken;
@@ -103,17 +106,17 @@ struct Task {
     std::uint8_t freeTaskDataOnDestroy;
     std::uint8_t unused_0f;
 #endif
-    Task *next;
-    Task *nextInQueue;
-    Task *parent;
-    Task *child;
-    Task *cleanupParent;
-    Task *previousSibling;
-    Task *nextSibling;
+    Task * SHENMUE_DC_PTR32 next;
+    Task * SHENMUE_DC_PTR32 nextInQueue;
+    Task * SHENMUE_DC_PTR32 parent;
+    Task * SHENMUE_DC_PTR32 child;
+    Task * SHENMUE_DC_PTR32 cleanupParent;
+    Task * SHENMUE_DC_PTR32 previousSibling;
+    Task * SHENMUE_DC_PTR32 nextSibling;
 
     // DC/XB -0x12
     union {
-        void *userData;
+        void * SHENMUE_DC_PTR32 userData;
         TaskCallback postUpdateCallback;
     };
     union {
@@ -124,9 +127,12 @@ struct Task {
     };
     TaskCallback delayedCallback;
     TaskCallback periodicCallback;
-    void *taskData;
+    void * SHENMUE_DC_PTR32 taskData;
 };
 
+#if SHENMUE_DC_HOST
+#pragma pack(pop)
+#endif
 #if SHENMUE_IS_DC
 SHENMUE_HLIB_LAYOUT(sizeof(TaskData) == 0x20);
 SHENMUE_HLIB_LAYOUT(offsetof(TaskData, contentSize) == 0x04);
@@ -289,9 +295,15 @@ struct TaskTreeDescriptor {
     shen_name taskToken;
     std::int8_t taskIndex;
     std::int8_t taskFlags;
+#if SHENMUE_DC_HOST
+    std::uint32_t size;
+    const TaskTreeDescriptor * SHENMUE_DC_PTR32 child;
+    const TaskTreeDescriptor * SHENMUE_DC_PTR32 sibling;
+#else
     std::size_t size;
-    const TaskTreeDescriptor *child;
-    const TaskTreeDescriptor *sibling;
+    const TaskTreeDescriptor * SHENMUE_DC_PTR32 child;
+    const TaskTreeDescriptor * SHENMUE_DC_PTR32 sibling;
+#endif
 };
 SHENMUE_HLIB_LAYOUT(sizeof(TaskTreeDescriptor) == 0x18);
 SHENMUE_HLIB_LAYOUT(offsetof(TaskTreeDescriptor, size) == 0x0c);

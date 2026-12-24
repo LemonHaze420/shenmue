@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "platform/dc/particle_effects.hpp"
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1 || (SHENMUE_IS_DC && SHENMUE_IS_S2))
@@ -59,8 +62,13 @@ void InitializeFftPhases(float *phases) {
 #if SHENMUE_IS_S2
 // @verified - d
 void BuildFftSpectrum(float *phases, float (*real)[17], float (*imaginary)[17], float speed, float *amplitudes) {
+#if SHENMUE_DC_HOST
+    float sine;
+    float cosine;
+#else
     register float sine asm("fr4");
     register float cosine asm("fr5");
+#endif
     std::int32_t row, column;
     for (row = 0; row < 17; ++row) {
         for (column = 0; column < 17; ++column) {

@@ -37,7 +37,7 @@ extern std::uint32_t g_vertexBufferHighWater[5];
 extern std::uint32_t g_additionalVertexBufferUsage;
 extern std::uint32_t g_additionalVertexBufferHighWater;
 
-typedef void (*FrameInterrupt)();
+typedef void (* SHENMUE_DC_PTR32 FrameInterrupt)();
 extern FrameInterrupt g_frameInterrupt;
 
 void SetLoadingBusy();

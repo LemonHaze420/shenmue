@@ -63,7 +63,12 @@ extern float g_motionCurrentAnimTime, g_motionMaximumAnimTime, g_motionPreviousA
 extern std::uint32_t g_motionInterpolationType, g_motionInitFlags;
 extern std::uint16_t g_motionAnimFlags;
 extern const std::uint8_t *g_motionKeyCounts;
-extern const std::uint16_t *g_motionWideKeyCounts, *g_motionKeyData;
+#if SHENMUE_DC_HOST
+extern const std::uint16_t *g_motionWideKeyCounts;
+extern const std::uint16_t * SHENMUE_DC_PTR32 g_motionKeyData asm("_shenmue_s2_motion_key_word");
+#else
+extern const std::uint16_t *g_motionWideKeyCounts, * SHENMUE_DC_PTR32 g_motionKeyData;
+#endif
 struct MotionRigConstantTables {
     const char (*names)[4];
     const std::uint32_t *const *defaults;

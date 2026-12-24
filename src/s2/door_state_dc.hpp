@@ -12,7 +12,7 @@ namespace shenmue {
 namespace s2 {
 
 struct DoorTaskEntry;
-typedef void(__attribute__((renesas)) * DoorAreaCleanupCallback)(std::int32_t sceneId);
+typedef void(__attribute__((renesas)) * SHENMUE_DC_PTR32  DoorAreaCleanupCallback)(std::int32_t sceneId);
 struct DoorRuntimeStatePrefix {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     std::uint32_t transitionState;

@@ -447,7 +447,7 @@ ConversationBuffer *memoAudio;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct ProvisionalMemoTextureState {
     std::byte retained[4];
-    MemoTextureTaskData *data;
+    MemoTextureTaskData * SHENMUE_DC_PTR32 data;
     std::int32_t modelTextureCount;
 };
 typedef char MemoTextureStateSizeCheck[sizeof(ProvisionalMemoTextureState) == 12 ? 1 : -1];
@@ -480,11 +480,11 @@ struct MemoWork {
 #else
     MemoMatrixDrawContext draw;
 #endif
-    MT7Model *model;
-    MT7Node *cover, *leftPages, *turningPage, *rightPages;
+    MT7Model * SHENMUE_DC_PTR32 model;
+    MT7Node * SHENMUE_DC_PTR32 cover, * SHENMUE_DC_PTR32 leftPages, * SHENMUE_DC_PTR32 turningPage, * SHENMUE_DC_PTR32 rightPages;
     float pageOffset, pageStep, motionFrame, motionStep;
     std::int32_t turnFrames, turnDelay, turnCounter, turnAngle;
-    MemoCameraSave *savedCamera;
+    MemoCameraSave * SHENMUE_DC_PTR32 savedCamera;
 };
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 typedef char MemoWorkSizeCheck[sizeof(MemoWork) == 0x74 ? 1 : -1];
@@ -1969,7 +1969,7 @@ void RenderMemoNotebookPages() {
             std::array<std::byte, 0x84> targets{};
             std::memcpy(targets.data(), &memoPages.targets[bank][index], sizeof(std::uint32_t));
             d3t::SetRenderTargets(context, targets);
-#if defined(_WIN32) || defined(SHENMUE_NULL_LIBRARY)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX) || defined(SHENMUE_NULL_LIBRARY)
             constexpr std::array<float, 4> transparent{};
             d3t::UnmapAndClearViews(context, memoPages.targets[bank][index], 0, transparent.data());
 #endif
@@ -3745,18 +3745,38 @@ void GetMemoBranchLine(std::int32_t index, MemoBranchLine *line) {
 }
 
 void InitializeMemoBranchTable() {
+#if SHENMUE_DC_HOST
+    memoBranchTable = reinterpret_cast<std::byte *>(g_memoBranchCode) + g_memoBranchCode[3];
+#else
     std::int32_t (*entry)() = reinterpret_cast<std::int32_t (*)()>(reinterpret_cast<std::uintptr_t>(g_memoBranchCode));
     std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status = (status & ~0xf0U) | 0xe0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
     asm volatile("ldc %0,sr" : : "r"(status));
+#endif
     FlushEventOperandCache();
     SetEventCacheControl(0x105);
     std::uint32_t restore;
+#if SHENMUE_DC_HOST
+    restore = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(restore));
+#endif
     restore &= ~0xf0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(restore);
+#else
     asm volatile("ldc %0,sr" : : "r"(restore));
+#endif
     memoBranchTable = reinterpret_cast<std::byte *>(g_memoBranchCode) + entry();
+#endif
     memoBranchStride = 16;
 }
 

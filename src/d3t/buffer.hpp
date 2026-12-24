@@ -63,12 +63,12 @@ const void *GetBufferCpuData(std::int32_t bufferHandle, std::int32_t *sizeInByte
 extern void *g_D3DDevice;
 
 struct D3TDeviceContext {
-    void *deviceContext;
-    void *deferredDeviceContext;
-    void *commandList;
-    void *userAnnotation;
-    void *deferredUserAnnotation;
-    std::array<std::byte, 0xac8> renderState;
+    alignas(8) void *deviceContext;
+    alignas(8) void *deferredDeviceContext;
+    alignas(8) void *commandList;
+    alignas(8) void *userAnnotation;
+    alignas(8) void *deferredUserAnnotation;
+    alignas(8) std::array<std::byte, 0xac8> renderState;
     std::array<std::uintptr_t, 42> resourceCache;
     std::array<std::byte, 0x1a8> remainingResourceState;
     std::int32_t trailingState[4];

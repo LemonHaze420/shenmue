@@ -8,9 +8,9 @@ namespace shenmue {
 namespace s2 {
 
 struct MapVertexCacheWork {
-    const MapModelClipRecord *records;
+    const MapModelClipRecord * SHENMUE_DC_PTR32 records;
     std::int32_t recordIndex;
-    Vector3 *vertices;
+    Vector3 * SHENMUE_DC_PTR32 vertices;
     std::int32_t vertexCount;
 };
 typedef char Layout_map_vertex_cache_dc_0[(sizeof(MapVertexCacheWork) == 0x10) ? 1 : -1];

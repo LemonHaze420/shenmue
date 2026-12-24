@@ -20,8 +20,8 @@ namespace s2 {
 #define MEMORY_HIMG (::shenmue::shen_name(SHEN_NAME4('H', 'I', 'M', 'G')))
 enum ModelImageEntryFlag { MIEF_InUse = 1, MIEF_SelectionDirty = 2 };
 struct ImageModuleComponent {
-    HLib::Task *manager;
-    ModelManagerEntry **entries;
+    HLib::Task * SHENMUE_DC_PTR32 manager;
+    ModelManagerEntry * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 entries;
     std::uint8_t count, selected, previous, forceFirst;
     std::uint32_t retainedAnimationState;
     std::uint32_t remainingFrames;

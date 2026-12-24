@@ -14,9 +14,9 @@ namespace shenmue {
 namespace s2 {
 
 struct FontRuntimeData {
-    void *kanaData;
-    void *kanjiData;
-    void *ryouData;
+    void * SHENMUE_DC_PTR32 kanaData;
+    void * SHENMUE_DC_PTR32 kanjiData;
+    void * SHENMUE_DC_PTR32 ryouData;
 #if SHENMUE_S2_GCC295
     struct FontName {
         std::uint32_t words[4];

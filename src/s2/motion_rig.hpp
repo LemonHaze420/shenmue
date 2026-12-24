@@ -57,8 +57,8 @@ struct MotionRigChannel {
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     std::uint32_t reserved2c;
 #endif
-    const std::uint16_t *frameCursor; // +0x30
-    const std::uint16_t *keyBlock;    // +0x38, first tuple, reread when the stream is not reinitialized
+    const std::uint16_t * SHENMUE_DC_PTR32 frameCursor; // +0x30
+    const std::uint16_t * SHENMUE_DC_PTR32 keyBlock;    // +0x38, first tuple, reread when the stream is not reinitialized
     float scale;                      // +0x40
     float bias;                       // +0x44
 };
@@ -74,8 +74,8 @@ struct MotionRigAxis {
 
 
 struct MotionCallback {
-    void (*evaluate)(void *parameters);
-    void *parameters;
+    void (* SHENMUE_DC_PTR32 evaluate)(void *parameters);
+    void * SHENMUE_DC_PTR32 parameters;
 };
 
 // Native Matrix4x3 blend basis: target X/Y columns (the next motion's first pose) and
@@ -132,11 +132,11 @@ struct MotionBaseRig {
     MotionCallback pelvisRotationCallback; // +0x308
     Vector4 pelvisPva[3];                  // +0x318
     MotionRigRotation hips;                // +0x348; axes[1] tail is the hip height
-    MotionRigRotation *overrideHips;       // +0x478
-    MotionRigTarget *overridePelvisTarget; // +0x480
+    MotionRigRotation * SHENMUE_DC_PTR32 overrideHips;       // +0x478
+    MotionRigTarget * SHENMUE_DC_PTR32 overridePelvisTarget; // +0x480
     Matrix4x4 hipsWorld;                   // +0x488
-    MotionRigRotation *leftHipNode;        // +0x4c8
-    Matrix4x4 *leftHipWorld;               // +0x4d0
+    MotionRigRotation * SHENMUE_DC_PTR32 leftHipNode;        // +0x4c8
+    Matrix4x4 * SHENMUE_DC_PTR32 leftHipWorld;               // +0x4d0
     MotionRigRotation leftThigh;           // +0x4d8
     MotionRigTarget leftFoot;              // +0x608; axes[0]/axes[1] tails are shin/thigh lengths
     Matrix4x4 leftThighWorld;              // +0x740
@@ -152,8 +152,8 @@ struct MotionBaseRig {
 #else
     std::byte reserveda60[0x40];
 #endif
-    MotionRigRotation *rightHipNode;     // +0xaa0
-    Matrix4x4 *rightHipWorld;            // +0xaa8
+    MotionRigRotation * SHENMUE_DC_PTR32 rightHipNode;     // +0xaa0
+    Matrix4x4 * SHENMUE_DC_PTR32 rightHipWorld;            // +0xaa8
     MotionRigRotation rightThigh;        // +0xab0
     MotionRigTarget rightFoot;           // +0xbe0
     Matrix4x4 rightThighWorld;           // +0xd18
@@ -169,12 +169,12 @@ struct MotionBaseRig {
 #else
     std::byte reserved1038[0x40];
 #endif
-    MotionRigTwoJoint *rightToe1Node; // +0x1078
-    Matrix4x4 *rightToe1World;        // +0x1080
-    MotionRigTwoJoint *rightToe2Node; // +0x1088
-    Matrix4x4 *rightToe2World;        // +0x1090
-    MotionRigTwoJoint *rightToe3Node; // +0x1098
-    Matrix4x4 *rightToe3World;        // +0x10a0
+    MotionRigTwoJoint * SHENMUE_DC_PTR32 rightToe1Node; // +0x1078
+    Matrix4x4 * SHENMUE_DC_PTR32 rightToe1World;        // +0x1080
+    MotionRigTwoJoint * SHENMUE_DC_PTR32 rightToe2Node; // +0x1088
+    Matrix4x4 * SHENMUE_DC_PTR32 rightToe2World;        // +0x1090
+    MotionRigTwoJoint * SHENMUE_DC_PTR32 rightToe3Node; // +0x1098
+    Matrix4x4 * SHENMUE_DC_PTR32 rightToe3World;        // +0x10a0
 };
 
 struct MotionChestRig {
@@ -202,15 +202,15 @@ struct MotionHeadRig {
 #else
     Vector4 eyeOffset; // +0x448
 #endif
-    MotionRigRotation *aimSourceNode; // +0x458
-    MotionRigTarget *aimTargetNode;   // +0x460
-    Matrix4x4 *aimSourceWorld;        // +0x468
-    MotionRigRotation *nodeA;         // +0x470
-    Matrix4x4 *nodeAWorld;            // +0x478
-    MotionRigRotation *nodeB;         // +0x480
-    Matrix4x4 *nodeBWorld;            // +0x488
-    MotionRigRotation *nodeC;         // +0x490
-    Matrix4x4 *nodeCWorld;            // +0x498
+    MotionRigRotation * SHENMUE_DC_PTR32 aimSourceNode; // +0x458
+    MotionRigTarget * SHENMUE_DC_PTR32 aimTargetNode;   // +0x460
+    Matrix4x4 * SHENMUE_DC_PTR32 aimSourceWorld;        // +0x468
+    MotionRigRotation * SHENMUE_DC_PTR32 nodeA;         // +0x470
+    Matrix4x4 * SHENMUE_DC_PTR32 nodeAWorld;            // +0x478
+    MotionRigRotation * SHENMUE_DC_PTR32 nodeB;         // +0x480
+    Matrix4x4 * SHENMUE_DC_PTR32 nodeBWorld;            // +0x488
+    MotionRigRotation * SHENMUE_DC_PTR32 nodeC;         // +0x490
+    Matrix4x4 * SHENMUE_DC_PTR32 nodeCWorld;            // +0x498
 };
 
 // Region 3 drives the arm at IKRig +0x1988 (named rightArm here) and region 4 the arm
@@ -295,8 +295,8 @@ struct MotionStreamContext {
     std::uint16_t flags;
     std::uint16_t frameCount;
     struct {
-        const void *keyCounts;
-        const std::uint16_t *keyData;
+        const void * SHENMUE_DC_PTR32 keyCounts;
+        const std::uint16_t * SHENMUE_DC_PTR32 keyData;
     } regions[5];
 };
 
@@ -479,7 +479,11 @@ extern std::uint32_t g_motionInitFlags;
 extern std::uint16_t g_motionAnimFlags;
 extern const std::uint8_t *g_motionKeyCounts;
 extern const std::uint16_t *g_motionWideKeyCounts;
-extern const std::uint16_t *g_motionKeyData;
+#if SHENMUE_DC_HOST
+extern const std::uint16_t * SHENMUE_DC_PTR32 g_motionKeyData asm("_shenmue_s2_motion_key_word");
+#else
+extern const std::uint16_t * SHENMUE_DC_PTR32 g_motionKeyData;
+#endif
 extern std::int8_t g_motionGraphFrames;
 extern std::int32_t g_motionUseOverride;
 extern std::uint32_t g_motionRigBoneId;
@@ -508,7 +512,7 @@ void SetMotionStreamFlags(std::int32_t channels, std::uint32_t initFlags, std::u
 float EvaluateMotionRigChannelValue(const MotionRigChannel &channel);
 float SampleMotionRigChannelAdvance(MotionRigChannel &channel);
 void SampleMotionRigChannelPVA(MotionRigChannel &channel, float *value, float *tangentOut, float *tangentIn);
-void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void **armTrack, void **regionTrack);
+void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void * SHENMUE_DC_PTR32 *armTrack, void * SHENMUE_DC_PTR32 *regionTrack);
 void UpdateAnimRate(MotionRigChannel &channel, float scale, float bias);
 float mtwkGetScaleFactorFor(std::uint32_t targetRig, std::uint32_t sourceRig, std::uint32_t region);
 void SetOverrideBlendTime(float time);

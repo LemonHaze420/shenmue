@@ -12,13 +12,13 @@ using ::shenmue::shen_name;
 #define AUDIO_PARTITION_STORAGE shen_name(SHEN_NAME4('A', 'D', 'F', 'S'))
 
 struct SceneAudioBank {
-    void *stream;
-    std::uint32_t *index;
+    void * SHENMUE_DC_PTR32 stream;
+    std::uint32_t * SHENMUE_DC_PTR32 index;
     char name[24];
 };
 struct AudioPartition {
     std::int32_t id;
-    void *handle;
+    void * SHENMUE_DC_PTR32 handle;
 };
 typedef char sizeofSceneAudioBankCheck[sizeof(SceneAudioBank) == 0x20 ? 1 : -1];
 typedef char offsetofSceneAudioBankindexCheck[offsetof(SceneAudioBank, index) == 4 ? 1 : -1];

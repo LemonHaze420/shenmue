@@ -13,7 +13,7 @@ struct BackupHotplugData;
 struct BackupListenerNode;
 struct TitleSaveSelectionSlot {
     std::uint32_t flags;
-    BackupSlotMetadata *metadata;
+    BackupSlotMetadata * SHENMUE_DC_PTR32 metadata;
 };
 struct TitleSaveSelectionPrefix {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM

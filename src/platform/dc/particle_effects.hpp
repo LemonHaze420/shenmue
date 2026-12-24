@@ -12,7 +12,7 @@ namespace sdk {
 
 struct FftEffect {
     std::uint32_t flags;
-    std::uint16_t *pixels;
+    std::uint16_t * SHENMUE_DC_PTR32 pixels;
     std::uint16_t colour;
     std::uint16_t retained0a;
     float speed;
@@ -71,8 +71,17 @@ static const float kFftPhasePi = 3.141592502593994f;
 static const float kFftTwiddleStep = 0.39269906282424927f;
 #endif
 #if SHENMUE_IS_S2
+#if SHENMUE_DC_HOST
+#define SHENMUE_DC_FFT_SINCOS(phase, sine, cosine) \
+    do { \
+        const std::int32_t fixed = static_cast<std::int32_t>(((phase) * 65536.0f) / ::shenmue::dc::sdk::kFftPhaseTurn); \
+        sine = ::shenmue::host_math::SinFixed(fixed); \
+        cosine = ::shenmue::host_math::CosFixed(fixed); \
+    } while (0)
+#else
 #define SHENMUE_DC_FFT_SINCOS(phase, sine, cosine) \
     asm("fsca fpul,dr4" : "=f"(sine), "=f"(cosine) : "y"(static_cast<std::int32_t>(((phase) * 65536.0f) / ::shenmue::dc::sdk::kFftPhaseTurn)))
+#endif
 #endif
 static const float kFftInverse16Scale = 0.0625f;
 #if SHENMUE_IS_S1 || SHENMUE_IS_S2
@@ -81,7 +90,7 @@ static const std::int32_t kFftPhaseModes[8][8] = {{0, 1, 1, 1, 2, 2, 2, 2}, {1, 
 #endif
 
 #if SHENMUE_IS_S1 || SHENMUE_IS_S2
-typedef FftEffect *FftEffectHandle;
+typedef FftEffect * SHENMUE_DC_PTR32 FftEffectHandle;
 #else
 typedef std::int32_t FftEffectHandle;
 extern FftEffect g_fftEffects[2];

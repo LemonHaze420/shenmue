@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "platform/dc/mt7.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -16,7 +19,7 @@ Vector4 g_mt7ProjectionFrustumPlanes[4];
 float g_mt7ProjectionOffsetX = 0.0f, g_mt7ProjectionOffsetY = 0.0f;
 float g_mt7HorizontalClipCoefficient = 640.0f, g_mt7VerticalClipCoefficient = 640.0f;
 float g_mt7HorizontalClipScale = 0.0f, g_mt7VerticalClipScale = 0.0f, g_mt7ProjectionExtent = 640.0f;
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 std::int16_t g_mt7DisplayWidth = 0, g_mt7DisplayHeight = 0, g_mt7Supersampling = 0;
 #endif
 std::uint32_t g_mt7ExtendedPAL = 0, g_mt7PALHeightRatio = 0;

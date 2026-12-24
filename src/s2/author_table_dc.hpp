@@ -10,9 +10,9 @@ namespace shenmue {
 namespace s2 {
 
 struct AuthorTableEntry {
-    std::byte *file;
-    const MapInfoChunk *track;
-    const MapInfoChunk *view;
+    std::byte * SHENMUE_DC_PTR32 file;
+    const MapInfoChunk * SHENMUE_DC_PTR32 track;
+    const MapInfoChunk * SHENMUE_DC_PTR32 view;
     std::int32_t fileOwned;
     shen_name name;
 };
@@ -25,7 +25,7 @@ struct AuthorTrackSlots {
     std::uint8_t slots[28];
 };
 struct AuthorPackageRecord {
-    const void *package;
+    const void * SHENMUE_DC_PTR32 package;
     AuthorTrackSlots tracks;
 };
 typedef char Layout_author_table_dc_3[(sizeof(AuthorPackageRecord) == 0x20) ? 1 : -1];

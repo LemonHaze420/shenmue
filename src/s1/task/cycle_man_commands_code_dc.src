@@ -1,0 +1,1638 @@
+    .IMPORT _ApplyActiveAnimation
+    .IMPORT _ApplyAnimationStateCommand
+    .IMPORT _ApplyMnrBAnimation
+    .IMPORT _ApplyMnrBPosition
+    .IMPORT _ApplySecondaryMotionCommand
+    .IMPORT _ApplySteeringProfileCommand
+    .IMPORT _BeginActiveAnimation
+    .IMPORT _BeginChairVisit
+    .IMPORT _BeginDirectWaypointPath
+    .IMPORT _BeginMnrBCommand
+    .IMPORT _BeginPositionHeadingMove
+    .IMPORT _BeginTargetApproach
+    .IMPORT _BeginTargetDistanceWait
+    .IMPORT _BeginTimedPath
+    .IMPORT _BeginTimedWaypointPath
+    .IMPORT _CHAR_GetLocalPosition
+    .IMPORT _CHAR_GetPosition
+    .IMPORT _CHAR_SetLocalPosition
+    .IMPORT _CHAR_SetWorldPosition
+    .IMPORT _CHAR_SetWorldRotation
+    .IMPORT _CHAR_SetWorldYaw
+    .IMPORT _CheckIsPointIntersectWith
+    .IMPORT _DSWK_BeginNearestDoorRequest
+    .IMPORT _DSWK_GetRequestState
+    .IMPORT _DSWK_ResolveNearestApproach
+    .IMPORT _FinishTransitionMotion
+    .IMPORT _HoldForConversation
+    .IMPORT _MOTI_GetCameraPresetMetric
+    .IMPORT _MOTI_GetCurrentAnimationId
+    .IMPORT _MOTI_GetSecondaryAnimationEndFlag
+    .IMPORT _MOTI_IsAnimationComplete
+    .IMPORT _MOTI_SetPendingAnimation
+    .IMPORT _MOTI_SetPlaybackRate
+    .IMPORT _MOTM_SetBudgeted
+    .IMPORT _MapProbe_UpdateIntersectionStateAtPoint
+    .IMPORT _QueueObjectInteraction
+    .IMPORT _RecordDebugIdentifier
+    .IMPORT _RemoveObjectInteraction
+    .IMPORT _TickChairVisit
+    .IMPORT _TickDirectWaypointPath
+    .IMPORT _TickLivePath
+    .IMPORT _TickMnrBCommand
+    .IMPORT _TickPositionApproach
+    .IMPORT _TickPositionHeadingMove
+    .IMPORT _TickTargetApproach
+    .IMPORT _TickTargetDistanceWait
+    .IMPORT _TickTimedPath
+    .IMPORT _TickTimedWaypointPath
+    .IMPORT _TickWaitOutsideRadius
+    .IMPORT _charaGetWorldYaw
+    .IMPORT _g_areaIdCopy
+    .IMPORT _g_bGlobalFlag
+    .IMPORT _g_cycleConversationHoldActive
+    .IMPORT _g_cyclePlayerPosition
+    .IMPORT _ryoGetControlMode
+    .IMPORT _shenmue_dc_cycle_begin_bike_object
+    .IMPORT _shenmue_dc_cycle_begin_vehicle_active_state
+    .IMPORT _shenmue_dc_cycle_release_vehicle_runtime
+    .IMPORT _shenmue_dc_cycle_tick_bike_object
+    .IMPORT _shenmue_dc_cycle_tick_fixed_step_vehicle
+    .IMPORT _shenmue_dc_cycle_tick_vehicle_active_state
+
+    .SECTION P,CODE,ALIGN=4
+    .ALIGN 4
+    .RES.B 2
+    .EXPORT _ParseCycleCommands
+_ParseCycleCommands:
+    mov.l	r14,@-r15
+    mov	#104,r0
+    mov.l	r13,@-r15
+    mov	r6,r13
+    mov.l	r12,@-r15
+    mov.l	r11,@-r15
+    mov.l	r10,@-r15
+    mov.l	r9,@-r15
+    mov	r5,r9
+    mov.l	r8,@-r15
+    sts.l	pr,@-r15
+    add	#-28,r15
+    mov.l	r4,@(8,r15)
+    mov.l	r7,@(12,r15)
+    mov.l	@(8,r15),r14
+    mov.l	@(4,r14),r14
+    mov.l	@(r0,r14),r3
+    tst	r3,r3
+    mov.l	r3,@r15
+    bf.s	Llive_cycle_parse_point7
+    mov	#0,r11
+    mov.w	Llive_cycle_parse_point5,r0
+    mov.l	Llive_cycle_parse_point6,r3
+    mov.l	@(r0,r14),r4
+    jsr	@r3
+    mov.l	@(4,r4),r4
+    mov.l	r11,@r14
+    bra	Llive_cycle_parse_point229
+    mov	r11,r0
+    .RES.B 2
+Llive_cycle_parse_point5:
+    .DATA.W H'80
+    .RES.B 16
+Llive_cycle_parse_point6:
+    .DATA.L _RecordDebugIdentifier
+Llive_cycle_parse_point7:
+    mov	#108,r0
+    mov.l	@r14,r2
+    mov.l	r2,@(4,r15)
+    mov.l	@(r0,r14),r12
+    mov	#112,r0
+    mov.l	@(r0,r14),r10
+    mov	r2,r0
+    cmp/eq	#1,r0
+    bt.s	Llive_cycle_parse_point8
+    mov	#1,r8
+    bra	Llive_cycle_parse_point41
+    nop
+Llive_cycle_parse_point8:
+    mov.l	@(12,r15),r2
+    tst	r2,r2
+    bf	Llive_cycle_parse_point9
+    bra	Llive_cycle_parse_point37
+    nop
+Llive_cycle_parse_point9:
+    mov.l	Llive_cycle_parse_point20,r2
+    mov.l	@r2,r3
+    tst	r3,r3
+    bf	Llive_cycle_parse_point10
+    mov.l	Llive_cycle_parse_point22,r3
+    mov	r14,r4
+    mov.l	Llive_cycle_parse_point21,r6
+    mov	#0,r5
+    jsr	@r3
+    add	#36,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point10
+    mov.l	Llive_cycle_parse_point24,r1
+    mov.l	Llive_cycle_parse_point23,r3
+    mov.l	@r1,r2
+    cmp/eq	r3,r2
+    bt	Llive_cycle_parse_point10
+    mov.l	Llive_cycle_parse_point25,r2
+    jsr	@r2
+    nop
+    extu.b	r0,r0
+    cmp/eq	#3,r0
+    bt	Llive_cycle_parse_point10
+    bra	Llive_cycle_parse_point36
+    nop
+Llive_cycle_parse_point10:
+    mov.l	Llive_cycle_parse_point26,r3
+    mov.l	@r3,r2
+    tst	r2,r2
+    bf	Llive_cycle_parse_point15
+    tst	r12,r12
+    bf	Llive_cycle_parse_point11
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point11:
+    tst	r10,r10
+    bf	Llive_cycle_parse_point12
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point12:
+    mov.l	Llive_cycle_parse_point27,r3
+    jsr	@r3
+    mov	r10,r4
+    mov	r0,r4
+    mov.w	Llive_cycle_parse_point18,r0
+    mov.l	@(r0,r14),r5
+    add	#24,r5
+    mov.l	@(4,r5),r3
+    cmp/eq	r3,r4
+    bt	Llive_cycle_parse_point13
+    mov.l	@r5,r1
+    cmp/eq	r1,r4
+    bt	Llive_cycle_parse_point13
+    mov	#42,r0
+    mov	#5,r2
+    mov.w	r2,@(r0,r10)
+    mov	r8,r0
+    mov.b	r0,@(8,r10)
+    mov	#7,r3
+    mov.w	Llive_cycle_parse_point19,r0
+    mov	#1,r5
+    mov.l	r3,@(r0,r10)
+    mov.l	Llive_cycle_parse_point28,r3
+    jsr	@r3
+    mov	r12,r4
+    mov.w	Llive_cycle_parse_point18,r0
+    mov.l	Llive_cycle_parse_point29,r3
+    mov.l	@(r0,r14),r5
+    mov.l	@(24,r5),r5
+    jsr	@r3
+    mov	r10,r4
+    mov.l	Llive_cycle_parse_point30,r2
+    fldi1	fr4
+    jsr	@r2
+    mov	r10,r4
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point13:
+    mov.l	Llive_cycle_parse_point31,r2
+    jsr	@r2
+    mov	r10,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point14
+    mov.l	Llive_cycle_parse_point32,r2
+    jsr	@r2
+    mov	r10,r4
+    mova	Llive_cycle_parse_point33,r0
+    fmov.s	@r0,fr3
+    fcmp/gt	fr3,fr0
+    bt	Llive_cycle_parse_point14
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point14:
+    mov.l	Llive_cycle_parse_point26,r2
+    bra	Llive_cycle_parse_point228
+    mov.l	r8,@r2
+Llive_cycle_parse_point15:
+    tst	r12,r12
+    bf	Llive_cycle_parse_point16
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point16:
+    tst	r10,r10
+    bf	Llive_cycle_parse_point17
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point17:
+    mov.l	Llive_cycle_parse_point34,r2
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r2
+    mov	r12,r4
+    mov.l	Llive_cycle_parse_point35,r3
+    jsr	@r3
+    mov	r12,r4
+    mov	#80,r1
+    add	r14,r1
+    mov.l	r0,@r1
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point18:
+    .DATA.W H'80
+Llive_cycle_parse_point19:
+    .DATA.W H'264
+    .RES.B 2
+Llive_cycle_parse_point20:
+    .DATA.L _g_bGlobalFlag
+Llive_cycle_parse_point21:
+    .DATA.L H'504F5453
+Llive_cycle_parse_point22:
+    .DATA.L _CheckIsPointIntersectWith
+Llive_cycle_parse_point23:
+    .DATA.L H'4F4D4F4A
+Llive_cycle_parse_point24:
+    .DATA.L _g_areaIdCopy
+Llive_cycle_parse_point25:
+    .DATA.L _ryoGetControlMode
+Llive_cycle_parse_point26:
+    .DATA.L _g_cycleConversationHoldActive
+Llive_cycle_parse_point27:
+    .DATA.L _MOTI_GetCurrentAnimationId
+Llive_cycle_parse_point28:
+    .DATA.L _MOTM_SetBudgeted
+Llive_cycle_parse_point29:
+    .DATA.L _MOTI_SetPendingAnimation
+Llive_cycle_parse_point30:
+    .DATA.L _MOTI_SetPlaybackRate
+Llive_cycle_parse_point31:
+    .DATA.L _MOTI_IsAnimationComplete
+Llive_cycle_parse_point32:
+    .DATA.L _MOTI_GetCameraPresetMetric
+Llive_cycle_parse_point33:
+    .DATA.L H'41200000
+Llive_cycle_parse_point34:
+    .DATA.L _CHAR_GetPosition
+Llive_cycle_parse_point35:
+    .DATA.L _charaGetWorldYaw
+Llive_cycle_parse_point36:
+    mov.l	Llive_cycle_parse_point42,r3
+    mov.l	r8,@r3
+Llive_cycle_parse_point37:
+    tst	r13,r13
+    bt	Llive_cycle_parse_point39
+    mov.l	Llive_cycle_parse_point44,r3
+    mov.l	Llive_cycle_parse_point43,r5
+    mov.l	@(12,r15),r6
+    jsr	@r3
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_parse_point38
+    mov.l	Llive_cycle_parse_point45,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov	r12,r4
+    bra	Llive_cycle_parse_point150
+    nop
+Llive_cycle_parse_point38:
+    bra	Llive_cycle_parse_point150
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point39:
+    mov.l	Llive_cycle_parse_point46,r2
+    mov	r9,r5
+    jsr	@r2
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_parse_point40
+    bra	Llive_cycle_parse_point150
+    nop
+Llive_cycle_parse_point40:
+    bra	Llive_cycle_parse_point150
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point41:
+    mov.l	@(12,r15),r2
+    tst	r2,r2
+    bt	Llive_cycle_parse_point48
+    mov.l	Llive_cycle_parse_point42,r3
+    mov.l	r8,@r3
+    mov.l	Llive_cycle_parse_point47,r2
+    jsr	@r2
+    mov	r14,r4
+    bra	Llive_cycle_parse_point229
+    mov	r8,r0
+Llive_cycle_parse_point42:
+    .DATA.L _g_cycleConversationHoldActive
+Llive_cycle_parse_point43:
+    .DATA.L _g_cyclePlayerPosition
+Llive_cycle_parse_point44:
+    .DATA.L _TickLivePath
+Llive_cycle_parse_point45:
+    .DATA.L _CHAR_SetWorldPosition
+Llive_cycle_parse_point46:
+    .DATA.L _TickTimedPath
+Llive_cycle_parse_point47:
+    .DATA.L _HoldForConversation
+Llive_cycle_parse_point48:
+    mov.l	Llive_cycle_parse_switch_base0,r3
+    mov	r15,r7
+    mov	r9,r5
+    add	#4,r7
+    mov	r13,r6
+    jsr	@r3
+    mov.l	@(8,r15),r4
+    tst	r0,r0
+    bt	Llive_cycle_parse_point49
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point49:
+    mov.l	@(4,r15),r0
+    add	#-2,r0
+    mov	#30,r1
+    cmp/hs	r1,r0
+    bf	Llive_cycle_parse_point50
+    bra	Llive_cycle_parse_point148
+    nop
+Llive_cycle_parse_point50:
+    shll	r0
+    mov	r0,r1
+    mova	Llive_cycle_parse_point52,r0
+    mov.w	@(r0,r1),r0
+    braf	r0
+    nop
+Llive_cycle_parse_switch_base0:
+    .DATA.L _TickMnrBCommand
+Llive_cycle_parse_point52:
+    .DATA.W Llive_cycle_parse_switch_case0_0-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point53:
+    .DATA.W Llive_cycle_parse_switch_case1_1-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point54:
+    .DATA.W Llive_cycle_parse_switch_case2_2-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point55:
+    .DATA.W Llive_cycle_parse_switch_case3_3-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point56:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point57:
+    .DATA.W Llive_cycle_parse_switch_case5_5-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point58:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point59:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point60:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point61:
+    .DATA.W Llive_cycle_parse_switch_case9_9-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point62:
+    .DATA.W Llive_cycle_parse_switch_case10_10-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point63:
+    .DATA.W Llive_cycle_parse_switch_case11_11-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point64:
+    .DATA.W Llive_cycle_parse_switch_case12_12-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point65:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point66:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point67:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point68:
+    .DATA.W Llive_cycle_parse_switch_case2_2-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point69:
+    .DATA.W Llive_cycle_parse_switch_case17_17-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point70:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point71:
+    .DATA.W Llive_cycle_parse_switch_case19_19-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point72:
+    .DATA.W Llive_cycle_parse_switch_case20_20-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point73:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point74:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point75:
+    .DATA.W Llive_cycle_parse_switch_case23_23-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point76:
+    .DATA.W Llive_cycle_parse_switch_case24_24-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point77:
+    .DATA.W Llive_cycle_parse_switch_case25_25-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point78:
+    .DATA.W Llive_cycle_parse_switch_case26_26-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point79:
+    .DATA.W Llive_cycle_parse_point148-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point80:
+    .DATA.W Llive_cycle_parse_switch_case28_28-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_point81:
+    .DATA.W Llive_cycle_parse_switch_case29_29-Llive_cycle_parse_switch_base0
+Llive_cycle_parse_switch_case0_0:
+    tst	r13,r13
+    bt	Llive_cycle_parse_point83
+    mov.l	Llive_cycle_parse_point92,r3
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point82
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point82:
+    tst	r13,r13
+    bt	Llive_cycle_parse_point83
+    tst	r12,r12
+    bt	Llive_cycle_parse_point83
+    tst	r10,r10
+    bt	Llive_cycle_parse_point83
+    mov.l	Llive_cycle_parse_point93,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov	r12,r4
+    mov.l	Llive_cycle_parse_point94,r2
+    jsr	@r2
+    mov	r12,r4
+    mov	#80,r1
+    add	r14,r1
+    mov.l	r0,@r1
+    mov	#112,r0
+    mov.l	@(r0,r14),r10
+    mov	#10,r3
+    mov.w	Llive_cycle_parse_point90,r0
+    mov.l	r11,@(r0,r10)
+    mov	r11,r0
+    mov.b	r0,@(8,r10)
+    mov	#42,r0
+    mov.w	r3,@(r0,r10)
+    mov.l	Llive_cycle_parse_point95,r3
+    mov.l	@(4,r14),r5
+    jsr	@r3
+    mov	r10,r4
+    bra	Llive_cycle_parse_point84
+    nop
+Llive_cycle_parse_point83:
+    mov.w	Llive_cycle_parse_point91,r0
+    mov.w	@(r0,r14),r3
+    mov	#80,r0
+    mov.w	@(r0,r14),r2
+    add	r3,r2
+    exts.w	r2,r2
+    mov.l	r2,@(r0,r14)
+Llive_cycle_parse_point84:
+    mov.w	Llive_cycle_parse_point91,r0
+    mov.l	r11,@(r0,r14)
+    bra	Llive_cycle_parse_point149
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_switch_case1_1:
+    mov	r13,r5
+    bsr	Llive_cycle_parse_call1
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_parse_point85
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point85:
+    bra	Llive_cycle_parse_point149
+    mov.l	r11,@r14
+Llive_cycle_parse_switch_case2_2:
+    mov.l	@(8,r15),r4
+    mov.l	@r4,r4
+    tst	r4,r4
+    bt	Llive_cycle_parse_point86
+    mov.l	@r4,r5
+    cmp/ge	r9,r5
+    bt	Llive_cycle_parse_point86
+    mov	r5,r0
+    cmp/eq	#-1,r0
+    bt	Llive_cycle_parse_point86
+    mov	r4,r3
+    mov.l	@(8,r15),r2
+    add	#8,r3
+    mov.l	r3,@r2
+    mov.l	@(4,r4),r2
+    mov.l	r2,@r15
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point86:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point87
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point87:
+    mov.l	Llive_cycle_parse_point96,r2
+    jsr	@r2
+    mov	r14,r4
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case5_5:
+    mov	#124,r0
+    mov.l	@(r0,r14),r3
+    cmp/gt	r3,r9
+    bf	Llive_cycle_parse_point88
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point88:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point89
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point89:
+    mov.l	Llive_cycle_parse_point96,r2
+    jsr	@r2
+    mov	r14,r4
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case3_3:
+    mov.l	Llive_cycle_parse_point98,r3
+    mov	r13,r6
+    mov.l	Llive_cycle_parse_point97,r5
+    jsr	@r3
+    mov.l	@(8,r15),r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point100
+    mov.l	Llive_cycle_parse_point99,r3
+    jsr	@r3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point148
+    nop
+Llive_cycle_parse_point90:
+    .DATA.W H'2D0
+Llive_cycle_parse_point91:
+    .DATA.W H'100
+Llive_cycle_parse_point92:
+    .DATA.L _MOTI_IsAnimationComplete
+Llive_cycle_parse_point93:
+    .DATA.L _CHAR_GetPosition
+Llive_cycle_parse_point94:
+    .DATA.L _charaGetWorldYaw
+Llive_cycle_parse_point95:
+    .DATA.L _MOTI_SetPendingAnimation
+Llive_cycle_parse_point96:
+    .DATA.L _HoldForConversation
+Llive_cycle_parse_point97:
+    .DATA.L _g_cyclePlayerPosition
+Llive_cycle_parse_point98:
+    .DATA.L _shenmue_dc_cycle_tick_bike_object
+Llive_cycle_parse_point99:
+    .DATA.L _shenmue_dc_cycle_release_vehicle_runtime
+Llive_cycle_parse_point100:
+    tst	r12,r12
+    bf	Llive_cycle_parse_point101
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point101:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point102
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point102:
+    mov	#0,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    mov.l	Llive_cycle_parse_point114,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov	r12,r4
+    mov.w	Llive_cycle_parse_point111,r0
+    mov.l	Llive_cycle_parse_point115,r3
+    mov.l	@(r0,r14),r5
+    add	#68,r5
+    jsr	@r3
+    mov	r12,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case26_26:
+    mov.l	Llive_cycle_parse_point117,r3
+    mov	r13,r6
+    mov.l	Llive_cycle_parse_point116,r5
+    jsr	@r3
+    mov.l	@(8,r15),r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point103
+    mov.l	Llive_cycle_parse_point118,r3
+    jsr	@r3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point148
+    nop
+Llive_cycle_parse_point103:
+    tst	r12,r12
+    bf	Llive_cycle_parse_point104
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point104:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point105
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point105:
+    mov	#0,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    mov.l	Llive_cycle_parse_point114,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov	r12,r4
+    mov.w	Llive_cycle_parse_point111,r0
+    mov.l	Llive_cycle_parse_point115,r3
+    mov.l	@(r0,r14),r5
+    add	#68,r5
+    jsr	@r3
+    mov	r12,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case9_9:
+    mov	r13,r5
+    mov	#0,r6
+    bsr	Llive_cycle_parse_call4
+    mov	r14,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point106
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point106:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point107
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point107:
+    mov	#0,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    mov	#92,r0
+    mov.l	Llive_cycle_parse_point119,r3
+    fmov.s	@(r0,r14),fr4
+    jsr	@r3
+    mov	r10,r4
+    mov.l	Llive_cycle_parse_point114,r2
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r2
+    mov	r12,r4
+    mov	#80,r0
+    mov.l	Llive_cycle_parse_point120,r3
+    mov.l	@(r0,r14),r5
+    jsr	@r3
+    mov	r12,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case10_10:
+    bsr	Llive_cycle_parse_call7
+    mov	r14,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point108
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point108:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point109
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point109:
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case11_11:
+    bsr	Llive_cycle_parse_call0
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_parse_point110
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point110:
+    mov.w	Llive_cycle_parse_point112,r0
+    mov	r14,r5
+    mov.l	Llive_cycle_parse_point121,r3
+    add	#36,r5
+    mov.l	@(r0,r14),r4
+    jsr	@r3
+    mov.l	@(4,r4),r4
+    mov.w	Llive_cycle_parse_point113,r1
+    mov	#14,r3
+    add	r14,r1
+    mov.l	r0,@r1
+    bra	Llive_cycle_parse_point149
+    mov.l	r3,@r14
+Llive_cycle_parse_point111:
+    .DATA.W H'A4
+Llive_cycle_parse_point112:
+    .DATA.W H'80
+Llive_cycle_parse_point113:
+    .DATA.W H'94
+    .RES.B 2
+Llive_cycle_parse_point114:
+    .DATA.L _CHAR_SetWorldPosition
+Llive_cycle_parse_point115:
+    .DATA.L _CHAR_SetWorldRotation
+Llive_cycle_parse_point116:
+    .DATA.L _g_cyclePlayerPosition
+Llive_cycle_parse_point117:
+    .DATA.L _shenmue_dc_cycle_tick_vehicle_active_state
+Llive_cycle_parse_point118:
+    .DATA.L _shenmue_dc_cycle_release_vehicle_runtime
+Llive_cycle_parse_point119:
+    .DATA.L _MOTI_SetPlaybackRate
+Llive_cycle_parse_point120:
+    .DATA.L _CHAR_SetWorldYaw
+Llive_cycle_parse_point121:
+    .DATA.L _DSWK_BeginNearestDoorRequest
+Llive_cycle_parse_switch_case12_12:
+    mov.l	Llive_cycle_parse_point137,r3
+    mov.w	Llive_cycle_parse_point134,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    cmp/eq	#1,r0
+    bf	Llive_cycle_parse_point122
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point122:
+    mov	#108,r0
+    mov.l	r11,@(4,r15)
+    mov.l	@(r0,r14),r12
+    tst	r12,r12
+    bf	Llive_cycle_parse_point123
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point123:
+    mov.l	Llive_cycle_parse_point138,r2
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r2
+    mov	r12,r4
+    mov.l	Llive_cycle_parse_point139,r3
+    jsr	@r3
+    mov	r12,r4
+    mov	#80,r1
+    add	r14,r1
+    bra	Llive_cycle_parse_point149
+    mov.l	r0,@r1
+Llive_cycle_parse_switch_case17_17:
+    mov.l	Llive_cycle_parse_point140,r3
+    mov	r9,r5
+    mov	r13,r6
+    jsr	@r3
+    mov	r14,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point124
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point124:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point125
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point125:
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case20_20:
+    mov.l	@(12,r15),r2
+    mov	r9,r6
+    mov	r13,r7
+    mov.l	r2,@-r15
+    mov.l	Llive_cycle_parse_point141,r5
+    mov.l	Llive_cycle_parse_point142,r3
+    jsr	@r3
+    mov	r14,r4
+    tst	r0,r0
+    bf.s	Llive_cycle_parse_point126
+    add	#4,r15
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point126:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point127
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point127:
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case23_23:
+    mov.w	Llive_cycle_parse_point135,r0
+    mov.l	@(r0,r14),r2
+    mov.l	@(20,r2),r3
+    tst	r3,r3
+    bt	Llive_cycle_parse_point128
+    tst	r13,r13
+    bt	Llive_cycle_parse_point128
+    mov.w	Llive_cycle_parse_point136,r0
+    mov.l	@(r0,r14),r1
+    tst	r1,r1
+    bt	Llive_cycle_parse_point128
+    mov.l	Llive_cycle_parse_point143,r3
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    tst	r0,r0
+    bt	Llive_cycle_parse_point129
+Llive_cycle_parse_point128:
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point129:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point130
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point130:
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case24_24:
+    tst	r13,r13
+    bt	Llive_cycle_parse_point131
+    mov.l	Llive_cycle_parse_point144,r3
+    mov	#112,r0
+    jsr	@r3
+    mov.l	@(r0,r14),r4
+    tst	r0,r0
+    bt	Llive_cycle_parse_point132
+Llive_cycle_parse_point131:
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point132:
+    tst	r13,r13
+    bf	Llive_cycle_parse_point133
+    bra	Llive_cycle_parse_point151
+    nop
+Llive_cycle_parse_point133:
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point134:
+    .DATA.W H'94
+Llive_cycle_parse_point135:
+    .DATA.W H'B0
+Llive_cycle_parse_point136:
+    .DATA.W H'EC
+    .RES.B 2
+Llive_cycle_parse_point137:
+    .DATA.L _DSWK_GetRequestState
+Llive_cycle_parse_point138:
+    .DATA.L _CHAR_GetPosition
+Llive_cycle_parse_point139:
+    .DATA.L _charaGetWorldYaw
+Llive_cycle_parse_point140:
+    .DATA.L _TickTimedWaypointPath
+Llive_cycle_parse_point141:
+    .DATA.L _g_cyclePlayerPosition
+Llive_cycle_parse_point142:
+    .DATA.L _TickChairVisit
+Llive_cycle_parse_point143:
+    .DATA.L _MOTI_GetSecondaryAnimationEndFlag
+Llive_cycle_parse_point144:
+    .DATA.L _MOTI_IsAnimationComplete
+Llive_cycle_parse_switch_case19_19:
+    mov.l	Llive_cycle_parse_point154,r2
+    mov	r13,r5
+    jsr	@r2
+    mov	r14,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point145
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point145:
+    tst	r13,r13
+    bt	Llive_cycle_parse_point146
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+Llive_cycle_parse_point146:
+    tst	r12,r12
+    bt	Llive_cycle_parse_point149
+    tst	r13,r13
+    bt	Llive_cycle_parse_point151
+    mov.l	Llive_cycle_parse_point155,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov	r12,r4
+    mov	#80,r0
+    mov.l	Llive_cycle_parse_point156,r3
+    mov.l	@(r0,r14),r5
+    jsr	@r3
+    mov	r12,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case25_25:
+    mov.l	Llive_cycle_parse_point158,r3
+    mov	r13,r6
+    mov.l	Llive_cycle_parse_point157,r5
+    jsr	@r3
+    mov	r14,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point147
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point147:
+    tst	r12,r12
+    bt	Llive_cycle_parse_point149
+    tst	r13,r13
+    bt	Llive_cycle_parse_point151
+    mov.l	Llive_cycle_parse_point155,r3
+    mov	r14,r5
+    add	#36,r5
+    jsr	@r3
+    mov	r12,r4
+    mov	#80,r0
+    mov.l	Llive_cycle_parse_point156,r3
+    mov.l	@(r0,r14),r5
+    jsr	@r3
+    mov	r12,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case28_28:
+    mov.l	Llive_cycle_parse_point159,r3
+    mov	r13,r5
+    jsr	@r3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_switch_case29_29:
+    mov.l	Llive_cycle_parse_point160,r3
+    jsr	@r3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point149
+    nop
+Llive_cycle_parse_point148:
+    mov.l	r11,@(4,r15)
+Llive_cycle_parse_point149:
+    tst	r13,r13
+    bt	Llive_cycle_parse_point151
+    mov.l	Llive_cycle_parse_point161,r3
+    mov	r14,r5
+    mov	r12,r7
+    mov	r10,r6
+    jsr	@r3
+    mov.l	@(4,r15),r4
+    mov.l	Llive_cycle_parse_point162,r3
+    mov	r14,r5
+    mov	r12,r6
+    jsr	@r3
+    mov.l	@(4,r15),r4
+Llive_cycle_parse_point150:
+    tst	r13,r13
+    bt	Llive_cycle_parse_point151
+    mov.l	Llive_cycle_parse_point163,r3
+    mov	r15,r5
+    add	#16,r5
+    jsr	@r3
+    mov	r12,r4
+    mov.l	Llive_cycle_parse_point164,r2
+    mov	r15,r4
+    jsr	@r2
+    add	#16,r4
+    mov	r15,r5
+    mov	#20,r0
+    add	#16,r5
+    fmov.s	fr0,@(r0,r15)
+    mov.l	Llive_cycle_parse_point165,r3
+    jsr	@r3
+    mov	r12,r4
+Llive_cycle_parse_point151:
+    mov.l	@(4,r15),r2
+    tst	r2,r2
+    bt	Llive_cycle_parse_point152
+    bra	Llive_cycle_parse_point228
+    nop
+Llive_cycle_parse_point152:
+    mov.l	@r15,r3
+    add	#4,r3
+    mov.l	r3,@r15
+    add	#-4,r3
+    mov.l	@r3,r2
+    mov	r2,r3
+    mov.l	r2,@(4,r15)
+    mov.l	r2,@r14
+    mov.l	@(4,r15),r2
+    tst	r2,r2
+    bt	Llive_cycle_parse_point153
+    mov.l	@(4,r15),r1
+    mov	#32,r2
+    cmp/ge	r2,r1
+    bf	Llive_cycle_parse_point166
+Llive_cycle_parse_point153:
+    bra	Llive_cycle_parse_point229
+    mov	#0,r0
+    .RES.B 2
+Llive_cycle_parse_point154:
+    .DATA.L _TickDirectWaypointPath
+Llive_cycle_parse_point155:
+    .DATA.L _CHAR_SetWorldPosition
+Llive_cycle_parse_point156:
+    .DATA.L _CHAR_SetWorldYaw
+Llive_cycle_parse_point157:
+    .DATA.L _g_cyclePlayerPosition
+Llive_cycle_parse_point158:
+    .DATA.L _shenmue_dc_cycle_tick_fixed_step_vehicle
+Llive_cycle_parse_point159:
+    .DATA.L _FinishTransitionMotion
+Llive_cycle_parse_point160:
+    .DATA.L _TickWaitOutsideRadius
+Llive_cycle_parse_point161:
+    .DATA.L _ApplyMnrBAnimation
+Llive_cycle_parse_point162:
+    .DATA.L _ApplyMnrBPosition
+Llive_cycle_parse_point163:
+    .DATA.L _CHAR_GetLocalPosition
+Llive_cycle_parse_point164:
+    .DATA.L _MapProbe_UpdateIntersectionStateAtPoint
+Llive_cycle_parse_point165:
+    .DATA.L _CHAR_SetLocalPosition
+Llive_cycle_parse_point166:
+    mov.l	Llive_cycle_parse_switch_base30,r2
+    mov	r15,r5
+    mov	r9,r7
+    mov	r13,r6
+    jsr	@r2
+    mov	r14,r4
+    tst	r0,r0
+    bt	Llive_cycle_parse_point167
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_point167:
+    mov.l	@(4,r15),r0
+    fldi0	fr4
+    add	#-1,r0
+    mov	#29,r1
+    cmp/hs	r1,r0
+    bf	Llive_cycle_parse_point168
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_point168:
+    shll	r0
+    mov	r0,r1
+    mova	Llive_cycle_parse_point170,r0
+    mov.w	@(r0,r1),r0
+    braf	r0
+    nop
+Llive_cycle_parse_switch_base30:
+    .DATA.L _BeginMnrBCommand
+Llive_cycle_parse_point170:
+    .DATA.W Llive_cycle_parse_switch_case0_30-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point171:
+    .DATA.W Llive_cycle_parse_switch_case1_31-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point172:
+    .DATA.W Llive_cycle_parse_switch_case2_32-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point173:
+    .DATA.W Llive_cycle_parse_switch_case3_33-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point174:
+    .DATA.W Llive_cycle_parse_switch_case4_34-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point175:
+    .DATA.W Llive_cycle_parse_point227-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point176:
+    .DATA.W Llive_cycle_parse_switch_case6_36-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point177:
+    .DATA.W Llive_cycle_parse_switch_case7_37-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point178:
+    .DATA.W Llive_cycle_parse_switch_case8_38-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point179:
+    .DATA.W Llive_cycle_parse_point227-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point180:
+    .DATA.W Llive_cycle_parse_switch_case10_40-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point181:
+    .DATA.W Llive_cycle_parse_switch_case11_41-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point182:
+    .DATA.W Llive_cycle_parse_switch_case12_42-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point183:
+    .DATA.W Llive_cycle_parse_point227-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point184:
+    .DATA.W Llive_cycle_parse_switch_case14_44-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point185:
+    .DATA.W Llive_cycle_parse_switch_case15_45-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point186:
+    .DATA.W Llive_cycle_parse_switch_case16_46-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point187:
+    .DATA.W Llive_cycle_parse_switch_case17_47-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point188:
+    .DATA.W Llive_cycle_parse_switch_case18_48-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point189:
+    .DATA.W Llive_cycle_parse_point227-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point190:
+    .DATA.W Llive_cycle_parse_switch_case20_50-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point191:
+    .DATA.W Llive_cycle_parse_switch_case21_51-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point192:
+    .DATA.W Llive_cycle_parse_point227-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point193:
+    .DATA.W Llive_cycle_parse_point227-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point194:
+    .DATA.W Llive_cycle_parse_switch_case24_54-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point195:
+    .DATA.W Llive_cycle_parse_switch_case25_55-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point196:
+    .DATA.W Llive_cycle_parse_switch_case26_56-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point197:
+    .DATA.W Llive_cycle_parse_switch_case27_57-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_point198:
+    .DATA.W Llive_cycle_parse_switch_case28_58-Llive_cycle_parse_switch_base30
+Llive_cycle_parse_switch_case0_30:
+    mov.l	@r15,r3
+    mov	r13,r6
+    add	#-4,r3
+    mov	r3,r5
+    mov.l	r3,@r15
+    mov.l	Llive_cycle_parse_point205,r2
+    jsr	@r2
+    mov	r14,r4
+    bra	Llive_cycle_parse_point213
+    nop
+Llive_cycle_parse_switch_case1_31:
+    mov.l	@r15,r1
+    add	#-4,r1
+    mov.l	r1,@r15
+    mov.l	@(4,r1),r5
+    mov.l	Llive_cycle_parse_point206,r3
+    jsr	@r3
+    mov	r14,r4
+    mov.l	@r15,r2
+    tst	r13,r13
+    add	#8,r2
+    bf.s	Llive_cycle_parse_point199
+    mov.l	r2,@r15
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_point199:
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_switch_case2_32:
+    mov.l	@r15,r2
+    mova	Llive_cycle_parse_point207,r0
+    mov	r13,r6
+    add	#-4,r2
+    mov	r2,r5
+    mov.l	r2,@r15
+    fmov.s	@r0,fr4
+    bsr	Llive_cycle_parse_call2
+    mov	r14,r4
+    cmp/eq	#0,r0
+    bt	Llive_cycle_parse_point200
+    bra	Llive_cycle_parse_point225
+    nop
+Llive_cycle_parse_point200:
+    mov	#10,r3
+    mov.l	r3,@r14
+    bra	Llive_cycle_parse_point225
+    nop
+Llive_cycle_parse_switch_case3_33:
+    mov.l	@r15,r1
+    mov	#124,r0
+    mov	#18,r2
+    add	#4,r1
+    mov.l	r1,@r15
+    add	#-4,r1
+    mov.l	@r1,r3
+    mov.l	r3,@(r0,r14)
+    bra	Llive_cycle_parse_point201
+    mov.l	r2,@r14
+Llive_cycle_parse_switch_case17_47:
+    bra	Llive_cycle_parse_point201
+    nop
+Llive_cycle_parse_switch_case6_36:
+    mov.l	@r15,r2
+    mov	#124,r0
+    add	#-4,r2
+    mov	r2,r3
+    mov.l	r2,@r15
+    mov.l	@(4,r3),r2
+    add	r2,r9
+    mov.l	r9,@(r0,r14)
+    mov.l	@r15,r3
+    add	#8,r3
+    mov.l	r3,@r15
+Llive_cycle_parse_point201:
+    mov.w	Llive_cycle_parse_point204,r4
+    mov	#4,r0
+    add	r14,r4
+    fmov.s	fr4,@r4
+    bra	Llive_cycle_parse_point227
+    fmov.s	fr4,@(r0,r4)
+Llive_cycle_parse_switch_case4_34:
+    mov.l	@r15,r2
+    add	#-4,r2
+    mov	r2,r5
+    mov.l	r2,@r15
+    mov.l	Llive_cycle_parse_point208,r3
+    jsr	@r3
+    mov	r14,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point202
+    mov.l	r11,@r14
+Llive_cycle_parse_point202:
+    mov.l	@r15,r3
+    bra	Llive_cycle_parse_point224
+    add	#24,r3
+Llive_cycle_parse_switch_case27_57:
+    mov.l	@r15,r1
+    add	#-4,r1
+    mov	r1,r5
+    mov.l	r1,@r15
+    mov.l	Llive_cycle_parse_point208,r3
+    jsr	@r3
+    mov	r14,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point203
+    mov.l	r11,@r14
+Llive_cycle_parse_point203:
+    mov.l	@r15,r3
+    bra	Llive_cycle_parse_point224
+    add	#28,r3
+Llive_cycle_parse_switch_case7_37:
+    mov.l	@r15,r1
+    add	#4,r1
+    mov.l	r1,@r15
+    add	#-4,r1
+    mov.l	@r1,r3
+    bra	Llive_cycle_parse_point227
+    mov.l	r3,@(12,r14)
+Llive_cycle_parse_switch_case8_38:
+    mov.l	@r15,r1
+    add	#4,r1
+    mov.l	r1,@r15
+    add	#-4,r1
+    mov.l	@r1,r3
+    bra	Llive_cycle_parse_point227
+    mov.l	r3,@(20,r14)
+Llive_cycle_parse_point204:
+    .DATA.W H'134
+    .RES.B 2
+Llive_cycle_parse_point205:
+    .DATA.L _BeginTimedPath
+Llive_cycle_parse_point206:
+    .DATA.L _BeginActiveAnimation
+Llive_cycle_parse_point207:
+    .DATA.L H'41800000
+Llive_cycle_parse_point208:
+    .DATA.L _shenmue_dc_cycle_begin_bike_object
+Llive_cycle_parse_switch_case10_40:
+    mov	#60,r0
+    mov.l	@r15,r5
+    add	#4,r5
+    mov.l	r5,@r15
+    add	#-4,r5
+    mov.l	@r15,r3
+    mov.l	@r5,r5
+    add	#4,r3
+    mov.l	r3,@r15
+    add	#-4,r3
+    fmov.s	@r3,fr3
+    fmov.s	fr3,@(r0,r14)
+    mov	#64,r0
+    mov.l	@r15,r3
+    add	#4,r3
+    mov.l	r3,@r15
+    add	#-4,r3
+    fmov.s	@r3,fr3
+    fmov.s	fr3,@(r0,r14)
+    mov	#68,r0
+    mov.l	@r15,r3
+    add	#4,r3
+    mov.l	r3,@r15
+    add	#-4,r3
+    fmov.s	@r3,fr3
+    fmov.s	fr3,@(r0,r14)
+    mov.l	@r15,r3
+    add	#4,r3
+    mov.l	r3,@r15
+    add	#-4,r3
+    mov.w	Llive_cycle_parse_point214,r0
+    mov.l	@r3,r2
+    mov.l	r2,@(r0,r14)
+    add	#4,r0
+    mov.l	r8,@(r0,r14)
+    mov	#68,r0
+    fmov.s	@(r0,r14),fr6
+    mov	#64,r0
+    fmov.s	@(r0,r14),fr5
+    mov	#60,r0
+    fmov.s	@(r0,r14),fr4
+    bsr	Llive_cycle_parse_call5
+    mov	r14,r4
+    cmp/eq	#0,r0
+    bt	Llive_cycle_parse_point209
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_point209:
+    mov	#10,r3
+    bra	Llive_cycle_parse_point227
+    mov.l	r3,@r14
+Llive_cycle_parse_switch_case11_41:
+    mov.l	@r15,r5
+    mov	#72,r0
+    add	#4,r5
+    mov.l	r5,@r15
+    add	#-4,r5
+    mov.l	@r15,r3
+    mov.l	@r5,r5
+    add	#4,r3
+    mov.l	r3,@r15
+    add	#-4,r3
+    fmov.s	@r3,fr3
+    fmov.s	fr3,@(r0,r14)
+    fmov	fr3,fr4
+    bsr	Llive_cycle_parse_call6
+    mov	r14,r4
+    cmp/eq	#0,r0
+    bt	Llive_cycle_parse_point210
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_point210:
+    mov	#10,r3
+    bra	Llive_cycle_parse_point227
+    mov.l	r3,@r14
+Llive_cycle_parse_switch_case12_42:
+    tst	r13,r13
+    bt	Llive_cycle_parse_point212
+    mov.w	Llive_cycle_parse_point215,r0
+    mov.l	@(r0,r14),r2
+    tst	r2,r2
+    bt	Llive_cycle_parse_point212
+    mov	#108,r0
+    mov.l	@(r0,r14),r2
+    tst	r2,r2
+    bt	Llive_cycle_parse_point212
+    mov.l	@(36,r14),r2
+    mov	r14,r5
+    mov	r14,r4
+    add	#84,r5
+    mov.l	r2,@(48,r14)
+    mov.l	@(40,r14),r2
+    mov.l	r2,@(52,r14)
+    mov.l	@(44,r14),r2
+    mov.l	r2,@(56,r14)
+    mov.l	Llive_cycle_parse_point218,r3
+    jsr	@r3
+    add	#48,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point211
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_point211:
+    mov.w	Llive_cycle_parse_point215,r0
+    mov	r14,r5
+    mov.l	Llive_cycle_parse_point219,r3
+    add	#36,r5
+    mov.l	@(r0,r14),r4
+    jsr	@r3
+    mov.l	@(4,r4),r4
+    mov.w	Llive_cycle_parse_point216,r1
+    add	r14,r1
+    mov.l	r0,@r1
+    mov.w	Llive_cycle_parse_point216,r0
+    mov.l	@(r0,r14),r0
+    cmp/eq	#-1,r0
+    bt	Llive_cycle_parse_point212
+    mov	#14,r1
+    bra	Llive_cycle_parse_point227
+    mov.l	r1,@r14
+Llive_cycle_parse_point212:
+    mov	#10,r2
+    bra	Llive_cycle_parse_point227
+    mov.l	r2,@r14
+Llive_cycle_parse_switch_case14_44:
+    mov.l	@r15,r1
+    add	#4,r1
+    mov.l	r1,@r15
+    add	#-4,r1
+    mov.w	Llive_cycle_parse_point217,r0
+    mov.l	@r1,r3
+    bra	Llive_cycle_parse_point227
+    mov.l	r3,@(r0,r14)
+Llive_cycle_parse_switch_case15_45:
+    mov.l	@r15,r1
+    add	#-4,r1
+    mov	r1,r5
+    mov.l	r1,@r15
+    mov.l	Llive_cycle_parse_point220,r3
+    jsr	@r3
+    mov	r14,r4
+    mov.l	@r15,r2
+    bra	Llive_cycle_parse_point226
+    add	#44,r2
+Llive_cycle_parse_switch_case16_46:
+    mov.l	@r15,r5
+    add	#4,r5
+    mov.l	r5,@r15
+    add	#-4,r5
+    mov.l	Llive_cycle_parse_point221,r3
+    mov.l	@r5,r5
+    jsr	@r3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_switch_case18_48:
+    mov.l	@r15,r3
+    mov	r9,r6
+    add	#-4,r3
+    mov	r3,r5
+    mov.l	r3,@r15
+    mov.l	Llive_cycle_parse_point222,r2
+    jsr	@r2
+    mov	r14,r4
+Llive_cycle_parse_point213:
+    mov.l	@r15,r3
+    bra	Llive_cycle_parse_point224
+    add	#20,r3
+Llive_cycle_parse_point214:
+    .DATA.W H'8C
+Llive_cycle_parse_point215:
+    .DATA.W H'80
+Llive_cycle_parse_point216:
+    .DATA.W H'94
+Llive_cycle_parse_point217:
+    .DATA.W H'9C
+    .RES.B 2
+Llive_cycle_parse_point218:
+    .DATA.L _DSWK_ResolveNearestApproach
+Llive_cycle_parse_point219:
+    .DATA.L _DSWK_BeginNearestDoorRequest
+Llive_cycle_parse_point220:
+    .DATA.L _QueueObjectInteraction
+Llive_cycle_parse_point221:
+    .DATA.L _RemoveObjectInteraction
+Llive_cycle_parse_point222:
+    .DATA.L _BeginTimedWaypointPath
+Llive_cycle_parse_switch_case21_51:
+    mov.l	@r15,r1
+    add	#-4,r1
+    mov	r1,r5
+    mov.l	r1,@r15
+    mov.l	Llive_cycle_parse_point230,r3
+    jsr	@r3
+    mov	r14,r4
+    tst	r0,r0
+    bf	Llive_cycle_parse_point223
+    mov.l	r11,@r14
+Llive_cycle_parse_point223:
+    mov.l	@r15,r3
+    add	#12,r3
+Llive_cycle_parse_point224:
+    bra	Llive_cycle_parse_point227
+    mov.l	r3,@r15
+Llive_cycle_parse_switch_case24_54:
+    mov.l	@r15,r1
+    add	#-4,r1
+    mov	r1,r5
+    mov.l	r1,@r15
+    mov.l	Llive_cycle_parse_point231,r3
+    jsr	@r3
+    mov	r14,r4
+    mov.l	@r15,r2
+    tst	r13,r13
+    add	#24,r2
+    bt.s	Llive_cycle_parse_point227
+    mov.l	r2,@r15
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_switch_case25_55:
+    mov.l	@r15,r2
+    add	#-4,r2
+    mov	r2,r5
+    mov.l	r2,@r15
+    mov.l	Llive_cycle_parse_point232,r3
+    jsr	@r3
+    mov	r14,r4
+    mov.l	@r15,r2
+    tst	r13,r13
+    add	#16,r2
+    bt.s	Llive_cycle_parse_point227
+    mov.l	r2,@r15
+    mov	#1,r5
+    bsr	Llive_cycle_parse_call3
+    mov	r14,r4
+    bra	Llive_cycle_parse_point227
+    nop
+Llive_cycle_parse_switch_case20_50:
+    mov.l	@r15,r2
+    mov	r13,r6
+    add	#-4,r2
+    mov	r2,r5
+    mov.l	r2,@r15
+    mov.l	Llive_cycle_parse_point233,r3
+    jsr	@r3
+    mov	r14,r4
+Llive_cycle_parse_point225:
+    mov.l	@r15,r2
+    bra	Llive_cycle_parse_point226
+    add	#20,r2
+Llive_cycle_parse_switch_case26_56:
+    mov.l	@r15,r1
+    add	#-4,r1
+    mov	r1,r5
+    mov.l	r1,@r15
+    mov.l	Llive_cycle_parse_point234,r3
+    jsr	@r3
+    mov	r14,r4
+    mov.l	@r15,r2
+    bra	Llive_cycle_parse_point226
+    add	#20,r2
+Llive_cycle_parse_switch_case28_58:
+    mov.l	@r15,r1
+    add	#-4,r1
+    mov	r1,r5
+    mov.l	r1,@r15
+    mov.l	Llive_cycle_parse_point235,r3
+    jsr	@r3
+    mov	r14,r4
+    mov.l	@r15,r2
+    add	#36,r2
+Llive_cycle_parse_point226:
+    mov.l	r2,@r15
+Llive_cycle_parse_point227:
+    mov.l	@r15,r1
+    mov	#104,r0
+    mov.l	r1,@(r0,r14)
+Llive_cycle_parse_point228:
+    mov	#1,r0
+Llive_cycle_parse_point229:
+    add	#28,r15
+    lds.l	@r15+,pr
+    mov.l	@r15+,r8
+    mov.l	@r15+,r9
+    mov.l	@r15+,r10
+    mov.l	@r15+,r11
+    mov.l	@r15+,r12
+    mov.l	@r15+,r13
+    rts
+    mov.l	@r15+,r14
+    .RES.B 114
+Llive_cycle_parse_point230:
+    .DATA.L _BeginChairVisit
+Llive_cycle_parse_point231:
+    .DATA.L _ApplySecondaryMotionCommand
+Llive_cycle_parse_point232:
+    .DATA.L _ApplyAnimationStateCommand
+Llive_cycle_parse_point233:
+    .DATA.L _BeginDirectWaypointPath
+Llive_cycle_parse_point234:
+    .DATA.L _shenmue_dc_cycle_begin_vehicle_active_state
+Llive_cycle_parse_point235:
+    .DATA.L _ApplySteeringProfileCommand
+Llive_cycle_parse_call0:
+    mov.l Llive_cycle_parse_call0_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_parse_call0_target:
+    .DATA.L _TickPositionApproach
+Llive_cycle_parse_call1:
+    mov.l Llive_cycle_parse_call1_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_parse_call1_target:
+    .DATA.L _TickPositionHeadingMove
+Llive_cycle_parse_call2:
+    mov.l Llive_cycle_parse_call2_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_parse_call2_target:
+    .DATA.L _BeginPositionHeadingMove
+Llive_cycle_parse_call3:
+    mov.l Llive_cycle_parse_call3_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_parse_call3_target:
+    .DATA.L _ApplyActiveAnimation
+Llive_cycle_parse_call4:
+    mov.l Llive_cycle_parse_call4_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_parse_call4_target:
+    .DATA.L _TickTargetApproach
+Llive_cycle_parse_call5:
+    mov.l Llive_cycle_parse_call5_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_parse_call5_target:
+    .DATA.L _BeginTargetApproach
+Llive_cycle_parse_call6:
+    mov.l Llive_cycle_parse_call6_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_parse_call6_target:
+    .DATA.L _BeginTargetDistanceWait
+Llive_cycle_parse_call7:
+    mov.l Llive_cycle_parse_call7_target,r3
+    jmp @r3
+    nop
+    .ALIGN 4
+Llive_cycle_parse_call7_target:
+    .DATA.L _TickTargetDistanceWait
+    .END

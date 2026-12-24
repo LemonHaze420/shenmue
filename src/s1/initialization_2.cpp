@@ -552,7 +552,7 @@ void Initialization_2() {
     config.matrices = g_defaultMatrices.data();
     config.matrixCount = 64;
     config.memoryLimit = 100000;
-#if defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(SHENMUE_D3T_LINUX)
     if (!ShenmueInit(&config)) {
         ShutdownThreads();
         return;

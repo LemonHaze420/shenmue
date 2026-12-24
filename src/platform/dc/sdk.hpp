@@ -30,7 +30,7 @@ namespace dc {
 namespace sdk {
 
 #if SHENMUE_S2_GCC295
-typedef void (*Callback)();
+typedef void (* SHENMUE_DC_PTR32 Callback)();
 #else
 using Callback = void (*)();
 #endif
@@ -166,7 +166,11 @@ extern "C" std::int32_t kmFlipFrameBuffer();
 extern "C" std::int32_t kmRender();
 extern "C" std::int32_t kmfGetInternalSystemMetrics(std::uint32_t *metrics);
 extern "C" std::uint32_t g_systemConfiguration[kSystemConfigurationWords] asm("__nj_SystemConfigStruct_");
-#if SHENMUE_IS_S2
+#if SHENMUE_DC_HOST
+extern "C" std::uint32_t * SHENMUE_DC_PTR32 g_sdkVertexBufferPointers asm("__nj_vertex_buffer_");
+extern "C" void *kmyMemCopy(void *destination, const void *source, std::uint32_t size);
+extern "C" void memcpy8(void *destination, const void *source, std::uint32_t size);
+#elif SHENMUE_IS_S2
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("_kmiCurrentVertexBuff");
 extern "C" void *kmyMemCopy(void *destination, const void *source, std::uint32_t size);
 extern "C" void memcpy8(void *destination, const void *source, std::uint32_t size);
@@ -174,7 +178,7 @@ extern "C" void memcpy8(void *destination, const void *source, std::uint32_t siz
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("__nj_vertex_buffer_");
 #endif
 extern "C" std::uint32_t g_sdkTextureMemoryBytes asm("__nj_texture_memory_size");
-extern "C" std::uint32_t *g_sdkUserVertexBuffer asm("__nj_usr_vertex_buffer_ptr_");
+extern "C" std::uint32_t * SHENMUE_DC_PTR32 g_sdkUserVertexBuffer asm("__nj_usr_vertex_buffer_ptr_");
 extern "C" std::uint32_t g_sdkUserVertexBufferBytes asm("__nj_usr_vertex_buffer_size_");
 
 #if SHENMUE_IS_S2
@@ -240,7 +244,11 @@ extern Vector3 g_lightViewDirection;
 extern std::int32_t g_lightSpecularEnabled;
 #endif
 #if SHENMUE_IS_S2
+#if SHENMUE_DC_HOST
+static float &g_modelScale = g_graphicsState.modelScale;
+#else
 extern "C" float g_modelScale asm("_nl_model_scale");
+#endif
 #else
 extern float g_modelScale;
 #endif
@@ -414,7 +422,7 @@ std::uint32_t ArcTanFixed(float value);
 std::uint32_t ArcTan2Fixed(float y, float x);
 std::uint32_t ArcSinFixed(float value);
 void PrintText(std::int32_t x, std::int32_t y, const char *text);
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 std::int32_t StartVibration(std::uint32_t port, const std::uint8_t *packet) asm("_pdTmrAlarm");
 #else
 std::int32_t StartVibration(std::uint32_t port, const std::uint8_t *packet);

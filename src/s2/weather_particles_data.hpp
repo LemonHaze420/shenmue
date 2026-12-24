@@ -24,7 +24,7 @@ struct WeatherClipEntry {
 struct WeatherClipSet {
     std::int32_t enabled;
     std::int32_t count;
-    WeatherClipEntry *entries;
+    WeatherClipEntry * SHENMUE_DC_PTR32 entries;
 };
 #if SHENMUE_S2_GCC295
 typedef char sizeofWeatherClipEntryCheck[sizeof(WeatherClipEntry) == 60 ? 1 : -1];

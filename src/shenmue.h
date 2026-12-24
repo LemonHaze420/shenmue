@@ -1,6 +1,8 @@
 #pragma once
 
-
+#ifndef SHENMUE_DC_HOST
+#define SHENMUE_DC_HOST 0
+#endif
 #ifndef SHENMUE_TARGET_ORIGINAL
 #define SHENMUE_TARGET_ORIGINAL 0
 #endif
@@ -91,6 +93,14 @@
 #define SHENMUE_TIME "17:39:37"
 #define SHENMUE_DB_NAME "/Shenmue I/S1_D1_EU.BIN"
 #define SHENMUE_TAKE_ADDR 0x0c0200c8u
+#elif defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#define SHENMUE_TITLE SHENMUE_TITLE_S1
+#define SHENMUE_PLATFORM SHENMUE_PLATFORM_DC
+#define SHENMUE_REGION SHENMUE_REGION_US
+#define SHENMUE_KIND SHENMUE_KIND_RETAIL
+#define SHENMUE_TAKE "Shenmue ver. 1.00  "
+#define SHENMUE_DB_NAME "/US Shenmue I/US Shenmue I (AM2; DC) - Passport - Latest"
+#define SHENMUE_TAKE_ADDR 0x0c0200c8u
 #elif defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 /* Prototype. TAKE/date from Latest GameJam.1; not a retail SKU. */
 #define SHENMUE_TITLE SHENMUE_TITLE_S2
@@ -179,6 +189,26 @@
 #define SHENMUE_IS_DC (SHENMUE_PLATFORM == SHENMUE_PLATFORM_DC)
 #define SHENMUE_IS_PC (SHENMUE_PLATFORM == SHENMUE_PLATFORM_PC)
 #define SHENMUE_IS_XBOX (SHENMUE_PLATFORM == SHENMUE_PLATFORM_XBOX)
+
+#ifndef MATCHING
+#if SHENMUE_IS_DC && !SHENMUE_DC_HOST
+#define MATCHING 1
+#else
+#define MATCHING 0
+#endif
+#endif
+
+#if SHENMUE_DC_HOST && SHENMUE_IS_DC
+#define SHENMUE_DC_PTR32 __ptr32 __uptr
+#else
+#define SHENMUE_DC_PTR32
+#endif
+
+#if SHENMUE_DC_HOST && defined(__LP64__)
+#define SHENMUE_DC_LONG int
+#else
+#define SHENMUE_DC_LONG long
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(__GNUC__) && __GNUC__ == 2 && __GNUC_MINOR__ == 95
 #define SHENMUE_S2_GCC295 1

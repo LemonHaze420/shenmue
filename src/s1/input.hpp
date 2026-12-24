@@ -196,7 +196,7 @@ bool ConsumeCrouchInput();
 #if defined(_WIN32)
 std::uint32_t ExtendedMapVirtualKey(std::uint32_t virtualKeyCode, void *inputLocale, void *outputLocale);
 #endif
-#if defined(_WIN32) || defined(SHENMUE_GFX_DXVK_NATIVE)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 void SetKeyPressedState(std::uint32_t keyCode);
 void SetKeyReleasedState(std::uint32_t keyCode);
 #endif

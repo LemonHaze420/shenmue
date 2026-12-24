@@ -1,0 +1,5 @@
+#pragma once
+
+#ifndef SHENMUE_ENHANCEMENT_HYBRID_BUILD
+#define SHENMUE_ENHANCEMENT_HYBRID_BUILD 0
+#endif
