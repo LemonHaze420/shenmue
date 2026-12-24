@@ -436,6 +436,11 @@ WfTaskData *GetWfTaskData() {
 
 void ReleaseWfResources(NativeWfTaskData &wf);
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t retainedWfCount = 13;
+extern const std::int32_t wfScrollDefinitionCount = 25;
+#endif
+
 HLib::Task *wfMainControl = 0;
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM

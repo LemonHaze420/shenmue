@@ -4,23 +4,24 @@
 
 #include "vmsfile.h"
 
-extern int vmsfs_device_present(int port);
+extern int vmsio_isready(int port);
 extern int vmsfs_unmount(int port);
-extern int vmsfs_checkmedia(int port);
+extern int vmsio_ismount(int port);
 extern int buIsFormat(int port);
 extern int vmsfs_write_root(int port);
 
+// @verified - d
 int vmsfs_getvolume(int port, unsigned char *label) {
     VMVolume *volume = &vmsfsVolumes[port];
     int i;
 
     if (!vmsfsVolumes[port].connected)
         return -255;
-    if (!vmsfs_device_present(port)) {
+    if (!vmsio_isready(port)) {
         vmsfs_unmount(port);
         return -255;
     }
-    if (!vmsfs_checkmedia(port))
+    if (!vmsio_ismount(port))
         return -255;
     if (!vmsfsVolumes[port].mounted)
         return -255;
@@ -31,17 +32,18 @@ int vmsfs_getvolume(int port, unsigned char *label) {
     return 0;
 }
 
+// @verified - d
 int vmsfs_setvolume(int port, const unsigned char *label) {
     VMVolume *volume = &vmsfsVolumes[port];
     int i;
 
     if (!vmsfsVolumes[port].connected)
         return -255;
-    if (!vmsfs_device_present(port)) {
+    if (!vmsio_isready(port)) {
         vmsfs_unmount(port);
         return -255;
     }
-    if (!vmsfs_checkmedia(port))
+    if (!vmsio_ismount(port))
         return -255;
     if (!vmsfsVolumes[port].mounted)
         return -255;
@@ -54,25 +56,13 @@ int vmsfs_setvolume(int port, const unsigned char *label) {
     return vmsfs_write_root(port);
 }
 
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-
-typedef struct {
-    unsigned char inUse;
-    unsigned char flags;
-    unsigned short attributes;
-    unsigned mode;
-    unsigned reserved[8];
-    int port;
-    int directoryIndex;
-    unsigned blocksWritten;
-    unsigned blocksLeft;
-    unsigned firstBlock;
-    unsigned lastBlock;
-    unsigned nextBlock;
-} VMFile;
 
 enum { BU_SAVE_FILE = 12, BU_WRITE_DISK_IMAGE = 16 };
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern const int buProgMaxTbl[4][20];
+#else
 extern const int buProgMaxTbl[4][24];
+#endif
 static unsigned char vmVerifyBuffers[8][2048];
 
 extern int vmsfs_write_retry(int port, int block, const unsigned char *data);
@@ -90,6 +80,7 @@ extern int vmsfs_command23(int port, unsigned mode, unsigned data, unsigned coun
 extern int vmsfs_command22(int port, unsigned mode);
 extern int vmsfs_compare_block(const unsigned char *first, const unsigned char *second);
 
+// @verified - d
 int vmsfs_write_disk_image(int port, const unsigned char *data) {
     VMVolume *volume = &vmsfsVolumes[port];
     const unsigned char *buffer = data;
@@ -99,7 +90,7 @@ int vmsfs_write_disk_image(int port, const unsigned char *data) {
     VMVolume *request = &vmsfsVolumes[port];
     request->operation = 1;
     request->progress = buProgMaxTbl[request->type][BU_WRITE_DISK_IMAGE];
-    for (block = 0; block < *volume->lastBlock + 1; ++block) {
+    for (block = 0; block < volume->media->lastBlock + 1; ++block) {
         result = vmsfs_write_retry(port, block, buffer);
         if (result < 0)
             return result;
@@ -108,6 +99,7 @@ int vmsfs_write_disk_image(int port, const unsigned char *data) {
     return 0;
 }
 
+// @verified - d
 int vmsfs_load_file(int port, const char *name, unsigned char *data, unsigned count) {
     unsigned char *buffer;
     int result;
@@ -149,7 +141,9 @@ static __inline__ int saveBlocks(int port, const char *name, const unsigned char
                                  const void *time, unsigned flags, int executable, int verify) {
     int result;
     VMFile *file;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     unsigned mode;
+#endif
     const unsigned char *source;
     VMVolume *volume;
     unsigned i;
@@ -189,8 +183,10 @@ static __inline__ int saveBlocks(int port, const char *name, const unsigned char
     volume = &vmsfsVolumes[port];
     volume->operation = 1;
     volume->progress = count * (verify ? 2 : 1) + buProgMaxTbl[volume->type][BU_SAVE_FILE];
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     vmsfs_command23(port, 0, (unsigned)&mode, 0);
     vmsfs_command22(port, 1);
+#endif
     for (i = 0; i < count; ++i) {
         if (executable)
             result = vmsfs_xwrite1(file, source);
@@ -205,7 +201,9 @@ static __inline__ int saveBlocks(int port, const char *name, const unsigned char
         vmsfs_fclose(file, 0);
         result = vmsfs_fopen(port, name, &file);
         if (result < 0) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             vmsfs_command22(port, mode);
+#endif
             return result;
         }
         source = data;
@@ -223,26 +221,33 @@ static __inline__ int saveBlocks(int port, const char *name, const unsigned char
     result = 0;
 close:
     vmsfs_fclose(file, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     vmsfs_command22(port, mode);
+#endif
     return result;
 }
 
+// @verified - d
 int vmsfs_save_file(int port, const char *name, unsigned data, unsigned count, const void *time, unsigned flags) {
     return saveBlocks(port, name, (const unsigned char *)data, count, time, flags, 0, 0);
 }
 
+// @verified - d
 static int vmsfs_save_file_verify(int port, const char *name, const unsigned char *data, unsigned count, const void *time, unsigned flags) {
     return saveBlocks(port, name, data, count, time, flags, 0, 1);
 }
 
+// @verified - d
 int vmsfs_save_exec_file(int port, const char *name, unsigned data, unsigned count, const void *time, unsigned flags) {
     return saveBlocks(port, name, (const unsigned char *)data, count, time, flags, 1, 0);
 }
 
+// @verified - d
 static int vmsfs_save_exec_file_verify(int port, const char *name, const unsigned char *data, unsigned count, const void *time, unsigned flags) {
     return saveBlocks(port, name, data, count, time, flags, 1, 1);
 }
 
+// @verified - d
 int vmsfs_load_file_ex(int port, const char *name, unsigned char *data, unsigned offset, unsigned count) {
     unsigned char *buffer;
     int result;
@@ -277,33 +282,13 @@ close:
     return result;
 }
 
-typedef struct {
-    unsigned reserved;
-    int type;
-    unsigned short headerOffset;
-    unsigned char flags;
-    unsigned char padding;
-    int firstBlock;
-    char name[16];
-    unsigned char time[8];
-    int blocks;
-} VMDirectoryEntry;
-
-typedef struct {
-    unsigned bytes;
-    unsigned short blocks;
-    unsigned char executable;
-    unsigned char flags;
-    unsigned short headerOffset;
-    unsigned char time[8];
-} VMFileInfo;
-
 extern int vmsfs_find_entry(int port, const char *name, VMDirectoryEntry *entry);
 extern void *vmsfs_directory_entry(int port, int index);
 extern int vmsfs_next_block(int port, int block);
 extern int vmsfs_check_chain(int port, const char *name);
 extern int vmsfs_fgetinfo(int port, const char *name, VMFileInfo *info);
 
+// @verified - d
 int vmsfs_scanfile(int port, const char *name, unsigned short *blocks) {
     VMDirectoryEntry entry;
     int index, block, i, result;
@@ -330,12 +315,15 @@ static __inline__ void beginTransfer(int port, unsigned count) {
     volume->progress = count;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
 int vmsfs_rewrite_exec_file(int port, const char *name, unsigned data, unsigned offset, unsigned count) {
     VMFileInfo info;
     unsigned previousMode;
     const unsigned char *buffer;
     int result;
     unsigned i;
+    VMVolume *volume = &vmsfsVolumes[port];
 
     buffer = (const unsigned char *)data;
     beginTransfer(port, count);
@@ -367,15 +355,16 @@ restore:
     return result;
 }
 
+// @verified - d
 int vmsfs_rewrite_block(VMFile *file, const unsigned char *data) {
     enum { EndOfChain = 0xfffa, FreeBlock = 0xfffc, InvalidBlock = 0xffff };
     int port, block, result;
 
-    if (!vmsfs_device_present(file->port)) {
+    if (!vmsio_isready(file->port)) {
         vmsfs_unmount(file->port);
         return -255;
     }
-    if (!vmsfs_checkmedia(file->port))
+    if (!vmsio_ismount(file->port))
         return -255;
     if (!vmsfsVolumes[file->port].mounted)
         return -255;
@@ -403,6 +392,7 @@ int vmsfs_rewrite_block(VMFile *file, const unsigned char *data) {
     return --file->blocksLeft;
 }
 
+// @verified - d
 int vmsfs_rewrite_file(int port, const char *name, unsigned data, unsigned offset, unsigned count) {
     VMFileInfo info;
     VMFile *file;

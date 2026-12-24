@@ -29,18 +29,20 @@ extern float njInnerProduct(const Vec *, const Vec *);
     (V).x += v * (E).x - u * axis.x;                                                                                                                           \
     (V).y += v * (E).y - u * axis.y;                                                                                                                           \
     (V).z += v * (E).z - u * axis.z
-#define DISTANCE_SQUARED(V, R) njInnerProduct(&(V), &(V)) - (R) * (R)
+#define STORE_DISTANCE(J, V, R)                                                                                                                                \
+    {                                                                                                                                                          \
+        const Vec *value = &(V);                                                                                                                               \
+        radius = R;                                                                                                                                            \
+        dist[J] = njInnerProduct(value, value) - radius * radius;                                                                                              \
+    }
 
-#define PROJECT_TO_FACE(V, R, J)                                                                                                                               \
-    x = njInnerProduct(&(V), &ac);                                                                                                                             \
-    projection = njInnerProduct(&(V), &ab);                                                                                                                    \
-    det = cross * cross - ac2 * ab2;                                                                                                                           \
+#define SOLVE_FACE(V, R, J)                                                                                                                                    \
     if (det < 1e-7f && det > -1e-7f) {                                                                                                                         \
         v = -1;                                                                                                                                                \
         u = -1;                                                                                                                                                \
     } else {                                                                                                                                                   \
-        u = (projection * cross - x * ab2) / det;                                                                                                              \
-        v = (x * cross - projection * ac2) / det;                                                                                                              \
+        u = (projection * dot0 - dot1 * ab2) / det;                                                                                                            \
+        v = (dot1 * dot0 - projection * ac2) / det;                                                                                                            \
     }                                                                                                                                                          \
     CLAMP_UNIT(u);                                                                                                                                             \
     CLAMP_UNIT(v);                                                                                                                                             \
@@ -49,34 +51,33 @@ extern float njInnerProduct(const Vec *, const Vec *);
         u = 0.5f;                                                                                                                                              \
     }                                                                                                                                                          \
     PROJECT(V, ab, ac);                                                                                                                                        \
-    projection = R;                                                                                                                                            \
-    dist[J] = DISTANCE_SQUARED(V, projection)
+    STORE_DISTANCE(J, V, R)
 
 #define PROJECT_TO_EDGE(V, E, L, J)                                                                                                                            \
-    x = njInnerProduct(&(V), &axis);                                                                                                                           \
-    cross = njInnerProduct(&(E), &axis);                                                                                                                       \
-    y = njInnerProduct(&(V), &(E));                                                                                                                            \
-    det = cross * cross - axis2 * (L);                                                                                                                         \
+    dot0 = njInnerProduct(&(V), &axis);                                                                                                                        \
+    dot1 = njInnerProduct(&(E), &axis);                                                                                                                        \
+    dot2 = njInnerProduct(&(V), &(E));                                                                                                                         \
+    det = dot1 * dot1 - (L) * axis2;                                                                                                                           \
     if (det < 1e-7f && det > -1e-7f) {                                                                                                                         \
-        u = -1;                                                                                                                                                \
         v = -1;                                                                                                                                                \
+        u = -1;                                                                                                                                                \
     } else {                                                                                                                                                   \
-        u = (y * cross - x * (L)) / det;                                                                                                                       \
-        v = (y * axis2 - x * cross) / det;                                                                                                                     \
+        u = (dot2 * dot1 - dot0 * (L)) / det;                                                                                                                  \
+        v = (dot2 * axis2 - dot0 * dot1) / det;                                                                                                                \
     }                                                                                                                                                          \
     CLAMP_UNIT(u);                                                                                                                                             \
     CLAMP_UNIT(v);                                                                                                                                             \
     TO_EDGE(V, E);                                                                                                                                             \
-    radius = start->radius + (end->radius - start->radius) * u;                                                                                                \
-    dist[J] = DISTANCE_SQUARED(V, radius)
+    STORE_DISTANCE(J, V, start->radius + (end->radius - start->radius) * u)
 
+// @verified - d
 void CollideTriangleCapsules(float minimum[5], const Vec *tri[3], int unused, const Sphere capsules[10]) {
     Vec origin;
     float dist[5];
     Vec ab, ac, axis, offset, first, last, edge;
     const Sphere *start, *end;
     int i, j;
-    float ab2, ac2, cross, det, x, y, u, v, radius, axis2, projection;
+    float ab2, ac2, dot0, dot1, dot2, projection, det, u, v, radius;
     for (i = 0; i < 5; ++i) {
         if (minimum[i] < 0)
             continue;
@@ -88,40 +89,46 @@ void CollideTriangleCapsules(float minimum[5], const Vec *tri[3], int unused, co
         SUBTRACT(ac, tri[2], tri[0]);
         ac2 = njInnerProduct(&ac, &ac);
         ab2 = njInnerProduct(&ab, &ab);
-        cross = njInnerProduct(&ab, &ac);
+        dot0 = njInnerProduct(&ab, &ac);
 
         SUBTRACT(axis, &start->center, tri[0]);
-        PROJECT_TO_FACE(axis, start->radius, 0);
+        dot1 = njInnerProduct(&axis, &ac);
+        projection = njInnerProduct(&axis, &ab);
+        det = dot0 * dot0 - ac2 * ab2;
+        SOLVE_FACE(axis, start->radius, 0);
         SUBTRACT(offset, &end->center, tri[0]);
-        PROJECT_TO_FACE(offset, end->radius, 1);
+        dot1 = njInnerProduct(&offset, &ac);
+        projection = njInnerProduct(&offset, &ab);
+        SOLVE_FACE(offset, end->radius, 1);
 
-        SUBTRACT(axis, &end->center, &start->center);
-        axis2 = njInnerProduct(&axis, &axis);
-        origin = *tri[0];
-        SUBTRACT(offset, &origin, &start->center);
-        PROJECT_TO_EDGE(offset, ab, ab2, 2);
-        SUBTRACT(first, tri[0], &start->center);
-        PROJECT_TO_EDGE(first, ac, ac2, 3);
+        {
+            float axis2;
+            SUBTRACT(axis, &end->center, &start->center);
+            axis2 = njInnerProduct(&axis, &axis);
+            SUBTRACT(offset, tri[0], &start->center);
+            PROJECT_TO_EDGE(offset, ab, ab2, 2);
+            SUBTRACT(first, tri[0], &start->center);
+            PROJECT_TO_EDGE(first, ac, ac2, 3);
 
-        SUBTRACT(edge, tri[1], tri[2]);
-        SUBTRACT(last, tri[2], &start->center);
-        ab2 = njInnerProduct(&last, &axis);
-        cross = njInnerProduct(&edge, &axis);
-        x = njInnerProduct(&last, &edge);
-        y = njInnerProduct(&edge, &edge);
-        det = cross * cross - axis2 * y;
-        if (det < 1e-7f && det > -1e-7f) {
-            u = -1;
-            v = -1;
-        } else {
-            u = (x * cross - ab2 * y) / det;
-            v = (axis2 * x - ab2 * cross) / det;
+            SUBTRACT(edge, tri[1], tri[2]);
+            SUBTRACT(last, tri[2], &start->center);
+            ab2 = njInnerProduct(&last, &axis);
+            dot1 = njInnerProduct(&edge, &axis);
+            dot0 = njInnerProduct(&last, &edge);
+            dot2 = njInnerProduct(&edge, &edge);
+            det = dot1 * dot1 - axis2 * dot2;
+            if (det < 1e-7f && det > -1e-7f) {
+                v = -1;
+                u = -1;
+            } else {
+                u = (dot0 * dot1 - ab2 * dot2) / det;
+                v = (axis2 * dot0 - ab2 * dot1) / det;
+            }
+            CLAMP_UNIT(u);
+            CLAMP_UNIT(v);
+            TO_EDGE(last, edge);
+            STORE_DISTANCE(4, last, start->radius + (end->radius - start->radius) * u);
         }
-        CLAMP_UNIT(u);
-        CLAMP_UNIT(v);
-        TO_EDGE(last, edge);
-        radius = start->radius + (end->radius - start->radius) * u;
-        dist[4] = DISTANCE_SQUARED(last, radius);
 
         for (j = 0; j < 5; ++j)
             if (minimum[i] > dist[j])

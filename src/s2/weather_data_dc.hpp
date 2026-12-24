@@ -228,7 +228,7 @@ void ResetReservedWeatherOverrides();
 extern WeatherChannelOverrideState g_weatherChannelOverrides;
 extern WeatherDefinitionFile g_weatherDefinitionFile;
 extern float g_weatherOverrideReserved;
-void SetWeatherChannelOverride(float intensity, std::int32_t channel, std::int32_t enabled);
+void SetWeatherChannelOverride(std::int32_t channel, std::int32_t enabled, float intensity);
 void AdvanceWeatherOverride(std::int32_t channel);
 void SetWeatherOverrideEnabled(std::int32_t enabled);
 

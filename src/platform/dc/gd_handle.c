@@ -5,6 +5,59 @@
 #include "gd_driver.h"
 #include <sg_sytmr.h>
 
+// @verified - d
+Sint32 gdFsWaitCompleteReq(GDFS file) {
+    Sint32 transferred = file->trnsed;
+    Uint32 start = syTmrGetCount();
+    do {
+        file->wk->liftbl->execServer();
+        switch (gdFsGetStat(file)) {
+        case GDD_STAT_IDLE:
+            return GDD_ERR_ILLREQ;
+        case GDD_STAT_COMPLETE:
+            return GDD_ERR_OK;
+        case GDD_STAT_READ:
+        case GDD_STAT_SEEK:
+        case GDD_STAT_BUSY:
+            if (transferred != file->trnsed) {
+                start = syTmrGetCount();
+                transferred = file->trnsed;
+            }
+            break;
+        case GDD_STAT_ERR:
+        case 0x40:
+            return file->err;
+        default:
+            return GDD_ERR_FATAL;
+        }
+    } while (syTmrDiffCount(start, syTmrGetCount()) <= 15625000);
+    return GDD_ERR_TOUT;
+}
+
+// @verified - d
+GDFS gdFsReopenHn(GDFS file, Sint32 id, Sint32 fad, Sint32 size) {
+    if (!file)
+        return 0;
+    if (file->wk->now_work == file)
+        return 0;
+    file->fid = id;
+    file->fad = fad;
+    file->fsize = size;
+    file->fsctsize = (size + GDD_FS_SCTSIZE - 1) >> 11;
+    file->ofs = 0;
+    file->trnsed = 0;
+    file->rsize = 0;
+    file->trsize = 0;
+    file->gdchn = 0;
+    file->ex_errcode = 0;
+    file->act = 0;
+    file->trflag = 0;
+    file->used = 1;
+    file->stat = 0;
+    file->err = 0;
+    return file;
+}
+
 GDFS_DIRREC gdFsCreateDirhn(void *buffer, Sint32 capacity) {
     GDFS_DIRREC dir = buffer;
     dir->dir_num = 0;

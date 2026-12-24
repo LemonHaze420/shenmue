@@ -1137,8 +1137,12 @@ bool charSetFrameTime(Character *character, std::uint32_t frames, MotionRegion r
     return mtwkSetFrameTime(static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION)), frames, region);
 }
 
+// @verified - d
 void charUpdateMotionDisplay(Character *character) {
-    MotionWork *const work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
+    MotionWork *work;
+    do {
+        work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
+    } while (0);
     mtwkSetActive(work);
     EV_SetCharDisplay(character, CVM_MotionworkDisplayCheck, mtwkEvaluateMotionFrame(work));
     mtwkSetActive(SHENMUE_MOTION_NULL);

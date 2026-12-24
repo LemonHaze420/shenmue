@@ -139,11 +139,11 @@ void SetWeatherFixcRainColour(WeatherFixcOwner *owner, std::uint32_t colour);
 
 void SetWeatherFixcRippleColour(WeatherFixcOwner *owner, std::uint32_t colour);
 
-void SetWeatherChannelOverride(float intensity, std::int32_t channel, std::int32_t enabled);
+void SetWeatherChannelOverride(std::int32_t channel, std::int32_t enabled, float intensity);
 
 void SetRainOwnerRippleColour(WeatherRainOwner *owner, std::uint32_t colour);
 
-void SetWeatherChannelOverride(float intensity, std::int32_t channel, std::int32_t enabled);
+void SetWeatherChannelOverride(std::int32_t channel, std::int32_t enabled, float intensity);
 
 HLib::Task *AllocateICAR(float rainSpawnLimit, float secondaryRainParameter, float rippleSpawnLimit, float unused);
 
@@ -614,14 +614,14 @@ void AdvanceWeatherOverride(std::int32_t channel) {
             if (g_weatherOverrideState.releaseFlags & 1U) {
                 g_weatherOverrideState.releaseFlags &= ~1U;
                 g_weatherOverrideState.pendingFlags &= ~1U;
-                SetWeatherChannelOverride(0.0f, 0, 0);
+                SetWeatherChannelOverride(0, 0, 0.0f);
                 SetWeatherSkyTransitionFrames(500);
             } else {
-                SetWeatherChannelOverride(g_weatherOverrideState.overrides[0].current, 0, 1);
+                SetWeatherChannelOverride(0, 1, g_weatherOverrideState.overrides[0].current);
             }
         } else {
             g_weatherOverrideState.overrides[0].current += g_weatherOverrideState.overrides[0].step;
-            SetWeatherChannelOverride(g_weatherOverrideState.overrides[0].current, 0, 1);
+            SetWeatherChannelOverride(0, 1, g_weatherOverrideState.overrides[0].current);
         }
         break;
     case 1:
@@ -631,14 +631,14 @@ void AdvanceWeatherOverride(std::int32_t channel) {
             if (g_weatherOverrideState.releaseFlags & 2U) {
                 g_weatherOverrideState.releaseFlags &= ~2U;
                 g_weatherOverrideState.pendingFlags &= ~2U;
-                SetWeatherChannelOverride(0.0f, 1, 0);
+                SetWeatherChannelOverride(1, 0, 0.0f);
                 SetWeatherSkyTransitionFrames(500);
             } else {
-                SetWeatherChannelOverride(g_weatherOverrideState.overrides[1].current, 1, 1);
+                SetWeatherChannelOverride(1, 1, g_weatherOverrideState.overrides[1].current);
             }
         } else {
             g_weatherOverrideState.overrides[1].current += g_weatherOverrideState.overrides[1].step;
-            SetWeatherChannelOverride(g_weatherOverrideState.overrides[1].current, 1, 1);
+            SetWeatherChannelOverride(1, 1, g_weatherOverrideState.overrides[1].current);
         }
         break;
     case 2:
@@ -659,7 +659,8 @@ void AllocateWeatherRippleColourRamp(WeatherParticleGroup *group, std::uint32_t 
         ZeroWordRange(storage, storage + 31);
     }
     const std::uint32_t previous = group->rippleColour;
-    if (previous == colour)
+    const bool unchanged = previous == colour;
+    if (unchanged)
         return;
     std::uint32_t *ramp = group->rippleColourRamp;
     if ((previous & 0xff000000U) == (colour & 0xff000000U)) {
@@ -672,8 +673,8 @@ void AllocateWeatherRippleColourRamp(WeatherParticleGroup *group, std::uint32_t 
     group->rippleColour = colour;
     const std::int32_t alpha = colour >> 24;
     colour &= 0xffffffU;
-    float phase = 0.5f;
-    for (index = 0; index < 32; ++index) {
+    float phase;
+    for (index = 0, phase = 0.5f; index < 32; ++index) {
         const float sine = dc::sdk::SinFixed(static_cast<std::int32_t>((phase * 16384.0f) / halfTurn));
         *ramp++ = (static_cast<std::uint32_t>(alpha * sine * sine * sine) << 24) | colour;
         phase += 0.05f;

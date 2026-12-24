@@ -6,6 +6,12 @@
 
 #include <sg_lcd.h>
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+const char pdgLcdBuild[] = "\npdLcd Ver 1.04 Build:Oct 21 2000 19:30:29\n";
+#else
+const char pdgLcdBuild[] = "\npdLcd Ver 1.04 Build:Feb 20 2001 11:44:31\n";
+#endif
+
 const Uint8 pdgLcdDirections[16] = {
     PDD_LCD_DIRECTION_FLIP, PDD_LCD_DIRECTION_NORMAL, PDD_LCD_DIRECTION_LEFT, PDD_LCD_DIRECTION_RIGHT,
     PDD_LCD_DIRECTION_NORMAL, PDD_LCD_DIRECTION_FLIP, PDD_LCD_DIRECTION_RIGHT, PDD_LCD_DIRECTION_LEFT,

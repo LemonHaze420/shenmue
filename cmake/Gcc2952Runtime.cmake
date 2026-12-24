@@ -101,16 +101,19 @@ if(SHENMUE_DC_TARGET STREQUAL "S2_EU")
   endif()
   set(_newlib_format "${PROJECT_SOURCE_DIR}/src/s2/events/runtime")
   set(_eu_runtime "${_runtime_libc}/stdlib/atoi.c"
-    "${_newlib_format}/sprintf.c" "${_newlib_format}/vsprintf.c" "${_newlib_format}/vsprintf_190.c")
-  foreach(_member memchr memcmp strcat strchr strlen strncmp strncpy)
+    "${_newlib_format}/sprintf.c" "${_newlib_format}/vsprintf.c" "${_newlib_format}/vsprintf_190.c"
+    "${_newlib_format}/strtol.c")
+  foreach(_member memchr memcmp memmove strcat strchr strlen strncat strncmp strncpy)
     list(APPEND _eu_runtime "${_runtime_libc}/string/${_member}.c")
   endforeach()
   target_sources(shenmue_dc_newlib_support PRIVATE ${_eu_runtime}
     "${_runtime_libc}/machine/sh/strcmp.S" "${_runtime_libc}/machine/sh/strcpy.S")
   set_property(SOURCE "${_runtime_libc}/machine/sh/strcpy.S" APPEND PROPERTY COMPILE_OPTIONS -Wa,--no-pad-sections)
-  set_property(SOURCE "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/sf_cos.c" APPEND PROPERTY COMPILE_OPTIONS -B${_runtime_gcc}/)
+  foreach(_member sf_cos sf_floor kf_rem_pio2)
+    set_property(SOURCE "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/${_member}.c" APPEND PROPERTY COMPILE_OPTIONS -B${_runtime_gcc}/)
+  endforeach()
   set_property(SOURCE ${_eu_runtime} APPEND PROPERTY COMPILE_OPTIONS
-    -B${_runtime_gcc}/ -I${_runtime_libc}/include -O1 -fno-delayed-branch -Wa,--no-pad-sections)
+    -B${_runtime_gcc}/ -I${_runtime_libc}/include -O1 -g -fno-delayed-branch -Wa,--no-pad-sections)
   set_property(SOURCE "${_newlib_format}/sprintf.c" "${_newlib_format}/vsprintf.c"
     APPEND PROPERTY COMPILE_DEFINITIONS SHENMUE_EVENT_BOUNDED_PRINTF=1)
   set_property(SOURCE "${_newlib_format}/vsprintf.c" APPEND PROPERTY COMPILE_OPTIONS -ffunction-sections)
@@ -118,7 +121,10 @@ if(SHENMUE_DC_TARGET STREQUAL "S2_EU")
   set(_fmod_source "${_runtime_libc}/../libm/math/wf_fmod.c")
   set_property(SOURCE "${_fmod_source}" APPEND PROPERTY COMPILE_OPTIONS
     -B${_runtime_gcc}/ -I${_runtime_libc}/include -I${_runtime_libc}/../libm/common)
-  set(_newlib_math sf_cos sf_frexp sf_isnan kf_cos kf_sin ef_rem_pio2 sf_scalbn sf_copysign)
+  target_sources(shenmue_dc_newlib_support PRIVATE "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/sf_floor.c")
+  set_property(SOURCE "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/sf_floor.c" "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/kf_rem_pio2.c"
+    APPEND PROPERTY COMPILE_DEFINITIONS floorf=shenmue_newlib_floorf)
+  set(_newlib_math sf_cos sf_frexp sf_isnan kf_cos kf_sin ef_rem_pio2 kf_rem_pio2 sf_floor sf_scalbn sf_copysign)
   set(_newlib_flags -O1 -fno-delayed-branch)
 else()
   target_sources(shenmue_dc_newlib_support PRIVATE "${SHENMUE_DC_NEWLIB_SOURCE}/stdlib/atoi.c")
@@ -127,7 +133,9 @@ else()
   set(_newlib_format "${PROJECT_SOURCE_DIR}/src/s2/events/runtime")
   set_property(SOURCE "${_newlib_format}/sprintf.c" "${_newlib_format}/vsprintf.c"
     APPEND PROPERTY COMPILE_OPTIONS -Wa,--no-pad-sections)
-  target_sources(shenmue_dc_newlib_support PRIVATE "${_newlib_format}/sprintf.c" "${_newlib_format}/vsprintf.c")
+  target_sources(shenmue_dc_newlib_support PRIVATE "${_newlib_format}/sprintf.c" "${_newlib_format}/vsprintf.c"
+    "${_newlib_format}/memmove.c" "${_newlib_format}/strtol.c")
+  set_property(SOURCE "${_newlib_format}/memmove.c" "${_newlib_format}/strtol.c" APPEND PROPERTY COMPILE_OPTIONS -O2 -Wa,--no-pad-sections)
   set(_newlib_machine memset)
   target_sources(shenmue_dc_newlib_support PRIVATE "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/sf_floor.c")
   set_property(SOURCE "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/sf_floor.c" "${SHENMUE_DC_NEWLIB_SOURCE}/../libm/math/kf_rem_pio2.c"
@@ -136,6 +144,7 @@ else()
   set(_newlib_math sf_cos sf_frexp sf_isnan kf_cos kf_sin ef_rem_pio2 kf_rem_pio2 sf_floor sf_scalbn sf_copysign)
   set(_newlib_flags -O2)
 endif()
+set_property(SOURCE src/s2/events/runtime/strtol.c APPEND PROPERTY COMPILE_OPTIONS -include "${PROJECT_SOURCE_DIR}/src/platform/dc/newlib_errno.h")
 target_sources(shenmue_dc_newlib_support PRIVATE src/s2/events/runtime/ctype.c)
 set_property(SOURCE src/s2/events/runtime/ctype.c APPEND PROPERTY COMPILE_OPTIONS
   ${_newlib_flags} -Wa,--no-pad-sections)

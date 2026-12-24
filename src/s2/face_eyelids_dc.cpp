@@ -47,16 +47,10 @@ void SnapshotFacialTarget(FacialMorphVertex &vertex, float duration) {
     }
 }
 
+// @verified - d
 void PrepareOuterEyelids(FacialModelData &face, float duration, float first, float second) {
-    float curves[2];
-    float limit = 0.3f;
-    curves[0] = limit;
-    if (limit > first)
-        curves[0] = first;
-    limit = 0.3f;
-    curves[1] = limit;
-    if (limit > second)
-        curves[1] = second;
+    float firstCurve = 0.3f > first ? first : 0.3f;
+    float secondCurve = 0.3f > second ? second : 0.3f;
     if (face.shapeCoefficients[29] != 0.0f) {
         if (first < 0.8f) {
             first += face.shapeCoefficients[29];
@@ -76,15 +70,15 @@ void PrepareOuterEyelids(FacialModelData &face, float duration, float first, flo
     float curve, position, sine;
     switch (face.upperExpression) {
     case 2:
-        curves[0] *= face.shapeCoefficients[2] * 0.0048f;
-        curves[1] *= face.shapeCoefficients[3] * 0.0048f;
+        firstCurve *= face.shapeCoefficients[2] * 0.0048f;
+        secondCurve *= face.shapeCoefficients[3] * 0.0048f;
         if ((count = face.groups[1].count) != 0) {
             vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[1].offset);
             for (index = 0; index < count; ++index, ++vertex) {
                 curve = dc::sdk::njCos(static_cast<std::int32_t>((1.0f - vertex->weight0) * 36864.0f + 4096.0f)) + 0.7f;
                 vertex->target.x = vertex->neutral.x;
                 vertex->target.y = vertex->neutral.y;
-                vertex->target.z = curve * curves[0] + (vertex->neutral.z - first * vertex->weight1);
+                vertex->target.z = curve * firstCurve + (vertex->neutral.z - first * vertex->weight1);
                 SnapshotFacialEyelidTarget(*vertex, duration);
             }
             face.flags |= 2U;
@@ -95,15 +89,15 @@ void PrepareOuterEyelids(FacialModelData &face, float duration, float first, flo
                 curve = dc::sdk::njCos(static_cast<std::int32_t>((1.0f - vertex->weight0) * 36864.0f + 4096.0f)) + 0.7f;
                 vertex->target.x = vertex->neutral.x;
                 vertex->target.y = vertex->neutral.y;
-                vertex->target.z = curve * curves[1] + (vertex->neutral.z - second * vertex->weight1);
+                vertex->target.z = curve * secondCurve + (vertex->neutral.z - second * vertex->weight1);
                 SnapshotFacialEyelidTarget(*vertex, duration);
             }
             face.flags |= 4U;
         }
         break;
     case 15:
-        curves[0] *= face.shapeCoefficients[2] * 0.002f;
-        curves[1] *= face.shapeCoefficients[3] * 0.002f;
+        firstCurve *= face.shapeCoefficients[2] * 0.002f;
+        secondCurve *= face.shapeCoefficients[3] * 0.002f;
         if ((count = face.groups[1].count) != 0) {
             vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[1].offset);
             for (index = 0; index < count; ++index, ++vertex) {
@@ -115,7 +109,7 @@ void PrepareOuterEyelids(FacialModelData &face, float duration, float first, flo
                 sine = dc::sdk::njSin(static_cast<std::int32_t>(position * 16384.0f));
                 vertex->target.x = vertex->neutral.x;
                 vertex->target.y = vertex->neutral.y;
-                vertex->target.z = (vertex->neutral.z - first * vertex->weight1) - curves[0] * sine;
+                vertex->target.z = (vertex->neutral.z - first * vertex->weight1) - firstCurve * sine;
                 SnapshotFacialEyelidTarget(*vertex, duration);
             }
             face.flags |= 2U;
@@ -131,7 +125,7 @@ void PrepareOuterEyelids(FacialModelData &face, float duration, float first, flo
                 sine = dc::sdk::njSin(static_cast<std::int32_t>(position * 16384.0f));
                 vertex->target.x = vertex->neutral.x;
                 vertex->target.y = vertex->neutral.y;
-                vertex->target.z = (vertex->neutral.z - second * vertex->weight1) - curves[1] * sine;
+                vertex->target.z = (vertex->neutral.z - second * vertex->weight1) - secondCurve * sine;
                 SnapshotFacialEyelidTarget(*vertex, duration);
             }
             face.flags |= 4U;

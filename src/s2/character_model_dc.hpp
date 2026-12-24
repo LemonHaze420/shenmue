@@ -15,7 +15,7 @@ extern std::int32_t g_characterVertexBlendEnabled, g_characterVertexBlendMode;
 extern Vector3 g_characterVertexAnchor;
 extern Matrix4x4 g_characterNodeRelativeTransform, g_characterParentRelativeTransform, g_characterVertexBlendTransform;
 extern const Matrix4x4 *g_characterSkinBoneSources[7];
-extern Matrix4x4 g_characterSkinBoneMatrices[7];
+extern Matrix4x4 g_characterSkinBoneMatrices[5];
 struct MT7LinkedVertexData {
     shen_name type;
     Matrix4x4 bindTransform;

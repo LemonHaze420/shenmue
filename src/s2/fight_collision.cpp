@@ -578,24 +578,25 @@ void vfclChooseReactionAnim(VFActor *source, VFActor *destination) {
 
 namespace {
 
-static VFCollisionShape bodyShapes[10] = {{{-.055f, .015f, .005f}, .295f, 3, 0, 2}, {{.025f, 0, .05f}, .156f, 5, 0, 4}, {{.135f, .02f, -.01f}, .18f, 9, 0, 8},
+static VFCollisionShape bodyShapes[11] = {{{-.055f, .015f, .005f}, .295f, 3, 0, 2}, {{.025f, 0, .05f}, .156f, 5, 0, 4}, {{.135f, .02f, -.01f}, .18f, 9, 0, 8},
     {{.23f, -.005f, -.04f}, .173f, 12, 0, 16}, {{.135f, .02f, .01f}, .18f, 16, 0, 64}, {{.23f, -.005f, .04f}, .173f, 19, 0, 128},
     {{.225f, 0, 0}, .213f, 23, 0, 1024}, {{.305f, .035f, -.005f}, .232f, 24, 0, 2048}, {{.225f, 0, 0}, .213f, 28, 0, 8192},
-    {{.305f, .035f, .005f}, .232f, 29, 0, 16384}};
+    {{.305f, .035f, .005f}, .232f, 29, 0, 16384}, {{0, 0, 0}, 0, 44, 0, 0}};
 
-static const VFCollisionShape togyuBodyShapes[10] = {{{-.155f, .005f, .025f}, .489f, 3, 0, 2}, {{.015f, 0, .05f}, .211f, 5, 0, 4},
+static const VFCollisionShape togyuBodyShapes[11] = {{{-.155f, .005f, .025f}, .489f, 3, 0, 2}, {{.015f, 0, .05f}, .211f, 5, 0, 4},
     {{.15f, -.03f, -.055f}, .267f, 9, 0, 8}, {{.33f, -.01f, .01f}, .224f, 12, 0, 16}, {{.15f, -.03f, .055f}, .267f, 16, 0, 64},
     {{.33f, -.01f, -.01f}, .224f, 19, 0, 128}, {{.31f, .025f, -.005f}, .325f, 23, 0, 1024}, {{.305f, .035f, -.005f}, .311f, 24, 0, 2048},
-    {{.31f, .025f, .005f}, .325f, 28, 0, 8192}, {{.305f, .035f, .005f}, .311f, 29, 0, 16384}};
+    {{.31f, .025f, .005f}, .325f, 28, 0, 8192}, {{.305f, .035f, .005f}, .311f, 29, 0, 16384}, {{0, 0, 0}, 0, 44, 0, 0}};
 
 } // namespace
 
-VFCollisionShape pushShapes[3] = {{{.04f, -.02f, 0}, .4f, 3, 0, 2}, {{.3f, 0, 0}, .25f, 24, 0, 2048}, {{.3f, 0, 0}, .25f, 29, 0, 16384}};
+VFCollisionShape pushShapes[4] = {{{.04f, -.02f, 0}, .4f, 3, 0, 2}, {{.3f, 0, 0}, .25f, 24, 0, 2048}, {{.3f, 0, 0}, .25f, 29, 0, 16384},
+    {{0, 0, 0}, 0, 44, 0, 0}};
 
 namespace {
 
-static const VFCollisionShape togyuPushShapes[3] = {
-    {{-.05f, -.145f, 0}, .745f, 3, 0, 2}, {{.34f, 0, 0}, .392f, 24, 0, 2048}, {{.34f, 0, 0}, .392f, 29, 0, 16384}};
+static const VFCollisionShape togyuPushShapes[4] = {
+    {{-.05f, -.145f, 0}, .745f, 3, 0, 2}, {{.34f, 0, 0}, .392f, 24, 0, 2048}, {{.34f, 0, 0}, .392f, 29, 0, 16384}, {{0, 0, 0}, 0, 44, 0, 0}};
 
 struct ActorContactState {
     std::uint32_t priorityReset[2];
@@ -1658,7 +1659,9 @@ void vfclResolveWorldContacts(VFCL_t *collision) {
         const Vector3 &current = collision->samples[index].points[0];
         step.x = current.x - previous.x;
         step.z = current.z - previous.z;
-        if ((step.x < 0.0f ? -step.x : step.x) < 0.00000011920929f && (step.z < 0.0f ? -step.z : step.z) < 0.00000011920929f)
+        float magnitude = 0.0f;
+        if ((step.x < 0.0f ? (magnitude = -step.x) : (magnitude = step.x)) < 0.00000011920929f &&
+            (step.z < 0.0f ? (magnitude = -step.z) : (magnitude = step.z)) < 0.00000011920929f)
             continue;
         point.x = current.x;
         point.y = current.y;

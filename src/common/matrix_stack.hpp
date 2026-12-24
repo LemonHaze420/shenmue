@@ -105,7 +105,11 @@ extern std::uint16_t g_CurrentMatrixStackIdx;
 void MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memory, std::int32_t capacity);
 void MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size);
 #endif
+#if SHENMUE_S2_GCC295
+void SetActiveStack(std::int32_t type) asm("_SetActiveStack__Q27shenmue12matrix_stackUc");
+#else
 void SetActiveStack(MatrixStackType type);
+#endif
 void SetupStack();
 bool Matrix4x4_Push(const Matrix4x4 *transform = 0);
 Vector3 *ComputeEulerAnglesFromVector(const Matrix4x4 *matrix, Vector3 *output);

@@ -65,8 +65,8 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
     return result;
 }
 #else
-static inline void StoreFieldSphereIntersection(FieldIntersectionState *state, std::int16_t polygon, std::int32_t flags) {
-    state->polygon = polygon;
+static inline void StoreFieldSphereIntersection(FieldIntersectionState *state, const std::int16_t *polygon, std::int16_t flags) {
+    state->polygon = *polygon;
     state->plane = g_currentFieldPlane;
     reinterpret_cast<std::uint8_t *>(&state->found)[0] = 1;
     state->part = g_currentFieldPart;
@@ -137,12 +137,12 @@ std::uint32_t ResolveFieldPartSphereOverlap(Vector3 *output, const Vector3 *posi
             }
             if (count) {
                 result = 1;
-                StoreFieldSphereIntersection(&g_fieldIntersection, *polygon, polygonFlags);
+                StoreFieldSphereIntersection(&g_fieldIntersection, polygon, polygonFlags);
                 g_fieldIntersection.position = *hit;
                 output->x = hit->x + nx * radius;
                 output->z = hit->z + nz * radius;
             } else if (ResolveFieldPolygonSphereOverlap(hit, output, &contact, radius)) {
-                StoreFieldSphereIntersection(&g_fieldIntersection, *polygon, polygonFlags);
+                StoreFieldSphereIntersection(&g_fieldIntersection, polygon, polygonFlags);
                 g_fieldIntersection.position = contact;
                 ex = contact.x - hit->x;
                 ey = contact.y - hit->y;

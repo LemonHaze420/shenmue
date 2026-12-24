@@ -230,11 +230,12 @@ void AdvanceAreaJumpTimeForDestination(shen_name areaId, std::int32_t entryId) {
         }
     }
     if (found) {
+        float minutes;
         const float x = position.x - g_areaJumpPersistentLocation.position.x;
-        const float z = position.z - g_areaJumpPersistentLocation.position.z;
-        float distance = ((x) * (x) + (z * z));
+        minutes = position.z - g_areaJumpPersistentLocation.position.z;
+        float distance = x * x + minutes * minutes;
         asm("fsqrt %0" : "+f"(distance));
-        const float minutes = distance * 0.22222222f;
+        minutes = distance * 0.22222222f;
         std::int32_t integer;
         asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(integer) : "f"(minutes) : "fpul");
         shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(integer));
@@ -244,11 +245,12 @@ void AdvanceAreaJumpTimeForDestination(shen_name areaId, std::int32_t entryId) {
 
 // @verified - d
 void AdvanceTimeForDistance(const Vector3 *position) {
+    float minutes;
     const float x = g_areaJumpCurrentPosition.x - position->x;
-    const float z = g_areaJumpCurrentPosition.z - position->z;
-    float distance = ((x) * (x) + (z * z));
+    minutes = g_areaJumpCurrentPosition.z - position->z;
+    float distance = x * x + minutes * minutes;
     asm("fsqrt %0" : "+f"(distance));
-    const float minutes = distance * 0.22222222f;
+    minutes = distance * 0.22222222f;
     std::int32_t integer;
     asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(integer) : "f"(minutes) : "fpul");
     shenAdjustCurrentTimeByMinutes(static_cast<std::int16_t>(integer));

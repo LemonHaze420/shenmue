@@ -125,6 +125,9 @@ std::int32_t ResolveCharacterControlPair(CharacterControlModel *first, Character
         Vector3 *const probeHit = &hit;
         std::int32_t fineWalled = RaycastInWorldGrid(probeHit, &firstCenter, fine->collisionRadius * 1.1f);
         std::int32_t otherWalled = RaycastInWorldGrid(&otherHit, &secondCenter, other->collisionRadius * 1.05f);
+        fineShare->value.x = fineShare->value.x;
+        fineShare->value.y = fineShare->value.y;
+        fineShare->value.z = fineShare->value.z;
         if (fineWeight != 0.0f && fineWalled && FindFieldSegmentOffsetInWorld(probeHit, &secondCenter, &firstCenter))
             blocked = 1;
         if (blocked)
@@ -140,7 +143,7 @@ std::int32_t ResolveCharacterControlPair(CharacterControlModel *first, Character
                     otherShare->value.z = 0.0f;
                     am2Vector3Scale(&firstShare.value, &direction, -overlap * 0.1f);
                     am2Vector3Scale(&secondShare.value, &direction, overlap * 0.1f);
-                } else if (fine->displacementSquared >= other->displacementSquared) {
+                } else if (other->displacementSquared <= fine->displacementSquared) {
                     if (Vector3_ComputeAngleBetween(fine->residualMovement, fineShare->value) < -0.707f) {
                         am2Vector3Scale(&fineShare->value, &fineShare->value, 0.1f);
                         am2Vector3SubtractInPlace(&otherShare->value, &fineShare->value);
@@ -166,7 +169,7 @@ std::int32_t ResolveCharacterControlPair(CharacterControlModel *first, Character
         am2Vector3Add(&secondCenter, &other->collisionCenter, &otherShare->value);
         firstCenter.y += 0.4f;
         secondCenter.y += 0.4f;
-        fineWalled = RaycastInWorldGrid(probeHit, &firstCenter, fine->collisionRadius);
+        fineWalled = RaycastInWorldGrid(&hit, &firstCenter, fine->collisionRadius);
         otherWalled = RaycastInWorldGrid(&otherHit, &secondCenter, other->collisionRadius);
         if (blocked)
             fineWalled = otherWalled = 0;

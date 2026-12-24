@@ -89,19 +89,26 @@ function(_shenmue_event_gcc_project name)
       DEPENDEES math_options
       DEPENDERS configure
       DEPENDS "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-shuid.patch")
+    ExternalProject_Add_Step(${name} delay_insn_order
+      COMMAND "${SHENMUE_EVENT_PATCH}" -p1 -i "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-sequence-order.patch"
+      WORKING_DIRECTORY <SOURCE_DIR>
+      DEPENDEES insn_order
+      DEPENDERS configure
+      DEPENDS "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-sequence-order.patch")
     if(NOT SHENMUE_BUILD_S2_DC_COMPILER)
-      ExternalProject_Add_Step(${name} delay_insn_order
-        COMMAND "${SHENMUE_EVENT_PATCH}" -p1 -i "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-sequence-order.patch"
-        WORKING_DIRECTORY <SOURCE_DIR>
-        DEPENDEES insn_order
-        DEPENDERS configure
-        DEPENDS "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-sequence-order.patch")
       ExternalProject_Add_Step(${name} delay_branch_alignment
         COMMAND "${SHENMUE_EVENT_PATCH}" -p1 -i "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-prefix-alignment.patch"
         WORKING_DIRECTORY <SOURCE_DIR>
         DEPENDEES delay_insn_order
         DEPENDERS configure
         DEPENDS "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-prefix-alignment.patch")
+    else()
+      ExternalProject_Add_Step(${name} reorg_label_order
+        COMMAND "${SHENMUE_EVENT_PATCH}" -p1 -i "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-reorg-labels.patch"
+        WORKING_DIRECTORY <SOURCE_DIR>
+        DEPENDEES delay_insn_order
+        DEPENDERS configure
+        DEPENDS "${PROJECT_SOURCE_DIR}/cmake/patches/gcc-2.95.2-final-reorg-labels.patch")
     endif()
   endif()
 endfunction()

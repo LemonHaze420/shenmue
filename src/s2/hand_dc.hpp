@@ -56,11 +56,11 @@ struct HandGripProbe {
 };
 SHENMUE_HAND_LAYOUT(sizeof(HandGripProbeDefinition) == 12);
 SHENMUE_HAND_LAYOUT(sizeof(HandGripProbe) == 16);
-SHENMUE_HAND_CONSTANT HandGripProbeDefinition handGripProbes[10] SHENMUE_HAND_INITIALIZER{{69, 70, 0.29660001397132874f, 0.00570000009611249f},
+SHENMUE_HAND_CONSTANT HandGripProbeDefinition handGripProbes[11] SHENMUE_HAND_INITIALIZER{{69, 70, 0.29660001397132874f, 0.00570000009611249f},
     {69, 70, 1.0f, 0.010599999688565731f}, {59, 60, 0.25529998540878296f, 0.00930000003427267f}, {59, 60, 1.0f, 0.01140000019222498f},
     {45, 46, 0.2854999899864197f, 0.009100000374019146f}, {45, 46, 1.0f, 0.01209999993443489f}, {37, 38, 0.0f, 0.009700000286102295f},
     {37, 38, 0.800000011920929f, 0.010599999688565731f}, {29, 30, 0.30730000138282776f, 0.00989999994635582f},
-    {29, 30, 0.8456000089645386f, 0.010999999940395355f}};
+    {29, 30, 0.8456000089645386f, 0.010999999940395355f}, {-1, -1, 0.0f, 0.0f}};
 SHENMUE_HAND_CONSTANT std::int16_t handGripJointGroups[72] SHENMUE_HAND_INITIALIZER{-1, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, -1, -1, -1, 4,
     4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, -1, -1, -1, -1, -1, -1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1};
 struct HandCubicKeyframe {
@@ -275,7 +275,6 @@ void SetHighModelXYZ(Character *character, std::int32_t region, std::int32_t sid
 void SetHandRegionXYZWithFlags(Character *character, std::int32_t region, std::int32_t side, std::int32_t pose, std::int8_t alphaPolicy);
 std::uint32_t RetireHandModels(Character *character, CharacterHandComponent &hand);
 std::uint32_t hndlSetFlags(Character *character);
-SHENMUE_HAND_CONSTANT std::int16_t handCommandJointIds[19] SHENMUE_HAND_INITIALIZER{19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
 SHENMUE_HAND_CONSTANT std::int16_t handEndJointIds[19] SHENMUE_HAND_INITIALIZER{69, 67, 65, 59, 57, 55, 53, 45, 43, 41, 39, 37, 35, 33, 31, 29, 27, 25, 23};
 SHENMUE_HAND_CONSTANT std::uint32_t handPoseCommandRangeMask = 0xe000, handPoseCommandSignBit = 0x8000;
 void ParseHandPoseCommand(CharacterHandComponent &hand, std::byte *command, std::int16_t ticks);

@@ -1517,25 +1517,23 @@ bool CheckSegmentCylinder(const Vector3 *start, const Vector3 *end, const Vector
         return true;
     Vector3 delta;
     am2Vector3Subtract(&delta, end, start);
-    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
+    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
         return false;
     distance = end->x - center->x;
-    do {
-        distance = distance * distance + (end->z - center->z) * (end->z - center->z);
-        if (!(distance > radius) && !(bottom > end->y) && !(end->y > top))
-            return true;
-        float amount = (center->x - start->x) * delta.x + delta.z * (center->z - start->z);
-        amount /= delta.x * delta.x + delta.z * delta.z;
-        if (0.0f > amount || amount > 1.0f)
-            return false;
-        const float x = start->x + amount * delta.x;
-        const float y = start->y + amount * delta.y;
-        const float z = amount * delta.z + start->z;
-        distance = x - center->x;
-        distance = distance * distance + (z - center->z) * (z - center->z);
-        if (distance > radius || bottom > y || y > top)
-            return false;
-    } while (0);
+    distance = distance * distance + (end->z - center->z) * (end->z - center->z);
+    if (!(distance > radius) && !(bottom > end->y) && !(end->y > top))
+        return true;
+    float amount = delta.x * (center->x - start->x) + delta.z * (center->z - start->z);
+    amount /= delta.x * delta.x + delta.z * delta.z;
+    if (0.0f > amount || amount > 1.0f)
+        return false;
+    const float x = start->x + amount * delta.x;
+    const float y = start->y + amount * delta.y;
+    const float z = amount * delta.z + start->z;
+    distance = x - center->x;
+    distance = distance * distance + (z - center->z) * (z - center->z);
+    if (distance > radius || bottom > y || y > top)
+        return false;
     return true;
 }
 
@@ -1980,6 +1978,7 @@ std::int32_t IsPointWithinSphere(const Vector3 *point, const Vector3 *centre, fl
     return 1;
 }
 
+// @verified - d
 std::int32_t TestFieldLineSphere(const Vector3 *origin, const Vector3 *end, const Vector3 *centre, float radius) {
     const float radiusSquared = radius * radius;
     float distance = origin->x - centre->x;
@@ -1989,7 +1988,7 @@ std::int32_t TestFieldLineSphere(const Vector3 *origin, const Vector3 *end, cons
         return 1;
     Vector3 direction;
     am2Vector3Subtract(&direction, end, origin);
-    if (std::fabs(direction.x) < FLT_EPSILON && std::fabs(direction.z) < FLT_EPSILON)
+    if (std::fabs(direction.x) < FLT_EPSILON && std::fabs(direction.z) < FLT_EPSILON && std::fabs(direction.z) < FLT_EPSILON)
         return 0;
     const float amount = (direction.x * (centre->x - origin->x) + direction.y * (centre->y - origin->y) + direction.z * (centre->z - origin->z)) /
         (direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
@@ -1999,9 +1998,12 @@ std::int32_t TestFieldLineSphere(const Vector3 *origin, const Vector3 *end, cons
     distance = x - centre->x;
     distance = distance * distance + (y - centre->y) * (y - centre->y);
     distance += (z - centre->z) * (z - centre->z);
-    return !(distance > radiusSquared);
+    if (distance > radiusSquared)
+        return 0;
+    return 1;
 }
 
+// @verified - d
 std::int32_t TestSegmentWithinSphere(const Vector3 *start, const Vector3 *end, const Vector3 *center, float radius) {
     const float squared = radius * radius;
     float distance = start->x - center->x;
@@ -2011,7 +2013,7 @@ std::int32_t TestSegmentWithinSphere(const Vector3 *start, const Vector3 *end, c
         return 1;
     Vector3 delta;
     am2Vector3Subtract(&delta, end, start);
-    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
+    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
         return 0;
     distance = end->x - center->x;
     distance = distance * distance + (end->y - center->y) * (end->y - center->y);
@@ -2028,7 +2030,9 @@ std::int32_t TestSegmentWithinSphere(const Vector3 *start, const Vector3 *end, c
     distance = x - center->x;
     distance = distance * distance + (y - center->y) * (y - center->y);
     distance += (z - center->z) * (z - center->z);
-    return !(distance > squared);
+    if (distance > squared)
+        return 0;
+    return 1;
 }
 
 #endif
@@ -2147,7 +2151,7 @@ std::int32_t FindFieldGridCell(const Vector3 *position) {
 std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *end, std::int16_t *cells) {
     std::int32_t count, stepX, stepY, stepZ, nextX, nextY, nextZ, previous, crossX, crossY, crossZ;
     std::int32_t spanX, spanY, spanZ;
-    std::int32_t cellX, cellY, cellZ, lastX, lastY, lastZ, width, height, depth, budget, remaining, index;
+    std::int32_t cellX, cellY, cellZ, gridX, gridY, gridZ, lastX, lastY, lastZ, width, height, depth, budget, index;
     float deltaX, deltaY, deltaZ, reciprocalX, reciprocalY, reciprocalZ, scale, minimumX, minimumY, minimumZ, cellSize;
     float originX, originY, originZ, timeX, timeY, timeZ;
     const FieldDataGridConfig *grid = g_currentFieldData->grid;
@@ -2204,38 +2208,42 @@ std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *en
     originX = start->x;
     originY = start->y;
     originZ = start->z;
+    gridX = cellX;
+    gridY = cellY;
+    gridZ = cellZ;
     timeX = timeY = timeZ = FLT_MAX;
     count = 0;
     previous = -1;
     crossX = 0;
     crossY = 0;
     crossZ = 0;
-    remaining = (__builtin_abs(spanX) + 1) * (__builtin_abs(spanY) + 1) * (__builtin_abs(spanZ) + 1);
+    spanX = (__builtin_abs(spanX) + 1) * (__builtin_abs(spanY) + 1) * (__builtin_abs(spanZ) + 1);
     budget = width * height * depth * 2;
-    if (budget > remaining)
-        budget = remaining;
-    budget += 8;
+    if (budget > spanX)
+        budget = spanX;
+    spanX = budget;
+    spanX += 8;
     nextX = nextY = nextZ = 0;
-    for (; budget > 0; --budget) {
-        if (cellX >= 0 && cellX < width && cellY >= 0 && cellY < height && cellZ >= 0 && cellZ < depth) {
-            index = cellX + width * cellZ + width * cellY * depth;
+    while (spanX-- > 0) {
+        if (gridX >= 0 && gridX < width && gridY >= 0 && gridY < height && gridZ >= 0 && gridZ < depth) {
+            index = gridX + gridZ * width + gridY * width * depth;
             if (index != previous) {
                 *cells++ = index;
                 previous = index;
                 ++count;
             }
         }
-        if (cellX == lastX && cellY == lastY && cellZ == lastZ)
+        if (gridX == lastX && gridY == lastY && gridZ == lastZ)
             break;
-        if ((cellX < 0 && lastX < 0) || (cellX >= width && lastX >= width) || (cellY < 0 && lastY < 0) || (cellY >= height && lastY >= height) ||
-            (cellZ < 0 && lastZ < 0) || (cellZ >= depth && lastZ >= depth))
+        if ((gridX < 0 && lastX < 0) || (gridX >= width && lastX >= width) || (gridY < 0 && lastY < 0) || (gridY >= height && lastY >= height) ||
+            (gridZ < 0 && lastZ < 0) || (gridZ >= depth && lastZ >= depth))
             break;
         if (stepX)
-            timeX = (minimumX + (cellX + nextX) * cellSize - originX) * reciprocalX;
+            timeX = (minimumX + (gridX + nextX) * cellSize - originX) * reciprocalX;
         if (stepY)
-            timeY = (minimumY + (cellY + nextY) * cellSize - originY) * reciprocalY;
+            timeY = (minimumY + (gridY + nextY) * cellSize - originY) * reciprocalY;
         if (stepZ)
-            timeZ = (minimumZ + (cellZ + nextZ) * cellSize - originZ) * reciprocalZ;
+            timeZ = (minimumZ + (gridZ + nextZ) * cellSize - originZ) * reciprocalZ;
         if (timeY > timeX) {
             if (timeZ > timeX)
                 crossX = 1;
@@ -2250,7 +2258,7 @@ std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *en
             if (timeX < 0.0f)
                 nextX += stepX;
             else {
-                cellX += stepX;
+                gridX += stepX;
                 nextX = stepX;
             }
         }
@@ -2259,7 +2267,7 @@ std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *en
             if (timeY < 0.0f)
                 nextY += stepY;
             else {
-                cellY += stepY;
+                gridY += stepY;
                 nextY = stepY;
             }
         }
@@ -2268,7 +2276,7 @@ std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *en
             if (timeZ < 0.0f)
                 nextZ += stepZ;
             else {
-                cellZ += stepZ;
+                gridZ += stepZ;
                 nextZ = stepZ;
             }
         }
@@ -2299,6 +2307,7 @@ bool IsPointAboveFieldPlane(const Vector3 *position) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 bool FieldPolygonContainsPoint(const Vector3 *position) {
     Vector3 edgeStorage;
     Vector3 offsetStorage;
@@ -2317,7 +2326,7 @@ bool FieldPolygonContainsPoint(const Vector3 *position) {
     for (std::int32_t index = 0; index < count; ++index) {
         const Vector3 *const first = &vertices[indices[index]];
         const Vector3 *const second = &vertices[indices[(index + 1) & 3]];
-        const float x = first->x, y = first->y, z = first->z;
+        float x = first->x, y = first->y, z = first->z;
         edge->x = second->x - x;
         edge->y = second->y - y;
         edge->z = second->z - z;
@@ -2325,8 +2334,10 @@ bool FieldPolygonContainsPoint(const Vector3 *position) {
         offset->y = pointY - y;
         offset->z = pointZ - z;
         am2Vector3Cross(edge, offset, edge);
-        const float side = normalX * edge->x + normalY * edge->y + normalZ * edge->z;
-        if (side < kFieldPolygonTolerance)
+        x = normalX * edge->x;
+        y = normalY * edge->y;
+        z = normalZ * edge->z;
+        if (x + y + z < kFieldPolygonTolerance)
             return false;
     }
     return true;
@@ -2481,15 +2492,19 @@ void OffsetPointFromFieldPlane(Vector3 *output, const Vector3 *position, float a
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void IntersectFieldPlaneAlongNormal(Vector3 *output, const Vector3 *position, const Vector3 *direction) {
-    const float x = g_currentFieldPlane.normal.x * position->x;
-    const float y = g_currentFieldPlane.normal.y * position->y;
-    const float z = g_currentFieldPlane.normal.z * position->z;
+    const float nx = g_currentFieldPlane.normal.x;
+    const float ny = g_currentFieldPlane.normal.y;
+    const float nz = g_currentFieldPlane.normal.z;
+    float x = nx * position->x;
+    float y = ny * position->y;
+    float z = nz * position->z;
     const float numerator = g_currentFieldPlane.distance - (x + y + z);
-    const float dx = g_currentFieldPlane.normal.x * direction->x;
-    const float dy = direction->y * g_currentFieldPlane.normal.y;
-    const float dz = g_currentFieldPlane.normal.z * direction->z;
-    const float amount = numerator / (dx + dy + dz);
+    x = nx * direction->x;
+    y = ny * direction->y;
+    z = nz * direction->z;
+    const float amount = numerator / (x + y + z);
     output->x = amount * direction->x + position->x;
     output->y = amount * direction->y + position->y;
     output->z = amount * direction->z + position->z;
@@ -2499,6 +2514,7 @@ void IntersectFieldPlaneAlongNormal(Vector3 *output, const Vector3 *position, co
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 float IntersectFieldPlane(Vector3 *output, const Vector3 *start, const Vector3 *end) {
     const float nx = g_currentFieldPlane.normal.x;
     const float ny = g_currentFieldPlane.normal.y;
@@ -2507,14 +2523,14 @@ float IntersectFieldPlane(Vector3 *output, const Vector3 *start, const Vector3 *
     delta.x = end->x - start->x;
     delta.y = end->y - start->y;
     delta.z = end->z - start->z;
-    const float x = nx * start->x;
-    const float y = ny * start->y;
-    const float z = nz * start->z;
+    float x = nx * start->x;
+    float y = ny * start->y;
+    float z = nz * start->z;
     float amount = g_currentFieldPlane.distance - (x + y + z);
-    const float dx = nx * delta.x;
-    const float dy = ny * delta.y;
-    const float dz = nz * delta.z;
-    amount /= dx + dy + dz;
+    x = nx * delta.x;
+    y = ny * delta.y;
+    z = nz * delta.z;
+    amount /= x + y + z;
     output->x = amount * delta.x + start->x;
     output->y = amount * delta.y + start->y;
     output->z = amount * delta.z + start->z;
@@ -2535,6 +2551,7 @@ std::int32_t GetFieldPolygonFlags(std::int16_t index) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void SelectFieldPolygon(std::int16_t index) {
     float *target = &g_currentFieldPlane.normal.x;
     FieldDataRoot *data = g_currentFieldData;
@@ -2542,12 +2559,12 @@ void SelectFieldPolygon(std::int16_t index) {
     const Vector3 *normals = data->normals;
     const float *distances = data->planeDistances;
     polygon += index;
-    const float *normal = reinterpret_cast<const float *>(
-        reinterpret_cast<const std::byte *>(normals) + static_cast<std::int16_t>(polygon->normalIndex) * static_cast<std::int16_t>(sizeof(Vector3)));
+    const Vector3 *const normal = &normals[polygon->normalIndex];
+    const float *source = &normal->x;
     const std::int32_t planeOffset = static_cast<std::int16_t>(polygon->planeIndex) * 4;
-    *target++ = *normal++;
-    *target++ = *normal++;
-    *target++ = *normal;
+    *target++ = *source++;
+    *target++ = *source++;
+    *target++ = *source;
     *target = *reinterpret_cast<const float *>(reinterpret_cast<const std::byte *>(distances) + planeOffset);
     *reinterpret_cast<const std::int16_t **>(target + 1) = polygon->vertexIndices;
 }
@@ -2722,21 +2739,23 @@ std::int32_t GatherFieldGridCells(const Vector3 *position, std::int16_t *cells) 
         return 1;
     }
     const float reciprocal = grid->reciprocalCellSize;
-    const std::int32_t width = static_cast<std::int32_t>(grid->width), height = static_cast<std::int32_t>(grid->height),
-                       depth = static_cast<std::int32_t>(grid->depth);
+    const std::int32_t width = static_cast<std::int32_t>(grid->width), height = static_cast<std::int32_t>(grid->height);
+    std::int32_t depth = static_cast<std::int32_t>(grid->depth);
     const std::int32_t x = static_cast<std::int32_t>((position->x - grid->minimum.x) * reciprocal);
     std::int32_t y = static_cast<std::int32_t>((position->y - grid->minimum.y) * reciprocal);
-    const std::int32_t z = static_cast<std::int32_t>((position->z - grid->minimum.z) * reciprocal);
+    std::int32_t z = static_cast<std::int32_t>((position->z - grid->minimum.z) * reciprocal);
     if (x < 0 || x >= width || y < 0 || z < 0 || z >= depth) {
         *cells = -1;
         return 0;
     }
     if (y >= height)
         y = height - 1;
-    const std::int32_t plane = width * depth;
-    std::int32_t cell = x + y * plane + z * width;
+    depth *= width;
+    z *= width;
+    y *= depth;
     std::int32_t count = 0;
-    for (; cell >= 0; cell -= plane) {
+    std::int32_t cell = x + y + z;
+    for (; cell >= 0; cell -= depth) {
         *cells++ = static_cast<std::int16_t>(cell);
         ++count;
     }
@@ -3639,6 +3658,7 @@ namespace model_component_detail {
 float Vector3_PlanarSquaredDistance(const Vector3 &left, const Vector3 &right);
 }
 
+// @verified - d
 std::uint32_t flddQueryStairRadius(const Vector3 *position, Vector3 *origin, std::int32_t *yaw, float *maximumEdgeLength) {
     const std::uint32_t steps = flddQueryStairOrigin(position, origin, yaw);
     *maximumEdgeLength = 0.0f;
@@ -3646,8 +3666,8 @@ std::uint32_t flddQueryStairRadius(const Vector3 *position, Vector3 *origin, std
         return 0;
     FieldDataRoot *const data = g_fieldIntersection.part->data;
     float maximum = 0.0f;
+    const FieldPlane *plane = &g_fieldIntersection.plane;
     for (std::int32_t index = 0; index < 2; ++index) {
-        const FieldPlane *const plane = &g_fieldIntersection.plane;
         const float distance = model_component_detail::Vector3_PlanarSquaredDistance(data->vertices[plane->vertices[index]],
                                                                                      data->vertices[plane->vertices[(index + 1) & 3]]);
         if (distance > maximum)
@@ -5458,18 +5478,22 @@ std::uint32_t flddQueryDoorIntersection(const Vector3 &position) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::int32_t ToggleFlagOnFieldEntity(shen_name name, std::int32_t enabled) {
+    std::uint32_t category;
     std::int32_t result = 0;
-    std::uint32_t category = 8;
-    if (*reinterpret_cast<const char *>(&name) == 'R')
+    if (static_cast<char>(name) == 'R')
         category = 6;
+    else
+        category = 8;
     FieldDataRuntimePart *part = g_fieldParts;
-    for (std::int32_t index = 0; index < g_fieldPartCount; ++index, ++part) {
+    for (std::int32_t index = 0; index < g_fieldPartCount; ++part, ++index) {
         if (!part->enabled || !part->partClass)
             continue;
         FieldDataRoot *const data = part->data;
+        std::int32_t group = 0;
         void *const *groups = data->auxiliaryLists;
-        for (std::int32_t group = 0; *groups; ++group, ++groups) {
+        for (; *groups; ++group, ++groups) {
             const std::uint32_t *record = reinterpret_cast<const std::uint32_t *>(*groups);
             while (*record != fieldCategoryTerminator) {
                 if (*record == ~category && record[1] == name) {
@@ -5478,7 +5502,7 @@ std::int32_t ToggleFlagOnFieldEntity(shen_name name, std::int32_t enabled) {
                         if (static_cast<std::int16_t>(entry->dataGroup) != group)
                             continue;
                         if (enabled)
-                            entry->flags &= ~0x10U;
+                            reinterpret_cast<std::int16_t &>(entry->flags) &= ~0x10;
                         else
                             entry->flags |= 0x10U;
                         result = 1;
@@ -5615,8 +5639,8 @@ bool flddAssignGeneratedBox(std::int32_t mode, const Vector3 &position, const Ve
     std::int32_t face;
     if (!root || g_generatedFieldVolumeCount > 49)
         return false;
-    Vector3 *const vertices = root->vertices + g_generatedFieldVolumeCount * 8;
-    Vector3 *const normals = root->normals + g_generatedFieldVolumeCount * 6;
+    Vector3 *vertices = root->vertices + g_generatedFieldVolumeCount * 8;
+    Vector3 *normals = root->normals + g_generatedFieldVolumeCount * 6;
     float *planes = root->planeDistances + g_generatedFieldVolumeCount * 6;
     FieldDataPolygon *polygon = root->polygons + g_generatedFieldVolumeCount * 6;
     std::int16_t *list = root->polygonLists[0] + g_generatedFieldVolumeCount * 6;
@@ -5656,8 +5680,11 @@ bool flddAssignGeneratedBox(std::int32_t mode, const Vector3 &position, const Ve
         *list += g_generatedFieldVolumeCount * 6;
     *list = -1;
     polygon = root->polygons + g_generatedFieldVolumeCount * 6;
-    for (face = 0; face < 6; ++face, ++polygon, ++planes)
-        *planes = dc::sdk::njInnerProduct(&root->vertices[polygon->vertexIndices[0]], &root->normals[polygon->normalIndex]);
+    for (face = 0; face < 6; ++face, ++planes, ++polygon) {
+        vertices = &root->vertices[polygon->vertexIndices[0]];
+        normals = &root->normals[polygon->normalIndex];
+        *planes = dc::sdk::njInnerProduct(vertices, normals);
+    }
     root->metadata->polygonCount += 6;
     ++g_generatedFieldVolumeCount;
     flddSetPointFlagOnGrid(GENERATED_FIELD_NAME, 1);

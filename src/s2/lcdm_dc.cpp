@@ -12,12 +12,12 @@ extern "C" const std::uint8_t *kdGetDevice(std::uint32_t port);
 namespace shenmue {
 namespace s2 {
 
-std::uint32_t g_lcdPeripheralPort = 1;
+std::uint32_t g_lcdPeripheralPorts[8] = {1, 2, 7, 8, 13, 14, 19, 20};
 
 // @verified - d
 std::uint32_t GetLcdPeripheralPort() {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    return g_lcdPeripheralPort;
+    return g_lcdPeripheralPorts[0];
 #else
     return 1;
 #endif

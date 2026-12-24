@@ -613,12 +613,13 @@ std::uint32_t SetDoorSubjectEnabled(shen_name subject, std::int32_t enabled) {
     } else {
         DoorTaskEntry *const entry = FindDoorEntry(subject);
         MT7Node *child;
+        std::int32_t hidden;
         if (entry) {
             if (enabled)
                 entry->flags |= 0x10U;
             else
                 entry->flags &= ~0x10U;
-            entry->primary->kind = enabled == 0;
+            entry->primary->kind = (hidden = enabled == 0) > 0;
             child = entry->primary->child;
         } else {
             MT7Node *const root = GetPropRoot();
@@ -627,12 +628,12 @@ std::uint32_t SetDoorSubjectEnabled(shen_name subject, std::int32_t enabled) {
             MT7Node *const node = FindModelCharacterRecursive(root, subject);
             if (!node)
                 return 0;
-            node->kind = enabled == 0;
+            node->kind = (hidden = enabled == 0) > 0;
             child = node->child;
         }
         if (!child)
             return 1;
-        SetDoorNodeHierarchyHidden(child, enabled == 0);
+        SetDoorNodeHierarchyHidden(child, hidden > 0);
     }
     return 1;
 }
@@ -792,12 +793,8 @@ bool ComputeDoorIngress(std::int32_t doorId, const Vector3 *currentPosition, Vec
         break;
     }
     matrix_stack::GetTranslation(targetPosition);
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    g_doorIngress.position = *targetPosition;
-#else
     DoorIngressState &ingress = g_doorIngress;
     ingress.position = *targetPosition;
-#endif
     PopCurrentMatrix(1);
     return true;
 }
@@ -863,12 +860,8 @@ bool ComputeDoorEgress(std::int32_t doorId, const Vector3 *currentPosition, Vect
         break;
     }
     matrix_stack::GetTranslation(targetPosition);
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    g_doorIngress.position = *targetPosition;
-#else
     DoorIngressState &ingress = g_doorIngress;
     ingress.position = *targetPosition;
-#endif
     PopCurrentMatrix(1);
     return true;
 }
@@ -1719,7 +1712,11 @@ void DoorAdmission_Callback(void *) {
 #endif
         for (; script->eventId != -1; ++script) {
             if (script->eventCallback) {
-                std::memcpy(&g_doorMapCallbacks[count], script, sizeof(MapEventCallbackEntry));
+                {
+                    char *row = reinterpret_cast<char *>(count * sizeof(MapEventCallbackEntry));
+                    std::uint32_t table = reinterpret_cast<std::uint32_t>(g_doorMapCallbacks);
+                    *reinterpret_cast<MapEventCallbackEntry *>(row + table) = *reinterpret_cast<const MapEventCallbackEntry *>(script);
+                }
                 g_doorMapCallbacks[count].callback = DoorMapEventNullsub;
                 ++count;
             }
@@ -1735,7 +1732,7 @@ void DoorAdmission_Callback(void *) {
 #endif
                 std::sprintf(filename, "%s.PKF", GetDoorAuthorName(script->condition));
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-                std::sprintf(directory, "scene/%02d/%s", g_actNumber, GetDoorAuthorName(script->condition));
+                std::sprintf(directory, "scene/%02d/%s", g_loadedActNumber, GetDoorAuthorName(script->condition));
 #endif
                 if (shenFileExists(Filepath_Gen(FilepathGenMode::SceneDirectory), filename)) {
                     for (std::int32_t leaf = 0; leaf < 2; ++leaf) {
@@ -1756,7 +1753,11 @@ void DoorAdmission_Callback(void *) {
                 }
             }
         }
-        std::memcpy(&g_doorMapCallbacks[count], script, sizeof(MapEventCallbackEntry));
+        {
+            MapEventCallbackEntry *table = g_doorMapCallbacks;
+            std::uint32_t row = count * sizeof(MapEventCallbackEntry);
+            *reinterpret_cast<MapEventCallbackEntry *>(reinterpret_cast<char *>(table) + row) = *reinterpret_cast<const MapEventCallbackEntry *>(script);
+        }
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FreeDIRE(directory);
 #endif

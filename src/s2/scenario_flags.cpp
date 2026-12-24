@@ -257,8 +257,9 @@ const std::int32_t *FindFlagDefinition(std::int32_t flag) {
         return 0;
     if (static_cast<std::uint32_t>(flag) >= reinterpret_cast<const FlagBinHeader *>(g_flagDescriptorData)->flagCount || flag < 0)
         return 0;
-    return reinterpret_cast<const std::int32_t *>(g_flagDescriptorData) +
-        (reinterpret_cast<const std::int32_t *>(g_flagDescriptorData) + reinterpret_cast<const std::int32_t *>(g_flagDescriptorData)[1])[flag];
+    const std::int32_t *entry = reinterpret_cast<const std::int32_t *>(g_flagDescriptorData) + reinterpret_cast<const std::int32_t *>(g_flagDescriptorData)[1];
+    entry = reinterpret_cast<const std::int32_t *>(g_flagDescriptorData) + entry[flag];
+    return entry;
 }
 
 #endif

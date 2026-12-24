@@ -48,40 +48,42 @@ void TimeProgramHudCallback(void *parameter) {
             visible = 1;
         }
         std::int32_t heading = compass.heading;
-        const std::int32_t target = static_cast<std::int16_t>(-camCtrlGetNextRotY()) + static_cast<std::int16_t>(GetDirtAngle());
-        std::int32_t direction = compass.direction;
-        const std::int32_t previousDirection = direction;
-        const std::int16_t delta = static_cast<std::int16_t>(target - heading);
-        if (!visible || (!direction && (delta < 0 ? -delta : delta) <= 2183)) {
-            heading = target;
-        } else {
-            if (delta < 0) {
-                heading = static_cast<std::int16_t>(heading - 364);
-                direction = -1;
-            } else if (delta > 0) {
-                heading = static_cast<std::int16_t>(heading + 364);
-                direction = 1;
-            } else {
-                direction = 0;
-            }
-            if (previousDirection && previousDirection != direction && (delta < 0 ? -delta : delta) <= 2183) {
+        do {
+            const std::int32_t target = static_cast<std::int16_t>(-camCtrlGetNextRotY()) + static_cast<std::int16_t>(GetDirtAngle());
+            std::int32_t direction = compass.direction;
+            const std::int32_t previousDirection = direction;
+            const std::int16_t delta = static_cast<std::int16_t>(target - heading);
+            if (!visible || (!direction && (delta < 0 ? -delta : delta) <= 2183)) {
                 heading = target;
-                direction = 0;
+            } else {
+                if (delta < 0) {
+                    heading = static_cast<std::int16_t>(heading - 364);
+                    direction = -1;
+                } else if (delta > 0) {
+                    heading = static_cast<std::int16_t>(heading + 364);
+                    direction = 1;
+                } else {
+                    direction = 0;
+                }
+                if (previousDirection && previousDirection != direction && (delta < 0 ? -delta : delta) <= 2183) {
+                    heading = target;
+                    direction = 0;
+                }
+                compass.direction = direction;
             }
-            compass.direction = direction;
-        }
-        if (visible) {
-            compass.sprite.rotation = -heading;
-            compass.sprite.x = position->x;
-            compass.sprite.y = position->y;
-            compass.sprite.scaleX = compass.sprite.scaleY = position->z * 1.2f;
+            if (visible) {
+                compass.sprite.rotation = -heading;
+                compass.sprite.x = position->x;
+                compass.sprite.y = position->y;
+                compass.sprite.scaleX = compass.sprite.scaleY = position->z * 1.2f;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-            PrepareDrawSimpleBlack(compass.sprite, static_cast<std::uint32_t>(175 * compass.alpha / 100) << 24 | 0x00ffffffU);
+                PrepareDrawSimpleBlack(compass.sprite, static_cast<std::uint32_t>(175 * compass.alpha / 100) << 24 | 0x00ffffffU);
 #else
-            PrepareDrawSimple(compass.sprite, static_cast<std::uint32_t>(175 * compass.alpha / 100) << 24 | 0x00ffffffU);
+                PrepareDrawSimple(compass.sprite, static_cast<std::uint32_t>(175 * compass.alpha / 100) << 24 | 0x00ffffffU);
 #endif
-        }
-        compass.heading = heading;
+            }
+            compass.heading = heading;
+        } while (0);
     } else {
         g_timeCompass.heading = static_cast<std::int16_t>(-camCtrlGetNextRotY()) + static_cast<std::int16_t>(GetDirtAngle());
     }

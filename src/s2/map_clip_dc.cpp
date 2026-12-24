@@ -212,17 +212,19 @@ void PlaceMapWallEndpoints(const Vector3 &position, std::int32_t yaw, float scal
     if (scale != 1.0f) {
         const float x = (second.x - first.x) * 0.5f + first.x;
         const float z = (second.z - first.z) * 0.5f + first.z;
-        float deltaX = first.x - x, deltaZ = first.z - z;
-        deltaX = deltaX * scale + x;
-        deltaZ = deltaZ * scale + z;
-        first.x = deltaX;
-        first.z = deltaZ;
-        deltaX = second.x - x;
-        deltaZ = second.z - z;
-        deltaX = deltaX * scale + x;
-        deltaZ = deltaZ * scale + z;
-        second.x = deltaX;
-        second.z = deltaZ;
+        float deltaZ, deltaX;
+        deltaX = first.x - x;
+        deltaZ = first.z - z;
+        first.x = deltaX * scale + x;
+        first.z = deltaZ * scale + z;
+        do {
+            deltaX = second.x - x;
+            do {
+                deltaZ = second.z - z;
+                second.x = deltaX * scale + x;
+                second.z = deltaZ * scale + z;
+            } while (0);
+        } while (0);
     }
     if (yaw) {
         const std::int32_t angle = static_cast<std::int32_t>(0U - static_cast<std::uint32_t>(yaw));

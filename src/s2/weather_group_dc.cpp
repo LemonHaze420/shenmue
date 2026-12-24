@@ -259,8 +259,10 @@ void ApplyWeatherRainWind(WeatherParticleGroup *group, const Vector3 *wind) {
     if (!group)
         return;
     float x = group->rainMotion.x, z = group->rainMotion.z, damping = group->rainMotionDamping;
-    if (std::fabs(x) < 1.1920928955078125e-07f)
-        x = 0.0f;
+    do {
+        if (std::fabs(x) < 1.1920928955078125e-07f)
+            x = 0.0f;
+    } while (0);
     if (std::fabs(z) < 1.1920928955078125e-07f)
         z = 0.0f;
     if (std::fabs(damping) < 1.1920928955078125e-07f)
@@ -269,12 +271,14 @@ void ApplyWeatherRainWind(WeatherParticleGroup *group, const Vector3 *wind) {
     if (std::fabs(decayX) < 1.1920928955078125e-07f)
         decayX = 0.0f;
     x -= decayX;
-    if (std::fabs(x) < 1.1920928955078125e-07f)
-        x = 0.0f;
-    damping *= z;
-    if (std::fabs(damping) < 1.1920928955078125e-07f)
-        damping = 0.0f;
-    z -= damping;
+    do {
+        if (std::fabs(x) < 1.1920928955078125e-07f)
+            x = 0.0f;
+        damping *= z;
+        if (std::fabs(damping) < 1.1920928955078125e-07f)
+            damping = 0.0f;
+        z -= damping;
+    } while (0);
     if (std::fabs(z) < 1.1920928955078125e-07f)
         z = 0.0f;
     float windX = wind->x + wind->x;

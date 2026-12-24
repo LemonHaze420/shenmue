@@ -582,6 +582,14 @@ void MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memor
 #endif
 }
 
+#if SHENMUE_S2_GCC295
+static inline void LoadStackEntry(std::int32_t type) {
+    std::uintptr_t table = reinterpret_cast<std::uintptr_t>(&g_matrixStack);
+    std::uint32_t size = sizeof(MatrixStackEntry);
+    g_matrixStack.top = *reinterpret_cast<const MatrixStackEntry *>(table + type * size);
+}
+#endif
+
 #if SHENMUE_IS_DC
 // @verified - d
 Matrix4x4 *MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size)
@@ -614,7 +622,11 @@ void MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size)
     MatrixStack_InitStackTableEntries(&g_matrixStack.entries[0], memory, size + 1);
     MatrixStack_InitStackTableEntries(&g_matrixStack.entries[3], g_temporaryMatrixStacks.transparent, 3);
 #endif
+#if SHENMUE_S2_GCC295
+    LoadStackEntry(1);
+#else
     g_matrixStack.top = g_matrixStack.entries[0];
+#endif
 
 #if SHENMUE_IS_DC
     return base;
@@ -626,6 +638,21 @@ void MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size)
 }
 
 
+#if SHENMUE_S2_GCC295
+// @verified - d
+void SetActiveStack(std::int32_t type) {
+    GetMatrix(SHENMUE_MATRIX_NULL);
+    MatrixStackEntry &current = g_matrixStack.top;
+    std::uintptr_t table = reinterpret_cast<std::uintptr_t>(&g_matrixStack);
+    std::int32_t previous = static_cast<std::int8_t>(g_CurrentMatrixStackIdx);
+    std::uint32_t offset = previous * sizeof(MatrixStackEntry);
+    *reinterpret_cast<MatrixStackEntry *>(table + offset) = current;
+    g_CurrentMatrixStackIdx = type;
+    const std::int32_t selected = static_cast<std::int8_t>(g_CurrentMatrixStackIdx);
+    LoadStackEntry(selected);
+    LoadMatrix(current.stack);
+}
+#else
 // @verified - d
 void SetActiveStack(MatrixStackType type) {
 
@@ -650,6 +677,7 @@ void SetActiveStack(MatrixStackType type) {
     workTransformMatrix = *g_matrixStack.top.stack;
 #endif
 }
+#endif
 
 
 // @verified - d
@@ -786,8 +814,8 @@ void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {
     projected.x *= inverse;
     projected.y *= inverse;
     float *screen = &output->x;
-    *screen++ = g_projectionViewportOriginX + 0.5f * ((projected.x + 1.0f) * g_projectionViewportWidth);
-    *screen = g_projectionViewportOriginY + 0.5f * ((1.0f - projected.y) * g_projectionViewportHeight);
+    *screen++ = g_projectionViewportOriginY + 0.5f * ((projected.x + 1.0f) * g_projectionViewportWidth);
+    *screen = g_projectionViewportOriginX + 0.5f * ((1.0f - projected.y) * g_projectionViewportHeight);
     Matrix4x4::Pop(1);
 }
 #else

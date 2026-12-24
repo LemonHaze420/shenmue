@@ -6,12 +6,22 @@
 
 #include <string.h>
 
-extern PDS_PERIPHERAL pdPeripherals[24];
-extern Sint32 pdgKaedeInitFlag;
-extern Sint32 pdgPerError[];
-extern Uint8 pdgThOn, pdgThOff;
-extern Uint32 pdgGunMode;
-extern const Sint32 pdGunPorts[];
+PDS_PERIPHERAL pdPeripherals[24];
+Sint32 pdgKaedeInitFlag;
+Uint32 pdgEnableSupport;
+Sint32 pdgLogic;
+Uint32 pdgGunMode;
+Sint32 pdgPerError[24];
+Uint8 pdgThOn, pdgThOff;
+const Sint32 pdGunPorts[4] = {PDD_PORT_A0, PDD_PORT_B0, PDD_PORT_C0, PDD_PORT_D0};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+const char pdgBuild[] = "\npd Ver 1.50 Build:Oct 21 2000 19:31:03\n";
+#else
+const char pdgBuild[] = "\npd Ver 1.50 Build:Feb 20 2001 11:44:55\n";
+#endif
+const Sint32 pdgGunHandlerNo = 10;
+const Sint32 pdgAutoServer = 1;
+
 extern void pdResetPeripheral(PDS_PERIPHERAL *peripheral);
 
 const PDS_PERIPHERAL *pdGetPeripheral(Uint32 port) {

@@ -157,6 +157,7 @@ void MapControlTask_Callback(void *data) {
         CleanupMapControlCharacters();
 }
 
+// @verified - d
 void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
     char directory[64];
     std::uint32_t name[2];
@@ -222,15 +223,13 @@ void MapControlTask_Enqueue(std::int8_t nextFunctionIndex) {
         node->parent = 0;
         node->position.x = node->position.y = node->position.z = 0.0f;
         node->rotation.x = node->rotation.y = node->rotation.z = 0;
-        node->layer = 0;
-        node->collision = 0;
+        do {
+            node->layer = 0;
+            node->collision = 0;
+        } while (0);
     }
     for (i = 0; i < 32; ++i)
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        reinterpret_cast<std::uint32_t *>(control->retainedAreaData)[i] = 0;
-#else
         control->retainedAreaData[i] = 0;
-#endif
     std::memset(control->retainedCharacterState, 0xff, sizeof(control->retainedCharacterState));
     EnqueueESOP();
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM

@@ -121,91 +121,93 @@ void PawnCheckerBackground(std::int32_t x, std::int32_t y, std::int32_t width, s
     if (background == -1 || width <= 0 || height <= 0)
         return;
     INIT_LEGACY_SPRITE_PACKET(packet);
-    packet.quad.flags |= 0x400U;
-    std::int32_t offset = 64 - scroll % 64;
-    std::int32_t parity = (scroll / 64) & 1;
-    std::int32_t curY = y;
-    while (curY - offset <= y + height) {
-        std::int32_t tileParity = parity;
-        for (std::int32_t tile = x; tile <= x + width; tile += 64) {
-            if (tileParity) {
-                for (std::int32_t quadrant = 0; quadrant < 4; ++quadrant) {
-                    TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(0), 32 * (quadrant & 1) + tile, curY - offset + (quadrant >> 1) * 32, 32,
-                        32, 1.0f, 1.0f, 0);
-                    packet.uv[0] = .5f;
-                    packet.uv[1] = .5f;
-                    packet.uv[2] = .75f;
-                    packet.uv[3] = .75f;
+    do {
+        packet.quad.flags |= 0x400U;
+        std::int32_t offset = 64 - scroll % 64;
+        std::int32_t row = scroll / 64;
+        std::int32_t parity = row & 1;
+        std::int32_t curY = y;
+        while (curY - offset <= y + height) {
+            std::int32_t tileParity = parity;
+            for (std::int32_t tile = x; tile <= x + width; tile += 64) {
+                if (tileParity) {
+                    for (std::int32_t quadrant = 0; quadrant < 4; ++quadrant) {
+                        TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(0), tile + 32 * (quadrant & 1), curY - offset + (quadrant >> 1) * 32, 32,
+                            32, 1.0f, 1.0f, 0);
+                        packet.uv[0] = .5f;
+                        packet.uv[1] = .5f;
+                        packet.uv[2] = .75f;
+                        packet.uv[3] = .75f;
+                        DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(background), 0.0f);
+                    }
+                } else {
+                    TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(0), tile, curY - offset, 64, 64, 1.0f, 1.0f, 0);
+                    packet.uv[0] = 0.0f;
+                    packet.uv[2] = packet.uv[1] = .5f;
+                    packet.uv[3] = 1.0f;
                     DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(background), 0.0f);
                 }
-            } else {
-                TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(0), tile, curY - offset, 64, 64, 1.0f, 1.0f, 0);
-                packet.uv[0] = 0.0f;
-                packet.uv[1] = .5f;
-                packet.uv[2] = .5f;
-                packet.uv[3] = 1.0f;
-                DrawLegacySpritePacket(packet, static_cast<std::uint32_t>(background), 0.0f);
+                tileParity = !tileParity;
             }
-            tileParity = !tileParity;
+            parity = !parity;
+            curY += offset;
+            offset = 64;
         }
-        parity = !parity;
-        curY += offset;
-        offset = 64;
-    }
+    } while (0);
 }
 void SetPawnEdgeUV(LegacySpritePacket *packet, std::int32_t kind);
 inline std::int32_t PawnInset(std::int32_t edge, std::int32_t inset) {
     return edge - inset;
 }
+// @verified - d
 void PawnPaneEdges(
     std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, std::int32_t scroll, std::int32_t contentHeight, std::int32_t background) {
     LegacySpritePacket edge, solid;
     std::int32_t top, tile, tileWidth, pattern, offset, boundary, maskHeight;
-    if (background == -1 || width <= 0 || height <= 0)
-        return;
-    PAWN_INIT_PACKET(edge);
-    PAWN_CLEAR_PACKET(solid);
-    solid.quad.flags |= 0x400U;
-    if (scroll < 12) {
-        top = scroll ? PawnInset(y, scroll - 4) : y + 4;
-        pattern = 0;
-        for (tile = x + 4; tile < x + width; tile += 64) {
-            tileWidth = tile + 64 > x + width - 4 ? PawnInset(x + width, tile + 4) : 64;
-            TransformScreenSpace(edge.quad, static_cast<ScreenAlignment>(0), tile, top, tileWidth, 8, 1, 1, 0);
-            SetPawnEdgeUV(&edge, pattern);
-            pattern = (pattern + 1) & 1;
+    while (background != -1 && width > 0 && height > 0) {
+        PAWN_INIT_PACKET(edge);
+        PAWN_CLEAR_PACKET(solid);
+        solid.quad.flags |= 0x400U;
+        if (scroll < 12) {
+            top = scroll ? PawnInset(y, scroll - 4) : y + 4;
+            pattern = 0;
+            for (tile = x + 4; tile < x + width; tile += 64) {
+                tileWidth = tile + 64 > x + width - 4 ? PawnInset(x + width, tile + 4) : 64;
+                TransformScreenSpace(edge.quad, static_cast<ScreenAlignment>(0), tile, top, tileWidth, 8, 1, 1, 0);
+                SetPawnEdgeUV(&edge, pattern);
+                pattern = (pattern + 1) & 1;
+                DrawLegacySpritePacket(edge, static_cast<std::uint32_t>(background), 2);
+            }
+            maskHeight = top - 8;
+            if (maskHeight > 0) {
+                solid.colour = 0xff000000U;
+                AdjustScreenAspectRatio(solid.quad, static_cast<ScreenAlignment>(8), x, top - 1, width, maskHeight);
+                DrawLegacyColourPacket(solid, 2);
+            }
+        }
+        if (scroll > 12) {
+            offset = -((scroll - 12) % 64);
+            pattern = (scroll - 12) / 64 % 4;
+        } else {
+            offset = 12 - scroll;
+            pattern = 0;
+        }
+        for (; offset < height; offset += 64) {
+            SetPawnEdgeUV(&edge, 3 - pattern);
+            TransformScreenSpace(edge.quad, static_cast<ScreenAlignment>(8), x + 12, offset + 64, 64, 8, 1, 1, 49152);
             DrawLegacySpritePacket(edge, static_cast<std::uint32_t>(background), 2);
+            SetPawnEdgeUV(&edge, pattern);
+            TransformScreenSpace(edge.quad, static_cast<ScreenAlignment>(2), x + width - 4, offset + 64, 64, 8, 1, 1, 16384);
+            DrawLegacySpritePacket(edge, static_cast<std::uint32_t>(background), 2);
+            pattern = (pattern + 1) % 4;
         }
-        if (top - 8 > 0) {
-            solid.colour = 0xff000000U;
-            AdjustScreenAspectRatio(solid.quad, static_cast<ScreenAlignment>(8), x, top - 1, width, top - 8);
-            DrawLegacyColourPacket(solid, 2);
-        }
-    }
-    if (scroll > 12) {
-        offset = -((scroll - 12) % 64);
-        pattern = (scroll - 12) / 64 % 4;
-    } else {
-        offset = 12 - scroll;
-        pattern = 0;
-    }
-    for (; offset < height; offset += 64) {
-        SetPawnEdgeUV(&edge, 3 - pattern);
-        TransformScreenSpace(edge.quad, static_cast<ScreenAlignment>(8), x + 12, offset + 64, 64, 8, 1, 1, 49152);
-        DrawLegacySpritePacket(edge, static_cast<std::uint32_t>(background), 2);
-        SetPawnEdgeUV(&edge, pattern);
-        TransformScreenSpace(edge.quad, static_cast<ScreenAlignment>(2), x + width - 4, offset + 64, 64, 8, 1, 1, 16384);
-        DrawLegacySpritePacket(edge, static_cast<std::uint32_t>(background), 2);
-        pattern = (pattern + 1) % 4;
-    }
-    solid.colour = 0xff000000U;
-    AdjustScreenAspectRatio(solid.quad, static_cast<ScreenAlignment>(0), x, y, 5, height);
-    DrawLegacyColourPacket(solid, 2);
-    AdjustScreenAspectRatio(solid.quad, static_cast<ScreenAlignment>(0), x + width - 4, y, 5, height);
-    DrawLegacyColourPacket(solid, 2);
-    if (contentHeight - scroll - height < 12) {
-        boundary = y + contentHeight - scroll - 12;
-        do {
+        solid.colour = 0xff000000U;
+        AdjustScreenAspectRatio(solid.quad, static_cast<ScreenAlignment>(0), x, y, 5, height);
+        DrawLegacyColourPacket(solid, 2);
+        AdjustScreenAspectRatio(solid.quad, static_cast<ScreenAlignment>(0), x + width - 4, y, 5, height);
+        DrawLegacyColourPacket(solid, 2);
+        if (contentHeight - scroll - height < 12) {
+            boundary = y + contentHeight - scroll - 12;
             pattern = 0;
             for (tile = x + 4; tile < x + width; tile += 64) {
                 tileWidth = tile + 64 > x + width - 4 ? PawnInset(x + width, tile + 4) : 64;
@@ -214,14 +216,15 @@ void PawnPaneEdges(
                 pattern = (pattern + 1) & 1;
                 DrawLegacySpritePacket(edge, static_cast<std::uint32_t>(background), 2);
             }
-        } while (0);
-        boundary += 7;
-        maskHeight = y + height - boundary + 1;
-        if (maskHeight > 0) {
-            solid.colour = 0xff000000U;
-            AdjustScreenAspectRatio(solid.quad, static_cast<ScreenAlignment>(0), x, boundary, width, maskHeight);
-            DrawLegacyColourPacket(solid, 2);
+            boundary += 7;
+            maskHeight = y + height - boundary + 1;
+            if (maskHeight > 0) {
+                solid.colour = 0xff000000U;
+                AdjustScreenAspectRatio(solid.quad, static_cast<ScreenAlignment>(0), x, boundary, width, maskHeight);
+                DrawLegacyColourPacket(solid, 2);
+            }
         }
+        break;
     }
 }
 void SetPawnEdgeUV(LegacySpritePacket *packet, std::int32_t kind) {
@@ -386,25 +389,28 @@ void PawnPaneTitle(PawnLegacyDrawState *draw) {
         break;
     }
 }
+// @verified - d
 void PawnPaneBackground(PawnLegacyDrawState *draw, std::int32_t maskHeight) {
     LegacySpritePacket packet;
-    if (!draw)
-        return;
-    std::int32_t left = draw->left;
-    std::int32_t width = draw->right - left + 1;
-    std::int32_t top = draw->top;
-    std::int32_t height = draw->bottom - top + 1;
-    std::int32_t scroll = draw->scroll;
-    std::int32_t contentHeight = draw->contentHeight;
-    std::int32_t background = draw->background;
-    PawnCheckerBackground(left, top, width, height, scroll, background);
-    PawnPaneEdges(left, top, width, height, scroll, contentHeight, background);
-    PawnPaneTitle(draw);
-    INIT_LEGACY_SPRITE_PACKET(packet);
-    packet.quad.flags |= 0x400U;
-    packet.colour = 0xff000000U;
-    AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, height - maskHeight + top, width, maskHeight);
-    DrawLegacyColourPacket(packet, 2.0f);
+    std::int32_t left, width, top, height, scroll, contentHeight, background;
+    while (draw) {
+        left = draw->left;
+        width = draw->right - left + 1;
+        top = draw->top;
+        height = draw->bottom - top + 1;
+        scroll = draw->scroll;
+        contentHeight = draw->contentHeight;
+        background = draw->background;
+        PawnCheckerBackground(left, top, width, height, scroll, background);
+        PawnPaneEdges(left, top, width, height, scroll, contentHeight, background);
+        PawnPaneTitle(draw);
+        INIT_LEGACY_SPRITE_PACKET(packet);
+        packet.quad.flags |= 0x400U;
+        packet.colour = 0xff000000U;
+        AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, height - maskHeight + top, width, maskHeight);
+        DrawLegacyColourPacket(packet, 2.0f);
+        break;
+    }
 }
 const std::uint16_t pawnArrowEnds[2] = {1283, 1281};
 const std::uint16_t pawnArrowMiddles[2] = {1284, 1282};
@@ -595,7 +601,9 @@ void PawnSingleItemDetails(std::int32_t priceCount, const PawnItemPrice *prices,
                 ++digits;
             } while (true);
         }
-        position.x = 332.0f + static_cast<float>(digits * 12);
+        do {
+            position.x = 332.0f + static_cast<float>(digits * 12);
+        } while (0);
 #else
         position.x = 254 + panelOffset;
 #endif
@@ -654,53 +662,58 @@ void PawnSingleItems(const PawnLegacyDrawState *draw, std::int32_t cursor, const
     if (!draw && !items && !quantities && itemCount <= 0)
         return;
     const std::int32_t visibleHeight = draw->bottom - draw->top - 101;
-    const std::int32_t offset = draw->scroll - 94;
-    const std::int32_t row = offset >= 0 ? offset / 52 : 0;
-    std::int32_t y = -offset + row * 52;
-    std::int32_t first = row * 9;
-    std::int32_t column = 0;
+    std::int32_t column = draw->scroll - 94;
+    std::int32_t first = column >= 0 ? column / 52 : 0;
+    std::int32_t y = -column + first * 52;
+    first *= 9;
+    column = 0;
     InitializeLegacyIconSprite(sprite);
-    while (y < visibleHeight && column + first < itemCount) {
-        const std::int16_t itemId = items[column + first];
-        sprite.depth = 1.0f;
-        sprite.icon = GetInventoryItemIconById(itemId);
-        sprite.x = static_cast<float>(60 * column + 32);
-        sprite.width = 40;
-        sprite.height = 40;
-        if (y < 0) {
-            sprite.alignment = 8;
-            const std::int32_t bottom = draw->top + 39;
-            sprite.y = static_cast<float>(bottom + y);
-        } else {
-            sprite.alignment = 0;
-            sprite.y = static_cast<float>(draw->top + y);
+    do {
+        while (y < visibleHeight && column + first < itemCount) {
+            const std::int16_t itemId = items[column + first];
+            sprite.depth = 1.0f;
+            sprite.icon = GetInventoryItemIconById(itemId);
+            sprite.x = static_cast<float>(60 * column + 32);
+            sprite.width = 40;
+            sprite.height = 40;
+            if (y < 0) {
+                sprite.alignment = 8;
+                const std::int32_t bottom = draw->top + 39;
+                sprite.y = static_cast<float>(bottom + y);
+            } else {
+                sprite.alignment = 0;
+                sprite.y = static_cast<float>(draw->top + y);
+            }
+            PrepareDrawSimple(sprite, quantities[column + first] != -256 ? 0xff000000U : 0x80101020U);
+            std::uint32_t underline, boxColour;
+            if ((first / 9) * 10 + column == cursor) {
+                underline = PawnPulseColour(0x3b8c0000U, 0x208c0000U, draw->frame);
+                if (quantities[column + first] == -256)
+                    underline = 0;
+                boxColour = underline;
+            } else {
+                underline = quantities[column + first] == -256 ? 0 : 0xff000000U;
+                boxColour = 0x80802010U;
+            }
+            if (quantities[column + first] > 0) {
+                DrawMoneyDigits(
+                    static_cast<float>(60 * column + 72), static_cast<float>(draw->top + y + 32), 1.0f, 1.0f, quantities[column + first], 0xff656565U);
+                INIT_LEGACY_SPRITE_PACKET(packet);
+                packet.colour = boxColour;
+                packet.quad.flags |= 0x400U;
+                AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 60 * column + 32, draw->top + y, 60, 40);
+                DrawLegacyColourPacket(packet, .9f);
+            }
+            PawnUnderline(draw, 60 * column + 32, y - -(draw->top + 28), 56, 4, 1.0f, underline);
+            do {
+                if (++column == 9) {
+                    y += 52;
+                    column = 0;
+                    first += 9;
+                }
+            } while (0);
         }
-        PrepareDrawSimple(sprite, quantities[column + first] != -256 ? 0xff000000U : 0x80101020U);
-        std::uint32_t underline, boxColour;
-        if ((first / 9) * 10 + column == cursor) {
-            underline = PawnPulseColour(0x3b8c0000U, 0x208c0000U, draw->frame);
-            if (quantities[column + first] == -256)
-                underline = 0;
-            boxColour = underline;
-        } else {
-            underline = quantities[column + first] == -256 ? 0 : 0xff000000U;
-            boxColour = 0x80802010U;
-        }
-        if (quantities[column + first] > 0) {
-            DrawMoneyDigits(static_cast<float>(60 * column + 72), static_cast<float>(draw->top + y + 32), 1.0f, 1.0f, quantities[column + first], 0xff656565U);
-            INIT_LEGACY_SPRITE_PACKET(packet);
-            packet.colour = boxColour;
-            packet.quad.flags |= 0x400U;
-            AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 60 * column + 32, draw->top + y, 60, 40);
-            DrawLegacyColourPacket(packet, .9f);
-        }
-        PawnUnderline(draw, 60 * column + 32, draw->top + 28 + y, 56, 4, 1.0f, underline);
-        if (++column == 9) {
-            y += 52;
-            column = 0;
-            first += 9;
-        }
-    }
+    } while (0);
 }
 void InitPawnshopUIElement(PawnDataHeader *data, shen_name shopName, PawnLegacyDrawState *draw, const std::uint16_t *items, const std::int16_t *quantities,
     std::int32_t cursor, std::int32_t itemCount, std::int32_t view) {
@@ -798,7 +811,8 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
     while (setOrder[ordinal] >= 0) {
         set = GetPawnShopSet(shop, setOrder[ordinal]);
         if (set) {
-            const std::int32_t height = 47 * ((set->itemCount + 9) / 10) + 16;
+            std::int32_t height = (set->itemCount + 9) / 10;
+            height = 47 * height + 16;
             if (y + height > draw->scroll) {
                 y -= draw->scroll;
                 break;
@@ -810,148 +824,151 @@ void PawnSets(const PawnShopRecord *shop, PawnLegacyDrawState *draw, const std::
     if (setOrder[ordinal] < 0 || ordinal >= shop->setCount)
         return;
     InitializeLegacyIconSprite(itemSprite);
-    while (y < draw->bottom && ordinal < shop->setCount) {
-        const PawnSetReference *const references = reinterpret_cast<const PawnSetReference *>(static_cast<std::uintptr_t>(shop->setsOffset));
-        if (!references) {
-            ++ordinal;
-            continue;
-        }
-        set = reinterpret_cast<const PawnSetRecord *>(static_cast<std::uintptr_t>(references[setOrder[ordinal]].offset));
-        price = static_cast<std::int16_t>(references[setOrder[ordinal]].price);
-        ++ordinal;
-        if (!set)
-            continue;
-        std::int32_t unique = 0, item, slot;
-        for (item = 0; item < set->itemCount; ++item) {
-            for (slot = 0; slot < unique; ++slot)
-                if (scratch[slot].item == set->items[item]) {
-                    ++scratch[slot].remaining;
-                    break;
-                }
-            if (slot >= unique) {
-                scratch[unique].item = set->items[item];
-                scratch[unique].remaining = 1;
-                ++unique;
-            }
-        }
-        std::int32_t available = 1;
-        for (item = 0; item < unique; ++item) {
-            const std::int32_t count = GetItemState(scratch[item].item);
-            if (scratch[item].remaining > count)
-                available = 0;
-            scratch[item].remaining = count;
-        }
-        const char *const label = set->label;
-        if (available) {
-            priceColour = 0xff656565U;
-            underlineColour = 0xff000000U;
-        } else {
-            priceColour = 0xff2b1552U;
-            underlineColour = 0;
-        }
-        for (slot = 0; slot < 20; ++slot)
-            if (draw->primaryLabels[slot] != -1 && (draw->labelOwners[slot] & 0x7fffffffU) == (reinterpret_cast<std::uintptr_t>(label) & 0x7fffffffU))
-                break;
-        if (slot == 20) {
-            for (slot = 0; slot < 20; ++slot)
-                if (draw->primaryLabels[slot] == -1)
-                    break;
-            if (slot == 20)
-                return;
-            if (available) {
-                draw->primaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xffff, 0xf000, labelMode);
-                draw->secondaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xfff2, 0xf000, labelMode);
-            } else {
-                draw->primaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xf315, 0xf000, labelMode);
-                draw->secondaryLabels[slot] = -1;
-            }
-            draw->labelOwners[slot] = reinterpret_cast<std::uintptr_t>(label) & 0x7fffffffU;
-            if (draw->primaryLabels[slot] < 0) {
-                draw->primaryLabels[slot] = -1;
+    do {
+        while (y < draw->bottom && ordinal < shop->setCount) {
+            const PawnSetReference *const references = reinterpret_cast<const PawnSetReference *>(static_cast<std::uintptr_t>(shop->setsOffset));
+            if (!references) {
+                ++ordinal;
                 continue;
             }
-        }
-        if (draw->primaryLabels[slot] != -1) {
-            draw->labelOwners[slot] |= 0x80000000U;
-            sprite.x = static_cast<float>(draw->left + labelOffset);
-            sprite.scaleX = 1;
-            sprite.scaleY = 1;
-            sprite.depth = 1.1f;
-            sprite.flags = 0;
-            sprite.rotation = 0;
-            sprite.icon = static_cast<std::uint16_t>(draw->primaryLabels[slot]);
-            sprite.width = labelWidth;
-            sprite.height = 32;
-            if (y < 32) {
-                sprite.y = static_cast<float>(draw->top + y + 31);
-                sprite.alignment = 8;
-            } else {
-                sprite.y = static_cast<float>(draw->top + y);
-                sprite.alignment = 0;
-            }
-            PrepareDrawTextureWithMode(sprite);
-        }
-        if (draw->secondaryLabels[slot] != -1) {
-            draw->labelOwners[slot] |= 0x80000000U;
-            sprite.x = static_cast<float>(draw->left + labelOffset);
-            sprite.scaleX = 1;
-            sprite.scaleY = 1;
-            sprite.depth = 1.11f;
-            sprite.flags = 0;
-            sprite.rotation = 0;
-            sprite.icon = static_cast<std::uint16_t>(draw->secondaryLabels[slot]);
-            sprite.width = labelWidth;
-            sprite.height = 32;
-            if (y < 32) {
-                sprite.y = static_cast<float>(draw->top + y + 31);
-                sprite.alignment = 8;
-            } else {
-                sprite.y = static_cast<float>(draw->top + y);
-                sprite.alignment = 0;
-            }
-            if (available) {
-                labelColour = (labelColour & 0xff000000U) | 0x00ffffffU;
-                PrepareDrawTextureWithColour(sprite, labelColour);
-            }
-        }
-        position.x = static_cast<float>(draw->left + 204);
-        position.y = static_cast<float>(y + 38 + draw->top);
-        if (set->itemCount > 10) {
-            position.y += 32.0f;
-            if (__builtin_fabs(position.y) < 1.1920929e-7f)
-                position.y = 0;
-        }
-        DrawMoneyAmount(&position, 1.1f, price, 2, priceColour, 1);
-        if (!view && ordinal - 1 == cursor)
-            PawnHighlight(draw->left + 12, y + 12, highlightWidth, 50, 3, 1.9f, fill, border);
-        for (item = 0; item < set->itemCount; ++item) {
-            for (PawnStockCount *stock = scratch; stock < scratch + unique; ++stock)
-                if (set->items[item] == stock->item) {
-                    if (--stock->remaining >= 0)
-                        PawnCollectedIcon(draw, draw->left + 250 + 36 * (item % 10) + itemOffset + 4, y + 20);
-                    break;
+            set = reinterpret_cast<const PawnSetRecord *>(static_cast<std::uintptr_t>(references[setOrder[ordinal]].offset));
+            price = static_cast<std::int16_t>(references[setOrder[ordinal]].price);
+            ++ordinal;
+            if (!set)
+                continue;
+            std::int32_t unique = 0, item, slot;
+            for (item = 0; item < set->itemCount; ++item) {
+                do {
+                    for (slot = 0; unique > slot; ++slot)
+                        if (scratch[slot].item == set->items[item]) {
+                            ++scratch[slot].remaining;
+                            break;
+                        }
+                } while (0);
+                if (unique <= slot) {
+                    scratch[unique].item = set->items[item];
+                    scratch[unique].remaining = 1;
+                    ++unique;
                 }
-            itemSprite.depth = 1.1f;
-            itemSprite.icon = GetInventoryItemIconById(set->items[item]);
-            itemSprite.x = static_cast<float>(draw->left + 250 + 36 * (item % 10) + itemOffset);
-            itemSprite.width = 40;
-            itemSprite.height = 40;
-            if (y < 40) {
-                itemSprite.alignment = 8;
-                itemSprite.y = static_cast<float>(y + 55);
-            } else {
-                itemSprite.alignment = 0;
-                itemSprite.y = static_cast<float>(y + 16);
             }
-            PrepareDrawSimple(itemSprite, 0xff000000U);
-            if (item != 0 && (item + 1) % 10 == 0)
+            std::int32_t available = 1;
+            for (item = 0; item < unique; ++item) {
+                const std::int32_t count = GetItemState(scratch[item].item);
+                if (scratch[item].remaining > count)
+                    available = 0;
+                scratch[item].remaining = count;
+            }
+            const char *const label = set->label;
+            if (available) {
+                priceColour = 0xff656565U;
+                underlineColour = 0xff000000U;
+            } else {
+                priceColour = 0xff2b1552U;
+                underlineColour = 0;
+            }
+            for (slot = 0; slot < 20; ++slot)
+                if (draw->primaryLabels[slot] != -1 && (draw->labelOwners[slot] & 0x7fffffffU) == (reinterpret_cast<std::uintptr_t>(label) & 0x7fffffffU))
+                    break;
+            if (slot == 20) {
+                for (slot = 0; draw->primaryLabels[slot] != -1 && slot < 20; ++slot)
+                    ;
+                if (slot == 20)
+                    return;
+                if (available) {
+                    draw->primaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xffff, 0xf000, labelMode);
+                    draw->secondaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xfff2, 0xf000, labelMode);
+                } else {
+                    draw->primaryLabels[slot] = SetupUIElement(PAWN_WINDOW_TEXT_TASK(), label, labelWidth, 0xf315, 0xf000, labelMode);
+                    draw->secondaryLabels[slot] = -1;
+                }
+                draw->labelOwners[slot] = reinterpret_cast<std::uintptr_t>(label) & 0x7fffffffU;
+                if (draw->primaryLabels[slot] < 0) {
+                    draw->primaryLabels[slot] = -1;
+                    continue;
+                }
+            }
+            if (draw->primaryLabels[slot] != -1) {
+                draw->labelOwners[slot] |= 0x80000000U;
+                sprite.x = static_cast<float>(draw->left + labelOffset);
+                sprite.scaleX = 1;
+                sprite.scaleY = 1;
+                sprite.depth = 1.1f;
+                sprite.flags = 0;
+                sprite.rotation = 0;
+                sprite.icon = static_cast<std::uint16_t>(draw->primaryLabels[slot]);
+                sprite.width = labelWidth;
+                sprite.height = 32;
+                if (y < 32) {
+                    sprite.y = static_cast<float>(draw->top + y + 31);
+                    sprite.alignment = 8;
+                } else {
+                    sprite.y = static_cast<float>(draw->top + y);
+                    sprite.alignment = 0;
+                }
+                PrepareDrawTextureWithMode(sprite);
+            }
+            if (draw->secondaryLabels[slot] != -1) {
+                draw->labelOwners[slot] |= 0x80000000U;
+                sprite.x = static_cast<float>(draw->left + labelOffset);
+                sprite.scaleX = 1;
+                sprite.scaleY = 1;
+                sprite.depth = 1.11f;
+                sprite.flags = 0;
+                sprite.rotation = 0;
+                sprite.icon = static_cast<std::uint16_t>(draw->secondaryLabels[slot]);
+                sprite.width = labelWidth;
+                sprite.height = 32;
+                if (y < 32) {
+                    sprite.y = static_cast<float>(draw->top + y + 31);
+                    sprite.alignment = 8;
+                } else {
+                    sprite.y = static_cast<float>(draw->top + y);
+                    sprite.alignment = 0;
+                }
+                if (available) {
+                    labelColour = (labelColour & 0xff000000U) | 0x00ffffffU;
+                    PrepareDrawTextureWithColour(sprite, labelColour);
+                }
+            }
+            position.x = static_cast<float>(draw->left + 204);
+            position.y = static_cast<float>(y + 38 + draw->top);
+            if (set->itemCount > 10) {
+                position.y += 32.0f;
+                if (__builtin_fabs(position.y) < 1.1920929e-7f)
+                    position.y = 0;
+            }
+            DrawMoneyAmount(&position, 1.1f, price, 2, priceColour, 1);
+            if (!view && ordinal - 1 == cursor)
+                PawnHighlight(draw->left + 12, y + 12, highlightWidth, 50, 3, 1.9f, fill, border);
+            for (item = 0; item < set->itemCount; ++item) {
+                for (slot = 0; slot < unique; ++slot)
+                    if (set->items[item] == scratch[slot].item) {
+                        if (--scratch[slot].remaining >= 0)
+                            PawnCollectedIcon(draw, 36 * (item % 10) - -(draw->left + 250) + itemOffset + 4, y + 20);
+                        break;
+                    }
+                itemSprite.depth = 1.1f;
+                itemSprite.icon = GetInventoryItemIconById(set->items[item]);
+                itemSprite.x = static_cast<float>(36 * (item % 10) - -(draw->left + 250) + itemOffset);
+                itemSprite.width = 40;
+                itemSprite.height = 40;
+                if (y < 40) {
+                    itemSprite.alignment = 8;
+                    itemSprite.y = static_cast<float>(y + 55);
+                } else {
+                    itemSprite.alignment = 0;
+                    itemSprite.y = static_cast<float>(y + 16);
+                }
+                PrepareDrawSimple(itemSprite, 0xff000000U);
+                if (item != 0 && (item + 1) % 10 == 0)
+                    y += 47;
+            }
+            if (item != 0 && item % 10 != 0)
                 y += 47;
+            PawnUnderline(draw, 16, y, draw->right - draw->left - 23, 5, 1.1f, underlineColour);
+            y += 16;
         }
-        if (item != 0 && item % 10 != 0)
-            y += 47;
-        PawnUnderline(draw, 16, y, draw->right - draw->left - 23, 5, 1.1f, underlineColour);
-        y += 16;
-    }
+    } while (0);
 }
 
 
@@ -979,22 +996,22 @@ void PawnShopDraw(void *) {
     }
     if (draw->scroll != draw->targetScroll) {
         if (draw->interpolationFrames > 0) {
-            std::int32_t delta = draw->targetScroll;
             if (draw->interpolationFrames == 1) {
-                delta -= draw->scroll;
-                if (static_cast<std::uint32_t>(delta + 32) > 64U) {
-                    const std::int32_t step = delta > 0 ? 32 : -32;
+                index = draw->targetScroll - draw->scroll;
+                if (static_cast<std::uint32_t>(index + 32) > 64U) {
+                    const std::int32_t step = index > 0 ? 32 : -32;
                     draw->scroll += step;
                 } else {
                     --draw->interpolationFrames;
                     draw->scroll = draw->targetScroll;
                 }
             } else {
-                delta -= draw->scrollStart;
+                index = draw->targetScroll - draw->scrollStart;
                 std::int32_t weight = draw->interpolationFrames;
                 if (weight > 5)
                     weight = 11 - weight;
-                draw->scroll += weight * delta / 30;
+                weight = weight * index / 30;
+                draw->scroll += weight;
                 --draw->interpolationFrames;
             }
         } else
@@ -1010,22 +1027,22 @@ void PawnShopDraw(void *) {
         }
         if (draw->scroll != draw->targetScroll) {
             if (draw->interpolationFrames > 0) {
-                std::int32_t delta = draw->targetScroll;
                 if (draw->interpolationFrames == 1) {
-                    delta -= draw->scroll;
-                    if (static_cast<std::uint32_t>(delta + 32) > 64U) {
-                        const std::int32_t step = delta > 0 ? 32 : -32;
+                    index = draw->targetScroll - draw->scroll;
+                    if (static_cast<std::uint32_t>(index + 32) > 64U) {
+                        const std::int32_t step = index > 0 ? 32 : -32;
                         draw->scroll += step;
                     } else {
                         --draw->interpolationFrames;
                         draw->scroll = draw->targetScroll;
                     }
                 } else {
-                    delta -= draw->scrollStart;
+                    index = draw->targetScroll - draw->scrollStart;
                     std::int32_t weight = draw->interpolationFrames;
                     if (weight > 5)
                         weight = 11 - weight;
-                    draw->scroll += weight * delta / 30;
+                    weight = weight * index / 30;
+                    draw->scroll += weight;
                     --draw->interpolationFrames;
                 }
             } else
@@ -1041,10 +1058,12 @@ void PawnShopDraw(void *) {
             runtime->selection.flags & 1);
     for (index = 0; index < 20; ++index)
         if (!(runtime->draw.labelOwners[index] & 0x80000000U)) {
-            if (runtime->draw.primaryLabels[index] != -1) {
-                ReleaseNamedTexture_Wrapper(runtime->draw.primaryLabels[index]);
-                runtime->draw.primaryLabels[index] = -1;
-            }
+            do {
+                if (runtime->draw.primaryLabels[index] != -1) {
+                    ReleaseNamedTexture_Wrapper(runtime->draw.primaryLabels[index]);
+                    runtime->draw.primaryLabels[index] = -1;
+                }
+            } while (0);
             if (runtime->draw.secondaryLabels[index] != -1) {
                 ReleaseNamedTexture_Wrapper(runtime->draw.secondaryLabels[index]);
                 runtime->draw.secondaryLabels[index] = -1;

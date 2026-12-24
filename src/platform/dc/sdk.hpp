@@ -35,7 +35,7 @@ typedef void (*Callback)();
 using Callback = void (*)();
 #endif
 
-#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_IS_S2
 void ScaleFogIntensity(float intensity);
 #else
 void ScaleFogIntensity(float *table, float intensity);
@@ -168,7 +168,7 @@ extern "C" std::int32_t kmfGetInternalSystemMetrics(std::uint32_t *metrics);
 extern "C" std::uint32_t g_systemConfiguration[kSystemConfigurationWords] asm("__nj_SystemConfigStruct_");
 #if SHENMUE_IS_S2
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("_kmiCurrentVertexBuff");
-extern "C" void kmyMemCopy(void *destination, const void *source, std::uint32_t size);
+extern "C" void *kmyMemCopy(void *destination, const void *source, std::uint32_t size);
 extern "C" void memcpy8(void *destination, const void *source, std::uint32_t size);
 #else
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("__nj_vertex_buffer_");
@@ -239,7 +239,9 @@ extern const Vector3 kLightViewDirection;
 extern Vector3 g_lightViewDirection;
 extern std::int32_t g_lightSpecularEnabled;
 #endif
-#if !SHENMUE_IS_S2
+#if SHENMUE_IS_S2
+extern "C" float g_modelScale asm("_nl_model_scale");
+#else
 extern float g_modelScale;
 #endif
 extern float g_inverseModelScale;

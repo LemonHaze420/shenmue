@@ -58,10 +58,16 @@ std::int32_t AllocateTempSprites(std::int32_t index) {
     TempTextureEntry *&entries = g_tempTextures[index];
     if (entries)
         FreeTempSprites(index);
-    entries =
-        static_cast<TempTextureEntry *>(HLib::AllocateTaskData(tempTextureDefinitions[index].textureCount * sizeof(TempTextureEntry), TITLE_COMMON_TEMP_TASK));
-    if (entries) {
-        if (std::strstr(tempTextureDefinitions[index].file, ".GZ")) {
+    TempTextureEntry *allocated;
+    do {
+        const std::uint32_t size = tempTextureDefinitions[index].textureCount * sizeof(TempTextureEntry);
+        allocated = static_cast<TempTextureEntry *>(HLib::AllocateTaskData(size, TITLE_COMMON_TEMP_TASK));
+        entries = allocated;
+    } while (0);
+    if (allocated) {
+        const char *table = reinterpret_cast<const char *>(tempTextureDefinitions);
+        std::uint32_t row = index * sizeof(TempTextureDefinition);
+        if (std::strstr(*reinterpret_cast<const char *const *>(table + row), ".GZ")) {
             std::strcpy(filename.text, tempTextureDefinitions[index].file);
         } else {
             std::strcpy(filename.text, "VM_");

@@ -117,11 +117,13 @@ void ExecPause_Callback(void *) {
     const std::uint32_t entryFlags = g_loadingFlag;
     g_helpIconState = 0;
     std::int32_t pauseReady = 0;
-    if ((!g_loadTitleFadeInActive && !authGetLoaded() &&
-            IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask)) ||
-        g_loadTitleFadeInActive < 0 || !GetParentMenu() || UpdateSelectorMemo() || IsAnyItemSelectActive() || !IsCtrlSpeakIconInactive() ||
-        (GetSleepActionIconFlags() & 1) || IsSaveAllowed() || IsEasyOptionActive() || IsWristwatchOpenable() || IsWazamakiInactive())
-        pauseReady = 1;
+    do {
+        if ((!g_loadTitleFadeInActive && !authGetLoaded() &&
+                IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask)) ||
+            g_loadTitleFadeInActive < 0 || !GetParentMenu() || UpdateSelectorMemo() || IsAnyItemSelectActive() || !IsCtrlSpeakIconInactive() ||
+            (GetSleepActionIconFlags() & 1) || IsSaveAllowed() || IsEasyOptionActive() || IsWristwatchOpenable() || IsWazamakiInactive())
+            pauseReady = 1;
+    } while (0);
     if (pauseReady)
         --g_execPauseValue;
     else
@@ -289,11 +291,13 @@ void ExecPause_Callback(void *) {
     const std::uint32_t entryFlags = g_loadingFlag;
     g_helpIconState = 0;
     std::int32_t pauseReady = 0;
-    if ((!g_loadTitleFadeInActive && !authGetLoaded() &&
-            IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask)) ||
-        g_loadTitleFadeInActive < 0 || !GetParentMenu() || UpdateSelectorMemo() || IsAnyItemSelectActive() || !IsCtrlSpeakIconInactive() ||
-        (GetSleepActionIconFlags() & 1) || IsSaveAllowed() || IsEasyOptionActive() || IsWristwatchOpenable() || IsWazamakiInactive())
-        pauseReady = 1;
+    do {
+        if ((!g_loadTitleFadeInActive && !authGetLoaded() &&
+                IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask)) ||
+            g_loadTitleFadeInActive < 0 || !GetParentMenu() || UpdateSelectorMemo() || IsAnyItemSelectActive() || !IsCtrlSpeakIconInactive() ||
+            (GetSleepActionIconFlags() & 1) || IsSaveAllowed() || IsEasyOptionActive() || IsWristwatchOpenable() || IsWazamakiInactive())
+            pauseReady = 1;
+    } while (0);
     if (pauseReady)
         --g_execPauseValue;
     else

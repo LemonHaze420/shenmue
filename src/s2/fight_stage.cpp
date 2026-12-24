@@ -235,8 +235,8 @@ static const FightSmokeProfileNative fightSmokeProfiles[10] = {{0.01f, 0.02f, 0.
 
 static const std::uint8_t fightSmokePaletteIndices[15] = {7, 7, 7, 7, 7, 7, 8, 7, 8, 9, 8, 9, 1, 1, 1};
 
-static const float fightSmokeColours[10][4] = {{0, 0, 0, 0}, {0, 208, 208, 208}, {0, 80, 80, 80}, {0, 128, 128, 112}, {0, 96, 96, 96}, {0, 113, 107, 94},
-    {0, 113, 107, 94}, {0, 160, 160, 144}, {0, 128, 128, 112}, {0, 96, 96, 80}};
+static const float fightSmokeColours[11][4] = {{0, 0, 0, 0}, {0, 208, 208, 208}, {0, 80, 80, 80}, {0, 128, 128, 112}, {0, 96, 96, 96}, {0, 113, 107, 94},
+    {0, 113, 107, 94}, {0, 160, 160, 144}, {0, 128, 128, 112}, {0, 96, 96, 80}, {0, 240, 0, 0}};
 
 } // namespace
 
@@ -2196,16 +2196,17 @@ void vfStageDefinitionAddHitbox(std::int32_t slot, std::uint32_t flags, std::uin
 
 // @verified - d
 void vfStageDefinitionAppendHitbox(std::int32_t slot, std::uint32_t flags, const FightStageObjectHitbox *record) {
-    FightStageObjectDefinition &definition = *g_fightStageObjectDefinitions[slot];
+    FightStageObjectDefinition *const definition = g_fightStageObjectDefinitions[slot];
     if (record->kind == 3) {
-        definition.flags &= ~6U;
-        definition.hitboxCount = 0;
+        definition->flags &= ~6U;
+        definition->hitboxCount = 0;
         return;
     }
-    definition.flags |= flags;
-    FightStageObjectHitbox *const destination = &definition.hitboxes[definition.hitboxCount];
-    std::memcpy(destination, record, sizeof(*record));
-    definition.hitboxCount = static_cast<std::int32_t>(static_cast<std::uint32_t>(definition.hitboxCount) + 1U);
+    definition->flags |= flags;
+    FightStageObjectDefinition *const shifted =
+        reinterpret_cast<FightStageObjectDefinition *>(reinterpret_cast<std::byte *>(definition) + definition->hitboxCount * sizeof(*record));
+    shifted->hitboxes[0] = *record;
+    ++definition->hitboxCount;
     if (record->kind == 1) {
         float distance = record->radius + record->radius + 1.0f;
         distance *= distance;
@@ -5108,13 +5109,21 @@ float FightAuthoredFixed(const std::byte *data, std::uint32_t offset) {
     const std::uint32_t value = (static_cast<std::uint32_t>(FightAuthoredWord(data, offset)) << 16) | FightAuthoredWord(data, offset + 2);
     return static_cast<float>(static_cast<std::int32_t>(value)) * 0.0000152587890625f;
 }
+struct FightPhaseWork {
+    std::uint8_t retained00[7];
+    std::uint8_t phase;
+};
+
+// @verified - d
 const std::byte *FightPhaseProfile(FightActorRuntimePrefix *actor) {
-    const std::byte *const profile = actor->motionParameters + 0x1a;
-    std::uint8_t phase = StageValue<std::uint8_t>(actor, 0x780);
-    std::uint8_t &selected = phase;
-    if (selected > 2)
-        selected = 2;
-    return profile + selected * 9;
+    FightPhaseWork work;
+    const std::byte *profile = actor->motionParameters + 0x1a;
+    std::uint8_t &phase = work.phase;
+    phase = StageValue<std::uint8_t>(actor, 0x780);
+    if (phase > 2)
+        phase = 2;
+    profile += work.phase * 9;
+    return profile;
 }
 struct FightPhaseState {
     std::uint8_t active, current, remaining, reversed, steps[16];
@@ -5971,11 +5980,16 @@ std::uint32_t FightFootFacingAngle(const Vector3 *basis) {
 }
 
 // @verified - d
+inline float FightMotionHeight(FightActorRuntimePrefix *actor, std::int32_t offset) {
+    return StageValue<float>(&StageValue<float>(actor, 0x78), offset);
+}
+
+// @verified - d
 float MinimumFightMotionHeight(FightActorRuntimePrefix *actor) {
     float minimum = 32000;
     for (std::int8_t index = 0; index < 10; ++index) {
-        if ((&StageValue<float>(actor, 0x78))[index * 3] < minimum)
-            minimum = (&StageValue<float>(actor, 0x78))[index * 3];
+        if (FightMotionHeight(actor, index * 12) < minimum)
+            minimum = FightMotionHeight(actor, index * 12);
     }
     return minimum;
 }

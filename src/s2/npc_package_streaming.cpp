@@ -598,9 +598,9 @@ std::uint16_t SelectNpcRunningMotion(const Character *character);
 std::uint16_t SelectNpcStairDescendingMotion(Character *character);
 std::uint16_t SelectNpcStairAlternateMotion(Character *character);
 std::int32_t GetNpcProfileImageType(Character *character, std::int32_t age, std::int32_t sex, std::int32_t *type);
-std::uint16_t SelectNpcProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
-std::uint16_t SelectNpcLeaningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
-std::uint16_t SelectNpcRecliningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
+std::int32_t SelectNpcProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
+std::int32_t SelectNpcLeaningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
+std::int32_t SelectNpcRecliningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
 std::int32_t GetNpcRunCapability(Character *character);
 bool QueryNpcCameraMotionProfile(shen_name name, std::uint32_t flags);
 bool IsNpcSceneMotionPlaying(shen_name name);
@@ -5068,6 +5068,7 @@ void RebuildNpcRuntimeAfterReload() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void CoreNPCTask() {
     MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     if (control->ryo) {
@@ -5244,9 +5245,12 @@ void CoreNPCTask() {
                 if (flags & 2U) {
                     if (flags & 0x20U)
                         BeginNpcRouteStreamOut(entry, 0);
-                } else if (entry->streamSortKey < 20.0f && !(entry->flags & 0x2000000U)) {
-                    if ((entry->flags & 0x20000000U) || entry->loadHumanResult < 0)
-                        replacement = entry;
+                } else if (entry->streamSortKey < 20.0f) {
+                    do {
+                        const std::uint32_t mask = 0x2000000U;
+                        if (!(entry->flags & mask) && ((entry->flags & 0x20000000U) || entry->loadHumanResult < 0))
+                            replacement = entry;
+                    } while (0);
                 }
             } else if (entry->flags & 2U) {
                 retire = entry;
@@ -5311,7 +5315,16 @@ void CoreNPCTask() {
         }
         if (!entry->node)
             continue;
-        const bool counted = !(entry->flags & 8U) && (!battle || static_cast<std::uint32_t>(GetBtlStatus(entry->node)) > 1);
+        std::uint32_t counted;
+        if (entry->flags & 8U)
+            counted = 0;
+        else if (!battle)
+            counted = 1;
+        else {
+            counted = GetBtlStatus(entry->node);
+            if (counted <= 1)
+                counted = 0;
+        }
         if (counted)
             mtwkSetUnknownField(entry->motionWork, renderedCount++ < 5);
         else
@@ -5388,7 +5401,8 @@ void TickNpcRouteSlices(std::int32_t currentTime) {
             npcSlotFlags[index] |= 2U;
         if (npcSlotFlags[index] || npcCrowdPhase == slice)
             InterpretNpcScheduleEntry(entry, currentTime);
-        if (npcCrowdPhase == slice)
+        const bool ranked = npcCrowdPhase == slice;
+        if (ranked)
             RankNpcStreamEntry(entry);
     }
 #else
@@ -10196,9 +10210,9 @@ std::int32_t GetNpcProfileImageType(Character *character, std::int32_t age, std:
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-std::uint16_t SelectNpcLeaningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
+std::int32_t SelectNpcLeaningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
 
-std::uint16_t SelectNpcProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile) {
+std::int32_t SelectNpcProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile) {
     std::int32_t type;
     const std::int32_t group = GetNpcProfileImageType(character, age, sex, &type);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -10212,7 +10226,7 @@ std::uint16_t SelectNpcProfileMotion(Character *character, std::int32_t age, std
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-std::uint16_t SelectNpcLeaningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile) {
+std::int32_t SelectNpcLeaningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile) {
     std::int32_t type;
     const std::int32_t group = GetNpcProfileImageType(character, age, sex, &type);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -10226,7 +10240,7 @@ std::uint16_t SelectNpcLeaningProfileMotion(Character *character, std::int32_t a
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-std::uint16_t SelectNpcRecliningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile) {
+std::int32_t SelectNpcRecliningProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     static const std::uint16_t motions[6][3][3] = {0xe38b, 0xe38b, 0xe38b, 0xe38a, 0xe38c, 0xe38c, 0xe38a, 0xe38a, 0xe38a, 0xe388, 0xe388, 0xe388, 0xe244,
         0xe244, 0xe244, 0xe387, 0xe387, 0xe387, 0xe249, 0xe249, 0xe249, 0xe38a, 0xe38a, 0xe38a, 0xe249, 0xe249, 0xe249, 0xe249, 0xe249, 0xe249, 0xe249, 0xe249,

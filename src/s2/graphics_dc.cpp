@@ -51,6 +51,10 @@ void SetPrintCharacterSize(std::int32_t width, std::int32_t height) {
 } // namespace shenmue
 namespace shenmue {
 namespace s2 {
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t retainedSpriteFileCount = 4;
+#endif
 void ReadWeatherRipplePvrTexture(const void *data);
 std::int32_t g_spriteTextureMemoryBytes;
 std::int32_t g_spriteOpaqueModifierBytes;

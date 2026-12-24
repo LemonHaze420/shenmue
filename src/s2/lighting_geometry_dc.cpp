@@ -94,7 +94,8 @@ void TraverseGeometryLightTree(MT7Node *node, float scale) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             dc::sdk::SetModelScale(nodeScale);
 #endif
-            dc::sdk::BakeMT7GeometryLightMesh(node->mesh, geometryLightEntryCount, geometryLightEntries, geometryLightColour);
+            dc::sdk::BakeMT7GeometryLightMesh(static_cast<std::uint32_t *>(node->mesh), geometryLightEntryCount,
+                                              reinterpret_cast<const dc::sdk::MT7GeometryLight *>(geometryLightEntries), geometryLightColour);
             if (g_geometryLightTransform && alternateTransform)
                 PopCurrentMatrix(1);
         }

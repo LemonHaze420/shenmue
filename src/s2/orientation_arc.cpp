@@ -24,35 +24,40 @@ std::int32_t UnwrapAngleNear(std::int32_t reference, std::int32_t target, std::i
     return angle;
 }
 
+// @verified - d
 void SolveOrientationAngles(OrientationArc *arc, const Vector2 *points, float radius) {
     const std::int32_t approach = InverseFixedAtan2(points[0].x - arc->origin.x, points[0].y - arc->origin.y);
     const std::int32_t departure = InverseFixedAtan2(points[1].x - points[0].x, points[1].y - points[0].y);
     arc->entry.x = am2NegativeSineFixed(departure) * radius + points[0].x;
     arc->entry.y = am2NegativeCosineFixed(departure) * radius + points[0].y;
-    float start[2], end[2], center[2];
-    start[0] = am2NegativeSineFixed(approach) * -radius;
-    start[1] = -radius * am2NegativeCosineFixed(approach);
-    end[0] = am2NegativeSineFixed(departure) * radius;
-    end[1] = am2NegativeCosineFixed(departure) * radius;
-    float determinant = start[0] * end[1];
-    determinant -= start[1] * end[0];
+    union {
+        struct {
+            float x, y;
+        } position;
+        std::int64_t packed;
+    } start, end, center;
+    start.position.x = am2NegativeSineFixed(approach) * -radius;
+    start.position.y = -radius * am2NegativeCosineFixed(approach);
+    end.position.x = am2NegativeSineFixed(departure) * radius;
+    end.position.y = am2NegativeCosineFixed(departure) * radius;
+    float determinant = start.position.x * end.position.y;
+    determinant -= start.position.y * end.position.x;
     if (-0.0002f > determinant || determinant > 0.0002f) {
         const float scale = radius * radius / determinant;
-        center[0] = (end[1] - start[1]) * scale;
-        center[1] = scale * (-end[0] + start[0]);
-        const float dx = center[0] - start[0], dz = center[1] - start[1];
+        center.position.x = (end.position.y - start.position.y) * scale;
+        center.position.y = scale * (-end.position.x + start.position.x);
+        const float dx = center.position.x - start.position.x, dz = center.position.y - start.position.y;
         arc->radius = shenmue::NativeSqrt(dx * dx + dz * dz);
-        arc->startAngle = InverseFixedAtan2(start[0] - center[0], start[1] - center[1]);
-        arc->endAngle = InverseFixedAtan2(end[0] - center[0], end[1] - center[1]);
+        arc->startAngle = InverseFixedAtan2(start.position.x - center.position.x, start.position.y - center.position.y);
+        arc->endAngle = InverseFixedAtan2(end.position.x - center.position.x, end.position.y - center.position.y);
     } else {
-        center[0] = start[0];
-        center[1] = start[1];
+        center.packed = start.packed;
         arc->radius = 0.0f;
         arc->endAngle = 0;
         arc->startAngle = 0;
     }
-    arc->center[0] = points[0].x + center[0];
-    arc->center[1] = points[0].y + center[1];
+    arc->center[0] = points[0].x + center.position.x;
+    arc->center[1] = points[0].y + center.position.y;
     if (determinant > 0.0002f) {
         while (arc->endAngle < arc->startAngle)
             arc->endAngle += 0x10000;

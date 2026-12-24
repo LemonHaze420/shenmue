@@ -1676,6 +1676,7 @@ void SetOsageMode(Character *character, std::uint8_t mode) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void UpdateCharacterOsage(MT7Node *model, Character *character) {
     MotionWork *const motion = charFindMotionwork(character);
     if (!motion)
@@ -1703,10 +1704,13 @@ void UpdateCharacterOsage(MT7Node *model, Character *character) {
     Vector3 joint;
     for (i = 0; i < 5; ++i) {
         matrix_stack::LoadMatrix(mtwkGetBoneTransform(motion, referenceAngles[i].bone));
+        Vector3 endpoint;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        Vector3 *const target = &endpoint;
+#endif
         matrix_stack::GetTranslation(&joint);
         matrix_stack::Matrix4x4_Push();
         Matrix4x4::preTranslate(referenceAngles[i].base.x, referenceAngles[i].base.y, referenceAngles[i].base.z);
-        Vector3 endpoint;
         matrix_stack::GetTranslation(&endpoint);
         PopCurrentMatrix(1);
         endpoint.y -= joint.y;
@@ -1734,9 +1738,18 @@ void UpdateCharacterOsage(MT7Node *model, Character *character) {
             matrix_stack::GetTranslation(&endpoint);
         }
 #endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        target->x -= joint.x;
+        endpoint.z -= joint.z;
+        float dx = target->x, dz = endpoint.z;
+        dx = -dx;
+        dz = -dz;
+        work->referenceAngles[i] = dc::sdk::ArcTan2Fixed(dx, dz) & 0xffff;
+#else
         endpoint.x -= joint.x;
         endpoint.z -= joint.z;
         work->referenceAngles[i] = static_cast<std::uint16_t>(dc::sdk::ArcTan2Fixed(-endpoint.x, -endpoint.z));
+#endif
     }
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (work->mode == 4) {
@@ -2296,6 +2309,7 @@ inline std::uint32_t SpringCoordinateBits(const float &value) {
 }
 #endif
 
+// @verified - d
 void StrandSpringTransform(OsageNode &node, MT7Node *model) {
     Vector3 endpoint, oldOrigin, origin, direction, end, displacement;
     MT7Node *endpointNode;
@@ -2474,7 +2488,8 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
         }
         bound = CalculateFixedSine(-node.facingAngle);
         step = CalculateFixedCosine(-node.facingAngle);
-        origin.x += node.offsets[0].x * step - bound * -amount;
+        const float offset = node.offsets[0].x;
+        origin.x += step * offset - bound * -amount;
         origin.y += node.offsets[0].y;
         origin.z += node.offsets[0].x * bound + step * -amount;
     }
@@ -2601,8 +2616,11 @@ void StrandSpringTransform(OsageNode &node, MT7Node *model) {
     if (node.linkFlags & 0x1f)
         ParentConstraint(node.current, endpoint, node.parent->current, length);
     if (work->character == SHEN_NAME4('R', 'E', 'N', '_') && node.child && !(node.updateFlags & OsageUpdateWarmupMask)) {
-        const float &childX = node.child->endpoint.x, &childY = node.child->endpoint.y, &childZ = node.child->endpoint.z;
-        const float dx = childX - endpoint.x, dy = childY - endpoint.y, dz = childZ - endpoint.z;
+        const OsageNode *child;
+        do {
+            child = node.child;
+        } while (0);
+        const float dx = child->endpoint.x - endpoint.x, dy = child->endpoint.y - endpoint.y, dz = child->endpoint.z - endpoint.z;
         amount = dx * dx + dy * dy + dz * dz;
         amount = ((node.current.x - endpoint.x) * dx + (node.current.y - endpoint.y) * dy + (node.current.z - endpoint.z) * dz) / amount;
         if (amount > -0.6f) {

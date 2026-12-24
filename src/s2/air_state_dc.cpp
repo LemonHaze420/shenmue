@@ -242,13 +242,17 @@ void SwapAirCloudLayers() {
     g_airCloudLayers[1] = temporary;
 }
 
+// @verified - d
 void SetAirTexturePacketMode(std::uint32_t *packet, std::int32_t mode, std::uint32_t value) {
+    std::uint32_t word;
     switch (mode) {
     case 0:
-        packet[3] = (packet[3] & 0xc7ffffffU) | value;
+        word = packet[3] & 0xc7ffffffU;
+        packet[3] = word | value;
         break;
     case 1:
-        packet[2] = (packet[2] & 0xffffU) | (value != 0 ? 0x94000000U : 0x20800000U);
+        word = packet[2] & 0xffffU;
+        packet[2] = word | (value != 0 ? 0x94000000U : 0x20800000U);
         break;
     }
 }
@@ -411,9 +415,12 @@ void InitializeAirModels(void *firstDome, void *secondDome, void *firstCloud, vo
         FindAirMeshPackets(GetAirDomeModelRoot(index), dome);
 }
 
+// @verified - d
 void InitializeAirPlanetModel(void *source, std::int32_t) {
-    g_airDrawState.planet = InitializeMT7Model(CopyAirModelChunk(static_cast<MapInfoChunk *>(source)));
-    g_airDrawState.planetState = 0;
+    MT7Model *planet = InitializeMT7Model(CopyAirModelChunk(static_cast<MapInfoChunk *>(source)));
+    g_airDrawState.planet = planet;
+    planet = 0;
+    g_airDrawState.planetState = reinterpret_cast<std::int32_t>(planet);
 }
 #else
 // @verified - d
@@ -432,8 +439,10 @@ void InitializeAirModels(void *firstDome, void *secondDome, void *firstCloud, vo
 
 // @verified - d
 void InitializeAirPlanetModel(void *source, std::int32_t) {
-    g_airDrawState.planet = InitializeMT7Model(source);
-    g_airDrawState.planetState = 0;
+    MT7Model *planet = InitializeMT7Model(source);
+    g_airDrawState.planet = planet;
+    planet = 0;
+    g_airDrawState.planetState = reinterpret_cast<std::int32_t>(planet);
 }
 #endif
 

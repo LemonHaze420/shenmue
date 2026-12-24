@@ -584,6 +584,9 @@ namespace {
 
 Vector3 clothVelocity, clothLeftConstraint, clothRightConstraint;
 std::int32_t clothOscillationStep = 30;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+float clothOscillationScale = 0.016f;
+#endif
 std::int32_t clothOscillationRotationStep = 4537;
 std::int32_t clothWavePhaseStep = 14112;
 
@@ -2725,6 +2728,7 @@ void SetClothFlag(Character *character, std::uint8_t flags, std::int32_t enabled
 
 namespace {
 
+// @verified - d
 void clmdInitializeGrid(ClothObject &object) {
     ClothVertexBinding *binding = object.bindings;
     ClothVertexBinding *previous = object.previousBindings;
@@ -2738,30 +2742,38 @@ void clmdInitializeGrid(ClothObject &object) {
     const std::uint16_t wrap = object.flags & 0x80U;
     for (std::int32_t row = 0; row < object.rows; ++row) {
         for (std::int32_t column = 0; column < object.columns; ++column, ++vertex) {
-            if (row != object.rows - 1)
-                vertex->below = vertex + object.columns;
-            if (!row)
-                continue;
-            vertex->above = vertex - object.columns;
-            vertex->velocity.x = parameters[0];
-            vertex->velocity.y = parameters[1];
-            vertex->velocity.z = parameters[2];
-            vertex->aboveRestLength = parameters[3] * 10.0f;
-            if (column) {
-                vertex->left = vertex - 1;
-                vertex->leftRestLength = parameters[4] * 10.0f;
-            } else if (wrap) {
-                vertex->left = vertex + (object.columns - 1);
-                vertex->leftRestLength = parameters[4] * 10.0f;
-            }
-            if (column != object.columns - 1) {
-                vertex->right = vertex + 1;
-                vertex->rightRestLength = parameters[5] * 10.0f;
-            } else if (wrap) {
-                vertex->right = vertex - (object.columns - 1);
-                vertex->rightRestLength = parameters[5] * 10.0f;
-            }
-            parameters += 6;
+            do {
+                if (row != object.rows - 1)
+                    vertex->below = vertex + object.columns;
+                if (row) {
+                    do {
+                        vertex->above = vertex - object.columns;
+                        do {
+                            vertex->velocity.x = parameters[0];
+                            vertex->velocity.y = parameters[1];
+                            vertex->velocity.z = parameters[2];
+                        } while (0);
+                        vertex->aboveRestLength = parameters[3] * 10.0f;
+                        if (column) {
+                            do {
+                                vertex->left = vertex - 1;
+                                vertex->leftRestLength = parameters[4] * 10.0f;
+                            } while (0);
+                        } else if (wrap) {
+                            vertex->left = vertex + (object.columns - 1);
+                            vertex->leftRestLength = parameters[4] * 10.0f;
+                        }
+                    } while (0);
+                    if (column != object.columns - 1) {
+                        vertex->right = vertex + 1;
+                        vertex->rightRestLength = parameters[5] * 10.0f;
+                    } else if (wrap) {
+                        vertex->right = vertex - (object.columns - 1);
+                        vertex->rightRestLength = parameters[5] * 10.0f;
+                    }
+                    parameters += 6;
+                }
+            } while (0);
         }
     }
 }

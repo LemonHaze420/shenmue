@@ -187,7 +187,7 @@ Vector3 orbitCameraTarget;
 float flagPlayerAlpha;
 #endif
 
-const FlagSector flagSectors[13] = {
+const FlagSector flagSectors[] = {
     {1.8f, 0x8000, 0x3000, 0x3e38, {0.0f, 0.0f, 0.0f}, 0.3f},
     {2.0f, 0x8000, 0x3000, 0x3e38, {0.3f, 0.0f, 0.0f}, 0.3f},
     {2.0f, 0x8000, 0x3000, 0x3e38, {-0.34f, 0.0f, 0.0f}, 0.3f},
@@ -201,9 +201,12 @@ const FlagSector flagSectors[13] = {
     {2.5f, 0x8000, 0x3000, 0x3e38, {0.0f, 0.0f, 0.0f}, 0.3f},
     {2.5f, 0x8000, 0x3000, 0x3e38, {0.0f, 0.0f, 0.0f}, 0.3f},
     {2.0f, 0x8000, 0x238e, 0x238e, {0.0f, 0.0f, 0.0f}, 0.3f},
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    {2.0f, 0x8000, 0x238e, 0x238e, {0.0f, 0.0f, 0.0f}, 0.3f},
+#endif
 };
 
-const FlagTargetOffset flagTargetOffsets[13] = {
+const FlagTargetOffset flagTargetOffsets[] = {
     {{0.0f, 0.74f, 0.13f}, 0.5f, -32768, 15928},
     {{0.3f, 1.11f, 0.32f}, 0.5f, -32768, 15928},
     {{-0.34f, 1.08f, 0.57f}, 0.5f, -32768, 15928},
@@ -220,6 +223,7 @@ const FlagTargetOffset flagTargetOffsets[13] = {
     {{0.0f, 1.3f, 0.5f}, 0.5f, -32768, 15928},
 #else
     {{0.0f, 1.3f, 0.0f}, 0.5f, -32768, 15928},
+    {{0.0f, 1.3f, 0.0f}, 0.5f, -32768, 0x1555},
 #endif
 };
 
@@ -284,6 +288,7 @@ void EV_stepSetFlags(std::int32_t flag, std::int32_t mode) {
 #endif
 }
 
+// @verified - d
 std::int32_t GetShenmueFlag(std::int32_t flag, std::int32_t) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t running = 1, state = 2, result = 0, deferred = 0;
@@ -345,7 +350,11 @@ std::int32_t GetShenmueFlag(std::int32_t flag, std::int32_t) {
             state ^= 2;
             break;
         case ShenFlagOp_RequireTimeInRange:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (!IsCurrentTimeRange(static_cast<std::uint32_t>(*command++)) && !static_cast<std::int16_t>(deferred))
+#else
             if (!IsCurrentTimeRange(static_cast<std::uint32_t>(*command++)))
+#endif
                 state |= 1;
             break;
         case ShenFlagOp_CommitGroup:
@@ -1261,6 +1270,7 @@ void plymAdvanceTime(std::int8_t hours, std::int8_t minutes);
 #else
 #define FLAG_BRANCH_ON(condition) FlagBranch(&record, condition)
 #endif
+// @verified - d
 std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
     FlagRecord *record = shenPlayerData.record;
     if (shenPlayerData.flags & SPF_FadeHold)
@@ -1830,7 +1840,7 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
         case FlagOp::IfItemOwned:
             FLAG_BRANCH_ON(GetItemState(static_cast<std::uint32_t>(record->argument[0])));
             break;
-        case FlagOp::IfCharaWithinDistance:
+        case FlagOp::IfCharaWithinDistance: {
             Vector3 delta;
             Character *target;
             float distance;
@@ -1851,6 +1861,7 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             else
                 FlagBranch(&record, 0);
             break;
+        }
         case FlagOp::IfInternalFlagEquals:
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             FLAG_BRANCH_ON(EV_GetPlayerFlag(PlayerFlagReadMode_Internal, static_cast<std::int16_t>(record->argument[0])) == record->argument[1]);
@@ -2029,12 +2040,18 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             break;
         }
         case FlagOp::FadeOutSoundAndHold:
-        case FlagOp::FadeOutAndHold: {
+        case FlagOp::FadeOutAndHold:
             shenPlayerData.fadeHoldFrames = 30;
             shenPlayerData.flags |= SPF_FadeHold;
             shenPlayerData.record = reinterpret_cast<FlagRecord *>(reinterpret_cast<std::int32_t *>(record) + FlagRecordLength(record));
             LockFlagPlayerControl(1);
-            ScreenFilmColourRequest request = {};
+            ScreenFilmColourRequest request;
+            {
+                std::int32_t *words = reinterpret_cast<std::int32_t *>(&request);
+                words[0] = 0;
+                words[1] = 0;
+                words[2] = 0;
+            }
             request.target[0] = 255;
             request.durationFrames = 30;
             WaitForNextTask(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask, request, 0);
@@ -2046,7 +2063,6 @@ std::int32_t shenEvaluateFlag(ShenPlayerData &data, std::int32_t mode) {
             state.result = 1;
             state.continueEvaluation = 0;
             break;
-        }
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case FlagOp::TurnPlayerAndWait:
             flagTurnPlayerAndWait(&state.playerPosition,

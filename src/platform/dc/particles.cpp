@@ -8,21 +8,27 @@ namespace shenmue { namespace dc { namespace sdk {
 void DrawParticleChannel(std::int32_t index) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     if (index != -1) {
-        for (std::int32_t channel = 0; channel < 16; ++channel) {
+        std::uint32_t bits;
+        std::int32_t channel;
+        for (channel = 0; channel < 16; ++channel) {
             if (channel == index)
                 continue;
             g_particleChannels[channel].flags &= 0xfe7fffffU;
-            const std::uint32_t bits = g_particleChannels[channel].flags >> 2U;
-            g_particleChannels[channel].flags |= bits & 0x01800000U;
+            bits = g_particleChannels[channel].flags;
+            bits >>= 2U;
+            bits &= 0x01800000U;
+            g_particleChannels[channel].flags |= bits;
             g_particleChannels[channel].flags |= 0x06000000U;
         }
         DrawParticleChannels();
-        for (std::int32_t channel = 0; channel < 16; ++channel) {
+        for (channel = 0; channel < 16; ++channel) {
             if (channel == index)
                 continue;
             g_particleChannels[channel].flags &= 0xf9ffffffU;
-            const std::uint32_t bits = g_particleChannels[channel].flags << 2U;
-            g_particleChannels[channel].flags |= bits & 0x06000000U;
+            bits = g_particleChannels[channel].flags;
+            bits <<= 2U;
+            bits &= 0x06000000U;
+            g_particleChannels[channel].flags |= bits;
         }
     } else {
         DrawParticleChannels();

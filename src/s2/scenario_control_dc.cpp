@@ -424,6 +424,9 @@ ScenarioGameplayFlagState g_scenarioGameplayFlags;
 void *g_scenarioFlagNotificationJingle;
 
 std::int32_t g_scenarioFlagNotificationPending, g_scenarioFlagNotificationFrames = 0;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t retainedScenarioTalkCount = 32;
+#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 FreeTalkCharacterState g_savedFreeTalkStates[kSavedFreeTalkStateCount] = {};
 #endif
@@ -1129,7 +1132,9 @@ const std::byte *FindScenarioConversationRoot(ScenarioFreeTalkCharacter *record,
         cursor = record->script;
     hasDefault = record->localState.defaultRoot != 0;
     returnCursor = 0;
-    result = 0;
+    do {
+        result = 0;
+    } while (0);
     while (cursor) {
         opcode = *cursor++;
         if (opcode < 0x80) {
@@ -1738,8 +1743,13 @@ void StopScenarioFreeTalkRecord() {
 void InitiateCleanupForSceneChara(shen_name name) {
     FreeTalkRegistration *registration;
     ScenarioFreeTalkCharacter *record;
-    if (!g_scenarioFreeTalkPhase || (((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1) && name == g_scenarioEventContext->activeCharacter))
+    if (!g_scenarioFreeTalkPhase)
         return;
+    if (((g_scenarioEventContext->flags >> ScenarioConversationActiveBit) & 1))
+        do {
+            if (name == g_scenarioEventContext->activeCharacter)
+                return;
+        } while (0);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (name == 0xffffffffU) {
         for (std::int32_t index = 0; index < static_cast<std::int32_t>(kSavedFreeTalkStateCount); ++index) {
@@ -2113,6 +2123,7 @@ FreeTalkRegistration *srchEvaluateSearchTarget() {
         matrix_stack::UpdateWorldToScreenMatrix(640.0f, 480.0f);
         SetDebugScreenTextPosition(3, 7);
         for (candidate = g_freeTalkRegistrations; candidate; candidate = candidate->next) {
+            std::uint32_t table = reinterpret_cast<std::uint32_t>(g_scenarioAdmissionPositions);
             if (!candidate->availability)
                 continue;
             candidate->searchState = EvaluateScenarioSearchGeometry(candidate, &position, &distance, &yaw);
@@ -2129,7 +2140,8 @@ FreeTalkRegistration *srchEvaluateSearchTarget() {
                 continue;
 #endif
             if (count < 30) {
-                g_scenarioAdmissionPositions[count] = position;
+                char *row = reinterpret_cast<char *>(count * sizeof(Vector3));
+                *reinterpret_cast<Vector3 *>(row + table) = position;
                 g_scenarioCharacterAdmissionNames[count] = candidate->name;
                 ++count;
             }
@@ -2173,15 +2185,16 @@ FreeTalkRegistration *srchEvaluateSearchTarget() {
                 if (g_scenarioCharacterAdmissionNames[index] == selected->name)
                     break;
             if (index >= count) {
-                g_scenarioAdmissionPositions[count] = selectedPosition;
+                Vector3 *table = g_scenarioAdmissionPositions;
+                std::uint32_t row = count * sizeof(Vector3);
+                *reinterpret_cast<Vector3 *>(reinterpret_cast<char *>(table) + row) = selectedPosition;
                 g_scenarioCharacterAdmissionNames[count++] = selected->name;
             }
         }
     }
     g_scenarioCharacterAdmissionNames[count] = shen_name();
-    ScenarioEventContextStorage *const context = reinterpret_cast<ScenarioEventContextStorage *>(g_scenarioEventContext);
-    context->selectedTargetDistanceSquared = selectedDistance;
-    context->selectedTargetAbsYaw = static_cast<std::uint16_t>(selectedYaw < 0 ? -selectedYaw : selectedYaw);
+    reinterpret_cast<ScenarioEventContextStorage *>(g_scenarioEventContext)->selectedTargetDistanceSquared = selectedDistance;
+    reinterpret_cast<ScenarioEventContextStorage *>(g_scenarioEventContext)->selectedTargetAbsYaw = static_cast<std::uint16_t>(selectedYaw < 0 ? -selectedYaw : selectedYaw);
     return selected;
 }
 #endif
@@ -2839,8 +2852,10 @@ static inline shen_name ScenarioPlayerName() {
         static_cast<const Character *>(reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo));
 }
 
+// @verified - d
 const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const std::byte *cursor) {
     ConversationDialogueRecord *packet;
+    std::uint8_t *packetBytes;
     shen_name previousSpeaker = 0, speaker = 0, name, listener = 0;
     std::int32_t flags = 0, approachUsed = 0, speakerLetter = 0;
     float time, unattachedTime, duration;
@@ -3123,10 +3138,11 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
         if (speechPitch && !ScenarioCharacterIsRyo(name))
             duration *= fast_powf_approx(2.0f, -static_cast<float>(speechPitch) / 12.0f);
 #endif
-        SCENARIO_PACKET_HEADER(packet)->flags = flags;
-        SCENARIO_PACKET_HEADER(packet)->kind = 4;
-        SCENARIO_PACKET_HEADER(packet)->retained01 = 1;
-        SCENARIO_PACKET_HEADER(packet)->retained02 = 1;
+        packetBytes = reinterpret_cast<std::uint8_t *>(packet);
+        packetBytes[3] = flags;
+        packetBytes[0] = 4;
+        packetBytes[1] = 1;
+        packetBytes[2] = 1;
         packet->duration = duration;
         cue->triggerTime = time;
         cue->speaker = cue->retained0c = CHARACTER_NAME_NULL;
@@ -3213,12 +3229,16 @@ const std::byte *scenBuildDialogueCues(ScenarioFreeTalkCharacter *record, const 
     }
 done:
     ScenarioSpeakerLetter() = ScenarioListenerLetter() = 0;
-    SCENARIO_PACKET_HEADER(packet)->kind = 2;
-    SCENARIO_PACKET_HEADER(packet)->flags = flags | 1;
-    SCENARIO_PACKET_HEADER(packet)->retained01 = 0;
-    SCENARIO_PACKET_HEADER(packet)->retained02 = 0;
+    packetBytes = reinterpret_cast<std::uint8_t *>(packet);
+    packetBytes[3] = flags | 1;
+    packetBytes[0] = 2;
+    packetBytes[1] = 0;
+    packetBytes[2] = 0;
     __builtin_memcpy(&packet->duration, &time, sizeof(float));
-    packet->speaker = packet->listener = 0;
+    packetBytes += offsetof(ConversationDialogueRecord, speaker);
+    *reinterpret_cast<Character **>(packetBytes) = 0;
+    packetBytes += sizeof(Character *);
+    *reinterpret_cast<Character **>(packetBytes) = 0;
     cue->triggerTime = time;
     cue->payload = 0;
     cue->speaker = cue->retained0c = 0;
@@ -5358,6 +5378,9 @@ void ApplyScenarioFaceLook(std::uint32_t command) {
 struct ScenarioGameplayFlagFields {
     std::uint32_t value0 : 8, value1 : 6, value2 : 4, value3 : 2, value4 : 3, value5 : 2, value6 : 5, value7 : 2;
 };
+struct ScenarioGameplayFlagTable {
+    ScenarioGameplayFlagFields entries[10];
+};
 #define SCENARIO_GAMEPLAY_FIELDS (reinterpret_cast<ScenarioGameplayFlagFields *>(g_scenarioGameplayFlags))
 #endif
 
@@ -5649,8 +5672,8 @@ void AssignScenarioValue(const ScenarioValueOperand &operand, std::int32_t value
             value = 85;
         {
             std::int32_t kind = MapScenarioOperandKind(operand.index);
-            ScenarioGameplayFlagFields *fields = SCENARIO_GAMEPLAY_FIELDS;
-            fields[kind].value0 = value;
+            ScenarioGameplayFlagTable *const flags = reinterpret_cast<ScenarioGameplayFlagTable *>(g_scenarioGameplayFlags);
+            flags->entries[kind].value0 = value;
         }
         break;
     case 8:
@@ -5660,8 +5683,8 @@ void AssignScenarioValue(const ScenarioValueOperand &operand, std::int32_t value
             value = 31;
         {
             std::int32_t kind = MapScenarioOperandKind(operand.index);
-            ScenarioGameplayFlagFields *fields = SCENARIO_GAMEPLAY_FIELDS;
-            fields[kind].value1 = value;
+            ScenarioGameplayFlagTable *const flags = reinterpret_cast<ScenarioGameplayFlagTable *>(g_scenarioGameplayFlags);
+            flags->entries[kind].value1 = value;
         }
         break;
     case 9:
@@ -5671,8 +5694,8 @@ void AssignScenarioValue(const ScenarioValueOperand &operand, std::int32_t value
             value = 4;
         {
             std::int32_t kind = MapScenarioOperandKind(operand.index);
-            ScenarioGameplayFlagFields *fields = SCENARIO_GAMEPLAY_FIELDS;
-            fields[kind].value2 = value;
+            ScenarioGameplayFlagTable *const flags = reinterpret_cast<ScenarioGameplayFlagTable *>(g_scenarioGameplayFlags);
+            flags->entries[kind].value2 = value;
         }
         break;
     case 10:
@@ -5682,8 +5705,8 @@ void AssignScenarioValue(const ScenarioValueOperand &operand, std::int32_t value
             value = 1;
         {
             std::int32_t kind = MapScenarioOperandKind(operand.index);
-            ScenarioGameplayFlagFields *fields = SCENARIO_GAMEPLAY_FIELDS;
-            fields[kind].value3 = value;
+            ScenarioGameplayFlagTable *const flags = reinterpret_cast<ScenarioGameplayFlagTable *>(g_scenarioGameplayFlags);
+            flags->entries[kind].value3 = value;
         }
         break;
     case 11:
@@ -5693,8 +5716,8 @@ void AssignScenarioValue(const ScenarioValueOperand &operand, std::int32_t value
             value = 3;
         {
             std::int32_t kind = MapScenarioOperandKind(operand.index);
-            ScenarioGameplayFlagFields *fields = SCENARIO_GAMEPLAY_FIELDS;
-            fields[kind].value4 = value;
+            ScenarioGameplayFlagTable *const flags = reinterpret_cast<ScenarioGameplayFlagTable *>(g_scenarioGameplayFlags);
+            flags->entries[kind].value4 = value;
         }
         break;
     case 12:
@@ -5704,8 +5727,8 @@ void AssignScenarioValue(const ScenarioValueOperand &operand, std::int32_t value
             value = 1;
         {
             std::int32_t kind = MapScenarioOperandKind(operand.index);
-            ScenarioGameplayFlagFields *fields = SCENARIO_GAMEPLAY_FIELDS;
-            fields[kind].value5 = value;
+            ScenarioGameplayFlagTable *const flags = reinterpret_cast<ScenarioGameplayFlagTable *>(g_scenarioGameplayFlags);
+            flags->entries[kind].value5 = value;
         }
         break;
     case 13:
@@ -5715,8 +5738,8 @@ void AssignScenarioValue(const ScenarioValueOperand &operand, std::int32_t value
             value = 15;
         {
             std::int32_t kind = MapScenarioOperandKind(operand.index);
-            ScenarioGameplayFlagFields *fields = SCENARIO_GAMEPLAY_FIELDS;
-            fields[kind].value6 = value;
+            ScenarioGameplayFlagTable *const flags = reinterpret_cast<ScenarioGameplayFlagTable *>(g_scenarioGameplayFlags);
+            flags->entries[kind].value6 = value;
         }
         break;
     case 14:
@@ -5726,8 +5749,8 @@ void AssignScenarioValue(const ScenarioValueOperand &operand, std::int32_t value
             value = 1;
         {
             std::int32_t kind = MapScenarioOperandKind(operand.index);
-            ScenarioGameplayFlagFields *fields = SCENARIO_GAMEPLAY_FIELDS;
-            fields[kind].value7 = value;
+            ScenarioGameplayFlagTable *const flags = reinterpret_cast<ScenarioGameplayFlagTable *>(g_scenarioGameplayFlags);
+            flags->entries[kind].value7 = value;
         }
         break;
     case 2:
@@ -6528,6 +6551,9 @@ static inline void HideScenarioLetter() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void RetireScenarioTalkParticipants(shen_name name) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t cleared = 0;
+#endif
     Vector3 zero;
     zero.x = zero.y = zero.z = 0.0f;
     for (std::int8_t index = 0; index < g_freeTalkVisibleCharacterCount; ++index) {
@@ -6563,10 +6589,14 @@ static void RetireScenarioTalkParticipants(shen_name name) {
                     SetCharacterHandRegionEnabled(hand, 0, 0, -1);
             }
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        g_freeTalkVisibleCharacters[index] = cleared = 0;
+        g_scenarioParticipantFaceLooks[index] = cleared;
+        g_scenarioParticipantFacing[index] = cleared;
+#else
         g_freeTalkVisibleCharacters[index] = shen_name();
         g_scenarioParticipantFaceLooks[index] = 0;
         g_scenarioParticipantFacing[index] = 0;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         g_scenarioParticipantFlags[index] = 0;
 #endif
     }

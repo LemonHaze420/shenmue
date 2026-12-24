@@ -13,6 +13,10 @@
 namespace shenmue {
 namespace s2 {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t retainedPaletteIndex = -1;
+#endif
+
 std::uint16_t g_paletteBlockMasks[4];
 std::int32_t g_paletteDisabled = 0;
 

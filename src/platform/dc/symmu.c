@@ -7,6 +7,7 @@
 #define SYMMU_UTLB_DATA(entry) (*(volatile unsigned long *)(0xf7000000 + (entry) * 256))
 #define SYMMU_ADDRESS(entry) (*(volatile unsigned long *)(0xf6000000 + ((entry) << 8)))
 #define SYMMU_DATA(entry) (*(volatile unsigned long *)(0xf7000000 + ((entry) << 8)))
+#define SYMMU_UTLB_TAG(entry) (*(unsigned long *)(0xf6000000 + ((entry) << 8)))
 #define SYMMU_UTLB_COUNT 64
 #define SYMMU_VALID 0x100
 #define SYMMU_NONE 0xff
@@ -22,16 +23,16 @@ void syMmuInit(void) {
     SYMMU_MMUCR = 0x40005;
 }
 
+// @verified - d
 long syMmuAddEntry(unsigned long ppn, unsigned long vpn, char size) {
     unsigned long entry;
     unsigned long mask;
     unsigned long sz;
     unsigned long data;
     entry = (SYMMU_MMUCR >> 18) & 0x3f;
-    if (entry < SYMMU_UTLB_COUNT && (SYMMU_UTLB_ADDRESS(entry) & SYMMU_VALID)) {
-        do {
-            entry++;
-        } while (entry < SYMMU_UTLB_COUNT && (SYMMU_UTLB_ADDRESS(entry) & SYMMU_VALID));
+    for (; entry < SYMMU_UTLB_COUNT; entry++) {
+        if (!(SYMMU_UTLB_TAG(entry) & SYMMU_VALID))
+            break;
     }
     if (entry == SYMMU_UTLB_COUNT) {
         return SYMMU_NONE;

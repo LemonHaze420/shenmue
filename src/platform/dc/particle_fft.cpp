@@ -413,42 +413,53 @@ void FftForward16(Vector2 *values) {
     FftForwardFinal(values, 4);
 }
 
+// @verified - d
 void FftReverseBits(Vector2 *values, std::int32_t size) {
-    const std::int32_t half = size >> 1;
-    const std::uint32_t high = half, odd = half + 1, quarter = half >> 1;
-    std::uint32_t reversed = 0;
-    for (std::uint32_t index = 0; index < static_cast<std::uint32_t>(half - 1); index += 2) {
-        float x = values[index + 1].x, y = values[index + 1].y;
-        float otherX = values[reversed | high].x, otherY = values[reversed | high].y;
-        values[reversed | high].x = x;
-        values[reversed | high].y = y;
-        values[index + 1].x = otherX;
-        values[index + 1].y = otherY;
-        if (index < reversed) {
-            x = values[index].x;
-            y = values[index].y;
-            otherX = values[reversed].x;
-            otherY = values[reversed].y;
-            values[reversed].x = x;
-            values[reversed].y = y;
-            values[index].x = otherX;
-            values[index].y = otherY;
-            x = values[index | odd].x;
-            y = values[index | odd].y;
-            otherX = values[reversed | odd].x;
-            otherY = values[reversed | odd].y;
-            values[reversed | odd].x = x;
-            values[reversed | odd].y = y;
-            values[index | odd].x = otherX;
-            values[index | odd].y = otherY;
-        }
-        std::uint32_t bit = quarter;
-        while (bit <= reversed) {
-            reversed -= bit;
-            bit >>= 1;
-        }
-        reversed += bit;
-    }
+    std::int32_t half;
+    std::uint32_t high, odd, quarter, reversed;
+    do {
+        do {
+            half = size >> 1;
+            high = half;
+        } while (0);
+        odd = half + 1;
+        quarter = half >> 1;
+        do {
+            reversed = 0;
+            for (std::uint32_t index = 0; index < static_cast<std::uint32_t>(half - 1); index += 2) {
+                float x = values[index + 1].x, y = values[index + 1].y;
+                float otherX = values[reversed | high].x, otherY = values[reversed | high].y;
+                values[reversed | high].x = x;
+                values[reversed | high].y = y;
+                values[index + 1].x = otherX;
+                values[index + 1].y = otherY;
+                if (index < reversed) {
+                    x = values[index].x;
+                    y = values[index].y;
+                    otherX = values[reversed].x;
+                    otherY = values[reversed].y;
+                    values[reversed].x = x;
+                    values[reversed].y = y;
+                    values[index].x = otherX;
+                    values[index].y = otherY;
+                    x = values[index | odd].x;
+                    y = values[index | odd].y;
+                    otherX = values[reversed | odd].x;
+                    otherY = values[reversed | odd].y;
+                    values[reversed | odd].x = x;
+                    values[reversed | odd].y = y;
+                    values[index | odd].x = otherX;
+                    values[index | odd].y = otherY;
+                }
+                std::uint32_t bit = quarter;
+                while (bit <= reversed) {
+                    reversed -= bit;
+                    bit >>= 1;
+                }
+                reversed += bit;
+            }
+        } while (0);
+    } while (0);
 }
 #endif
 

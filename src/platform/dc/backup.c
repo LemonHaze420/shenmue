@@ -37,16 +37,37 @@ int buEyecatchBytes[] = {0, 72 * 56 * 2, 512 + 72 * 56, 32 + 72 * 56 / 2};
 
 unsigned buCalcCRC(const void *data, unsigned size);
 
-#if !SHENMUE_S2_GCC295
-static __inline__ void writeField(char *out, const char *in, int length) {
-    while (length-- && *in)
-        *out++ = *in++;
+static __inline__ int placeEyecatch(BackupHeader *header, const BackupInfo *info, int icons) {
+    if (!info->eyecatchType || !info->eyecatch) {
+        header->eyecatchType = 0;
+        return 0;
+    }
+    header->eyecatchType = info->eyecatchType;
+    return sizeof(BackupHeader) + icons;
 }
 
+static __inline__ int placeData(BackupHeader *header, const BackupInfo *info, int eyecatch, int icons) {
+    int offset;
+    if (!info->dataSize || !info->data) {
+        header->dataSize = 0;
+        return 0;
+    }
+    header->dataSize = info->dataSize;
+    offset = sizeof(BackupHeader);
+    offset += eyecatch;
+    offset += icons;
+    return offset;
+}
+
+// @verified - d
 int buMakeBackupFileImage(unsigned char *image, const BackupInfo *info) {
     BackupHeader *header;
     int icons, eyecatch, eyecatchOffset, dataOffset;
     unsigned size;
+    int headerSize, iconOffset;
+    char *dst;
+    const unsigned char *src;
+    int i;
 
     if (!info->iconCount)
         return -256;
@@ -66,33 +87,35 @@ int buMakeBackupFileImage(unsigned char *image, const BackupInfo *info) {
     memset(header->shortDescription, ' ', 16);
     memset(header->longDescription, ' ', 32);
     memset(header->applicationId, 0, 16);
-    writeField(header->shortDescription, info->shortDescription, 16);
-    writeField(header->longDescription, info->longDescription, 32);
-    writeField(header->applicationId, info->applicationId, 16);
+    dst = (char *)header->shortDescription;
+    src = (const unsigned char *)info->shortDescription;
+    for (i = 0; i < 16 && *src; ++i) {
+        *dst++ = *src++;
+    }
+    dst = (char *)header->longDescription;
+    src = (const unsigned char *)info->longDescription;
+    for (i = 0; i < 32 && *src; ++i) {
+        *dst++ = *src++;
+    }
+    dst = (char *)header->applicationId;
+    src = (const unsigned char *)info->applicationId;
+    for (i = 0; i < 16 && *src; ++i) {
+        *dst++ = *src++;
+    }
 
     icons = buIconBytes[info->iconCount & 3];
     eyecatch = buEyecatchBytes[info->eyecatchType & 3];
-    size = sizeof(BackupHeader) + icons + eyecatch + info->dataSize;
+    headerSize = sizeof(BackupHeader);
+    size = icons + (eyecatch + headerSize) + info->dataSize;
     header->iconSpeed = info->iconSpeed;
     header->iconCount = info->iconCount;
+    iconOffset = headerSize;
 
-    if (info->eyecatchType && info->eyecatch) {
-        header->eyecatchType = info->eyecatchType;
-        eyecatchOffset = sizeof(BackupHeader) + icons;
-    } else {
-        header->eyecatchType = 0;
-        eyecatchOffset = 0;
-    }
-    if (info->dataSize && info->data) {
-        header->dataSize = info->dataSize;
-        dataOffset = sizeof(BackupHeader) + icons + eyecatch;
-    } else {
-        dataOffset = 0;
-        header->dataSize = 0;
-    }
+    eyecatchOffset = placeEyecatch(header, info, icons);
+    dataOffset = placeData(header, info, eyecatch, icons);
     if (icons) {
-        memcpy(header->palette, info->palette, 32);
-        memcpy(image + sizeof(BackupHeader), info->icons, icons);
+        memcpy(image + offsetof(BackupHeader, palette), info->palette, 32);
+        memcpy(image + iconOffset, info->icons, icons);
     }
     if (eyecatch)
         memcpy(image + eyecatchOffset, info->eyecatch, eyecatch);
@@ -103,8 +126,7 @@ int buMakeBackupFileImage(unsigned char *image, const BackupInfo *info) {
     header->crc = buCalcCRC(image, size);
     return (size >> 9) + ((size & 511) != 0);
 }
-#endif
-
+// @verified - d
 int buCalcBackupFileSize(unsigned icons, unsigned eyecatch, unsigned dataSize) {
     unsigned size;
     if (!icons)
@@ -117,6 +139,7 @@ int buCalcBackupFileSize(unsigned icons, unsigned eyecatch, unsigned dataSize) {
     return (size >> 9) + ((size & 511) != 0);
 }
 
+// @verified - d
 int buAnalyzeBackupFileImage(BackupInfo *info, unsigned char *image) {
     BackupHeader *header = (BackupHeader *)image;
     unsigned size, crc;
@@ -192,6 +215,7 @@ int buAnalyzeBackupFileImage(BackupInfo *info, unsigned char *image) {
     return 0;
 }
 
+// @verified - d
 unsigned buCalcCRC(const void *data, unsigned size) {
     const char *p = data;
     unsigned crc = 0;

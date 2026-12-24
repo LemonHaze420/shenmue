@@ -204,7 +204,7 @@ void DrawLoadNumber(std::int32_t value, std::uint32_t mode, std::int32_t x, std:
     for (std::int32_t index = digits - 1; index >= 0; --index) {
         const std::int32_t power = powers[index];
         const std::int32_t digit = remaining / power;
-        remaining -= digit * power;
+        remaining -= remaining / power * power;
         if (digit)
             started = 1;
         if (started || index <= 0) {

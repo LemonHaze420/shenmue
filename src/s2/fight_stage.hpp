@@ -27,7 +27,7 @@ struct VFCLParticipantTmp {
 };
 typedef FightCollisionRuntimePrefix VFCL_t;
 typedef char VFCollisionShapeSizeCheck[sizeof(VFCollisionShape) == 0x14 ? 1 : -1];
-extern VFCollisionShape pushShapes[3];
+extern VFCollisionShape pushShapes[4];
 typedef char VFCLParticipantSizeCheck[sizeof(VFCLParticipantTmp) == 0x10 ? 1 : -1];
 float vfclGetPushRadius(FightActorRuntimePrefix *actor);
 void vfclTransformContactShapes(FightActorRuntimePrefix *actor);

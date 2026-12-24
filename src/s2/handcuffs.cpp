@@ -411,56 +411,58 @@ void cuffsSetFlags() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 std::int32_t Handcuffs_Attach(shen_name firstCharacter, std::int32_t firstHand, shen_name secondCharacter, std::int32_t secondHand, float distance) {
-    if (!g_Handcuffs_Task)
-        return -1;
-    Character *const first = scenFindChara(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, firstCharacter);
-    Character *const second = scenFindChara(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, secondCharacter);
-    HandcuffsTaskData *const data = static_cast<HandcuffsTaskData *>(HLib::GetTaskParameter(g_Handcuffs_Task));
-    if (!first || !second || !data)
-        return -1;
-    if (0.1f > distance)
-        distance = 0.1f;
-    if (distance > 0.4f)
-        distance = 0.4f;
-    data->active = 1;
-    HandcuffConstraint *const firstCuff = &data->first;
-    HandcuffConstraint *const secondCuff = &data->second;
-    firstCuff->peer = secondCuff;
-    firstCuff->character = first;
-    firstCuff->bone = firstHand ? 17 : 10;
-    secondCuff->peer = firstCuff;
-    secondCuff->character = second;
-    secondCuff->bone = secondHand ? 17 : 10;
-    data->chainCount = 10;
-    firstCuff->maximumDistance = distance;
-    secondCuff->maximumDistance = distance;
-    firstCuff->flags = 4;
-    secondCuff->flags = 8;
-    firstCuff->model = data->highModel;
-    secondCuff->model = data->highModel;
-    MotionWork *const firstMotion = charFindMotionwork(first);
-    MotionWork *const secondMotion = charFindMotionwork(second);
-    mtwkAssignTargetParameter(firstMotion, firstCuff, firstCuff->bone);
-    mtwkAssignTargetParameter(secondMotion, secondCuff, secondCuff->bone);
-    mtwkAssignTargetCallback(firstMotion, Handcuffs_ConstrainWrist, firstCuff->bone);
-    mtwkAssignTargetCallback(secondMotion, Handcuffs_ConstrainWrist, secondCuff->bone);
-    Vector3 firstPosition, secondPosition;
-    mtwkGetBonePosition(firstMotion, static_cast<MotionBoneId>(firstCuff->bone), &firstPosition);
-    mtwkGetBonePosition(secondMotion, static_cast<MotionBoneId>(secondCuff->bone), &secondPosition);
-    Vector3 firstWrist, secondWrist;
-    firstWrist.x = firstPosition.x;
-    firstWrist.y = firstPosition.y;
-    firstWrist.z = firstPosition.z;
-    secondWrist.x = secondPosition.x;
-    secondWrist.y = secondPosition.y;
-    secondWrist.z = secondPosition.z;
-    am2Vector3Combine(&secondWrist, &firstWrist, 0.5f, 0.5f, &g_handcuffChainMidpoint);
-    g_handcuffChainAnchor.x = g_handcuffChainMidpoint.x;
-    g_handcuffChainAnchor.y = g_handcuffChainMidpoint.y - 2.0f;
-    g_handcuffChainAnchor.z = g_handcuffChainMidpoint.z;
-    g_handcuffChainVelocity = 0.0f;
-    return 0;
+    if (g_Handcuffs_Task) {
+        Character *const first = scenFindChara(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, firstCharacter);
+        Character *const second = scenFindChara(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, secondCharacter);
+        HandcuffsTaskData *const data = static_cast<HandcuffsTaskData *>(HLib::GetTaskParameter(g_Handcuffs_Task));
+        if (!first || !second || !data)
+            return -1;
+        if (0.1f > distance)
+            distance = 0.1f;
+        if (distance > 0.4f)
+            distance = 0.4f;
+        data->active = 1;
+        HandcuffConstraint *const firstCuff = &data->first;
+        HandcuffConstraint *const secondCuff = &data->second;
+        firstCuff->peer = secondCuff;
+        firstCuff->character = first;
+        firstCuff->bone = firstHand ? 17 : 10;
+        secondCuff->peer = firstCuff;
+        secondCuff->character = second;
+        secondCuff->bone = secondHand ? 17 : 10;
+        data->chainCount = 10;
+        firstCuff->maximumDistance = distance;
+        secondCuff->maximumDistance = distance;
+        firstCuff->flags = 4;
+        secondCuff->flags = 8;
+        firstCuff->model = data->highModel;
+        secondCuff->model = data->highModel;
+        MotionWork *const firstMotion = charFindMotionwork(first);
+        MotionWork *const secondMotion = charFindMotionwork(second);
+        mtwkAssignTargetParameter(firstMotion, firstCuff, firstCuff->bone);
+        mtwkAssignTargetParameter(secondMotion, secondCuff, secondCuff->bone);
+        mtwkAssignTargetCallback(firstMotion, Handcuffs_ConstrainWrist, firstCuff->bone);
+        mtwkAssignTargetCallback(secondMotion, Handcuffs_ConstrainWrist, secondCuff->bone);
+        Vector3 firstPosition, secondPosition;
+        mtwkGetBonePosition(firstMotion, static_cast<MotionBoneId>(firstCuff->bone), &firstPosition);
+        mtwkGetBonePosition(secondMotion, static_cast<MotionBoneId>(secondCuff->bone), &secondPosition);
+        Vector3 firstWrist, secondWrist;
+        firstWrist.x = firstPosition.x;
+        firstWrist.y = firstPosition.y;
+        firstWrist.z = firstPosition.z;
+        secondWrist.x = secondPosition.x;
+        secondWrist.y = secondPosition.y;
+        secondWrist.z = secondPosition.z;
+        am2Vector3Combine(&secondWrist, &firstWrist, 0.5f, 0.5f, &g_handcuffChainMidpoint);
+        g_handcuffChainAnchor.x = g_handcuffChainMidpoint.x;
+        g_handcuffChainAnchor.y = g_handcuffChainMidpoint.y - 2.0f;
+        g_handcuffChainAnchor.z = g_handcuffChainMidpoint.z;
+        g_handcuffChainVelocity = 0.0f;
+        return 0;
+    }
+    return -1;
 }
 
 #else

@@ -12,6 +12,7 @@
 
 namespace shenmue { namespace s2 {
 
+// @verified - d
 std::int32_t UpdateCompassAdmission(TimeCompassContext &context) {
     Vector3 position;
     camCtrlGetNextCamPos(&position);
@@ -19,10 +20,11 @@ std::int32_t UpdateCompassAdmission(TimeCompassContext &context) {
     const std::uint32_t frame = static_cast<std::uint32_t>(spliGetCurrentFrmCnt());
     const std::int32_t controlled = IsPlayerControlEnabled();
     const std::int32_t state = camCtrlGetState();
+    std::int32_t forced = 0;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    if (controlled && state != 14) {
+    if ((controlled && state != 14) || (state == 0 && forced)) {
 #else
-    if ((controlled && state != 14 && !HasScenarioCharacterControl()) || IsModeBitActive(64)) {
+    if ((controlled && state != 14 && !HasScenarioCharacterControl()) || (state == 0 && forced) || IsModeBitActive(64)) {
 #endif
         if (static_cast<float>(counter) < 45.0f)
             ++counter;

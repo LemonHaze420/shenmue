@@ -152,6 +152,7 @@ void UpdateSunLensFlare() {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void DrawSunLensFlare(void *parameter) {
     Vector3 screenPosition, view, alignment, eye, delta, projection, base;
     Vector2 screen;
@@ -187,15 +188,14 @@ void DrawSunLensFlare(void *parameter) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     }
 #endif
-    do {
-        base.x = 0.0f;
-    } while (0);
+    base.x = 0.0f;
     base.y = 0.0f;
+    Vector3 *const origin = &base;
     base.z = -0.4f;
     center = falloff = 0.99f;
     Vector3 *const offset = &delta, *const flare = &projection;
-    if (-100.0f > screen.x)
-        falloff = (screen.x + 300.0f) / 200.0f;
+    if (-100.0f > point->x)
+        falloff = (point->x + 300.0f) / 200.0f;
     else if (point->x > 740.0f)
         falloff = (940.0f - point->x) / 200.0f;
     if (-100.0f > point->y)
@@ -221,9 +221,9 @@ void DrawSunLensFlare(void *parameter) {
     flare->x = (position->x * -1.0f) / position->z;
     flare->y = (position->y * -1.0f) / position->z;
     flare->z = -1.0f;
-    offset->x = base.x - flare->x;
-    offset->y = base.y - flare->y;
-    offset->z = base.z - flare->z;
+    offset->x = origin->x - flare->x;
+    offset->y = origin->y - flare->y;
+    offset->z = origin->z - flare->z;
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::UnitCurrentMatrix();
     if (diskScale > 0.0f) {
@@ -248,7 +248,7 @@ void DrawSunLensFlare(void *parameter) {
         dc::sdk::DrawSingleLightMT7MeshAlpha(g_lensFlareModels[9]->root->mesh, center * 0.05f);
         PopCurrentMatrix(1);
     }
-    matrix_stack::TranslateVector(&base);
+    matrix_stack::TranslateVector(origin);
     matrix_stack::Matrix4x4_Push(0);
     Matrix4x4::Scale(0.1f, 0.1f, 0.1f);
     dc::sdk::DrawSingleLightMT7MeshAlpha(g_lensFlareModels[3]->root->mesh, alpha);
@@ -297,6 +297,7 @@ std::int32_t IsSunOccluded(const Vector3 *origin, const Vector3 *direction) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::int32_t TestSunOcclusionCharacter(Character *character, void *) {
     Vector3 position;
     Vector3 origin;
@@ -322,11 +323,9 @@ std::int32_t TestSunOcclusionCharacter(Character *character, void *) {
         return 1;
     if (!mtwkGetBonePosition(motion, static_cast<MotionBoneId>(6), &bonePosition))
         return 1;
-    if (!TestFieldLineSphere(g_sunOcclusionOrigin, g_sunOcclusionEnd, &position, 1.69851339f))
-        return 1;
-    if (!TestFieldLineSphere(&origin, &end, &position, 0.5f))
-        return 1;
-    return 0;
+    if (TestFieldLineSphere(g_sunOcclusionOrigin, g_sunOcclusionEnd, &position, 1.7f) && TestFieldLineSphere(&origin, &end, &position, 0.5f))
+        return 0;
+    return 1;
 }
 #endif
 
@@ -334,13 +333,14 @@ std::int32_t TestSunOcclusionCharacter(Character *character, void *) {
 // @verified - d
 void DrawLensFlareBillboard(std::int32_t index, float depth, float scale, float alpha) {
     Matrix4x4 current;
-    Matrix4x4 billboard = {SHEN_FIELD(rows){{SHEN_FIELD(x) 1.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 1.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 1.0f, SHEN_FIELD(w) 0.0f},
-        {SHEN_FIELD(x) 0.0f, SHEN_FIELD(y) 0.0f, SHEN_FIELD(z) 0.0f, SHEN_FIELD(w) 1.0f}}};
+    Matrix4x4 billboard = {};
+    billboard.rows[0].x = 1.0f;
+    billboard.rows[1].y = 1.0f;
+    billboard.rows[2].z = 1.0f;
+    billboard.rows[3].w = 1.0f;
     const Vector4 &source = current.rows[3];
-    const float totalScale = scale * 0.15f;
     Vector4 &target = billboard.rows[3];
+    const float totalScale = scale * 0.15f;
     matrix_stack::Matrix4x4_Push(0);
     Matrix4x4::preTranslate(0.0f, 0.0f, depth);
     matrix_stack::GetMatrix(&current);

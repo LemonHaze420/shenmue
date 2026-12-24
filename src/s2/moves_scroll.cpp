@@ -2726,10 +2726,50 @@ void ReleaseWazamakiNameSurfaces() {
 namespace {
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
 void UpdateWazamakiNameSurfaces() {
+    std::int16_t *name;
+    std::int32_t move;
+    NativeWazamakiGroupPosition position;
+    std::int32_t row, variant, category;
+    const NativeWazamakiGroup *group;
+    std::int32_t visible;
+    for (row = 0; row < wazamaki.groupCounts[0]; ++row) {
+        group = FindWazamakiGroup(row, &position);
+        category = position.category;
+        const NativeMoveName *const definitions = moveNames[category];
+        if (row < wazamakiFirstVisible || row >= wazamakiFirstVisible + 8)
+            visible = 0;
+        else
+            visible = 1;
+        for (variant = 0; variant < group->count; ++variant) {
+            name = &wazamakiNameSurfaces[category][group->moves[variant]];
+            move = group->moves[variant];
+            wazamakiNameLengths[category][move] = static_cast<std::int16_t>(static_cast<float>(strlen(definitions[move].name)) * 0.5f);
+            std::int16_t *const ruby = &wazamakiRubySurfaces[category][group->moves[variant]];
+            if (!visible) {
+                if (*name != -1) {
+                    ReleaseNamedTexture_Wrapper(*name);
+                    *name = -1;
+                }
+                if (*ruby != -1) {
+                    ReleaseNamedTexture_Wrapper(*ruby);
+                    *ruby = -1;
+                }
+            } else {
+                if (*name == -1)
+                    *name = static_cast<std::int16_t>(SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
+                        definitions[group->moves[variant]].name, 256, 0xffff, 0xf000, 1));
+                if (*ruby == -1)
+                    *ruby = static_cast<std::int16_t>(SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
+                        definitions[group->moves[variant]].ruby, 512, 0xffff, 0xf000, 0));
+            }
+        }
+    }
+}
 #else
+// @verified - d
 void UpdateWazamakiNameSurfaces(std::int32_t mode) {
-#endif
     NativeWazamakiGroupPosition position;
     std::int32_t row;
     std::int32_t variant, category;
@@ -2749,62 +2789,42 @@ void UpdateWazamakiNameSurfaces(std::int32_t mode) {
             std::int16_t *const name = &wazamakiNameSurfaces[category][move];
             wazamakiNameLengths[category][move] =
                 static_cast<std::int16_t>(static_cast<float>(strlen(definitions[move].name)) * 0.5f);
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
             std::int16_t *const ruby = &wazamakiRubySurfaces[category][move];
 #endif
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-            if (!visible) {
-#else
             if (mode == 1 && !visible) {
-#endif
                 if (*name != -1) {
                     ReleaseNamedTexture_Wrapper(*name);
                     *name = -1;
                 }
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
                 if (*ruby != -1) {
                     ReleaseNamedTexture_Wrapper(*ruby);
                     *ruby = -1;
                 }
-#endif
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
                 if (category == 3 && move == 20 && wazamakiSpecialSurface != -1) {
                     ReleaseNamedTexture_Wrapper(wazamakiSpecialSurface);
                     wazamakiSpecialSurface = -1;
                 }
 #endif
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-            } else {
-#else
             }
             if (mode == 0 && visible) {
-#endif
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 std::int16_t colour;
                 if (GetMoveProficiency(static_cast<std::uint8_t>(category), move) == 199)
                     colour = static_cast<std::int16_t>(0xfff4);
                 else
                     colour = static_cast<std::int16_t>(0xffff);
-#endif
                 if (*name == -1)
                     *name = static_cast<std::int16_t>(SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-                        definitions[group->moves[variant]].name, 256, 0xffff, 0xf000, 1));
-#elif defined(SHENMUE_TARGET_S2_DC_JP_1001)
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
                         definitions[move].name, 256, colour, 0xf000, 1));
 #else
                         definitions[move].name, 512, colour, 0xf000, 0));
 #endif
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
+#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
                 if (*ruby == -1)
                     *ruby = static_cast<std::int16_t>(SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-                        definitions[group->moves[variant]].ruby, 512, 0xffff, 0xf000, 0));
-#else
                         definitions[move].ruby, 512, colour, 0xf000, 0));
-#endif
-#endif
-#if defined(SHENMUE_TARGET_S2_DC_JP_1001)
                 if (category == 3 && move == 20 && wazamakiSpecialSurface == -1) {
                     static const char specialName[] = "\245\250\245\363\245\252\245\246";
                     wazamakiSpecialSurface = static_cast<std::int16_t>(SetupUIElement(
@@ -2817,6 +2837,7 @@ void UpdateWazamakiNameSurfaces(std::int32_t mode) {
         }
     }
 }
+#endif
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void UpdateWazamakiNameSurfaces() {
@@ -4122,32 +4143,35 @@ void UpdateWazamakiPreviewTransform() {
     wazamakiPreview.position.y = eye.y - 0.425f + 0.05f;
     SetCharacterWorldPosition(wazamakiPreview.character, &wazamakiPreview.position);
     shenSetRotY(wazamakiPreview.character, 0x4000);
-    const std::int32_t analogX = wazamakiPreview.previousAnalogX - 128, targetYaw = (analogX << 8) + wazamakiPreview.baseYaw;
+    std::int32_t analog, target;
+    analog = wazamakiPreview.previousAnalogX - 128;
+    target = wazamakiPreview.baseYaw + (analog << 8);
     if (wazamakiPreview.previousAnalogX != 128) {
-        if ((static_cast<std::int32_t>(static_cast<float>(analogX * 8192) / 45.0f) & 0xffff) > 0x8000) {
+        if ((static_cast<std::int32_t>(static_cast<float>(analog * 8192) / 45.0f) & 0xffff) > 0x8000) {
             wazamakiPreview.yaw -= 364;
-            if (wazamakiPreview.yaw <= targetYaw)
-                wazamakiPreview.yaw = targetYaw;
+            if (wazamakiPreview.yaw <= target)
+                wazamakiPreview.yaw = target;
         } else {
             wazamakiPreview.yaw += 364;
-            if (wazamakiPreview.yaw >= targetYaw)
-                wazamakiPreview.yaw = targetYaw;
+            if (wazamakiPreview.yaw >= target)
+                wazamakiPreview.yaw = target;
         }
     } else
-        wazamakiPreview.yaw = targetYaw;
-    const std::int32_t analogY = wazamakiPreview.previousAnalogY - 128, targetPitch = analogY << 7;
+        wazamakiPreview.yaw = target;
+    analog = wazamakiPreview.previousAnalogY - 128;
+    target = analog << 7;
     if (wazamakiPreview.previousAnalogY != 128) {
-        if ((static_cast<std::int32_t>(static_cast<float>(analogY * 8192) / 45.0f) & 0xffff) > 0x8000) {
+        if ((static_cast<std::int32_t>(static_cast<float>(analog * 8192) / 45.0f) & 0xffff) > 0x8000) {
             wazamakiPreview.pitch -= 364;
-            if (wazamakiPreview.pitch <= targetPitch)
-                wazamakiPreview.pitch = targetPitch;
+            if (wazamakiPreview.pitch <= target)
+                wazamakiPreview.pitch = target;
         } else {
             wazamakiPreview.pitch += 364;
-            if (wazamakiPreview.pitch >= targetPitch)
-                wazamakiPreview.pitch = targetPitch;
+            if (wazamakiPreview.pitch >= target)
+                wazamakiPreview.pitch = target;
         }
     } else
-        wazamakiPreview.pitch = targetPitch;
+        wazamakiPreview.pitch = target;
 }
 
 } // namespace
@@ -4158,6 +4182,7 @@ void UpdateWazamakiPreviewTransform() {
 
 namespace {
 
+// @verified - d
 void DrawWazamakiPreview() {
     const std::int32_t pitch = wazamakiPreviewMotionYaw ? wazamakiPreview.pitch : -wazamakiPreview.pitch;
     Vector4 colour;
@@ -4212,7 +4237,7 @@ void DrawWazamakiPreview() {
     PopCurrentMatrix(1);
     dc::sdk::PopGraphicsWorkspace();
 #if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    ImmediateLightWork(0);
+    reinterpret_cast<void (*)()>(ImmediateLightWork)();
 #endif
 }
 
@@ -4272,6 +4297,7 @@ void PrepareDrawTextureWithColour(const LegacyIconSprite &sprite, std::uint32_t 
 
 namespace {
 
+// @verified - d
 void DrawWazamakiRows() {
     float xs[4], ys[4];
     NativeWazamakiGroupPosition position;
@@ -4463,8 +4489,10 @@ void DrawWazamakiRows() {
         }
         if (drawName) {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
-            std::uint32_t colour = 0xffffffffU;
-            if (row == wazamakiSelectedRow) {
+            std::uint32_t colour;
+            if (row != wazamakiSelectedRow)
+                colour = 0xffffffffU;
+            else {
                 const std::int32_t alpha = static_cast<std::int32_t>(wazamaki.alpha * 255.0f);
                 colour = static_cast<std::uint32_t>(alpha) << 24 | 0xffffffU;
             }
@@ -4997,9 +5025,13 @@ void UpdateLegacyPreviewTransform() {
 
 namespace {
 
+// @verified - d
 void DrawWazamakiButtons() {
+    std::int32_t level, pulse;
+    std::uint32_t colour;
     wazamaki.pulseBrightness += wazamaki.pulseStep * 3;
-    if (wazamaki.pulseBrightness > 62) {
+    level = wazamaki.pulseBrightness;
+    if (level > 62) {
         wazamaki.pulseBrightness = 63;
         wazamaki.pulseStep = -1;
     } else if (wazamaki.pulseBrightness <= 0) {
@@ -5019,7 +5051,7 @@ void DrawWazamakiButtons() {
     sprite.width = 38;
     sprite.height = 38;
     sprite.icon = 776;
-    std::uint32_t pulse = wazamaki.pulseBrightness;
+    pulse = wazamaki.pulseBrightness;
     PrepareDrawSimpleOpaque(sprite, pulse << 16 | 0xff000000U);
     sprite.x += 40.800003f;
     sprite.icon = 777;
@@ -5030,8 +5062,10 @@ void DrawWazamakiButtons() {
     sprite.x += 40.800003f;
     sprite.y -= 8.0f;
     sprite.icon = 2049;
-    pulse = wazamaki.pulseBrightness;
-    PrepareDrawSimpleOpaque(sprite, 0xff000000U | pulse << 16 | pulse << 8 | pulse);
+    level = wazamaki.pulseBrightness;
+    colour = level << 16;
+    pulse = level << 8 | 0xff000000U;
+    PrepareDrawSimpleOpaque(sprite, colour | pulse | level);
 }
 
 } // namespace

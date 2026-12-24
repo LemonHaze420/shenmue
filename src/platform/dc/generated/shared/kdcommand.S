@@ -3,41 +3,6 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
     .section .text.kdcommand,"ax",@progbits
-    .align 5
-    .global _kdSetCallback
-    .type _kdSetCallback,@function
-_kdSetCallback:
-    mov.l   r14,@-r15
-    mov     r15,r14
-    mov     r4,r2
-    add     r4,r2
-    mov.l   .Lstate,r1
-    mov.l   @r1,r1
-    mov.w   .LcallbackBank,r0
-    mov.l   @(r0,r1),r1
-    add     r1,r2
-    mov     #12,r1
-    mul.l   r1,r2
-    sts     macl,r0
-    mov.l   .Lcallbacks,r2
-    mov     r0,r1
-    add     r2,r1
-    mov.l   r5,@(8,r1)
-    mov.l   r6,@(4,r1)
-    mov.l   r4,@(r0,r2)
-    mov     #0,r0
-    mov     r14,r15
-    mov.l   @r15+,r14
-    rts
-    nop
-.LcallbackBank:
-    .short  0x0fc0
-.Lstate:
-    .long   _mpdrvState
-.Lcallbacks:
-    .long   _kdCallbacks
-    .size _kdSetCallback,.-_kdSetCallback
-
     /* The callback follows the driver's arguments, including any stack words. */
     .macro kd_request name, driver, args
     .align 5

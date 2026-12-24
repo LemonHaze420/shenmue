@@ -143,14 +143,20 @@ long syCfgGetBroadcastType(long *type) {
     return 0;
 }
 
+// @verified - d
 long syCfgGetIndividualID(unsigned char *individual) {
     unsigned char *id;
+    unsigned char *source;
+    unsigned long size;
     if (individual == 0) {
         return 0;
     }
     kbCfgIni(0);
-    id = kbCfgGetId();
-    memcpy(individual, id + 2, 6);
+    source = kbCfgGetId();
+    id = source;
+    source += 2;
+    size = 6;
+    memcpy(individual, source, size);
     return syCfgIIDCheckSum(id) ? 1 : 2;
 }
 

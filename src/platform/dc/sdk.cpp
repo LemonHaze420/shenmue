@@ -106,7 +106,6 @@ int kmInitDevice(std::uint32_t standard);
 int kmfSetFatalErrorCallback(void (*callback)(std::int32_t));
 int kmSetBackGroundRenderState(KMVERTEXCONTEXT *context);
 int kmSetWaitVsyncCount(std::int32_t count);
-void ConfigureRenderingBuffers(std::uint32_t bytes) asm("FUN_8c1e1f60");
 }
 
 void InitializePolygonContext(KMVERTEXCONTEXT *context);
@@ -115,12 +114,14 @@ void HaltWithErrorBorder(std::int32_t error);
 void FatalErrorNullsub();
 
 extern std::int32_t g_newPvrRevision, g_renderBufferCount;
+void ConfigureRenderingBuffers(std::uint32_t bytes);
 std::int32_t g_waitVsyncCount;
 KMVERTEXCONTEXT g_backgroundContext, g_defaultContext;
 std::int32_t g_contextFlags, g_textureFlags, g_displayFlags;
 float g_backgroundColour[4];
 std::int32_t g_backgroundParameters[4];
 
+// @verified - d
 void ApplyExtendedPAL(KMPALEXTINFO *info) {
     info->nPALExtMode = g_mt7PALHeightRatio;
 }
@@ -237,7 +238,7 @@ std::int32_t kmCreateVertexBuffer(KMVERTEXBUFFDESC *buffer, std::int32_t opaque,
     std::int32_t transparent, std::int32_t transparentModifier);
 std::int32_t kmActivateFrameBuffer(KMSURFACEDESC *front, KMSURFACEDESC *back, std::uint32_t flags, std::uint32_t clear);
 std::int32_t CreateFrameBuffer(KMSURFACEDESC *surface, std::int32_t width, std::int32_t height,
-    std::int32_t format, std::int32_t flags) asm("FUN_8c20a1e0");
+    std::int32_t format, std::int32_t flags) asm("_kmCreateFrameBufferSurface");
 }
 
 extern KMSURFACEDESC g_frontBuffer, g_backBuffer;
@@ -256,6 +257,7 @@ void SetUserClipMode(std::uint32_t mode) {
     g_userClipMode = mode;
 }
 
+// @verified - d
 void ChangeDisplayFilterMode(std::uint32_t flags) {
     g_display.dither = 0;
     if (flags & 0x80U)
@@ -268,6 +270,7 @@ void ChangeDisplayFilterMode(std::uint32_t flags) {
     SetMT7Viewport(g_mt7ViewportX, g_mt7ViewportY, g_mt7ViewportWidth, g_mt7ViewportHeight);
 }
 
+// @verified - d
 std::int32_t GetCurrentScanline() {
     std::int32_t line;
     kmGetCurrentScanline(&line);
@@ -282,16 +285,27 @@ static inline void EnsureDefaultTexture() {
 }
 
 std::int32_t InitializeVertexBuffer(std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier) {
-    kmCreateVertexBuffer(&g_vertexBuffer, opaque, opaqueModifier, transparent, transparentModifier);
-    CreateFrameBuffer(&g_frontBuffer, 0, 0, 0, 0);
-    CreateFrameBuffer(&g_backBuffer, 0, 0, 0, 0);
-    kmActivateFrameBuffer(&g_frontBuffer, &g_backBuffer, 0, 1);
+    if (g_renderBufferCount == 2) {
+        kmCreateVertexBuffer(&g_vertexBuffer, opaque, opaqueModifier, transparent, transparentModifier);
+        CreateFrameBuffer(&g_frontBuffer, 0, 0, 0, 0);
+        CreateFrameBuffer(&g_backBuffer, 0, 0, 0, 0);
+        kmActivateFrameBuffer(&g_frontBuffer, &g_backBuffer, 0, 1);
+    } else {
+        kmCreateVertexBuffer(&g_vertexBuffer, opaque, opaqueModifier, transparent, transparentModifier);
+        CreateFrameBuffer(&g_frontBuffer, 0, 0, 0, 0);
+        CreateFrameBuffer(&g_backBuffer, 0, 0, 0, 0);
+        kmActivateFrameBuffer(&g_frontBuffer, &g_backBuffer, 0, 1);
+    }
     EnsureDefaultTexture();
     return 1;
 }
 
 struct VertexConfiguration {
-    std::uint32_t parameters[kConfigurationVertexWords];
+    std::uint32_t size, flags;
+    KMSURFACEDESC **surfaces;
+    std::uint32_t surfaceCount, stripBufferWidth, stripBufferHeight, stripBufferFormat, textureBytes;
+    KMVERTEXBUFFDESC *vertexDescriptor;
+    std::uint32_t vertexBuffer;
     std::int32_t total;
     float percent[kVertexListCount];
     std::uint32_t reserved[kConfigurationListType - kConfigurationVertexPercentages - kVertexListCount];
@@ -518,6 +532,41 @@ float SignedSquareRoot(float value) {
         return -NativeSqrt(-value);
     return NativeSqrt(value);
 }
+
+#if SHENMUE_S2_GCC295
+// @verified - d
+extern "C" float floorf(float value) {
+    float fraction = __builtin_fabsf(value);
+    if (fraction < 8388608.0f) {
+        std::int32_t whole = static_cast<std::int32_t>(fraction);
+        if (value < 0.0f) {
+            float remainder = static_cast<float>(whole);
+            remainder = fraction - remainder;
+            if (remainder == 0.0f)
+                return value;
+            whole = ~whole;
+        }
+        return static_cast<float>(whole);
+    }
+    return value;
+}
+
+// @verified - d
+float FractionalPart(float value) {
+    float fraction = __builtin_fabsf(value);
+    if (!(fraction < 8388608.0f))
+        return 0.0f;
+    fraction -= static_cast<float>(static_cast<std::int32_t>(fraction));
+    return value < 0.0f ? -fraction : fraction;
+}
+
+// @verified - d
+float ReciprocalSignedSquareRoot(float value) {
+    if (value == 0.0f)
+        return 3.4028234663852886e+38f;
+    return 1.0f / SignedSquareRoot(value);
+}
+#endif
 #endif
 
 // @verified - d
@@ -770,6 +819,36 @@ void DisableReflectedLighting() {
     g_reflectedLightingEnabled = 0;
 }
 
+#if SHENMUE_S2_GCC295
+extern KMSURFACEDESC *g_frameBufferSurfaces[2];
+
+// @verified - d
+void ConfigureRenderingBuffers(std::uint32_t bytes) {
+    VertexConfiguration *config = reinterpret_cast<VertexConfiguration *>(g_systemConfiguration);
+    config->size = sizeof(VertexConfiguration);
+    config->flags = 0;
+    g_frameBufferSurfaces[0] = &g_frontBuffer;
+    g_frameBufferSurfaces[1] = &g_backBuffer;
+    config->surfaces = g_frameBufferSurfaces;
+    config->surfaceCount = 2;
+    config->stripBufferWidth = 640;
+    config->stripBufferHeight = 0;
+    config->stripBufferFormat = 0;
+    config->textureBytes = bytes;
+    config->vertexDescriptor = &g_vertexBuffer;
+    config->vertexBuffer = 0xacc00000U;
+    config->total = 0x00100000;
+    config->percent[0] = 70.0f;
+    config->percent[1] = 5.0f;
+    config->percent[2] = 25.0f;
+    config->percent[3] = 0.0f;
+    config->percent[4] = 0.0f;
+    config->listType = 0;
+    g_renderBufferCount = 3;
+    g_punchThroughBufferBytes = 0;
+}
+#endif
+
 void SetVertexWorkBase(void *memory) {
 #if SHENMUE_S2_GCC295
     if (g_newPvrRevision == 1)
@@ -841,6 +920,16 @@ void SetDirectTransferList(std::int32_t list) {
         kmChangeLatencyModel(1, mode);
 }
 
+// @verified - d
+void EnableTextureTransferWait() {
+    g_systemConfiguration[kConfigurationFlags] &= ~KM_CONFIGFLAG_NOWAIT_FINISH_TEXTUREDMA;
+}
+
+// @verified - d
+void DisableTextureTransferWait() {
+    g_systemConfiguration[kConfigurationFlags] |= KM_CONFIGFLAG_NOWAIT_FINISH_TEXTUREDMA;
+}
+
 void EnableStripBuffer(std::uint32_t height) {
     g_systemConfiguration[kConfigurationFlags] |= KM_CONFIGFLAG_ENABLE_STRIPBUFFER;
     g_systemConfiguration[4] = 640;
@@ -866,7 +955,15 @@ void SetPunchThroughBufferSize(std::uint32_t bytes) {
     g_punchThroughBufferBytes = bytes;
 }
 
-#if SHENMUE_IS_S2
+#if SHENMUE_S2_GCC295
+// @verified - d
+void SetVertexBufferSizes(std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier) {
+    if (g_newPvrRevision == 1)
+        ConfigureVertexBuffer(opaque, opaqueModifier, transparent, transparentModifier);
+    else
+        InitializeVertexBuffer(opaque, opaqueModifier, transparent, transparentModifier);
+#elif SHENMUE_IS_S2
+// @verified - d
 void SetVertexBufferSizes(std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier) {
     const std::int32_t opaqueWords = g_systemConfiguration[kConfigurationListType] == 0x20 && !opaque ? -1 : opaque;
     kmiDiscardRenderPipeline();
@@ -878,7 +975,7 @@ void SetVertexBufferSizes(
     kmiDiscardRenderPipeline();
     njInitVertexBuffer(opaqueWords, opaqueModifier / 4, transparent / 4, transparentModifier / 4, punchThrough / 4);
 #endif
-#if SHENMUE_IS_S2
+#if SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
     if (!s2::g_defaultTextureSurfaceInitialized) {
         s2::InitializeDefaultTextureSurface();
         s2::g_defaultTextureSurfaceInitialized = 1;
@@ -1345,6 +1442,29 @@ void SuspendLights() {
     g_enabledLightMask = 0;
 }
 
+#if SHENMUE_S2_GCC295
+extern "C" LightRecord nl_light[kLightCount];
+
+static inline bool IsLightEnabled(const LightRecord &light) {
+    return light.enabled == 1;
+}
+
+// @verified - d
+void ResumeLights() {
+    g_enabledLightMask = 0;
+    std::uint32_t bit = 1;
+    for (std::int32_t index = 0; index <= 15; ++index) {
+        nl_light[index].colour.x = g_suspendedLightColours[index].x;
+        nl_light[index].colour.y = g_suspendedLightColours[index].y;
+        nl_light[index].colour.z = g_suspendedLightColours[index].z;
+        nl_light[index].colour.w = g_suspendedLightColours[index].w;
+        nl_light[index].enabled = g_suspendedLightEnabled[index];
+        if (IsLightEnabled(nl_light[index]))
+            g_enabledLightMask |= bit;
+        bit <<= 1;
+    }
+}
+#else
 void ResumeLights() {
     g_enabledLightMask = 0;
     std::uint32_t bit = 1;
@@ -1359,6 +1479,7 @@ void ResumeLights() {
         bit += bit;
     }
 }
+#endif
 
 void GetAmbientLight(Vector4 *colour) {
     float *channels = &colour->x;
@@ -1650,6 +1771,11 @@ void UpdatePolygonContextAlpha(KMFILTERMODE filterMode) {
 }
 
 const KMFILTERMODE kTextureFilters[4] = {KM_POINT_SAMPLE, KM_TRILINEAR_A, KM_BILINEAR, KM_TRILINEAR_B};
+std::uint8_t g_retainedMatrixFlags[200];
+Matrix4x4 g_retainedMatrices[200];
+Matrix4x4 *g_retainedMatrixBase = g_retainedMatrices;
+std::uint8_t *g_retainedMatrixFlagBase = g_retainedMatrixFlags;
+extern const KMFILTERMODE kPolygonContextFilters[4] = {KM_POINT_SAMPLE, KM_TRILINEAR_A, KM_BILINEAR, KM_TRILINEAR_B};
 
 extern "C" void njTextureFilterMode(std::int32_t mode) {
     KMVERTEXCONTEXT *const context = g_ninjaCurrentContext;

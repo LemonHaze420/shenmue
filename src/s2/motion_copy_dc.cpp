@@ -1254,15 +1254,16 @@ std::uint8_t CopyRequestLook(const Vector3 &destination, std::int16_t targetYaw)
     return static_cast<std::uint8_t>(std::fabs(static_cast<float>(difference)) / 2048.0f);
 }
 
+// @verified - d
 int CopyUpdateLook(std::uint8_t pending) {
     Vector3 destination;
     if (!pending) {
         if (!(g_transitionWork->sequenceFlags & MSF_LookAt) && !SHENMUE_COPY_STATE.copyDelayFrames) {
             SHENMUE_COPY_STATE.copyDelayFrames =
                 CopyRequestLook(SHENMUE_COPY_STATE.copySourcePosition, static_cast<std::int16_t>(SHENMUE_COPY_STATE.transitionStartFrame));
-            if (SHENMUE_COPY_STATE.copyDelayFrames)
-                return 0;
-            return 1;
+            if (!SHENMUE_COPY_STATE.copyDelayFrames)
+                return 1;
+            return 0;
         }
         if (SHENMUE_COPY_STATE.copyDelayFrames) {
             --SHENMUE_COPY_STATE.copyDelayFrames;
@@ -3007,11 +3008,17 @@ bool mtwkCopyTransition(MotionWork *work, const Vector3 *position, std::int32_t 
     return false;
 }
 
+static inline void CopyDefaultMotionSet(MotionWork *work, std::int32_t index) {
+    std::uint16_t *animations = work->defaultAnimations;
+    const std::uint16_t (*sets)[6] = defaultMotionIds;
+    std::memcpy(animations, sets[index], sizeof(work->defaultAnimations));
+}
+
 std::uint32_t mtwkSetTimeRelated(MotionWork *work, std::uint32_t mode, std::uint16_t slot, std::uint16_t motionId) {
     if (!work)
         return 0;
     if (!work->defaultAnimations[0])
-        std::memcpy(work->defaultAnimations, defaultMotionIds[GetDefaultMotionTableIndex(work->rigBoneId)], sizeof(work->defaultAnimations));
+        CopyDefaultMotionSet(work, GetDefaultMotionTableIndex(work->rigBoneId));
     if (mode == 1) {
         if (slot > 5)
             return 0;
@@ -3029,10 +3036,10 @@ std::uint32_t mtwkSetTimeRelated(MotionWork *work, std::uint32_t mode, std::uint
     } else if (mode) {
         if (mode > 16)
             return 0;
-        std::memcpy(work->defaultAnimations, defaultMotionIds[mode], sizeof(work->defaultAnimations));
+        CopyDefaultMotionSet(work, mode);
         return 1;
     } else
-        std::memcpy(work->defaultAnimations, defaultMotionIds[GetDefaultMotionTableIndex(work->rigBoneId)], sizeof(work->defaultAnimations));
+        CopyDefaultMotionSet(work, GetDefaultMotionTableIndex(work->rigBoneId));
     return 0;
 }
 

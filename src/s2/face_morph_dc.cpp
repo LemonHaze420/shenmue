@@ -13,15 +13,15 @@ namespace s2 {
 void InterpolateFacialGroup(FacialMorphVertex *vertex, std::int32_t count, float amount) {
     for (std::int32_t index = 0; index < count; ++index, ++vertex) {
         float *position = &vertex->position->x;
-        float *target = &vertex->target.x;
         float *start = &vertex->start.x;
+        float *target = &vertex->target.x;
         *position = (*target - *start) * amount + *start;
-        ++position;
         ++target;
+        ++position;
         ++start;
         *position = (*target - *start) * amount + *start;
-        ++position;
         ++target;
+        ++position;
         ++start;
         *position = (*target - *start) * amount + *start;
         *reinterpret_cast<std::uint32_t *>(&vertex->position->x) |= 1U;
@@ -37,15 +37,15 @@ void InterpolateFacialGroup(FacialMorphVertex *vertex, std::int32_t count, std::
     amount -= sine * 0.1f;
     for (std::int32_t index = 0; index < count; ++index, ++vertex) {
         float *position = &vertex->position->x;
-        float *target = &vertex->target.x;
         float *start = &vertex->start.x;
+        float *target = &vertex->target.x;
         *position = (*target - *start) * amount + *start;
-        ++position;
         ++target;
+        ++position;
         ++start;
         *position = (*target - *start) * amount + *start;
-        ++position;
         ++target;
+        ++position;
         ++start;
         *position = (*target - *start) * amount + *start;
         *reinterpret_cast<std::uint32_t *>(&vertex->position->x) |= 1U;

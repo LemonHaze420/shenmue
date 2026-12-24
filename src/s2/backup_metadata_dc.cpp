@@ -95,7 +95,8 @@ std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *m
     if (result == 0) {
         flags |= 4U;
         for (std::int32_t entry = 1; entry < 4; ++entry) {
-            if ((reinterpret_cast<const std::uint8_t *>(header) + entry * 0x40)[0xa4] == 6)
+            const std::int32_t offset = entry * 0x40;
+            if (*(reinterpret_cast<const std::uint8_t *>(header) + offset + 0xa4) == 6)
                 flags |= 8U;
         }
         std::memcpy(metadata, reinterpret_cast<std::byte *>(header) + 0xc0, 3 * sizeof(BackupSlotMetadata));

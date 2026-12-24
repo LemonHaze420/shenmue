@@ -25,7 +25,7 @@ std::int32_t g_characterVertexBlendMode = 2;
 Vector3 g_characterVertexAnchor = {};
 __attribute__((aligned(8))) Matrix4x4 g_characterNodeRelativeTransform, g_characterParentRelativeTransform, g_characterVertexBlendTransform;
 const Matrix4x4 *g_characterSkinBoneSources[7] = {};
-__attribute__((aligned(32))) Matrix4x4 g_characterSkinBoneMatrices[7];
+__attribute__((aligned(8))) Matrix4x4 g_characterSkinBoneMatrices[5];
 
 void PropagateCharacterLinkedVertices(const MT7Node *node, const MT7Node *parent, const Matrix4x4 *matrix, const Matrix4x4 *parentMatrix) {
     const MT7NodeDeformationData *const deformation = reinterpret_cast<const MT7NodeDeformationData *>(node + 1);
@@ -61,9 +61,9 @@ void PropagateCharacterLinkedVertices(const MT7Node *node, const MT7Node *parent
 }
 
 #if SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
+// @verified - d
 void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, const Matrix4x4 *matrix, const Matrix4x4 *parentMatrix) {
     std::int32_t index, count;
-    const std::int32_t *header;
     const MT7VertexLink *link;
     const std::byte *sourceMesh;
     std::byte *destinationMesh;
@@ -79,9 +79,10 @@ void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, co
     }
     if (reinterpret_cast<const MT7LinkedVertexData *>(node + 1)->type != MODEL_CLOTH_CHUNK)
         return;
-    header = &reinterpret_cast<const MT7LinkedVertexData *>(node + 1)->linkCount;
-    count = *header;
-    link = reinterpret_cast<const MT7VertexLink *>(header + 1);
+    const Matrix4x4 *const bind = &reinterpret_cast<const MT7LinkedVertexData *>(node + 1)->bindTransform;
+    link = reinterpret_cast<const MT7VertexLink *>(bind + 1);
+    count = *reinterpret_cast<const std::int32_t *>(link);
+    link = reinterpret_cast<const MT7VertexLink *>(reinterpret_cast<const std::int32_t *>(link) + 1);
     if (count <= 0)
         return;
     for (index = 0; index < 12; ++index)
@@ -102,8 +103,10 @@ void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, co
     destinationMesh = static_cast<std::byte *>(node->mesh);
     sourceMesh = reinterpret_cast<const std::byte *>(parent->mesh);
     for (index = 0; index < count; ++index, ++link) {
-        source = reinterpret_cast<const Vector3 *>(sourceMesh + link->sourceOffset / 4 * 4);
-        offset = link->destinationOffset / 4 * 4;
+        const std::uint32_t sourceIndex = link->sourceOffset / 4;
+        const std::uint32_t destinationIndex = link->destinationOffset / 4;
+        source = reinterpret_cast<const Vector3 *>(sourceMesh + sourceIndex * 4);
+        offset = destinationIndex * 4;
         destination = reinterpret_cast<Vector3 *>(destinationMesh + offset);
         Matrix4x4::TransformPoint(source[0], destination[0]);
         Matrix4x4::Transform(source[1], destination[1]);
@@ -197,6 +200,7 @@ static void ClampPointToSegmentRange(Vector3 *point, const Vector3 *start, const
 extern "C" void AccumulateMT7VertexInfluences(MT7WeightedVertex *vertices, const MT7VertexInfluence *influences, std::int32_t count);
 #endif
 
+// @verified - d
 void ApplyMT7ClothDeformation(const MT7Node *node) {
     std::uint32_t *cursor = reinterpret_cast<std::uint32_t *>(const_cast<MT7Node *>(node + 1));
     const MT7VertexLink *links = reinterpret_cast<const MT7VertexLink *>(cursor);
@@ -297,7 +301,8 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
     }
     group = groups;
     for (i = 0; i < groupCount; ++i) {
-        am2LoadXmtrxPairs(&g_characterSkinBoneMatrices[group->boneId - 1]);
+        source = &g_characterSkinBoneMatrices[group->boneId - 1];
+        am2LoadXmtrxPairs(source);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || !SHENMUE_S2_GCC295
         influence = reinterpret_cast<const MT7VertexInfluence *>(group + 1);
         for (j = 0; j < group->count; ++j, ++influence) {
@@ -366,8 +371,11 @@ applyLinks:
 #endif
     if (!node->transformOverride || !node->parent || !node->parent->transformOverride || !node->parent->mesh || linkCount <= 0)
         return;
-    for (i = 0; i < 12; ++i)
-        g_characterNodeRelativeTransform.rows[0].data()[i] = node->transformOverride->rows[0].data()[i];
+    for (i = 0; i < 12; ++i) {
+        float *element = &g_characterNodeRelativeTransform.rows[0].x + i;
+        const float *elements = &node->transformOverride->rows[0].x;
+        *element = elements[i];
+    }
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_characterNodeRelativeTransform.rows[3].x = node->transformOverride->rows[3].x - g_characterVertexAnchor.x;
     g_characterNodeRelativeTransform.rows[3].y = node->transformOverride->rows[3].y - g_characterVertexAnchor.y;
@@ -383,8 +391,11 @@ applyLinks:
     anchor.y = node->transformOverride->rows[3].y;
     anchor.z = node->transformOverride->rows[3].z;
 #endif
-    for (i = 0; i < 12; ++i)
-        g_characterParentRelativeTransform.rows[0].data()[i] = node->parent->transformOverride->rows[0].data()[i];
+    for (i = 0; i < 12; ++i) {
+        float *element = &g_characterParentRelativeTransform.rows[0].x + i;
+        const float *elements = &node->parent->transformOverride->rows[0].x;
+        *element = elements[i];
+    }
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_characterParentRelativeTransform.rows[3].x = node->parent->transformOverride->rows[3].x - g_characterVertexAnchor.x;
     g_characterParentRelativeTransform.rows[3].y = node->parent->transformOverride->rows[3].y - g_characterVertexAnchor.y;
@@ -414,11 +425,12 @@ applyLinks:
 }
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
 static void ClampPointToSegmentRange(Vector3 *point, const Vector3 *start, const Vector3 *end, float startRadius, float endRadius) {
-    const float radiusDelta = startRadius - endRadius;
     float dx = start->x - end->x;
     float dy = start->y - end->y;
     float dz = start->z - end->z;
+    float radius = startRadius - endRadius;
     float t = dx * dx + dy * dy + dz * dz;
     t = ((point->x - end->x) * dx + (point->y - end->y) * dy + (point->z - end->z) * dz) / t;
     if (t < 0.0f)
@@ -428,13 +440,13 @@ static void ClampPointToSegmentRange(Vector3 *point, const Vector3 *start, const
     dx = dx * t + end->x;
     dy = dy * t + end->y;
     dz = dz * t + end->z;
-    startRadius = radiusDelta * t + endRadius;
+    radius = radius * t + endRadius;
     const float x = point->x - dx;
     const float y = point->y - dy;
     const float z = point->z - dz;
     t = std::sqrt(x * x + y * y + z * z);
-    if (startRadius > t) {
-        t = startRadius / t;
+    if (radius > t) {
+        t = radius / t;
         point->x = x * t + dx;
         point->y = y * t + dy;
         point->z = z * t + dz;

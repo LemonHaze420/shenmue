@@ -46,27 +46,59 @@ typedef struct {
     Sint32 index;
 } GD_AUDIO_SUBCODE;
 
-extern GD_MOUNT_DIR gdMountDirectory;
-extern GD_MOUNT_DIR *gdDiscRoot;
-extern long gdSyncHandler, gdDmaHandler;
-extern Sint8 gdVersion[32];
-extern Sint32 gdReadSpeed, gdStandby, gdRetries;
-extern Sint16 gdDefaultTransfer;
-extern const char gdPathSeparators[];
+GD_MOUNT_DIR gdMountDirectory;
+GD_MOUNT_DIR *gdDiscRoot;
+GDFS_WORK *gdg_fs_work = 0;
+long gdSyncHandler = 0;
+long gdDmaHandler = 0;
+Sint8 gdVersion[32];
+Sint32 gdReadSpeed, gdStandby, gdRetries;
+extern const Sint16 gdDefaultTransfer;
+const char gdPathSeparators[] = "/\\";
+const char gdVolumeId[] = "CD001";
+
 extern long syChainAddHandler(short code, void (*func)(void *), unsigned long pri, void *arg);
 extern void syChainDeleteHandler(long id);
 extern void gdGdcG1DmaEnd(GDFS_FUNC callback, void *arg);
-extern Sint32 gdFsReadInt(const void *data);
-extern Sint32 gdFsIsVolume(const void *data);
-extern void gdFsSetParent(GDFS_DIRREC dir);
 extern void gdFsCopy(const void *source, void *dest, Sint32 size);
 extern Sint32 gdFsCompare(const char *a, const char *b, Sint32 count);
 extern Sint32 gdFsNameLength(const char *name, const char *stop);
 extern Sint32 gdFsParseRecord(const void *record, GDFS_DIRREC_ENT *entry);
 extern Sint32 gdFsFindRecord(const char *name, GDFS_DIRREC dir, Sint32 flag);
 extern Sint32 gdFsDecodeAudio(void *sector, GD_AUDIO_SUBCODE *audio);
-extern Sint32 gdFsSetGlobalErrG(Sint32 error);
 Sint32 gdFsGetDirInfoG(const char *name, GDFS_DIRINFO *info);
+
+// @verified - d
+Sint32 gdFsReadInt(const void *data) {
+    const Uint8 *bytes = data;
+
+    return bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24);
+}
+
+// @verified - d
+Sint32 gdFsIsVolume(const void *data) {
+    const char *id = gdVolumeId;
+    const char *sector = (const char *)data + 1;
+    int i;
+
+    for (i = 0; i < 5; i++) {
+        if (*id++ != *sector++)
+            return 0;
+    }
+    return 1;
+}
+
+// @verified - d
+Sint32 gdFsSetGlobalErrG(Sint32 error) {
+    gdg_fs_work->errstat = error;
+    return 1;
+}
+
+// @verified - d
+void gdFsSetParent(GDFS_DIRREC dir) {
+    if (dir && dir->dir_num > 1)
+        dir->dirrec_tbl[1].fad = dir->dirrec_tbl[0].fad;
+}
 
 Sint32 gdFsCheckCommand(void) {
     Sint32 data[3], transferred, status, result, channel;
@@ -231,7 +263,7 @@ static __inline__ Sint32 gdFsSystemCommand(GDFS file, Sint32 command) {
     return gdFsWaitCompleteReq(file);
 }
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || defined(SHENMUE_TARGET_S2_DC_JP_1001)
+// @verified - d
 Sint32 gdFsGetTocG(Sint32 session, void *dest) {
     GDFS file = gdFsReopenHn(gdg_fs_work->syshdl, 0, 0, 0);
     Sint32 command;
@@ -251,7 +283,6 @@ Sint32 gdFsGetTocG(Sint32 session, void *dest) {
         return gdFsWaitCompleteReq(file);
     return GDD_ERR_BUSY;
 }
-#endif
 
 Sint32 gdFsReadDirectory(Uint8 *buffer, Sint32 fad, GDFS_DIRREC dir, Sint32 size) {
     GDFS_DIRREC_ENT *entry = dir->dirrec_tbl;
@@ -313,10 +344,11 @@ Sint32 gdFsSearchPath(Uint8 *buffer, Sint32 fad, Sint32 size, const char *path) 
     Sint32 length, used;
     Uint8 *cursor, *entry;
     Uint16 id;
+    entry = buffer;
     index = 1;
     parent = 1;
     used = 0;
-    cursor = buffer + GDD_FS_SCTSIZE;
+    cursor = entry + GDD_FS_SCTSIZE;
     length = 0;
     ++path;
     do {
@@ -333,7 +365,7 @@ Sint32 gdFsSearchPath(Uint8 *buffer, Sint32 fad, Sint32 size, const char *path) 
             ++fad;
             cursor = entry;
         }
-        gdFsCopy(cursor + 6, &id, 2);
+        gdFsCopy(entry + 6, &id, 2);
         if (id == parent && (index == 1 || (*entry == length &&
             gdFsCompare((char *)entry + 8, path, length)))) {
             parent = index;
@@ -364,7 +396,7 @@ Sint32 gdFsSearchMountedPath(Uint8 *buffer, Sint32 fad, Sint32 size, const char 
     index = 1;
     parent = 1;
     used = 0;
-    cursor = buffer + GDD_FS_SCTSIZE;
+    cursor = entry = buffer + GDD_FS_SCTSIZE;
     length = 0;
     ++path;
     do {
@@ -381,7 +413,7 @@ Sint32 gdFsSearchMountedPath(Uint8 *buffer, Sint32 fad, Sint32 size, const char 
             ++fad;
             cursor = entry;
         }
-        gdFsCopy(cursor + 6, &id, 2);
+        gdFsCopy(entry + 6, &id, 2);
         if (id == parent) {
             if (index != 1) {
                 const char *component;
@@ -453,6 +485,7 @@ Sint32 gdFsMount(void) {
     Sint32 cmd, status[2], result, fad, size, i;
     GDFS file;
     GDFS_DIRINFO info;
+    Uint32 number;
     const char *boot, *source;
     char *name;
     Sint32 value, tocError = 0;
@@ -494,16 +527,21 @@ Sint32 gdFsMount(void) {
     gdg_fs_work->gdc_ver = 0;
     cmd = gdg_fs_work->dcf->version(gdVersion);
     if (cmd) {
-        if (!gdFsSystemCommand(file, cmd)) {
-            gdg_fs_work->gdc_ver |= ((Uint32)gdVersion[12] - '0') << 16;
-            gdg_fs_work->gdc_ver |= ((Uint32)gdVersion[14] - '0') << 8;
-            gdg_fs_work->gdc_ver |= gdVersion[15] - '0';
+        result = gdFsSystemCommand(file, cmd);
+        if (!result) {
+            GDFS_WORK *work = gdg_fs_work;
+            value = gdVersion[12] - '0';
+            work->gdc_ver |= value << 16;
+            number = gdVersion[14] - '0';
+            work->gdc_ver |= number << 8;
+            work->gdc_ver |= gdVersion[15] - '0';
         }
     }
 
     /* The TOC error takes precedence after releasing the interrupt mask. */
     gdFsGetTocG(1, gdg_fs_work->sctbuf);
-    if ((gdg_fs_work->sctbuf[2] & 0xffffff) != 45150)
+    number = gdg_fs_work->sctbuf[2] & 0xffffff;
+    if (number != 45150)
         tocError = -51;
     result = gdFsReadWG(45166, 1, gdg_fs_work->sctbuf);
     if (result) {
@@ -545,8 +583,10 @@ Sint32 gdFsMount(void) {
         goto done;
     }
     if (gdDiscRoot->enabled == 1) {
-        if (gdFsGetDirInfoG(gdDiscRoot->name, &info))
-            goto lookupError;
+        do {
+            if (gdFsGetDirInfoG(gdDiscRoot->name, &info))
+                goto lookupError;
+        } while (0);
         gdDiscRoot->fad = info.fad;
         result = gdFsReadDirectory((Uint8 *)gdg_fs_work->sctbuf, gdDiscRoot->fad, gdg_fs_work->curdir, 1);
         if (result == GDD_ERR_DIROVER)
@@ -698,7 +738,7 @@ Sint32 gdFsLoadDirG(const char *name, GDFS_DIRREC dir) {
     return result;
 }
 
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
 GDFS gdFsCreateHnG(GDFS file, Sint32 id, Sint32 fad, Sint32 size) {
     if (file->used)
         return 0;
@@ -725,6 +765,7 @@ GDFS gdFsCreateHnG(GDFS file, Sint32 id, Sint32 fad, Sint32 size) {
     return file;
 }
 
+// @verified - d
 GDFS gdFsOpenG(const char *name, GDFS_DIRREC dir) {
     Sint32 i, id;
     GDFS file;
@@ -748,10 +789,12 @@ GDFS gdFsOpenG(const char *name, GDFS_DIRREC dir) {
     return 0;
 }
 
+// @verified - d
 GDFS gdFsOpenFastG(const char *name, GDFS_DIRREC dir) {
     return gdFsOpenG(name, dir);
 }
 
+// @verified - d
 GDFS gdFsOpenRangeG(Sint32 start, Sint32 count) {
     Sint32 i;
     GDFS file;
@@ -769,6 +812,16 @@ GDFS gdFsOpenRangeG(Sint32 start, Sint32 count) {
     gdFsSetGlobalErrG(GDD_ERR_NOHNDL);
     return 0;
 }
-#endif
+
+// @verified - d
+Sint32 gdFsGetDrvStatG(void) {
+    Sint32 status[2];
+
+    if (!gdg_fs_work->dcf->driveStatus(status))
+        return -1;
+    return status[0];
+}
+
+const Sint16 gdDefaultTransfer = 1;
 
 #endif

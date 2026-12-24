@@ -1104,6 +1104,13 @@ void SolveStageGrip(SearchTaskData &search, SearchPropIKSlot &slot, std::uint32_
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+inline std::int32_t srchStopCommands(SearchTaskData &search) {
+    search.context->cursor = 0;
+    activeSearchConfig = 0;
+    return 0;
+}
+
+// @verified - d
 std::int32_t srchExecuteCommands(SearchTaskData &search) {
     if (search.context->cursor) {
         for (;;) {
@@ -1115,9 +1122,9 @@ std::int32_t srchExecuteCommands(SearchTaskData &search) {
             if (command) {
                 result = command(search);
             } else {
-                search.context->cursor = 0;
-                activeSearchConfig = 0;
-                result = 0;
+                result = srchStopCommands(search);
+                if (!result)
+                    break;
             }
             switch (result) {
             case 0:
@@ -1175,9 +1182,10 @@ void srchReadSelectionSounds(const std::byte *configuration) {
     if (configuration) {
         const std::byte *source = configuration;
         for (index = 0; index < 3; ++index) {
-            SearchPropIKSelection *target = &searchPropIKSelection[index];
-            const std::int32_t offset = index * 6;
-            std::memcpy(target, source + offset + 0x10, 6);
+            SearchPropIKSelection *selections = searchPropIKSelection;
+            SearchPropIKSelection *selection = selections + index;
+            const std::byte *entry = source + index * 6;
+            std::memcpy(selection, entry + 0x10, 6);
         }
     }
 }
@@ -2074,7 +2082,13 @@ void srchApplyPropTargetTransform(const MT7Node &node, std::uint32_t *yaw) {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void UpdatePropFromArm(SearchPropIKSlot &slot) {
+    struct Point {
+        static inline float Sum(float a, float b) { return a + b; }
+        static inline float Half(float value) { return value * .5f; }
+        static inline float Middle(float a, float b) { return Half(Sum(a, b)); }
+    };
     Vector3 point, base;
     Matrix4x4 inverse;
     Vector3 origin;
@@ -2163,7 +2177,8 @@ void UpdatePropFromArm(SearchPropIKSlot &slot) {
         } else {
             Vector3 offset, rotated;
             offset.x = .1f;
-            offset.z = offset.y = 0;
+            offset.y = 0;
+            offset.z = 0;
             propWristAngles.x = 0;
             propWristAngles.y = 0;
             propWristAngles.z = 0;
@@ -2172,7 +2187,7 @@ void UpdatePropFromArm(SearchPropIKSlot &slot) {
             matrix_stack::LoadMatrix(mtwkGetSearchArmTransform(1));
             matrix_stack::GetTranslation(&propPairedPivot);
             propPairedPivot.x = (propPairedPivot.x + propArmTransform.rows[3].x) * .5f;
-            propPairedPivot.y = (propPairedPivot.y + propArmTransform.rows[3].y) * .5f;
+            propPairedPivot.y = Point::Middle(propPairedPivot.y, propArmTransform.rows[3].y);
             propPairedPivot.z = (propPairedPivot.z + propArmTransform.rows[3].z) * .5f;
             matrix_stack::LoadMatrix(&propArmTransform);
             Matrix4x4::Transform(offset, rotated);

@@ -572,6 +572,7 @@ void PublishFightRespawn(std::uint16_t hp, std::uint8_t style, std::uint16_t spa
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::uint8_t PublishFightFormation(Character *character, void *blocker, std::uint8_t poolMode, std::uint8_t team, std::uint16_t hp, std::uint8_t style,
     std::uint16_t spawnWord0, std::int32_t spawnWord1, float x, float y, float z) {
     const std::uint8_t enemyIndex = g_pFightStage->enemySlotCount;
@@ -611,26 +612,27 @@ std::uint8_t PublishFightFormation(Character *character, void *blocker, std::uin
             }
         }
         if (!found) {
-            FCMG_t &slot = g_pFightStage->enemySlots[enemyIndex];
-            group.slot = &slot;
-            slot.character = character;
-            slot.group = 0;
-            slot.fighter = 0;
-            slot.actorIndex = 0;
-            slot.state = 0;
-            slot.flags = 0;
-            slot.retained21 = 0;
-            slot.counterGroup = team;
-            slot.fadeAlpha = 1.0f;
-            slot.savedPositionState = -1;
-            slot.positionState = 0;
-            slot.fightEntryIndex = enemyIndex;
-            slot.quadrant = -1;
-            slot.reflectorColour.w = slot.reflectorColour.z = slot.reflectorColour.y = slot.reflectorColour.x = 0.0f;
-            Character *&active = g_activeFightData[enemyIndex].character;
-            std::uint8_t &status = g_activeFightData[enemyIndex].status;
-            active = character;
-            status = 0;
+            FCMG_t *slot = &g_pFightStage->enemySlots[enemyIndex];
+            group.slot = slot;
+            slot->character = character;
+            slot->group = 0;
+            slot->fighter = 0;
+            slot->actorIndex = 0;
+            slot->state = 0;
+            slot->flags = 0;
+            slot->retained21 = 0;
+            slot->counterGroup = team;
+            slot->fadeAlpha = 1.0f;
+            slot->savedPositionState = -1;
+            slot->positionState = 0;
+            slot->fightEntryIndex = enemyIndex;
+            slot->quadrant = -1;
+            slot->reflectorColour.x = 0.0f;
+            slot->reflectorColour.y = 0.0f;
+            slot->reflectorColour.z = 0.0f;
+            slot->reflectorColour.w = 0.0f;
+            g_activeFightData[enemyIndex].character = character;
+            g_activeFightData[enemyIndex].status = 0;
             g_activeFightData[enemyIndex].initialHp = 100;
             g_activeFightData[enemyIndex].hp = hp;
             ++g_pFightStage->enemySlotCount;
@@ -2975,11 +2977,11 @@ std::uint32_t vfFindCharaIndex(const FightRuntimePrefix *game, const Character *
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::uint32_t vfIsLastEnemyForCamera(FightActorRuntimePrefix *actor) {
     if (actor->game->slotTeams[actor->groupIndex] == 1 && !g_pFightStage->secondaryGroupCounters[1] && !g_pFightStage->readyEnemySlots[1]) {
-        if (static_cast<std::int8_t>(g_pFightStage->unknownGroupCounts[1]) == 1 && !(actor->moveFlags & 0x20U))
-            return 1;
-        if (!g_pFightStage->unknownGroupCounts[1] && (actor->moveFlags & 0x20U))
+        if ((g_pFightStage->unknownGroupCounts[1] == 1 && !(actor->moveFlags & 0x20U)) ||
+            (!g_pFightStage->unknownGroupCounts[1] && (actor->moveFlags & 0x20U)))
             return 1;
     }
     return 0;

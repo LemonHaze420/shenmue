@@ -1219,6 +1219,7 @@ inline std::uint32_t GuardReactionFlags(FightActorRuntimePrefix *actor) {
 #endif
 }
 
+// @verified - d
 void UpdateGuardImpactHold(FightActorRuntimePrefix *actor) {
     FightActorRuntimePrefix *const other = actor->actor;
 #if SHENMUE_S2_GCC295
@@ -1227,6 +1228,7 @@ void UpdateGuardImpactHold(FightActorRuntimePrefix *actor) {
 #endif
     SHENMUE_ACTION_VALUE(float, actor, 0x424) += actor->motionSpeedScale * reactionHoldContactRate;
     const std::int16_t timer = DecrementActionHold(actor);
+    std::int16_t value;
     switch (SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c)) {
     default:
     case 0: {
@@ -1267,9 +1269,11 @@ void UpdateGuardImpactHold(FightActorRuntimePrefix *actor) {
             return;
         ++SHENMUE_ACTION_VALUE(std::uint8_t, actor, 0x27c);
     case 2: {
-        const float difference = static_cast<std::int16_t>(timer - actor->motionFrames);
+        value = timer - actor->motionFrames;
+        const float difference = value;
         const float middle = static_cast<float>(SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x292)) - actor->motionSpeedScale;
-        if (static_cast<std::int16_t>(difference + middle) >= 0) {
+        value = difference + middle;
+        if (value >= 0) {
             actor->animationTime = middle;
             SHENMUE_ACTION_VALUE(float, actor, 0x450) = middle;
             break;
@@ -1284,7 +1288,8 @@ void UpdateGuardImpactHold(FightActorRuntimePrefix *actor) {
         }
         break;
     }
-    if (SHENMUE_ACTION_VALUE(std::int16_t, other, 0x3d4) != SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x3da) && (GuardReactionFlags(other) & 3U)) {
+    value = SHENMUE_ACTION_VALUE(std::int16_t, other, 0x3d4);
+    if (value != SHENMUE_ACTION_VALUE(std::uint16_t, actor, 0x3da) && (GuardReactionFlags(other) & 3U)) {
         const std::int32_t animation = vfTryGuardReactionSwap(actor, other);
         SHENMUE_ACTION_VALUE(std::int32_t, actor, 0x434) = animation;
         if (animation) {
@@ -2307,7 +2312,10 @@ void UpdateLocomotion(FightActorRuntimePrefix *actor) {
         }
     }
     SHENMUE_ACTION_VALUE(std::int32_t, actor, 0x434) = animation;
-    SHENMUE_ACTION_VALUE(float, actor, 0x278) = SHENMUE_ACTION_VALUE(float, actor, 0x274);
+    if (LocomotionMode(actor) == 1)
+        SHENMUE_ACTION_VALUE(float, actor, 0x278) = SHENMUE_ACTION_VALUE(float, actor, 0x274);
+    else
+        SHENMUE_ACTION_VALUE(float, actor, 0x278) = SHENMUE_ACTION_VALUE(float, actor, 0x274);
     SHENMUE_ACTION_VALUE(float, actor, 0x278) *= SHENMUE_ACTION_VALUE(float, actor, 0x428);
     actor->moveFlags &= ~0x40U;
     if (!stationary) {

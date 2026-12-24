@@ -941,6 +941,7 @@ void EV_ReleaseLoadTitleFade() {
 std::int32_t ResolveQronLoadLocation(std::uint32_t *subarea);
 bool IsCurrentAreaQA11();
 
+// @verified - d
 void DoLoadStuff(std::uint32_t author, bool nextStream) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const LoadTitleEntry *title = 0;
@@ -977,15 +978,13 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
     g_loadTitleFlags |= 0x20U;
 #endif
     MapInfoChunk *const mapInfo = GetCurrentMapInfo();
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    const MapInfoChunk *const scene = FindNativeChunk("LSCN", mapInfo);
-    loadTitleScene = scene;
-#else
     loadTitleScene = FindNativeChunk("LSCN", mapInfo);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (GetInternalFlag(0x3fd))
         g_loadTitleFlags |= 4U;
 #endif
-    if (g_loadTitleFadeMode > 9)
+    const bool invalidMode = g_loadTitleFadeMode > 9;
+    if (invalidMode)
         g_loadTitleFadeMode = 0;
     if (g_loadTitleFadeMode == 6 || g_loadTitleFadeMode == 1)
         return;

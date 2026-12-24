@@ -187,6 +187,9 @@ void ApplyChannelRotationZYX(MotionRigAxis *axes) {
 std::int8_t g_motionGraphFrames = 0;
 
 float g_motionRigVersion = 1.2f;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t motionOverrideIndex = -1;
+#endif
 
 float g_motionOverrideBlendTime = -1.0f;
 

@@ -683,7 +683,7 @@ std::int32_t EV_npcLockUnlock(shen_name name);
 void ResumeNpcMotionAfterUnlock(NpcRouteLiveEntry *entry);
 void ResumeNpcScheduleMotion(NpcRouteLiveEntry *entry);
 std::uint16_t SelectNpcWalkingMotion(const Character *character);
-std::uint16_t SelectNpcProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
+std::int32_t SelectNpcProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
 std::uint32_t IsNpcRouteActive(shen_name name);
 bool IsNpcRouteContextMoving(const NpcRouteStateContextPrefix *context);
 bool IsNpcRouteMoving(shen_name name);

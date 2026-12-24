@@ -768,6 +768,11 @@ const std::int32_t inventoryItemCounts[6] = {42, 275, 18, 26, 26, 12};
 const std::int32_t inventoryItemCounts[6] = {43, 275, 18, 26, 26, 12};
 #endif
 const std::int32_t itemTypeByThousands[10] = {0, 0, 6, 4, 1, 6, 3, 6, 2, 5};
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t itemTypeCount = sizeof(itemTypeByThousands) / sizeof(itemTypeByThousands[0]);
+extern const std::int32_t guiRegisteredItemCount = sizeof(guiRegisteredItems) / sizeof(guiRegisteredItems[0]);
+extern const std::uint16_t itemSelectorMarkerIcon = 62;
+#endif
 
 const InventoryItemDefinition *const itemBanks[6] = {keyItems, capsuleToys, photos, mapItems, moveItems, pawnItems};
 const std::uint16_t initialItems[] = {0, 2, 5, 1, 6, 8006, 4, 8005, 3, 20, 21, UINT16_MAX};
@@ -1090,7 +1095,11 @@ std::uint32_t GetInventoryItemFlags(std::uint32_t category, std::uint32_t index)
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static std::int32_t GetItemEffectIcon(std::uint32_t item) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     static const std::int32_t itemEffectIcons[10] = {5, 5, 5, 2, 8, 8, 6, 5, 7, 4};
+#else
+    static const std::int32_t itemEffectIcons[10] = {5, 5, 5, 9, 8, 8, 6, 5, 7, 4};
+#endif
     const std::uint32_t group = item / 1000U;
     if (group < 10)
         return itemEffectIcons[group];
@@ -1553,6 +1562,7 @@ static bool NavigateLegacyItemSelector(NativeItemSelectorState &state, std::uint
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 static void NavigateItemSelectorInventory(NativeItemSelectorState &state, std::uint16_t pressed) {
     if (pressed & 0x4000U) {
         --state.column;
@@ -1566,7 +1576,8 @@ static void NavigateItemSelectorInventory(NativeItemSelectorState &state, std::u
         if (state.column >= state.columns)
             state.column = 0;
     } else if (pressed & 0x2000U) {
-        if ((state.row + 1) * state.columns + state.column >= state.count || state.row == state.visibleRows - 1) {
+        const std::int32_t next = (state.row + 1) * state.columns + state.column;
+        if (next >= state.count || state.row == state.visibleRows - 1) {
             if (state.column > 7)
                 state.activeMenu = 7;
             else
@@ -2467,26 +2478,28 @@ void CtrlMoneyIcon_Callback(void *) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 bool AbortMoneyIcon(std::int32_t force) {
-    if (!GetShouldRenderIcons(MoneyMessage) || !force)
-        return false;
-    iconToggleStateFor(4, false);
-    ReleaseMoneyTextSlots();
-    SetMoneyIconPhase(0);
-    if (moneyIconFlags & 8U) {
-        if (moneyIconSavedHelpPresent)
-            SetHelpIconMenuFlags(moneyIconSavedHelpVisible, static_cast<std::uint8_t>(moneyIconSavedHelpSelected));
-        else
-            ResetHelpIconsToItemPrompt();
+    if (GetShouldRenderIcons(MoneyMessage) && force) {
+        iconToggleStateFor(4, false);
+        ReleaseMoneyTextSlots();
+        SetMoneyIconPhase(0);
+        if (moneyIconFlags & 8U) {
+            if (moneyIconSavedHelpPresent)
+                SetHelpIconMenuFlags(moneyIconSavedHelpVisible, static_cast<std::uint8_t>(moneyIconSavedHelpSelected));
+            else
+                ResetHelpIconsToItemPrompt();
+        }
+        moneyIconFlags = 0;
+        moneyIconDrawMode = 2;
+        ToggleRenderIcons(MoneyMessage, false);
+        moneyIconSelectionScale = 1.0f;
+        moneyIconAmount = 0;
+        moneyIconPosition.x = -516.0f;
+        moneyIconPosition.selectedDirection = 4;
+        return true;
     }
-    moneyIconFlags = 0;
-    moneyIconDrawMode = 2;
-    ToggleRenderIcons(MoneyMessage, false);
-    moneyIconSelectionScale = 1.0f;
-    moneyIconAmount = 0;
-    moneyIconPosition.x = -516.0f;
-    moneyIconPosition.selectedDirection = 4;
-    return true;
+    return false;
 }
 #endif
 
@@ -2496,7 +2509,11 @@ extern const std::uint16_t itemQuantityDigitIcons[10];
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawSelectorDate(const Vector2 &position, float depth, const DateTime &date) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    static const std::uint16_t weekdayIcons[7] = {0x507, 0x508, 0x509, 0x50a, 0x50b, 0x50c, 0x50d};
+#else
     static const std::uint16_t weekdayIcons[7] = {0x507, 0x508, 0x50b, 0x50a, 0x509, 0x50c, 0x50d};
+#endif
     selectorDateWeekday.depth = selectorDateDigit.depth = depth;
     selectorDateWeekday.y = selectorDateDigit.y = position.y;
     float x = position.x;
@@ -8757,10 +8774,17 @@ void CloseSpeakIcon() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void InspectCtrlSpeakChoicesNullsub(const std::int16_t *choices) {
-    for (std::int32_t index = 0; index < 4; ++index, ++choices) {
-        if (*choices) {
+    std::int32_t index = 0;
+    while (index < 4) {
+        if (!*choices) {
+            ++index;
+            ++choices;
+            continue;
         }
+        ++index;
+        ++choices;
     }
 }
 #endif
@@ -9423,23 +9447,10 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
         return 10;
     case SHEN_NAME4('B', 'T', 'M', 'R'):
         return HelpHintBTMR;
-    case SHEN_NAME4('B', 'T', 'B', 'T'):
-        return 7;
-    case SHEN_NAME4('B', 'T', 'M', 'P'):
-        return HelpHintBTMP;
     case SHEN_NAME4('B', 'T', 'P', 'P'):
         return 14;
-    case SHEN_NAME4('B', 'T', 'N', 'V'):
-        return HelpHintBTNV;
     case SHEN_NAME4('B', 'T', 'T', 'T'):
         return 13;
-    case SHEN_NAME4('B', 'T', 'S', 'W'):
-        return 8;
-    case SHEN_NAME4('B', 'T', 'B', 'B'):
-    case SHEN_NAME4('B', 'T', 'B', 'A'):
-    case SHEN_NAME4('B', 'T', 'B', 'X'):
-    case SHEN_NAME4('B', 'T', 'B', 'Y'):
-        return HelpHintButton;
     case SHEN_NAME4('B', 'T', 'I', 'L'):
         if (!IsAnyItemSelectActive())
             return 9;
@@ -9467,6 +9478,19 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
         default:
             return 6;
         }
+    case SHEN_NAME4('B', 'T', 'B', 'T'):
+        return 7;
+    case SHEN_NAME4('B', 'T', 'M', 'P'):
+        return HelpHintBTMP;
+    case SHEN_NAME4('B', 'T', 'N', 'V'):
+        return HelpHintBTNV;
+    case SHEN_NAME4('B', 'T', 'S', 'W'):
+        return 8;
+    case SHEN_NAME4('B', 'T', 'B', 'B'):
+    case SHEN_NAME4('B', 'T', 'B', 'A'):
+    case SHEN_NAME4('B', 'T', 'B', 'X'):
+    case SHEN_NAME4('B', 'T', 'B', 'Y'):
+        return HelpHintButton;
     default:
         return -1;
     }
@@ -9689,6 +9713,7 @@ static void GetHelpButtonLayout(std::int32_t button, LegacyIconSprite &sprite, L
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 static void DrawHelpDirectionGlows(std::int32_t x, std::int32_t y, std::uint16_t visible) {
     static const std::int32_t offsets[4][2] = {{0, -12}, {0, 12}, {-12, 0}, {12, 0}};
     static const std::int32_t (*positions)[2];
@@ -9704,20 +9729,22 @@ static void DrawHelpDirectionGlows(std::int32_t x, std::int32_t y, std::uint16_t
     } while (0);
     packet.quad.flags |= 0x400U;
     const HelpDirectionBlink *blink = helpDirectionBlinks;
-    std::uint16_t alpha = helpIconPulseValue * 4;
+    std::int16_t alpha = helpIconPulseValue * 4;
     if (alpha > 255)
         alpha = 255;
-    const std::uint32_t pulseColour = (alpha << 24) | 0xc00000U;
+    std::uint32_t pulseColour = alpha << 24;
+    pulseColour |= 0xc00000U;
     for (std::int32_t bit = 12; bit < 16; ++bit, ++positions, ++blink) {
         if ((visible >> bit) & 1) {
-            if (blink->mode & 2U)
+            if (blink->mode & 2U) {
                 packet.colour = pulseColour;
-            else if (!blink->visible)
-                continue;
-            else
+                AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(5), x + (*positions)[0], y + (*positions)[1], 10, 10);
+                DrawLegacyColourPacket(packet, 15.0f);
+            } else if (blink->visible) {
                 packet.colour = 0xffc00000U;
-            AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(5), x + (*positions)[0], y + (*positions)[1], 10, 10);
-            DrawLegacyColourPacket(packet, 15.0f);
+                AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(5), x + (*positions)[0], y + (*positions)[1], 10, 10);
+                DrawLegacyColourPacket(packet, 15.0f);
+            }
         }
     }
 }
@@ -9755,6 +9782,19 @@ static void DrawHelpIconShadow(const LegacyIconSprite &source) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+inline std::uint16_t FloatToAngle(float value) {
+    return static_cast<std::uint16_t>(static_cast<std::int32_t>(value));
+}
+
+inline std::uint16_t DegreesToAngle(std::int32_t degrees) {
+    return FloatToAngle(static_cast<float>(degrees * 8192) / 45.0f);
+}
+
+inline std::int16_t GetIconAngle(const std::int16_t *angles, std::int32_t corner) {
+    return angles[corner];
+}
+
+// @verified - d
 static void DoQteDraw(void *) {
     static const std::uint16_t icons[12] = {0x801, 0x603, 0x601, 0x607, 0x605, 0x300, 0x305, 0x306, 0x304, 12, 0, 0};
     static const std::int16_t angles[4] = {0, 180, 270, 90};
@@ -9900,13 +9940,11 @@ static void DoQteDraw(void *) {
     }
     sprite.height = sprite.width = 38;
     for (index = 16; index < 20; index++) {
-        std::uint32_t mask;
         show = 1;
         sprite.icon = 0x800;
-        sprite.rotation = static_cast<std::uint16_t>(static_cast<std::int32_t>(static_cast<float>(angles[index - 16] * 8192) / 45.0f));
-        mask = 1U << index;
-        if (helpIconDrawVisible & mask) {
-            if (helpIconDrawSelected & mask)
+        sprite.rotation = DegreesToAngle(GetIconAngle(angles, index - 16));
+        if (helpIconDrawVisible & (1U << index)) {
+            if (helpIconDrawSelected & (1U << index))
                 show = helpIconBlinkVisible;
             if (show) {
                 sprite.x = startX + offset;
@@ -10309,6 +10347,7 @@ static std::int32_t GetItemSelectorSelectedItem(std::int32_t itemId) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::uint32_t RefreshItemSelectorInventory(std::uint32_t bank) {
     std::int32_t restricted = 0;
     const std::int32_t limit = static_cast<std::int32_t>(GetMaxItemsForItemType(bank));
@@ -10325,9 +10364,15 @@ std::uint32_t RefreshItemSelectorInventory(std::uint32_t bank) {
         restricted = 1;
     std::uint32_t count = 0;
     for (index = 0; index < limit; ++index, ++stock) {
-        if (*stock && (!restricted || (GetInventoryItemFlags(bank, index) & 2U))) {
-            const std::int32_t byte = index / 8;
-            g_itemSelectorOwnedMask[byte] |= static_cast<std::uint8_t>(1 << (index & 7));
+        if (!*stock)
+            continue;
+        if (restricted) {
+            if (GetInventoryItemFlags(bank, index) & 2U) {
+                g_itemSelectorOwnedMask[index / 8] |= 1 << (index & 7);
+                ++count;
+            }
+        } else {
+            g_itemSelectorOwnedMask[index / 8] |= 1 << (index & 7);
             ++count;
         }
     }

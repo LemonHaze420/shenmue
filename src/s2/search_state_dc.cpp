@@ -89,6 +89,7 @@ const SearchConfiguration *activeSearchConfig = 0;
 std::uint8_t inputHistory[16], lastInputX = 0, lastInputY = 0;
 std::uint16_t lastDirectionInput = 0;
 std::uint32_t inputHistoryIndex = 0, searchExitRequested = 0;
+float searchViewLimits[4] = {0.38f, 0.5f, 0.55f, 0.47f};
 MT7Model *g_searchTemporaryModel = 0;
 float searchTemporaryAlpha = 0.0f, searchTemporaryAlphaStep = 0.0f;
 shen_name g_searchLastSignboard;
@@ -286,15 +287,22 @@ void SRCHParser(const std::byte *resource) {
         for (std::int32_t index = 1; index < 3; ++index) {
             if (control->contexts[index].resource != resource)
                 continue;
-            for (std::int32_t next = index; next < control->contextIndex; ++next)
-                control->contexts[next] = control->contexts[next + 1];
-            SearchResourceContext *const last = &control->contexts[control->contextIndex];
-            last->resource = 0;
-            last->cursor = 0;
-            last->strings = 0;
-            last->retained = 0;
-            last->flags = 0;
-            last->remainingTicks = 0.0f;
+            std::int32_t next;
+            if (index < control->contextIndex)
+                for (next = index; next < control->contextIndex;) {
+                    SearchTaskData *const target = reinterpret_cast<SearchTaskData *>(reinterpret_cast<char *>(control) + next * 24);
+                    SearchResourceContext *const destination = target->contexts;
+                    ++next;
+                    *destination = control->contexts[next];
+                }
+            SearchTaskData *const last = reinterpret_cast<SearchTaskData *>(reinterpret_cast<char *>(control) + control->contextIndex * 24);
+            SearchResourceContext *const context = last->contexts;
+            context->resource = 0;
+            context->cursor = 0;
+            context->strings = 0;
+            context->retained = 0;
+            context->flags = 0;
+            reinterpret_cast<std::int32_t &>(context->remainingTicks) = 0;
         }
         control->context = &control->contexts[--control->contextIndex];
     }
@@ -542,7 +550,8 @@ void srchUpdate(SearchTaskData &search) {
                 float x = next.x - point.x, y = next.y - point.y, z = next.z - point.z;
                 std::int16_t direction = dc::sdk::ArcTan2Fixed(x, z);
                 std::int16_t difference;
-                if (direction - camCtrlGetNextRotY() < 0)
+                const bool behind = direction - camCtrlGetNextRotY() < 0;
+                if (behind)
                     difference = camCtrlGetNextRotY() - direction;
                 else
                     difference = direction - camCtrlGetNextRotY();
@@ -570,16 +579,11 @@ void srchUpdate(SearchTaskData &search) {
                     if (delta > target->yawLimit)
                         continue;
                 }
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-                const float &screenX = screen.x, &screenY = screen.y;
-#endif
                 ProjectConversationActorToScreen(point, screen);
                 if (screen.z > 0.0f || (screen.x < 0.0f ? -screen.x : screen.x) > 180.0f || (screen.y < 0.0f ? -screen.y : screen.y) > 140.0f)
                     continue;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 distance = screen.x * screen.x + screen.y * screen.y;
-#else
-                distance = screenX * screenX + screenY * screenY;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (static_cast<char>(name) == 'K' && point.y - player.y > searchSegmentTestHeight) {
                     eye = player;
                     eye.y += 1.6f;
@@ -693,6 +697,7 @@ void srchUpdateLockOn(SearchTaskData &search) {
 }
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
 void srchComputeLockOn(SearchTaskData &search) {
     Vector3 locked, look, forward;
     struct {
@@ -904,6 +909,14 @@ calculateView:
     }
 }
 #else
+static inline void srchTransformAndRoll(const Vector3 &source, Vector3 &result, std::int32_t roll) {
+    Matrix4x4::TransformPoint(source, result);
+    matrix_stack::UnitCurrentMatrix();
+    Matrix4x4::RotateAroundZ_Wrapper(roll);
+    Matrix4x4::TransformPoint(result, result);
+}
+
+// @verified - d
 void srchComputeLockOn(SearchTaskData &search) {
     Vector3 locked, look, forward;
     struct {
@@ -1041,10 +1054,12 @@ calculateView:
                         if (0.0f > offset.y)
                             continue;
                     } else if (target->flags & 8U) {
-                        if (distance > 36.0f)
+                        const bool distant = distance > 36.0f;
+                        if (distant)
                             continue;
                     } else {
-                        if (distance > 36.0f)
+                        const bool distant = distance > 36.0f;
+                        if (distant)
                             continue;
                         if (offset.y > 3.0f)
                             continue;
@@ -1084,10 +1099,7 @@ calculateView:
                         continue;
                 }
                 matrix_stack::LoadMatrix(&view);
-                Matrix4x4::TransformPoint(point, offset);
-                matrix_stack::UnitCurrentMatrix();
-                Matrix4x4::RotateAroundZ_Wrapper(-direction);
-                Matrix4x4::TransformPoint(offset, offset);
+                srchTransformAndRoll(point, offset, -direction);
                 angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(offset.y, offset.x));
                 angle = static_cast<std::int32_t>(::fabsf(static_cast<float>(static_cast<std::int16_t>(angle))));
                 if (angle > 12743)

@@ -591,6 +591,7 @@ static std::int32_t IsEasyOptionLoadBusy() {
 }
 #endif
 
+// @verified - d
 static void InitEasyOptionTaskCallback(void *) {
     EasyOptionState *state = &g_easyOptionState;
     easyOptionPadControls.previous = 0;
@@ -602,10 +603,12 @@ static void InitEasyOptionTaskCallback(void *) {
     state->mode = 0;
     state->active = 0;
     state->showsOptions = 0;
+    std::int16_t *textures = easyOptionLabelTextures;
     for (std::int32_t index = 0; index < 18; ++index)
-        easyOptionLabelTextures[index] = -1;
-    easyOptionDescriptionTextures[0] = -1;
-    easyOptionDescriptionTextures[1] = -1;
+        textures[index] = -1;
+    textures = easyOptionDescriptionTextures;
+    *textures++ = -1;
+    *textures = -1;
     easyOptionPosition.x = -50.0f;
     easyOptionPosition.y = 100.0f;
     easyOptionPosition.velocity = 1.0f;

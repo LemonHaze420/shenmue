@@ -23,7 +23,8 @@ void SetMirroredModelDrawMode(std::int32_t enabled) {
 
 // @verified - d
 void SetMT7PolygonFogMode(std::uint32_t mode) {
-    g_mt7DrawControls.tsp = (g_mt7DrawControls.tsp & 0xff3fffffU) | (mode << 22U);
+    g_mt7DrawControls.tsp &= 0xff3fffffU;
+    g_mt7DrawControls.tsp |= mode << 22U;
 }
 
 // @verified - d

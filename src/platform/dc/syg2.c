@@ -88,6 +88,7 @@ void syCacheOCWB(void *addr, long size);
 void *memset(void *dst, int c, unsigned long n);
 unsigned long strlen(const char *s);
 
+const long sygG2Retained = 1;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 char *volatile sygG2Build = "\nsyG2 Ver 1.01.10 Build:Oct 21 2000 19:30:43\n";
 #else

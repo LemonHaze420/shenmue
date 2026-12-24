@@ -628,11 +628,13 @@ void PrioritizeButtonRequests(ButtonMediationControl *control) {
 ButtonMediationResult *FindButtonMediationResult(shen_name name) {
     ButtonMediationControl *const control = g_buttonMediationControl;
     ButtonMediationResult *result = 0;
+    ButtonMediationResult *entry;
     for (std::int32_t index = 0; index < 5; ++index) {
-        if (control->results[index].name == name) {
-            result = &control->results[index];
-            break;
-        }
+        entry = &control->results[index];
+        if (entry->name != name)
+            continue;
+        result = entry;
+        break;
     }
     return result;
 }

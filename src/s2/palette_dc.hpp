@@ -43,7 +43,7 @@ PAL_LAYOUT(offsetof(PaletteData, colours) == 4);
 PAL_LAYOUT(sizeof(PolygonContextPreset) == 0x14);
 PAL_LAYOUT(sizeof(PolygonVertexFormat) == 8);
 
-extern "C" void kmyMemCopy(void *destination, const void *source, std::uint32_t bytes);
+extern "C" void *kmyMemCopy(void *destination, const void *source, std::uint32_t bytes);
 
 extern std::uint16_t g_paletteBlockMasks[4];
 extern std::int32_t g_paletteDisabled;

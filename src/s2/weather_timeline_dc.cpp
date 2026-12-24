@@ -353,7 +353,7 @@ float GetWeatherIntensityForCurrentDay(const WeatherData *data) {
 }
 
 // @verified - d
-void SetWeatherChannelOverride(float intensity, std::int32_t channel, std::int32_t enabled) {
+void SetWeatherChannelOverride(std::int32_t channel, std::int32_t enabled, float intensity) {
     if (intensity > 1.0f)
         intensity = 1.0f;
     if (intensity < 0.0f)

@@ -18,6 +18,7 @@
 #include "platform/dc/matrix.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "platform/dc/sdk.hpp"
+#include "common/native_sqrt.hpp"
 #include <cmath>
 #endif
 
@@ -268,11 +269,11 @@ std::int32_t flddRaycastScene(PlayerModelState &state, const Vector3 &origin, co
         }
     }
     if (std::fabs(squared) >= 0.00000011920929f)
-        state.collisionDistance = sqrtf(squared);
+        state.collisionDistance = NativeSqrt(squared);
     else
         state.collisionDistance = 0.0f;
     if (result != 0.0f) {
-        state.collisionDistance = sqrtf(squared);
+        state.collisionDistance = NativeSqrt(squared);
         state.collisionFlags |= 1U;
     }
     return static_cast<std::int32_t>(result);
@@ -1506,8 +1507,8 @@ void plymUpdateGroundBoundaryTurn(PlayerModelState &state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void plymProbeSideWalls(PlayerModelState &state) {
-    static const Vector3 leftProbe = {2.0f, 0.0f, 0.0f};
-    static const Vector3 rightProbe = {-2.0f, 0.0f, 0.0f};
+    static const Vector3 rightProbe = {2.0f, 0.0f, 0.0f};
+    static const Vector3 leftProbe = {-2.0f, 0.0f, 0.0f};
     std::int16_t count = 0, leftYaw = 0, rightYaw = 0;
     Vector3 left, right, hit;
     Vector2s leftNormal, rightNormal;
@@ -1524,8 +1525,12 @@ void plymProbeSideWalls(PlayerModelState &state) {
         state.leftSideProbeDistance = CalculateDistanceBetweenPoints(&state.worldPosition, &hit);
         if (state.leftSideProbeDistance < 0.75f) {
             transformIntersectionResult(&leftNormal);
-            leftYaw = static_cast<std::int16_t>(state.currentYaw - leftNormal.y) > 0 ? 0x4000 : -0x4000;
-            leftYaw = static_cast<std::int16_t>(leftNormal.y + leftYaw);
+            std::int32_t yaw = static_cast<std::int16_t>(state.currentYaw - leftNormal.y);
+            if (yaw > 0)
+                yaw = 0x4000;
+            else
+                yaw = -0x4000;
+            leftYaw = static_cast<std::int16_t>(leftNormal.y + yaw);
             ++count;
         }
     }
@@ -1534,9 +1539,12 @@ void plymProbeSideWalls(PlayerModelState &state) {
         state.rightSideProbeDistance = CalculateDistanceBetweenPoints(&state.worldPosition, &hit);
         if (state.rightSideProbeDistance < 0.75f) {
             transformIntersectionResult(&rightNormal);
-            const std::int32_t yawDelta = static_cast<std::int16_t>(state.currentYaw - rightNormal.y);
-            const std::int32_t yawOffset = yawDelta > 0 ? 0x4000 : -0x4000;
-            rightYaw = static_cast<std::int16_t>(rightNormal.y + yawOffset);
+            std::int32_t yaw = static_cast<std::int16_t>(state.currentYaw - rightNormal.y);
+            if (yaw > 0)
+                yaw = 0x4000;
+            else
+                yaw = -0x4000;
+            rightYaw = static_cast<std::int16_t>(rightNormal.y + yaw);
             ++count;
         }
     }

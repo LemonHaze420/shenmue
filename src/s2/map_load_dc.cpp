@@ -932,16 +932,15 @@ void ReadMapBlockSize(const MapInfoChunk *chunk) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 bool ReadEntryMapLayers(const MapInfoChunk *chunk) {
     if (!chunk)
         return false;
-    std::int32_t index = 0;
-    std::int32_t lastLayer = 31;
-    std::int32_t *layers = g_mapLoadState.layers;
-    std::int32_t emptyLayer = -1;
-    do {
-        layers[index] = emptyLayer;
-    } while (++index <= lastLayer);
+    std::int32_t index;
+    for (index = 0; index <= 31; ++index) {
+        std::int32_t *layers = g_mapLoadState.layers;
+        layers[index] = -1;
+    }
     const std::int32_t *cursor = reinterpret_cast<const std::int32_t *>(chunk + 1);
     for (;;) {
         if (*cursor == g_entryPoint) {
@@ -952,7 +951,7 @@ bool ReadEntryMapLayers(const MapInfoChunk *chunk) {
             index = 0;
             while (*cursor != -1)
                 g_mapLoadState.layers[index++] = *cursor++;
-            layers = g_mapLoadState.layers;
+            std::int32_t *layers = g_mapLoadState.layers;
             layers[index] = -1;
             return true;
         }

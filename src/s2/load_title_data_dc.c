@@ -13,3 +13,7 @@ const LoadTitleEntry questTitles[4] = {
 #include "s2/load_title_quest_entries.inl"
 };
 #endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+const int loadTitleEntryCount = sizeof(loadTitleEntries) / sizeof(loadTitleEntries[0]);
+#endif

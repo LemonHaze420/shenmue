@@ -1779,6 +1779,7 @@ void SuspendShipSprayNodes() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void SetShipSprayNodeColour(std::int32_t, std::uint32_t alpha, std::uint32_t red, std::uint32_t green, std::uint32_t blue) {
     float table[64];
     for (ShipSprayParameters *node = reinterpret_cast<ShipSprayParameters *>(shipSprayNodes); node;) {
@@ -1787,11 +1788,12 @@ void SetShipSprayNodeColour(std::int32_t, std::uint32_t alpha, std::uint32_t red
         case 1:
             break;
         case 2: {
-            node->colour = (alpha << 24) | ((red << 16) & 0xff0000U) | ((green & 0xffU) << 8) | (blue & 0xffU);
+            node->colour = ((alpha << 24) & 0xff000000U) | ((red << 16) & 0xff0000U) | ((green << 8) & 0xff00U) | (blue & 0xffU);
             dc::sdk::g_particleChannels[node->slot].colour = node->colour;
             shipSprayPixels = static_cast<std::uint16_t *>(HLib::AllocateTaskData(0x200, SHIP_SPRAY_EFFECT_TASK));
             const std::int32_t slot = AllocateParticleEffectSlot(1, -1, 0, 0, SHIP_SPRAY_EFFECT_TASK);
-            dc::sdk::SetFftEffectColour(g_smokeFftData[slot], std::int16_t((((red & 0xffU) >> 4) << 8) | ((green & 0xf0U) | 0xf000U) | ((blue >> 4) & 15U)));
+            dc::sdk::SetFftEffectColour(g_smokeFftData[slot],
+                std::int16_t(((red & 0xffU) >> 4) << 8) | std::int16_t((green & 0xf0U) | 0xf000U) | std::int16_t((blue >> 4) & 15U));
             dc::sdk::SetFftEffectPixels(g_smokeFftData[slot], shipSprayPixels);
             dc::sdk::SetFftEffectActive(g_smokeFftData[slot], 1);
             dc::sdk::SetParticleChannelTexture(node->slot, 16, 16, 0x102, reinterpret_cast<std::uint32_t *>(shipSprayPixels));
@@ -3005,6 +3007,7 @@ std::int32_t CreateSakuraEffect(const Vector3 *position, const Vector3 *spawnVol
         ++index;
     if (index > 7)
         return -1;
+    std::uint32_t format = 0x100;
     SmokeEffect *const effect = static_cast<SmokeEffect *>(HLib::AllocateTaskData(sizeof(SmokeEffect), PARTICLE_EFFECT_TASK));
     g_reservedParticleEffects[index] = effect;
     effect->count = count;
@@ -3013,9 +3016,8 @@ std::int32_t CreateSakuraEffect(const Vector3 *position, const Vector3 *spawnVol
     effect->particles = particles;
     const std::int32_t slot = AllocateParticleEffectSlot(0, -1, SakuraControlCallback, effect, shen_name(SHEN_NAME(TRCR)));
     effect->slot = slot;
-    Vector3 &volume = effect->spawnVariance;
     effect->position = *position;
-    volume = *spawnVolume;
+    effect->spawnVariance = *spawnVolume;
     effect->velocity = velocity;
     effect->velocityVariance = velocityVariance;
     effect->width = 0.03f;
@@ -3030,12 +3032,13 @@ std::int32_t CreateSakuraEffect(const Vector3 *position, const Vector3 *spawnVol
     dc::sdk::SetParticleChannelCallback(slot, InitializeSakuraParticle);
     dc::sdk::SetParticleChannelSize(slot, effect->width, effect->height);
     dc::sdk::SetParticleChannelPositionRange(
-        slot, effect->position.x, effect->position.y, effect->position.z, volume.x, volume.y, volume.z);
+        slot, effect->position.x, effect->position.y, effect->position.z, effect->spawnVariance.x, effect->spawnVariance.y, effect->spawnVariance.z);
+    const float variance = effect->velocityVariance.x;
     dc::sdk::SetParticleChannelVelocityRange(
-        slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x, effect->velocityVariance.y, effect->velocityVariance.z);
+        slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, variance, effect->velocityVariance.y, effect->velocityVariance.z);
     dc::sdk::SetParticleChannelSpawnProbability(slot, effect->birthRate);
     dc::sdk::SetParticleChannelBlendMode(slot, 1);
-    dc::sdk::SetParticleChannelTexture(slot, 32, 32, 0x100, sakuraState.texture);
+    dc::sdk::SetParticleChannelTexture(slot, 32, 32, format, sakuraState.texture);
     dc::sdk::SetParticleChannelActive(slot, 1);
     EF_Callback_EffectCtrl_Enqueue();
     dc::sdk::g_particleChannels[slot].flags |= 0x8000000U;
@@ -3790,14 +3793,10 @@ void ShipSprayControlCallback(void *) {
     }
 }
 
+// @verified - d
 void ResetShipSprayParameters() {
-    ShipSprayEmitter *parameters;
-    if ((g_currentMap & 0xffU) != 'K')
-        parameters = ((g_currentMap >> 8) & 0xffU) == '5' ? shipSprayFive : shipSprayDefault;
-    else
-        parameters = shipSprayK;
-    g_shipSprayParameters = parameters;
-    g_shipSprayParameters[0].slot = -1;
+    g_shipSprayParameters = (g_currentMap & 0xffU) != 'K' ? ((g_currentMap >> 8) & 0xffU) == '5' ? shipSprayFive : shipSprayDefault : shipSprayK;
+    g_shipSprayParameters->slot = -1;
 }
 
 void InitializeShipSpray() {
@@ -3828,24 +3827,26 @@ void InitializeShipSpray() {
         g_shipSprayParameters[index].particles = HLib::AllocateTaskData(g_shipSprayParameters[index].count * sizeof(dc::sdk::Particle), TASK_SHIP);
         if (!g_shipSprayParameters[index].particles)
             continue;
-        dc::sdk::InitializeParticleChannelSpawnParticles(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].count, 0,
-            g_shipSprayParameters[index].particles, 0);
-        dc::sdk::SetParticleChannelPositionRange(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].position.x,
-            g_shipSprayParameters[index].position.y, g_shipSprayParameters[index].position.z, g_shipSprayParameters[index].spawnVariance.x,
-            g_shipSprayParameters[index].spawnVariance.y, g_shipSprayParameters[index].spawnVariance.z);
-        dc::sdk::SetParticleChannelCallback(g_shipSprayParameters[index].slot, InitializeShipSprayEmitterParticle);
-        dc::sdk::SetParticleChannelVelocityRange(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].velocity.x,
-            g_shipSprayParameters[index].velocity.y, g_shipSprayParameters[index].velocity.z, g_shipSprayParameters[index].velocityVariance.x,
-            g_shipSprayParameters[index].velocityVariance.y, g_shipSprayParameters[index].velocityVariance.z);
-        dc::sdk::SetParticleChannelSpawnProbability(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].birthRate);
-        dc::sdk::SetParticleChannelSize(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].width, g_shipSprayParameters[index].height);
-        dc::sdk::SetParticleChannelTexture(g_shipSprayParameters[index].slot, header[6], header[7], *reinterpret_cast<const std::uint32_t *>(header + 4),
-            static_cast<std::uint32_t *>(image) + 7);
-        dc::sdk::SetParticleChannelBlendMode(g_shipSprayParameters[index].slot, 1);
-        dc::sdk::SetParticleChannelDepthMode(g_shipSprayParameters[index].slot, 1);
-        dc::sdk::SetParticleChannelActive(g_shipSprayParameters[index].slot, 1);
-        dc::sdk::g_particleChannels[g_shipSprayParameters[index].slot].colour = g_shipSprayColour;
-        StartEffectRegistry(0, g_shipSprayParameters[index].slot);
+        do {
+            dc::sdk::InitializeParticleChannelSpawnParticles(
+                g_shipSprayParameters[index].slot, g_shipSprayParameters[index].count, 0, g_shipSprayParameters[index].particles, 0);
+            dc::sdk::SetParticleChannelPositionRange(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].position.x,
+                g_shipSprayParameters[index].position.y, g_shipSprayParameters[index].position.z, g_shipSprayParameters[index].spawnVariance.x,
+                g_shipSprayParameters[index].spawnVariance.y, g_shipSprayParameters[index].spawnVariance.z);
+            dc::sdk::SetParticleChannelCallback(g_shipSprayParameters[index].slot, InitializeShipSprayEmitterParticle);
+            dc::sdk::SetParticleChannelVelocityRange(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].velocity.x,
+                g_shipSprayParameters[index].velocity.y, g_shipSprayParameters[index].velocity.z, g_shipSprayParameters[index].velocityVariance.x,
+                g_shipSprayParameters[index].velocityVariance.y, g_shipSprayParameters[index].velocityVariance.z);
+            dc::sdk::SetParticleChannelSpawnProbability(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].birthRate);
+            dc::sdk::SetParticleChannelSize(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].width, g_shipSprayParameters[index].height);
+            dc::sdk::SetParticleChannelTexture(g_shipSprayParameters[index].slot, header[6], header[7], *reinterpret_cast<const std::uint32_t *>(header + 4),
+                static_cast<std::uint32_t *>(image) + 7);
+            dc::sdk::SetParticleChannelBlendMode(g_shipSprayParameters[index].slot, 1);
+            dc::sdk::SetParticleChannelDepthMode(g_shipSprayParameters[index].slot, 1);
+            dc::sdk::SetParticleChannelActive(g_shipSprayParameters[index].slot, 1);
+            dc::sdk::g_particleChannels[g_shipSprayParameters[index].slot].colour = g_shipSprayColour;
+            StartEffectRegistry(0, g_shipSprayParameters[index].slot);
+        } while (0);
     }
     HLib::FreeTaskData(image);
 }
@@ -7510,25 +7511,25 @@ void DropParticleControlCallback(void *) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void MoveDropParticle(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) {
+    std::int32_t index;
+    float dot;
+    Vector3 direction;
     particle->position.x += particle->velocity.x;
     particle->position.y += particle->velocity.y;
     particle->position.z += particle->velocity.z;
     particle->velocity.y -= 0.010888889f;
     particle->colour = 0x70d0c0ffU;
-    for (std::int32_t index = 0; index < 4; ++index) {
+    for (index = 0; index < 4; ++index) {
         if (dropLightEnabled[index] != 1 || dropLightKinds[index] - 3U > 1U)
             continue;
-        Vector3 direction;
         direction.x = particle->position.x - dropLightPositions[index].x;
         direction.y = particle->position.y - dropLightPositions[index].y;
         direction.z = particle->position.z - dropLightPositions[index].z;
-        const float distance = am2Vector3NormalizeInPlace(&direction);
-        if (!(dropLightRanges[index] > distance))
+        if (!(dropLightRanges[index] > am2Vector3NormalizeInPlace(&direction)))
             continue;
         if (dropLightKinds[index] != 3U) {
-            float dot = dropLightDirections[index].x * direction.x + dropLightDirections[index].y * direction.y;
-            dot = -(dropLightDirections[index].z * direction.z + dot);
-            if (!(dot > dropLightConeCosines[index]))
+            dot = dropLightDirections[index].x * direction.x + dropLightDirections[index].y * direction.y;
+            if (!(dropLightConeCosines[index] < -(dropLightDirections[index].z * direction.z + dot)))
                 continue;
         }
         particle->colour = 0x8090ffa0U;
@@ -8958,9 +8959,13 @@ void SetDakuSprayColour(std::uint32_t index, std::uint32_t colour) {
         g_dakuSprayColours[index] = colour;
 }
 
+// @verified - d
 void SetDakuSprayPosition(std::uint32_t index, const Vector3 &position) {
-    if (index <= 2)
-        g_dakuSprayPositions[index] = position;
+    if (index <= 2) {
+        Vector3 *positions = g_dakuSprayPositions;
+        const std::uint32_t offset = index * sizeof(Vector3);
+        *reinterpret_cast<Vector3 *>(reinterpret_cast<std::byte *>(positions) + offset) = position;
+    }
 }
 
 void SetDakuSpraySize(std::uint32_t index, float width, float height) {
@@ -8972,6 +8977,7 @@ void SetDakuSpraySize(std::uint32_t index, float width, float height) {
     }
 }
 
+// @verified - d
 void InitializeDakuSpray() {
     if (g_dakuSpraySlots[0] >= 0)
         return;
@@ -9008,7 +9014,7 @@ void InitializeDakuSpray() {
         dc::sdk::SetParticleChannelBlendMode(g_dakuSpraySlots[index], 1);
         dc::sdk::SetParticleChannelDepthMode(g_dakuSpraySlots[index], 1);
         dc::sdk::SetParticleChannelActive(g_dakuSpraySlots[index], 1);
-        dc::sdk::g_particleChannels[g_dakuSpraySlots[index]].colour = g_dakuSprayColours[index] = 0x3effffffU;
+        dc::sdk::g_particleChannels[g_dakuSpraySlots[index]].colour = (g_dakuSprayColours[index] = 0x3effffffU, 0x3effffffU);
         StartEffectRegistry(0, g_dakuSpraySlots[index]);
     }
     HLib::FreeTaskData(image);

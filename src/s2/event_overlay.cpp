@@ -348,6 +348,9 @@ static void InitMapAndCharaFlags() {
 
 // @verified - d
 void Queue_EI_Startup_EventFade1() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ScreenFilmColourRequest request;
+#endif
     startupFadeTask = HLib::EnqueueTaskWithoutParameter(EI_Startup_EventFade1_Callback, 3, 0x0b, static_cast<std::int32_t>(AREA_STARTUP_TASK));
     startupFadeState.retained[0] = 0;
     startupFadeState.retained[1] = 0;
@@ -418,7 +421,11 @@ void EI_Startup_BeginEventFade() {
         *reinterpret_cast<std::uint32_t *>(request.start) = 0;
         *reinterpret_cast<std::uint32_t *>(request.target) = 0;
         request.start[0] = 255;
+#if SHENMUE_TARGET_S2_DC_EU
+        request.durationFrames = 37;
+#else
         request.durationFrames = 31;
+#endif
         const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         WaitForNextTask(control->filmTask, request, 0);
     }

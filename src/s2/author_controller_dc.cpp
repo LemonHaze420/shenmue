@@ -715,6 +715,7 @@ void SCNF_RenderWindowText(WindowSlot *window, ScenarioWindowTextState *state) {
     ScenarioTextDecoder *const decoder = &state->decoder;
     std::int32_t column, row;
     do {
+        ScenarioTextDecoder *const textDecoder = decoder;
         if (state->decoder.currentCharacter) {
             GetWindowWritePosition(window, &column, &row);
             if (column == state->columnCount - 2) {
@@ -791,7 +792,7 @@ void SCNF_RenderWindowText(WindowSlot *window, ScenarioWindowTextState *state) {
                 }
             }
         }
-        if (static_cast<std::uint32_t>(WriteWindowCharacter(window, state->decoder.currentCharacter, decoder->legacyEncodingMode)) & 0x8000U)
+        if (static_cast<std::uint32_t>(WriteWindowCharacter(window, state->decoder.currentCharacter, textDecoder->legacyEncodingMode)) & 0x8000U)
             return;
     } while (AdvanceScenarioTextDecoder(state->decoder));
     state->scenarioStateFlags |= SSF_TextComplete;
@@ -803,6 +804,7 @@ static void SCNF_RenderWindowTextAlternate(WindowSlot *window, ScenarioWindowTex
     ScenarioTextDecoder *const decoder = &state->decoder;
     std::int32_t column, row;
     do {
+        ScenarioTextDecoder *const textDecoder = decoder;
         if (state->decoder.currentCharacter) {
             GetWindowWritePosition(window, &column, &row);
             if (column == state->columnCount - 2) {
@@ -879,7 +881,7 @@ static void SCNF_RenderWindowTextAlternate(WindowSlot *window, ScenarioWindowTex
                 }
             }
         }
-        if (static_cast<std::uint32_t>(WriteWindowCharacter(window, state->decoder.currentCharacter, decoder->legacyEncodingMode)) & 0x8000U)
+        if (static_cast<std::uint32_t>(WriteWindowCharacter(window, state->decoder.currentCharacter, textDecoder->legacyEncodingMode)) & 0x8000U)
             return;
     } while (AdvanceScenarioTextDecoder(state->decoder));
     state->scenarioStateFlags |= SSF_TextComplete;
@@ -2149,36 +2151,16 @@ static void UpdateAuthorMotionCutState(AuthorController *control) {
     std::int32_t crossed = 0;
     if (g_authorCameraKeysRemaining > 1) {
         const std::int32_t frame = control->currentFrame;
-        std::uint32_t currentTime, nextTime;
-        {
-            const float seconds = static_cast<float>(frame) / 30.0f;
-            std::memcpy(&currentTime, &seconds, sizeof(currentTime));
-        }
-        {
-            const float seconds = static_cast<float>(frame + 1) / 30.0f;
-            std::memcpy(&nextTime, &seconds, sizeof(nextTime));
-        }
-        float current, next;
-        std::memcpy(&current, &currentTime, sizeof(current));
-        current -= 0.016666668f;
-        std::memcpy(&currentTime, &current, sizeof(currentTime));
-        std::memcpy(&next, &nextTime, sizeof(next));
-        next -= 0.016666668f;
-        std::memcpy(&nextTime, &next, sizeof(nextTime));
+        float times[2];
+        times[0] = static_cast<float>(frame) / 30.0f;
+        times[1] = static_cast<float>(frame + 1) / 30.0f;
+        times[0] -= 0.016666668f;
+        times[1] -= 0.016666668f;
         const float *cursor = g_authorCameraKeyCursor;
-        float key = *cursor;
-        if (current > key) {
-            std::memcpy(&next, &nextTime, sizeof(next));
-            do {
-                if (next > cursor[1] && cursor[1] != key)
-                    crossed = 1;
-                --g_authorCameraKeysRemaining;
-                ++cursor;
-                if (g_authorCameraKeysRemaining < 2)
-                    break;
-                key = *cursor;
-                std::memcpy(&current, &currentTime, sizeof(current));
-            } while (current > key);
+        for (; g_authorCameraKeysRemaining > 1 && times[0] > cursor[0]; ++cursor) {
+            if (times[1] > cursor[1] && cursor[0] != cursor[1])
+                crossed = 1;
+            --g_authorCameraKeysRemaining;
         }
         g_authorCameraKeyCursor = cursor;
     }

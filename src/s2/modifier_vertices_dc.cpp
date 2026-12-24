@@ -61,23 +61,23 @@ void IntersectShadowVolumeEdge(const ShadowVolumeVertex &first, const ShadowVolu
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void DrawDirectionalShadowVolumeVertices(Vector3 *vertices, std::int32_t count, const ShadowDrawParameters *) {
+    Vector3 transformed;
+    Vector3 *extrusion = &g_shadowVolumeExtrusion;
     ShadowVolumeVertex *near = g_shadowVertices;
     ShadowVolumeVertex *far = g_shadowExtrudedVertices;
     ShadowVolumeVertex *points = g_shadowNearPlaneVertices;
     const float nearClip = dc::sdk::g_graphicsState.nearClip;
     for (std::int32_t index = 0; index < count; ++points, ++index, ++vertices, ++near, ++far) {
         Matrix4x4::TransformPoint(*vertices, near->position);
-        far->position.x = near->position.x + g_shadowVolumeExtrusion.x;
-        far->position.y = near->position.y + g_shadowVolumeExtrusion.y;
-        float *farDepth = &far->position.z;
-        const float *nearDepth = &near->position.z;
-        const Vector3 *extrusion = &g_shadowVolumeExtrusion;
-        *farDepth = *nearDepth + extrusion->z;
-        if (nearClip > *nearDepth)
+        far->position.x = near->position.x + extrusion->x;
+        far->position.y = near->position.y + extrusion->y;
+        far->position.z = near->position.z + extrusion->z;
+        if (nearClip > near->position.z)
             near->inverseDepth = -1.0f;
         else
-            near->inverseDepth = 1.0f / *nearDepth;
+            near->inverseDepth = 1.0f / near->position.z;
         if (nearClip > far->position.z)
             far->inverseDepth = -1.0f;
         else
@@ -111,8 +111,10 @@ void DrawDirectionalShadowVolumeVertices(Vector3 *vertices, std::int32_t count, 
 }
 #endif
 
+// @verified - d
 void DrawPointLightShadowVolumeVertices(Vector3 *vertices, std::int32_t count, const ShadowDrawParameters *parameters) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+    Vector3 transformed;
     Vector3 *extrusion = &g_shadowVolumeExtrusion;
 #else
     Vector3 *const extrusion = &g_shadowVolumeExtrusion;

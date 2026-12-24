@@ -38,7 +38,7 @@ extern Sint32 gdFsDaGetInfoG(GDFS_DAINFO *info);
 extern void gdFsEntryErrFuncAllG(GDFS_ERRFUNC func, void *object);
 extern Bool gdFsIsTrayOpenG(void);
 
-extern GDFS_LIF *gdg_fs_lif;
+GDFS_LIF *gdg_fs_lif = 0;
 
 const GDFS_LIF gdg_fs_lif_tbl = {
     {0, 0, 0},
@@ -50,6 +50,8 @@ const GDFS_LIF gdg_fs_lif_tbl = {
     gdFsDaPlayG, gdFsDaPlaySctG, gdFsDaStopG, gdFsDaPauseG,
     gdFsDaReleaseG, gdFsDaGetInfoG, gdFsEntryErrFuncAllG, gdFsIsTrayOpenG
 };
+
+const Sint32 gdg_fs_pvd_fad = 45166;
 
 Sint32 gdFsReadW(Sint32 fad, Sint32 count, void *dest) {
     if (gdg_fs_lif)

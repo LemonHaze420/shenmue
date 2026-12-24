@@ -347,13 +347,14 @@ AudioPartition *MountAudioPartitionDefault(const char *directory, const char *fi
 
 // @verified - d
 void QueueMagicRoom(const char *directory, const char *archive, const MagicRoomFloorGroup *groups, std::int32_t seed) {
+    std::int32_t sectors;
     if (g_magicRoomArchive)
         return;
     const shen_name name = MAGIC_ROOM_TASK;
     roomInitialized = 1;
     g_magicRoomArchive = MountAudioPartitionDefault(directory, archive, 0x800);
     g_magicRoomFile = ADXF_OpenAfs(g_magicRoomArchive->id, 0);
-    const std::int32_t sectors = ADXF_GetFsizeSct(g_magicRoomFile);
+    sectors = ADXF_GetFsizeSct(g_magicRoomFile);
     roomDatabase = static_cast<MagicRoomHeader *>(HLib::AllocateTaskData(static_cast<std::uint32_t>(sectors) * 0x800U, name));
     ADXF_ReadNw32(g_magicRoomFile, sectors, roomDatabase);
     roomState = 0;
@@ -1004,6 +1005,7 @@ void InstallRoomCollision(MagicRoomPlacement *placements, std::int32_t count, co
 } // namespace
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 static bool CheckRoomLightQuad(const Vector2 *q, float x, float z) {
     const Vector2 *a = q, *b = a + 1, *c = b + 1, *d = c + 1;
     float bx = b->x;
@@ -1030,6 +1032,7 @@ static bool CheckRoomLightQuad(const Vector2 *q, float x, float z) {
         cross = (ax - dx) * (z - dy) - (ay - dy) * (x - dx);
         if (cross < zero)
             return false;
+        return true;
     } else {
         float zero = 0.0f;
         if (cross < zero) {
@@ -1041,20 +1044,20 @@ static bool CheckRoomLightQuad(const Vector2 *q, float x, float z) {
             cross *= z - by;
             float cy = *pc;
             cross -= (cy - by) * (x - bx);
-            if (cross > zero)
-                return false;
-            float dx = *pd++;
-            cross = (dx - cx) * (z - cy);
-            float dy = *pd;
-            cross -= (dy - cy) * (x - cx);
-            if (cross > zero)
-                return false;
-            float ax = *pa++;
-            cross = (ax - dx) * (z - dy);
-            float ay = *pa;
-            cross -= (ay - dy) * (x - dx);
-            if (cross > zero)
-                return false;
+            if (!(cross > zero)) {
+                float dx = *pd++;
+                cross = (dx - cx) * (z - cy);
+                float dy = *pd;
+                cross -= (dy - cy) * (x - cx);
+                if (!(cross > zero)) {
+                    float ax = *pa++;
+                    cross = (ax - dx) * (z - dy);
+                    float ay = *pa;
+                    cross -= (ay - dy) * (x - dx);
+                    if (!(cross > zero))
+                        return true;
+                }
+            }
         } else {
             const float *pa = &a->x, *pb = &b->x, *pc = &c->x, *pd = &d->x;
             const float *cursor = pc;
@@ -1071,35 +1074,35 @@ static bool CheckRoomLightQuad(const Vector2 *q, float x, float z) {
                 cross = (dx - cx) * (z - cy);
                 float dy = *pd;
                 cross -= (dy - cy) * (x - cx);
-                if (cross < zero)
-                    return false;
-                float ax = *pa++;
-                cross = (ax - dx) * (z - dy);
-                float ay = *pa;
-                cross -= (ay - dy) * (x - dx);
-                if (cross < zero)
-                    return false;
+                if (!(cross < zero)) {
+                    float ax = *pa++;
+                    cross = (ax - dx) * (z - dy);
+                    float ay = *pa;
+                    cross -= (ay - dy) * (x - dx);
+                    if (!(cross < zero))
+                        return true;
+                }
             } else {
                 float dx = *pd++;
-                cx = *pc++;
+                float cx = *pc++;
                 cross = dx - cx;
-                cy = *pc;
+                float cy = *pc;
                 cross *= z - cy;
                 float dy = *pd;
                 cross -= (dy - cy) * (x - cx);
                 float zero = 0.0f;
-                if (cross > zero)
-                    return false;
-                float ax = *pa++;
-                cross = (ax - dx) * (z - dy);
-                float ay = *pa;
-                cross -= (ay - dy) * (x - dx);
-                if (cross > zero)
-                    return false;
+                if (!(cross > zero)) {
+                    float ax = *pa++;
+                    cross = (ax - dx) * (z - dy);
+                    float ay = *pa;
+                    cross -= (ay - dy) * (x - dx);
+                    if (!(cross > zero))
+                        return true;
+                }
             }
         }
     }
-    return true;
+    return false;
 }
 #endif
 
@@ -1617,11 +1620,12 @@ void InitializeMemoryAndHLib() {
 
 // @verified - d
 void Initialization() {
-    volatile std::uint32_t *timer = reinterpret_cast<volatile std::uint32_t *>(kTimerStartRegister);
     *reinterpret_cast<std::uint8_t *>(kTimerStartRegister) &= 0xfeU;
-    *++timer = UINT32_MAX;
-    *++timer = UINT32_MAX;
-    *reinterpret_cast<std::uint16_t *>(kTimerControlRegister) = 0;
+    *reinterpret_cast<std::uint32_t *>(kTimerConstantRegister) = UINT32_MAX;
+    reinterpret_cast<std::uint32_t *>(kTimerConstantRegister)[1] = UINT32_MAX;
+    do {
+        *reinterpret_cast<std::uint16_t *>(kTimerControlRegister) = 0;
+    } while (0);
     *reinterpret_cast<std::uint8_t *>(kTimerStartRegister) |= 1U;
     ResetSceneRuntime();
     g_discTrayFrames = 0;
@@ -1643,9 +1647,11 @@ void Initialization() {
     dc::sdk::njSetBackColor(0xff000000, 0xff000000, 0xff000000);
     dc::sdk::SubmitFrame();
     std::uint32_t status;
-    asm volatile("stc sr,%0" : "=r"(status));
-    status |= 0xf0U;
-    asm volatile("ldc %0,sr" : : "r"(status) : "memory");
+    do {
+        asm volatile("stc sr,%0" : "=r"(status));
+        status |= 0xf0U;
+        asm volatile("ldc %0,sr" : : "r"(status) : "memory");
+    } while (0);
     SetFrameInterruptCallback(FrameInterruptCallback);
     dc::sdk::RegisterWeatherTaskCallback(FramePostUpdateCallback);
     ConfigureCpuCache(0x105);

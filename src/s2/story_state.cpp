@@ -316,10 +316,9 @@ void ResetStepTiming(std::int32_t step) {
 #else
     const std::int32_t slot = GetStepCounterSlot();
 #endif
-    const std::int32_t *const elapsed = &g_combatStatistics.stepElapsedSeconds;
-    g_stepDebugTiming.stepElapsedFrames = static_cast<std::uint32_t>(elapsed[slot]) * 30U;
+    g_stepDebugTiming.stepElapsedFrames = static_cast<std::uint32_t>(g_combatStatistics.stepElapsedSeconds[slot]) * 30U;
     g_stepDebugTiming.stepDebugFrames = 0;
-    g_stepDebugTiming.stepElapsedSeconds = static_cast<std::int32_t>(static_cast<std::uint32_t>(elapsed[slot]) * 30U);
+    g_stepDebugTiming.stepElapsedSeconds = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_combatStatistics.stepElapsedSeconds[slot]) * 30U);
     g_stepDebugTiming.stepRangeElapsedFrames = 0;
 }
 
@@ -537,16 +536,16 @@ std::int32_t GetStepCounterSlot() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void UpdateStepDebugCounters() {
     const std::int32_t previous = g_storyStep;
     ++g_stepDebugTiming.stepElapsedFrames;
     ++g_stepDebugTiming.stepDebugFrames;
     const std::int32_t slot = GetStepCounterSlot(previous);
-    std::int32_t *const elapsed = &g_combatStatistics.stepElapsedSeconds;
-    elapsed[slot] = static_cast<std::int32_t>(g_stepDebugTiming.stepElapsedFrames) / 30;
+    g_combatStatistics.stepElapsedSeconds[slot] = static_cast<std::int32_t>(g_stepDebugTiming.stepElapsedFrames) / 30;
     if (previous != g_storyStep) {
-        g_stepDebugTiming.stepElapsedSeconds = elapsed[slot];
-        g_stepDebugTiming.stepElapsedFrames = static_cast<std::uint32_t>(elapsed[GetStepCounterSlot(g_storyStep)]) * 30U;
+        g_stepDebugTiming.stepElapsedSeconds = g_combatStatistics.stepElapsedSeconds[slot];
+        g_stepDebugTiming.stepElapsedFrames = static_cast<std::uint32_t>(g_combatStatistics.stepElapsedSeconds[GetStepCounterSlot(g_storyStep)]) * 30U;
         g_stepDebugRange.previousStoryStep = previous;
         const std::int32_t current = g_storyStep;
         if (current / 10000 > previous / 10000) {

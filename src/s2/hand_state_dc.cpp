@@ -88,6 +88,8 @@ std::uint32_t GetNumHandModelChunks(const HandMeshHeader *mesh);
 
 void SetHandPrimaryRotation(CharacterHandComponent *hand, std::int32_t x, std::int32_t y, std::int32_t z);
 
+static std::int16_t handCommandJointIds[19] = {19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
+
 HandPoseBank handPoseBanks SHENMUE_HAND_INITIALIZE{};
 
 Matrix4x4 *handPoseMatrices = SHENMUE_HAND_NULL;
@@ -297,6 +299,7 @@ void AttachCharacterHandComponents(Character *character, const char *left, const
     }
 }
 
+// @verified - d
 void ComputeHandTransformedProbes(const Vector3 *positions, void *) {
     Vector3 transformed[72];
     const Vector3 *source = positions;
@@ -310,11 +313,13 @@ void ComputeHandTransformedProbes(const Vector3 *positions, void *) {
     for (index = 0; index < 10; ++index) {
         const float firstWeight = handGripProbes[index].firstWeight;
         const float secondWeight = 1.0f - firstWeight;
-        HandGripProbe *const output = static_cast<HandGripProbe *>(handProbeWork) + index;
-        output->position.x = firstWeight * transformed[handGripProbes[index].firstJoint].x + transformed[handGripProbes[index].secondJoint].x * secondWeight;
-        output->position.y = firstWeight * transformed[handGripProbes[index].firstJoint].y + transformed[handGripProbes[index].secondJoint].y * secondWeight;
-        output->position.z = firstWeight * transformed[handGripProbes[index].firstJoint].z + transformed[handGripProbes[index].secondJoint].z * secondWeight;
-        output->radius = handGripProbes[index].radius;
+        static_cast<HandGripProbe *>(handProbeWork)[index].position.x =
+            firstWeight * transformed[handGripProbes[index].firstJoint].x + transformed[handGripProbes[index].secondJoint].x * secondWeight;
+        static_cast<HandGripProbe *>(handProbeWork)[index].position.y =
+            firstWeight * transformed[handGripProbes[index].firstJoint].y + transformed[handGripProbes[index].secondJoint].y * secondWeight;
+        static_cast<HandGripProbe *>(handProbeWork)[index].position.z =
+            firstWeight * transformed[handGripProbes[index].firstJoint].z + transformed[handGripProbes[index].secondJoint].z * secondWeight;
+        static_cast<HandGripProbe *>(handProbeWork)[index].radius = handGripProbes[index].radius;
     }
 }
 
@@ -776,21 +781,23 @@ void SetCharacterHandRegionEnabled(CharacterHandComponent *hand, std::int8_t reg
         ConfigureHandPoseSequence(*hand, pose, 0, 0, 0, HandPoseLoop, 1.0f, 0);
     if (region && !pose) {
         HandPoseState *const state = &hand->pose;
-        const std::int16_t *const jointIds = handCommandJointIds;
-        std::int32_t index;
+        std::int32_t index, offset;
         for (index = 0; index < 72; ++index) {
             state->currentJointAngles[index][0] = 0;
             state->currentJointAngles[index][1] = 0;
             state->currentJointAngles[index][2] = 0;
         }
         for (index = 0; index < 19; ++index) {
-            state->currentJointAngles[jointIds[index]][0] = static_cast<std::int16_t>(handDefaultJointAngles[index][0]);
-            state->currentJointAngles[jointIds[index]][1] = static_cast<std::int16_t>(handDefaultJointAngles[index][1]);
-            state->currentJointAngles[jointIds[index]][2] = static_cast<std::int16_t>(handDefaultJointAngles[index][2]);
+            state->currentJointAngles[handCommandJointIds[index]][0] = static_cast<std::int16_t>(handDefaultJointAngles[index][0]);
+            state->currentJointAngles[handCommandJointIds[index]][1] = static_cast<std::int16_t>(handDefaultJointAngles[index][1]);
+            state->currentJointAngles[handCommandJointIds[index]][2] = static_cast<std::int16_t>(handDefaultJointAngles[index][2]);
         }
         for (index = 0; index < 72; ++index) {
-            std::int16_t *const target = state->targetJointAngles[index];
-            std::memcpy(target, state->currentJointAngles[index], 6);
+            offset = index * 6;
+            char *const target = reinterpret_cast<char *>(state) + offset;
+            offset = index * 6;
+            const char *const source = reinterpret_cast<const char *>(state) + offset;
+            std::memcpy(target + offsetof(HandPoseState, targetJointAngles), source + offsetof(HandPoseState, currentJointAngles), 6);
         }
         state->poseMode = 1;
         state->poseTicks = 1;
@@ -828,6 +835,7 @@ void SetHandPrimaryRotation(CharacterHandComponent *hand, std::int32_t x, std::i
     node->rotation.z = z;
 }
 
+// @verified - d
 void ConfigureHandPoseSequence(CharacterHandComponent &hand, std::int16_t pose, std::int32_t first, std::int32_t last, std::int16_t start, std::uint16_t flags,
     float step, std::int16_t ticks) {
     HandPoseState &state = hand.pose;
@@ -838,10 +846,14 @@ void ConfigureHandPoseSequence(CharacterHandComponent &hand, std::int16_t pose, 
     while (bank && (pose < bank->first || pose > bank->last))
         bank = bank->next;
     if (bank) {
-        hand.sequence = bank->poses[pose - bank->first + 1];
-        state.frameCount = hand.sequence->frameCount / 2;
-        state.jointCount = hand.sequence->jointCount;
-        state.channels = reinterpret_cast<const HandPoseChannel *>(hand.sequence + 1);
+        std::uint32_t entry = pose - bank->first + 1;
+        entry = reinterpret_cast<std::uint32_t>(bank->poses[entry]);
+        const HandPoseSequenceHeader *const sequence = reinterpret_cast<const HandPoseSequenceHeader *>(entry);
+        hand.sequence = sequence;
+        state.frameCount = sequence->frameCount / 2;
+        const std::int16_t *const jointCount = &sequence->jointCount;
+        state.jointCount = *jointCount;
+        state.channels = reinterpret_cast<const HandPoseChannel *>(sequence + 1);
     } else {
         hand.sequence = SHENMUE_HAND_NULL;
         state.frameCount = 0;
@@ -1118,9 +1130,12 @@ void BuildHandGripNodeGeometry(CharacterHandComponent *hand, MT7Node *node) {
         const std::uint32_t words = GetNumHandModelChunks(reinterpret_cast<const HandMeshHeader *>(node->mesh));
         if (words && static_cast<std::int32_t>(static_cast<std::uint32_t>(handGripMeshWords) + words) < handGripMeshCapacityWords) {
             std::uint32_t *const destination = static_cast<std::uint32_t *>(handCalculationWork) + handGripMeshWords;
-            std::memcpy(destination, node->mesh, words * 4U);
-            TransformHandGripMesh(reinterpret_cast<const HandMeshHeader *>(node->mesh), static_cast<std::uint32_t *>(handCalculationWork) + handGripMeshWords);
-            handGripMeshWords = static_cast<std::int16_t>(static_cast<std::uint32_t>(handGripMeshWords) + words);
+            do {
+                std::memcpy(destination, node->mesh, words * 4U);
+                TransformHandGripMesh(
+                    reinterpret_cast<const HandMeshHeader *>(node->mesh), static_cast<std::uint32_t *>(handCalculationWork) + handGripMeshWords);
+                handGripMeshWords = static_cast<std::int16_t>(static_cast<std::uint32_t>(handGripMeshWords) + words);
+            } while (0);
         }
     }
     if (node->child)
@@ -1140,37 +1155,77 @@ void BuildHandGripGeometry(CharacterHandComponent *hand, MT7Node *node) {
         static_cast<std::uint32_t *>(handCalculationWork)[handGripMeshWords + index] = 0;
 }
 
+// @verified - d
 void IntersectHandGripMesh(float *bounds, const HandMeshHeader *mesh, const HandGripProbe *probes) {
     const std::uint32_t *cursor = reinterpret_cast<const std::uint32_t *>(mesh);
-    do {
-        if (static_cast<std::int32_t>(cursor[0]) < 0 || !cursor[6])
-            return;
-    } while (0);
+    if (static_cast<std::int32_t>(cursor[0]) < 0 || !cursor[6])
+        return;
     cursor += 6;
+    std::uint32_t index;
+    std::uint32_t word = *cursor;
     std::uint32_t stride = 8;
-    if (*cursor)
-        do {
-            if (static_cast<std::int32_t>(*cursor) < 0) {
-                const std::uint32_t *const header = cursor;
-                cursor += 20;
-                stride = header[9] == 0xfffffffeU ? 14 : 8;
-                continue;
-            }
-            const std::uint32_t command = *cursor;
-            std::uint32_t count;
-            std::uint32_t winding;
-            std::int32_t strip = 0;
-            const Vector3 *vertices[3];
-            if ((command & 0x18U) != MT7PrimitiveTriangleList) {
-                count = cursor[1];
-                strip = 1;
-                winding = command & 3U;
+    while (word) {
+        if (static_cast<std::int32_t>(word) < 0) {
+            const std::uint32_t *const header = cursor;
+            cursor += 20;
+            stride = header[9] == 0xfffffffeU ? 14 : 8;
+            word = *cursor;
+            continue;
+        }
+        const std::uint32_t command = *cursor;
+        std::uint32_t count;
+        std::uint32_t winding;
+        std::int32_t strip = 0;
+        const Vector3 *vertices[3];
+        if ((command & 0x18U) != MT7PrimitiveTriangleList) {
+            count = cursor[1];
+            strip = 1;
+            winding = command & 3U;
+        } else {
+            count = cursor[1];
+            winding = 2;
+        }
+        cursor += 2;
+        if (strip) {
+            if (*cursor & 1U) {
+                vertices[1] = reinterpret_cast<const Vector3 *>(cursor);
+                cursor += stride;
             } else {
-                count = cursor[1];
-                winding = 2;
+                vertices[1] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
+                cursor += 2;
             }
-            cursor += 2;
-            if (strip) {
+            if (*cursor & 1U) {
+                vertices[2] = reinterpret_cast<const Vector3 *>(cursor);
+                cursor += stride;
+            } else {
+                vertices[2] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
+                cursor += 2;
+            }
+            for (index = 0; index < count - 2U; ++index) {
+                if (*cursor & 1U) {
+                    vertices[0] = vertices[1];
+                    vertices[1] = vertices[2];
+                    vertices[2] = reinterpret_cast<const Vector3 *>(cursor);
+                    cursor += stride;
+                } else {
+                    vertices[0] = vertices[1];
+                    vertices[1] = vertices[2];
+                    vertices[2] =
+                        reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
+                    cursor += 2;
+                }
+                UpdateHandGripTriangleBounds(bounds, vertices, winding, probes);
+                winding ^= 1U;
+            }
+        } else {
+            for (index = 0; index < count; ++index) {
+                if (*cursor & 1U) {
+                    vertices[0] = reinterpret_cast<const Vector3 *>(cursor);
+                    cursor += stride;
+                } else {
+                    vertices[0] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
+                    cursor += 2;
+                }
                 if (*cursor & 1U) {
                     vertices[1] = reinterpret_cast<const Vector3 *>(cursor);
                     cursor += stride;
@@ -1185,53 +1240,11 @@ void IntersectHandGripMesh(float *bounds, const HandMeshHeader *mesh, const Hand
                     vertices[2] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
                     cursor += 2;
                 }
-                std::uint32_t vertex = 0;
-                if (count != 2) {
-                    do {
-                        if (*cursor & 1U) {
-                            vertices[0] = vertices[1];
-                            vertices[1] = vertices[2];
-                            vertices[2] = reinterpret_cast<const Vector3 *>(cursor);
-                            cursor += stride;
-                        } else {
-                            vertices[0] = vertices[1];
-                            vertices[1] = vertices[2];
-                            vertices[2] =
-                                reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
-                            cursor += 2;
-                        }
-                        UpdateHandGripTriangleBounds(bounds, vertices, winding, probes);
-                        winding ^= 1U;
-                        ++vertex;
-                    } while (vertex < count - 2U);
-                }
-            } else {
-                for (std::uint32_t triangle = 0; triangle < count; ++triangle) {
-                    if (*cursor & 1U) {
-                        vertices[0] = reinterpret_cast<const Vector3 *>(cursor);
-                        cursor += stride;
-                    } else {
-                        vertices[0] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
-                        cursor += 2;
-                    }
-                    if (*cursor & 1U) {
-                        vertices[1] = reinterpret_cast<const Vector3 *>(cursor);
-                        cursor += stride;
-                    } else {
-                        vertices[1] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
-                        cursor += 2;
-                    }
-                    if (*cursor & 1U) {
-                        vertices[2] = reinterpret_cast<const Vector3 *>(cursor);
-                        cursor += stride;
-                    } else {
-                        vertices[2] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
-                        cursor += 2;
-                    }
-                    UpdateHandGripTriangleBounds(bounds, vertices, winding, probes);
-                }
+                UpdateHandGripTriangleBounds(bounds, vertices, winding, probes);
             }
-        } while (*cursor);
+        }
+        word = *cursor;
+    }
 }
 
 // @verified - d
@@ -1394,20 +1407,20 @@ std::uint32_t GetLoadedSecondaryHandModelFlags(Character *character) {
     return flags;
 }
 
+// @verified - d
 std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *hand) {
     PakGlobalData *package = GetPakLoadFlags() ? GetPakLoadTaskDataPointer() : 0;
     HandPoseState &state = hand->pose;
     std::uint32_t result = 2;
+    std::int32_t index;
     if (!hand->primaryNode && !hand->secondaryNode) {
         state.meshWordCount = 0;
         state.meshBackup = 0;
         state.meshCopy = 0;
         if (static_cast<std::uint8_t>(state.selector - 3U) < 2) {
-            std::int16_t id = 68;
-            if (state.selector == 3)
-                id = 69;
+            index = state.selector == 3 ? 69 : 68;
             hand->primaryNode = character->model;
-            while (hand->primaryNode && hand->primaryNode->id != id)
+            while (hand->primaryNode && hand->primaryNode->id != index)
                 hand->primaryNode = hand->primaryNode->child;
         } else {
             char directory[32], filename[16];
@@ -1429,11 +1442,9 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
                 hand->primaryModel = InitializeMT7Model(hand->primaryFile);
             }
             if (hand->primaryModel) {
-                std::int16_t id = 68;
-                if (state.selector == 1)
-                    id = 69;
+                index = state.selector == 1 ? 69 : 68;
                 hand->primaryNode = hand->primaryModel->root;
-                while (hand->primaryNode && hand->primaryNode->id != id)
+                while (hand->primaryNode && hand->primaryNode->id != index)
                     hand->primaryNode = hand->primaryNode->child;
             }
             if (hand->pose.secondaryEnabled) {
@@ -1453,9 +1464,10 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
             }
         }
         const MT7Node *const node = hand->primaryNode;
-        if (node && node->mesh) {
-            state.meshWordCount = static_cast<std::int16_t>(GetNumHandModelChunks(reinterpret_cast<const HandMeshHeader *>(node->mesh)));
-            state.meshBackup = reinterpret_cast<const std::uint32_t *>(node->mesh);
+        const HandMeshHeader *const mesh = reinterpret_cast<const HandMeshHeader *>(node->mesh);
+        if (node && mesh) {
+            state.meshWordCount = static_cast<std::int16_t>(GetNumHandModelChunks(mesh));
+            state.meshBackup = reinterpret_cast<const std::uint32_t *>(hand->primaryNode->mesh);
             state.meshCopy = static_cast<std::uint32_t *>(HLib::AllocateTaskData(state.meshWordCount * 4, HAND_MESH_MEMORY));
             if (state.meshBackup && state.meshCopy)
                 result = 1;
@@ -1464,7 +1476,7 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
     if (state.meshWordCount > 0 && state.meshBackup && state.meshCopy) {
         const std::uint32_t *source = state.meshBackup;
         std::uint32_t *destination = state.meshCopy;
-        for (std::int32_t index = 0; index < state.meshWordCount; ++index)
+        for (index = 0; index < state.meshWordCount; ++index)
             *destination++ = *source++;
     }
     if (reinterpret_cast<const MT7NodeDataHeader *>(hand->primaryNode + 1)->type == HAND_MODEL_CHUNK)

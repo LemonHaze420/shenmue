@@ -80,6 +80,12 @@ std::int32_t buLoadFile(std::int32_t port, const char *filename, void *data, std
 namespace shenmue {
 namespace s2 {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const std::int32_t areaSpriteFileCount = 3;
+#endif
+#endif
+
 #if SHENMUE_S2_GCC295 && !defined(SHENMUE_EVENT_OVERLAY)
 const std::int32_t moneyIconIncrements[8] = {10000000, 1000000, 100000, 10000, 1000, 100, 10, 1};
 #endif
@@ -612,16 +618,21 @@ void DrawLegacyWindowHorizontal(float x, float y, std::int32_t columns, std::int
     const float top = y;
     const ItemWindowShape shapeForCell = itemWindowShapes[edgeType];
     const float verticalOffset = itemWindowEdgeOffsets[flipped];
-    const float offset = (flags & 0x1000) ? 0.001f : 1.0f;
-    const float edgeDepth = depth + offset;
+    float edgeDepth;
+    if (flags & 0x1000)
+        edgeDepth = depth + 0.001f;
+    else
+        edgeDepth = depth + 1.0f;
     for (std::int32_t index = 0; index <= columns; ++index) {
         std::int32_t shape;
         if (edgeType && flipped)
             shape = shapeForCell(columns - index, columns);
         else
             shape = shapeForCell(index, columns);
-        const LegacyIconSprite &source = itemWindowEdges[shape];
-        LegacyIconSprite edge = source;
+        const char *row = 0;
+        row += shape * sizeof(LegacyIconSprite);
+        std::uint32_t edges = reinterpret_cast<std::uint32_t>(itemWindowEdges);
+        LegacyIconSprite edge = *reinterpret_cast<const LegacyIconSprite *>(row + edges);
         LegacyIconSprite *const sprite = &edge;
         sprite->depth = depth;
         const float halfWidth = static_cast<float>(sprite->width) * 0.5f;

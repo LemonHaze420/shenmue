@@ -272,6 +272,7 @@ void WRN_CtrlWarning_Callback(void *) {
         DrawMainIconOverlay(warnColour, 6.0f);
 }
 
+// @verified - d
 void WRN_DrawWarning(void *) {
     std::int32_t index;
     const std::uint32_t counter = warnBlink + 1U;
@@ -294,18 +295,15 @@ void WRN_DrawWarning(void *) {
     for (index = 0; index < 10; ++index) {
         text.x = static_cast<float>(warnLeft);
         text.width = 512;
-        text.icon = static_cast<std::uint16_t>(*textures++);
-        if (static_cast<std::int16_t>(text.icon) >= 0)
+        if (static_cast<std::int16_t>(text.icon = static_cast<std::uint16_t>(*textures++)) >= 0)
             PrepareDrawTextureWithMode(text);
         text.x += 512.0f;
         text.width = 128;
-        text.icon = static_cast<std::uint16_t>(*textures++);
-        if (static_cast<std::int16_t>(text.icon) >= 0)
+        if (static_cast<std::int16_t>(text.icon = static_cast<std::uint16_t>(*textures++)) >= 0)
             PrepareDrawTextureWithMode(text);
-        float rowHeight;
-        rowHeight = 40.0f;
-        rowHeight += text.y;
-        text.y = rowHeight;
+        do {
+            text.y += 40.0f;
+        } while (0);
     }
     if (warnFrameRight[0] > 0)
         WRN_DrawFrame(0, 0x3b00008cU, 0xff4040c0U);
@@ -396,6 +394,7 @@ void WRN_DrawFrame(std::int32_t frame, std::uint32_t fill, std::uint32_t border)
 }
 
 #if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+// @verified - d
 void WRN_LayoutWarning(const char *text) {
     std::int16_t column;
     char character;
@@ -442,11 +441,12 @@ void WRN_LayoutWarning(const char *text) {
                 warnOpenFrame = static_cast<std::int16_t>(frame);
             }
         } else if (character == '^') {
+            const char *digit;
             column = static_cast<std::int16_t>(warnValue / 10);
             if (column > 0)
-                *warnCursor++ = *(WARNING_DIGITS + column);
+                digit = WARNING_DIGITS + column, *warnCursor++ = *digit;
             column = static_cast<std::int16_t>(warnValue % 10);
-            *warnCursor++ = *(WARNING_DIGITS + column);
+            digit = WARNING_DIGITS + column, *warnCursor++ = *digit;
         } else {
             *warnCursor++ = character;
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -457,6 +457,7 @@ void WRN_LayoutWarning(const char *text) {
     }
 }
 #else
+// @verified - d
 void WRN_LayoutWarning(const char *text) {
     std::int16_t column;
     char character;

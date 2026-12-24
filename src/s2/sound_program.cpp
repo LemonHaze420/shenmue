@@ -929,12 +929,8 @@ void RestoreMaterialSoundHandles(std::int32_t mode) {
     for (std::int32_t index = 16; index >= 0; --index) {
         if (g_materialSoundHandles[index].active) {
             if (mode) {
-                std::int32_t active;
-                do {
-                    active = g_materialSoundHandles[index].active = 1;
-                } while (0);
-                if (mode > active) {
-                    ExecuteAicaCommand(0xa5, index, active);
+                if ((g_materialSoundHandles[index].active = 1) < mode) {
+                    ExecuteAicaCommand(0xa5, index, (g_materialSoundHandles + index)->active);
                     ExecuteAicaCommand(0x10a5, index, g_materialSoundHandles[index].volume);
                     ExecuteAicaCommand(0x20a5, index, g_materialSoundHandles[index].control);
                 }

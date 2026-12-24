@@ -147,27 +147,24 @@ if(SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
   set(_s2_shinobi_members gdDec_.obj.elf fmcrc_.obj.elf)
 else()
   set(_s2_shinobi_members gdDec_.obj.elf)
-  set(_s2_ninja_members kmtex_kamui_lib_.obj.elf)
 endif()
 shenmue_dc_link_members("${_sdk_runtime_dir}/libshinobi.a"
-  lcdasm_.obj.elf mpasm_.obj.elf vmsasm_.obj.elf mpgbl_.obj.elf syIntChkDump_.obj.elf syIntChkIsr_.obj.elf
+  lcdasm_.obj.elf mpasm_.obj.elf vmsasm_.obj.elf syIntChkIsr_.obj.elf
   ${_s2_shinobi_members})
-shenmue_dc_link_members("${_sdk_runtime_dir}/libninja.a"
-  kmsurfac_kamui_lib_.obj.elf internal_kamui_lib_.obj.elf ${_s2_ninja_members})
 set(_s2_runtime_members
   _fixunssfsi.c.obj _movstr_i4.S.obj _sdivsi3_i4.S.obj _udivsi3_i4.S.obj atoi.c.obj ctype.c.obj ctype_.c.obj
-  ef_fmod.c.obj ef_rem_pio2.c.obj kf_cos.c.obj kf_sin.c.obj s_lib_ver.c.obj s_matherr.c.obj wf_fmod.c.obj
-  sf_cos.c.obj sf_copysign.c.obj sf_frexp.c.obj sf_isnan.c.obj sf_scalbn.c.obj strrchr.c.obj strstr.c.obj
-  strtok.c.obj strtok_r.c.obj)
+  ef_fmod.c.obj ef_rem_pio2.c.obj kf_cos.c.obj kf_rem_pio2.c.obj kf_sin.c.obj memmove.c.obj s_lib_ver.c.obj s_matherr.c.obj wf_fmod.c.obj
+  sf_cos.c.obj sf_copysign.c.obj sf_floor.c.obj sf_frexp.c.obj sf_isnan.c.obj sf_scalbn.c.obj strrchr.c.obj strstr.c.obj
+  strncat.c.obj strtok.c.obj strtok_r.c.obj strtol.c.obj)
 if(SHENMUE_DC_TARGET STREQUAL "S2_EU")
   list(APPEND _s2_runtime_members memchr.c.obj memcmp.c.obj memcpy.S.obj sprintf.c.obj
     strcat.c.obj strchr.c.obj strcmp.S.obj strcpy.S.obj strlen.c.obj strncmp.c.obj strncpy.c.obj
     vsprintf.c.obj vsprintf_190.c.obj)
 else()
   list(APPEND _s2_runtime_members
-    kf_rem_pio2.c.obj memchr.c.obj memcmp.c.obj memcpy.c.obj memset.S.obj
-    sf_floor.c.obj sprintf.c.obj strcat.c.obj strchr.c.obj strcmp.c.obj strcpy.c.obj
-    strlen.c.obj strncat.c.obj strncmp.c.obj strncpy.c.obj vsprintf.c.obj)
+    memchr.c.obj memcmp.c.obj memcpy.c.obj memset.S.obj
+    sprintf.c.obj strcat.c.obj strchr.c.obj strcmp.c.obj strcpy.c.obj
+    strlen.c.obj strncmp.c.obj strncpy.c.obj vsprintf.c.obj)
 endif()
 shenmue_dc_link_members(shenmue_dc_gcc2952 ${_s2_runtime_members})
 shenmue_dc_link_members("${_sdk_runtime_dir}/libsh4nlfzn.a"

@@ -1040,6 +1040,9 @@ void DrawMainIconOverlay(std::uint32_t colour, float depth);
 std::uint32_t camCtrlIsFlag21Set();
 std::uint8_t UpdateSelectorMemo();
 
+extern const float helpColumnEdges[5] = {64.0f, 96.0f, 160.0f, 288.0f, 544.0f};
+extern const float helpColumnOffsets[5] = {0.0f, 32.0f, 96.0f, 160.0f, 224.0f};
+
 // @verified - d
 static void DrawHelpFrame(std::int8_t verticalMode, std::int8_t palette, std::int8_t xIndex, std::int8_t row, std::int8_t widthIndex, std::int8_t heightIndex) {
     static const float topY[10] = {56.0f, 93.0f, 130.0f, 167.0f, 204.0f, 241.0f, 278.0f, 315.0f, 352.0f, 389.0f};
@@ -1279,7 +1282,7 @@ static void DrawNativeHelpPanel(void *) {
     button.scaleY = 1.1f;
     button.rotation = 0;
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
-    std::int32_t shift = 0;
+    std::int32_t shift = 0, line;
 #elif defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
     row = 0;
 #endif
@@ -1390,8 +1393,8 @@ static void DrawNativeHelpPanel(void *) {
         shift = 3;
     case 55:
         DrawHelpButton(1, 4, 320.0f);
-        DrawHelpFrame(0, 2, 1, 8 - shift, 1, 0);
-        DrawHelpButton(8 - shift, 4, 60.0f);
+        DrawHelpFrame(0, 2, 1, line = 8 - shift, 1, 0);
+        DrawHelpButton(line, 4, 60.0f);
         break;
     case 17:
         row = 5;
@@ -1542,10 +1545,10 @@ static void DrawNativeHelpPanel(void *) {
     case 52:
         DrawHelpFrame(1, 0, 3, 7 - shift, 2, 1);
         DrawHelpButton(7 - shift, 1, 56.0f);
-        DrawHelpButton(8 - shift, 2, 56.0f);
-        DrawHelpButton(8 - shift, 3, 101.0f);
-        DrawHelpButton(8 - shift, 4, 146.0f);
-        DrawHelpButton(8 - shift, 5, 191.0f);
+        DrawHelpButton(line = 8 - shift, 2, 56.0f);
+        DrawHelpButton(line, 3, 101.0f);
+        DrawHelpButton(line, 4, 146.0f);
+        DrawHelpButton(line, 5, 191.0f);
         DrawHelpButton(3, 3, 241.0f);
         break;
     case 137:
@@ -1554,7 +1557,7 @@ static void DrawNativeHelpPanel(void *) {
         DrawHelpFrame(1, 0, 0, 7 - shift, 0, 1);
         DrawHelpButton(7 - shift, 1, 60.0f);
         DrawHelpButton(7 - shift, 7, 375.5f);
-        DrawHelpButton(8 - shift, 6, 375.5f);
+        DrawHelpButton(line = 8 - shift, 6, 375.5f);
         DrawHelpButton(3, 3, 241.0f);
         break;
     case 134:
@@ -1564,8 +1567,8 @@ static void DrawNativeHelpPanel(void *) {
         DrawHelpButton(7 - shift, 1, 60.0f);
         DrawHelpButton(8 - shift, 7, 60.0f);
         DrawHelpButton(8 - shift, 3, 375.5f);
-        DrawHelpButton(9 - shift, 6, 60.0f);
-        DrawHelpButton(9 - shift, 2, 375.5f);
+        DrawHelpButton(line = 9 - shift, 6, 60.0f);
+        DrawHelpButton(line, 2, 375.5f);
         DrawHelpButton(3, 3, 241.0f);
         break;
     case 135:
@@ -1574,8 +1577,8 @@ static void DrawNativeHelpPanel(void *) {
         DrawHelpFrame(1, 0, 0, 7 - shift, 0, 1);
         DrawHelpButton(7 - shift, 1, 60.0f);
         DrawHelpButton(7 - shift, 2, 375.5f);
-        DrawHelpButton(8 - shift, 6, 60.0f);
-        DrawHelpButton(8 - shift, 7, 375.5f);
+        DrawHelpButton(line = 8 - shift, 6, 60.0f);
+        DrawHelpButton(line, 7, 375.5f);
         DrawHelpButton(3, 3, 241.0f);
         break;
     case 57:
@@ -2023,12 +2026,12 @@ static void DrawNativeHelpPanel(void *) {
     case 36:
     case 50:
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-        if (helpStringIndex == 36 && language == 2) {
+        if (helpStringIndex == 36 && language == 2)
             DrawHelpFrame(0, 0, 0, 4, 0, 0);
-            break;
-        }
+        else
 #endif
-        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+            DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        row = 8;
         break;
     case 47:
     case 76:
@@ -2745,9 +2748,7 @@ static void DrawNativeHelpPanel(void *) {
 static void FormatNativeHelpText(const char *text) {
     char value;
     bool tabbed = false;
-#if defined(SHENMUE_TARGET_S2_DC_EU)
     std::int16_t index;
-#endif
     while ((value = *text++) != 0) {
         if (value == '&') {
             *helpLineCursor = 0;
@@ -2767,11 +2768,7 @@ static void FormatNativeHelpText(const char *text) {
             continue;
         } else if (value == '*') {
             value = *text++;
-#if defined(SHENMUE_TARGET_S2_DC_EU)
             for (index = 0; index < value - '0'; ++index, ++helpFormatColumn)
-#else
-            for (std::int16_t index = 0; index < value - '0'; ++index, ++helpFormatColumn)
-#endif
                 *helpLineCursor++ = ' ';
         } else if (value == '^') {
             std::int8_t icon = 0;
@@ -2825,18 +2822,20 @@ static void FormatNativeHelpText(const char *text) {
                 icon = 16;
                 break;
             case 'Q':
-                if (!GetNormalTriggerMapping()) {
+                if (GetNormalTriggerMapping())
+                    icon = 6;
+                else
                     icon = 7;
-                    break;
-                }
+                break;
             case 'L':
                 icon = 6;
                 break;
             case 'W':
-                if (!GetNormalTriggerMapping()) {
+                if (GetNormalTriggerMapping())
+                    icon = 7;
+                else
                     icon = 6;
-                    break;
-                }
+                break;
             case 'R':
                 icon = 7;
                 break;
@@ -2849,11 +2848,7 @@ static void FormatNativeHelpText(const char *text) {
                     helpFormatButtons[helpFormatMode].x += 6.0f;
             } else {
                 helpFormatButtons[helpFormatMode].x = helpFormatColumn * 14.0f + 42.0f + 10.0f;
-#if defined(SHENMUE_TARGET_S2_DC_EU)
                 for (index = 0; index < 3; ++index, ++helpFormatColumn)
-#else
-                for (std::int16_t index = 0; index < 3; ++index, ++helpFormatColumn)
-#endif
                     *helpLineCursor++ = ' ';
                 if (helpFormatTabs == 1)
                     helpFormatButtons[helpFormatMode].x += 52.0f;

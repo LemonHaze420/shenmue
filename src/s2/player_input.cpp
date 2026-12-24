@@ -254,9 +254,11 @@ void plymSampleInput(PlayerModelState &state) {
     input->held = (input->held & 0x0fffU) | heldDirection;
     plymUpdateDirectionHoldFrames(state);
 
-    const std::int16_t held = input->held;
+    const std::uint16_t held = input->held;
     reinterpret_cast<PackedStickDirection &>(state.packedDirection).x = 0;
-    reinterpret_cast<PackedStickDirection &>(state.packedDirection).y = 0;
+    do {
+        reinterpret_cast<PackedStickDirection &>(state.packedDirection).y = 0;
+    } while (0);
     if (!state.inputActive) {
         if (held & 0x1000U)
             reinterpret_cast<PackedStickDirection &>(state.packedDirection).y = -0x7f;
@@ -1421,6 +1423,11 @@ finishState:
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t retainedInputFrames = 6;
+#else
+std::int32_t retainedInputFrames = 5;
+#endif
 std::int32_t rotationOnlyPullThreshold = 120;
 std::int32_t largeTurnInputFrames;
 #endif

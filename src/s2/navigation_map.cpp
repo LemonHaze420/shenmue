@@ -140,12 +140,12 @@ static void ComputeNavigationMapView() {
     for (index = 0; index < 4; ++index) {
         const float x = navigationMapCorners[index][0] - (camera.x + 25.0f) * 0.75f;
         const float z = navigationMapCorners[index][1] - (camera.z + -25.0f) * 0.75f;
-        navigationMapPacket.quad.corners[index * 2] = x * dc::sdk::CosFixed(yaw) - z * dc::sdk::SinFixed(yaw) + 512.0f;
-        (&navigationMapPacket.quad.corners[1])[index * 2] = x * dc::sdk::SinFixed(yaw) + z * dc::sdk::CosFixed(yaw) + 320.0f;
+        navigationMapPacket.quad.points[index].x = x * dc::sdk::CosFixed(yaw) - z * dc::sdk::SinFixed(yaw) + 512.0f;
+        navigationMapPacket.quad.points[index].y = x * dc::sdk::SinFixed(yaw) + z * dc::sdk::CosFixed(yaw) + 320.0f;
     }
     for (index = 0; index < 4; ++index) {
-        navigationMarkerPacket.quad.corners[index * 2] = navigationMarkerCorners[index][0] + 512.0f;
-        (&navigationMarkerPacket.quad.corners[1])[index * 2] = navigationMarkerCorners[index][1] + 320.0f;
+        navigationMarkerPacket.quad.points[index].x = navigationMarkerCorners[index][0] + 512.0f;
+        navigationMarkerPacket.quad.points[index].y = navigationMarkerCorners[index][1] + 320.0f;
     }
 }
 

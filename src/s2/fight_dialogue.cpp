@@ -3708,9 +3708,13 @@ void InitializeInstructionState(InstructionState &state) {
 
 namespace {
 
+// @verified - d
 void InstructionAnalysisNullsub(VFHD_t *, const InstructionState &state) {
-    if (static_cast<const volatile InstructionState &>(state).analysis)
-        return;
+    std::int32_t instruction = 0;
+    if (state.analysis)
+        instruction = state.instruction;
+    if (instruction)
+        instruction = 0;
 }
 
 // @verified - d

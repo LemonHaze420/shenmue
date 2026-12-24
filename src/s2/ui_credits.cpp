@@ -180,6 +180,7 @@ static void FinishStaffRollPages(void *data) {
 }
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
 static void EnqueueStaffRollPage(void *data) {
     StaffRollState *state = static_cast<StaffRollState *>(data);
     char filename[20];
@@ -253,7 +254,11 @@ static void EnqueueStaffRollPage(void *data) {
             staffRollLoadState = 1;
         }
     }
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if ((state->backgroundReady && state->backgroundIndex < 33 && staffRollFrame > 1250) || (staffRollFrame == 10450 && state->backgroundIndex == 33)) {
+#else
     if ((state->backgroundReady && state->backgroundIndex < 33 && staffRollFrame > 1250) || (staffRollFrame == 9480 && state->backgroundIndex == 33)) {
+#endif
         HLib::FreeTaskData(state->backgroundData);
         state->backgroundData = 0;
         state->backgroundReady = 0;
@@ -282,6 +287,7 @@ static void EnqueueStaffRollPage(void *data) {
     state->phase = (state->phase + 2) & 511;
 }
 #else
+// @verified - d
 static void EnqueueStaffRollPage(void *data) {
     StaffRollState *state = static_cast<StaffRollState *>(data);
     if (state->phase < 2 && state->cursor < state->end) {
@@ -392,6 +398,7 @@ struct OpeningStaffRollTaskData {
 static HLib::Task *openingStaffRollTask = 0;
 static std::int32_t openingStaffRollCount = sizeof(OPENING_STAFF_ROLL_INTERVALS) / sizeof(OPENING_STAFF_ROLL_INTERVALS[0]);
 
+// @verified - d
 static void DrawOpeningStaffRollItem(const OpeningStaffRollTaskData *data, std::int32_t item, std::uint32_t colour) {
     LegacySpritePacket packet;
 #if SHENMUE_S2_GCC295
@@ -409,7 +416,11 @@ static void DrawOpeningStaffRollItem(const OpeningStaffRollTaskData *data, std::
             left = 0.0f;
         else
             left = 0.546875f;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        float right = left + (item / 5 ? 0.453125f : 0.546875f);
+#else
         const float right = left + (item / 5 ? 0.453125f : 0.546875f);
+#endif
         float top, bottom;
         switch (item) {
         case 3:

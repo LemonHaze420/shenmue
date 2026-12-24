@@ -14,12 +14,12 @@ __attribute__((aligned(32))) Matrix4x4 g_mt7ViewportTransform = {};
 __attribute__((aligned(32))) Matrix4x4 g_mt7ProjectionTransform = {};
 Vector4 g_mt7ProjectionFrustumPlanes[4];
 float g_mt7ProjectionOffsetX = 0.0f, g_mt7ProjectionOffsetY = 0.0f;
-float g_mt7HorizontalClipCoefficient = 0.0f, g_mt7VerticalClipCoefficient = 0.0f;
-float g_mt7HorizontalClipScale = 0.0f, g_mt7VerticalClipScale = 0.0f, g_mt7ProjectionExtent = 0.0f;
+float g_mt7HorizontalClipCoefficient = 640.0f, g_mt7VerticalClipCoefficient = 640.0f;
+float g_mt7HorizontalClipScale = 0.0f, g_mt7VerticalClipScale = 0.0f, g_mt7ProjectionExtent = 640.0f;
 #if !SHENMUE_S2_GCC295
 std::int16_t g_mt7DisplayWidth = 0, g_mt7DisplayHeight = 0, g_mt7Supersampling = 0;
-std::uint32_t g_mt7ExtendedPAL = 0, g_mt7PALHeightRatio = 0;
 #endif
+std::uint32_t g_mt7ExtendedPAL = 0, g_mt7PALHeightRatio = 0;
 std::int32_t g_mt7FramebufferFormat = 0;
 float g_mt7ViewportX = 0.0f, g_mt7ViewportY = 0.0f, g_mt7ViewportWidth = 0.0f, g_mt7ViewportHeight = 0.0f;
 

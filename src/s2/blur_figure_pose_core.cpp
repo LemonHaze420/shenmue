@@ -20,18 +20,21 @@ namespace s2 {
 
 void figpUpdateBlurModelState(FigurePose *figure) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+    BlurWorkEntry *entry;
     if (figure->startTime != 0 && figure->motionScale != 0 && !shenIsGamePaused() && figure->mode != 0) {
 #else
     if (figure->startTime != 0 && figure->motionScale != 0 && (g_loadingFlag & 2U) == 0 && figure->mode != 0) {
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-        --figure->counter;
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
         figure->counter = static_cast<std::int16_t>(static_cast<std::uint16_t>(static_cast<std::uint16_t>(figure->counter) - 1U));
 #endif
-        if (figure->counter <= 0) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-            BlurWorkEntry *entry = &figure->blurWork[static_cast<std::uint8_t>(figure->entryIndex)];
+        if (--figure->counter <= 0) {
+#else
+        if (figure->counter <= 0) {
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            entry = &figure->blurWork[static_cast<std::uint8_t>(figure->entryIndex)];
             entry->flags |= 1U;
             entry->mode = figure->mode;
 #else
@@ -61,7 +64,11 @@ void figpUpdateBlurModelState(FigurePose *figure) {
         for (std::size_t index = 0; index < blurWorkEntryCount; ++index) {
 #endif
 #if SHENMUE_IS_DC
+#if SHENMUE_IS_S2
+            entry = &figure->blurWork[index];
+#else
             BlurWorkEntry *entry = &figure->blurWork[index];
+#endif
             entry->time = 0.0f;
             entry->mode = 0;
             entry->flags &= static_cast<std::uint8_t>(~1U);
@@ -112,8 +119,8 @@ bool LerpBlurMatrix(Matrix4x4 *destination, float alpha, const Matrix4x4 *first,
         const Vector4 *from = &first->rows[3];
         const Vector4 *to = &second->rows[3];
         output->x = (to->x - from->x) * alpha + from->x;
-        output->y = (to->y - from->y) * alpha + from->y;
-        output->z = (to->z - from->z) * alpha + from->z;
+        output->y = from->y + (to->y - from->y) * alpha;
+        output->z = from->z + (to->z - from->z) * alpha;
         destination->rows[0].w = destination->rows[1].w = destination->rows[2].w = 0.0f;
         destination->rows[3].w = 1.0f;
         return true;

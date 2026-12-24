@@ -26,8 +26,8 @@ void ApplyTexAnimUVs(void *mesh) {
     std::uint32_t *flags = &header->flags;
     if (header->flags & 0x200U)
         u += header->flags & 0x100U ? 1.0f : -1.0f;
-    if (header->flags & 0x2000U)
-        v += header->flags & 0x1000U ? 1.0f : -1.0f;
+    if (*flags & 0x2000U)
+        v += *flags & 0x1000U ? 1.0f : -1.0f;
     std::uint32_t vRange = 0, uRange = 0;
     *flags &= 0xffff00ffU;
     std::uint32_t *cursor = reinterpret_cast<std::uint32_t *>(header + 1);
@@ -43,21 +43,25 @@ void ApplyTexAnimUVs(void *mesh) {
             ++cursor;
         }
         std::uint32_t count = *cursor++;
-        if (primitive & MT7PrimitiveTriangleList)
-            count *= 3U;
+        do {
+            if (primitive & MT7PrimitiveTriangleList)
+                count *= 3U;
+        } while (0);
         while (count-- > 0) {
             MT7PacketVertex *vertex = reinterpret_cast<MT7PacketVertex *>(cursor);
             std::uint32_t *data = cursor;
-            if (*cursor & 1U) {
-                vertex->u += u;
-                uRange |= vertex->u < 0.0f ? 0x100U : vertex->u < 1.0f ? 0x10U : 1U;
-                vertex->v += v;
-                vRange |= vertex->v < 0.0f ? 0x100U : vertex->v < 1.0f ? 0x10U : 1U;
-                data[7] |= 1U;
-                cursor += sizeof(MT7PacketVertex) / sizeof(*cursor);
-            } else {
-                cursor += 2;
-            }
+            do {
+                if (*cursor & 1U) {
+                    vertex->u += u;
+                    uRange |= vertex->u < 0.0f ? 0x100U : vertex->u < 1.0f ? 0x10U : 1U;
+                    vertex->v += v;
+                    vRange |= vertex->v < 0.0f ? 0x100U : vertex->v < 1.0f ? 0x10U : 1U;
+                    data[7] |= 1U;
+                    cursor += sizeof(MT7PacketVertex) / sizeof(*cursor);
+                } else {
+                    cursor += 2;
+                }
+            } while (0);
         }
     }
     if (uRange == 0x100U)

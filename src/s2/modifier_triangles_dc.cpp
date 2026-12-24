@@ -583,23 +583,22 @@ void DrawShadowVolumeTriangle(const ShadowVolumeVertex *first, const ShadowVolum
     }
     float inverseDepth = first->inverseDepth;
     output[0] = 0xffffffffU;
-    float *coordinates = reinterpret_cast<float *>(output + 1);
-    *coordinates++ = first->position.x * inverseDepth;
-    *coordinates++ = first->position.y * inverseDepth;
-    *coordinates = inverseDepth;
+    reinterpret_cast<float *>(output)[1] = first->position.x * inverseDepth;
+    reinterpret_cast<float *>(output)[2] = first->position.y * inverseDepth;
+    reinterpret_cast<float *>(output)[3] = inverseDepth;
     inverseDepth = second->inverseDepth;
-    coordinates = reinterpret_cast<float *>(output + 4);
-    *coordinates++ = second->position.x * inverseDepth;
-    *coordinates++ = second->position.y * inverseDepth;
-    *coordinates = inverseDepth;
+    reinterpret_cast<float *>(output)[4] = second->position.x * inverseDepth;
+    reinterpret_cast<float *>(output)[5] = second->position.y * inverseDepth;
+    reinterpret_cast<float *>(output)[6] = inverseDepth;
     inverseDepth = third->inverseDepth;
-    *reinterpret_cast<float *>(output + 7) = third->position.x * inverseDepth;
+    reinterpret_cast<float *>(output)[7] = third->position.x * inverseDepth;
     asm volatile("pref @%0" : : "r"(output) : "memory");
-    coordinates = reinterpret_cast<float *>(output + 8);
-    coordinates[0] = third->position.y * inverseDepth;
-    coordinates[1] = inverseDepth;
-    asm volatile("pref @%0" : : "r"(output + 8) : "memory");
-    g_shadowVolumeWritePointer = reinterpret_cast<std::uint32_t *>(coordinates) + 8;
+    output += 8;
+    reinterpret_cast<float *>(output)[0] = third->position.y * inverseDepth;
+    reinterpret_cast<float *>(output)[1] = inverseDepth;
+    asm volatile("pref @%0" : : "r"(output) : "memory");
+    output += 8;
+    g_shadowVolumeWritePointer = output;
 }
 
 // @verified - d

@@ -18,7 +18,7 @@ static const std::int32_t kFieldDepthHalfWidth = 128;
 static const std::size_t kFieldDepthSampleCount = 257;
 static const std::uint32_t kInitialFieldDepthId = 0x10000;
 static const float kInitialFieldDepth = 20000.0f, kFieldDepthNearClip = 0.1f, kFieldDepthPixelScale = 0.0078125f;
-extern CameraFieldDepthSample worldFieldDepth[kFieldDepthSampleCount], cameraFieldDepth[kFieldDepthSampleCount];
+extern CameraFieldDepthSample *worldFieldDepthSamples, *cameraFieldDepthSamples;
 extern std::uint32_t fieldDepthPointCount;
 extern Matrix4x4 fieldDepthTransform, fieldDepthModelTransform;
 void camCtrlBuildYawDepthTransform();

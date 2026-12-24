@@ -60,7 +60,12 @@ void ChangeModuleTask_Init(void *);
 void ChangeModuleTask_Init(void *);
 std::int32_t g_gamePauseState = 0;
 NativeArcadeSession g_arcadeSession;
-NativeHangOnBuffers g_hangOnModuleBuffers = {};
+extern "C" const std::uint32_t s2_after_burner_imports[];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+NativeHangOnBuffers g_hangOnModuleBuffers = {0, 0, 0x00ab0000, 0x100, s2_after_burner_imports + 74};
+#else
+NativeHangOnBuffers g_hangOnModuleBuffers = {0, 0, 0x00ab0000, 0x100, s2_after_burner_imports + 94};
+#endif
 std::int32_t GetSystemAudioOutputMode();
 std::int32_t ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 void shenQueueChangeModuleAndScene(SystemModule module, std::int32_t act, shen_name area, std::int32_t entry);
@@ -76,6 +81,8 @@ void ResetPalPresentationOverride();
 #endif
 #if SHENMUE_S2_GCC295
 extern "C" void ClearArcadeMemory(void *destination, std::uint32_t size) asm("s2_dc_clear_aligned");
+extern "C" char _dc_segment[];
+extern "C" char *const unusedMemoryLimit = _dc_segment + 0x1fcffe0;
 #else
 inline void ClearArcadeMemory(void *destination, std::uint32_t size) {
     std::memset(destination, 0, size);
@@ -240,7 +247,6 @@ void OutRunInterruptNullsub() {
 
 #if SHENMUE_S2_GCC295
 extern "C" const std::uint32_t s2_out_run_imports[];
-extern "C" const std::uint32_t s2_after_burner_imports[];
 extern "C" const std::uint32_t s2_harrier_imports[];
 extern "C" void s2_arcade_initialize_aica(const std::uint32_t *, std::uint32_t);
 #else
@@ -933,6 +939,7 @@ void GameHangOnModuleCallback(void *taskData) {
 #endif
     std::uint32_t configuration[0x44 / 4];
     std::uint32_t shared[0x4b4 / 4];
+    std::int32_t index;
     std::memset(shared, 0, sizeof(shared));
     {
         std::size_t size = sizeof(configuration);
@@ -983,14 +990,14 @@ void GameHangOnModuleCallback(void *taskData) {
         if (HLib::AllocateHeapSpace(arena, 0x760000, ARCADE_HANGON_STORAGE)) {
             ClearArcadeMemory(arena, 0x800000);
 #endif
-            std::int32_t frame = 0;
+            index = 0;
             dc::sdk::SubmitFrame();
             SnapshotPeripheralInputs();
             SetFrameInterruptCallback(HangOnVblankNullsub);
             dc::sdk::RegisterWeatherTaskCallback(HangOnVblankNullsub);
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
-            for (; frame < 10; ++frame)
+            for (; index < 10; ++index)
                 dc::sdk::SubmitFrame();
             SetArcadeInterruptMask(0xe0);
             FlushEventOperandCache();
@@ -1011,7 +1018,7 @@ void GameHangOnModuleCallback(void *taskData) {
             if (static_cast<std::int32_t>(module->previousModule) != 7 || session->entryId != -1) {
 #endif
                 const ArcadeRankingRecord *record = &g_hangOnRankings[0];
-                for (std::int32_t index = 0; index < 20; ++index, ++record) {
+                for (index = 0; index < 20; ++index, ++record) {
                     std::uint8_t *const entry = reinterpret_cast<std::uint8_t *>(shared) + (index * 12 + 4);
                     EncodeArcadeRankingScore(static_cast<std::int32_t>(record->score), entry);
                     const std::uint8_t *const initials = reinterpret_cast<const std::uint8_t *>(&record->initials);
@@ -1046,7 +1053,7 @@ void GameHangOnModuleCallback(void *taskData) {
 #endif
             if (saveRankings) {
                 *reinterpret_cast<HangOnRankingTable *>(&g_hangOnRankings[0]) = *reinterpret_cast<const HangOnRankingTable *>(shared + 1);
-                for (std::int32_t index = 0; index < 20; ++index)
+                for (index = 0; index < 20; ++index)
                     g_hangOnRankings[index].score = DecodeArcadeRankingScore(reinterpret_cast<std::uint8_t *>(shared) + (index * 12 + 4));
             }
 #if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1775,7 +1782,8 @@ void SetDiscChangeState(HLib::Task **work, std::int32_t state) {
     static_cast<DiscChangeDraw *>(HLib::GetTaskParameter(work[1]))->state = state;
 }
 
-void DrawDiscChangeDigit(float y, std::int32_t digit, DiscChangeDraw *draw) {
+// @verified - d
+void DrawDiscChangeDigit(std::int32_t digit, float y, DiscChangeDraw *draw) {
     LegacySpritePacket packet;
     INIT_LEGACY_SPRITE_PACKET(packet);
     packet.quad.flags |= 0x400U;
@@ -1828,24 +1836,23 @@ void DrawDiscChangeScreen(DiscChangeDraw *draw) {
     }
 }
 
+// @verified - d
 void DiscChangeDrawTask(void *parameter) {
     DiscChangeDraw *const draw = static_cast<DiscChangeDraw *>(parameter);
     DrawDiscChangeScreen(draw);
     const std::int8_t *const digits = kDiscChangeDigits[draw->state];
     float y = 400 - (digits[3] - 1) * 15;
-    for (std::int32_t index = 0; index < 3; ++index) {
-        if (digits[index] == -1) {
-        } else if (digits[index] == -2) {
-            std::int32_t disc;
-            if (GetDiscChangeNumber() <= 0 || GetDiscChangeNumber() > 4)
-                disc = 1;
+    for (std::int32_t index = 0; index < 3; ++index, y += 30.0f) {
+        if (digits[index] == -1)
+            continue;
+        if (digits[index] == -2) {
+            if (GetDiscChangeNumber() > 0 && GetDiscChangeNumber() <= 4)
+                DrawDiscChangeDigit(GetDiscChangeNumber(), y, draw);
             else
-                disc = GetDiscChangeNumber();
-            DrawDiscChangeDigit(y, disc, draw);
+                DrawDiscChangeDigit(1, y, draw);
         } else {
-            DrawDiscChangeDigit(y, digits[index], draw);
+            DrawDiscChangeDigit(digits[index], y, draw);
         }
-        y += 30.0f;
     }
 }
 

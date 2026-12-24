@@ -4,7 +4,7 @@
 
 #include "vmsfile.h"
 
-extern int vmsfs_checkmedia(int port);
+extern int vmsio_ismount(int port);
 extern int vmsfs_mount(int port);
 extern int vmsfs_set_media(int port, unsigned mode);
 extern int vmsfs_restore(int port, unsigned mode);
@@ -13,7 +13,7 @@ extern int vmsfs_preserve(int port, unsigned mode, unsigned data, unsigned flags
 int vmsfs_command23(int port, unsigned mode, unsigned data, unsigned count) {
     if (!vmsfsVolumes[port].connected)
         return -255;
-    if (!vmsfs_checkmedia(port))
+    if (!vmsio_ismount(port))
         return -255;
     if (!vmsfsVolumes[port].mounted)
         return -255;
@@ -24,7 +24,7 @@ int vmsfs_command21(int port, unsigned mode) {
     int result;
     if (!vmsfsVolumes[port].connected)
         return -255;
-    if (!vmsfs_checkmedia(port))
+    if (!vmsio_ismount(port))
         return -255;
     if (!vmsfsVolumes[port].mounted)
         return -255;
@@ -37,7 +37,7 @@ int vmsfs_command21(int port, unsigned mode) {
 int vmsfs_command22(int port, unsigned mode) {
     if (!vmsfsVolumes[port].connected)
         return -255;
-    if (!vmsfs_checkmedia(port))
+    if (!vmsio_ismount(port))
         return -255;
     if (!vmsfsVolumes[port].mounted)
         return -255;

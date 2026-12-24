@@ -229,7 +229,7 @@ float AssignCharacterMotionYaw(Character *character, std::int32_t yaw, const std
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     const std::uint16_t rounded = static_cast<std::uint16_t>(static_cast<std::uint32_t>(yaw) - charGetMotionWorkYaw(character) + 0x1000U);
     const std::uint32_t direction = (static_cast<std::uint32_t>(rounded) >> 13) & 7U;
-    std::int32_t difference;
+    float degrees;
     float duration;
     if (!direction) {
         if (flags & EventTransformFlags::CustomIdleMotion) {
@@ -240,7 +240,7 @@ float AssignCharacterMotionYaw(Character *character, std::int32_t yaw, const std
         } else {
             duration = static_cast<float>(GetMotionFrameCount(0xf003));
         }
-        difference = static_cast<std::int32_t>(static_cast<std::uint32_t>(yaw) - charGetMotionWorkYaw(character));
+        degrees = static_cast<float>(yaw - charGetMotionWorkYaw(character)) / 182.04445f;
     } else {
         if (!customMotions) {
             MotionWork *const work = charFindMotionwork(character);
@@ -254,10 +254,8 @@ float AssignCharacterMotionYaw(Character *character, std::int32_t yaw, const std
         }
         const std::int32_t currentYaw = charGetMotionWorkYaw(character);
         const std::uint32_t base = (static_cast<std::uint32_t>(scenarioTurnYawOffsets[direction - 1]) + currentYaw) & 0xffffU;
-        yaw = static_cast<std::int32_t>(static_cast<std::uint32_t>(yaw) - base);
-        difference = yaw;
+        degrees = static_cast<float>(yaw - static_cast<std::int32_t>(base)) / 182.04445f;
     }
-    float degrees = static_cast<float>(difference) / 182.04445f;
     if (!(degrees < 180.0f))
         degrees -= 360.0f;
     else if (!(degrees > -180.0f))
@@ -562,8 +560,11 @@ void ApplyTranslationRotationScaleXYZToCharaByID(shen_name name, std::int32_t, c
 void DrawScenarioModelChild(shen_name name, std::int32_t ordinal, const Vector3 *position, const Vector3i *rotation, const Vector3 *scale) {
     const MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     Character *const dummy = scenFindChara(control->scenarioTask, SHEN_NAME(dumy));
-    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    MT7Node *node = scenFindChara(control->scenarioTask, name)->model->child->child;
+    MT7Node *node;
+    do {
+        control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        node = scenFindChara(control->scenarioTask, name)->model->child->child;
+    } while (0);
     for (std::int32_t index = 0; index < ordinal; ++index)
         node = node->sibling;
     matrix_stack::Matrix4x4_Push(0);

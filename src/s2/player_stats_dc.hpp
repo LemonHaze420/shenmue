@@ -78,8 +78,7 @@ struct CombatStatistics {
     SHENMUE_PLAYER_ARRAY(std::byte, retainedPrefix, 0x168);
     std::int16_t sentinel;
     SHENMUE_PLAYER_ARRAY(std::byte, retainedCounters, 0x262);
-    std::int32_t stepElapsedSeconds;
-    SHENMUE_PLAYER_ARRAY(std::byte, retainedTail, 0x3fc);
+    SHENMUE_PLAYER_ARRAY(std::int32_t, stepElapsedSeconds, 256);
     SHENMUE_PLAYER_ARRAY(std::uint8_t, scenarioTalkOccurrences, 512);
     SHENMUE_PLAYER_ARRAY(std::byte, retainedBattleHead, 0x1d8);
     SHENMUE_PLAYER_ARRAY(std::uint16_t, performedMoves, 128);

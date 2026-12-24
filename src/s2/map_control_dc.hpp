@@ -48,11 +48,7 @@ struct MapControlData {
 #endif
     void *mapInfo;
     std::uint32_t retainedMapState;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::byte retainedAreaData[0x80];
-#else
     std::uint32_t retainedAreaData[32];
-#endif
     std::uint32_t flags;
     shen_name areaId;
     std::int32_t actNumber, entryId;

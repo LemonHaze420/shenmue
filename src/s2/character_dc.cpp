@@ -277,6 +277,14 @@ float characterHumanDrawBudget = 10.0f;
 std::int32_t characterPluralControlOffState = 2;
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const std::int8_t characterMouthExpressions[6] = {0, 3, 2, 5, 4, 1};
+#endif
+std::int32_t characterDrawLimitOverrides[2] = {-1, -1};
+float characterAmbientColourOverride[3] = {-1.0f, -1.0f, -1.0f}, characterLightColourOverride[3] = {-1.0f, -1.0f, -1.0f};
+#endif
+
 std::int32_t npcPoolSizingModeOrOverride = -5, characterLightAuthorOverride = 0;
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_S2_GCC295
@@ -3485,6 +3493,7 @@ float GetReservedWeatherOverride1();
 #endif
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
 void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
 #else
 void UpdateCharacterLighting(Character *character) {
@@ -3700,17 +3709,19 @@ void UpdateCharacterLighting(Character *character) {
                         break;
                     }
                 }
-                if (j < count && intensities[i] > 0.0009f) {
-                    if (j < fadeLimit) {
-                        weights[i] += kCharacterLightFadeStep;
-                        if (weights[i] > 1.0f)
-                            weights[i] = 1.0f;
+                do {
+                    if (j < count && intensities[i] > 0.0009f) {
+                        if (j < fadeLimit) {
+                            weights[i] += kCharacterLightFadeStep;
+                            if (weights[i] > 1.0f)
+                                weights[i] = 1.0f;
+                        } else {
+                            weights[i] -= kCharacterLightFadeStep;
+                        }
                     } else {
-                        weights[i] -= kCharacterLightFadeStep;
+                        weights[i] = 0.0f;
                     }
-                } else {
-                    weights[i] = 0.0f;
-                }
+                } while (0);
             } else if (useDefaultLight) {
                 weights[i] += kCharacterLightFadeStep;
                 if (weights[i] > 1.0f)
@@ -3743,8 +3754,15 @@ void UpdateCharacterLighting(Character *character) {
                     ids[j] = rankedIds[i];
                     weights[j] = j < fadeLimit ? 1.0f : 0.0f;
                     intensities[j] = rankedAttenuation[i];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     if (++j < kCharacterLightCount)
                         ids[j] = -1;
+#else
+                    do {
+                        if (++j < kCharacterLightCount)
+                            ids[j] = -1;
+                    } while (0);
+#endif
                     break;
                 }
             }
@@ -3767,6 +3785,7 @@ else {
 #else
 }
 
+// @verified - d
 void DrawLights(Character *character) {
     CharacterLightControl *const control = reinterpret_cast<CharacterLightControl *>(GetControllerForNode(character));
     if (!control)
@@ -3933,8 +3952,8 @@ void DrawLights(Character *character) {
 #else
             if (weights[i] > kCharacterLightNormalizationThreshold) {
 #endif
-                const LightRuntimeEntry *const selected = &g_lightRuntimeEntries[ids[i]];
-                *reinterpret_cast<LightRuntimeEntry *>(entryStorage) = *selected;
+                std::uint32_t row = ids[i] * sizeof(LightRuntimeEntry), table = reinterpret_cast<std::uint32_t>(g_lightRuntimeEntries);
+                *reinterpret_cast<LightRuntimeEntry *>(entryStorage) = *reinterpret_cast<LightRuntimeEntry *>(row + table);
                 reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].y *= weights[i];
                 reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].z *= weights[i];
                 reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[1].x *= weights[i];
@@ -4318,12 +4337,13 @@ Character *EnqueueCharacterHandler(std::int8_t index, HLib::Task **outputTask) {
     Character *const character = static_cast<Character *>(HLib::GetTaskParameter(task));
     character->name = CHARACTER_ENTITY;
     CharacterNode *const node = &character->node;
+    do {
     node->parent = 0;
-    Vector3 &position = node->position;
-    position.x = position.y = position.z = 0.0f;
+    node->position.x = node->position.y = node->position.z = 0.0f;
     node->rotation.x = node->rotation.y = node->rotation.z = 0;
     node->layer = 0;
     node->collision = 0;
+    } while (0);
     character->positionDelta.x = character->positionDelta.y = character->positionDelta.z = 0.0f;
     character->scale.x = character->scale.y = character->scale.z = 1.0f;
     character->shadowOffset.x = character->shadowOffset.y = character->shadowOffset.z = 0.0f;

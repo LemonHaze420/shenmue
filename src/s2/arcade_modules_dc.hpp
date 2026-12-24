@@ -25,8 +25,11 @@ typedef char NativeArcadeSessionFlagsCheck[offsetof(NativeArcadeSession, flags) 
 struct NativeHangOnBuffers {
     std::uint32_t *shared;
     std::uint32_t *configuration;
+    std::uint32_t retained08;
+    std::uint32_t retained0c;
+    const std::uint32_t *frameCallback;
 };
-typedef char NativeHangOnBuffersSizeCheck[sizeof(NativeHangOnBuffers) == 8 ? 1 : -1];
+typedef char NativeHangOnBuffersSizeCheck[sizeof(NativeHangOnBuffers) == 0x14 ? 1 : -1];
 
 #if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static const std::uintptr_t kArcadeRam = 0x8c000000;

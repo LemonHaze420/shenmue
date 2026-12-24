@@ -1295,6 +1295,7 @@ bool mtwkGetBoneTargetPosition(const MotionWork *work, std::int32_t selector, Ve
     return mtwkGetControllerTargetPosition(work, static_cast<std::uint32_t>(controller), *position);
 }
 
+// @verified - d
 bool mtwkGetControllerTargetPosition(const MotionWork *work, std::uint32_t controller, Vector3 &position) {
     const std::byte *target = 0;
     if (!work || static_cast<std::int32_t>(controller) > 8)
@@ -1324,15 +1325,17 @@ bool mtwkGetControllerTargetPosition(const MotionWork *work, std::uint32_t contr
             break;
         }
     } else {
-        if (!work->useMatrixOverrides)
+        if (work->useMatrixOverrides) {
+            switch (controller) {
+            case 7:
+                target = *reinterpret_cast<const std::byte *const *>(reinterpret_cast<const std::byte *>(work) + 0x03dc) + kMotionOverrideTargetPositionOffset;
+                break;
+            case 8:
+                target = *reinterpret_cast<const std::byte *const *>(reinterpret_cast<const std::byte *>(work) + 0x1558) + kMotionOverrideTargetPositionOffset;
+                break;
+            }
+        } else {
             return false;
-        switch (controller) {
-        case 7:
-            target = *reinterpret_cast<const std::byte *const *>(reinterpret_cast<const std::byte *>(work) + 0x03dc) + kMotionOverrideTargetPositionOffset;
-            break;
-        case 8:
-            target = *reinterpret_cast<const std::byte *const *>(reinterpret_cast<const std::byte *>(work) + 0x1558) + kMotionOverrideTargetPositionOffset;
-            break;
         }
     }
     const Vector3 *const source = reinterpret_cast<const Vector3 *>(target);

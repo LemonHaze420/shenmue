@@ -331,20 +331,24 @@ int srchSetTargetsWithParams(long side, const Matrix4x4 *transform, const Vector
     }
     g_searchHandConfigurations[hand].pathLength = HandPathLength(g_searchHandConfigurations[hand].path, 1.0f);
     pathLength = g_searchHandConfigurations[hand].pathLength;
-    if (g_searchHandConfigurations[hand].flags & HandIKBlendToPath) {
-        blendLength = Vector3_CalcMagnitude(&blend);
-        total = pathLength + blendLength;
-        if (total > 0.00000011920929f) {
-            g_searchHandConfigurations[hand].blendTotalTicks = (unsigned char)((float)ticks * (blendLength / total));
-            g_searchHandConfigurations[hand].blendTicksRemaining = g_searchHandConfigurations[hand].blendTotalTicks;
+    do {
+        if (g_searchHandConfigurations[hand].flags & HandIKBlendToPath) {
+            blendLength = Vector3_CalcMagnitude(&blend);
+            total = pathLength + blendLength;
+            if (total > 0.00000011920929f) {
+                g_searchHandConfigurations[hand].blendTotalTicks = (unsigned char)((float)ticks * (blendLength / total));
+                do {
+                    g_searchHandConfigurations[hand].blendTicksRemaining = g_searchHandConfigurations[hand].blendTotalTicks;
+                } while (0);
+            } else {
+                g_searchHandConfigurations[hand].blendTotalTicks = 0;
+                g_searchHandConfigurations[hand].blendTicksRemaining = 0;
+            }
         } else {
             g_searchHandConfigurations[hand].blendTotalTicks = 0;
             g_searchHandConfigurations[hand].blendTicksRemaining = 0;
         }
-    } else {
-        g_searchHandConfigurations[hand].blendTotalTicks = 0;
-        g_searchHandConfigurations[hand].blendTicksRemaining = 0;
-    }
+    } while (0);
     g_searchHandConfigurations[hand].commandDelay = 0;
     g_searchHandConfigurations[hand].beginPoseCommand = 0;
     g_searchHandConfigurations[hand].endPoseCommand = 0;

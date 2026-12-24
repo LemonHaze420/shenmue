@@ -1,0 +1,30 @@
+--- a/gcc/final.c
++++ b/gcc/final.c
+@@ -655,6 +655,7 @@
+ 
+ static rtx *uid_align;
+ static int *uid_shuid;
++static int reorg_max_uid;
+ static struct label_alignment *label_align;
+ 
+ /* Indicate that branch shortening hasn't yet been done.  */
+@@ -942,7 +943,8 @@
+     return insn_current_address;
+   dest = JUMP_LABEL (branch);
+   /* BRANCH has no proper alignment chain set, so use SEQ.  */
+-  if (INSN_SHUID (branch) < INSN_SHUID (dest))
++  if (INSN_SHUID (branch) < INSN_SHUID (dest)
++      || (seq != branch && INSN_UID (dest) >= reorg_max_uid))
+     {
+       /* Forward branch. */
+       return (insn_last_address + insn_lengths[seq_uid]
+@@ -1029,6 +1031,9 @@
+   bzero ((char *) label_align,
+     (max_labelno - min_labelno + 1) * sizeof (struct label_alignment));
+ 
++  if (mdep_reorg_phase != SH_AFTER_MDEP_REORG)
++    reorg_max_uid = max_uid;
++
+   uid_shuid = (int *) xmalloc (max_uid * sizeof *uid_shuid);
+   bzero ((char *) uid_shuid, max_uid * sizeof *uid_shuid);
+ 

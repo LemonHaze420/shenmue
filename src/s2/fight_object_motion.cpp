@@ -1032,9 +1032,8 @@ bool vfStageObjectOverlapsActor(VOBJ_t *owner, FightActorRuntimePrefix *actor, s
     Character *const character = actor->game->characters[actor->groupIndex];
     if (!IsActorBoneNearStageObject(actor, owner))
         return false;
-    std::int32_t motion = charGetAnimationId(character, LowerBody);
-    motion &= 0xfff;
-    if (motion == 1608 && static_cast<float>(ObjectActorValue<std::uint16_t>(actor, 0x2a0)) > actor->animationTime)
+    const std::int32_t motion = charGetAnimationId(character, LowerBody) & 0xfff;
+    if (motion == 1608 && actor->animationTime < static_cast<float>(ObjectActorValue<std::uint16_t>(actor, 0x2a0)))
         return false;
     if (motion == 1607)
         return false;
@@ -1053,19 +1052,23 @@ bool vfStageObjectOverlapsActor(VOBJ_t *owner, FightActorRuntimePrefix *actor, s
     for (i = 0; i < definition->hitboxCount; i++) {
         if (!ObjectHitboxAdmitted(owner, i))
             continue;
-        if (definition->hitboxes[i].kind != 1)
-            continue;
+        const std::int32_t kind = definition->hitboxes[i].kind;
+        do {
+            if (kind != 1)
+                goto next;
+        } while (0);
         point.x = owner->object.hitboxes[i].position.x + velocity.x;
         point.y = owner->object.hitboxes[i].position.y + velocity.y;
         point.z = owner->object.hitboxes[i].position.z + velocity.z;
         if (AreStageObjectSpheresTouching(*centre, point, pushShapes[0].radius, definition->hitboxes[i].radius))
             owner->object.contactSlotMask |= 1 << actor->groupIndex;
-        const Vector3 *samples = reinterpret_cast<ObjectActorSamples *>(actor)->samples;
         for (bone = 0; bone < 10; bone++) {
             if (AreStageObjectSpheresTouching(
-                    samples[bone], point, ObjectActorValue<const VFCollisionShape *>(actor, 0x9a8)[bone].radius, definition->hitboxes[i].radius))
+                    reinterpret_cast<ObjectActorSamples *>(actor)->samples[bone], point,
+                    ObjectActorValue<const VFCollisionShape *>(&ObjectActorValue<std::byte>(actor, 0x97c), 0x2c)[bone].radius, definition->hitboxes[i].radius))
                 return true;
         }
+    next:;
     }
     return false;
 }
@@ -1166,6 +1169,7 @@ void ComputeActorStageObjectPenetration(FightActorRuntimePrefix *actor, VOBJ_t *
     }
 }
 
+// @verified - d
 void vfResolveActorStageObjectPenetration(FightActorRuntimePrefix *actor, VOBJ_t *owner) {
     const FightStageObjectDefinition *definition;
     std::int32_t sphere;
@@ -1173,10 +1177,14 @@ void vfResolveActorStageObjectPenetration(FightActorRuntimePrefix *actor, VOBJ_t
     for (sphere = 0; sphere < definition->hitboxCount; sphere++) {
         if (!ObjectHitboxAdmitted(owner, sphere))
             continue;
-        if (definition->hitboxes[sphere].kind != 1)
-            continue;
+        const std::int32_t kind = definition->hitboxes[sphere].kind;
+        do {
+            if (kind != 1)
+                goto next;
+        } while (0);
         owner->object.hitboxes[sphere].radius = owner->object.definition->hitboxes[sphere].radius;
         ComputeActorStageObjectPenetration(actor, owner, &owner->object.hitboxes[sphere]);
+    next:;
     }
 }
 
@@ -2323,6 +2331,7 @@ void ClearObjectPlanarCorrection(FightStageObjectRuntime &object) {
 
 namespace {
 
+// @verified - d
 void ProbeStageObjectWorld(VOBJ_t *owner, StageObjectProbe &probe) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     struct WorldProbe {
@@ -2333,13 +2342,17 @@ void ProbeStageObjectWorld(VOBJ_t *owner, StageObjectProbe &probe) {
     WorldProbe query;
     const FightStageObjectDefinition *definition;
     std::int32_t i;
+    std::int32_t kind;
     vfActorMotionNullsub(GetCharacterNode(owner->object.model));
     query.kind = 3;
     definition = owner->object.definition;
     for (i = 0; i < definition->hitboxCount; i++) {
         if (!ObjectHitboxAdmitted(owner, i))
             continue;
-        if (definition->hitboxes[i].kind == 1) {
+        do {
+            kind = definition->hitboxes[i].kind;
+        } while (0);
+        if (kind == 1) {
             query.radius = definition->hitboxes[i].radius;
             query.x = owner->object.hitboxes[i].position.x + owner->object.velocity.x;
             query.z = owner->object.hitboxes[i].position.z + owner->object.velocity.z;
@@ -3050,6 +3063,7 @@ void vfclUpdateStageObjectHitboxesPhysics(VFMA_t *game) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void vfclTriggerStageObjectHitReaction(FightRuntimePrefix *game) {
     FightActorRuntimePrefix *actor;
     VOBJ_t *owner;
@@ -3093,7 +3107,9 @@ void vfclTriggerStageObjectHitReaction(FightRuntimePrefix *game) {
 #endif
             if (owner->object.velocity.y == 0)
                 vfClAicaReact(owner->object.definition->launchSound, &owner->object.contactPosition);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             vertical = 0;
+#endif
             if (owner->object.definition->index == 7) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 parameter = static_cast<std::uint8_t>(actor->hitParameter);
@@ -3112,6 +3128,10 @@ void vfclTriggerStageObjectHitReaction(FightRuntimePrefix *game) {
                     vertical = .15f;
 #endif
             }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            else
+                vertical = 0;
+#endif
             if (!airborne)
                 angle = actor->temporaryFacingAngle;
             else

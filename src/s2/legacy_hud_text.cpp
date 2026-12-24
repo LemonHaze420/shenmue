@@ -162,6 +162,7 @@ void InitTIMR() {
 static char hudDigitFile[] = "LOADNUM.SPR";
 static char hudDigitDirectory[] = "sprite";
 
+// @verified - d
 LegacyHudText *CreateLegacyHudText() {
     std::int32_t failed = 1;
     LegacyHudText *result = 0;
@@ -224,6 +225,7 @@ LegacyHudText *CreateLegacyHudText() {
         }
         if (text)
             HLib::FreeTaskData(text);
+        result = 0;
     }
     return result;
 }
@@ -332,21 +334,23 @@ void ReleaseLegacyHudText(LegacyHudText *text) {
             *texture++ = -1;
         }
     }
-    if (--g_legacyHudTextReferences <= 0) {
-        for (index = 0; index < 24; ++index) {
-            if (g_legacyHudDigitTextures[index] != -1) {
-                ReleaseNamedTexture_Wrapper(g_legacyHudDigitTextures[index]);
-                g_legacyHudDigitTextures[index] = -1;
+    do {
+        if (--g_legacyHudTextReferences <= 0) {
+            for (index = 0; index < 24; ++index) {
+                if (g_legacyHudDigitTextures[index] != -1) {
+                    ReleaseNamedTexture_Wrapper(g_legacyHudDigitTextures[index]);
+                    g_legacyHudDigitTextures[index] = -1;
+                }
+            }
+            for (index = 0; index < 16; ++index) {
+                if (g_legacyHudGlyphs[index].texture != -1) {
+                    ReleaseNamedTexture_Wrapper(g_legacyHudGlyphs[index].texture);
+                    g_legacyHudGlyphs[index].colourCode = 0;
+                    g_legacyHudGlyphs[index].texture = -1;
+                }
             }
         }
-        for (index = 0; index < 16; ++index) {
-            if (g_legacyHudGlyphs[index].texture != -1) {
-                ReleaseNamedTexture_Wrapper(g_legacyHudGlyphs[index].texture);
-                g_legacyHudGlyphs[index].colourCode = 0;
-                g_legacyHudGlyphs[index].texture = -1;
-            }
-        }
-    }
+    } while (0);
     HLib::FreeTaskData(text);
 }
 
@@ -395,93 +399,97 @@ std::int64_t LoadLegacyHudTextGlyph(const void *texn) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void DrawLegacyHudText(LegacyHudText *text) {
     if (!text)
         return;
-    const char *string;
-    std::int32_t *texture = text->glyphTextures;
-    const std::uint16_t colour = static_cast<std::uint16_t>(
-        ((text->colour & 0xf0000000U) >> 16) | ((text->colour & 0xf00000U) >> 12) | ((text->colour >> 8) & 0xf0) | ((text->colour & 0xf0) >> 4));
-    for (std::int32_t index = 0; index < 12; ++index, ++texture) {
-        if (*texture != -1 && (text->text[index] | (colour << 8)) != text->glyphCache[index]) {
-            ReleaseNamedTexture_Wrapper(*texture);
-            *texture = -1;
+    do {
+        const char *string;
+        std::int32_t index;
+        std::int32_t *texture = text->glyphTextures;
+        const std::uint16_t colour = static_cast<std::uint16_t>(
+            ((text->colour & 0xf0000000U) >> 16) | ((text->colour & 0xf00000U) >> 12) | ((text->colour >> 8) & 0xf0) | ((text->colour & 0xf0) >> 4));
+        for (index = 0; index < 12; ++index, ++texture) {
+            if (*texture != -1 && (text->text[index] | (colour << 8)) != text->glyphCache[index]) {
+                ReleaseNamedTexture_Wrapper(*texture);
+                *texture = -1;
+            }
         }
-    }
-    string = text->text;
-    std::int32_t count;
-    for (count = 0; count < 12 && string[count]; ++count) {
-    }
-    if (!count)
-        return;
-    LegacySpritePacket packet;
-    INIT_LEGACY_SPRITE_PACKET(packet);
-    packet.quad.flags |= 0x400;
-    packet.colour = text->colour;
-    float width = text->scaleX * 32.0f;
-    float height = text->scaleY * 32.0f;
-    float advance = width + text->spacing;
-    if (std::fabs(width) < 1.1920928955078125e-07f)
-        width = 0.0f;
-    if (std::fabs(height) < 1.1920928955078125e-07f)
-        height = 0.0f;
-    if (std::fabs(advance) < 1.1920928955078125e-07f)
-        advance = 0.0f;
-    for (std::int32_t index = 0; index < count; ++index) {
-        float x = static_cast<float>(count) * 0.5f;
-        if (std::fabs(x) < 1.1920928955078125e-07f)
-            x = 0.0f;
-        x = static_cast<float>(index) - x;
-        if (std::fabs(x) < 1.1920928955078125e-07f)
-            x = 0.0f;
-        x *= advance;
-        if (std::fabs(x) < 1.1920928955078125e-07f)
-            x = 0.0f;
-        x += text->x;
-        if (std::fabs(x) < 1.1920928955078125e-07f)
-            x = 0.0f;
-        std::int32_t glyph = string[index];
-        std::int32_t handle;
-        if (static_cast<std::uint8_t>(glyph - '0') <= 9) {
-            handle = g_legacyHudDigitTextures[glyph - '0'];
-            AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(x), static_cast<std::int32_t>(text->y),
-                static_cast<std::int32_t>(width), static_cast<std::int32_t>(height));
-            DrawLegacySpritePacket(packet, handle, text->depth);
-        } else if (glyph == ':') {
-            if (text->glyphTextures[index] == -1) {
-                const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-                handle = SetupUIElement(control->retainedTaskD, "\241\247", 32, colour, 0, 1);
-            } else {
-                handle = text->glyphTextures[index];
-            }
-            if (handle != -1) {
-                text->glyphTextures[index] = handle;
-                LegacyIconSprite sprite;
-                sprite.flags = 0;
-                sprite.rotation = 0;
-                sprite.scaleX = 1.0f;
-                sprite.scaleY = 1.0f;
-                sprite.depth = text->depth;
-                sprite.alignment = 5;
-                sprite.x = x;
-                if (std::fabs(x) < 1.1920928955078125e-07f)
-                    sprite.x = 0.0f;
-                sprite.y = text->y;
-                sprite.width = 32;
-                sprite.height = 32;
-                sprite.icon = static_cast<std::uint16_t>(handle);
-                PrepareDrawTextureWithMode(sprite);
-            }
-        } else {
-            glyph = static_cast<std::int8_t>(glyph - 1);
-            if (static_cast<std::uint32_t>(glyph) <= 15 && g_legacyHudGlyphs[glyph].texture != -1) {
+        string = text->text;
+        std::int32_t count;
+        for (count = 0; count < 12 && string[count]; ++count) {
+        }
+        if (!count)
+            return;
+        LegacySpritePacket packet;
+        INIT_LEGACY_SPRITE_PACKET(packet);
+        packet.quad.flags |= 0x400;
+        packet.colour = text->colour;
+        float width = text->scaleX * 32.0f;
+        float height = text->scaleY * 32.0f;
+        float advance = width + text->spacing;
+        if (std::fabs(width) < 1.1920928955078125e-07f)
+            width = 0.0f;
+        if (std::fabs(height) < 1.1920928955078125e-07f)
+            height = 0.0f;
+        if (std::fabs(advance) < 1.1920928955078125e-07f)
+            advance = 0.0f;
+        for (index = 0; index < count; ++index) {
+            float x = static_cast<float>(count) * 0.5f;
+            if (std::fabs(x) < 1.1920928955078125e-07f)
+                x = 0.0f;
+            x = static_cast<float>(index) - x;
+            if (std::fabs(x) < 1.1920928955078125e-07f)
+                x = 0.0f;
+            x *= advance;
+            if (std::fabs(x) < 1.1920928955078125e-07f)
+                x = 0.0f;
+            x += text->x;
+            if (std::fabs(x) < 1.1920928955078125e-07f)
+                x = 0.0f;
+            std::int32_t glyph = string[index];
+            std::int32_t handle;
+            if (static_cast<std::uint8_t>(glyph - '0') <= 9) {
+                handle = g_legacyHudDigitTextures[glyph - '0'];
                 AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(x), static_cast<std::int32_t>(text->y),
                     static_cast<std::int32_t>(width), static_cast<std::int32_t>(height));
-                DrawLegacySpritePacket(packet, g_legacyHudGlyphs[glyph].texture, text->depth);
+                DrawLegacySpritePacket(packet, handle, text->depth);
+            } else if (glyph == ':') {
+                if (text->glyphTextures[index] == -1) {
+                    const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                    handle = SetupUIElement(control->retainedTaskD, "\241\247", 32, colour, 0, 1);
+                } else {
+                    handle = text->glyphTextures[index];
+                }
+                if (handle != -1) {
+                    text->glyphTextures[index] = handle;
+                    LegacyIconSprite sprite;
+                    sprite.flags = 0;
+                    sprite.rotation = 0;
+                    sprite.scaleX = 1.0f;
+                    sprite.scaleY = 1.0f;
+                    sprite.depth = text->depth;
+                    sprite.alignment = 5;
+                    sprite.x = x;
+                    if (std::fabs(x) < 1.1920928955078125e-07f)
+                        sprite.x = 0.0f;
+                    sprite.y = text->y;
+                    sprite.width = 32;
+                    sprite.height = 32;
+                    sprite.icon = static_cast<std::uint16_t>(handle);
+                    PrepareDrawTextureWithMode(sprite);
+                }
+            } else {
+                glyph = static_cast<std::int8_t>(glyph - 1);
+                if (static_cast<std::uint32_t>(glyph) <= 15 && g_legacyHudGlyphs[glyph].texture != -1) {
+                    AdjustScreenAspectRatio(packet.quad, HorizontalStretch, static_cast<std::int32_t>(x), static_cast<std::int32_t>(text->y),
+                        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height));
+                    DrawLegacySpritePacket(packet, g_legacyHudGlyphs[glyph].texture, text->depth);
+                }
             }
+            text->glyphCache[index] = glyph | (colour << 8);
         }
-        text->glyphCache[index] = glyph | (colour << 8);
-    }
+    } while (0);
 }
 
 // @verified - d

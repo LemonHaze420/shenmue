@@ -1233,9 +1233,11 @@ std::int32_t ShowBigKanjiText(const char *text) {
         const std::uint32_t bytes = shenOpenFile("sprite", spriteName);
         void *const source = SafeTryLoadFile("sprite", spriteName, SHEN_NAME(TLPF), 0x20000);
         ReadTitleSpriteTextures(source, bytes, handles);
-        HLib::FreeTaskData(source);
-        std::strcpy(g_extraTelopText, text);
-        g_extraTelopDisplayedText = g_extraTelopText;
+        do {
+            HLib::FreeTaskData(source);
+            std::strcpy(g_extraTelopText, text);
+            g_extraTelopDisplayedText = g_extraTelopText;
+        } while (0);
         for (index = 0; index < g_extraTelopGlyphCount; ++index)
             g_extraTelopSprites[index].icon = static_cast<std::int16_t>(handles[index]);
         return 1;

@@ -1864,6 +1864,12 @@ void LoadMazeTreeModels() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#define MAZE_AUXILIARY_PLACEMENT_Z -5.11f
+#else
+#define MAZE_AUXILIARY_PLACEMENT_Z -5.61f
+#endif
+
 void DrawMazeAuxiliaryVariation(const MazeRoad *road, shen_name name) {
     struct Placement {
         Vector3 position;
@@ -1871,7 +1877,8 @@ void DrawMazeAuxiliaryVariation(const MazeRoad *road, shen_name name) {
     };
     static const std::int32_t models[][2] = {{0, 2}, {1, 3}, {4, 5}, {6, 0}, {9, 0}, {10, 0}};
     static const Placement placements[] = {{{0.63f, 0.82f, -5.58f}, 13747}, {{-6.5f, 0.83f, 3.2f}, 57317}, {{-6.96f, 1.14f, 3.38f}, 2545},
-        {{-0.2f, 0.0f, -6.0f}, 55252}, {{1.44f, 0.15f, -5.61f}, 64535}, {{-5.59f, 0.7f, 1.88f}, 32260}, {{0.0f, 0.0f, -3.5f}, 0}, {{0.0f, 0.0f, 0.0f}, 0},
+        {{-0.2f, 0.0f, -6.0f}, 55252}, {{1.44f, 0.15f, MAZE_AUXILIARY_PLACEMENT_Z}, 64535},
+        {{-5.59f, 0.7f, 1.88f}, 32260}, {{0.0f, 0.0f, -3.5f}, 0}, {{0.0f, 0.0f, 0.0f}, 0},
         {{0.0f, 0.0f, 0.0f}, 0}, {{6.48f, 1.72f, 14.08f}, 0}, {{6.48f, 1.18f, 14.08f}, 0}};
     std::int32_t selected[2];
     dc::sdk::SeedRandom(road->block * 0x100 + road->unit);
@@ -2546,6 +2553,7 @@ void UpdateMazeFishTask(void *) {
 
 namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void DrawMazeAuthoredFish(const MazeAuthoredObject *object, const MazeRoad *road) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     static const Vector3 boxes[] = {{-3.5f, -1.6f, -4.5f}, {-1.0f, -1.6f, -0.1f}, {-1.0f, -1.6f, -4.5f}, {3.8f, -1.6f, -5.5f}, {-2.8f, -1.1f, 6.33f},
@@ -2554,10 +2562,15 @@ void DrawMazeAuthoredFish(const MazeAuthoredObject *object, const MazeRoad *road
     static Vector3 mazeAuthoredFishBoxes[] = {{-3.5f, -1.8f, -4.5f}, {-1.0f, -1.8f, -0.1f}, {-1.0f, -1.8f, -4.5f}, {3.8f, -1.8f, -5.5f},
         {-3.0f, -1.1f, 4.0f}, {-6.55f, -1.1f, 0.17f}, {-6.55f, -1.1f, 0.17f}, {-0.53f, -1.1f, -9.8f}};
 #endif
-    const std::int32_t box = object->name == SHEN_NAME4('H', 'I', 'Y', '1') ? 0 : 4;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t box = object->name == SHEN_NAME4('H', 'I', 'Y', '1') ? 0 : 4;
     const MT7Node *root = object->model->root;
 #else
+    std::int32_t box;
+    const shen_name name = object->name;
+    do {
+        box = name == SHEN_NAME4('H', 'I', 'Y', '1') ? 0 : 4;
+    } while (0);
     Character *const fish =
         scenFindChara(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, SHEN_NAME4('F', 'I', 'S', 'H'));
     const MT7Node *const root = fish ? fish->model : object->model->root;
@@ -5000,7 +5013,12 @@ void SetMemoTextureName(std::byte *header, const char *name) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+struct MemoPageFlags {
+    std::int16_t lines[10];
+};
+
 #if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+// @verified - d
 static bool FindMemoFlagPages(std::int32_t flag, std::int16_t *latestPage, std::int16_t *selectedPage) {
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     std::int32_t latest;
@@ -5010,22 +5028,22 @@ static bool FindMemoFlagPages(std::int32_t flag, std::int16_t *latestPage, std::
     std::int16_t first = -1;
     std::int32_t latest = first;
 #endif
-    const std::int16_t (*row)[10] = memoLineFlags;
+    const MemoPageFlags *row = reinterpret_cast<const MemoPageFlags *>(memoLineFlags);
     for (std::int32_t page = 0; page < static_cast<std::int32_t>(g_memoRecordCount); ++page, ++row) {
         for (std::int32_t line = 0; line < 10; ++line) {
             std::int32_t matches = 0;
-            if ((*row)[line] < 0) {
+            if (row->lines[line] < 0) {
                 for (std::int32_t choice = 0; choice < 2; ++choice) {
 #if defined(SHENMUE_TARGET_S2_DC_EU)
                     MemoBranchLine branch;
-                    GetMemoBranchLine(((*row)[line] < 0 ? -(*row)[line] : (*row)[line]) - 1, &branch);
+                    GetMemoBranchLine((row->lines[line] < 0 ? -row->lines[line] : row->lines[line]) - 1, &branch);
                     if (branch.flags[choice] == flag)
 #else
-                    if (conditionalMemoLines[((*row)[line] < 0 ? -(*row)[line] : (*row)[line]) - 1].flags[choice] == flag)
+                    if (conditionalMemoLines[(row->lines[line] < 0 ? -row->lines[line] : row->lines[line]) - 1].flags[choice] == flag)
 #endif
                         matches = 1;
                 }
-            } else if ((*row)[line] && (*row)[line] == flag)
+            } else if (row->lines[line] && row->lines[line] == flag)
                 matches = 1;
             if (matches == 1) {
                 if (first < 0)
@@ -5044,6 +5062,7 @@ static bool FindMemoFlagPages(std::int32_t flag, std::int16_t *latestPage, std::
     return true;
 }
 
+// @verified - d
 bool NotifyMemoFlag(std::int32_t flag, bool selected) {
     const std::int32_t process = selected ? GetInternalFlag(flag) == 0 : 1;
     if (!process)
@@ -5057,8 +5076,9 @@ bool NotifyMemoFlag(std::int32_t flag, bool selected) {
     return false;
 }
 #else
+// @verified - d
 bool NotifyMemoFlag(std::int32_t flag, bool selected) {
-    const std::int16_t (*row)[10] = memoLineFlags;
+    const MemoPageFlags *row = reinterpret_cast<const MemoPageFlags *>(memoLineFlags);
     std::int32_t latest = -1;
     std::int16_t first = static_cast<std::int16_t>(latest);
     const std::int32_t process = selected ? GetInternalFlag(flag) == 0 : 1;
@@ -5066,13 +5086,13 @@ bool NotifyMemoFlag(std::int32_t flag, bool selected) {
         for (std::int32_t page = 0; page < static_cast<std::int32_t>(g_memoRecordCount); ++page, ++row) {
             for (std::int32_t line = 0; line < 10; ++line) {
                 std::int32_t matches = 0;
-                if ((*row)[line] < 0) {
+                if (row->lines[line] < 0) {
                     for (std::int32_t choice = 0; choice < 2; ++choice) {
                         if (static_cast<std::uint32_t>(flag) ==
-                            static_cast<std::uint32_t>(conditionalMemoLines[((*row)[line] < 0 ? -(*row)[line] : (*row)[line]) - 1].flags[choice]))
+                            static_cast<std::uint32_t>(conditionalMemoLines[(row->lines[line] < 0 ? -row->lines[line] : row->lines[line]) - 1].flags[choice]))
                             matches = 1;
                     }
-                } else if (static_cast<std::uint32_t>(flag) == static_cast<std::uint32_t>((*row)[line]))
+                } else if (static_cast<std::uint32_t>(flag) == static_cast<std::uint32_t>(row->lines[line]))
                     matches = 1;
                 if (matches == 1) {
                     if (first < 0)

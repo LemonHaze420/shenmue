@@ -103,8 +103,7 @@ void CCM_Callback(Character *character, void *data) {
                 point.y = InterpolateTo(groundCenter, point.y - control->verticalVelocity, 0.5f);
             control->verticalVelocity = 0.0f;
         }
-        const std::uint32_t fineRaycast = control->flags & CCMF_FineRaycast;
-        if (fineRaycast) {
+        if (control->flags & CCMF_FineRaycast) {
             if (control->flags & CCMF_FieldDataDebug)
                 flddToggleFlag(32);
             if (RaycastInWorldGrid(&contact, &point, control->collisionRadius)) {
@@ -118,11 +117,9 @@ void CCM_Callback(Character *character, void *data) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         Vector3 &probe = point;
 #else
-        if (fineRaycast) {
-            control->residualMovement.x = contact.x - world.x - pending.x;
-            control->residualMovement.y = contact.y - world.y - kCharacterControlDefaultDimension - pending.y;
-            control->residualMovement.z = contact.z - world.z - pending.z;
-        }
+        control->residualMovement.x = contact.x - world.x - pending.x;
+        control->residualMovement.y = contact.y - world.y - kCharacterControlDefaultDimension - pending.y;
+        control->residualMovement.z = contact.z - world.z - pending.z;
         Vector3 probe;
 #endif
         if (control->flags & CCMF_AlternateProbe) {

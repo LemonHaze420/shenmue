@@ -1614,6 +1614,7 @@ namespace player_detail {
 std::int16_t camCtrlGetPitchYawWithOffsetsFrom(const PlayerModelState &state);
 void plymAdjustControllerGroundTarget(std::uint32_t controller, Vector3 *position, MotionWork *work, void *user);
 
+// @verified - d
 void plymAdjustControllerGroundTarget(std::uint32_t controller, Vector3 *position, MotionWork *work, void *) {
     PlayerMovementState *const movement = reinterpret_cast<PlayerMovementState *>(&g_playerRuntimePointer->model->retainedSecondaryController);
     PlayerModelState *const model = g_playerRuntimePointer->model;
@@ -1642,8 +1643,15 @@ void plymAdjustControllerGroundTarget(std::uint32_t controller, Vector3 *positio
     if (ground != -FLT_MAX) {
         transformIntersectionResult(&normal);
         const std::int32_t pitch = normal.x < 0 ? -static_cast<std::int32_t>(normal.x) : normal.x;
-        if (ground > (static_cast<float>(pitch) / 8192.0f + 1.0f) * 0.45f + root.y)
-            ground = root.y;
+        float scale, limit, factor, base;
+        do {
+            scale = static_cast<float>(pitch) / 8192.0f + 1.0f;
+            base = root.y;
+            factor = 0.45f;
+        } while (0);
+        limit = factor * scale + base;
+        if (ground > limit)
+            ground = base;
     } else {
         ground = root.y;
     }
@@ -2254,7 +2262,10 @@ float plymProbeSpeedRatio(float distance, float speed) {
 void UpdatePlayerDeltaSpeedRatio(PlayerModelState &state) {
     const std::uint32_t mode = static_cast<std::uint32_t>(state.motionState);
     const bool desired = mode < 2 || mode == 9;
-    state.movementSpeedRatio = plymProbeSpeedRatio(desired ? state.desiredYawProbeDistance : state.forwardProbeDistance, state.speedZ);
+    if (desired)
+        state.movementSpeedRatio = plymProbeSpeedRatio(state.desiredYawProbeDistance, state.speedZ);
+    else
+        state.movementSpeedRatio = plymProbeSpeedRatio(state.forwardProbeDistance, state.speedZ);
 }
 
 
@@ -2692,6 +2703,7 @@ void ConfigurePlayerIdleRequest(PlayerMotionRequest &request);
 
 static std::int32_t GetPlayerGaitRank(std::uint32_t motion);
 
+// @verified - d
 std::uint32_t CheckPlayerMotionRequest(PlayerMotionRequest &request) {
     std::int32_t current = request.previousMotion;
     std::uint32_t previousClass = request.previousClass;
@@ -2731,16 +2743,22 @@ std::uint32_t CheckPlayerMotionRequest(PlayerMotionRequest &request) {
 #endif
             return 0;
         }
-        if (tracked)
-            return 1;
-        flags = request.playerMotionFlags;
-        if (flags & 2U) {
-            if (flags & 1U)
+        do {
+            if (tracked)
+                return 1;
+            do {
+                do {
+                    flags = request.playerMotionFlags;
+                } while (0);
+                if (flags & 2U) {
+                    if (flags & 1U)
+                        return 0;
+                    return 1;
+                }
+            } while (0);
+            if (requested == 0xf003)
                 return 0;
-            return 1;
-        }
-        if (requested == 0xf003)
-            return 0;
+        } while (0);
         break;
     case 3:
         if (tracked)
@@ -2825,12 +2843,12 @@ std::uint32_t CheckPlayerMotionRequest(PlayerMotionRequest &request) {
 // @verified - d
 std::int32_t SelectPlayerWalkRequestIndex(std::int16_t delta) {
     static const std::int32_t walkRequestIndices[8] = {2, 3, 4, 5, 6, 7, 8, 9};
-    std::uint16_t sector;
+    std::int32_t index;
     if (delta > 0)
-        sector = static_cast<std::uint16_t>(delta + 4096);
+        index = (static_cast<std::uint16_t>(delta + 4096) >> 12) / 2 & 7;
     else
-        sector = static_cast<std::uint16_t>(delta + 4095);
-    return walkRequestIndices[sector / 4096 / 2];
+        index = (static_cast<std::uint16_t>(delta + 4095) >> 12) / 2 & 7;
+    return walkRequestIndices[index];
 }
 
 
@@ -3660,17 +3678,14 @@ void UpdatePlayerCollisionSpeedScale(PlayerMovementState &movement) {
     const float slowFactor = 0.58823526f;
 #endif
     ratio = (ratio < minimum ? minimum : ratio) < 1.625f ? (ratio < minimum ? minimum : ratio) : 1.625f;
-    float factor;
-    if (!(ratio < 1.0f))
+    float speed, factor;
+    if (!(ratio < 1.0f)) {
+        speed = std::sqrt(ratio / 0.96153849f);
         factor = 0.96153849f;
-    else
+    } else {
         factor = slowFactor;
-    float speed;
-#if SHENMUE_S2_GCC295
-    __asm__("fsqrt %0" : "=f"(speed) : "0"(ratio / factor));
-#else
-    speed = NativeSqrt(ratio / factor);
-#endif
+        speed = std::sqrt(ratio / factor);
+    }
     float rig = speed * factor;
 #if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
     speed /= movement.secondScale;

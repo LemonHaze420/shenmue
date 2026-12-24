@@ -650,8 +650,10 @@ void OpenPakLooseRead(PakLoadTaskData *task, PakGlobalData *slot, const char *di
     const std::uint32_t size = GetFileSize(slot->fileLoad);
     slot->dataSize = size;
     if (!(slot->flags & PakPksPhase) || (task->loadFlags & 4U)) {
-        std::uint32_t prefixBytes = 0x800U;
-        if (size < 0x801U)
+        std::uint32_t prefixBytes;
+        if (size > 0x800U)
+            prefixBytes = 0x800U;
+        else
             prefixBytes = (size + 31U) & ~31U;
         void *prefix;
         if (!slot->destination) {
@@ -683,9 +685,11 @@ void OpenPakLooseRead(PakLoadTaskData *task, PakGlobalData *slot, const char *di
                     ClosePakRead(slot, 0);
                     return;
                 }
+        do {
                 CopyEventOverlayAligned(slot->data, prefix, prefixBytes);
                 if (!slot->destination)
                     HLib::FreeTaskData(prefix);
+        } while (0);
             }
         } else {
             slot->data = prefix;
@@ -1380,26 +1384,30 @@ void PakLoadCallback(void *parameter) {
 // @verified - d
 PakGlobalData *LoadMapPackage(const char *directory, const char *name, std::uintptr_t allocation) {
     PakLoadTaskData *const work = pakLoadTaskData ? pakLoadTaskData : static_cast<PakLoadTaskData *>(HLib::GetTaskParameter(pakLoadTask));
-    if (work->pakBuffer || work->pakt || work->next)
+    if (work->pakBuffer) {
+    busy:
         return 0;
+    }
+    if (work->pakt || work->next)
+        goto busy;
     for (std::int32_t index = 0; index < static_cast<std::int32_t>(kPakSlotCount); ++index) {
         if (pakSlots[index].name && !CompareCharacterTableTokens(name, pakSlots[index].entryType))
             return &pakSlots[index];
     }
     PakGlobalData *const slot = AllocatePakSlot(name, 0, 0, 0, allocation);
-    if (slot) {
-        work->pakBuffer = slot;
-        std::strcpy(work->path, directory);
-        if (std::strlen(work->path) > 1 && work->path[std::strlen(work->path) - 1] == '/')
-            work->path[std::strlen(work->path) - 1] = '\0';
-        if (!(work->loadFlags & 4U)) {
-            OpenPakLooseRead(work, slot, work->path, BuildPakFilename(name, "PKF"));
-        } else {
-            slot->flags |= PakPksPhase;
-            OpenPakLooseRead(work, slot, work->path, BuildPakFilename(name, "PKS"));
-        }
-        HLib::ResolveDeferredCallback(pakLoadTask);
+    if (!slot)
+        goto busy;
+    work->pakBuffer = slot;
+    std::strcpy(work->path, directory);
+    if (std::strlen(work->path) > 1 && work->path[std::strlen(work->path) - 1] == '/')
+        work->path[std::strlen(work->path) - 1] = '\0';
+    if (!(work->loadFlags & 4U)) {
+        OpenPakLooseRead(work, slot, work->path, BuildPakFilename(name, "PKF"));
+    } else {
+        slot->flags |= PakPksPhase;
+        OpenPakLooseRead(work, slot, work->path, BuildPakFilename(name, "PKS"));
     }
+    HLib::ResolveDeferredCallback(pakLoadTask);
     return slot;
 }
 
@@ -1782,6 +1790,12 @@ std::int32_t IsPakSlotIdle(const PakGlobalData *package) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+static inline PakLoadTaskData *GetPakLoadWork() {
+    if (pakLoadTaskData)
+        return pakLoadTaskData;
+    return static_cast<PakLoadTaskData *>(HLib::GetTaskParameter(pakLoadTask));
+}
+
 // @verified - d
 std::int32_t GetPakReadiness(PakGlobalData *package) {
     PakGlobalData *const pak = package;
@@ -1792,9 +1806,10 @@ std::int32_t GetPakReadiness(PakGlobalData *package) {
     if (!pak)
         return -1;
     std::int32_t slot;
-    PakLoadTaskData *work = pakLoadTaskData;
-    if (!work)
-        work = static_cast<PakLoadTaskData *>(HLib::GetTaskParameter(pakLoadTask));
+    PakLoadTaskData *work;
+    do {
+        work = GetPakLoadWork();
+    } while (0);
     for (slot = 0; slot < static_cast<std::int32_t>(kPakSlotCount); ++slot) {
         if (pakSlots + slot != pak)
             continue;

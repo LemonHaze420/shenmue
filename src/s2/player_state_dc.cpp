@@ -12,9 +12,11 @@ namespace shenmue {
 namespace s2 {
 
 PlayerRuntimeState g_playerRuntime;
-PlayerRuntimeState *g_playerRuntimePointer = 0;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+PlayerRuntimeState *g_playerRuntimePointer = &g_playerRuntime;
 PlayerPersistentState *g_pendingPlayerPersistentStatePointer = &g_pendingPlayerPersistentState;
+#else
+PlayerRuntimeState *g_playerRuntimePointer = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

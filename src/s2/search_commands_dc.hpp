@@ -14,7 +14,12 @@ struct SearchChoiceOptions {
 };
 typedef char Layout_search_commands_dc_0[(sizeof(SearchChoiceOptions) == 8) ? 1 : -1];
 static const SearchChoiceOptions searchChoiceOptions[2] = {
-    {SHEN_FIELD(first) 82, SHEN_FIELD(second) 83, SHEN_FIELD(style) 0}, {SHEN_FIELD(first) 80, SHEN_FIELD(second) 81, SHEN_FIELD(style) 0}};
+    {SHEN_FIELD(first) 82, SHEN_FIELD(second) 83, SHEN_FIELD(style) 0},
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US
+    {SHEN_FIELD(first) 80, SHEN_FIELD(second) 154, SHEN_FIELD(style) 0}};
+#else
+    {SHEN_FIELD(first) 80, SHEN_FIELD(second) 81, SHEN_FIELD(style) 0}};
+#endif
 extern ConversationBuffer *searchDialogue, *randomSearchDialogue;
 extern char randomSearchBank[32];
 typedef std::int32_t (*SearchCommand)(SearchTaskData &search);

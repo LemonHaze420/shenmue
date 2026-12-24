@@ -4,44 +4,19 @@
 
 #include <string.h>
 
-typedef struct {
-    int state;
-    int progress;
-    unsigned command;
-    int status;
-    int port;
-    union {
-        int drive;
-        const struct {
-            unsigned char directoryEntry[32];
-            unsigned int fileInfo[2];
-            int port;
-        } *file;
-    } device;
-    unsigned a;
-    unsigned data;
-    unsigned count;
-    unsigned mode;
-    unsigned flags;
-    char name[16];
-    char nextName[16];
-    unsigned char volume[32];
-    unsigned char time[8];
-    void (*complete)(int, unsigned, int, void *);
-    void (*update)(int, unsigned, int, void *);
-    void *callbackParam;
-} BuRequest;
+#include "vmscmd.h"
 
-extern int buLastError[8];
-extern BuRequest buVmsCmd[8];
-extern unsigned char buStack0[1024];
-extern unsigned char buStack1[1024];
-extern unsigned char buStack2[1024];
-extern unsigned char buStack3[1024];
-extern unsigned char buStack4[1024];
-extern unsigned char buStack5[1024];
-extern unsigned char buStack6[1024];
-extern unsigned char buStack7[1024];
+int buLastError[8];
+BuRequest buVmsCmd[8];
+unsigned char buStack0[1024];
+unsigned char buStack1[1024];
+unsigned char buStack2[1024];
+unsigned char buStack3[1024];
+unsigned char buStack4[1024];
+unsigned char buStack5[1024];
+unsigned char buStack6[1024];
+unsigned char buStack7[1024];
+
 extern int vmsfb_init(void);
 extern void vmsfb_create(void (*fiber)(void), void *stack, unsigned size);
 extern void vmsfb_exec(void);
@@ -80,6 +55,7 @@ static void vmsfs_c_fiber5(void);
 static void vmsfs_c_fiber6(void);
 static void vmsfs_c_fiber7(void);
 
+// @verified - d
 int vmsfs_c_init(unsigned drives) {
     buLastError[0] = 0;
     buLastError[1] = 0;
@@ -119,47 +95,58 @@ int vmsfs_c_init(unsigned drives) {
     return 0;
 }
 
+// @verified - d
 int vmsfs_c_exit(void) {
     memset(buVmsCmd, 0, sizeof(buVmsCmd));
     return 0;
 }
 
+// @verified - d
 void vmsfs_c_synch(void) {
     vmsfb_exec();
 }
 
+// @verified - d
 static void vmsfs_c_fiber0(void) {
     vmsfs_c_dispatch(0);
 }
 
+// @verified - d
 static void vmsfs_c_fiber1(void) {
     vmsfs_c_dispatch(1);
 }
 
+// @verified - d
 static void vmsfs_c_fiber2(void) {
     vmsfs_c_dispatch(2);
 }
 
+// @verified - d
 static void vmsfs_c_fiber3(void) {
     vmsfs_c_dispatch(3);
 }
 
+// @verified - d
 static void vmsfs_c_fiber4(void) {
     vmsfs_c_dispatch(4);
 }
 
+// @verified - d
 static void vmsfs_c_fiber5(void) {
     vmsfs_c_dispatch(5);
 }
 
+// @verified - d
 static void vmsfs_c_fiber6(void) {
     vmsfs_c_dispatch(6);
 }
 
+// @verified - d
 static void vmsfs_c_fiber7(void) {
     vmsfs_c_dispatch(7);
 }
 
+// @verified - d
 static void vmsfs_c_dispatch(int index) {
     for (;;) {
         BuRequest *request = &buVmsCmd[index];
@@ -281,6 +268,92 @@ static void vmsfs_c_dispatch(int index) {
         if (request->complete)
             request->complete(index, command, result, param);
     }
+}
+
+// @verified - d
+void vmsfs_c_execcallback(int index, unsigned command, int result) {
+    BuRequest *request = &buVmsCmd[index];
+    if (request->complete)
+        request->complete(index, command, result, request->callbackParam);
+}
+
+// @verified - d
+void vmsfs_c_progress(int index, unsigned command, int progress, int total) {
+    BuRequest *request = &buVmsCmd[index];
+    if (request->update)
+        request->update(index, command, progress, total);
+}
+
+// @verified - d
+void vmsfs_c_setcompletecallback(BuCompleteCallback callback) {
+    int i;
+    for (i = 0; i < 8; ++i)
+        buVmsCmd[i].complete = callback;
+}
+
+// @verified - d
+void vmsfs_c_setprogresscallback(BuProgressCallback callback) {
+    int i;
+    for (i = 0; i < 8; ++i)
+        buVmsCmd[i].update = callback;
+}
+
+// @verified - d
+void vmsfs_c_setcallbackparam(void *param) {
+    int i;
+    for (i = 0; i < 8; ++i)
+        buVmsCmd[i].callbackParam = param;
+}
+
+// @verified - d
+int vmsfs_c_getstate(int index) {
+    BuRequest *request = &buVmsCmd[index];
+    return request->progress;
+}
+
+// @verified - d
+void vmsfs_c_setfunc(int index, unsigned command) {
+    BuRequest *request = &buVmsCmd[index];
+    request->command = command;
+}
+
+// @verified - d
+void vmsfs_c_setparam(int index, int drive, unsigned a, unsigned data, unsigned count, unsigned mode, unsigned flags) {
+    BuRequest *request = &buVmsCmd[index];
+    request->device.drive = drive;
+    request->a = a;
+    request->data = data;
+    request->count = count;
+    request->mode = mode;
+    request->flags = flags;
+    request->progress = 1;
+}
+
+// @verified - d
+void vmsfs_c_setvolume(int index, const unsigned char *volume) {
+    BuRequest *request = &buVmsCmd[index];
+    int i;
+    for (i = 0; i < 32; ++i)
+        request->volume[i] = volume[i];
+}
+
+// @verified - d
+void vmsfs_c_setfname(int index, const char *name, const char *nextName) {
+    BuRequest *request = &buVmsCmd[index];
+    int i;
+    for (i = 0; i < 13; ++i)
+        request->name[i] = 0;
+    for (i = 0; i < 13; ++i)
+        request->nextName[i] = 0;
+    for (i = 0; i < 12 && name[i]; ++i)
+        request->name[i] = name[i];
+    for (i = 0; i < 12 && nextName[i]; ++i)
+        request->nextName[i] = nextName[i];
+}
+
+// @verified - d
+void vmsfs_c_settime(int index, const void *time) {
+    memcpy(buVmsCmd[index].time, time, sizeof(buVmsCmd[index].time));
 }
 
 #endif

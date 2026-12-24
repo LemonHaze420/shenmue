@@ -720,7 +720,8 @@ static FightCameraPatternState fightCameraPattern = {};
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static const float fightCameraPhaseTargets[8][2] = {{0, 0}, {-0.2f, 0.2f}, {-0.30000001f, 0.1f}, {0, 0.5f}, {1.5f, 0}, {2, 0.5f}, {3.5f, 0.5f}, {6, 0.5f}};
+static const float fightCameraPhaseTargets[9][2] = {
+    {0, 0}, {-0.2f, 0.2f}, {-0.30000001f, 0.1f}, {0, 0.5f}, {1.5f, 0}, {2, 0.5f}, {3.5f, 0.5f}, {6, 0.5f}, {8, 0.5f}};
 static const float fightCameraPatternSpeeds[5][3] = {{80, 160, 240}, {80, 120, 160}, {80, 160, 240}, {80, 180, 300}, {80, 140, 200}};
 static const std::uint8_t fightCameraPatterns[5][8] = {
     {0, 0, 0, 2, 3, 3, 4, 5}, {0, 0, 0, 2, 2, 2, 4, 5}, {0, 0, 0, 2, 3, 4, 4, 5}, {0, 0, 2, 2, 5, 5, 6, 7}, {0, 0, 2, 2, 2, 2, 4, 4}};
@@ -776,13 +777,16 @@ void ActivateConversationCameraStream(const ConversationDialogueRecord *stream) 
     state->rootScenarioName = ctrlGetScenarioCharaName(state->root);
     if (!state->root)
         return;
+    std::uint32_t flags = state->flags;
+    std::uint32_t value = 0xb0100400U;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::uint32_t nextFlags = 0x6000000U;
-    nextFlags |= state->flags & 0xb0100400U;
-    state->flags = nextFlags;
+    flags &= value;
+    value = 0x6000000U;
+    value |= flags;
+    state->flags = value;
 #else
-    state->flags &= 0xb0100400U;
-    state->collisionMode = 3;
+    state->flags = value &= flags;
+    state->collisionMode = value = 3;
 #endif
     if (IsActiveScenarioCameraSuppressed())
         state->flags |= 8U;
@@ -2590,12 +2594,15 @@ static void GenerateConversationTypeEight(ConversationCameraState *state) {
     Vector3 centre, difference;
     std::int16_t angle;
     do {
-        am2Vector3Add(&centre, &state->actorTarget, &state->actorEye);
-        am2Vector3Scale(&centre, &centre, 0.5f);
-        am2Vector3Subtract(&difference, &state->actorTarget, &state->actorEye);
-        am2Vector3Length(&difference);
+        do {
+            am2Vector3Add(&centre, &state->actorTarget, &state->actorEye);
+            am2Vector3Scale(&centre, &centre, 0.5f);
+            am2Vector3Subtract(&difference, &state->actorTarget, &state->actorEye);
+            am2Vector3Length(&difference);
+        } while (0);
+        *target = centre;
     } while (0);
-    *target = centre;
+    ConversationCameraState *const camera = state;
     switch (static_cast<std::int8_t>(state->candidateIndex % 3)) {
     case 0:
     default:
@@ -2610,14 +2617,13 @@ static void GenerateConversationTypeEight(ConversationCameraState *state) {
     }
     matrix_stack::PushUnitMatrix();
     matrix_stack::TranslateVector(&centre);
-    Matrix4x4::RotateAroundY_Wrapper(state->actorYaw);
+    Matrix4x4::RotateAroundY_Wrapper(camera->actorYaw);
     Matrix4x4::RotateAroundY_Wrapper(angle);
     Matrix4x4::RotateAroundY_Wrapper(0xfc72);
     Matrix4x4::preTranslate(0.0f, 0.0f, -3.0f);
     matrix_stack::GetTranslation(eye);
     PopCurrentMatrix(1);
-    state->fieldOfView = static_cast<std::uint16_t>(camCtrlGetFov());
-
+    camera->fieldOfView = static_cast<std::uint16_t>(camCtrlGetFov());
 #else
     const ConversationCameraDescriptor &descriptor = conversationCameraDescriptors[state->candidateIndex];
     if (!(descriptor.flags & 8U))
@@ -5379,6 +5385,7 @@ static float CameraDistance(const Vector3 &first, const Vector3 &second) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void TransformIntersectionNormal(Vector3 *normal);
 
+// @verified - d
 std::int32_t camCtrlGetIdealCameraPosition(CameraRuntime &camera) {
     Vector3 hit, position, target, normal, delta, start, precise;
     float distance = camera.orbitDistance;
@@ -5401,10 +5408,10 @@ std::int32_t camCtrlGetIdealCameraPosition(CameraRuntime &camera) {
         am2Vector3AddInPlace(&target, &delta);
     }
 #else
-    float margin = 0.4f;
+    float margin = 0.2f;
     std::int16_t turn = camera.nextRotation.y - plymGetAngY();
     float weight = (turn < 0 ? -turn : turn) * (1.0f / 8192.0f);
-    weight = 1.0f - ((weight < 0.0f ? 0.0f : weight) < 1.0f ? (weight < 0.0f ? 0.0f : weight) : 1.0f);
+    weight = 1.0 - ((weight < 0.0 ? 0.0 : weight) < 1.0 ? (weight < 0.0 ? 0.0 : weight) : 1.0);
     margin += camCtrlGetMovementOffset() * weight;
     if (camera.orbitDistance > margin) {
         am2Vector3Subtract(&delta, &target, &position);
@@ -5431,47 +5438,49 @@ std::int32_t camCtrlGetIdealCameraPosition(CameraRuntime &camera) {
         am2Vector3Add(&position, &hit, &delta);
         found = 1;
     }
-    if (!found) {
-        Vector3 rightStart, leftStart, rightEnd, leftEnd;
-        rightStart.x = 0.2f;
-        rightStart.y = 0.0f;
-        rightStart.z = 0.0f;
-        leftStart.x = -0.2f;
-        leftStart.y = 0.0f;
-        leftStart.z = 0.0f;
-        rightEnd.x = 0.2f;
-        rightEnd.y = 0.0f;
-        rightEnd.z = 0.0f;
-        leftEnd.x = -0.2f;
-        leftEnd.y = 0.0f;
-        leftEnd.z = 0.0f;
-        rightStart.z = leftStart.z = -distance;
-        float leftDistance = distance;
-        float rightDistance = distance;
-        matrix_stack::PushUnitMatrix();
-        matrix_stack::TranslateVector(&target);
-        Matrix4x4::RotateAroundY_Wrapper(camera.nextRotation.y + 0x8000);
-        Matrix4x4::RotateAroundX_Wrapper(-camera.nextRotation.x);
-        Matrix4x4::TransformPoint(rightStart, rightStart);
-        Matrix4x4::TransformPoint(leftStart, leftStart);
-        Matrix4x4::TransformPoint(rightEnd, rightEnd);
-        Matrix4x4::TransformPoint(leftEnd, leftEnd);
-        PopCurrentMatrix(1);
-        if (FindFieldSegmentOffsetInWorld(&hit, &rightStart, &rightEnd)) {
-            rightDistance = CalculateDistanceBetweenPoints(&rightEnd, &hit);
-            if (rightDistance < 0.1f)
-                rightDistance = distance;
+    do {
+        if (!found) {
+            Vector3 rightStart, leftStart, rightEnd, leftEnd;
+            rightStart.x = 0.2f;
+            rightStart.y = 0.0f;
+            rightStart.z = 0.0f;
+            leftStart.x = -0.2f;
+            leftStart.y = 0.0f;
+            leftStart.z = 0.0f;
+            rightEnd.x = 0.2f;
+            rightEnd.y = 0.0f;
+            rightEnd.z = 0.0f;
+            leftEnd.x = -0.2f;
+            leftEnd.y = 0.0f;
+            leftEnd.z = 0.0f;
+            rightStart.z = leftStart.z = -distance;
+            float leftDistance = distance;
+            float rightDistance = distance;
+            matrix_stack::PushUnitMatrix();
+            matrix_stack::TranslateVector(&target);
+            Matrix4x4::RotateAroundY_Wrapper(camera.nextRotation.y + 0x8000);
+            Matrix4x4::RotateAroundX_Wrapper(-camera.nextRotation.x);
+            Matrix4x4::TransformPoint(rightStart, rightStart);
+            Matrix4x4::TransformPoint(leftStart, leftStart);
+            Matrix4x4::TransformPoint(rightEnd, rightEnd);
+            Matrix4x4::TransformPoint(leftEnd, leftEnd);
+            PopCurrentMatrix(1);
+            if (FindFieldSegmentOffsetInWorld(&hit, &rightStart, &rightEnd)) {
+                rightDistance = CalculateDistanceBetweenPoints(&rightEnd, &hit);
+                if (rightDistance < 0.1f)
+                    rightDistance = distance;
+            }
+            if (FindFieldSegmentOffsetInWorld(&hit, &leftStart, &leftEnd)) {
+                leftDistance = CalculateDistanceBetweenPoints(&leftEnd, &hit);
+                if (leftDistance < 0.1f)
+                    leftDistance = distance;
+            }
+            if (distance > rightDistance || distance > leftDistance) {
+                found = 1;
+                limit = leftDistance > rightDistance ? rightDistance : leftDistance;
+            }
         }
-        if (FindFieldSegmentOffsetInWorld(&hit, &leftStart, &leftEnd)) {
-            leftDistance = CalculateDistanceBetweenPoints(&leftEnd, &hit);
-            if (leftDistance < 0.1f)
-                leftDistance = distance;
-        }
-        if (distance > rightDistance || distance > leftDistance) {
-            found = 1;
-            limit = leftDistance > rightDistance ? rightDistance : leftDistance;
-        }
-    }
+    } while (0);
     if (found) {
         distance = CalculateDistanceBetweenPoints(&camera.targetPosition, &position);
         camera.orbitDistance = distance;
@@ -6062,6 +6071,7 @@ static void ResetLockedOnCameraPosition(SearchCameraState &state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint32_t camCtrlOrFlags(std::uint32_t mask);
 
+// @verified - d
 void UpdateLockedOnCamera() {
     SearchCameraState &state = g_searchCameraState;
     camCtrlOrFlags(0x100U);
@@ -6241,8 +6251,9 @@ void UpdateLockedOnCamera() {
         dz = position.z - pivot.z;
         sine = dc::sdk::SinFixed(g_searchCameraPitch);
         cosine = dc::sdk::CosFixed(g_searchCameraPitch);
+        float rotatedX = cosine * dx;
         float distance = NativeSqrt(dx * dx + dy * dy + dz * dz);
-        Matrix4x4::preTranslate(cosine * dx, dy, cosine * dz);
+        Matrix4x4::preTranslate(rotatedX, dy, cosine * dz);
         matrix_stack::GetTranslation(&position);
         position.y += sine * distance;
         if (position.y < pivot.y - 1.5f)
@@ -6251,8 +6262,9 @@ void UpdateLockedOnCamera() {
         dx = target.x - pivot.x;
         dy = target.y - pivot.y;
         dz = target.z - pivot.z;
+        rotatedX = cosine * dx;
         distance = NativeSqrt(dx * dx + dy * dy + dz * dz);
-        Matrix4x4::preTranslate(cosine * dx, dy, cosine * dz);
+        Matrix4x4::preTranslate(rotatedX, dy, cosine * dz);
         matrix_stack::GetTranslation(&target);
         target.y += sine * distance;
         PopCurrentMatrix(1);

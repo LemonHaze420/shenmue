@@ -240,8 +240,9 @@ void StopConversationStream(ConversationStream &stream);
 
 void ExpandFreeTalkRecord(const std::byte *source, ScenarioFreeTalkCharacter *record);
 
-static PartyCompanionTransition s_partyCompanionTransition;
+static PartyCompanionTransition s_partyCompanionTransition = {};
 PartyCompanionTransition *g_pPartyCompanionTransition = &s_partyCompanionTransition;
+extern const char partyDistanceFormat[8] = "D:%f\n";
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static shen_name s_partyDoorNames[4] = {SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('S', 'I', 'N', '_'), SHEN_NAME4('J', 'O', 'P', '_'), 0};
@@ -278,7 +279,7 @@ struct MotnAnimationHeader;
 const MotnAnimationHeader *MOTN_GetDataForAnimId(std::uint16_t animationId);
 #endif
 
-static ProcGenInfo s_procGenInfo;
+static ProcGenInfo s_procGenInfo = {};
 ProcGenInfo *g_pProcGenInfos = &s_procGenInfo;
 
 std::int32_t mazeFindPartitionDirection(std::int32_t sourcePartition, std::int32_t sourceElement, std::int32_t targetPartition, std::int32_t targetElement,
@@ -2811,10 +2812,12 @@ static void SelectPartyAvoidancePlacement(PartyCompanion &party) {
         direction = local.x < 0.0f ? 0x4000U : 0x8000U;
     if (party.obstacleDistance > 3.0f)
         return;
-    if (direction & 0x4000U)
-        side = 1.0f;
-    if (direction & 0x8000U)
-        side = -1.0f;
+    do {
+        if (direction & 0x4000U)
+            side = 1.0f;
+        if (direction & 0x8000U)
+            side = -1.0f;
+    } while (0);
     matrix_stack::PushUnitMatrix();
     matrix_stack::TranslateVector(&party.position);
     Matrix4x4::RotateAroundY_Wrapper(placement.characterBearingYaw);
@@ -2828,6 +2831,13 @@ static void SelectPartyAvoidancePlacement(PartyCompanion &party) {
         Matrix4x4::preTranslate(-side, 0.0f, -party.obstacleDistance);
         matrix_stack::GetTranslation(&avoidance.position);
         PopCurrentMatrix(1);
+        if (direction & 0x4000U) {
+            direction &= ~0x4000U;
+            direction |= 0x8000U;
+        } else {
+            direction &= ~0x8000U;
+            direction |= 0x4000U;
+        }
     }
     avoidance.targetYaw = placement.targetYaw;
     placement.next = &avoidance;
@@ -2838,16 +2848,18 @@ static void SelectPartyAvoidancePlacement(PartyCompanion &party) {
 // @verified - d
 static void UpdatePartyStairController(PartyCompanion &party) {
     PlayerMovementState &movement = *party.movement;
-    std::int32_t steps;
+    std::int32_t steps, direction;
     Vector3 anchor, position, local, probe, right, left;
     std::int32_t yaw;
     float height;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    steps = movement.stepDirection = 0;
-#else
-    steps = movement.stepDirection = 0;
+    steps = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     float edge = 0.0f;
 #endif
+    do {
+        direction = 0;
+    } while (0);
+    movement.stepDirection = direction;
     GetCharacterWorldPosition(party.character, &position);
     probe = position;
     probe.y += 1.5f;
@@ -2960,7 +2972,7 @@ static void UpdatePartyStairController(PartyCompanion &party) {
     local.z = -local.z;
     movement.stepDirection = 0;
     if (steps > 0) {
-        std::int32_t difference, direction;
+        std::int32_t difference;
         if ((static_cast<std::int16_t>(mtwkGetEntityYaw(party.motionWork) - movement.targetWorldYaw) < 0 ?
                     -static_cast<std::int16_t>(mtwkGetEntityYaw(party.motionWork) - movement.targetWorldYaw) :
                     static_cast<std::int16_t>(mtwkGetEntityYaw(party.motionWork) - movement.targetWorldYaw)) > 0x4000) {
@@ -3041,7 +3053,7 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
                 NpcRouteLiveEntry *const entry = FindNpcRouteEntry(party.name);
                 if (entry) {
                     const std::int8_t *const profile = reinterpret_cast<const std::int8_t *>(entry->scriptRecord);
-                    const std::uint16_t idle = SelectNpcProfileMotion(entry->node, profile[5], profile[4], profile[8]);
+                    const std::int32_t idle = SelectNpcProfileMotion(entry->node, profile[5], profile[4], profile[8]);
                     if (mtwkGetAnimationId(movement.motion, LowerBody) != idle) {
                         mtwkSetRequestedRootMode(movement.motion, 1);
                         mtwkSetFrameTime(movement.motion, 20, LowerBody);
@@ -3385,7 +3397,14 @@ static std::int32_t RelocatePartyAcrossQronFloor(PartyCompanion &party) {
         probe.y += 0.5f;
         floor = FindFieldIntersectionHeight(&probe);
         probe.y = point->y;
-        if (floor == -FLT_MAX || (probe.y = floor, height = point->y - floor, height > 1.8f)) {
+        if (floor != -FLT_MAX) {
+            probe.y = floor;
+            height = point->y - floor;
+            if (height > 1.8f) {
+                relocated = 1;
+                break;
+            }
+        } else {
             relocated = 1;
             break;
         }
@@ -3399,7 +3418,6 @@ static std::int32_t RelocatePartyAcrossQronFloor(PartyCompanion &party) {
         if (party.motionWork)
             mtwkSetRegionFlag(party.motionWork, 71, 0, LowerBody);
 #endif
-        return relocated;
     }
     return relocated;
 }

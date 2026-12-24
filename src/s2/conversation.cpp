@@ -13846,26 +13846,25 @@ static const char characterChunkName[] = "CHID";
 static const char subtitleChunkName[] = "STDL";
 static const char clipChunkName[] = "CLIP";
 
+// @verified - d
 void ApplyConversationPacket(void *packet, ConversationBuffer &buffer) {
-    MapInfoChunk *const first = static_cast<MapInfoChunk *>(packet);
     MapInfoChunk *chunk;
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    const shen_name speaker = buffer.speaker;
     HLib::Task *const scenarioTask = control->scenarioTask;
-    if (!speaker) {
-        chunk = FindNativeChunk(characterChunkName, first);
+    if (!buffer.speaker) {
+        chunk = FindNativeChunk(characterChunkName, static_cast<MapInfoChunk *>(packet));
         if (chunk)
             buffer.speaker = *reinterpret_cast<const shen_name *>(chunk + 1);
     }
     buffer.speaker = ResolveConversationSpeaker(buffer.speaker);
-    chunk = FindNativeChunk(subtitleChunkName, first);
+    chunk = FindNativeChunk(subtitleChunkName, static_cast<MapInfoChunk *>(packet));
     if (chunk) {
         if (ScenarioCharacterIsRyo(buffer.speaker))
             PrepareConversationPacketSubtitles(scenarioTask, reinterpret_cast<const char *>(chunk + 1), 1);
         else
             PrepareConversationPacketSubtitles(scenarioTask, reinterpret_cast<const char *>(chunk + 1), 0);
     }
-    chunk = FindNativeChunk(clipChunkName, first);
+    chunk = FindNativeChunk(clipChunkName, static_cast<MapInfoChunk *>(packet));
     if (chunk)
         scenAssignFacialClip(scenarioTask, reinterpret_cast<const std::int16_t *>(chunk + 1), buffer.speaker);
     const std::int32_t cameraCode = GetConversationCameraCode();

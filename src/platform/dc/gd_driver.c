@@ -73,8 +73,9 @@ static Sint32 transfer(Sint32 handle, void *dest, Sint32 bytes) {
     return result;
 }
 
+// @verified - d
 static Sint32 commandStatus(Sint32 handle, Sint32 *status) {
-    Sint32 info[4], result = GDD_STAT_IDLE;
+    Sint32 info[4], result;
     switch (gdGdcGetCmdStat(handle, info)) {
     case 0:
         result = GDD_STAT_IDLE;

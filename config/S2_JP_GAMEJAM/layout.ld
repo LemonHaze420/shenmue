@@ -2,7 +2,7 @@ __s2_handler_table = 0x0c004000;
 
 SECTIONS
 {
-    .text 0x0c039000 : SUBALIGN(2)
+    .text 0x0c039000 :
     {
         KEEP(*/particle_spawn.S.obj(.text.*))
         KEEP(*/particle_draw.S.obj(.text.*))
@@ -49,22 +49,30 @@ SECTIONS
         KEEP(*/ahx_dsp.S.obj(.text.*))
         KEEP(*/face_morph_dc.S.obj(.text.face_morph))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/am2_vector.S.obj(
             .text.F16ToF32__* .text.CalculateFixedSine__* .text.CalculateFixedCosine__*
             .text.CalculateFixedSinCos__* .text.FixedAngleTangent__*
             .text.CalculatePlanarDistanceBetweenPoints__*))
         KEEP(*/am2_vector.S.obj(.text.CalcMagnitude__*))
         . = 0x136d8;   KEEP(*/am2_vector.S.obj(
-            .text.GetEuclideanDistance__* .text.GetSquaredDistanceXZ__*
+            .text.GetEuclideanDistance__* .text.GetSquaredDistanceXZ__*))
+        . = ALIGN(4);
+        KEEP(*/am2_vector.S.obj(
             .text.GetSquaredEuclideanDistance__* .text.am2NegativeSineFixed .text.am2NegativeCosineFixed))
         . = 0x13750;   KEEP(*/fixed_angle_dc.S.obj(.text.*))
         KEEP(*/am2_vector.S.obj(.text.am2TriangleSinCos .text.am2VectorDifference))
-        . = 0x13a40;   KEEP(*/am2_vector.S.obj(.text.am2StoreXmtrxSingle .text.am2StoreXmtrx .text.am2LoadXmtrx))
+        FILL(0);
+        . = 0x13a40;
+        FILL(0x09000900);
+        KEEP(*/am2_vector.S.obj(.text.am2StoreXmtrxSingle .text.am2StoreXmtrx .text.am2LoadXmtrx))
         . = 0x13aa8;   KEEP(*/am2_vector.S.obj(.text.am2LoadXmtrxPairs))
         . = 0x13ac0;   KEEP(*/model_matrix_dc.S.obj(.text.*))
         KEEP(*/frame_dc.cpp.obj(.data.*.primaryMatrixStorage))
         KEEP(*/motion_lookup_dc.S.obj(.text.*))
-        . = 0x14840;   KEEP(*/field_visibility_dc.S.obj(.text.*))
+        FILL(0);
+        . = 0x14840;
+        KEEP(*/field_visibility_dc.S.obj(.text.*))
         KEEP(*/weather_particles_dc.S.obj(.text.*))
         . = 0x15be0;   KEEP(*/am2_vector.S.obj(.text.hmtStoreXmtrx .text.hmtLoadXmtrxPairs))
         . = 0x15c10;   KEEP(*/character_node_dc.S.obj(.text.name_tree))
@@ -72,7 +80,10 @@ SECTIONS
         KEEP(*/event_overlay.cpp.obj(.text.s2_dc_flush_event_operand_cache))
         KEEP(*/character_node_dc.S.obj(.text.*))
         KEEP(*/copy_dc.S.obj(.text.*))
-        . = 0x169d0;   KEEP(*/am2_vector.S.obj(.text.am2ParentConstraint))
+        KEEP(*/system_modules_dc.cpp.obj(.rodata.unusedMemoryLimit))
+        . = 0x169d0;
+        FILL(0x09000900);
+        KEEP(*/am2_vector.S.obj(.text.am2ParentConstraint))
         KEEP(*/stack_spline.S.obj(.text))
         KEEP(*/fight_hit_dc.S.obj(.text))
         KEEP(*/fight_contact_dc.S.obj(.text))
@@ -83,12 +94,14 @@ SECTIONS
         KEEP(*/hand_skin_dc.S.obj(.text.*))
         KEEP(*/hand_matrix_dc.S.obj(.text.*))
         KEEP(*/collision_capsule_dc.c.obj(.text))
+        FILL(0);
         . = 0x19b00;
-        KEEP(*/arcade_imports_dc.S.obj(.text.arcade_audio .rodata.arcade_imports .text.harrier_frame .rodata.harrier_imports))
+        KEEP(*/arcade_imports_dc.S.obj(.text.arcade_audio .rodata.arcade_imports))
         KEEP(*/cache_sh4.S.obj(.text.*))
         KEEP(*/graphics_state.S.obj(.text.WaitForVblankCounter))
         . = 0x1a320;   KEEP(*/collision_primitives.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/hlib.cpp.obj(
             .text.GetDynamicUseStoragePtr__* .text.GetTaskDataName__* .text.GetNextTaskData__*
             .text.GetTaskDataSize__*))
@@ -96,7 +109,11 @@ SECTIONS
         KEEP(*/hlib.cpp.obj(
             .text.AllocateHeapSpace__* .text.ReportAllocationFailure__* .text.ValidateOrResetHeap__*
             .text.SetHeapLowerBound__* .text.SetHeapUpperBound__*))
-        KEEP(*/hlib.cpp.obj(.text.PartitionSceneHeap__* .text.InitializeTasks__* .text.ExecuteTasks__*))
+        KEEP(*/hlib.cpp.obj(.text.PartitionSceneHeap__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/hlib.cpp.obj(.text.InitializeTasks__* .text.ExecuteTasks__*))
         KEEP(*/hlib.cpp.obj(
             .text.EnqueueTaskWithoutParameter__* .text.EnqueueTaskWithoutParameterWrapper__*
             .text.EnqueueTaskRelativeIndex__* .text.QueueTaskAfterCurrentTask__*
@@ -146,9 +163,15 @@ SECTIONS
             .text.PauseTaskRangeExecution__* .text.UnpauseTaskEnqueue__* .text.IsTaskEnqueuePaused__*
             .text.SetTaskCycleLimit__* .text.AdvanceTaskCycleIndex__*))
         KEEP(*/system_modules_dc.cpp.obj(.text.ModuleNoOp__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/advice.cpp.obj(.text.Queue_ADV_CtrlAdvice__* .text.AssignAdviceControlMode__*))
         KEEP(*/advice.cpp.obj(.text.AdviceControl_Callback__*))
         KEEP(*/advice.cpp.obj(.text.DrawAdvice__* .text.FormatAdviceHelpText__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/air_state_dc.cpp.obj(.text.AllocateARMM__* .text.InitializeAirLayers__* .text.SwapAirCloudLayers__*))
         KEEP(*/model_clone.cpp.obj(
             .text.BindAirMeshPackets__* .text.FindAirMeshPackets__* .text.ScrollAirCloudPackets__*
@@ -175,13 +198,24 @@ SECTIONS
             .text.SetPlanetLayerParameter__* .text.GetPlanetLayerParameter__* .text.UpdateAirDomeBlend__*
             .text.UpdateAirTimeOfDay__* .text.GetAirTimeOfDay__* .text.UpdateCelestialPosition__*
             .text.UpdateCelestialRotation__* .text.UpdateCelestialCoordinates__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/scene_text_heap.cpp.obj(.text.ClearSTCH__*))
+        KEEP(*/scene_text_heap.cpp.obj(
+            .text.AllocateSTCH__* .text.allocateInGlobalHeap__* .text.SetTaskHeapData__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/scene_text_heap.cpp.obj(.text.*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/area_table_dc.cpp.obj(.text.*))
         KEEP(*/map_render_profile.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
         KEEP(*/area_jump_geometry_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/blur_figure_pose.cpp.obj(
             .text.AssignBlurCallbacks__* .text.figpAssignModeForCharacter__*
             .text.figpAssignMotScaleAndDirFor__* .text.LoadExistingBlurModel__*))
@@ -200,8 +234,11 @@ SECTIONS
         KEEP(*/blur_figure_pose.cpp.obj(.text.figpLoadBlurModelFor__*))
         KEEP(*/event_abi_dc.cpp.obj(.text.shenmue_s2_event_figpSetFlagModesFor))
         KEEP(*/blur_figure_pose.cpp.obj(.text.LoadBlurModelForCharacter__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/debug_tree.cpp.obj(.text.*))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/save.cpp.obj(.text.BackupCompleteCallback__*))
         KEEP(*/save.cpp.obj(
             .text.RegisterBackupCompleteCallback__* .text.BackupProgressCallback__*
@@ -244,12 +281,22 @@ SECTIONS
         KEEP(*/legacy_sprite.cpp.obj(.text.GetTitleSaveBackupPort__*))
         KEEP(*/lcdm_dc.cpp.obj(.text.*))
         KEEP(*/save.cpp.obj(.text.GetBackupInfo__* .text.GetBackupProgressRatio__*))
-        KEEP(*/title_save_import.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/title_save_import.cpp.obj(.text.ImportTitleSavePayload__* .text.ImportTitleSaveSlot__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/title_save_import.cpp.obj(.text.*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/arcade_rankings_dc.cpp.obj(.text.ResetAfterBurnerRankings__* .text.AfterBurnerVblankNullsub__*))
         KEEP(*/system_modules_dc.cpp.obj(.text.GameAfterBurnerModuleCallback__*))
-        . = 0x23300;   KEEP(*/button_mediation_dc.cpp.obj(.text))
+        FILL(0);
+        . = 0x23300;
+        KEEP(*/button_mediation_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/camera_conversation_dc.cpp.obj(
             .text.camCtrlSetInterpModeTo__* .text.SetFightCameraLinkedKind__* .text.camCtrlGetInterpMode__*
             .text.GetFightCameraLinkedKind__* .text.camCtrlSetFightDistance__*
@@ -267,6 +314,9 @@ SECTIONS
             .text.FightCameraYawBetween__* .text.MoveFightCameraToward__* .text.FightCameraSubtract__*
             .text.FightCameraLength__* .text.FightCameraCopy__* .text.FightCameraBlendPoint__*
             .text.ScaleFightCameraVector__* .text.FightCameraRaycast__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/camera_conversation_dc.cpp.obj(
             .text.InitializeConversationCameraState__* .text.ActivateConversationCameraStream__*
             .text.EndConversationCameraStream__* .text.RestoreConversationCamera__*
@@ -307,12 +357,18 @@ SECTIONS
             .text.SetConversationCameraFixedPosition__* .text.IsConversationCameraShotEstablished__*
             .text.camCtrlSetConversationFlag20000000__* .text.IsConversationCameraSequenceFinished__*
             .text.ConversationCameraProjectionNullsub__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/camera_conversation_dc.cpp.obj(
             .text.srchSetupCameraFov__* .text.shenApplyLockonFlag__* .text.camCtrlSwitchToLockedOn__*
             .text.camCtrlSetLookAroundMode__* .text.srchSetFovStyle__* .text.SearchCameraEase__*
             .text.ResetLockedOnCameraPosition__* .text.UpdateLockedOnCamera__* .text.srchSetLookBase__*
             .text.srchGetLookBase__* .text.srchSetRotY__* .text.camCtrlSetLockedOnAngle__*
             .text.srchSetLookTarget__* .text.srchGetLookTarget__* .text.shenCheckCurrentFoVModeIs2__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/camera_sequence_dc.cpp.obj(
             .text.camCtrlInitSplines__* .text.camCtrlBuildScriptCamSpline__* .text.camCtrlCreateSpline__*
             .text.camCtrlCreateSpline_0__* .text.camCtrlHandleQueuedSpline__*))
@@ -347,6 +403,9 @@ SECTIONS
         KEEP(*/camera_sequence_dc.cpp.obj(
             .text.camCtrlComputeOrbitCameraFromTarget__* .text.camCtrlNullQueryA__*
             .text.camCtrlNullQueryB__* .text.camCtrlNullQueryC__* .text.camCtrlNullsub__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/camera_state_dc.cpp.obj(.text.Queue_CameraCtrl__*))
         KEEP(*/camera_conversation_dc.cpp.obj(.text.camCtrlCallback__*))
         KEEP(*/camera_state_dc.cpp.obj(.text.camCtrlInitialize__* .text.camCtrlCreatePerspectiveMatrix__*))
@@ -407,11 +466,17 @@ SECTIONS
         KEEP(*/camera_state_dc.cpp.obj(.text.CameraControlNullsub2__*))
         KEEP(*/camera_conversation_dc.cpp.obj(.text.CameraProjectionPostCallback__*))
         KEEP(*/camera_conversation_dc.cpp.obj(.text.CameraSplineProjectionNullsub__* .text.camCtrlSetFlag40000000__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/shadow_range.cpp.obj(.text.EV_SetAlignedShadowRange__* .text.GetShadowRange__*))
         KEEP(*/character_dc.cpp.obj(.text.GetShadowRangeInverse__*))
         KEEP(*/shadow_range.cpp.obj(.text.*))
+        KEEP(*/character_dc.cpp.obj(.text.CharDispCheck_Callback__* .text.TestCharacterVisibility__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/character_dc.cpp.obj(
-            .text.CharDispCheck_Callback__* .text.TestCharacterVisibility__*
             .text.SetupCharacterLightFrame__* .text.DrawLights__* .text.RestoreCharacterLightFrame__*
             .text.charaHandlerDrawHuman__* .text.DrawHumanList__* .text.GatherHumanDrawList__*
             .text.DrawObjectList__* .text.GatherObjectDrawList__* .text.CharDraw_Callback__*
@@ -421,6 +486,9 @@ SECTIONS
             .text.SetPluralControlFor__* .text.GetCharacterDrawControlEnabled__*
             .text.SetCharacterDrawControlEnabled__* .text.CheckIsArgEquZero__*
             .text.GetNpcBatchCountOverride__* .text.ExchangeLegacyModelColour__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/character_dc.cpp.obj(
             .text.GetCharacterFromNode__* .text.CharacterHandler_Callback__*
             .text.UpdateCharacterPositionDelta__* .text.EnqueueCharacterHandler__*
@@ -483,24 +551,31 @@ SECTIONS
             .text.FacialDisplacement__* .text.SetCharacterEyelidPitch__*
             .text.CharacterWorldToParentSpace__* .text.CharacterParentToWorldSpace__*
             .text.DrawImageModelSelection__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/character_dc.cpp.obj(
             .text.InitializeMapCharacterNullsub__* .text.InitializeMapCharacterNullsubAlt__*
             .text.InitializeHumanCharacterNullsub__* .text.CharacterModuleNullsubA__*
-            .text.CharacterModuleNullsubB__* .text.CharacterModuleNullsubC__*
-            .text.CharacterModuleNullsubD__* .text.CharacterModuleNullsubE__*
-            .text.CharacterModuleNullsubF__* .text.CharacterModuleNullsubG__*
-            .text.CharacterModuleNullsubH__* .text.CharacterModuleNullsubI__*
-            .text.CharacterModuleNullsubJ__* .text.CharacterModuleNullsubK__*
-            .text.CharacterModuleNullsubL__* .text.CharacterModuleNullsubM__*
-            .text.CharacterModuleNullsubN__* .text.CharacterModuleNullsubO__*
-            .text.CharacterModuleNullsubP__* .text.CharacterModuleNullsubQ__*
-            .text.CharacterModuleNullsubR__* .text.CharacterModuleNullsubS__*
-            .text.CharacterModuleNullsubT__* .text.SetCharacterClockModeNullsub__*))
+            .text.CharacterModuleNullsubB__* .text.CharacterModuleNullsubC__* .text.CharacterModuleNullsubD__*
+            .text.CharacterModuleNullsubE__* .text.CharacterModuleNullsubF__* .text.CharacterModuleNullsubG__*
+            .text.CharacterModuleNullsubH__* .text.CharacterModuleNullsubI__* .text.CharacterModuleNullsubJ__*
+            .text.CharacterModuleNullsubK__* .text.CharacterModuleNullsubL__* .text.CharacterModuleNullsubM__*
+            .text.CharacterModuleNullsubN__* .text.CharacterModuleNullsubO__* .text.CharacterModuleNullsubP__*
+            .text.CharacterModuleNullsubQ__* .text.CharacterModuleNullsubR__* .text.CharacterModuleNullsubS__*
+            .text.CharacterModuleNullsubT__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/character_dc.cpp.obj(.text.SetCharacterClockModeNullsub__*))
         KEEP(*/date_time.cpp.obj(.text))
         KEEP(*/time_hud_gate_dc.cpp.obj(.text.*))
         KEEP(*/time_hud_draw_dc.cpp.obj(.text.*))
         KEEP(*/time_compass_dc.cpp.obj(.text))
-        . = 0x39b00;   KEEP(*/cloth.cpp.obj(
+        FILL(0);
+        . = 0x39b00;
+        FILL(0x09000900);
+        KEEP(*/cloth.cpp.obj(
             .text.mtAssignClothFlags__* .text.FindCLMD__* .text.ResetClothObjects__* .text.FreeUSE_0__*
             .text.RestoreClothMeshBindings__* .text.FreeClothObjects__* .text.clmdUtil__*))
         KEEP(*/character_state_flags_dc.cpp.obj(.text.*))
@@ -518,11 +593,17 @@ SECTIONS
         KEEP(*/cloth_geometry_dc.cpp.obj(.text.*))
         KEEP(*/cloth.cpp.obj(
             .text.clmdFindColumnLinks__* .text.clmdCopyColumnLinkNormals__* .text.clmdUpdateMeshBounds__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/map_characters_dc.cpp.obj(
             .text.vfActorMotionNullsub__* .text.vfActorMotionNullsubAlt__* .text.vfStageObjectReturnZero__*
             .text.InitializeMapPlayerNullsub__* .text.InitializeMapPlayerReturnZero__*
             .text.InitializeMapPlayerNullsubAlt__*))
         KEEP(*/field_collision.cpp.obj(.text.ResolveFightFieldProbe__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/character_control.cpp.obj(.text.ResetCharacterControlModel__* .text.AllocateCCM__*))
         KEEP(*/character_control_update_dc.cpp.obj(.text.*))
         KEEP(*/character_control_ground_dc.cpp.obj(.text.*))
@@ -547,6 +628,9 @@ SECTIONS
             .text.ccmHasFrameDisplacement__* .text.ccmUpdateEntityFlag__*
             .text.GatherCharacterControlOwners__* .text.GetCharacterControlOwners__* .text.GetPointFound__*
             .text.CharacterControlUnusedNullsub__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/field_collision.cpp.obj(.text.ResolveFieldPartSphereVolume__*))
         KEEP(*/field_sphere_dc.cpp.obj(.text.*))
         KEEP(*/field_collision.cpp.obj(
@@ -602,15 +686,27 @@ SECTIONS
         KEEP(*/field_collision.cpp.obj(
             .text.MoveObjectToPosFromThisScene__* .text.InitializeGeneratedFieldData__*
             .text.flddAssignGeneratedBox__* .text.flddClearAllGeneratedVolumes__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/field_collision.cpp.obj(
             .text.IsPointWithinSphere__* .text.TestFieldLineSphere__* .text.TestSegmentWithinSphere__*))
         KEEP(*/field_collision.cpp.obj(
             .text.CheckSegmentCylinder__* .text.ClipSegmentToCylinderLocal__*
             .text.TestPointInOrientedCylinder__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/legacy_sprite.cpp.obj(.text.GetCommonIconRect__* .text.CommonIconRectNullsub__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/map_characters_dc.cpp.obj(
             .text.UNUSED_Task_Enqueue__* .text.UNUSED_TaskNullsub0__* .text.UNUSED_TaskNullsub1__*
             .text.UNUSED_TaskNullsub2__* .text.UNUSED_TaskNullsub3__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/field_depth_dc.cpp.obj(
             .text.FreeMapFieldDepthSlot__* .text.InitializeMapFieldDepthSlots__*
             .text.SetMapFieldDepthSpheres__* .text.GetMapFieldDepthSpheres__*
@@ -629,16 +725,25 @@ SECTIONS
             .text.GetMapFieldDepthCellCount__* .text.SetFieldDepthPointCount__*
             .text.GetFieldDepthPointCount__* .text.PublishFieldDepthWall__*))
         . = 0x44500;   KEEP(*/field_depth_dc.cpp.obj(.text.GetFieldDepthTransform__* .text.GetFieldDepthModelTransform__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/scenario_control_dc.cpp.obj(.text.DebugMenuInputBlockedNullsub__*))
         KEEP(*/navigation_map.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/shadow_dc.cpp.obj(.text.GetFixedShadowMesh__*))
         KEEP(*/field_collision.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/directory_cache.cpp.obj(.text.InitializeDirectoryCache__*))
         KEEP(*/directory_cache.cpp.obj(.text.ResetDirectoryCache__* .text.AllocateDIRE__* .text.LoadDiscDirectory__*))
         KEEP(*/directory_cache.cpp.obj(.text.GetCachedDiscDirectory__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/legacy_hud_text.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/door_control_dc.cpp.obj(
             .text.LoadDoorTable__* .text.SetQeDoorSceneState__* .text.drInitEnter_Enqueue__*
             .text.doorFindEntryTransform__* .text.IsDoorSecondaryNodeEnabled__*
@@ -684,8 +789,11 @@ SECTIONS
             .text.CompleteAutomaticDoorPlayerPlacement__* .text.GetDoorNumber__*
             .text.UpdateDoorNumberModels__* .text.TransformDoorPropNode__* .text.TransformPropObject__*
             .text.RefreshDoorSceneStateForCurrentStep__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/weather_list_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/data_list_dc.cpp.obj(.text.GetDoorAreaMetadataList__*))
         KEEP(*/dynamic_tracks.cpp.obj(.text))
         KEEP(*/s2/particle_effects.cpp.obj(
@@ -694,6 +802,9 @@ SECTIONS
         KEEP(*/s2/particle_effects.cpp.obj(.text.DropParticleControlCallback__* .text.ResetDropParticleAdmission__*))
         KEEP(*/s2/particle_effects.cpp.obj(.text.InitializeDropParticles__* .text.ReleaseDropParticles__*))
         KEEP(*/s2/particle_effects.cpp.obj(.text.SetSmokePosition__* .text.SetSmokeParameter__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/s2/particle_effects.cpp.obj(
             .text.InitEffectPoints__* .text.FreeParticleEffect__* .text.ResumeParticleEffect__*
             .text.SuspendParticleEffect__* .text.GetParticleEffectVisibility__*
@@ -748,7 +859,11 @@ SECTIONS
         KEEP(*/s2/particle_effects.cpp.obj(.text.MoveVortexParticle__* .text.InitializeVortexParticle__*))
         KEEP(*/s2/particle_effects.cpp.obj(
             .text.MoveLitFallingParticle__* .text.InitializeLitFallingParticle__*
-            .text.SetFallingParticleFloor__* .text.CreateFallingParticleEffect__*
+            .text.SetFallingParticleFloor__* .text.CreateFallingParticleEffect__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/s2/particle_effects.cpp.obj(
             .text.MoveShipSprayEmitterParticle__* .text.InitializeShipSprayEmitterParticle__*
             .text.ShipSprayControlCallback__* .text.ResetShipSprayParameters__*))
         KEEP(*/s2/particle_effects.cpp.obj(
@@ -759,10 +874,18 @@ SECTIONS
         KEEP(*/hiki.cpp.obj(.text.*))
         KEEP(*/s2/particle_effects.cpp.obj(
             .text.ReleaseHikiTaskData__* .text.AssignHikiTextureScroll__* .text.AssignHikiYaw__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/s2/particle_effects.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/elevator.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/event_vector_dc.cpp.obj(.text.TestCharaPositionWithinRange__* .text.ComputeAngle__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/event_character_transform_dc.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/event_character_control_dc.cpp.obj(
@@ -772,13 +895,20 @@ SECTIONS
         . = ALIGN(32);
         KEEP(*/event_character_draw_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/event_vector_dc.cpp.obj(
             .text.GetRandomNumberInRange__* .text.shenGetRandomInt32__* .text.scenApplyTransRot__*
             .text.TransformScenarioDirection__* .text.ComputeVectorAlignmentRotation__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/player_readiness_dc.cpp.obj(.text))
         KEEP(*/shadow_dc.cpp.obj(.text.UpdateFloatingSurfaceNode__* .text.UpdateFloatingSurfaceModels__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/event_character_state_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/s2/fog.cpp.obj(
             .text.FogFindChunk__* .text.ApplyFogDefinition__* .text.LoadFogDefinition__*
             .text.filmCheckFadeTrackColour__*))
@@ -794,18 +924,30 @@ SECTIONS
         KEEP(*/event_abi_dc.cpp.obj(.text.shenmue_s2_event_FindChunkInCurrentMapInfo))
         KEEP(*/map_chunk.cpp.obj(.text.GetNativeChunkSizeField__*))
         KEEP(*/event_package_dc.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_dialogue.cpp.obj(
             .text.vfSetMoveInstructionConfiguration__* .text.vfApplyStoredMoveInstructionConfiguration__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/weather_clip_dc.cpp.obj(.text.EV_wthrApplyRainGroups__* .text.ConfigureWeatherVolume__*))
         KEEP(*/event_abi_dc.cpp.obj(.text.shenmue_s2_event_SetWeatherInstruction))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/weather_clip_dc.cpp.obj(.text.AllocateSCNW__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/event_overlay.cpp.obj(.text.QueueAreaEventEntry__* .text.Startup_EventBase_Callback__*))
         KEEP(*/file_loader_dc.cpp.obj(.text.GetAreaTableEntry__*))
         KEEP(*/event_overlay.cpp.obj(
             .text.Queue_EI_Startup_EventFade1__* .text.EI_Startup_EventFade1_Callback__*
             .text.EI_Startup_EventFade2_Callback__* .text.EI_Startup_BeginEventFade__*))
         KEEP(*/event_overlay.cpp.obj(.text.InitMapAndCharaFlags__* .text.QueueImmediateNextFadeTask__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/easy_option_state_dc.cpp.obj(
             .text.SetNewEasyOptionState__* .text.IsEasyOptionActive__* .text.InitEasyOptionTaskCallback__*))
         KEEP(*/easy_option_state_dc.cpp.obj(.text.LoadEasyOptionLabels__* .text.EasyOptionTaskCallback__*))
@@ -823,12 +965,16 @@ SECTIONS
             .text.DrawEasyOptionDescriptions__* .text.DrawEasyOptionDescriptionText__*))
         KEEP(*/easy_option_state_dc.cpp.obj(.text.DrawEasyOptionCaption__*))
         KEEP(*/easy_option_state_dc.cpp.obj(.text.DrawEasyOptionFrame__* .text.DrawEasyOptionTextSprite__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/face_controller_dc.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/face_morph_dc.c.obj(.text.*))
         . = ALIGN(32);
         KEEP(*/character_control.cpp.obj(.text.mtSetupModelFigurePose__*))
         KEEP(*/blur_figure_pose.cpp.obj(.text.*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/file_loader_dc.cpp.obj(
             .text.ResetDiscAndExit__* .text.CheckDiscTray__* .text.InitializeDiscFileSystem__*
             .text.CloseAllFiles__* .text.IsAnyDiscFileReading__* .text.IsDiscWorkHandleBusy__*))
@@ -847,12 +993,17 @@ SECTIONS
             .text.FileStatAndProcessIfExists__* .text.IsFileReadIdle__* .text.SeekFile__*
             .text.GetFilePosition__* .text.GetFileSize__* .text.shenOpenFile__* .text.shenFileExists__*
             .text.ClearFileLoaderUnusedFlag__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/file_loader_dc.cpp.obj(.text.ResetSceneArchiveFileHandles__*))
         KEEP(*/disc_number_dc.cpp.obj(.text))
         KEEP(*/scene_path.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
         KEEP(*/object_xforms.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/flag_sequence_dc.cpp.obj(
             .text.EV_GetShenmueFlag__* .text.EV_stepSetFlags__* .text.GetShenmueFlag__*
             .text.shenGetMinutesUntilNextFrameMinute__* .text.ScenarioConversationResultNullsub__*
@@ -890,6 +1041,9 @@ SECTIONS
         KEEP(*/flag_sequence_dc.cpp.obj(
             .text.SetSystemManageSource__* .text.CtrlSystemManage_Callback__* .text.initCtrlSystemManage__*
             .text.flagDrawDebugScreenRect__* .text.flagTransformCharaOffset__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/s2/fog.cpp.obj(.text.PublishFogParameters__*))
         KEEP(*/s2/fog.cpp.obj(
             .text.ClearFogParameters__* .text.QueueFogPublication__* .text.QueueFogClear__*
@@ -900,6 +1054,9 @@ SECTIONS
             .text.SetFogRed__* .text.GetFogRed__* .text.SetFogGreen__* .text.GetFogGreen__*
             .text.SetFogBlue__* .text.GetFogBlue__* .text.SetFogDistance__* .text.GetFogColour__*
             .text.ReinitFogTasks__* .text.GetFogEnabled__* .text.UpdateFogParameters__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/scenario_control_dc.cpp.obj(.text.ResetScenarioGlobals__* .text.InitializeScenarioEventContext__*))
         KEEP(*/scenario_control_dc.cpp.obj(
             .text.LoadSystemTalk__* .text.scenUpdateFreeTalkRuntime__*
@@ -973,16 +1130,23 @@ SECTIONS
         KEEP(*/scenario_control_dc.cpp.obj(
             .text.scenIsInArea__* .text.ResolveCurrentMapOperand__* .text.GetMapOperandName__*
             .text.FindMapRegionName__* .text.RebuildScenarioEventObjectMapNames__*
-            .text.scenFindMapRegionName__* .text.GetVertexBufferUsedBytes__* .text.PrintSupportMetric__*
-            .text.DisplaySystemMetrics__* .text.DisplayFlagInfo__* .text.SUPP_Callback__*
-            .text.GetDebugMenuPage__* .text.SetDebugMenuPage__* .text.ResetGameSysActivity__*
-            .text.SetGameSysActivityFlag__* .text.ClearGameSysActivityFlag__*
+            .text.scenFindMapRegionName__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/scenario_control_dc.cpp.obj(
+            .text.GetVertexBufferUsedBytes__* .text.PrintSupportMetric__* .text.DisplaySystemMetrics__*
+            .text.DisplayFlagInfo__* .text.SUPP_Callback__* .text.GetDebugMenuPage__* .text.SetDebugMenuPage__*
+            .text.ResetGameSysActivity__* .text.SetGameSysActivityFlag__* .text.ClearGameSysActivityFlag__*
             .text.GetGameSysActivityFlag__* .text.SetScenarioTransientState__*
             .text.GetScenarioTransientState__* .text.UpdateGameSysActivity__*
             .text.InitializeGameInputSuppression__* .text.UpdateGameInputSuppression__*
             .text.SuppressGameInput__*))
         KEEP(*/game_system_dc.cpp.obj(.text.*))
-        KEEP(*/scenario_control_dc.cpp.obj(.text.GameSys__* .text.GameSysNullsub__*))
+        KEEP(*/scenario_control_dc.cpp.obj(.text.GameSys__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/scenario_control_dc.cpp.obj(.text.GameSysNullsub__*))
         KEEP(*/hand_model_dc.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/hand_pose.cpp.obj(.text))
@@ -993,11 +1157,17 @@ SECTIONS
         . = ALIGN(32);
         KEEP(*/hand_state_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/arcade_rankings_dc.cpp.obj(.text.ResetHangOnRankings__* .text.HangOnVblankNullsub__*))
         KEEP(*/system_modules_dc.cpp.obj(.text.GameHangOnModuleCallback__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/arcade_rankings_dc.cpp.obj(.text.ResetSpaceHarrierRankings__* .text.HarrierVblankNullsub__*))
         KEEP(*/system_modules_dc.cpp.obj(.text.GameSpaceHarrierModuleCallback__*))
+        FILL(0);
         . = 0x76fe0;
+        FILL(0x09000900);
         KEEP(*/help_sprite.cpp.obj(.text.*))
         KEEP(*/help.cpp.obj(.text.HP_SetUpHelpIcon__*))
         KEEP(*/help.cpp.obj(.text.InitializeHelpPanel__*))
@@ -1008,9 +1178,13 @@ SECTIONS
         KEEP(*/help.cpp.obj(.text.PrepareHelpWindow__* .text.FindHelpLocationLabel__* .text.HelpPanelCallback__*))
         KEEP(*/help.cpp.obj(.text.DrawNativeHelpPanel__*))
         KEEP(*/help.cpp.obj(.text.DrawHelpFrame__* .text.DrawHelpButton__* .text.FormatNativeHelpText__*))
+        KEEP(*/help.cpp.obj(.text.DrawHelpMarker__* .text.SelectHelpTopicForArea__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/help.cpp.obj(.text.*))
         KEEP(*/model_image_component_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/ui_legacy_icons.cpp.obj(
             .text.FindInventorySlot__* .text.UpdateItemStateFlags__* .text.GetItemStateFlags__*
             .text.ResetItemStateFlags__* .text.GetInventoryItemId__* .text.AddInventoryItem__*
@@ -1070,6 +1244,9 @@ SECTIONS
             .text.PrepareLegacyInventoryItemLabel__* .text.DrawLegacyItemLabel__*
             .text.SetLegacyItemSelectorExitFlag__* .text.SafeTryLoadFile__*))
         KEEP(*/hlib.cpp.obj(.text.WouldAllocationFail__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/legacy_collection.cpp.obj(.text.InitializeLegacyCollectionMenu__* .text.IsLegacyCollectionMenuOpen__*))
         KEEP(*/legacy_collection.cpp.obj(
             .text.CloseLegacyCollectionMenu__* .text.OpenLegacyCollectionMenu__*
@@ -1118,12 +1295,15 @@ SECTIONS
         KEEP(*/item_wf.cpp.obj(.text.MoveWfSelection__*))
         KEEP(*/item_wf.cpp.obj(.text.RefreshWfText__* .text.wf_MainControl_Callback__*))
         KEEP(*/item_wf.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/orientation_arc.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/lcdm.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/lens_flare_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/lighting_task_dc.cpp.obj(.text.GetRuntimeLightWorldPosition__*))
         KEEP(*/lighting_publication_dc.cpp.obj(.text.PublishGlobalLighting__*))
         . = 0x86e80;   KEEP(*/lighting_publication_dc.cpp.obj(.text.UpdateSdkLightTransforms__*))
@@ -1195,20 +1375,32 @@ SECTIONS
         KEEP(*/lighting_definitions_dc.cpp.obj(.text.*))
         KEEP(*/lighting_publication_dc.cpp.obj(
             .text.InitializeDefaultPointLight__* .text.InitializeDefaultSunLight__*))
+        KEEP(*/lighting_publication_dc.cpp.obj(.text.FindUnusedSelectedLight__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/lighting_publication_dc.cpp.obj(
-            .text.FindUnusedSelectedLight__* .text.AllocateLINV__* .text.FreeLINV__* .text.AdvanceLINV__*
-            .text.linvSetImmediate__* .text.BeginLINVTransition__* .text.GetLINVCurrent__*
-            .text.GetLINVTarget__* .text.linvGetFramesRemaining__* .text.IsLINVTransitionActive__*))
+            .text.AllocateLINV__* .text.FreeLINV__* .text.AdvanceLINV__* .text.linvSetImmediate__*
+            .text.BeginLINVTransition__* .text.GetLINVCurrent__* .text.GetLINVTarget__*
+            .text.linvGetFramesRemaining__* .text.IsLINVTransitionActive__*))
         KEEP(*/lrgb_dc.cpp.obj(.text))
         KEEP(*/lflt_dc.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/character_table_dc.cpp.obj(.text.ApplyCharacterTableNodeRecord__*))
         KEEP(*/character_transform_dc.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
         KEEP(*/system_modules_dc.cpp.obj(.text.ChangeToTitleControlTask__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/screen.cpp.obj(
             .text.ScreenNullsub__* .text.DrawScreenTextureStrip__* .text.GetSpriteBlend__*
             .text.SetSpriteBlend__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/frame_dc.cpp.obj(
             .text.QueueMagicRoom__* .text.BlockMagicRoomAreaJump__* .text.SelectMagicRoomForPlayer__*
             .text.SelectMagicRoomAtPosition__* .text.LeaveMagicRoom__*))
@@ -1234,7 +1426,9 @@ SECTIONS
         KEEP(*/system_modules_dc.cpp.obj(.text.PrepareArcadeModule__*))
         KEEP(*/frame_dc.cpp.obj(.text.Initialization__* .text.ResetMapRenderState__* .text.StartupNullsub__*))
         KEEP(*/startup_dc.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/map_characters_dc.cpp.obj(
             .text.MapControlTask_Callback__* .text.MapControlTask_Enqueue__*
             .text.IsMapControlTaskActive__* .text.GetCurrentMapInfo__* .text.ctrlGetActive__*
@@ -1248,6 +1442,9 @@ SECTIONS
             .text.BeginMapCharacterIteration__* .text.NextMapCharacter__* .text.IsCharacterInCurrentMap__*
             .text.KillCharactersByModelName__* .text.ReadMapCharacterTable__* .text.SetDirtAngle__*
             .text.GetDirtAngle__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/event_character_control_dc.cpp.obj(
             .text.Queue_Callback_MapEventTaskEntry__* .text.MapEventTaskEntry_Callback__*
             .text.VisitMapEventCharacter__* .text.ExecMapEventSceneChange__*
@@ -1256,12 +1453,17 @@ SECTIONS
             .text.AllocateMapEventComponent__* .text.MEVW_Callback__* .text.ParseMapEv__*
             .text.IsCharacterMapEvSuspended__*))
         KEEP(*/event_character_control_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/character_definition_dc.cpp.obj(.text))
         KEEP(*/map_chunk.cpp.obj(.text.*))
         KEEP(*/map_records_dc.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
         KEEP(*/character_pose_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/maze.cpp.obj(
             .text.MazeTaskCallback__* .text.DrawMazeUnit__* .text.DrawMazeRoad__*
             .text.DrawMazeRoadProps__* .text.GenerateMazePropStates__* .text.MazePropRecordSelected__*
@@ -1292,6 +1494,9 @@ SECTIONS
             .text.BuildMazeUnits__* .text.BuildMazeUnit__* .text.CountMazePointerList__*
             .text.CountMazePathPoints__* .text.BuildMazeUnitPaths__* .text.InitMazeJoinVector__*
             .text.LoadMazeMarkers__* .text.LoadMazePackage__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/maze.cpp.obj(
             .text.InitializeMazeNavigationTrail__* .text.InitializeMazeAuxiliaryModels__*
             .text.DrawMazeUnitAuxiliary__* .text.AssignMazeMarkerDecorationRoads__*
@@ -1310,6 +1515,9 @@ SECTIONS
             .text.InitializeMazeFishPath__* .text.DrawMazeAuthoredFish__* .text.DrawMazeFish__*
             .text.MazeFishNullsub__* .text.ApplyMazeMediumChildWiggle__* .text.ApplyMazeUnitChildWiggle__*
             .text.SetMazeNodeWiggle__* .text.FindMazeHangingUnitModels__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/maze.cpp.obj(
             .text.FindCharacterNearestMazeFirstBlockRoad__* .text.FindNearestMazeFirstBlockRoad__*
             .text.FindNearestMazeRoad__* .text.GetMazeRoadCount__* .text.GetMazeRoadPosition__*
@@ -1331,11 +1539,16 @@ SECTIONS
             .text.AppendMazeRoadsOutsideUnits__* .text.ClassifyMazeRoadUnit__*
             .text.GetMazeUnitTraversalDirection__* .text.AppendMazeUnitPath__* .text.CopyMazeVector3__*
             .text.TerminateMazeRoutePoints__* .text.SeekOutsideMazeUnit__* .text.SeekInsideMazeUnit__*
-            .text.CountMazePartitionPoints__* .text.ResetMazeEndpointLinks__*
-            .text.BuildMazeEndpointLinks__* .text.FindCharacterNearestMazeUnitPoint__*
-            .text.FindNearestMazeUnitPoint__* .text.GetMazeUnitListCount__* .text.MazePathCount__*
-            .text.GetMazeUnitPathPoint__* .text.MazeFrameNullsub__* .text.MemoNullsub__*
-            .text.ResetMemoLatestPage__* .text.IsItemSelectable__* .text.LoadMemoData__*))
+            .text.CountMazePartitionPoints__* .text.ResetMazeEndpointLinks__* .text.BuildMazeEndpointLinks__*
+            .text.FindCharacterNearestMazeUnitPoint__* .text.FindNearestMazeUnitPoint__*
+            .text.GetMazeUnitListCount__* .text.MazePathCount__* .text.GetMazeUnitPathPoint__*
+            .text.MazeFrameNullsub__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/maze.cpp.obj(.text.MemoNullsub__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/maze.cpp.obj(.text.ResetMemoLatestPage__* .text.IsItemSelectable__* .text.LoadMemoData__*))
         KEEP(*/memo.cpp.obj(
             .text.MM_MemoCtrl__* .text.RefreshPadTask__* .text.MEMO_RefreshControllerInput__*
             .text.ResetMemoRuntime__* .text.UpdateMemoHelp__* .text.MEMO_Callback__*
@@ -1358,11 +1571,19 @@ SECTIONS
             .text.BindMemoPad__* .text.SetupMemoCamera__* .text.RestoreMemoCamera__*
             .text.ReleaseMemoResources__* .text.PrepareMemoTextLine__* .text.ExpandMemoText__*))
         KEEP(*/maze.cpp.obj(.text.SelectMemoFlagText__*))
-        KEEP(*/memo.cpp.obj(.text.FormatMemoTransferredMoney__* .text.MemoUnusedNullsub__*))
+        KEEP(*/memo.cpp.obj(.text.FormatMemoTransferredMoney__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/memo.cpp.obj(.text.MemoUnusedNullsub__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/character_draw_dc.cpp.obj(
             .text.ResetCharacterMirrorAdmission__* .text.SetCharacterMirrorPlane__*
             .text.IsCharacterMirroredForDraw__* .text.IsMapModelMirrored__*
             .text.IsCharacterMirrorEnabled__* .text.GetCharacterMirrorMatrix__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/object_light_dc.cpp.obj(.text.DrawKnifeModel__*))
         KEEP(*/character_draw_dc.cpp.obj(.text.DrawKnifeCharacter__*))
         KEEP(*/object_light_dc.cpp.obj(
@@ -1378,7 +1599,9 @@ SECTIONS
             .text.shenCheckCharaHasAlphaManager__*))
         KEEP(*/object_light_dc.cpp.obj(.text.*))
         KEEP(*/cold_archive.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/model_clone.cpp.obj(
             .text.SetMT7ClothNodeKinds__* .text.SetMT7Parents__* .text.RelocateMT7Nodes__*
             .text.BindMT7NodeTextures__* .text.RelocateMT7Model__*))
@@ -1436,13 +1659,20 @@ SECTIONS
             .text.FindModelCharacterRecursive__*))
         KEEP(*/model_clone.cpp.obj(
             .text.GetModelSoundMaterial__* .text.GetModelSoundEnvironment__*
-            .text.UpdateMT7NodeTextureCoordinates__* .text.RelocateMT7ClothHeader__*))
+            .text.UpdateMT7NodeTextureCoordinates__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/model_clone.cpp.obj(.text.RelocateMT7ClothHeader__*))
         KEEP(*/model_clone.cpp.obj(.text.GetModelMdcCloneBlockSize__*))
         KEEP(*/model_vertex_links_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/flag_wind_dc.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/system_module_task_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/ui_legacy_icons.cpp.obj(
             .text.AbortMoneyIcon__* .text.SetMoneyIconPhase__* .text.InitializeMoneyIconParameters__*))
         KEEP(*/ui_legacy_icons.cpp.obj(.text.CtrlMoneyIcon_Callback__*))
@@ -1464,6 +1694,9 @@ SECTIONS
         KEEP(*/ui_state_dc.cpp.obj(.text.SetPlayerCashOrMoney__*))
         KEEP(*/ui_legacy_icons.cpp.obj(.text.KeepMoneyIconOpen__*))
         KEEP(*/ui_state_dc.cpp.obj(.text.CloseMoneyIcon__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/motion_copy_dc.cpp.obj(
             .text.UpdateMotionTransitionControllers__* .text.GetDefaultMotionTableIndex__*
             .text.ClassifyCurrentLocomotionPhase__* .text.CopyStepWindowFrames__*
@@ -1481,11 +1714,13 @@ SECTIONS
             .text.mtwkSetTimeRelated__* .text.mtwkRequestPositionTransition__* .text.ScaleLookProjection__*
             .text.UpdateCopyLookTransition__*))
         KEEP(*/motion_target_facing_dc.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
         KEEP(*/motion_frame.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/hand_dc.c.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/motion_records_dc.cpp.obj(.text))
         KEEP(*/motion_registry_dc.cpp.obj(.text))
         KEEP(*/motion_layers_dc.cpp.obj(.text))
@@ -1531,8 +1766,11 @@ SECTIONS
             .text.SampleMotionStreamChannels__* .text.GetMotionRigScale__*
             .text.SampleNativeMotionRootAndRotation__* .text.SampleNativeMotionRoot__*
             .text.mtwkSampleQueuedMotionRoot__* .text.mtwkSampleCurrentMotion__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/motion_character_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/magic_room_generation.cpp.obj(
             .text.SetMagicRoomDimensions__* .text.GetMagicRoomDimensions__* .text.SetMagicRoomModeSeed__*))
         KEEP(*/magic_room_generation.cpp.obj(
@@ -1565,6 +1803,9 @@ SECTIONS
             .text.ConstructMagicRoomFurniture__* .text.ConstructMagicRoomSpecialPlacement__*))
         KEEP(*/magic_room_generation.cpp.obj(.text.FindMagicRoomBaseCandidates__*))
         KEEP(*/magic_room_generation.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/shadow_dc.cpp.obj(
             .text.InitSYD__* .text.SetShadowOpacityScale__* .text.GetShadowOpacityScale__*
             .text.SetShadowPointLightMode__* .text.MVTR_Reader__*
@@ -1573,6 +1814,9 @@ SECTIONS
             .text.DrawMapModifierVolumes__* .text.MapModifierVolumeTask_Callback__*
             .text.SetupModelForImageModule__* .text.RelocateShadowShape__* .text.ReadShadowShape__*
             .text.LoadShadowShape__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/navigation.cpp.obj(.text.SetNaviTaskEnabled__* .text.IsNaviTaskEnabled__*))
         KEEP(*/navigation.cpp.obj(.text.ClearSavedNaviReloadState__*))
         KEEP(*/navigation.cpp.obj(.text.navGetNumEntriesFor__* .text.NAVI_DummyWait_Enqueue__*))
@@ -1595,11 +1839,17 @@ SECTIONS
         KEEP(*/navigation.cpp.obj(
             .text.NaviIsDisplayable__* .text.DrawNaviFloorNumber__* .text.SetNaviDisplayOverride__*
             .text.CanReuseNaviTrailTexture__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/navigation.cpp.obj(.text.*))
         KEEP(*/frame_dc.cpp.obj(
             .text.SetFrameInterruptCallback__* .text.DispatchFrameInterrupt__*
             .text.InitializeFrameInterrupt__* .text.ShutdownFrameInterruptNullsub__*))
         KEEP(*/input_dc.cpp.obj(.text.SnapshotPeripheralInputs__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/modifier_triangles_dc.cpp.obj(.text.InitializeShadowDrawBuffers__* .text.DrawShadowVolumes__*))
         KEEP(*/modifier_triangles_dc.cpp.obj(
             .text.DrawStackedShadowVolumes__*
@@ -1618,6 +1868,9 @@ SECTIONS
             .text.ShadowVolumeCapThirdClipped__* .text.ShadowVolumeCapFirstSecondClipped__*
             .text.ShadowVolumeCapNullsub__*))
         KEEP(*/modifier_triangles_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/ui_legacy_icons.cpp.obj(.text.InitNowQte__*))
         KEEP(*/help_icon_dc.cpp.obj(.text.RequestHelpIconSelection__* .text.GetPersistentHelpIconFlags__*))
         KEEP(*/help_icon_dc.cpp.obj(.text.CheckHelpIcon__*))
@@ -1639,8 +1892,11 @@ SECTIONS
             .text.AddHelpIconMenuFlags__* .text.ResetHelpIconsToItemPrompt__*
             .text.RemoveHelpIconMenuFlags__*))
         KEEP(*/help_icon_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/npc_data_dc.c.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/npc_package_streaming.cpp.obj(
             .text.UpdateNpcViewVisibility__* .text.GetNpcRouteEntryByIndex__* .text.SetNpcRouteYaw__*
             .text.npcFindAreaPointOccupant__* .text.AcquireNpcTimedMotionSlot__*
@@ -1701,14 +1957,17 @@ SECTIONS
         KEEP(*/npc_package_streaming.cpp.obj(
             .text.BranchNpcOtherAvailable__* .text.BranchNpcWeather__* .text.BeginNpcClipMotion__*
             .text.SetNpcAttachedCharacter__* .text.SetNpcForcedHeight__* .text.BranchNpcDistance__*
-            .text.SimulateNpcMoveCommand__* .text.WaitNpcMotionFinished__*
-            .text.ExecuteNpcScheduleOpcode__* .text.InterpretNpcAreaCommand__*
-            .text.ClearNpcScheduleSeeds__* .text.IsNpcScheduleSeedName__* .text.SetNpcScheduleSeedName__*
-            .text.CaptureNpcScheduleSeed__* .text.CaptureNpcScheduleSeedPayload__*
-            .text.RestoreNpcScheduleSeedPayload__* .text.RestoreNpcScheduleSeed__*
-            .text.RestorePendingNpcScheduleSeeds__* .text.RemapNpcMotionForRig__*
-            .text.GetNpcMotionRigScale__* .text.SelectNpcWalkingMotion__* .text.SelectNpcRunningMotion__*
-            .text.GetNpcRestingMotion__*))
+            .text.SimulateNpcMoveCommand__* .text.WaitNpcMotionFinished__* .text.ExecuteNpcScheduleOpcode__*
+            .text.InterpretNpcAreaCommand__* .text.ClearNpcScheduleSeeds__* .text.IsNpcScheduleSeedName__*
+            .text.SetNpcScheduleSeedName__* .text.CaptureNpcScheduleSeed__*
+            .text.CaptureNpcScheduleSeedPayload__* .text.RestoreNpcScheduleSeedPayload__*
+            .text.RestoreNpcScheduleSeed__* .text.RestorePendingNpcScheduleSeeds__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/npc_package_streaming.cpp.obj(
+            .text.RemapNpcMotionForRig__* .text.GetNpcMotionRigScale__* .text.SelectNpcWalkingMotion__*
+            .text.SelectNpcRunningMotion__* .text.GetNpcRestingMotion__*))
         KEEP(*/npc_package_routes.cpp.obj(.text.SelectNpcStairAscendingMotion__*))
         KEEP(*/npc_package_streaming.cpp.obj(
             .text.SelectNpcStairDescendingMotion__* .text.SelectNpcStairAlternateMotion__*
@@ -1716,8 +1975,11 @@ SECTIONS
             .text.SelectNpcIdleSpecialMotion__* .text.GetNpcProfileImageType__*
             .text.SelectNpcProfileMotion__* .text.SelectNpcLeaningProfileMotion__*
             .text.SelectNpcRecliningProfileMotion__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/npc_package_transition.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/npc_package_routes.cpp.obj(.text.InitializeNpcRouteTable__*))
         KEEP(*/npc_package_routes.cpp.obj(
             .text.InitializeNpcAreaPointTable__* .text.GetNpcRouteNodePoint__* .text.GetNpcRouteEndPoint__*
@@ -1734,6 +1996,9 @@ SECTIONS
             .text.GetNpcAreaPointMoveFlags__* .text.GetNpcAreaPointRouteNode__*
             .text.RebuildNpcAreaPointGround__* .text.ComputeNpcAreaPointYaw__*))
         KEEP(*/npc_package_routes.cpp.obj(.text.SampleNpcRouteNodeWindow__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/npc_area_route.cpp.obj(
             .text.InitializeNpcAreaRouteStore__* .text.PrepareNpcAreaRouteStore__*
             .text.RegisterNpcAreaRouteState__* .text.QueueNpcAreaDoorMotion__*
@@ -1763,12 +2028,18 @@ SECTIONS
             .text.ReserveAreaProbe__* .text.AreaProbeAhead__* .text.AreaOwnerProbeAhead__*
             .text.PrepareNpcAreaRoutes__* .text.TickNpcAreaRouteState__* .text.TickNpcCrowdAreaState__*
             .text.TickNpcLocalAreaState__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/model_image_animation_dc.cpp.obj(.text))
         KEEP(*/map_clip_dc.cpp.obj(
             .text.DrawMapModelNodes__* .text.DrawMapModelRoot__* .text.CountMapClipRecords__*
             .text.AddMapCommandCell__* .text.MoveScreenSpaceCellFirst__* .text.BuildMapModelCommandCells__*))
         KEEP(*/map_clip_dc.cpp.obj(.text.BuildMapClipRecords__* .text.AllocForCLIP__*))
         KEEP(*/map_clip_dc.cpp.obj(.text.FindMapWallEndpoints__* .text.PlaceMapWallEndpoints__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/field_depth_dc.cpp.obj(.text.GetMapCellDirectionOffsets__*))
         KEEP(*/object_draw_dc.cpp.obj(.text.camCtrlGetDrawTier__*))
         KEEP(*/field_depth_dc.cpp.obj(.text.GetMapVisibleCellCount__*))
@@ -1781,6 +2052,9 @@ SECTIONS
         KEEP(*/map_draw_dc.cpp.obj(.text))
         KEEP(*/prop_draw_dc.cpp.obj(.text))
         KEEP(*/object_draw_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/map_load_dc.cpp.obj(
             .text.ResetMapModelDrawCache__* .text.CacheMapCameraDistances__* .text.CacheMapModelEnabled__*
             .text.CacheMapFieldDepth__* .text.CacheMapGridCulling__* .text.MapModelSlotCacheUtil__*
@@ -1827,14 +2101,20 @@ SECTIONS
             .text.AssignLightForMapLayer__*))
         KEEP(*/lighting_geometry_dc.cpp.obj(.text.*))
         KEEP(*/map_load_dc.cpp.obj(
-            .text.SetupLightConfig__* .text.SetDefaultVSByIndex__*
-            .text.SetMapModelDataDefaultVertexShader__* .text.SetDefaultVS__*
-            .text.GetMapModelDefaultVSIndex__* .text.GetPropLightingTraversalResult__*
+            .text.SetupLightConfig__* .text.SetDefaultVSByIndex__* .text.SetMapModelDataDefaultVertexShader__*
+            .text.SetDefaultVS__* .text.GetMapModelDefaultVSIndex__* .text.GetPropLightingTraversalResult__*
             .text.SetMapModelVertexShaderType__* .text.GetMapModelVertexShaderType__*
             .text.UpdateWindForFlag__* .text.BakeMapNodeVertices__* .text.MarkSharedMapMesh__*
-            .text.MarkSharedMapMeshForced__* .text.MarkSharedMapMeshes__* .text.InitializeMapVertexCache__*
-            .text.MapVertexCacheNullsub__*))
+            .text.MarkSharedMapMeshForced__* .text.MarkSharedMapMeshes__* .text.InitializeMapVertexCache__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/map_load_dc.cpp.obj(.text.MapVertexCacheNullsub__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/system_modules_dc.cpp.obj(.text.DiagnosticBackgroundNoOp__* .text.DiagnosticBackgroundModule__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/osage.cpp.obj(
             .text.mtAssignOsage__* .text.AllocateOsageNodeTree__* .text.AllocateOsageNode__*
             .text.ReadOsageParameters__* .text.OsageUpdateNullsub__* .text.OsageCleanup__*))
@@ -1852,16 +2132,25 @@ SECTIONS
         KEEP(*/arcade_rankings_dc.cpp.obj(.text.*))
         KEEP(*/system_modules_dc.cpp.obj(
             .text.OutRunVblankNullsub__* .text.OutRunInterruptNullsub__* .text.GameOutRunModuleCallback__*))
-        . = 0xe3e80;   KEEP(*/event_overlay.cpp.obj(.text.InitializeEventExecutionRegions__*))
+        FILL(0);
+        . = 0xe3e80;
+        FILL(0x09000900);
+        KEEP(*/event_overlay.cpp.obj(.text.InitializeEventExecutionRegions__*))
         KEEP(*/event_overlay.cpp.obj(.text.LoadAreaFunc_Wrapper_0__* .text.GetEventExecutionRegion__*))
         KEEP(*/event_overlay.cpp.obj(.text.shenLoadEventFrom__*))
         KEEP(*/event_overlay.cpp.obj(.text.scenFreeEvent__* .text.scenFreeEventByIndex__*))
         KEEP(*/event_overlay.cpp.obj(
             .text.GetAreaSlotName__* .text.shenGetAreaSlotByName__* .text.ExecuteAreaMainFunction__*
             .text.ExecuteCurrentAreaMainFunction__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/input_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/pad_control_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/pak_dc.cpp.obj(.text.ComparePakNames__*))
         KEEP(*/pak_dc.cpp.obj(.text.ComparePakNamesN__*))
         KEEP(*/pak_dc.cpp.obj(.text.BuildPakFilename__* .text.GetPakEntryName__* .text.BuildAfsPakName__*))
@@ -1915,7 +2204,12 @@ SECTIONS
             .text.SetNewPakLoadedBuffer__* .text.PakLoadWait__* .text.GetReadyPakMapHandles__*
             .text.SetupPakSpace__* .text.GetPakLoadBudget__* .text.GetPakLoadParams__* .text.GetPakData__*
             .text.GetPakTextureHandles__* .text.GetPakLoadFlags__* .text.SetPakLoadFlags__*
-            .text.PakLoadNullsub0__* .text.PakLoadNullsub1__*))
+            .text.PakLoadNullsub0__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/pak_dc.cpp.obj(.text.PakLoadNullsub1__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/pause.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/pawn_shop.cpp.obj(
@@ -1963,7 +2257,9 @@ SECTIONS
             .text.ReadConversationPacket__* .text.ReleaseConversationPacket__*
             .text.IsConversationPacketReadPending__*))
         KEEP(*/audio_partition_dc.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/player_state_dc.cpp.obj(.text.InitializePlayerRuntimeStorage__* .text.InitializePlayerSystem__*))
         KEEP(*/player_state_dc.cpp.obj(.text.InitializePlayerRuntime__* .text.plymSetDefaultFlags__*))
         KEEP(*/player.cpp.obj(.text.InitializePlayerModelState__* .text.AttachPlayerModel__*))
@@ -2084,12 +2380,18 @@ SECTIONS
         KEEP(*/player_movement.cpp.obj(
             .text.plymDialogueNullsub__* .text.plymDrawDialoguePlacementDebug__*
             .text.plymSetDialogueMode__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/bicycle.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/player_state_dc.cpp.obj(
             .text.ResetPlayerRuntimeWords__* .text.PlayerModuleNullsubA__* .text.PlayerModuleNullsubB__*
             .text.PlayerModuleNullsubC__* .text.PlayerModuleNullsubD__* .text.PlayerModuleNullsubE__*
             .text.PlayerModuleNullsubF__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/player.cpp.obj(.text.plymInitializeRyoBagState__*))
         KEEP(*/player_companions.cpp.obj(.text.plymApplyPendingRyoBagMode__*))
         KEEP(*/player_companions.cpp.obj(
@@ -2127,6 +2429,9 @@ SECTIONS
         KEEP(*/player_movement.cpp.obj(.text.ResetPlayerMotionFlagCursor__*))
         KEEP(*/player_movement.cpp.obj(.text.ProcessPlayerMotionFlagCursor__* .text.UpdatePlayerMountYaw__*))
         KEEP(*/player_movement.cpp.obj(.text.plymGetMovingFrames__* .text.plymGetTurningFrames__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/party_companion.cpp.obj(.text.AttachPartyCompanion__*))
         KEEP(*/party_companion.cpp.obj(.text.UpdatePartyCompanion__*))
         KEEP(*/party_companion.cpp.obj(.text.InitializePartyCompanion__* .text.ReactivatePartyCompanion__*))
@@ -2185,6 +2490,9 @@ SECTIONS
             .text.ResetPartyCompanionTransition__* .text.ExportPartyCompanionTransition__*
             .text.ImportPartyCompanionTransition__* .text.PartyCompanionTransitionNullsub1__*
             .text.PartyCompanionTransitionNullsub2__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/easy_option_state_dc.cpp.obj(.text.EnqueueESOP__* .text.ClaimCachedFacialModelSlot__*))
         KEEP(*/story_state.cpp.obj(
             .text.FindCachedFacialModelIndex__* .text.ReleaseCachedFacialModel__*
@@ -2192,8 +2500,11 @@ SECTIONS
             .text.LoadCachedFacialModel__*))
         KEEP(*/easy_option_state_dc.cpp.obj(.text.*))
         KEEP(*/story_state.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/pre_pad_control_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/qron_transition_dc.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/ui_legacy_icons.cpp.obj(.text.SetShowQteFlagForButtonType__* .text.SetQteButtonState__*))
@@ -2207,6 +2518,9 @@ SECTIONS
             .text.UpdateQuickIconBlink__* .text.DrawQuickIcon__* .text.GetCurrentQteStatus__*
             .text.GetQuickIconLoadingReleaseState__*))
         KEEP(*/ui_legacy_icons.cpp.obj(.text.PlayQuickIconResult__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/npc_route_state_dc.c.obj(.text.SetNpcRouteTransitionMotion .text.SelectNpcRouteMovementSlot))
         KEEP(*/npc_route_state_dc.c.obj(.text.SetNpcRouteMovementCount))
         KEEP(*/npc_package_routes.cpp.obj(
@@ -2273,6 +2587,9 @@ SECTIONS
             .text.GetNpcRouteStride__*))
         KEEP(*/npc_package_routes.cpp.obj(.text.SampleNpcRoute__*))
         KEEP(*/npc_package_routes.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/reflector_board.cpp.obj(
             .text.ResetReflectorBoardState__* .text.SetReflectorBoardActive__*
             .text.ResetReflectorBoardMode__* .text.GetReflectorBoardSector__*
@@ -2285,16 +2602,35 @@ SECTIONS
         KEEP(*/reflector_board.cpp.obj(
             .text.AttachReflectorBoardComponent__* .text.AssignReflectorBoardAttachedLight__*
             .text.DrawReflectorBoardModel__* .text.DrawReflectorBoardContext__*
-            .text.SetReflectorBoardCoreCallback__* .text.ReflectorBoardZeroNullsub__*
-            .text.ReflectorBoardNullsub__* .text.ReflectorBoardUnusedNullsub__*))
+            .text.SetReflectorBoardCoreCallback__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/reflector_board.cpp.obj(.text.ReflectorBoardZeroNullsub__* .text.ReflectorBoardNullsub__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/reflector_board.cpp.obj(.text.ReflectorBoardUnusedNullsub__*))
         KEEP(*/area_jump_state_dc.cpp.obj(.text))
         . = ALIGN(32);
-        KEEP(*/debug.cpp.obj(.text))
+        FILL(0x09000900);
+        KEEP(*/debug.cpp.obj(
+            .text.trapSerialPutReady__* .text.trapSerialInit__* .text.trapSerialSelectBaud__*
+            .text.trapSerialSetupTimer__* .text.start_trap_info_log__* .text.trap_info_printf__*
+            .text.AM2_assert_trap__* .text.EventAssertNullsub__* .text.EventAssertMessageNullsub__*
+            .text.DebugLogToFileRemoved__*))
+        FILL(0);
         . = ALIGN(32);
+        KEEP(*/debug.cpp.obj(.text.*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/system_modules_dc.cpp.obj(.text.ResetArcadeRankings__* .text.DecodeArcadeRankingScore__*))
         KEEP(*/system_modules_dc.cpp.obj(.text.EncodeArcadeRankingScore__*))
-        KEEP(*/system_modules_dc.cpp.obj(
-            .text.GetArcadeSessionContext__* .text.emuSetNextState__* .text.SampleModuleNoOp__*))
+        KEEP(*/system_modules_dc.cpp.obj(.text.GetArcadeSessionContext__* .text.emuSetNextState__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/system_modules_dc.cpp.obj(.text.SampleModuleNoOp__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/save.cpp.obj(.text.SaveTaskIdle__* .text.SaveScreenUpdate__*))
         KEEP(*/save.cpp.obj(.text.SaveTaskDispatch__* .text.SaveScreenInitialize__*))
         KEEP(*/save.cpp.obj(.text.SelectSaveScreenHelp__* .text.ProcessSaveChoice__*))
@@ -2314,6 +2650,9 @@ SECTIONS
         KEEP(*/save.cpp.obj(
             .text.DrawSaveSlotList__* .text.DrawSaveScreen__* .text.SetScenarioSaveRestoreState__*
             .text.GetScenarioSaveRestoreState__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/player_config_dc.cpp.obj(
             .text.ResetNewGameConfiguration__* .text.ResetNativePlayerStats__*
             .text.InitializeCombatStatistics__* .text.InitItems__* .text.SetSubtitleSettingEnabled__*
@@ -2333,6 +2672,9 @@ SECTIONS
         KEEP(*/player_config_dc.cpp.obj(
             .text.FindStoryFlagTriple__* .text.ProcessStatisticRequest__* .text.InitializeFrameVars__*
             .text.ResetSavedFrameCounter__* .text.AddFrameCount__* .text.IncrementFrameCount__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/author_controller_dc.cpp.obj(
             .text.ScenarioTaskEntry_Enqueue__* .text.ScenarioTaskEntry_Callback__*
             .text.CreateScenarioCharacterId__* .text.UnassignScenarioCharacter__* .text.scenFindChara__*
@@ -2360,46 +2702,46 @@ SECTIONS
             .text.authGetFinished__* .text.SCEX_Reader__* .text.ReadAUTH__* .text.FreeAUTH__*
             .text.UnloadAuthorTableSlot__* .text.SetAuthorFilmBars__* .text.GetAuthorFilmBars__*
             .text.authGetCurrentTask__* .text.ResetAuthorDialogueState__* .text.SetAuthorActorRegionFlag__*
-            .text.ClearAuthorMotionCutState__* .text.AuthAnimatedObjectCommand__*
-            .text.AuthCameraCommand__* .text.AuthTransformCommand__* .text.AuthSetEntityRotation__*
-            .text.StartAuthorActorMotion__* .text.AuthSetLayerLoopStartTime__*
-            .text.SetAuthorMotionFrame__* .text.AuthSetLayerEndFrame__* .text.AuthSetExtraFlag__*
-            .text.AuthClearExtraFlag__* .text.AuthSetRegionFlag__* .text.SetAuthorMotionSpeed__*
-            .text.AuthGetRootLocalPosition__* .text.AuthGetRootYaw__*
+            .text.ClearAuthorMotionCutState__* .text.AuthAnimatedObjectCommand__* .text.AuthCameraCommand__*
+            .text.AuthTransformCommand__* .text.AuthSetEntityRotation__* .text.StartAuthorActorMotion__*
+            .text.AuthSetLayerLoopStartTime__* .text.SetAuthorMotionFrame__* .text.AuthSetLayerEndFrame__*
+            .text.AuthSetExtraFlag__* .text.AuthClearExtraFlag__* .text.AuthSetRegionFlag__*
+            .text.SetAuthorMotionSpeed__* .text.AuthGetRootLocalPosition__* .text.AuthGetRootYaw__*
             .text.AuthSetCharacterMotionEnabled__* .text.SampleAuthorMotionRoot__*
             .text.ApplyAuthorMotionPose__* .text.AuthSetRegionFlagForApply__*
             .text.ApplyAuthorCharacterMotion__* .text.AuthFaceCommand__* .text.AuthDialogueCommand__*
             .text.AuthorSoundPan__* .text.AuthSoundCommand__* .text.TickActiveAuthCommands__*
-            .text.DispatchAuthCommand__* .text.FindOrCreateAuthorActorContext__*
-            .text.CleanupAuthCommands__* .text.authDestroySubtitleConverseData__* .text.SCMS_Enqueue__*
-            .text.UpdateAuthorMotionCutState__* .text.Author_Update__*
-            .text.DispatchAuthorTimestampGroup__* .text.InitializeAuthorRuntime__* .text.FindAuthorChunk__*
-            .text.RegisterAuthorTracks__* .text.ClearAuthorTableEntry__* .text.ClearAuthorTable__*
-            .text.ClearAuthorPackageRecord__* .text.ClearAuthorPackageRecords__*
+            .text.DispatchAuthCommand__* .text.FindOrCreateAuthorActorContext__* .text.CleanupAuthCommands__*
+            .text.authDestroySubtitleConverseData__* .text.SCMS_Enqueue__* .text.UpdateAuthorMotionCutState__*
+            .text.Author_Update__* .text.DispatchAuthorTimestampGroup__* .text.InitializeAuthorRuntime__*
+            .text.FindAuthorChunk__* .text.RegisterAuthorTracks__* .text.ClearAuthorTableEntry__*
+            .text.ClearAuthorTable__* .text.ClearAuthorPackageRecord__* .text.ClearAuthorPackageRecords__*
             .text.GetAuthorTableFile__* .text.LoadAuthorTableSlot__* .text.InitializeAuthorDynamicData__*
             .text.InitializeAuthorDynamicDataForEntry__* .text.Author_UpdateDynamic__*
             .text.FindLastAuthorDynamicCommand__* .text.AuthorDynamicStageControl__*
             .text.AuthorDynamicLightingControl__* .text.AuthorDynamicCharacterDisplay__*
             .text.AuthorDynamicReflectorBoard__* .text.AuthorEyes_Callback__* .text.AuthorDynamicEyes__*
-            .text.AuthorDynamicHand__* .text.AuthorDynamicCloth__*
-            .text.AuthorDynamicOsageControlNullsub__* .text.AuthorDynamicBlur__*
-            .text.AuthorDynamicWaveNullsub__* .text.AuthorDynamicFaceExpression__*
+            .text.AuthorDynamicHand__* .text.AuthorDynamicCloth__* .text.AuthorDynamicOsageControlNullsub__*
+            .text.AuthorDynamicBlur__* .text.AuthorDynamicWaveNullsub__* .text.AuthorDynamicFaceExpression__*
             .text.AuthorDynamicFade__* .text.AuthorDynamicMotionBlendTrack__* .text.AuthorDynamicSmoke__*
             .text.AuthorDynamicFallingParticles__* .text.AuthorParts_Callback__*
             .text.AuthorDynamicParticles__* .text.AuthorDynamicFog__* .text.AuthorDynamicFieldObject__*
             .text.AuthorDynamicShadow__* .text.AuthorDynamicFaceClip__* .text.AuthorDynamicFilter__*
             .text.AuthorDynamicLens__* .text.AuthorDynamicDoor__* .text.AuthorDynamicLightState__*
-            .text.AuthorDynamicWrist__* .text.AuthorDynamicPartsLight__*
-            .text.RestoreAuthCharacterStates__* .text.RecordAuthCharacterState__*
-            .text.FindAuthCharacterState__* .text.SetAuthSavedCharacterFlags__*
-            .text.ClearAuthSavedCharacterFlags__* .text.RecordAuthorDoor__* .text.RestoreAuthorDoors__*
-            .text.AuthorMask_Callback__* .text.probeSceneById__* .text.sctlAuthApplyMotion__*
-            .text.PrepareAuthorHands__* .text.ExecuteAuthorMusicCommand__* .text.CaptureAuthorMapMasks__*
-            .text.RestoreAuthorMapSlots__* .text.FinalizeAuthorSkip__* .text.AuthorControllerNullsub__*))
+            .text.AuthorDynamicWrist__* .text.AuthorDynamicPartsLight__* .text.RestoreAuthCharacterStates__*
+            .text.RecordAuthCharacterState__* .text.FindAuthCharacterState__*
+            .text.SetAuthSavedCharacterFlags__* .text.ClearAuthSavedCharacterFlags__* .text.RecordAuthorDoor__*
+            .text.RestoreAuthorDoors__* .text.AuthorMask_Callback__* .text.probeSceneById__*
+            .text.sctlAuthApplyMotion__* .text.PrepareAuthorHands__* .text.ExecuteAuthorMusicCommand__*
+            .text.CaptureAuthorMapMasks__* .text.RestoreAuthorMapSlots__* .text.FinalizeAuthorSkip__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/author_controller_dc.cpp.obj(.text.AuthorControllerNullsub__*))
         KEEP(*/event_function_table_dc.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/screen_film.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/search_state_dc.cpp.obj(
             .text.init_search_ctrl__* .text.srchInitialize__* .text.srchReadMapTargets__* .text.ReadLOCK__*
             .text.srchPushPopTarget__* .text.srchReadFromData__* .text.ReadSRCH__* .text.SRCHParser__*
@@ -2418,6 +2760,9 @@ SECTIONS
             .text.srchRequestInhibit__* .text.srchRequestRelease__* .text.srchRequestLockonExit__*
             .text.srchReset__* .text.srchSetLookMode__* .text.srchCheckFlags__* .text.srchGetTargetName__*))
         KEEP(*/search_state_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/search_prop_ik.cpp.obj(.text.srchExecuteCommands__*))
         . = 0x124320;  KEEP(*/search_prop_ik.cpp.obj(
             .text.srchProcessSearchIK__* .text.srchGetCurrentTargetName__* .text.srchReadSelectionSounds__*
@@ -2446,18 +2791,30 @@ SECTIONS
             .text.RotateHeldProp__* .text.PlaySelectionSound__* .text.srchBeginPropIKReturn__*
             .text.srchRestartPropIK__* .text.SetupPropHandCamera__* .text.srchUpdatePropIK__*
             .text.srchGetEulerAngles__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/author_controller_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/shadow_cast_dc.c.obj(.text))
         KEEP(*/character_dc.cpp.obj(.text.scenCreateModel__*))
         KEEP(*/shadow_dc.cpp.obj(
             .text.InitializeDefaultCharacterShadow__* .text.FindCachedShadowModel__*
             .text.CreateShadowModel__* .text.GetSHDS__* .text.LoadShadowSprite__* .text.LoadSYD__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/simm.cpp.obj(.text.SIMM_UppercaseAscii__*))
         KEEP(*/character_table_dc.cpp.obj(.text.*))
         KEEP(*/simm.cpp.obj(
             .text.SIMM_NamesEqual__* .text.SIMM_FindEntry__* .text.SIMM_FindDirectory__*
             .text.SIMM_ResolveFile__*))
         KEEP(*/simm.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/ui_legacy_icons.cpp.obj(
             .text.SetSleepActionIcon__* .text.GetSleepActionIconResult__* .text.ShowSleepActionSaveIcon__*
             .text.SetSleepActionIconMode__* .text.GetSleepActionIconSelection__*
@@ -2469,6 +2826,9 @@ SECTIONS
         KEEP(*/ui_legacy_icons.cpp.obj(
             .text.ReleaseSleepActionLabels__* .text.ChooseSleepActionText__*
             .text.DrawSleepActionSelector__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/sound_program.cpp.obj(.text.SoundProgramNullsub__*))
         KEEP(*/event_abi_dc.cpp.obj(.text.shenmue_s2_event_EV_LoadAudio))
         KEEP(*/sound_program.cpp.obj(.text.LoadSoundProgramAnyScene__*))
@@ -2541,12 +2901,20 @@ SECTIONS
         KEEP(*/sound_program.cpp.obj(.text.CompareSoundProgramKeys__* .text.SoundPan__* .text.SoundDistanceGain__*))
         KEEP(*/sound_program.cpp.obj(.text.sndClearSceneState__*))
         KEEP(*/sound_table_dc.cpp.obj(.text.sndSaveSceneState__* .text.sndRestoreSceneState__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/footstep.cpp.obj(
             .text.ResolveFootstepGroundToken__* .text.ResolveFootstepMaterialKey__*
             .text.GetSoundEnvironmentFromProperties__*))
         KEEP(*/sound_program.cpp.obj(.text.GetSoundEnvironment__*))
         KEEP(*/footstep.cpp.obj(.text.*))
-        KEEP(*/sound_program.cpp.obj(.text.GetSoundMaterialKey__* .text.SoundProgramObjectNullsub__*))
+        KEEP(*/sound_program.cpp.obj(.text.GetSoundMaterialKey__*))
+        FILL(0);
+        . = ALIGN(32);
+        KEEP(*/sound_program.cpp.obj(.text.SoundProgramObjectNullsub__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/ui_legacy_icons.cpp.obj(
             .text.InitSpeakIcon__* .text.InitializeCtrlSpeakIconState__*
             .text.CloseSpeakIcon__Q27shenmue2s2l .text.CtrlSpeakIcon_Callback__*))
@@ -2562,17 +2930,26 @@ SECTIONS
             .text.IsSpeakIconCancellable__* .text.CloseSpeakIcon__Q27shenmue2s2v
             .text.InspectCtrlSpeakChoicesNullsub__* .text.GetCtrlSpeakChoiceWidth__*
             .text.DrawActionSelectorTextFrame__* .text.DrawActionSelectorRadial__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/camera_sequence_dc.cpp.obj(
             .text.GetSplineMaxDistinctKeyRun__* .text.GetSplineSegmentBufferSize__*
             .text.InitializeAuthorSplineTrack__* .text.DoKeyframeCubicHermiteInterpolation__*
             .text.AllocSpline__* .text.SPLI_Alloc__* .text.HermiteSpline_GetInterpolated3D__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/legacy_sprite.cpp.obj(
             .text.DrawLegacyColourPacket__* .text.DrawLegacySpritePacket__*
             .text.AdjustScreenAspectRatio__* .text.SetScreenQuadBounds__* .text.TransformScreenSpace__*
             .text.DrawLegacyTextureRectangle__*))
         KEEP(*/legacy_sprite.cpp.obj(.text.SubmitLegacyTexturePacket__* .text.ConvertLegacyScreenDepth__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/ui_credits.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/save_load_dc.cpp.obj(
             .text.ResetGameForSaveLoad__* .text.NormalizeNewGameSaveResult__*
             .text.InitializeNewGameFromSaveSlot__* .text.LoadGameFromSaveSlot__*))
@@ -2603,6 +2980,9 @@ SECTIONS
         KEEP(*/load_title.cpp.obj(.text.ST_LoadTitleFadeIn_Callback__* .text.ST_LoadTitleFade__*))
         KEEP(*/load_title.cpp.obj(.text.ST_LoadTitleFadeOut_Callback__*))
         KEEP(*/load_title_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/ui_legacy_icons.cpp.obj(
             .text.AllocateGuiPtxBacking__* .text.SetupPtxTexture__* .text.PublishLegacyItemLabel__*
             .text.GUI_Tasks_Enqueue__* .text.GetCommonIconTextureCount__*))
@@ -2635,11 +3015,20 @@ SECTIONS
             .text.IsMainIconInputAdmitted__* .text.ResetMainIconState__* .text.InitMainIcon_Callback__*))
         KEEP(*/ui_legacy_icons.cpp.obj(
             .text.CtrlMainIcon_Callback__* .text.SetItemSelectorClosingState__* .text.RequestTitleMenu__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/telephone_cord.cpp.obj(
             .text.TelephoneCordDrawCallback__* .text.TelephoneCordCallback__*
             .text.ResetTelephoneCordTask__* .text.EnqueueTelephoneCord__* .text.CleanupTelephoneCord__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/colour_bar_dc.cpp.obj(.text.ColourBarCallback__* .text.InitializeColourBar__*))
         KEEP(*/colour_bar_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/legacy_sprite.cpp.obj(.text.ResetTempTextureReferences__* .text.ReleaseTempTextures__*))
         KEEP(*/title_sprite_dc.cpp.obj(.text.AllocateTempSprites__*))
         KEEP(*/title_sprite_dc.cpp.obj(.text.FreeTempSprites__* .text.GetTempSpriteTextureId__*))
@@ -2648,6 +3037,9 @@ SECTIONS
         KEEP(*/title_sprite_dc.cpp.obj(.text.BindTempSprite__*))
         KEEP(*/legacy_sprite_slot.cpp.obj(.text.*))
         KEEP(*/legacy_sprite.cpp.obj(.text.FindBorrowedSpriteSlot__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/texture_dc.cpp.obj(
             .text.InitializeNamedTextureStorage__* .text.FindNamedTexture__Q27shenmue2s2UlUl
             .text.FindNamedTextureIndex__*))
@@ -2680,12 +3072,35 @@ SECTIONS
             .text.RetireGeneratedSurface__* .text.GetGeneratedSurfacePixels__*
             .text.CommitGeneratedSurface__*))
         KEEP(*/texture_dc.cpp.obj(.text.*))
-        KEEP(*/calendar_dc.cpp.obj(.text))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/calendar_dc.cpp.obj(
+            .text.InitializeNewGameCalendar__* .text.InitCalendar__* .text.ResetCalendarRecord__*
+            .text.initTimeProgram__* .text.InitTimeProgram_Callback__* .text.CtrlTimeProgram_Callback__*
+            .text.IncrementDateTimeInPlace__* .text.ComputeSecondsSince1980__*
+            .text.IncrementDateTimeBySeconds__* .text.CompareDateTimeSeconds__* .text.DateTime_AddInPlace__*
+            .text.DateTime_SubtractInPlace__* .text.DateTime_AddSecondsInPlace__*
+            .text.DateTime_AddMinutesInPlace__* .text.DiffMinutes__* .text.GetCurrentCalendarRecord__*
+            .text.AddDaysAndCalculateWeekday__* .text.shenGetDayInMonth__* .text.UpdateGameTime__*
+            .text.CompareDates__* .text.ComputeDayOfWeek__* .text.SetCurrentDateTimeTo__*
+            .text.shenGetCurrentDateTime__* .text.SetCurrentDateTimeAndEndTime__*
+            .text.SetCalendarCompareDate__* .text.SetCalendarTimeRange__* .text.CalendarQueryNullsub__*
+            .text.AddDaysAndCalculateWeekdayFromCurrentDate__* .text.shenSetTimeSimulationTo__*
+            .text.AdvanceCurrentDateTime__* .text.GetCalendarElapsedTime__* .text.UpdateTempHourMinTimeScale__*
+            .text.ToggleTimeFrozen__* .text.DrawCalendarDebugDateTime__*
+            .text.shenAdjustCurrentTimeByMinutes__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/calendar_dc.cpp.obj(.text.*))
         KEEP(*/game_display.cpp.obj(.text))
         KEEP(*/minigame_random.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
         KEEP(*/motion_node_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/title_control_dc.cpp.obj(.text.TitleControlNullsub__*))
         KEEP(*/title.cpp.obj(.text.TitleDisplayNullsub__*))
         KEEP(*/title_sprite_dc.cpp.obj(.text.InitializeTitlePacket__*))
@@ -2725,6 +3140,9 @@ SECTIONS
         KEEP(*/title_control_dc.cpp.obj(.text.ControlTitleDebugSceneSelector__* .text.ControlTitleDebugTimeAttack__*))
         KEEP(*/title_control_dc.cpp.obj(.text.InitializeTitleDebugGame__* .text.InitializeTitleDebugModule__*))
         KEEP(*/title_sequence_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/legacy_sprite.cpp.obj(
             .text.ResetLegacySpriteSlotDrawState__* .text.SetLegacySpriteSlotScale__*
             .text.SetLegacySpriteSlotSizeOffsets__* .text.SetLegacySpriteSlotRotation__*
@@ -2747,6 +3165,9 @@ SECTIONS
             .text.TitleSaveLoadAction__* .text.TitleSaveWriteAction__* .text.TitleSaveOverwriteAction__*
             .text.StartSelectedTitleSave__* .text.ImportTitleSaveData__* .text.ReadTitleInheritedSave__*
             .text.ControlTitleFileSelect__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/title_control_dc.cpp.obj(.text.HasTitleContinueSave__*))
         KEEP(*/title_warning_dc.cpp.obj(.text.ResetTitleMenuSelection__*))
         KEEP(*/title_control_dc.cpp.obj(.text.SetTitleMenuUIState__*))
@@ -2761,11 +3182,14 @@ SECTIONS
         KEEP(*/title_control_dc.cpp.obj(
             .text.DrawTitleMenu__* .text.ApplyTitleMenuOptions__* .text.ResetTitleMenuState__*
             .text.DrawTitleOptionSprite__* .text.DrawTitleOptionValue__* .text.DrawTitleOptions__*))
+        KEEP(*/title_control_dc.cpp.obj(.text.ControlTitleOptions__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/title_control_dc.cpp.obj(
-            .text.ControlTitleOptions__* .text.SetTitleWarningSelection__*
-            .text.BindTitleWarningDecorationSprites__* .text.LoadTitleWarningLogo__*
-            .text.DrawTitleWarningDecorations__* .text.DrawTitleWarningSelections__*
-            .text.DrawTitleWarningLogo__* .text.InitTitleWarningTaskData__*))
+            .text.SetTitleWarningSelection__* .text.BindTitleWarningDecorationSprites__*
+            .text.LoadTitleWarningLogo__* .text.DrawTitleWarningDecorations__*
+            .text.DrawTitleWarningSelections__* .text.DrawTitleWarningLogo__* .text.InitTitleWarningTaskData__*))
         KEEP(*/door_control_dc.cpp.obj(.text.QueueTitleWarningTask__*))
         KEEP(*/title_control_dc.cpp.obj(.text.SetTitleWarningLogo__*))
         KEEP(*/door_control_dc.cpp.obj(.text.TitleWarningCallback__*))
@@ -2773,7 +3197,9 @@ SECTIONS
         KEEP(*/door_control_dc.cpp.obj(.text.SetTitleWarningBaseColour__*))
         KEEP(*/title_control_dc.cpp.obj(.text.*))
         KEEP(*/tree.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/camera_conversation_dc.cpp.obj(
             .text.LerpInteger__* .text.LerpIntegerWrapper__* .text.CameraLerpAngle__*
             .text.CameraLerpAngleWrapper__*))
@@ -2799,6 +3225,9 @@ SECTIONS
         KEEP(*/common/math.cpp.obj(.text.CalculateDistanceBetweenPoints__*))
         KEEP(*/party_companion.cpp.obj(.text.Vector3_PlanarSquaredDistance__*))
         KEEP(*/s2/math.cpp.obj(.text.GetPlanarDistance__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_collision.cpp.obj(.text.Queue_vfc_VF_RobCollision__*))
         KEEP(*/fight_collision.cpp.obj(.text.vfInitializeActorCollision__*))
         KEEP(*/fight_collision.cpp.obj(
@@ -2824,6 +3253,9 @@ SECTIONS
         KEEP(*/fight_collision.cpp.obj(.text.vfClRaycastInWorldGrid__*))
         KEEP(*/fight_collision.cpp.obj(.text.vfclCalculateGuardKnockbackFactor__* .text.RandomReactionVariant__*))
         KEEP(*/fight.cpp.obj(.text.vfclControlRuntimeFlags__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight.cpp.obj(
             .text.GetFightCameraDialogue__* .text.GetFightDialogueRuntime__*
             .text.InitializeFightCameraDialogue__* .text.FindFightActorByName__*
@@ -2846,6 +3278,9 @@ SECTIONS
             .text.BeginFightCameraDialogue__* .text.StartFightCameraDialogue__*
             .text.IsFightCameraDialogueActive__* .text.TriggerCameraDialogue__*
             .text.UpdateFightCameraDialogue__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_reaction.cpp.obj(.text.FightReactionPostNullsub__*))
         KEEP(*/fight_motion.cpp.obj(.text.vfResetFightActorInputState__*))
         KEEP(*/fight_reaction.cpp.obj(.text.vfmaUpdateNextReaction__*))
@@ -2958,9 +3393,15 @@ SECTIONS
             .text.VmFacingDelta__* .text.VmAngleWithin__*))
         KEEP(*/fight_reaction.cpp.obj(.text.vfResetReactionProgram__*))
         KEEP(*/fight_action.cpp.obj(.text.vfGetReactionFrame__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_reaction.cpp.obj(.text.vfResolvePairInteraction__*))
         KEEP(*/fight_reaction.cpp.obj(.text.ResolveQueuedPairAction__* .text.ResolvePairedHit__*))
         KEEP(*/fight_reaction.cpp.obj(.text.GetPairedThirdActorMotion__* .text.ResolvePairedTeammate__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_stage.cpp.obj(.text.AllocateFENE__*))
         KEEP(*/fight_reaction.cpp.obj(.text.FreeMarkedFightTaskData__*))
         KEEP(*/fight_stage.cpp.obj(.text.vfUpdateGuardLevel__*))
@@ -3063,6 +3504,9 @@ SECTIONS
         KEEP(*/fight_stage.cpp.obj(.text.InitializeFightPhase__*))
         KEEP(*/fight_stage.cpp.obj(.text.SelectFightPhase__*))
         KEEP(*/fight_reaction.cpp.obj(.text.AiUpdatePhases__* .text.AiUpdatePhase__* .text.AiPhaseSelected__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_stage.cpp.obj(.text.vfFightStageZeroNullsub__*))
         KEEP(*/fight_stage.cpp.obj(
             .text.vfUpdatePredicate_40_41_44_50_51_54__* .text.vfUpdatePredicateZero__*
@@ -3070,6 +3514,9 @@ SECTIONS
         KEEP(*/fight_main.cpp.obj(.text.vfFightNullsub__* .text.vfFightUnusedNullsub__*))
         KEEP(*/fight_stage.cpp.obj(.text.FightAreaMaskNullsub__*))
         KEEP(*/fight.cpp.obj(.text.FreeFightAreaMaskNullsub__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_stage.cpp.obj(.text.vfg_Callback_GameInfoEntry_Enqueue__*))
         KEEP(*/fight_stage.cpp.obj(.text.vfg_Callback_GameInfoEntry_callback__*))
         KEEP(*/fight_stage.cpp.obj(.text.vfRefreshActorGameInfo__* .text.vfUpdateHitFacingAndKnockback__*))
@@ -3080,9 +3527,15 @@ SECTIONS
         KEEP(*/fight_collision.cpp.obj(.text.FightIntersectionDistance__*))
         KEEP(*/fight_stage.cpp.obj(.text.MinimumFightMotionHeight__*))
         KEEP(*/fight_stage.cpp.obj(.text.vfSelectDefaultReactionAndGuardAnims__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_main.cpp.obj(.text.AllocateVFHD__* .text.vfFreeVFHDSpace__*))
         KEEP(*/fight_dialogue.cpp.obj(.text.vfUpdateVFHDState__*))
         KEEP(*/fight_main.cpp.obj(.text.vfResetInstructionMode__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_dialogue.cpp.obj(
             .text.InstructionFacesCamera__* .text.QueueInstructionDialogue__*
             .text.TickInstructionDialogue__* .text.InstructionPartnerReady__*
@@ -3099,6 +3552,9 @@ SECTIONS
             .text.UpdateInstructionPose__* .text.vfApplyMoveInstructionConfiguration__*
             .text.InitializeInstructionHistory__* .text.InitializeInstructionState__*
             .text.InstructionAnalysisNullsub__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/player_control_state_dc.cpp.obj(
             .text.InstructionAssignMotScaleAndDir__* .text.InstructionAssignFigureMode__*))
         KEEP(*/fight_dialogue.cpp.obj(
@@ -3114,7 +3570,14 @@ SECTIONS
             .text.InstructionGetLocalPosition__* .text.InstructionSetLocalRotation__*
             .text.InstructionGetLocalRotation__* .text.InstructionGetMotionYawRotation__*
             .text.AngleDifference16__* .text.InstructionHeadingToPoint__*))
+        KEEP(*/fight_placement.cpp.obj(
+            .text.StepCharacterYawTowardPoint__* .text.SetCharacterDisplayEnabled__*
+            .text.vfPlacePairFromMotionRoots__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/fight_placement.cpp.obj(.text.*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight.cpp.obj(
             .text.shenStartFGST__* .text.AllocateFBIT__* .text.FB_CallBack_InitTask_Callback__*
             .text.shenInitFightData__* .text.PublishFightRespawn__* .text.PublishFightFormation__*
@@ -3178,6 +3641,9 @@ SECTIONS
         KEEP(*/fight.cpp.obj(
             .text.vfSetAllEnemySlotsUnknownFlag__* .text.ToggleStreetFighterUI__*
             .text.SetFightActorParameterBytes__* .text.InitVFM__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight.cpp.obj(.text.InitializeFightSmokeEffects__*))
         KEEP(*/fight_stage.cpp.obj(.text.EmitFightSmoke__*))
         KEEP(*/fight.cpp.obj(
@@ -3204,15 +3670,17 @@ SECTIONS
         KEEP(*/fight_main.cpp.obj(.text.vfDrawFightRoundMarkers__*))
         KEEP(*/fight_collision.cpp.obj(.text.vfmaUpdateCollisionCounter__*))
         KEEP(*/fight_main.cpp.obj(.text.AccumulateFightCombatStats__*))
-        . = 0x15e420;  KEEP(*/fight_stage.cpp.obj(.text.PrepareFightFieldNode__*))
         KEEP(*/fight.cpp.obj(.text.ResetFightHudGlobals__* .text.vfRecordBattleResult__*))
         . = 0x15e4e0;  KEEP(*/fight.cpp.obj(.text.SetFightHudGlobals__* .text.GetFightHudResetFlag__*))
         KEEP(*/battle_qte_sprites.cpp.obj(.text.vfMotnNibbleSet__*))
         KEEP(*/fight.cpp.obj(.text.vfMotnNibbleGet__*))
         KEEP(*/advice.cpp.obj(.text.QueueFightAdviceControl__*))
         KEEP(*/advice.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/motion_fallback_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_stage.cpp.obj(
             .text.vfResetStageObjectSlot__* .text.vfAttachActorStageObject__*
             .text.vfStageObjectResetWrapper__* .text.vfReleaseActorStageObject__*
@@ -3265,6 +3733,9 @@ SECTIONS
             .text.vfToggleAttachedStageObjectDisplay__* .text.vfSetAttachedStageObjectEffect__*))
         KEEP(*/fight_object_motion.cpp.obj(.text.vfUpdateStageObjectWorldPos__*))
         KEEP(*/fight_stage.cpp.obj(.text.vfSetAttachedStageObjectFigurePose__* .text.vfStageObjectRestartMotion__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/battle_qte.cpp.obj(.text.qteBattleUtil__*))
         KEEP(*/fight.cpp.obj(.text.fbqtResetStates__*))
         KEEP(*/battle_qte.cpp.obj(
@@ -3278,6 +3749,9 @@ SECTIONS
             .text.DrawBattleQteIcons__* .text.DrawBattleQteDirections__*
             .text.ResetBattleQteDirectionState__* .text.LatchBattleQtePadMask__*
             .text.SetBattleQteParameters__* .text.GetBattleQteParameter__* .text.BattleQteIdentity__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_stage.cpp.obj(.text.AllocateFGTM__*))
         KEEP(*/fight_motion.cpp.obj(
             .text.FreeFGTM__* .text.InitializeFightActorFromFormation__*
@@ -3303,6 +3777,9 @@ SECTIONS
             .text.vfApplyScriptedFormationMotion__* .text.vfResetScriptedFormationMotion__*
             .text.vfReleaseUnheldScriptedFormation__* .text.vfFindNearestFightSpawn__*))
         KEEP(*/fight_stage.cpp.obj(.text.vfUpdateDefaultReactionAnim__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_motion.cpp.obj(
             .text.vfStartFormationAnimation__* .text.vfStartReactionAnimation__*
             .text.vfStartQueuedReactionAnimation__* .text.vfSelectDefaultMotion__*
@@ -3319,6 +3796,9 @@ SECTIONS
             .text.vfCompareFightGuardLevels__*))
         KEEP(*/fight_motion.cpp.obj(.text.vfDidCrossFightFrame__*))
         KEEP(*/fight_stage.cpp.obj(.text.flddFindIntersectionBy__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_motion.cpp.obj(
             .text.vfMotnDispatch__* .text.FinishFightMotionMarkers__* .text.SetFightRequestedAnimation__*
             .text.SetFightReactionFrameRange__* .text.SetFightGroundMotionWindow__*
@@ -3392,23 +3872,38 @@ SECTIONS
         KEEP(*/fight_main.cpp.obj(.text.vfUpdateAuthCameraFrame__*))
         KEEP(*/camera_conversation_dc.cpp.obj(.text.IsAuthFightCamera__*))
         KEEP(*/camera_conversation_dc.cpp.obj(.text.IsEarlyAuthFightCamera__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_motion.cpp.obj(.text.vfPlayFightSfx__*))
         KEEP(*/fight_dialogue.cpp.obj(
             .text.vfClAicaReact__* .text.vfInitializeFightDialogue__* .text.vfRequestFightDialogue__*
             .text.vfSetFightDialogue__* .text.vfGetFightDialogueVoice__* .text.vfTryFightDialogue__*
             .text.vfTryReactionDialogue__* .text.vfmaSetupDialogueReactionsEtc__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/battle_qte_sprites.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight.cpp.obj(
             .text.ResetRetainedBattleState__* .text.ConversationResultNullsub__*
             .text.ConversationNullsubA__* .text.ConversationNullsubB__* .text.ConversationStateNullsub__*
             .text.GetStreetFightProgress__* .text.SetStreetFightProgress__* .text.AddStreetFightProgress__*
             .text.GetFightModeFlags__* .text.SetFightModeFlags__* .text.fightInit__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/fight_reaction.cpp.obj(.text.VmMoveIndex__*))
         KEEP(*/moves_scroll.cpp.obj(.text.GetMoveBaseMotion__* .text.GetMoveMotion__* .text.SetMoveSkillFlag__*))
         KEEP(*/player_config_dc.cpp.obj(.text.vfCheckSkillFlag__*))
         KEEP(*/fight_reaction.cpp.obj(
             .text.VmMovePhase__* .text.VmAddMoveUsage__* .text.VmLearnMove__*
             .text.GetMoveProficiencyScale__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/shadow_dc.cpp.obj(
             .text.GetMazeTerrainDrawEnabled__* .text.GetMazeRoadDrawEnabled__*
             .text.GetMazeRoadPropsEnabled__* .text.GetMazeUnitDrawEnabled__*
@@ -3423,6 +3918,9 @@ SECTIONS
         KEEP(*/shadow_dc.cpp.obj(
             .text.SetMazeAuxiliaryWord__* .text.GetMazeAuxiliaryWord__* .text.SetMazeRetainedValue__*
             .text.GetMazeRetainedValue__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/conversation.cpp.obj(.text.CVS_CtrlConversTask_Enqueue__*))
         KEEP(*/conversation_stream_dc.cpp.obj(.text.InitializeSceneSoundBanks__*))
         KEEP(*/conversation.cpp.obj(
@@ -3460,8 +3958,11 @@ SECTIONS
             .text.ResolveConversationSpeaker__*))
         KEEP(*/event_abi_dc.cpp.obj(.text.*))
         KEEP(*/conversation.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/warning.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/moves_scroll.cpp.obj(.text.InitializeEventWindowState__*))
         KEEP(*/ui_state_dc.cpp.obj(.text.*))
         KEEP(*/moves_scroll.cpp.obj(
@@ -3474,8 +3975,16 @@ SECTIONS
             .text.UpdateProgressiveExtraTelop__* .text.UpdateFadingExtraTelop__*
             .text.UpdateSixGlyphExtraTelop__*))
         KEEP(*/extra_telop.cpp.obj(.text.PositionExtraTelopGlyphs__*))
+        KEEP(*/extra_telop.cpp.obj(.text.PublishExtraTelopGlyph__* .text.ShowBigKanjiText__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/extra_telop.cpp.obj(.text.*))
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/moves_scroll.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/weather_execution_dc.cpp.obj(
             .text.ResetReservedWeatherOverrides__* .text.GetReservedWeatherOverride0__*
             .text.SetReservedWeatherOverride0__* .text.GetReservedWeatherOverride1__*
@@ -3540,6 +4049,9 @@ SECTIONS
             .text.GetWeatherTableMode__* .text.GetWeatherTableRows__* .text.GetWeatherTableCount__*
             .text.ReadWeatherConditionData__* .text.WSCN_LoadWeatherData__* .text.WSCN_DeleteWeatherData__*
             .text.WSCN_SetWeatherShouldUpdateDay__* .text.EV_WeatherEffectUtil_Impl__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/weather_air_dc.cpp.obj(
             .text.AllocateWeatherAir__* .text.FreeWeatherAir__* .text.SetWeatherAirTable__*
             .text.GetWeatherAirTableData__* .text.GetWeatherAirTableCount__*
@@ -3562,7 +4074,9 @@ SECTIONS
         KEEP(*/weather_table_dc.cpp.obj(.text.*))
         KEEP(*/weather_air_dc.cpp.obj(.text.*))
         KEEP(*/weather.cpp.obj(.text.*))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/weather_group_dc.cpp.obj(
             .text.GetDefaultWeatherRainParameters__* .text.GetDefaultWeatherDrift__*
             .text.GetDefaultWeatherDriftVariance__* .text.GetDefaultWeatherRainColour__*
@@ -3609,6 +4123,9 @@ SECTIONS
             .text.EnqueueWeatherParticleResource__* .text.DestroyWeatherParticleResource__*))
         KEEP(*/weather_rain_dc.cpp.obj(.text.WAR_CallbackParticleResource_Callback__*))
         KEEP(*/weather_group_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/weather_fixc_dc.cpp.obj(
             .text.AllocateWeatherRainOwner__* .text.FreeWeatherRainOwnerMode0__* .text.FOCK_Reader__*
             .text.SetWeatherDrawBudgetEnabled__* .text.GetWeatherDrawBudgetEnabled__*
@@ -3630,8 +4147,11 @@ SECTIONS
             .text.EnsureWeatherRippleOwnerMode1__* .text.FreeWeatherRainOwnerRipplesMode1__*
             .text.ApplyWeatherRippleOwnerClipMode0__* .text.ApplyWeatherRippleOwnerClipMode1__*
             .text.GetWeatherRainOwnerClipMode0__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/weather_timeline_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/weather_fixc_dc.cpp.obj(
             .text.AllocateICAR__* .text.UpdateWeatherInteractionCamera__*
             .text.ReleaseWeatherInteractionCamera__* .text.AllocateWeatherFixcMode0__*
@@ -3653,8 +4173,11 @@ SECTIONS
             .text.AddWeatherWindLink__* .text.RemoveWeatherWindLink__* .text.WeatherFixcHasWind__*
             .text.AllocateWeatherInteractionCamera__* .text.FreeWeatherInteractionCamera__*
             .text.AdvanceWeatherInteractionCamera__* .text.GetWeatherFixcMode1RainOwner__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/weather_noise_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/weather_rain_dc.cpp.obj(.text.FreeWeatherTextureSurface__* .text.GetEffectTextureReference__*))
         KEEP(*/weather_texture.cpp.obj(.text))
         KEEP(*/weather_rain_dc.cpp.obj(
@@ -3672,6 +4195,9 @@ SECTIONS
         KEEP(*/weather_rain_dc.cpp.obj(.text.ResetWeatherRainParticle_Mode1WCCP__*))
         KEEP(*/weather_rain_dc.cpp.obj(.text.WeatherRainParticleUpdate_Mode1WCCP__*))
         KEEP(*/weather_rain_dc.cpp.obj(.text.RotateWeatherVectorXZ__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/weather_rain_dc.cpp.obj(.text.ReadWeatherRipplePvrTexture__* .text.SetRippleGroupDrawingEnabled__*))
         KEEP(*/weather_rain_dc.cpp.obj(
             .text.SetRippleGroupUpdatesEnabled__* .text.SetWeatherRippleDepthEnabled__*
@@ -3685,11 +4211,24 @@ SECTIONS
         KEEP(*/weather_rain_dc.cpp.obj(
             .text.SpawnWeatherRippleAtGround__* .text.WeatherRippleParticleRespawnOrAge__*
             .text.UpdateWeatherParticleGroundCameraPosition__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/weather_wind_dc.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/window_dc.cpp.obj(.text))
         . = ALIGN(32);
-        KEEP(*/effect_fft.cpp.obj(.text))
+        FILL(0x09000900);
+        KEEP(*/effect_fft.cpp.obj(
+            .text.ResetFireFftChannels__* .text.InitializeFireFft__* .text.SetFireFftActive__*
+            .text.FireTextureSize__* .text.SetFireFftOutput__* .text.SetFireFftPalette__*
+            .text.SetFireFftSize__* .text.GenerateFireFalloff__* .text.ScaleFireFalloff__*
+            .text.SetFireFftFalloff__* .text.SetFireFftScalar__* .text.TwiddleFirePixels__*
+            .text.UpdateFireFft__* .text.DrawFireFft__* .text.UpdateFireSpectrum__*
+            .text.InitializeFirePhases__* .text.GenerateFirePhaseRates__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/effect_fft.cpp.obj(.text.*))
         KEEP(*/particle_parameters.cpp.obj(.text.InitializeParticleChannels__*))
         KEEP(*/particle_parameters.cpp.obj(.text.SetParticleChannelActive__*))
         KEEP(*/particle_simulation.cpp.obj(
@@ -3706,7 +4245,9 @@ SECTIONS
         KEEP(*/particle_simulation.cpp.obj(.text.*))
         KEEP(*/particle_parameters.cpp.obj(.text.*))
         KEEP(*/particles.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/platform/dc/particle_effects.cpp.obj(.text.InitializeFftEffect__*))
         KEEP(*/fft_parameters.cpp.obj(
             .text.SetFftEffectActive__* .text.SetFftEffectPixels__* .text.SetFftEffectColour__*))
@@ -3731,13 +4272,19 @@ SECTIONS
             .text.ContainsWaterSurfaceQuad__* .text.SelectWaterSurfaceCell__*
             .text.SampleWaterSurfaceHeight__* .text.UpdateFloatingSurfaceProjection__*
             .text.UpdateFloatingSurfaceProjectionTree__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/model_texture_coordinates_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/mt7_materials.cpp.obj(.text.GetMT7VertexColourType__*))
         KEEP(*/mt7_geometry.cpp.obj(
             .text.UnpackGeometryColour__* .text.PackGeometryColour__* .text.GeometryLightDistance__*
             .text.BakeMT7GeometryLightMesh__*))
         KEEP(*/mt7_geometry.cpp.obj(.text.ResetMT7GeometryLightMesh__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/platform/dc/particle_effects.cpp.obj(
             .text.NextFftReversedIndex__* .text.InitializeFftTwiddlesSmall__*
             .text.InitializeFftTwiddles__* .text.InitializeFftTwiddles32__* .text.FftReverse8__*))
@@ -3752,8 +4299,18 @@ SECTIONS
         KEEP(*/platform/dc/particle_effects.cpp.obj(.text.FftInverse16__*))
         KEEP(*/particle_fft.cpp.obj(
             .text.FftForward32__* .text.FftInverse32__* .text.FftForward__* .text.FftInverse__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/platform/dc/particle_effects.cpp.obj(.text.*))
+        KEEP(*/shadow_dc.cpp.obj(.text.FillWaveSpectrum__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/shadow_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/motion_rig.cpp.obj(
             .text.InitializeMotionRig__* .text.mtwkGetScaleFactorFor__* .text.mtwkRigEvaluateControllers__*
             .text.UpdateAnimRate__* .text.ReadMotionKeyBlock__* .text.SkipMotionKeyBlock__*
@@ -3761,47 +4318,83 @@ SECTIONS
             .text.AimBasisAtTarget__* .text.AlignFrameToTarget_Vector__* .text.SolveJointAngle__*
             .text.IK_BuildAndSolve__*))
         KEEP(*/motion_work_dc.cpp.obj(.text.mtwkGetRegionClocks__*))
-        KEEP(*/motion_rig.cpp.obj(
-            .text.SetOverrideBlendTime__* .text.SetCustomMotionOverride__* .text.ReadMotionArm__*))
+        KEEP(*/motion_rig.cpp.obj(.text.SetOverrideBlendTime__* .text.SetCustomMotionOverride__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/motion_rig.cpp.obj(.text.ReadMotionArm__*))
         KEEP(*/motion_rig.cpp.obj(.text.EvaluateArm__*))
         KEEP(*/motion_rig.cpp.obj(
             .text.Arm_ChannelsToBasis_Prepass__* .text.Arm_ChannelsToTransforms__*
-            .text.SolveArmIK2Bone_FKBlend__* .text.ReadMotionBase__*))
+            .text.SolveArmIK2Bone_FKBlend__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/motion_rig.cpp.obj(.text.ReadMotionBase__*))
         KEEP(*/motion_rig.cpp.obj(.text.EvaluateBase__*))
         KEEP(*/motion_rig.cpp.obj(
             .text.InitBaseRig__* .text.BakeBaseChannelsToPose__* .text.InterpolateAnimationFrame__*
             .text.BuildChannelTransformAtTime__* .text.TranslatePelvisFromChannels__* .text.SolveBase__*
-            .text.SetGaitSplitFraction__* .text.SetGaitLeadLimitFraction__* .text.ReadMotionChest__*))
+            .text.SetGaitSplitFraction__* .text.SetGaitLeadLimitFraction__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/motion_rig.cpp.obj(.text.ReadMotionChest__*))
         KEEP(*/motion_rig.cpp.obj(.text.EvaluateChestBlend__*))
         KEEP(*/motion_rig.cpp.obj(
-            .text.EvaluateChest__* .text.BakeChestChannelsToPose__* .text.SolveChestLookAt__*
-            .text.ReadMotionHead__*))
+            .text.EvaluateChest__* .text.BakeChestChannelsToPose__* .text.SolveChestLookAt__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/motion_rig.cpp.obj(.text.ReadMotionHead__*))
         KEEP(*/motion_rig.cpp.obj(.text.EvaluateHead__*))
         KEEP(*/motion_rig.cpp.obj(
             .text.SolveHead__* .text.BakeHeadChannelsToPose__* .text.SolveHeadLookAt__*
-            .text.Matrix4x4_PushMatrixAndTranslate__* .text.EvaluateObjectMotionAndTransform__*))
+            .text.Matrix4x4_PushMatrixAndTranslate__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/motion_rig.cpp.obj(.text.EvaluateObjectMotionAndTransform__*))
         KEEP(*/motion_rig.cpp.obj(.text.ChannelsToWorld_PVA__* .text.SampleMotionRigChannelPVA__*))
         KEEP(*/motion_rig.cpp.obj(.text.CaptureChannelsToSourcePose__*))
         KEEP(*/motion_rig.cpp.obj(.text.ChannelsToPoseColumns__*))
         KEEP(*/motion_rig.cpp.obj(.text.AxisAngleToBasisSlerp__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/motion_work_dc.cpp.obj(.text.MotionRigVersionError__*))
         KEEP(*/mt7_vertex_colours.S.obj(.text.*))
         KEEP(*/mt7_prepare.cpp.obj(.text))
         . = ALIGN(32);
         KEEP(*/mt7_modifier.cpp.obj(.text))
         . = ALIGN(32);
-        KEEP(*/mt7_version.cpp.obj(.text))
+        KEEP(*/mt7_version.cpp.obj(.text.MT7TexturePreparationNullsub__*))
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/mt7_version.cpp.obj(.text.*))
         KEEP(*/mt7_settings.cpp.obj(.text))
-        KEEP(*/mt7_draw.cpp.obj(.text))
+        KEEP(*/mt7_draw.cpp.obj(
+            .text.SubmitSingleLightMT7Mesh__* .text.SubmitSingleLightMT7MeshAlpha__*
+            .text.PrepareMT7Projection__* .text.PrepareMT7PrePassProjection__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/mt7_draw.cpp.obj(.text.*))
+        FILL(0);
         . = ALIGN(32);
         KEEP(*/mt7_packets.S.obj(.text.*))
         KEEP(*/memcpy32.obj(PSG))
-        . = 0x19d200;  KEEP(*/am2_vector.S.obj(.text.shenmue_dc_arctan2_byte))
+        . = 0x19d200;
+        FILL(0x09000900);
+        KEEP(*/am2_vector.S.obj(.text.shenmue_dc_arctan2_byte))
         . = 0x19d2e0;  KEEP(*/am2_vector.S.obj(.text.njSin))
         . = 0x19d2e8;  KEEP(*/am2_vector.S.obj(.text.njCos .text.CalculateItemLookSinCos__*))
-        . = 0x19d2fc;  KEEP(*/graphics_state.S.obj(.text.*))
+        FILL(0);
+        . = 0x19d2fc;
+        KEEP(*/graphics_state.S.obj(.text.*))
         KEEP(*/nlltcalc2.obj(PSG))
-        . = 0x19d6e0;  KEEP(*/nlltchke.obj(PSG))
+        . = 0x19d6e0;
+        FILL(0x09000900);
+        KEEP(*/nlltchke.obj(PSG))
         KEEP(*/nlmsta.obj(PSG))
         KEEP(*/matrix_registers.S.obj(.text.AddCurrentMatrix__*))
         . = 0x19d930;  KEEP(*/matrix_registers.S.obj(.text.TransformPosition__*))
@@ -3837,7 +4430,10 @@ SECTIONS
         . = 0x19e190;  KEEP(*/matrix_registers.S.obj(.text.preTranslate__*))
         . = 0x19e1a0;  KEEP(*/matrix_registers.S.obj(.text.UnitCurrentMatrix__*))
         KEEP(*/matrix_registers.S.obj(.text.*))
-        . = 0x19e1e0;  KEEP(*/am2_vector.S.obj(.text.am2Vector3AddInPlace))
+        FILL(0);
+        . = 0x19e1e0;
+        FILL(0x09000900);
+        KEEP(*/am2_vector.S.obj(.text.am2Vector3AddInPlace))
         . = 0x19e200;  KEEP(*/am2_vector.S.obj(.text.am2Vector3Add))
         . = 0x19e220;  KEEP(*/am2_vector.S.obj(.text.am2Vector3Combine))
         . = 0x19e250;  KEEP(*/am2_vector.S.obj(.text.njInnerProduct))
@@ -3850,7 +4446,10 @@ SECTIONS
         . = 0x19e370;  KEEP(*/am2_vector.S.obj(.text.am2Vector3Subtract))
         . = 0x19e390;  KEEP(*/am2_vector.S.obj(.text.njUnitVector))
         . = 0x19e3c0;  KEEP(*/am2_vector.S.obj(.text.*))
-        . = 0x19e400;  KEEP(*/texture_cache_dc.cpp.obj(
+        FILL(0);
+        . = 0x19e400;
+        FILL(0x09000900);
+        KEEP(*/texture_cache_dc.cpp.obj(
             .text.DrawPolygonStrip__* .text.DrawTransparentPolygonStrip__* .text.DrawTextureStrip__*
             .text.DrawTransparentTextureStrip__* .text.DrawTextureHStrip__*
             .text.DrawTransparentTextureHStrip__*))
@@ -3865,12 +4464,18 @@ SECTIONS
         KEEP(*/sdk.cpp.obj(
             .text.InitializeGraphicsWorkspace__* .text.RestoreGraphicsWorkspace__*
             .text.ResetGraphicsWorkspace__* .text.PushGraphicsWorkspace__* .text.PopGraphicsWorkspace__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/texture_cache_dc.cpp.obj(
             .text.CreateTextureSurfaces__* .text.CreateSequentialTextureSurface__*
             .text.CreateTextureSurfacesFromOffsets__* .text.LoadPvrTexture__* .text.LoadPvrTextureAt__*
             .text.ReloadTextureCacheSurface__* .text.ReleaseTextureCacheSurface__*
             .text.GetTextureCreationCount__* .text.BindTextureCacheSurface__*
             .text.CreateTextureCacheSlot__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/texture_cache_dc.cpp.obj(.text.CreateTextureCacheSurface__*))
         KEEP(*/texture_cache_dc.cpp.obj(
             .text.InitializeTextureCache__* .text.ResetTextureCache__* .text.SetTextureIndexBase__*
@@ -3887,11 +4492,14 @@ SECTIONS
             .text.UpdateTextureSurfacePacketState__* .text.ReleaseTextureCacheSurfaces__*
             .text.InitializeDefaultTextureSurface__*))
         KEEP(*/texture_cache_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/palette_dc.cpp.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/sdk.cpp.obj(.text.GetGraphicsBuildDate__*))
         KEEP(*/mt7_projection.cpp.obj(.text.SetMT7PALHeightRatio__*))
-        . = 0x1a0660;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_0c1d9660))
+        . = 0x1a0660;  KEEP(*/sdk.cpp.obj(.text.ApplyExtendedPAL__Q37shenmue2dc3sdkP16_tagKMPALEXTINFO))
         KEEP(*/sdk.cpp.obj(.text.InitializeVertexDma__*))
         . = 0x1a0700;  KEEP(*/sdk.cpp.obj(
             .text.SubmitFrame__* .text.SetPolygonContextMode__* .text.SetPolygonContextShading__*
@@ -3909,12 +4517,12 @@ SECTIONS
         KEEP(*/screen.cpp.obj(.text.SetVertexListClipping__*))
         KEEP(*/sdk.cpp.obj(.text.SetUserClipMode__*))
         KEEP(*/screen.cpp.obj(.text.SetVertexListClipMode__*))
-        . = 0x1a0fa0;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c1e1a40 .text.FUN_8c1e1ae0))
+        . = 0x1a0fa0;  KEEP(*/sdk.cpp.obj(.text.ChangeDisplayFilterMode__Q37shenmue2dc3sdkUl .text.GetCurrentScanline__Q37shenmue2dc3sdkv))
         KEEP(*/sdk.cpp.obj(.text.RegisterWeatherTaskCallback__*))
         KEEP(*/sdk.cpp.obj(
             .text.SetEndOfVertexCallback__* .text.SetVSyncCallback__* .text.SetHSyncCallback__*
             .text.SetHSyncLine__* .text.SetTexOverflowCallback__* .text.SetStripOverRunCallback__*))
-        KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c1e1f60))
+        KEEP(*/sdk.cpp.obj(.text.ConfigureRenderingBuffers__Q37shenmue2dc3sdkUl))
         KEEP(*/sdk.cpp.obj(.text.SetTextureMemorySize__* .text.InitializeRenderingMode__*))
         KEEP(*/sdk.cpp.obj(
             .text.SetTripleBufferMode__* .text.SetDirectTransferList__*
@@ -3923,7 +4531,11 @@ SECTIONS
         . = 0x1a1400;  KEEP(*/sdk.cpp.obj(.text.SetPunchThroughBufferSize__*))
         KEEP(*/sdk.cpp.obj(.text.SetVertexWorkBase__*))
         KEEP(*/sdk.cpp.obj(.text.ConfigureVertexBuffer__*))
-        . = 0x1a16a0;  KEEP(*/sdk_gap6.S.obj(.text.FUN_8c1e24c0))
+        . = 0x1a16a0;  KEEP(*/sdk.cpp.obj(.text.SetVertexBufferSizes__*))
+        KEEP(*/sdk.cpp.obj(
+            .text.EnableTextureTransferWait__Q37shenmue2dc3sdkv
+            .text.DisableTextureTransferWait__Q37shenmue2dc3sdkv))
+        KEEP(*/sdk_gap6.S.obj(.text.*))
         KEEP(*/sdk.cpp.obj(.text.CollectSystemMetrics__*))
         KEEP(*/sdk.cpp.obj(.text.GetRenderMicroseconds__* .text.GetDmaMicroseconds__*))
         KEEP(*/frame_dc.cpp.obj(.text.GetAdditionalVertexBufferUsage__*))
@@ -3936,18 +4548,21 @@ SECTIONS
         KEEP(*/sdk.cpp.obj(.text.SetFatalErrorHandler__*))
         . = 0x1a1ca0;  KEEP(*/sdk.cpp.obj(.text.EnableAnotherModifier__* .text.SetPunchThroughAlphaReference__*))
         KEEP(*/mt7_display.cpp.obj(.text))
-        . = 0x1a1fe0;  KEEP(*/s2/math.cpp.obj(.text.ComputeInverseAngleRatio__*))
+        FILL(0);
+        . = 0x1a1fe0;
+        FILL(0x09000900);
+        KEEP(*/s2/math.cpp.obj(.text.ComputeInverseAngleRatio__*))
         KEEP(*/event_vector_dc.cpp.obj(
             .text.ComputeReciprocalNormalizedAngleRatio__* .text.ArcCotFixed__*
             .text.ComputeReciprocalInverseAngleRatio__*))
         KEEP(*/event_vector_dc.cpp.obj(.text.ComputeNormalizedAngleRatio__*))
         KEEP(*/sdk.cpp.obj(.text.SignedSquareRoot__* .text.ArcTanFixed__* .text.ArcTan2Fixed__*))
-        . = 0x1a2320;  KEEP(*/nj_fog.c.obj(.text.ceilf))
+        . = 0x1a2320;  KEEP(*/ceilf.c.obj(.text.ceilf))
         . = 0x1a2340;  KEEP(*/sdk.cpp.obj(.text.CosFixed__* .text.CosecantFixed__*))
         KEEP(*/trigonometry.cpp.obj(.text.CosRadians__*))
         KEEP(*/sdk.cpp.obj(.text.CoshFixed__* .text.CotangentFixed__*))
         . = 0x1a24a0;  KEEP(*/common/math.cpp.obj(.text.fast_expf_approx__*))
-        KEEP(*/sdk_gap1.S.obj(.text.*))
+        KEEP(*/sdk.cpp.obj(.text.floorf .text.FractionalPart__Q37shenmue2dc3sdkf .text.ReciprocalSignedSquareRoot__Q37shenmue2dc3sdkf))
         KEEP(*/sdk.cpp.obj(.text.InverseSqrt__*))
         KEEP(*/common/math.cpp.obj(.text.fast_ldexpf__*))
         KEEP(*/common/math.cpp.obj(
@@ -3963,6 +4578,9 @@ SECTIONS
         KEEP(*/trigonometry.cpp.obj(.text.*))
         KEEP(*/sdk.cpp.obj(.text.TanFixed__*))
         KEEP(*/sdk.cpp.obj(.text.TanhFixed__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/debug_screen_dc.cpp.obj(.text.SetDebugScreenFontPixels__* .text.SetDebugScreenPrintDepth__*))
         KEEP(*/debug_screen_dc.cpp.obj(.text.SetDebugScreenTileClipMode__*))
         KEEP(*/debug_screen_dc.cpp.obj(.text.InitializeDebugScreenPrint__*))
@@ -3974,12 +4592,17 @@ SECTIONS
         KEEP(*/graphics_dc.cpp.obj(.text.SetPrintCharacterSize__*))
         KEEP(*/debug_screen_dc.cpp.obj(.text.DrawDebugScreenString__* .text.SetDebugScreenTextPosition__*))
         KEEP(*/debug_screen_dc.cpp.obj(.text.SetDebugScreenTextColour__* .text.shenmue_s2_event_DebugLogToScreen))
-        . = 0x1a3480;  KEEP(*/nj_fog.c.obj(.text.*))
-        KEEP(*/nj_fog.S.obj(.text.*))
+        . = 0x1a3480;  KEEP(*/nj_fog.c.obj(.text))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/model_render_dc.cpp.obj(.text.SetMT7UserClipMode__* .text.SetMT7ModifierMode__*))
         KEEP(*/model_render_dc.cpp.obj(
             .text.SetMT7PolygonFogMode__* .text.SetMT7PolygonColourClamp__* .text.SetMT7MipmapAdjust__*))
         KEEP(*/model_render_dc.cpp.obj(.text.SetMirroredModelDrawMode__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/sdk.cpp.obj(
             .text.InitializeLightState__* .text.SetLightProcessingEnabled__* .text.SetLightDirection__*))
         KEEP(*/sdk.cpp.obj(.text.SetLightPosition__*))
@@ -3992,6 +4615,9 @@ SECTIONS
         KEEP(*/sdk.cpp.obj(.text.TransformLightRecords__* .text.TransformSingleLightRecord__*))
         KEEP(*/sdk.cpp.obj(.text.SetLightEnabled__* .text.SuspendLights__* .text.ResumeLights__*))
         . = 0x1a3da0;  KEEP(*/sdk.cpp.obj(.text.GetAmbientLight__* .text.SetAmbientLightValue__*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/matrix_stack.cpp.obj(.text.TransformPoints__* .text.TransformVectors__* .text.SetupStack__*))
         KEEP(*/matrix_stack.cpp.obj(
             .text.CopyMatrix__* .text.GetMatrixDeterminant__* .text.GetMatrix__* .text.GetMatrix3x3__*
@@ -4025,6 +4651,9 @@ SECTIONS
         KEEP(*/modifier_vertices_dc.cpp.obj(.text.SetVectorLength__*))
         KEEP(*/cloth.cpp.obj(.text.clmdTriangleNormal__*))
         KEEP(*/modifier_vertices_dc.cpp.obj(.text.*))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/mt7_projection.cpp.obj(.text.SetMT7Frustum__* .text.SetMT7ReversedFrustum__*))
         KEEP(*/matrix_stack.cpp.obj(
             .text.UpdateWorldToScreenMatrix__* .text.UpdatePrePassWorldToScreenMatrix__*
@@ -4041,15 +4670,18 @@ SECTIONS
         . = 0x1a6720;  KEEP(*/sdk.cpp.obj(.text.SetModelScale__*))
         KEEP(*/mt7_projection.cpp.obj(.text.LoadMT7RasterMatrix__* .text.RefreshMT7ScreenTransform__*))
         KEEP(*/mt7_matrix.S.obj(.text.*))
-        . = 0x1a6880;  KEEP(*/aica_driver_dc.c.obj(.text))
+        FILL(0);
+        . = 0x1a6880;
+        KEEP(*/aica_driver_dc.c.obj(.text))
         KEEP(*/aica_stream_dc.c.obj(.text))
         . = ALIGN(32);
-        KEEP(*/platform/dc/generated/shared/sdk_gap7.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/sdk_gap7.S.obj(.text.*))
+        FILL(0x09000900);
+        KEEP(*/gd_core.c.obj(.text.gdFsReadInt))
+        KEEP(*/gd_core.c.obj(.text.gdFsIsVolume .text.gdFsSetGlobalErrG))
         . = 0x1acb80;  KEEP(*/gd_core.c.obj(.text.gdFsCheckCommand))
         . = 0x1acf40;  KEEP(*/gd_core.c.obj(.text.gdFsReadWG))
         . = 0x1acfa0;  KEEP(*/gd_core.c.obj(.text.gdFsOnDma .text.gdFsOnSync))
-        . = 0x1ad000;  KEEP(*/platform/dc/generated/shared/sdk_unassigned.S.obj(.text.FUN_8c1ee000))
+        . = 0x1ad000;  KEEP(*/gd_core.c.obj(.text.gdFsSetParent))
         . = 0x1ad020;  KEEP(*/gd_core.c.obj(.text.gdFsMount))
         . = 0x1ad440;  KEEP(*/gd_core.c.obj(.text.gdFsInit))
         . = 0x1ad460;  KEEP(*/gd_core.c.obj(.text.gdFsInitG .text.gdFsReinitG .text.gdFsFinishG .text.gdFsLoadDirG))
@@ -4058,113 +4690,136 @@ SECTIONS
         . = 0x1adbc0;  KEEP(*/gd_core.c.obj(.text.gdFsExecServerG))
         . = 0x1adc00;  KEEP(*/gd_core.c.obj(.text.gdFsGetGlobalErrG .text.gdFsGetWorkHnG .text.gdFsGetSysHnG))
         . = 0x1adc60;  KEEP(*/gd_core.c.obj(.text.gdFsGetTocG))
-        . = 0x1add00;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c1eed00))
-        KEEP(*/gdfs.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/shared/gdfshn.S.obj(
-            .text.FUN_8c1ef5c0 .text.FUN_8c1ef620 .text.FUN_8c1ef680 .text.FUN_8c1ef6c0 .text.FUN_8c1ef720))
+        . = 0x1add00;  KEEP(*/gd_core.c.obj(.text.gdFsGetDrvStatG))
+        KEEP(*/gd_play.c.obj(.text))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/gd_dir.c.obj(.text.gdFsToUpper .text.gdFsCopy .text.gdFsCompare))
+        KEEP(*/gd_dir.c.obj(.text.gdFsStringEqual .text.gdFsStringEqualNoCase .text.gdFsNameLength .text.gdFsNameHash .text.gdFsParseRecord))
         . = 0x1ae800;  KEEP(*/gd_core.c.obj(.text.gdFsReadDirectory))
-        . = 0x1ae920;  KEEP(*/platform/dc/generated/gamejam/gdfshn.S.obj(.text.*))
+        . = 0x1ae920;  KEEP(*/gd_dir.c.obj(.text.gdFsFindRecord))
         . = 0x1ae9c0;  KEEP(*/gd_core.c.obj(.text.*))
-        . = 0x1aecc0;  KEEP(*/platform/dc/generated/shared/gdfshn.S.obj(.text.*))
-        . = 0x1aeea0;  KEEP(*/gd_handle.c.obj(.text))
+        FILL(0);
+        . = 0x1aecc0;
+        KEEP(*/gd_handle.c.obj(.text))
         . = ALIGN(32);
         KEEP(*/gd_api.c.obj(.text))
-        . = 0x1b01e0;  KEEP(*/peripheral.c.obj(.text.kdVbInHandler .text.kdDmaEndHandler0))
-        KEEP(*/platform/dc/generated/gamejam/kdapi.S.obj(.text.FUN_8c1f1e60))
-        KEEP(*/platform/dc/generated/shared/kdapi.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/kdapi.S.obj(.text.*))
+        . = 0x1b01e0;
+        FILL(0x09000900);
+        KEEP(*/peripheral.c.obj(.text.kdVbInHandler .text.kdDmaEndHandler0))
+        KEEP(*/kdapi.c.obj(.text.kdExecGun))
+        KEEP(*/kdapi.c.obj(.text.kdDmaEndHandler1))
+        KEEP(*/kdapi.c.obj(.text.kdVbOverHandler .text.kdCopyDevices))
         KEEP(*/peripheral.c.obj(.text.kdInitInterrupts))
-        . = 0x1b0580;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c1f2120 .text.FUN_8c1f21c0))
+        . = 0x1b0580;  KEEP(*/peripheral.c.obj(.text.kdInitSystem .text.kdInitSystemEx))
         KEEP(*/peripheral.c.obj(.text.kdSendFrame))
-        . = 0x1b0900;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c1f24c0))
-        KEEP(*/platform/dc/generated/gamejam/kdmedia.S.obj(.text._kdRecvFrame))
+        . = 0x1b0900;  KEEP(*/peripheral.c.obj(.text.kdScanGunTrigger))
+        KEEP(*/peripheral.c.obj(.text.kdRecvFrame))
         KEEP(*/peripheral.c.obj(.text.kdExitSystem))
         . = 0x1b0c80;  KEEP(*/peripheral.c.obj(.text.kdGetDevice .text.kdGetDeviceInfo .text.kdGetPortStatus))
-        . = 0x1b0ce0;  KEEP(*/platform/dc/generated/gamejam/kdmedia.S.obj(.text._kdGetStatus))
+        . = 0x1b0ce0;  KEEP(*/peripheral.c.obj(.text.kdGetStatus))
         KEEP(*/peripheral.c.obj(.text.kdSetDeviceRequest .text.kdSetAllStatusRequest .text.kdSetDeviceReset
             .text.kdSetDeviceKill .text.kdSetGetCondition))
-        . = 0x1b0e40;  KEEP(*/platform/dc/generated/gamejam/kdmedia.S.obj(.text._kdSetGetMediaInfo))
+        . = 0x1b0e40;  KEEP(*/peripheral.c.obj(.text.kdSetGetMediaInfo))
         KEEP(*/peripheral.c.obj(.text.kdSetBlockRead))
-        . = 0x1b0ee0;  KEEP(*/platform/dc/generated/gamejam/kdmedia.S.obj(.text._kdSetBlockWrite))
-        KEEP(*/platform/dc/generated/shared/kdmedia.S.obj(.text.kdSetGetLastError))
+        . = 0x1b0ee0;  KEEP(*/peripheral.c.obj(.text.kdSetBlockWrite))
+        KEEP(*/kdapi.c.obj(.text.kdSetGetLastError))
         KEEP(*/peripheral.c.obj(.text.kdSetARControl .text.kdSetFT4Control .text.kdSetSetCondition
             .text.kdSetTransmitAgain .text.kdSetResetPattern .text.kdGetVersion))
-        . = 0x1b1100;  KEEP(*/platform/dc/generated/gamejam/kdmedia.S.obj(.text._kdIsChanged))
-        . = 0x1b1120;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c1eeb00))
-        KEEP(*/platform/dc/generated/shared/sdk_unassigned.S.obj(.text.FUN_8c1f2d00 .text.FUN_8c1f2d40))
-        KEEP(*/platform/dc/generated/shared/kdmedia.S.obj(.text.kdDevGetStorageInfo))
+        . = 0x1b1100;  KEEP(*/peripheral.c.obj(.text.kdIsChanged))
+        . = 0x1b1120;  KEEP(*/peripheral.c.obj(.text.kdRecognizeChanged))
+        KEEP(*/peripheral.c.obj(.text.kdFunctionData .text.kdDevGetControllerInfo))
+        KEEP(*/kdapi.c.obj(.text.kdDevGetStorageInfo))
         KEEP(*/peripheral.c.obj(
             .text.kdDevGetSIPInfo .text.kdDevGetLCDInfo .text.kdDevGetTimerInfo .text.kdDevGetGunInfo
             .text.kdDevGetVibrationInfo))
         . = 0x1b14e0;  KEEP(*/peripheral.c.obj(.text.kdSetDriverMode .text.kdGetDriverMode .text.kdGetSystemInfo))
-        . = 0x1b1880;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c1f3440))
-        KEEP(*/sdk_gap9.S.obj(.text.FUN_0c1ea8a0 .text.FUN_8c1f3480 .text.FUN_8c1f34a0 .text.FUN_8c1f34c0))
+        . = 0x1b1880;  KEEP(*/peripheral.c.obj(.text.kdGetGunPosition))
+        KEEP(*/peripheral.c.obj(.text.kdGetGunLatchedPort .text.kdSetGunTrigger .text.kdSetGunCallback .text.kdSetHandler))
+        KEEP(*/kdapi.c.obj(.text.kdSetCallback))
         KEEP(*/kdcommand.S.obj(.text.*))
         . = 0x1b2260;  KEEP(*/lcd.c.obj(.text))
-        . = ALIGN(32); KEEP(*/peripheral.c.obj(.text.pdVmsLcdWrite .text.pdVmsLcdWrite1 .text.pdVmsLcdIsReady .text.pdVmsLcdBlt))
-        KEEP(*/platform/dc/generated/gamejam/lcdvms.S.obj(.text.FUN_0c1eb5a0 .text.FUN_0c1eb6c0))
-        KEEP(*/platform/dc/generated/gamejam/lcdvms.S.obj(
-            .text.FUN_0c1eb920 .text.FUN_8c1f4680 .text.FUN_0c1ebca0 .text.FUN_0c1ebd20 .text.FUN_0c1ebd60))
-        KEEP(*/platform/dc/generated/shared/kdmedia.S.obj(.text._mpdrv_exit))
-        . = 0x1b2f00;  KEEP(*/platform/dc/generated/gamejam/lcdvms.S.obj(
-            .text.FUN_0c1ebf00 .text.FUN_0c1ebfa0 .text.FUN_0c1ebfc0 .text.FUN_0c1ec000 .text.FUN_0c1ec020
-            .text.FUN_0c1ec060 .text.FUN_0c1ec0a0 .text.FUN_8c1f4ca0 .text.FUN_8c1f4cc0 .text.FUN_8c1f4ce0
-            .text.FUN_0c1ec160 .text.FUN_8c1f4d40 .text.FUN_8c1f4d60 .text.FUN_8c1f4d80 .text.FUN_8c1f4da0))
-        KEEP(*/platform/dc/generated/shared/lcdvms.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/lcdvms.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(
-            .text.FUN_8c1f5800 .text.FUN_8c1f5860 .text.FUN_8c1f58c0 .text.FUN_8c1f5920 .text.FUN_8c1f5a20))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f5b60 .text.FUN_8c1f5be0))
-        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(
-            .text.FUN_8c1f5c20 .text.FUN_0c1ed100 .text.FUN_0c1ed200 .text.FUN_8c1f5fc0 .text.FUN_0c1ed560
-            .text.FUN_0c1ed5e0))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f6220))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/peripheral.c.obj(.text.pdVmsLcdWrite .text.pdVmsLcdWrite1 .text.pdVmsLcdIsReady .text.pdVmsLcdBlt))
+        KEEP(*/mpframe.c.obj(.text.mpdrv_init .text.mpdrv_init_ex))
+        KEEP(*/mpframe.c.obj(.text.mpdrv_set_frame))
+        KEEP(*/platform/dc/generated/gamejam/lcdvms.S.obj(.text.FUN_8c1f4680 .text.FUN_0c1ebca0))
+        KEEP(*/mpframe.c.obj(.text.mpdrv_frame_unlock .text.mpdrv_frame_receive))
+        KEEP(*/kdapi.c.obj(.text.mpdrv_exit))
+        . = 0x1b2f00;  KEEP(*/mpapi.c.obj(.text))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_init_work .text.mpdrv_set_nop .text.mpdrv_set_command .text.mpdrv_set_command_direct))
+        KEEP(*/mpdrv.c.obj(
+            .text.mpdrv_set_reset .text.mpdrv_set_occupy .text.mpdrv_set_release .text.mpdrv_receive_root
+            .text.mpdrv_receive_port))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_check_connection .text.mpdrv_clear_header))
+        KEEP(*/mpdrv.c.obj(
+            .text.mpdrv_receive_header .text.mpdrv_receive_main .text.mpdrv_receive_unit .text.mpdrv_receive_info
+            .text.mpdrv_clear_info))
+        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1ed5e0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_getcond_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1ed6a0))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f62e0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_dreq_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1ed760))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f63a0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_dkill_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1ed820))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f6460))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_dreset_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1ed8e0))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f6520))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_allstatreq_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1ed9a0))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f65e0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_getminfo_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1eda60))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f66a0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_bread_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edb20))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f6760))
-        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edbe0 .text.FUN_0c1edc60))
-        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edca0 .text.FUN_0c1edd20))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_bwrite_ns))
+        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edbe0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_getlerr_ns))
+        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edca0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_transagain_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edd60))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f69a0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_arctrl_ns))
         KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1ede20))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.FUN_8c1f6a60))
-        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edee0 .text.FUN_0c1edf60))
-        KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(
-            .text.FUN_0c1edfa0_gamejam .text.FUN_0c1edfc0_gamejam))
-        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(
-            .text.FUN_0c1edfe0 .text.FUN_0c1ee060 .text.FUN_0c1ee0a0))
-        KEEP(*/platform/dc/generated/shared/pd_vms_gap.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1ee0e0 .text.FUN_8c1f6cc0))
-        KEEP(*/pd_vms_gap_data.S.obj(.data.*))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_ft4ctrl_ns))
+        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edee0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_setcond_ns))
+        KEEP(*/vmsrequest.c.obj(.text.mpdrv_set_hreset))
+        KEEP(*/vmsrequest.c.obj(.text.mpdrv_set_hreset_ns))
+        KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.FUN_0c1edfe0))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_set_end_ns .text.mpdrv_fill))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_physical_address))
+        KEEP(*/mpdrv.c.obj(.text.mpdrv_virtual_address .text.mpdrv_init_registers))
+        KEEP(*/mpdrv.c.obj(.data.mpSemaphoreAddress))
+        KEEP(*/mpdrv.c.obj(.data.mpSemaphore))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/pdalarm.c.obj(.text))
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/peripheral.c.obj(.text.pdInitPeripheral .text.pdInitPeripheralEx))
-        . = 0x1b53c0;  KEEP(*/platform/dc/generated/gamejam/pd_vms_gap.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_0c1ee440))
-        KEEP(*/pdmain.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_0c1ee640))
-        KEEP(*/platform/dc/generated/shared/sdk_unassigned.S.obj(.text.FUN_8c1f7700))
+        . = 0x1b53c0;
+        KEEP(*/pdconvert.c.obj(.text.pdClearPeripheral))
+        KEEP(*/peripheral.c.obj(.text.pdReadPort))
+        KEEP(*/pdserver.c.obj(.text.pdSwapButtons))
+        KEEP(*/peripheral.c.obj(.text.pdReadController))
+        KEEP(*/peripheral.c.obj(.text.pdGetResponseError))
         KEEP(*/peripheral.c.obj(.text.pdExecPeripheralServer))
-        KEEP(*/pdserver.S.obj(.text.*))
+        KEEP(*/pdserver.c.obj(.text.pdExecPeripheralServerUser))
         . = 0x1b5920;  KEEP(*/pdmain.c.obj(.text))
-        . = ALIGN(32); KEEP(*/peripheral.c.obj(.text.*))
-        KEEP(*/pdtmr.S.obj(.text.*))
-        . = 0x1b6060;  KEEP(*/sybrd.c.obj(.text))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/peripheral.c.obj(.text.*))
+        KEEP(*/pdtmr.c.obj(.text))
+        FILL(0);
+        . = 0x1b6060;
+        KEEP(*/sybrd.c.obj(.text))
         . = 0x1b6160;  KEEP(*/sycbl.c.obj(.text))
         . = 0x1b61a0;  KEEP(*/syrtc.c.obj(.text))
-        KEEP(*/syrtc.S.obj(.text.*))
-        KEEP(*/sg_syrtc.S.obj(.text.*))
         KEEP(*/syrtc_clock.c.obj(.text))
         . = ALIGN(32);
         KEEP(*/sycfg.c.obj(.text))
@@ -4185,102 +4840,128 @@ SECTIONS
         . = 0x1b8c40;  KEEP(*/syhw.c.obj(.text))
         . = 0x1b8e80;  KEEP(*/vmsapi.c.obj(.text))
         . = ALIGN(32); KEEP(*/vmscmd.c.obj(.text))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(
-            .text.FUN_8c1fdb60 .text.FUN_0c1f39e0 .text.FUN_0c1f3a20 .text.FUN_0c1f3a60 .text.FUN_0c1f3aa0
-            .text.FUN_8c1fdca0 .text.FUN_8c1fdcc0 .text.FUN_0c1f3b20 .text.FUN_8c1fdd20 .text.FUN_8c1fdd60
-            .text.FUN_8c1fdde0 .text.FUN_0c1f3c60 .text.FUN_8c1fde60 .text.FUN_0c1f3ce0 .text.FUN_0c1f3d20))
-        KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_0c1f3d60_gamejam))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(
-            .text.FUN_0c1f3d80 .text.FUN_8c1fdf60 .text.FUN_8c1fe000 .text.FUN_0c1f3ea0))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(
-            .text.FUN_8c1fe1a0 .text.FUN_0c1f40c0 .text.FUN_0c1f42c0 .text.FUN_0c1f4320 .text.FUN_0c1f44e0))
-        KEEP(*/platform/dc/generated/shared/vmsapi.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(
-            .text.FUN_0c1f4580))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_mount .text._vmsfs_connect .text._vmsfs_mount2))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(
-            .text.FUN_0c1f4940
-            .text.FUN_0c1f49a0))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_format))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(
-            .text.FUN_0c1f4f60 .text.FUN_0c1f4fe0 .text.FUN_0c1f5060
-            .text.FUN_0c1f50e0 .text.FUN_0c1f5240 .text.FUN_0c1f5380 .text.FUN_0c1f54a0 .text.FUN_0c1f5620
-            .text.FUN_0c1f5800 .text.FUN_0c1f59a0))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_fclose .text._vmsfs_fwrite .text._vmsfs_fwrite1 .text._vmsfs_xwrite1))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(
-            .text.FUN_0c1f6000 .text.FUN_0c1f60a0 .text.FUN_0c1f61e0 .text.FUN_0c1f62a0
-            .text.FUN_0c1f63e0 .text.FUN_0c1f6500 .text.FUN_0c1f66c0))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(.text.FUN_8c200a80 .text.FUN_0c1f6960))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(
-            .text.FUN_0c1f6a80))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_frename .text._vmsfs_fsettime .text._vmsfs_fgettime .text._vmsfs_fsetattr))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f70e0 .text.FUN_0c1f71c0))
-        KEEP(*/platform/dc/generated/shared/vmsutil.S.obj(.text._vmsfs_isformat))
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/vmsfib.c.obj(.text.vmsfb_init)) . = ALIGN(32);
+        KEEP(*/vmsfib.c.obj(.text.vmsfb_create)) . = ALIGN(32);
+        KEEP(*/vmsfib.c.obj(.text.vmsfb_exec)) . = ALIGN(32);
+        KEEP(*/vmsfib.c.obj(.text.vmsfb_exit)) . = ALIGN(32);
+        KEEP(*/vmsrequest.c.obj(.text.vmsfb_sleep))
+        KEEP(*/vmsfib.c.obj(.text.vmsfb_end))
+        FILL(0); . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_dpf .text.vmsfs_setdevicetype .text.vmsfs_init))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_init_work_new .text.vmsfs_init_work_normal .text.vmsfs_resetwork .text.vmsfs_setwork .text.vmsfs_exit))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_isready))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_ismount))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_mount .text.vmsfs_connect .text.vmsfs_mount2))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_unmount .text.vmsfs_fgetinfo))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_format))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_find_directory_block))
+        KEEP(*/vmsphys.c.obj(
+            .text.vmsfs_find_block_down .text.vmsfs_find_block_up .text.vmsfs_getinfo .text.vmsfs_diskfree
+            .text.vmsfs_sysdiskfree .text.vmsfs_fopen .text.vmsfs_xcreate .text.vmsfs_fcreate .text.vmsfs_fsetparam))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_fclose .text.vmsfs_fwrite .text.vmsfs_fwrite1 .text.vmsfs_xwrite1))
+        KEEP(*/vmsphys.c.obj(
+            .text.vmsfs_fread .text.vmsfs_read_block .text.vmsfs_fisexist .text.vmsfs_findfirst .text.vmsfs_findnext
+            .text.vmsfs_findfirst_ex .text.vmsfs_findnext_ex))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_delete_entry .text.vmsfs_fdelete))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_fdelete_ex))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_frename .text.vmsfs_fsettime .text.vmsfs_fgettime .text.vmsfs_fsetattr))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_fgetsize .text.vmsfs_xfind))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_isformat))
         KEEP(*/vmsfile.c.obj(.text.vmsfs_getvolume .text.vmsfs_setvolume))
-        KEEP(*/platform/dc/generated/shared/vmsutil.S.obj(.text._vmsfs_stat))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(
-            .text.FUN_0c1f7540 .text.FUN_0c1f75c0 .text.FUN_0c1f7640 .text.FUN_0c1f76c0
-            .text.FUN_0c1f7760 .text.FUN_0c1f7960))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_write_directory_entry .text._vmsfs_write_directory))
-        KEEP(*/platform/dc/generated/shared/vmsutil.S.obj(.text.FUN_8c202020))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(
-            .text.FUN_0c1f7d80 .text.FUN_8c2020c0 .text.FUN_0c1f7e80 .text.FUN_0c1f7f40 .text.FUN_0c1f7fc0
-            .text.FUN_0c1f8000))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_write_root))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f8080))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_write_fat))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f81e0))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_flush_fat))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f83a0))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(
-            .text.FUN_8c202700 .text.FUN_0c1f84c0 .text.FUN_0c1f8560 .text.FUN_0c1f85a0))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_mount_filesystem))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f86e0 .text.FUN_0c1f8720))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f8760))
-        KEEP(*/platform/dc/generated/shared/vmsutil.S.obj(.text.FUN_8c202aa0))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f87e0_gamejam .text.FUN_0c1f8800))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_8c202bc0))
-        KEEP(*/platform/dc/generated/shared/vmsutil.S.obj(.text.FUN_8c202c00))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(
-            .text.FUN_0c1f8940 .text.FUN_8c202d00 .text.FUN_8c202dc0 .text.FUN_0c1f8c20 .text.FUN_0c1f8cc0
-            .text.FUN_0c1f8d60 .text.FUN_0c1f8e20 .text.FUN_0c1f8f60 .text.FUN_0c1f90c0))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f91e0))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(
-            .text.FUN_8c2036e0 .text.FUN_0c1f93e0 .text.FUN_0c1f94a0 .text.FUN_0c1f9540))
-        . = 0x1c0620;  KEEP(*/backup.S.obj(.text.buMakeBackupFileImage))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_stat))
+        KEEP(*/vmsphys.c.obj(
+            .text.vmsfs_find_unused_block .text.vmsfs_find_used_block .text.vmsfs_find_entry_by_block
+            .text.vmsfs_check_fat .text.vmsfs_xdefrag .text.vmsfs_read_directory))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_write_directory_entry .text.vmsfs_write_directory))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_name_length))
+        KEEP(*/vmsphys.c.obj(
+            .text.vmsfs_name_equal .text.vmsfs_unpack_entry .text.vmsfs_find_entry .text.vmsfs_find_executable
+            .text.vmsfs_find_free_entry .text.vmsfs_read_root))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_write_root))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_read_fat))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_write_fat))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_find_fat_area))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_flush_fat))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_find_block))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_allocate_block .text.vmsfs_check_unowned .text.vmsfs_set_chain .text.vmsfs_next_block))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_mount_filesystem))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_directory_entry .text.vmsfs_mark_directory))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_open_handle))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_close_handle))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_validate_name .text.vmsfs_check_chain))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_to_bcd))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_from_bcd))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_pack_time .text.vmsfs_unpack_time .text.vmsfs_check_media .text.vmsfs_read_disk_image))
+        KEEP(*/vmsfile.c.obj(
+            .text.vmsfs_write_disk_image .text.vmsfs_load_file .text.vmsfs_save_file .text.vmsfs_save_file_verify
+            .text.vmsfs_save_exec_file))
+        KEEP(*/vmsfile.c.obj(.text.vmsfs_save_exec_file_verify))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_fseek))
+        KEEP(*/vmsfile.c.obj(.text.vmsfs_load_file_ex .text.vmsfs_scanfile))
+        KEEP(*/vmsexec.c.obj(.text.vmsfs_rewrite_exec_file))
+        FILL(0);
+        . = 0x1c0620;
         KEEP(*/backup.c.obj(.text))
         . = ALIGN(32);
-        KEEP(*/platform/dc/generated/shared/vmsutil.S.obj(.text.FUN_8c204360 .text.FUN_8c2043a0 .text.FUN_8c2043e0))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_0c1f9bc0))
-        KEEP(*/platform/dc/generated/shared/vmsutil.S.obj(
-            .text.FUN_8c204440 .text.FUN_8c204480 .text.FUN_8c204500 .text.FUN_8c204580
-            .text.FUN_8c2046a0 .text.FUN_8c2047a0 .text.FUN_8c2048c0 .text.FUN_8c204960))
+        FILL(0x09000900);
+        KEEP(*/fm.c.obj(.text.fmCompare .text.fmCopyWords .text.fmCopy))
+        KEEP(*/fm.c.obj(.text.fmClear))
+        KEEP(*/fm.c.obj(
+            .text.fmCountUsed .text.fmMakeBitmap .text.fmDiscardEmptyBlock .text.fmScan .text.fmRebuild
+            .text.fmAppendBlock .text.fmReadBlock .text.fmWriteBlock))
         . = 0x1c11c0;   KEEP(*/flash.c.obj(.text))
-        . = 0x1c1660;  KEEP(*/platform/dc/generated/shared/vmsutil.S.obj(.text.*))
-        KEEP(*/gdfsif.S.obj(.text.*))
+        FILL(0);
+        . = 0x1c1660;  KEEP(*/vmsphys.c.obj(
+            .text.vmsfs_isformat .text.vmsfs_stat .text.vmsfs_name_length .text.vmsfs_close_handle
+            .text.vmsfs_from_bcd))
+        KEEP(*/fm.c.obj(.text.fmCompare .text.fmCopyWords .text.fmCopy))
+        KEEP(*/fm.c.obj(
+            .text.fmCountUsed .text.fmMakeBitmap .text.fmDiscardEmptyBlock .text.fmScan .text.fmRebuild
+            .text.fmAppendBlock .text.fmReadBlock .text.fmWriteBlock))
+        FILL(0x09000900);
+        KEEP(*/fmcrc.c.obj(.text.fmCalcCRC))
+        . = ALIGN(32);
+        KEEP(*/gd_dec.c.obj(.text.gdDecCrc .text.gdDecCheckCrc .text.gdDecBcdToBin .text.gdDecMsfToFad .text.gdFsDecodeAudio))
         KEEP(*/gdc_lib.S.obj(.text.*))
-        . = 0x1c1a20;  KEEP(*/gd_driver.c.obj(.text))
+        FILL(0);
+        . = 0x1c1a20;
+        KEEP(*/gd_driver.c.obj(.text))
         . = 0x1c21b4;  KEEP(*/kcfg.S.obj(.text.*))
         KEEP(*/lcdasm_.obj.elf(PSG))
         KEEP(*/mpasm_.obj.elf(PSG))
-        . = 0x1c22c0;  KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.FUN_8c205000))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_8c205040 .text.FUN_0c1fb3e0))
-        KEEP(*/platform/dc/generated/shared/syintctrl.S.obj(.text.FUN_8c205220))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_8c205260))
-        KEEP(*/platform/dc/generated/shared/syintctrl.S.obj(.text.FUN_8c2052c0))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_8c205340))
-        KEEP(*/platform/dc/generated/shared/syintctrl.S.obj(.text.FUN_8c205380 .text.FUN_8c2053e0 .text.FUN_8c205460))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_8c2054a0))
-        KEEP(*/platform/dc/generated/gamejam/vmsapi.S.obj(.text.*))
+        . = 0x1c22c0;
+        FILL(0x09000900);
+        KEEP(*/rfiber.c.obj(.text.rfInit))
+        KEEP(*/rfserver.c.obj(.text.rfCreateServer .text.rfCreateFiber))
+        KEEP(*/rfserver.c.obj(.text.rfEndFiber))
+        KEEP(*/rfserver.c.obj(.text.rfExit))
+        KEEP(*/rfserver.c.obj(.text.rfEndServer))
+        KEEP(*/rfserver.c.obj(.text.rfExitFiber))
+        KEEP(*/rfserver.c.obj(.text.rfKillFiber .text.rfKillLevel .text.rfWakeup))
+        KEEP(*/rfserver.c.obj(.text.rfSleep))
+        KEEP(*/vmsphys.c.obj(
+            .text.vmsfs_dpf .text.vmsfs_setdevicetype .text.vmsfs_init .text.vmsfs_init_work_new
+            .text.vmsfs_init_work_normal .text.vmsfs_resetwork .text.vmsfs_setwork .text.vmsfs_exit
+            .text.vmsfs_ismount .text.vmsfs_unmount .text.vmsfs_fgetinfo))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_find_directory_block))
+        KEEP(*/vmsphys.c.obj(
+            .text.vmsfs_find_block_down .text.vmsfs_find_block_up .text.vmsfs_getinfo .text.vmsfs_diskfree
+            .text.vmsfs_sysdiskfree .text.vmsfs_fopen .text.vmsfs_xcreate .text.vmsfs_fcreate .text.vmsfs_fsetparam
+            .text.vmsfs_fread .text.vmsfs_read_block .text.vmsfs_fisexist .text.vmsfs_findfirst .text.vmsfs_findnext
+            .text.vmsfs_findfirst_ex .text.vmsfs_findnext_ex .text.vmsfs_delete_entry .text.vmsfs_fdelete))
+        KEEP(*/rfiber.c.obj(.text.rfSleepOnce))
         KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_8c205540))
         KEEP(*/syextchk.c.obj(.text))
-        . = 0x1c2e60;  KEEP(*/sycache.c.obj(.text))
+        FILL(0);
+        . = 0x1c2e60;
+        KEEP(*/sycache.c.obj(.text))
         . = 0x1c35b0;  KEEP(*/sycache_s.S.obj(.text.*))
-        . = 0x1c3a00;  KEEP(*/platform/dc/generated/shared/syintctrl.S.obj(.text.syIntChkDump))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(
-            .text.FUN_8c205e40 .text.FUN_8c205ec0 .text.FUN_8c206020 .text.FUN_8c2060e0 .text.FUN_8c206160
-            .text.FUN_0c1fd040))
-        KEEP(*/platform/dc/generated/shared/syintctrl.S.obj(.text.FUN_8c206220))
+        . = 0x1c3a00;  KEEP(*/syintdump.c.obj(.text))
+        . = ALIGN(32);  KEEP(*/syintscif.c.obj(.text))
+        . = ALIGN(32);
         KEEP(*/syint.c.obj(.text))
         . = 0x1c4200;  KEEP(*/sysq.c.obj(.text))
         . = 0x1c43e0;  KEEP(*/syg2.c.obj(.text.syG2AicaFifoWaitEmpty))
@@ -4289,170 +4970,188 @@ SECTIONS
         . = 0x1c4500;  KEEP(*/syg2.c.obj(.text.syG2FifoWaitEmpty))
         . = 0x1c4560;  KEEP(*/syg2.c.obj(.text.syG2SysInit))
         KEEP(*/sybtfl.S.obj(.text.*))
-        . = 0x1c4760;  KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(
-            .text.FUN_8c206900))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_mediainfo_retry))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_0c1fd880))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_write_retry))
+        . = 0x1c4760;
+        FILL(0x09000900);
+        KEEP(*/vmsread.c.obj(.text.vmsfs_setretry)) KEEP(*/vms_rw.c.obj(.text.vmsfs_mediainfo_retry)) . = ALIGN(32);
+        KEEP(*/vmsread.c.obj(.text.vmsfs_read_retry))
+        KEEP(*/vms_rw.c.obj(.text.vmsfs_write_retry))
         KEEP(*/vmsasm_.obj.elf(PSG))
-        . = 0x1c4b00;  KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_8c206f00 .text.FUN_0c1fdb20))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_mediainfo))
-        KEEP(*/platform/dc/generated/gamejam/kmsurfac.S.obj(.text.FUN_0c1fdda0))
-        KEEP(*/vmsphys.S.obj(.text._vmsfs_write_block))
-        KEEP(*/platform/dc/generated/shared/syintctrl.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_8c2076c0))
-        KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_0c1fe320))
+        FILL(0);
+        . = 0x1c4b00;
+        FILL(0x09000900);
+        KEEP(*/vmsread.c.obj(.text.vmsio_init .text.vmsio_exit)) KEEP(*/vmsdev.c.obj(.text.vmsio_get_media_info)) . = ALIGN(32);
+        KEEP(*/vmsread.c.obj(.text.vmsio_block_read)) KEEP(*/vmsdev.c.obj(.text.vmsio_block_write)) . = ALIGN(32);
+        KEEP(*/vmsread.c.obj(.text.vmsfs_compare_block))
+        KEEP(*/vmsread.c.obj(.text.vmsio_isready))
+        KEEP(*/vmsport.c.obj(.text.vmsio_ismount))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/symmu.c.obj(.text))
         . = 0x1c5560;  KEEP(*/syg2.c.obj(.text.syG2AicaFifoIsEmpty))
         . = 0x1c5580;  KEEP(*/syg2.c.obj(.text.syG2DmaReset .text.syG2DmaResume))
         . = 0x1c56a0;  KEEP(*/syg2.c.obj(.text.syG2DmaSetProtect))
         . = 0x1c5700;  KEEP(*/syg2.c.obj(.text.syG2DmaSuspend))
         . = 0x1c5760;  KEEP(*/syg2.c.obj(.text.*))
-        . = 0x1c57a0;  KEEP(*/platform/dc/generated/shared/kmsurfac.S.obj(.text.*))
-        KEEP(*/kmbuffers.S.obj(.text.kmActivateFrameBuffer))
-        KEEP(*/platform/dc/generated/gamejam/kmsurfac.S.obj(.text.FUN_8c208b40))
-        . = 0x1c5ac0;  KEEP(*/kmflip.S.obj(.text.*))
-        . = 0x1c5da0;  KEEP(*/platform/dc/generated/gamejam/kmsurfac.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_0c1ff020))
-        . = 0x1c6040;  KEEP(*/kmrender.S.obj(.text.*))
-        . = 0x1c6620;  KEEP(*/kmtarget.S.obj(.text.*))
-        . = 0x1c7080;  KEEP(*/platform/dc/generated/gamejam/kmvertex.S.obj(.text.FUN_8c20a1e0 .text.FUN_8c20a340))
-        KEEP(*/platform/dc/generated/shared/kmvertex.S.obj(.text.FUN_8c20a4a0))
-        KEEP(*/platform/dc/generated/gamejam/kmvertex.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/shared/kmvertex.S.obj(.text.*))
-        . = 0x1c88a0;  KEEP(*/kmsubmit.S.obj(.text.*))
-        . = 0x1c8b80;  KEEP(*/kmbuffers.S.obj(.text.kmiGetDstVertexBuffer))
-        . = 0x1c8bc0;  KEEP(*/kmbuffers.S.obj(.text.kmCreateVertexBuffer))
-        KEEP(*/kmvtxlst.S.obj(.text.*))
-        KEEP(*/kmbuffers.S.obj(.text.kmCreateTABuffer))
-        KEEP(*/kmvtxbuf.S.obj(.text.FUN_8c20c3e0))
-        . = 0x1c92e0;  KEEP(*/kmstate.S.obj(.text.kmChangeLatencyModel))
-        . = 0x1c9360;  KEEP(*/kmvtxbuf.S.obj(.text.FUN_0c202360 .text.FUN_0c2023a0 .text.FUN_0c2023e0))
-        . = 0x1c9440;  KEEP(*/kmconfig.S.obj(.text.*))
-        . = 0x1c9ac0;  KEEP(*/kmvtxbuf.S.obj(
-            .text.FUN_8c20cc20 .text.FUN_8c20cd20 .text.FUN_8c20ce80 .text.FUN_8c20d060 .text.FUN_8c20d120))
-        KEEP(*/kmbuffers.S.obj(.text.kmiAllocSysConfig))
-        KEEP(*/kmvtxbuf.S.obj(.text.*))
-        KEEP(*/sdk_gap9.S.obj(.text.*))
-        . = 0x1ca440;  KEEP(*/kmstate.S.obj(.text.kmiDiscardRenderPipeline))
-        . = 0x1ca4e0;  KEEP(*/kmcallbacks.S.obj(.text.kmiInitCallback .text.kmiResetCallback .text.kmiRegisterCallback
-            .text.kmSetEORCallback .text.kmSetVSyncCallback .text.kmSetHSyncCallback))
-        . = 0x1ca8a0;  KEEP(*/kmsync.S.obj(.text.kmSetHSyncLine .text.kmGetCurrentScanline))
-        . = 0x1caa60;  KEEP(*/kmcallbacks.S.obj(.text.kmSetTexOverflowCallback .text.kmSetStripOverRunCallback
-            .text.kmSetEndOfVertexCallback .text.kmSetEndOfYUVCallback .text.kmSetWaitVsyncCallback
-            .text.kmfSetFatalErrorCallback .text.kmSetPALEXTCallback))
-        . = 0x1cac20;  KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(
-            .text.FUN_0c203c20 .text.FUN_0c203c40 .text.FUN_0c203c60 .text.FUN_0c203c80 .text.FUN_0c203ca0
-            .text.FUN_0c203cc0 .text.FUN_0c203ce0 .text.FUN_0c203d00))
-        . = 0x1cad20;  KEEP(*/kmcallbacks.S.obj(.text.kmiDefaultCallbacks))
-        . = 0x1cae00;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c20df60))
-        . = 0x1caea0;  KEEP(*/kmdisplay.S.obj(.text.kmiWaitVlank))
-        . = 0x1caec0;  KEEP(*/kmstartup.S.obj(.text.kmInitDevice))
-        . = 0x1caf40;  KEEP(*/kmdisplay.S.obj(.text.kmSetDisplayMode))
-        . = 0x1cb1c0;  KEEP(*/kmclip.S.obj(.text.kmBlankScreen .text.kmChangeDisplayFilterMode))
-        . = 0x1cb3a0;  KEEP(*/kmdisplay.S.obj(.text.*))
+        . = 0x1c57a0;
+        FILL(0x09000900);
+        KEEP(*/kmsurfac.c.obj(.text.kmiSetOpaqueDummy))
+        . = 0x1c5840;
+        KEEP(*/kmsurfac.c.obj(.text.kmActivateFrameBuffer .text.kmiReqRestOfDMA))
+        . = 0x1c5ac0;  KEEP(*/kmsurfac.c.obj(.text.kmFlipFrameBuffer))
+        . = 0x1c5da0;  KEEP(*/kmsurfac.c.obj(.text.kmiFlipBufferIndex .text.kmiStartRenderTextureEntry .text.kmiSetTextureRenderFormat))
+        KEEP(*/kmstub.c.obj(.text.kmiInitRenderer))
+        . = 0x1c6040;  KEEP(*/kmsurfac.c.obj(.text.kmRender))
+        . = 0x1c65e0;
+        KEEP(*/kmsurfac.c.obj(.text.kmRenderDirect))
+        . = 0x1c6620;  KEEP(*/kmsurfac.c.obj(.text.kmRenderTexture))
+        . = 0x1c6c60;
+        KEEP(*/kmsurfac.c.obj(.text.kmRenderTextureDirect .text.kmSetFramebufferTexture))
+        . = 0x1c6f80;  KEEP(*/kmsurfac_reset.c.obj(.text))
+        FILL(0);
+        . = 0x1c7080;
+        KEEP(*/kmframe.c.obj(.text))
+        . = 0x1c7340;  KEEP(*/kmvertex.c.obj(.text))
+        . = 0x1c88a0;  KEEP(*/kmvtxlst.c.obj(.text))
+        . = 0x1c8b80;  KEEP(*/kmvtxbuf.c.obj(.text))
+        KEEP(*/peripheral.c.obj(.text.kdGetGunLatchedPort .text.kdSetGunTrigger .text.kdSetGunCallback .text.kdSetHandler))
+        . = 0x1ca4e0;  KEEP(*/kmcalbac.c.obj(.text))
+        . = 0x1cae00;  KEEP(*/kmdevice.c.obj(.text))
         . = 0x1cb600;  KEEP(*/kmglobal.c.obj(.text))
-        . = 0x1cb980;  KEEP(*/kmstate.S.obj(.text.kmSetBackGroundRenderState .text.kmSetBackGroundPlane))
-        . = 0x1cba80;  KEEP(*/kmclip.S.obj(.text.*))
-        . = 0x1cbd80;  KEEP(*/kmcallbacks.S.obj(.text.kmSetWaitVsyncCount))
-        . = 0x1cbda0;  KEEP(*/kmsync.S.obj(.text.*))
-        . = 0x1cbe20;  KEEP(*/kmtexture.S.obj(.text.kmSetStrideWidth .text.kmCreateTextureSurface))
-        . = 0x1cbf20;  KEEP(*/kmtexture.S.obj(.text.kmCreateCombinedTextureSurface .text.kmCreateContiguousTextureSurface))
-        . = 0x1cc1a0;  KEEP(*/kmtexture.S.obj(.text.kmLoadTexture .text.kmLoadTextureBlock .text.kmLoadTexturePart))
-        . = 0x1cc300;  KEEP(*/kmtexture.S.obj(.text.kmLoadRectangleTexturePart .text.kmLoadYUVTexture .text.kmLoadVQCodebook))
-        . = 0x1cc600;  KEEP(*/kmtexture.S.obj(.text.kmFreeTexture .text.kmGetFreeTextureMem))
-        . = 0x1cc6a0;  KEEP(*/kmtexture.S.obj(.text.kmReLoadMipmap .text.kmGetTexture .text.kmGarbageCollectTexture))
-        . = 0x1cc840;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_0c205840))
-        KEEP(*/platform/dc/generated/shared/sdk_unassigned.S.obj(
-            .text.FUN_8c20fd20 .text.FUN_8c20ff20 .text.FUN_8c20ffc0 .text.FUN_8c210040 .text.FUN_8c2100e0))
-        KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(
-            .text.FUN_8c210160 .text.FUN_8c210220 .text.FUN_0c206120))
-        KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c210420 .text.FUN_0c206360))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_8c2105a0 .text.FUN_8c210780 .text.FUN_8c210860 .text.FUN_0c206800))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c210b20 .text.FUN_8c210b60 .text.FUN_8c210b80))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_0c206a40))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c210be0 .text.FUN_8c210c20))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c210c80))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c210f80))
-        KEEP(*/platform/dc/generated/gamejam/vmsutil.S.obj(.text.*))
-        . = 0x1cdf80;  KEEP(*/kmstartup.S.obj(.text.*))
-        . = 0x1ce320;  KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c211480 .text.FUN_8c2114e0 .text.FUN_8c211500))
-        KEEP(*/kmsetup.S.obj(.text.FUN_8c2115e0))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_8c2117e0 .text.FUN_8c2118e0 .text.FUN_8c2119a0 .text.FUN_8c211a40 .text.FUN_0c207980
-            .text.FUN_8c211b80 .text.FUN_8c211c00 .text.FUN_8c211ce0 .text.FUN_8c211e60))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c211f60))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_8c211fc0 .text.FUN_0c207fa0 .text.FUN_8c2123e0 .text.FUN_0c208320))
-        KEEP(*/kmtexture.S.obj(.text.FUN_8c2124e0))
-        . = 0x1cf3e0;  KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c212540))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_8c212600 .text.FUN_8c212780 .text.FUN_8c212800 .text.FUN_0c208a40))
-        KEEP(*/kmsrvice.S.obj(.text.FUN_0c208c80 .text.FUN_0c208e20))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_0c209060 .text.FUN_8c213400 .text.FUN_8c2134c0 .text.FUN_0c2093c0 .text.FUN_8c2136a0
-            .text.FUN_0c209580))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c213720 .text.FUN_8c213760 .text.FUN_8c2137a0))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c2137e0 .text.FUN_8c2138a0))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c213980))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c213bc0 .text.FUN_8c213f60))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c214040))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c2141e0 .text.FUN_8c214220))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c214260 .text.FUN_8c214280))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c2142c0 .text.FUN_8c214380))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c214440 .text.FUN_8c214480))
-        . = 0x1d13a0;  KEEP(*/kmstate.S.obj(.text.*))
-        . = 0x1d18e0;  KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_8c214a40 .text.FUN_8c214ae0 .text.FUN_0c20aa20 .text.FUN_0c20acc0 .text.FUN_8c214fa0))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c215020 .text.FUN_8c215060))
-        KEEP(*/kmsetup.S.obj(.text.FUN_8c2150c0))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c215140))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_0c20b020))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_8c2151a0 .text.FUN_8c215540 .text.FUN_0c20b480 .text.FUN_8c215600 .text.FUN_8c215780))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_0c20bbe0))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_8c215d60 .text.FUN_8c215fe0 .text.FUN_8c2162a0 .text.FUN_0c20c340 .text.FUN_0c20c440))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c2165c0))
-        . = 0x1d3480;  KEEP(*/kmsetup.S.obj(.text.FUN_8c2165e0))
-        . = 0x1d3500;  KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_0c20c500 .text.FUN_8c2166a0 .text.FUN_8c216760 .text.FUN_8c2167a0 .text.FUN_0c20c680
-            .text.FUN_8c216820 .text.FUN_8c216860 .text.FUN_0c20c740 .text.FUN_8c2168e0 .text.FUN_8c216920))
-        KEEP(*/kmsetup.S.obj(.text.FUN_8c2169e0))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c216c20 .text.FUN_8c216d40))
-        KEEP(*/kmsetup.S.obj(.text.FUN_8c217020 .text.FUN_8c217220))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(
-            .text.FUN_8c2172a0 .text.FUN_8c2173a0 .text.FUN_0c20d3c0 .text.FUN_0c20d420))
-        KEEP(*/kmsrvice.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c217840))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.FUN_0c20d720))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_0c20d740))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(
-            .text.FUN_8c2178c0 .text.FUN_8c217900 .text.FUN_8c217920 .text.FUN_8c217960))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_0c20d840))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c217ac0))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c217b00))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_0c20da00))
+        . = 0x1cbe20;
+        FILL(0x09000900);
+        KEEP(*/kmtex.c.obj(.text.kmSetStrideWidth .text.kmCreateTextureSurface))
+        . = 0x1cbf20;  KEEP(*/kmtex.c.obj(.text.kmCreateCombinedTextureSurface .text.kmCreateContiguousTextureSurface))
+        . = 0x1cc1a0;  KEEP(*/kmtex.c.obj(.text.kmLoadTexture .text.kmLoadTextureBlock .text.kmLoadTexturePart))
+        . = 0x1cc300;  KEEP(*/kmtex.c.obj(.text.kmLoadRectangleTexturePart .text.kmLoadYUVTexture .text.kmLoadVQCodebook))
+        . = 0x1cc600;  KEEP(*/kmtex.c.obj(.text.kmFreeTexture .text.kmGetFreeTextureMem))
+        . = 0x1cc6a0;  KEEP(*/kmtex.c.obj(.text.kmReLoadMipmap .text.kmGetTexture .text.kmGarbageCollectTexture))
+        . = 0x1cc840;  KEEP(*/kmtexture.c.obj(.text.kmiSetTextureSurface))
+        KEEP(*/kmtexture.c.obj(
+            .text.kmiGetTextureSizeIndex .text.kmiCalcTextureSize .text.kmiCalcTwiddledTextureSize
+            .text.kmiCalcVQTextureSize .text.kmiCalcPaletteTextureSize))
+        KEEP(*/kmtexture.c.obj(.text.kmiCalcSmallVQTextureSize .text.kmiLoadMipmapTexture .text.kmiReadMipmapTexture))
+        KEEP(*/kmtexture.c.obj(.text.kmiLoadVQTexture .text.kmiReadVQTexture .text.kmiLoadSmallVQTexture))
+        KEEP(*/kmtex_mipmap.c.obj(
+            .text.kmiGetVQTexture .text.kmiGetVQTextureStub0 .text.kmiGetVQTextureStub1 .text.kmiReLoadMipmap4BPP .text.kmiReLoadMipmap8BPP
+            .text.kmiReLoadMipmap16BPP .text.kmiReLoadMipmapVQ))
+        KEEP(*/kmutil.c.obj(.text))
+        FILL(0);
+        . = ALIGN(0x20);
+        KEEP(*/vmsphys.c.obj(
+            .text.vmsfs_fdelete_ex .text.vmsfs_fgetsize .text.vmsfs_xfind .text.vmsfs_find_unused_block
+            .text.vmsfs_find_used_block .text.vmsfs_find_entry_by_block .text.vmsfs_check_fat .text.vmsfs_xdefrag
+            .text.vmsfs_read_directory .text.vmsfs_name_equal .text.vmsfs_unpack_entry .text.vmsfs_find_entry
+            .text.vmsfs_find_executable .text.vmsfs_find_free_entry .text.vmsfs_read_root .text.vmsfs_read_fat
+            .text.vmsfs_find_fat_area .text.vmsfs_find_block .text.vmsfs_allocate_block .text.vmsfs_check_unowned
+            .text.vmsfs_set_chain .text.vmsfs_next_block .text.vmsfs_directory_entry .text.vmsfs_mark_directory
+            .text.vmsfs_open_handle .text.vmsfs_validate_name .text.vmsfs_check_chain .text.vmsfs_to_bcd
+            .text.vmsfs_pack_time .text.vmsfs_unpack_time .text.vmsfs_check_media .text.vmsfs_read_disk_image))
+        KEEP(*/vmsfile.c.obj(
+            .text.vmsfs_write_disk_image .text.vmsfs_load_file .text.vmsfs_save_file
+            .text.vmsfs_save_file_verify .text.vmsfs_save_exec_file))
+        KEEP(*/vmsfile.c.obj(.text.vmsfs_save_exec_file_verify))
+        KEEP(*/vmsphys.c.obj(.text.vmsfs_fseek))
+        KEEP(*/vmsfile.c.obj(.text.vmsfs_load_file_ex .text.vmsfs_scanfile))
+        KEEP(*/vmsexec.c.obj(.text.vmsfs_rewrite_exec_file))
+        KEEP(*/fm.c.obj(.text.fmClear))
+        KEEP(*/rfiber.c.obj(.text.rfInit))
+        FILL(0x09000900);
+        KEEP(*/kminitstate.c.obj(.text.kmiInitState))
+        . = 0x1cdf80;  KEEP(*/internal_driver.c.obj(.text.kmiInitializeDriver .text.kmiReleaseHardware .text.kmiInitializeHardware))
+        . = 0x1ce320;  KEEP(*/internal.c.obj(.text))
+        FILL(0);
+        . = ALIGN(0x20);
+        FILL(0x09000900);
+        KEEP(*/fballoc.c.obj(.text.kmiFBreset))
+        KEEP(*/fballoc_init.c.obj(.text.kmiFBinit))
+        KEEP(*/fballoc.c.obj(
+            .text.kmiFBalloc .text.kmiFBallocEx .text.kmiTAallocEx .text.kmiTXalloc .text.kmiCBalloc .text.kmiABSalloc .text.kmiMIPalloc
+            .text.kmiVQalloc .text.kmiFBfree .text.kmiFBfreeEx .text.kmiVQFBfree .text.kmiFBgetfreemem .text.kmiFBgetfreememEx
+            .text.kmiFBSortQueue))
+        KEEP(*/fballoc_init.c.obj(.text.kmiFBGarbageCollect))
+        . = 0x1cf3e0;  KEEP(*/fballoc.c.obj(
+            .text.kmiFBGetBoundaryAddress .text.kmiFBFindPairAddress .text.kmiFBCheckFreeRange .text.kmiFBAllocAddress
+            .text.kmiFBAllocFirstFit .text.kmiFBAllocBestFit .text.kmiFBAllocBoundary .text.kmiVQAllocBoundary .text.kmiFBFindHalf
+            .text.kmiFBFindUsed .text.kmiFBReleaseUsed .text.kmiFBGetBlock .text.kmiFBPutBlock .text.kmiFBLinkHead .text.kmiFBLinkAfter
+            .text.kmiFBUnlink .text.kmiFBMoveMemory .text.kmiFBSortList .text.kmiFBCompact .text.kmiVQAllocAddress .text.kmiVQAllocHalf
+            .text.kmiVQGetInfo .text.kmiVQGetBlock .text.kmiVQPutBlock .text.kmiVQLinkHead .text.kmiVQUnlink .text.kmiVQFindHalf))
+        KEEP(*/platform/dc/fballoc_address.c.obj(.text))
+        FILL(0);
+        . = 0x1d13a0;
+        KEEP(*/kmsrvice.c.obj(.text))
+        . = 0x1d18e0;
+        FILL(0x09000900);
+        KEEP(*/platform/dc/dma.c.obj(
+            .text.kmiInitializeDMA .text.kmiDMAHazardReset .text.kmiDMAtoTARequest .text.kmiExecuteDMAChain
+            .text.kmiQueryFinishDMA))
+        KEEP(*/platform/dc/dma.c.obj(.text.kmiWaitForFinishDMA .text.kmiCh2DMAtoTA))
+        KEEP(*/inifile.c.obj(.text))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/platform/dc/hwinit_reset.c.obj(.text.kmiResetBoard))
+        KEEP(*/kmstub.c.obj(.text.kmiCheckRenderer))
+        KEEP(*/platform/dc/hwinit.c.obj(.text))
+        FILL(0);
+        . = 0x1d24a0;
+        FILL(0x09000900);
+        KEEP(*/platform/dc/video_framebuffer.c.obj(.text.kmiSetVideoConfig .text.kmiFBControl))
+        KEEP(*/kmstub.c.obj(.text.kmiDACControlEmpty))
+        KEEP(*/platform/dc/video.c.obj(.text))
+        FILL(0);
+        . = 0x1d3480;
+        FILL(0x09000900);
+        KEEP(*/interupt_vblank.c.obj(.text.kmiInitInterrupt))
+        . = 0x1d3500;  KEEP(*/platform/dc/interupt.c.obj(
+            .text.kmiHandlerDMA .text.kmiHandlerRender .text.kmiHandlerHBlank .text.kmiHandlerOpaque
+            .text.kmiHandlerOpaqueModifier .text.kmiHandlerTranslucent .text.kmiHandlerTranslucentModifier
+            .text.kmiHandlerPunchThrough .text.kmiHandlerYUV .text.kmiIsWaitingVSync))
+        KEEP(*/interupt_vblank.c.obj(.text.kmiCheckRenderBusy))
+        KEEP(*/platform/dc/interupt.c.obj(.text.kmiFlipFrameBuffer .text.kmiStartVertexDMA))
+        KEEP(*/interupt_vblank.c.obj(.text.kmiStartRender .text.kmiHandlerVBlank))
+        KEEP(*/platform/dc/interupt.c.obj(
+            .text.kmiFinishVertexTransfer .text.kmiAdjustParameterBuffer .text.kmiHandlerParameterOverflow
+            .text.kmiHandlerObjectOverflow))
+        KEEP(*/interupt_vblank.c.obj(.text.kmiHandlerStripOverrun .text.kmiPVRInterrupt))
+        KEEP(*/platform/dc/interupt_callback.c.obj(.text))
+        FILL(0);
+        . = 0x1d4720;
+        FILL(0x09000900);
+        KEEP(*/kmstub.c.obj(.text.kmiModuleInitialize))
+        KEEP(*/platform/dc/kmimem.c.obj(.text.kmiWriteRegister))
+        KEEP(*/platform/dc/kmimem.c.obj(.text.kmiPurgeMemory .text.kmiReadRegister .text.kmiCopyToPVRMemory .text.kmiCopyFromPVRMemory))
+        KEEP(*/platform/dc/kmimem.c.obj(.text.kmiCopyToFrameBuffer))
+        KEEP(*/platform/dc/kmimem.c.obj(.text.kmiCopyFromFrameBuffer))
+        KEEP(*/platform/dc/kmimem.c.obj(.text.kmiWriteRegisters))
+        KEEP(*/platform/dc/kmimem.c.obj(.text.kmiCopyTextureToTexture))
         KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c217b80))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_0c20da80))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.FUN_8c217c20))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c217c60 .text.FUN_8c217ca0 .text.FUN_8c217d00))
-        KEEP(*/kmgj.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c2196c0 .text.FUN_8c219720))
-        KEEP(*/platform/dc/generated/shared/kmrest.S.obj(.text.*))
-        KEEP(*/kmsetup.S.obj(.text.FUN_8c219940))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_0c20fd80))
-        KEEP(*/kmsetup.S.obj(.text.FUN_8c219f40))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.FUN_8c21a1e0))
-        KEEP(*/platform/dc/generated/gamejam/syintctrl.S.obj(.text.*))
-        KEEP(*/platform/dc/generated/gamejam/kmrest.S.obj(.text.*))
+        KEEP(*/platform/dc/bgplane.c.obj(.text.kmiSetParameterControlWord))
+        KEEP(*/platform/dc/bgplane.c.obj(.text.kmiGetVertexTextureSize))
+        KEEP(*/platform/dc/bgplane.c.obj(.text.kmiPutBaseColor .text.kmiPutTextureCoordinate .text.kmiPutTextureCoordinatePair))
+        KEEP(*/bgplane_init.c.obj(.text))
+        FILL(0);
+        . = ALIGN(32);
+        FILL(0x09000900);
+        KEEP(*/platform/dc/tactrl.c.obj(.text.kmiGetRegionObjectSize .text.kmiSetTARegisters))
+        KEEP(*/platform/dc/tactrl.c.obj(.text.kmiCreateDummyTranslucentObject .text.kmiCreateDummyRegionforAvoidCacheBug))
+        KEEP(*/tactrl_region.c.obj(.text.kmiCreateRegionArray))
+        KEEP(*/platform/dc/tactrl.c.obj(.text.kmiInitializeTA))
+        KEEP(*/tactrl_region.c.obj(.text.kmiSetTAEnvironment))
+        KEEP(*/platform/dc/tactrl.c.obj(.text.kmiResetTA))
+        KEEP(*/kmstub.c.obj(.text.kmiFastTA .text.kmiFastTADirect))
+        KEEP(*/platform/dc/tactrl_direct.c.obj(.text))
+        FILL(0);
+        . = 0x1d7120;
         KEEP(*/kmybase.S.obj(.text.*))
-        . = 0x1d71c0;  KEEP(*/screen.cpp.obj(
+        . = 0x1d71c0;
+        FILL(0x09000900);
+        KEEP(*/screen.cpp.obj(
             .text.ResetScreenTextureState__* .text.SetScreenTextureTransformEnabled__*
             .text.LoadScreenTextureReference__* .text.ReleaseScreenTextureReference__*))
         KEEP(*/polygon_dc.cpp.obj(.text))
+        FILL(0);
         . = ALIGN(32);
+        FILL(0x09000900);
         KEEP(*/face_eyelids_dc.cpp.obj(.text.SnapshotFacialEyelidTarget__* .text.SnapshotFacialTarget__*))
         KEEP(*/face_data_dc.cpp.obj(.text))
         KEEP(*/face_morph_dc.cpp.obj(.text.AdvanceFacialModel__*))
@@ -4484,11 +5183,14 @@ SECTIONS
         KEEP(*/face_mouth_dc.cpp.obj(.text.PrepareFacialMouth__* .text.TryPrepareFacialMouth__*))
         KEEP(*/face_mouth_dc.cpp.obj(.text.*))
         KEEP(*/osage.cpp.obj(.text.GetFacialOsageDisplacement__*))
+        FILL(0);
+        . = ALIGN(32);
         KEEP(*/ctype.c.obj(.text))
         . = 0x1dcb80;  KEEP(*/atoi.c.obj(.text))
         . = 0x1dcba0;  KEEP(*/memcmp.c.obj(.text))
         . = 0x1dcca0;  KEEP(*/memcpy.c.obj(.text))
-        . = 0x1dcd40;  KEEP(*/platform/dc/generated/shared/sdk_unassigned.S.obj(.text.FUN_8c2200e0))
+        . = 0x1dcd40;  KEEP(*/memmove.c.obj(.text))
+        . = ALIGN(4);
         KEEP(*/memset.S.obj(.text))
         KEEP(*/longjmp.obj.elf(.text))
         KEEP(*/setjmp.obj.elf(.text))
@@ -4505,7 +5207,8 @@ SECTIONS
         . = 0x1dd580;  KEEP(*/strstr.c.obj(.text))
         . = 0x1dd5e0;  KEEP(*/strtok.c.obj(.text))
         . = 0x1dd600;  KEEP(*/strtok_r.c.obj(.text))
-        . = 0x1dd6a0;  KEEP(*/platform/dc/generated/gamejam/sdk_unassigned.S.obj(.text.FUN_8c220a40))
+        . = 0x1dd6a0;  KEEP(*/strtol.c.obj(.text))
+        . = ALIGN(32);
         KEEP(*/vsprintf.c.obj(.text))
         . = 0x1ded20;  KEEP(*/memchr.c.obj(.text))
         . = 0x1dee00;  KEEP(*/wf_fmod.c.obj(.text))
@@ -4560,7 +5263,8 @@ SECTIONS
         . = 0x14e4;    KEEP(*/system_modules_dc.cpp.obj(.rodata.afterBurnerFiles))
         . = 0x1528;    KEEP(*/camera_conversation_dc.cpp.obj(.rodata))
         KEEP(*/camera_sequence_dc.cpp.obj(.rodata))
-        . = 0x1548;    KEEP(*/character_dc.cpp.obj(.rodata.*))
+        . = 0x1548;    KEEP(*/character_dc.cpp.obj(.rodata.*.characterVisibilityMasks))
+        . = 0x1550;    KEEP(*/character_dc.cpp.obj(.rodata.*.characterMouthExpressions))
         . = 0x1558;    KEEP(*/date_time.cpp.obj(.rodata))
         . = 0x157a;    KEEP(*/date_time.cpp.obj(.rodata.*.TIME_HUD_PERIOD_ICONS))
         . = 0x1580;    KEEP(*/date_time.cpp.obj(.rodata.*.timeWatchAlignments))
@@ -4570,6 +5274,7 @@ SECTIONS
         KEEP(*/character_control_update_dc.cpp.obj(.rodata))
         . = 0x15b8;    KEEP(*/character_control_tokens_dc.c.obj(.rodata))
         . = 0x15e0;    KEEP(*/character_control.cpp.obj(.rodata))
+        . = 0x1604;    KEEP(*/character_control.cpp.obj(.rodata.*.retainedCharacterControlCount))
         . = 0x1608;    KEEP(*/navigation_map.cpp.obj(.rodata))
         KEEP(*/legacy_hud_text.cpp.obj(.rodata))
         . = 0x162c;    KEEP(*/door_control_dc.cpp.obj(.rodata))
@@ -4584,6 +5289,7 @@ SECTIONS
         . = 0x17a8;    KEEP(*/s2/fog.cpp.obj(.rodata))
         . = 0x17b0;    KEEP(*/easy_option_data_dc.c.obj(.rodata))
         . = 0x19a0;    KEEP(*/blur_figure_pose.cpp.obj(.rodata))
+        . = 0x19ec;    KEEP(*/file_loader_dc.cpp.obj(.rodata.*.simmInflateWork .rodata.*.simmInflateOutput))
         . = 0x19f4;    KEEP(*/file_loader_dc.cpp.obj(.data.*.simmDecompressedData))
         KEEP(*/file_loader_dc.cpp.obj(.rodata))
         . = 0x1a24;    KEEP(*/disc_number_dc.cpp.obj(.rodata))
@@ -4595,6 +5301,7 @@ SECTIONS
         . = 0x1bc8;    KEEP(*/scenario_control_dc.cpp.obj(.rodata.*.scenarioSystemTalkFile .rodata.*.scenarioMemoJingle))
         . = 0x1be0;    KEEP(*/scenario_control_dc.cpp.obj(.rodata.*.scenarioActTalkFile))
         . = 0x1bf0;    KEEP(*/scenario_control_dc.cpp.obj(.rodata.*.scenarioFreeTalkFile))
+        . = 0x1c00;    KEEP(*/scenario_control_dc.cpp.obj(.rodata.*.retainedScenarioTalkCount))
         . = 0x1c04;    KEEP(*/scenario_control_dc.cpp.obj(.rodata))
         . = 0x1f18;    KEEP(*/handcuffs.cpp.obj(.rodata))
         . = 0x1f40;    KEEP(*/hand_state_dc.cpp.obj(.rodata.*.handGripProbes))
@@ -4608,24 +5315,30 @@ SECTIONS
         . = 0x215c;    KEEP(*/help.cpp.obj(
             .rodata.topY .rodata.bottomY .rodata.xPositions .rodata.heights .rodata.widths .rodata.fills
             .rodata.borders))
+        . = 0x21f0;    KEEP(*/help.cpp.obj(.rodata.*.helpColumnEdges .rodata.*.helpColumnOffsets))
         . = 0x2218;    KEEP(*/help_labels_dc.c.obj(.rodata))
         . = 0x34b8;    KEEP(*/help.cpp.obj(.rodata))
         . = 0x34cc;    KEEP(*/help_text_dc.c.obj(.rodata))
         . = 0x7644;    KEEP(*/model_image_tokens_dc.c.obj(.rodata))
         KEEP(*/inventory_items_dc.c.obj(.rodata))
         . = 0x975c;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.inventoryItemCounts .rodata.*.itemTypeByThousands))
+        . = 0x979c;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.itemTypeCount))
         . = 0x97a0;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.inheritedItemMappings))
         . = 0x97d0;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.guiRegisteredItems))
+        . = 0x97d8;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.guiRegisteredItemCount))
         . = 0x97dc;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.initialItems .rodata.actionIcons))
+        . = 0x9804;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.itemSelectorMarkerIcon))
         . = 0x9806;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.itemWindowEdgeIcons))
         . = 0x9810;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.itemJingle))
         . = ALIGN(4);  KEEP(*/item_selector_labels_dc.c.obj(.rodata))
         . = 0x9888;    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.ITEM_EFFECT_MISSING_NAME))
         . = 0x9890;    KEEP(*/gauge.cpp.obj(.rodata.*.itemLookGFormat .rodata.*.itemLookIFormat))
+        . = 0x98a0;    KEEP(*/gauge.cpp.obj(.rodata.*.gaugeTextureCount))
         . = 0x98a4;    KEEP(*/gauge.cpp.obj(.rodata))
         . = 0x98b8;    KEEP(*/navigation.cpp.obj(.rodata.*.unknownWindowLabel))
         . = 0x98c0;    KEEP(*/navigation.cpp.obj(.rodata))
         . = 0x98d8;    KEEP(*/navigation.cpp.obj(.rodata.dummySprite))
+        . = 0x98e8;    KEEP(*/item_wf.cpp.obj(.rodata.*.retainedWfCount .rodata.*.wfScrollDefinitionCount))
         . = 0x98f0;    KEEP(*/item_wf.cpp.obj(.rodata.*.hiddenScrollLabel))
         . = 0x98fc;    KEEP(*/lcdm.cpp.obj(.rodata))
         . = 0x9a34;    KEEP(*/lcdm.cpp.obj(.rodata.*.LCDM_VIBRATION_STOP))
@@ -4643,6 +5356,8 @@ SECTIONS
         . = ALIGN(4);
         . = 0x9f1c;    KEEP(*/maze_data_dc.c.obj(.rodata))
         . = 0xa458;    KEEP(*/memo.cpp.obj(.rodata.offsets))
+        . = 0xa462;    KEEP(*/memo.cpp.obj(.rodata.*.memoLineOffsets))
+        . = 0xa470;    KEEP(*/memo.cpp.obj(.rodata.*.memoLineHeight))
         . = 0xa474;    KEEP(*/memo.cpp.obj(.rodata.texture3))
         KEEP(*/memo.cpp.obj(.rodata.texture2))
         KEEP(*/memo.cpp.obj(.rodata.texture1))
@@ -4691,6 +5406,7 @@ SECTIONS
         . = ALIGN(4);  KEEP(*/player_companions.cpp.obj(.rodata.*.ryoBagModel))
         . = ALIGN(4);  KEEP(*/player_companions.cpp.obj(.rodata))
         . = 0xb588;    KEEP(*/player_movement.cpp.obj(.rodata.walkRequestIndices .rodata.turnRequestIndices))
+        . = 0xb5c8;    KEEP(*/party_companion.cpp.obj(.rodata.*.partyDistanceFormat))
         . = 0xb5d0;    KEEP(*/party_companion.cpp.obj(.rodata))
         . = 0xb63c;    KEEP(*/story_state.cpp.obj(.rodata.*.facialModelCacheEmptyName))
         . = 0xb644;    KEEP(*/story_state.cpp.obj(.rodata.*))
@@ -4709,7 +5425,7 @@ SECTIONS
         . = ALIGN(4);  KEEP(*/search_state_dc.cpp.obj(.rodata.*.lockOnFilename))
         . = ALIGN(4);  KEEP(*/search_state_dc.cpp.obj(.rodata))
         KEEP(*/search_prop_ik.cpp.obj(.rodata))
-        . = 0xb9ec;    KEEP(*/shadow_dc.cpp.obj(.rodata))
+        . = 0xb9ec;    KEEP(*/shadow_model_tokens_dc.c.obj(.rodata))
         . = 0xba20;    KEEP(*/shadow_dc.cpp.obj(.rodata.sceneModelDirectory))
         . = 0xba34;    KEEP(*/shadow_dc.cpp.obj(.rodata.mapModelDirectory .rodata.characterModelDirectory))
         . = 0xba58;    KEEP(*/shadow_dc.cpp.obj(.rodata.modelFilename))
@@ -4743,6 +5459,7 @@ SECTIONS
         . = ALIGN(4);    KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.ctrlSpeakModeLabels))
         . = ALIGN(4);    KEEP(*/ui_credits.cpp.obj(.rodata))
         . = 0xe07c;    KEEP(*/load_title_data_dc.c.obj(.rodata))
+        . = 0xe96c;    KEEP(*/load_title_data_dc.c.obj(.rodata.loadTitleEntryCount))
         . = 0xe970;    KEEP(*/load_title_dc.cpp.obj(.rodata.*.timeLimitAlarmIntervals))
         KEEP(*/load_title.cpp.obj(.rodata.*.SUBTITLE_STACK_Y .rodata.*.SUBTITLE_STACK_HEIGHT))
         . = 0xe998;    KEEP(*/load_title_dc.cpp.obj(.rodata.*.loadTitleSpriteDirectory))
@@ -4753,6 +5470,7 @@ SECTIONS
         . = ALIGN(4);    KEEP(*/load_title.cpp.obj(.rodata.*.floorTitleAR01))
         . = ALIGN(4);    KEEP(*/load_title.cpp.obj(.rodata.*.floorTitleAR004))
         . = ALIGN(4);    KEEP(*/load_title.cpp.obj(.rodata.*.floorTitleWS001))
+        . = 0xea34;    KEEP(*/graphics_dc.cpp.obj(.rodata.*.retainedSpriteFileCount))
         . = 0xea38;    KEEP(*/graphics_dc.cpp.obj(.rodata.*))
         KEEP(*/legacy_sprite.cpp.obj(.rodata.collectionSpriteFile))
         . = 0xea50;    KEEP(*/telephone_cord.cpp.obj(.rodata))
@@ -4845,10 +5563,12 @@ SECTIONS
         . = 0x11ce8;   KEEP(*/texture_cache_dc.cpp.obj(.rodata.*.kPvrtChunkName))
         . = 0x11cf0;   KEEP(*/texture_cache_dc.cpp.obj(.rodata.*.kDefaultTexturePixels))
         KEEP(*/texture_cache_dc.cpp.obj(.rodata.*))
+        . = 0x11d7c;   KEEP(*/palette_dc.cpp.obj(.rodata.*.retainedPaletteIndex))
         . = 0x11d80;   KEEP(*/palette_dc.cpp.obj(.rodata.*.kPaletteModes))
         KEEP(*/sdk.cpp.obj(
             .rodata.*.kMT7SystemDisplayModes .rodata.*.kMT7FramebufferFormats
             .rodata.*.kPolygonContextModes))
+        . = 0x122b8;   KEEP(*/sdk.cpp.obj(.rodata.*.kPolygonContextFilters))
         . = 0x122c8;   KEEP(*/sdk.cpp.obj(.rodata.*.kTextureFilters))
         . = 0x122d8;   KEEP(*/sdk.cpp.obj(.rodata.*.kPolygonCullingModes))
         . = 0x12300;   KEEP(*/nlfont.obj(CSG))
@@ -4858,17 +5578,33 @@ SECTIONS
         KEEP(*/aica_driver_dc.c.obj(.rodata.g_aicaPanTable .rodata.g_aicaEmptyBank .rodata))
         . = ALIGN(4);  KEEP(*/gd_api.c.obj(.rodata))
         . = ALIGN(4);  KEEP(*/gd_api.c.obj(.data.gdFsgBuild .rodata.gdg_fs_lif_tbl))
-        . = 0x16544;   KEEP(*/libg_data.S.obj(
-            .data.DAT_0c22f9e4 .data.DAT_0c22f9e8 .data.DAT_0c22f9f0 .data.DAT_0c22fa30))
+        . = 0x16540;   KEEP(*/gd_api.c.obj(.rodata.gdg_fs_pvd_fad))
+        . = 0x16544;   KEEP(*/gd_core.c.obj(.rodata.gdDefaultTransfer))
+        . = ALIGN(4);  KEEP(*/gd_core.c.obj(.rodata.gdVolumeId))
+        . = ALIGN(4);  KEEP(*/gd_core.c.obj(.rodata.gdPathSeparators))
+        . = ALIGN(4);  KEEP(*/kdapi.c.obj(.rodata.kdgChLevel))
+        KEEP(*/kdapi.c.obj(.rodata))
+        . = ALIGN(4);  KEEP(*/kdapi.c.obj(.rodata.kdgGunModeTimeout))
+        KEEP(*/kdapi.c.obj(.rodata.kdgGunPortTable))
+        KEEP(*/kdapi.c.obj(.rodata.kdBusyMessage))
+        . = ALIGN(4);  KEEP(*/lcd.c.obj(.rodata.pdgLcdBuild))
         KEEP(*/lcd.c.obj(.rodata.pdgLcdDirections .rodata.pdgLcdNo .rodata.pdgLcdRootPort))
-        KEEP(*/libg_data.S.obj(
-            .data.DAT_0c22facc
-            .data.DAT_0c22faf4 .data.DAT_0c22faf8))
-        KEEP(*/mpgbl_.obj.elf(CSG))
-        . = 0x166e4;   KEEP(*/libg_data.S.obj(.data.DAT_0c22fb84 .data.DAT_0c22fbcc .data.DAT_0c22fbe4 .data.DAT_0c22fbec))
+        KEEP(*/mpapi.c.obj(.rodata.mpapiBusyMessage))
+        . = ALIGN(4);  KEEP(*/mpdrv.c.obj(.rodata.mpdrvRootMasks))
+        KEEP(*/mpdrv.c.obj(.rodata.mpdrvBusyMessage))
+        . = ALIGN(4);
+        KEEP(*/mpgbl.c.obj(.rodata._mp_Per2APTable .rodata._mp_RootDeviceNo .rodata._mp_MajorVersion .rodata._mp_MinorVersion))
+        . = 0x166b0;   KEEP(*/pdmain.c.obj(.rodata.pdgBuild))
+        . = 0x166dc;   KEEP(*/pdmain.c.obj(.rodata.pdgGunHandlerNo .rodata.pdgAutoServer))
+        . = 0x166e4;   KEEP(*/pdconvert.c.obj(.rodata.pdgNoneName))
+        KEEP(*/pdmain.c.obj(.rodata.pdGunPorts))
+        KEEP(*/pdtmr.c.obj(.rodata.pdgTmrBuild))
+        KEEP(*/pdtmr.c.obj(.rodata.pdgTmrNo))
+        KEEP(*/pdtmr.c.obj(.rodata.pdgWeekTblSet))
+        . = ALIGN(4);  KEEP(*/pdtmr.c.obj(.rodata.pdgWeekTblGet))
+        . = ALIGN(4);
         KEEP(*/sycbl.c.obj(.rodata .rodata.sygCblBuild))
         KEEP(*/syrtc.c.obj(.rodata))
-        KEEP(*/syrtc.S.obj(.rodata.syRtcCountToDate))
         KEEP(*/syrtc_clock.c.obj(.rodata))
         KEEP(*/sycfg.c.obj(.rodata))
         KEEP(*/sh4tmr.c.obj(.rodata))
@@ -4876,11 +5612,14 @@ SECTIONS
         . = 0x16858;   KEEP(*/sychain.c.obj(.rodata.*))
         . = 0x16860;   KEEP(*/sybtcfg.c.obj(.rodata))
         . = 0x16890;   KEEP(*/syhw.c.obj(.rodata.sygHwBuild))
+        . = 0x168c4;   KEEP(*/syhw.c.obj(.rodata.sygCacheForm))
         . = 0x168c8;   KEEP(*/syhw.c.obj(.rodata.sygHwRegs))
         . = 0x16ba0;   KEEP(*/vmsapi.c.obj(.rodata.buBuild))
-        . = 0x16c0c;   KEEP(*/vmsutil_data.S.obj(.data.DAT_0c2300ac))
+        . = 0x16c00;   KEEP(*/vmsapi.c.obj(.rodata.buMaximumPort))
+        . = 0x16c0c;   KEEP(*/vmsphys.c.obj(.rodata .rodata.vmsfsPackWeekday .rodata.vmsfsUnpackWeekday))
         KEEP(*/flash.c.obj(.rodata .data.fmMngBuild))
-        KEEP(*/vmsutil_data.S.obj(.data.*))
+        KEEP(*/flash.c.obj(.rodata.fmSignature))
+        . = ALIGN(2);
         KEEP(*/fmcrc_.obj.elf(CSG))
         _gdDecCrcTable = .;
         KEEP(*/gdDec_.obj.elf(CSG))
@@ -4888,23 +5627,34 @@ SECTIONS
         . = 0x170b4;   KEEP(*/syextchk.c.obj(.rodata))
         . = 0x170e4;   KEEP(*/syextchk.c.obj(.rodata.*))
         KEEP(*/sycache.c.obj(.rodata .rodata.sygCacheVer))
-        . = 0x1711c;   KEEP(*/syIntChkDump_.obj.elf(CSG))
+        . = 0x1711c;   KEEP(*/syintdump.c.obj(.rodata))
         . = 0x17390;   KEEP(*/syint.c.obj(.rodata))
         . = 0x173c4;   KEEP(*/syint.c.obj(.rodata.*))
         . = 0x173cc;   KEEP(*/sysq.c.obj(.rodata))
         . = 0x173f8;   KEEP(*/sysq.c.obj(.rodata.*))
         . = 0x17400;   KEEP(*/syg2.c.obj(.rodata))
-        . = 0x17434;   KEEP(*/libg_data.S.obj(.data.DAT_0c2308d4))
+        . = 0x17430;   KEEP(*/syg2.c.obj(.rodata.sygG2Retained))
+        . = 0x17434;   KEEP(*/vmsio.c.obj(.rodata.vmsPortTable))
         KEEP(*/symmu.c.obj(.rodata))
-        . = 0x17488;   KEEP(*/libg_data.S.obj(
-            .data.DAT_0c230928 .data.DAT_0c230930 .data.DAT_0c230934 .data.DAT_0c230940 .data.DAT_0c2309c0
-            .data.DAT_0c2309ec .data.DAT_0c230a70 .data.DAT_0c230a9c .data.DAT_0c230ac8 .data.DAT_0c230af4
-            .data.DAT_0c230b20 .data.DAT_0c230b4c))
+        . = 0x17488;  KEEP(*/kmsurfac.c.obj(.data.kmiEndOfList .data.kmiObjectListSet .data.kmiTextureEndOfList))
+        . = 0x17494;  KEEP(*/kmvtxbuf.c.obj(.rodata))
+        . = 0x174b4;  KEEP(*/kmdevice.c.obj(.rodata))
+        . = ALIGN(4);
+        KEEP(*/kmtex_mipmap.c.obj(
+            .rodata.kmiCodebookSize .rodata.kmiCodebookSizeMipmap .rodata.kmiMipmapOffset16BPP .rodata.kmiMipmapSize16BPP
+            .rodata.kmiMipmapHeaderSize .rodata.kmiMipmapParity .rodata.kmiVQSize .rodata.kmiVQMipmapOffset .rodata.kmiMipmapOffset8BPP
+            .rodata.kmiMipmapSize8BPP .rodata.kmiMipmapOffset4BPP .rodata.kmiMipmapSize4BPP))
         KEEP(*/shadow_dc.cpp.obj(.rodata.*))
+        . = 0x176d8;
         KEEP(*/kmglobal.c.obj(.rodata .data.kmBuild))
-        KEEP(*/libg_data.S.obj(
-            .data.DAT_0c230bac .data.DAT_0c230bb4 .data.DAT_0c230bc0 .data.DAT_0c230bcc .data.DAT_0c230c60
-            .data.DAT_0c230c6c .data.DAT_0c230c80 .data.DAT_0c230c8c))
+        . = 0x1770c;  KEEP(*/internal_driver.c.obj(.rodata))
+        . = 0x177c0;
+        KEEP(*/fballoc_init.c.obj(.rodata))
+        . = ALIGN(4);
+        KEEP(*/inifile.c.obj(.rodata))
+        . = ALIGN(4);
+        KEEP(*/inifile.c.obj(.rodata.kmiBuildDate))
+        . = ALIGN(4);
         KEEP(*/polygon_dc.cpp.obj(.rodata.*))
         KEEP(*/ctype_.c.obj(.rodata))
         . = 0x179ac;   KEEP(*/vsprintf.c.obj(.rodata))
@@ -4917,7 +5667,11 @@ SECTIONS
         KEEP(*/ef_fmod.c.obj(.rodata))
         KEEP(*/ef_rem_pio2.c.obj(.rodata))
         KEEP(*/kf_rem_pio2.c.obj(.rodata))
-        KEEP(*/libg_data.S.obj(.data.DAT_0c2312f8))
+        . = 0x17e58;  KEEP(*/sf_floor.c.obj(.rodata))
+        . = 0x17e5c;  KEEP(*/sf_scalbn.c.obj(.rodata))
+        . = 0x17e70;  KEEP(*/adxf_build.c.obj(.rodata.adxfVersion))
+        . = 0x17e74;  KEEP(*/adxf_build.c.obj(.rodata.adxfBuild))
+        . = 0x17ea0;
         KEEP(*/adx_fs.S.obj(.rodata.*))
         KEEP(*/adx_stm.S.obj(.rodata.*))
         KEEP(*/adx_tlk.S.obj(.rodata.*))
@@ -4943,6 +5697,7 @@ SECTIONS
         KEEP(*/adx_inis.S.obj(.data.*))
         KEEP(*/adx_stm.S.obj(.data.*))
         KEEP(*/adx_tlk.S.obj(.data.*))
+        . = 0x1ab14;   KEEP(*/adx_tlk2.S.obj(.data.*))
         . = 0x1ab18;   KEEP(*/adx_tsvr.S.obj(.data.*))
         KEEP(*/gdci.obj(DSG))
         KEEP(*/lsc.obj(DSG))
@@ -5012,11 +5767,14 @@ SECTIONS
         . = 0x22cd8;   KEEP(*/shadow_dc.cpp.obj(.data.*.g_shadowVolumesDisabled))
         KEEP(*/npc_package_streaming.cpp.obj(.data.*.npcViewCullingEnabled))
         . = 0x22ce4;   KEEP(*/map_load_dc.cpp.obj(.data.*.g_mapVertexCacheEnabled))
+        . = 0x22ce8;   KEEP(*/character_dc.cpp.obj(.data.*.characterDrawLimitOverrides .data.*.characterAmbientColourOverride))
         . = 0x22cfc;   KEEP(*/character_dc.cpp.obj(.data.*.npcPoolSizingModeOrOverride))
+        . = 0x22d00;   KEEP(*/character_dc.cpp.obj(.data.*.characterLightColourOverride))
         . = 0x22d10;   KEEP(*/date_time.cpp.obj(
             .data.*.currentHandWatch .data.*.g_timePeriodSprite .rodata.*.TIME_HUD_POSITIONS
             .rodata.*.TIME_HUD_SCALES))
         KEEP(*/cloth.cpp.obj(.data.*.clothAnkleOffset .data.*.clothOscillationStep))
+        . = 0x22d58;   KEEP(*/cloth.cpp.obj(.data.*.clothOscillationScale))
         . = 0x22d5c;   KEEP(*/cloth.cpp.obj(.data.*.clothOscillationRotationStep .data.*.clothWavePhaseStep))
         KEEP(*/cloth_geometry_dc.cpp.obj(.rodata.*))
         KEEP(*/cloth.cpp.obj(
@@ -5093,9 +5851,11 @@ SECTIONS
         KEEP(*/handcuffs.cpp.obj(.rodata.*))
         KEEP(*/hand_state_dc.cpp.obj(.rodata.*.handModelSuffixes .rodata.*.handDirectModelSuffixes))
         KEEP(*/hand_state_dc.cpp.obj(.rodata.*.handMotionSuffix))
-        KEEP(*/hand_state_dc.cpp.obj(.rodata.*.handCommandJointIds .rodata.*.handEndJointIds))
+        KEEP(*/hand_state_dc.cpp.obj(.data.*.handCommandJointIds))
+        KEEP(*/hand_state_dc.cpp.obj(.rodata.*.handEndJointIds))
         KEEP(*/hand_state_dc.cpp.obj(.rodata.*))
         KEEP(*/arcade_rankings_dc.cpp.obj(.rodata.*.kHangOnDefaultRankingImage))
+        . = 0x28420;   KEEP(*/system_modules_dc.cpp.obj(.data.*.g_hangOnModuleBuffers))
         . = 0x28434;   KEEP(*/arcade_rankings_dc.cpp.obj(.rodata.*.kSpaceHarrierModuleDefaultRankings))
         KEEP(*/system_modules_dc.cpp.obj(.rodata.*.kArcadeSessionRankings))
         . = 0x28544;   KEEP(*/hdgm_sprite_files_dc.c.obj(.data.*))
@@ -5165,6 +5925,7 @@ SECTIONS
             .rodata.*.mazeMediumWiggleChildren .rodata.*.mazeWiggle))
         . = 0x2cbd4;   KEEP(*/memo.cpp.obj(.rodata.names))
         . = 0x2cbec;   KEEP(*/memo_data_dc.c.obj(.rodata.conditionalMemoLines))
+        . = 0x2cd3c;   KEEP(*/memo_data_dc.c.obj(.rodata.conditionalMemoLineCount))
         . = 0x2cd40;   KEEP(*/maze.cpp.obj(.data.*.g_memoMasterTable))
         KEEP(*/maze.cpp.obj(.data.*.g_memoData .data.*.g_memoRubyTable .data.*.g_memoShenmue1Table))
         KEEP(*/memo.cpp.obj(.data.*.memoPageRenderers))
@@ -5177,6 +5938,7 @@ SECTIONS
             .data.*.g_motionDrawOverrideFlags .rodata.*.kCharacterTransparencyNodeCallbacks))
         KEEP(*/model_clone.cpp.obj(.data.*.g_characterLinkedVerticesEnabled))
         KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterVertexBlendEnabled .data.*.g_characterVertexBlendMode))
+        . = 0x2e2c4;   KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterVertexAnchor))
         . = 0x2e2d0;   KEEP(*/flag_wind_dc.cpp.obj(.rodata.*.windCountCallbacks .rodata.*.windBindCallbacks))
         . = 0x2e310;   KEEP(*/system_modules_dc.cpp.obj(.rodata.*.systemModuleDefinitions))
         KEEP(*/ui_legacy_icons.cpp.obj(
@@ -5199,6 +5961,7 @@ SECTIONS
         KEEP(*/fight_motion.cpp.obj(.rodata.*.motionCommandWidths .rodata.*.motionFrameCommandWidths))
         KEEP(*/motion_registry_dc.cpp.obj(.data.*.g_motionBankCount))
         . = 0x2e828;   KEEP(*/motion_registry_dc.cpp.obj(.data.*.g_registeredMotionBytes .rodata.*.motionControllerIndices))
+        . = 0x2e850;   KEEP(*/motion_registry_dc.cpp.obj(.rodata.*.motionControllerIndexCount))
         . = 0x2e854;   KEEP(*/motion_work_dc.cpp.obj(.data.*.characterMirroredControllerMatrices))
         KEEP(*/motion_character_dc.cpp.obj(.rodata.*.motionAuxiliaryHandPoses .rodata.*.motionArmHandPoses))
         KEEP(*/motion_work_dc.cpp.obj(.data.*.g_motionDrawOverridesEnabled))
@@ -5311,14 +6074,13 @@ SECTIONS
         __dc_arr_init_lo = .; KEEP(*(.init_array)) __dc_arr_init_hi = .;
         __dc_arr_fini_lo = .; KEEP(*(.fini_array)) __dc_arr_fini_hi = .;
         __dc_arr_ctors_lo = .; KEEP(*(.ctors)) __dc_arr_ctors_hi = .;
-        . = 0x34000;   KEEP(*/hlib.cpp.obj(.text.addBytes__*))
-        . = 0x34f00;   KEEP(*/motion_rig.cpp.obj(.text.mtwkCopyRigFlags__*))
+        . = 0x3529c;   KEEP(*/player_input.cpp.obj(.data.*.retainedInputFrames))
         . = 0x352a0;   KEEP(*/player_input.cpp.obj(.data.*))
         KEEP(*/player_input.cpp.obj(.rodata.*))
         KEEP(*/player_placement.cpp.obj(.rodata.*))
         . = 0x352c4;   KEEP(*/bicycle.cpp.obj(.data.*.g_bicycleRide .data.*.bicycleWheelOffsets))
         KEEP(*/player_movement.cpp.obj(.rodata.*))
-        KEEP(*/party_companion.cpp.obj(.data.*))
+        KEEP(*/party_companion.cpp.obj(.data.*.g_pPartyCompanionTransition .data.*.g_pProcGenInfos))
         KEEP(*/qron_transition_dc.cpp.obj(.rodata.*.qronStairConnections))
         KEEP(*/qron_transition_dc.cpp.obj(.rodata.*))
         KEEP(*/qron_transition_dc.cpp.obj(.data.*.g_qronSceneChange))
@@ -5359,6 +6121,7 @@ SECTIONS
         KEEP(*/search_state_dc.cpp.obj(.data.*.lastDirectionInput))
         KEEP(*/search_state_dc.cpp.obj(
             .data.*.lastInputX .data.*.lastInputY .data.*.inputHistoryIndex .data.*.searchExitRequested))
+        . = 0x372f8;   KEEP(*/search_state_dc.cpp.obj(.data.*.searchViewLimits))
         . = 0x37308;   KEEP(*/search_state_dc.cpp.obj(
             .rodata.*.searchSignModelsAK00 .rodata.*.searchSignModelsAR02 .rodata.*.searchSignModelsAR03
             .rodata.*.searchSignModelsWS00 .rodata.*.searchSignModelsWK00 .rodata.*.searchSignModelsWN00
@@ -5376,7 +6139,8 @@ SECTIONS
         KEEP(*/search_prop_ik.cpp.obj(.rodata.*))
         . = 0x38e24;   KEEP(*/shadow_dc.cpp.obj(.data.*.g_shadowModelCacheCount))
         KEEP(*/shadow_dc.cpp.obj(
-            .data.*.g_shadowRenderingEnabled .data.*.g_shadowDistanceFadeWidth .data.*.shadowModelTokens))
+            .data.*.g_shadowRenderingEnabled .data.*.g_shadowDistanceFadeWidth))
+        KEEP(*/shadow_model_tokens_dc.c.obj(.data.*))
         KEEP(*/ui_legacy_icons.cpp.obj(.rodata.*.sleepActionTextLabels .rodata.*.sleepActionTextBits))
         KEEP(*/ui_state_dc.cpp.obj(.data.*.sleepActionScale))
         KEEP(*/sound_program.cpp.obj(.data.*.g_materialSoundBanks .data.*.g_sampleProgramStorage))
@@ -5469,6 +6233,7 @@ SECTIONS
         KEEP(*/camera_conversation_dc.cpp.obj(.data.*.g_cameraMathWork))
         KEEP(*/fight_collision.cpp.obj(.data.durationScale))
         KEEP(*/fight_motion.cpp.obj(.data.*.g_fightKnockbackMaterialBlend))
+        . = 0x3b96c;   KEEP(*/fight_motion.cpp.obj(.data.*.fightKnockbackDefaultBlend))
         . = 0x3b970;   KEEP(*/fight_collision.cpp.obj(.rodata.*.vfclContactMasks .rodata.*.vfclContactAnimations))
         . = 0x3b9e8;   KEEP(*/fight_stage.cpp.obj(.rodata.*.fightMoveCategoryMasks))
         KEEP(*/fight_collision.cpp.obj(.rodata.*.hitProfiles))
@@ -5484,6 +6249,7 @@ SECTIONS
         KEEP(*/fight_reaction.cpp.obj(.rodata.*.aiBehaviours))
         KEEP(*/fight_reaction.cpp.obj(.rodata.*.aiDefaultCommands))
         KEEP(*/fight_reaction.cpp.obj(.rodata.*.nearbyChoices .rodata.*.retreatChoices))
+        . = 0x3c394;   KEEP(*/fight_reaction.cpp.obj(.rodata.defaultProgram))
         . = 0x3c398;   KEEP(*/fight_reaction.cpp.obj(.rodata.trainingProgram))
         . = 0x3c39c;   KEEP(*/fight_reaction.cpp.obj(.rodata.*.hitChoices))
         KEEP(*/fight_reaction.cpp.obj(.data.distanceChoices))
@@ -5503,6 +6269,7 @@ SECTIONS
         . = 0x3c848;   KEEP(*/fight_stage.cpp.obj(.rodata.*.fightSmokeProfiles .rodata.*.fightSmokePaletteIndices))
         . = 0x3c8f8;   KEEP(*/fight_main.cpp.obj(.data.*.g_fightCombatCounterSnapshot))
         KEEP(*/fight.cpp.obj(.data.*.g_hasColouredText))
+        . = 0x3c900;   KEEP(*/fight_motion.cpp.obj(.data.*.fightTimerOverrides))
         . = 0x3c908;   KEEP(*/fight_motion.cpp.obj(.data.*.fightTimerColourMode))
         . = 0x3c90c;   KEEP(*/fight_motion.cpp.obj(.rodata.*.fightTimerDivisors .rodata.*.fightTimerPlaces))
         KEEP(*/fight_main.cpp.obj(.rodata.*))
@@ -5546,6 +6313,7 @@ SECTIONS
         KEEP(*/battle_qte_sprites.cpp.obj(.data.*.battleQteSpriteDimensions .data.*.battleQteSpriteColours))
         KEEP(*/fight_reaction.cpp.obj(.rodata.starts))
         . = ALIGN(4);  KEEP(*/shadow_dc.cpp.obj(.data.*.g_mazeSettings .data.*.g_mazeRetainedSetting))
+        . = 0x3e400;   KEEP(*/shadow_dc.cpp.obj(.data.*.retainedMazeCount))
         . = 0x3e418;   KEEP(*/conversation.cpp.obj(.data.*.g_conversationTaskData))
         KEEP(*/conversation_callbacks_dc.cpp.obj(.rodata.*))
         KEEP(*/conversation_stream_dc.cpp.obj(.data.*.g_sceneMusicBanks .data.*.g_sceneMusicPartitionInfo))
@@ -5594,6 +6362,7 @@ SECTIONS
             .data.*.g_motionConstData .rodata.*.motionRigNames .rodata.*.motionRigDefaultRecords))
         . = 0x3fbcc;   KEEP(*/motion_work_dc.cpp.obj(.rodata.*.motionRigDimensionTable))
         KEEP(*/motion_rig.cpp.obj(.data.*.motionRigVersion .data.*.g_motionRigVersion))
+        . = 0x3fd6c;   KEEP(*/motion_rig.cpp.obj(.data.*.motionOverrideIndex))
         . = 0x3fd70;   KEEP(*/motion_rig.cpp.obj(.data.*.g_motionOverrideBlendTime))
         KEEP(*/motion_rig.cpp.obj(
             .data.*.g_customMotionOverride .data.*.g_motionGaitSplitFraction
@@ -5611,11 +6380,16 @@ SECTIONS
             .data.*.g_vertexPacketSizes .data.*.g_textureCacheIndexCount .data.*.g_textureCacheMaskWords
             .data.*.g_textureSourceCallback))
         KEEP(*/palette_dc.cpp.obj(.data.*.g_paletteDisabled))
-        KEEP(*/libg_data.S.obj(.data.DAT_0c25a54c .data.DAT_0c25a554))
+        . = 0x410ac;  KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7PALHeightRatio))
+        . = 0x410b0;  KEEP(*/mt7_prepare.cpp.obj(.data.*.g_userClipMode))
+        . = 0x410b4;  KEEP(*/nj_globals.cpp.obj(.data.*.g_backgroundPlaneColours))
+        . = 0x410c0;  KEEP(*/nj_globals.cpp.obj(.data.*.g_timerPrescalerMicroseconds))
+        . = 0x410d4;
         KEEP(*/sdk.cpp.obj(.data.*.g_randomSeed))
         . = 0x410d8;   KEEP(*/debug_screen_dc.cpp.obj(.data.*.g_debugScreenPrintOrientation))
         KEEP(*/debug_screen_dc.cpp.obj(.data.*.g_debugScreenPrintDepth))
         KEEP(*/debug_screen_dc.cpp.obj(.data.*.g_debugScreenFontPixels))
+        . = 0x410e8;   KEEP(*/sdk.cpp.obj(.data.*.g_retainedMatrixBase .data.*.g_retainedMatrixFlagBase))
         . = 0x410f0;   KEEP(*/sdk.cpp.obj(.data.*.g_enabledLightMask .data.*.g_lightProcessingEnabled .rodata.*.kDefaultLightRecord))
         KEEP(*/sdk.cpp.obj(.rodata.*.kLightViewDirection))
         KEEP(*/sdk.cpp.obj(.rodata.*.kSuspendedLightColour .rodata.*.kIdentityMatrix))
@@ -5628,7 +6402,13 @@ SECTIONS
             .data.*.g_projectionViewportOriginX))
         KEEP(*/matrix_stack.cpp.obj(.data.*.g_projectionViewportOriginY))
         KEEP(*/aica_driver_dc.c.obj(.data.g_libsndVersion))
-        KEEP(*/libg_data.S.obj(.data.DAT_0c25a6cc .data.DAT_0c25a6d8 .data.DAT_0c25a6e0 .data.DAT_0c25a6e4))
+        KEEP(*/gd_core.c.obj(.data.gdg_fs_work))
+        KEEP(*/gd_core.c.obj(.data.gdSyncHandler))
+        KEEP(*/gd_core.c.obj(.data.gdDmaHandler))
+        KEEP(*/gd_api.c.obj(.data.gdg_fs_lif))
+        KEEP(*/kdapi.c.obj(.data.kdgBuild))
+        KEEP(*/mpapi.c.obj(.data.mpdrvDebugOutput))
+        KEEP(*/mpdrv.c.obj(.data.mpdrvConnectorDirections))
         KEEP(*/sycfg.c.obj(.data.*))
         KEEP(*/syg2.c.obj(.data.sygG2WrkPtr))
         KEEP(*/sybtcfg.c.obj(.data.*))
@@ -5649,27 +6429,28 @@ SECTIONS
         KEEP(*/vmsapi.c.obj(.data._vmsfs_dbg_out))
         KEEP(*/vmsapi.c.obj(.data.buCapsFats .data.buCapsDirs .data.buProgMaxTbl))
         KEEP(*/backup.c.obj(.data))
-        KEEP(*/libg_data.S.obj(.data.DAT_0c25a898))
+        KEEP(*/flash.c.obj(.data.fm))
         KEEP(*/syextchk.c.obj(.data.*))
         KEEP(*/sycache.c.obj(.data.*))
         . = 0x41420;   KEEP(*/syint.c.obj(.data.syIntStack))
         . = 0x41428;   KEEP(*/syint.c.obj(.data.*))
         KEEP(*/syg2.c.obj(.data.sygG2Build))
-        KEEP(*/libg_data.S.obj(.data.DAT_0c25a8d0))
+        KEEP(*/vmsread.c.obj(.data.vmsioErrorHook))
         KEEP(*/syg2.c.obj(.data.sygG2DmaProtect))
-        _DAT_0c25a8dc = . + 0x4;
-        KEEP(*/kmsurfac_kamui_lib_.obj.elf(DSG))
-        KEEP(*/platform/dc/generated/gamejam/kmvertex_data.S.obj(.data.*))
-        KEEP(*/platform/dc/generated/shared/kmvertex_data.S.obj(.data.*))
-        KEEP(*/libg_data.S.obj(.data.DAT_0c25aab0 .data.DAT_0c25aad0 .data.DAT_0c25ab10 .data.DAT_0c25ab14))
+        . = 0x41438;  KEEP(*/kmsurfac.c.obj(.data.kmiSurfaceReserved .data.kmiCurrentFrameBuffer .data.kmiRenderDirectFlag .data.kmiDummyOpaque))
+        KEEP(*/kmframe.c.obj(.data.kmiFrameBufferIndex))
+        KEEP(*/kmvertex.c.obj(.data.kmiShadowModeDisabled .data.kmiGlobalNum .data.kmiGlobalWork .rodata.kmiGlobalFormatTable))
+        . = 0x41610;  KEEP(*/kmvtxlst.c.obj(.data.kmiDummyParameter .data.kmiDummyVertex))
+        . = 0x41670;  KEEP(*/kmvtxbuf.c.obj(.data.kmiSysConfigFlag .data.kmiTABufferMode))
+        . = ALIGN(4);
         KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_lastLoadedTexturePixels))
-        KEEP(*/internal_kamui_lib_.obj.elf(DSG))
-        KEEP(*/libg_data.S.obj(
-            .data.DAT_0c25ad90 .data.DAT_0c25ad94 .data.DAT_0c25ad98 .data.DAT_0c25ad9c .data.DAT_0c25ada0
-            .data.DAT_0c25ada8 .data.DAT_0c25adb0 .data.DAT_0c25adb8 .data.DAT_0c25add0 .data.DAT_0c25add4
-            .data.DAT_0c25add8 .data.DAT_0c25ade4))
-        KEEP(*/kmgj.S.obj(.data.kmiBackGroundPlaneFuncs))
-        KEEP(*/libg_data.S.obj(.data.DAT_0c25ae30 .data.DAT_0c25ae40))
+        KEEP(*/internal.c.obj(.data))
+        KEEP(*/fballoc.c.obj(.data))
+        KEEP(*/platform/dc/interupt.c.obj(.data.kmiSoftwareField))
+        KEEP(*/bgplane_init.c.obj(.data.kmiBackGroundPlaneFuncs))
+        KEEP(*/platform/dc/tactrl.c.obj(.data.kmiObjectListSize))
+        . = ALIGN(4);
+        KEEP(*/tactrl_region.c.obj(.data.kmiSharePunchThrough))
         KEEP(*/polygon_dc.cpp.obj(.data.*.polygonContextPresets))
         KEEP(*/s_lib_ver.c.obj(.data))
     }
@@ -5766,7 +6547,7 @@ SECTIONS
             .data.*.fightMotionCameraWaypointIndex .data.*.fightMotionCameraState
             .data.*.fightMotionCameraTime .data.*.fightMotionCameraPreviousPerspective
             .data.*.fightMotionCameraInitializeEye))
-        . = 0x17ce0;   KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterSkinBoneMatrices))
+        . = 0x17ad8;   KEEP(*/camera_conversation_dc.cpp.obj(.data.*.g_conversationCamera))
         . = 0x18004;   KEEP(*/camera_conversation_dc.cpp.obj(
             .data.*.g_searchCameraState .data.*.g_searchCameraFov .data.*.g_searchCameraZoomFov
             .data.*.g_searchCameraZoomScale .data.*.g_searchCameraYaw .data.*.g_searchCameraPitch))
@@ -5775,21 +6556,18 @@ SECTIONS
         KEEP(*/character_dc.cpp.obj(.data.*.characterClipPointCount))
         KEEP(*/shadow_range.cpp.obj(.data.*))
         KEEP(*/character_dc.cpp.obj(.data.*.characterLightAuthorOverride))
-        . = 0x1ba9c;   KEEP(*/shadow_dc.cpp.obj(.data.*.floatingSurfacePreviousAngles))
         . = 0x1bb24;   KEEP(*/date_time.cpp.obj(.data.*.g_timeHudPosition))
         KEEP(*/date_time.cpp.obj(.data.*.handWatch .data.*.g_timeWatchSprites .data.*.g_clockAndCompassSuppressed))
         . = 0x1bc00;   KEEP(*/date_time.cpp.obj(.data.*))
         KEEP(*/character_control.cpp.obj(.data.*))
         . = 0x1bc78;   KEEP(*/character_control.cpp.obj(.bss))
-        . = 0x1be34;   KEEP(*/navigation.cpp.obj(.data.*.naviWindow))
-        KEEP(*/field_collision.cpp.obj(.data.*.g_currentFieldPart))
+        . = 0x1be80;   KEEP(*/field_collision.cpp.obj(.data.*.g_currentFieldPart))
         . = 0x1be88;   KEEP(*/field_collision.cpp.obj(.data.*.g_fieldParts .data.*.g_fieldPartCount .data.*.g_fieldGridCells))
         KEEP(*/field_collision.cpp.obj(.data.*.g_currentFieldPlane))
         KEEP(*/field_collision.cpp.obj(
             .data.*.g_fieldDataFlags .data.*.g_fieldDataClearFlags .data.*.g_fieldRayUsesGrid))
         KEEP(*/field_collision.cpp.obj(.data.*.g_fieldIntersection))
-        KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterVertexAnchor))
-        KEEP(*/field_depth_dc.cpp.obj(.data.*.g_mapFieldDepthSlots .data.*.fieldDepthPointCount))
+        . = 0x1c520;   KEEP(*/field_depth_dc.cpp.obj(.data.*.g_mapFieldDepthSlots .data.*.fieldDepthPointCount))
         KEEP(*/field_depth_dc.cpp.obj(.data.*.fieldDepthTransform .data.*.fieldDepthModelTransform))
         KEEP(*/navigation_map.cpp.obj(
             .data.*.navigationMapLoaded .data.*.navigationMapLayer .data.*.navigationMarkerLayer
@@ -5851,8 +6629,7 @@ SECTIONS
         KEEP(*/s2/particle_effects.cpp.obj(
             .data.*.g_hikiTextureIndex .data.*.g_hikiAllocation0 .data.*.g_hikiYaw
             .data.*.g_hikiYawReserved .data.*.g_hikiScrollU .data.*.g_hikiScrollV))
-        KEEP(*/system_modules_dc.cpp.obj(.data.*.g_hangOnModuleBuffers))
-        KEEP(*/s2/particle_effects.cpp.obj(.data.*.g_hikiRetainedView))
+        . = 0x1ebfc;   KEEP(*/s2/particle_effects.cpp.obj(.data.*.g_hikiRetainedView))
         KEEP(*/s2/particle_effects.cpp.obj(
             .data.*.g_hikiAllocation1 .data.*.hikiSegmentOrigin .data.*.hikiSegmentOffset
             .data.*.hikiSegmentYaw .data.*.hikiSegmentCount))
@@ -5864,8 +6641,9 @@ SECTIONS
             .data.*.g_particleEmitterReferences))
         KEEP(*/elevator.cpp.obj(.data.*))
         KEEP(*/shadow_dc.cpp.obj(
-            .data.*.floatingSurfaceOriginX .data.*.floatingSurfaceOriginY .data.*.floatingSurfaceOriginZ))
+            .data.*.floatingSurfaceOrigin))
         KEEP(*/shadow_dc.cpp.obj(.data.*.floatingSurfaceNodeCount))
+        . = 0x1f228;   KEEP(*/shadow_dc.cpp.obj(.data.*.floatingSurfacePreviousAngles))
         . = 0x1f2a0;   KEEP(*/fight_dialogue.cpp.obj(.data.*.g_fightInstructionConfiguration))
         KEEP(*/event_overlay.cpp.obj(.data.*.areaEventEntryTask .data.*.startupFadeTask))
         KEEP(*/event_overlay.cpp.obj(.bss))
@@ -5879,8 +6657,7 @@ SECTIONS
         KEEP(*/face_controller_dc.cpp.obj(.data.*.eyeControlFlags))
         KEEP(*/face_morph_dc.c.obj(.bss))
         KEEP(*/file_loader_dc.cpp.obj(.data.*.fileLoaderUnusedFlag))
-        . = 0x2444c;   KEEP(*/party_companion.cpp.obj(.bss))
-        . = ALIGN(8);  KEEP(*/file_loader_dc.cpp.obj(.data.*.discDirectoryPath))
+        . = 0x244a0;   KEEP(*/file_loader_dc.cpp.obj(.data.*.discDirectoryPath))
         KEEP(*/disc.cpp.obj(.data.*))
         KEEP(*/file_loader_dc.cpp.obj(.data.*.discFileLocation))
         KEEP(*/file_loader_dc.cpp.obj(.data.*.discSectorBuffers))
@@ -6027,7 +6804,7 @@ SECTIONS
             .data.*.naviWindowLabelTextures .data.*.naviWindowSecondaryTextures .data.*.naviWindowLabels
             .data.*.naviWindowSecondaryLabels))
         KEEP(*/navigation.cpp.obj(.data.*.naviWindowPreviewTexture))
-        KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterVertexBlendTransform))
+        . = 0x30760;   KEEP(*/navigation.cpp.obj(.data.*.naviWindow))
         . = 0x307ac;   KEEP(*/navigation.cpp.obj(.data.*.naviWindowPreviewTextures))
         KEEP(*/navigation.cpp.obj(.data.*.naviWindowPosition))
         . = 0x307d0;   KEEP(*/navigation.cpp.obj(.data.*.naviWindowHeadingSprite .data.*.naviWindowSelectionSprite))
@@ -6116,7 +6893,7 @@ SECTIONS
         KEEP(*/character_transparency_dc.cpp.obj(.data.*.g_characterTransparencyAlpha))
         KEEP(*/character_transparency_dc.cpp.obj(.data.*))
         KEEP(*/model_clone.cpp.obj(.data.*))
-        . = 0x32620;   KEEP(*/flag_wind_dc.cpp.obj(.data.*))
+        . = ALIGN(8);  KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterSkinBoneMatrices))   KEEP(*/flag_wind_dc.cpp.obj(.data.*))
         KEEP(*/system_module_task_dc.cpp.obj(.data.*))
         KEEP(*/ui_legacy_icons.cpp.obj(.data.*.moneyIconSprite))
         KEEP(*/ui_legacy_icons.cpp.obj(.data.*.moneyIconPosition))
@@ -6237,7 +7014,6 @@ SECTIONS
         KEEP(*/object_draw_dc.cpp.obj(.data.*.g_currentDrawTier .data.*.g_currentFieldPointCount))
         KEEP(*/object_draw_dc.cpp.obj(.data.*))
         KEEP(*/map_draw_dc.cpp.obj(.data.*.objectCommandPlacementTransform))
-        KEEP(*/fight_reaction.cpp.obj(.rodata.*))
         . = 0x34970;   KEEP(*/prop_draw_dc.cpp.obj(.data.*.g_propDrawBase))
         KEEP(*/map_load_dc.cpp.obj(.data.*.g_mapAreaOverride .data.*.g_mapModelSlots))
         KEEP(*/map_load_dc.cpp.obj(.data.*.g_mapLoadState .data.*.g_mapModelCache .data.*.g_propState))
@@ -6251,7 +7027,6 @@ SECTIONS
         KEEP(*/osage.cpp.obj(.data.*.motionScale .data.*.inverseMotionScale .data.*.groundHeight))
         KEEP(*/osage.cpp.obj(.data.*))
         KEEP(*/event_overlay.cpp.obj(.data.*.g_eventOverlaySlots))
-        . = 0x35e40;   KEEP(*/field_depth_dc.cpp.obj(.data.*.cameraFieldDepth))
         . = 0x36660;   KEEP(*/field_depth_dc.cpp.obj(.data.*))
         . = 0x38e38;   KEEP(*/pad_control_dc.cpp.obj(.data.*.g_padControlTask))
         KEEP(*/pak_dc.cpp.obj(.data.*.pakFilename .data.*.pakEntryName .data.*.pakEntryIndex .data.*.pakEntryType))
@@ -6268,6 +7043,7 @@ SECTIONS
         . = 0x3b3ac;   KEEP(*/player_input.cpp.obj(.bss))
         . = 0x3b3c0;   KEEP(*/bicycle.cpp.obj(.data.*))
         KEEP(*/player_movement.cpp.obj(.data.*))
+        . = 0x3b558;   KEEP(*/party_companion.cpp.obj(.data.*.s_procGenInfo))
         . = 0x3b58c;   KEEP(*/story_state.cpp.obj(.data.*.g_stepDebugTiming .data.*.g_stepDebugRange .data.*.stepRangeDebugDisplay))
         . = 0x3b5ac;   KEEP(*/pre_pad_control_dc.cpp.obj(.data.*))
         KEEP(*/qron_transition_dc.cpp.obj(.data.*))
@@ -6343,7 +7119,6 @@ SECTIONS
         KEEP(*/search_state_dc.cpp.obj(.data.*.inputHistory))
         . = 0x40a30;   KEEP(*/search_prop_ik.cpp.obj(.data.*.randomSearchBank))
         KEEP(*/search_prop_ik.cpp.obj(.data.*.randomSearchDialogue .data.*.randomSearchFlag))
-        . = 0x40a58;   KEEP(*/camera_conversation_dc.cpp.obj(.data.*.g_conversationCamera))
         . = 0x41a54;   KEEP(*/search_prop_ik.cpp.obj(.data.*.searchPropIKSelection))
         . = 0x41a68;   KEEP(*/search_prop_ik.cpp.obj(
             .data.*.searchPropIKTransformData .data.*.searchPropIKAuxiliaryData .data.*.g_searchPropIKSlots))
@@ -6549,7 +7324,8 @@ SECTIONS
         . = 0x4b8a0;   KEEP(*/sdk.cpp.obj(.data.*.g_graphicsState))
         . = 0x4b918;   KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_defaultTextureSurface))
         KEEP(*/palette_dc.cpp.obj(.data.*.g_paletteBlockMasks))
-        KEEP(*/libg_data.S.obj(.bss.DAT_0c2a685c .bss.DAT_0c2a6884))
+        . = 0x4b95c;  KEEP(*/nj_globals.cpp.obj(.data.*.g_frontBuffer))
+        . = 0x4b984;  KEEP(*/nj_globals.cpp.obj(.data.*.g_backBuffer))
         . = 0x4b9ec;   KEEP(*/debug_screen_dc.cpp.obj(.data.*.g_debugScreenFontGlyphSize))
         . = 0x4b9f0;   KEEP(*/debug_screen_dc.cpp.obj(
             .data.*.g_debugScreenFontTextureIndex .data.*.g_debugScreenFontUvOrigin
@@ -6569,33 +7345,54 @@ SECTIONS
         KEEP(*/aica_driver_dc.c.obj(.data.*))
         KEEP(*/aica_stream_dc.c.obj(.data.g_aicaDmaWork))
         KEEP(*/aica_stream_dc.c.obj(.data.*))
-        KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c2a6e64 .bss.DAT_0c2a6e68 .bss.DAT_0c2a6e6c .bss.DAT_0c2a6e70 .bss.DAT_0c2a6e90
-            .bss.DAT_0c2a6ea8 .bss.DAT_0c2a6eac .bss.DAT_0c2a6eb0 .bss.DAT_0c2a6eb4 .bss.DAT_0c2a6eb8
-            .bss.DAT_0c2a6ec4 .bss.DAT_0c2a6fc4 .bss.DAT_0c2a6fdc))
+        KEEP(*/gd_core.c.obj(.data.gdReadSpeed))
+        KEEP(*/gd_core.c.obj(.data.gdStandby))
+        KEEP(*/gd_core.c.obj(.data.gdRetries))
+        KEEP(*/gd_core.c.obj(.data.gdVersion))
+        KEEP(*/gd_core.c.obj(.data.gdMountDirectory))
+        KEEP(*/gd_core.c.obj(.data.gdDiscRoot))
+        KEEP(*/gd_play.c.obj(.data.gdPlayKind))
+        KEEP(*/gd_play.c.obj(.data.gdPlayFirst))
+        KEEP(*/gd_play.c.obj(.data.gdPlayLast))
+        KEEP(*/gd_play.c.obj(.data.gdPlayRepeat))
+        KEEP(*/gd_play.c.obj(.data.gdPlayFlags))
+        KEEP(*/gd_play.c.obj(.data.gdPauseFlags))
+        KEEP(*/mpapi.c.obj(.data.mpdrvMessage))
+        KEEP(*/peripheral.c.obj(.data.pdgLeftTrigger))
+        KEEP(*/peripheral.c.obj(.data.pdgRightTrigger))
         KEEP(*/sh4tmr.c.obj(.bss))
-        KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c2a7004 .bss.DAT_0c2a7008 .bss.DAT_0c2a700c .bss.DAT_0c2a7010 .bss.DAT_0c2a7014
-            .bss.DAT_0c2a7018))
-        . = 0x4c318;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2a7218))
-        . = 0x4c578;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2a7478))
-        . = 0x4c7b8;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2a76b8 .bss.DAT_0c2a76bc .bss.DAT_0c2a76c0 .bss.DAT_0c2a76c4))
-        . = 0x4d7c4;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2a86c4))
+        KEEP(*/vmsapi.c.obj(.data.buPreviousDrives))
+        KEEP(*/vmsapi.c.obj(.data.buCurrentDrives))
+        KEEP(*/vmsapi.c.obj(.data.buPendingMount))
+        KEEP(*/vmsapi.c.obj(.data.buPendingUnmount))
+        KEEP(*/vmsfib.c.obj(.data.vmsfbServer))
+        KEEP(*/vmsphys.c.obj(.data.vmsfsMessage))
+        . = 0x4c318;   KEEP(*/vmsphys.c.obj(.data.vmsfsMediaInfo))
+        . = 0x4c578;   KEEP(*/vmsphys.c.obj(.data.vmsfsFiles))
+        . = 0x4c7b8;   KEEP(*/vmsphys.c.obj(.data.vmsfsFileCount))
+        KEEP(*/vmsphys.c.obj(.data.vmsfsFileError))
+        KEEP(*/vmsphys.c.obj(.data.vmsfsDriveCount))
+        KEEP(*/vmsphys.c.obj(.data.vmsfsFormatBuffer))
+        . = 0x4d7c4;   KEEP(*/vmsphys.c.obj(.data.vmsfsConnectBuffer))
         . = 0x4d9c4;    KEEP(*/flash.c.obj(.bss))
-        . = 0x4da38;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2a8938))
-        . = 0x4f530;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2aa430 .bss.DAT_0c2aa434 .bss.DAT_0c2aa438))
+        . = 0x4da38;   KEEP(*/rfserver.c.obj(.data.rfServers))
+        . = 0x4f530;   KEEP(*/rfserver.c.obj(.data.rfCurrentServer))
+        KEEP(*/rfserver.c.obj(.data.rfPreviousServer))
+        KEEP(*/rfserver.c.obj(.data.rfServerCount))
         KEEP(*/sycache.c.obj(.bss))
-        KEEP(*/libg_data.S.obj(.bss.DAT_0c2aa450 .bss.DAT_0c2aa454 .bss.DAT_0c2aa458 .bss.DAT_0c2aa45c))
-        KEEP(*/platform/dc/generated/gamejam/kmvertex_data.S.obj(.bss.*))
-        KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c2aa4d4 .bss.DAT_0c2aa4dc .bss.DAT_0c2aa4e0 .bss.DAT_0c2aa4e4 .bss.DAT_0c2aa4e8
-            .bss.DAT_0c2aa4ec .bss.DAT_0c2aa504 .bss.DAT_0c2aa518 .bss.DAT_0c2aa52c .bss.DAT_0c2aa534
-            .bss.DAT_0c2aa548))
-        . = 0x5b648;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2b6548))
-        . = 0x6e648;   KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c2c9548 .bss.DAT_0c2c9554 .bss.DAT_0c2c955c .bss.DAT_0c2c9560 .bss.DAT_0c2c9660
-            .bss.DAT_0c2c9748 .bss.DAT_0c2c9750 .bss.DAT_0c2c9754 .bss.DAT_0c2c9764 .bss.DAT_0c2c9768
-            .bss.DAT_0c2c976c .bss.DAT_0c2c9770))
+        KEEP(*/syintdump.c.obj(.data))
+        KEEP(*/syintscif.c.obj(.data.syIntAdrChk_sci))
+        KEEP(*/syintscif.c.obj(.data.syIntAdrChk_scif))
+        KEEP(*/syintscif.c.obj(.data.syIntAdrChk_port))
+        KEEP(*/kmvertex.c.obj(.bss))
+        . = 0x4f5d4;  KEEP(*/kmvtxbuf.c.obj(.bss))
+        . = 0x4f648;
+        KEEP(*/fballoc.c.obj(.bss))
+        . = 0x6e648;   KEEP(*/platform/dc/dma.c.obj(.bss))
+        KEEP(*/platform/dc/interupt.c.obj(.data.kmiSkipVSyncWait))
+        KEEP(*/platform/dc/interupt.c.obj(.data.kmiRenderActive))
+        KEEP(*/platform/dc/interupt.c.obj(.data.kmiRenderStarted))
+        KEEP(*/platform/dc/interupt.c.obj(.data.kmiCurrentField))
         KEEP(*/face_mouth_shapes_dc.cpp.obj(.data.*))
         KEEP(*/longjmp.obj.elf(.bss))
         KEEP(*/strtok.c.obj(.bss))
@@ -6657,6 +7454,7 @@ SECTIONS
         KEEP(*/maze.cpp.obj(.data.*.mazeRouteBuffer))
         . = 0x7a9e0;   KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterSkinBoneSources))
         . = 0x7aa00;   KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterParentRelativeTransform))
+        . = 0x7aa40;   KEEP(*/model_vertex_links_dc.cpp.obj(.data.*.g_characterVertexBlendTransform))
         . = 0x7aa80;   KEEP(*/model_vertex_links_dc.cpp.obj(.data.*))
         KEEP(*/motion_registry_dc.cpp.obj(.data.*.g_motionData))
         KEEP(*/motion_work_dc.cpp.obj(.data.*.g_mtwkCurrentIsRyo))
@@ -6700,6 +7498,7 @@ SECTIONS
             .data.*.pakReadAllocationSize .data.*.pakReadBytes))
         KEEP(*/ui_state_dc.cpp.obj(.data.*.g_helpIconState))
         KEEP(*/player_state_dc.cpp.obj(.data.*))
+        . = 0x7b09c;   KEEP(*/party_companion.cpp.obj(.data.*.s_partyCompanionTransition))
         . = 0x7b0bc;   KEEP(*/story_state.cpp.obj(.data.*.facialModelCache))
         KEEP(*/npc_package_routes.cpp.obj(.data.*.npcRouteAvoidanceCandidates))
         KEEP(*/npc_package_routes.cpp.obj(.data.*))
@@ -6811,17 +7610,25 @@ SECTIONS
         . = 0x9945c;   KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_sequentialTextureStatus))
         . = 0x99474;   KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_textureCacheSlotMasks))
         KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_textureIndexMap))
-        KEEP(*/libg_data.S.obj(.bss.DAT_0c2f437c .bss.DAT_0c2f4380))
+        . = 0x9947c;  KEEP(*/nj_globals.cpp.obj(.data.*.g_vgaMode))
+        . = 0x99480;  KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_defaultTextureSurfaceInitialized))
+        . = 0x99484;
         KEEP(*/sdk.cpp.obj(.data.*.g_systemMetrics))
         . = 0x99554;   KEEP(*/sdk.cpp.obj(.data.*.g_waitVsyncCount))
-        . = 0x99558;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2f4458))
+        . = 0x99558;  KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7ExtendedPAL))
+        . = 0x9955c;
         KEEP(*/sdk.cpp.obj(.data.*.g_timerMicrosecondsPerTick))
         KEEP(*/sdk.cpp.obj(.data.*.g_vertexBufferBaselines))
-        KEEP(*/libg_data.S.obj(.bss.DAT_0c2f4474 .bss.DAT_0c2f4478 .bss.DAT_0c2f447c))
+        . = 0x99574;  KEEP(*/nj_globals.cpp.obj(.data.*.g_renderBufferCount))
+        . = 0x99578;  KEEP(*/nj_globals.cpp.obj(.data.*.g_timerStart))
+        . = 0x9957c;  KEEP(*/nj_globals.cpp.obj(.data.*.g_frameBufferSurfaces))
+        . = 0x99584;
         KEEP(*/sdk.cpp.obj(.data.*.g_polygonContextState))
-        KEEP(*/libg_data.S.obj(.bss.DAT_0c2f4498))
+        . = 0x99598;  KEEP(*/nj_globals.cpp.obj(.data.*.g_newPvrRevision))
         . = 0x995fc;   KEEP(*/mt7_materials.cpp.obj(.data.*))
-        . = 0x99604;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2f4504 .bss.DAT_0c2f4508))
+        . = 0x99604;  KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7FramebufferFormat))
+        . = 0x99608;  KEEP(*/sdk.cpp.obj(.data.*.g_punchThroughBufferBytes))
+        . = 0x9960c;
         KEEP(*/graphics_dc.cpp.obj(.data.*.g_printCharacterHeight))
         KEEP(*/debug_screen_dc.cpp.obj(.data.*.g_debugScreenText))
         KEEP(*/debug_screen_dc.cpp.obj(.data.*.g_debugScreenLineOrigin))
@@ -6835,8 +7642,10 @@ SECTIONS
         . = 0x99f58;   KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_textureCacheSurfaceCount))
         . = 0x99fb8;   KEEP(*/sdk.cpp.obj(.data.*.g_graphicsWorkspaceFrontStack))
         KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_textureCacheSurfaces))
+        . = 0x9a084;   KEEP(*/sdk.cpp.obj(.data.*.g_retainedMatrixFlags))
         . = 0x9a14c;   KEEP(*/sdk.cpp.obj(.data.*.g_contextFlags))
         . = 0x9a178;   KEEP(*/sdk.cpp.obj(.data.*.g_backgroundContext))
+        . = 0x9a440;   KEEP(*/sdk.cpp.obj(.data.*.g_retainedMatrices))
         . = 0x9d640;   KEEP(*/sdk.cpp.obj(.data.*.g_renderSubmissionActive))
         KEEP(*/texture_cache_dc.cpp.obj(.data.*.g_boundTextureCacheSurface))
         . = 0x9d648;   KEEP(*/sdk.cpp.obj(.data.*.g_textureFlags))
@@ -6845,8 +7654,8 @@ SECTIONS
         . = 0x9d660;   KEEP(*/mt7_prepare.cpp.obj(.data.*))
         . = 0x9d664;   KEEP(*/sdk.cpp.obj(.data.*.g_backgroundColour))
         . = 0x9d674;   KEEP(*/sdk.cpp.obj(.data.*.g_displayFlags))
-        . = 0x9d678;   KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c2f8578 .bss.DAT_0c2f857c .bss.DAT_0c2f857e .bss.DAT_0c2f8580 .bss.DAT_0c2f8582))
+        . = 0x9d678;  KEEP(*/nj_globals.cpp.obj(.data.*.g_display))
+        . = 0x9d684;
         KEEP(*/model_render_dc.cpp.obj(.data.*.g_mt7DrawControls))
         KEEP(*/sdk.cpp.obj(
             .data.*.g_lightRecords .data.*.g_ambientLight .data.*.g_suspendedLightEnabled
@@ -6855,53 +7664,83 @@ SECTIONS
         . = ALIGN(4);  KEEP(*/matrix_stack.cpp.obj(.data.*.g_temporaryMatrixStack2))
         . = 0x9e3a0;   KEEP(*/matrix_stack.cpp.obj(.data.*.g_matrixStack))
         KEEP(*/matrix_stack.cpp.obj(.data.*.g_temporaryMatrixStack1))
-        . = 0x9e490;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2f9390))
+        . = 0x9e490;  KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7ViewportWidth))
+        . = 0x9e498;
         KEEP(*/mt7_draw.cpp.obj(.data.*))
         KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7ViewportX))
         . = 0x9e4e0;   KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7UnmirroredScreenTransform))
         KEEP(*/matrix_stack.cpp.obj(.data.*.g_worldToViewMatrix))
-        KEEP(*/libg_data.S.obj(.bss.DAT_0c2f9460))
+        . = 0x9e560;  KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7ViewportHeight))
+        . = 0x9e564;  KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7ViewportY))
+        . = 0x9e568;
         KEEP(*/matrix_stack.cpp.obj(.data.*.g_worldToScreenMatrix))
         KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7HorizontalClipScale))
         KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7ViewportTransform))
         . = 0x9e5f0;   KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7ProjectionFrustumPlanes))
         KEEP(*/mt7_projection.cpp.obj(.data.*.g_mt7VerticalClipScale))
-        KEEP(*/libg_data.S.obj(.bss.DAT_0c2f9534 .bss.DAT_0c2f9538))
-        . = 0x9e878;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2f9778 .bss.DAT_0c2f977c .bss.DAT_0c2f978c .bss.DAT_0c2f9790))
-        . = 0x9ead0;   KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c2f99d0 .bss.DAT_0c2f99d4 .bss.DAT_0c2f99d8 .bss.DAT_0c2f9a10 .bss.DAT_0c2f9a14
-            .bss.DAT_0c2f9a18 .bss.DAT_0c2f9a1c .bss.DAT_0c2f9a9c .bss.DAT_0c2f9aa4 .bss.DAT_0c2f9abc
-            .bss.DAT_0c2f9ac0))
-        . = 0x9f204;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fa104 .bss.DAT_0c2fa108))
-        . = 0xa0308;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fb208 .bss.DAT_0c2fb268))
-        . = 0xa0848;   KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c2fb748 .bss.DAT_0c2fb749 .bss.DAT_0c2fb750))
+        KEEP(*/kdapi.c.obj(.data.kdgFlashCount))
+        KEEP(*/kdapi.c.obj(.data.kdCallbacks))
+        . = 0x9e878;   KEEP(*/kdapi.c.obj(.data.kdgDmaCount))
+        KEEP(*/kdapi.c.obj(.data.kdChains))
+        KEEP(*/kdapi.c.obj(.data.kdgGunLastTrigger))
+        KEEP(*/kdapi.c.obj(.data.kdDevices))
+        . = 0x9ead0;   KEEP(*/kdapi.c.obj(.data.kdgDmaType))
+        KEEP(*/kdapi.c.obj(.data.kdgGunTrigger))
+        KEEP(*/kdapi.c.obj(.data.kdSystemInfo))
+        KEEP(*/kdapi.c.obj(.data.kdgSendIndex))
+        KEEP(*/kdapi.c.obj(.data.kdgGunLatchedPort))
+        KEEP(*/kdapi.c.obj(.data.kdgGunReqPort))
+        KEEP(*/kdapi.c.obj(.data.kdgHandler))
+        KEEP(*/kdapi.c.obj(.data.kdgGunPosition))
+        KEEP(*/kdapi.c.obj(.data.kdgGunReadPort))
+        KEEP(*/kdapi.c.obj(.data.kdgErrFunc))
+        KEEP(*/kdapi.c.obj(.data.kdgFlashFlag))
+        . = 0x9ebb8;  KEEP(*/kdapi.c.obj(.data.kdgBorder))
+        KEEP(*/kdapi.c.obj(.data.kdgGunCallback))
+        KEEP(*/kdapi.c.obj(.data.kdgInitialized))
+        KEEP(*/kdapi.c.obj(.data.kdgGunFrame))
+        KEEP(*/peripheral.c.obj(.data.pdgVmsWork))
+        . = 0x9f204;   KEEP(*/mpgbl.c.obj(.data.mpdrvState))
+        KEEP(*/mpgbl.c.obj(.data.mpdrvWork))
+        . = 0xa0304;  KEEP(*/pdmain.c.obj(.data.pdgKaedeInitFlag))
+        KEEP(*/pdmain.c.obj(.data.pdgPerError))
+        KEEP(*/pdmain.c.obj(.data.pdPeripherals))
+        . = 0xa0848;   KEEP(*/pdmain.c.obj(.data.pdgThOff))
+        KEEP(*/pdmain.c.obj(.data.pdgThOn))
+        . = ALIGN(4);  KEEP(*/pdmain.c.obj(.data.pdgEnableSupport))
+        KEEP(*/pdmain.c.obj(.data.pdgLogic))
+        KEEP(*/pdmain.c.obj(.data.pdgGunMode))
+        KEEP(*/pdtmr.c.obj(.data.pdgTmr))
         KEEP(*/syrtc.c.obj(.data))
         . = ALIGN(8);
         KEEP(*/sychain.c.obj(.data.*))
         KEEP(*/syg2.c.obj(.data.*))
-        KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c2fcc08 .bss.DAT_0c2fcc0c .bss.DAT_0c2fcc10 .bss.DAT_0c2fcc50 .bss.DAT_0c2fcc5c
-            .bss.DAT_0c2fcc7c .bss.DAT_0c2fcc84 .bss.DAT_0c2fcc88 .bss.DAT_0c2fcc8c))
-        . = 0xa2110;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fd010))
-        . = 0xa2510;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fd410))
-        . = 0xa2910;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fd810))
-        . = 0xa2d10;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fdc10))
-        . = 0xa3110;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fe010))
-        . = 0xa3530;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fe430))
-        . = 0xa3930;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fe830))
-        . = 0xa3d30;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2fec30))
-        . = 0xa4130;   KEEP(*/libg_data.S.obj(.bss.DAT_0c2ff030))
-        . = 0xa8130;   KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c303030 .bss.DAT_0c303044 .bss.DAT_0c303046 .bss.DAT_0c30304c .bss.DAT_0c30308c))
-        . = 0xa8b84;   KEEP(*/libg_data.S.obj(.bss.DAT_0c303a84 .bss.DAT_0c303a88))
+        KEEP(*/vmsapi.c.obj(.data.buDriveMask))
+        KEEP(*/vmsapi.c.obj(.data.buWork))
+        KEEP(*/vmscmd.c.obj(.data.buVmsCmd))
+        . = 0xa2110;   KEEP(*/vmscmd.c.obj(.data.buStack7))
+        . = 0xa2510;   KEEP(*/vmscmd.c.obj(.data.buStack5))
+        . = 0xa2910;   KEEP(*/vmscmd.c.obj(.data.buStack3))
+        . = 0xa2d10;   KEEP(*/vmscmd.c.obj(.data.buStack1))
+        . = 0xa3110;   KEEP(*/vmscmd.c.obj(.data.buLastError))
+        KEEP(*/vmscmd.c.obj(.data.buStack0))
+        . = 0xa3530;   KEEP(*/vmscmd.c.obj(.data.buStack4))
+        . = 0xa3930;   KEEP(*/vmscmd.c.obj(.data.buStack6))
+        . = 0xa3d30;   KEEP(*/vmscmd.c.obj(.data.buStack2))
+        . = 0xa4130;   KEEP(*/vmsfile.c.obj(.bss))
+        . = 0xa8130;   KEEP(*/vmsphys.c.obj(.data.vmsfsDriverWork))
+        KEEP(*/vmsphys.c.obj(.data.vmsfsVolumes))
+        . = 0xa8b84;   KEEP(*/vmsphys.c.obj(.data.vmsfsDriver))
+        KEEP(*/vmsphys.c.obj(.data.vmsfsMediaState))
         KEEP(*/sysq.c.obj(.data.sygSqMmuTAFIFO_POLYEntry .data.sygSqMmuTAFIFO_YUVEntry))
         KEEP(*/sysq.c.obj(.data.*))
-        KEEP(*/libg_data.S.obj(.bss.DAT_0c303b0c .bss.DAT_0c303b10))
-        . = 0xa8c30;   KEEP(*/libg_data.S.obj(
-            .bss.DAT_0c303b30 .bss.DAT_0c303b34 .bss.DAT_0c303b50 .bss.DAT_0c303b5c .bss.DAT_0c303b74))
-        . = 0xa8c9c;   KEEP(*/libg_data.S.obj(.bss.DAT_0c303b9c .bss.DAT_0c303ba0 .bss.DAT_0c303bb0))
-        . = 0xa8cf4;   KEEP(*/libg_data.S.obj(.bss.*))
+        . = 0xa8c0c;
+        KEEP(*/vms_rw.c.obj(.data.vmsfsRetryCount))
+        . = 0xa8c10;  KEEP(*/kmdata.c.obj(.data.kmiTextureRenderParam .data.kmiCurrentVertexBuff .data.kmiDstVertexBuffer))
+        . = 0xa8c30;  KEEP(*/kmdata.c.obj(.data.kmiCurrentListType .data.kmiSystemConfig))
+        . = 0xa8c9c;  KEEP(*/kmdata.c.obj(.data.kmiVertexBuff .data.kmiCurrentListState .data.kmiBorderColor))
+        . = 0xa8cb4;  KEEP(*/kmdata.c.obj(.data.kmiDeviceExtension))
+        . = ALIGN(4);
         KEEP(*/screen.cpp.obj(.data.*.g_screenTextureError))
         KEEP(*/polygon_dc.cpp.obj(.data.*))
         KEEP(*/screen.cpp.obj(.data.*))
@@ -6909,268 +7748,25 @@ SECTIONS
     }
 }
 
-_syIntChkDump = syIntChkDump;
-_kmiAddSysConfigFlag = FUN_8c20d540;
-_kmiInitRenderer = FUN_0c1ff020;
-_kmiVerifyWriteRegister = FUN_8c211480;
-_gdFsDecodeAudio = FUN_8c1f1ac0;
-_gdFsReadInt = FUN_8c1edaa0;
-_gdFsIsVolume = FUN_8c1edae0;
-_gdFsCopy = FUN_8c1ef520;
-_gdFsSetParent = FUN_8c1ee000;
-_gdFsCompare = FUN_8c1ef540;
-_gdFsNameLength = FUN_8c1ef680;
-_gdFsParseRecord = FUN_8c1ef720;
-_gdFsFindRecord = FUN_0c1e7920;
-_gdSyncHandler = _gdg_fs_work + 4;
-_gdDmaHandler = _gdg_fs_work + 8;
-_gdReadSpeed = _DAT_0c2a6e64;
-_gdStandby = _DAT_0c2a6e68;
-_gdRetries = _DAT_0c2a6e6c;
-_gdVersion = _DAT_0c2a6e70;
-_gdMountDirectory = _DAT_0c2a6e90;
-_gdDiscRoot = _DAT_0c2a6ea8;
-_gdPathSeparators = _DAT_0c22f9f0;
-_gdDefaultTransfer = _DAT_0c22f9e4;
-_gdFsWaitCompleteReq = FUN_8c1efcc0;
-_kdDevices = _DAT_0c2f9790;
+_nl_model_scale = __Q37shenmue2dc3sdk.g_graphicsState + 0x28;
 _mpdrv_set_arctrl = FUN_0c1edd60;
 _mpdrv_set_ft4ctrl = FUN_0c1ede20;
 _mpdrv_set_setcond = FUN_0c1edee0;
 _mpdrv_set_transagain = FUN_0c1edca0;
-_mpdrv_set_hreset = FUN_0c1edfa0_gamejam;
-_mpdrv_get_version = FUN_8c1f4dc0;
-_kdFunctionData = FUN_8c1f2d00;
-_kdDevGetControllerInfo = FUN_8c1f2d40;
-_kdRecognizeChanged = FUN_8c1eeb00;
 _mpdrv_set_dreq = FUN_0c1ed6a0;
 _mpdrv_set_allstatreq = FUN_0c1ed8e0;
 _mpdrv_set_dreset = FUN_0c1ed820;
 _mpdrv_set_dkill = FUN_0c1ed760;
 _mpdrv_set_getcond = FUN_0c1ed5e0;
 _mpdrv_set_bread = FUN_0c1eda60;
-_pdPeripherals = _DAT_0c2fb268;
-_kdInitSystem = FUN_8c1f2120;
-_kdInitSystemEx = FUN_8c1f21c0;
-_pdgLogic = _DAT_0c2fb750;
-_pdgEnableSupport = _DAT_0c2fb750 - 4;
-_pdgLeftTrigger = _DAT_0c2a6fc4;
-_pdgRightTrigger = _DAT_0c2a6fdc;
-_pdReadPort = FUN_0c1ee440;
-_pdReadController = FUN_0c1ee640;
-_kdChains = _DAT_0c2f977c;
-_kdExecGun = FUN_8c1f1e60;
-_kdDmaEndHandler1 = FUN_8c1f1f00;
-_kdVbOverHandler = FUN_8c1f1f20;
-_kdCopyDevices = FUN_8c1f1f60;
 _mpdrv_frame_send = FUN_8c1f4680;
-_kdgChLevel = _DAT_0c22f9f0 + 4;
-_kdSystemInfo = _DAT_0c2f99d8;
-_kdgHandler = _DAT_0c2f9a1c;
-_kdgDmaType = _DAT_0c2f99d0;
-_kdgDmaCount = _DAT_0c2f9778;
-_kdgSendIndex = _DAT_0c2f9a10;
-_kdgGunLatchedPort = _DAT_0c2f9a14;
-_kdgGunReqPort = _DAT_0c2f9a18;
-_kdgGunPosition = _DAT_0c2f9a9c;
-_kdgGunReadPort = _DAT_0c2f9aa4;
-_kdgInitialized = _DAT_0c2f9ac0;
-_kdgGunCallback = _DAT_0c2f9534;
-_kdgErrFunc = _DAT_0c2f9aa4 + 4;
-_kdgFlashFlag = _DAT_0c2f9aa4 + 8;
-_kdgBorder = _DAT_0c2f9aa4 + 20;
-_mpdrvState = _DAT_0c2fa104;
-_pdgKaedeInitFlag = _DAT_0c2fb208 - 4;
-_pdgPerError = _DAT_0c2fb208;
-_pdgThOn = _DAT_0c2fb749;
-_pdgThOff = _DAT_0c2fb748;
-_pdgGunMode = _DAT_0c2fb750 + 4;
-_pdgTmr = _DAT_0c2fb750 + 8;
-_pdgTmrNo = _DAT_0c22fbcc;
-_pdgWeekTblSet = _DAT_0c22fbe4;
-_pdgWeekTblGet = _DAT_0c22fbec;
-_pdGunPorts = _DAT_0c22fb84 + 0xc;
-_pdResetPeripheral = FUN_0c1ee3c0;
-_kdGetGunPosition = FUN_8c1f3440;
-_kdGetGunLatchedPort = FUN_0c1ea8a0;
-_kdSetGunTrigger = FUN_8c1f3480;
-_kdSetGunCallback = FUN_8c1f34a0;
-_mpdrv_get_deviceinfo = FUN_0c1ebfc0;
-_mpdrv_get_portstatus = FUN_0c1ec000;
-_mpdrv_nopcount = FUN_8c1f4d40;
-_mpdrv_timeout = FUN_8c1f4ca0;
-_mpdrv_dreqcount = FUN_8c1f4e40;
-_mpdrv_speed = FUN_8c1f4d80;
-_mpdrv_debugmode = FUN_8c1f4e00;
-_mpdrv_swapmode = FUN_8c1f4ce0;
-_mpdrv_optimize = FUN_8c1f4e80;
-_mpdrv_rootplay = FUN_8c1f4ee0;
-_mpdrv_gunmode = FUN_8c1f4f20;
-_mpdrv_autoflash = FUN_0c1ec3a0;
-_mpdrv_get_nopcount = FUN_8c1f4d60;
-_mpdrv_get_timeout = FUN_8c1f4cc0;
-_mpdrv_get_dreqcount = FUN_8c1f4e60;
-_mpdrv_get_speed = FUN_8c1f4da0;
-_mpdrv_get_debugmode = FUN_8c1f4e20;
-_mpdrv_get_swapmode = FUN_0c1ec160;
-_mpdrv_get_optimize = FUN_8c1f4ea0;
-_mpdrv_get_rootplay = FUN_8c1f4f00;
-_mpdrv_get_gunmode = FUN_8c1f4f40;
-_mpdrv_get_autoflash = FUN_8c1f4f80;
-_buDriveMask = _DAT_0c2fcc08;
-_buWork = _DAT_0c2fcc0c;
-_buPreviousDrives = _DAT_0c2a7004;
-_buCurrentDrives = _DAT_0c2a7008;
-_buPendingMount = _DAT_0c2a700c;
-_buPendingUnmount = _DAT_0c2a7010;
-_vmsfs_init = FUN_0c1f3ea0;
-_kdSetHandler = FUN_8c1f34c0;
-_kdCallbacks = _DAT_0c2f9538;
-_mpSemaphoreAddress = _DAT_0c1ee120;
-_mpdrv_dpf = FUN_0c1ebf00;
-_kdBusyMessage = _DAT_0c22fa30 + 8;
-_mpdrv_set_dreq_ns = FUN_8c1f62e0;
-_mpdrv_set_allstatreq_ns = FUN_8c1f6520;
-_mpdrv_set_dreset_ns = FUN_8c1f6460;
-_mpdrv_set_dkill_ns = FUN_8c1f63a0;
-_mpdrv_set_getcond_ns = FUN_8c1f6220;
-_mpdrv_set_getminfo_ns = FUN_8c1f65e0;
-_mpdrv_set_bread_ns = FUN_8c1f66a0;
-_mpdrv_set_bwrite_ns = FUN_8c1f6760;
-_mpdrv_set_getlerr_ns = FUN_0c1edc60;
-_mpdrv_set_arctrl_ns = FUN_8c1f69a0;
-_mpdrv_set_ft4ctrl_ns = FUN_8c1f6a60;
-_mpdrv_set_setcond_ns = FUN_0c1edf60;
-_vmsfs_exit = FUN_0c1f44e0;
-_vmsfs_isready = FUN_8c1fe6e0;
-_buVmsCmd = _DAT_0c2fcc10;
-_buStack0 = _DAT_0c2fe010 + 32;
-_buStack1 = _DAT_0c2fdc10;
-_buStack2 = _DAT_0c2fec30;
-_buStack3 = _DAT_0c2fd810;
-_buStack4 = _DAT_0c2fe430;
-_buStack5 = _DAT_0c2fd410;
-_buStack6 = _DAT_0c2fe830;
-_buStack7 = _DAT_0c2fd010;
-_vmsfb_init = FUN_0c1f3c60;
-_vmsfb_create = FUN_8c1fde60;
-_vmsfb_exec = FUN_0c1f3ce0;
-_vmsfs_fread = FUN_0c1f6000;
-_vmsfs_fdelete = FUN_0c1f6960;
-_vmsfs_xdefrag = FUN_0c1f7760;
-_vmsfs_read_disk_image = FUN_0c1f8c20;
-_vmsfs_write_disk_image = FUN_0c1f8cc0;
-_vmsfs_load_file = FUN_0c1f8d60;
-_vmsfs_save_file = FUN_0c1f8e20;
-_vmsfs_save_exec_file = FUN_0c1f90c0;
-_vmsfs_load_file_ex = FUN_0c1f93e0;
-_vmsfs_fdelete_ex = FUN_0c1f6a80;
-_vmsfs_rewrite_exec_file = FUN_0c1f9540;
-_vmsfb_sleep = FUN_0c1f3d60_gamejam;
-_vmsfs_c_execcallback = FUN_8c1fdb60;
-_vmsfs_c_progress = FUN_0c1f39e0;
-_vmsfs_c_setcompletecallback = FUN_0c1f3a20;
-_vmsfs_c_setprogresscallback = FUN_0c1f3a60;
-_vmsfs_c_setcallbackparam = FUN_0c1f3aa0;
-_vmsfs_ismount = FUN_0c1f4580;
-_vmsfs_c_getstate = FUN_8c1fdca0;
-_vmsfs_c_setparam = FUN_0c1f3b20;
-_vmsfs_c_setfunc = FUN_8c1fdcc0;
-_vmsfs_unmount = FUN_0c1f4940;
-_vmsfsVolumes = _DAT_0c303044;
-_vmsfs_checkmedia = FUN_0c1fe320;
-_vmsfs_device_present = FUN_8c2076c0;
-_vmsfsMediaState = _DAT_0c303a88;
-_vmsfs_c_setvolume = FUN_8c1fdd20;
-_vmsfs_c_settime = FUN_8c1fdde0;
-_vmsfs_getinfo = FUN_0c1f50e0;
-_vmsfs_diskfree = FUN_0c1f5240;
-_vmsfs_findfirst = FUN_0c1f62a0;
-_vmsfs_findnext = FUN_0c1f63e0;
-_vmsfs_findfirst_ex = FUN_0c1f6500;
-_vmsfs_findnext_ex = FUN_0c1f66c0;
-_vmsfs_xfind = FUN_0c1f71c0;
-_vmsfs_fopen = FUN_0c1f54a0;
-_vmsfs_fcreate = FUN_0c1f5800;
-_vmsfs_xcreate = FUN_0c1f5620;
-_vmsfs_fsetparam = FUN_0c1f59a0;
-_vmsfs_c_setfname = FUN_8c1fdd60;
-_vmsfs_fisexist = FUN_0c1f61e0;
-_vmsfs_fgetinfo = FUN_0c1f49a0;
-_buLastError = _DAT_0c2fe010;
-_vmsfs_fgetsize = FUN_0c1f70e0;
-_vmsfs_setretry = FUN_8c206900;
-_vmsfs_setwork = FUN_0c1f4320;
-_fm = _DAT_0c25a898;
-_fmSignature = _DAT_0c2300f0;
-_fmCompare = FUN_8c204360;
-_fmCopy = FUN_8c2043e0;
-_fmClear = FUN_0c1f9bc0;
-_fmScan = FUN_8c204580;
-_fmReadBlock = FUN_8c2048c0;
-_fmWriteBlock = FUN_8c204960;
-_fmRebuild = FUN_8c2046a0;
-_kmFlipFrameBuffer = kmFlipFrameBuffer;
-_kmRender = kmRender;
-_kmRenderDirect = kmRenderDirect;
-_kmRenderTexture = kmRenderTexture;
-_kmRenderTextureDirect = kmRenderTextureDirect;
-_kmSetFramebufferTexture = kmSetFramebufferTexture;
-_kmResetPointer = kmResetPointer;
-_kmiGetDstVertexBuffer = kmiGetDstVertexBuffer;
-_kmActivateFrameBuffer = kmActivateFrameBuffer;
-_kmCreateVertexBuffer = kmCreateVertexBuffer;
-_kmCreateTABuffer = kmCreateTABuffer;
-_kmiAllocSysConfig = kmiAllocSysConfig;
-_kmChangeLatencyModel = kmChangeLatencyModel;
-_kmSetSystemConfiguration = kmSetSystemConfiguration;
-_kmiDiscardRenderPipeline = kmiDiscardRenderPipeline;
-_njSetWaitVSyncFunction = 0x0c2037a0;
-_kmStopDisplayFrameBuffer = kmStopDisplayFrameBuffer;
-_kmAdjustDisplayCenter = kmAdjustDisplayCenter;
-_njSetBorderColor = 0x0c204940;
-_kmCreateTextureSurface = kmCreateTextureSurface;
-_kmSetStrideWidth = kmSetStrideWidth;
-_kmCreateCombinedTextureSurface = kmCreateCombinedTextureSurface;
-_kmCreateContiguousTextureSurface = kmCreateContiguousTextureSurface;
-_kmLoadTexture = kmLoadTexture;
-_kmLoadTextureBlock = kmLoadTextureBlock;
-_kmLoadTexturePart = kmLoadTexturePart;
-_kmLoadRectangleTexturePart = kmLoadRectangleTexturePart;
-_kmLoadYUVTexture = kmLoadYUVTexture;
-_kmLoadVQCodebook = kmLoadVQCodebook;
-_kmFreeTexture = kmFreeTexture;
-_kmGetFreeTextureMem = kmGetFreeTextureMem;
-_kmReLoadMipmap = kmReLoadMipmap;
-_kmGetTexture = kmGetTexture;
-_kmGarbageCollectTexture = kmGarbageCollectTexture;
-_strtol = FUN_8c220a40;
-_memmove = 0x0c215d40;
-_ApplyExtendedPAL__Q37shenmue2dc3sdkP16_tagKMPALEXTINFO = FUN_0c1d9660;
-__Q37shenmue2dc3sdk.g_vgaMode = _DAT_0c2f437c;
-__Q37shenmue2dc3sdk.g_mt7ExtendedPAL = _DAT_0c2f4458;
-__Q37shenmue2dc3sdk.g_newPvrRevision = _DAT_0c2f4498;
-__Q37shenmue2dc3sdk.g_display = _DAT_0c2f8578;
-__Q37shenmue2dc3sdk.g_mt7FramebufferFormat = _DAT_0c2f4504;
-__Q37shenmue2dc3sdk.g_mt7PALHeightRatio = _DAT_0c25a54c;
-__Q37shenmue2dc3sdk.g_renderBufferCount = _DAT_0c2f4474;
-__Q37shenmue2dc3sdk.g_timerStart = _DAT_0c2f4478;
-__Q37shenmue2dc3sdk.g_punchThroughBufferBytes = _DAT_0c2f4508;
+_pdResetPeripheral = _pdClearPeripheral;
+_njSetWaitVSyncFunction = _kmSetEORCallback;
+_njSetBorderColor = _kmSetBorderColor;
 __Q37shenmue2dc3sdk.g_mt7DisplayWidth = __Q37shenmue2dc3sdk.g_display + 4;
 __Q37shenmue2dc3sdk.g_mt7DisplayHeight = __Q37shenmue2dc3sdk.g_display + 6;
 __Q37shenmue2dc3sdk.g_mt7Supersampling = __Q37shenmue2dc3sdk.g_display + 10;
-__Q27shenmue2s2.g_defaultTextureSurfaceInitialized = _DAT_0c2f4380;
-_SetVertexBufferSizes__Q37shenmue2dc3sdkllll = FUN_8c1e24c0;
-_njInitSystem = _InitializeGraphicsDevice__Q37shenmue2dc3sdklUlll;
 _njSetBackColor = _SetBackgroundColours__Q37shenmue2dc3sdkUlUlUl;
-_njInitVertexBuffer = _InitializeVertexBuffer__Q37shenmue2dc3sdkllll;
-__Q37shenmue2dc3sdk.g_frontBuffer = _DAT_0c2a685c;
-__Q37shenmue2dc3sdk.g_backBuffer = _DAT_0c2a6884;
-__Q37shenmue2dc3sdk.g_backgroundPlaneColours = _DAT_0c25a554;
-__Q37shenmue2dc3sdk.g_userClipMode = _DAT_0c25a54c + 4;
-__Q37shenmue2dc3sdk.g_mt7ViewportWidth = _DAT_0c2f9390;
-__Q37shenmue2dc3sdk.g_mt7ViewportY = _DAT_0c2f9460 + 4;
-__Q37shenmue2dc3sdk.g_mt7ViewportHeight = _DAT_0c2f9460;
 __nj_SystemConfigStruct_ = 0x0c2f449c;
 __nj_screen_ = 0x0c2f4a28;
 __nj_current_matrix_ptr_ = 0x0c2f4a3c;
@@ -7300,7 +7896,6 @@ __nj_lmot_inten_buf_ptr_ = 0x0c2f5680;
 __nj_lmot_rang_buf_ptr_ = 0x0c2f5684;
 __nj_lmot_ang_buf_ptr_ = 0x0c2f5688;
 __nj_tex_err_surface = 0x0c2f568c;
-__nj_tex_ext_ = 0x0c2f56b4;
 __nj_palette_bpp_ = 0x0c2f56b8;
 __nj_palette_mode_ = 0x0c2f56bc;
 __nj_current_texture_back_ = 0x0c2f56c0;
@@ -7314,24 +7909,17 @@ __nj_vertex_simple = 0x0c2f5718;
 __nj_cnk_easy_vtype_ = 0x0c2f5758;
 __nj_cnk_easy_bump_tex_vector_ = 0x0c2f575c;
 __nj_cnk_simple_bump_tex_vector_ = 0x0c2f5774;
-_kmiCurrentVertexBuff = 0x0c303b28;
-_kmiDstVertexBuffer = 0x0c303b2c;
-_kmiInitializeBackGroundPlane = FUN_0c20dbe0;
-_kmiWriteRegister = FUN_0c20d740;
-_kmiBorderColor = _DAT_0c303bb0;
-_kmiDeviceExtension = 0x0c303bb4;
 __dc_bss_clear_end = 0x0c30411c;
-_gdg_fs_work = _DAT_0c25a6cc;
-_gdg_fs_lif = _DAT_0c25a6d8;
-_gdFsReopenHn = FUN_8c1efe20;
-_gdFsSetGlobalErrG = FUN_8c1edb20;
-_gdFsGetDrvStatG = FUN_8c1eed00;
-_gdFsReqDrvStatG = FUN_8c1eed40;
-_gdFsDaPlayG = FUN_8c1eee40;
-_gdFsDaPlaySctG = FUN_8c1eef80;
-_gdFsDaStopG = FUN_8c1ef0a0;
-_gdFsDaPauseG = FUN_8c1ef180_jp;
-_gdFsDaReleaseG = FUN_8c1ef260;
-_gdFsDaGetInfoG = FUN_8c1ef3e0;
-_gdFsEntryErrFuncAllG = FUN_8c1eee00;
-_gdFsIsTrayOpenG = FUN_8c1ef4a0;
+_mpdrv_set_bwrite = FUN_0c1edb20;
+_mpdrv_set_getminfo = FUN_0c1ed9a0;
+_DAT_0c1ee120 = _mpSemaphoreAddress;
+_rfSaveContext = _setjmp;
+_rfRestoreContext = _longjmp;
+_mpdrv_set_getlerr = FUN_0c1edbe0;
+_fmCrcTable = _crctbl;
+_rfExecServer = FUN_8c205540;
+_kmiIntStatisticData = _DAT_0c3040bc;
+_kmiRegisterPhIntHandler = FUN_8c217b80;
+_mpdrv_frame_lock = FUN_0c1ebca0;
+FUN_8c20c3e0 = _kmDiscardVertexBuffer;
+_DAT_0c3040bc = _kmiDeviceExtension + 0x508;

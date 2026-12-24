@@ -222,6 +222,7 @@ void DrawPolygonVertices(std::int32_t count, std::int32_t format, const void *ve
     }
 }
 
+// @verified - d
 void DrawTextureVertices(std::int32_t count, const NJS_TEXTUREH_VTX *vertices) {
     SubmitPolygonGlobalParam();
     KMVERTEX3 packet;
@@ -244,6 +245,7 @@ void DrawTextureVertices(std::int32_t count, const NJS_TEXTUREH_VTX *vertices) {
     }
 }
 
+// @verified - d
 void DrawTextureHVertices(std::int32_t count, const NJS_TEXTUREH_VTX *vertices) {
     SubmitPolygonGlobalParam();
     KMVERTEX3 packet;

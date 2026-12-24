@@ -2133,7 +2133,9 @@ std::int32_t BeginElevatorTravel(shen_name actor, shen_name elevator, std::int32
         Loop3DSoundEffect(0x6b4U);
         payload->flags |= 4U;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     payload->resource->currentFloor = static_cast<std::int16_t>(destinationFloor);
+#endif
     return 1;
 }
 

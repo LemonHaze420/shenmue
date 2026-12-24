@@ -216,7 +216,11 @@ void LoadFonts() {
 
 // @verified - d
 const std::byte *GetWindowGlyphBitmap(FontRuntimeData *font, std::uint16_t glyph) {
-    const WindowTaskData *const owner = static_cast<WindowTaskData *>(HLib::GetTaskParameter(windowTask));
+    HLib::Task *task = windowTask;
+    const WindowTaskData *owner;
+    do {
+        owner = static_cast<WindowTaskData *>(HLib::GetTaskParameter(task));
+    } while (0);
     const std::uint32_t low = static_cast<std::uint8_t>(glyph), high = glyph >> 8;
     if ((glyph & 0x8080U) == 0x8080U)
         return reinterpret_cast<const std::byte *>(font->kanaData) + 30 * low;
@@ -605,19 +609,49 @@ retry:
         AdvanceWindowLine(window);
         goto retry;
     }
-    const std::int32_t cell = window->row * window->columns + window->column;
-    window->glyphFlags[cell] = flags | 0x80U;
-    window->glyphBytes[cell] = value;
-    std::int32_t line = static_cast<std::int32_t>(static_cast<std::uint32_t>(window->row) + static_cast<std::uint32_t>(window->firstLine));
-    if (line >= window->rows)
-        line -= window->rows;
-    window->lineFlags[line] &= ~8U;
-    window->lineFlags[line] |= 2U;
+    std::int32_t index = window->row * window->columns + window->column;
+    window->glyphFlags[index] = flags | 0x80U;
+    window->glyphBytes[index] = value;
+    index = window->firstLine + window->row;
+    if (index >= window->rows)
+        index -= window->rows;
+    window->lineFlags[index] &= ~8U;
+    window->lineFlags[index] |= 2U;
     if (++window->column >= window->columns)
         AdvanceWindowLine(window);
     return 0;
 }
 
+#if SHENMUE_TARGET_S2_DC_EU
+// @verified - d
+std::int32_t WriteWindowCharacter(WindowSlot *window, std::uint16_t character, std::int32_t encodingMode) {
+    std::int32_t result;
+    if (character <= 0xffU) {
+        if (character == 10) {
+            AdvanceWindowLine(window);
+            return 1;
+        }
+        goto writeSingle;
+    }
+    if (encodingMode == 1)
+        character = StripWindowCharacterHighBits(character);
+    else if (encodingMode == 2)
+        character = ConvertWindowCharacterToHalfwidth(character);
+    else
+        character = ConvertWindowShiftJisCharacter(character);
+    if (encodingMode == 2) {
+writeSingle:
+        result = WriteWindowGlyphByte(window, 0, static_cast<std::uint8_t>(character));
+    } else {
+        result = WriteWindowGlyphByte(window, 1, static_cast<std::uint8_t>(character >> 8U));
+        if (result)
+            return result;
+        result = WriteWindowGlyphByte(window, 2, static_cast<std::uint8_t>(character));
+    }
+    return result;
+}
+#else
+// @verified - d
 std::int32_t WriteWindowCharacter(WindowSlot *window, std::uint16_t character, std::int32_t encodingMode) {
     if (encodingMode == 2) {
         character = ConvertWindowCharacterToHalfwidth(character);
@@ -642,6 +676,7 @@ std::int32_t WriteWindowCharacter(WindowSlot *window, std::uint16_t character, s
     }
     return result;
 }
+#endif
 
 std::int32_t WriteWindowDecodedText(WindowSlot *window, ScenarioTextDecoder &decoder) {
     std::int32_t result = 0;

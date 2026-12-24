@@ -288,6 +288,7 @@ namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 HLib::Task *gaugeTask = 0;
 std::int32_t gaugeTextures[6];
+extern const std::int32_t gaugeTextureCount = sizeof(gaugeTextures) / sizeof(gaugeTextures[0]);
 float gaugePercent[2];
 #endif
 
@@ -647,10 +648,12 @@ void ICSU_CtrlItemLook_Callback(void *) {
 }
 
 
+// @verified - d
 static void icsuMoveRotateAdjustItemScale() {
     std::int32_t item, step;
     std::uint32_t prompt, accept;
     std::int32_t *yaw;
+    std::int32_t *pitch;
     float *rootX;
     prompt = 0x200;
     accept = 0;
@@ -659,6 +662,7 @@ static void icsuMoveRotateAdjustItemScale() {
     float zoom = g_itemLookState.maximumScale - minimum;
     zoom *= 0.02f;
     yaw = &g_itemLookRotation.y;
+    pitch = &g_itemLookRotation.x;
     step = 256;
     rootX = 0;
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -697,9 +701,11 @@ static void icsuMoveRotateAdjustItemScale() {
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     if (g_renderCallbackState >= 0) {
         if (g_renderCallbackState) {
-            step = static_cast<std::int32_t>(step * 1.2f);
-            verticalStep *= 1.2f;
-            zoom *= 1.2f;
+            do {
+                step = static_cast<std::int32_t>(step * 1.2f);
+                verticalStep *= 1.2f;
+                zoom *= 1.2f;
+            } while (0);
         } else {
             step = 0;
             zoom = 0.0f;
@@ -715,9 +721,9 @@ static void icsuMoveRotateAdjustItemScale() {
     }
     if (held & 0xf000U) {
         if (held & 0x1000U)
-            g_itemLookRotation.x -= step;
+            *pitch -= step;
         if (held & 0x2000U)
-            g_itemLookRotation.x += step;
+            *pitch += step;
         if (rootX) {
             if (held & 0x8000U) {
 #if defined(SHENMUE_TARGET_S2_DC_EU)

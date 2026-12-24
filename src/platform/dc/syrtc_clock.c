@@ -14,13 +14,20 @@
 long syG2Read(void *src, void *dst, unsigned long size, long count, long srcinc, long dstinc);
 long syG2Write(void *src, void *dst, unsigned long size, long count, long srcinc, long dstinc);
 
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
 unsigned long syRtcGetAndCheckCount(unsigned long count) {
     unsigned long value[2];
     unsigned long result;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    unsigned long *latest = &result;
+#endif
     long i;
     long error;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    *latest = count;
+#else
     result = count;
+#endif
     for (i = 0; i < 2; i++) {
         if (syRtcAicaGetCount(&value[i]) != 0) {
             value[i] = count;
@@ -39,6 +46,7 @@ unsigned long syRtcGetAndCheckCount(unsigned long count) {
     return result;
 }
 
+// @verified - d
 unsigned long syRtcGetCountForce(void) {
     unsigned long prev;
     unsigned long count;
@@ -51,7 +59,11 @@ unsigned long syRtcGetCountForce(void) {
         if (syRtcAicaGetCount(&prev) == 0) {
             done = 1;
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    } while (done == 0 && retry < 50);
+#else
     } while (done == 0 && retry++ < 50);
+#endif
     if (done == 0) {
         return -1;
     }
@@ -63,27 +75,39 @@ unsigned long syRtcGetCountForce(void) {
                 break;
             }
             if (prev != count) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 prev = count;
+#endif
                 break;
             }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            prev = count;
+#endif
         }
         if (i == 3) {
             done = 1;
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    } while (done == 0 && retry < 50);
+#else
     } while (done == 0 && retry++ < 50);
+#endif
     return count;
 }
 
+// @verified - d
 long syRtcAicaGetCount(unsigned long *count) {
     unsigned long value[2];
     if (syG2Read(SYRTC_AICA_HI, value, 4, 2, 1, 1) != 0) {
         return -1;
     }
     *count = (value[0] << 16) | (value[1] & 0xffff);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    syRtcDbgWriteLog(value[0]);
+    syRtcDbgWriteLog(value[1]);
+#endif
     return 0;
 }
-
-#endif
 
 long syRtcAicaSetWriteFlag(void) {
     short flag;

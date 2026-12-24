@@ -492,17 +492,22 @@ std::int32_t LoadTextureChunks(const TextureChunk *chunks, std::int32_t *texture
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::int32_t LoadTextureChunks(const TextureChunk *source, std::uint32_t bytes, std::int32_t *textures, MemoTextureName *names) {
     const TextureChunk *chunk = source;
     const std::byte *const end = reinterpret_cast<const std::byte *>(chunk) + bytes;
     std::int32_t count = 0;
     while (reinterpret_cast<const std::byte *>(chunk) < end && chunk->name) {
-        const std::int32_t texture = LoadAndFindTEXN_Wrapper(chunk);
-        textures[count] = texture;
-        const std::uint32_t *name = &chunk->nameLow;
+        std::int32_t texture;
+        const std::uint32_t *name;
+        do {
+            texture = LoadAndFindTEXN_Wrapper(chunk);
+            textures[count] = texture;
+            name = &chunk->nameLow;
+        } while (0);
         names[count].texture = texture;
-        names[count].nameLow = *name++;
-        names[count].nameHigh = *name;
+        names[count].nameLow = name[0];
+        names[count].nameHigh = name[1];
         chunk = reinterpret_cast<const TextureChunk *>(reinterpret_cast<const std::byte *>(chunk) + chunk->size);
         ++count;
     }

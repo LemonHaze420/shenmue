@@ -163,6 +163,8 @@ void CheckDiscTray() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern std::byte *const simmInflateWork = reinterpret_cast<std::byte *>(kSimmInflateWork);
+extern std::byte *const simmInflateOutput = reinterpret_cast<std::byte *>(kSimmInflateOutput);
 std::byte *simmDecompressedData = reinterpret_cast<std::byte *>(kSimmInflateOutput);
 #endif
 
@@ -638,8 +640,11 @@ void FileStatAndProcessIfExists(FileState *file) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 int IsFileReadIdle(const FileState *file) {
-    return file->flags & DiscFileReading ? 0 : 1;
+    if (static_cast<const volatile FileState *>(file)->flags & DiscFileReading)
+        return 0;
+    return 1;
 }
 #else
 bool IsFileReadIdle(const FileState *file) {

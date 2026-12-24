@@ -407,6 +407,7 @@ float fast_logf_approx(float value) {
 
 // Native's exponent field arithmetic: underflow shifts the explicit mantissa right, overflow saturates to infinity, and zero returns +0.
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 float fast_ldexpf(float value, std::int32_t exponent) {
     if (value == 0.0f)
         return 0.0f;
@@ -417,16 +418,13 @@ float fast_ldexpf(float value, std::int32_t exponent) {
         exponent = ((*bits & 0x7fffff) | 0x800000) >> (1 - exponent);
         *bits = (*bits & static_cast<std::int32_t>(0x80000000U)) | exponent;
     } else {
-        std::int32_t high;
-        std::int32_t low;
         if (exponent <= 0xfe) {
-            low = *bits & ~0x7f800000;
-            high = exponent << 23;
+            *bits &= ~0x7f800000;
+            *bits |= exponent << 23;
         } else {
-            high = *bits & static_cast<std::int32_t>(0x80000000U);
-            low = 0x7f800000;
+            *bits &= 0x80000000;
+            *bits |= 0x7f800000;
         }
-        *bits = high | low;
     }
     return result;
 }
@@ -450,10 +448,14 @@ float fast_ldexpf(float value, std::int32_t exponent) {
 
 // Native splits off a multiple of ln 2 and evaluates the remainder with the continued fraction 2 + r^2/(6 + r^2/(10 + r^2/14)).
 #if SHENMUE_S2_GCC295
+// @verified - d
 float fast_expf_approx(float reduced) {
-    const float rounded = reduced / kLn2 + (reduced >= 0.0f ? 0.5f : -0.5f);
+    const float quotient = reduced / kLn2;
     std::int32_t exponent;
-    asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(exponent) : "f"(rounded) : "fpul");
+    if (reduced >= 0.0f)
+        exponent = static_cast<std::int32_t>(quotient + 0.5f);
+    else
+        exponent = static_cast<std::int32_t>(quotient + -0.5f);
     reduced -= static_cast<float>(exponent) * kLn2;
 #else
 float fast_expf_approx(float value) {
@@ -464,8 +466,14 @@ float fast_expf_approx(float value) {
     float fraction = squared / 14.0f;
     for (std::int32_t term = 10; term >= 6; term -= 4)
         fraction = squared / (static_cast<float>(term) + fraction);
+#if SHENMUE_S2_GCC295
+    float base = 2.0f;
+    base += fraction;
+    return fast_ldexpf((base + reduced) / (base - reduced), exponent);
+#else
     fraction += 2.0f;
     return fast_ldexpf((fraction + reduced) / (fraction - reduced), exponent);
+#endif
 }
 
 // Native squares for whole exponents, returns 0 for other negative bases and otherwise uses exp(log(base) * exponent).

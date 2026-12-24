@@ -764,12 +764,16 @@ const char *GetPawnShopLabel(shen_name name) {
 }
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S2)
+inline std::int32_t IsPawnName(shen_name expected, shen_name name) {
+    return expected == name;
+}
+
 // @verified - d
 shen_name GetPawnShopName(std::int32_t index) {
     PawnShopRuntime *const runtime = &pawnShop;
     shen_name name = 0;
-    if (runtime && runtime->data &&
-        runtime->data->signature == SHEN_NAME(PAWN) && runtime->data->version == SHEN_NAME(0201) && runtime->data->shopCount > index) {
+    if (runtime && runtime->data && IsPawnName(SHEN_NAME4('P', 'A', 'W', 'N'), runtime->data->signature) &&
+        IsPawnName(SHEN_NAME4('0', '2', '0', '1'), runtime->data->version) && runtime->data->shopCount > index) {
         name = reinterpret_cast<const PawnShopTable *>(runtime->data)->shops[index].name;
     }
     return name;
@@ -806,9 +810,14 @@ static const std::uintptr_t pawnDataBufferAddress = 0x8c011b60;
 
 // @verified - d
 void CreatePAWNShops() {
+    struct PawnShopTable {
+        PawnDataHeader header;
+        PawnShopRecord records[1];
+    };
     PawnShopRuntime *runtime = &pawnShop;
     char *const bytes = reinterpret_cast<char *>(runtime);
     std::int32_t index;
+    std::int32_t empty = -1;
     for (index = 0; index < static_cast<std::int32_t>(sizeof(PawnShopRuntime)); ++index)
         bytes[index] = 0;
     std::int32_t failed = 1;
@@ -819,7 +828,7 @@ void CreatePAWNShops() {
     PawnStockCount *scratch = 0;
     std::uint16_t *items = 0;
     std::int16_t *quantities = 0;
-    while (runtime && (main = HLib::EnqueueTaskWithoutParameter(PawnShopControl, 8, 0, SHEN_NAME4('P', 'A', 'W', 'N'))) &&
+    while ((runtime = &pawnShop) && (main = HLib::EnqueueTaskWithoutParameter(PawnShopControl, 8, 0, SHEN_NAME4('P', 'A', 'W', 'N'))) &&
         (draw = HLib::EnqueueTaskWithoutParameter(PawnShopDraw, 15, 0, SHEN_NAME4('P', 'A', 'W', 'N')))) {
         if ((release = HLib::EnqueueTaskWithoutParameter(PawnShopRelease, 15, 0, SHEN_NAME4('P', 'A', 'W', 'N'))) &&
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -830,7 +839,7 @@ void CreatePAWNShops() {
             data->signature == SHEN_NAME4('P', 'A', 'W', 'N') && data->version == SHEN_NAME4('0', '2', '0', '1')) {
             std::int32_t setSize = 0, maxItems = 0;
             for (index = 0; index < data->shopCount; ++index) {
-                const PawnShopRecord *const shop = FindPawnShop(data, reinterpret_cast<PawnShopRecord *>(data + 1)[index].name);
+                const PawnShopRecord *const shop = FindPawnShop(data, reinterpret_cast<PawnShopTable *>(data)->records[index].name);
                 if (shop) {
                     if (shop->setCount > setSize)
                         setSize = shop->setCount;
@@ -841,17 +850,19 @@ void CreatePAWNShops() {
                     }
                 }
             }
-            std::int32_t quantityCount = 1000;
+            std::int32_t quantityBytes = 1000;
+            if (setSize > index)
+                index = setSize;
             setSize = (setSize + 1) * 4;
-            const std::int32_t quantityBytes = (quantityCount + 1) * 2;
-            const std::int32_t itemBytes = (maxItems + 1) * 8;
+            quantityBytes = (quantityBytes + 1) * 2;
+            maxItems = (maxItems + 1) * 8;
             order = static_cast<std::int32_t *>(HLib::AllocateTaskData(
-                (setSize - quantityBytes) * 2 + itemBytes > 0 ? setSize * 2 + itemBytes : quantityBytes * 2, SHEN_NAME4('P', 'A', 'W', 'N')));
+                (setSize - quantityBytes) * 2 + maxItems > 0 ? setSize * 2 + maxItems : quantityBytes * 2, SHEN_NAME4('P', 'A', 'W', 'N')));
             if (order) {
                 scores = reinterpret_cast<std::uint32_t *>(reinterpret_cast<char *>(order) + setSize);
                 scratch = reinterpret_cast<PawnStockCount *>(reinterpret_cast<char *>(scores) + setSize);
-                quantities = reinterpret_cast<std::int16_t *>(reinterpret_cast<char *>(order) + quantityBytes);
                 items = reinterpret_cast<std::uint16_t *>(order);
+                quantities = reinterpret_cast<std::int16_t *>(reinterpret_cast<char *>(order) + quantityBytes);
                 failed = 0;
             }
         }
@@ -883,31 +894,33 @@ void CreatePAWNShops() {
             draw = 0;
         }
     }
-    runtime->mainTask = main;
-    runtime->drawTask = draw;
-    runtime->releaseTask = release;
-    runtime->releaseFrames = -1;
-    runtime->data = data;
-    runtime->shopName = 0xffffffffU;
-    runtime->draw.background = -1;
+    do {
+        runtime->mainTask = main;
+        runtime->drawTask = draw;
+        runtime->releaseTask = release;
+        runtime->releaseFrames = -1;
+        runtime->data = data;
+    } while (0);
+    runtime = &pawnShop;
+    runtime->shopName = empty;
+    runtime->draw.background = empty;
     for (index = 0; index < 20; ++index) {
-        runtime->draw.secondaryLabels[index] = -1;
         runtime->draw.primaryLabels[index] = -1;
+        runtime->draw.secondaryLabels[index] = -1;
         runtime->draw.labelOwners[index] = 0;
     }
-    runtime->draw.actionLabels[0] = -1;
-    runtime->draw.actionLabels[1] = -1;
-    runtime->draw.actionLabels[2] = -1;
-    runtime->draw.actionLabels[3] = -1;
-    runtime->draw.actionLabels[4] = -1;
-    runtime->draw.actionLabels[5] = -1;
+    runtime->draw.actionLabels[0] = empty;
+    runtime->draw.actionLabels[1] = empty;
+    runtime->draw.actionLabels[2] = empty;
+    runtime->draw.actionLabels[3] = empty;
+    runtime->draw.actionLabels[4] = empty;
+    runtime->draw.actionLabels[5] = empty;
     runtime->setOrder = order;
     runtime->setScores = scores;
     runtime->stockScratch = scratch;
     runtime->items = items;
     runtime->quantities = quantities;
 }
-
 
 void ReleaseNamedTexture_Wrapper(std::int32_t index);
 
@@ -1276,23 +1289,30 @@ bool DecrementPawnSaleQuantity(std::int32_t item) {
 
 
 std::int32_t GetPawnSaleResult() {
-
 #if (SHENMUE_IS_DC && SHENMUE_IS_S2)
-    PawnShopRuntime *const runtime = &pawnShop;
-    while (runtime->selection.result != 0xffff && !(runtime->selection.flags & 1)) {
+    PawnShopRuntime *runtime = &pawnShop;
+    std::int32_t result;
+    while (true) {
+        if (runtime->selection.result == 0xffff) {
+            result = -2;
+            break;
+        }
+        if (runtime->selection.flags & 1) {
+            result = -2;
+            break;
+        }
         if (runtime->selection.flags & 2)
             return runtime->selection.result;
         else
             return runtime->selection.result | 0x40000000;
     }
+    return result;
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     if (pawnSelection.result == 0xffff || (pawnSelection.flags & 1U) != 0)
-#endif
     return -2;
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     return (pawnSelection.flags & 2U) != 0 ? pawnSelection.result : pawnSelection.result | 0x40000000;
 #endif
 }
@@ -1373,10 +1393,15 @@ std::int32_t CommitPawnSale() {
 }
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S2)
+// @verified - d
 std::int32_t GetPawnSalePrice() {
     PawnShopRuntime *runtime = &pawnShop;
     std::int32_t price = -1;
     const PawnShopRecord *shop;
+    const PawnItemPrice *prices;
+    const std::uint16_t *items;
+    const std::int16_t *quantities;
+    std::int32_t count;
     std::uint32_t flags;
     while (runtime && runtime->data && runtime->selection.result != 0xffff &&
         (flags = runtime->selection.flags, (shop = FindPawnShop(runtime->data, runtime->shopName)) != 0)) {
@@ -1384,55 +1409,54 @@ std::int32_t GetPawnSalePrice() {
             const PawnSetReference *const sets = reinterpret_cast<const PawnSetReference *>(static_cast<std::uintptr_t>(shop->setsOffset));
             if (sets)
                 price = static_cast<std::int16_t>(sets[runtime->selection.result].price);
-        } else {
-            const PawnItemPrice *const prices = reinterpret_cast<const PawnItemPrice *>(static_cast<std::uintptr_t>(shop->itemsOffset));
-            if (prices && runtime->items && runtime->quantities)
-                price = CalculatePawnSelectedItemsPrice(shop->itemCount, prices, runtime->items, runtime->quantities, runtime->itemCount);
-        }
+        } else if ((prices = reinterpret_cast<const PawnItemPrice *>(static_cast<std::uintptr_t>(shop->itemsOffset))) != 0 &&
+            (items = runtime->items, quantities = runtime->quantities, count = runtime->itemCount, items != 0) && quantities)
+            price = CalculatePawnSelectedItemsPrice(shop->itemCount, prices, items, quantities, count);
         break;
     }
     return price;
 }
 
 
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-inline const PawnSetRecord *PawnSaleSet(const PawnShopRecord *shop, std::int32_t index) {
-    const PawnSetReference *const sets = reinterpret_cast<const PawnSetReference *>(static_cast<std::uintptr_t>(shop->setsOffset));
-    return reinterpret_cast<const PawnSetRecord *>(static_cast<std::uintptr_t>(sets[index].offset));
-}
-#endif
-
 std::uint32_t GetPawnAvailableSaleModes(shen_name name) {
     PawnShopRuntime *runtime = &pawnShop;
     std::uint32_t modes = 0;
     const PawnShopRecord *shop;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t index;
+#else
+    std::int32_t index, item;
+#endif
     while (runtime && runtime->data && !(runtime->selection.flags & 0x80000000U) && (shop = FindPawnShop(runtime->data, name)) != 0) {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        std::int32_t index;
         for (index = 0; index <= 998; ++index)
             if (GetItemState(index + 4000) > 0) {
                 modes |= 2;
                 break;
             }
-        if (shop->setCount > 0 && shop->setsOffset)
+        const bool hasSets = shop->setCount > 0;
+        if (hasSets && shop->setsOffset)
             modes |= 1;
 #else
         if (shop->itemCount > 0 && shop->itemsOffset) {
-            for (std::int32_t item = 0; item < shop->itemCount; ++item) {
-                const PawnItemPrice *const prices = reinterpret_cast<const PawnItemPrice *>(static_cast<std::uintptr_t>(shop->itemsOffset));
-                if (GetItemState(static_cast<std::int16_t>(prices[item].item)) > 0) {
+            for (index = 0; index < shop->itemCount; ++index) {
+                if (GetItemState(static_cast<std::int16_t>(
+                        reinterpret_cast<const PawnItemPrice *>(static_cast<std::uintptr_t>(shop->itemsOffset))[index].item)) > 0) {
                     modes |= 2;
                     break;
                 }
             }
         }
         if (shop->setCount > 0 && shop->setsOffset) {
-            for (std::int32_t index = 0; index < shop->setCount; ++index) {
-                if (!PawnSaleSet(shop, index))
+            for (index = 0; index < shop->setCount; ++index) {
+                if (!reinterpret_cast<const PawnSetRecord *>(static_cast<std::uintptr_t>(
+                        reinterpret_cast<const PawnSetReference *>(static_cast<std::uintptr_t>(shop->setsOffset))[index].offset)))
                     continue;
                 std::int32_t complete = 1;
-                for (std::int32_t item = 0; item < PawnSaleSet(shop, index)->itemCount; ++item) {
-                    if (GetItemState(PawnSaleSet(shop, index)->items[item]) <= 0) {
+                for (item = 0; item < reinterpret_cast<const PawnSetRecord *>(static_cast<std::uintptr_t>(
+                        reinterpret_cast<const PawnSetReference *>(static_cast<std::uintptr_t>(shop->setsOffset))[index].offset))->itemCount; ++item) {
+                    if (GetItemState(reinterpret_cast<const PawnSetRecord *>(static_cast<std::uintptr_t>(
+                        reinterpret_cast<const PawnSetReference *>(static_cast<std::uintptr_t>(shop->setsOffset))[index].offset))->items[item]) <= 0) {
                         complete = 0;
                         break;
                     }
@@ -1689,179 +1713,189 @@ std::int32_t UpdatePawnSetSelection(PawnDataHeader *data, shen_name name, PawnLe
 std::int32_t UpdatePawnItemSelection(PawnDataHeader *data, shen_name name, PawnLegacyDrawState *draw, std::uint16_t *items, std::int16_t *quantities,
     std::int32_t *cursor, std::uint16_t input, std::uint16_t *pending, std::uint8_t firstTrigger, std::uint8_t secondTrigger, std::int32_t count, std::int32_t,
     std::int32_t inspect, std::uint16_t *result) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t lastRow;
+#endif
     std::int32_t keepOpen, visible, column, row, lastColumn, finalRow, upperHalf, index, quantity, side, horizontal, vertical, sound, previous, selected;
     std::int32_t last, next, nextColumn, nextRow, y, rowY, delta;
     (void)name;
     sound = 0;
     keepOpen = 0;
-    while (data && draw && cursor && pending && result) {
-        visible = draw->bottom - draw->top - 101;
+    do {
+        while (data && draw && cursor && pending && result) {
+            visible = draw->bottom - draw->top - 101;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        if (inspect)
-            RequestHelpIconSelection(0x200);
-        else
-            RequestHelpIconSelection(0x600);
+            if (inspect)
+                RequestHelpIconSelection(0x200);
+            else
+                RequestHelpIconSelection(0x600);
 #endif
-        selected = *cursor;
-        previous = selected;
-        keepOpen = 1;
-        column = previous % 10;
-        row = previous / 10;
-        last = count - 1;
-        const std::int32_t lastRow = last / 9;
-        lastColumn = last - lastRow * 9;
-        finalRow = lastRow;
-        y = row * 52 + 94;
-        upperHalf = y - draw->targetScroll < visible / 2;
-        if (input & 0x400) {
-            if (column == 9) {
-                if (upperHalf) {
-                    for (index = 0; index < count && quantities[index] < 1; ++index)
-                        ;
-                    if (index < count) {
+            selected = *cursor;
+            previous = selected;
+            keepOpen = 1;
+            column = previous % 10;
+            row = previous / 10;
+            last = count - 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            lastColumn = last % 9;
+            finalRow = last / 9;
+#else
+            lastRow = last / 9;
+            lastColumn = last - lastRow * 9;
+            finalRow = lastRow;
+#endif
+            y = row * 52 + 94;
+            upperHalf = y - draw->targetScroll < visible / 2;
+            if (input & 0x400) {
+                if (column == 9) {
+                    if (upperHalf) {
+                        for (index = 0; index < count && quantities[index] < 1; ++index)
+                            ;
+                        if (index < count) {
+                            sound = 1;
+                            keepOpen = 0;
+                            *result = 0xfffe;
+                        } else
+                            sound = 2;
+                    } else {
                         sound = 1;
+                        *result = 0xffff;
                         keepOpen = 0;
-                        *result = 0xfffe;
+                    }
+                } else {
+                    next = column + row * 9;
+                    quantity = quantities[next];
+                    if (quantity >= 0 && quantity < GetItemState(static_cast<std::int16_t>(items[next]))) {
+                        ++quantities[next];
+                        sound = 1;
                     } else
                         sound = 2;
-                } else {
-                    sound = 1;
-                    *result = 0xffff;
-                    keepOpen = 0;
                 }
-            } else {
-                index = column + row * 9;
-                quantity = quantities[index];
-                if (quantity >= 0 && quantity < GetItemState(static_cast<std::int16_t>(items[index]))) {
-                    ++quantities[index];
+            } else if (input & 0x200) {
+                if (column == 9 && PawnItemActionSide(draw, row * 10 + 9, count) < 0) {
+                    if (!(*pending & 0x200)) {
+                        sound = 1;
+                        *result = 0xffff;
+                        keepOpen = 0;
+                    }
+                } else if (quantities[row * 9 + column] > 0) {
+                    --quantities[row * 9 + column];
                     sound = 1;
-                } else
-                    sound = 2;
-            }
-        } else if (input & 0x200) {
-            if (column == 9 && PawnItemActionSide(draw, row * 10 + 9, count) < 0) {
-                if (!(*pending & 0x200)) {
-                    sound = 1;
-                    *result = 0xffff;
-                    keepOpen = 0;
+                    *pending |= 0x200;
+                } else if (!(*pending & 0x200)) {
+                    while ((side = PawnItemActionSide(draw, row * 10 + 9, count)) != -1)
+                        if (side < 0)
+                            --row;
+                        else
+                            ++row;
+                    selected = row * 10 + 9;
+                    *pending |= 0x200;
                 }
-            } else if (quantities[row * 9 + column] > 0) {
-                --quantities[row * 9 + column];
-                sound = 1;
-                *pending |= 0x200;
-            } else if (!(*pending & 0x200)) {
-                while ((side = PawnItemActionSide(draw, row * 10 + 9, count)) != -1)
-                    if (side < 0)
-                        --row;
-                    else
-                        ++row;
-                selected = row * 10 + 9;
-                *pending |= 0x200;
-            }
-        } else if (input & 0xf000) {
-            do {
-                horizontal = input >> 15;
-                if (input & 0x4000)
-                    --horizontal;
-                if (horizontal) {
-                    vertical = 0;
-                    input &= 0x3fff;
-                } else {
-                    vertical = (input & 0x2000) != 0;
-                    if (input & 0x1000)
-                        --vertical;
-                }
-                if (column == 9) {
-                    if (vertical) {
-                        next = PawnItemActionCursor(draw, selected, count);
-                        nextColumn = next % 10;
-                        nextRow = next / 10;
+            } else if (input & 0xf000) {
+                do {
+                    horizontal = input >> 15;
+                    if (input & 0x4000)
+                        --horizontal;
+                    if (horizontal) {
+                        vertical = 0;
+                        input &= 0x3fff;
                     } else {
-                        nextColumn = column;
-                        nextRow = row;
-                        if (horizontal < 0) {
-                            if (row < finalRow || column <= lastColumn)
-                                nextColumn = 8;
-                            else
-                                nextColumn = lastColumn;
-                        } else if (horizontal)
-                            nextColumn = 0;
+                        vertical = (input & 0x2000) != 0;
+                        if (input & 0x1000)
+                            --vertical;
                     }
-                } else {
-                    nextColumn = column + horizontal;
-                    nextRow = vertical + row;
-                    if (nextColumn < 0)
-                        nextColumn = 9;
-                    if (nextColumn > 9)
-                        nextColumn = 0;
-                    if (nextRow < 0)
-                        nextRow = 0;
-                    if (nextRow > finalRow)
-                        nextRow = finalRow;
-                    if (nextRow * 9 + nextColumn >= count) {
-                        nextColumn = column;
-                        if (horizontal)
+                    if (column == 9) {
+                        if (vertical) {
+                            next = PawnItemActionCursor(draw, selected, count);
+                            nextColumn = next % 10;
+                            nextRow = next / 10;
+                        } else {
+                            nextColumn = column;
+                            nextRow = row;
+                            if (horizontal < 0) {
+                                if (row < finalRow || column <= lastColumn)
+                                    nextColumn = 8;
+                                else
+                                    nextColumn = lastColumn;
+                            } else if (horizontal)
+                                nextColumn = 0;
+                        }
+                    } else {
+                        nextColumn = column + horizontal;
+                        nextRow = vertical + row;
+                        if (nextColumn < 0)
                             nextColumn = 9;
-                        nextRow = row;
-                    }
-                }
-                selected = nextColumn + nextRow * 10;
-                y = nextRow * 52 + 94;
-                if (vertical == 1) {
-                    if (visible + draw->targetScroll < y + 60) {
-                        if (nextRow == finalRow)
-                            draw->targetScroll = draw->contentHeight + draw->top - draw->bottom + 101;
-                        else {
-                            const std::int32_t bottom = visible - 60;
-                            draw->targetScroll = y - bottom;
+                        if (nextColumn > 9)
+                            nextColumn = 0;
+                        if (nextRow < 0)
+                            nextRow = 0;
+                        if (nextRow > finalRow)
+                            nextRow = finalRow;
+                        if (nextRow * 9 + nextColumn >= count) {
+                            nextColumn = column;
+                            if (horizontal)
+                                nextColumn = 9;
+                            nextRow = row;
                         }
                     }
-                } else if (!nextRow)
-                    draw->targetScroll = 0;
-                else if (draw->targetScroll > y)
+                    selected = nextColumn + nextRow * 10;
+                    y = nextRow * 52 + 94;
+                    if (vertical == 1) {
+                        if (visible + draw->targetScroll < y + 60) {
+                            if (nextRow == finalRow)
+                                draw->targetScroll = draw->contentHeight + draw->top - draw->bottom + 101;
+                            else {
+                                const std::int32_t bottom = visible - 60;
+                                draw->targetScroll = y - bottom;
+                            }
+                        }
+                    } else if (!nextRow)
+                        draw->targetScroll = 0;
+                    else if (draw->targetScroll > y)
+                        draw->targetScroll = y;
+                    column = nextColumn;
+                    row = nextRow;
+                } while (horizontal);
+            } else {
+                delta = (firstTrigger >> 4) - (secondTrigger >> 4);
+                if (delta) {
+                    y = delta + draw->targetScroll;
+                    if (y < 0)
+                        y = 0;
+                    else if (visible + y > draw->contentHeight)
+                        y = draw->contentHeight - visible;
+                    if (column == 9) {
+                        selected = PawnItemScrolledActionCursor(draw, y, selected, count);
+                        previous = selected;
+                    } else if (draw->targetScroll != y) {
+                        rowY = (selected / 10) * 52 + 94;
+                        if (delta < 0)
+                            while (rowY - visible + 51 > y) {
+                                rowY -= 52;
+                                selected -= 10;
+                            }
+                        else
+                            while (rowY < y) {
+                                rowY += 52;
+                                selected += 10;
+                            }
+                    }
                     draw->targetScroll = y;
-                column = nextColumn;
-                row = nextRow;
-            } while (horizontal);
-        } else {
-            delta = (firstTrigger >> 4) - (secondTrigger >> 4);
-            if (delta) {
-                y = delta + draw->targetScroll;
-                if (y < 0)
-                    y = 0;
-                else if (visible + y > draw->contentHeight)
-                    y = draw->contentHeight - visible;
-                if (column == 9) {
-                    selected = PawnItemScrolledActionCursor(draw, y, selected, count);
-                    previous = selected;
-                } else if (draw->targetScroll != y) {
-                    rowY = (selected / 10) * 52 + 94;
-                    if (delta < 0)
-                        while (rowY - visible + 51 > y) {
-                            rowY -= 52;
-                            selected -= 10;
-                        }
-                    else
-                        while (rowY < y) {
-                            rowY += 52;
-                            selected += 10;
-                        }
+                    draw->previousTarget = y;
+                    draw->scroll = y;
                 }
-                draw->targetScroll = y;
-                draw->previousTarget = y;
-                draw->scroll = y;
             }
-        }
-        *cursor = selected;
-        if (selected != previous) {
-            sound = 1;
-            if (draw->actionLabels[5] != -1) {
-                ReleaseNamedTexture_Wrapper(draw->actionLabels[5]);
-                draw->actionLabels[5] = -1;
+            *cursor = selected;
+            if (selected != previous) {
+                sound = 1;
+                if (draw->actionLabels[5] != -1) {
+                    ReleaseNamedTexture_Wrapper(draw->actionLabels[5]);
+                    draw->actionLabels[5] = -1;
+                }
             }
+            break;
         }
-        break;
-    }
+    } while (0);
     PlayPawnInputSound(sound);
     return keepOpen;
 }
@@ -2371,33 +2405,36 @@ std::uint32_t PawnVisibleRowCounts(std::int32_t scroll, std::int32_t height) {
 // @verified - d
 std::int32_t PawnItemScrolledActionCursor(const PawnLegacyDrawState *draw, std::int32_t scroll, std::int32_t cursor, std::int32_t count) {
     std::int32_t starts[2], upper[2], lower[2];
-    std::int32_t row = cursor;
-    starts[0] = draw->targetScroll;
-    starts[1] = scroll;
-    const std::int32_t height = draw->bottom - draw->top - 101;
-    std::int32_t value = -1;
-    for (std::int32_t index = 0; index < 2; ++index) {
-        value = PawnVisibleRowCounts(starts[index], height);
+    std::int32_t row, height, index, side, value;
+    row = cursor;
+    do {
+        starts[0] = draw->targetScroll;
+        starts[1] = scroll;
+        height = draw->bottom - draw->top - 101;
+        value = -1;
+        for (index = 0; index < 2; ++index) {
+            value = PawnVisibleRowCounts(starts[index], height);
+            if (value < 0)
+                break;
+            starts[index] -= 94;
+            if (starts[index] <= 0)
+                starts[index] = 0;
+            else
+                starts[index] = (starts[index] + 51) / 52;
+            upper[index] = static_cast<std::uint32_t>(value) >> 16;
+            lower[index] = value & 0xffff;
+        }
         if (value < 0)
             break;
-        starts[index] -= 94;
-        if (starts[index] <= 0)
-            starts[index] = 0;
-        else
-            starts[index] = (starts[index] + 51) / 52;
-        upper[index] = static_cast<std::uint32_t>(value) >> 16;
-        lower[index] = value & 0xffff;
-    }
-    if (value >= 0) {
-        std::int32_t side = PawnItemActionSide(draw, cursor, count);
+        value = side = PawnItemActionSide(draw, cursor, count);
         if (side > 0) {
             row = upper[1] * (side - 1) / upper[0];
             if (row >= upper[1])
                 row = upper[1] - 1;
             row += starts[1];
             row = row * 10 + 9;
-        } else if (side < 0) {
-            row = lower[1] * (-1 - side) / lower[0];
+        } else if (value < 0) {
+            row = lower[1] * (-value - 1) / lower[0];
             if (row >= lower[1])
                 row = lower[1] - 1;
             row += starts[1];
@@ -2406,7 +2443,7 @@ std::int32_t PawnItemScrolledActionCursor(const PawnLegacyDrawState *draw, std::
                 row = (count + 8) / 9;
             row = row * 10 + 9;
         }
-    }
+    } while (0);
     return row;
 }
 #endif

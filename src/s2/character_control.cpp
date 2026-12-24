@@ -78,6 +78,10 @@
 namespace shenmue {
 namespace s2 {
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t retainedCharacterControlCount = 14;
+#endif
+
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 using namespace model_component_detail;
@@ -815,33 +819,33 @@ void ccCharaColiTask_Callback(void *) {
     }
     entry = controls;
     for (CharacterControlModel *control = *entry; control; control = *++entry) {
-        if ((std::fabs(control->pairAdjustment.x) < kCharacterControlEpsilon && std::fabs(control->pairAdjustment.y) < kCharacterControlEpsilon &&
-                std::fabs(control->pairAdjustment.z) < kCharacterControlEpsilon) ||
-            !(control->flags & CCMF_VoxelSweep))
-            continue;
+        if (!(std::fabs(control->pairAdjustment.x) < kCharacterControlEpsilon && std::fabs(control->pairAdjustment.y) < kCharacterControlEpsilon &&
+                std::fabs(control->pairAdjustment.z) < kCharacterControlEpsilon) &&
+            control->flags & CCMF_VoxelSweep) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        if (control->flags & 0x4000000U) {
-            Vector3 from, to, hit;
-            from.x = control->previousWorldPosition.x;
-            from.y = control->previousWorldPosition.y + 0.40000001f;
-            from.z = control->previousWorldPosition.z;
-            to.x = from.x + control->pairAdjustment.x;
-            to.y = from.y + control->pairAdjustment.y;
-            to.z = from.z + control->pairAdjustment.z;
-            am2Vector3Add(&to, &from, &control->pairAdjustment);
-            if (FindFieldSegmentOffsetInWorld(&hit, &to, &from))
-                continue;
-        }
+            if (control->flags & 0x4000000U) {
+                Vector3 from, to, hit;
+                from.x = control->previousWorldPosition.x;
+                from.y = control->previousWorldPosition.y + 0.40000001f;
+                from.z = control->previousWorldPosition.z;
+                to.x = from.x + control->pairAdjustment.x;
+                to.y = from.y + control->pairAdjustment.y;
+                to.z = from.z + control->pairAdjustment.z;
+                am2Vector3Add(&to, &from, &control->pairAdjustment);
+                if (FindFieldSegmentOffsetInWorld(&hit, &to, &from))
+                    continue;
+            }
 #endif
-        am2Vector3AddInPlace(&control->previousWorldPosition, &control->pairAdjustment);
-        GetCharacterPositionDelta(control->owner, &position);
-        position.x += control->pairAdjustment.x;
-        position.y += control->pairAdjustment.y;
-        position.z += control->pairAdjustment.z;
-        SetCharacterPositionDelta(control->owner, &position);
+            am2Vector3AddInPlace(&control->previousWorldPosition, &control->pairAdjustment);
+            GetCharacterPositionDelta(control->owner, &position);
+            position.x += control->pairAdjustment.x;
+            position.y += control->pairAdjustment.y;
+            position.z += control->pairAdjustment.z;
+            SetCharacterPositionDelta(control->owner, &position);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        mtwkTranslateRigInterpolated(charFindMotionwork(control->owner), control->pairAdjustment.x, control->pairAdjustment.y, control->pairAdjustment.z);
+            mtwkTranslateRigInterpolated(charFindMotionwork(control->owner), control->pairAdjustment.x, control->pairAdjustment.y, control->pairAdjustment.z);
 #endif
+        }
     }
 }
 
@@ -863,6 +867,7 @@ std::int32_t Queue_ccCharaColiTask(std::int32_t nextFunctionIndex) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void ApplyCharacterTableCollisionFlags(Character *character, const CharacterTableRecord *record) {
     CharacterControlModel *const control = static_cast<CharacterControlModel *>(charFindComp(character, CHARACTER_CONTROL));
     if (!record->source)
@@ -877,13 +882,14 @@ void ApplyCharacterTableCollisionFlags(Character *character, const CharacterTabl
     const std::uint32_t *const end = cursor + argument->value.bits;
     while (cursor < end) {
         CharacterTableRecord child;
+        std::int32_t index;
         cursor = ParseCharacterTableRecord(&child, characterCollisionTokens, cursor);
         switch (child.tokenIndex) {
         case 0:
             break;
         case 1:
             argument = child.arguments;
-            for (std::int32_t index = 0; index < child.count; ++index, ++argument) {
+            for (index = 0; index < child.count; ++index, ++argument) {
                 if (!CompareCharacterTableTokens(argument->value.string, "MAP"))
                     control->flags |= CCMF_EvaluateMotion;
                 else if (!CompareCharacterTableTokens(argument->value.string, "CHAR"))
@@ -901,6 +907,7 @@ void ApplyCharacterTableCollisionFlags(Character *character, const CharacterTabl
         case 2:
             break;
         case 3:
+            index = child.count ? child.arguments->value.integer : 0;
             break;
         case 4:
             break;
@@ -1199,6 +1206,7 @@ std::int32_t CheckPointInCylinder(const Vector3 *start, const Vector3 *end) {
     return nearest != FLT_MAX;
 }
 
+// @verified - d
 std::int32_t FindNearestCharacterCylinderPoint(const Vector3 *start, const Vector3 *end, Vector3 *point) {
     CharacterControlModel *controls[kMaximumCharacterCollisionCount];
     Vector3 base;
@@ -1209,37 +1217,37 @@ std::int32_t FindNearestCharacterCylinderPoint(const Vector3 *start, const Vecto
         return 0;
     float nearest = FLT_MAX;
     CharacterControlModel **entry = controls;
-    for (CharacterControlModel *control = *entry; control; control = *++entry) {
+    CharacterControlModel *control = *entry;
+    if (control) {
+        do {
 #if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        base.x = control->collisionCenter.x;
-        base.y = control->collisionCenter.y;
-        base.z = control->collisionCenter.z;
+            base.x = control->collisionCenter.x;
+            base.y = control->collisionCenter.y;
+            base.z = control->collisionCenter.z;
 #else
-        GetCharacterWorldPosition(control->owner, &base);
+            GetCharacterWorldPosition(control->owner, &base);
 #endif
-        top.x = base.x;
-#if SHENMUE_S2_GCC295 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        top.y = base.y;
-        top.y += 2.0f;
-#else
-        top.y = base.y + 2.0f;
-#endif
-        top.z = base.z;
+            top.x = base.x;
+            top.y = base.y + 2.0f;
+            top.z = base.z;
 #if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        if (TestPointInOrientedCylinder(start, end, &base, control->collisionCenterRadius * 0.85f, &top, &hit)) {
+            if (TestPointInOrientedCylinder(start, end, &base, control->collisionCenterRadius * 0.85f, &top, &hit)) {
 #else
-        if (TestPointInOrientedCylinder(start, end, &base, 0.75f * control->collisionRadius, &top, &hit)) {
+            if (TestPointInOrientedCylinder(start, end, &base, 0.75f * control->collisionRadius, &top, &hit)) {
 #endif
-            float distance = (hit.x - start->x) * (hit.x - start->x) + (hit.z - start->z) * (hit.z - start->z);
-            if (distance < nearest) {
-                nearest = distance;
-                point->x = hit.x;
-                point->y = hit.y;
-                point->z = hit.z;
-                control->flags |= 0x10000000U;
-                SetCharacterQueryPointFound(control);
+                float distance = (hit.x - start->x) * (hit.x - start->x) + (hit.z - start->z) * (hit.z - start->z);
+                const bool nearer = distance < nearest;
+                if (nearer) {
+                    nearest = distance;
+                    point->x = hit.x;
+                    point->y = hit.y;
+                    point->z = hit.z;
+                    control->flags |= 0x10000000U;
+                    SetCharacterQueryPointFound(control);
+                }
             }
-        }
+            control = *++entry;
+        } while (control);
     }
     return nearest != FLT_MAX;
 }

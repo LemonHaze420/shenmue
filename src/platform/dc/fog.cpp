@@ -4,7 +4,7 @@
 
 #include "platform/dc/ninja.hpp"
 #include <cmath>
-#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_IS_S2
 #include "s2/fog_dc.hpp"
 #endif
 
@@ -12,7 +12,7 @@ namespace shenmue {
 namespace dc {
 namespace sdk {
 
-#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_IS_S2
 void ScaleFogIntensity(float intensity) {
     for (std::int32_t index = 0; index < 128; ++index) {
         s2::g_fogIntensityTable[index] *= intensity;

@@ -850,6 +850,7 @@ void DrawNaviFloorNumber(std::int32_t floor) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void PrepareNaviFrame(void *data) {
     NaviTaskData *task = static_cast<NaviTaskData *>(data);
     Vector3 position;
@@ -872,7 +873,7 @@ void PrepareNaviFrame(void *data) {
     std::int32_t cameraYaw = camCtrlGetNextRotY();
     plymUpdatePlayerSearchLocation(&position);
     naviTiltAngle = 0x31c7;
-    std::int32_t rows = 3;
+    std::int32_t columns = 3, rows = 3;
     Vector2 origin = *reinterpret_cast<const Vector2 *>(&task->config->originX);
     float scale = task->config->scale;
     float mapScale = 1.25f;
@@ -946,12 +947,9 @@ void PrepareNaviFrame(void *data) {
         DrawNaviBackground(x, y, zoom);
     naviPackets[0].colour = 0xa0ffffffU;
     naviTrailPacket.colour = 0xa0ffffffU;
-    std::byte *clipSettings = reinterpret_cast<std::byte *>(task) + offsetof(NaviTaskData, clipColumns);
-    *reinterpret_cast<std::int16_t *>(clipSettings) = 3;
-    clipSettings += offsetof(NaviTaskData, clipRows) - offsetof(NaviTaskData, clipColumns);
-    *reinterpret_cast<std::int16_t *>(clipSettings) = rows;
-    clipSettings += offsetof(NaviTaskData, trigger) - offsetof(NaviTaskData, clipRows);
-    if (*reinterpret_cast<const std::uint8_t *>(clipSettings) == 0)
+    task->clipColumns = columns;
+    task->clipRows = rows;
+    if (!task->trigger)
         BeginNaviClipping(*task);
     if (naviFlags & 0x10U) {
         const NativeNaviFloorDefinition *definition = static_cast<const NativeNaviFloorDefinition *>(task->definition);
@@ -987,34 +985,40 @@ void PrepareNaviFrame(void *data) {
         const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(&g_savedNaviMarkers[slot]);
         if (marker.active && marker.type && static_cast<std::int32_t>(marker.floor) == floor) {
             float markerX = marker.x, markerZ = marker.z;
-            markerPoint.x = markerX * unitsX + offsetX;
+            markerPoint.x = markerX * unitsX;
+            markerPoint.x += offsetX;
             markerPoint.y = 0.0f;
-            markerPoint.z = markerZ * unitsZ + offsetZ;
+            markerPoint.z = markerZ * unitsZ;
+            markerPoint.z += offsetZ;
             Matrix4x4::TransformPoint(markerPoint, markerPoint);
-            std::int32_t icon = (marker.type & 3U) + 1;
+            const std::int32_t shape = (marker.type & 3U) + 1;
+            std::int32_t icon;
+            icon = shape;
             if (marker.type & 4U)
                 icon = 5;
             LegacySpritePacket &markerPacket = naviPackets[icon];
             std::int32_t texture = naviTextures[icon];
-            depth += 0.00078125f;
+            const float nextDepth = depth + 0.00078125f;
+            depth = nextDepth;
             AdjustScreenAspectRatio(markerPacket.quad, static_cast<ScreenAlignment>(5), static_cast<std::int32_t>(markerPoint.x),
                 static_cast<std::int32_t>(markerPoint.z), size, size);
             DrawLegacySpritePacket(markerPacket, texture, depth);
             drawMap = 1;
         }
 #else
-        const std::int8_t *coordinates = reinterpret_cast<const std::int8_t *>(&g_savedNaviMarkers[slot]);
-        std::int32_t marker = g_savedNaviMarkers[slot];
-        if ((marker & 1U) && ((marker >> 1) & 7U) && static_cast<std::int32_t>((marker >> 10) & 63U) == floor) {
-            float markerX = coordinates[2], markerZ = coordinates[3];
-            markerPoint.x = markerX * unitsX + offsetX;
+        const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(&g_savedNaviMarkers[slot]);
+        if (marker.active && marker.type && static_cast<std::int32_t>(marker.floor) == floor) {
+            float markerX = marker.x, markerZ = marker.z;
+            markerPoint.x = markerX * unitsX;
+            markerPoint.x += offsetX;
             markerPoint.y = 0.0f;
-            markerPoint.z = markerZ * unitsZ + offsetZ;
+            markerPoint.z = markerZ * unitsZ;
+            markerPoint.z += offsetZ;
             Matrix4x4::TransformPoint(markerPoint, markerPoint);
-            std::uint32_t type = (g_savedNaviMarkers[slot] >> 1) & 7U;
-            LegacySpritePacket &markerPacket = naviPackets[type + 1];
-            std::int32_t texture = naviTextures[type + 1];
-            depth += 0.00078125f;
+            LegacySpritePacket &markerPacket = naviPackets[marker.type + 1];
+            std::int32_t texture = naviTextures[marker.type + 1];
+            const float nextDepth = depth + 0.00078125f;
+            depth = nextDepth;
             AdjustScreenAspectRatio(markerPacket.quad, static_cast<ScreenAlignment>(5), static_cast<std::int32_t>(markerPoint.x),
                 static_cast<std::int32_t>(markerPoint.z), size, size);
             DrawLegacySpritePacket(markerPacket, texture, depth);

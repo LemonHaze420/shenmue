@@ -50,8 +50,7 @@ const WindVertexCallback windCountCallbacks[] = {CountWindVertexPositiveXNegativ
 const WindVertexCallback windBindCallbacks[] = {BindWindVertexPositiveXNegativeY, BindWindVertexPositiveX, BindWindVertexAll, BindWindVertexAll,
     BindWindVertexAll, BindWindVertexAll, BindWindVertexAll, BindWindVertexNegativeY};
 
-std::int32_t VisitWindMeshVertices(void *mesh, WindVertexCallback callback, FlagWindVertex *destination, std::int32_t &count) {
-    std::int32_t *cursor = static_cast<std::int32_t *>(mesh);
+std::int32_t VisitWindMeshVertices(std::int32_t *cursor, WindVertexCallback callback, FlagWindVertex *destination, std::int32_t &count) {
     cursor += sizeof(MT7MeshHeader) / sizeof(*cursor);
     flagWindMaximumX = -100.0f;
     flagWindMaximumY = -100.0f;
@@ -88,12 +87,14 @@ std::int32_t VisitWindMeshVertices(void *mesh, WindVertexCallback callback, Flag
                 if (vertexFlags & 1) {
                     vertex = reinterpret_cast<Vector3 *>(cursor);
                     cursor += 8;
-                    if (callback)
-                        callback(destination, vertex, &visited);
-                    if (flagWindMaximumX < vertex->x)
-                        flagWindMaximumX = vertex->x;
-                    if (flagWindMaximumY < vertex->y)
-                        flagWindMaximumY = vertex->y;
+                    do {
+                        if (callback)
+                            callback(destination, vertex, &visited);
+                        if (flagWindMaximumX < vertex->x)
+                            flagWindMaximumX = vertex->x;
+                        if (flagWindMaximumY < vertex->y)
+                            flagWindMaximumY = vertex->y;
+                    } while (0);
                     if (flagWindMaximumZ < vertex->z)
                         flagWindMaximumZ = vertex->z;
                     if (flagWindMinimumX > vertex->x)
@@ -385,7 +386,7 @@ void AssignAnimatedFlag(shen_name name, FlagAnimationPlacement *placements, std:
     MT7Node *const root = character->model;
     void *const mesh = root->child->mesh;
     std::int32_t vertices = 0;
-    if (VisitWindMeshVertices(mesh, CountWindVertexPositiveXNegativeY, 0, vertices))
+    if (VisitWindMeshVertices(static_cast<std::int32_t *>(mesh), CountWindVertexPositiveXNegativeY, 0, vertices))
         return;
     FlagAnimationObject *const object =
         static_cast<FlagAnimationObject *>(AllocateModelComponent(character, shen_name(FLAG_WIND_COMPONENT), sizeof(FlagAnimationObject), AnimateFlagCallback));
@@ -398,7 +399,7 @@ void AssignAnimatedFlag(shen_name name, FlagAnimationPlacement *placements, std:
     object->vertexCount = vertices;
     object->placements = placements;
     object->placementCount = count;
-    VisitWindMeshVertices(mesh, BindWindVertexPositiveXNegativeY, object->vertices, vertices);
+    VisitWindMeshVertices(static_cast<std::int32_t *>(mesh), BindWindVertexPositiveXNegativeY, object->vertices, vertices);
     SetModelComponentCleanup(character, shen_name(FLAG_WIND_COMPONENT), FreeAnimatedFlag);
 }
 
@@ -419,7 +420,7 @@ std::int32_t CollectFlagWindModels(MT7Node *node, FlagWindModel *models, std::in
         models[index].type = node->id - 5000;
         models[index].mesh = node->mesh;
         if (node->mesh)
-            VisitWindMeshVertices(node->mesh, windCountCallbacks[models[index].type], 0, vertices);
+            VisitWindMeshVertices(static_cast<std::int32_t *>(node->mesh), windCountCallbacks[models[index].type], 0, vertices);
         models[index].vertexCount = vertices;
         ++index;
     }
@@ -542,7 +543,7 @@ std::int32_t PopulateFlagWindObject(MT7Node *root, FlagWindObject &object, std::
     for (std::int32_t modelIndex = 0; modelIndex < static_cast<std::int32_t>(modelCount); ++modelIndex, ++models) {
         FlagWindModel &model = *models;
         model.vertices = cursor;
-        VisitWindMeshVertices(model.mesh, windBindCallbacks[model.type], cursor, count);
+        VisitWindMeshVertices(static_cast<std::int32_t *>(model.mesh), windBindCallbacks[model.type], cursor, count);
         model.phase = static_cast<std::int32_t>(dc::sdk::RandomInt());
         model.speed = static_cast<std::int32_t>(dc::sdk::RandomInt()) % 5 + 10;
         model.maximumX = flagWindMaximumX;

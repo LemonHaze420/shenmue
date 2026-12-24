@@ -1557,6 +1557,11 @@ MagicRoomInteger ConstructMagicRoomSpecialPlacement(MagicRoomPlacement *a1, int 
 }
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#define MAGIC_ROOM_SIZE(model, axis) (*reinterpret_cast<const float *>(reinterpret_cast<const char *>(&(model)->dimensions) + ((axis) << 2)))
+#endif
+
+// @verified - d
 MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int a2, int a3, float *a4, float *a5) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     MagicRoomModel *model;
@@ -1609,12 +1614,12 @@ MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int 
             }
             count += 3;
             if (partner != 0) {
-                if (depth > model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis] && a3 > 3) {
-                    *a5 = model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis];
+                if (depth > model->dimensions.z + 0.8f + MAGIC_ROOM_SIZE(partner, partnerAxis) && a3 > 3) {
+                    *a5 = model->dimensions.z + 0.8f + MAGIC_ROOM_SIZE(partner, partnerAxis);
                     index = count;
                     a1[index].position.x = a1[1].position.x;
                     a1[index].position.y = 0.0f;
-                    a1[index].position.z = model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis] * 0.5f;
+                    a1[index].position.z = model->dimensions.z + 0.8f + MAGIC_ROOM_SIZE(partner, partnerAxis) * 0.5f;
                     a1[index].halfWidth = partner->dimensions.x * 0.5f;
                     a1[index].height = partner->dimensions.y;
                     a1[index].halfDepth = partner->dimensions.z * 0.5f;
@@ -1624,12 +1629,12 @@ MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int 
                         a1[index].yaw = 0;
                     a1[index].modelIndex = partnerIndex;
                     count++;
-                    if (depth > model->dimensions.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis] && a3 > 5) {
-                        *a5 = model->dimensions.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
+                    if (depth > model->dimensions.z + model->dimensions.z + 1.6f + MAGIC_ROOM_SIZE(partner, partnerAxis) && a3 > 5) {
+                        *a5 = model->dimensions.z + model->dimensions.z + 1.6f + MAGIC_ROOM_SIZE(partner, partnerAxis);
                         int column = 0;
                         a1[column + 4].position.x = a1[column].position.x;
                         a1[column + 4].position.y = a1[column].position.y;
-                        a1[column + 4].position.z = a1[column].position.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
+                        a1[column + 4].position.z = a1[column].position.z + model->dimensions.z + 1.6f + MAGIC_ROOM_SIZE(partner, partnerAxis);
                         a1[column + 4].halfWidth = a1[column].halfWidth;
                         a1[column + 4].height = a1[column].height;
                         a1[column + 4].halfDepth = a1[column].halfDepth;
@@ -1638,7 +1643,7 @@ MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int 
                         column += 2;
                         a1[column + 3].position.x = a1[column].position.x;
                         a1[column + 3].position.y = a1[column].position.y;
-                        a1[column + 3].position.z = a1[column].position.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
+                        a1[column + 3].position.z = a1[column].position.z + model->dimensions.z + 1.6f + MAGIC_ROOM_SIZE(partner, partnerAxis);
                         a1[column + 3].halfWidth = a1[column].halfWidth;
                         a1[column + 3].height = a1[column].height;
                         a1[column + 3].halfDepth = a1[column].halfDepth;
@@ -1670,12 +1675,12 @@ MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int 
         a1->modelIndex = a2;
         count++;
         if (partner != 0 && 1.2f > model->dimensions.z) {
-            if (depth > model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis] && a3 > 2) {
+            if (depth > model->dimensions.z + 0.8f + MAGIC_ROOM_SIZE(partner, partnerAxis) && a3 > 2) {
                 index = count;
-                *a5 = model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis];
+                *a5 = model->dimensions.z + 0.8f + MAGIC_ROOM_SIZE(partner, partnerAxis);
                 a1[index].position.x = a1->position.x;
                 a1[index].position.y = 0.0f;
-                a1[index].position.z = model->dimensions.z + 0.8f + (&partner->dimensions.x)[partnerAxis] * 0.5f;
+                a1[index].position.z = model->dimensions.z + 0.8f + MAGIC_ROOM_SIZE(partner, partnerAxis) * 0.5f;
                 a1[index].halfWidth = partner->dimensions.x * 0.5f;
                 a1[index].height = partner->dimensions.y;
                 a1[index].halfDepth = partner->dimensions.z * 0.5f;
@@ -1685,11 +1690,11 @@ MagicRoomInteger ConstructMagicRoomGroupedPlacement(MagicRoomPlacement *a1, int 
                     a1[index].yaw = 0;
                 a1[index].modelIndex = partnerIndex;
                 count++;
-                if (depth > model->dimensions.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis] && a3 > 5) {
-                    *a5 = model->dimensions.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
+                if (depth > model->dimensions.z + model->dimensions.z + 1.6f + MAGIC_ROOM_SIZE(partner, partnerAxis) && a3 > 5) {
+                    *a5 = model->dimensions.z + model->dimensions.z + 1.6f + MAGIC_ROOM_SIZE(partner, partnerAxis);
                     a1[2].position.x = a1[0].position.x;
                     a1[2].position.y = a1[0].position.y;
-                    a1[2].position.z = a1[0].position.z + model->dimensions.z + 1.6f + (&partner->dimensions.x)[partnerAxis];
+                    a1[2].position.z = a1[0].position.z + model->dimensions.z + 1.6f + MAGIC_ROOM_SIZE(partner, partnerAxis);
                     a1[2].halfWidth = a1[0].halfWidth;
                     a1[2].height = a1[0].height;
                     a1[2].halfDepth = a1[0].halfDepth;

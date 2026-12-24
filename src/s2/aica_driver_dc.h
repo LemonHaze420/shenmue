@@ -8,7 +8,7 @@ typedef struct AicaBankRegion {
 } AicaBankRegion;
 typedef struct AicaStreamSlot {
     signed char state;
-    unsigned char flags;
+    signed char flags;
     short bitsPerSample;
     unsigned long leftBuffer;
     unsigned long rightBuffer;

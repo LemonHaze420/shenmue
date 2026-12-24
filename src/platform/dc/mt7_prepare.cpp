@@ -10,9 +10,7 @@
 
 namespace shenmue { namespace dc { namespace sdk {
 
-#if !SHENMUE_S2_GCC295
 std::uint32_t g_userClipMode = 0;
-#endif
 std::uint32_t g_modelTextureIdBase = 0;
 
 // @verified - d
@@ -28,6 +26,7 @@ void WaitMT7Spin() {
     } while (count++ < 5000);
 }
 
+// @verified - d
 std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint32_t *start, std::uint32_t **next, std::int32_t remap) {
     std::int32_t loadedTexture = 0;
     std::uint32_t result = 0;
@@ -101,13 +100,23 @@ std::uint32_t PrepareMT7MeshMaterial(void *mesh, const void *textures, std::uint
                             firstBlock = 0;
                         }
                     }
-                    material[3] &= 0xf81fffffU;
-                    material[3] |= static_cast<std::uint32_t>(firstBlock) << 21U;
+                    do {
+                        std::uint32_t tsp = material[3];
+                        tsp &= 0xf81fffffU;
+                        tsp |= static_cast<std::uint32_t>(firstBlock) << 21U;
+                        material[3] = tsp;
+                    } while (0);
                 }
             }
         } else if (((material[3] >> 27U) & 7U) - 5U < 2U) {
-            material[3] &= 0xf81fffffU;
-            material[3] |= material[15] << 21U;
+            std::uint32_t bank = material[15];
+            std::uint32_t tsp = material[3];
+            tsp &= 0xf81fffffU;
+            bank <<= 21U;
+            do {
+                tsp |= bank;
+                material[3] = tsp;
+            } while (0);
         }
         MT7TexturePreparationNullsub(material);
         cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
@@ -158,35 +167,37 @@ namespace shenmue { namespace s2 {
 
 std::uint32_t RebindMT7MeshMaterials(void *mesh, const void *textures, std::int32_t remap) {
     std::uint32_t result = 0;
-    if (reinterpret_cast<const MT7MeshHeader *>(mesh)->state >= 0 && static_cast<std::uint32_t *>(mesh)[6]) {
-        std::uint32_t *material;
-        std::uint32_t *cursor = static_cast<std::uint32_t *>(mesh) + 6;
-    next:
-        material = cursor;
-        cursor += 20;
-        std::int32_t index = static_cast<std::int32_t>(material[8]);
-        if (index >= 0) {
-            if (remap && textures)
-                index = reinterpret_cast<const MT7TextureBinding *>(textures)[index].texture;
-            index += static_cast<std::int32_t>(dc::sdk::g_modelTextureIdBase);
-            if (!g_textureIndexMap[index].references) {
-                result = 1;
-                index = -1;
-            } else {
-                index = g_textureIndexMap[index].surface;
+    do {
+        if (reinterpret_cast<const MT7MeshHeader *>(mesh)->state >= 0 && static_cast<std::uint32_t *>(mesh)[6]) {
+            std::uint32_t *material;
+            std::uint32_t *cursor = static_cast<std::uint32_t *>(mesh) + 6;
+        next:
+            material = cursor;
+            cursor += 20;
+            std::int32_t index = static_cast<std::int32_t>(material[8]);
+            if (index >= 0) {
+                if (remap && textures)
+                    index = reinterpret_cast<const MT7TextureBinding *>(textures)[index].texture;
+                index += static_cast<std::int32_t>(dc::sdk::g_modelTextureIdBase);
+                if (!g_textureIndexMap[index].references) {
+                    result = 1;
+                    index = -1;
+                } else {
+                    index = g_textureIndexMap[index].surface;
+                }
             }
+            std::uint32_t mask = 0x7e00000U;
+            const std::uint32_t preserved = material[3] & mask;
+            if (index >= 0)
+                BindTextureSurfacePacketState(material, index);
+            else
+                ClearTextureSurfacePacketState(material);
+            material[3] |= preserved;
+            cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
+            if (*cursor)
+                goto next;
         }
-        std::uint32_t mask = 0x7e00000U;
-        const std::uint32_t preserved = material[3] & mask;
-        if (index >= 0)
-            BindTextureSurfacePacketState(material, index);
-        else
-            ClearTextureSurfacePacketState(material);
-        material[3] |= preserved;
-        cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
-        if (*cursor)
-            goto next;
-    }
+    } while (0);
     return result;
 }
 
@@ -210,36 +221,38 @@ namespace shenmue { namespace s2 {
 
 std::uint32_t ReleaseMT7MeshMaterials(void *mesh, const void *textures, std::int32_t remap) {
     std::uint32_t result = 0;
-    if (reinterpret_cast<const MT7MeshHeader *>(mesh)->state >= 0 && static_cast<std::uint32_t *>(mesh)[6]) {
-        std::uint32_t *material;
-        std::uint32_t *cursor = static_cast<std::uint32_t *>(mesh) + 6;
-    next:
-        material = cursor;
-        cursor += 20;
-        std::int32_t index = static_cast<std::int32_t>(material[8]);
-        if (index >= 0) {
-            if (remap && textures)
-                index = reinterpret_cast<const MT7TextureBinding *>(textures)[index].texture;
-            index += static_cast<std::int32_t>(dc::sdk::g_modelTextureIdBase);
-            if (g_textureIndexMap[index].references && --g_textureIndexMap[index].references == 0) {
-                const std::int32_t slot = g_textureIndexMap[index].surface;
-                if (!g_textureCacheSurfaces[slot].creationStatus && kmFreeTexture(&g_textureCacheSurfaces[slot].surface))
-                    result = 1;
-                g_textureCacheSurfaces[slot].references = 0;
-                g_textureCacheSurfaces[slot].index = -1;
-                FreeTextureCacheSurface(slot);
-                g_textureIndexMap[index].surface = -1;
+    do {
+        if (reinterpret_cast<const MT7MeshHeader *>(mesh)->state >= 0 && static_cast<std::uint32_t *>(mesh)[6]) {
+            std::uint32_t *material;
+            std::uint32_t *cursor = static_cast<std::uint32_t *>(mesh) + 6;
+        next:
+            material = cursor;
+            cursor += 20;
+            std::int32_t index = static_cast<std::int32_t>(material[8]);
+            if (index >= 0) {
+                if (remap && textures)
+                    index = reinterpret_cast<const MT7TextureBinding *>(textures)[index].texture;
+                index += static_cast<std::int32_t>(dc::sdk::g_modelTextureIdBase);
+                if (g_textureIndexMap[index].references && --g_textureIndexMap[index].references == 0) {
+                    const std::int32_t slot = g_textureIndexMap[index].surface;
+                    if (!g_textureCacheSurfaces[slot].creationStatus && kmFreeTexture(&g_textureCacheSurfaces[slot].surface))
+                        result = 1;
+                    g_textureCacheSurfaces[slot].references = 0;
+                    g_textureCacheSurfaces[slot].index = -1;
+                    FreeTextureCacheSurface(slot);
+                    g_textureIndexMap[index].surface = -1;
+                }
             }
+            if (!g_paletteDisabled) {
+                const std::uint32_t format = (material[3] >> 27U) & 7U;
+                if (dc::sdk::g_mt7PaletteData && format - 5U < 2U)
+                    ReleasePaletteSlot(static_cast<std::int32_t>(material[15]));
+            }
+            cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
+            if (*cursor)
+                goto next;
         }
-        if (!g_paletteDisabled) {
-            const std::uint32_t format = (material[3] >> 27U) & 7U;
-            if (dc::sdk::g_mt7PaletteData && format - 5U < 2U)
-                ReleasePaletteSlot(static_cast<std::int32_t>(material[15]));
-        }
-        cursor = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(cursor) + material[19]);
-        if (*cursor)
-            goto next;
-    }
+    } while (0);
     return result;
 }
 

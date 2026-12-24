@@ -856,6 +856,7 @@ float plymGetApproachStepDistance(float previous, const Vector3 &delta) {
 }
 
 
+// @verified - d
 int plymResolvePlacementMovement(PlayerModelState &state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     PlayerPlacementNode *const node = state.selectedPlacementNode;
@@ -890,6 +891,8 @@ int plymResolvePlacementMovement(PlayerModelState &state) {
         SetDebugScreenTextPosition(10, 11);
         float ratio;
         float amount;
+        int turn;
+        int limit;
         if (node->flags & 2U) {
             if (PLACEMENT_ABS(target) < 0x1555) {
                 if (node->distance > 3.0f) {
@@ -900,8 +903,9 @@ int plymResolvePlacementMovement(PlayerModelState &state) {
                     mode = 3;
                     ratio = x / 3.0f;
                     const float scale = PLACEMENT_MIN(PLACEMENT_MAX(0.0f, ratio), 1.0f);
-                    const std::int16_t maximum = static_cast<std::int16_t>(scale * 45.0f * 8192.0f / 45.0f);
-                    yaw = static_cast<std::int16_t>(state.currentYaw + ClampPlacementAngle(facing, maximum));
+                    limit = static_cast<std::int16_t>(scale * 45.0f * 8192.0f / 45.0f);
+                    turn = ClampPlacementAngle(facing, limit);
+                    yaw = static_cast<std::int16_t>(state.currentYaw + turn);
                     ratio = z / 3.0f;
                     amount = PLACEMENT_MIN(PLACEMENT_MAX(0.0f, ratio), 1.0f);
                     result = state.approachStepDistance * (1.0f - amount) * 0.89999998f;
@@ -934,13 +938,15 @@ int plymResolvePlacementMovement(PlayerModelState &state) {
             } else {
                 ratio = x / 3.0f;
                 ratio = PLACEMENT_MIN(PLACEMENT_MAX(0.0f, ratio), 1.0f);
-                int limit = 0x1555;
-                yaw = static_cast<std::int16_t>(state.currentYaw + ClampPlacementAngle(facing, limit));
+                limit = 0x1555;
+                turn = ClampPlacementAngle(facing, limit);
+                yaw = static_cast<std::int16_t>(state.currentYaw + turn);
                 yaw = static_cast<std::int16_t>(static_cast<int>(static_cast<float>(static_cast<std::int16_t>(node->targetYaw - yaw)) * (1.0f - ratio)) + yaw);
                 if (PLACEMENT_ABS(facing) < 0x2000)
                     result = state.approachStepDistance;
                 else {
-                    ratio = PLACEMENT_MIN(PLACEMENT_MAX(0.5f, 1.0f - x), 1.0f);
+                    const float half = 0.5f;
+                    ratio = PLACEMENT_MIN(PLACEMENT_MAX(*&half, 1.0f - x), 1.0f);
                     result = ratio * state.approachStepDistance;
                 }
                 ratio = z / 3.0f;
@@ -2338,6 +2344,7 @@ std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
 
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
 std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
     PlayerPlacementNode &root = state.placementRoot;
     Vector3 candidate, target, local, hit, player, delta, previous;
@@ -2374,11 +2381,13 @@ std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
     const float minimum = state.specialModeOrbitMinimum;
     const float halfRange = (state.specialModeOrbitMaximum - minimum) * 0.5f;
     const float longitudinal = halfRange * (dc::sdk::SinFixed(static_cast<std::int32_t>(phase)) + 1.0f) + minimum;
-    const float cosine = dc::sdk::CosFixed(static_cast<std::int32_t>(phase * 1.5f)) + 1.0f;
+    float value = dc::sdk::CosFixed(static_cast<std::int32_t>(phase * 1.5f));
+    const float cosine = value + 1.0f;
     float lateral = 0.69999999f;
-    lateral += 0.15000001f * cosine;
+    value = 0.15000001f;
+    lateral += value * cosine;
     if (local.x > 0.0f)
-        lateral = -lateral;
+        lateral *= -1.0f;
     matrix_stack::PushUnitMatrix();
     matrix_stack::TranslateVector(&target);
     Matrix4x4::RotateAroundY_Wrapper(bearing);
@@ -2418,6 +2427,7 @@ std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
     return 0;
 }
 #else
+// @verified - d
 std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
     Vector3 candidate, target, local, hit, player, delta, previous;
     Vector3 sample;
@@ -2464,11 +2474,13 @@ std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
     const float minimum = state.specialModeOrbitMinimum;
     const float halfRange = (state.specialModeOrbitMaximum - minimum) * 0.5f;
     const float longitudinal = halfRange * (dc::sdk::SinFixed(static_cast<std::int32_t>(phase)) + 1.0f) + minimum;
-    const float cosine = dc::sdk::CosFixed(static_cast<std::int32_t>(phase * 1.5f)) + 1.0f;
+    float value = dc::sdk::CosFixed(static_cast<std::int32_t>(phase * 1.5f));
+    const float cosine = value + 1.0f;
     float lateral = 0.69999999f;
-    lateral += 0.15000001f * cosine;
+    value = 0.15000001f;
+    lateral += value * cosine;
     if (local.x > 0.0f)
-        lateral = -lateral;
+        lateral *= -1.0f;
     matrix_stack::PushUnitMatrix();
     matrix_stack::TranslateVector(&target);
     Matrix4x4::RotateAroundY_Wrapper(bearing);

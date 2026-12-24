@@ -204,23 +204,24 @@ std::int32_t ResolveQronEntryLocation(const QronMapDefinition *definition, Vecto
     if (!definition) {
         if (!GetSavedAreaJumpLocation(position, yaw) && !MoveObjectToPosFromThisScene(SHEN_NAME(0000), g_entryPoint, position, yaw) &&
             !FindMapEventEntryTransform(g_currentMap, g_entryPoint, position, yaw)) {
-            position.z = 99999.9f;
-            position.y = 99999.9f;
-            position.x = 99999.9f;
+            position.x = position.y = position.z = 99999.9f;
         }
         return -1000;
     }
     if (GetSavedAreaJumpLocation(position, yaw)) {
-        floor = g_qronEntryFloorOverride;
-        if (floor != -1000)
+        if (g_qronEntryFloorOverride != -1000) {
+            floor = g_qronEntryFloorOverride;
             goto clampFloor;
+        }
     } else {
         if (change->pending)
             goto pendingChange;
         if (!MoveObjectToPosFromThisScene(SHEN_NAME(0000), g_entryPoint, position, yaw))
             FindMapEventEntryTransform(g_currentMap, g_entryPoint, position, yaw);
     }
-    floor = QronFloorFromHeight(position.y, definition->baseHeight);
+    do {
+        floor = QronFloorFromHeight(position.y, definition->baseHeight);
+    } while (0);
     goto clampFloor;
 pendingChange:
     if (change->mode == 2) {
@@ -562,10 +563,13 @@ std::int32_t SetQronRelocatedFloor(std::int32_t floor, std::int32_t) {
         if (GetMagicRoomFlag(index) != 0x7fffU)
             SetMapLightingPlacementPosition(&translation, index);
     translation.y += 3.5999999f;
-    std::int32_t enabled = 1;
+    std::int32_t enabled;
+    do {
+        enabled = 1;
+    } while (0);
     for (std::int32_t index = 5; index <= 9; ++index)
         if (GetMagicRoomFlag(index) != 0x7fffU)
-            SetMapLightingPlacementEnabled(enabled, index);
+            SetMapLightingPlacementEnabled(1, index);
     for (std::int32_t index = 10; index <= 14; ++index)
         if (GetMagicRoomFlag(index) != 0x7fffU)
             SetMapLightingPlacementEnabled(enabled, index);
@@ -665,13 +669,15 @@ std::int32_t qronRepositionPlayerForFloor(std::int32_t floor) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
 void QronFloorControl_Callback(void *) {
     QronFloorRuntime &runtime = g_qronFloorRuntime;
     Vector3 position;
     Vector3 anchor = {0.0f, 0.0f, 0.0f};
     std::int32_t yaw = 0, connectionId = 0;
     std::int32_t floor;
-    if (!runtime.areaId)
+    const bool inactive = !runtime.areaId;
+    if (inactive)
         return;
     MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     GetCharacterWorldPosition(control->ryo, &position);
@@ -691,14 +697,18 @@ void QronFloorControl_Callback(void *) {
         break;
     }
     if (!plymIsSearchBlocked()) {
-        switch (intersection) {
-        case 0:
-            ChangeQronStairArea(1, connectionId, &anchor, yaw);
-            break;
-        case 4:
-            ChangeQronStairArea(0, connectionId, &anchor, yaw);
-            break;
-        }
+        do {
+            do {
+                switch (intersection) {
+                case 0:
+                    ChangeQronStairArea(1, connectionId, &anchor, yaw);
+                    break;
+                case 4:
+                    ChangeQronStairArea(0, connectionId, &anchor, yaw);
+                    break;
+                }
+            } while (0);
+        } while (0);
         if (runtime.flags & 8U) {
             floor = runtime.floor;
             if (position.y > QronFloorHeight(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) + 1U), runtime.baseHeight) - 1.0f)

@@ -517,6 +517,7 @@ static void PlaceBicycleBehindPlayer(PlayerModelState *player) {
     bicycle->steer = static_cast<std::int16_t>(yaw - bicycle->rotation.y);
 }
 
+// @verified - d
 static std::int32_t UpdateBicycleRiderMotion(PlayerModelState *player) {
     MotionWork *const motion = player->motion;
     BicycleRideWork *bicycle = &g_bicycleRideWork;
@@ -528,7 +529,7 @@ static std::int32_t UpdateBicycleRiderMotion(PlayerModelState *player) {
     std::int32_t placed = 0;
     switch (mtwkGetAnimationId(motion, static_cast<MotionRegion>(0))) {
     case 0xfa16: {
-        const Vector3 *offsets = bicycleWheelOffsets;
+        std::int32_t yaw;
         seat.x = 0.0f;
         seat.y = 1.1494f;
         seat.z = -0.2254f;
@@ -541,12 +542,15 @@ static std::int32_t UpdateBicycleRiderMotion(PlayerModelState *player) {
         am2Vector3Scale(&grip, &grip, 0.5f);
         am2Vector3Subtract(&span, &rightHand, &leftHand);
         Vector3_ToFixed16EulerAngles(span, reinterpret_cast<Vector3s &>(angles));
-        const std::int32_t yaw = static_cast<std::int16_t>(angles.y + 0xc000);
+        yaw = static_cast<std::int16_t>(angles.y + 0xc000);
         GetCharacterWorldPosition(player->character, &rider);
-        const float reach = CalculateDistanceBetweenPoints(&seat, &bar);
-        float height = grip.y - rider.y;
-        if (height < 0.0f)
-            height = -height;
+        float reach, height;
+        do {
+            reach = CalculateDistanceBetweenPoints(&seat, &bar);
+            height = grip.y - rider.y;
+            if (height < 0.0f)
+                height = -height;
+        } while (0);
         const std::int16_t lift = static_cast<std::int16_t>(ComputeInverseAngleRatio((height - 0.3119825f) / reach));
         am2Vector3Subtract(&span, &bar, &seat);
         Vector3_ToFixed16EulerAngles(span, reinterpret_cast<Vector3s &>(angles));
@@ -563,7 +567,8 @@ static std::int32_t UpdateBicycleRiderMotion(PlayerModelState *player) {
         matrix_stack::TranslateVector(&handlebar);
         Matrix4x4::RotateAroundY_Wrapper(yaw);
         Matrix4x4::RotateAroundX_Wrapper(pitch);
-        Matrix4x4::preTranslate(-offsets[1].x, -offsets[1].y, -offsets[1].z);
+        const Vector3 *const pivot = &bicycleWheelOffsets[1];
+        Matrix4x4::preTranslate(-pivot->x, -pivot->y, -pivot->z);
         matrix_stack::GetTranslation(&bicycle->position);
         PopCurrentMatrix(1);
         bicycle->rotation.x = pitch;

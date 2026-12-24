@@ -6749,14 +6749,13 @@ float QueryNpcRouteGeometry(shen_name name, std::int32_t parameter, std::int32_t
                 base += count;
                 if (*route == -1)
                     break;
-                do {
-                    if (point < 2)
-                        ++routeIndex;
-                } while (0);
+                if (point < 2)
+                    ++routeIndex;
                 routeType = point;
                 count = table[*route & 0x7fff].pointCount - 2;
             }
-            if (*route == -1)
+            const bool ended = *route == -1;
+            if (ended)
                 break;
             if (point == 1) {
                 activeNode = *route;
@@ -6768,23 +6767,26 @@ float QueryNpcRouteGeometry(shen_name name, std::int32_t parameter, std::int32_t
             }
         }
         switch (mode) {
-        case 0:
-            if (routeType == 2)
-                upper = table[activeNode & 0x7fff].connectionLengths[context->routeConnections[routeIndex]];
+        case 0: {
+            float length;
+            const bool connected = routeType == 2;
+            if (connected)
+                length = table[activeNode & 0x7fff].connectionLengths[context->routeConnections[routeIndex]];
             else
-                upper = table[activeNode & 0x7fff].segmentLengths[segment + 1];
-            result = upper * 0.015625f;
+                length = table[activeNode & 0x7fff].segmentLengths[segment + 1];
+            result = length * 0.015625f;
             break;
+        }
         case 1:
             lanes = table[activeNode & 0x7fff].laneBounds + segment * 2;
             if (~activeNode & 0x8000) {
                 upper = lanes[1];
-                bound = lanes[0];
+                lower = -lanes[0];
             } else {
-                upper = lanes[0];
-                bound = lanes[1];
+                const float bound0 = lanes[0];
+                upper = bound0;
+                lower = -lanes[1];
             }
-            lower = -bound;
             if (routeType == 2 || routeType == 3) {
                 if (~nextNode & 0x8000)
                     segment = 0;
@@ -6794,14 +6796,14 @@ float QueryNpcRouteGeometry(shen_name name, std::int32_t parameter, std::int32_t
                 if (~nextNode & 0x8000) {
                     if (upper > lanes[1])
                         upper = lanes[1];
-                    bound = lanes[0];
+                    if (-lanes[0] > lower)
+                        lower = -lanes[0];
                 } else {
                     if (upper > lanes[0])
                         upper = lanes[0];
-                    bound = lanes[1];
+                    if (-lanes[1] > lower)
+                        lower = -lanes[1];
                 }
-                if (-bound > lower)
-                    lower = -bound;
             }
             *low = lower;
             *high = upper;
@@ -9349,21 +9351,21 @@ void TickNpcRouteMovement() {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void UpdateNpcAmbientLook() {
+    std::int32_t value;
     if (npcRouteCharacter) {
         if (npcActiveRouteContext->doorWaitFrames < 0) {
             if (npcActiveRouteContext->flags & 0x20U) {
                 npcActiveRouteContext->flags &= ~0x20U;
                 mtwkUpdateWithPosition(npcRouteMotionWork, 0, 0);
             }
-            const std::int32_t duration = static_cast<std::int8_t>(npcRouteOwner->scriptRecord[5]) * 120;
-            npcActiveRouteContext->doorWaitFrames = static_cast<std::int16_t>(static_cast<float>(duration) * dc::sdk::RandomFloat());
-            const std::int32_t half = duration >> 1;
-            if (npcActiveRouteContext->doorWaitFrames < half)
-                npcActiveRouteContext->doorWaitFrames = static_cast<std::int16_t>(half);
+            value = static_cast<std::int8_t>(npcRouteOwner->scriptRecord[5]) * 120;
+            npcActiveRouteContext->doorWaitFrames = static_cast<std::int16_t>(static_cast<float>(value) * dc::sdk::RandomFloat());
+            if (npcActiveRouteContext->doorWaitFrames < value >> 1)
+                npcActiveRouteContext->doorWaitFrames = static_cast<std::int16_t>(value >> 1);
         }
         if (--npcActiveRouteContext->doorWaitFrames == 120) {
-            const std::int32_t point = static_cast<std::int32_t>(static_cast<float>(npcScheduleAreaPointCount) * dc::sdk::RandomFloat());
-            Vector3 target = *GetNpcAreaPointPosition(point);
+            value = static_cast<std::int32_t>(static_cast<float>(npcScheduleAreaPointCount) * dc::sdk::RandomFloat());
+            Vector3 target = *GetNpcAreaPointPosition(value);
             am2Vector3NormalizeInPlace(&target);
             Vector3 bone;
             mtwkGetBonePosition(npcRouteMotionWork, 6, &bone);
@@ -9374,7 +9376,7 @@ void UpdateNpcAmbientLook() {
                     *(std::uint32_t *)&bone.y == 0x80000000U))
                 bone.y = 0.0f;
             target.y =
-                bone.y + static_cast<float>(point % 50) * 0.01f - static_cast<float>(static_cast<std::int8_t>(npcRouteOwner->scriptRecord[8]) + 1) * 0.2f;
+                bone.y + static_cast<float>(value % 50) * 0.01f - static_cast<float>(static_cast<std::int8_t>(npcRouteOwner->scriptRecord[8]) + 1) * 0.2f;
             target.x -= npcRouteOrigin.x;
             target.z -= npcRouteOrigin.z;
             mtwkUpdateWithPosition(npcRouteMotionWork, &target, 0);
@@ -9386,23 +9388,23 @@ void UpdateNpcAmbientLook() {
 #else
 
 void UpdateNpcAmbientLook() {
+    std::int32_t value;
     if (npcRouteCharacter) {
         if (npcActiveRouteContext->doorWaitFrames < 0) {
             if (npcActiveRouteContext->flags & 0x20U) {
                 npcActiveRouteContext->flags &= ~0x20U;
                 mtwkUpdateWithPosition(npcRouteMotionWork, 0, 0);
             }
-            const std::int32_t duration = static_cast<std::int8_t>(npcRouteOwner->scriptRecord[5]) * 120;
-            npcActiveRouteContext->doorWaitFrames = static_cast<std::int16_t>(static_cast<float>(duration) * dc::sdk::RandomFloat());
-            const std::int32_t half = duration >> 1;
-            if (npcActiveRouteContext->doorWaitFrames < half)
-                npcActiveRouteContext->doorWaitFrames = static_cast<std::int16_t>(half);
+            value = static_cast<std::int8_t>(npcRouteOwner->scriptRecord[5]) * 120;
+            npcActiveRouteContext->doorWaitFrames = static_cast<std::int16_t>(static_cast<float>(value) * dc::sdk::RandomFloat());
+            if (npcActiveRouteContext->doorWaitFrames < value >> 1)
+                npcActiveRouteContext->doorWaitFrames = value >> 1;
         }
         if (--npcActiveRouteContext->doorWaitFrames == 120) {
-            std::int32_t point = static_cast<std::int32_t>(static_cast<float>(npcScheduleAreaPointCount) * dc::sdk::RandomFloat());
-            if (npcScheduleAreaPointCount && point >= npcScheduleAreaPointCount)
-                point = npcScheduleAreaPointCount - 1;
-            Vector3 target = *GetNpcAreaPointPosition(point);
+            value = static_cast<std::int32_t>(static_cast<float>(npcScheduleAreaPointCount) * dc::sdk::RandomFloat());
+            if (npcScheduleAreaPointCount && value >= npcScheduleAreaPointCount)
+                value = npcScheduleAreaPointCount - 1;
+            Vector3 target = *GetNpcAreaPointPosition(value);
             Vector3 bone;
             mtwkGetBonePosition(npcRouteMotionWork, 6, &bone);
             if (!((*(std::uint32_t *)&bone.y > 0x007fffffU && *(std::uint32_t *)&bone.y <= 0x7f7fffffU) ||
@@ -9410,7 +9412,7 @@ void UpdateNpcAmbientLook() {
                     *(std::uint32_t *)&bone.y == 0x80000000U))
                 bone.y = 0.0f;
             target.y =
-                bone.y + static_cast<float>(point % 25) * 0.01f - static_cast<float>(static_cast<std::int8_t>(npcRouteOwner->scriptRecord[8]) - 1) * 0.1f;
+                bone.y + static_cast<float>(value % 25) * 0.01f - static_cast<float>(static_cast<std::int8_t>(npcRouteOwner->scriptRecord[8]) - 1) * 0.1f;
             target.x -= npcRouteOrigin.x;
             target.z -= npcRouteOrigin.z;
             mtwkUpdateWithPosition(npcRouteMotionWork, &target, 0);
@@ -9941,14 +9943,15 @@ std::int32_t UpdateNpcRouteAvoidance() {
     return static_cast<std::int8_t>(npcActiveRouteContext->avoidanceResult);
 }
 #else
+// @verified - d
 std::int32_t UpdateNpcRouteAvoidance(NpcRouteStateContextPrefix *context) {
     Vector3 point, center, target, future;
     float distance, forecast, sine, cosine;
     std::int32_t previousResult;
     float lookDistance = 0.0f;
     std::int32_t flags, result, side;
-    NpcRouteLiveEntry *cleared = 0;
-    context->other = cleared;
+    std::int32_t direction = 0;
+    context->other = 0;
     previousResult = static_cast<std::int8_t>(context->avoidanceResult);
     if (previousResult == 4)
         context->avoidanceFlags |= 0x20;
@@ -10005,8 +10008,8 @@ std::int32_t UpdateNpcRouteAvoidance(NpcRouteStateContextPrefix *context) {
             InsertNpcRouteAvoidanceCandidate(distance, context, &point, 3, entry);
     }
     PopCurrentMatrix(1);
-    NpcRouteLiveEntry *owner = context->owner;
-    center = owner->streamCenter;
+    NpcRouteLiveEntry *owner;
+    center = (owner = context->owner)->streamCenter;
     side = static_cast<std::int8_t>(context->avoidanceAuxiliary);
     result = 0;
     std::int32_t steer = 0;
@@ -10116,7 +10119,6 @@ std::int32_t UpdateNpcRouteAvoidance(NpcRouteStateContextPrefix *context) {
     }
     flags &= ~8;
     float edge, maximum, minimum;
-    std::int32_t direction;
     if (side == -1) {
         lane *= -1.0f;
         edge = -candidate->x;
@@ -10290,6 +10292,7 @@ std::int32_t UpdateNpcRouteAvoidance(NpcRouteStateContextPrefix *context) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 std::int32_t SampleNpcRouteWindow(NpcRouteStateContextPrefix *context, Vector3 *position, std::int32_t advance) {
     std::int32_t valid = 1;
     const std::int16_t *route = context->routePath;
@@ -10325,7 +10328,8 @@ std::int32_t SampleNpcRouteWindow(NpcRouteStateContextPrefix *context, Vector3 *
     std::int16_t nodes[4], points[4];
     std::int32_t count = 0;
     do {
-        while (window + count > length + base) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        while (window + count > base + length) {
             ++route;
             base += length;
             if (*route == -1)
@@ -10334,12 +10338,18 @@ std::int32_t SampleNpcRouteWindow(NpcRouteStateContextPrefix *context, Vector3 *
                 ++context->sampledRouteIndex;
                 context->sampledPointBase = static_cast<std::int16_t>(base);
             }
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             length = table[*route & 0x7fff].pointCount - 2;
-#else
-            length = context->stateTable[*route & 0x7fff].pointCount - 2;
-#endif
         }
+#else
+        while (window + count > base + length && *++route != -1) {
+            base += length;
+            if (count < 2) {
+                ++context->sampledRouteIndex;
+                context->sampledPointBase = static_cast<std::int16_t>(base);
+            }
+            length = table[*route & 0x7fff].pointCount - 2;
+        }
+#endif
         if (*route == -1)
             break;
         nodes[count] = *route;
@@ -10355,13 +10365,23 @@ std::int32_t SampleNpcRouteWindow(NpcRouteStateContextPrefix *context, Vector3 *
         points[3] = points[2] + 1;
     }
     Vector3 *const spline = context->spline;
-    for (std::int32_t index = 0; index < 4; ++index) {
-        const std::int32_t node = nodes[index] & 0x7fff;
-        if (~nodes[index] & 0x8000)
-            spline[index] = table[node].points[points[index]];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    for (window = 0; window < 4; ++window) {
+        base = nodes[window] & 0x7fff;
+        if (~nodes[window] & 0x8000)
+            spline[window] = table[base].points[points[window]];
         else
-            spline[index] = table[node].points[table[node].pointCount - points[index] - 1];
+            spline[window] = table[base].points[table[base].pointCount - points[window] - 1];
     }
+#else
+    for (std::int32_t index = 0; index < 4; ++index) {
+        count = nodes[index] & 0x7fff;
+        if (~nodes[index] & 0x8000)
+            spline[index] = table[count].points[points[index]];
+        else
+            spline[index] = table[count].points[table[count].pointCount - points[index] - 1];
+    }
+#endif
     SampleNpcSplineSegment(context->spline, position, amount);
     return valid;
 }

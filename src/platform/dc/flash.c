@@ -2,45 +2,18 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#include "flash.h"
+
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 const char *fmMngBuild = "\nfmMng Ver 1.04 Build:Oct 21 2000 19:30:20\n";
 #else
 const char *fmMngBuild = "\nfmMng Ver 1.04 Build:Feb 20 2001 11:44:28\n";
 #endif
 
-typedef struct {
-    short partition;
-    short mode;
-    int address;
-    int size;
-    void *work;
-    int used;
-    int blocks;
-    int bitmapBlocks;
-    int command;
-    int status;
-    int phase;
-    int block;
-    int error;
-    unsigned char *buffer;
-    char header[64];
-} FlashManager;
+const char fmSignature[] = "KATANA_FLASH____";
 
 static FlashManager manager;
-extern FlashManager *fm;
-extern const char fmSignature[];
-
-extern int syBtFlGetInfo(int partition, int *info);
-extern int syBtFlRead(int address, void *data, int size);
-extern int syBtFlWrite(int address, const void *data, int size);
-extern int syBtFlDeleteSct(int address);
-extern int fmCompare(const char *left, const char *right, int length);
-extern void fmCopy(const char *from, char *to, int length);
-extern void fmClear(void *data, int size);
-extern int fmScan(FlashManager *state);
-extern int fmRebuild(FlashManager *state);
-extern int fmReadBlock(FlashManager *state);
-extern int fmWriteBlock(FlashManager *state);
+FlashManager *fm = 0;
 
 long fmMngInit(long partition, void *work) {
     int info[2];
@@ -61,10 +34,10 @@ long fmMngInit(long partition, void *work) {
     fm->command = 0;
     fm->status = 0;
     fm->error = 0;
-    result = syBtFlRead(fm->address, fm->header, 64);
+    result = syBtFlRead(fm->address, (char *)&fm->record, 64);
     if (result == -1)
         return result;
-    header = fm->header;
+    header = (char *)&fm->record;
     if (!fmCompare(header, fmSignature, 12))
         return -8;
     if (fm->partition != header[16])
@@ -87,7 +60,7 @@ long fmMngFormat(long mode) {
         return -6;
     if (syBtFlDeleteSct(fm->address))
         return -3;
-    header = fm->header;
+    header = (char *)&fm->record;
     fmCopy(fmSignature, header, 16);
     fm->mode = mode;
     header[17] = mode;

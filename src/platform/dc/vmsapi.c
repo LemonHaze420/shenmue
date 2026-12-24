@@ -50,26 +50,28 @@ extern void (*_vmsfs_dbg_out)(const char *, ...);
 extern int vmsfs_unmount(int port);
 extern int vmsfs_isformat(int port);
 extern int buLastError[];
-extern int buDriveMask;
-extern void *buWork;
-extern int buPreviousDrives;
-extern int buCurrentDrives;
-extern int buPendingMount;
-extern int buPendingUnmount;
+int buDriveMask;
+void *buWork;
+int buPreviousDrives;
+int buCurrentDrives;
+int buPendingMount;
+int buPendingUnmount;
+
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+enum { BU_PROGRESS_COLUMNS = 20 };
+#else
+enum { BU_PROGRESS_COLUMNS = 24 };
+#endif
 int buInitializeFlag __attribute__((nocommon));
 void (*_vmsfs_dbg_out)(const char *, ...) __attribute__((nocommon));
 int buCapsFats[4] = {1, 2, 4, 8};
 int buCapsDirs[4] = {13, 30, 60, 113};
-int buProgMaxTbl[4][20] = {
-    {0, 17, 0, 285, 2, 0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 256, 256, 2, 0, 0},
-    {0, 30, 0, 570, 3, 0, 0, 3, 2, 0, 2, 0, 3, 3, 0, 512, 512, 2, 0, 0},
-    {0, 57, 0, 1140, 2, 0, 0, 5, 2, 0, 2, 0, 5, 5, 0, 1024, 1024, 2, 0, 0},
-    {0, 124, 0, 2295, 9, 0, 0, 9, 2, 0, 9, 0, 9, 9, 0, 2048, 2048, 9, 0, 0}
+int buProgMaxTbl[4][BU_PROGRESS_COLUMNS] = {
+    {0, 17, 0, 285, 2, 0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 256, 256, 2},
+    {0, 30, 0, 570, 3, 0, 0, 3, 2, 0, 2, 0, 3, 3, 0, 512, 512, 2},
+    {0, 57, 0, 1140, 2, 0, 0, 5, 2, 0, 2, 0, 5, 5, 0, 1024, 1024, 2},
+    {0, 124, 0, 2295, 9, 0, 0, 9, 2, 0, 9, 0, 9, 9, 0, 2048, 2048, 9}
 };
-#else
-extern int buInitializeFlag;
-#endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 const char buBuild[] = "\nbu Ver 1.51 Build:Oct 21 2000 19:30:52\nVMS File System for Application(dynamic work alloc) ";
@@ -78,6 +80,7 @@ int buVersion = 0x10047;
 const char buBuild[] = "\nbu Ver 2.13 Build:Feb 20 2001 11:44:47\nVMS File System for Application(dynamic work alloc) ";
 int buVersion = 0x20013;
 #endif
+const int buMaximumPort = 20;
 
 void buExecServer(void);
 int buMount(int port);
@@ -522,7 +525,7 @@ int buCommand22(int port, void *data) {
     return 0;
 }
 
-extern const Uint8 buVmsPorts[8];
+const Uint8 buVmsPorts[16] = { 1, 2, 7, 8, 13, 14, 19, 20 };
 
 int buGetBankCount(int port) {
     const PDS_PERIPHERALINFO *device = kdGetDeviceInfo(buVmsPorts[port]);

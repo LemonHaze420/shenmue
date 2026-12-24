@@ -129,10 +129,7 @@ void DrawOrdinaryMapCallback(void *) {
         }
         const std::int32_t mirrored = IsMapModelMirrored(index);
         if (!GetMapModelCommandRoutingEnabled(index) || mirrored) {
-            matrix_stack::Matrix4x4_Push(0);
-            matrix_stack::LoadMatrix(&depthTransform);
-            matrix_stack::GetMatrix(&depthModelTransform);
-            PopCurrentMatrix(1);
+            matrix_stack::Matrix4x4_Push(0), matrix_stack::LoadMatrix(&depthTransform), matrix_stack::GetMatrix(&depthModelTransform), PopCurrentMatrix(1);
             DrawMapModelRoot(GetMapModelRoot(index), index);
             if (mirrored) {
                 PopCurrentMatrix(1);
@@ -155,27 +152,17 @@ void DrawOrdinaryMapCallback(void *) {
             if (position.x != 0.0f || position.y != 0.0f || position.z != 0.0f || yaw) {
                 const float x = mapDrawCameraPosition.x - position.x, z = mapDrawCameraPosition.z - position.z;
                 CalculateFixedSinCos(yaw, &angle);
-                local.x = x * angle.y + angle.x * z;
-                local.z = x * -angle.x + angle.y * z;
+                local.x = x * angle.y + angle.x * z, local.z = x * -angle.x + angle.y * z;
                 GetFieldDepthCell(local, cell);
-                matrix_stack::PushUnitMatrix();
-                Matrix4x4::preTranslate(position.x, position.y, position.z);
-                Matrix4x4::RotateAroundY_Wrapper(yaw);
-                matrix_stack::GetMatrix(&placement);
-                PopCurrentMatrix(1);
-                matrix_stack::Matrix4x4_Push(0);
-                matrix_stack::LoadMatrix(&depthTransform);
-                Matrix4x4::MultiplyWithPrePassMatrix(&placement);
-                matrix_stack::GetMatrix(&depthModelTransform);
-                PopCurrentMatrix(1);
-                Matrix4x4::MultiplyWithPrePassMatrix(&placement);
+                matrix_stack::PushUnitMatrix(), Matrix4x4::preTranslate(position.x, position.y, position.z), Matrix4x4::RotateAroundY_Wrapper(yaw),
+                    matrix_stack::GetMatrix(&placement), PopCurrentMatrix(1), matrix_stack::Matrix4x4_Push(0),
+                    matrix_stack::LoadMatrix(&depthTransform), Matrix4x4::MultiplyWithPrePassMatrix(&placement),
+                    matrix_stack::GetMatrix(&depthModelTransform), PopCurrentMatrix(1), Matrix4x4::MultiplyWithPrePassMatrix(&placement);
                 cellX = cell.x;
                 cellZ = cell.z;
             } else {
-                matrix_stack::Matrix4x4_Push(0);
-                matrix_stack::LoadMatrix(&depthTransform);
-                matrix_stack::GetMatrix(&depthModelTransform);
-                PopCurrentMatrix(1);
+                matrix_stack::Matrix4x4_Push(0), matrix_stack::LoadMatrix(&depthTransform), matrix_stack::GetMatrix(&depthModelTransform),
+                    PopCurrentMatrix(1);
                 cellX = mapDrawCameraCell.x;
                 cellZ = mapDrawCameraCell.z;
             }
@@ -253,11 +240,8 @@ void DrawMapPlacementCallback(void *) {
             Matrix4x4::RotateAroundY_Wrapper(yaw);
             matrix_stack::GetMatrix(&transform);
             PopCurrentMatrix(1);
-            matrix_stack::Matrix4x4_Push(0);
-            matrix_stack::LoadMatrix(depthTransform);
-            Matrix4x4::MultiplyWithPrePassMatrix(&transform);
-            matrix_stack::GetMatrix(depthModelTransform);
-            PopCurrentMatrix(1);
+            matrix_stack::Matrix4x4_Push(0), matrix_stack::LoadMatrix(depthTransform), Matrix4x4::MultiplyWithPrePassMatrix(&transform),
+                matrix_stack::GetMatrix(depthModelTransform), PopCurrentMatrix(1);
             Matrix4x4::MultiplyWithPrePassMatrix(&transform);
             cellX = cell.x;
             cellZ = cell.z;

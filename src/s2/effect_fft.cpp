@@ -893,12 +893,10 @@ void DrawFireFft(std::int32_t index, float alpha) {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void UpdateFireSpectrum(float *phases, const float *phaseRates, float (*real)[33], float (*imaginary)[33], float phaseParameter, const float *falloff) {
     std::int32_t line, index;
-    // The pipelined FFT reads one extra pair on the final iteration.
-    Vector2 values[33];
-    values[32].x = 0.0f;
-    values[32].y = 0.0f;
+    Vector2 values[32];
     for (line = 0; line < 16; ++line) {
         for (index = 0; index < 16; ++index) {
             switch (kFireFftPhaseModes[line][index]) {
@@ -983,8 +981,10 @@ void BuildFireSpectrum(const float *phases, float (*real)[33], float (*imaginary
     std::int32_t row, column;
     real[0][0] = falloff[0];
     imaginary[0][0] = 0.0f;
-    real[0][32] = falloff[0];
-    imaginary[0][32] = 0.0f;
+    do {
+        real[0][32] = falloff[0];
+        imaginary[0][32] = 0.0f;
+    } while (0);
     real[32][0] = falloff[0];
     imaginary[32][0] = 0.0f;
     real[32][32] = falloff[0];

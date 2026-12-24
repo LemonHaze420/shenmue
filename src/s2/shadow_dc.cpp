@@ -253,12 +253,6 @@ float g_shadowDistanceFadeWidth = 1.0f;
 #endif
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-const char *shadowModelTokens[7] = {
-#include "s2/shadow_model_tokens.inc"
-};
-#endif
-
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 ShadowShapeCacheEntry g_shadowShapeCache[8];
 #else
 ShadowShapeCacheEntry g_shadowShapeCache[4];
@@ -321,6 +315,9 @@ MazeSettingRange g_mazeSettings[] = {
 #endif
 
 std::int32_t g_mazeRetainedSetting = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t retainedMazeCount = 32;
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -351,7 +348,7 @@ WaterSurfaceCandidate waterCandidates[4];
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 Vector3 waterSurfacePositions[17][17], waterSurfaceQuery;
-float floatingSurfaceOriginX, floatingSurfaceOriginY, floatingSurfaceOriginZ;
+Vector3 floatingSurfaceOrigin;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -1479,15 +1476,22 @@ void PublishWaveMesh(WaveState *state, void *mesh) {
     for (row = 1; row < 7; ++row) {
         WaveMeshVertex *output;
         std::uint32_t *words;
+        std::int32_t column;
         packet += 8;
-        for (std::int32_t column = 0; column < 17; ++column) {
+        for (column = 0; column < 17;) {
             PUBLISH_WAVE_VERTEX(packet, vertices[row + 8][column]);
-            packet += 0x28;
+            do {
+                packet += 0x28;
+                ++column;
+            } while (0);
         }
         packet += 8;
-        for (std::int32_t column = 0; column < 17; ++column) {
+        for (column = 0; column < 17;) {
             PUBLISH_WAVE_VERTEX(packet, vertices[7 - row][16 - column]);
-            packet += 0x28;
+            do {
+                packet += 0x28;
+                ++column;
+            } while (0);
         }
     }
     for (row = 15; row < 17; ++row) {
@@ -1743,19 +1747,21 @@ void CollectWaterSurfaceCandidates(MT7Node *node) {
             Matrix4x4::TransformPoint(waterQueryPosition, local);
             PopCurrentMatrix(1);
             const float distance = am2Vector3Length(&local);
-            std::uint32_t positionX, positionY, positionZ;
-            std::memcpy(&positionX, &local.x, sizeof(positionX));
-            std::memcpy(&positionY, &local.y, sizeof(positionY));
-            std::memcpy(&positionZ, &local.z, sizeof(positionZ));
-            for (std::int32_t index = 0; index < 4; ++index) {
+            std::int32_t tail;
+            for (std::int32_t index = 0; index <= (tail = 3); ++index) {
                 if (distance < waterCandidates[index].distance) {
-                    for (std::int32_t tail = 3; index < tail; --tail)
-                        waterCandidates[tail] = waterCandidates[tail - 1];
-                    waterCandidates[index].distance = distance;
+                    while (index < tail) {
+                        std::uint32_t target = tail * sizeof(WaterSurfaceCandidate);
+                        std::uint32_t table = reinterpret_cast<std::uint32_t>(waterCandidates);
+                        --tail;
+                        std::uint32_t source = tail * sizeof(WaterSurfaceCandidate);
+                        *reinterpret_cast<WaterSurfaceCandidate *>(reinterpret_cast<char *>(table) + target) = *reinterpret_cast<WaterSurfaceCandidate *>(source + table);
+                    }
+                    do {
+                        waterCandidates[index].distance = distance;
+                    } while (0);
                     WaterSurfaceCandidate *candidate = &waterCandidates[index];
-                    std::memcpy(&candidate->position.x, &positionX, sizeof(positionX));
-                    std::memcpy(&candidate->position.y, &positionY, sizeof(positionY));
-                    std::memcpy(&candidate->position.z, &positionZ, sizeof(positionZ));
+                    candidate->position = local;
                     waterCandidates[index].node = node;
                     break;
                 }
@@ -1780,32 +1786,32 @@ void UpdateFloatingSurfaceNode(MT7Node *node) {
         sample0.z = -sine * floatingSurfaceSample0.x + cosine * floatingSurfaceSample0.z;
         sample0.x += node->position.x;
         sample0.z += node->position.z;
-        sample0.x -= floatingSurfaceOriginX;
-        sample0.z -= floatingSurfaceOriginZ;
+        sample0.x -= floatingSurfaceOrigin.x;
+        sample0.z -= floatingSurfaceOrigin.z;
         waterSurfaceQuery = sample0;
         waterSurfaceCell = -1;
         SampleWaterSurfaceHeight();
-        sample0.y = waterSurfaceQuery.y + floatingSurfaceOriginY;
+        sample0.y = waterSurfaceQuery.y + floatingSurfaceOrigin.y;
         sample1.x = cosine * floatingSurfaceSample1.x + sine * floatingSurfaceSample1.z;
         sample1.z = -sine * floatingSurfaceSample1.x + cosine * floatingSurfaceSample1.z;
         sample1.x += node->position.x;
         sample1.z += node->position.z;
-        sample1.x -= floatingSurfaceOriginX;
-        sample1.z -= floatingSurfaceOriginZ;
+        sample1.x -= floatingSurfaceOrigin.x;
+        sample1.z -= floatingSurfaceOrigin.z;
         waterSurfaceQuery = sample1;
         waterSurfaceCell = -1;
         SampleWaterSurfaceHeight();
-        sample1.y = waterSurfaceQuery.y + floatingSurfaceOriginY;
+        sample1.y = waterSurfaceQuery.y + floatingSurfaceOrigin.y;
         sample2.x = cosine * floatingSurfaceSample2.x + sine * floatingSurfaceSample2.z;
         sample2.z = -sine * floatingSurfaceSample2.x + cosine * floatingSurfaceSample2.z;
         sample2.x += node->position.x;
         sample2.z += node->position.z;
-        sample2.x -= floatingSurfaceOriginX;
-        sample2.z -= floatingSurfaceOriginZ;
+        sample2.x -= floatingSurfaceOrigin.x;
+        sample2.z -= floatingSurfaceOrigin.z;
         waterSurfaceQuery = sample2;
         waterSurfaceCell = -1;
         SampleWaterSurfaceHeight();
-        sample2.y = waterSurfaceQuery.y + floatingSurfaceOriginY;
+        sample2.y = waterSurfaceQuery.y + floatingSurfaceOrigin.y;
         if (floatingSurfaceNodeCount < 30) {
             const std::int16_t pitch = static_cast<std::int16_t>(
                 dc::sdk::ArcTan2Fixed((sample1.y + sample2.y) * 0.5f - sample0.y, floatingSurfaceSample0.z - floatingSurfaceSample1.z));
@@ -1863,9 +1869,9 @@ void UpdateFloatingSurfaceModels(std::int32_t surfaceSlot, const FloatingSurface
     MT7Node *const surface = GetMapModelRoot(surfaceSlot);
     ReadWaterSurfaceGrid(surface->child->mesh);
     for (const FloatingSurfaceBinding *binding = bindings; binding->slot >= 0; ++binding) {
-        floatingSurfaceOriginX = binding->origin.x;
-        floatingSurfaceOriginY = binding->origin.y;
-        floatingSurfaceOriginZ = binding->origin.z;
+        floatingSurfaceOrigin.x = binding->origin.x;
+        floatingSurfaceOrigin.y = binding->origin.y;
+        floatingSurfaceOrigin.z = binding->origin.z;
         floatingSurfaceNodeCount = 0;
         UpdateFloatingSurfaceNode(GetMapModelRoot(binding->slot));
     }
@@ -1879,6 +1885,7 @@ void InitializeDefaultCharacterShadow(Character *character) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void DrawMapModifierVolumes(void *) {
     g_shadowStrengthLimit = 255;
     if (g_shadowVolumesDisabled || !g_shadowRenderingEnabled || GetCurrentActiveLight() != 1 || GetSelectedLightKind(0) != 2)
@@ -1893,6 +1900,7 @@ void DrawMapModifierVolumes(void *) {
     Matrix4x4 transform;
     for (placementIndex = 0; g_mapShadowPlacements[placementIndex].shapeIndex >= 0; ++placementIndex) {
         matrix_stack::PushUnitMatrix();
+        const float *directionComponent = &direction.x;
         const float positionX = position.x = g_mapShadowPlacements[placementIndex].position.x;
         const float positionY = position.y = g_mapShadowPlacements[placementIndex].position.y;
         const float positionZ = position.z = g_mapShadowPlacements[placementIndex].position.z;
@@ -1904,7 +1912,8 @@ void DrawMapModifierVolumes(void *) {
         matrix_stack::GetPreviousMatrix(0);
         GetSelectedLightDirection(0, &direction);
         am2Vector3NormalizeInPlace(&direction);
-        const float worldY = direction.y;
+        ++directionComponent;
+        const float worldY = *directionComponent;
         Matrix4x4::Transform(direction, direction);
         g_shadowDrawParameters.lightDirection.x = -direction.x;
         g_shadowDrawParameters.lightDirection.y = -direction.y;

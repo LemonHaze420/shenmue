@@ -172,13 +172,22 @@ void UpdateCharacterAlpha(Character *character, void *payload) {
         if (state->holdFrames < 0)
             nextAlpha -= 1.0f;
         if (state->holdFrames <= 0) {
-            float forwardDistance = position.z;
+            float forwardDistance;
+            if (state->holdFrames < 0)
+                forwardDistance = position.z;
+            else
+                forwardDistance = position.z;
             if (forwardDistance < 0.0f)
                 forwardDistance = -forwardDistance;
-            state->holdFrames = static_cast<std::int32_t>(!(forwardDistance > nextAlpha)) - 1;
+            std::int32_t hold = 0;
+            if (forwardDistance > nextAlpha)
+                hold = -1;
+            state->holdFrames = hold;
         }
-        if (state->holdFrames < 0 || static_cast<std::int32_t>(state->frameCount) < 0 || static_cast<std::int32_t>(state->frameCount) > 9)
-            goto fadeOut;
+        do {
+            if (state->holdFrames < 0 || static_cast<std::int32_t>(state->frameCount) < 0 || static_cast<std::int32_t>(state->frameCount) > 9)
+                goto fadeOut;
+        } while (0);
         if (!(0.75f > position.z) || !(position.z > -0.75f) || !(position.x > -0.75f) || !(0.75f > position.x))
             goto fadeIn;
         if (state->holdFrames <= 8)
@@ -348,7 +357,8 @@ void ResetObjectDrawLight() {
 
 // @verified - d
 void InitializeTelephoneCordGeometry(TelephoneCordGeometry *geometry, void *mesh, float length, std::int32_t count) {
-    memset(geometry, 0, sizeof(*geometry));
+    std::size_t size = sizeof(*geometry);
+    memset(geometry, 0, size);
     geometry->segmentCount = count;
     geometry->mesh = mesh;
     geometry->segmentLength = length;

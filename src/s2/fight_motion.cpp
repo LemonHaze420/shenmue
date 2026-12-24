@@ -965,25 +965,35 @@ namespace {
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 #define FIGHT_RETAIL_VOICES(first, second)
+#define FIGHT_GRAPPLE_VOICE(voice) 0
 #else
 #define FIGHT_RETAIL_VOICES(first, second) first, second
+#define FIGHT_GRAPPLE_VOICE(voice) voice
 #endif
 
-static const std::uint16_t fightEventVoiceBank0[] = {46, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3380, 0)};
-static const std::uint16_t fightEventVoiceBank1[] = {85, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3382, 0)};
-static const std::uint16_t fightEventVoiceBank2[] = {43, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3383, 0)};
-static const std::uint16_t fightEventVoiceBank3[] = {44, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3387, 0)};
-static const std::uint16_t fightEventVoiceBank4[] = {48, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3388, 0)};
-static const std::uint16_t fightEventVoiceBank5[] = {45, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3386, 0)};
+static const std::uint16_t fightEventVoiceBank0[] = {
+    46, 0, 0, 0, 0, FIGHT_GRAPPLE_VOICE(2509), 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3380, 0)};
+static const std::uint16_t fightEventVoiceBank1[] = {
+    85, 0, 0, 0, 0, FIGHT_GRAPPLE_VOICE(2512), 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3382, 0)};
+static const std::uint16_t fightEventVoiceBank2[] = {
+    43, 0, 0, 0, 0, FIGHT_GRAPPLE_VOICE(2511), 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3383, 0)};
+static const std::uint16_t fightEventVoiceBank3[] = {
+    44, 0, 0, 0, 0, FIGHT_GRAPPLE_VOICE(2510), 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3387, 0)};
+static const std::uint16_t fightEventVoiceBank4[] = {
+    48, 0, 0, 0, 0, FIGHT_GRAPPLE_VOICE(2513), 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(3388, 0)};
+static const std::uint16_t fightEventVoiceBank5[] = {
+    45, 0, 0, 0, 0, FIGHT_GRAPPLE_VOICE(2515), 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(3386, 0)};
 static const std::uint16_t fightEventVoiceBank6[] = {51, 0, 0, 0, 0, 0, 0, 0, 0, 2613, 2615, 2617, 2619, 2815, 0, FIGHT_RETAIL_VOICES(0, 0)};
 static const std::uint16_t fightEventVoiceBank7[] = {50, 0, 0, 0, 0, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2815, 0, FIGHT_RETAIL_VOICES(0, 0)};
 static const std::uint16_t fightEventVoiceBank8[] = {49, 584, 97, 309, 2343, 0, 0, 0, 0, 0, 0, 0, 0, 0, FIGHT_RETAIL_VOICES(0, 0)};
-static const std::uint16_t fightEventVoiceBank9[] = {50, 109, 580, 307, 2348, 0, 0, 0, 0, 2614, 2616, 2618, 2620, 2814, 0, FIGHT_RETAIL_VOICES(3388, 0)};
+static const std::uint16_t fightEventVoiceBank9[] = {
+    50, 109, 580, 307, 2348, FIGHT_GRAPPLE_VOICE(2514), 0, 0, 0, 2614, 2616, 2618, 2620, 2814, 0, FIGHT_RETAIL_VOICES(3388, 0)};
 static const std::uint16_t fightEventVoiceBank10[] = {53, 582, 576, 2593, 2345, 2519, 2505, 2493, 2553, 2621, 2623, 2625, 2627, 2816, 0, FIGHT_RETAIL_VOICES(3393, 3414)};
 static const std::uint16_t fightEventVoiceBank11[] = {53, 581, 577, 2594, 2347, 2520, 2507, 2495, 2550, 2622, 2624, 2626, 2628, 2817, 0, FIGHT_RETAIL_VOICES(3394, 3411)};
 static const std::uint16_t fightEventVoiceBank12[] = {54, 583, 578, 2595, 2344, 2522, 2508, 2496, 2554, 2622, 2624, 2626, 2628, 2817, 0, FIGHT_RETAIL_VOICES(3397, 3413)};
 
 #undef FIGHT_RETAIL_VOICES
+#undef FIGHT_GRAPPLE_VOICE
 
 static const std::uint16_t *const fightEventVoices[20] = {0, fightEventVoiceBank0, fightEventVoiceBank1, fightEventVoiceBank2, fightEventVoiceBank3,
     fightEventVoiceBank4, fightEventVoiceBank5, fightEventVoiceBank6, fightEventVoiceBank7, fightEventVoiceBank8, fightEventVoiceBank8, fightEventVoiceBank8,
@@ -1059,6 +1069,7 @@ void vfInitializeActorCollision(FightRuntimePrefix *game, std::uint8_t index);
 namespace {
 
 std::int8_t fightTimerColourMode;
+std::int32_t fightTimerOverrides[2] = {-1, -1};
 
 static const std::uint32_t fightTimerDivisors[6] = {1800000, 180000, 30000, 3000, 300, 30};
 
@@ -1768,8 +1779,10 @@ void ConstructColouredText(std::uint32_t frames, std::int32_t x, std::int32_t y,
         first = 1;
     else
         first = 2;
-    if (first < 2)
-        vfDrawFightLoadSprite(0, x + 74, y, depth, frames);
+    do {
+        if (first < 2)
+            vfDrawFightLoadSprite(0, x + 74, y, depth, frames);
+    } while (0);
     vfDrawFightLoadSprite(0, x + 162, y, depth, frames);
     std::uint32_t value = frames;
     if (value > 108000)
@@ -1778,7 +1791,8 @@ void ConstructColouredText(std::uint32_t frames, std::int32_t x, std::int32_t y,
     for (; first < 6; ++first) {
         const std::uint32_t remainder = value % fightTimerDivisors[first];
         value /= fightTimerDivisors[first];
-        const std::uint8_t size = fightTimerPlaces[first].size;
+        const std::uint8_t *sizes = &fightTimerPlaces[0].size;
+        const std::uint8_t size = sizes[first * 6];
         switch (fightTimerColourMode) {
         case 0:
             colour = frames < 300 ? 0xffff0000U : 0xffffffffU;
@@ -3543,6 +3557,9 @@ void vfclUpdatePairingFacing(VFActor *self) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 float g_fightKnockbackMaterialBlend = 0.5f;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+float fightKnockbackDefaultBlend = 0.5f;
+#endif
 
 void vfApplyKnockbackPhysics(FightActorRuntimePrefix *actor) {
     FightRuntimePrefix *game = actor->game;
@@ -3640,7 +3657,11 @@ struct FightFloorReaction {
 };
 
 const FightFloorReaction floorReactions[15] = {{279, 0}, {278, -0x8000}, {271, 0}, {273, 0}, {270, -0x8000}, {272, -0x8000}, {275, 0}, {277, 0}, {274, -0x8000},
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {276, -0x8000}, {99, -0x4000}, {32868, 0x4000}, {32867, -0x4000}, {100, 0x4000}, {672, -0x8000}};
+#else
+    {276, -0x8000}, {99, 0x4000}, {32868, -0x4000}, {32867, -0x4000}, {100, 0x4000}, {672, -0x8000}};
+#endif
 
 const std::uint32_t floorEdgeSwaps[8] = {8, 64, 16, 128, 1024, 8192, 2048, 16384};
 

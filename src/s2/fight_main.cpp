@@ -4152,7 +4152,18 @@ void vfDrawFightRoundMarkers(FightRuntimePrefix *game, std::uint32_t alpha) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+static inline void StoreFightStatistic(std::uint16_t *values, std::uint32_t row, std::uint32_t total) {
+    if (total <= 0xffff)
+        *reinterpret_cast<std::uint16_t *>(reinterpret_cast<char *>(values) + row) = total;
+    else
+        *reinterpret_cast<std::uint16_t *>(reinterpret_cast<char *>(values) + row) = 0xffff;
+}
+
 void AccumulateFightCombatStats(FightRuntimePrefix *game) {
+    std::uint16_t amount;
+    std::uint32_t total;
+    std::uint16_t *values;
+    std::uint32_t row;
     accumulatedFightBlur += game->blurAmount;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     switch (game->type) {
@@ -4162,33 +4173,72 @@ void AccumulateFightCombatStats(FightRuntimePrefix *game) {
     case 5: {
         if (game->stateFlags & 0x200U)
             return;
-        const std::uint16_t count = static_cast<std::int8_t>(game->retained23b);
-        if (count)
-            AddFightStatistic(FightValue<std::uint16_t>(&g_combatStatistics, 0xe76), count);
-        AddFightStatistic(FightValue<std::uint16_t>(&g_combatStatistics, 0xe46), 1);
-        std::uint32_t &time = FightValue<std::uint32_t>(&g_combatStatistics, 0xe48);
-        const std::uint32_t total = time + static_cast<std::uint32_t>(accumulatedFightBlur);
-        time = total > 1080000000U ? 1080000000U : total;
-        std::uint32_t *const record = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(&g_combatStatistics) + 0xb7c);
-        if (record[0] > 100 && FindBattleStatusEntry(game->playerCharacter) == 3 && game->blurAmount < record[5])
-            record[5] = game->blurAmount;
+        amount = static_cast<std::int8_t>(game->retained23b);
+        if (amount) {
+            char *base = reinterpret_cast<char *>(&g_combatStatistics);
+            row = 0xe76;
+            total = *reinterpret_cast<std::uint16_t *>(base + row) + amount;
+            std::uint16_t *const value = reinterpret_cast<std::uint16_t *>(base + row);
+            if (total <= 0xffff)
+                *value = total;
+            else
+                *value = 0xffff;
+        }
+        {
+            char *base = reinterpret_cast<char *>(&g_combatStatistics);
+            row = 0xe46;
+            total = *reinterpret_cast<std::uint16_t *>(base + row) + 1;
+            std::uint16_t *const value = reinterpret_cast<std::uint16_t *>(base + row);
+            if (total <= 0xffff)
+                *value = total;
+            else
+                *value = 0xffff;
+        }
+        char *block = reinterpret_cast<char *>(&g_combatStatistics);
+        total = *reinterpret_cast<std::uint32_t *>(block + 0xe48) + static_cast<std::uint32_t>(accumulatedFightBlur);
+        *reinterpret_cast<std::uint32_t *>(block + 0xe48) = total > 1080000000U ? 1080000000U : total;
+        char *record = reinterpret_cast<char *>(&g_combatStatistics);
+        if (*reinterpret_cast<std::uint32_t *>(record + 0xb7c) > 100 && FindBattleStatusEntry(game->playerCharacter) == 3 && game->blurAmount < *reinterpret_cast<std::uint32_t *>(record + 0xb90))
+            *reinterpret_cast<std::uint32_t *>(record + 0xb90) = game->blurAmount;
         return;
     }
     }
 #endif
     for (std::uint8_t index = 0; index < 128; ++index) {
-        if (static_cast<std::uint8_t>(index - 97) < 3)
-            continue;
-        const std::uint16_t performed = game->performedMoves[index];
-        if (performed)
-            AddFightStatistic(g_combatStatistics.performedMoves[index], performed);
-        const std::uint16_t received = game->receivedMoves[index];
-        if (received)
-            AddFightStatistic(g_combatStatistics.receivedMoves[index], received);
+        if (static_cast<std::uint8_t>(index - 97) > 2) {
+            amount = game->performedMoves[index];
+            if (amount) {
+                total = g_combatStatistics.performedMoves[index] + amount;
+                values = g_combatStatistics.performedMoves;
+                row = index * 2;
+                if (total <= 0xffff)
+                    *reinterpret_cast<std::uint16_t *>(reinterpret_cast<char *>(values) + row) = total;
+                else
+                    *reinterpret_cast<std::uint16_t *>(reinterpret_cast<char *>(values) + row) = 0xffff;
+            }
+            amount = game->receivedMoves[index];
+            if (amount) {
+                total = g_combatStatistics.receivedMoves[index] + amount;
+                values = g_combatStatistics.receivedMoves;
+                row = index * 2;
+                if (total <= 0xffff)
+                    *reinterpret_cast<std::uint16_t *>(reinterpret_cast<char *>(values) + row) = total;
+                else
+                    *reinterpret_cast<std::uint16_t *>(reinterpret_cast<char *>(values) + row) = 0xffff;
+            }
+        }
     }
-    const std::uint16_t difference = static_cast<std::int8_t>(game->retained23b) - static_cast<std::int8_t>(game->retained1dd);
-    if (difference)
-        AddFightStatistic(g_combatStatistics.streak, difference);
+    amount = static_cast<std::int8_t>(game->retained23b) - static_cast<std::int8_t>(game->retained1dd);
+    if (amount) {
+        char *base = reinterpret_cast<char *>(&g_combatStatistics);
+        row = 0xe44;
+        total = *reinterpret_cast<std::uint16_t *>(base + row) + amount;
+        std::uint16_t *const value = reinterpret_cast<std::uint16_t *>(base + row);
+        if (total <= 0xffff)
+            *value = total;
+        else
+            *value = 0xffff;
+    }
     if (game->playerCharacter)
         g_nativePlayerStats.defaultHealth = ReadFightCharacterValue(0, game->playerCharacter);
 }

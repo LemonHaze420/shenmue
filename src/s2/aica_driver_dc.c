@@ -160,6 +160,7 @@ long SOND_CheckBankReplacement(const unsigned long *data, long bank) {
     return 0;
 }
 
+// @verified - d
 unsigned long SOND_ReserveBankRegion(long bank, long bankId, unsigned long size, unsigned long *movedBytes) {
     unsigned long shifted;
     long index;
@@ -199,6 +200,7 @@ long SOND_CheckBankRelease(long bank) {
     return 0;
 }
 
+// @verified - d
 unsigned long SOND_ReleaseBankRegion(long bank, unsigned long size, unsigned long *movedBytes) {
     unsigned long shifted;
     long index;
@@ -220,6 +222,7 @@ unsigned long SOND_ReleaseBankRegion(long bank, unsigned long size, unsigned lon
     return address;
 }
 
+// @verified - d
 long SOND_InitializeAicaDriver(const unsigned long *driver, unsigned long mode) {
     long index;
     unsigned long value;
@@ -933,6 +936,7 @@ const char *nlsndGetVersionString(void) {
     return g_libsndVersion;
 }
 
+// @verified - d
 long SOND_ConfigureStreamSlots(short mono, short stereo, short mode) {
     unsigned long available;
     unsigned long span;

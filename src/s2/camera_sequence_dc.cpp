@@ -372,17 +372,16 @@ static std::int32_t EvaluatePalHermiteSegment(float *out, float time, std::int32
     if (time > 0.04f) {
         const float duration = times[key] - times[key - 1];
         const float distance = values[key] - values[key - 1];
-        // At either end of the track, use the endpoint for the missing neighbour.
-        std::int32_t previous = key - 2;
-        if (previous < 0)
-            ++previous;
-        const float previousDuration = times[key - 1] - times[previous];
-        const float previousDistance = values[key - 1] - values[previous];
-        std::int32_t following = key + 1;
-        if (following >= count)
-            --following;
-        const float nextDuration = times[following] - times[key];
-        const float nextDistance = values[following] - values[key];
+        std::int32_t neighbour = key - 2;
+        if (neighbour < 0)
+            --neighbour;
+        const float previousDuration = times[key - 1] - times[neighbour];
+        const float previousDistance = values[key - 1] - values[neighbour];
+        neighbour = key + 1;
+        if (neighbour >= count)
+            ++neighbour;
+        const float nextDuration = times[neighbour] - times[key];
+        const float nextDistance = values[neighbour] - values[key];
         float limit = 1.0f;
         if (palWideThreshold)
             limit = 5.0f;
@@ -392,9 +391,11 @@ static std::int32_t EvaluatePalHermiteSegment(float *out, float time, std::int32
                 *out = values[key - 1];
                 break;
             case PAL_CHECK_ADJACENT_DISTANCE:
-                if ((distance < 0.0f ? -distance > limit : distance > limit) ||
-                    (previousDuration < 0.04f && (previousDistance < 0.0f ? -previousDistance > limit : previousDistance > limit)) ||
-                    (nextDuration < 0.04f && (nextDistance < 0.0f ? -nextDistance > limit : nextDistance > limit)))
+                if (distance < 0.0f ? -distance > limit : distance > limit)
+                    *out = values[key - 1];
+                else if (previousDuration < 0.04f && (previousDistance < 0.0f ? -previousDistance > limit : previousDistance > limit))
+                    *out = values[key - 1];
+                else if (nextDuration < 0.04f && (nextDistance < 0.0f ? -nextDistance > limit : nextDistance > limit))
                     *out = values[key - 1];
                 break;
             default:
@@ -1015,33 +1016,49 @@ struct PositionSpline {
     float duration;
 };
 
+static inline float GetSplineDelta(float previous, float current) {
+    return current - previous;
+}
+
+#define READ_SPLINE_VALUE(source, target) \
+    { \
+        const float value = *(source); \
+        float *const output = &(target); \
+        do { \
+            ++(source); \
+        } while (0); \
+        *output = value; \
+    }
+
+// @verified - d
 void SPLI_Alloc(PositionSpline *spline) {
     float unusedKeys[200];
-    Vector3 previous, current;
+    float previousX, previousY, previousZ, currentX, currentY, currentZ;
     const std::int32_t count = spline->count;
     const float *x = spline->values[0], *y = spline->values[1], *z = spline->values[2];
     float *time = spline->times;
     const float *last = spline->times;
-    float firstX = *x++;
-    previous.x = firstX;
-    float firstY = *y++;
-    previous.y = firstY;
-    float firstZ = *z++;
-    previous.z = firstZ;
+    READ_SPLINE_VALUE(x, previousX);
+    READ_SPLINE_VALUE(y, previousY);
+    READ_SPLINE_VALUE(z, previousZ);
     *time++ = 0;
     for (std::int32_t remaining = count; --remaining;) {
-        current.x = *x++;
-        current.y = *y++;
-        current.z = *z++;
-        const float dx = current.x - previous.x, dy = current.y - previous.y, dz = current.z - previous.z;
-        previous.x = current.x;
-        previous.y = current.y;
-        previous.z = current.z;
+        READ_SPLINE_VALUE(x, currentX);
+        READ_SPLINE_VALUE(y, currentY);
+        READ_SPLINE_VALUE(z, currentZ);
+        const float dx = GetSplineDelta(previousX, currentX);
+        const float dy = GetSplineDelta(previousY, currentY);
+        const float dz = GetSplineDelta(previousZ, currentZ);
+        previousX = currentX;
+        previousY = currentY;
+        previousZ = currentZ;
         *time++ = shenmue::NativeSqrt(dx * dx + dy * dy + dz * dz) + *last++;
     }
     for (std::int32_t axis = 0; axis < 3; ++axis)
         dc::AllocSPLI(spline->coefficients[axis], count, spline->times, spline->values[axis], spline->slopes[axis]);
 }
+
+#undef READ_SPLINE_VALUE
 
 std::int32_t HermiteSpline_GetInterpolated3D(const PositionSpline *spline, float time, Vector3 *output) {
     const std::int32_t count = spline->count;

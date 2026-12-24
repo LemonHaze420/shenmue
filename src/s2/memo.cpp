@@ -686,6 +686,7 @@ void MM_MemoCtrl(std::uint8_t nextFunctionIndex) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 bool RefreshPadTask(std::int32_t mode, std::int32_t enabled) {
     bool opened = false;
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -695,29 +696,29 @@ bool RefreshPadTask(std::int32_t mode, std::int32_t enabled) {
 #endif
         return false;
     const std::int32_t selectable = IsItemSelectable();
-    if (selectable)
-        return opened;
-    if (memoTask) {
-        HLib::ResolveDeferredCallback(memoTask);
-        memoState.phase = 1;
-        memoState.mode = mode;
-        memoState.inputMode = enabled;
-        memoState.repeat = selectable;
+    if (!selectable) {
+        if (memoTask) {
+            HLib::ResolveDeferredCallback(memoTask);
+            memoState.phase = 1;
+            memoState.mode = mode;
+            memoState.inputMode = enabled;
+            memoState.repeat = selectable;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        memoState.draw = selectable;
+            memoState.draw = selectable;
 #endif
 #if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
-        if (mode == 2)
-            g_memoPageState->requestFlags |= 2;
+            if (mode == 2)
+                g_memoPageState->requestFlags |= 2;
 #endif
-        icsToggleIconState(5, 1);
-        BindMemoPad(1);
-        opened = true;
+            icsToggleIconState(5, 1);
+            BindMemoPad(1);
+            opened = true;
+        }
+        if (!opened)
+            MEMO_AICA_COMMAND(0x800ab, 0, 0);
+        else if (!mode)
+            MEMO_AICA_COMMAND(0x500ab, 0, 0);
     }
-    if (!opened)
-        MEMO_AICA_COMMAND(0x800ab, 0, 0);
-    else if (!mode)
-        MEMO_AICA_COMMAND(0x500ab, 0, 0);
     return opened;
 }
 
@@ -2430,6 +2431,7 @@ std::int16_t GetMemoOpeningPage() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if defined(SHENMUE_TARGET_S2_DC_EU)
+// @verified - d
 void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     char output[32], text[32];
     std::uint16_t colours[19];
@@ -2490,6 +2492,7 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     }
 }
 #elif defined(SHENMUE_TARGET_S2_DC_US)
+// @verified - d
 void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     char output[32], text[32], ruby[64];
     std::uint16_t colours[19];
@@ -2553,11 +2556,16 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
 }
 #elif SHENMUE_IS_DC && SHENMUE_IS_S2
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern const std::uint16_t memoLineOffsets[7] = {0xde10, 0xbe10, 0x9e10, 0x7e10, 0x5e10, 0x3e10, 0x1e10};
+extern const std::int32_t memoLineHeight = 16;
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static const std::int32_t memoMoneyLine = 1;
 #else
 static const std::int32_t memoMoneyLine = 5;
 #endif
 
+// @verified - d
 void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     char output[32], text[32], ruby[64];
     std::uint16_t colours[9];
@@ -2573,15 +2581,14 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     if (page == 4)
         money = GetInternalFlag(138) != 0;
     for (std::int32_t line = 0; line < 10; ++line) {
-        const char *source = 0, *sourceRuby = 0;
+        const char *sourceRuby = 0, *source = 0;
         if (flags[line] < 0) {
             strcpy(text, "\241\241");
             strcpy(ruby, "\241\241");
             SelectMemoFlagText(text, ruby, flags[line]);
         } else {
             if (!flags[line] || GetInternalFlag(flags[line])) {
-                source = GetMemoText(g_memoData + 8, textIndex);
-                sourceRuby = GetMemoText(g_memoRubyTable, textIndex);
+                source = GetMemoText(g_memoData + 8, textIndex), sourceRuby = GetMemoText(g_memoRubyTable, textIndex);
             }
             if (money && (line == memoMoneyLine || line == memoMoneyLine + 2)) {
                 std::uint32_t *const words = reinterpret_cast<std::uint32_t *>(text);
@@ -2824,13 +2831,16 @@ void (*memoPageRenderers[2])(std::int16_t, MemoTexture **) = {0, RenderMemoPageT
 
 // @verified - d
 void UpdateMemoTexturePage(std::int16_t page) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    MemoStateWork *state = &memoState;
+#endif
     std::int32_t *handle = &memoTextureHandles[(page & 1) * 2];
     MemoTexture *textures[2] = {memoTextures[0], memoTextures[1]};
     memset(textures[0]->pixels, 0, 0x10000);
     memset(textures[1]->pixels, 0, 0x10000);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    if (memoPageRenderers[memoState.inputMode]) {
-        memoPageRenderers[memoState.inputMode](page, textures);
+    if (memoPageRenderers[state->inputMode]) {
+        memoPageRenderers[state->inputMode](page, textures);
         ReplacePtxTexture(*handle++, &textures[0]->header);
         ReplacePtxTexture(*handle, &textures[1]->header);
     }
@@ -3609,7 +3619,8 @@ void FormatMemoTransferredMoney(char *destination, std::int32_t hongKong) {
             nonzero = 1;
         }
         if (nonzero) {
-            const std::int32_t code = 0xa3b0 + digit;
+            std::int32_t code = 0xa3b0;
+            code += digit;
             const std::uint16_t glyph = code;
             value %= divisor;
             *cursor++ = static_cast<char>(glyph >> 8);
@@ -3718,6 +3729,7 @@ void LoadMemoLineFlags() {
     HLib::FreeTaskData(data);
 }
 
+// @verified - d
 void GetMemoBranchLine(std::int32_t index, MemoBranchLine *line) {
     const MemoBranchLine *const record = reinterpret_cast<const MemoBranchLine *>(memoBranchTable + memoBranchStride * index);
     line->flags[0] = record->flags[0];
@@ -3726,10 +3738,10 @@ void GetMemoBranchLine(std::int32_t index, MemoBranchLine *line) {
         line->text[0] = record->text[0];
     else
         line->text[0] = reinterpret_cast<const char *>(g_memoBranchCode) + reinterpret_cast<std::uintptr_t>(record->text[0]);
-    const char *text = record->text[1];
-    if (text)
-        text = reinterpret_cast<const char *>(g_memoBranchCode) + reinterpret_cast<std::uintptr_t>(record->text[1]);
-    line->text[1] = text;
+    if (!record->text[1])
+        line->text[1] = 0;
+    else
+        line->text[1] = reinterpret_cast<const char *>(g_memoBranchCode) + reinterpret_cast<std::uintptr_t>(record->text[1]);
 }
 
 void InitializeMemoBranchTable() {

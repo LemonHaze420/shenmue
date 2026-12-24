@@ -183,7 +183,7 @@ add_library(shenmue2_dc_core OBJECT
   src/s2/model_image_component_dc.cpp
   src/s2/model_clone.cpp
   src/s2/model_image_animation_dc.cpp
- src/s2/graphics_dc.cpp src/s2/map_clip_dc.cpp src/s2/face_data_dc.cpp src/s2/shadow_dc.cpp src/s2/shadow_cast_dc.c src/s2/shadow_range.cpp src/s2/flag_wind_dc.cpp src/s2/cold_archive.cpp src/s2/map_render_profile.cpp src/s2/player_state_dc.cpp src/s2/player_config_dc.cpp src/s2/ui_state_dc.cpp src/s2/ui_legacy_icons.cpp src/s2/story_state.cpp src/s2/scenario_flags.cpp src/s2/arcade_rankings_dc.cpp src/s2/calendar_dc.cpp
+ src/s2/graphics_dc.cpp src/s2/map_clip_dc.cpp src/s2/face_data_dc.cpp src/s2/shadow_dc.cpp src/s2/shadow_cast_dc.c src/s2/title_save_sprite_dc.c src/s2/shadow_range.cpp src/s2/flag_wind_dc.cpp src/s2/cold_archive.cpp src/s2/map_render_profile.cpp src/s2/player_state_dc.cpp src/s2/player_config_dc.cpp src/s2/ui_state_dc.cpp src/s2/ui_legacy_icons.cpp src/s2/story_state.cpp src/s2/scenario_flags.cpp src/s2/arcade_rankings_dc.cpp src/s2/calendar_dc.cpp
  src/s2/colour_bar_dc.cpp src/s2/scene_assets_dc.cpp src/platform/dc/weather_texture.cpp src/s2/field_collision.cpp src/s2/texture_motion.cpp src/s2/texture_dc.cpp
   src/s2/motion_registry_dc.cpp src/s2/motion_fallback_dc.cpp
   src/s1/motion_file_dc.cpp src/s2/map_chunk.cpp src/s2/npc_data_dc.c src/s2/lighting.cpp src/s2/legacy_sprite.cpp src/s2/load_title_dc.cpp src/s2/load_title_draw_dc.cpp src/s2/legacy_sprite_slot.cpp src/s2/conversation.cpp src/s2/aica_driver_dc.c src/s2/aica_stream_dc.c src/platform/dc/runtime_arithmetic.cpp
@@ -240,9 +240,9 @@ if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
 endif()
 set_property(SOURCE src/s2/face_mouth_shapes_dc.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections)
 set_property(SOURCE src/platform/dc/mt7_display.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
-set_property(SOURCE src/platform/dc/mt7_prepare.cpp src/platform/dc/mt7_draw.cpp
-  src/platform/dc/mt7_modifier.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections -Wa,--no-pad-sections)
-set_property(SOURCE src/platform/dc/mt7_version.cpp src/platform/dc/mt7_settings.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections)
+set_property(SOURCE src/platform/dc/mt7_prepare.cpp src/platform/dc/mt7_modifier.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections -Wa,--no-pad-sections)
+set_property(SOURCE src/platform/dc/mt7_settings.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections)
+set_property(SOURCE src/platform/dc/mt7_version.cpp src/platform/dc/mt7_draw.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
 set_property(SOURCE src/s2/aica_driver_dc.c src/platform/dc/imask.c APPEND PROPERTY COMPILE_OPTIONS -O0 -fno-common -fno-function-sections)
 set_property(SOURCE src/platform/dc/imask.c APPEND PROPERTY COMPILE_OPTIONS -Wa,--no-pad-sections)
 set_property(SOURCE src/s2/motion_registry_dc.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections)
@@ -265,6 +265,9 @@ if(SHENMUE_DC_GCC2952)
     src/s2/hand_matrix_dc.S src/s2/collision_capsule_dc.c src/s2/fixed_angle_dc.S src/s2/model_matrix_dc.S)
 endif()
 target_compile_options(shenmue2_dc_core PRIVATE -ffunction-sections -fdata-sections -fno-math-errno)
+if(SHENMUE_DC_GCC2952)
+  target_compile_options(shenmue2_dc_core PRIVATE -Wa,--no-pad-sections)
+endif()
 
 add_executable(shenmue2_dc EXCLUDE_FROM_ALL
   src/platform/dc/boot_monitor.S src/platform/dc/start.S src/s2/startup_dc.cpp src/s2/event_function_table_dc.cpp)
@@ -279,6 +282,9 @@ if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
 endif()
 
 target_compile_options(shenmue2_dc PRIVATE -ffunction-sections -fdata-sections -fno-math-errno)
+if(SHENMUE_DC_GCC2952)
+  target_compile_options(shenmue2_dc PRIVATE -Wa,--no-pad-sections)
+endif()
 if(SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
   set(_s2_event_function_count 850)
 elseif(SHENMUE_DC_TARGET STREQUAL "S2_EU")
@@ -299,17 +305,52 @@ add_custom_command(TARGET shenmue2_dc POST_BUILD
 
 target_sources(shenmue2_dc_core PRIVATE
   src/platform/dc/gd_api.c src/platform/dc/gd_handle.c src/platform/dc/gd_core.c src/platform/dc/gd_driver.c
-  src/platform/dc/vmsapi.c src/platform/dc/vmscmd.c src/platform/dc/vmsfile.c src/platform/dc/peripheral.c src/platform/dc/nj_fog.c src/platform/dc/flash.c src/platform/dc/backup.c)
-set_property(SOURCE src/platform/dc/vmsfile.c src/platform/dc/peripheral.c src/platform/dc/gd_api.c src/platform/dc/gd_handle.c src/platform/dc/gd_core.c src/platform/dc/gd_driver.c src/platform/dc/vmsapi.c src/platform/dc/vmscmd.c
+  src/platform/dc/vmsapi.c src/platform/dc/vmscmd.c src/platform/dc/vmsfile.c src/platform/dc/vmsphys.c src/platform/dc/peripheral.c
+  src/platform/dc/vmsrequest.c src/platform/dc/vmsio.c
+  src/platform/dc/nj_fog.c src/platform/dc/ceilf.c src/platform/dc/flash.c src/platform/dc/backup.c)
+set_property(SOURCE src/platform/dc/vmsfile.c src/platform/dc/vmsphys.c src/platform/dc/peripheral.c
+  src/platform/dc/vmsrequest.c src/platform/dc/vmsio.c
+  src/platform/dc/gd_api.c src/platform/dc/gd_handle.c src/platform/dc/gd_core.c src/platform/dc/gd_driver.c src/platform/dc/vmsapi.c src/platform/dc/vmscmd.c
   APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
 set_property(SOURCE src/platform/dc/vmsapi.c src/platform/dc/vmscmd.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections)
 set_property(SOURCE src/platform/dc/vmsapi.c APPEND PROPERTY COMPILE_OPTIONS -Wa,--no-pad-sections)
+set_property(SOURCE src/platform/dc/vmsio.c APPEND PROPERTY COMPILE_OPTIONS -Wa,--no-pad-sections)
 if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
   target_sources(shenmue2_dc_core PRIVATE src/platform/dc/vmsmedia.c)
   set_property(SOURCE src/platform/dc/vmsmedia.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections -Wa,--no-pad-sections)
 endif()
+target_sources(shenmue2_dc_core PRIVATE src/platform/dc/kminitstate.c)
+target_sources(shenmue2_dc_core PRIVATE src/platform/dc/kdapi.c src/platform/dc/kdvendor.c src/platform/dc/vms_rw.c src/platform/dc/vmsdev.c)
+set_property(SOURCE src/platform/dc/kminitstate.c src/platform/dc/kdapi.c src/platform/dc/kdvendor.c src/platform/dc/vms_rw.c src/platform/dc/vmsdev.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+target_sources(shenmue2_dc_core PRIVATE src/platform/dc/fm.c src/platform/dc/fmcrc.c src/platform/dc/rfiber.c src/platform/dc/vmsfib.c)
+set_property(SOURCE src/platform/dc/fm.c src/platform/dc/fmcrc.c src/platform/dc/rfiber.c src/platform/dc/vmsfib.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+set_property(SOURCE src/platform/dc/vmscmd.c src/platform/dc/fmcrc.c src/platform/dc/vms_rw.c src/platform/dc/vmsdev.c src/platform/dc/vmsfib.c APPEND PROPERTY COMPILE_OPTIONS -Wa,--no-pad-sections)
+if(SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+  target_sources(shenmue2_dc_core PRIVATE src/platform/dc/vmsexec.c)
+  set_property(SOURCE src/platform/dc/vmsexec.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -Wa,--no-pad-sections)
+endif()
+target_sources(shenmue2_dc_core PRIVATE src/platform/dc/mpgbl.c)
 target_sources(shenmue2_dc_core PRIVATE src/platform/dc/pdmain.c src/platform/dc/pdalarm.c src/platform/dc/lcd.c)
+target_sources(shenmue2_dc_core PRIVATE
+  src/platform/dc/gd_play.c src/platform/dc/gd_dir.c src/platform/dc/gd_dec.c src/platform/dc/pdserver.c src/platform/dc/pdtmr.c)
+set_property(SOURCE
+  src/platform/dc/gd_play.c src/platform/dc/gd_dir.c src/platform/dc/gd_dec.c src/platform/dc/pdserver.c src/platform/dc/pdtmr.c
+  APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+set_property(SOURCE src/platform/dc/gd_play.c src/platform/dc/pdtmr.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
+if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+  target_sources(shenmue2_dc_core PRIVATE src/platform/dc/pddirect.c)
+  set_property(SOURCE src/platform/dc/pddirect.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections -Wa,--no-pad-sections)
+endif()
+target_sources(shenmue2_dc_core PRIVATE
+  src/platform/dc/rfserver.c src/platform/dc/syintdump.c src/platform/dc/syintscif.c src/platform/dc/vmsread.c src/platform/dc/kmstub.c)
+set_property(SOURCE src/platform/dc/rfserver.c src/platform/dc/syintdump.c src/platform/dc/syintscif.c src/platform/dc/vmsread.c src/platform/dc/kmstub.c
+  APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+set_property(SOURCE src/platform/dc/syintdump.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
+set_property(SOURCE src/platform/dc/syintdump.c src/platform/dc/syintscif.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/pdmain.c src/platform/dc/pdalarm.c src/platform/dc/lcd.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections -Wa,--no-pad-sections)
+target_sources(shenmue2_dc_core PRIVATE src/platform/dc/mpframe.c src/platform/dc/mpdrv.c src/platform/dc/pdconvert.c src/platform/dc/mpapi.c)
+set_property(SOURCE src/platform/dc/mpframe.c src/platform/dc/mpdrv.c src/platform/dc/pdconvert.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch)
+set_property(SOURCE src/platform/dc/mpapi.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/backup.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
 set_property(SOURCE src/platform/dc/flash.c src/platform/dc/backup.c APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-function-sections -Wa,--no-pad-sections)
 set_property(SOURCE src/platform/dc/gd_api.c src/platform/dc/gd_driver.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
@@ -343,20 +384,21 @@ endif()
 set_property(SOURCE src/platform/dc/sychain.c APPEND PROPERTY COMPILE_OPTIONS -fno-common -fno-function-sections -Wa,--no-pad-sections)
 set_property(SOURCE
   src/platform/dc/fog.cpp src/platform/dc/kmglobal.c src/platform/dc/weather_texture.cpp src/s2/aica_stream_dc.c
-  src/s2/calendar_dc.cpp src/s2/camera_fov.cpp src/s2/camera_parameters.cpp src/s2/character_collision_pair_dc.cpp
+  src/s2/camera_fov.cpp src/s2/camera_parameters.cpp src/s2/character_collision_pair_dc.cpp
   src/s2/character_control_constructor_dc.cpp src/s2/character_transparency_dc.cpp src/s2/collision_capsule_dc.c
   src/s2/character_definition_dc.cpp src/s2/dynamic_tracks.cpp
-  src/s2/date_time.cpp src/s2/disc_number_dc.cpp src/s2/effect_fft.cpp src/s2/face_data_dc.cpp src/s2/full_map_menu.cpp
+  src/s2/date_time.cpp src/s2/disc_number_dc.cpp src/s2/face_data_dc.cpp src/s2/full_map_menu.cpp
   src/s2/game_display.cpp src/s2/lrgb_dc.cpp src/s2/map_command_cells_dc.cpp src/s2/map_draw_dc.cpp
   src/s2/model_image_animation_dc.cpp src/s2/modifier_volume_dc.cpp src/s2/motion_layers_dc.cpp
   src/s2/motion_records_dc.cpp src/s2/motion_request_dc.cpp src/s2/player_flags_dc.cpp src/s2/player_readiness_dc.cpp
   src/s2/prop_draw_dc.cpp src/s2/reflector_board_draw_dc.cpp src/s2/reflector_board_light_dc.cpp src/s2/shadow_cast_dc.c
+  src/s2/title_save_sprite_dc.c
   APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections)
 set_property(SOURCE
   src/platform/dc/gd_handle.c src/platform/dc/particles.cpp src/s2/area_jump_geometry_dc.cpp src/s2/area_jump_state_dc.cpp
   src/s2/event_character_draw_dc.cpp src/s2/event_reflector_dc.cpp
   src/s2/character_pose_dc.cpp src/s2/map_records_dc.cpp
-  src/s2/character_transform_dc.cpp src/s2/debug.cpp src/s2/elevator.cpp src/s2/event_character_state_dc.cpp
+  src/s2/character_transform_dc.cpp src/s2/elevator.cpp src/s2/event_character_state_dc.cpp
   src/s2/event_character_transform_dc.cpp src/s2/event_package_dc.cpp src/s2/face_controller_dc.cpp
   src/s2/flag_wind_dc.cpp src/s2/hand_dc.c src/s2/hand_staging_dc.cpp src/s2/hand_state_dc.cpp src/s2/handcuffs.cpp
   src/s2/hand_model_dc.cpp src/s2/hand_pose.cpp src/s2/weather_list_dc.cpp
@@ -367,7 +409,7 @@ set_property(SOURCE
   src/s2/lcdm.cpp src/s2/legacy_hud_text.cpp src/s2/lens_flare_dc.cpp src/s2/map_render_profile.cpp
   src/s2/minigame_random.cpp src/s2/model_image_component_dc.cpp src/s2/model_texture_coordinates_dc.cpp
   src/s2/motion_frame.cpp src/s2/motion_target_facing_dc.cpp src/s2/navigation_map.cpp src/s2/npc_package_transition.cpp
-  src/s2/object_xforms.cpp src/s2/pause.cpp src/s2/scene_path.cpp src/s2/screen_film.cpp src/s2/startup_dc.cpp src/s2/title_save_import.cpp
+  src/s2/object_xforms.cpp src/s2/pause.cpp src/s2/scene_path.cpp src/s2/screen_film.cpp src/s2/startup_dc.cpp
   src/s2/audio_partition_dc.cpp src/s2/button_mediation_dc.cpp src/s2/time_compass_dc.cpp src/s2/tree.cpp src/s2/ui_credits.cpp src/s2/weather_timeline_dc.cpp
   APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
 set_property(SOURCE src/s2/character_definition_dc.cpp src/s2/map_records_dc.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
@@ -444,3 +486,63 @@ file(GLOB _s2_assembly CONFIGURE_DEPENDS
   "${PROJECT_SOURCE_DIR}/src/platform/dc/generated/shared/*.S"
   "${PROJECT_SOURCE_DIR}/src/platform/dc/generated/${_s2_region}/*.S")
 target_sources(shenmue2_dc_core PRIVATE ${_s2_assembly})
+
+set(_s2_kamui_sources
+  src/platform/dc/kmsurfac.c src/platform/dc/kmsurfac_reset.c src/platform/dc/kmframe.c src/platform/dc/kmvertex.c
+  src/platform/dc/kmtexture.c 
+  src/platform/dc/fballoc_address.c
+  src/platform/dc/dma.c
+  src/platform/dc/hwinit_reset.c
+  src/platform/dc/hwinit.c
+  src/platform/dc/video_framebuffer.c
+  src/platform/dc/video.c
+  src/platform/dc/interupt.c
+  src/platform/dc/interupt_callback.c
+  src/platform/dc/kmimem.c
+  src/platform/dc/bgplane.c
+  src/platform/dc/tactrl.c
+  src/platform/dc/tactrl_direct.c
+  src/platform/dc/fballoc.c
+  src/platform/dc/internal.c
+  src/platform/dc/kmtex_mipmap.c
+  src/platform/dc/kmutil.c
+  src/platform/dc/vmsport.c
+  src/platform/dc/kmtex.c
+  src/platform/dc/fballoc_init.c
+  src/platform/dc/inifile.c
+  src/platform/dc/interupt_vblank.c
+  src/platform/dc/bgplane_init.c
+  src/platform/dc/tactrl_region.c)
+target_sources(shenmue2_dc_core PRIVATE ${_s2_kamui_sources})
+set_property(SOURCE src/platform/dc/gd_core.c src/platform/dc/gd_play.c src/platform/dc/kdapi.c src/platform/dc/mpapi.c
+  src/platform/dc/mpgbl.c src/platform/dc/peripheral.c src/platform/dc/pdmain.c src/platform/dc/pdconvert.c src/platform/dc/pdtmr.c
+  src/platform/dc/vmsapi.c src/platform/dc/vmscmd.c src/platform/dc/vmsfib.c src/platform/dc/vmsphys.c src/platform/dc/vms_rw.c
+  src/platform/dc/rfserver.c src/platform/dc/syintscif.c src/platform/dc/syintdump.c src/platform/dc/interupt.c
+  APPEND PROPERTY COMPILE_OPTIONS -fno-common)
+set_property(SOURCE ${_s2_kamui_sources} APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-common)
+set_property(SOURCE src/platform/dc/fballoc.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
+set_property(SOURCE src/platform/dc/internal.c src/platform/dc/kmutil.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
+set_property(SOURCE src/platform/dc/internal.c APPEND PROPERTY COMPILE_OPTIONS -fno-data-sections)
+set_property(SOURCE
+  src/platform/dc/kmsurfac_reset.c src/platform/dc/kmframe.c src/platform/dc/kmvertex.c
+  src/platform/dc/fballoc_address.c
+  src/platform/dc/hwinit.c
+  src/platform/dc/video.c
+  src/platform/dc/interupt_callback.c
+  src/platform/dc/tactrl_direct.c
+  src/platform/dc/inifile.c src/platform/dc/bgplane_init.c
+  APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
+set(_s2_kamui_buffer_sources
+  src/platform/dc/kmvtxbuf.c src/platform/dc/kmcalbac.c src/platform/dc/kmvtxlst.c src/platform/dc/kmdevice.c src/platform/dc/kmsrvice.c
+  src/platform/dc/internal_driver.c src/platform/dc/kmdata.c)
+target_sources(shenmue2_dc_core PRIVATE ${_s2_kamui_buffer_sources})
+set_property(SOURCE ${_s2_kamui_buffer_sources} APPEND PROPERTY COMPILE_OPTIONS -fno-delayed-branch -fno-common)
+set_property(SOURCE
+  src/platform/dc/kmvtxbuf.c src/platform/dc/kmcalbac.c src/platform/dc/kmglobal.c src/platform/dc/kmvtxlst.c src/platform/dc/kmsrvice.c
+  src/platform/dc/nj_fog.c
+  APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections -Wa,--no-pad-sections)
+set_property(SOURCE src/platform/dc/kmdevice.c APPEND PROPERTY COMPILE_OPTIONS -fno-function-sections)
+if(SHENMUE_DC_TARGET MATCHES "^S2_JP_")
+  set_property(SOURCE src/platform/dc/kmdevice.c APPEND PROPERTY COMPILE_OPTIONS -Wa,--no-pad-sections)
+endif()
+target_sources(shenmue2_dc_core PRIVATE src/platform/dc/nj_globals.cpp src/platform/dc/adxf_build.c)

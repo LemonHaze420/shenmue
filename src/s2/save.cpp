@@ -2078,7 +2078,11 @@ std::byte gameSaveImage[0x24e0] __attribute__((aligned(4)));
 
 std::byte *g_systemSaveData = systemSaveImage, *g_gameSaveData = gameSaveImage;
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void *g_backupWorkBuffer = reinterpret_cast<void *>(0x0c016ba0);
+#else
+void *g_backupWorkBuffer = reinterpret_cast<void *>(0x8c016ba0);
+#endif
 
 std::int32_t g_retainedSaveSelection, g_scenarioSaveRestoreState;
 
@@ -3559,7 +3563,6 @@ namespace {
 // @verified - d
 void DrawSaveSlotList(SaveTaskData *save) {
     char text[80];
-    std::int32_t textX = 220;
     SetSaveScreenWarning(0, 0);
     DrawSaveScreenMessage(3);
     std::int32_t y = 48;
@@ -3582,6 +3585,7 @@ void DrawSaveSlotList(SaveTaskData *save) {
 #else
         DrawSaveText(94, static_cast<std::int32_t>(static_cast<float>(y) + 21.1999969482421875f), text, 1);
 #endif
+        std::int32_t textX = 220;
         if (*reinterpret_cast<const std::uint16_t *>(dates + 0x10)) {
 #if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
             DrawSaveGlyph(textX, static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f - 3.0f), &saveGlyphs[20], 1);
@@ -3607,16 +3611,14 @@ void DrawSaveSlotList(SaveTaskData *save) {
             DrawSaveText(textX, static_cast<std::int32_t>(static_cast<float>(y + 44) + 10.1999969482421875f + 2.0f), text, 1);
 #endif
             if (dates[0x24] == 6) {
-                const std::int32_t stateY = static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f);
-                DrawSaveText(418, stateY, "CL", 1);
+                DrawSaveText(418, static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f), "CL", 1);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_TARGET_S2_DC_JP_1001
-                DrawSaveText(474, stateY, "DT", 1);
+                DrawSaveText(474, static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f), "DT", 1);
 #endif
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             } else if (dates[0x24] == 4) {
-                const std::int32_t stateY = static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f);
-                DrawSaveText(413, stateY, "ST", 1);
-                DrawSaveText(474, stateY, "DT", 1);
+                DrawSaveText(413, static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f), "ST", 1);
+                DrawSaveText(474, static_cast<std::int32_t>(static_cast<float>(y) + 10.1999969482421875f), "DT", 1);
 #endif
             }
         } else {
@@ -3634,12 +3636,17 @@ void DrawSaveSlotList(SaveTaskData *save) {
 
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const float saveDiscUvStarts[4] = {0.0f, 0.328125f, 0.65625f, 0.984375f};
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 namespace {
 
 const float saveDiscUvStarts[5] = {0, 0, 0.328125f, 0.65625f, 0.984375f};
 
+// @verified - d
 void DrawSaveDiscChange(SaveTaskData *save) {
     static std::int32_t discChangeFirstLabelX[2] = {258, 354};
     static std::int32_t discChangeFirstLabelY[2] = {89, 71};
@@ -3659,9 +3666,9 @@ void DrawSaveDiscChange(SaveTaskData *save) {
     packet.uv[3] = 1.0f;
     TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(0), discChangeFirstLabelX[language], discChangeFirstLabelY[language], 21, 32, 1.0f, 1.0f, 0);
     DrawLegacySpritePacket(packet, save->discTextures[2], 21.0f);
-    packet.uv[0] = *uv++;
+    packet.uv[0] = uv[0];
     packet.uv[1] = 0.0f;
-    packet.uv[2] = *uv;
+    packet.uv[2] = uv[1];
     packet.uv[3] = 1.0f;
     TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(0), discChangeSecondLabelX[language], discChangeSecondLabelY[language], 21, 32, 1.0f, 1.0f, 0);
     DrawLegacySpritePacket(packet, save->discTextures[2], 21.0f);
@@ -6382,6 +6389,7 @@ static void InitGameSaveHeader(std::uint32_t *header) {
 }
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
 void InitializeDefaultSaveData() {
     std::memset(g_gameSaveData, 0, 0x2400);
     std::memset(g_systemSaveData, 0, 0x800);
@@ -6389,9 +6397,11 @@ void InitializeDefaultSaveData() {
     InitGameSaveHeader(reinterpret_cast<std::uint32_t *>(g_gameSaveData + 0x680));
     std::byte *save = g_gameSaveData;
     *reinterpret_cast<std::uint16_t *>(save + 0x6b0) = 0;
-    *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x688) = 0;
+    std::byte *systemSave = g_systemSaveData;
+    *reinterpret_cast<std::uint32_t *>(systemSave + 0x688) = 0;
     const std::uint32_t checksum = CalculateSavePayloadChecksum(save + 0x6e0, 0x1d20);
-    *reinterpret_cast<std::uint32_t *>(g_gameSaveData + 0x6c0) = checksum;
+    std::byte *gameSave = g_gameSaveData;
+    *reinterpret_cast<std::uint32_t *>(gameSave + 0x6c0) = checksum;
 }
 
 std::uint32_t g_loadedSaveGameFlags;
@@ -6407,15 +6417,20 @@ void ClearLoadedSaveValues() {
     g_loadedCompletedGameCount = 0;
 }
 
+// @verified - d
 static void RefreshSystemSaveHeader() {
     InitSystemSaveHeader(reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x680));
     std::uint32_t *const header = reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6bc);
     header[1] = g_nativePlayerStats.gameConfigurationFlags;
-    if (g_loadedCompletedGameCount >= 0 && g_loadedCompletedGameCount > static_cast<std::int32_t>(g_completedGameCount))
+    if (g_loadedCompletedGameCount >= 0 && g_loadedCompletedGameCount > static_cast<std::int32_t>(g_completedGameCount)) {
         header[2] = g_loadedCompletedGameCount;
-    else
-        *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c4) = g_completedGameCount;
-    *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c8) = g_loadedSaveGameFlags | GetMGOTOSIDAMA();
+    } else {
+        std::byte *save = g_systemSaveData;
+        *reinterpret_cast<std::uint32_t *>(save + 0x6c4) = g_completedGameCount;
+    }
+    const std::uint32_t flags = GetMGOTOSIDAMA();
+    std::byte *save = g_systemSaveData;
+    *reinterpret_cast<std::uint32_t *>(save + 0x6c8) = g_loadedSaveGameFlags | flags;
     ClearLoadedSaveValues();
     if (*reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x688) <= 0xfeU)
         ++*reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x688);
@@ -6481,9 +6496,11 @@ static bool GetSaveSlotPayload(std::byte **header, std::byte **payload, std::int
 void SetOmakeVideoCount(std::uint32_t count);
 void ActivateSavedAreaJumpLocation();
 
+// @verified - d
 void RestoreSystemSaveProgress() {
-    if (*reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x688)) {
-        SetOmakeVideoCount(*reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c4));
+    std::byte *save = g_systemSaveData;
+    if (*reinterpret_cast<std::uint32_t *>(save + 0x688)) {
+        SetOmakeVideoCount(*reinterpret_cast<std::uint32_t *>(save + 0x6c4));
         g_mgOtoshidamaFlag = *reinterpret_cast<std::uint32_t *>(g_systemSaveData + 0x6c8);
     }
 }
@@ -10179,9 +10196,16 @@ std::uint32_t GetBackupInfo(std::int32_t index) {
     return data->flags[index];
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 float GetBackupProgressRatio() {
     return static_cast<float>(g_backupProgress) / static_cast<float>(g_backupProgressLimit);
 }
+#else
+// @verified - d
+std::int32_t GetBackupProgress() {
+    return 0;
+}
+#endif
 
 #endif
 

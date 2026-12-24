@@ -520,6 +520,12 @@ struct TitleSaveSprite {
     Vector3 position;
 };
 
+extern "C" {
+void DrawTitleSaveElement(const TitleSaveSprite *sprite);
+void DrawTitleSaveDigits(std::int32_t value, std::int32_t digits, std::int32_t leading, float x, float y);
+void DrawTitleSaveDate(std::int32_t x, std::int32_t y, const std::uint8_t *date);
+}
+
 static const TitleTextureRectangle titleSaveGlyphs[37] = {
     {0, 875, 62, 1000}, {62, 875, 125, 1000}, {125, 875, 187, 1000}, {187, 875, 250, 1000}, {250, 875, 312, 1000},
     {312, 875, 375, 1000}, {375, 875, 437, 1000}, {437, 875, 500, 1000}, {500, 875, 562, 1000}, {562, 875, 625, 1000},
@@ -583,7 +589,7 @@ static void DrawTitleSaveSprite(std::int32_t sheet, std::int32_t rectangle, cons
         DrawScaledTitleSprite(&titleSaveSpriteSheets[sheet].rectangles[rectangle], position, titleSaveSpriteSheets[sheet].texture, 1.0f);
 }
 
-static void DrawTitleSaveElement(const TitleSaveSprite *sprite) {
+void DrawTitleSaveElement(const TitleSaveSprite *sprite) {
     DrawTitleSaveSprite(sprite->sheet, sprite->rectangle, sprite->position);
 }
 
@@ -614,8 +620,7 @@ static void DrawTitleSaveRowSprite(const TitleSaveSprite *sprite, std::int32_t f
     DrawTitleSaveSprite(titleSaveRowSprite.sheet, titleSaveRowSprite.rectangle, titleSaveRowSprite.position);
 }
 
-static void SelectTitleAreaTexture(std::int32_t texture, std::int32_t image, const void *file) {
-    const TextureChunk *chunk = static_cast<const TextureChunk *>(file);
+static inline void ReplaceTextureFromPack(std::int32_t texture, std::int32_t image, const TextureChunk *chunk) {
     std::int32_t index = 0;
     if (!chunk)
         return;
@@ -629,6 +634,11 @@ static void SelectTitleAreaTexture(std::int32_t texture, std::int32_t image, con
         }
         chunk = reinterpret_cast<const TextureChunk *>(reinterpret_cast<const std::uint8_t *>(chunk) + chunk->size);
     }
+}
+
+// @verified - d
+static void SelectTitleAreaTexture(std::int32_t texture, std::int32_t image, const void *file) {
+    ReplaceTextureFromPack(texture, image, static_cast<const TextureChunk *>(file));
 }
 
 static void DrawTitleLocalArea(std::int32_t image) {
@@ -731,82 +741,35 @@ static std::int32_t MatchSaveArea(std::uint32_t name, std::uint32_t pattern, std
     return matches + wildcards;
 }
 
+// @verified - d
 static std::int32_t SaveMenuAreaIndex(std::uint32_t name) {
-    std::int32_t best = 0, area = -1, matches;
+    std::int32_t matches;
+    struct {
+        std::int32_t matches, area;
+    } best;
+    best.matches = 0;
+    best.area = -1;
     const TitleSaveArea *entry = titleSaveAreas;
     std::int32_t index = 0;
     while (entry->pattern) {
-        if (MatchSaveArea(name, entry->pattern, &matches) >= 4 && best < matches) {
-            best = matches;
-            area = index;
+        if (MatchSaveArea(name, entry->pattern, &matches) >= 4 && matches > best.matches) {
+            best.matches = matches;
+            best.area = index;
         }
         ++entry;
         ++index;
     }
-    if (best < 4) {
+    if (best.matches < 4) {
         entry = titleSaveAreaAliases;
         while (entry->pattern) {
-            if (MatchSaveArea(name, entry->pattern, &matches) >= 4 && best < matches) {
-                area = entry->index;
-                best = matches;
+            if (MatchSaveArea(name, entry->pattern, &matches) >= 4 && matches > best.matches) {
+                best.matches = matches;
+                best.area = entry->index;
             }
             ++entry;
         }
     }
-    return area;
-}
-
-static const std::int16_t titleSaveDigitDivisors[4] = {1000, 100, 10, 1};
-
-static void DrawTitleSaveDigits(std::int32_t value, std::int32_t digits, std::int32_t leading, float x, float y) {
-    TitleSaveSprite sprite = {1, 0, {96.0f, 0.0f, -1.5999999046325684f}};
-    sprite.position.y = y;
-    sprite.position.x = x;
-    for (std::int32_t i = 4 - digits; i < 4; ++i) {
-        sprite.rectangle = value / titleSaveDigitDivisors[i];
-        value %= titleSaveDigitDivisors[i];
-        if (sprite.rectangle > 0)
-            leading = 1;
-        if (leading || i == 3)
-            DrawTitleSaveElement(&sprite);
-        sprite.position.x += 16.0f;
-    }
-}
-
-static void DrawTitleSaveDate(std::int32_t x, std::int32_t y, const std::uint8_t *date) {
-    TitleSaveSprite sprite;
-    sprite.sheet = 1;
-    sprite.rectangle = 0;
-    sprite.position.x = 96.0f;
-    sprite.position.y = 0.0f;
-    sprite.position.z = -1.5999999046325684f;
-    float &left = sprite.position.x;
-    TitleSaveSprite *const item = &sprite;
-    item->position.y = static_cast<float>(y);
-    left = static_cast<float>(x - 40);
-    item->rectangle = date[2] + 16;
-    DrawTitleSaveElement(item);
-#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
-    if (item->rectangle != 21)
-#endif
-    {
-        left = static_cast<float>(x - 10);
-        item->rectangle = 10;
-        DrawTitleSaveElement(item);
-    }
-    DrawTitleSaveDigits(date[3], 2, 0, static_cast<float>(x + 2), static_cast<float>(y));
-    left = static_cast<float>(x + 32);
-    item->rectangle = 11;
-    DrawTitleSaveElement(item);
-    std::int32_t year = *reinterpret_cast<const std::uint16_t *>(date);
-    if (year < 100)
-        year += 1900;
-    DrawTitleSaveDigits(year, 4, 0, static_cast<float>(x + 44), static_cast<float>(y));
-    DrawTitleSaveDigits(date[4], 2, 1, static_cast<float>(x + 118), static_cast<float>(y));
-    left = static_cast<float>(x + 146);
-    item->rectangle = 12;
-    DrawTitleSaveElement(item);
-    DrawTitleSaveDigits(date[5], 2, 1, static_cast<float>(x + 160), static_cast<float>(y));
+    return best.area;
 }
 
 static void DrawTitleSaveSlot(std::int32_t slot, std::int32_t game) {
@@ -1765,7 +1728,8 @@ void DrawTitleMenuWheel() {
             break;
         }
     }
-    for (item = 0; item < count; ++item) {
+    item = 0;
+    do {
         orb = &titleMenuOrbRectangles[1];
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         position.z = 1.2f;
@@ -1792,7 +1756,8 @@ void DrawTitleMenuWheel() {
         position.z = depth + 0.001f;
 #endif
         DrawScaledTitleSprite(&titleMenuLabelRectangles[item], position, 7, scale);
-    }
+        ++item;
+    } while (item < count);
 }
 #endif
 
@@ -2203,20 +2168,18 @@ void InitTitleWarningTaskData(TitleWarningTaskData *data) {
 }
 #endif
 
+struct TitleWarningLogoParameters {
+    std::uint8_t values[sizeof(titleWarningLogoParameters)];
+};
+
 // @verified - d
 void SetTitleWarningLogo(std::int32_t logo, const void *parameters) {
     if (logo >= static_cast<std::int32_t>(sizeof(titleWarningLogos) / sizeof(titleWarningLogos[0])))
         logo = 0;
     titleWarningLogo = logo;
     if (parameters) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        std::int32_t enabled;
-        enabled = 1;
-        titleWarningUsesLogoParameters = enabled;
-#else
         titleWarningUsesLogoParameters = 1;
-#endif
-        std::memcpy(titleWarningLogoParameters, parameters, sizeof(titleWarningLogoParameters));
+        *reinterpret_cast<TitleWarningLogoParameters *>(titleWarningLogoParameters) = *static_cast<const TitleWarningLogoParameters *>(parameters);
     } else
         titleWarningUsesLogoParameters = 0;
 }

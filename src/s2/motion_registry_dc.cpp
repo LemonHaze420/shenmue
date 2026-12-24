@@ -297,6 +297,7 @@ namespace {
 #include "s2/motion_entity_rigs.inc"
 
 static const std::uint32_t motionControllerIndices[9] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+extern const std::uint32_t motionControllerIndexCount = sizeof(motionControllerIndices) / sizeof(motionControllerIndices[0]);
 
 } // namespace
 

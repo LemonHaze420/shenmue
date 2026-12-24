@@ -1091,9 +1091,11 @@ void camCtrlSetNextRollWrapper(std::int32_t roll) {
 Vector3s *camCtrlGetRot(Vector3s *rotation) {
     CameraRuntime *const camera = g_cameraControl;
     if (rotation) {
-        rotation->x = camera->nextRotation.x;
-        rotation->y = camera->nextRotation.y;
-        rotation->z = camera->nextRotation.z;
+        *reinterpret_cast<std::int16_t *>(rotation) = camera->nextRotation.x;
+        rotation = reinterpret_cast<Vector3s *>(reinterpret_cast<std::int16_t *>(rotation) + 1);
+        *reinterpret_cast<std::int16_t *>(rotation) = camera->nextRotation.y;
+        rotation = reinterpret_cast<Vector3s *>(reinterpret_cast<std::int16_t *>(rotation) + 1);
+        *reinterpret_cast<std::int16_t *>(rotation) = camera->nextRotation.z;
     }
     return &camera->nextRotation;
 }

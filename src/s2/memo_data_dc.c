@@ -8,6 +8,7 @@ const short memoLineFlags[135][10] = {
 const ConditionalMemoLine conditionalMemoLines[45] = {
 #include "s2/memo_conditional_lines.inl"
 };
+const int conditionalMemoLineCount = sizeof(conditionalMemoLines) / sizeof(conditionalMemoLines[0]);
 #elif defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if SHENMUE_S2_GCC295
 enum Shenmue1MemoFlag {
@@ -415,4 +416,5 @@ const ConditionalMemoLine conditionalMemoLines[14] = {
             "\241\241\241\241\241\241\241\241\245\341\245\244\245\255\245\347\245\246\245\344\245\257\245\333\241\241\241\241\241\241\241\241\241\241\241"
             "\241"}},
 };
+const int conditionalMemoLineCount = sizeof(conditionalMemoLines) / sizeof(conditionalMemoLines[0]);
 #endif
