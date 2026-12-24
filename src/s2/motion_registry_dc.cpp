@@ -1526,7 +1526,7 @@ void mtwkApplyRootTranslation(MotionWork *work) {
 }
 
 // @verified - d
-void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void **armTrack, void **regionTrack) {
+void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void * SHENMUE_DC_PTR32 *armTrack, void * SHENMUE_DC_PTR32 *regionTrack) {
     context->version = motion_detail::F16ToF32(static_cast<std::int16_t>(header[0]));
     context->flags = header[1];
     context->frameCount = header[2];
@@ -1568,7 +1568,7 @@ void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint
     if (static_cast<std::int16_t>(context->flags) & 0xc000) {
         SetMotionStreamFlags(12, motionInitStream, static_cast<std::int16_t>(context->flags));
         if (context->flags & 0x4000U) {
-            std::uint16_t *const arm = const_cast<std::uint16_t *>(g_motionKeyData);
+            std::uint16_t *const arm = const_cast<std::uint16_t * SHENMUE_DC_PTR32 >(g_motionKeyData);
             if (armTrack)
                 *armTrack = arm;
             if (static_cast<std::int16_t>(context->flags) & 0x8000)
@@ -1580,7 +1580,7 @@ void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint
                 return;
             if (armTrack)
                 *armTrack = 0;
-            *regionTrack = const_cast<std::uint16_t *>(g_motionKeyData);
+            *regionTrack = const_cast<std::uint16_t * SHENMUE_DC_PTR32 >(g_motionKeyData);
         }
     } else {
         if (armTrack)

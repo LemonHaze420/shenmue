@@ -29,7 +29,24 @@ def main():
     catalog = json.loads((repository / 'src/platform/dc/host/events/modules.json').read_text())
     shared = ['SHENMUE_EVENT_OVERLAY=1', '__sh__', '__ELF__', '__LITTLE_ENDIAN__', '__SH4_SINGLE_ONLY__']
     modules, skipped = [], []
-    for template in catalog['modules']:
+    templates = list(catalog['modules'])
+    if args.target != 'S2_JP_GAMEJAM':
+        known = {template['name'] for template in templates}
+        base = 0x30000000 + len(templates) * 0x100000
+        for registration in sorted((args.event_build / 'events').glob('*.EV*.args')):
+            name = registration.name.split('.')[0]
+            if name in known:
+                continue
+            link, _, reference = registration.read_text().splitlines()
+            address = int(re.search(r'__event_base=(0x[0-9a-fA-F]+)', link)[1], 16)
+            image = Elf(registration.with_name(name + '.elf').read_bytes())
+            owners = [symbol_name for _, symbol_name, symbol in image.symbols()
+                      if symbol[1] == address and symbol[3] & 15 in (0, 2) and symbol_name.startswith('_') and 0 < symbol[5] < 0xff00]
+            if len(owners) != 1:
+                raise ValueError(f'Ambiguous event entry: {name}')
+            templates.append({'name': name, 'event': Path(reference).name, 'base': hex(base), 'entry': {'name': owners[0][1:], 'parameter': None}})
+            base += 0x100000
+    for template in templates:
         name = template['name']
         registrations = list((args.event_build / 'events').glob(name + '.EV*.args'))
         if len(registrations) != 1:
@@ -46,10 +63,6 @@ def main():
             symbols.setdefault(symbol_name, []).append(symbol)
         if '_' + template['entry']['name'] not in symbols:
             skipped.append((name, 'different entry point'))
-            continue
-        if any('.' in symbol_name and any(symbol[3] & 15 == 1 for symbol in values)
-               for symbol_name, values in symbols.items()):
-            skipped.append((name, 'function-local static bindings'))
             continue
         units = []
         for argument in link.split(';'):
@@ -72,7 +85,7 @@ def main():
             bindings = []
             for _, symbol_name, symbol in owner.symbols():
                 _, _, size, info, _, section = symbol
-                if info & 15 != 1 or not section or not size:
+                if info & 15 != 1 or not section or not size or '.' in symbol_name:
                     continue
                 matches = [value for value in symbols.get(symbol_name, []) if value[2] == size and 0 < value[5] < 0xff00]
                 if len(matches) != 1 or not re.fullmatch(r'_[A-Za-z_][A-Za-z_0-9]*', symbol_name):

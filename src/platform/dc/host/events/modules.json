@@ -38,28 +38,28 @@
           "file": "src/s2/areas/area_op02.cpp",
           "globals": [
             [
-              "op02WaveEnabled",
-              "0xc3490e4",
-              4,
-              ".bss"
-            ],
-            [
               "op02Alpha",
               "0xc3490d8",
               4,
               ".data"
             ],
             [
-              "op02PairwiseKernel",
-              "0xc348fd0",
-              256,
-              ".rodata"
+              "op02WaveEnabled",
+              "0xc3490e4",
+              4,
+              ".bss"
             ],
             [
               "op02WaveTask",
               "0xc3490e0",
               4,
               ".bss"
+            ],
+            [
+              "op02PairwiseKernel",
+              "0xc348fd0",
+              256,
+              ".rodata"
             ],
             [
               "op02AuthorCharacters",
@@ -75,6 +75,12 @@
           "definitions": [],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc3490dc",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc3490e8",
@@ -98,12 +104,6 @@
               "0xc3490f4",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc3490dc",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -189,12 +189,6 @@
               ".bss"
             ],
             [
-              "openingTemporaryCharacters",
-              "0xc34c5ec",
-              60,
-              ".data"
-            ],
-            [
               "openingWaveDistance",
               "0xc34c634",
               256,
@@ -211,6 +205,12 @@
               "0xc34c834",
               256,
               ".bss"
+            ],
+            [
+              "openingTemporaryCharacters",
+              "0xc34c5ec",
+              60,
+              ".data"
             ]
           ]
         },
@@ -229,6 +229,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34c948",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34c628",
               4,
@@ -239,12 +245,6 @@
               "0xc34c62c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34c948",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -256,6 +256,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34c630",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34c954",
@@ -279,12 +285,6 @@
               "0xc34c960",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34c630",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -354,15 +354,9 @@
               ".bss"
             ],
             [
-              "ar01Outside",
-              "0xc32c868",
-              12,
-              ".data"
-            ],
-            [
-              "ar01Inside",
-              "0xc32c85c",
-              12,
+              "ar01MapCallbacks",
+              "0xc32c844",
+              24,
               ".data"
             ],
             [
@@ -372,9 +366,15 @@
               ".data"
             ],
             [
-              "ar01MapCallbacks",
-              "0xc32c844",
-              24,
+              "ar01Outside",
+              "0xc32c868",
+              12,
+              ".data"
+            ],
+            [
+              "ar01Inside",
+              "0xc32c85c",
+              12,
               ".data"
             ]
           ]
@@ -421,6 +421,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32cc48",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32cc44",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32cc4c",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32c8c0",
               40,
@@ -439,27 +457,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32cc48",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32cc58",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32cc44",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32cc4c",
-              12,
               ".bss"
             ]
           ]
@@ -586,6 +586,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32a438",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32a434",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32a43c",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc329b90",
               40,
@@ -604,27 +622,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32a438",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32a460",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32a434",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32a43c",
-              12,
               ".bss"
             ]
           ]
@@ -713,6 +713,24 @@
           "file": "src/s2/areas/area_0005.cpp",
           "globals": [
             [
+              "authorCharacters0",
+              "0xc34e430",
+              28,
+              ".rodata"
+            ],
+            [
+              "authorCharacters1",
+              "0xc34e44c",
+              28,
+              ".rodata"
+            ],
+            [
+              "authorCharacters2",
+              "0xc34e468",
+              20,
+              ".rodata"
+            ],
+            [
               "authorCharacters",
               "0xc34e534",
               16,
@@ -735,24 +753,6 @@
               "0xc34e74c",
               256,
               ".bss"
-            ],
-            [
-              "authorCharacters0",
-              "0xc34e430",
-              28,
-              ".rodata"
-            ],
-            [
-              "authorCharacters1",
-              "0xc34e44c",
-              28,
-              ".rodata"
-            ],
-            [
-              "authorCharacters2",
-              "0xc34e468",
-              20,
-              ".rodata"
             ]
           ]
         },
@@ -771,6 +771,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34e85c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34e544",
               4,
@@ -781,12 +787,6 @@
               "0xc34e548",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34e85c",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -857,16 +857,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34b38c",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34b2ac",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34b38c",
+              16,
+              ".bss"
             ]
           ]
         }
@@ -892,6 +892,18 @@
           ],
           "file": "src/s2/areas/area_urni.cpp",
           "globals": [
+            [
+              "uranaiCharacters",
+              "0xc35839c",
+              12,
+              ".data"
+            ],
+            [
+              "uranaiSelections",
+              "0xc3583a8",
+              48,
+              ".data"
+            ],
             [
               "uranaiSykConfiguration",
               "0xc35192c",
@@ -1035,18 +1047,6 @@
               "0xc35860c",
               228,
               ".data"
-            ],
-            [
-              "uranaiSelections",
-              "0xc3583a8",
-              48,
-              ".data"
-            ],
-            [
-              "uranaiCharacters",
-              "0xc35839c",
-              12,
-              ".data"
             ]
           ]
         },
@@ -1063,12 +1063,6 @@
               "uranaiSehModeOneVoices",
               "0xc3586f0",
               16,
-              ".data"
-            ],
-            [
-              "uranaiSehFlags",
-              "0xc358b20",
-              56,
               ".data"
             ],
             [
@@ -1118,6 +1112,12 @@
               "0xc3587a0",
               896,
               ".data"
+            ],
+            [
+              "uranaiSehFlags",
+              "0xc358b20",
+              56,
+              ".data"
             ]
           ]
         },
@@ -1134,12 +1134,6 @@
               "uranaiRcdModeOneVoices",
               "0xc358b58",
               20,
-              ".data"
-            ],
-            [
-              "uranaiRcdFlags",
-              "0xc359190",
-              88,
               ".data"
             ],
             [
@@ -1188,6 +1182,12 @@
               "uranaiRcdResultVoices",
               "0xc358c10",
               1408,
+              ".data"
+            ],
+            [
+              "uranaiRcdFlags",
+              "0xc359190",
+              88,
               ".data"
             ]
           ]
@@ -1238,12 +1238,6 @@
               ".data"
             ],
             [
-              "uranaiKlnResultVoices",
-              "0xc35925c",
-              400,
-              ".data"
-            ],
-            [
               "uranaiKlnPaymentVoices",
               "0xc359238",
               8,
@@ -1253,6 +1247,12 @@
               "uranaiKlnInsufficientVoices",
               "0xc359240",
               28,
+              ".data"
+            ],
+            [
+              "uranaiKlnResultVoices",
+              "0xc35925c",
+              400,
               ".data"
             ]
           ]
@@ -1338,12 +1338,6 @@
               ".data"
             ],
             [
-              "uranaiSriStoryFlags",
-              "0xc359bbc",
-              64,
-              ".data"
-            ],
-            [
               "uranaiSriIntroductionVoices",
               "0xc359728",
               12,
@@ -1390,6 +1384,12 @@
               "0xc3597bc",
               1024,
               ".data"
+            ],
+            [
+              "uranaiSriStoryFlags",
+              "0xc359bbc",
+              64,
+              ".data"
             ]
           ]
         },
@@ -1406,18 +1406,6 @@
               "uranaiMm5ModeOneVoices",
               "0xc359bfc",
               8,
-              ".data"
-            ],
-            [
-              "uranaiMm5HkFlags",
-              "0xc35a1e4",
-              88,
-              ".data"
-            ],
-            [
-              "uranaiMm5KlFlags",
-              "0xc35a4bc",
-              40,
               ".data"
             ],
             [
@@ -1469,9 +1457,21 @@
               ".data"
             ],
             [
+              "uranaiMm5HkFlags",
+              "0xc35a1e4",
+              88,
+              ".data"
+            ],
+            [
               "uranaiMm5KlVoices",
               "0xc35a23c",
               640,
+              ".data"
+            ],
+            [
+              "uranaiMm5KlFlags",
+              "0xc35a4bc",
+              40,
               ".data"
             ]
           ]
@@ -1486,16 +1486,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc35a4ec",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc35540c",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc35a4ec",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -1515,6 +1515,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc35a50c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc35a4e4",
               4,
@@ -1525,12 +1531,6 @@
               "0xc35a4e8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc35a50c",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -1630,6 +1630,12 @@
               ".data"
             ],
             [
+              "ro10Shops",
+              "0xc3500a8",
+              2800,
+              ".data"
+            ],
+            [
               "ro10GripRotations",
               "0xc350b98",
               84,
@@ -1639,12 +1645,6 @@
               "ro10GripScales",
               "0xc350bec",
               48,
-              ".data"
-            ],
-            [
-              "ro10Shops",
-              "0xc3500a8",
-              2800,
               ".data"
             ]
           ]
@@ -1658,16 +1658,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc350c1c",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34fd9c",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc350c1c",
+              16,
+              ".bss"
             ]
           ]
         }
@@ -1718,16 +1718,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34d6bc",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34d574",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34d6bc",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -1742,6 +1742,12 @@
           "file": "src/s2/event_queued_dc.c",
           "globals": [
             [
+              "savedDateTime",
+              "0xc34d6cc",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34d6b4",
               4,
@@ -1752,12 +1758,6 @@
               "0xc34d6b8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34d6cc",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -1801,12 +1801,6 @@
           "file": "src/s2/areas/area_0008.cpp",
           "globals": [
             [
-              "e0008Characters",
-              "0xc348c78",
-              16,
-              ".data"
-            ],
-            [
               "e0008Distance",
               "0xc348c8c",
               256,
@@ -1823,6 +1817,12 @@
               "0xc348e8c",
               256,
               ".bss"
+            ],
+            [
+              "e0008Characters",
+              "0xc348c78",
+              16,
+              ".data"
             ]
           ]
         },
@@ -1832,6 +1832,12 @@
           "definitions": [],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc348c88",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc348f8c",
@@ -1855,12 +1861,6 @@
               "0xc348f98",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc348c88",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -1902,24 +1902,6 @@
           "file": "src/s2/areas/area_0007.cpp",
           "globals": [
             [
-              "e0007DayCharacters",
-              "0xc34be38",
-              24,
-              ".data"
-            ],
-            [
-              "e0007NightCharacters",
-              "0xc34be50",
-              8,
-              ".data"
-            ],
-            [
-              "e0007Characters",
-              "0xc34be58",
-              12,
-              ".data"
-            ],
-            [
               "e0007Audio",
               "0xc34c170",
               4,
@@ -1942,6 +1924,24 @@
               "0xc34c070",
               256,
               ".bss"
+            ],
+            [
+              "e0007DayCharacters",
+              "0xc34be38",
+              24,
+              ".data"
+            ],
+            [
+              "e0007NightCharacters",
+              "0xc34be50",
+              8,
+              ".data"
+            ],
+            [
+              "e0007Characters",
+              "0xc34be58",
+              12,
+              ".data"
             ]
           ]
         },
@@ -1960,6 +1960,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34c17c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34be64",
               4,
@@ -1970,12 +1976,6 @@
               "0xc34be68",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34c17c",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -1987,6 +1987,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34be6c",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34c188",
@@ -2010,12 +2016,6 @@
               "0xc34c194",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34be6c",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -2075,6 +2075,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34bce0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34bcc4",
               4,
@@ -2085,12 +2091,6 @@
               "0xc34bcc8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34bce0",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -2102,6 +2102,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34bccc",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34bcec",
@@ -2125,12 +2131,6 @@
               "0xc34bcf8",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34bccc",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -2491,16 +2491,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc35a2c4",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc3570b8",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc35a2c4",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -2520,6 +2520,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc35a2e4",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc35a194",
               4,
@@ -2530,12 +2536,6 @@
               "0xc35a198",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc35a2e4",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -2577,12 +2577,6 @@
           "file": "src/s2/sk_event_dc.c",
           "globals": [
             [
-              "scenarioQteRetryCount",
-              "0xc35a19c",
-              4,
-              ".data"
-            ],
-            [
               "skSavedSoundScene",
               "0xc35a310",
               4,
@@ -2599,6 +2593,12 @@
               "0xc35a2f0",
               16,
               ".bss"
+            ],
+            [
+              "scenarioQteRetryCount",
+              "0xc35a19c",
+              4,
+              ".data"
             ]
           ]
         },
@@ -2611,6 +2611,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc35a1a0",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc35a314",
@@ -2634,12 +2640,6 @@
               "0xc35a320",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc35a1a0",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -2754,10 +2754,10 @@
           "file": "src/s2/areas/area_4btl.cpp",
           "globals": [
             [
-              "btlArgument",
-              "0xc34fa54",
-              4,
-              ".bss"
+              "btlAnchors",
+              "0xc34f40c",
+              448,
+              ".rodata"
             ],
             [
               "btlCharacters",
@@ -2778,12 +2778,6 @@
               ".bss"
             ],
             [
-              "btlAnchors",
-              "0xc34f40c",
-              448,
-              ".rodata"
-            ],
-            [
               "btlChairPositions",
               "0xc34f97c",
               108,
@@ -2793,6 +2787,12 @@
               "btlChairRotations",
               "0xc34f9e8",
               108,
+              ".bss"
+            ],
+            [
+              "btlArgument",
+              "0xc34fa54",
+              4,
               ".bss"
             ]
           ]
@@ -2808,16 +2808,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34fa5c",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34f824",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34fa5c",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -2838,6 +2838,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34fa7c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34f970",
               4,
@@ -2848,12 +2854,6 @@
               "0xc34f974",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34fa7c",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -3080,16 +3080,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc3566dc",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc35363c",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc3566dc",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -3109,6 +3109,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc3566fc",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc3566d4",
               4,
@@ -3119,12 +3125,6 @@
               "0xc3566d8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc3566fc",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -3193,6 +3193,12 @@
           ],
           "file": "src/s2/areas/area_vend.cpp",
           "globals": [
+            [
+              "vendCharacters",
+              "0xc34e55c",
+              8,
+              ".rodata"
+            ],
             [
               "vendSelectionHandCommand",
               "0xc34eb44",
@@ -3270,12 +3276,6 @@
               "0xc34ee94",
               132,
               ".data"
-            ],
-            [
-              "vendCharacters",
-              "0xc34e55c",
-              8,
-              ".rodata"
             ]
           ]
         },
@@ -3311,16 +3311,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34ef20",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34e9dc",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34ef20",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -3561,6 +3561,12 @@
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
             [
+              "npcLowQualityHands",
+              "0xc34f3dc",
+              4,
+              ".data"
+            ],
+            [
               "npcLoadCharacters",
               "0xc34f480",
               4,
@@ -3583,12 +3589,6 @@
               "0xc34f48c",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34f3dc",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -3684,27 +3684,27 @@
           "file": "./src/et_main.c",
           "globals": [
             [
-              "pawnConversation",
-              "0xc34d404",
-              1,
-              ".data"
-            ],
-            [
               "pawnPackage",
               "0xc34d3fc",
               5,
               ".data"
             ],
             [
-              "pawnShopScenes",
-              "0xc34d470",
-              728,
+              "pawnConversation",
+              "0xc34d404",
+              1,
               ".data"
             ],
             [
               "pawnShopItems",
               "0xc34d408",
               104,
+              ".data"
+            ],
+            [
+              "pawnShopScenes",
+              "0xc34d470",
+              728,
               ".data"
             ]
           ]
@@ -3718,16 +3718,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34d748",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34d31c",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34d748",
+              16,
+              ".bss"
             ]
           ]
         }
@@ -3767,6 +3767,12 @@
           "file": "src/s2/areas/area_qesc.cpp",
           "globals": [
             [
+              "qescCharacters",
+              "0xc34d168",
+              28,
+              ".data"
+            ],
+            [
               "qescInvalidCharacter",
               "0xc34d00c",
               4,
@@ -3777,12 +3783,6 @@
               "0xc34d010",
               4,
               ".rodata"
-            ],
-            [
-              "qescCharacters",
-              "0xc34d168",
-              28,
-              ".data"
             ]
           ]
         },
@@ -3797,16 +3797,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34d184",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34d028",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34d184",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -3886,16 +3886,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc32dbac",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc32d94c",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc32dbac",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -3911,6 +3911,24 @@
           ],
           "file": "../common/src/et_areabase.c",
           "globals": [
+            [
+              "savedStartParameters",
+              "0xc32dbc0",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32dbbc",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32dbc4",
+              12,
+              ".bss"
+            ],
             [
               "areaBaseCallbacks",
               "0xc32db7c",
@@ -3930,27 +3948,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32dbc0",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32dbe4",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32dbbc",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32dbc4",
-              12,
               ".bss"
             ]
           ]
@@ -3974,6 +3974,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32dbd8",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32dba4",
               4,
@@ -3984,12 +3990,6 @@
               "0xc32dba8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32dbd8",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -4063,6 +4063,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32877c",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc328778",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc328780",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc328750",
               40,
@@ -4081,27 +4099,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32877c",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32878c",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc328778",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc328780",
-              12,
               ".bss"
             ]
           ]
@@ -4156,16 +4156,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc32d9d0",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc32d778",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc32d9d0",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -4180,6 +4180,24 @@
           ],
           "file": "../common/src/et_areabase.c",
           "globals": [
+            [
+              "savedStartParameters",
+              "0xc32d9e4",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32d9e0",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32d9e8",
+              12,
+              ".bss"
+            ],
             [
               "areaBaseCallbacks",
               "0xc32d9a0",
@@ -4199,27 +4217,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32d9e4",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32da08",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32d9e0",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32d9e8",
-              12,
               ".bss"
             ]
           ]
@@ -4242,6 +4242,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32d9fc",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32d9c8",
               4,
@@ -4252,12 +4258,6 @@
               "0xc32d9cc",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32d9fc",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -4317,6 +4317,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32879c",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc328798",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc3287a0",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc328770",
               40,
@@ -4335,27 +4353,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32879c",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc3287ac",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc328798",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc3287a0",
-              12,
               ".bss"
             ]
           ]
@@ -4396,6 +4396,12 @@
           "file": "src/s2/areas/area_wn00.cpp",
           "globals": [
             [
+              "modelRotation",
+              "0xc32a600",
+              12,
+              ".data"
+            ],
+            [
               "entranceMirror",
               "0xc32a8f8",
               4,
@@ -4412,12 +4418,6 @@
               "0xc32a900",
               4,
               ".bss"
-            ],
-            [
-              "modelRotation",
-              "0xc32a600",
-              12,
-              ".data"
             ]
           ]
         },
@@ -4431,6 +4431,24 @@
           ],
           "file": "../common/src/et_areabase.c",
           "globals": [
+            [
+              "savedStartParameters",
+              "0xc32a908",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32a904",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32a90c",
+              12,
+              ".bss"
+            ],
             [
               "areaBaseCallbacks",
               "0xc32a60c",
@@ -4450,27 +4468,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32a908",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32a918",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32a904",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32a90c",
-              12,
               ".bss"
             ]
           ]
@@ -4594,6 +4594,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32a328",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32a324",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32a32c",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32a038",
               40,
@@ -4612,27 +4630,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32a328",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32a338",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32a324",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32a32c",
-              12,
               ".bss"
             ]
           ]
@@ -4756,6 +4756,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32bfe4",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32bfe0",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32bfe8",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32bcf0",
               40,
@@ -4774,27 +4792,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32bfe4",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32c010",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32bfe0",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32bfe8",
-              12,
               ".bss"
             ]
           ]
@@ -4816,6 +4816,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32c004",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32bd18",
               4,
@@ -4826,12 +4832,6 @@
               "0xc32bd1c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32c004",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -4903,6 +4903,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32a46c",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32a468",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32a470",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32a440",
               40,
@@ -4921,27 +4939,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32a46c",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32a47c",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32a468",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32a470",
-              12,
               ".bss"
             ]
           ]
@@ -5000,6 +5000,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc3288c8",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc3288c4",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc3288cc",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32889c",
               40,
@@ -5018,27 +5036,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc3288c8",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc3288d8",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc3288c4",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc3288cc",
-              12,
               ".bss"
             ]
           ]
@@ -5087,6 +5087,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc3289ac",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc3289a8",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc3289b0",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc328980",
               40,
@@ -5105,27 +5123,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc3289ac",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc3289bc",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc3289a8",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc3289b0",
-              12,
               ".bss"
             ]
           ]
@@ -5222,6 +5222,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32f99c",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32f998",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32f9a0",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32f738",
               40,
@@ -5240,27 +5258,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32f99c",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32fb70",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32f998",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32f9a0",
-              12,
               ".bss"
             ]
           ]
@@ -5285,6 +5285,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32f9bc",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32f760",
               4,
@@ -5295,12 +5301,6 @@
               "0xc32f764",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32f9bc",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -5317,6 +5317,24 @@
           ],
           "file": "src/s2/areas/common/et_darts.c",
           "globals": [
+            [
+              "dartsTemporaryCharacter",
+              "0xc32f9d8",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsCompactStep",
+              "0xc32f9c8",
+              12,
+              ".bss"
+            ],
+            [
+              "dartsHelpState",
+              "0xc32f9d4",
+              4,
+              ".bss"
+            ],
             [
               "dartsAiScores",
               "0xc32f768",
@@ -5418,24 +5436,6 @@
               "0xc32f95c",
               60,
               ".data"
-            ],
-            [
-              "dartsTemporaryCharacter",
-              "0xc32f9d8",
-              4,
-              ".bss"
-            ],
-            [
-              "dartsCompactStep",
-              "0xc32f9c8",
-              12,
-              ".bss"
-            ],
-            [
-              "dartsHelpState",
-              "0xc32f9d4",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -5566,6 +5566,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32f724",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32f720",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32f728",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32f4c0",
               40,
@@ -5584,27 +5602,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32f724",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32f8f8",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32f720",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32f728",
-              12,
               ".bss"
             ]
           ]
@@ -5628,6 +5628,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32f744",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32f4e8",
               4,
@@ -5638,12 +5644,6 @@
               "0xc32f4ec",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32f744",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -5659,6 +5659,24 @@
           ],
           "file": "src/s2/areas/common/et_darts.c",
           "globals": [
+            [
+              "dartsTemporaryCharacter",
+              "0xc32f760",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsCompactStep",
+              "0xc32f750",
+              12,
+              ".bss"
+            ],
+            [
+              "dartsHelpState",
+              "0xc32f75c",
+              4,
+              ".bss"
+            ],
             [
               "dartsAiScores",
               "0xc32f4f0",
@@ -5760,24 +5778,6 @@
               "0xc32f6e4",
               60,
               ".data"
-            ],
-            [
-              "dartsTemporaryCharacter",
-              "0xc32f760",
-              4,
-              ".bss"
-            ],
-            [
-              "dartsCompactStep",
-              "0xc32f750",
-              12,
-              ".bss"
-            ],
-            [
-              "dartsHelpState",
-              "0xc32f75c",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -5864,6 +5864,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32875c",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc328758",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc328760",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc328730",
               40,
@@ -5882,27 +5900,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32875c",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32876c",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc328758",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc328760",
-              12,
               ".bss"
             ]
           ]
@@ -5951,6 +5951,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc328804",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc328800",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc328808",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc3287d8",
               40,
@@ -5969,27 +5987,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc328804",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc328814",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc328800",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc328808",
-              12,
               ".bss"
             ]
           ]
@@ -6075,6 +6075,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32fcd8",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32fcd4",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32fcdc",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32f7b4",
               40,
@@ -6093,27 +6111,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32fcd8",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32feac",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32fcd4",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32fcdc",
-              12,
               ".bss"
             ]
           ]
@@ -6138,6 +6138,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32fcf8",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32f7dc",
               4,
@@ -6148,12 +6154,6 @@
               "0xc32f7e0",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32fcf8",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -6170,6 +6170,24 @@
           ],
           "file": "src/s2/areas/common/et_darts.c",
           "globals": [
+            [
+              "dartsTemporaryCharacter",
+              "0xc32fd14",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsCompactStep",
+              "0xc32fd04",
+              12,
+              ".bss"
+            ],
+            [
+              "dartsHelpState",
+              "0xc32fd10",
+              4,
+              ".bss"
+            ],
             [
               "dartsAiScores",
               "0xc32f7e4",
@@ -6271,24 +6289,6 @@
               "0xc32f9d8",
               60,
               ".data"
-            ],
-            [
-              "dartsTemporaryCharacter",
-              "0xc32fd14",
-              4,
-              ".bss"
-            ],
-            [
-              "dartsCompactStep",
-              "0xc32fd04",
-              12,
-              ".bss"
-            ],
-            [
-              "dartsHelpState",
-              "0xc32fd10",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -6438,6 +6438,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32ff3c",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32ff38",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32ff40",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32fa18",
               40,
@@ -6456,27 +6474,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32ff3c",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc330110",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32ff38",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32ff40",
-              12,
               ".bss"
             ]
           ]
@@ -6502,6 +6502,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32ff5c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32fa40",
               4,
@@ -6512,12 +6518,6 @@
               "0xc32fa44",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32ff5c",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -6535,6 +6535,24 @@
           ],
           "file": "src/s2/areas/common/et_darts.c",
           "globals": [
+            [
+              "dartsTemporaryCharacter",
+              "0xc32ff78",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsCompactStep",
+              "0xc32ff68",
+              12,
+              ".bss"
+            ],
+            [
+              "dartsHelpState",
+              "0xc32ff74",
+              4,
+              ".bss"
+            ],
             [
               "dartsAiScores",
               "0xc32fa48",
@@ -6636,24 +6654,6 @@
               "0xc32fc3c",
               60,
               ".data"
-            ],
-            [
-              "dartsTemporaryCharacter",
-              "0xc32ff78",
-              4,
-              ".bss"
-            ],
-            [
-              "dartsCompactStep",
-              "0xc32ff68",
-              12,
-              ".bss"
-            ],
-            [
-              "dartsHelpState",
-              "0xc32ff74",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -6790,6 +6790,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc329fbc",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc329fb8",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc329fc0",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc329f8c",
               40,
@@ -6808,27 +6826,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc329fbc",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc329fcc",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc329fb8",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc329fc0",
-              12,
               ".bss"
             ]
           ]
@@ -6940,6 +6940,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc329df8",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc329df4",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc329dfc",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc329dc8",
               40,
@@ -6958,27 +6976,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc329df8",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc329e08",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc329df4",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc329dfc",
-              12,
               ".bss"
             ]
           ]
@@ -7078,6 +7078,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc329d8c",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc329d88",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc329d90",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc329d5c",
               40,
@@ -7096,27 +7114,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc329d8c",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc329d9c",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc329d88",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc329d90",
-              12,
               ".bss"
             ]
           ]
@@ -7213,6 +7213,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc328804",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc328800",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc328808",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc3287d8",
               40,
@@ -7231,27 +7249,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc328804",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc328814",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc328800",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc328808",
-              12,
               ".bss"
             ]
           ]
@@ -7303,6 +7303,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc329e38",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc329e34",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc329e3c",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc329e08",
               40,
@@ -7321,27 +7339,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc329e38",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc329e48",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc329e34",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc329e3c",
-              12,
               ".bss"
             ]
           ]
@@ -7455,6 +7455,12 @@
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
             [
+              "npcLowQualityHands",
+              "0xc348cec",
+              4,
+              ".data"
+            ],
+            [
               "npcLoadCharacters",
               "0xc348cf8",
               4,
@@ -7477,12 +7483,6 @@
               "0xc348d04",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc348cec",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -7524,18 +7524,6 @@
           "file": "src/s2/areas/area_0549.cpp",
           "globals": [
             [
-              "area0549Characters",
-              "0xc34be74",
-              12,
-              ".data"
-            ],
-            [
-              "falloff0549",
-              "0xc34be88",
-              8,
-              ".data"
-            ],
-            [
               "range0549",
               "0xc34be80",
               4,
@@ -7548,9 +7536,21 @@
               ".data"
             ],
             [
+              "falloff0549",
+              "0xc34be88",
+              8,
+              ".data"
+            ],
+            [
               "emissive0549",
               "0xc34be90",
               16,
+              ".data"
+            ],
+            [
+              "area0549Characters",
+              "0xc34be74",
+              12,
               ".data"
             ]
           ]
@@ -7570,6 +7570,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34beb4",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34bea0",
               4,
@@ -7580,12 +7586,6 @@
               "0xc34bea4",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34beb4",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -7597,6 +7597,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34bea8",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34bec0",
@@ -7620,12 +7626,6 @@
               "0xc34becc",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34bea8",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -7817,6 +7817,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32f794",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32f790",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32f798",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32f530",
               40,
@@ -7835,27 +7853,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32f794",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32f968",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32f790",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32f798",
-              12,
               ".bss"
             ]
           ]
@@ -7879,6 +7879,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32f7b4",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32f558",
               4,
@@ -7889,12 +7895,6 @@
               "0xc32f55c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32f7b4",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -7910,6 +7910,24 @@
           ],
           "file": "src/s2/areas/common/et_darts.c",
           "globals": [
+            [
+              "dartsTemporaryCharacter",
+              "0xc32f7d0",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsCompactStep",
+              "0xc32f7c0",
+              12,
+              ".bss"
+            ],
+            [
+              "dartsHelpState",
+              "0xc32f7cc",
+              4,
+              ".bss"
+            ],
             [
               "dartsAiScores",
               "0xc32f560",
@@ -8011,24 +8029,6 @@
               "0xc32f754",
               60,
               ".data"
-            ],
-            [
-              "dartsTemporaryCharacter",
-              "0xc32f7d0",
-              4,
-              ".bss"
-            ],
-            [
-              "dartsCompactStep",
-              "0xc32f7c0",
-              12,
-              ".bss"
-            ],
-            [
-              "dartsHelpState",
-              "0xc32f7cc",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -8143,6 +8143,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32f794",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32f790",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32f798",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32f530",
               40,
@@ -8161,27 +8179,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32f794",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32f960",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32f790",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32f798",
-              12,
               ".bss"
             ]
           ]
@@ -8203,6 +8203,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32f7ac",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32f558",
               4,
@@ -8213,12 +8219,6 @@
               "0xc32f55c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32f7ac",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -8232,6 +8232,24 @@
           ],
           "file": "src/s2/areas/common/et_darts.c",
           "globals": [
+            [
+              "dartsTemporaryCharacter",
+              "0xc32f7c8",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsCompactStep",
+              "0xc32f7b8",
+              12,
+              ".bss"
+            ],
+            [
+              "dartsHelpState",
+              "0xc32f7c4",
+              4,
+              ".bss"
+            ],
             [
               "dartsAiScores",
               "0xc32f560",
@@ -8333,24 +8351,6 @@
               "0xc32f754",
               60,
               ".data"
-            ],
-            [
-              "dartsTemporaryCharacter",
-              "0xc32f7c8",
-              4,
-              ".bss"
-            ],
-            [
-              "dartsCompactStep",
-              "0xc32f7b8",
-              12,
-              ".bss"
-            ],
-            [
-              "dartsHelpState",
-              "0xc32f7c4",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -8434,14 +8434,20 @@
           "file": "src/s2/areas/area_wesm.cpp",
           "globals": [
             [
-              "firePhase",
-              "0xc328bb4",
-              4,
-              ".bss"
-            ],
-            [
               "breatherPosition",
               "0xc328b50",
+              12,
+              ".data"
+            ],
+            [
+              "propOffset",
+              "0xc328b5c",
+              12,
+              ".data"
+            ],
+            [
+              "bellOffset",
+              "0xc328b68",
               12,
               ".data"
             ],
@@ -8458,16 +8464,10 @@
               ".data"
             ],
             [
-              "propOffset",
-              "0xc328b5c",
-              12,
-              ".data"
-            ],
-            [
-              "bellOffset",
-              "0xc328b68",
-              12,
-              ".data"
+              "firePhase",
+              "0xc328bb4",
+              4,
+              ".bss"
             ],
             [
               "fireId",
@@ -8487,6 +8487,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc328bc0",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc328bbc",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc328bc4",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc328b8c",
               40,
@@ -8505,27 +8523,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc328bc0",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc328bd0",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc328bbc",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc328bc4",
-              12,
               ".bss"
             ]
           ]
@@ -8614,6 +8614,12 @@
           ],
           "file": "src/s2/areas/area_vend.cpp",
           "globals": [
+            [
+              "vendCharacters",
+              "0xc34f43c",
+              8,
+              ".rodata"
+            ],
             [
               "vendCanRecords",
               "0xc34fc2c",
@@ -8763,12 +8769,6 @@
               "0xc350570",
               4,
               ".bss"
-            ],
-            [
-              "vendCharacters",
-              "0xc34f43c",
-              8,
-              ".rodata"
             ]
           ]
         },
@@ -8802,16 +8802,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc350544",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34fac4",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc350544",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -8832,6 +8832,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc350564",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc35053c",
               4,
@@ -8842,12 +8848,6 @@
               "0xc350540",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc350564",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -8971,6 +8971,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34c074",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34bd58",
               4,
@@ -8981,12 +8987,6 @@
               "0xc34bd5c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34c074",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -8998,6 +8998,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34bd60",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34c080",
@@ -9021,12 +9027,6 @@
               "0xc34c08c",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34bd60",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -9090,6 +9090,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34bcd4",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34bcb8",
               4,
@@ -9100,12 +9106,6 @@
               "0xc34bcbc",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34bcd4",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -9117,6 +9117,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34bcc0",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34bce0",
@@ -9140,12 +9146,6 @@
               "0xc34bcec",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34bcc0",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -9209,6 +9209,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34baf0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34badc",
               4,
@@ -9219,12 +9225,6 @@
               "0xc34bae0",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34baf0",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -9236,6 +9236,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34bae4",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34bafc",
@@ -9259,12 +9265,6 @@
               "0xc34bb08",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34bae4",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -9328,6 +9328,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34bb6c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34bb50",
               4,
@@ -9338,12 +9344,6 @@
               "0xc34bb54",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34bb6c",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -9355,6 +9355,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34bb58",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34bb78",
@@ -9378,12 +9384,6 @@
               "0xc34bb84",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34bb58",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -9447,6 +9447,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34b9d0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34b9bc",
               4,
@@ -9457,12 +9463,6 @@
               "0xc34b9c0",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34b9d0",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -9474,6 +9474,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34b9c4",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34b9dc",
@@ -9497,12 +9503,6 @@
               "0xc34b9e8",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34b9c4",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -9600,15 +9600,15 @@
           "file": "src/s2/areas/area_0025.cpp",
           "globals": [
             [
-              "e0025Characters",
-              "0xc34bd54",
-              12,
-              ".data"
-            ],
-            [
               "e0025SmokePositions",
               "0xc34bd60",
               192,
+              ".data"
+            ],
+            [
+              "e0025Characters",
+              "0xc34bd54",
+              12,
               ".data"
             ],
             [
@@ -9634,6 +9634,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34be34",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34be20",
               4,
@@ -9644,12 +9650,6 @@
               "0xc34be24",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34be34",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -9661,6 +9661,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34be28",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34be40",
@@ -9684,12 +9690,6 @@
               "0xc34be4c",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34be28",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -9753,6 +9753,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34bcd0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34bcbc",
               4,
@@ -9763,12 +9769,6 @@
               "0xc34bcc0",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34bcd0",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -9780,6 +9780,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34bcc4",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34bcdc",
@@ -9803,12 +9809,6 @@
               "0xc34bce8",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34bcc4",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -9887,6 +9887,12 @@
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
             [
+              "npcLowQualityHands",
+              "0xc348c1c",
+              4,
+              ".data"
+            ],
+            [
               "npcLoadCharacters",
               "0xc348c20",
               4,
@@ -9909,12 +9915,6 @@
               "0xc348c2c",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc348c1c",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -9946,6 +9946,24 @@
           ],
           "file": "src/s2/areas/area_frbt.cpp",
           "globals": [
+            [
+              "frbtActive",
+              "0xc350800",
+              4,
+              ".bss"
+            ],
+            [
+              "frbtEncounter",
+              "0xc350804",
+              4,
+              ".bss"
+            ],
+            [
+              "frbtVariant",
+              "0xc350808",
+              4,
+              ".bss"
+            ],
             [
               "frbtTrapCharacters",
               "0xc34f50c",
@@ -10095,24 +10113,6 @@
               "0xc35075c",
               160,
               ".data"
-            ],
-            [
-              "frbtActive",
-              "0xc350800",
-              4,
-              ".bss"
-            ],
-            [
-              "frbtEncounter",
-              "0xc350804",
-              4,
-              ".bss"
-            ],
-            [
-              "frbtVariant",
-              "0xc350808",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -10192,6 +10192,12 @@
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
             [
+              "npcLowQualityHands",
+              "0xc3507fc",
+              4,
+              ".data"
+            ],
+            [
               "npcLoadCharacters",
               "0xc350840",
               4,
@@ -10214,12 +10220,6 @@
               "0xc35084c",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc3507fc",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -10263,28 +10263,28 @@
           "file": "src/s2/areas/area_tkyb.cpp",
           "globals": [
             [
-              "tkybCharacters",
-              "0xc34f30c",
-              40,
-              ".rodata"
-            ],
-            [
               "tkybStartDay",
               "0xc34f4ec",
               1,
               ".bss"
             ],
             [
-              "tkybKnifeHandPart",
-              "0xc34f358",
-              4,
-              ".rodata"
-            ],
-            [
               "tkybMotion",
               "0xc34f4f0",
               4,
               ".bss"
+            ],
+            [
+              "tkybCharacters",
+              "0xc34f30c",
+              40,
+              ".rodata"
+            ],
+            [
+              "tkybKnifeHandPart",
+              "0xc34f358",
+              4,
+              ".rodata"
             ]
           ]
         },
@@ -10407,30 +10407,6 @@
               ".data"
             ],
             [
-              "pvsjMotions",
-              "0xc344560",
-              72,
-              ".data"
-            ],
-            [
-              "pvsjKNTPoints",
-              "0xc343ff4",
-              20,
-              ".data"
-            ],
-            [
-              "pvsjKNTCustomers",
-              "0xc344008",
-              224,
-              ".data"
-            ],
-            [
-              "pvsjKNTGreetings",
-              "0xc3440e8",
-              16,
-              ".data"
-            ],
-            [
               "pvsjKT4Points",
               "0xc343b88",
               20,
@@ -10503,6 +10479,24 @@
               ".data"
             ],
             [
+              "pvsjKNTPoints",
+              "0xc343ff4",
+              20,
+              ".data"
+            ],
+            [
+              "pvsjKNTCustomers",
+              "0xc344008",
+              224,
+              ".data"
+            ],
+            [
+              "pvsjKNTGreetings",
+              "0xc3440e8",
+              16,
+              ".data"
+            ],
+            [
               "pvsjKU4Points",
               "0xc3440f8",
               20,
@@ -10536,12 +10530,6 @@
               "pvsjMFGGreetings",
               "0xc34430c",
               16,
-              ".data"
-            ],
-            [
-              "pvsjMfgMotions",
-              "0xc344518",
-              72,
               ".data"
             ],
             [
@@ -10581,21 +10569,15 @@
               ".data"
             ],
             [
-              "pvsjBoardGroups",
-              "0xc3445a8",
-              308,
+              "pvsjMfgMotions",
+              "0xc344518",
+              72,
               ".data"
             ],
             [
-              "pvsjCustomerModelIndex",
-              "0xc3446dc",
-              4,
-              ".data"
-            ],
-            [
-              "pvsjCustomerPartitions",
-              "0xc3446e0",
-              320,
+              "pvsjMotions",
+              "0xc344560",
+              72,
               ".data"
             ],
             [
@@ -10645,6 +10627,24 @@
               "0xc344a68",
               12,
               ".bss"
+            ],
+            [
+              "pvsjBoardGroups",
+              "0xc3445a8",
+              308,
+              ".data"
+            ],
+            [
+              "pvsjCustomerModelIndex",
+              "0xc3446dc",
+              4,
+              ".data"
+            ],
+            [
+              "pvsjCustomerPartitions",
+              "0xc3446e0",
+              320,
+              ".data"
             ]
           ]
         },
@@ -10658,16 +10658,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc344a80",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc3430c0",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc344a80",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -10687,6 +10687,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc344aa0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc344820",
               4,
@@ -10697,12 +10703,6 @@
               "0xc344824",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc344aa0",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -10803,12 +10803,6 @@
               ".data"
             ],
             [
-              "aktmSavedTime",
-              "0xc34ea8c",
-              12,
-              ".bss"
-            ],
-            [
               "aktmCameraPosition",
               "0xc34ea64",
               12,
@@ -10819,6 +10813,12 @@
               "0xc34ea70",
               12,
               ".data"
+            ],
+            [
+              "aktmSavedTime",
+              "0xc34ea8c",
+              12,
+              ".bss"
             ],
             [
               "aktmMotion",
@@ -10838,16 +10838,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34ea98",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34e8f4",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34ea98",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -10867,6 +10867,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34eab8",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34ea7c",
               4,
@@ -10877,12 +10883,6 @@
               "0xc34ea80",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34eab8",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -10906,12 +10906,6 @@
           "file": "src/s2/sk_event_dc.c",
           "globals": [
             [
-              "scenarioQteRetryCount",
-              "0xc34ea84",
-              4,
-              ".data"
-            ],
-            [
               "skSavedSoundScene",
               "0xc34eae4",
               4,
@@ -10928,6 +10922,12 @@
               "0xc34eac4",
               16,
               ".bss"
+            ],
+            [
+              "scenarioQteRetryCount",
+              "0xc34ea84",
+              4,
+              ".data"
             ]
           ]
         }
@@ -11121,10 +11121,10 @@
           "file": "src/s2/areas/area_192e.cpp",
           "globals": [
             [
-              "area192ECharacters",
-              "0xc348a54",
-              8,
-              ".rodata"
+              "npcLowQualityHands",
+              "0xc348a5c",
+              4,
+              ".data"
             ],
             [
               "npcLoadCharacters",
@@ -11151,16 +11151,16 @@
               ".bss"
             ],
             [
-              "npcLowQualityHands",
-              "0xc348a5c",
-              4,
-              ".data"
-            ],
-            [
               "utilityDateTime",
               "0xc348a70",
               12,
               ".bss"
+            ],
+            [
+              "area192ECharacters",
+              "0xc348a54",
+              8,
+              ".rodata"
             ]
           ]
         }
@@ -11268,74 +11268,20 @@
           "file": "./src/et_patinko.c",
           "globals": [
             [
-              "patiWagerModes",
-              "0xc35bcc4",
-              35,
-              ".rodata"
-            ],
-            [
-              "patiPayoutModes",
-              "0xc35bce7",
-              250,
-              ".rodata"
-            ],
-            [
-              "patiDealerMotions",
-              "0xc35e0c8",
-              24,
-              ".data"
-            ],
-            [
-              "patiAlternateDealerMotions",
-              "0xc35e0e0",
-              24,
-              ".data"
-            ],
-            [
-              "patiDealers",
-              "0xc35bde4",
-              420,
-              ".rodata"
-            ],
-            [
-              "patiHelpTopics",
-              "0xc35bf88",
-              112,
-              ".rodata"
-            ],
-            [
-              "patiHandModel",
-              "0xc35e0bc",
-              4,
-              ".data"
-            ],
-            [
-              "g_patiVersus",
-              "0xc35e0c0",
-              4,
-              ".data"
-            ],
-            [
-              "g_patiModelAlpha",
-              "0xc35e0c4",
-              4,
-              ".data"
-            ],
-            [
               "g_patiCameraId",
               "0xc35e460",
               4,
               ".bss"
             ],
             [
-              "g_patiCameraTarget",
-              "0xc35e468",
+              "g_patiCameraEye",
+              "0xc35e464",
               4,
               ".bss"
             ],
             [
-              "g_patiCameraEye",
-              "0xc35e464",
+              "g_patiCameraTarget",
+              "0xc35e468",
               4,
               ".bss"
             ],
@@ -11356,12 +11302,6 @@
               "0xc35e458",
               4,
               ".bss"
-            ],
-            [
-              "patiDetachedNailNode",
-              "0xc35e0f8",
-              4,
-              ".data"
             ],
             [
               "g_patiCameraHeight",
@@ -11448,6 +11388,78 @@
               ".bss"
             ],
             [
+              "g_patiDealerInputClock",
+              "0xc35e4e0",
+              4,
+              ".bss"
+            ],
+            [
+              "g_patiDealerInputIndex",
+              "0xc35e4e4",
+              4,
+              ".bss"
+            ],
+            [
+              "patiWagerModes",
+              "0xc35bcc4",
+              35,
+              ".rodata"
+            ],
+            [
+              "patiPayoutModes",
+              "0xc35bce7",
+              250,
+              ".rodata"
+            ],
+            [
+              "patiDealers",
+              "0xc35bde4",
+              420,
+              ".rodata"
+            ],
+            [
+              "patiDealerMotions",
+              "0xc35e0c8",
+              24,
+              ".data"
+            ],
+            [
+              "patiAlternateDealerMotions",
+              "0xc35e0e0",
+              24,
+              ".data"
+            ],
+            [
+              "patiHelpTopics",
+              "0xc35bf88",
+              112,
+              ".rodata"
+            ],
+            [
+              "patiHandModel",
+              "0xc35e0bc",
+              4,
+              ".data"
+            ],
+            [
+              "g_patiVersus",
+              "0xc35e0c0",
+              4,
+              ".data"
+            ],
+            [
+              "g_patiModelAlpha",
+              "0xc35e0c4",
+              4,
+              ".data"
+            ],
+            [
+              "patiDetachedNailNode",
+              "0xc35e0f8",
+              4,
+              ".data"
+            ],
+            [
               "PATI_DEALER_INPUTS",
               "0xc35d348",
               192,
@@ -11464,18 +11476,6 @@
               "0xc35e108",
               228,
               ".data"
-            ],
-            [
-              "g_patiDealerInputClock",
-              "0xc35e4e0",
-              4,
-              ".bss"
-            ],
-            [
-              "g_patiDealerInputIndex",
-              "0xc35e4e4",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -11528,16 +11528,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc35e4e8",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc35d718",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc35e4e8",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -11633,6 +11633,30 @@
           "file": "./src/et_darts.c",
           "globals": [
             [
+              "dartsPlayerWon",
+              "0xc35be10",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsScoreFormat",
+              "0xc35a610",
+              12,
+              ".rodata"
+            ],
+            [
+              "dartsRandomFormat",
+              "0xc35a61c",
+              9,
+              ".rodata"
+            ],
+            [
+              "dartsRangeFormat",
+              "0xc35a628",
+              16,
+              ".rodata"
+            ],
+            [
               "dartsOpponents",
               "0xc35b730",
               648,
@@ -11661,12 +11685,6 @@
               "0xc35bae4",
               20,
               ".data"
-            ],
-            [
-              "dartsPlayerWon",
-              "0xc35be10",
-              4,
-              ".bss"
             ],
             [
               "dartsResponseCallbacks",
@@ -11716,16 +11734,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc35be14",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc35b5b8",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc35be14",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -11745,6 +11763,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc35be34",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc35bbc0",
               4,
@@ -11755,12 +11779,6 @@
               "0xc35bbc4",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc35be34",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -11774,6 +11792,24 @@
           ],
           "file": "src/s2/areas/common/et_darts.c",
           "globals": [
+            [
+              "dartsTemporaryCharacter",
+              "0xc35be4c",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsCompactStep",
+              "0xc35be40",
+              12,
+              ".bss"
+            ],
+            [
+              "sectors",
+              "0xc35b6c8",
+              21,
+              ".rodata"
+            ],
             [
               "dartsAiScores",
               "0xc35bbc8",
@@ -11887,24 +11923,6 @@
               "0xc35bdd4",
               60,
               ".data"
-            ],
-            [
-              "dartsTemporaryCharacter",
-              "0xc35be4c",
-              4,
-              ".bss"
-            ],
-            [
-              "dartsCompactStep",
-              "0xc35be40",
-              12,
-              ".bss"
-            ],
-            [
-              "sectors",
-              "0xc35b6c8",
-              21,
-              ".rodata"
             ]
           ]
         },
@@ -11955,15 +11973,15 @@
           "file": "src/s2/areas/area_toma.cpp",
           "globals": [
             [
-              "tomaPackage",
-              "0xc33a57c",
-              5,
-              ".data"
-            ],
-            [
               "tomaRewards",
               "0xc33a520",
               92,
+              ".data"
+            ],
+            [
+              "tomaPackage",
+              "0xc33a57c",
+              5,
               ".data"
             ]
           ]
@@ -12001,6 +12019,24 @@
           ],
           "file": "./src/et_striketree.c",
           "globals": [
+            [
+              "wkktNpcWaitFrames",
+              "0xc343e60",
+              4,
+              ".data"
+            ],
+            [
+              "eventDebugSeparator",
+              "0xc340ea4",
+              56,
+              ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc343ea0",
+              16,
+              ".bss"
+            ],
             [
               "wkktCharacters",
               "0xc340b5c",
@@ -12086,12 +12122,6 @@
               ".bss"
             ],
             [
-              "wkktNpcWaitFrames",
-              "0xc343e60",
-              4,
-              ".data"
-            ],
-            [
               "wkktStrengthPeak",
               "0xc343e78",
               4,
@@ -12102,18 +12132,6 @@
               "0xc343e9c",
               4,
               ".bss"
-            ],
-            [
-              "eventDebugWork",
-              "0xc343ea0",
-              16,
-              ".bss"
-            ],
-            [
-              "eventDebugSeparator",
-              "0xc340ea4",
-              56,
-              ".rodata"
             ]
           ]
         },
@@ -12133,6 +12151,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc343ec0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc343e6c",
               4,
@@ -12143,12 +12167,6 @@
               "0xc343e70",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc343ec0",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -12190,12 +12208,6 @@
           "file": "src/s2/sk_event_dc.c",
           "globals": [
             [
-              "scenarioQteRetryCount",
-              "0xc343e74",
-              4,
-              ".data"
-            ],
-            [
               "skSavedSoundScene",
               "0xc343eec",
               4,
@@ -12212,6 +12224,12 @@
               "0xc343ecc",
               16,
               ".bss"
+            ],
+            [
+              "scenarioQteRetryCount",
+              "0xc343e74",
+              4,
+              ".data"
             ]
           ]
         }
@@ -12789,6 +12807,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc340150",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc3400d4",
               4,
@@ -12799,12 +12823,6 @@
               "0xc3400d8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc340150",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -12962,6 +12980,24 @@
           "file": "./src/et_gamekenmin_wd.c",
           "globals": [
             [
+              "knmnEndRequested",
+              "0xc35a150",
+              4,
+              ".bss"
+            ],
+            [
+              "knmnConditionalDialogues",
+              "0xc35a144",
+              12,
+              ".bss"
+            ],
+            [
+              "knmnEndTimer",
+              "0xc35a154",
+              4,
+              ".bss"
+            ],
+            [
               "knmnPlayerStartPosition",
               "0xc35a014",
               12,
@@ -13040,24 +13076,6 @@
               ".data"
             ],
             [
-              "knmnEndRequested",
-              "0xc35a150",
-              4,
-              ".bss"
-            ],
-            [
-              "knmnConditionalDialogues",
-              "0xc35a144",
-              12,
-              ".bss"
-            ],
-            [
-              "knmnEndTimer",
-              "0xc35a154",
-              4,
-              ".bss"
-            ],
-            [
               "knmnPracticeCountLog",
               "0xc359900",
               46,
@@ -13109,16 +13127,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc35a158",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc3599b0",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc35a158",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -13138,6 +13156,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc35a178",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc35a138",
               4,
@@ -13148,12 +13172,6 @@
               "0xc35a13c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc35a178",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -13177,12 +13195,6 @@
           "file": "src/s2/sk_event_dc.c",
           "globals": [
             [
-              "scenarioQteRetryCount",
-              "0xc35a140",
-              4,
-              ".data"
-            ],
-            [
               "skSavedSoundScene",
               "0xc35a1a4",
               4,
@@ -13199,6 +13211,12 @@
               "0xc35a184",
               16,
               ".bss"
+            ],
+            [
+              "scenarioQteRetryCount",
+              "0xc35a140",
+              4,
+              ".data"
             ]
           ]
         },
@@ -13384,6 +13402,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32dd3c",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32dd38",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32dd40",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32d9a8",
               40,
@@ -13402,27 +13438,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32dd3c",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32dd50",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32dd38",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32dd40",
-              12,
               ".bss"
             ]
           ]
@@ -13437,6 +13455,30 @@
           ],
           "file": "../common/src/et_pati.c",
           "globals": [
+            [
+              "patiHeaderModels",
+              "0xc32d9d0",
+              36,
+              ".data"
+            ],
+            [
+              "patiDigitModels",
+              "0xc32d9f4",
+              90,
+              ".data"
+            ],
+            [
+              "patiBoardModels",
+              "0xc32da4e",
+              36,
+              ".data"
+            ],
+            [
+              "patiModelCache",
+              "0xc32dd4c",
+              4,
+              ".bss"
+            ],
             [
               "patiGameTypes",
               "0xc32cef8",
@@ -13472,30 +13514,6 @@
               "0xc32d5c0",
               48,
               ".rodata"
-            ],
-            [
-              "patiBoardModels",
-              "0xc32da4e",
-              36,
-              ".data"
-            ],
-            [
-              "patiHeaderModels",
-              "0xc32d9d0",
-              36,
-              ".data"
-            ],
-            [
-              "patiDigitModels",
-              "0xc32d9f4",
-              90,
-              ".data"
-            ],
-            [
-              "patiModelCache",
-              "0xc32dd4c",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -13569,6 +13587,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc330b18",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc330b14",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc330b1c",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc330a40",
               40,
@@ -13587,27 +13623,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc330b18",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc330b48",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc330b14",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc330b1c",
-              12,
               ".bss"
             ]
           ]
@@ -13629,6 +13647,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc330b38",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc330a68",
               4,
@@ -13639,12 +13663,6 @@
               "0xc330a6c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc330b38",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -13670,6 +13688,30 @@
           ],
           "file": "../common/src/et_pati.c",
           "globals": [
+            [
+              "patiHeaderModels",
+              "0xc330a70",
+              36,
+              ".data"
+            ],
+            [
+              "patiDigitModels",
+              "0xc330a94",
+              90,
+              ".data"
+            ],
+            [
+              "patiBoardModels",
+              "0xc330aee",
+              36,
+              ".data"
+            ],
+            [
+              "patiModelCache",
+              "0xc330b44",
+              4,
+              ".bss"
+            ],
             [
               "patiGameTypes",
               "0xc32ffb4",
@@ -13705,30 +13747,6 @@
               "0xc33067c",
               48,
               ".rodata"
-            ],
-            [
-              "patiBoardModels",
-              "0xc330aee",
-              36,
-              ".data"
-            ],
-            [
-              "patiHeaderModels",
-              "0xc330a70",
-              36,
-              ".data"
-            ],
-            [
-              "patiDigitModels",
-              "0xc330a94",
-              90,
-              ".data"
-            ],
-            [
-              "patiModelCache",
-              "0xc330b44",
-              4,
-              ".bss"
             ]
           ]
         }
@@ -13798,6 +13816,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32f1dc",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32f1d8",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32f1e0",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32ee08",
               40,
@@ -13816,27 +13852,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32f1dc",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32f1f0",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32f1d8",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32f1e0",
-              12,
               ".bss"
             ]
           ]
@@ -13852,6 +13870,30 @@
           ],
           "file": "../common/src/et_pati.c",
           "globals": [
+            [
+              "patiHeaderModels",
+              "0xc32ee30",
+              36,
+              ".data"
+            ],
+            [
+              "patiDigitModels",
+              "0xc32ee54",
+              90,
+              ".data"
+            ],
+            [
+              "patiBoardModels",
+              "0xc32eeae",
+              36,
+              ".data"
+            ],
+            [
+              "patiModelCache",
+              "0xc32f1ec",
+              4,
+              ".bss"
+            ],
             [
               "patiGameTypes",
               "0xc32dc30",
@@ -13887,30 +13929,6 @@
               "0xc32e2f8",
               48,
               ".rodata"
-            ],
-            [
-              "patiBoardModels",
-              "0xc32eeae",
-              36,
-              ".data"
-            ],
-            [
-              "patiHeaderModels",
-              "0xc32ee30",
-              36,
-              ".data"
-            ],
-            [
-              "patiDigitModels",
-              "0xc32ee54",
-              90,
-              ".data"
-            ],
-            [
-              "patiModelCache",
-              "0xc32f1ec",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -13996,6 +14014,24 @@
           "file": "src/s2/areas/area_wb00.cpp",
           "globals": [
             [
+              "rainClip",
+              "0xc32acf8",
+              40,
+              ".data"
+            ],
+            [
+              "particleClip",
+              "0xc32ad20",
+              40,
+              ".data"
+            ],
+            [
+              "smokePositions",
+              "0xc32ad48",
+              24,
+              ".data"
+            ],
+            [
               "door96",
               "0xc32b3b8",
               1,
@@ -14020,24 +14056,6 @@
               ".bss"
             ],
             [
-              "rainClip",
-              "0xc32acf8",
-              40,
-              ".data"
-            ],
-            [
-              "particleClip",
-              "0xc32ad20",
-              40,
-              ".data"
-            ],
-            [
-              "smokePositions",
-              "0xc32ad48",
-              24,
-              ".data"
-            ],
-            [
               "smokeIds",
               "0xc32b3d4",
               64,
@@ -14054,6 +14072,24 @@
           ],
           "file": "../common/src/et_areabase.c",
           "globals": [
+            [
+              "savedStartParameters",
+              "0xc32b3c4",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32b3c0",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32b3c8",
+              12,
+              ".bss"
+            ],
             [
               "areaBaseCallbacks",
               "0xc32ad60",
@@ -14073,27 +14109,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32b3c4",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32b414",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32b3c0",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32b3c8",
-              12,
               ".bss"
             ]
           ]
@@ -14108,6 +14126,18 @@
           ],
           "file": "src/s2/areas/area_wb00.cpp",
           "globals": [
+            [
+              "bookSinglePositions",
+              "0xc32ad88",
+              168,
+              ".data"
+            ],
+            [
+              "bookPositions",
+              "0xc32ae30",
+              60,
+              ".data"
+            ],
             [
               "bookPlacementMode",
               "0xc32ae6c",
@@ -14136,12 +14166,6 @@
               "bookPlacementSamples",
               "0xc32b278",
               320,
-              ".data"
-            ],
-            [
-              "bookPositions",
-              "0xc32ae30",
-              60,
               ".data"
             ]
           ]
@@ -14192,18 +14216,6 @@
           "file": "src/s2/areas/area_wb01.cpp",
           "globals": [
             [
-              "smokePositions",
-              "0xc32a704",
-              192,
-              ".data"
-            ],
-            [
-              "fieldCharacterValues",
-              "0xc32a7c4",
-              288,
-              ".data"
-            ],
-            [
               "smokeIds",
               "0xc32a92c",
               64,
@@ -14214,6 +14226,18 @@
               "0xc32a96c",
               4,
               ".bss"
+            ],
+            [
+              "smokePositions",
+              "0xc32a704",
+              192,
+              ".data"
+            ],
+            [
+              "fieldCharacterValues",
+              "0xc32a7c4",
+              288,
+              ".data"
             ]
           ]
         },
@@ -14227,6 +14251,24 @@
           ],
           "file": "../common/src/et_areabase.c",
           "globals": [
+            [
+              "savedStartParameters",
+              "0xc32a974",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32a970",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32a978",
+              12,
+              ".bss"
+            ],
             [
               "areaBaseCallbacks",
               "0xc32a8e4",
@@ -14246,27 +14288,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32a974",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32a984",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32a970",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32a978",
-              12,
               ".bss"
             ]
           ]
@@ -14391,6 +14415,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32ab90",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32ab8c",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32ab94",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32ab0c",
               40,
@@ -14409,27 +14451,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32ab90",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32aba0",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32ab8c",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32ab94",
-              12,
               ".bss"
             ]
           ]
@@ -14502,6 +14526,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32abe4",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32abe0",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32abe8",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32abb8",
               40,
@@ -14520,27 +14562,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32abe4",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32abf4",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32abe0",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32abe8",
-              12,
               ".bss"
             ]
           ]
@@ -14619,9 +14643,9 @@
           "file": "src/s2/areas/area_weg0.cpp",
           "globals": [
             [
-              "primaryEnemy",
-              "0xc32fac4",
-              16,
+              "dartNpcLoads",
+              "0xc32f9d4",
+              96,
               ".data"
             ],
             [
@@ -14631,9 +14655,9 @@
               ".data"
             ],
             [
-              "dartNpcLoads",
-              "0xc32f9d4",
-              96,
+              "primaryEnemy",
+              "0xc32fac4",
+              16,
               ".data"
             ],
             [
@@ -14659,6 +14683,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32fd60",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32fd5c",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32fd64",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32fae4",
               40,
@@ -14677,27 +14719,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32fd60",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32ff30",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32fd5c",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32fd64",
-              12,
               ".bss"
             ]
           ]
@@ -14723,6 +14747,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc32fd80",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc32fb0c",
               4,
@@ -14733,12 +14763,6 @@
               "0xc32fb10",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc32fd80",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -14756,6 +14780,24 @@
           ],
           "file": "src/s2/areas/common/et_darts.c",
           "globals": [
+            [
+              "dartsTemporaryCharacter",
+              "0xc32fd98",
+              4,
+              ".bss"
+            ],
+            [
+              "dartsCompactStep",
+              "0xc32fd8c",
+              12,
+              ".bss"
+            ],
+            [
+              "sectors",
+              "0xc32f7bc",
+              21,
+              ".rodata"
+            ],
             [
               "dartsAiScores",
               "0xc32fb14",
@@ -14869,24 +14911,6 @@
               "0xc32fd20",
               60,
               ".data"
-            ],
-            [
-              "dartsTemporaryCharacter",
-              "0xc32fd98",
-              4,
-              ".bss"
-            ],
-            [
-              "dartsCompactStep",
-              "0xc32fd8c",
-              12,
-              ".bss"
-            ],
-            [
-              "sectors",
-              "0xc32f7bc",
-              21,
-              ".rodata"
             ]
           ]
         },
@@ -14983,16 +15007,28 @@
           "file": "src/s2/areas/area_jiag.cpp",
           "globals": [
             [
-              "eventTask",
-              "0xc34ae9c",
-              4,
-              ".bss"
-            ],
-            [
               "JIAG_CHARACTERS",
               "0xc34ae58",
               32,
               ".data"
+            ],
+            [
+              "jiagReturnPosition",
+              "0xc34ae78",
+              12,
+              ".data"
+            ],
+            [
+              "jiagReturnRotation",
+              "0xc34ae84",
+              12,
+              ".data"
+            ],
+            [
+              "eventTask",
+              "0xc34ae9c",
+              4,
+              ".bss"
             ],
             [
               "battleWaitFrames",
@@ -15029,18 +15065,6 @@
               "0xc34aeb0",
               16,
               ".bss"
-            ],
-            [
-              "jiagReturnPosition",
-              "0xc34ae78",
-              12,
-              ".data"
-            ],
-            [
-              "jiagReturnRotation",
-              "0xc34ae84",
-              12,
-              ".data"
             ]
           ]
         },
@@ -15072,6 +15096,12 @@
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
             [
+              "npcLowQualityHands",
+              "0xc34ae90",
+              4,
+              ".data"
+            ],
+            [
               "npcLoadCharacters",
               "0xc34aed8",
               4,
@@ -15094,12 +15124,6 @@
               "0xc34aee4",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34ae90",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -15219,6 +15243,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32ae60",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32ae5c",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32ae64",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32add0",
               40,
@@ -15237,27 +15279,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32ae60",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32ae70",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32ae5c",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32ae64",
-              12,
               ".bss"
             ]
           ]
@@ -15324,8 +15348,8 @@
               ".bss"
             ],
             [
-              "crtiEntry",
-              "0xc34a398",
+              "crtiAct",
+              "0xc34a3b0",
               4,
               ".bss"
             ],
@@ -15336,8 +15360,8 @@
               ".bss"
             ],
             [
-              "crtiAct",
-              "0xc34a3b0",
+              "crtiEntry",
+              "0xc34a398",
               4,
               ".bss"
             ],
@@ -15351,6 +15375,18 @@
               "crtiCharacter",
               "0xc34a3a8",
               4,
+              ".bss"
+            ],
+            [
+              "crtiDormantScratch0",
+              "0xc34a39c",
+              12,
+              ".bss"
+            ],
+            [
+              "crtiDormantScratch1",
+              "0xc34a3c4",
+              12,
               ".bss"
             ]
           ]
@@ -15456,6 +15492,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34bab8",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34baa4",
               4,
@@ -15466,12 +15508,6 @@
               "0xc34baa8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34bab8",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -15483,6 +15519,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34baac",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34bac4",
@@ -15506,12 +15548,6 @@
               "0xc34bad0",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34baac",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -15565,6 +15601,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34ba74",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34ba60",
               4,
@@ -15575,12 +15617,6 @@
               "0xc34ba64",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34ba74",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -15592,6 +15628,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34ba68",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34ba80",
@@ -15615,12 +15657,6 @@
               "0xc34ba8c",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34ba68",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -15652,16 +15688,16 @@
           "file": "src/s2/areas/area_0076.cpp",
           "globals": [
             [
-              "characters",
-              "0xc34bcbc",
-              16,
-              ".data"
-            ],
-            [
               "parts",
               "0xc34bb28",
               336,
               ".rodata"
+            ],
+            [
+              "characters",
+              "0xc34bcbc",
+              16,
+              ".data"
             ]
           ]
         },
@@ -15680,6 +15716,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34bce0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34bccc",
               4,
@@ -15690,12 +15732,6 @@
               "0xc34bcd0",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34bce0",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -15707,6 +15743,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34bcd4",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34bcec",
@@ -15730,12 +15772,6 @@
               "0xc34bcf8",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34bcd4",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -15782,6 +15818,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34d198",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34d188",
               4,
@@ -15792,12 +15834,6 @@
               "0xc34d18c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34d198",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -15847,6 +15883,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34d1cc",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34d1b4",
               4,
@@ -15857,12 +15899,6 @@
               "0xc34d1b8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34d1cc",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -15915,6 +15951,12 @@
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
             [
+              "npcLowQualityHands",
+              "0xc34957c",
+              4,
+              ".data"
+            ],
+            [
               "npcLoadCharacters",
               "0xc349580",
               4,
@@ -15937,12 +15979,6 @@
               "0xc34958c",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34957c",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -16033,6 +16069,12 @@
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
             [
+              "npcLowQualityHands",
+              "0xc34a6c4",
+              4,
+              ".data"
+            ],
+            [
               "npcLoadCharacters",
               "0xc34a6c8",
               4,
@@ -16055,12 +16097,6 @@
               "0xc34a6d4",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34a6c4",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -16144,6 +16180,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34c0b4",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34c098",
               4,
@@ -16154,12 +16196,6 @@
               "0xc34c09c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34c0b4",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -16171,6 +16207,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34c0a0",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34c0c0",
@@ -16194,12 +16236,6 @@
               "0xc34c0cc",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34c0a0",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -16259,6 +16295,24 @@
           "file": "../common/src/et_areabase.c",
           "globals": [
             [
+              "savedStartParameters",
+              "0xc32f1a0",
+              4,
+              ".bss"
+            ],
+            [
+              "preAreaMainLoopTask",
+              "0xc32f19c",
+              4,
+              ".bss"
+            ],
+            [
+              "areaBaseState",
+              "0xc32f1a4",
+              12,
+              ".bss"
+            ],
+            [
               "areaBaseCallbacks",
               "0xc32ee0c",
               40,
@@ -16277,27 +16331,9 @@
               ".rodata"
             ],
             [
-              "savedStartParameters",
-              "0xc32f1a0",
-              4,
-              ".bss"
-            ],
-            [
               "areaFlags",
               "0xc32f1b4",
               4,
-              ".bss"
-            ],
-            [
-              "preAreaMainLoopTask",
-              "0xc32f19c",
-              4,
-              ".bss"
-            ],
-            [
-              "areaBaseState",
-              "0xc32f1a4",
-              12,
               ".bss"
             ]
           ]
@@ -16314,6 +16350,30 @@
           ],
           "file": "../common/src/et_pati.c",
           "globals": [
+            [
+              "patiHeaderModels",
+              "0xc32ee34",
+              36,
+              ".data"
+            ],
+            [
+              "patiDigitModels",
+              "0xc32ee58",
+              90,
+              ".data"
+            ],
+            [
+              "patiBoardModels",
+              "0xc32eeb2",
+              36,
+              ".data"
+            ],
+            [
+              "patiModelCache",
+              "0xc32f1b0",
+              4,
+              ".bss"
+            ],
             [
               "patiGameTypes",
               "0xc32dc10",
@@ -16349,30 +16409,6 @@
               "0xc32e2d8",
               48,
               ".rodata"
-            ],
-            [
-              "patiBoardModels",
-              "0xc32eeb2",
-              36,
-              ".data"
-            ],
-            [
-              "patiHeaderModels",
-              "0xc32ee34",
-              36,
-              ".data"
-            ],
-            [
-              "patiDigitModels",
-              "0xc32ee58",
-              90,
-              ".data"
-            ],
-            [
-              "patiModelCache",
-              "0xc32f1b0",
-              4,
-              ".bss"
             ]
           ]
         },
@@ -16518,6 +16554,42 @@
           "file": "src/s2/areas/area_gate.cpp",
           "globals": [
             [
+              "primary",
+              "0xc34d290",
+              4,
+              ".data"
+            ],
+            [
+              "secondary",
+              "0xc34d294",
+              4,
+              ".data"
+            ],
+            [
+              "allCharacters",
+              "0xc34d298",
+              32,
+              ".data"
+            ],
+            [
+              "guards1",
+              "0xc34d2b8",
+              12,
+              ".data"
+            ],
+            [
+              "guards2",
+              "0xc34d2c4",
+              12,
+              ".data"
+            ],
+            [
+              "guards3",
+              "0xc34d2d0",
+              12,
+              ".data"
+            ],
+            [
               "entrance1",
               "0xc34d2dc",
               16,
@@ -16536,33 +16608,9 @@
               ".data"
             ],
             [
-              "allCharacters",
-              "0xc34d298",
-              32,
-              ".data"
-            ],
-            [
-              "primary",
-              "0xc34d290",
-              4,
-              ".data"
-            ],
-            [
-              "secondary",
-              "0xc34d294",
-              4,
-              ".data"
-            ],
-            [
-              "savedPosition",
-              "0xc34d3f0",
-              12,
-              ".bss"
-            ],
-            [
-              "savedRotation",
-              "0xc34d32c",
-              12,
+              "renOnly",
+              "0xc34d30c",
+              8,
               ".data"
             ],
             [
@@ -16572,15 +16620,15 @@
               ".data"
             ],
             [
-              "authorSequences",
-              "0xc34d338",
-              36,
+              "savedRotation",
+              "0xc34d32c",
+              12,
               ".data"
             ],
             [
-              "renOnly",
-              "0xc34d30c",
-              8,
+              "authorSequences",
+              "0xc34d338",
+              36,
               ".data"
             ],
             [
@@ -16590,22 +16638,10 @@
               ".bss"
             ],
             [
-              "guards3",
-              "0xc34d2d0",
+              "savedPosition",
+              "0xc34d3f0",
               12,
-              ".data"
-            ],
-            [
-              "guards1",
-              "0xc34d2b8",
-              12,
-              ".data"
-            ],
-            [
-              "guards2",
-              "0xc34d2c4",
-              12,
-              ".data"
+              ".bss"
             ]
           ]
         },
@@ -16640,6 +16676,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34d3c8",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34d35c",
               4,
@@ -16650,12 +16692,6 @@
               "0xc34d360",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34d3c8",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -16667,6 +16703,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34d364",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34d3d4",
@@ -16690,12 +16732,6 @@
               "0xc34d3e0",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34d364",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -16728,16 +16764,16 @@
           "file": "src/s2/areas/area_kami.cpp",
           "globals": [
             [
-              "kami",
-              "0xc33db44",
-              36,
-              ".bss"
-            ],
-            [
               "characters",
               "0xc33dae0",
               8,
               ".data"
+            ],
+            [
+              "kami",
+              "0xc33db44",
+              36,
+              ".bss"
             ]
           ]
         },
@@ -16792,6 +16828,12 @@
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
             [
+              "npcLowQualityHands",
+              "0xc33db40",
+              4,
+              ".data"
+            ],
+            [
               "npcLoadCharacters",
               "0xc33db68",
               4,
@@ -16814,12 +16856,6 @@
               "0xc33db74",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc33db40",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -16922,6 +16958,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc350dfc",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc350dec",
               4,
@@ -16932,12 +16974,6 @@
               "0xc350df0",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc350dfc",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -17027,6 +17063,12 @@
           "file": "src/s2/event_queued_dc.c",
           "globals": [
             [
+              "savedDateTime",
+              "0xc34d03c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34d034",
               4,
@@ -17037,12 +17079,6 @@
               "0xc34d038",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34d03c",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -17081,12 +17117,6 @@
               "0xc34b98c",
               5,
               ".rodata"
-            ],
-            [
-              "selectedQmsgEntry",
-              "0xc34c7f8",
-              4,
-              ".bss"
             ],
             [
               "qmsgMessage1",
@@ -17897,6 +17927,12 @@
               "0xc34c784",
               33,
               ".rodata"
+            ],
+            [
+              "selectedQmsgEntry",
+              "0xc34c7f8",
+              4,
+              ".bss"
             ]
           ]
         },
@@ -17930,6 +17966,18 @@
           "file": "src/s2/areas/area_wkta.cpp",
           "globals": [
             [
+              "wktaDoorCloseStart",
+              "0xc34d80c",
+              23,
+              ".rodata"
+            ],
+            [
+              "wktaNotEvent",
+              "0xc34d824",
+              16,
+              ".rodata"
+            ],
+            [
               "WKTA_PACKAGE",
               "0xc34d834",
               5,
@@ -17953,16 +18001,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34da18",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34d8d0",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34da18",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -17982,6 +18030,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34da30",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34da10",
               4,
@@ -17992,12 +18046,6 @@
               "0xc34da14",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34da30",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -18064,16 +18112,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34e134",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34e03c",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34e134",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -18094,6 +18142,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34e14c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34e12c",
               4,
@@ -18104,12 +18158,6 @@
               "0xc34e130",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34e14c",
-              12,
-              ".bss"
             ]
           ]
         }
@@ -18136,6 +18184,18 @@
           "file": "src/s2/areas/area_lock.cpp",
           "globals": [
             [
+              "playerCharacters",
+              "0xc34e3cc",
+              8,
+              ".rodata"
+            ],
+            [
+              "sf8Characters",
+              "0xc34e3d4",
+              12,
+              ".rodata"
+            ],
+            [
               "hgnCharacters",
               "0xc34e3e0",
               12,
@@ -18148,16 +18208,10 @@
               ".rodata"
             ],
             [
-              "sf8Characters",
-              "0xc34e3d4",
-              12,
-              ".rodata"
-            ],
-            [
-              "playerCharacters",
-              "0xc34e3cc",
-              8,
-              ".rodata"
+              "exitPlacements",
+              "0xc34e9bc",
+              224,
+              ".data"
             ],
             [
               "wtbBase",
@@ -18168,18 +18222,6 @@
             [
               "wtbBaseAngle",
               "0xc34eaa8",
-              4,
-              ".data"
-            ],
-            [
-              "hgnBase",
-              "0xc34eabc",
-              12,
-              ".data"
-            ],
-            [
-              "hgnBaseAngle",
-              "0xc34eac8",
               4,
               ".data"
             ],
@@ -18196,38 +18238,14 @@
               ".data"
             ],
             [
-              "wtbPosition",
-              "0xc34eafc",
+              "hgnBase",
+              "0xc34eabc",
               12,
               ".data"
             ],
             [
-              "wtbPositionAngle",
-              "0xc34eb08",
-              4,
-              ".data"
-            ],
-            [
-              "hgnPosition",
-              "0xc34eb1c",
-              12,
-              ".data"
-            ],
-            [
-              "hgnPositionAngle",
-              "0xc34eb28",
-              4,
-              ".data"
-            ],
-            [
-              "sf8Position",
-              "0xc34eb0c",
-              12,
-              ".data"
-            ],
-            [
-              "sf8PositionAngle",
-              "0xc34eb18",
+              "hgnBaseAngle",
+              "0xc34eac8",
               4,
               ".data"
             ],
@@ -18244,18 +18262,6 @@
               ".data"
             ],
             [
-              "hgnPlayer",
-              "0xc34eaec",
-              12,
-              ".data"
-            ],
-            [
-              "hgnPlayerAngle",
-              "0xc34eaf8",
-              4,
-              ".data"
-            ],
-            [
               "sf8Player",
               "0xc34eadc",
               12,
@@ -18268,9 +18274,51 @@
               ".data"
             ],
             [
-              "exitPlacements",
-              "0xc34e9bc",
-              224,
+              "hgnPlayer",
+              "0xc34eaec",
+              12,
+              ".data"
+            ],
+            [
+              "hgnPlayerAngle",
+              "0xc34eaf8",
+              4,
+              ".data"
+            ],
+            [
+              "wtbPosition",
+              "0xc34eafc",
+              12,
+              ".data"
+            ],
+            [
+              "wtbPositionAngle",
+              "0xc34eb08",
+              4,
+              ".data"
+            ],
+            [
+              "sf8Position",
+              "0xc34eb0c",
+              12,
+              ".data"
+            ],
+            [
+              "sf8PositionAngle",
+              "0xc34eb18",
+              4,
+              ".data"
+            ],
+            [
+              "hgnPosition",
+              "0xc34eb1c",
+              12,
+              ".data"
+            ],
+            [
+              "hgnPositionAngle",
+              "0xc34eb28",
+              4,
               ".data"
             ]
           ]
@@ -18285,16 +18333,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34eb34",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34e87c",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34eb34",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -18314,6 +18362,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34eb54",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34eb2c",
               4,
@@ -18324,12 +18378,6 @@
               "0xc34eb30",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34eb54",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -18380,16 +18428,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34e748",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34e608",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34e748",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -18493,6 +18541,12 @@
               "0xc34d778",
               12,
               ".bss"
+            ],
+            [
+              "reservedMotion",
+              "0xc34d764",
+              8,
+              ".bss"
             ]
           ]
         },
@@ -18529,6 +18583,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34d7a4",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34d74c",
               4,
@@ -18539,12 +18599,6 @@
               "0xc34d750",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34d7a4",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -18557,12 +18611,6 @@
           ],
           "file": "src/s2/sk_event_dc.c",
           "globals": [
-            [
-              "scenarioQteRetryCount",
-              "0xc34d754",
-              4,
-              ".data"
-            ],
             [
               "skSavedSoundScene",
               "0xc34d7d0",
@@ -18580,6 +18628,12 @@
               "0xc34d7b0",
               16,
               ".bss"
+            ],
+            [
+              "scenarioQteRetryCount",
+              "0xc34d754",
+              4,
+              ".data"
             ]
           ]
         }
@@ -18605,6 +18659,12 @@
           "file": "src/s2/areas/area_game.cpp",
           "globals": [
             [
+              "moneyPhase",
+              "0xc34ebb4",
+              4,
+              ".data"
+            ],
+            [
               "pendingAchievement",
               "0xc34ebc0",
               4,
@@ -18615,12 +18675,6 @@
               "0xc34ebc4",
               4,
               ".bss"
-            ],
-            [
-              "moneyPhase",
-              "0xc34ebb4",
-              4,
-              ".data"
             ]
           ]
         },
@@ -18655,6 +18709,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34ebe8",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34ebb8",
               4,
@@ -18665,12 +18725,6 @@
               "0xc34ebbc",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34ebe8",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -18704,6 +18758,12 @@
           ],
           "file": "src/s2/areas/area_jukb.cpp",
           "globals": [
+            [
+              "jukbParts",
+              "0xc34f2bc",
+              98,
+              ".rodata"
+            ],
             [
               "handCommand",
               "0xc34f820",
@@ -18743,6 +18803,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34f92c",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34f904",
               4,
@@ -18753,12 +18819,6 @@
               "0xc34f908",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34f92c",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -18806,6 +18866,24 @@
           ],
           "file": "src/s2/areas/area_scmn.cpp",
           "globals": [
+            [
+              "scmnSavedPlayerPosition",
+              "0xc3514d8",
+              12,
+              ".bss"
+            ],
+            [
+              "scmnSavedPlayerRotation",
+              "0xc3514e4",
+              12,
+              ".bss"
+            ],
+            [
+              "scmnEyeFrame",
+              "0xc3514f0",
+              4,
+              ".bss"
+            ],
             [
               "SCMN_CHARACTERS",
               "0xc350ecc",
@@ -18939,26 +19017,8 @@
               ".bss"
             ],
             [
-              "scmnSavedPlayerPosition",
-              "0xc3514d8",
-              12,
-              ".bss"
-            ],
-            [
-              "scmnSavedPlayerRotation",
-              "0xc3514e4",
-              12,
-              ".bss"
-            ],
-            [
               "scmnSavedFloor",
               "0xc351528",
-              4,
-              ".bss"
-            ],
-            [
-              "scmnEyeFrame",
-              "0xc3514f0",
               4,
               ".bss"
             ]
@@ -18977,16 +19037,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc3514f4",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc350f68",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc3514f4",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -19009,6 +19069,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc351514",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc351228",
               4,
@@ -19019,12 +19085,6 @@
               "0xc35122c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc351514",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -19054,6 +19114,18 @@
           "file": "../common/src/et_street.c",
           "globals": [
             [
+              "streetFightChenPosition",
+              "0xc351230",
+              12,
+              ".data"
+            ],
+            [
+              "streetFightChenAngle",
+              "0xc35123c",
+              4,
+              ".data"
+            ],
+            [
               "actionChoicePhase",
               "0xc351240",
               4,
@@ -19066,6 +19138,12 @@
               ".data"
             ],
             [
+              "streetFightAb00Audience",
+              "0xc351248",
+              324,
+              ".data"
+            ],
+            [
               "streetFightQgbtAudience",
               "0xc35138c",
               80,
@@ -19075,12 +19153,6 @@
               "streetFightQsfbAudience",
               "0xc3513dc",
               164,
-              ".data"
-            ],
-            [
-              "streetFightAb00Audience",
-              "0xc351248",
-              324,
               ".data"
             ],
             [
@@ -19118,18 +19190,6 @@
               "0xc351520",
               4,
               ".bss"
-            ],
-            [
-              "streetFightChenPosition",
-              "0xc351230",
-              12,
-              ".data"
-            ],
-            [
-              "streetFightChenAngle",
-              "0xc35123c",
-              4,
-              ".data"
             ],
             [
               "streetFightSkipWaitWork",
@@ -19179,16 +19239,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc3429d0",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc33fa24",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc3429d0",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -19208,6 +19268,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc3429f0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc3429c4",
               4,
@@ -19218,12 +19284,6 @@
               "0xc3429c8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc3429f0",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -19265,12 +19325,6 @@
           "file": "src/s2/sk_event_dc.c",
           "globals": [
             [
-              "scenarioQteRetryCount",
-              "0xc3429cc",
-              4,
-              ".data"
-            ],
-            [
               "skSavedSoundScene",
               "0xc342a1c",
               4,
@@ -19287,6 +19341,12 @@
               "0xc3429fc",
               16,
               ".bss"
+            ],
+            [
+              "scenarioQteRetryCount",
+              "0xc3429cc",
+              4,
+              ".data"
             ]
           ]
         }
@@ -19358,16 +19418,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34ecdc",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34eb94",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34ecdc",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -19387,6 +19447,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34ecfc",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34ecd4",
               4,
@@ -19397,12 +19463,6 @@
               "0xc34ecd8",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34ecfc",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -19473,16 +19533,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34ef94",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34ee4c",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34ef94",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -19502,6 +19562,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc34efb4",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc34ef8c",
               4,
@@ -19512,12 +19578,6 @@
               "0xc34ef90",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc34efb4",
-              12,
-              ".bss"
             ]
           ]
         },
@@ -19732,12 +19792,6 @@
               ".bss"
             ],
             [
-              "CHAW_SUCCESS_SIGN",
-              "0xc34e7a4",
-              16,
-              ".rodata"
-            ],
-            [
               "chawSerifDelay",
               "0xc34ee4c",
               4,
@@ -19754,6 +19808,12 @@
               "0xc34ee40",
               12,
               ".bss"
+            ],
+            [
+              "CHAW_SUCCESS_SIGN",
+              "0xc34e7a4",
+              16,
+              ".rodata"
             ]
           ]
         },
@@ -19766,16 +19826,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc34ee64",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc34e8e8",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc34ee64",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -19796,6 +19856,12 @@
           ],
           "file": "src/s2/event_utility_v1_dc.c",
           "globals": [
+            [
+              "npcLowQualityHands",
+              "0xc34ee38",
+              4,
+              ".data"
+            ],
             [
               "npcLoadCharacters",
               "0xc34ee74",
@@ -19819,12 +19885,6 @@
               "0xc34ee80",
               4,
               ".bss"
-            ],
-            [
-              "npcLowQualityHands",
-              "0xc34ee38",
-              4,
-              ".data"
             ],
             [
               "utilityDateTime",
@@ -19963,16 +20023,16 @@
           "file": "src/s2/event_debug_dc.c",
           "globals": [
             [
-              "eventDebugWork",
-              "0xc3541a0",
-              16,
-              ".bss"
-            ],
-            [
               "eventDebugSeparator",
               "0xc353a44",
               56,
               ".rodata"
+            ],
+            [
+              "eventDebugWork",
+              "0xc3541a0",
+              16,
+              ".bss"
             ]
           ]
         },
@@ -19992,6 +20052,12 @@
               ".bss"
             ],
             [
+              "savedDateTime",
+              "0xc3541c0",
+              12,
+              ".bss"
+            ],
+            [
               "g_eventQteFailureCount",
               "0xc354198",
               4,
@@ -20002,12 +20068,6 @@
               "0xc35419c",
               4,
               ".data"
-            ],
-            [
-              "savedDateTime",
-              "0xc3541c0",
-              12,
-              ".bss"
             ]
           ]
         },

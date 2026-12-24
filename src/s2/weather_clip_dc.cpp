@@ -187,7 +187,11 @@ const WeatherClipEntry *SelectWeatherClipEntry(const WeatherClipSet &set) {
             const float dx = entry->center.x - g_weatherClipCameraPosition.x;
             const float dz = entry->center.z - g_weatherClipCameraPosition.z;
             float score = dz * dz;
+#if SHENMUE_DC_HOST
+            score = ::fmaf(dx, dx, score);
+#else
             __asm__("fmac fr0,%1,%0" : "+f"(score) : "f"(dx), "w"(dx));
+#endif
             if (distance > score) {
                 distance = score;
                 selected = entry;

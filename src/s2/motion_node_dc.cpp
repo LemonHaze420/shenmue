@@ -363,7 +363,11 @@ std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, s
         float value = motion_detail::F16ToF32(static_cast<std::int16_t>(*source));
         if (record.scaleOffset && fraction != 0.0f) {
             const float delta = motion_detail::F16ToF32(static_cast<std::int16_t>(source[3])) - value;
+#if SHENMUE_DC_HOST
+            value = ::fmaf(delta, fraction, value);
+#else
             asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(value) : "f"(delta), "f"(fraction) : "fr0");
+#endif
         }
         node->scale[axis] = value;
     }
@@ -379,7 +383,11 @@ std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, s
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             truncated = TruncateToInt32(change);
 #else
+#if SHENMUE_DC_HOST
+            truncated = static_cast<std::int32_t>(change);
+#else
             asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(truncated) : "f"(change) : "fpul");
+#endif
 #endif
             value += static_cast<std::int16_t>(static_cast<std::uint16_t>(truncated));
         }
@@ -392,7 +400,11 @@ std::int32_t SampleTimedNode(const TimedNodeMotionHeader *data, MT7Node *node, s
         float value = motion_detail::F16ToF32(static_cast<std::int16_t>(*source));
         if (channel.offset && fraction != 0.0f) {
             const float delta = motion_detail::F16ToF32(static_cast<std::int16_t>(source[1])) - value;
+#if SHENMUE_DC_HOST
+            value = ::fmaf(delta, fraction, value);
+#else
             asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(value) : "f"(delta), "f"(fraction) : "fr0");
+#endif
         }
         node->position[axis] = value;
     }
@@ -453,7 +465,11 @@ bool TickTimedNodeMotion(TimedNodeMotion *motion) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     frame = static_cast<std::int32_t>(motion->frame);
 #else
+#if SHENMUE_DC_HOST
+    frame = static_cast<std::int32_t>(motion->frame);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(frame) : "f"(motion->frame) : "fpul");
+#endif
 #endif
 #if SHENMUE_S2_GCC295
     float fraction;
@@ -502,7 +518,11 @@ void ApplyNodeMotionFrame(const TimedNodeMotionHeader *data, MT7Node *model, flo
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     index = static_cast<std::int32_t>(frame);
 #else
+#if SHENMUE_DC_HOST
+    index = static_cast<std::int32_t>(frame);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(index) : "f"(frame) : "fpul");
+#endif
 #endif
     if (index <= data->lastFrame)
 #if defined(SHENMUE_TARGET_S2_DC_EU)

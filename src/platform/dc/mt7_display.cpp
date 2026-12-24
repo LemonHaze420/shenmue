@@ -1,6 +1,6 @@
 #include "platform/dc/mt7_display.hpp"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_S2_GCC295
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 
 #include "s2/texture_cache_dc.hpp"
 

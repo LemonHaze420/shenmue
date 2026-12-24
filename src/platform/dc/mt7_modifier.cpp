@@ -46,6 +46,7 @@ std::int32_t GetModifierVolumeListControl() {
     return g_modifierVolumeListControl;
 }
 
+#if !SHENMUE_DC_HOST
 // @verified - d
 void DrawMT7ModifierVolume(void *mesh) {
     PrepareMT7Projection();
@@ -86,6 +87,7 @@ void SubmitMT7ModifierVolume(void *mesh, std::int32_t volumeFlag) {
     }
     s2::PopCurrentMatrix(1);
 }
+#endif
 
 } } } // namespace shenmue::dc::sdk
 

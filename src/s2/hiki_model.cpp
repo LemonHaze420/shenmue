@@ -322,7 +322,9 @@ void ApplyHikiTexture(std::int32_t textureIndex, HikiModelEntity &entity) {
                         *command = *vertex++;
                         command += 6;
 #if SHENMUE_S2_GCC295
+#if !SHENMUE_DC_HOST
                         asm volatile("pref @%0" : : "r"(command) : "memory");
+#endif
 #endif
                         *command++ = *vertex++;
                         *command++ = *vertex++;
@@ -533,6 +535,13 @@ void ScrollHikiTexture(std::int32_t textureIndex, std::int16_t u, std::int16_t v
 #endif
 
 #if SHENMUE_IS_DC && !SHENMUE_S2_GCC295
+HikiModelEntity *g_hikiCurrentEntity;
+void DrawLegacyEffectEntity(HikiModelEntity &entity) {
+    g_hikiCurrentEntity = &entity;
+}
+#endif
+
+#if SHENMUE_DC_HOST
 HikiModelEntity *g_hikiCurrentEntity;
 void DrawLegacyEffectEntity(HikiModelEntity &entity) {
     g_hikiCurrentEntity = &entity;

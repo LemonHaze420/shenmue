@@ -77,7 +77,11 @@ std::int32_t GetOrientationArcHeading(const OrientationArc *arc, const Vector2 *
         heading = InverseFixedAtan2(delta.x, delta.y);
         float distance = delta.x * delta.x + delta.y * delta.y;
 #if defined(__sh__)
+#if SHENMUE_DC_HOST
+        distance = ::sqrtf(distance);
+#else
         asm("fsqrt %0" : "+f"(distance));
+#endif
 #else
         distance = shenmue::NativeSqrt(distance);
 #endif

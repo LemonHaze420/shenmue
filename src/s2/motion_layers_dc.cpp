@@ -84,13 +84,13 @@ void mtwkProcessLayers(MotionWork *work) {
                 work->previousLayerSampleFrame[region] = g_motionRegionClocks[region]->current.ticksTime;
             MotionStreamContext context;
             if (region == 3)
-                UpdatePointersForCurrentFrame(&context, header, reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->armHandTracks[0])),
-                    reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->regionTrack[3])));
+                UpdatePointersForCurrentFrame(&context, header, reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->armHandTracks[0])),
+                    reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->regionTrack[3])));
             else if (region == 4)
-                UpdatePointersForCurrentFrame(&context, header, reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->armHandTracks[1])),
-                    reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->regionTrack[4])));
+                UpdatePointersForCurrentFrame(&context, header, reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->armHandTracks[1])),
+                    reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->regionTrack[4])));
             else
-                UpdatePointersForCurrentFrame(&context, header, 0, reinterpret_cast<void **>(const_cast<std::uint16_t **>(&work->regionTrack[region])));
+                UpdatePointersForCurrentFrame(&context, header, 0, reinterpret_cast<void * SHENMUE_DC_PTR32 *>(const_cast<std::uint16_t * SHENMUE_DC_PTR32 *>(&work->regionTrack[region])));
             flags = motionInitStream | motionInitChannels;
             if ((work->regionFlags[region] & MRF_LeadFoot) != MOTN_GetLeadFootFlag(work->queuedMotionId[region])) {
                 flags = motionInitStream | motionInitMirror | motionInitChannels;
@@ -843,7 +843,7 @@ std::int32_t mtwkUpdateOverrideCallbacks(MotionWork *work) {
     if (FrameRig(work).useOverride)
         controllers = 9;
     for (controller = 0; controller < controllers; ++controller) {
-        Vector3 *const target = const_cast<Vector3 *>(work->activeConstraintTarget[controller]);
+        Vector3 *const target = const_cast<Vector3 * SHENMUE_DC_PTR32 >(work->activeConstraintTarget[controller]);
         if (target) {
             Matrix4x4::TransformPoint(*target, *target);
             work->latchedConstraintTarget[controller] = work->activeConstraintTarget[controller];

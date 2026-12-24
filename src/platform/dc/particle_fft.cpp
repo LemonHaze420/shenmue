@@ -463,7 +463,7 @@ void FftReverseBits(Vector2 *values, std::int32_t size) {
 }
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 void FftRadix4(Vector2 *values, std::int32_t logSize, const Vector2 *twiddles) {
     const std::uint32_t size = logSize < 0 ? 0U : 1U << (static_cast<std::uint32_t>(logSize) & 31U);
     std::int32_t remaining = static_cast<std::int32_t>(size) >> 2;

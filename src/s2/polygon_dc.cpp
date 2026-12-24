@@ -174,6 +174,20 @@ const PolygonVertexFormat polygonVertexFormats[18] = {
     {SHEN_FIELD(words) 9, SHEN_FIELD(colour) 0},
 };
 
+#if SHENMUE_DC_HOST
+inline void SubmitPolygonGlobalParam() {
+    const std::uint32_t list = _nj_vertex_buffer_.pCurrentListState->ListType;
+    const std::uint32_t size = _nj_vertex_buffer_.pCurrentListState->GlobalParamSize;
+    memcpy(_nj_vertex_buffer_.pCurrentPtr[list], _nj_vertex_buffer_.pGlobalParam, size);
+    _nj_vertex_buffer_.pCurrentPtr[list] += size / 4;
+}
+
+inline void SubmitPolygonVertex(const void *vertex) {
+    const std::uint32_t list = _nj_vertex_buffer_.pCurrentListState->ListType;
+    memcpy(_nj_vertex_buffer_.pCurrentPtr[list], vertex, 32);
+    _nj_vertex_buffer_.pCurrentPtr[list] += 32 / 4;
+}
+#else
 inline void SubmitPolygonGlobalParam() {
     std::uint32_t list = _nj_vertex_buffer_.pCurrentListState->ListType;
     std::uint32_t address = reinterpret_cast<std::uint32_t>(_nj_vertex_buffer_.pCurrentPtr[list]);
@@ -198,6 +212,7 @@ inline void SubmitPolygonVertex(const void *vertex) {
     asm volatile("pref @%0" : : "r"(address));
     _nj_vertex_buffer_.pCurrentPtr[list] += 32 / 4;
 }
+#endif
 
 void DrawPolygonVertices(std::int32_t count, std::int32_t format, const void *vertices) {
     const float *vertex = static_cast<const float *>(vertices);

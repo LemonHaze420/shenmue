@@ -341,7 +341,7 @@ void PublishFieldDepthSphereSpan(float x, float depth, float radius, std::uint32
     }
 }
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void PublishFieldDepthSphere(const Vector4 &sphere, std::uint32_t id) {
     const Vector3 centre = {SHEN_FIELD(x) sphere.x, SHEN_FIELD(y) sphere.y, SHEN_FIELD(z) sphere.z};

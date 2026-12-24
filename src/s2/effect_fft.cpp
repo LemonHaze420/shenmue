@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "shenmue.h"
 #include "s2/effect_fft.hpp"
 
@@ -976,8 +979,13 @@ namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void BuildFireSpectrum(const float *phases, float (*real)[33], float (*imaginary)[33], float phaseParameter, const float *falloff) {
+#if SHENMUE_DC_HOST
+    float sine;
+    float cosine;
+#else
     register float sine asm("fr4");
     register float cosine asm("fr5");
+#endif
     std::int32_t row, column;
     real[0][0] = falloff[0];
     imaginary[0][0] = 0.0f;

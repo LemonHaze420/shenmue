@@ -724,7 +724,11 @@ static void AicaDmaCompletion(void *user) {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 unsigned int get_imask(void) {
     unsigned int status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     __asm__ volatile("stc sr,%0" : "=r"(status));
+#endif
     return (status & 0xf0) >> 4;
 }
 #endif

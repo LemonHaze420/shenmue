@@ -15,7 +15,7 @@
 namespace shenmue {
 namespace s2 {
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 void GetCharacterLocalPosition(const Character *character, Vector3 *position);
 
 // @verified - d

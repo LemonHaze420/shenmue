@@ -628,7 +628,11 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             integer = TruncateToInt32(value);
 #else
+#if SHENMUE_DC_HOST
+            integer = static_cast<std::int32_t>(value);
+#else
             asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(integer) : "f"(value) : "fpul");
+#endif
 #endif
             clothMode = static_cast<std::uint8_t>(integer);
             if (!CompareCharacterTableTokens(components[CC_Cloth].arguments[0].value.string, "OFF"))

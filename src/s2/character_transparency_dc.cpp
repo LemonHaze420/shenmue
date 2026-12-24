@@ -104,7 +104,7 @@ void DrawCharacterHandHierarchy(const MT7Node *node) {
                     destination[word] |= 1U;
                 }
                 if (g_characterVertexBlendEnabled && *reinterpret_cast<const std::int32_t *>(link))
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_DC_HOST
                     ApplyMT7BlendedVertices(node, link);
 #else
                     ApplyMT7BlendedVerticesAsm(node, link);

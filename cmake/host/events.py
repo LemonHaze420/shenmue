@@ -25,6 +25,7 @@ RESIDENT_DATA = {
     "g_currentMap": "shen_name",
     "g_entryPoint": "int",
     "g_storyStep": "int",
+    "g_hotLoadModule": "int",
     "g_eventTaskFlags1": "unsigned int[4]",
     "g_eventTaskFlags2": "unsigned int[4]",
     "g_eventTaskFlags3": "unsigned int[4]",
@@ -101,6 +102,12 @@ def literal_bytes(source):
             else:
                 output.append(character)
     return "".join(output)
+
+
+def host_assembly(source):
+    source = re.sub(r'__asm__\s*\(\s*"(?:fr|r)(?:[0-9]|1[0-5])"\s*\)', "", source)
+    source = re.sub(r'__asm__\s*\(\s*"fsqrt %0"\s*:\s*"=f"\s*\((\w+)\)\s*:\s*"0"\s*\((\w+)\)\s*\)', r"\1 = __builtin_sqrtf(\2)", source)
+    return re.sub(r'__asm__\s*\(\s*""\s*:\s*"\+f"\s*\(\w+\)\s*(?::\s*"f"\s*\(\w+\)\s*)?\)', "((void)0)", source)
 
 
 def event_header(source, table_entries=850):
@@ -253,8 +260,20 @@ def global_references(source, bindings):
     return "".join(output)
 
 
+def llvm_type(value):
+    depth = 0
+    for index, character in enumerate(value):
+        if character in "[{<(":
+            depth += 1
+        elif character in "]}>)":
+            depth -= 1
+        elif character == " " and not depth:
+            return value[:index]
+    raise BuildError(f"Unsupported native local initializer: {value[:80]}")
+
+
 def bind_globals(source, owned, bindings, initializer):
-    lines, copies, seen = [], [], set()
+    lines, copies, locals_, seen = [], [], [], set()
     for line in source.splitlines(True):
         match = re.match(r"@([A-Za-z_][A-Za-z_0-9]*) = ", line)
         if match and match[1].startswith("__host_size_"):
@@ -280,6 +299,13 @@ def bind_globals(source, owned, bindings, initializer):
                 copies.append((template, address, size))
                 lines.append(line)
             continue
+        local = re.match(r"@([A-Za-z_][A-Za-z_0-9]*\.[A-Za-z_0-9.]+) = internal (?:unnamed_addr )?global (.*), align \d+\s*$", line)
+        if local:
+            element = llvm_type(local[2])
+            template = f"__host_initial_{initializer}_{local[1]}"
+            lines.append(f"@{template} = private constant {local[2]}, align 8\n")
+            size = f"ptrtoint (ptr getelementptr ({element}, ptr null, i32 1) to i64)"
+            locals_.append((template, local[1], size))
         if match and "external " not in line:
             raise BuildError(f"Unmapped game global: {initializer}/{match[1]}")
         if not line.startswith(("@", "!", "attributes ")):
@@ -291,6 +317,8 @@ def bind_globals(source, owned, bindings, initializer):
     source += f"\ndefine dso_local void @__host_init_{initializer}() {{\nentry:\n"
     for template, address, size in copies:
         source += f"  call void @llvm.memcpy.p0.p0.i64(ptr align 1 inttoptr (i64 {address} to ptr), ptr align 1 @{template}, i64 {size}, i1 false)\n"
+    for template, symbol, size in locals_:
+        source += f"  call void @llvm.memcpy.p0.p0.i64(ptr align 1 @{symbol}, ptr align 1 @{template}, i64 {size}, i1 false)\n"
     source += "  ret void\n}\n"
     if not re.search(r"^declare .*@llvm.memcpy.p0.p0.i64\(", source, re.M):
         source += "\ndeclare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1 immarg)\n"
@@ -364,7 +392,7 @@ def module_inputs(module, repository):
 @functools.lru_cache(maxsize=None)
 def encoded_header(path):
     original = Path(path).read_text(encoding="utf-8")
-    encoded = literal_bytes(original)
+    encoded = host_assembly(literal_bytes(original))
     return encoded if encoded != original else None
 
 
@@ -417,7 +445,7 @@ def build_module(module, manifest, options, imports):
     source_root = options.source_dir / "src"
     for dependency in module_inputs(module, options.source_dir):
         header = options.source_dir / dependency
-        if header.suffix not in (".h", ".hpp", ".inc", ".inl") or header == source_root / "s2/events/event_dc.h":
+        if header.suffix not in (".h", ".hpp", ".inc", ".inl", ".c", ".cpp") or header == source_root / "s2/events/event_dc.h":
             continue
         encoded = encoded_header(header)
         if encoded is not None:
@@ -431,6 +459,7 @@ def build_module(module, manifest, options, imports):
     flags = ["-x", "c", "-std=gnu11", "-target", triple, "-fpack-struct=4", "-mno-ms-bitfields",
              "-fms-extensions", "-fno-builtin", "-Wno-incompatible-library-redeclaration", "-Wno-microsoft-cast",
              "-Wno-int-conversion", "-Wno-pointer-to-int-cast", "-Wno-builtin-macro-redefined",
+             "-Wno-implicit-function-declaration", "-Wno-return-mismatch",
              "-Wno-error=incompatible-function-pointer-types", "-ferror-limit=10"]
     prepared = []
     bindings = dict(resident_data_bindings(options.source_dir))
@@ -442,7 +471,7 @@ def build_module(module, manifest, options, imports):
         if not original.is_relative_to(source_root) or not original.is_file():
             raise BuildError(f"Missing/invalid recovered event source: {unit['source']}")
         file = directory / (unit["name"] + ".c")
-        source = literal_bytes(original.read_text(encoding="utf-8"))
+        source = host_assembly(literal_bytes(original.read_text(encoding="utf-8")))
         if unit["source"] == "src/s2/areas/common/et_abort.c":
             # event_resident.ld aliases these fields to three distinct resident arrays.
             # Their host objects need not be contiguous, so import each real provider.
@@ -457,9 +486,7 @@ def build_module(module, manifest, options, imports):
             if not native_base <= address <= native_end - size or section not in (".data", ".rodata", ".bss"):
                 raise BuildError(f"Invalid native global binding: {module['name']}/{symbol}")
             value = (address, size, section)
-            if symbol in bindings and bindings[symbol] != value:
-                raise BuildError(f"Conflicting native globals: {module['name']}/{symbol}")
-            bindings[symbol] = value
+            bindings.setdefault(symbol, value)
             owned[symbol] = value
             source += f"\nconst unsigned __host_size_{symbol} = sizeof({symbol});\n"
         file.write_text(source, encoding="utf-8")
@@ -479,7 +506,7 @@ def build_module(module, manifest, options, imports):
         raw = directory / (unit["name"] + ".raw.ll")
         run([options.clang] + arguments + ["-O2"] + runtime + ["-S", "-emit-llvm", "-Xclang", "-disable-llvm-passes",
             compiler_path(file), "-o", compiler_path(raw)], directory / (unit["name"] + ".frontend.log"))
-        source = bind_globals(raw.read_text(encoding="utf-8"), owned, bindings, name)
+        source = bind_globals(raw.read_text(encoding="utf-8"), owned, {**bindings, **owned}, name)
         lowered = directory / (unit["name"] + ".ll")
         lowered.write_text(source, encoding="utf-8")
         obj = directory / (unit["name"] + ".obj")
@@ -497,8 +524,9 @@ def build_module(module, manifest, options, imports):
     wrapper += f"{export}void {exported}init_data(void) {{\n" + "".join(f"    __host_init_{name}();\n" for name in calls) + "}\n"
     wrapper += f"{export}unsigned {exported}table_bytes(void) {{ return sizeof(FTBL); }}\n"
     wrapper += f"{export}const void *{exported}resident_table(void) {{ return &FTBL; }}\n"
-    wrapper += f"void {entry['name']}({parameter});\n"
-    call = "" if parameter == "void" else f"({parameter})argument"
+    wrapper += f"void {entry['name']}({parameter or ''});\n"
+    wrapper += "float fabsf(float value) { return __builtin_fabsf(value); }\n"
+    call = "" if parameter == "void" else "argument" if parameter is None else f"({parameter})argument"
     wrapper += f"{export}void {exported}entry(unsigned argument) {{ "
     wrapper += "(void)argument; " if parameter == "void" else ""
     wrapper += f"{entry['name']}({call}); }}\n"

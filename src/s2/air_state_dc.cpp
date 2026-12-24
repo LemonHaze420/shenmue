@@ -576,8 +576,16 @@ void UpdateAirCloudColours(std::int32_t index) {
         std::uint32_t channels[4];
         for (std::int32_t channel = 0; channel < 4; ++channel) {
             float value = first[channel];
+#if SHENMUE_DC_HOST
+            value = ::fmaf(airCloudColourLevels[level], differences[channel], value);
+#else
             asm("fmac fr0,%1,%0" : "+f"(value) : "f"(differences[channel]), "w"(airCloudColourLevels[level]));
+#endif
+#if SHENMUE_DC_HOST
+            channels[channel] = static_cast<std::int32_t>(value);
+#else
             asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(channels[channel]) : "f"(value) : "fpul");
+#endif
         }
         layer.colours[level][0] = static_cast<std::uint16_t>(channels[0] << 8U | static_cast<std::uint16_t>(channels[1]));
         layer.colours[level][1] = static_cast<std::uint16_t>(channels[2] << 8U | static_cast<std::uint16_t>(channels[3]));
@@ -628,8 +636,16 @@ void UpdateAirDomeColours() {
         std::uint32_t channels[4];
         for (std::int32_t channel = 0; channel < 4; ++channel) {
             float value = first[channel];
+#if SHENMUE_DC_HOST
+            value = ::fmaf(airDomeColourLevels[level], differences[channel], value);
+#else
             asm("fmac fr0,%1,%0" : "+f"(value) : "f"(differences[channel]), "w"(airDomeColourLevels[level]));
+#endif
+#if SHENMUE_DC_HOST
+            channels[channel] = static_cast<std::int32_t>(value);
+#else
             asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(channels[channel]) : "f"(value) : "fpul");
+#endif
         }
         layer.colours[level][0] = static_cast<std::uint16_t>(channels[0] << 8U | static_cast<std::uint16_t>(channels[1]));
         layer.colours[level][1] = static_cast<std::uint16_t>(channels[2] << 8U | static_cast<std::uint16_t>(channels[3]));
@@ -1080,14 +1096,22 @@ void UpdateCelestialRotation(const Vector3i &angles, const Vector3 &input, Vecto
     const float secondCosine = dc::sdk::CosFixed(secondAngle);
     transformed.x = initial.x * secondCosine - initial.z * secondSine;
     float z = initial.z * secondCosine;
+#if SHENMUE_DC_HOST
+    z = ::fmaf(secondSine, initial.x, z);
+#else
     asm("fmac fr0,%1,%0" : "+f"(z) : "f"(initial.x), "w"(secondSine));
+#endif
     transformed.z = z;
     const float firstSine = dc::sdk::SinFixed(firstAngle);
     const float firstCosine = dc::sdk::CosFixed(firstAngle);
     const float rotatedZ = transformed.z;
     transformed.z = rotatedZ * firstCosine - initial.y * firstSine;
     float y = initial.y * firstCosine;
+#if SHENMUE_DC_HOST
+    y = ::fmaf(firstSine, rotatedZ, y);
+#else
     asm("fmac fr0,%1,%0" : "+f"(y) : "f"(rotatedZ), "w"(firstSine));
+#endif
     transformed.y = y;
     output.x = transformed.x;
     output.y = transformed.y;

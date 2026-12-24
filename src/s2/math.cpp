@@ -333,7 +333,7 @@ std::int16_t InverseFixedAtan2(float first, float direction);
 std::int32_t Vector3_ToFixed16EulerAngles(const Vector3 &direction, Vector3s &angles);
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 
 // @verified - d
 float FixedAngleTangent(std::int32_t angle) {
@@ -345,7 +345,7 @@ float FixedAngleTangent(std::int32_t angle) {
 
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
@@ -389,7 +389,7 @@ float GetSquaredDistanceXZ(const Vector3 *first, const Vector3 *second) {
 
 #endif
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || SHENMUE_DC_HOST
 
 // @verified - p
 float GetSquaredEuclideanDistance(const Vector3 *first, const Vector3 *second) {
@@ -402,7 +402,7 @@ float GetSquaredEuclideanDistance(const Vector3 *first, const Vector3 *second) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 
 // @verified - d
 std::int32_t InverseFixedAtan2(float first, float direction) {
@@ -413,7 +413,7 @@ std::int32_t InverseFixedAtan2(float first, float direction) {
 #else
 
 // @verified - p
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 std::int32_t InverseFixedAtan2(float first, float direction) {
 #else
 std::int16_t InverseFixedAtan2(float first, float direction) {
@@ -437,7 +437,7 @@ std::int32_t Vector3_ToFixed16EulerAngles(const Vector3 &direction, Vector3s &an
 
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
@@ -449,7 +449,11 @@ void ExtractMatrixEulerAnglesFixed(const Matrix4x4 *transform, Vector3i *rotatio
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             cosine = __builtin_sqrtf(cosine);
 #else
+#if SHENMUE_DC_HOST
+            cosine = ::sqrtf(cosine);
+#else
             asm volatile("fsqrt %0" : "+f"(cosine));
+#endif
 #endif
             rotation->x = dc::sdk::ArcTan2Fixed(transform->rows[1].z, transform->rows[2].z);
             rotation->y = dc::sdk::ArcTan2Fixed(sine, cosine);

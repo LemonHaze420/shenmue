@@ -71,7 +71,7 @@ void InitializeHikiTextureCoordinates(std::int32_t u, std::int32_t v, HikiModelE
 void ApplyHikiTexture(std::int32_t texture, HikiModelEntity &entity);
 void ScrollHikiTexture(std::int32_t texture, std::int32_t u, std::int32_t v, HikiModelEntity &entity);
 void SetHikiDiffuseMask(std::uint32_t mask);
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 extern "C" void DrawLegacyEffectEntity(HikiModelEntity &entity) asm("_shenmue_dc_draw_model_strips");
 #else
 void DrawLegacyEffectEntity(HikiModelEntity &entity);

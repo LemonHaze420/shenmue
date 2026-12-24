@@ -13,7 +13,7 @@ namespace shenmue {
 namespace dc {
 namespace sdk {
 
-#if !SHENMUE_IS_S2
+#if !SHENMUE_IS_S2 || SHENMUE_DC_HOST
 std::uint32_t g_particleSpawnSeed = 1;
 #endif
 #if SHENMUE_IS_S1 || SHENMUE_IS_S2
@@ -22,7 +22,7 @@ ParticleTextureSurface g_particleTextureSurfaces[16] = {};
 KMSURFACEDESC g_particleTextureSurfaces[16] = {};
 #endif
 
-#if !SHENMUE_IS_S2
+#if !SHENMUE_IS_S2 || SHENMUE_DC_HOST
 // @verified - d
 void SpawnInactiveParticle(Particle *particle, ParticleChannel *channel) {
     g_particleSpawnSeed *= 0x41c64e6dU;
@@ -311,6 +311,33 @@ void UpdateParticleChannel(std::int32_t index) {
     kmLoadTexture(static_cast<KMSURFACEDESC *>(channel.textureSurface), channel.texturePixels);
 #endif
 }
+
+#if SHENMUE_DC_HOST && SHENMUE_IS_S2
+std::uint32_t g_particleInterpolatedSpawnSeed = 1;
+
+void SpawnInterpolatedParticle(Particle *particle, ParticleChannel *channel) {
+    g_particleInterpolatedSpawnSeed *= 0x41c64e6dU;
+    if (channel->spawnProbabilityQ15 <= static_cast<std::int32_t>((g_particleInterpolatedSpawnSeed >> 16) & 0x7fffU))
+        return;
+    particle->update = reinterpret_cast<ParticleUpdate>(channel->callback);
+    float offsets[6];
+    for (std::int32_t axis = 0; axis < 6; ++axis) {
+        g_particleInterpolatedSpawnSeed *= 0x41c64e6dU;
+        std::uint32_t sum = (g_particleInterpolatedSpawnSeed >> 16) & 0x7fffU;
+        for (std::int32_t shift = 1; shift <= 5; ++shift)
+            sum += (g_particleInterpolatedSpawnSeed >> shift) & 0x7fffU;
+        offsets[axis] = static_cast<float>(sum) * u32AsFloat(0x37fffffcU) - 3.0f;
+    }
+    particle->position.x = (channel->range.x - channel->position.x) * offsets[0] + channel->position.x;
+    particle->position.y = (channel->range.y - channel->position.y) * offsets[1] + channel->position.y;
+    particle->position.z = (channel->range.z - channel->position.z) * offsets[2] + channel->position.z;
+    particle->velocity.x = channel->velocityRange.x * offsets[3] + channel->velocity.x;
+    particle->velocity.y = channel->velocityRange.y * offsets[4] + channel->velocity.y;
+    particle->velocity.z = channel->velocityRange.z * offsets[5] + channel->velocity.z;
+    if (!(channel->flags & 0x20000000U))
+        particle->colour = channel->colour;
+}
+#endif
 
 } // namespace sdk
 } // namespace dc

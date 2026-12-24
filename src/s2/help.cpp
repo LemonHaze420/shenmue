@@ -1182,15 +1182,31 @@ extern "C" void SetEventCacheControl(std::uint32_t) asm("s2_dc_set_event_cache_c
 static const char *GetHelpTopicText(std::uint8_t topic) {
     std::uint32_t (*entry)() = reinterpret_cast<std::uint32_t (*)()>(reinterpret_cast<std::uintptr_t>(helpTextFile));
     std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(status));
+#endif
     status = (status & ~0xf0U) | 0xe0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
     asm volatile("ldc %0,sr" : : "r"(status));
+#endif
     FlushEventOperandCache();
     SetEventCacheControl(0x105);
     std::uint32_t restore;
+#if SHENMUE_DC_HOST
+    restore = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(restore));
+#endif
     restore &= ~0xf0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(restore);
+#else
     asm volatile("ldc %0,sr" : : "r"(restore));
+#endif
     const std::uint32_t offset = entry();
     const std::uint32_t *const table = reinterpret_cast<const std::uint32_t *>(helpTextFile + offset);
     return helpTextFile + table[topic];

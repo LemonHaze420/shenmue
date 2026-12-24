@@ -12,7 +12,7 @@ namespace shenmue {
 namespace s1 {
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 namespace motion_detail {
 // @verified - d
 float F16ToF32(std::int16_t value) {

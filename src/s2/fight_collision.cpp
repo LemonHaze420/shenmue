@@ -1717,7 +1717,7 @@ extern const VFCLContactMask vfclContactMasks[7] = {{0xffffffffU, 0xffffffffU, .
     {0xffffffffU, 0xffffffffU, 1, 0}, {0x202, 0x202, 0, 1}, {0x202, 0x202, 1, 0}, {0xffffffffU, 0xffffffffU, 0, 1}, {0xffffffffU, 0xffffffffU, 1, 0}};
 extern const std::uint16_t vfclContactAnimations[4] = {283, 571, 0xffffU, 0};
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 static void vfclSetContactCategory(FightActorRuntimePrefix *a, FightActorRuntimePrefix *b, VFCL_t *collision) {
     const std::uint32_t first = a->hitStateFlags, second = b->hitStateFlags, either = first | second;
@@ -2121,7 +2121,7 @@ void vfclAdjustForSlideAndStick(VFCL_t *collision) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void vfclPrepareContact(VFCL_t *collision, std::uint8_t first, std::uint8_t second) {
     FightActorRuntimePrefix *a = collision->game->actors[first], *b = collision->game->actors[second];
@@ -3237,7 +3237,7 @@ void vfclApplyHitResolution(VFActor *self, VFActor *other) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 static void vfClGetBonePos(FightActorRuntimePrefix *source, FightActorRuntimePrefix *target) {
     std::uint32_t &excluded = FightCollisionValue<std::uint32_t>(target, 0x798);
@@ -3296,7 +3296,7 @@ void vfClGetBonePos(std::uint8_t index, VFActor *first, VFActor *second) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 static bool vfClGetBoneStates(std::uint8_t first, std::uint8_t second, VFCL_t *collision) {
     FightActorRuntimePrefix *a = collision->game->actors[first], *b = collision->game->actors[second];
@@ -3383,7 +3383,7 @@ bool vfClGetBoneStates(std::uint8_t first, std::uint8_t second, VFCL_t *collisio
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void vfRob_ResolveHitClash(VFCL_t *collision, std::uint8_t first, std::uint8_t second) {
     FightActorRuntimePrefix *a = collision->game->actors[first], *b = collision->game->actors[second];
@@ -3466,7 +3466,7 @@ void vfRob_ResolveHitClash(VFCL_t *collision, std::uint8_t first, std::uint8_t s
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 
 static Vector3 ScaleContactDisplacement(const Vector3 &value, float length) {
     const float scale = length / ::sqrtf((value.y * value.y + value.x * value.x) + value.z * value.z);
@@ -3522,7 +3522,7 @@ template <bool ActiveOpponent> Vector3 ReadyContactDisplacement(Vector3 separati
 
 #endif
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 void ResolveReadyActive(VFCLParticipantTmp *participants, std::int32_t readyIndex, std::int32_t activeIndex);
 #elif SHENMUE_IS_DC && SHENMUE_IS_S2
 
@@ -3576,7 +3576,7 @@ void ResolveReadyActive(VFCLParticipantTmp &ready, VFCLParticipantTmp &active) {
 
 #endif
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 void ResolveReadyReady(VFCLParticipantTmp *participants, std::int32_t firstIndex, std::int32_t secondIndex);
 #elif SHENMUE_IS_DC && SHENMUE_IS_S2
 

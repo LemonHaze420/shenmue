@@ -710,7 +710,7 @@ Vector3i OI(std::int32_t x, std::int32_t y, std::int32_t z);
 Vector4 O4(float x, float y, float z, float w);
 float OsageMin(float first, float second);
 float OsageMax(float first, float second);
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 float OsageDistance(const Vector3 *first, const Vector3 *second);
 #endif
 void OsageTranslate(float x, float y, float z);
@@ -730,7 +730,7 @@ void Spring(OsageNode &node, float pitchRate, float yawRate, float pitchTarget, 
 void AdvancePhase(OsageNode &node, float pitch, float yaw);
 void Offsets(OsageNode &node);
 void ShiftOffsets(OsageNode &node);
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 extern "C" void ParentConstraint(const Vector3 &origin, Vector3 &point, const Vector3 &parent, float distance) asm("_am2ParentConstraint");
 extern "C" void ClampDistance(const Vector3 &origin, Vector3 &point, float distance) asm("_am2ClampDistance");
 extern "C" bool ProjectSurface(const Vector4 *surface, Vector3 &point, std::int32_t count, float margin) asm("_am2ProjectSurface");
@@ -4289,7 +4289,7 @@ bool ProjectEnabled(OsageWork &work, const Vector3 &origin, Vector3 &point, floa
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 
 namespace {
 
@@ -4585,3 +4585,75 @@ std::uint32_t Facing(OsageNode &node, std::int32_t index, std::uint32_t extra) {
 
 } // namespace s2
 } // namespace shenmue
+
+#if SHENMUE_DC_HOST
+namespace shenmue {
+namespace s2 {
+namespace {
+void ClampDistance(const Vector3 &origin, Vector3 &point, float distance) {
+    const Vector3 delta = O3(point.x - origin.x, point.y - origin.y, point.z - origin.z);
+    float squared = ((delta.y * delta.y) + (delta.x * delta.x)) + (delta.z * delta.z);
+    if (squared < 0.0000001f)
+        squared = 0.0000001f;
+    const float scale = distance / std::sqrt(squared);
+    point = O3(scale * delta.x + origin.x, scale * delta.y + origin.y, scale * delta.z + origin.z);
+}
+
+bool ProjectSurface(const Vector4 *surface, Vector3 &point, std::int32_t count, float margin) {
+    Vector4 center = surface[0];
+    for (std::int32_t i = 1; i < count; ++i) {
+        const Vector4 &next = surface[i];
+        const Vector3 delta = O3(center.x - next.x, center.y - next.y, center.z - next.z);
+        float squared = ((delta.y * delta.y) + (delta.x * delta.x)) + (delta.z * delta.z);
+        if (squared < 0.0000001f)
+            squared = 0.0000001f;
+        float ratio = ((((point.x - next.x) * delta.x) + ((point.y - next.y) * delta.y)) + ((point.z - next.z) * delta.z)) / squared;
+        if (count <= 2 || ratio > 0.6)
+            ratio -= 0.1f;
+        else if (ratio < 0.4)
+            ratio += 0.1f;
+        ratio = OsageMin(1.0f, OsageMax(0.0f, ratio));
+        center = O4(ratio * delta.x + next.x, ratio * delta.y + next.y, ratio * delta.z + next.z, ratio * (center.w - next.w) + next.w);
+    }
+    const Vector3 delta = O3(point.x - center.x, point.y - center.y, point.z - center.z);
+    const float radius = margin + center.w;
+    float squared = ((delta.y * delta.y) + (delta.x * delta.x)) + (delta.z * delta.z);
+    if (!(squared < radius * radius))
+        return false;
+    if (squared < 0.0000001f)
+        squared = 0.0000001f;
+    const float scale = radius / std::sqrt(squared);
+    point = O3(scale * delta.x + center.x, scale * delta.y + center.y, scale * delta.z + center.z);
+    return true;
+}
+
+bool ProjectEnabled(const Vector4 *surfaces, const Vector3 &origin, Vector3 &point, float distance, float margin, std::int32_t mask) {
+    static const std::int32_t indices[12] = {0, 2, 4, 8, 10, 12, 14, 16, 18, 20, 24, 26};
+    static const std::int32_t counts[12] = {2, 2, 4, 2, 2, 2, 2, 2, 2, 4, 2, 2};
+    bool projected = false;
+    for (std::int32_t i = 0; i < 12; ++i)
+        if (mask & (1U << i)) {
+            if (ProjectSurface(surfaces + indices[i], point, counts[i], margin)) {
+                projected = true;
+                ClampDistance(origin, point, distance);
+            }
+        }
+    return projected;
+}
+
+void AlignEndpoint(const Vector3 &origin, Vector3 &point) {
+    OsageTranslate(origin.x, origin.y, origin.z);
+    point = O3(point.x - origin.x, point.y - origin.y, point.z - origin.z);
+    const float reciprocal = 1.0f / std::sqrt((point.x * point.x + point.y * point.y) + point.z * point.z);
+    const Vector3 direction = Vector3::Scale(point, reciprocal);
+    const Vector3 down = O3(0, -1, 0);
+    Matrix4x4_BuildRotationMatrix(down, direction);
+}
+
+float OsageDistance(const Vector3 *first, const Vector3 *second) {
+    return CalculateDistanceBetweenPoints(first, second);
+}
+} // namespace
+} // namespace s2
+} // namespace shenmue
+#endif

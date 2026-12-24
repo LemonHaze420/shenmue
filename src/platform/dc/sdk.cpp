@@ -58,7 +58,7 @@ extern "C" void njPrintC(std::int32_t location, const char *text);
 extern "C" void syHwInit2();
 extern "C" void syCacheOCBP(void *memory, std::uint32_t bytes);
 extern "C" void kmiDiscardRenderPipeline();
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 extern "C" std::int32_t pdVibIsReady(std::uint32_t port);
 extern "C" std::int32_t kdSetSetCondition(std::uint32_t port, std::uint32_t function, const void *data, std::uint32_t words);
 #endif
@@ -100,7 +100,7 @@ const MT7SystemDisplayMode kMT7SystemDisplayModes[28] = {
 const std::int32_t kMT7FramebufferFormats[6] = {0, 1, -1, 3, 4, 5};
 #endif
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 extern "C" {
 int kmInitDevice(std::uint32_t standard);
 int kmfSetFatalErrorCallback(void (*callback)(std::int32_t));
@@ -157,14 +157,24 @@ void InitializeGraphicsDevice(std::int32_t mode, std::uint32_t framebufferFlags,
         g_mt7ExtendedPAL = 1;
 
     std::uint32_t sr;
+#if SHENMUE_DC_HOST
+    sr = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(sr));
+#endif
     sr = (sr & ~0xf0U) | 0xe0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(sr);
+#else
     asm volatile("ldc %0,sr" : : "r"(sr) : "memory");
+#endif
     if (*reinterpret_cast<volatile std::int32_t *>(kPvrRevisionRegister) > 7)
         g_newPvrRevision = 1;
     else
         g_newPvrRevision = 0;
+#if !SHENMUE_DC_HOST
     asm volatile("ldc %0,gbr" : : "r"(&g_graphicsState) : "memory");
+#endif
     InitializeVertexDma();
 
     g_display.dither = 0;
@@ -215,9 +225,17 @@ void InitializeGraphicsDevice(std::int32_t mode, std::uint32_t framebufferFlags,
     s2::g_defaultTextureSurfaceInitialized = 0;
     g_mt7AlphaBlendMask = 0x68;
     std::uint32_t current;
+#if SHENMUE_DC_HOST
+    current = s2_host_get_status();
+#else
     asm volatile("stc sr,%0" : "=r"(current));
+#endif
     current &= ~0xf0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(current);
+#else
     asm volatile("ldc %0,sr" : : "r"(current) : "memory");
+#endif
 }
 
 void InitializeSystem(std::int32_t mode, std::uint32_t framebufferFlags, std::int32_t count) {
@@ -354,7 +372,11 @@ std::int32_t ConfigureVertexBuffer(std::int32_t opaque, std::int32_t opaqueModif
     }
     const std::int32_t result = kmSetSystemConfiguration(g_systemConfiguration);
     if (result)
+#if SHENMUE_DC_HOST
+        __builtin_trap();
+#else
         asm volatile("trapa #65");
+#endif
     *g_vertexBuffer.pGlobalParam = 0x00800000;
     EnsureDefaultTexture();
     return result;
@@ -400,7 +422,11 @@ float SinFixed(std::int32_t angle) {
     fraction = reduced / (1.0f - fraction);
     const float numerator = fraction + fraction;
     float denominator = 1.0f;
+#if SHENMUE_DC_HOST
+    denominator = ::fmaf(fraction, fraction, denominator);
+#else
     asm("fmac fr0,%1,%0" : "+f"(denominator) : "f"(fraction), "w"(fraction));
+#endif
     const float result = numerator / denominator;
 #else
     const float tangent = reduced / (1.0f - fraction);
@@ -533,7 +559,7 @@ float SignedSquareRoot(float value) {
     return NativeSqrt(value);
 }
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 // @verified - d
 extern "C" float floorf(float value) {
     float fraction = __builtin_fabsf(value);
@@ -724,7 +750,7 @@ void PrintText(std::int32_t x, std::int32_t y, const char *text) {
 #endif
 }
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 std::int32_t StartVibration(std::uint32_t port, const std::uint8_t *packet) {
     if (!pdVibIsReady(port))
@@ -734,7 +760,7 @@ std::int32_t StartVibration(std::uint32_t port, const std::uint8_t *packet) {
 }
 #endif
 
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void PurgeDataCache(void *memory, std::uint32_t blocks) {
     std::uintptr_t address = reinterpret_cast<std::uintptr_t>(memory);
@@ -765,6 +791,7 @@ std::uint32_t g_enabledLightMask = 0;
 std::uint32_t g_lightProcessingEnabled = 0;
 Vector4 g_ambientLight = {};
 #if SHENMUE_IS_S2
+#if !SHENMUE_DC_HOST
 asm(".global _nl_global_ambient\n.set _nl_global_ambient,__Q37shenmue2dc3sdk.g_ambientLight\n"
     ".global _nl_light\n.set _nl_light,__Q37shenmue2dc3sdk.g_lightRecords\n"
     ".global _nl_lightOn\n.set _nl_lightOn,__Q37shenmue2dc3sdk.g_enabledLightMask\n"
@@ -772,10 +799,14 @@ asm(".global _nl_global_ambient\n.set _nl_global_ambient,__Q37shenmue2dc3sdk.g_a
     ".global _nl_vertex_end_ptr\n.set _nl_vertex_end_ptr,__Q37shenmue2dc3sdk.g_graphicsState+0x30\n"
     ".global _nl_lit_ptr\n.set _nl_lit_ptr,__Q37shenmue2dc3sdk.g_graphicsState+0x38\n"
     ".global _nl_lit_end_ptr\n.set _nl_lit_end_ptr,__Q37shenmue2dc3sdk.g_graphicsState+0x3c");
+#endif
 std::int32_t g_suspendedLightEnabled[kLightCount];
 Vector4 g_suspendedLightColours[kLightCount];
 const Vector4 kSuspendedLightColour = {};
 const Vector3 kLightViewDirection = {0.0f, 0.0f, 1.0f};
+#if SHENMUE_DC_HOST
+Vector3 g_lightViewDirection = {0.0f, 0.0f, 1.0f};
+#endif
 #if SHENMUE_S2_GCC295
 extern const float kIdentityMatrix[4][4] = {
     {1.0f, 0.0f, 0.0f, 0.0f},
@@ -819,7 +850,7 @@ void DisableReflectedLighting() {
     g_reflectedLightingEnabled = 0;
 }
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 extern KMSURFACEDESC *g_frameBufferSurfaces[2];
 
 // @verified - d
@@ -850,7 +881,7 @@ void ConfigureRenderingBuffers(std::uint32_t bytes) {
 #endif
 
 void SetVertexWorkBase(void *memory) {
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
     if (g_newPvrRevision == 1)
         g_systemConfiguration[kConfigurationVertexBase] = reinterpret_cast<std::uintptr_t>(memory) | 0xa0000000U;
     else
@@ -868,13 +899,13 @@ void SetVertexWorkBase(void *memory) {
 
 void SetTextureMemorySize(std::uint32_t bytes) {
     g_systemConfiguration[kConfigurationTextureBytes] = bytes;
-#if !SHENMUE_S2_GCC295
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
     g_sdkTextureMemoryBytes = bytes;
 #endif
 }
 
 void InitializeRenderingMode() {
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
     if (g_newPvrRevision == 1)
 #else
     if (*reinterpret_cast<volatile std::uint32_t *>(kPvrRevisionRegister) >= 8)
@@ -882,7 +913,7 @@ void InitializeRenderingMode() {
     {
         g_systemConfiguration[kConfigurationListType] = 0x20;
         g_systemConfiguration[kConfigurationFlags] |= 0x10;
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
         g_renderBufferCount = 2;
 #endif
     } else {
@@ -890,7 +921,7 @@ void InitializeRenderingMode() {
     }
 }
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 void SetTripleBufferMode() {
     if (g_newPvrRevision == 1) {
         g_systemConfiguration[kConfigurationListType] = KM_VERTEXBUFMODEL_NORMAL;
@@ -955,7 +986,7 @@ void SetPunchThroughBufferSize(std::uint32_t bytes) {
     g_punchThroughBufferBytes = bytes;
 }
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 // @verified - d
 void SetVertexBufferSizes(std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier) {
     if (g_newPvrRevision == 1)
@@ -975,7 +1006,7 @@ void SetVertexBufferSizes(
     kmiDiscardRenderPipeline();
     njInitVertexBuffer(opaqueWords, opaqueModifier / 4, transparent / 4, transparentModifier / 4, punchThrough / 4);
 #endif
-#if SHENMUE_IS_S2 && !SHENMUE_S2_GCC295
+#if SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
     if (!s2::g_defaultTextureSurfaceInitialized) {
         s2::InitializeDefaultTextureSurface();
         s2::g_defaultTextureSurfaceInitialized = 1;
@@ -985,15 +1016,27 @@ void SetVertexBufferSizes(
 
 #if SHENMUE_IS_S2
 void SetFogTableColour(std::uint32_t colour) {
+#if SHENMUE_DC_HOST
+    njSetFogColor(colour);
+#else
     kmSetFogTableColor(colour);
+#endif
 }
 
 void SetFogVertexColour(std::uint32_t colour) {
+#if SHENMUE_DC_HOST
+    static_cast<void>(colour);
+#else
     kmSetFogVertexColor(colour);
+#endif
 }
 
 void SetFogTable(float *table) {
+#if SHENMUE_DC_HOST
+    njSetFogTable(table);
+#else
     kmSetFogTable(table);
+#endif
 }
 
 const std::uint32_t kPolygonCullingModes[4] = {0, 0x08000000, 0x10000000, 0x18000000};
@@ -1004,7 +1047,11 @@ void SetPolygonContextCulling(std::uint32_t mode) {
 }
 
 void SetCullingRegister(float value) {
+#if SHENMUE_DC_HOST
+    static_cast<void>(value);
+#else
     kmSetCullingRegister(value);
+#endif
 }
 #endif
 
@@ -1134,7 +1181,7 @@ void RegisterWeatherTaskCallback(Callback callback) {
     njSetWaitVSyncFunction(callback, 0);
 }
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 extern "C" {
 std::int32_t kmSetEndOfVertexCallback(void (*callback)(void *), void *parameter);
 std::int32_t kmSetVSyncCallback(void (*callback)(void *), void *parameter);
@@ -1619,7 +1666,7 @@ void CommitLightState() {
     TransformLightState();
 }
 
-#if !SHENMUE_IS_S2
+#if !SHENMUE_IS_S2 || SHENMUE_DC_HOST
 void TransformLightState() {
     if (static_cast<std::int32_t>(g_lightProcessingEnabled) <= 0) {
         Vector3 direction = {u32AsFloat(g_lightRecords[0][0x40 / 4]), u32AsFloat(g_lightRecords[0][0x44 / 4]), u32AsFloat(g_lightRecords[0][0x48 / 4])};
@@ -1777,12 +1824,14 @@ Matrix4x4 *g_retainedMatrixBase = g_retainedMatrices;
 std::uint8_t *g_retainedMatrixFlagBase = g_retainedMatrixFlags;
 extern const KMFILTERMODE kPolygonContextFilters[4] = {KM_POINT_SAMPLE, KM_TRILINEAR_A, KM_BILINEAR, KM_TRILINEAR_B};
 
+#if !SHENMUE_DC_HOST
 extern "C" void njTextureFilterMode(std::int32_t mode) {
     KMVERTEXCONTEXT *const context = g_ninjaCurrentContext;
     const KMDWORD tsp = context->TSPPARAMBUFFER;
     context->FilterMode = kTextureFilters[mode];
     context->TSPPARAMBUFFER = (tsp & 0xffff9fffU) | (context->FilterMode << 13);
 }
+#endif
 
 template <bool background>
 static inline void InitializeRenderContext(KMVERTEXCONTEXT *context) {
@@ -1824,7 +1873,7 @@ static inline void InitializeRenderContext(KMVERTEXCONTEXT *context) {
     context->fOffsetColorGreen = 1.0f;
     context->fOffsetColorBlue = 1.0f;
     kmProcessVertexRenderState(context);
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
     if (background)
         kmSetBackGroundRenderState(context);
     else
@@ -1837,7 +1886,7 @@ void InitializePolygonContext(KMVERTEXCONTEXT *context) {
     InitializeRenderContext<false>(context);
 }
 
-#if SHENMUE_S2_GCC295
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
 void InitializeBackgroundContext(KMVERTEXCONTEXT *context) {
     InitializeRenderContext<true>(context);
 }

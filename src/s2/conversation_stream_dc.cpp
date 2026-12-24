@@ -257,8 +257,10 @@ std::int32_t IsConversationStreamActive(ConversationStream &stream) {
         if (--stream.remainingFrames < 0) {
             SOND_ReadDriverWordEC();
             ADXT_GetNumSctIbuf(static_cast<ADXT>(stream.handle));
+#if !SHENMUE_DC_HOST
             AdxStreamJoint *const joint = *reinterpret_cast<AdxStreamJoint **>(static_cast<std::uint8_t *>(stream.handle) + kAdxtStreamJointOffset);
             joint->vtbl->getNumData(joint, 1);
+#endif
             return false;
         }
     } else

@@ -465,13 +465,21 @@ void SpawnWeatherRainParticle_Mode1WCCP(WeatherRainParticle *particle, WeatherPa
     particle->update = WeatherRainParticleUpdate_Mode1WCCP;
     float random = dc::sdk::RandomFloat();
     float position = group->boundsMinX;
+#if SHENMUE_DC_HOST
+    position = ::fmaf(random, group->frustumSpan, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumSpan), "w"(random));
+#endif
     particle->position.x = position;
     random = dc::sdk::RandomFloat();
     particle->position.y = group->boundsMaxY - ((group->rainVerticalSpan * 8.0f) * random);
     random = dc::sdk::RandomFloat();
     position = group->boundsMinZ;
+#if SHENMUE_DC_HOST
+    position = ::fmaf(random, group->frustumSpan, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumSpan), "w"(random));
+#endif
     particle->position.z = position;
     random = dc::sdk::RandomFloat();
     particle->drift.x = (random * group->driftVariance.x - group->driftVariance.x * 0.5f) + group->spawnDriftX;
@@ -820,11 +828,19 @@ void WeatherRippleParticleSpawn_Direct(WeatherRippleParticle *particle, WeatherP
         return;
     float random = dc::sdk::RandomFloat();
     float position = group->boundsMinX;
+#if SHENMUE_DC_HOST
+    position = ::fmaf(random, group->frustumDistance, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumDistance), "w"(random));
+#endif
     particle->position.x = position;
     random = dc::sdk::RandomFloat();
     position = group->boundsMinZ;
+#if SHENMUE_DC_HOST
+    position = ::fmaf(random, group->clipA.clipY1, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->clipA.clipY1), "w"(random));
+#endif
     particle->position.z = position;
     SpawnWeatherRippleAtGround(particle, group, WeatherRippleParticleUpdate_Direct);
 }
@@ -840,11 +856,19 @@ void WeatherRippleParticleSpawn_Mode0(WeatherRippleParticle *particle, WeatherPa
 #else
     float random = dc::sdk::RandomFloat();
     float position = group->boundsMinX;
+#if SHENMUE_DC_HOST
+    position = ::fmaf(random, group->frustumSpan, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumSpan), "w"(random));
+#endif
     particle->position.x = position;
     random = dc::sdk::RandomFloat();
     position = group->boundsMinZ;
+#if SHENMUE_DC_HOST
+    position = ::fmaf(random, group->frustumSpan, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumSpan), "w"(random));
+#endif
     particle->position.z = position;
 #endif
     SpawnWeatherRippleAtGround(particle, group, WeatherRippleParticleUpdate_Mode0);

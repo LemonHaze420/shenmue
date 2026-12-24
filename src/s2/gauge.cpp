@@ -487,10 +487,13 @@ static bool LoadItemModel(NativeItemLookState *look) {
 }
 
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_DC_HOST
 void CalculateItemLookSinCos(std::int32_t angle, float *sine, float *cosine);
 #else
-static void CalculateItemLookSinCos(std::int32_t angle, float *sine, float *cosine) {
+#if !SHENMUE_DC_HOST
+static
+#endif
+void CalculateItemLookSinCos(std::int32_t angle, float *sine, float *cosine) {
     *sine = dc::sdk::njSin(angle);
     *cosine = dc::sdk::njCos(angle);
 }

@@ -370,6 +370,19 @@ extern "C" void s2_host_poll_pad(unsigned index, unsigned *buttons, unsigned cha
         else if (step >= 30 && step < 33)
             held |= 4;
     }
+    if (index == 0) {
+        const char *script = std::getenv("SHEN_AUTO_TEST_PRESS");
+        while (script && *script) {
+            char *end = nullptr;
+            const unsigned long frame = std::strtoul(script, &end, 10);
+            if (end == script || *end != ':')
+                break;
+            const unsigned long mask = std::strtoul(end + 1, &end, 16);
+            if (autoTestFrames >= frame && autoTestFrames < frame + 3)
+                held |= static_cast<unsigned>(mask);
+            script = *end == ',' ? end + 1 : nullptr;
+        }
+    }
 #endif
     *buttons = held;
 }

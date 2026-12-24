@@ -114,8 +114,12 @@ foreach(index RANGE ${_host_last_source})
 endforeach()
 if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
   shenmue_host_object(src/s2/hiki_model.cpp resident)
+  shenmue_host_object(src/s2/title_save_sprite_dc.c resident)
+  if(SHENMUE_DC_TARGET STREQUAL "S2_EU")
+    shenmue_host_object(src/s2/pal_display_dc.cpp resident)
+  endif()
 endif()
-foreach(source IN ITEMS system.cpp tables.cpp math/am2_math.cpp math/math_sdk.cpp math/mt7_packets.cpp
+foreach(source IN ITEMS system.cpp tables.cpp math/am2_math.cpp math/math_sdk.cpp math/mt7_packets.cpp math/runtime.cpp
     render/sdk.cpp audio/aica.cpp audio/aica_stream.cpp audio/native_audio.cpp)
   shenmue_host_object("src/platform/dc/host/${source}" resident)
 endforeach()
@@ -134,12 +138,15 @@ add_executable(${_host_name} ${_host_objects} "${_host_sdk}/font.cpp")
 set_target_properties(${_host_name} PROPERTIES LINKER_LANGUAGE CXX MSVC_RUNTIME_LIBRARY MultiThreaded)
 target_link_libraries(${_host_name} PRIVATE shenmue_common shenmue_d3t ZLIB::ZLIB Threads::Threads
   shenmue_gfx_standalone d3d11 dxgi d3dcompiler xinput9_1_0 user32 gdi32 shell32 advapi32 ole32 uuid)
-target_link_options(${_host_name} PRIVATE /LARGEADDRESSAWARE /DYNAMICBASE:NO /OPT:REF /INCREMENTAL:NO /MANIFEST:EMBED
+target_link_options(${_host_name} PRIVATE "@${_host_tools}/names.rsp" /LARGEADDRESSAWARE /DYNAMICBASE:NO /OPT:REF /INCREMENTAL:NO /MANIFEST:EMBED
   /EXPORT:FTBL=shenmue_s2_event_function_table,DATA /EXPORT:g_frameCounter=?g_frameCounter@s2@shenmue@@3IA,DATA
   /EXPORT:g_actNumber=?g_actNumber@s2@shenmue@@3HA,DATA /EXPORT:g_currentMap=?g_currentMap@s2@shenmue@@3IA,DATA
   /EXPORT:g_entryPoint=?g_entryPoint@s2@shenmue@@3HA,DATA /EXPORT:g_storyStep=?g_storyStep@s2@shenmue@@3HA,DATA
   /EXPORT:g_eventTaskFlags1=?g_eventTaskFlags1@s2@shenmue@@3IA,DATA /EXPORT:g_eventTaskFlags2=?g_eventTaskFlags2@s2@shenmue@@3IA,DATA
   /EXPORT:g_eventTaskFlags3=?g_eventTaskFlags3@s2@shenmue@@3IA,DATA)
+if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+  target_link_options(${_host_name} PRIVATE "/EXPORT:g_hotLoadModule=?g_movieBootStatus@s2@shenmue@@3IA,DATA")
+endif()
 add_dependencies(${_host_name} gamejam_native_shaders)
 get_target_property(_host_audio_type Microsoft::XAudio2Redist TYPE)
 if(_host_audio_type STREQUAL "SHARED_LIBRARY")

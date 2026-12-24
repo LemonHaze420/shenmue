@@ -3220,3 +3220,242 @@ void clmdUpdateMeshBounds(ClothObject &object) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #else
 #endif
+
+#if SHENMUE_DC_HOST
+namespace shenmue {
+namespace s2 {
+namespace {
+float clmdDistanceSquared(const Vector3 &first, const Vector3 &second);
+void clmdClampRestLength(const Vector3 &anchor, const Vector3 &point, float length, Vector3 &output);
+void clmdResolveBoneCollision(ClothObject &object, Vector3 &point, ClothVertexState &vertex);
+void clmdUpdateDamping(ClothObject &object, ClothVertexState &vertex, Vector3 &velocity);
+void clmdIntegrateVertex(ClothObject &object, ClothVertexState &vertex, Vector3 &velocity, const Vector3 &firstForce, const Vector3 &secondForce,
+    std::int32_t columnsRemaining, std::int32_t rowsRemaining, Vector3 &point);
+void clmdConstrainRow(ClothObject &object, ClothVertexState *end, std::int32_t row);
+
+float clmdDistanceSquared(const Vector3 &first, const Vector3 &second) {
+    const float y = first.y - second.y, x = first.x - second.x, z = first.z - second.z;
+    return (y * y + x * x) + z * z;
+}
+
+void clmdClampRestLength(const Vector3 &anchor, const Vector3 &point, float length, Vector3 &output) {
+    const float squared = clmdDistanceSquared(anchor, point);
+    if (!(squared < 0.0000001f)) {
+        const float ratio = (1.0f / std::sqrt(squared)) * length;
+        output = Vec((point.x - anchor.x) * ratio + anchor.x, (point.y - anchor.y) * ratio + anchor.y, (point.z - anchor.z) * ratio + anchor.z);
+    } else
+        output = anchor;
+}
+
+void clmdResolveBoneCollision(ClothObject &object, Vector3 &point, ClothVertexState &vertex) {
+    vertex.collisionIndex = 0xffU;
+    const ClothBoneCapsule *capsules = static_cast<ClothBoneCapsule *>(object.boneBuffer);
+    for (std::uint8_t i = 0; i < object.boneRecordCount; ++i) {
+        const ClothBoneCapsule &capsule = capsules[i];
+        const float radiusSquared = capsule.radius * capsule.radius;
+        const float squared = clmdDistanceSquared(point, capsule.position);
+        if (squared > radiusSquared)
+            continue;
+        if (object.owner->mode & 0x400U) {
+            const float limit = radiusSquared * 0.9f;
+            if (squared > limit)
+                continue;
+            const float scale = std::sqrt(limit / squared);
+            point = Vec((point.x - capsule.position.x) * scale + capsule.position.x, (point.y - capsule.position.y) * scale + capsule.position.y,
+                (point.z - capsule.position.z) * scale + capsule.position.z);
+        } else {
+            vertex.collisionIndex = i;
+            const Vector3 direction = Vector3::Subtract(vertex.current->normalEndpoint, point);
+            const Vector3 offset = Vector3::Subtract(point, capsule.position);
+            const float directionSquared = (direction.x * direction.x + direction.y * direction.y) + direction.z * direction.z;
+            const float twiceDot = 2.0f * ((direction.x * offset.x + direction.y * offset.y) + direction.z * offset.z);
+            const float discriminant = twiceDot * twiceDot - 4.0f * directionSquared * (squared - radiusSquared);
+            if (discriminant > 0.0f) {
+                const float root = std::sqrt(discriminant);
+                float distance = (root - twiceDot) / (directionSquared + directionSquared);
+                if (!(distance > 0.0f))
+                    distance = (-twiceDot - root) / (directionSquared + directionSquared);
+                point = Vec(direction.x * distance + point.x, direction.y * distance + point.y, direction.z * distance + point.z);
+            }
+        }
+        clmdClampRestLength(vertex.above->current->position, point, vertex.aboveRestLength, point);
+    }
+}
+
+void clmdUpdateDamping(ClothObject &object, ClothVertexState &vertex, Vector3 &velocity) {
+    if (vertex.collisionIndex != 0xffU || vertex.moved > 0)
+        return;
+    const ClothComponent &owner = *object.owner;
+    if (owner.windStrength > 0.0000001f) {
+        const ClothVertexBinding &binding = *vertex.current;
+        Vector3 facing = Vector3::Subtract(binding.normalEndpoint, binding.position);
+        dc::sdk::njUnitVector(&facing);
+        const float reciprocal = 1.0f / owner.windStrength;
+        const Vector3 wind = Vector3::Scale(owner.windVelocity, reciprocal);
+        const float scale = ((facing.x * wind.x + facing.y * wind.y) + facing.z * wind.z + 1.0f) * 0.5f;
+        velocity.x = scale * owner.windVelocity.x + velocity.x;
+        velocity.z = scale * owner.windVelocity.z + velocity.z;
+    }
+    if (object.flags & 0x80U)
+        velocity.y *= 0.5f;
+    else {
+        static const float damping[4][3] = {{0.5f, 0.5f, 0.5f}, {0.8f, 0.65f, 0.8f}, {0.2f, 0.1f, 0.2f}, {1.0f, 1.0f, 1.0f}};
+        const float *entry = damping[static_cast<std::uint8_t>(owner.parameters[25])];
+        velocity.x *= entry[0];
+        velocity.y *= entry[1];
+        velocity.z *= entry[2];
+    }
+}
+
+void clmdIntegrateVertex(ClothObject &object, ClothVertexState &vertex, Vector3 &velocity, const Vector3 &firstForce, const Vector3 &secondForce,
+    std::int32_t columnsRemaining, std::int32_t rowsRemaining, Vector3 &point) {
+    const ClothVertexBinding &above = *vertex.above->current;
+    const ClothVertexBinding *previous = &above;
+    if (object.flags & 0x40U)
+        velocity = Vec(0, 0, 0);
+    else
+        previous = vertex.previous;
+    const ClothComponent &owner = *object.owner;
+    const std::int32_t row = object.rows - rowsRemaining, column = object.columns - columnsRemaining;
+    const Vector3 &force = static_cast<std::uint8_t>(owner.parameters[23]) > 0 && row >= static_cast<std::uint8_t>(owner.parameters[24]) &&
+            (owner.assignMode != 4 || row >= 7 || column >= 7 || column <= 0) ?
+        secondForce :
+        firstForce;
+    point = Vec((previous->position.x + velocity.x) + force.x, (velocity.y + previous->position.y) + force.y, (velocity.z + previous->position.z) + force.z);
+    vertex.current->normalEndpoint.x = owner.windOffset.x + vertex.current->normalEndpoint.x;
+    vertex.current->normalEndpoint.y = owner.windOffset.y + vertex.current->normalEndpoint.y;
+    vertex.current->normalEndpoint.z = owner.windOffset.z + vertex.current->normalEndpoint.z;
+    clmdClampRestLength(above.position, point, vertex.aboveRestLength, point);
+}
+
+void clmdConstrainRow(ClothObject &object, ClothVertexState *end, std::int32_t row) {
+    ClothVertexState *const first = end - object.columns;
+    if (!(object.flags & 0x80U)) {
+        const std::uint16_t pivot = object.bindingIndices[row];
+        if (pivot) {
+            for (std::int32_t column = pivot - 1; column >= 0; --column) {
+                ClothVertexState &vertex = first[column];
+                clmdClampRestLength(vertex.right->current->position, vertex.current->position, vertex.rightRestLength, vertex.current->position);
+            }
+        }
+        if (pivot != object.columns) {
+            for (std::int32_t column = pivot + 1; column < object.columns; ++column) {
+                ClothVertexState &vertex = first[column];
+                clmdClampRestLength(vertex.left->current->position, vertex.current->position, vertex.leftRestLength, vertex.current->position);
+            }
+        }
+    } else {
+        float circumference = 0.0f;
+        for (std::uint8_t column = 0; column < object.columns; ++column)
+            circumference += std::sqrt(clmdDistanceSquared(first[column].current->position, first[column].right->current->position));
+        const float diameter = object.owner->minimumCapsuleRadius + object.owner->minimumCapsuleRadius;
+        const float average = circumference / static_cast<float>(object.columns);
+        float length = diameter < average ? diameter : average;
+        for (std::uint8_t column = 0; column < object.columns; ++column) {
+            ClothVertexState &vertex = first[column];
+            if (vertex.moved)
+                continue;
+            if (object.owner->mode & 0x200U)
+                length = vertex.leftRestLength;
+            clmdClampRestLength(vertex.left->current->position, vertex.current->position, length, clothLeftConstraint);
+            if (object.owner->mode & 0x200U)
+                length = vertex.rightRestLength;
+            clmdClampRestLength(vertex.right->current->position, vertex.current->position, length, clothRightConstraint);
+            vertex.current->position = Vec((clothRightConstraint.x + clothLeftConstraint.x) * 0.5f, (clothRightConstraint.y + clothLeftConstraint.y) * 0.5f,
+                (clothRightConstraint.z + clothLeftConstraint.z) * 0.5f);
+        }
+    }
+}
+} // namespace
+
+void clmdSolveRows(ClothObject &object, const Vector3 &firstForce, const Vector3 &secondForce) {
+    ClothVertexState *vertex = object.vertices + object.columns;
+    for (std::int32_t row = object.rows - 1; row > 0; --row) {
+        for (std::int32_t column = object.columns; column > 0; --column, ++vertex) {
+            const ClothVertexBinding &above = *vertex->above->current;
+            const ClothVertexBinding &previous = *vertex->above->previous;
+            clothVelocity = Vec(above.position.x - previous.position.x, above.position.y - previous.position.y, above.position.z - previous.position.z);
+            clmdUpdateDamping(object, *vertex, clothVelocity);
+            Vector3 point;
+            clmdIntegrateVertex(object, *vertex, clothVelocity, firstForce, secondForce, column, row, point);
+            clmdResolveBoneCollision(object, point, *vertex);
+            vertex->current->position = point;
+        }
+        clmdConstrainRow(object, vertex, row);
+    }
+}
+
+void clmdUpdateNormals(ClothObject &object) {
+    ClothVertexState *vertex = object.vertices + object.columns;
+    for (std::uint8_t row = 1; row < object.rows; ++row) {
+        for (std::uint8_t column = 0; column < object.columns; ++column, ++vertex) {
+            const ClothVertexBinding &first = vertex->left ? *vertex->left->current : *vertex->above->current;
+            const ClothVertexBinding &third = vertex->left ? *vertex->above->current : *vertex->right->current;
+            Vector3 normal;
+            clmdTriangleNormal(&first.position, &vertex->current->position, &third.position, &normal);
+            if (object.flags & 0x100U) {
+                normal.x *= -1.0f;
+                normal.y *= -1.0f;
+                normal.z *= -1.0f;
+            }
+            vertex->current->normalEndpoint =
+                Vec(normal.x + vertex->current->position.x, normal.y + vertex->current->position.y, normal.z + vertex->current->position.z);
+        }
+    }
+}
+
+void clmdBindMeshVertices(const std::byte *descriptor, const void *mesh, ClothVertexBinding *bindings) {
+    const std::int32_t count = CLOTH_VALUE(const std::int32_t, descriptor, 0);
+    const std::byte *record = descriptor + 4;
+    std::int32_t previous = -1;
+    for (std::int32_t index = 0; index < count; ++index, record += 8) {
+        const std::int32_t vertex = CLOTH_VALUE(const std::int32_t, record, 0);
+        if (vertex == previous)
+            ++bindings->flags;
+        else {
+            previous = vertex;
+            bindings->sourceOffset = static_cast<std::uint16_t>(vertex >> 2);
+            std::memcpy(&bindings->position, static_cast<const std::byte *>(mesh) + CLOTH_VALUE(const std::int32_t, record, 4), 24);
+            ++bindings;
+        }
+    }
+}
+
+void clmdWriteMeshVertices(const std::byte *descriptor, const ClothVertexBinding *bindings, void *mesh) {
+    const std::int32_t count = CLOTH_VALUE(const std::int32_t, descriptor, 0);
+    const std::byte *record = descriptor + 4;
+    for (std::int32_t index = 0; index < count; ++index, record += 8) {
+        std::byte *output = static_cast<std::byte *>(mesh) + CLOTH_VALUE(const std::int32_t, record, 4);
+        std::uint32_t positionX;
+        std::memcpy(&positionX, &bindings->position.x, 4);
+        positionX |= 1U;
+        std::memcpy(output, &positionX, 4);
+        std::memcpy(output + 4, &bindings->position.y, 20);
+        if (CLOTH_VALUE(const std::int32_t, record, 0) != CLOTH_VALUE(const std::int32_t, record, 8))
+            ++bindings;
+    }
+}
+
+void clmdInverseTransformBindings(ClothObject &object, ClothVertexBinding *bindings) {
+    matrix_stack::Matrix4x4_Push();
+    matrix_stack::LoadMatrix(&object.transform);
+    Matrix4x4::InvertRigidTransform();
+    for (std::int32_t i = 0; i < object.vertexCount; ++i) {
+        Matrix4x4::TransformPoint(bindings[i].position, bindings[i].position);
+        Matrix4x4::TransformPoint(bindings[i].normalEndpoint, bindings[i].normalEndpoint);
+    }
+    PopCurrentMatrix(1);
+}
+
+void clmdTransformBindings(ClothObject &object, ClothVertexBinding *bindings) {
+    matrix_stack::Matrix4x4_Push();
+    matrix_stack::LoadMatrix(&object.transform);
+    for (std::int32_t i = 0; i < object.vertexCount; ++i) {
+        Matrix4x4::TransformPoint(bindings[i].position, bindings[i].position);
+        Matrix4x4::TransformPoint(bindings[i].normalEndpoint, bindings[i].normalEndpoint);
+    }
+    PopCurrentMatrix(1);
+}
+} // namespace s2
+} // namespace shenmue
+#endif
