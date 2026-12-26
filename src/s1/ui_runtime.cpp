@@ -230,7 +230,11 @@ std::array<std::vector<std::byte>, 7> g_subtitleData;
 
 std::array<std::vector<std::byte>, 7> g_subtitleGlyphData;
 
+#if SHENMUE_IS_S1
+std::array<PendingUIFile, 80> g_pendingUIFiles;
+#else
 std::array<std::vector<std::byte>, 80> g_uiDefinitions;
+#endif
 
 std::array<UIDefinition, 80> g_parsedUIDefinitions;
 
@@ -1689,14 +1693,26 @@ void DrawNuklear() {
         UIBaseRuntime &element = g_uiElements[index];
         if (g_uiDefinitionReady[index].exchange(false, std::memory_order_acq_rel)) {
             element.config.init = 2;
+#if SHENMUE_IS_S1
+            PendingUIFile &file = g_pendingUIFiles[index];
+            const std::string text(reinterpret_cast<const char *>(file.data.get()), file.size);
+            g_parsedUIDefinitions[index].parse(file.data.get(), file.size);
+            file.data.reset();
+#else
             const std::string text(reinterpret_cast<const char *>(g_uiDefinitions[index].data()), g_uiDefinitions[index].size());
+#endif
             LoadUIFromMemoryIntoViewSlot(text.c_str(), element.config.uiHandleIndex);
             g_parsedUIDefinitions[index].viewSlot = element.config.uiHandleIndex;
+#if SHENMUE_IS_DEMO
             UI_BindViewImages(g_parsedUIDefinitions[index]);
+#endif
             UI_ResolveLabelScaleVars(g_parsedUIDefinitions[index]);
         }
         if (element.config.init == 2 && static_cast<std::uint32_t>(element.config.uiHandleIndex) < 0x4cU &&
             TryFinalizeUIViewTextures(element.config.uiHandleIndex) == 1) {
+#if SHENMUE_IS_S1
+            UI_BindViewImages(g_parsedUIDefinitions[index]);
+#endif
             element.config.init = 3;
             if ((element.someFlag3 & 1) && g_previousUiRenderHandle)
                 shenmue::d3t::d3t_DecrementRenderHandleReference(g_previousUiRenderHandle);

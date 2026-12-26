@@ -217,6 +217,13 @@ void UI_ResetImageLoadDiagnostics() {
         record.failureHandles.fill(0xffffffffU);
     }
 }
+#elif SHENMUE_IS_S1
+static std::uint32_t GetShaderDataByIndex(std::uint32_t requestHandle) {
+    TextureLoadRequest &request = g_textureLoadRequests[requestHandle & 0x1fffU];
+    if (request.generation != static_cast<std::uint16_t>(requestHandle >> 16U))
+        return 0;
+    return std::atomic_ref(request.texture).load(std::memory_order_acquire);
+}
 #endif
 
 
@@ -243,7 +250,7 @@ void ResetUIViewSlot(std::int32_t slotIndex) {
         image.heightScale = 0.0f;
         if (slot.inUse == 1) {
             std::uint32_t &texture = g_uiViewTextures[static_cast<std::size_t>(image.textureIndex)];
-#if SHENMUE_IS_S1_FAMILY
+#if SHENMUE_IS_DEMO
             std::uint32_t width = 0;
             std::uint32_t height = 0;
             if (texture && GetTexture2DDimensions(texture, &width, &height) && width && height)
@@ -284,7 +291,9 @@ void ReadImages(d3t::UIViewSlot<kUIViewImageCapacity> &slot) {
     for (int index = 0; index < count; ++index) {
         const cJSON *const member = cJSON_GetArrayItem(table, index);
         d3t::UIViewImage &image = slot.images[static_cast<std::size_t>(index)];
-#if SHENMUE_IS_S1_FAMILY
+#if SHENMUE_IS_S1
+        const std::uint32_t texture = LoadTextureFromFilepathWithUsage(member->valuestring);
+#elif SHENMUE_IS_DEMO
         const std::uint32_t texture = LoadTextureFromFilepath_Wrapper(member->valuestring, g_activeRenderHandle);
 #else
         const std::uint32_t texture = SetupUsageForTexture(member->valuestring, 0);
@@ -339,8 +348,6 @@ void LoadUIFromMemoryIntoViewSlot(const char *memory, std::int32_t &slotIndex) {
     }
 }
 
-// S1's table holds GPU handles; S2 resolves generation-tagged requests. S2 completes only at the zero-request sentinel,
-// not when all eighty records are occupied.
 #if SHENMUE_IS_S2
 // @verified - p
 void LoadOwnedUIFromMemoryIntoViewSlot(char *memory, std::int32_t &slotIndex) {
@@ -391,14 +398,14 @@ std::int32_t TryFinalizeUIViewTextures(std::int32_t slotIndex) {
         if (!request)
             break;
         if (image.ready != 1) {
-#if SHENMUE_IS_S1_FAMILY
+#if SHENMUE_IS_DEMO
             const std::uint32_t texture = request;
 #else
             std::uint32_t texture = GetShaderDataByIndex(request);
 #endif
             std::uint32_t width = 0;
             std::uint32_t height = 0;
-#if SHENMUE_IS_S1_FAMILY
+#if SHENMUE_IS_DEMO
             if (!GetTexture2DDimensions(texture, &width, &height) || !width || !height) {
                 ++total;
                 continue;
@@ -410,11 +417,15 @@ std::int32_t TryFinalizeUIViewTextures(std::int32_t slotIndex) {
                 continue;
             }
             if (GetTexture2DDimensions(texture, &width, &height)) {
+#if SHENMUE_IS_S2
                 UI_RecordImageReady(total);
+#endif
             } else {
                 texture = d3t::g_defaultWhiteTexture;
                 GetTexture2DDimensions(texture, &width, &height);
+#if SHENMUE_IS_S2
                 UI_RecordImageFailure(total, request);
+#endif
             }
 #endif
             image.widthScale = static_cast<float>(width) / 1920.0f;
@@ -427,7 +438,7 @@ std::int32_t TryFinalizeUIViewTextures(std::int32_t slotIndex) {
         }
         ++ready;
         ++total;
-#if SHENMUE_IS_S2
+#if !SHENMUE_IS_DEMO
         if (total >= static_cast<std::int32_t>(slot.images.size()))
             return slot.imagesLoading;
 #endif

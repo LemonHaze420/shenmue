@@ -61,7 +61,11 @@ void UI_BindViewImages(UIDefinition &definition) {
         for (UIImageDefinition &image : definition.images) {
             for (const d3t::UIViewImage &viewImage : slot.images) {
                 if (viewImage.name && image.name == viewImage.name) {
+#if SHENMUE_IS_S1
+                    image.textureHandle = static_cast<std::uint32_t>(viewImage.textureHandle);
+#else
                     image.textureHandle = g_uiViewTextures[static_cast<std::size_t>(viewImage.textureIndex)];
+#endif
                     break;
                 }
             }
@@ -90,11 +94,20 @@ void UI_ResolveLabelScaleVars(UIDefinition &definition) {
 void UIFileLoaded(void *data, std::uint32_t contentHandle, void *loadedData, std::uint64_t loadedSize, const char *) {
     auto *const element = static_cast<UIBaseRuntime *>(data);
     if (element && element->index >= 0 && element->index < 80 && loadedData && loadedSize != 0) {
+#if SHENMUE_IS_S1
+        PendingUIFile &file = g_pendingUIFiles[static_cast<std::size_t>(element->index)];
+        file.data.reset(static_cast<std::byte *>(loadedData));
+        file.size = static_cast<std::size_t>(loadedSize);
+        g_uiDefinitionReady[static_cast<std::size_t>(element->index)].store(true, std::memory_order_release);
+        ProcessThreadStates(contentHandle, 1);
+        return;
+#else
         const auto *const first = static_cast<const std::byte *>(loadedData);
         g_uiDefinitions[static_cast<std::size_t>(element->index)].assign(first, first + loadedSize);
         UIDefinition &definition = g_parsedUIDefinitions[static_cast<std::size_t>(element->index)];
         definition.parse(first, static_cast<std::size_t>(loadedSize));
         g_uiDefinitionReady[static_cast<std::size_t>(element->index)].store(true, std::memory_order_release);
+#endif
     }
     ProcessThreadStates(contentHandle, 0);
 }

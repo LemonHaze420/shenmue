@@ -101,8 +101,10 @@
 #include <cstring>
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -1847,7 +1849,15 @@ void iconUpdateInputBuffer();
 
 namespace shenmue::s1::ui_runtime_detail {
 
+#if SHENMUE_IS_S1
+struct PendingUIFile {
+    std::unique_ptr<std::byte, decltype(&std::free)> data{nullptr, std::free};
+    std::size_t size{};
+};
+extern std::array<PendingUIFile, 80> g_pendingUIFiles;
+#else
 extern std::array<std::vector<std::byte>, 80> g_uiDefinitions;
+#endif
 
 extern std::array<std::atomic<bool>, 80> g_uiDefinitionReady;
 

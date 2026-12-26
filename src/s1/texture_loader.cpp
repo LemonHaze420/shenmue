@@ -19,6 +19,7 @@
 #include "s1/graphics_resources.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -277,7 +278,11 @@ void ParseTextureLoad(void *data, std::uint32_t contentHandle, void *loadedData,
         InitTexture2DResource(texture);
         texture = 0;
     }
+#if SHENMUE_IS_S1
+    std::atomic_ref(request.texture).store(texture, std::memory_order_release);
+#else
     request.texture = texture;
+#endif
     AssignShaderCallback(texture, TextureLoadReleaseNullsub, nullptr);
     ProcessThreadStates(contentHandle, 0);
 }
