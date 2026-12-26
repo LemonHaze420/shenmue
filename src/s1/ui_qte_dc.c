@@ -12,6 +12,7 @@
 #if SHENMUE_IS_S1
 #include "s1/player_stats_dc.h"
 #include "s1/ui_state_retail_dc.h"
+#include "enhancements/misc_mods_dc.h"
 #endif
 
 IconMenuPosition g_qteMenuPosition = SHEN_ZERO;
@@ -297,6 +298,12 @@ void UI_QteReadInput() {
                 mask = 4;
         }
     }
+#if SHENMUE_DC_MODS
+    if (MOD_ENABLED(QteSuccess)) {
+        mask = work->expectedStatus;
+        count = 0;
+    }
+#endif
     if (mask) {
         work->result = ((int16_t)(mask));
         if (count >= 2 || ((g_qteOverlayWork.result & 0xf00U) && ((int8_t)(g_qteOverlayWork.result)))) {
@@ -414,6 +421,10 @@ void UI_QteReadDirectionInput() {
         if (input & 0x2000U)
             mask = 0x10;
     }
+#if SHENMUE_DC_MODS
+    if (MOD_ENABLED(QteSuccess))
+        mask = (uint16_t)expected;
+#endif
     if (expected & mask) {
         work->result = ((int16_t)(mask | 0x2000U));
         (work->flags & 8U) && (work->flags & 1U) ? shenExecuteAICACommand(0xa00ab, 0, 0) : shenExecuteAICACommand(0x900ab, 0, 0);

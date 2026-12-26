@@ -13,6 +13,7 @@
 #include "s2/inventory_dc.hpp"
 #include "s2/easy_option_state_dc.hpp"
 #include "s2/ui_state_dc.hpp"
+#include "enhancements/misc_mods_dc.h"
 
 namespace shenmue {
 namespace s2 {
@@ -376,6 +377,34 @@ void shenGetDayInMonth(const DateTime &input, DateTime &output) {
 }
 #endif
 
+#if SHENMUE_DC_MODS
+static void RewindMinute(DateTime &dateTime) {
+    g_calendarRecords[3].minute = 1;
+    if (--dateTime.minute >= 0)
+        return;
+    dateTime.minute = 59;
+    g_calendarRecords[3].hour = 1;
+    if (--dateTime.hour >= 0)
+        return;
+    dateTime.hour = 23;
+    g_calendarRecords[3].day = 1;
+    if (--dateTime.day < 1) {
+        g_calendarRecords[3].month = 1;
+        if (--dateTime.month < 1) {
+            dateTime.month = 12;
+            g_calendarRecords[3].year = 1;
+            if (--dateTime.year < 0)
+                dateTime.year = 99;
+        }
+        if ((dateTime.year & 3) == 0 && dateTime.month == 2)
+            dateTime.day = 29;
+        else
+            dateTime.day = calendarMonthDays[dateTime.month];
+    }
+    ComputeDayOfWeek(dateTime);
+}
+#endif
+
 // @verified - d
 void UpdateGameTime(DateTime &dateTime) {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -408,7 +437,15 @@ void UpdateGameTime(DateTime &dateTime) {
     if (g_calendarRealTimeScale > 0.0f)
         g_calendarSecondAccumulator += g_calendarRealTimeScale;
     else
+#if SHENMUE_DC_MODS
+        g_calendarSecondAccumulator += ModsMenu_TimeStep(g_realSecondsToGameMinute);
+    while (g_calendarSecondAccumulator < 0.0f) {
+        g_calendarSecondAccumulator += 60.0f;
+        RewindMinute(dateTime);
+    }
+#else
         g_calendarSecondAccumulator += g_realSecondsToGameMinute;
+#endif
     while (!(60.0f > g_calendarSecondAccumulator)) {
         g_calendarSecondAccumulator -= 60.0f;
         g_calendarRecords[3].minute = 1;

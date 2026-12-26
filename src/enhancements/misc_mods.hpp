@@ -50,8 +50,17 @@ enum class Id : std::uint8_t {
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };
-enum class Category : std::uint8_t { General, QualityOfLife, Gameplay, Camera, Graphics, Weather };
-inline constexpr std::array<const char *, 6> categoryLabels{"General", "Quality of life", "Gameplay", "Camera", "Graphics", "Weather"};
+enum class Category : std::uint8_t {
+#define SHEN_MOD_CATEGORY(id, label) id,
+#include "enhancements/misc_mods_categories.def"
+#undef SHEN_MOD_CATEGORY
+    Count
+};
+inline constexpr std::array<const char *, static_cast<std::size_t>(Category::Count)> categoryLabels{
+#define SHEN_MOD_CATEGORY(id, label) label,
+#include "enhancements/misc_mods_categories.def"
+#undef SHEN_MOD_CATEGORY
+};
 struct Option {
     Id id;
     Kind kind;

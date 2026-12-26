@@ -8,6 +8,7 @@
 #include "s1/task/scrl_dc.h"
 #include "s1/task/time_dc.h"
 #include "s1/task/weather_utils_dc.h"
+#include "enhancements/misc_mods_dc.h"
 
 #include <stdio.h>
 #include <mathf.h>
@@ -370,7 +371,11 @@ void EFFE_InitializeAir() {
 #if SHENMUE_IS_S1
         Weather_ReadScheduleDateTime(
             g_weatherDateSchedule, ((int8_t)(time.year)), ((int8_t)(time.month)), ((int8_t)(time.day)), ((int8_t)(time.hours)), ((int8_t)(time.minutes)));
+#if SHENMUE_DC_MODS
+        WEXE_ApplyCloudGameData(Weather_ReadScheduleCloudIntensity(g_weatherDateSchedule), -1);
+#else
         Weather_ApplyWeatherEntry(g_cloudGameData, Weather_ReadScheduleCloudIntensity(g_weatherDateSchedule), -1);
+#endif
         Weather_ApplyWeatherEntry(g_fcasGameData, Weather_ReadScheduleForecastIntensity(g_weatherDateSchedule), -1);
         Weather_SetForcedRainValue(Weather_ReadScheduleRainIntensity(g_weatherDateSchedule));
         Weather_SetForcedSnowValue(Weather_ReadScheduleSnowIntensity(g_weatherDateSchedule));

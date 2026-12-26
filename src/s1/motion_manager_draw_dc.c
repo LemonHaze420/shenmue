@@ -10,6 +10,7 @@
 #include "s1/motion_model_dc.h"
 #include "s1/shadow_volume_dc.h"
 #include "s1/task/obje_dc.h"
+#include "enhancements/misc_mods_dc.h"
 #include "platform/dc/sdk_dc.h"
 
 void MOTM_DrawFigure(Character *character) {
@@ -80,7 +81,7 @@ void MOTM_DrawShadow(Character *character) {
     position.x = motion->rootWorldPosition.x;
     position.y = motion->rootWorldPosition.y;
     position.z = motion->rootWorldPosition.z;
-    switch (CHAR_GetShadowMode(character)) {
+    switch (MOD_SHADOW_MODE(CHAR_GetShadowMode(character))) {
     case 2:
         shadow = GetBuiltInModel(5);
         CHAR_GetShadowPosition(character, &offset);

@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include "enhancements/misc_mods_dc.h"
 void syCachePREF(void *address, uint32_t size);
 struct WeatherPacketCursor {
     uint32_t opaque;
@@ -323,8 +324,19 @@ void EFFE_DrawWeatherNodes(void *parameter) {
     cursors.transparent = (g_sdkVertexBufferPointers[2] & 0x03ffffffU) | 0xe0000000U;
     node = ((WeatherNodeData *)(parameter));
     do {
+#if SHENMUE_DC_MODS && SHENMUE_IS_S1
+        const int32_t rainCount = node->rain.pool.renderCount;
+        uint32_t alpha = (node->rain.colour >> 24) * (uint32_t)MOD_VALUE(RainOpacity) / 100U;
+        if (alpha > 255U)
+            alpha = 255U;
+        node->rain.pool.renderCount = rainCount * MOD_VALUE(RainDensity) / 100;
+        DrawWeatherGroup(node, &node->rain.pool, node->rain.flags, &node->rain.material, (node->rain.colour & 0xffffffU) | (alpha << 24), node->rain.width,
+            node->rain.height, &node->rain.rotation, projection.rows[0].x, &cursors, sizeof(WeatherSnowParticle));
+        node->rain.pool.renderCount = rainCount;
+#else
         DrawWeatherGroup(node, &node->rain.pool, node->rain.flags, &node->rain.material, node->rain.colour, node->rain.width, node->rain.height,
             &node->rain.rotation, projection.rows[0].x, &cursors, sizeof(WeatherSnowParticle));
+#endif
         DrawWeatherGroup(node, &node->snow.pool, node->snow.flags, &node->snow.material, node->snow.colour, node->snow.size, 0.0f, &zeroRotation,
             projection.rows[0].x, &cursors, sizeof(WeatherSnowParticle));
         DrawWeatherGroup(node, &node->ripple.pool, node->ripple.flags, &node->ripple.material, node->ripple.colour, node->ripple.size, 0.0f, &zeroRotation,

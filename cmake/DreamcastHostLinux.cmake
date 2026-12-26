@@ -93,6 +93,7 @@ function(shenmue_host_object relative mode)
   set_source_files_properties("${object}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
   set(_host_objects ${_host_objects} "${object}" PARENT_SCOPE)
 endfunction()
+shenmue_host_mods()
 
 file(READ "${_host_tools}/sources.json" _host_sources)
 string(JSON _host_source_count LENGTH "${_host_sources}")

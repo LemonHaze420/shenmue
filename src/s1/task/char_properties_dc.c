@@ -162,6 +162,7 @@ void CHAR_SetDisplacementHandled(Character *character, int32_t handled) {
 #include "s1/render_callbacks_dc.h"
 #include "s1/shadow_volume_dc.h"
 #include "s1/startup_assets_dc.h"
+#include "enhancements/misc_mods_dc.h"
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/obje_dc.h"
 
@@ -949,7 +950,7 @@ void CharacterHandler_ProcessShadow(Character *character) {
     CHAR_GetWorldRotation(character, rot);
     draw = CHAR_GetAlphaDrawCallback(character);
     ResetGraphicsWorkspace();
-    switch (CHAR_GetShadowMode(character)) {
+    switch (MOD_SHADOW_MODE(CHAR_GetShadowMode(character))) {
     case 2: {
         BuiltInModel *const model = GetBuiltInModel(5);
         uint32_t yaw;

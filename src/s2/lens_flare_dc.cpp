@@ -29,6 +29,7 @@
 #include "s2/weather.hpp"
 #include "s2/weather_data_dc.hpp"
 #include "s2/date_time.hpp"
+#include "enhancements/misc_mods_dc.h"
 
 namespace shenmue {
 namespace s2 {
@@ -379,6 +380,10 @@ void DrawSunLensFlare(void *parameter) {
 
 void UpdateSunForDateTime(const DateTime &date, float latitude, Vector3 &direction, float scale) {
     volatile float intensity = scale;
+#if SHENMUE_DC_MODS
+    if (MOD_ENABLED(SunLatitude))
+        latitude = 22.18f;
+#endif
     const std::int32_t *monthEnds = weatherAccumulatedMonthDays;
     const std::int32_t month = date.month - 1;
     std::int32_t days = monthEnds[month] + date.day;

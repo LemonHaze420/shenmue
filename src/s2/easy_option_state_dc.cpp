@@ -60,6 +60,7 @@ bool IsEasyOptionActive() {
 #include "s2/hand_dc.hpp"
 #include "s2/math.hpp"
 #include "s2/face_controller_dc.hpp"
+#include "enhancements/misc_mods_dc.h"
 #include <cstring>
 extern "C" void njPolygonCullingMode(int mode);
 
@@ -102,6 +103,9 @@ static void ReleaseEasyOptionLabels() {
 
 // @verified - d
 static void ReleaseEasyOptionTextures() {
+#if SHENMUE_DC_MODS
+    ModsMenu_ReleaseEntry();
+#endif
     ReleaseEasyOptionDescriptions();
     ReleaseEasyOptionLabels();
 }
@@ -124,6 +128,9 @@ static void ReloadEasyOptionTextures() {
     ReleaseEasyOptionTextures();
     LoadEasyOptionLabels();
     RefreshEasyOptionDescriptions();
+#if SHENMUE_DC_MODS
+    ModsMenu_LoadEntry();
+#endif
 }
 
 static void RefreshEasyOptionDescriptions() {
@@ -186,6 +193,10 @@ static std::int32_t IsEasyOptionCaptionSelected(std::int32_t condition, std::int
     else if (condition == 1)
         return 0;
     else if (condition == 2) {
+#if SHENMUE_DC_MODS
+        if (ModsMenu_EntrySelected())
+            return 0;
+#endif
         if (g_easyOptionState.selectedRow != value)
             return 0;
         return 1;
@@ -295,12 +306,29 @@ static void DrawEasyOptionArrow(std::int16_t x, std::int16_t y, std::int32_t lef
 
 // @verified - d
 static void DrawEasyOptionMenu() {
+#if SHENMUE_DC_MODS
+    if (ModsMenu_IsOpen()) {
+        ModsMenu_Draw();
+        return;
+    }
+#endif
     LegacyIconSprite &button = easyOptionButtonSprite;
     easyOptionPulse += easyOptionPulseStep;
     if (easyOptionPulse <= 32)
         easyOptionPulseStep = 2;
     else if (easyOptionPulse > 79)
         easyOptionPulseStep = -2;
+#if SHENMUE_DC_MODS
+    ModsMenu_DrawBox(easyOptionPosition.x + 184.0f, easyOptionPosition.y + 342.0f, 200, 40, ModsMenu_EntrySelected());
+    ModsMenu_DrawEntryLabel(easyOptionPosition.x + 184.0f, easyOptionPosition.y + 342.0f);
+    if (ModsMenu_EntrySelected()) {
+        Vector2 descriptionPosition;
+        descriptionPosition.x = easyOptionPosition.x + 184.0f;
+        descriptionPosition.y = easyOptionPosition.y + 280.0f;
+        DrawEasyOptionFrame(descriptionPosition, easyOptionDescriptionCaption);
+        ModsMenu_DrawEntryHelp(descriptionPosition.x, descriptionPosition.y);
+    } else
+#endif
     DrawEasyOptionDescriptions(easyOptionDescriptionCaption, reinterpret_cast<const Vector2 &>(easyOptionPosition));
     DrawEasyOptionBox(easyOptionValueCaption, reinterpret_cast<const Vector2 &>(easyOptionPosition));
     DrawEasyOptionArrow(static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<float>(easyOptionValueCaption.x) + easyOptionPosition.x - 148.0f)),
@@ -327,6 +355,14 @@ static void DrawEasyOptionMenu() {
 static void UpdateEasyOptionSelectionInput() {
     std::uint16_t repeated = ctrlGetPadInputBuffer0(easyOptionPadControls.current)->repeatedPresses;
     const std::uint16_t pressed = ctrlGetPadInputBuffer0(easyOptionPadControls.current)->pressedPriority;
+#if SHENMUE_DC_MODS
+    if (ModsMenu_IsOpen()) {
+        ModsMenu_Update(pressed, repeated);
+        return;
+    }
+    if (ModsMenu_HandleOption(g_easyOptionState.selectedRow == 3, pressed, repeated))
+        return;
+#endif
     const std::int8_t previousRow = g_easyOptionState.selectedRow;
     const std::uint8_t previousValue = g_easyOptionState.previousValue;
     g_easyOptionState.previousValue = easyOptionDraft[g_easyOptionState.selectedRow];
@@ -379,6 +415,9 @@ static void EasyOptionTaskCallback(void *) {
         g_easyOptionState.showsOptions = 1;
         easyOptionPosition.x = -640.0f;
         easyOptionPosition.y = 65.0f;
+#if SHENMUE_DC_MODS
+        ModsMenu_ResetEntry();
+#endif
         ReadEasyOptionConfiguration();
         g_easyOptionState.previousValue = easyOptionDraft[g_easyOptionState.selectedRow];
         easyOptionPreviousNpcState = GetNpcNewLoadState();

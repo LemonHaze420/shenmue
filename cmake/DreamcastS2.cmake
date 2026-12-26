@@ -203,6 +203,10 @@ target_sources(shenmue2_dc_core PRIVATE
   src/platform/dc/particle_fft.cpp src/platform/dc/particle_effects.cpp
   src/platform/dc/particle_renderer.cpp src/platform/dc/particle_packets.cpp)
 
+if(SHENMUE_DC_MODS)
+  target_sources(shenmue2_dc_core PRIVATE src/enhancements/mods_menu_dc.c src/s2/mods_menu_dc.cpp)
+  target_compile_definitions(shenmue2_dc_core PRIVATE SHENMUE_DC_MODS=1)
+endif()
 target_include_directories(shenmue2_dc_core PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_include_directories(shenmue2_dc_core PRIVATE "${_dc_zlib_dir}")
 target_compile_definitions(shenmue2_dc_core PUBLIC ${_shenmue_dc_definition})

@@ -32,6 +32,7 @@
 #include "s1/task/srch_dc.h"
 #include "s1/task/tmex_dc.h"
 #include "s1/ui_state_retail_dc.h"
+#include "enhancements/misc_mods_dc.h"
 #include <mathf.h>
 #include <string.h>
 #define CONSTRUCT_COLOUR_MODE_VALUE(name) name
@@ -1039,7 +1040,7 @@ void CPCT_UpdateSleepSchedule(Character *character, PlayerControlWork *control) 
     minutes = ((int16_t)(hours * 60 + ((int8_t)(g_currentDateTime.minutes))));
     if (!(g_shouldSleep & 2U)) {
         if (!(g_shouldSleep & 1U)) {
-            if (!(g_shouldSleep & 4U) && g_sleepPromptWindowStartMinutes <= minutes && minutes <= g_sleepPromptWindowEndMinutes &&
+            if (MOD_BEDTIME_ENABLED() && !(g_shouldSleep & 4U) && g_sleepPromptWindowStartMinutes <= minutes && minutes <= g_sleepPromptWindowEndMinutes &&
                 CPCT_CanTriggerSleepEvent(control, 0)) {
                 g_shouldSleep |= 4U;
                 ryoRequestNewMode(1);
@@ -1051,7 +1052,7 @@ void CPCT_UpdateSleepSchedule(Character *character, PlayerControlWork *control) 
                 g_shouldSleep |= 1U;
                 TMEX_SetDateWindowVisible(0);
                 CPCT_BeginSleepFade();
-            } else if (!(g_shouldSleep & 8U) && !(g_shouldSleep & 0x10U) && g_forcedSleepWindowStartMinutes <= minutes &&
+            } else if (MOD_BEDTIME_ENABLED() && !(g_shouldSleep & 8U) && !(g_shouldSleep & 0x10U) && g_forcedSleepWindowStartMinutes <= minutes &&
                 minutes <= g_forcedSleepWindowEndMinutes && CPCT_CanTriggerSleepEvent(control, 1)) {
                 if (!(g_shouldSleep & 0x10U) && TMEXUtilities(2))
                     g_shouldSleep |= 0x10U;

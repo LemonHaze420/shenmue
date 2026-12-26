@@ -15,6 +15,7 @@
 #include "platform/dc/matrix.hpp"
 #include "platform/dc/sdk.hpp"
 #include "s2/time_hud_dc.hpp"
+#include "enhancements/misc_mods_dc.h"
 #include "s2/character_draw_tasks_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "s2/model_render_dc.hpp"
@@ -1339,6 +1340,10 @@ void UpdateTimeProgramWaitTime() {
             if (IsScreenFilmNotShowing(control->filmTask) && !authGetLoaded() && !g_moveUiClockAndNavigationHold && !g_fightUiActive &&
                 !IsFightHealthUIActive() && !GetInternalFlag(0x3fd))
                 visible = 1;
+#if SHENMUE_DC_MODS
+            if (MOD_CLOCK_HIDDEN() || MOD_ENABLED(HideHud))
+                visible = 0;
+#endif
         }
     }
     if (visible)

@@ -285,6 +285,7 @@ void ESOP_Shutdown() {
 #include "s1/ui_sprite_data_retail_dc.h"
 #include "s1/ui_sleep_save_dc.h"
 #include "s1/texture_loader_dc.h"
+#include "enhancements/misc_mods_dc.h"
 #include "platform/dc/ninja_dc.h"
 
 #define ESOP_MAX_I8(a, b) ((int8_t)(a) < (int8_t)(b) ? (int8_t)(b) : (int8_t)(a))
@@ -305,10 +306,19 @@ static SHEN_CONSTEXPR const char *optionHelp[3][2] = {{"Toggle the sound setting
 
 static void FreeOptionSurface(int16_t *surface);
 
+#if SHENMUE_DC_MODS
+static int16_t modsLabel = -1;
+static const char *modsHelp[2] = {"Turn optional changes", "to the game on or off."};
+#endif
+
 static void FreeOptionLabels() {
     size_t index;
     for (index = 0; index < sizeof(g_easyOptionState.labels) / sizeof(g_easyOptionState.labels[0]); ++index)
         FreeOptionSurface(&g_easyOptionState.labels[index]);
+#if SHENMUE_DC_MODS
+    ModsMenu_Close();
+    FreeOptionSurface(&modsLabel);
+#endif
 }
 
 static void FreeOptionHelp() {
@@ -322,7 +332,12 @@ static void RefreshOptionHelp() {
     EasyOptionState *state = &(g_easyOptionState);
     const MapControlData *const map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
     FreeOptionHelp();
-    lines = state->selectedOption == 0 ? dialogueHelp[state->optionValues[0]] : optionHelp[state->selectedOption - 1];
+#if SHENMUE_DC_MODS
+    if (ModsMenu_EntrySelected())
+        lines = modsHelp;
+    else
+#endif
+        lines = state->selectedOption == 0 ? dialogueHelp[state->optionValues[0]] : optionHelp[state->selectedOption - 1];
     state->helpSurfaces[0] = ((int16_t)(WIND_CreateCenteredTextSurface(map->windTask, lines[0], 512, 0xfddd, -4096, 0)));
     if (lines[1])
         state->helpSurfaces[1] = ((int16_t)(WIND_CreateCenteredTextSurface(map->windTask, lines[1], 512, 0xfddd, -4096, 0)));
@@ -338,6 +353,9 @@ static void AllocateOptionLabels() {
     for (index = 0; index < 15; ++index)
         state->labels[index] =
             ((int16_t)(WIND_CreateCenteredTextSurface(map->windTask, optionLabels[index], 64 << optionWidthShifts[index], 0xfddd, -4096, 0)));
+#if SHENMUE_DC_MODS
+    modsLabel = ((int16_t)(WIND_CreateCenteredTextSurface(map->windTask, MODS_ENTRY_LABEL, 64, 0xfddd, -4096, 0)));
+#endif
     RefreshOptionHelp();
 }
 
@@ -383,6 +401,20 @@ static void HandleOptionInput() {
     const uint16_t pressed = PADC_GetInput(state->input)->pressedPriority;
     const int8_t previousOption = state->selectedOption;
     const int8_t previousValue = state->selectedValue;
+#if SHENMUE_DC_MODS
+    if (ModsMenu_IsOpen()) {
+        ModsMenu_Update(pressed, repeated);
+        return;
+    }
+    {
+        int selected = ModsMenu_EntrySelected();
+        if (ModsMenu_HandleOption(state->selectedOption == 3, pressed, repeated)) {
+            if (selected != ModsMenu_EntrySelected())
+                RefreshOptionHelp();
+            return;
+        }
+    }
+#endif
     state->selectedValue = state->optionValues[state->selectedOption];
     if (pressed & 0x600U) {
         state->state = 4;
@@ -496,7 +528,11 @@ static void DrawOptions() {
         DrawOptionArrow(((int16_t)(position.x + 148.0f)), ((int16_t)(position.y)), false);
     position.x = state->position.x;
     position.y = state->position.y + 152.0f;
-    DrawOptionFrame(&position, 200.0f, 80.0f, state->selectedOption == 3);
+    DrawOptionFrame(&position, 200.0f, 80.0f, state->selectedOption == 3
+#if SHENMUE_DC_MODS
+                    && !ModsMenu_EntrySelected()
+#endif
+    );
     for (value = 0; value < 2; ++value) {
         position.x = state->position.x + ((float)(value * 200)) + 200.0f;
         DrawOptionFrame(&position, 136.0f, 80.0f, state->optionValues[3] == value);
@@ -524,6 +560,17 @@ static void DrawOptions() {
             DrawOptionFrame(&position, 136.0f, 40.0f, state->optionValues[row] == value);
         }
     }
+#if SHENMUE_DC_MODS
+    position.x = state->position.x + 184.0f;
+    position.y = state->position.y + 342.0f;
+    DrawOptionFrame(&position, 200.0f, 40.0f, ModsMenu_EntrySelected());
+    state->sprite.halfScreenX = position.x;
+    state->sprite.halfScreenY = position.y;
+    state->sprite.scaledWidth = 64;
+    state->sprite.pvrSurfaceIndex = modsLabel;
+    if (state->sprite.pvrSurfaceIndex != -1)
+        AdjustScreenSpaceWithParams_0(&state->sprite, 0);
+#endif
     DrawMiddleOfScreenStretchedAdjusted(0x76000000U, 0.0f);
 }
 
@@ -610,6 +657,9 @@ void UP_InitEasyOption_ESOP_Callback(TaskData *taskData) {
             state->visible = 1;
             state->position.x = -640.0f;
             state->position.y = 65.0f;
+#if SHENMUE_DC_MODS
+            ModsMenu_ResetEntry();
+#endif
             InitializeOptionValues();
             state->selectedValue = state->optionValues[state->selectedOption];
             SetOptionRowTokens();
@@ -657,6 +707,11 @@ void UP_InitEasyOption_ESOP_Callback(TaskData *taskData) {
             break;
         }
     }
+#if SHENMUE_DC_MODS
+    if (state->visible && ModsMenu_IsOpen())
+        ModsMenu_Draw();
+    else
+#endif
     if (state->visible)
         DrawOptions();
 }

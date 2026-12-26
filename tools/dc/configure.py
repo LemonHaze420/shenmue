@@ -216,6 +216,7 @@ def main():
         archives.update((path.name, path) for path in args.library)
         archive_contents, objects = {}, []
         order = [line for line in (config_dir / config["objects"]).read_text().splitlines() if line and not line.startswith("#")]
+        order.extend(name for name in ("src/enhancements/mods_menu_dc.c", "src/s2/mods_menu_dc.cpp") if name in source_objects)
         if len(order) != len(set(order)):
             raise ValueError("Duplicate source object in input order")
         missing = set(source_objects) - set(order)

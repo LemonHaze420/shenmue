@@ -4,6 +4,7 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/ui_state_dc.hpp"
+#include "enhancements/misc_mods_dc.h"
 #include "s2/money_icon.hpp"
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/inventory_dc.hpp"
@@ -3541,8 +3542,25 @@ static void UpdateQuickIconBlink() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_DC_MODS
+static bool CompleteQuickIcon() {
+    if (!MOD_ENABLED(QteSuccess) || (g_quickIconState.flags & 0x40U))
+        return false;
+    g_quickIconState.currentStatus = static_cast<std::int16_t>(g_quickIconState.requiredStatus | 0x2000U);
+    PlayQuickIconResult(g_quickIconState.flags, 1);
+    g_quickIconState.phase = 4;
+    g_quickIconUnpressed = 1;
+    UpdateQuickIconBlink();
+    return true;
+}
+#endif
+
 // @verified - d
 static void UpdateQuickIconSingleButton() {
+#if SHENMUE_DC_MODS
+    if (CompleteQuickIcon())
+        return;
+#endif
     std::uint16_t pressed = GetPadControlData(1);
     pressed &= 0xf6c6U;
     pressed &= g_quickIconButtonMask;
@@ -3612,6 +3630,10 @@ static void UpdateQuickIconSingleButton() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void UpdateQuickIconSplitDirections() {
+#if SHENMUE_DC_MODS
+    if (CompleteQuickIcon())
+        return;
+#endif
     std::uint32_t pressed = GetPadControlData(1);
     pressed &= 0xf6c6U;
     std::uint16_t status = quickIconDirectionalStatuses[static_cast<std::uint8_t>(pressed >> 12U)];
@@ -3650,6 +3672,10 @@ static void UpdateQuickIconSplitDirections() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void DrawQuickIcon(void *) {
+#if SHENMUE_DC_MODS
+    if (MOD_ENABLED(QteSuccess) && MOD_ENABLED(HideQtePrompts))
+        return;
+#endif
     g_quickIconSprite.x = quickIconPosition.x;
     if (g_quickIconState.flags & 0x20U) {
         for (std::int8_t bit = 0; bit < 8; ++bit) {
@@ -10293,6 +10319,10 @@ static void DoQteDraw(void *) {
         index |= 2;
     if (authGetLoaded() && !qteForcedHelp)
         index |= 4;
+#if SHENMUE_DC_MODS
+    if ((MOD_ACTION_SELECTOR_HIDDEN() || MOD_ENABLED(HideHud)) && GetParentMenu() == 7)
+        index |= 32;
+#endif
     if (index) {
         helpIconDrawVisible = 0;
         hidden0 = hidden1 = hidden2 = hidden3 = 1;

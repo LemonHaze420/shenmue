@@ -402,7 +402,7 @@ extern "C" int kmGetFreeTextureMem(KMUINT32 *total, KMUINT32 *largest) {
     return Success;
 }
 
-extern "C" int kmiCBalloc(int bytes, KMSURFACEDESC *first, KMSURFACEDESC *second) {
+extern "C" int kmiFBallocEx(int bytes, KMSURFACEDESC *first, KMSURFACEDESC *second) {
     if (!first || !second || bytes <= 0)
         return InvalidParameter;
     TextureAllocation *allocation = 0;

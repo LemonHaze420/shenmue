@@ -19,6 +19,7 @@
 #include "s1/task/scen/retail_dc.h"
 #include "s1/ui_state_retail_dc.h"
 #include "s1/ui_help_dc.h"
+#include "enhancements/misc_mods_dc.h"
 
 uint8_t g_timeValue = 0;
 uint8_t g_freezeTime = 0;
@@ -83,6 +84,10 @@ void TIME_UpdateClockUI() {
     g_clockSprites[2].angle = 0U - ((uint16_t)(-((uint16_t)((int8_t)(g_currentDateTime.minutes)) * 1092) - ((int8_t)(g_currentDateTime.seconds)) * 18));
     g_clockSprites[1].angle = 0U - ((uint16_t)(-((uint16_t)((int8_t)(g_currentDateTime.hours)) * 5461) -
         ((uint16_t)((int8_t)(g_currentDateTime.minutes))) * 91 - ((int8_t)(g_currentDateTime.seconds))));
+#if SHENMUE_DC_MODS
+    if (MOD_CLOCK_HIDDEN() || MOD_ENABLED(HideHud))
+        return;
+#endif
     SubmitRenderCallback(TIME_DrawClock, nullptr);
 }
 

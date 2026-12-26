@@ -16,7 +16,7 @@
 #include "platform/dc/particles_dc.h"
 
     int
-    kmiCBalloc(int bytes, KMSURFACEDESC *first, KMSURFACEDESC *second);
+    kmiFBallocEx(int bytes, KMSURFACEDESC *first, KMSURFACEDESC *second);
     int
     kmGarbageCollectTexture();
 
@@ -310,7 +310,7 @@ void InitializeTextureCacheBlocks(TextureCacheBlock *blocks, int32_t count) {
 }
 
 static int32_t AllocatePersistentTextureSurface(int32_t bytes, KMSURFACEDESC *surface) {
-    int32_t status = kmiCBalloc(bytes / 2, surface, &g_textureCachePartnerSurface);
+    int32_t status = kmiFBallocEx(bytes / 2, surface, &g_textureCachePartnerSurface);
     if (!status) {
         uintptr_t address;
         uintptr_t bank;

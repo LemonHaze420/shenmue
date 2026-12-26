@@ -7,6 +7,7 @@
 #include "s2/map_control_dc.hpp"
 #include "s2/player_stats_dc.hpp"
 #include "s2/screen_film.hpp"
+#include "enhancements/misc_mods_dc.h"
 
 namespace shenmue {
 namespace s2 {
@@ -19,6 +20,10 @@ bool CheckTimeHudVisibility() {
     if (GetItemState(2) == 0 || g_clockAndCompassSuppressed)
         return visible;
     if (!UpdateSelectorMemo() && !IsAnyItemSelectActive()) {
+#if SHENMUE_DC_MODS
+        if (MOD_CLOCK_HIDDEN() || MOD_ENABLED(HideHud))
+            return visible;
+#endif
         const MapControlData *control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         if (!IsScreenFilmNotShowing(control->filmTask)) {
             control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));

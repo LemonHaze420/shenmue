@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include "s1/file_loader_dc.h"
 #include "common/float_bits_dc.h"
+#include "enhancements/misc_mods_dc.h"
 
 #if SHENMUE_IS_DEMO
 ScenarioSequence *g_pSCNC = nullptr;
@@ -760,6 +761,10 @@ void SEQ_ParseFrame(ScenarioSequence *sequence) {
         if (track->enabled && g_currentSaveProgress && (g_inputState.slots[0].pressedPriority & 0x200) && (g_pSCNC->commandState & 0x200) &&
             g_pSCNC->frameIndex - g_pSCNC->previousCommand < 21)
             g_pSCNC->frameStatus = 1;
+#if SHENMUE_DC_MODS
+        if (track->enabled && MOD_ENABLED(SkipCutscenes))
+            g_pSCNC->frameStatus = 1;
+#endif
 #else
         if (g_pSCNC->skipRequested && (g_inputState.slots[0].pressedPriority & 0x200) && !g_pSCNC->delayLatched) {
             g_pSCNC->delayFrames = 2;

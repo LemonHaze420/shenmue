@@ -2,6 +2,7 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/time_dc.h"
+#include "enhancements/misc_mods_dc.h"
 
 GameDateTime g_currentDateTime = SHEN_ZERO;
 GameDateTime g_maximumDateTime = SHEN_ZERO;
@@ -11,12 +12,20 @@ float g_timeMultiplier = 0.0f;
 float g_cycleTimeMultiplier = 0.0f;
 extern int32_t g_sceneId;
 
+#if SHENMUE_DC_MODS
+static void AdvanceTime(float increment) {
+#else
 void UpdateTime() {
+#endif
 #if SHENMUE_IS_S1
     int32_t month;
 #endif
     uint8_t days;
+#if SHENMUE_DC_MODS
+    g_newCycleTime += increment;
+#else
     g_newCycleTime += g_cycleTimeMultiplier;
+#endif
     if (g_newCycleTime < 60.0f) {
         g_currentDateTime.seconds = ((uint8_t)(((int32_t)(g_newCycleTime))));
         return;
@@ -56,6 +65,56 @@ const int32_t month = g_currentDateTime.month;
 }
 #endif
 }
+
+#if SHENMUE_DC_MODS
+static void RewindMinute(void) {
+    g_hasIncrementedSeconds = 1;
+    if ((int8_t)g_currentDateTime.minutes > 0) {
+        --g_currentDateTime.minutes;
+        return;
+    }
+    g_currentDateTime.minutes = 59;
+    g_hasIncrementedMinutes = 1;
+    if ((int8_t)g_currentDateTime.hours > 0) {
+        --g_currentDateTime.hours;
+        return;
+    }
+    g_currentDateTime.hours = 23;
+    g_hasIncrementedDay = 1;
+    if ((int8_t)g_currentDateTime.day > 1) {
+        --g_currentDateTime.day;
+    } else {
+        g_hasIncrementedMonth = 1;
+        if ((int8_t)g_currentDateTime.month > 1) {
+            --g_currentDateTime.month;
+        } else {
+            g_currentDateTime.month = 12;
+            g_hasIncrementedYear = 1;
+            g_currentDateTime.year = (int8_t)g_currentDateTime.year > 0 ? g_currentDateTime.year - 1 : 99;
+        }
+        g_currentDateTime.day = !(g_currentDateTime.year & 3U) && g_currentDateTime.month == 2 ? 29 : kDaysInMonth[(int8_t)g_currentDateTime.month];
+    }
+    RecalculateDayInTheWeek(&g_currentDateTime);
+}
+
+void UpdateTime() {
+    float increment = ModsMenu_TimeStep(g_cycleTimeMultiplier);
+    while (increment >= 60.0f) {
+        AdvanceTime(60.0f);
+        increment -= 60.0f;
+    }
+    if (increment >= 0.0f) {
+        AdvanceTime(increment);
+        return;
+    }
+    g_newCycleTime += increment;
+    while (g_newCycleTime < 0.0f) {
+        RewindMinute();
+        g_newCycleTime += 60.0f;
+    }
+    g_currentDateTime.seconds = (uint8_t)(int32_t)g_newCycleTime;
+}
+#endif
 
 #if SHENMUE_IS_S1
 

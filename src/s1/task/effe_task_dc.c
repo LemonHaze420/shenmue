@@ -8,6 +8,36 @@
 #include "s1/task/came_dc.h"
 #include "s1/game_display_dc.h"
 #endif
+#include "enhancements/misc_mods_dc.h"
+
+#if SHENMUE_DC_MODS
+static int32_t modWeatherSettings[5];
+
+static float GetModWeather(float intensity, int32_t level) {
+    if (MOD_ENABLED(DisableWeather))
+        return 0.0f;
+    return MOD_ENABLED(WeatherOverride) ? (float)level / 100.0f : intensity;
+}
+
+static void RefreshModWeather(void) {
+    int32_t settings[5];
+    int32_t index;
+    int32_t changed = 0;
+    settings[0] = MOD_VALUE(DisableWeather);
+    settings[1] = MOD_VALUE(WeatherOverride);
+    settings[2] = MOD_VALUE(CloudLevel);
+    settings[3] = MOD_VALUE(RainLevel);
+    settings[4] = MOD_VALUE(SnowLevel);
+    for (index = 0; index < 5; ++index) {
+        if (modWeatherSettings[index] != settings[index]) {
+            modWeatherSettings[index] = settings[index];
+            changed = 1;
+        }
+    }
+    if (changed)
+        g_weatherLastMinute = -1;
+}
+#endif
 
 void EFFE_UpdateWeatherTask(TaskData *taskData) {
     if (!g_isWeatherSystemAvailable)
@@ -15,6 +45,9 @@ void EFFE_UpdateWeatherTask(TaskData *taskData) {
 #if SHENMUE_IS_S1
     g_rainVisualBlend = 1.0f;
     g_rainSpawnScale = 0.049999997f;
+#endif
+#if SHENMUE_DC_MODS
+    RefreshModWeather();
 #endif
     if (!g_shouldReadWeatherForDateTime) {
 #if SHENMUE_IS_S1
@@ -182,6 +215,9 @@ int32_t Weather_GetLightingEnabled() {
 }
 
 void Weather_SetCloudValue(float intensity) {
+#if SHENMUE_DC_MODS
+    intensity = GetModWeather(intensity, MOD_VALUE(CloudLevel));
+#endif
     Weather_ResetInterpolation(g_cloudGameData, intensity);
 }
 
@@ -219,6 +255,9 @@ uint32_t g_weatherColourRampValue = 0;
 #endif
 
 void WEXE_ApplyCloudGameData(float intensity, int32_t steps) {
+#if SHENMUE_DC_MODS
+    intensity = GetModWeather(intensity, MOD_VALUE(CloudLevel));
+#endif
     Weather_ApplyWeatherEntry(g_cloudGameData, intensity, steps);
 }
 
@@ -319,6 +358,9 @@ void EFFE_FreeRainRenderData() {
 void Weather_SetForcedRainValue(float intensity) {
     ActiveWeatherNode *node;
     WeatherFixc *weather;
+#if SHENMUE_DC_MODS
+    intensity = GetModWeather(intensity, MOD_VALUE(RainLevel));
+#endif
     for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node)) {
         weather = DLST_GetValue(node);
         EFFE_SetWeatherRainCount(weather, intensity);
@@ -329,6 +371,9 @@ void Weather_SetForcedRainValue(float intensity) {
 void WEXE_ApplyRainGameData(float intensity, int32_t steps) {
     ActiveWeatherNode *node;
     WeatherFixc *weather;
+#if SHENMUE_DC_MODS
+    intensity = GetModWeather(intensity, MOD_VALUE(RainLevel));
+#endif
     for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node)) {
         weather = DLST_GetValue(node);
         EFFE_ApplyWeatherRainIntensity(weather, intensity, steps);
@@ -388,6 +433,9 @@ void EFFE_FreeSnowRenderData() {
 void Weather_SetForcedSnowValue(float intensity) {
     ActiveWeatherNode *node;
     WeatherFixc *weather;
+#if SHENMUE_DC_MODS
+    intensity = GetModWeather(intensity, MOD_VALUE(SnowLevel));
+#endif
     for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node)) {
         weather = DLST_GetValue(node);
         EFFE_SetWeatherSnowCount(weather, intensity);
@@ -398,6 +446,9 @@ void Weather_SetForcedSnowValue(float intensity) {
 void WEXE_ApplySnowGameData(float intensity, int32_t steps) {
     ActiveWeatherNode *node;
     WeatherFixc *weather;
+#if SHENMUE_DC_MODS
+    intensity = GetModWeather(intensity, MOD_VALUE(SnowLevel));
+#endif
     for (node = g_activeWeatherNodes; node; node = DLST_GetNext(node)) {
         weather = DLST_GetValue(node);
         EFFE_ApplyWeatherSnowIntensity(weather, intensity, steps);

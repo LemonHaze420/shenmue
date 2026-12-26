@@ -25,6 +25,14 @@
 #include "s1/task/scen/flags_retail_dc.h"
 #include "s1/task/warn_dc.h"
 #include "s1/task/wexe_dc.h"
+#include "enhancements/misc_mods_dc.h"
+#if SHENMUE_DC_MODS
+#define DISP_70_MAN_AVAILABLE() (g_displayBookkeeping->progress || MOD_ENABLED(AlwaysAllowed70MB))
+#define DISP_70_MAN_DRAWN() (g_displayMenuState == 1 ? DISP_70_MAN_AVAILABLE() : g_displayBookkeeping->progress)
+#else
+#define DISP_70_MAN_AVAILABLE() g_displayBookkeeping->progress
+#define DISP_70_MAN_DRAWN() g_displayBookkeeping->progress
+#endif
 
 #if !MATCHING
 int32_t SOND_GetBankPlaybackState(int32_t bank);
@@ -122,13 +130,66 @@ void DISP_ApplySettings(int32_t mode) {
     Weather_SetWeatherDataByMode(GetWeatherMode());
 }
 
+#if SHENMUE_DC_MODS
+#define DISP_MODS_SELECTION 4
+#define DISP_MODS_STATE 4
+static int32_t displayModsLabel = -1;
+static int32_t displayModsHelp = -1;
+
+static void DISP_UpdateModsMenu(TaskData *taskData) {
+    if (ModsMenu_Update(g_inputState.slots[0].pressedPriority, g_inputState.slots[0].repeatedPresses)) {
+        g_displayMenuState = 1;
+        g_displayInputDelay = 4;
+        HLib_SetCurrentTaskMainCallback(DISP_UpdateOptionsMenu);
+    }
+}
+
+static void DISP_DrawModsEntry(void) {
+    DisplayTitleQuad quad;
+    const int32_t selected = g_displayOptionsSelection == DISP_MODS_SELECTION;
+    const int32_t texture = g_displayTaskData->textures[selected ? 5 : 6];
+    quad.x = DISP_70_MAN_AVAILABLE() ? 453 : 222;
+    quad.y = 318;
+    quad.width = 256;
+    quad.height = 128;
+    quad.depth = -4;
+    DISP_DrawMenuSprite(texture, &quad, 0);
+    if (selected)
+        DISP_DrawMenuSprite(texture, &quad, 0x10);
+    quad.width = 96;
+    quad.height = 48;
+    quad.depth = -3;
+    DISP_DrawMenuSprite(displayModsLabel, &quad, 0);
+}
+#endif
+
 void DISP_UpdateOptionsMenu(TaskData *taskData) {
     int32_t maximum;
     const uint16_t input = g_inputState.slots[0].pressedPriority;
     if (--g_displayInputDelay > 0)
         return;
     g_displayInputDelay = 0;
-    maximum = g_displayBookkeeping->progress ? 3 : 2;
+    maximum = DISP_70_MAN_AVAILABLE() ? 3 : 2;
+#if SHENMUE_DC_MODS
+    if (input & 0x3000U) {
+        shenExecuteAICACommand(0x200ab, 0, 0);
+        if (input & 0x2000U)
+            g_displayOptionsSelection = g_displayOptionsSelection == DISP_MODS_SELECTION ? 1 :
+                g_displayOptionsSelection < maximum ? g_displayOptionsSelection + 1 : DISP_MODS_SELECTION;
+        else
+            g_displayOptionsSelection = g_displayOptionsSelection == DISP_MODS_SELECTION ? maximum :
+                g_displayOptionsSelection > 1 ? g_displayOptionsSelection - 1 : DISP_MODS_SELECTION;
+    }
+    if (g_displayOptionsSelection == DISP_MODS_SELECTION) {
+        if ((input & 0x600U) == 0x400U) {
+            ModsMenu_Open();
+            g_displayMenuState = DISP_MODS_STATE;
+            HLib_SetCurrentTaskMainCallback(DISP_UpdateModsMenu);
+            return;
+        }
+        maximum = DISP_MODS_SELECTION;
+    }
+#else
     if (input & 0x3000U) {
         shenExecuteAICACommand(0x200ab, 0, 0);
         if (input & 0x2000U)
@@ -136,6 +197,7 @@ void DISP_UpdateOptionsMenu(TaskData *taskData) {
         else
             --g_displayOptionsSelection;
     }
+#endif
     if (g_displayOptionsSelection > maximum)
         g_displayOptionsSelection = 1;
     if (g_displayOptionsSelection < 1)
@@ -453,6 +515,10 @@ void DISP_BeginOptionsMenu(TaskData *unused) {
     shenExecuteAICACommand(0x900ab, 0, 0);
     FreeAllTextureResources();
     DISP_LoadTitleSprites(1);
+#if SHENMUE_DC_MODS
+    displayModsLabel = ModsMenu_CreateText(MODS_ENTRY_LABEL, 64);
+    displayModsHelp = ModsMenu_CreateText(MODS_ENTRY_HELP, 512);
+#endif
     g_displayMenuState = 1;
     g_displayInputDelay = 4;
     g_displaySettingsDirty[0] = 1;
@@ -645,6 +711,12 @@ void DISP_Callback(TaskData *taskData) {
     case 2:
         DISP_DrawLoadMenu();
         break;
+#if SHENMUE_DC_MODS
+    case DISP_MODS_STATE:
+        DISP_DrawMenuSprite(g_displayTaskData->textures[kDisplayMenuDecorationTextures[0]], &kDisplayMenuDecorationQuads[0], 0);
+        ModsMenu_Draw();
+        break;
+#endif
     default:
         display->strip.corner0 = 0xff808080;
         DISP_DrawTitleSprites(display->strip);
@@ -776,7 +848,7 @@ void DISP_DrawOptionsMenu() {
                 selected = g_displayOptionsSelection;
             else if (g_displayMenuState == 3)
                 selected = g_displayGameplaySelection;
-            if ((index == 6 && !g_displayBookkeeping->progress) || (g_displayMenuState == 1 && index == 3))
+            if ((index == 6 && !DISP_70_MAN_DRAWN()) || (g_displayMenuState == 1 && index == 3))
                 texture = -1;
             else
                 texture = g_displayTaskData->textures[selected == index - 3 ? 5 : 6];
@@ -785,7 +857,7 @@ void DISP_DrawOptionsMenu() {
         case 8:
         case 9:
         case 10:
-            if ((index == 10 && !g_displayBookkeeping->progress) || (g_displayMenuState == 1 && index == 7)) {
+            if ((index == 10 && !DISP_70_MAN_DRAWN()) || (g_displayMenuState == 1 && index == 7)) {
                 texture = -1;
             } else if (g_displayMenuState == 1) {
                 if (g_displayCapturedLanguageSettings[0])
@@ -849,6 +921,13 @@ void DISP_DrawOptionsMenu() {
             quad.y = 117;
             break;
         case 30:
+#if SHENMUE_DC_MODS
+            if (g_displayMenuState == 1 && g_displayOptionsSelection == DISP_MODS_SELECTION) {
+                quad.width = 512;
+                quad.height = 32;
+                texture = displayModsHelp;
+            } else
+#endif
             if (g_displayMenuState == 1) {
                 selected = g_displayOptionsSelection * 4;
                 if (!g_displayCapturedLanguageSettings[0] && g_displayOptionsSelection != 3)
@@ -901,6 +980,9 @@ void DISP_DrawOptionsMenu() {
             quad.y = 117;
         }
         DISP_DrawMenuSprite(g_displayTaskData->textures[textureIndex], &quad, 0);
+#if SHENMUE_DC_MODS
+        DISP_DrawModsEntry();
+#endif
     } else if (g_displayMenuState == 3) {
         for (index = 0; index < 8; ++index) {
             int32_t textureIndex;

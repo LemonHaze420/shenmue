@@ -1,0 +1,6 @@
+SHEN_MOD_CATEGORY(General, "General")
+SHEN_MOD_CATEGORY(QualityOfLife, "Quality of life")
+SHEN_MOD_CATEGORY(Gameplay, "Gameplay")
+SHEN_MOD_CATEGORY(Camera, "Camera")
+SHEN_MOD_CATEGORY(Graphics, "Graphics")
+SHEN_MOD_CATEGORY(Weather, "Weather")

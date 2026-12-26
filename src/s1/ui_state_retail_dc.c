@@ -25,6 +25,10 @@
 #include "s1/task/tmex_dc.h"
 #include "s1/task/moves_state_retail_dc.h"
 #include "s1/texture_loader_dc.h"
+#include "enhancements/misc_mods_dc.h"
+#if SHENMUE_DC_MODS
+#include "s1/task/time_dc.h"
+#endif
 #include <string.h>
 
 InventoryGridState g_inventoryGridState = SHEN_ZERO;
@@ -482,6 +486,10 @@ void UI_SICNCallback(TaskData *task) {
         }
         SICN_SetUiStateBits(g_uiState, 1);
     }
+#if SHENMUE_DC_MODS
+    if ((MOD_ACTION_SELECTOR_HIDDEN() || MOD_ENABLED(HideHud)) && !g_disableClockAndActionSelector)
+        return;
+#endif
     if (!GetQteSessionActive() || !(g_pauseActiveState & 0x20))
         SubmitRenderCallback(SICN_PopulateHudPromptIcons, nullptr);
 }

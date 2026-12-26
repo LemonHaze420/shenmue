@@ -84,6 +84,7 @@ function(shenmue_host_object source mode)
   set_source_files_properties("${object}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
   set(_host_objects ${_host_objects} "${object}" PARENT_SCOPE)
 endfunction()
+shenmue_host_mods()
 
 file(STRINGS "${_host_list}" _host_game_sources REGEX "[.]c$")
 foreach(source IN LISTS _host_game_sources)

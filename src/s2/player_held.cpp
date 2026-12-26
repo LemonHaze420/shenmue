@@ -17,6 +17,7 @@
 #include "s2/frame_dc.hpp"
 #include "s2/date_time.hpp"
 #include "s2/memo_dc.hpp"
+#include "enhancements/misc_mods_dc.h"
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -168,6 +169,9 @@ void plymUpdateDuringSearchRequest(PlayerModelState &state) {
     }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_DC_MODS
+    if (MOD_BEDTIME_ENABLED()) {
+#endif
     if (minute >= state.holdWindowEndMinute) {
         if (!(state.heldStateFlags & 4U))
             state.heldStateMode = 2;
@@ -190,6 +194,9 @@ void plymUpdateDuringSearchRequest(PlayerModelState &state) {
     }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_DC_MODS
+    }
+#endif
     if (!state.heldStateMode && (state.heldStateFlags & 0x4000U) && minute >= state.heldStateTriggerMinute) {
         state.heldStateMode = 6;
         state.heldStateStep = 0;

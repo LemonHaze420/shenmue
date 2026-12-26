@@ -359,10 +359,9 @@ void vfmaUpdateNextReaction(VFActor *actor) {
                 if (game->runningFrames < 0xfde8U)
                     ++game->runningFrames;
                 exhausted = game->runningFrames > 300U;
-#if SHENMUE_MODS_ENABLED
-#if SHENMUE_ENHANCEMENT_MISC_MODS_FIGHT_STAMINA
-                exhausted &= !mods::Enabled(mods::Id::InfiniteStamina);
-#endif
+#if SHENMUE_DC_MODS
+                if (MOD_ENABLED(InfiniteStamina))
+                    exhausted = false;
 #endif
                 if (exhausted) {
                     actor->followupState = 2;

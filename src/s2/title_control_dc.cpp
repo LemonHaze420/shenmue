@@ -93,6 +93,7 @@
 #define SHENMUE_LOADER_CONST_BYTES(value) static_cast<const std::byte *>(static_cast<const void *>(value))
 #include <zlib.h>
 #include "s2/event_overlay.hpp"
+#include "enhancements/misc_mods_dc.h"
 
 namespace shenmue {
 namespace s2 {
@@ -782,24 +783,51 @@ void ControlTitleMissingContinue(void *data) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+enum { kTitleLastOption = 3 + SHENMUE_DC_MODS };
+
 // @verified - d
 void ControlTitleOptions(void *data) {
     std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+#if SHENMUE_DC_MODS
+    if (ModsMenu_IsOpen()) {
+        if (ModsMenu_Update(buttons, g_inputBuffer[0].repeatedPresses))
+            ModsMenu_LoadEntry();
+        return;
+    }
+    if (titleOptionsSelection == kTitleLastOption && (buttons & 0x400U)) {
+        ModsMenu_ReleaseEntry();
+        ModsMenu_Open();
+        return;
+    }
+    ModsMenu_LoadEntry();
+#endif
     if (buttons & kTitleSkipButtons) {
+#if SHENMUE_DC_MODS
+        ModsMenu_ReleaseEntry();
+        if (titleOptionsSelection == kTitleLastOption)
+            titleOptionsSelection = 0;
+#endif
         ExecuteTitleMenuCallback(static_cast<TitleControlData *>(data), 0);
         return;
     }
     const std::int32_t previousSelection = titleOptionsSelection;
     if (buttons & 0x2000U) {
-        if (++titleOptionsSelection > 3)
+        if (++titleOptionsSelection > kTitleLastOption)
             titleOptionsSelection = 0;
         buttons &= 0x3fffU;
     }
     if (buttons & 0x1000U) {
         if (--titleOptionsSelection < 0)
-            titleOptionsSelection = 3;
+            titleOptionsSelection = kTitleLastOption;
         buttons &= 0x3fffU;
     }
+#if SHENMUE_DC_MODS
+    if (titleOptionsSelection == kTitleLastOption) {
+        if (previousSelection != titleOptionsSelection)
+            ExecuteAicaCommand(0x500ab, 0, 0);
+        return;
+    }
+#endif
     const std::int32_t previousValue = titleOptionValues[titleOptionsSelection];
     if (titleOptionsSelection != 4) {
         std::int32_t value = previousValue;
@@ -1128,6 +1156,13 @@ void DrawTitleOptionValue(const std::int16_t *labels, std::int32_t value, float 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void DrawTitleOptions(void *) {
+#if SHENMUE_DC_MODS
+    if (ModsMenu_IsOpen()) {
+        DrawTitleBackgroundAndButtons(1);
+        ModsMenu_Draw();
+        return;
+    }
+#endif
     Vector3 position;
     position.x = 160.0f;
     position.y = 59.0f;
@@ -1146,6 +1181,13 @@ void DrawTitleOptions(void *) {
         position.z = kTitleOptionLabelDepth;
         DrawTitleOptionSprite(9, titleOptionLabels[option].rectangle, position);
     }
+#if SHENMUE_DC_MODS
+    position.x = 130.0f;
+    position.y = 320.0f;
+    position.z = kTitleOptionSpriteDepth;
+    DrawTitleOptionSprite(8, titleOptionsSelection == kTitleLastOption ? 2 : 3, position);
+    ModsMenu_DrawEntryLabel(130.0f, 320.0f);
+#endif
     position.x = 415.0f;
     position.y = 140.0f;
     position.z = kTitleOptionSpriteDepth;
@@ -1159,6 +1201,17 @@ void DrawTitleOptions(void *) {
     DrawTitleOptionSprite(8, 8, position);
     for (std::int32_t option = 1; option < 4; ++option)
         DrawTitleOptionValue(titleOptionValueLabels[option - 1], titleOptionValues[option], static_cast<float>(option * 45 + 140));
+#if SHENMUE_DC_MODS
+    if (titleOptionsSelection == kTitleLastOption) {
+        ModsMenu_DrawEntryHelp(320.0f, 415.0f);
+        InitializeTitlePacket(titleSpritePacket);
+        titleSpritePacket.quad.flags |= 0x400U;
+        AdjustScreenAspectRatio(titleSpritePacket.quad, HorizontalStretch, 320, 415, 512, 128);
+        DrawLegacySpritePacket(titleSpritePacket, titleSpriteTextures[titleInfoBarTexture], kTitleOptionSpriteDepth);
+        DrawTitleBackgroundAndButtons(UINT32_MAX);
+        return;
+    }
+#endif
     const std::int8_t *information;
     std::int32_t index;
     if (!titleOptionsSelection) {
