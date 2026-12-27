@@ -13,18 +13,11 @@ import struct
 import subprocess
 import zipfile
 
-from build_disc import read_tracks
+from build_disc import component, iso_entries, payload, read_tracks
 
 
 CONTAINERS = (b'PAKF', b'PAKS', b'IPAC', b'AFS\0')
 MAX_PACKAGE_BYTES = 256 * 1024 * 1024
-
-
-def component(value):
-    name = value.rstrip(b'\0 ').decode('ascii')
-    if not name or name in ('.', '..') or any(c in name for c in '/\\:'):
-        raise ValueError('Invalid archive filename')
-    return name
 
 
 def write(path, contents):
@@ -127,40 +120,7 @@ class Events:
 
 
 def iso_files(read, session=45000):
-    volume = read(session + 16, 2048)
-    if volume[:7] != b'\x01CD001\x01' or struct.unpack_from('<H', volume, 128)[0] != 2048:
-        raise ValueError('Missing ISO9660 primary volume descriptor')
-    pending = [(Path(), struct.unpack_from('<I', volume, 158)[0], struct.unpack_from('<I', volume, 166)[0])]
-    visited, files = set(), []
-    while pending:
-        path, extent, size = pending.pop()
-        if (extent, size) in visited:
-            raise ValueError('Repeated ISO9660 directory extent')
-        visited.add((extent, size))
-        data = read(extent, size)
-        if len(data) != size:
-            raise ValueError('Truncated ISO9660 directory')
-        offset = 0
-        while offset < size:
-            length = data[offset]
-            if not length:
-                offset = (offset // 2048 + 1) * 2048
-                continue
-            record = data[offset:offset + length]
-            if length < 34 or offset + length > size or 33 + record[32] > length:
-                raise ValueError('Invalid ISO9660 directory record')
-            offset += length
-            name = record[33:33 + record[32]]
-            if name in (b'\0', b'\1'):
-                continue
-            child = path / component(name.split(b';')[0])
-            position, length = struct.unpack_from('<I', record, 2)[0], struct.unpack_from('<I', record, 10)[0]
-            if record[25] & 0x80:
-                raise ValueError('Multi-extent ISO9660 files are unsupported')
-            if record[25] & 2:
-                pending.append((child, position, length))
-            else:
-                files.append((child, position, length))
+    files = [(e.path, e.extent, e.size) for e in iso_entries(read, session) if not e.directory]
     return sorted(files, key=lambda row: row[1])
 
 
@@ -187,19 +147,6 @@ def extract_gdi(source, events):
     finally:
         for stream in handles.values():
             stream.close()
-
-
-def payload(raw, stride):
-    if stride == 2048:
-        return raw
-    if stride != 2352 or len(raw) % stride:
-        raise ValueError('Invalid data-sector extent')
-    parts = []
-    for offset in range(0, len(raw), stride):
-        if raw[offset:offset + 12] != b'\0' + b'\xff' * 10 + b'\0' or raw[offset + 15] != 1:
-            raise ValueError('Expected Mode 1 data sectors')
-        parts.append(raw[offset + 16:offset + 2064])
-    return b''.join(parts)
 
 
 def extract_directory(source, events):

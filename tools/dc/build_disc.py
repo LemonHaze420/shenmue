@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Build a GDI image with a replacement boot executable, preserving asset LBAs."""
+"""Repack a Dreamcast GDI with a new executable and optional file or SCN3 replacements."""
 
 import argparse
 import base64
 from dataclasses import dataclass
+from functools import cached_property
 import hashlib
 import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import struct
 import subprocess
+import tempfile
+import zlib
 
 
 @dataclass
@@ -22,7 +26,7 @@ class Track:
     path: Path
     offset: int
 
-    @property
+    @cached_property
     def count(self):
         return (self.path.stat().st_size - self.offset) // self.stride
 
@@ -33,9 +37,11 @@ def read_tracks(gdi):
     for line in lines[1:]:
         fields = shlex.split(line)
         if fields:
+            if len(fields) != 6:
+                raise ValueError("Invalid GDI track entry")
             number, lba, kind, stride = map(int, fields[:4])
             tracks.append(Track(number, lba, kind, stride, (gdi.parent / fields[4]).resolve(), int(fields[5])))
-    if len(tracks) != int(lines[0]):
+    if not tracks or len(tracks) != int(lines[0]) or len({t.number for t in tracks}) != len(tracks):
         raise ValueError("GDI track count does not match its entries")
     return tracks
 
@@ -56,40 +62,104 @@ def raw_sector(track, lba):
     return sector
 
 
+@dataclass
+class IsoEntry:
+    path: Path
+    extent: int
+    size: int
+    record_lba: int
+    record_offset: int
+    directory: bool
+
+    @property
+    def end(self):
+        return self.extent + (self.size + 2047) // 2048
+
+
+def component(value):
+    name = value.rstrip(b'\0 ').decode('ascii')
+    if not name or name in ('.', '..') or any(c in name for c in '/\\:'):
+        raise ValueError('Invalid archive filename')
+    return name
+
+
+def payload(raw, stride):
+    if stride == 2048:
+        return raw
+    if stride != 2352 or len(raw) % stride:
+        raise ValueError('Invalid data-sector extent')
+    parts = []
+    for offset in range(0, len(raw), stride):
+        if raw[offset:offset + 12] != b'\0' + b'\xff' * 10 + b'\0' or raw[offset + 15] != 1:
+            raise ValueError('Expected Mode 1 data sectors')
+        parts.append(raw[offset + 16:offset + 2064])
+    return b''.join(parts)
+
+
+def iso_entries(read, session=45000):
+    volume = read(session + 16, 2048)
+    if volume[:7] != b'\x01CD001\x01' or struct.unpack_from('<H', volume, 128)[0] != 2048:
+        raise ValueError('Missing ISO9660 primary volume descriptor')
+    pending = [(Path(), struct.unpack_from('<I', volume, 158)[0], struct.unpack_from('<I', volume, 166)[0])]
+    visited = set()
+    while pending:
+        path, extent, size = pending.pop()
+        if (extent, size) in visited:
+            raise ValueError('Repeated ISO9660 directory extent')
+        visited.add((extent, size))
+        data = read(extent, size)
+        if len(data) != size:
+            raise ValueError('Truncated ISO9660 directory')
+        offset = 0
+        while offset < size:
+            length = data[offset]
+            if not length:
+                offset = (offset // 2048 + 1) * 2048
+                continue
+            record = data[offset:offset + length]
+            if length < 34 or offset + length > size or offset % 2048 + length > 2048 or 33 + record[32] > length:
+                raise ValueError('Invalid ISO9660 directory record')
+            sector, index = divmod(offset, 2048)
+            offset += length
+            name = record[33:33 + record[32]]
+            if name in (b'\0', b'\1'):
+                continue
+            child = path / component(name.split(b';')[0])
+            position, length = struct.unpack_from('<I', record, 2)[0], struct.unpack_from('<I', record, 10)[0]
+            if record[25] & 0x80:
+                raise ValueError('Multi-extent ISO9660 files are unsupported')
+            directory = bool(record[25] & 2)
+            yield IsoEntry(child, position, length, extent + sector, index, directory)
+            if directory:
+                pending.append((child, position, length))
+
+
+def read_extent(tracks, extent, size):
+    track = find_track(tracks, extent)
+    count = (size + 2047) // 2048
+    if extent + count > track.lba + track.count:
+        raise ValueError("ISO extent is outside its data track")
+    with track.path.open("rb") as source:
+        source.seek(track.offset + (extent - track.lba) * track.stride)
+        raw = source.read(count * track.stride)
+    if len(raw) != count * track.stride:
+        raise ValueError("Truncated ISO extent")
+    return payload(raw, track.stride)[:size]
+
+
 def payload_sector(tracks, lba):
-    track = find_track(tracks, lba)
-    sector = raw_sector(track, lba)
-    if track.stride == 2048:
-        return sector
-    if track.stride != 2352 or sector[:12] != b"\0" + b"\xff" * 10 + b"\0" or sector[15] != 1:
-        raise ValueError("This packager requires Mode 1 data sectors")
-    return sector[16:2064]
+    return read_extent(tracks, lba, 2048)
 
 
 def find_boot_file(tracks):
-    session = next(track for track in tracks if track.kind == 4 and track.lba >= 45000)
-    volume = payload_sector(tracks, session.lba + 16)
-    if volume[:7] != b"\x01CD001\x01" or struct.unpack_from("<H", volume, 128)[0] != 2048:
-        raise ValueError("Missing ISO9660 primary volume descriptor")
-    boot_name = payload_sector(tracks, session.lba)[0x60:0x70].decode("ascii").strip()
-    directory_lba = struct.unpack_from("<I", volume, 158)[0]
-    directory_size = struct.unpack_from("<I", volume, 166)[0]
-    directory = b"".join(payload_sector(tracks, directory_lba + n) for n in range((directory_size + 2047) // 2048))
-    position = 0
-    while position < directory_size:
-        length = directory[position]
-        if not length:
-            position = (position // 2048 + 1) * 2048
-            continue
-        record = directory[position:position + length]
-        name = record[33:33 + record[32]].decode("ascii").split(";")[0]
-        if name == boot_name:
-            if record[25] & 0x82:
-                raise ValueError("Boot file must be a regular, single-extent ISO file")
-            extent = struct.unpack_from("<I", record, 2)[0]
-            size = struct.unpack_from("<I", record, 10)[0]
-            return boot_name, extent, size, session.lba + 16, directory_lba
-        position += length
+    session = next((t.lba for t in tracks if t.kind == 4 and t.lba >= 45000), None)
+    if session is None:
+        raise ValueError("Missing high-density data track")
+    boot_name = payload_sector(tracks, session)[0x60:0x70].decode("ascii").strip()
+    for entry in iso_entries(lambda lba, size: read_extent(tracks, lba, size), session):
+        if entry.path.as_posix() == boot_name and not entry.directory:
+            root = struct.unpack_from("<I", payload_sector(tracks, session + 16), 158)[0]
+            return boot_name, entry.extent, entry.size, session + 16, root
     raise ValueError(f"Boot file {boot_name!r} is absent from the root directory")
 
 
@@ -152,6 +222,9 @@ def reference_directory(destination, source):
     elif os.environ.get("WSL_DISTRO_NAME"):
         windows_destination = subprocess.check_output(["wslpath", "-w", str(destination)]).decode().strip()
         windows_source = subprocess.check_output(["wslpath", "-w", str(source)]).decode().strip()
+        if windows_destination.startswith("\\\\") or windows_source.startswith("\\\\"):
+            destination.symlink_to(source, target_is_directory=True)
+            return
         quote = lambda value: "'" + value.replace("'", "''") + "'"
         command = "$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path " + quote(windows_destination)
         command += " -Target " + quote(windows_source) + " | Out-Null"
@@ -161,70 +234,182 @@ def reference_directory(destination, source):
         destination.symlink_to(source, target_is_directory=True)
 
 
-def copy_bytes(source, destination, remaining):
-    while remaining:
-        block = source.read(min(8 * 1024 * 1024, remaining))
-        if not block:
-            raise ValueError("Truncated source track")
-        destination.write(block)
-        remaining -= len(block)
+def script_replacements(patches, files, tracks):
+    from extract_scenarios import scn3_chunk
+
+    sets = [patches / "patch.txt"] if (patches / "patch.txt").is_file() else sorted(patches.glob("*/patch.txt"))
+    matches = []
+    for manifest in sets:
+        changes = {}
+        for line in manifest.read_text().splitlines():
+            if not line.strip():
+                continue
+            kind, path, size, crc, name = line.split()
+            path = path.replace("\\", "/").upper()
+            if kind != "scn3" or path in changes or Path(name).name != name:
+                raise ValueError(f"Invalid SCN3 patch in {manifest}")
+            entry = files.get(path)
+            if not entry:
+                break
+            data = read_extent(tracks, entry.extent, entry.size)
+            start, length = scn3_chunk(data, path)
+            end = start + length
+            if length != int(size) or zlib.crc32(data[start:end]) != int(crc, 16):
+                break
+            script = (manifest.parent / name).read_bytes()
+            if scn3_chunk(script, name) != (0, len(script)):
+                raise ValueError(f"Invalid SCN3 replacement: {name}")
+            changes[path] = data[:start] + script + data[end:]
+        else:
+            if changes:
+                matches.append(changes)
+    if len(matches) != 1:
+        raise ValueError(f"Expected one matching patch set in {patches}, found {len(matches)}")
+    return matches[0]
 
 
-def build(gdi, binary, output):
+def disc_files(tracks, volume_lba):
+    track = find_track(tracks, volume_lba)
+    volume = payload_sector(tracks, volume_lba)
+    root, root_size = (struct.unpack_from("<I", volume, at)[0] for at in (158, 166))
+    free = root + (root_size + 2047) // 2048
+    limit = track.lba + track.count
+    files = {}
+    for entry in iso_entries(lambda lba, size: read_extent(tracks, lba, size), volume_lba - 16):
+        if entry.directory:
+            free = max(free, entry.end)
+        else:
+            key = entry.path.as_posix().upper()
+            if key in files:
+                raise ValueError(f"Ambiguous disc path: {key}")
+            files[key] = entry
+            if entry.size:
+                limit = min(limit, entry.extent)
+    return files, free, limit
+
+
+def plan_replacements(tracks, files, free, limit, changes):
+    writes, directories, locations = {}, {}, {}
+    for name, data in changes.items():
+        if not data:
+            raise ValueError(f"Empty replacement for {name}")
+        entry = files[name]
+        count = (len(data) + 2047) // 2048
+        extent = entry.extent
+        if extent + count > entry.end:
+            if free + count > limit or any(read_extent(tracks, free, count * 2048)):
+                raise ValueError(f"No empty space before the first disc file for {name}")
+            extent = free
+            free += count
+        elif any(other is not entry and other.size and other.extent < entry.end and extent < other.end
+                 for other in files.values()):
+            raise ValueError(f"Shared disc extent for {name}")
+        if extent != entry.extent or len(data) != entry.size:
+            if entry.record_lba not in directories:
+                directories[entry.record_lba] = bytearray(payload_sector(tracks, entry.record_lba))
+            record = directories[entry.record_lba]
+            for offset, value in ((2, extent), (10, len(data))):
+                struct.pack_into("<I", record, entry.record_offset + offset, value)
+                struct.pack_into(">I", record, entry.record_offset + offset + 4, value)
+        locations[name] = extent
+        writes[extent] = data.ljust(count * 2048, b"\0")
+    writes.update(directories)
+    return writes, locations
+
+
+def write_track(track, destination, writes):
+    shutil.copyfile(track.path, destination)
+    with destination.open("r+b") as image:
+        for lba, data in writes:
+            offset = track.offset + (lba - track.lba) * track.stride
+            count = len(data) // 2048
+            if lba + count > track.lba + track.count:
+                raise ValueError("Replacement crosses a track boundary")
+            image.seek(offset)
+            raw = bytearray(image.read(count * track.stride))
+            payload(raw, track.stride)
+            if track.stride == 2352:
+                for index in range(count):
+                    begin = index * 2352
+                    sector = memoryview(raw)[begin:begin + 2352]
+                    sector[16:2064] = data[index * 2048:(index + 1) * 2048]
+                    finish_sector(sector)
+            else:
+                raw = data
+            image.seek(offset)
+            image.write(raw)
+            image.seek(offset)
+            if image.read(len(raw)) != raw:
+                raise ValueError(f"Track {track.number} verification failed at LBA {lba}")
+
+
+def build(gdi, binary, output, files=None, patches=None):
     tracks = read_tracks(gdi)
-    boot_name, extent, size, volume_lba, directory_lba = find_boot_file(tracks)
-    count = (size + 2047) // 2048
-    track = find_track(tracks, extent)
-    if track.stride != 2352 or find_track(tracks, extent + count - 1) != track:
-        raise ValueError("Boot extent must fit entirely in one raw Mode 1 track")
-    executable = binary.read_bytes()
-    if not executable or len(executable) > size or executable.startswith(b"\x7fELF"):
-        raise ValueError(f"Supply a nonempty flat binary no larger than {size} bytes")
-    if output == gdi.parent or gdi.parent in output.parents:
+    boot_name, _, _, volume_lba, root = find_boot_file(tracks)
+    if output == gdi.parent or any(t.path.parent == output for t in tracks):
         raise ValueError("Output must be separate from the source image")
-    for lba in (volume_lba, directory_lba):
-        confirm_sector_checksums(find_track(tracks, lba), lba)
+    if len({t.path.name.lower() for t in tracks}) != len(tracks):
+        raise ValueError("Expected distinct GDI track filenames")
+    for lba in (volume_lba, root):
+        track = find_track(tracks, lba)
+        if track.stride == 2352:
+            confirm_sector_checksums(track, lba)
+    executable = binary.read_bytes()
+    if not executable or executable.startswith(b"\x7fELF"):
+        raise ValueError("Supply a nonempty flat binary")
+    catalogue, free, limit = disc_files(tracks, volume_lba)
+    changes = {boot_name.upper(): executable}
+    if files:
+        if not files.is_dir():
+            raise ValueError(f"Missing replacement directory: {files}")
+        for path in sorted(files.rglob("*")):
+            if path.is_file():
+                name = path.relative_to(files).as_posix().upper()
+                if name not in catalogue:
+                    raise ValueError(f"File not found on disc: {name}")
+                if name in changes:
+                    raise ValueError(f"Duplicate replacement for {name}")
+                changes[name] = path.read_bytes()
+    if patches:
+        scripts = script_replacements(patches, catalogue, tracks)
+        if changes.keys() & scripts.keys():
+            raise ValueError("Multiple replacements for the same disc file")
+        changes.update(scripts)
+
+    writes, locations = plan_replacements(tracks, catalogue, free, limit, changes)
+    modified = {}
+    for lba, data in sorted(writes.items()):
+        modified.setdefault(find_track(tracks, lba).number, []).append((lba, data))
+
     output.mkdir(parents=True, exist_ok=True)
-    reference_directory(output / "source_tracks", gdi.parent)
-    destination = output / track.path.name
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    start = track.offset + (extent - track.lba) * track.stride
-    end = start + count * track.stride
-    padded = executable.ljust(count * 2048, b"\0")
-    with track.path.open("rb") as source, temporary.open("w+b") as image:
-        copy_bytes(source, image, start)
-        for index in range(count):
-            source.seek(start + index * track.stride)
-            header = source.read(16)
-            if header[:12] != b"\0" + b"\xff" * 10 + b"\0" or header[15] != 1:
-                raise ValueError("Boot extent contains a sector other than Mode 1")
-            sector = bytearray(2352)
-            sector[:16] = header
-            sector[16:2064] = padded[index * 2048:(index + 1) * 2048]
-            finish_sector(sector)
-            image.write(sector)
-        source.seek(end)
-        copy_bytes(source, image, track.path.stat().st_size - end)
-        image.flush()
-        image.seek(start)
-        for index in range(count):
-            sector = image.read(2352)
-            if sector[16:2064] != padded[index * 2048:(index + 1) * 2048]:
-                raise ValueError("Written boot extent does not match the executable and zero padding")
-            rebuilt = bytearray(sector)
-            finish_sector(rebuilt)
-            if rebuilt != sector:
-                raise ValueError("Written boot extent has incorrect checksums")
-    temporary.replace(destination)
+    source = Path("source_tracks")
+    if gdi.parent in output.parents:
+        source = Path(os.path.relpath(gdi.parent, output))
+    elif len(modified) < len(tracks):
+        reference_directory(output / source, gdi.parent)
     rows = [str(len(tracks))]
-    for entry in tracks:
-        filename = entry.path.name if entry.number == track.number else "source_tracks/" + entry.path.name
-        rows.append(f"{entry.number} {entry.lba} {entry.kind} {entry.stride} {filename} {entry.offset}")
-    image_gdi = output / "shenmue.gdi"
-    image_gdi.write_text("\n".join(rows) + "\n")
-    return {"image": str(image_gdi), "boot_file": boot_name, "extent_lba": extent, "iso_file_size": size,
+    with tempfile.TemporaryDirectory(dir=output) as tmp:
+        for track in tracks:
+            if track.number in modified:
+                filename = track.path.name
+                write_track(track, Path(tmp) / filename, modified[track.number])
+            else:
+                filename = (source / track.path.relative_to(gdi.parent)).as_posix()
+            if any(c.isspace() for c in filename) or "'" in filename:
+                filename = f'"{filename}"'
+            rows.append(f"{track.number} {track.lba} {track.kind} {track.stride} {filename} {track.offset}")
+        for file in Path(tmp).iterdir():
+            file.replace(output / file.name)
+        sheet = Path(tmp) / "shenmue.gdi"
+        sheet.write_text("\n".join(rows) + "\n")
+        sheet.replace(output / sheet.name)
+    extent = locations[boot_name.upper()]
+    count = (len(executable) + 2047) // 2048
+    return {"image": str(output / "shenmue.gdi"), "boot_file": boot_name, "extent_lba": extent, "iso_file_size": len(executable),
             "binary_size": len(executable), "binary_sha256": hashlib.sha256(executable).hexdigest(),
-            "replaced_sectors": count, "zero_padding_bytes": len(padded) - len(executable), "copied_track": track.number}
+            "replaced_sectors": count, "zero_padding_bytes": count * 2048 - len(executable),
+            "copied_track": find_track(tracks, extent).number,
+            "replacements": locations, "copied_tracks": sorted(modified)}
 
 
 def main():
@@ -232,8 +417,14 @@ def main():
     parser.add_argument("--gdi", required=True, type=Path)
     parser.add_argument("--binary", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--files", type=Path, help="Directory of replacements using paths relative to the disc root")
+    parser.add_argument("--patches", type=Path, help="SCN3 patch set or directory of per-disc sets")
     args = parser.parse_args()
-    print(json.dumps(build(args.gdi.resolve(), args.binary.resolve(), args.output.resolve()), indent=2))
+    try:
+        result = build(args.gdi.resolve(), args.binary.resolve(), args.output.resolve(), args.files, args.patches)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

@@ -79,8 +79,16 @@ endif()
 foreach(_zlib_source adler32 crc32 inflate inffast inftrees zutil)
   list(APPEND _shc_sources "reference/snd/aosdk/zlib/${_zlib_source}.c")
 endforeach()
+set(SHENMUE_DC_MATCH_REFERENCE "" CACHE FILEPATH "Unmodified GDI or 1ST_READ.BIN of SHENMUE_DC_TARGET for matching")
+set(SHENMUE_DC_SAVE_ICON_SOURCE "" CACHE FILEPATH "VMU icon C data extracted from the selected game's assets")
+if(SHENMUE_DC_MATCH_REFERENCE AND NOT SHENMUE_DC_SAVE_ICON_SOURCE)
+  execute_process(COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/match_image.py"
+    --config "${_shc_config_dir}/config.yml" --reference "${SHENMUE_DC_MATCH_REFERENCE}"
+    --output-dir "${CMAKE_CURRENT_BINARY_DIR}/resources" --prepare-reference
+    COMMAND_ERROR_IS_FATAL ANY)
+  set(SHENMUE_DC_SAVE_ICON_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/resources/save_icon_assets.c")
+endif()
 if(SHENMUE_DC_TARGET MATCHES "^S1_")
-  set(SHENMUE_DC_SAVE_ICON_SOURCE "" CACHE FILEPATH "VMU icon C data extracted from the selected game's assets")
   if(NOT EXISTS "${SHENMUE_DC_SAVE_ICON_SOURCE}")
     message(FATAL_ERROR "Set SHENMUE_DC_SAVE_ICON_SOURCE to the generated VMU palette and icon C source")
   endif()
@@ -313,7 +321,6 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
   VERBATIM)
 add_custom_target(shenmue1_dc ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN")
 
-set(SHENMUE_DC_MATCH_REFERENCE "" CACHE FILEPATH "Unmodified 1ST_READ.BIN of SHENMUE_DC_TARGET for matching")
 if(SHENMUE_DC_MATCH_REFERENCE)
   if(NOT EXISTS "${SHENMUE_DC_MATCH_REFERENCE}")
     message(FATAL_ERROR "Missing reference: ${SHENMUE_DC_MATCH_REFERENCE}")

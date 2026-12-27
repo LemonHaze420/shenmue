@@ -12,6 +12,20 @@ import zipfile
 from extract_events import extract_directory, extract_gdi, extract_track, extract_zip, sector_lba, write
 
 
+def scn3_chunk(data, path):
+    offset, chunks = 0, []
+    while offset + 8 <= len(data):
+        tag, length = struct.unpack_from('<4sI', data, offset)
+        if length < 8 or offset + length > len(data):
+            break
+        if tag == b'SCN3':
+            chunks.append((offset, length))
+        offset += length
+    if len(chunks) != 1 or chunks[0][1] < 12:
+        raise ValueError(f'Expected one bounded SCN3 chunk: {path}')
+    return chunks[0]
+
+
 class Scenarios:
     def __init__(self, destination):
         self.destination = destination
@@ -26,17 +40,8 @@ class Scenarios:
         data = read(0, size)
         if len(data) != size:
             raise ValueError(f'Truncated scenario container: {path}')
-        offset, chunks = 0, []
-        while offset + 8 <= size:
-            tag, length = struct.unpack_from('<4sI', data, offset)
-            if length < 8 or offset + length > size:
-                break
-            if tag == b'SCN3':
-                chunks.append(data[offset:offset + length])
-            offset += length
-        if len(chunks) != 1 or len(chunks[0]) < 12:
-            raise ValueError(f'Expected one bounded SCN3 chunk: {path}')
-        blob = chunks[0]
+        offset, length = scn3_chunk(data, path)
+        blob = data[offset:offset + length]
         name = path.stem.lower()
         if path.name.upper() == 'MAPINFO.BIN':
             if len(path.parts) != 4 or path.parts[0].upper() != 'SCENE' or not path.parts[1].isdigit():

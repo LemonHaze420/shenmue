@@ -60,7 +60,7 @@ def pad_object(shc, args):
     source = directory / (args.output.stem + ".src")
     source.write_bytes(f" .SECTION {args.section},CODE,ALIGN=4\r\n .DATAB.B {args.size},0\r\n .END\r\n".encode())
     args.output.unlink(missing_ok=True)
-    text = run(shc, args.compiler_root, "asmsh", [source.name, "-cpu=sh4"], directory)
+    text = run(shc, args.compiler_root, "asmsh", [source.name, "-cpu=sh4", "-object=" + args.output.name], directory)
     if not args.output.is_file():
         print(text, end="")
         raise SystemExit(f"[dc_layout] cannot assemble {source}")

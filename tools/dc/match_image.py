@@ -9,7 +9,7 @@ import re
 import struct
 import subprocess
 
-from build_disc import find_boot_file, payload_sector, read_tracks
+from build_disc import find_boot_file, read_extent, read_tracks
 from check_image import inspect, read_symbols, write_rows
 
 
@@ -133,7 +133,7 @@ def reference_bytes(path, config):
         name, extent, size, _, _ = find_boot_file(tracks)
         if name.upper() != "1ST_READ.BIN":
             raise ValueError(f"Unexpected boot file: {name}")
-        data = b"".join(payload_sector(tracks, extent + index) for index in range((size + 2047) // 2048))[:size]
+        data = read_extent(tracks, extent, size)
     else:
         data = path.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
@@ -142,6 +142,19 @@ def reference_bytes(path, config):
     if len(data) != config["end"] - config["base"]:
         raise ValueError("Reference extent differs from its configuration")
     return data
+
+
+def save_icon_source(reference, offset):
+    if offset < 0 or offset + 32 + 0x600 > len(reference):
+        raise ValueError("VMU save icon is outside the reference image")
+    palette = struct.unpack_from("<16H", reference, offset)
+    icons = reference[offset + 32:offset + 32 + 0x600]
+    lines = ["#include <stdint.h>", "", "const uint16_t g_vmuSavePalette[16] = {",
+             "    " + ", ".join(f"0x{x:04x}" for x in palette), "};",
+             "const uint8_t g_vmuSaveIconFrames[0x600] = {"]
+    for i in range(0, len(icons), 16):
+        lines.append("    " + ", ".join(f"0x{x:02x}" for x in icons[i:i + 16]) + ",")
+    return "\n".join(lines + ["};", ""])
 
 
 def reference_object(data, config, symbol_path, flags):
@@ -479,15 +492,21 @@ def main():
         output = args.output_dir.resolve()
         if args.prepare_reference:
             reference = reference_bytes(args.reference, native)
-            font = native["debug_font"]
-            start = font["address"] - native["base"]
-            end = start + font["size"]
-            if start < 0 or end > len(reference):
-                raise ValueError("Debug font is outside the reference image")
-            contents = reference[start:end]
-            if hashlib.sha256(contents).hexdigest() != font["sha256"]:
-                raise ValueError("Debug font SHA256 mismatch")
-            destination = output / "debug_screen_font.bin"
+            if config["options"]["compiler"] == "SHC":
+                if "save_icon" not in native:
+                    return 0
+                contents = save_icon_source(reference, native["save_icon"]["address"] - native["base"])
+                destination = output / "save_icon_assets.c"
+            else:
+                font = native["debug_font"]
+                start = font["address"] - native["base"]
+                end = start + font["size"]
+                if start < 0 or end > len(reference):
+                    raise ValueError("Debug font is outside the reference image")
+                contents = reference[start:end]
+                if hashlib.sha256(contents).hexdigest() != font["sha256"]:
+                    raise ValueError("Debug font SHA256 mismatch")
+                destination = output / "debug_screen_font.bin"
             if destination.resolve() in (args.reference.resolve(), args.config.resolve()):
                 raise ValueError("Resource output must not replace its input files")
             write(destination, contents)

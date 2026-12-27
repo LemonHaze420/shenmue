@@ -9,6 +9,7 @@ reference:
   base: 0x8c010000
   end: 0x8c2a2174
   game: {start: 0x8c08c8c0, end: 0x8c1dce44}
+  save_icon: {address: 0x8c26a080}
   sections:
     - {name: .text, kind: code, start: 0x8c010000, end: 0x8c1f22d0}
     - {name: .data, kind: data, start: 0x8c1f22d0, end: 0x8c2a2174}

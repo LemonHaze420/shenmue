@@ -5,11 +5,12 @@ set(SHENMUE_DC_TARGET "S2_JP_GAMEJAM" CACHE STRING "Recovered Dreamcast referenc
 if(NOT SHENMUE_DC_TARGET MATCHES "^S2_")
   message(FATAL_ERROR "The pinned GCC 2.95.2 toolchain requires an S2 Dreamcast target")
 endif()
-set(SHENMUE_DC_GCC2952_DIR "${_shenmue_source_dir}/build/s2-dc-compiler/event-gcc/src/shenmue_event_gcc-build/gcc"
+set(SHENMUE_EVENT_TOOLCHAIN_CACHE "${_shenmue_source_dir}/build/s2-dc-compiler" CACHE PATH "Existing event compiler and newlib build cache")
+set(SHENMUE_DC_GCC2952_DIR "${SHENMUE_EVENT_TOOLCHAIN_CACHE}/event-gcc/src/shenmue_event_gcc-build/gcc"
   CACHE PATH "Pinned S2 resident compiler; configure build/s2-dc-compiler with SHENMUE_BUILD_S2_DC_COMPILER=ON first")
-set(SHENMUE_DC_GXX2952_SOURCE "${_shenmue_source_dir}/build/s2-dc-compiler/event-gcc/src/shenmue_event_gxx_source"
+set(SHENMUE_DC_GXX2952_SOURCE "${SHENMUE_EVENT_TOOLCHAIN_CACHE}/event-gcc/src/shenmue_event_gxx_source"
   CACHE PATH "Pinned GCC 2.95.2 C++ library source directory")
-set(SHENMUE_DC_NEWLIB_SOURCE "${_shenmue_source_dir}/build/s2-dc-compiler/event-newlib/src/shenmue_event_newlib/newlib/libc"
+set(SHENMUE_DC_NEWLIB_SOURCE "${SHENMUE_EVENT_TOOLCHAIN_CACHE}/event-newlib/src/shenmue_event_newlib/newlib/libc"
   CACHE PATH "Pinned newlib 1.8.1 source directory")
 
 foreach(_driver xgcc g++ cpp cc1 cc1plus)

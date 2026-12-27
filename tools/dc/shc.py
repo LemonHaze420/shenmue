@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 def write_changed(path, contents):
@@ -480,10 +481,13 @@ def link_objects(args):
     image, commands = directory / "image.abs", directory / "link.sub"
     lines = ["output image.abs", "print image.map"]
     links = {}
+    link_directory = windows_path(directory)
+    # Windows cannot create directory junctions on a UNC share.
+    copy_inputs = link_directory.startswith("\\\\")
 
     def input_path(path):
         try:
-            value = ntpath.relpath(windows_path(path), windows_path(directory))
+            value = ntpath.relpath(windows_path(path), link_directory)
         except ValueError:
             value = windows_path(path)
         if "-" in value or ":" in value or any(character.isspace() for character in value):
@@ -493,6 +497,8 @@ def link_objects(args):
             name = path.name
             if "-" in name or any(character.isspace() for character in name):
                 raise ValueError(f"Hitachi linker input filenames cannot contain spaces or hyphens: {path}")
+            if copy_inputs:
+                write_changed(directory / links[parent] / name, path.read_bytes())
             value = links[parent] + "\\" + name
         return value
 
@@ -512,7 +518,7 @@ def link_objects(args):
     if image.exists():
         image.unlink()
     status = run_tool(compiler, "lnk", ["-SUB=" + commands.name], directory,
-                      links=[{"name": name, "target": target} for target, name in links.items()])
+                      links=[] if copy_inputs else [{"name": name, "target": target} for target, name in links.items()])
     if status or not image.is_file():
         raise ValueError(f"Hitachi link failed ({status})")
     check_object(image)
@@ -530,8 +536,20 @@ def export_image(args):
     if not 0 <= args.base < args.end <= 0xffffffff:
         raise ValueError("Invalid binary address range")
     output = args.output.resolve()
+    # ROF2BIN needs a drive-backed working directory for its scratch file.
+    if windows_path(output.parent).startswith("\\\\"):
+        temp = None
+        if os.name != "nt":
+            win_temp = subprocess.check_output(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                                                "[IO.Path]::GetTempPath()"], text=True).strip()
+            temp = subprocess.check_output(["wslpath", "-u", win_temp], text=True).strip()
+        with tempfile.TemporaryDirectory(dir=temp) as folder:
+            return convert_image(args, output, Path(folder))
     unit = hashlib.sha256(str(output).encode()).hexdigest()[:16]
-    directory = output.parent / "shc" / ("binary" + unit)
+    convert_image(args, output, output.parent / "shc" / ("binary" + unit))
+
+
+def convert_image(args, output, directory):
     directory.mkdir(parents=True, exist_ok=True)
     source, binary = directory / "image.abs", directory / "image.bin"
     contents = args.input.read_bytes()
