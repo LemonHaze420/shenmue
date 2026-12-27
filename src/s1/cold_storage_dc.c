@@ -18,7 +18,7 @@ void AllocFONTs() {
     memset(font->kanjiName, 0, sizeof(font->kanjiName));
     memset(font->kanaName, 0, sizeof(font->kanaName));
     memset(font->ryoName, 0, sizeof(font->ryoName));
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_EU)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US)
     memset(font->japaneseRyoName, 0, sizeof(font->japaneseRyoName));
 #endif
     font->kana = AllocateColdStorageAsset(COLD_STORAGE_ASSET(KanaFont), 0, fontName);
@@ -27,7 +27,7 @@ void AllocFONTs() {
     strcpy(((FontStorage *)(g_pFont))->kanjiName, "DC_KANJI.FON");
     font->ryo = AllocateColdStorageAsset(COLD_STORAGE_ASSET(RyoFont), 0, fontName);
     strcpy(((FontStorage *)(g_pFont))->ryoName, "RYOU.FON");
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_EU)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US)
     font->japaneseRyo = AllocateColdStorageAsset(COLD_STORAGE_ASSET(JapaneseRyoFont), 0, fontName);
     strcpy(((FontStorage *)(g_pFont))->japaneseRyoName, "RYOU_JPN.FON");
 #endif

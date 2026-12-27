@@ -998,7 +998,7 @@ void NAV_NoOp_3() {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 float navGetNavigationPathDistance() {
     return g_navigationPathDistance;
 }

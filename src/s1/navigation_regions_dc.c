@@ -176,7 +176,7 @@ void navDisableRegionFilterBypass() {
     g_skipNavRegionFiltering = 0;
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 int32_t navGetSkipNavRegionFiltering() {
     return g_skipNavRegionFiltering;
 }

@@ -5,13 +5,13 @@ options:
   endianness: little
   definition: SHENMUE_TARGET_S1_DC_US
 reference:
-  sha256: f33e091fec20c3bb423ed53d8e688481ed205e9b1d3211c437eaaa4d71ec7d86
+  sha256: ca98879a97df87b668836bbfa597d38c6f9efc3fd45160208b8d5d866325f32c
   base: 0x8c010000
-  end: 0x8c2a750c
-  game: {start: 0x8c08c8c0, end: 0x8c1dcf94}
+  end: 0x8c2a2174
+  game: {start: 0x8c08c8c0, end: 0x8c1dce44}
   sections:
-    - {name: .text, kind: code, start: 0x8c010000, end: 0x8c1f2410}
-    - {name: .data, kind: data, start: 0x8c1f2410, end: 0x8c2a750c}
+    - {name: .text, kind: code, start: 0x8c010000, end: 0x8c1f22d0}
+    - {name: .data, kind: data, start: 0x8c1f22d0, end: 0x8c2a2174}
 objects: objects.txt
 file_options: fileopts.tsv
 symbols: symbols.txt

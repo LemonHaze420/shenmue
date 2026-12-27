@@ -12,7 +12,7 @@ def main():
     parser.add_argument('--sdk-dir', type=Path, required=True)
     parser.add_argument('--sdk-source', type=Path, required=True)
     parser.add_argument('--mode', choices=['resident', 'windows'], default='resident')
-    parser.add_argument('--target', choices=['S2_JP_GAMEJAM', 'S2_JP_1001', 'S2_US', 'S2_EU', 'S1_US', 'S1_EU', 'WHATS'], default='S2_JP_GAMEJAM')
+    parser.add_argument('--target', choices=['S2_JP_GAMEJAM', 'S2_JP_1001', 'S2_US', 'S2_EU', 'S1_US_SHENMUE', 'S1_US', 'WHATS'], default='S2_JP_GAMEJAM')
     parser.add_argument('--heap-begin', default='')
     parser.add_argument('--include', type=Path, action='append', default=[])
     parser.add_argument('--define', action='append', default=[])

@@ -650,7 +650,7 @@ void Notebook_RightSide() {
 void Notebook_UpdateLastEntryPage(uint16_t flag) {
     const uint16_t *record;
     g_notebookPersistenceWord = flag;
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
     record = GetLanguage() ? (&kDisabledFlagTable[0]) : (&kEnglishFlagTable[0]);
 #else
     record = GetNotebookLineData(0);

@@ -120,7 +120,7 @@ void SAVE_SetScreenFlag(int32_t flag);
 int32_t SAVE_GetScreenFlag();
 
 SHEN_INLINE constexpr char kSystemSaveFilename[] = "SHENMUE1_000";
-#if defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 #define SAVE_BOOKKEEPING_SIGNATURE ((shen_name)(SHEN_NAME4('S', 'H', 'E', 'U')))
 enum { kBookkeepingVersion = 0xfa };
 #else

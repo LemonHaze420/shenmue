@@ -2353,7 +2353,7 @@ int8_t cpctGetOperandEnabled4() {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 int8_t cpctGetOperandEnabled4() {
     return (int8_t)g_cpctOperandEnabled;
 }

@@ -1,5 +1,5 @@
 set(VERSION "" CACHE STRING "Reference game version; empty preserves the existing targets")
-set_property(CACHE VERSION PROPERTY STRINGS "" S1_D3T S2_D3T WS_D3T S1_DC_US S1_DC_JP S1_DC_EU S1_DC_PASSPORT WS_DC
+set_property(CACHE VERSION PROPERTY STRINGS "" S1_D3T S2_D3T WS_D3T S1_DC_US_SHENMUE S1_DC_JP S1_DC_US S1_DC_PASSPORT WS_DC
   S2_DC_GAMEJAM S2_DC_JP_1001 S2_DC_JP_1003 S2_DC_US S2_DC_EU)
 set(PLATFORM "" CACHE STRING "Execution platform; empty follows the existing toolchain")
 set_property(CACHE PLATFORM PROPERTY STRINGS "" DC WINDOWS LINUX)
@@ -139,9 +139,9 @@ elseif(_shenmue_implementation STREQUAL "D3T")
   set(SHENMUE_S1_GAME S1 CACHE STRING "S1 runtime game: S1 or WHATS" FORCE)
   set(SHENMUE_WS_STANDALONE OFF CACHE BOOL "Run What's Shenmue using only its disc data" FORCE)
 elseif(_shenmue_title STREQUAL "1")
-  if(NOT (_shenmue_platform STREQUAL "WINDOWS" AND _shenmue_version MATCHES "^(S1_DC_US|S1_DC_EU|WS_DC)$") AND
-     NOT (_shenmue_platform STREQUAL "LINUX" AND _shenmue_version MATCHES "^(S1_DC_US|S1_DC_EU|WS_DC)$"))
-    message(FATAL_ERROR "${_shenmue_selection}: the native Shenmue I/What's Shenmue Dreamcast host is implemented only for S1_DC_US, S1_DC_EU and WS_DC on Windows and Linux")
+  if(NOT (_shenmue_platform STREQUAL "WINDOWS" AND _shenmue_version MATCHES "^(S1_DC_US_SHENMUE|S1_DC_US|WS_DC)$") AND
+     NOT (_shenmue_platform STREQUAL "LINUX" AND _shenmue_version MATCHES "^(S1_DC_US_SHENMUE|S1_DC_US|WS_DC)$"))
+    message(FATAL_ERROR "${_shenmue_selection}: the native Shenmue I/What's Shenmue Dreamcast host is implemented only for S1_DC_US_SHENMUE, S1_DC_US and WS_DC on Windows and Linux")
   endif()
   set(SHENMUE_DC_TARGET "${_shenmue_dc_target}" CACHE STRING "Dreamcast resident executable" FORCE)
   set(SHENMUE_S1_GAME S1 CACHE STRING "S1 runtime game: S1 or WHATS" FORCE)

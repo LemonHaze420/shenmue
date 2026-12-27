@@ -71,7 +71,7 @@ static void TELM_UpdatePauseCountdown(void *data) {
     }
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 void TELM_NoOp_1(void) {
 }
 #endif

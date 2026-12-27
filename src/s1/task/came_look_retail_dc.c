@@ -236,12 +236,12 @@ int32_t CAME_GetDampingMode() {
     return 2;
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC)
+#if defined(SHENMUE_TARGET_S1_DC_US_SHENMUE) || defined(SHENMUE_TARGET_S1_DC)
 void CAME_NoOp_1() {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC)
+#if defined(SHENMUE_TARGET_S1_DC_US_SHENMUE) || defined(SHENMUE_TARGET_S1_DC)
 int32_t CAME_GetLookAroundAuthorActive() {
     return g_lookAroundAuthorActive;
 }
@@ -279,7 +279,7 @@ uint8_t GetLookingAroundFactor() {
 }
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC)
+#if defined(SHENMUE_TARGET_S1_DC_US_SHENMUE) || defined(SHENMUE_TARGET_S1_DC)
 float CAME_UpdateAnalogPressure_Wrapper(int32_t mode) {
     return CAME_UpdateAnalogPressure(mode);
 }

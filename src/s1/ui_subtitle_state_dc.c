@@ -6,7 +6,7 @@ int32_t CVWK_QuerySequenceHold() {
     return 0;
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 int32_t GetLoadedSubtitleLanguage() {
     return g_uiLoadedLanguage;
 }

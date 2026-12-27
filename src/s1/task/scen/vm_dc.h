@@ -121,7 +121,7 @@ int32_t SCNF_NoOp(ScenarioContext *, void *);
 enum { kGeneralNoOpMemoryResult = 0x0c268de4 };
 enum { kGeneralNoOpDirectResult = 0x0c1432b8 };
 enum { kScnfNoOpResult = 0x0c12c6c4 };
-#elif defined(SHENMUE_TARGET_S1_DC) || defined(SHENMUE_TARGET_S1_DC_US)
+#elif defined(SHENMUE_TARGET_S1_DC) || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
 enum { kGeneralNoOpMemoryResult = 0x0c29fd64 };
 enum { kGeneralNoOpDirectResult = 0x0c1730d8 };
 enum { kScnfNoOpResult = 0x0c155634 };
@@ -129,7 +129,7 @@ enum { kScnfNoOpResult = 0x0c155634 };
 enum { kGeneralNoOpMemoryResult = 0x0c29edd4 };
 enum { kGeneralNoOpDirectResult = 0x0c1733e4 };
 enum { kScnfNoOpResult = 0x0c155a1c };
-#elif defined(SHENMUE_TARGET_S1_DC_EU)
+#elif defined(SHENMUE_TARGET_S1_DC_US)
 enum { kGeneralNoOpMemoryResult = 0x0c29a9cc };
 enum { kGeneralNoOpDirectResult = 0x0c17318c };
 enum { kScnfNoOpResult = 0x0c155708 };

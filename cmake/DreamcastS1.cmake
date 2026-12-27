@@ -1,10 +1,10 @@
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-set(SHENMUE_DC_TARGET "S1_US" CACHE STRING "S1 Dreamcast executable")
-set_property(CACHE SHENMUE_DC_TARGET PROPERTY STRINGS S1_US S1_JP S1_EU S1_PASSPORT WHATS)
+set(SHENMUE_DC_TARGET "S1_US_SHENMUE" CACHE STRING "S1 Dreamcast executable")
+set_property(CACHE SHENMUE_DC_TARGET PROPERTY STRINGS S1_US_SHENMUE S1_JP S1_US S1_PASSPORT WHATS)
 set(_shc_config_dir "${PROJECT_SOURCE_DIR}/config/${SHENMUE_DC_TARGET}")
 if(NOT EXISTS "${_shc_config_dir}/config.yml")
-  message(FATAL_ERROR "The SHC build supports S1_US, S1_JP, S1_EU, S1_PASSPORT and WHATS")
+  message(FATAL_ERROR "The SHC build supports S1_US_SHENMUE, S1_JP, S1_US, S1_PASSPORT and WHATS")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_shc_config_dir}/config.yml")
 foreach(_key definition objects file_options)

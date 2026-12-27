@@ -71,7 +71,7 @@ int32_t HLib_UpdateTaskQueueDefault(void) {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 int32_t HLib_UpdateTaskQueueDefault(void) {
     return HLib_UpdateTaskQueue(4, 0);
 }

@@ -24,7 +24,7 @@ src/platform/dc/texture_dc.c	pcv5r26	-align16 -nospeed
 src/s1/shadow_workspace_dc.c	pcv5r28	-align16
 src/s1/task/conv_retail_dc.c	pcv5r28	-nospeed
 src/s1/task/cycle_man_dc.c	pcv5r28	-macsave=0
-src/s1/texture_cells_retail_dc.c	pcv5r26	-align16 -noinline
+src/s1/texture_cells_retail_dc.c	pcv5r28	-noinline -align16
 src/s1/texture_release_dc.c	pcv5r28	-noinline -align16
 src/s1/cloth_grid_dc.c	pcv5r28	-macsave=0
 src/s1/cloth_lifecycle_retail_dc.c	pcv5r28	-macsave=0
@@ -56,7 +56,7 @@ src/s1/surface_dc.c	pcv5r28	-macsave=0 -align16
 src/s1/task/btpk_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_author_control_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_face_controls_dc.c	pcv5r28	-macsave=0
-src/s1/task/came_look_retail_dc.c	pcv5r28	-macsave=0 -rtnext
+src/s1/task/came_look_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_shared_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/came_target_angles_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/came_collision_state_dc.c	pcv5r28	-macsave=0 -noinline
@@ -146,12 +146,11 @@ src/s1/player_locomotion_dc.c	pcv5r28	-macsave=0 -noinline -noloop
 src/s1/player_navigation_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/player_stats_retail_dc.c	pcv5r28	-noinline
 src/s1/task/weather_interpolation_dc.c	pcv5r28	-noinline
-src/s1/task/vf_hit_dc.c	pcv5r28	-macsave=0 -nospeed
+src/s1/task/vf_hit_dc.c	pcv5r28	-macsave=0 -rtnext
 src/s1/task/scenario_sequence_dc.c	pcv5r28	-macsave=0
 src/s1/task/scenario_movement_splines_dc.c	pcv5r28	-macsave=0
 src/s1/task/cach_retail_dc.c	pcv5r28	-macsave=0
 src/s1/line_walk_obstacles_dc.c	pcv5r28	-noinline
-src/s1/line_walk_script_dc.c	pcv5r28	-noinline
 src/s1/face_binding_dc.c	pcv5r28	-macsave=0
 src/s1/task/effe_controls_dc.c	pcv5r28	-noinline
 src/s1/task/tmlt_dc.c	pcv5r28	-noinline
@@ -163,8 +162,7 @@ src/s1/task/save_new_game_dc.c	pcv5r28	-noinline
 src/s1/task/weather_wind_utils_dc.c	pcv5r28	-noinline
 src/s1/task/weather_wind_attach_dc.c	pcv5r28	-noinline
 src/s1/line_walk_motion_dc.c	pcv5r28	-noinline
-src/s1/walk3d_dc.c	pcv5r28	-macsave=0 -noinline -noloop
-src/platform/dc/particle_simulation_dc.c	pcv5r28	-size -align16
+src/s1/walk3d_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/effe_air_tables_dc.c	pcv5r28	-macsave=0
 src/s1/model_loader_retail_dc.c	pcv5r28	-noinline
 src/s1/task/save_task_retail_dc.c	pcv5r28	-noinline
@@ -191,6 +189,7 @@ src/s1/task/char_space_dc.c	pcv5r26	-nospeed
 src/platform/dc/particle_parameters_dc.c	pcv5r28	-align16
 src/s1/ui_item_look_dc.c	pcv5r28	-macsave=0
 src/s1/task/weather_script_dc.c	pcv5r28	-noinline
+src/platform/dc/particle_simulation_dc.c	pcv5r28	-size -align16
 src/s1/collision_grid_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/weather_schedule_values_retail_dc.c	pcv5r28	-nospeed
 src/s1/task/weather_owner_retail_dc.c	pcv5r28	-noinline
@@ -208,7 +207,6 @@ src/s1/task/vf_actor_dc.c	pcv5r28	-noinline
 src/s1/task/vehicle_rig_dc.c	pcv5r28	-nospeed
 src/s1/task/modu_retail_dc.c	pcv5r28	-nospeed
 src/s1/task/lamp_dc.c	pcv5r28	-nospeed
-src/s1/task/char_task_dc.c	pcv5r28	-macsave=0
 src/platform/dc/particle_effects_dc.c	pcv5r28	-nospeed
 src/s1/motion_information_retail_dc.c	pcv5r28	-size
 src/s1/collision_math_retail_dc.c	pcv5r28	-nospeed
@@ -239,17 +237,14 @@ src/s1/task/vf_contact_reaction_dc.c	pcv5r28	-size -loop
 src/s1/task/scen/map_dc.c	pcv5r31	
 src/s1/task/effe_terrain_draw_dc.c	pcv5r28	-noloop
 src/s1/task/cycle_override_retail_dc.c	pcv5r28	-size
-src/s1/task/ctrl_bootstrap_retail_dc.c	pcv5r28	-noinline
 src/s1/task/char_retirement_dc.c	pcv5r28	-nospeed
 src/s1/projected_shadow_dc.c	pcv5r28	-nospeed
 src/platform/dc/stack_spline_dc.c	pcv5r28	-size
 src/platform/dc/screen_dc.c	pcv5r28	-nospeed
 src/platform/dc/fog_dc.c	pcv5r28	-align16
 src/s1/osage_scaled_dc.c	pcv5r28	-noinline
-src/s1/osage_pendant_dc.c	pcv5r28	-nospeed
 src/s1/game_utils_dc.c	pcv5r28	-nospeed
 src/s1/angle_interpolation_dc.c	pcv5r31	
 src/s1/task/effe_trwv_assets_dc.c	pcv5r28	-inline=40
 src/s1/task/vf_reaction_vm_dc.c	pcv5r26	
-src/s1/player_watch_retail_dc.c	pcv5r28	-inline=40
 src/s1/task/scnf_bytecode_dc.c	pcv5r26	

@@ -694,7 +694,7 @@ void OSAG_NoOp_3(void) {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 void OSAG_NoOp_1(void) {
 }
 #endif

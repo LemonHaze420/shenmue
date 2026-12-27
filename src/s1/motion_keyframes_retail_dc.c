@@ -279,7 +279,7 @@ void MOTN_NoOp_0(void) {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 uint32_t MOTN_FreeTaskDataDefault(TaskData *taskData) {
     return HLib_FreeTaskDataDefault(taskData);
 }

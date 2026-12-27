@@ -232,7 +232,7 @@ void * GetShadowMeshData3(void) {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 void * GetShadowMeshData3(void) {
     return g_shadowMeshData;
 }

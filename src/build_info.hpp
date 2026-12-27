@@ -13,7 +13,11 @@
 #define SHENMUE_BUILD_TITLE "What's Shenmue"
 #define SHENMUE_BUILD_GAME "WS"
 #elif SHENMUE_TITLE == SHENMUE_TITLE_S1
+#if defined(SHENMUE_TARGET_S1_DC) || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
+#define SHENMUE_BUILD_TITLE "US Shenmue"
+#else
 #define SHENMUE_BUILD_TITLE "Shenmue I"
+#endif
 #define SHENMUE_BUILD_GAME "S1"
 #elif SHENMUE_TITLE == SHENMUE_TITLE_S2
 #define SHENMUE_BUILD_TITLE "Shenmue II"

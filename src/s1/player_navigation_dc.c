@@ -1978,7 +1978,7 @@ void ryoUpdateTurnModeEx() {
     g_navigationTurnEnabled = 0;
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_EU)
+#if defined(SHENMUE_TARGET_S1_DC_US)
 int32_t ryoGetNavigationPreviousHitSource() {
     return g_navigationPreviousHitSource;
 }
