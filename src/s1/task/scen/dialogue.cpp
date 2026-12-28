@@ -351,7 +351,7 @@ void SCNT_Core(ScenRuntimeObject *object) {
     } else if (shouldDecode) {
         if (!scntCore_ClearOrUpdateTaskDataIfInvalid(object))
             return;
-        std::byte *const decoded = ScanScenConditionalFlow(*object, object->instructionPtr);
+        std::byte *const decoded = ScanScenConditionalFlow(*object, object->scriptStart);
         const std::size_t slot = ScenWordSlotIndex(*object);
         if (decoded && slot < g_scntSelectedStateOffsets.size()) {
             const auto offset = decoded - object->scriptStart;

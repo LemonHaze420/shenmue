@@ -464,7 +464,7 @@ std::byte *DecodeScenLowOpcode(ScenRuntimeObject &object, std::byte *ip, bool &s
     switch (opcode & 0xf0U) {
     case 0x10:
         if (object.scriptSlot < 301U && (object.runtimeFlags & 0x302U) == 0 && slot < g_scntSelectedStateOffsets.size()) {
-            if (!object.walkAwayReply) {
+            if (!object.alternateInstructionPtr) {
                 const std::byte *const saved = object.scriptStart + g_scntSelectedStateOffsets[slot];
                 if (next == saved) {
                     if (g_scntReentryOffsets[slot])
