@@ -413,15 +413,9 @@ void SCNT_Core(ScenRuntimeObject *object) {
                     ((std::to_integer<std::uint8_t>(branch[1]) + (std::to_integer<std::uint8_t>(branch[0]) << 8U)) << 8U);
                 std::byte *const next = branch + 3;
                 const std::int32_t offset = ScenSignExtend(raw, 0x800000U);
-#if SHENMUE_IS_DEMO
                 object->runtimeFlags &= ~kRuntimeFlagPlayerLeftTalkRange;
-#else
-                object->runtimeFlags = (object->runtimeFlags | 0x100U) & ~kRuntimeFlagPlayerLeftTalkRange;
-#endif
                 if (offset) {
-#if SHENMUE_IS_DEMO
                     object->runtimeFlags |= 0x100U;
-#endif
                     object->instructionPtr = ScenAddRelative(*object, next, offset);
                     if (!object->instructionPtr)
                         return;
